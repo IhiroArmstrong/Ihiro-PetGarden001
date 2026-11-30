@@ -31,6 +31,7 @@ import {
   writeAlwaysOnTopEnabled
 } from '../core/alwaysOnTopBridge.js';
 import { canUseInputRhythm } from '../core/inputRhythmBridge.js';
+import { isMindflowNebulaUserMountEnabled } from '../core/mindflowNebula/mindflowNebulaStore.js';
 import { canUseWindowLayout } from '../core/windowLayoutBridge.js';
 import { canUseGlobalSitHotkey } from '../core/globalSitHotkeyBridge.js';
 import { openGlobalSitHotkeyPreference } from './GlobalSitHotkeyPreferenceUI.js';
@@ -50,6 +51,7 @@ import { injectMenuFavoritesSection } from '../core/menuFavoritesStore.js';
 import { pickHomeIdleGreetingKey } from '../core/homeIdleGreeting.js';
 import {
   adoptPreferencePanelIntoSheet,
+  applyPreferenceSheetBackButton,
   preferenceSheetEmbedCss,
   queryPreferenceSheetPanel,
   releasePreferencePanelFromSheet,
@@ -188,6 +190,8 @@ export class WideIdleMoreMenu {
     this._refreshingHomeCtas = false;
     /** @type {boolean} */
     this._edgeRecallRevealed = false;
+    /** H2 right rail: open one group list without the side NAVIGATION column. */
+    this._homeRailListOnly = false;
 
     this._mq =
       typeof window.matchMedia === 'function'
@@ -266,14 +270,16 @@ export class WideIdleMoreMenu {
   }
 
   /**
+   * @param {{ homeRailListOnly?: boolean }} [opts]
    * @returns {void}
    */
-  openMenu() {
+  openMenu(opts = {}) {
     if (!this._isWide() || this._honestyBridgeActive) return;
     if (!this._canOpenMoreMenu()) return;
     this._dismissIdleVisualPrimaryOverlays();
     this._menuOpen = true;
     this._menuFlat = shouldDegenerateWideMenuRadialForButton(this.moreBtn);
+    this._homeRailListOnly = Boolean(opts.homeRailListOnly);
     this._activeListGroup = null;
     this._radialFocusIdx = 0;
     if (this._menuFlat) {
@@ -308,6 +314,7 @@ export class WideIdleMoreMenu {
     this._exitPreferencePage({ refresh: false });
     this._menuOpen = false;
     this._activeListGroup = null;
+    this._homeRailListOnly = false;
     this._popEscapeLayer?.();
     this._popEscapeLayer = null;
     document.removeEventListener('keydown', this._onKeyDown, true);
@@ -331,7 +338,7 @@ export class WideIdleMoreMenu {
     if (this.prefPageSlot) this.prefPageSlot.hidden = false;
     if (this.prefBack) {
       this.prefBack.hidden = false;
-      this.prefBack.textContent = t('PREF_CENTER_BACK');
+      applyPreferenceSheetBackButton(this.prefBack, t('PREF_CENTER_BACK'));
     }
     this._popPrefEscape?.();
     this._popPrefEscape = pushOverlayEscapeLayer({
@@ -377,6 +384,9 @@ export class WideIdleMoreMenu {
     if (this.prefPageSlot) this.prefPageSlot.hidden = true;
     if (this.prefBack) this.prefBack.hidden = true;
     if (refresh) this._refreshItems();
+    if (this._menuOpen && this._activeListGroup) {
+      this._positionGroupSheet(this._activeListGroup);
+    }
   }
 
   /**
@@ -580,13 +590,21 @@ export class WideIdleMoreMenu {
     this.menu = document.createElement('div');
     this.menu.id = 'ft-wide-more-menu';
     this.menu.className = 'ft-wide-more__menu';
+    this.menu.dataset.ftGlassCard = '1';
     this.menu.setAttribute('role', 'menu');
     this.menu.hidden = true;
 
     this.sheetHead = document.createElement('div');
     this.sheetHead.className = 'ft-wide-more__head';
+    this.sheetHead.setAttribute('data-ft-glass-drag-chrome', '1');
     this.sheetTitle = document.createElement('p');
     this.sheetTitle.className = 'ft-wide-more__title';
+    this.sheetTitle.addEventListener('click', (event) => {
+      if (!this._prefPage) return;
+      if (this.menu?.dataset.ftUserDragged === '1') return;
+      event.stopPropagation();
+      this._exitPreferencePage();
+    });
     this.sheetClose = document.createElement('button');
     this.sheetClose.type = 'button';
     this.sheetClose.className = 'ft-wide-more__close';
@@ -617,6 +635,7 @@ export class WideIdleMoreMenu {
     this.radialRoot = document.createElement('div');
     this.radialRoot.id = 'ft-wide-more-radial';
     this.radialRoot.className = 'ft-wide-more-radial ft-wide-more-sidenav';
+    this.radialRoot.dataset.ftGlassCard = '1';
     this.radialRoot.hidden = true;
     this.radialRoot.setAttribute('role', 'toolbar');
     this.radialRoot.dataset.testid = 'ft-wide-more-radial';
@@ -970,16 +989,13 @@ export class WideIdleMoreMenu {
    * @returns {void}
    */
   openMenuGroup(groupKey) {
-    this.openMenu();
+    this.openMenu({ homeRailListOnly: true });
     if (!this._menuOpen || !groupKey) return;
-    if (this._menuFlat) {
-      this._activeListGroup = groupKey;
-      this._expandedGroups = new Set([groupKey]);
-      this._refreshItems();
-      this._syncMenuLayers();
-      return;
-    }
-    this._openRadialGroup(groupKey);
+    // Home-rail previews: one group list only. Radial + list together is two menus.
+    this._activeListGroup = groupKey;
+    this._expandedGroups = new Set([groupKey]);
+    this._refreshItems();
+    this._syncMenuLayers();
   }
 
   /**
@@ -998,6 +1014,7 @@ export class WideIdleMoreMenu {
       if (this.menu) this.menu.hidden = true;
       if (this.radialRoot) this.radialRoot.hidden = true;
       document.body.classList.remove('ft-wide-more-radial-open');
+      this._resetIdleMenuDragGeometry();
       return;
     }
     if (this.backdrop) this.backdrop.hidden = false;
@@ -1009,14 +1026,31 @@ export class WideIdleMoreMenu {
     }
     const listPhase = Boolean(this._activeListGroup);
     if (this.menu) this.menu.hidden = !listPhase;
+    const showRadial = !this._homeRailListOnly;
     // H1 side nav stays while a group sheet is open so the user can switch groups.
-    if (this.radialRoot) this.radialRoot.hidden = false;
-    document.body.classList.toggle('ft-wide-more-radial-open', true);
+    // H2 Yin & memories previews open only the group sheet (Brief: 浅遮罩 + 该组列表).
+    if (this.radialRoot) this.radialRoot.hidden = !showRadial;
+    document.body.classList.toggle('ft-wide-more-radial-open', showRadial);
     if (!listPhase) {
       this._placeRadial();
       this._clearGroupSheetPosition();
     } else if (this._activeListGroup) {
       this._positionGroupSheet(this._activeListGroup);
+    }
+  }
+
+  /** @returns {void} */
+  _resetIdleMenuDragGeometry() {
+    for (const el of [this.menu, this.radialRoot]) {
+      if (!el) continue;
+      delete el.dataset.ftUserDragged;
+      el.style.removeProperty('left');
+      el.style.removeProperty('top');
+      el.style.removeProperty('right');
+      el.style.removeProperty('bottom');
+      el.style.removeProperty('transform');
+      el.style.removeProperty('margin');
+      el.style.removeProperty('z-index');
     }
   }
 
@@ -1031,10 +1065,17 @@ export class WideIdleMoreMenu {
    * @returns {void}
    */
   _positionGroupSheet(groupKey) {
-    if (!this.menu || this._menuFlat || !groupKey || this.menu.hidden) {
+    if (
+      !this.menu ||
+      this._menuFlat ||
+      this._homeRailListOnly ||
+      !groupKey ||
+      this.menu.hidden
+    ) {
       this._clearGroupSheetPosition();
       return;
     }
+    if (this.menu.dataset.ftUserDragged === '1') return;
     const row = this.radialRoot?.querySelector(
       `.ft-wide-more-radial__icon[data-group="${groupKey}"]`
     );
@@ -1063,6 +1104,7 @@ export class WideIdleMoreMenu {
     this.radialRoot.setAttribute('aria-label', t('HOME_SIDE_NAV_HEADING'));
     const heading = document.createElement('p');
     heading.className = 'ft-wide-more-radial__heading';
+    heading.setAttribute('data-ft-glass-drag-chrome', '1');
     heading.textContent = t('HOME_SIDE_NAV_HEADING');
     this.radialRoot.appendChild(heading);
     /** @type {Record<string, string>} */
@@ -1099,6 +1141,13 @@ export class WideIdleMoreMenu {
    * @returns {void}
    */
   _openRadialGroup(groupKey) {
+    if (this._prefPage) {
+      if (this._activeListGroup === groupKey) {
+        this._exitPreferencePage();
+        return;
+      }
+      this._exitPreferencePage();
+    }
     this._activeListGroup = groupKey;
     this._expandedGroups = new Set([groupKey]);
     this._refreshItems();
@@ -1207,7 +1256,8 @@ export class WideIdleMoreMenu {
       alwaysOnTopAvailable: canUseAlwaysOnTop(),
       windowLayoutAvailable: canUseWindowLayout(),
       globalSitHotkeyAvailable: canUseGlobalSitHotkey(),
-      inputRhythmAvailable: canUseInputRhythm()
+      inputRhythmAvailable: canUseInputRhythm(),
+      mindflowNebulaAvailable: isMindflowNebulaUserMountEnabled()
     });
     const storage =
       typeof localStorage !== 'undefined' ? localStorage : null;
@@ -1215,7 +1265,8 @@ export class WideIdleMoreMenu {
 
     this.listEl.innerHTML = '';
     const radialListOnly =
-      !this._menuFlat && Boolean(this._activeListGroup);
+      Boolean(this._activeListGroup) &&
+      (!this._menuFlat || this._homeRailListOnly);
     if (this.sheetTitle) {
       this.sheetTitle.textContent = radialListOnly
         ? t(this._activeListGroup)

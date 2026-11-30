@@ -1,10 +1,10 @@
 # Task Brief · T105 内在镜子（数据面视 12/4 是否进首包，周回看走更新）
 
-> **状态**：**已点头**（PO 2026-11-26：五行核对通过；词表精度与冻结后撤按钮已写入本文件）。点头后刀 1 另开 Chat 写 `src/`，不在本治理 PR 写。  
-> **代号**：**T105**（不改号）Inner Mirror / 内在镜子。排期槽位 **P1**。  
+> **状态**：**已点头**（PO 2026-11-26）。**刀 1 已合 [#1919](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/1919)**（标题历史号 T105）。口令再写刀 1 **不执行**。  
+> **代号**：治理号 **T109**（本文件名仍含历史 t105）。Inner Mirror / 内在镜子。排期槽位 **P1**。  
 > **类**：**B 类**。  
 > **依赖**：方向锁 [`INNER_MIRROR.md`](../INNER_MIRROR.md)。不改第一层「默认不存原文」。不读 T106。  
-> **旁支**：点头后新开 `feature/t105-inner-mirror-*`。  
+> **旁支**：刀 1 已合。勿再开 `feature/t105-inner-mirror-*` 同内容。刀 2 用 `feature/t109-inner-mirror-*`。  
 > **不是**：月回看、打卡、对话授权、与 T106 合并存储、生成问句、自动颁发改变时刻、为 T105 改 12/8 日期。
 
 ## 0. 大白话
@@ -49,9 +49,9 @@
 
 **匹配（写死）：**
 
-- 中文只用**两字以上**的词组，按连续子串。禁止单字「累」「赶」，禁止单独的「忍住」。
-- 英文按**词边界**（整词），不区分大小写。禁止用会嵌进更长词的碎片（`critic` 不得配 `critical`，`rush` 不得配 `brush`，`tired` 不得配 `retired`）。单独的 `behind` 不进表，只许 `falling behind` 与 `behind schedule`（`behind the scenes` 不得算）。
-- 下表误命中句子必须计 **0**（夹具测试，缺一条就红）：积累、累计、连累、赶上了、赶紧、忍住笑、critical thinking、brush、retired、behind the scenes。
+- 中文只用**两字以上**的词组，按连续子串。禁止单字「累」「赶」，禁止单独的「忍住」。禁止用会嵌进更长日常词的碎片（「累了」会误中「积累了」；「冲突」会误中「日程冲突」；「摩擦」会误中「摩擦力」；「被说」会误中「被说服」）。
+- 英文按**词边界**匹配**封闭词形清单**（不区分大小写）。**禁止前缀匹配。** 须把常用词形明列进表（如 `criticized` / `criticism` / `criticizing`，不得只写 `critic`；`avoiding` / `avoided` 须单列，不得指望 `avoid` 前缀）。禁止用会嵌进更长词或事务用语的碎片（`critic` 不得配 `critical`，`rush` 不得配 `brush`，`tired` 不得配 `retired`，单独 `conflict` 不得配 `scheduling conflict`，单独 `argument` 不得配 `an argument for`，单独 `dismissed` 不得配 `meeting dismissed`）。单独的 `behind` 不进表，只许 `falling behind` 与 `behind schedule`（`behind the scenes` 不得算）。
+- 下表误命中句子必须计 **0**（夹具测试，缺一条就红）：积累、累计、连累、积累了、连累了、赶上了、赶紧、忍住笑、摩擦力、日程冲突、被说服、critical thinking、brush、retired、behind the scenes、scheduling conflict、an argument for this approach、meeting dismissed。
 
 **危机检测先于主题统计。** 现网安全层命中的句子：不写入、不计数、不出现在主题句。测试：先喂危机句再跑计数，该句对任何键的计数必须仍是 0。
 
@@ -59,12 +59,12 @@
 
 | 规则键 | 中文名 | 中文词 | English name | English tokens |
 |---|---|---|---|---|
-| `criticized` | 被否定 / 被批评 | 批评、否定、指责、不够好、被说 | criticized | critic, blame, not good enough, dismissed |
-| `rush` | 赶 | 赶时间、赶不上、赶工、来不及 | rush | rush, hurry, deadline, falling behind, behind schedule |
-| `tired` | 累 | 好累、很累、太累、累了、累死、疲惫 | tired | tired, drained, exhausted |
-| `avoid` | 想躲开 | 躲开、逃避、不想面对、拖延 | avoid | avoid, put off, don't want to face |
+| `criticized` | 被否定 / 被批评 | 批评、否定、指责、不够好 | criticized | criticized, criticizing, criticism, blame, blamed, blaming, not good enough, felt dismissed, was dismissed, being dismissed |
+| `rush` | 赶 | 赶时间、赶不上、赶工、来不及 | rush | rush, rushed, rushing, hurry, hurried, hurrying, deadline, falling behind, behind schedule |
+| `tired` | 累 | 好累、很累、太累、累死、疲惫 | tired | tired, drained, exhausted |
+| `avoid` | 想躲开 | 躲开、逃避、不想面对、拖延 | avoid | avoid, avoiding, avoided, put off, putting off, don't want to face |
 | `unspoken` | 说不出口 | 说不出口、没说出口、忍住没说 | unspoken | couldn't say, held back, didn't speak |
-| `friction` | 起了摩擦 | 吵架、冲突、摩擦、争执 | friction | argument, conflict, friction |
+| `friction` | 起了摩擦 | 吵架、起冲突、发生冲突、争执、起摩擦、有摩擦 | friction | had a conflict, in conflict with, had an argument, got into an argument, friction |
 | `pause` | 想停一下 | 想停一下、想坐一会儿、先停 | pause | need a pause, want to sit for a bit, stop a moment |
 
 **「想停一下」抓什么：** 不是家具、也不是「去坐下吃饭」。它抓的是练习边上的那句冲动——想停下手头的事、坐一会儿。词表不用单字「坐下」，以免和日常动作撞上。
@@ -133,7 +133,7 @@
 | **语气** | 固定观察句。纠正闸挡住标签 |
 | **职责** | 不把第一层改成日记；不读 T106；不挂圆点；不重开生成 |
 
-无未决产品冲突。代号保持 **T105**。
+无未决产品冲突。治理代号 **T109**（本文件名仍含历史 t105）。
 
 ## 11. 变体矩阵
 

@@ -208,6 +208,21 @@ import {
   hasValidConfideConsent,
   recordConfideConsent
 } from '../core/confide/confideConsent.js';
+import {
+  considerGrowthJournalAfterSend,
+  writeGrowthJournalConsent,
+  appendGrowthJournalEntry
+} from '../core/growthJournal/growthJournalStore.js';
+import { shouldShowInnerMirrorLeave } from '../core/innerMirror/innerMirrorMount.js';
+import { isInnerMirrorCrisisRoute } from '../core/innerMirror/innerMirrorCrisis.js';
+import {
+  addInnerMirrorChangeMoment,
+  correctInnerMirrorEntry,
+  forgetInnerMirror,
+  leaveInnerMirrorEntry,
+  readInnerMirrorState
+} from '../core/innerMirror/innerMirrorStore.js';
+import { buildInnerMirrorWeeklyReview } from '../core/innerMirror/innerMirrorWeeklyReview.js';
 
 const STYLE_ID = 'confide-to-yin-card-styles-v4';
 const FADE_MS = OVERLAY_BACKDROP_FADE_MS;
@@ -241,6 +256,12 @@ export class ConfideToYinUI {
     this._sending = false;
     this._sendEpoch = 0;
     this._voiceRawForSend = null;
+    this._pendingGrowthJournalText = null;
+    this._growthJournalSaving = false;
+    this._innerMirrorEntryId = null;
+    this._innerMirrorPendingText = null;
+    this._innerMirrorSaving = false;
+    this._innerMirrorWeeklyOpen = false;
     this._operatingOwnsMic = false;
     /** @type {((text: string) => void) | null} */
     this._operatingConfirmTypedSubmit = null;
@@ -356,6 +377,177 @@ export class ConfideToYinUI {
       this.memoryConsentTitle,
       this.memoryConsentCopy,
       this.memoryConsentActions
+    );
+
+    this.journalConsentWrap = document.createElement('div');
+    this.journalConsentWrap.className = 'confide-to-yin__memory-consent';
+    this.journalConsentWrap.dataset.testid = 'confide-growth-journal-ask';
+    this.journalConsentWrap.hidden = true;
+    this.journalConsentWrap.setAttribute('role', 'region');
+    this.journalConsentWrap.setAttribute('aria-live', 'polite');
+
+    this.journalConsentTitle = document.createElement('p');
+    this.journalConsentTitle.className = 'confide-to-yin__memory-consent-title';
+    this.journalConsentTitle.dataset.testid = 'confide-growth-journal-ask-title';
+
+    this.journalConsentCopy = document.createElement('p');
+    this.journalConsentCopy.className = 'confide-to-yin__memory-consent-copy';
+
+    this.journalConsentStatus = document.createElement('p');
+    this.journalConsentStatus.className = 'confide-to-yin__memory-consent-copy';
+    this.journalConsentStatus.dataset.testid = 'confide-growth-journal-status';
+    this.journalConsentStatus.hidden = true;
+
+    this.journalConsentActions = document.createElement('div');
+    this.journalConsentActions.className = 'confide-to-yin__memory-consent-actions';
+
+    this.journalConsentKeepBtn = document.createElement('button');
+    this.journalConsentKeepBtn.type = 'button';
+    this.journalConsentKeepBtn.className =
+      'confide-to-yin__btn confide-to-yin__btn--primary';
+    this.journalConsentKeepBtn.dataset.testid = 'confide-growth-journal-keep';
+    this.journalConsentKeepBtn.addEventListener('click', () =>
+      this._onGrowthJournalChoice(true)
+    );
+
+    this.journalConsentSkipBtn = document.createElement('button');
+    this.journalConsentSkipBtn.type = 'button';
+    this.journalConsentSkipBtn.className =
+      'confide-to-yin__btn confide-to-yin__btn--ghost';
+    this.journalConsentSkipBtn.dataset.testid = 'confide-growth-journal-skip';
+    this.journalConsentSkipBtn.addEventListener('click', () =>
+      this._onGrowthJournalChoice(false)
+    );
+
+    this.journalConsentActions.append(
+      this.journalConsentKeepBtn,
+      this.journalConsentSkipBtn
+    );
+    this.journalConsentWrap.append(
+      this.journalConsentTitle,
+      this.journalConsentCopy,
+      this.journalConsentStatus,
+      this.journalConsentActions
+    );
+
+    this.innerMirrorWrap = document.createElement('div');
+    this.innerMirrorWrap.className = 'confide-to-yin__memory-consent';
+    this.innerMirrorWrap.dataset.testid = 'inner-mirror-actions';
+    this.innerMirrorWrap.hidden = true;
+    this.innerMirrorWrap.setAttribute('role', 'region');
+    this.innerMirrorWrap.setAttribute('aria-live', 'polite');
+
+    this.innerMirrorStatus = document.createElement('p');
+    this.innerMirrorStatus.className = 'confide-to-yin__memory-consent-copy';
+    this.innerMirrorStatus.dataset.testid = 'inner-mirror-status';
+
+    this.innerMirrorActions = document.createElement('div');
+    this.innerMirrorActions.className = 'confide-to-yin__memory-consent-actions';
+
+    this.innerMirrorLeaveBtn = document.createElement('button');
+    this.innerMirrorLeaveBtn.type = 'button';
+    this.innerMirrorLeaveBtn.className =
+      'confide-to-yin__btn confide-to-yin__btn--primary';
+    this.innerMirrorLeaveBtn.dataset.testid = 'inner-mirror-leave';
+    this.innerMirrorLeaveBtn.addEventListener('click', () => this._onInnerMirrorLeave());
+
+    this.innerMirrorForgetBtn = document.createElement('button');
+    this.innerMirrorForgetBtn.type = 'button';
+    this.innerMirrorForgetBtn.className =
+      'confide-to-yin__btn confide-to-yin__btn--ghost';
+    this.innerMirrorForgetBtn.dataset.testid = 'inner-mirror-forget';
+    this.innerMirrorForgetBtn.hidden = true;
+    this.innerMirrorForgetBtn.addEventListener('click', () => this._onInnerMirrorForget());
+
+    this.innerMirrorCorrectBtn = document.createElement('button');
+    this.innerMirrorCorrectBtn.type = 'button';
+    this.innerMirrorCorrectBtn.className =
+      'confide-to-yin__btn confide-to-yin__btn--ghost';
+    this.innerMirrorCorrectBtn.dataset.testid = 'inner-mirror-correct';
+    this.innerMirrorCorrectBtn.hidden = true;
+    this.innerMirrorCorrectBtn.addEventListener('click', () => this._onInnerMirrorCorrectStart());
+
+    this.innerMirrorActions.append(
+      this.innerMirrorLeaveBtn,
+      this.innerMirrorForgetBtn,
+      this.innerMirrorCorrectBtn
+    );
+
+    this.innerMirrorCorrectInput = document.createElement('textarea');
+    this.innerMirrorCorrectInput.className = 'confide-to-yin__input';
+    this.innerMirrorCorrectInput.dataset.testid = 'inner-mirror-correct-input';
+    this.innerMirrorCorrectInput.hidden = true;
+    this.innerMirrorCorrectInput.rows = 2;
+    this.innerMirrorCorrectInput.maxLength = 280;
+
+    this.innerMirrorCorrectSaveBtn = document.createElement('button');
+    this.innerMirrorCorrectSaveBtn.type = 'button';
+    this.innerMirrorCorrectSaveBtn.className =
+      'confide-to-yin__btn confide-to-yin__btn--primary';
+    this.innerMirrorCorrectSaveBtn.dataset.testid = 'inner-mirror-correct-save';
+    this.innerMirrorCorrectSaveBtn.hidden = true;
+    this.innerMirrorCorrectSaveBtn.addEventListener('click', () =>
+      this._onInnerMirrorCorrectSave()
+    );
+
+    this.innerMirrorWeeklyOpenBtn = document.createElement('button');
+    this.innerMirrorWeeklyOpenBtn.type = 'button';
+    this.innerMirrorWeeklyOpenBtn.className =
+      'confide-to-yin__btn confide-to-yin__btn--ghost';
+    this.innerMirrorWeeklyOpenBtn.dataset.testid = 'inner-mirror-weekly-open';
+    this.innerMirrorWeeklyOpenBtn.addEventListener('click', () =>
+      this._onInnerMirrorWeeklyOpen()
+    );
+
+    this.innerMirrorWeeklyPanel = document.createElement('div');
+    this.innerMirrorWeeklyPanel.dataset.testid = 'inner-mirror-weekly';
+    this.innerMirrorWeeklyPanel.hidden = true;
+
+    this.innerMirrorWeeklyBody = document.createElement('p');
+    this.innerMirrorWeeklyBody.className = 'confide-to-yin__memory-consent-copy';
+    this.innerMirrorWeeklyBody.dataset.testid = 'inner-mirror-weekly-body';
+
+    this.innerMirrorAskBtn = document.createElement('button');
+    this.innerMirrorAskBtn.type = 'button';
+    this.innerMirrorAskBtn.className = 'confide-to-yin__btn confide-to-yin__btn--ghost';
+    this.innerMirrorAskBtn.dataset.testid = 'inner-mirror-ask-once';
+    this.innerMirrorAskBtn.hidden = true;
+    this.innerMirrorAskBtn.addEventListener('click', () => this._onInnerMirrorCorrectStart());
+
+    this.innerMirrorChangeList = document.createElement('p');
+    this.innerMirrorChangeList.className = 'confide-to-yin__memory-consent-copy';
+    this.innerMirrorChangeList.dataset.testid = 'inner-mirror-change-list';
+
+    this.innerMirrorChangeInput = document.createElement('textarea');
+    this.innerMirrorChangeInput.className = 'confide-to-yin__input';
+    this.innerMirrorChangeInput.dataset.testid = 'inner-mirror-change-input';
+    this.innerMirrorChangeInput.rows = 2;
+    this.innerMirrorChangeInput.maxLength = 280;
+
+    this.innerMirrorChangeSaveBtn = document.createElement('button');
+    this.innerMirrorChangeSaveBtn.type = 'button';
+    this.innerMirrorChangeSaveBtn.className =
+      'confide-to-yin__btn confide-to-yin__btn--primary';
+    this.innerMirrorChangeSaveBtn.dataset.testid = 'inner-mirror-change-save';
+    this.innerMirrorChangeSaveBtn.addEventListener('click', () =>
+      this._onInnerMirrorChangeSave()
+    );
+
+    this.innerMirrorWeeklyPanel.append(
+      this.innerMirrorWeeklyBody,
+      this.innerMirrorAskBtn,
+      this.innerMirrorChangeList,
+      this.innerMirrorChangeInput,
+      this.innerMirrorChangeSaveBtn
+    );
+
+    this.innerMirrorWrap.append(
+      this.innerMirrorStatus,
+      this.innerMirrorActions,
+      this.innerMirrorCorrectInput,
+      this.innerMirrorCorrectSaveBtn,
+      this.innerMirrorWeeklyOpenBtn,
+      this.innerMirrorWeeklyPanel
     );
 
     this.consentWrap = document.createElement('div');
@@ -579,6 +771,8 @@ export class ConfideToYinUI {
       this.userEl,
       this.thinkingEl,
       this.replyEl,
+      this.journalConsentWrap,
+      this.innerMirrorWrap,
       this.operatingConfirmEl,
       this.secondaryLinks,
       this.helpResourcesPanel,
@@ -650,6 +844,9 @@ export class ConfideToYinUI {
     this._memoryConsentSaving = false;
     this._chatConsentSaving = false;
     this._hideMemoryConsent();
+    this._hideGrowthJournalAsk();
+    this._hideInnerMirrorActions();
+    this._pendingGrowthJournalText = null;
     this._resetChatConsentBoxes();
     this._sendEpoch += 1;
     this._sending = false;
@@ -685,6 +882,9 @@ export class ConfideToYinUI {
     this._memoryConsentSaving = false;
     this._chatConsentSaving = false;
     this._hideMemoryConsent();
+    this._hideGrowthJournalAsk();
+    this._hideInnerMirrorActions();
+    this._pendingGrowthJournalText = null;
     this._collapseHelpResourcesPanel();
     this.hideGenerateLayer({ unload: false });
     this._voiceInputChrome?.reset();
@@ -839,6 +1039,7 @@ export class ConfideToYinUI {
     this.memoryConsentTitle.textContent = t('YIN_MEMORY_CONSENT_TITLE');
     this.memoryConsentAllowBtn.textContent = t('YIN_MEMORY_CONSENT_ALLOW');
     this.memoryConsentDenyBtn.textContent = t('YIN_MEMORY_CONSENT_DENY');
+    this._applyGrowthJournalCopy();
     if (this.memoryListLink) {
       this.memoryListLink.textContent = t('YIN_MEMORY_PANEL_LINK');
       this.memoryListLink.hidden = !hasYinPersonalMemoryBridge();
@@ -1115,6 +1316,7 @@ export class ConfideToYinUI {
     if (researchRouteClass) {
       noteCoPracticeResearchRouteClass(undefined, researchRouteClass);
     }
+    this._considerGrowthJournalAfterReply(asked, shown.route);
     this._l2Turns.push({ role: 'user', text: asked });
     this._l2Turns.push({
       role: 'yin',
@@ -1167,6 +1369,7 @@ export class ConfideToYinUI {
       route: shown.route,
       source: shown.source
     });
+    this._syncInnerMirrorAfterReply(asked, shown.route);
   }
 
   _stopConfideTts() {
@@ -1398,6 +1601,313 @@ export class ConfideToYinUI {
     if (!this.memoryConsentWrap) return;
     this.memoryConsentWrap.hidden = true;
     this._syncSendEnabled();
+  }
+
+  _applyGrowthJournalCopy() {
+    if (!this.journalConsentWrap) return;
+    this.journalConsentTitle.textContent = t('GROWTH_JOURNAL_ASK_TITLE');
+    this.journalConsentCopy.textContent = t('GROWTH_JOURNAL_ASK_BODY');
+    this.journalConsentKeepBtn.textContent = t('GROWTH_JOURNAL_ASK_KEEP');
+    this.journalConsentSkipBtn.textContent = t('GROWTH_JOURNAL_ASK_NOT_NOW');
+    this._applyInnerMirrorCopy();
+  }
+
+
+  _applyInnerMirrorCopy() {
+    if (!this.innerMirrorLeaveBtn) return;
+    this.innerMirrorLeaveBtn.textContent = t('INNER_MIRROR_LEAVE');
+    this.innerMirrorForgetBtn.textContent = t('INNER_MIRROR_FORGET');
+    this.innerMirrorCorrectBtn.textContent = t('INNER_MIRROR_CORRECT');
+    this.innerMirrorCorrectSaveBtn.textContent = t('INNER_MIRROR_CORRECT_SAVE');
+    this.innerMirrorCorrectInput.setAttribute('aria-label', t('INNER_MIRROR_CORRECT_PROMPT'));
+    if (this.innerMirrorWeeklyOpenBtn) {
+      this.innerMirrorWeeklyOpenBtn.textContent = t('INNER_MIRROR_WEEKLY_OPEN');
+    }
+    if (this.innerMirrorChangeSaveBtn) {
+      this.innerMirrorChangeSaveBtn.textContent = t('INNER_MIRROR_CHANGE_SAVE');
+    }
+    if (this.innerMirrorChangeInput) {
+      this.innerMirrorChangeInput.setAttribute('aria-label', t('INNER_MIRROR_CHANGE_PROMPT'));
+    }
+    if (this._innerMirrorWeeklyOpen) this._renderInnerMirrorWeekly();
+  }
+
+  _innerMirrorWeeklyCopy() {
+    return {
+      notEnough: t('INNER_MIRROR_NOT_ENOUGH'),
+      themeLine: t('INNER_MIRROR_WEEKLY_LINE'),
+      askOnce: t('INNER_MIRROR_ASK_ONCE'),
+      labels: {
+        criticized: t('INNER_MIRROR_LABEL_CRITICIZED'),
+        rush: t('INNER_MIRROR_LABEL_RUSH'),
+        tired: t('INNER_MIRROR_LABEL_TIRED'),
+        avoid: t('INNER_MIRROR_LABEL_AVOID'),
+        unspoken: t('INNER_MIRROR_LABEL_UNSPOKEN'),
+        friction: t('INNER_MIRROR_LABEL_FRICTION'),
+        pause: t('INNER_MIRROR_LABEL_PAUSE')
+      }
+    };
+  }
+
+  _renderInnerMirrorWeekly() {
+    if (!this.innerMirrorWeeklyPanel) return;
+    const review = buildInnerMirrorWeeklyReview(
+      readInnerMirrorState(this._innerMirrorStorage()),
+      { copy: this._innerMirrorWeeklyCopy() }
+    );
+    this.innerMirrorWeeklyBody.textContent = review.lines.filter(Boolean).join('\n');
+    const showAsk = review.kind === 'themes' && Boolean(review.ask);
+    this.innerMirrorAskBtn.hidden = !showAsk;
+    this.innerMirrorAskBtn.textContent = review.ask || t('INNER_MIRROR_ASK_ONCE');
+    const moments = readInnerMirrorState(this._innerMirrorStorage()).changeMoments || [];
+    this.innerMirrorChangeList.textContent = moments.map((row) => row.text).join('\n');
+    this.innerMirrorWeeklyPanel.hidden = !this._innerMirrorWeeklyOpen;
+  }
+
+  _onInnerMirrorWeeklyOpen() {
+    this._innerMirrorWeeklyOpen = true;
+    this._renderInnerMirrorWeekly();
+  }
+
+  _onInnerMirrorChangeSave() {
+    if (this._innerMirrorSaving) return;
+    this._innerMirrorSaving = true;
+    const result = addInnerMirrorChangeMoment(this._innerMirrorStorage(), {
+      text: this.innerMirrorChangeInput.value,
+      locale: getLocale()
+    });
+    this._innerMirrorSaving = false;
+    if (!result.ok) {
+      this.innerMirrorChangeList.textContent = t(
+        result.reason === 'crisis' ? 'INNER_MIRROR_CRISIS_BLOCK' : 'INNER_MIRROR_CHANGE_ERROR'
+      );
+      return;
+    }
+    this.innerMirrorChangeInput.value = '';
+    this._renderInnerMirrorWeekly();
+  }
+
+  _hideInnerMirrorActions() {
+    if (!this.innerMirrorWrap) return;
+    this.innerMirrorWrap.hidden = true;
+    this.innerMirrorForgetBtn.hidden = true;
+    this.innerMirrorCorrectBtn.hidden = true;
+    this.innerMirrorCorrectInput.hidden = true;
+    this.innerMirrorCorrectSaveBtn.hidden = true;
+    this.innerMirrorLeaveBtn.hidden = false;
+    this.innerMirrorLeaveBtn.disabled = false;
+    this.innerMirrorStatus.textContent = '';
+    this._innerMirrorEntryId = null;
+    this._innerMirrorPendingText = null;
+    this._innerMirrorSaving = false;
+    this._innerMirrorWeeklyOpen = false;
+    if (this.innerMirrorWeeklyPanel) this.innerMirrorWeeklyPanel.hidden = true;
+    if (this.innerMirrorAskBtn) this.innerMirrorAskBtn.hidden = true;
+    if (this.innerMirrorWeeklyBody) this.innerMirrorWeeklyBody.textContent = '';
+    if (this.innerMirrorChangeList) this.innerMirrorChangeList.textContent = '';
+    if (this.innerMirrorChangeInput) this.innerMirrorChangeInput.value = '';
+  }
+
+  _innerMirrorStorage() {
+    try {
+      return globalThis.localStorage ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  _syncInnerMirrorAfterReply(text, route) {
+    const asked = String(text || '').trim();
+    this._hideInnerMirrorActions();
+    if (!asked) return;
+    const widthPx = typeof window !== 'undefined' ? window.innerWidth : 0;
+    const show = shouldShowInnerMirrorLeave({
+      locale: getLocale(),
+      widthPx,
+      crisis: isInnerMirrorCrisisRoute(route),
+      mountEnabled: this.handlers.innerMirrorLeaveMounted
+    });
+    if (!show) return;
+    this._innerMirrorPendingText = asked;
+    this._innerMirrorPendingRoute = route;
+    this.innerMirrorWrap.hidden = false;
+    this.innerMirrorLeaveBtn.hidden = false;
+    this.innerMirrorStatus.textContent = '';
+  }
+
+  _onInnerMirrorLeave() {
+    if (this._innerMirrorSaving) return;
+    const text = this._innerMirrorPendingText;
+    if (!text) return;
+    this._innerMirrorSaving = true;
+    this.innerMirrorLeaveBtn.disabled = true;
+    const written = leaveInnerMirrorEntry(this._innerMirrorStorage(), {
+      text,
+      route: this._innerMirrorPendingRoute,
+      locale: getLocale()
+    });
+    this._innerMirrorSaving = false;
+    if (!written.ok) {
+      this.innerMirrorLeaveBtn.disabled = false;
+      this.innerMirrorStatus.textContent = t(
+        written.reason === 'crisis' ? 'INNER_MIRROR_CRISIS_BLOCK' : 'INNER_MIRROR_SAVE_ERROR'
+      );
+      if (written.reason === 'crisis') this.innerMirrorLeaveBtn.hidden = true;
+      return;
+    }
+    this._innerMirrorEntryId = written.entry.id;
+    this.innerMirrorLeaveBtn.hidden = true;
+    this.innerMirrorForgetBtn.hidden = false;
+    this.innerMirrorCorrectBtn.hidden = false;
+    this.innerMirrorStatus.textContent = t('INNER_MIRROR_LEFT');
+    if (this._innerMirrorWeeklyOpen) this._renderInnerMirrorWeekly();
+  }
+
+  _onInnerMirrorForget() {
+    if (this._innerMirrorSaving) return;
+    this._innerMirrorSaving = true;
+    const result = forgetInnerMirror(this._innerMirrorStorage(), {
+      id: this._innerMirrorEntryId
+    });
+    this._innerMirrorSaving = false;
+    if (!result.ok) {
+      this.innerMirrorStatus.textContent = t('INNER_MIRROR_FORGET_ERROR');
+      return;
+    }
+    this._hideInnerMirrorActions();
+    this.innerMirrorWrap.hidden = false;
+    this.innerMirrorStatus.textContent = t('INNER_MIRROR_FORGOTTEN');
+  }
+
+  _onInnerMirrorCorrectStart() {
+    this.innerMirrorCorrectInput.hidden = false;
+    this.innerMirrorCorrectSaveBtn.hidden = false;
+    this.innerMirrorCorrectInput.value = this._innerMirrorPendingText || '';
+    this.innerMirrorCorrectInput.focus();
+  }
+
+  _onInnerMirrorCorrectSave() {
+    if (this._innerMirrorSaving || !this._innerMirrorEntryId) return;
+    this._innerMirrorSaving = true;
+    const result = correctInnerMirrorEntry(this._innerMirrorStorage(), {
+      id: this._innerMirrorEntryId,
+      replacement: this.innerMirrorCorrectInput.value,
+      locale: getLocale()
+    });
+    this._innerMirrorSaving = false;
+    if (result.reason === 'crisis') {
+      this.innerMirrorCorrectInput.hidden = true;
+      this.innerMirrorCorrectSaveBtn.hidden = true;
+      this.innerMirrorStatus.textContent = t('INNER_MIRROR_CRISIS_BLOCK');
+      return;
+    }
+    if (!result.ok) {
+      this.innerMirrorStatus.textContent = t('INNER_MIRROR_SAVE_ERROR');
+      return;
+    }
+    this.innerMirrorCorrectInput.hidden = true;
+    this.innerMirrorCorrectSaveBtn.hidden = true;
+    this.innerMirrorStatus.textContent = t('INNER_MIRROR_CORRECTED');
+    if (this._innerMirrorWeeklyOpen) this._renderInnerMirrorWeekly();
+  }
+
+  _hideGrowthJournalAsk() {
+    if (!this.journalConsentWrap) return;
+    this.journalConsentWrap.hidden = true;
+    this.journalConsentActions.hidden = true;
+    this.journalConsentStatus.hidden = true;
+    this.journalConsentStatus.textContent = '';
+    if (this.journalConsentTitle) this.journalConsentTitle.hidden = false;
+    if (this.journalConsentCopy) this.journalConsentCopy.hidden = false;
+    this._growthJournalSaving = false;
+    if (this.journalConsentKeepBtn) this.journalConsentKeepBtn.disabled = false;
+    if (this.journalConsentSkipBtn) this.journalConsentSkipBtn.disabled = false;
+  }
+
+  /**
+   * @param {string} text
+   * @param {string} route
+   */
+  _considerGrowthJournalAfterReply(text, route) {
+    let storage = null;
+    try {
+      storage = globalThis.localStorage ?? null;
+    } catch {
+      storage = null;
+    }
+    const result = considerGrowthJournalAfterSend({ storage, text, route });
+    this._pendingGrowthJournalText = null;
+    if (result.action !== 'written') {
+      this._hideGrowthJournalAsk();
+      return;
+    }
+    this._applyGrowthJournalCopy();
+    this.journalConsentActions.hidden = true;
+    this.journalConsentKeepBtn.disabled = true;
+    this.journalConsentSkipBtn.disabled = true;
+    this.journalConsentStatus.hidden = false;
+    this.journalConsentStatus.textContent = t('GROWTH_JOURNAL_SAVED');
+    if (result.showPolicyNotice) {
+      this.journalConsentTitle.hidden = false;
+      this.journalConsentCopy.hidden = false;
+    } else {
+      this.journalConsentTitle.hidden = true;
+      this.journalConsentCopy.hidden = true;
+    }
+    this.journalConsentWrap.hidden = false;
+  }
+
+  /**
+   * @param {boolean} keep
+   */
+  _onGrowthJournalChoice(keep) {
+    if (this._growthJournalSaving) return;
+    this._growthJournalSaving = true;
+    this.journalConsentKeepBtn.disabled = true;
+    this.journalConsentSkipBtn.disabled = true;
+    let storage = null;
+    try {
+      storage = globalThis.localStorage ?? null;
+    } catch {
+      storage = null;
+    }
+    const pending = this._pendingGrowthJournalText;
+    try {
+      if (keep) {
+        writeGrowthJournalConsent(storage, 'granted');
+        const written = pending
+          ? appendGrowthJournalEntry(storage, {
+              text: pending,
+              source: 'confide'
+            })
+          : { ok: true };
+        if (!written.ok) {
+          this.journalConsentStatus.hidden = false;
+          this.journalConsentStatus.textContent = t('GROWTH_JOURNAL_SAVE_ERROR');
+          this.journalConsentKeepBtn.disabled = false;
+          this.journalConsentSkipBtn.disabled = false;
+          this._growthJournalSaving = false;
+          return;
+        }
+        this._pendingGrowthJournalText = null;
+        this.journalConsentActions.hidden = true;
+        this.journalConsentStatus.hidden = false;
+        this.journalConsentStatus.textContent = t('GROWTH_JOURNAL_SAVED');
+        this.journalConsentWrap.hidden = false;
+      } else {
+        writeGrowthJournalConsent(storage, 'declined');
+        this._pendingGrowthJournalText = null;
+        this.journalConsentActions.hidden = true;
+        this.journalConsentStatus.hidden = false;
+        this.journalConsentStatus.textContent = t('GROWTH_JOURNAL_SKIPPED');
+      }
+    } catch {
+      this.journalConsentStatus.hidden = false;
+      this.journalConsentStatus.textContent = t('GROWTH_JOURNAL_SAVE_ERROR');
+      this.journalConsentKeepBtn.disabled = false;
+      this.journalConsentSkipBtn.disabled = false;
+    }
+    this._growthJournalSaving = false;
   }
 
   /** First open only — before any L3 send (SCENARIO AG · Slice 1a). */

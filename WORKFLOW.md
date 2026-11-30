@@ -272,7 +272,8 @@ gh pr create --base develop --head "$(git branch --show-current)" --title "…" 
 > **本小节为 SSOT**（索引：`RULES_INDEX.md` → `git-task-preflight`）。常驻：`.cursor/rules/task-preflight.mdc`。脚本：`scripts/task-preflight.sh`。CI：`.github/workflows/task-doc-sync.yml`（检查名 **`task-doc-sync`**）。  
 > 与上一小节 `git-pr-next-step-gate` **互补，不互相替代**：那条回答「有没有 PR / 待合还是已合」；本条回答「文档里的待做能不能当真」以及「发现过期后还要不要等口令」。
 
-**总原则**：git / GitHub 的合并记录是任务（Tn）状态的**唯一真相**。`GLOSSARY.md` / `SCHEDULING_GLOSSARY.md` / `TASKS.md` / 队列 / 口令表里的「待做 / 立即做 / Brief 已点头 / 进行中」只是**可能已过期的缓存**。文档与 git 冲突时以 git 为准。**禁止仅凭文档里的「待做」状态就开始实现。**
+**总原则**：git / GitHub 的合并记录是任务（Tn）状态的**唯一真相**。`GLOSSARY.md` / `SCHEDULING_GLOSSARY.md` / `TASKS.md` / 队列 / 口令表里的「待做 / 立即做 / Brief 已点头 / 进行中」只是**可能已过期的缓存**。文档与 git 冲突时以 git 为准。**禁止仅凭文档里的「待做」状态就开始实现。**  
+用户**原话**是否做完，另读 [`ISSUE_LEDGER.md`](focus-tiger/docs/ISSUE_LEDGER.md)（及 `issue-entries/`）：已合并 PR 覆盖了窄改法 **≠** 原话已完成。账本该句仍「未经用户点过」或原话检查仍红 → **禁止**预检结论 A。详见「用户原话检查：先红后绿」。
 
 **触发**：用户或交接出现任务 ID（`T` + 数字）并伴随开工 / 实现 / 第 N 刀 / 按 Brief / 继续做 / 重做 / 补做 / 开分支 / 开 PR。
 
@@ -481,6 +482,34 @@ Safari 仍是 `http://127.0.0.1:5173/?product=1`。切完后硬刷新一次，�
 
 **反面教材**：`feature/wide-idle-more-menu` 建在窄屏初版 tip 上、未跟随后续窄屏修复 → 宽屏复现已修 bug（2026-07-21）。
 
+### 并行枢纽 PR 与冒烟纪律（硬闸 · N18）
+
+> **本小节为 SSOT**（索引：`RULES_INDEX.md` → `git-hub-pr-smoke-discipline`）。按需层：`.cursor/rules/focus-tiger-hub-pr-smoke-discipline.mdc`。  
+> 背景：2026-11-27–28 一批并行 PR 同时改 Idle chrome 枢纽，叠加 Linux CI 验 Mac 桌面行为、红底座叠刀与 `FT_SKIP_PRE_PUSH_SMOKE` 推送，导致冲突与 `test:pr-smoke` 成片红（与「并行 worktree」「姊妹线同步」**叠加**，不替代）。  
+> 冒烟失败须先按 [`focus-tiger/docs/PR_SMOKE_FAILURE_CLASSES.md`](focus-tiger/docs/PR_SMOKE_FAILURE_CLASSES.md) 归类，再决定修或重跑（见 `focus-tiger-pr-smoke-gates.mdc`）。
+
+#### 枢纽路径（同一时间只允许一个 OPEN **功能/fix** PR 改下列路径）
+
+| 枢纽 | 典型路径（以代码为准，非穷举） |
+|---|---|
+| 宽屏 More 菜单 | `focus-tiger/src/ui/WideIdleMoreMenu.js` · `wideMenu*` · `idleChromeOrchestration.js` · `listSecondaryChromeEntries` 契约测试 |
+| 偏好嵌页 / Preferences sheet | `preferenceSheetEmbed.js` · `preferencesCenterCatalog.js` · `WorkEndPreferenceUI.js` · 相关 `*-pref-*` e2e |
+| 玻璃卡叠层 | `glassCardDeck.js` · `bringGlassCardToFront` · `GLASS_CARD_KEEP_STYLESHEET_Z` 受保护路径 |
+
+1. **同一枢纽同时只留 1 个 OPEN 功能/fix PR**。下一刀须等上一 PR **合入 `develop`** 后从 **当时 `origin/develop` tip** 新建旁支；或 **stacked PR** 且描述写明 `Depends on #NNN` / `stacked on` + 依赖 PR 已绿。  
+   **禁止**两条 OPEN PR 改上表同一枢纽（`dependabot/*` 与纯 `docs/*` 治理 PR 除外）。  
+   Agent 开第二刀前须 `gh pr list --state open` 扫 head 文件是否命中上表；命中则停手、先 rebase/合依赖或排队。  
+2. **底座 PR 冒烟红，禁止叠进下一刀**。若 PR A 的 Required `test:pr-smoke` 或本地 `test:e2e:smoke` 红，**禁止**在含 A 的 commit 上继续写 B 的功能提交；须先修绿 A，或从 B **拿掉** A 已覆盖的文件后再开 PR。  
+   **禁止**「cherry-pick 另一 OPEN PR 的整 commit」进本 PR 当 workaround（例：节奏开关修复已单独 PR 时，圈修复 PR 不得再叠那颗 commit）。  
+3. **本地必跑已红，禁止 skip 推送功能/fix PR**。`npm run test:e2e:smoke`（或 `smoke:required`）红时 **禁止** `git push` 该旁支，**禁止** `FT_SKIP_PRE_PUSH_SMOKE=1` / `FT_SKIP_PRE_PUSH_STARTUP=1` 推产品改动。  
+   唯一例外：纯 `docs/*` / `type:process` PR（无 `focus-tiger/src` diff），或 PO **单独** 开流程 PR 下调必跑范围（不得在功能 PR 里偷偷改闸或跳过）。  
+4. **桌面 / Mac 专有单测须注入平台，禁止绑死 runner `process.platform`**。覆盖 Input Monitoring、Darwin 快捷键、Companion 路径等行为的单测须：`create*(…, { platform: 'darwin' })` 或等效注入；Linux CI 上 **skip** 须写明原因且不得替代产品断言。  
+   实现侧宜接受可注入 `platform`（见 #1922 `sensorBridge`）；**禁止**在 Ubuntu 上靠真实 `process.platform` 断言「用户偏好仍为开」。  
+5. **`docs:sync` 机器块冲突：取 `develop`，不当产品冲突**。`git merge origin/develop` 若冲突**仅**在 `scripts/docs-sync.js` 的 `DOCS_SYNC_MACHINE_BLOCK_PATHS`（含 [`kb-live-gap-audit.md`](focus-tiger/docs/kb-live-gap-audit.md) 日期戳等），须 **保留 `origin/develop` 版本** 并完成 merge，或跑 `focus-tiger/scripts/batch-merge-develop-open-prs.sh`（语义冲突仍中止）。  
+   **禁止**把机器块手工改当成需要 PO 拍板的产品分歧；合入后 `npm run docs:check` 须绿。
+
+**与 wide-menu Brief 分支纪律的关系**：[`task-wide-menu-radial-index.md`](focus-tiger/docs/task-briefs/task-wide-menu-radial-index.md)「分支纪律」仍是宽屏扇形历史线细则；**本条是仓级硬闸**，覆盖上述三枢纽及冒烟叠刀。
+
 ### 中高风险功能落地：先套降险 Playbook（引用）
 
 > **政策 SSOT**：[`focus-tiger/docs/RISK_MITIGATION_PLAYBOOK.md`](focus-tiger/docs/RISK_MITIGATION_PLAYBOOK.md)（索引：`RULES_INDEX.md` → `risk-mitigation-playbook`）。  
@@ -523,6 +552,15 @@ Safari 仍是 `http://127.0.0.1:5173/?product=1`。切完后硬刷新一次，�
 | **关单级人工验收**（`qa-develop-tip`） | **已合入 `develop` 之后**（可批量） | **仅**当时 `origin/develop` tip | 决定 TEST_TRACKER 能否标「已通过」/ 关闭「有问题」；决定能否声称「已修复」 |
 
 关单只认 develop tip，因此 **关单级人工测试的默认路径就是先合再测**。feature 上的试跑仍 **不得**单独当作关单证据（见 `TEST_TRACKER.md`）。**禁止**把「已合入 develop」写成「已验证 / 已修复」。
+
+#### 用户原话检查：先红后绿 · 发布门闩（不挡合并）（PO 2026-11-28）
+
+> 与上表两层验收并列：合入仍只认 CI 绿；本条管 **检查写哪句话** 以及 **哪一层挡住 12/8 首包**。叙事见 `DEV_WORKFLOW_QUALITY.md` §7.3。
+
+1. **先红后绿（原话）**：用户书面原话要修的可见行为，须先写成自动化检查（e2e 断言位置 / 可达性 / 点后 1 秒内目标可见；**禁止**像素对比）。该检查须在 **当时 `origin/develop` tip** 上先失败（红，附输出），再修到绿。断言须引用原话，或用户点头过的可量改写（例：「指南针放大」→ 双方同意的像素下限）。窄改法若在 develop 上已经绿、原话仍红 → **不得**把该 PR 当成原话已完成。  
+2. **合入口不变**：本条 **不**把人工点过写成合入 `develop` 的阻塞。第 2 条「合入门闩 = CI 绿」仍有效。  
+3. **发布门闩**：[`ISSUE_LEDGER.md`](focus-tiger/docs/ISSUE_LEDGER.md) 里标记为挡住首包、且「未经用户在固定 QA 树点过」的原话，挡住 **邀请制首包发出**（见 [`first-package-written-risk-acceptance.md`](focus-tiger/docs/audit/first-package-written-risk-acceptance.md)），**不**挡合并。  
+4. **预检读账本**：结论 A「已完成」须覆盖 **用户原话**，不是「已有合并 PR」。账本该句仍写未点过 / 原话仍红 → **禁止**结论 A。见上一节 `git-task-preflight`。
 
 #### 合入前是否须同步（rebase/merge）`develop`——可执行判断
 
