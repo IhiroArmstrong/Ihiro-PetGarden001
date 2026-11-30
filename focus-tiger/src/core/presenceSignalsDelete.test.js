@@ -15,8 +15,8 @@ import {
   readReflectionBundles
 } from './presenceSignalsDelete.js';
 
-// Must stay within PRESENCE_SIGNALS_FREE_TEXT_RETENTION_DAYS of real time (see reflectionPresenceBridge.test.js).
-const FIXTURE_NOW = new Date('2026-11-28T12:00:00.000Z');
+/** Strategy A window is calendar-relative; keep fixtures inside it (not a frozen ISO date). */
+const FIXTURE_NOW = new Date(Date.now() - 60 * 60 * 1000);
 
 function mockStorage() {
   /** @type {Record<string, string>} */

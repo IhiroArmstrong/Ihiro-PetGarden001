@@ -640,7 +640,19 @@ git log HEAD..origin/develop --stat  # develop 上多出来、本支还没有的
 - 合进 **`main`**（永远须你明确下令；见 `git-merge-main`）。  
 - **生产 Worker Redeploy**（永远须你明确说「部署」；见 `prod-worker-deploy`）。  
 - 「请安排下班前的 Git 同步」口令：**仍不**顺手推进**无关** PR（见 regression-lock 第 7 条）；本条只管本回合刚开/正在收尾的 develop PR。  
-- 检查红 / 冲突 / 不可 MERGEABLE → 停手汇报，不硬合。
+- 检查红 / 冲突 / 不可 MERGEABLE → 停手汇报，不硬合。  
+- **总管 / 协调员会话**（见下一小节 `git-coordinator-never-merge`）——即使 CI 绿也**禁止** `gh pr merge`。
+
+#### 总管会话：永不合并 PR（2026-11-30 · `git-coordinator-never-merge`）
+
+> **本小节为 SSOT**（索引：`RULES_INDEX.md` → `git-coordinator-never-merge`）。  
+> **不**改写上一节：实现会话在 CI 绿后仍须走默认收尾。开场提示词见 [`COORDINATOR_HANDBOOK.md`](focus-tiger/docs/COORDINATOR_HANDBOOK.md)。
+
+**谁算总管：** 用户明确当作「本机总管 Chat」的会话；以及若日后启用的 Cursor Projects 协调员。
+
+**硬规则：** 总管**永不**执行 `gh pr merge`、GitHub auto-merge、或等价合并工具（**含**合入 `develop`）。Required checks 全绿后只汇报「待 PO 合」。PO 当回合说「合」之后，由 **PO 在 GitHub 手合**，或由 PO 点名的**实现会话**按上一节执行。
+
+**与日常习惯：** 合入**资格**仍是 CI 绿（人工测试不是合入门闩，见上一节）。**谁按下合并：** 日常多为 PO 手合；总管会话不得代按。实现 Chat 收尾仍走上一节，除非用户当回合要求「先别合」。
 
 #### 与「谁点了合并」
 
@@ -1037,6 +1049,7 @@ git checkout develop && git merge --no-ff hotfix/<简述>
 | 我想… | 做法 |
 |---|---|
 | 用户下「立刻开工」但会改用户可见行为 | 先判 B 类 → 须有 PO 点头的 Brief 再写代码；见「用户可见改动：Brief 开工门禁」（`brief-before-user-visible`） |
+| 开本机总管 Chat | 贴 [`COORDINATOR_HANDBOOK.md`](focus-tiger/docs/COORDINATOR_HANDBOOK.md) 开场提示词；总管永不合并见 `git-coordinator-never-merge` |
 | 日常开发 | `git checkout develop` → `feature/…` 或直接 commit |
 | Agent 任务要不要先打 git 快照？ | **默认不用**；直改共享分支 / 数据迁移 / 脏工作区 → **必须先处理**；其余见「任务级保护」 |
 | PR 引用任务线 | 统一 `Closes #NNN`（仓库已关 auto-close；见「PR 描述须引用所属任务线 Issue」） |
