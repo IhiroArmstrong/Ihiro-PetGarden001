@@ -101,7 +101,8 @@ test('focus end announcement uses observed minutes when elapsed is long enough',
   assert.match(spoken, /12/);
 });
 
-test('focus end announcement stays off on narrow viewport', async () => {
+test('focus end announcement still speaks on narrow desktop when Voice is on', async () => {
+  resetPracticeAnnouncementCue();
   let spoke = false;
   const globalObj = {
     desktopShell: {
@@ -124,10 +125,10 @@ test('focus end announcement stays off on narrow viewport', async () => {
       storage,
       globalObj
     }),
-    false
+    true
   );
   await Promise.resolve();
-  assert.equal(spoke, false);
+  assert.equal(spoke, true);
 });
 
 test('practice line needs the switch, and the same cue is not repeated until reset', async () => {
