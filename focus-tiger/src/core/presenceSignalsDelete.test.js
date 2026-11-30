@@ -15,7 +15,7 @@ import {
   readReflectionBundles
 } from './presenceSignalsDelete.js';
 
-/** Strategy A delete window is calendar-relative; keep fixtures inside it. */
+/** Strategy A window is calendar-relative; keep fixtures inside it (not a frozen ISO date). */
 const FIXTURE_NOW = new Date(Date.now() - 60 * 60 * 1000);
 
 function mockStorage() {
