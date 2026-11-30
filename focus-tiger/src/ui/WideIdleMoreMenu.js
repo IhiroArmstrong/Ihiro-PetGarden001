@@ -1156,7 +1156,11 @@ export class WideIdleMoreMenu {
     }
     this._activeListGroup = groupKey;
     this._expandedGroups = new Set([groupKey]);
-    this._refreshItems();
+    try {
+      this._refreshItems();
+    } catch (err) {
+      console.error('[wide-more] refresh after radial group failed', err);
+    }
     this._syncMenuLayers();
     const first = this.listEl?.querySelector(
       '.ft-wide-more__section .ft-wide-more__item:not(:disabled)'
@@ -1291,22 +1295,26 @@ export class WideIdleMoreMenu {
       if (item.pinToMenuTop) {
         const showPin = this._menuFlat || Boolean(this._activeListGroup);
         if (!showPin) continue;
-        const li = document.createElement('li');
-        li.setAttribute('role', 'none');
-        li.className = 'ft-wide-more__sign-in-pin';
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'ft-wide-more__item';
-        btn.setAttribute('role', 'menuitem');
-        btn.dataset.proxy = item.proxy;
-        paintSecondaryChromeMenuRow(btn, item, {
-          t,
-          storage,
-          alwaysOnTopOn: this._alwaysOnTopOn
-        });
-        if (item.testId) btn.dataset.testid = item.testId;
-        li.appendChild(btn);
-        this.listEl.appendChild(li);
+        try {
+          const li = document.createElement('li');
+          li.setAttribute('role', 'none');
+          li.className = 'ft-wide-more__sign-in-pin';
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'ft-wide-more__item';
+          btn.setAttribute('role', 'menuitem');
+          if (item.proxy) btn.dataset.proxy = item.proxy;
+          paintSecondaryChromeMenuRow(btn, item, {
+            t,
+            storage,
+            alwaysOnTopOn: this._alwaysOnTopOn
+          });
+          if (item.testId) btn.dataset.testid = item.testId;
+          li.appendChild(btn);
+          this.listEl.appendChild(li);
+        } catch (err) {
+          console.error('[wide-more] sign-in pin render failed', err);
+        }
         continue;
       }
       if (item.kind === 'group-label') {

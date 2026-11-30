@@ -89,6 +89,7 @@ describe('wide more menu click reception', () => {
       src,
       /try \{\s*this\._refreshItems\(\);\s*this\._refreshRadial\(\);/
     );
+    assert.match(src, /refresh after radial group failed/);
     assert.match(src, /this\._syncMenuLayers\(\);\s*this\._sync\(\);/);
   });
 
