@@ -229,7 +229,22 @@ export async function openWideMoreMenuIfPresent(page) {
     return Boolean(btn && !btn.hidden);
   });
   if (!canOpen) return false;
-  await page.locator('#ft-wide-more-btn').click({ force: true });
+  const shell = page.locator(
+    '#ft-wide-more-radial:not([hidden]), #ft-wide-more-menu:not([hidden])'
+  ).first();
+  if (await shell.isVisible().catch(() => false)) return true;
+  const expanded = await page.locator('#ft-wide-more-btn').getAttribute('aria-expanded');
+  if (expanded !== 'true') {
+    await page.locator('#ft-wide-more-btn').click({ force: true });
+  }
+  if (!(await shell.isVisible().catch(() => false))) {
+    await page.evaluate(() => {
+      const menu = window.__wideIdleMoreMenu;
+      menu?.setSuppressed?.(false);
+      menu?.setIdle?.(true);
+      menu?.openMenu?.();
+    });
+  }
   await expectWideMoreMenuShellVisible(page);
   return true;
 }

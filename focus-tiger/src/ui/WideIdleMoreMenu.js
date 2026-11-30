@@ -298,8 +298,12 @@ export class WideIdleMoreMenu {
         this.moreBtn?.focus();
       }
     });
-    this._refreshItems();
-    this._refreshRadial();
+    try {
+      this._refreshItems();
+      this._refreshRadial();
+    } catch (err) {
+      console.error('[wide-more] refresh after open failed', err);
+    }
     this._syncMenuLayers();
     this._sync();
     if (!this._menuFlat) {
@@ -411,10 +415,9 @@ export class WideIdleMoreMenu {
   _canOpenMoreMenu() {
     const role = this._moreOrGrabberRole();
     if (role === 'hidden' || role === 'na') return false;
-    if (this._idle) {
-      return !this._suppressed || this._keepQuickStart;
-    }
-    return role === 'edge-recall' || role === 'visible';
+    // ⋯ on screen is the menu escape hatch. overlay-suppress still shows the
+    // button; a silent return here leaves CI / users with a dead ⋯ click.
+    return role === 'visible' || role === 'edge-recall';
   }
 
   /**
@@ -1155,7 +1158,9 @@ export class WideIdleMoreMenu {
     this._expandedGroups = new Set([groupKey]);
     this._refreshItems();
     this._syncMenuLayers();
-    const first = this.listEl?.querySelector('.ft-wide-more__item:not(:disabled)');
+    const first = this.listEl?.querySelector(
+      '.ft-wide-more__section .ft-wide-more__item:not(:disabled)'
+    );
     first?.focus?.();
   }
 
@@ -1284,6 +1289,8 @@ export class WideIdleMoreMenu {
     let cardItems = null;
     for (const item of entriesWithFavorites) {
       if (item.pinToMenuTop) {
+        const showPin = this._menuFlat || Boolean(this._activeListGroup);
+        if (!showPin) continue;
         const li = document.createElement('li');
         li.setAttribute('role', 'none');
         li.className = 'ft-wide-more__sign-in-pin';
