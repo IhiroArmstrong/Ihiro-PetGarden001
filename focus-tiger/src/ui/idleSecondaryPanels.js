@@ -20,6 +20,9 @@ export function createIdleSecondaryPanelCoordinator(deps) {
   function closeIdleSecondaryPanels(opts = {}) {
     const except = opts.except ?? null;
 
+    // 11/27 row 3: opening the note must not close other windows or stop practice.
+    if (except === 'soundscape') return;
+
     if (except !== 'membership') deps.membershipUnlockUI?.close?.();
     if (except !== 'purpose') deps.getOnboardingHints()?.closePurposeCard?.();
     if (except !== 'soundscape') deps.ambientSoundscapeUI?.closeSoundPanel?.();
