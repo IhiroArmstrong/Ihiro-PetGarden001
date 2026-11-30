@@ -53,6 +53,7 @@ cd focus-tiger && npm run rules:doc-sync
 | `git-worktree-occupancy` | 工作树占用检测与 `.ft-session-lock`（一树一线） | `WORKFLOW.md` | 工作树占用检测与 `.ft-session-lock` |
 | `git-feature-merge-preview` | feature/fix 合入 develop：研发自检 + 主干同步（非人工关单） | `WORKFLOW.md` | feature/fix 合入 develop：研发自检 + 主干同步 |
 | `git-develop-small-pr-run-merge` | 合入 develop：CI 绿即可合并（人工测试非合入门闩） | `WORKFLOW.md` | 合入 develop：CI 绿即可合并 |
+| `git-coordinator-never-merge` | 本机总管 / 协调员会话永不合并 PR（含 develop） | `WORKFLOW.md` | 总管会话：永不合并 PR |
 | `prod-worker-deploy` | 生产 Worker Redeploy 须明确「部署」口令 | `WORKFLOW.md` | 生产 Worker Redeploy |
 | `git-pr-base-develop` | 开 PR 须确认 `--base`（默认 develop；禁默认打 main） | `WORKFLOW.md` | 开 PR 前 · `--base` 自查 |
 | `git-pr-task-line-ref` | PR 描述须引用所属任务线 Issue（统一 Closes #NNN；仓库 auto-close 已关；Linked pull requests 列） | `WORKFLOW.md` | PR 描述须引用所属任务线 Issue |
@@ -117,6 +118,7 @@ cd focus-tiger && npm run rules:doc-sync
 | `git-worktree-hygiene` | 「闲置 worktree」口令见 `WORKFLOW.md` 第 6 款：**方案 A** `check:worktree-hygiene` → `worktree:hygiene-remove` dry-run → `--apply`（只拆 `propose_remove`）；**方案 B 扩大清点**（同口令 +「扩大清点」或授权自行确认）：`fetch develop` + `git worktree list` 全集 + `gh` MERGED/`headRefOid`/无 OPEN PR + **有意义脏改**判定（仅 `node_modules` 等不算要留源码）；squash 后 cherry 仍有 `+` 但 PR 已合且 oid 对齐 **可拆**；**不**删远端分支；不拆主仓 / `…-wt-develop-qa`；口令表「按清单清」= 仅 A | 主张 Agent 可静默 `worktree remove`；一见 dirty 就 report_only、不查 develop；**cherry+ 一律不拆**（忽略已 MERGED+oid）；每回合默认问要不要清盘；无口令即拆除；把 hygiene 与锁陈旧自动接管混成同一宽松标准；仅用 cherry 判定已合入；把 `…-wt-develop-qa` 列入 `propose_remove`；用 Finder 列表代替 `git worktree list` |
 | `git-feature-merge-preview` | 「合入前研发自检 / 主干同步 / **develop-integrity**（≠ session-lock `releasable`）见 `WORKFLOW.md`」；`TEST_TRACKER` / `COLLAB` / PR 模板可一行引用两层验收（CI 合入 vs tip 关单） | 主张须等用户 Safari 确认才可开 PR / 合 develop；把 develop-integrity 与 session-lock `releasable` 混为一谈；笼统「纯文档」跳过冒烟（未按运行时路径白/黑名单）；完整平行复述 rebase/`comm -12` SOP |
 | `git-develop-small-pr-run-merge` | 「合入 develop：CI 绿即可合并见 `WORKFLOW.md`」（旧称文档/小 PR Run 合并；现含运行时 PR）；regression-lock / PROCESS / COLLAB / docs.mdc 可一行引用 | 把合 develop 默认改回「只请你上 GitHub 手合」或「等人工测完再合」；把本条扩成合 `main` 或生产部署；下班前口令顺手推进无关 PR |
+| `git-coordinator-never-merge` | 「总管会话永不合并见 `WORKFLOW.md`」；开场提示词见 `COORDINATOR_HANDBOOK.md` | 主张总管可 `gh pr merge` develop；把本条扩成实现会话也不再 CI 绿后合 |
 | `prod-worker-deploy` | 「生产 Worker 须明确「部署」见 `WORKFLOW.md`」；cloud README 可一行引用 | 主张合入 develop / CI 绿即可 redeploy；把「同步」「发布」当成部署口令 |
 | `git-pr-base-develop` | 「开 PR 须 `--base develop` + `--head` 本任务分支；见 `WORKFLOW.md`」；PROCESS 血统检查可一行引用 | 主张可省略 `--base` / `--head` 靠 GitHub 默认；日常 PR 默认可打 `main`；误开后仍等 CI 不立刻纠正 |
 | `git-pr-open-close-gate` | 「禁止 Agent `gh pr close` 未合入 PR（除非用户当回合点名 #）；`pr edit` 不得认领他任务票；开完须核对 `headRefName`；删远程旁支前须 `gh pr list --head` 为空（#1412）；见 `WORKFLOW.md` 开 PR/关 PR 硬闸」 | 主张可因「开错/superseded」自动关 PR；主张可 `pr edit` 改别人刚开的 title 认领；并行写可共用主仓 checkout；关一张票后即可删远程旁支而不查同 head 上其它 open PR |
@@ -171,7 +173,8 @@ cd focus-tiger && npm run rules:doc-sync
 
 | 文档 | 角色 |
 |---|---|
-| [`WORKFLOW.md`](../../WORKFLOW.md)（仓库根） | **SSOT**：分支模型、合并 main、SemVer / 稳定 tag、**任务级保护（git 快照决策）**、跨会话冲突、并行 worktree、**固定 QA develop 树**、**合入 develop（CI 绿）**、**生产 Worker 部署口令**、**A/B 类 Brief 开工门禁** |
+| [`WORKFLOW.md`](../../WORKFLOW.md)（仓库根） | **SSOT**：分支模型、合并 main、SemVer / 稳定 tag、**任务级保护（git 快照决策）**、跨会话冲突、并行 worktree、**固定 QA develop 树**、**合入 develop（CI 绿）**、**总管永不合并**、**生产 Worker 部署口令**、**A/B 类 Brief 开工门禁** |
+| [`COORDINATOR_HANDBOOK.md`](./COORDINATOR_HANDBOOK.md) | 本机总管开场提示词 + 条款索引（**非** SSOT；合入权见 `git-coordinator-never-merge`） |
 | [`.cursor/rules/focus-tiger-brief-before-user-visible.mdc`](../../.cursor/rules/focus-tiger-brief-before-user-visible.mdc) | **按需层**：B 类用户可见改动开工前须锁 Brief（`brief-before-user-visible`；条文 SSOT 在 `WORKFLOW.md`） |
 | [`.cursor/rules/focus-tiger-chat-openable-file-links.mdc`](../../.cursor/rules/focus-tiger-chat-openable-file-links.mdc) | Agent 摘要：文件须可点开、可定位（**非** SSOT；条文在 `WORKFLOW.md`；`chat-openable-file-links`；**alwaysApply**） |
 | [`.cursor/rules/focus-tiger-regression-lock.mdc`](../../.cursor/rules/focus-tiger-regression-lock.mdc) | **SSOT**：回归锁完工门禁、Commit 汇报、Bug close §7、**分支新鲜度**、**发布候选门禁**（open blockers）门禁条文 |
@@ -313,6 +316,7 @@ cd focus-tiger && npm run rules:doc-sync
 
 | 日期 | 说明 |
 |---|---|
+| 2026-11-30 | 新增 `git-coordinator-never-merge`：本机总管 / 协调员永不 `gh pr merge`（含 develop）；实现会话仍走 `git-develop-small-pr-run-merge`。索引 [`COORDINATOR_HANDBOOK.md`](./COORDINATOR_HANDBOOK.md)。SSOT `WORKFLOW.md` |
 | 2026-11-28 | `git-feature-merge-preview` / `git-task-preflight`：用户原话检查须先在 `origin/develop` 上红再修到绿；合入口仍 CI 绿；未经用户点过的原话挡首包不挡合并。SSOT `WORKFLOW.md`。不新开 rules-authority 主题 |
 | 2026-11-24 | 产品表新增 `COMPLIANCE.md`（硬约束索引 + 测试弱化闸 + 合并前评审 prompt）。脚本 `scripts/check-test-weakening.mjs`；接线 pre-commit / `test:pr-smoke`。不进 rules-authority 机器块 |
 | 2026-11-21 | 新增 `git-task-preflight`：开工前 `scripts/task-preflight.sh`；git 为唯一真相；同一轮修文档；CI `task-doc-sync`。SSOT `WORKFLOW.md`；常驻 `.cursor/rules/task-preflight.mdc` |
