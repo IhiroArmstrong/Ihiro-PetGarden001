@@ -83,7 +83,8 @@ export const RULE_AUTHORITY_SCAN_FILES = [
   'focus-tiger/docs/INFRA_SNAPSHOT.md',
   'focus-tiger/docs/ENV_CONFIG.md',
   '.cursor/rules/task-preflight.mdc',
-  'AGENTS.md'
+  'AGENTS.md',
+  'focus-tiger/docs/COORDINATOR_HANDBOOK.md'
 ];
 
 /**
@@ -512,6 +513,44 @@ export const RULE_AUTHORITY_TOPICS = [
     ]
   },
   {
+    id: 'git-hub-pr-smoke-discipline',
+    title: '并行枢纽 PR 与冒烟纪律（硬闸 · N18）',
+    ssotPath: 'WORKFLOW.md',
+    ssotSection: '并行枢纽 PR 与冒烟纪律（硬闸 · N18）',
+    ssotMustContain: [
+      /同一枢纽同时只留 1 个 OPEN/,
+      /底座 PR 冒烟红，禁止叠进下一刀/,
+      /FT_SKIP_PRE_PUSH_SMOKE/,
+      /platform: 'darwin'/,
+      /batch-merge-develop-open-prs/
+    ],
+    topicSignals: [
+      /枢纽 PR/,
+      /hub.*smoke/i,
+      /并行枢纽/,
+      /红底座/
+    ],
+    mustCite: [/WORKFLOW\.md/],
+    restatementFingerprints: [
+      /同一枢纽同时只留 1 个 OPEN/,
+      /底座 PR 冒烟红/,
+      /禁止 skip 推送/
+    ],
+    restatementThreshold: 2,
+    forbiddenOutsideSsot: [
+      {
+        id: 'parallel-hub-prs-ok',
+        pattern: /(?:可以|允许)(?:两个|多条).*(?:OPEN|开放).*(?:WideIdleMoreMenu|preferenceSheetEmbed|glassCardDeck)/,
+        note: '禁止主张同一枢纽多 OPEN 功能 PR 可并行'
+      },
+      {
+        id: 'skip-pre-push-on-red-smoke',
+        pattern: /FT_SKIP_PRE_PUSH_SMOKE.*(?:功能|fix|产品)/,
+        note: '禁止主张功能 PR 在本地冒烟红时 skip 推送'
+      }
+    ]
+  },
+  {
     id: 'git-feature-merge-preview',
     title: 'feature/fix 合入 develop：研发自检 + 主干同步（非人工关单）',
     ssotPath: 'WORKFLOW.md',
@@ -593,16 +632,49 @@ export const RULE_AUTHORITY_TOPICS = [
       'focus-tiger/docs/PROCESS.md',
       'focus-tiger/docs/COLLAB.md',
       '.cursor/rules/focus-tiger-regression-lock.mdc',
-      '.cursor/rules/focus-tiger-docs.mdc'
+      '.cursor/rules/focus-tiger-docs.mdc',
+      'focus-tiger/docs/COORDINATOR_HANDBOOK.md'
     ],
     forbiddenOutsideSsot: [
       {
         id: 'default-github-hand-merge-docs',
         pattern: /(?:合入\s*`?develop`?|develop\s*PR).{0,40}(?:应当|应该|默认).{0,20}(?:请你|通知你).{0,12}(?:GitHub|网页).*合并/,
         note: '合入 develop 默认 CI 绿后合并；勿写回「默认请你上 GitHub 手合」',
-        exemptIfLineMatches: /不适用|main|禁止|除非/
+        exemptIfLineMatches: /不适用|main|禁止|除非|总管|协调员|git-coordinator-never-merge/
       }
     ]
+  },
+  {
+    id: 'git-coordinator-never-merge',
+    title: '本机总管 / 协调员会话永不合并 PR（含 develop）',
+    ssotPath: 'WORKFLOW.md',
+    ssotSection: '总管会话：永不合并 PR',
+    ssotMustContain: [
+      /git-coordinator-never-merge/,
+      /总管/,
+      /永不/,
+      /gh pr merge/,
+      /COORDINATOR_HANDBOOK/
+    ],
+    topicSignals: [
+      /git-coordinator-never-merge/,
+      /总管会话：永不合并/,
+      /本机总管 Chat/
+    ],
+    mustCite: [/WORKFLOW\.md/],
+    restatementFingerprints: [
+      /永不.*gh pr merge/,
+      /待 PO 合/,
+      /本机总管 Chat/
+    ],
+    restatementThreshold: 2,
+    restatementExemptFiles: [
+      'focus-tiger/docs/RULES_INDEX.md',
+      'focus-tiger/docs/PROCESS.md',
+      'focus-tiger/docs/COORDINATOR_HANDBOOK.md',
+      'AGENTS.md'
+    ],
+    forbiddenOutsideSsot: []
   },
   {
     id: 'prod-worker-deploy',

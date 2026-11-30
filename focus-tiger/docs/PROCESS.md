@@ -988,7 +988,7 @@ Git **默认不会**在每次 `commit` 后由 hook 自动 push；`commit` 只写
 4. 按 regression-lock「Commit 汇报与分支门禁」完成本地 commit + 同回合汇报  
 5. 可选推送前体检：`./scripts/git-sync-safe.sh`  
 6. **默认** push 当前旁支 + 开/更新 `--base develop` 的 PR（不必再等口头授权；禁止直推 develop/main）  
-7. **合入 `develop`**：CI 绿即可合并（见 `WORKFLOW.md` / `git-develop-small-pr-run-merge`）；**不要**等人工测试，也**不要**默认只写「请上 GitHub 手合」  
+7. **合入 `develop`**：实现会话 CI 绿即可合并（见 `WORKFLOW.md` / `git-develop-small-pr-run-merge`）；总管会话永不合并见同文件 `git-coordinator-never-merge`。**不要**等人工测试  
 8. **合并进 `main`**：见 `WORKFLOW.md`（永远须你明确指令）  
 9. **生产 Worker Redeploy**：须你明确说「部署」（`prod-worker-deploy`）
 

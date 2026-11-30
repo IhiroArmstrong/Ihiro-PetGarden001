@@ -257,6 +257,12 @@ describe('wide more menu click reception', () => {
     assert.match(src, /_homeRailListOnly/);
     assert.match(src, /openMenu\(\{ homeRailListOnly: true \}\)/);
     assert.match(src, /const showRadial = !this\._homeRailListOnly/);
+    assert.match(src, /Home-rail previews: one group list only/);
+    const groupFn = src.match(
+      /openMenuGroup\(groupKey\) \{[\s\S]*?\n  \}/
+    )?.[0];
+    assert.ok(groupFn);
+    assert.doesNotMatch(groupFn, /_openRadialGroup/);
   });
 
   it('hides ⋯ during Honesty bridge but keeps escape hatch for overlay suppress', () => {
@@ -266,6 +272,15 @@ describe('wide more menu click reception', () => {
     assert.match(src, /_honestyBridgeActive/);
   });
 
+  it('registers wide menu sheets for glass drag and respects manual placement', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const src = readFileSync(join(here, 'WideIdleMoreMenu.js'), 'utf8');
+    assert.match(src, /dataset\.ftGlassCard = '1'/);
+    assert.match(src, /data-ft-glass-drag-chrome/);
+    assert.match(src, /ftUserDragged/);
+    assert.match(src, /_resetIdleMenuDragGeometry/);
+  });
+
   it('keeps the Preferences sheet open for embedded glass cards (H8)', () => {
     const here = dirname(fileURLToPath(import.meta.url));
     const src = readFileSync(join(here, 'WideIdleMoreMenu.js'), 'utf8');
@@ -273,6 +288,13 @@ describe('wide more menu click reception', () => {
     assert.match(src, /_enterPreferencePage/);
     assert.match(src, /ft-pref-sheet-back/);
     assert.match(src, /if \(this\._prefPage\) return;/);
+  });
+
+  it('sheet title click exits H8 preference subpage', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const src = readFileSync(join(here, 'WideIdleMoreMenu.js'), 'utf8');
+    assert.match(src, /sheetTitle\.addEventListener\('click'/);
+    assert.match(src, /isMindflowNebulaUserMountEnabled/);
   });
 
   it('side-nav re-click on active group exits H8 preference subpage', () => {
