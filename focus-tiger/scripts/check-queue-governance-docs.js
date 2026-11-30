@@ -38,6 +38,7 @@ export const QUEUE_GOVERNANCE_CO_PR_ALLOWED = Object.freeze([
   // docs:check rewrites the snapshot date on the calendar day of the commit
   'focus-tiger/docs/kb-live-gap-audit.md',
   'focus-tiger/docs/queue-governance-readme.md',
+  'docs/STATUS.md',
   'focus-tiger/docs/TASKS.md',
   'focus-tiger/docs/TEST_TRACKER.md',
   'focus-tiger/docs/CONFIDE_WORKING_AGREEMENT.md',
