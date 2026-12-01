@@ -1,7 +1,7 @@
 # 总管手册（索引）
 
 > **不是**合入 / Brief / 预检的 SSOT。条文只在 [`WORKFLOW.md`](../../WORKFLOW.md) 与 [`AGENTS.md`](../../AGENTS.md)。本页：开场提示词 + 必读条款链接。  
-> 形态（2026-12-01 拍板，改 11/30）：**总管只留 Grok 协调员**；**不再开** Cursor 本机总管 Chat。Cursor 本地写会话不超过实现 + 治理两个窗口。暂缓 Cursor Projects。
+> 形态（2026-12-01 拍板，改 11/30）：**总管 = Grok 协调员**；**Cursor 只开实现 Chat 与治理 Chat**。暂缓 Cursor Projects。
 
 **无用户路径**（纯治理文档）。
 
