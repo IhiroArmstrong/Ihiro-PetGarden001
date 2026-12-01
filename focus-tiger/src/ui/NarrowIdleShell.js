@@ -24,7 +24,10 @@ import {
   readAlwaysOnTopEnabled,
   writeAlwaysOnTopEnabled
 } from '../core/alwaysOnTopBridge.js';
-import { paintSecondaryChromeMenuRow } from './secondaryMenuRowRender.js';
+import {
+  paintSecondaryChromeMenuRow,
+  signedInPracticeEmailFromStorage
+} from './secondaryMenuRowRender.js';
 import { attachSecondaryMenuFavoriteHeart } from './secondaryMenuFavoriteHeart.js';
 import { injectMenuFavoritesSection } from '../core/menuFavoritesStore.js';
 import {
@@ -1092,6 +1095,9 @@ export class NarrowIdleShell {
       windowLayoutAvailable: canUseWindowLayout(),
       globalSitHotkeyAvailable: canUseGlobalSitHotkey(),
       inputRhythmAvailable: canUseInputRhythm(),
+      signedInEmail: signedInPracticeEmailFromStorage(
+        typeof localStorage !== 'undefined' ? localStorage : null
+      ),
       mindflowNebulaAvailable: isMindflowNebulaUserMountEnabled()
     });
     const storage =

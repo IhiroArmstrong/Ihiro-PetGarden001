@@ -87,7 +87,7 @@ This is an **A 类** audit artifact. Gaps listed here are **expected** until Ste
 |---|---|---|---|
 | `kb-live-language` | conditional | ⋯ → Preferences → Language | conditional / optional surface — draft after PO confirms scope |
 | `kb-live-mindflow-nebula` | gated-default-off | ⋯ → Preferences → Mindflow nebula | gated off by default — draft only after PO re-opens user mount |
-| `kb-live-account` | conditional | ⋯ → Preferences → Save or restore with email | conditional / optional surface — draft after PO confirms scope |
+| `kb-live-account` | conditional | ⋯ → Sign in | conditional / optional surface — draft after PO confirms scope |
 
 ### Cross-cutting approved catalog rows (no live row required)
 

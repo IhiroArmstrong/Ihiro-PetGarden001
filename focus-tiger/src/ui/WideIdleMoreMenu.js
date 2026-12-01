@@ -45,7 +45,10 @@ import {
 } from '../core/wideMenuRadialLayout.js';
 import { Z } from './zIndexLayers.js';
 import { HomeThreeZoneUI } from './HomeThreeZoneUI.js';
-import { paintSecondaryChromeMenuRow } from './secondaryMenuRowRender.js';
+import {
+  paintSecondaryChromeMenuRow,
+  signedInPracticeEmailFromStorage
+} from './secondaryMenuRowRender.js';
 import { attachSecondaryMenuFavoriteHeart } from './secondaryMenuFavoriteHeart.js';
 import { injectMenuFavoritesSection } from '../core/menuFavoritesStore.js';
 import { pickHomeIdleGreetingKey } from '../core/homeIdleGreeting.js';
@@ -295,8 +298,12 @@ export class WideIdleMoreMenu {
         this.moreBtn?.focus();
       }
     });
-    this._refreshItems();
-    this._refreshRadial();
+    try {
+      this._refreshItems();
+      this._refreshRadial();
+    } catch (err) {
+      console.error('[wide-more] refresh after open failed', err);
+    }
     this._syncMenuLayers();
     this._sync();
     if (!this._menuFlat) {
@@ -408,10 +415,9 @@ export class WideIdleMoreMenu {
   _canOpenMoreMenu() {
     const role = this._moreOrGrabberRole();
     if (role === 'hidden' || role === 'na') return false;
-    if (this._idle) {
-      return !this._suppressed || this._keepQuickStart;
-    }
-    return role === 'edge-recall' || role === 'visible';
+    // ⋯ on screen is the menu escape hatch. overlay-suppress still shows the
+    // button; a silent return here leaves CI / users with a dead ⋯ click.
+    return role === 'visible' || role === 'edge-recall';
   }
 
   /**
@@ -1150,9 +1156,15 @@ export class WideIdleMoreMenu {
     }
     this._activeListGroup = groupKey;
     this._expandedGroups = new Set([groupKey]);
-    this._refreshItems();
+    try {
+      this._refreshItems();
+    } catch (err) {
+      console.error('[wide-more] refresh after radial group failed', err);
+    }
     this._syncMenuLayers();
-    const first = this.listEl?.querySelector('.ft-wide-more__item:not(:disabled)');
+    const first = this.listEl?.querySelector(
+      '.ft-wide-more__section .ft-wide-more__item:not(:disabled)'
+    );
     first?.focus?.();
   }
 
@@ -1257,6 +1269,9 @@ export class WideIdleMoreMenu {
       windowLayoutAvailable: canUseWindowLayout(),
       globalSitHotkeyAvailable: canUseGlobalSitHotkey(),
       inputRhythmAvailable: canUseInputRhythm(),
+      signedInEmail: signedInPracticeEmailFromStorage(
+        typeof localStorage !== 'undefined' ? localStorage : null
+      ),
       mindflowNebulaAvailable: isMindflowNebulaUserMountEnabled()
     });
     const storage =
@@ -1277,6 +1292,31 @@ export class WideIdleMoreMenu {
     /** @type {HTMLUListElement | null} */
     let cardItems = null;
     for (const item of entriesWithFavorites) {
+      if (item.pinToMenuTop) {
+        const showPin = this._menuFlat || Boolean(this._activeListGroup);
+        if (!showPin) continue;
+        try {
+          const li = document.createElement('li');
+          li.setAttribute('role', 'none');
+          li.className = 'ft-wide-more__sign-in-pin';
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'ft-wide-more__item';
+          btn.setAttribute('role', 'menuitem');
+          if (item.proxy) btn.dataset.proxy = item.proxy;
+          paintSecondaryChromeMenuRow(btn, item, {
+            t,
+            storage,
+            alwaysOnTopOn: this._alwaysOnTopOn
+          });
+          if (item.testId) btn.dataset.testid = item.testId;
+          li.appendChild(btn);
+          this.listEl.appendChild(li);
+        } catch (err) {
+          console.error('[wide-more] sign-in pin render failed', err);
+        }
+        continue;
+      }
       if (item.kind === 'group-label') {
         if (radialListOnly) {
           const showGroup =
