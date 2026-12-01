@@ -540,7 +540,7 @@ export const RULE_AUTHORITY_TOPICS = [
     forbiddenOutsideSsot: [
       {
         id: 'parallel-hub-prs-ok',
-        pattern: /(?:可以|允许)(?:两个|多条).*(?:OPEN|开放).*(?:WideIdleMoreMenu|preferenceSheetEmbed|glassCardDeck)/,
+        pattern: /(?:可以|允许)(?:两个|多条).*(?:OPEN|开放).*(?:WideIdleMoreMenu|preferenceSheetEmbed|glassCardDeck|AmbientSoundscapeUI|secondaryMenuRowRender)/,
         note: '禁止主张同一枢纽多 OPEN 功能 PR 可并行'
       },
       {
@@ -646,7 +646,7 @@ export const RULE_AUTHORITY_TOPICS = [
   },
   {
     id: 'git-coordinator-never-merge',
-    title: '本机总管 / 协调员会话永不合并 PR（含 develop）',
+    title: 'Grok 总管 / 协调员会话永不合并 PR（含 develop）',
     ssotPath: 'WORKFLOW.md',
     ssotSection: '总管会话：永不合并 PR',
     ssotMustContain: [
@@ -654,17 +654,20 @@ export const RULE_AUTHORITY_TOPICS = [
       /总管/,
       /永不/,
       /gh pr merge/,
-      /COORDINATOR_HANDBOOK/
+      /COORDINATOR_HANDBOOK/,
+      /Grok 五 Bot 一律只读/
     ],
     topicSignals: [
       /git-coordinator-never-merge/,
       /总管会话：永不合并/,
+      /Grok 五 Bot 一律只读/,
       /本机总管 Chat/
     ],
     mustCite: [/WORKFLOW\.md/],
     restatementFingerprints: [
       /永不.*gh pr merge/,
       /待 PO 合/,
+      /Grok 五 Bot 一律只读/,
       /本机总管 Chat/
     ],
     restatementThreshold: 2,

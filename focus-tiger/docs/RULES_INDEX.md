@@ -54,7 +54,7 @@ cd focus-tiger && npm run rules:doc-sync
 | `git-hub-pr-smoke-discipline` | 并行枢纽 PR 与冒烟纪律（硬闸 · N18） | `WORKFLOW.md` | 并行枢纽 PR 与冒烟纪律（硬闸 · N18） |
 | `git-feature-merge-preview` | feature/fix 合入 develop：研发自检 + 主干同步（非人工关单） | `WORKFLOW.md` | feature/fix 合入 develop：研发自检 + 主干同步 |
 | `git-develop-small-pr-run-merge` | 合入 develop：CI 绿即可合并（人工测试非合入门闩） | `WORKFLOW.md` | 合入 develop：CI 绿即可合并 |
-| `git-coordinator-never-merge` | 本机总管 / 协调员会话永不合并 PR（含 develop） | `WORKFLOW.md` | 总管会话：永不合并 PR |
+| `git-coordinator-never-merge` | Grok 总管 / 协调员会话永不合并 PR（含 develop） | `WORKFLOW.md` | 总管会话：永不合并 PR |
 | `prod-worker-deploy` | 生产 Worker Redeploy 须明确「部署」口令 | `WORKFLOW.md` | 生产 Worker Redeploy |
 | `git-pr-base-develop` | 开 PR 须确认 `--base`（默认 develop；禁默认打 main） | `WORKFLOW.md` | 开 PR 前 · `--base` 自查 |
 | `git-pr-task-line-ref` | PR 描述须引用所属任务线 Issue（统一 Closes #NNN；仓库 auto-close 已关；Linked pull requests 列） | `WORKFLOW.md` | PR 描述须引用所属任务线 Issue |
@@ -175,7 +175,7 @@ cd focus-tiger && npm run rules:doc-sync
 | 文档 | 角色 |
 |---|---|
 | [`WORKFLOW.md`](../../WORKFLOW.md)（仓库根） | **SSOT**：分支模型、合并 main、SemVer / 稳定 tag、**任务级保护（git 快照决策）**、跨会话冲突、并行 worktree、**固定 QA develop 树**、**合入 develop（CI 绿）**、**总管永不合并**、**生产 Worker 部署口令**、**A/B 类 Brief 开工门禁** |
-| [`COORDINATOR_HANDBOOK.md`](./COORDINATOR_HANDBOOK.md) | 本机总管开场提示词 + 条款索引（**非** SSOT；合入权见 `git-coordinator-never-merge`） |
+| [`COORDINATOR_HANDBOOK.md`](./COORDINATOR_HANDBOOK.md) | Grok 协调员开场提示词 + 条款索引（**非** SSOT；合入权见 `git-coordinator-never-merge`；不再开 Cursor 本机总管 Chat） |
 | [`.cursor/rules/focus-tiger-brief-before-user-visible.mdc`](../../.cursor/rules/focus-tiger-brief-before-user-visible.mdc) | **按需层**：B 类用户可见改动开工前须锁 Brief（`brief-before-user-visible`；条文 SSOT 在 `WORKFLOW.md`） |
 | [`.cursor/rules/focus-tiger-chat-openable-file-links.mdc`](../../.cursor/rules/focus-tiger-chat-openable-file-links.mdc) | Agent 摘要：文件须可点开、可定位（**非** SSOT；条文在 `WORKFLOW.md`；`chat-openable-file-links`；**alwaysApply**） |
 | [`.cursor/rules/focus-tiger-regression-lock.mdc`](../../.cursor/rules/focus-tiger-regression-lock.mdc) | **SSOT**：回归锁完工门禁、Commit 汇报、Bug close §7、**分支新鲜度**、**发布候选门禁**（open blockers）门禁条文 |
@@ -317,6 +317,7 @@ cd focus-tiger && npm run rules:doc-sync
 
 | 日期 | 说明 |
 |---|---|
+| 2026-12-01 | `git-coordinator-never-merge`：总管只留 Grok 协调员，不再开 Cursor 本机总管 Chat；五 Bot 一律只读。N18 枢纽加音符面板与菜单行入口。SSOT `WORKFLOW.md`；索引 [`COORDINATOR_HANDBOOK.md`](./COORDINATOR_HANDBOOK.md) |
 | 2026-11-30 | 新增 `git-coordinator-never-merge`：本机总管 / 协调员永不 `gh pr merge`（含 develop）；实现会话仍走 `git-develop-small-pr-run-merge`。索引 [`COORDINATOR_HANDBOOK.md`](./COORDINATOR_HANDBOOK.md)。SSOT `WORKFLOW.md` |
 | 2026-11-28 | `git-feature-merge-preview` / `git-task-preflight`：用户原话检查须先在 `origin/develop` 上红再修到绿；合入口仍 CI 绿；未经用户点过的原话挡首包不挡合并。SSOT `WORKFLOW.md`。不新开 rules-authority 主题 |
 | 2026-11-24 | 产品表新增 `COMPLIANCE.md`（硬约束索引 + 测试弱化闸 + 合并前评审 prompt）。脚本 `scripts/check-test-weakening.mjs`；接线 pre-commit / `test:pr-smoke`。不进 rules-authority 机器块 |

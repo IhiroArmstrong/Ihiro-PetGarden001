@@ -495,6 +495,8 @@ Safari 仍是 `http://127.0.0.1:5173/?product=1`。切完后硬刷新一次，�
 | 宽屏 More 菜单 | `focus-tiger/src/ui/WideIdleMoreMenu.js` · `wideMenu*` · `idleChromeOrchestration.js` · `listSecondaryChromeEntries` 契约测试 |
 | 偏好嵌页 / Preferences sheet | `preferenceSheetEmbed.js` · `preferencesCenterCatalog.js` · `WorkEndPreferenceUI.js` · 相关 `*-pref-*` e2e |
 | 玻璃卡叠层 | `glassCardDeck.js` · `bringGlassCardToFront` · `GLASS_CARD_KEEP_STYLESHEET_Z` 受保护路径 |
+| 音符面板 / Soundscape | `AmbientSoundscapeUI.js` · `AmbientSoundscapeController.js` · `idleSecondaryPanels.js` · 相关 `handtest-ticket-3-note-panel` / ambient e2e |
+| 菜单行入口 | `secondaryMenuRowRender.js` · `idleAccountMenu.test.js` 所锁的顶层账号行（实现仍在 chrome 编排；与宽屏 More 菜单同时命中时仍算同一闸） |
 
 1. **同一枢纽同时只留 1 个 OPEN 功能/fix PR**。下一刀须等上一 PR **合入 `develop`** 后从 **当时 `origin/develop` tip** 新建旁支；或 **stacked PR** 且描述写明 `Depends on #NNN` / `stacked on` + 依赖 PR 已绿。  
    **禁止**两条 OPEN PR 改上表同一枢纽（`dependabot/*` 与纯 `docs/*` 治理 PR 除外）。  
@@ -508,7 +510,7 @@ Safari 仍是 `http://127.0.0.1:5173/?product=1`。切完后硬刷新一次，�
 5. **`docs:sync` 机器块冲突：取 `develop`，不当产品冲突**。`git merge origin/develop` 若冲突**仅**在 `scripts/docs-sync.js` 的 `DOCS_SYNC_MACHINE_BLOCK_PATHS`（含 [`kb-live-gap-audit.md`](focus-tiger/docs/kb-live-gap-audit.md) 日期戳等），须 **保留 `origin/develop` 版本** 并完成 merge，或跑 `focus-tiger/scripts/batch-merge-develop-open-prs.sh`（语义冲突仍中止）。  
    **禁止**把机器块手工改当成需要 PO 拍板的产品分歧；合入后 `npm run docs:check` 须绿。
 
-**与 wide-menu Brief 分支纪律的关系**：[`task-wide-menu-radial-index.md`](focus-tiger/docs/task-briefs/task-wide-menu-radial-index.md)「分支纪律」仍是宽屏扇形历史线细则；**本条是仓级硬闸**，覆盖上述三枢纽及冒烟叠刀。
+**与 wide-menu Brief 分支纪律的关系**：[`task-wide-menu-radial-index.md`](focus-tiger/docs/task-briefs/task-wide-menu-radial-index.md)「分支纪律」仍是宽屏扇形历史线细则；**本条是仓级硬闸**，覆盖上述枢纽（含音符面板与菜单行入口）及冒烟叠刀。
 
 ### 中高风险功能落地：先套降险 Playbook（引用）
 
@@ -648,7 +650,9 @@ git log HEAD..origin/develop --stat  # develop 上多出来、本支还没有的
 > **本小节为 SSOT**（索引：`RULES_INDEX.md` → `git-coordinator-never-merge`）。  
 > **不**改写上一节：实现会话在 CI 绿后仍须走默认收尾。开场提示词见 [`COORDINATOR_HANDBOOK.md`](focus-tiger/docs/COORDINATOR_HANDBOOK.md)。
 
-**谁算总管：** 用户明确当作「本机总管 Chat」的会话；以及若日后启用的 Cursor Projects 协调员。
+**谁算总管：** Grok **协调员** Bot（2026-12-01 拍板）。**不要**再开 Cursor 本机总管 Chat。日后若启用 Cursor Projects 协调员，同样适用本条。
+
+**Grok 五 Bot 一律只读：** 协调员、队列巡检员、治理草稿员、账本盯盘员、PR 范围核对员 **不**合并、**不** `git push`、**不**开关或改 PR。写仓库只在 Cursor **实现**或 **治理** 会话。
 
 **硬规则：** 总管**永不**执行 `gh pr merge`、GitHub auto-merge、或等价合并工具（**含**合入 `develop`）。Required checks 全绿后只汇报「待 PO 合」。PO 当回合说「合」之后，由 **PO 在 GitHub 手合**，或由 PO 点名的**实现会话**按上一节执行。
 
@@ -1049,7 +1053,7 @@ git checkout develop && git merge --no-ff hotfix/<简述>
 | 我想… | 做法 |
 |---|---|
 | 用户下「立刻开工」但会改用户可见行为 | 先判 B 类 → 须有 PO 点头的 Brief 再写代码；见「用户可见改动：Brief 开工门禁」（`brief-before-user-visible`） |
-| 开本机总管 Chat | 贴 [`COORDINATOR_HANDBOOK.md`](focus-tiger/docs/COORDINATOR_HANDBOOK.md) 开场提示词；总管永不合并见 `git-coordinator-never-merge` |
+| 开总管 | 打开 Grok 协调员（提示词 [`COORDINATOR_HANDBOOK.md`](focus-tiger/docs/COORDINATOR_HANDBOOK.md)）；**不要**新开 Cursor 本机总管 Chat；永不合并见 `git-coordinator-never-merge` |
 | 日常开发 | `git checkout develop` → `feature/…` 或直接 commit |
 | Agent 任务要不要先打 git 快照？ | **默认不用**；直改共享分支 / 数据迁移 / 脏工作区 → **必须先处理**；其余见「任务级保护」 |
 | PR 引用任务线 | 统一 `Closes #NNN`（仓库已关 auto-close；见「PR 描述须引用所属任务线 Issue」） |
