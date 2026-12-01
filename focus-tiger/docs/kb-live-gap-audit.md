@@ -38,7 +38,7 @@ This is an **A 类** audit artifact. Gaps listed here are **expected** until Ste
 
 > **机器块 · 勿手改**。真源：`scripts/audit-kb-live-gap.js` + `kbLiveEntryRegistry.js` + `productKnowledgeCatalog.json`。刷新：`npm run audit:kb-live-gap -- --write`。
 
-**Snapshot**: 2026-11-30 · 59 live rows · 58 approved catalog ids
+**Snapshot**: 2026-12-01 · 59 live rows · 58 approved catalog ids
 
 ### Summary counts
 
@@ -87,7 +87,7 @@ This is an **A 类** audit artifact. Gaps listed here are **expected** until Ste
 |---|---|---|---|
 | `kb-live-language` | conditional | ⋯ → Preferences → Language | conditional / optional surface — draft after PO confirms scope |
 | `kb-live-mindflow-nebula` | gated-default-off | ⋯ → Preferences → Mindflow nebula | gated off by default — draft only after PO re-opens user mount |
-| `kb-live-account` | conditional | ⋯ → Preferences → Save or restore with email | conditional / optional surface — draft after PO confirms scope |
+| `kb-live-account` | conditional | ⋯ → Sign in | conditional / optional surface — draft after PO confirms scope |
 
 ### Cross-cutting approved catalog rows (no live row required)
 

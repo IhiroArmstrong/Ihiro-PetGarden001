@@ -9,7 +9,7 @@ updated: 2026-11-28
 
 来源：用户 2026-11-27 晚约 18:07–22:02 书面（Safari / 产品壳）。对照 2026-11-20 晚 21 条。PO 口径 2026-11-28。
 
-流程 SSOT：[`WORKFLOW.md`](../../../WORKFLOW.md)「用户原话检查：先红后绿 · 发布门闩（不挡合并）」。对照板（不进仓）：Cursor canvas `samatia-2026-11-27-qa-root-cause.canvas.tsx`。
+流程 SSOT：[`WORKFLOW.md`](../../../WORKFLOW.md)「用户原话检查：先红后绿 · 发布门闩（不挡合并）」。对照板（不进仓）：Cursor canvas `samatia-2026-11-27-qa-root-cause.canvas.tsx`。对照板「一张单只做一件事、顺手发现只许登记」：**条文已有**（[`PRINCIPLES.md`](../PRINCIPLES.md) 一次一任务；会话多任务规则衍生项只登记），**缺强制检查**（无 CI 闸）。
 
 **挡住 12/8 首包**：单 1、单 2、单 3 的原话须在固定 QA 树点过；行 24、25 须落地。Look 不挡。行 10 麦克风不进本包。
 
