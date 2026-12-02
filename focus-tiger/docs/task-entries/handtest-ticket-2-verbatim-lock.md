@@ -1,7 +1,7 @@
 ---
 id: handtest-ticket-2-verbatim-lock
 kind: feature
-status: 进行中 · 旁支 fix/handtest-ticket-2-verbatim-lock
+status: 进行中 · 旁支 fix/handtest-ticket-2-row-21-leave-trace（行 21）
 updated: 2026-12-02
 ---
 

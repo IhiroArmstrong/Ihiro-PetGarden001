@@ -101,7 +101,9 @@ export async function openFreshProductShell(page, opts = {}) {
   // Static dist server + single local attempt. Do NOT about:blank between
   // retries — that raced with in-flight goto ("interrupted by about:blank").
   if (!externalMocksByPage.has(page)) {
-    await installExternalNetworkMocks(page);
+    await installExternalNetworkMocks(page, {
+      allowCloud: opts.allowCloud === true
+    });
     // A real ambient file (tens of MB) holds Chromium's socket to the
     // shared preview port, and the next page.goto dies at 40s.
     if (process.env.CI || process.env.FT_VISIBILITY_SPEC) {

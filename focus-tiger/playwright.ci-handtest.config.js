@@ -11,10 +11,17 @@
 import base from './playwright.config.js';
 import { defineConfig } from '@playwright/test';
 
+const HANDTEST_BUILD =
+  'FT_QA_BOOT=1 VITE_CLOUD_API_BASE_URL=https://focus-tiger-cloud.ihiro.workers.dev npm run build';
+
 export default defineConfig({
   ...base,
   workers: 1,
-  globalTimeout: 35 * 60 * 1000,
+  globalTimeout: 45 * 60 * 1000,
+  webServer: {
+    ...base.webServer,
+    command: `${HANDTEST_BUILD} && FT_E2E_PORT=5199 node scripts/ft-playwright-static-5199.js`
+  },
   reporter: [
     ['list'],
     ['github'],
