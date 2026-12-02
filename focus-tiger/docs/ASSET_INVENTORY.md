@@ -222,7 +222,7 @@
 | `pwa-maskable-512.png` | 512×512 RGB | PWA maskable | `manifest.webmanifest` |
 | `apple-touch-icon.png` | 180×180 RGB | iOS 主屏幕 | `index.html` `<link rel="apple-touch-icon">` |
 
-**PWA 图标（2026-08-08）**：阿寅坐禅品牌图；清单见同目录 `pwa-icons.md`。与上列三主钮图腾用途不同，勿混用。
+**PWA 图标（2026-12-02）**：**hands sage** 方标 + cream `#e8e6e1` 底（自 `marketing-site/brand/` 派生）；清单见 `pwa-icons.md`。与上列三主钮图腾、与横标 listing logo 用途不同，勿混用。
 
 **v3（2026-07-27）**：替换 v2（橙褐底扁平）；不两版并存。圆形 cream 底 + 金图腾，素材内边距约 **17–21%** 直径（@72 CSS px 约 12–15px）；窄屏显示仍约 **72×72**。画布顺序：**Quick Start · Sit with Yin · Honesty**。逻辑/门闩不变，仅视觉。缓存戳 `?v=4`。已去掉 v2 试看用的 CSS `contrast/saturate` filter（按素材原色显示）。
 
@@ -325,7 +325,7 @@
 
 > **路径**：`marketing-site/brand/`（入库 2026-12-02）。RGBA / SVG 透明底 · 主色 **`#3B5547`**。  
 > **用途**：安装包元数据、应用商店/第三方产品清单、媒体 kit、社交预览。**不是** PWA 主屏幕方块标（见上节 `public/icons/pwa-*` · 坐禅 ensō）。  
-> **接线**：**无**自动产品引用；派生 `.icns` / favicon 时从此目录 master 导出。说明见 [`marketing-site/brand/README.md`](../../marketing-site/brand/README.md)。
+> **接线**：`marketing-site/favicon.svg`；`public/icons/pwa-*.png` / `apple-touch-icon.png`（2026-12-02 方标派生）。说明见 [`marketing-site/brand/README.md`](../../marketing-site/brand/README.md)。
 
 | 文件 | 尺寸 | 角色 |
 |---|---|---|
