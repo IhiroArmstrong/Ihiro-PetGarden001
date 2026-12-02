@@ -763,18 +763,6 @@ export function resolveRoleVisibility(input) {
 }
 
 /**
- * Advanced RitualFlow scenes unlock with Membership ∪ Sanctuary Lifetime.
- * @param {SecondaryEntryVisibility} visibility
- * @returns {boolean}
- */
-function hasUnlockedAdvancedScenes(visibility) {
-  if (typeof visibility.scenesEntitled === 'boolean') {
-    return visibility.scenesEntitled;
-  }
-  return isEntitled('ritual.morning.access');
-}
-
-/**
  * Push a section heading only when the group has at least one row.
  *
  * @param {SecondaryChromeEntry[]} out
@@ -917,16 +905,13 @@ export function listSecondaryChromeEntries(surface, visibility) {
 
   const prefEntries = flattenPreferenceCenterEntries(
     listPreferenceCenterSubgroups(visibility, {
-      shouldOfferLanguagePicker,
-      membershipTestId: hasUnlockedAdvancedScenes(visibility)
-        ? 'idle-membership-unlocked'
-        : 'idle-membership-cta'
+      shouldOfferLanguagePicker
     })
   );
   pushLabeledGroup(out, 'MENU_GROUP_PREFERENCES', prefEntries);
 
-  // Sanctuary / Tea / full Membership catalog stay on the top-right Support FAB.
-  // Preferences · Subscription opens the existing membership card (knife 1).
+  // Sanctuary / Tea / Membership catalog stay on the top-right Support FAB.
+  // Preferences must not list Subscription or approximate prices (11/27 row 25).
 
   // Advanced RitualFlow scenes (entitlement-gated; free Breath stays home left ball).
   out.push({

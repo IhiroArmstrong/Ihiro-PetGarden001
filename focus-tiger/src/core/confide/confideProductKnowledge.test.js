@@ -442,6 +442,8 @@ describe('confide product knowledge retrieval', () => {
     const membershipEn = retrieveProductKnowledge('Where is membership?');
     assert.equal(membershipEn.hit, true);
     assert.equal(membershipEn.id, 'KB-FUNC-0032');
+    assert.match(membershipEn.text || '', /Support/i);
+    assert.doesNotMatch(membershipEn.text || '', /Preferences → Subscription/);
   });
 
   it('hits reminder menu entry questions', () => {

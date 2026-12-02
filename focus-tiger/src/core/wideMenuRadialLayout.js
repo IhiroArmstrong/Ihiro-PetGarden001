@@ -193,8 +193,7 @@ export const WIDE_MORE_PROXY_MENU_GROUP = Object.freeze({
   'help-center': 'MENU_GROUP_PREFERENCES',
   'co-practice-contract': 'MENU_GROUP_PREFERENCES',
   'local-backup': 'MENU_GROUP_PREFERENCES',
-  'practice-study': 'MENU_GROUP_PREFERENCES',
-  membership: 'MENU_GROUP_PREFERENCES'
+  'practice-study': 'MENU_GROUP_PREFERENCES'
 });
 
 /**

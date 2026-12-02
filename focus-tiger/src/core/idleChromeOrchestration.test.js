@@ -382,7 +382,6 @@ describe('listSecondaryChromeEntries', () => {
         'help-center',
         'local-backup',
         'practice-study',
-        'membership',
         'ritual-morning',
         'ritual-emotional-reset',
         'ritual-work-transition'
@@ -450,7 +449,6 @@ describe('listSecondaryChromeEntries', () => {
         'help-center',
         'local-backup',
         'practice-study',
-        'membership',
         'ritual-morning',
         'ritual-emotional-reset',
         'ritual-work-transition'
@@ -627,7 +625,6 @@ describe('listSecondaryChromeEntries', () => {
         'help-center',
         'local-backup',
         'practice-study',
-        'membership',
         'ritual-morning',
         'ritual-emotional-reset',
         'ritual-work-transition'
@@ -673,45 +670,30 @@ describe('listSecondaryChromeEntries', () => {
     assert.ok(entries.some((e) => e.proxy === 'community'));
   });
 
-  it('membership row sits after local-backup and immediately above Rituals group', () => {
+  it('Preferences omits Subscription; practice-study sits immediately above Rituals', () => {
     const entries = listSecondaryChromeEntries('wide-more', allOn);
-    const localBackupIdx = entries.findIndex((e) => e.proxy === 'local-backup');
     const practiceStudyIdx = entries.findIndex((e) => e.proxy === 'practice-study');
-    const membershipIdx = entries.findIndex((e) => e.proxy === 'membership');
     const ritualsIdx = entries.findIndex(
       (e) => e.labelKey === 'ritual.menu_group'
     );
-    assert.ok(localBackupIdx >= 0);
-    assert.equal(practiceStudyIdx, localBackupIdx + 1);
-    assert.equal(membershipIdx, practiceStudyIdx + 1);
-    assert.equal(ritualsIdx, membershipIdx + 1);
+    assert.ok(practiceStudyIdx >= 0);
+    assert.equal(ritualsIdx, practiceStudyIdx + 1);
     assert.equal(entries[ritualsIdx]?.kind, 'group-label');
-    assert.equal(entries[membershipIdx]?.labelKey, 'MENU_SUBSCRIPTION_ROW');
-    assert.equal(entries[membershipIdx]?.emphasis, undefined);
+    assert.equal(
+      entries.some((e) => e.proxy === 'membership'),
+      false
+    );
   });
 
-  it('Subscription row uses CTA testId when scenes are locked', () => {
-    const entries = listSecondaryChromeEntries('wide-more', {
-      ...allOn,
-      scenesEntitled: false
-    });
-    const row = entries.find((e) => e.proxy === 'membership');
-    assert.equal(row?.labelKey, 'MENU_SUBSCRIPTION_ROW');
-    assert.equal(row?.emphasis, undefined);
-    assert.equal(row?.interactive, undefined);
-    assert.equal(row?.testId, 'idle-membership-cta');
-  });
-
-  it('Subscription row uses unlocked testId when scenes are entitled', () => {
+  it('Preferences still omits Subscription when scenes are entitled', () => {
     const entries = listSecondaryChromeEntries('wide-more', {
       ...allOn,
       scenesEntitled: true
     });
-    const row = entries.find((e) => e.proxy === 'membership');
-    assert.equal(row?.labelKey, 'MENU_SUBSCRIPTION_ROW');
-    assert.equal(row?.interactive, undefined);
-    assert.equal(row?.emphasis, undefined);
-    assert.equal(row?.testId, 'idle-membership-unlocked');
+    assert.equal(
+      entries.some((e) => e.proxy === 'membership'),
+      false
+    );
   });
 
   it('lock accessible name includes requires-subscription copy', () => {
