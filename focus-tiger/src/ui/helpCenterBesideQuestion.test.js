@@ -41,13 +41,14 @@ test('Help Center beside ? uses compass glyph (not book)', () => {
   assert.match(shell, /from '\.\/helpCenterBesideGlyph\.js'/);
 });
 
-test('Help Center compass glyph is centered and sized in the round chrome (regression)', () => {
+test('row 13: compass ring fills the agreed 32px slot inside the round button', () => {
   assert.match(hints, /\.onboarding-hint-help-center \.onboarding-hint-help__glyph/);
   assert.match(hints, /margin: 0;/);
   assert.match(hints, /HELP_CENTER_BESIDE_GLYPH_PX/);
   assert.match(shell, /#ft-narrow-help-center-btn/);
   assert.match(shell, /align-items: center/);
   assert.match(shell, /HELP_CENTER_BESIDE_GLYPH_PX/);
-  assert.match(HELP_CENTER_BESIDE_GLYPH, /viewBox="0 0 72 72"/);
+  assert.match(HELP_CENTER_BESIDE_GLYPH, /viewBox="10 10 52 52"/);
   assert.equal(HELP_CENTER_BESIDE_GLYPH_PX, 32);
+  assert.match(HELP_CENTER_BESIDE_GLYPH, /<circle cx="36" cy="36" r="24"/);
 });
