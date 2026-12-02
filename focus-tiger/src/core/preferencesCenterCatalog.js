@@ -39,8 +39,7 @@ export const PREF_CENTER_SUBGROUP_KEYS = Object.freeze([
  * @param {object} visibility
  * @param {{
  *   shouldOfferLanguagePicker?: () => boolean,
- *   accountRow?: PrefCenterRowSpec,
- *   membershipTestId?: string
+ *   accountRow?: PrefCenterRowSpec
  * }} [deps]
  * @returns {PrefCenterSubgroupSpec[]}
  */
@@ -49,7 +48,6 @@ export function listPreferenceCenterSubgroups(visibility, deps = {}) {
     typeof deps.shouldOfferLanguagePicker === 'function'
       ? deps.shouldOfferLanguagePicker()
       : true;
-  const membershipTestId = deps.membershipTestId;
 
   return [
     {
@@ -230,14 +228,6 @@ export function listPreferenceCenterSubgroups(visibility, deps = {}) {
           hintKey: 'PREF_CENTER_HINT_STUDY',
           kind: 'page',
           icon: '⌘'
-        },
-        {
-          proxy: 'membership',
-          labelKey: 'MENU_SUBSCRIPTION_ROW',
-          testId: membershipTestId,
-          hintKey: 'PREF_CENTER_HINT_SUBSCRIPTION',
-          kind: 'page',
-          icon: '◇'
         }
       ].filter((row) => row && typeof row === 'object')
     }

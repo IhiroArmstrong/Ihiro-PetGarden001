@@ -22,10 +22,9 @@ const vis = {
 };
 
 describe('preferences center catalog', () => {
-  it('keeps leftover Help / Backup / Study / Subscription in Account', () => {
+  it('keeps leftover Help / Backup / Study in Account and omits Subscription', () => {
     const groups = listPreferenceCenterSubgroups(vis, {
-      shouldOfferLanguagePicker: () => true,
-      membershipTestId: 'idle-membership-cta'
+      shouldOfferLanguagePicker: () => true
     });
     const account = groups.find((g) => g.labelKey === 'PREF_CENTER_GROUP_ACCOUNT');
     assert.deepEqual(
@@ -34,11 +33,11 @@ describe('preferences center catalog', () => {
         'newsletter',
         'help-center',
         'local-backup',
-        'practice-study',
-        'membership'
+        'practice-study'
       ]
     );
     assert.ok(!account.rows.some((r) => r.proxy === 'account'));
+    assert.ok(!account.rows.some((r) => r.proxy === 'membership'));
   });
 
   it('marks Keep in front as an in-list toggle and Sound as a page', () => {

@@ -838,18 +838,17 @@ export const KB_LIVE_ENTRY_ROWS = Object.freeze([
   Object.freeze({
     id: 'kb-live-membership',
     surface: 'menu',
-    proxy: 'membership',
     labelKeys: Object.freeze([
-      'MENU_SUBSCRIPTION_ROW',
-      'RITUAL_MENU_LOCK_A11Y'
+      'SUPPORT_MEMBERSHIP_CTA',
+      'MEMBERSHIP_CARD_BLURB'
     ]),
-    menuPath: '⋯ → Preferences → Subscription',
+    menuPath: 'Idle top-right Support FAB → Membership card',
     liveStatus: 'live',
     codeAnchors: Object.freeze([
-      "proxy: 'membership'",
-      'MENU_SUBSCRIPTION_ROW'
+      'yin-support-membership-cta',
+      'yin-support-membership-card'
     ]),
-    authoritativeSources: Object.freeze(['src/core/idleChromeOrchestration.js']),
+    authoritativeSources: Object.freeze(['src/ui/SupportYinModalUI.js']),
     catalogKbIds: Object.freeze(['KB-FUNC-0032'])
   }),
   Object.freeze({
