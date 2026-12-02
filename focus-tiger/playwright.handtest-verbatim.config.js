@@ -7,12 +7,15 @@ import { defineConfig, devices } from '@playwright/test';
 import base from './playwright.config.js';
 
 /**
- * Ticket-2 original-sentence lock: Chromium + WebKit, wide desktop.
+ * 11/27 original-sentence lock (tickets 2–3): Chromium + WebKit, wide desktop.
  * Does not change Required PR smoke (chromium-only default config).
  */
 export default defineConfig({
   ...base,
-  testMatch: /handtest-ticket-2-click-visible\.spec\.js$/,
+  testMatch: [
+    /handtest-ticket-2-click-visible\.spec\.js$/,
+    /handtest-ticket-3-note-panel\.spec\.js$/
+  ],
   fullyParallel: false,
   workers: 1,
   projects: [
