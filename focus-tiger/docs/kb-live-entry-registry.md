@@ -43,7 +43,7 @@ This table answers: **which product surfaces are live in code right now**, which
 | `kb-live-confide` | menu | `confide` | conditional | ⋯ → Practice → Thought Drop (wide ear shortcut) | `CONFIDE_MENU_LABEL` | `KB-FUNC-0005` `KB-FUNC-0010` `KB-FUNC-0039` |
 | `kb-live-daily-noticing` | menu | `daily-noticing` | live | ⋯ → Practice → Daily noticing | `DAILY_NOTICING_MENU_LABEL` |  |
 | `kb-live-daily-quote` | menu | `daily-quote` | live | ⋯ → Inspiration → Daily quote | `DAILY_ZEN_QUOTE_MENU_LABEL` | `KB-FUNC-0021` |
-| `kb-live-contemplative-inquiry` | menu | `contemplative-inquiry` | live | ⋯ → Inspiration → Sit with a question | `CI_EX1_MENU_LABEL` | `KB-FUNC-0040` |
+| `kb-live-contemplative-inquiry` | menu | `contemplative-inquiry` | live | ⋯ → Practice & moments → Sit with a question | `CI_EX1_MENU_LABEL` | `KB-FUNC-0040` |
 | `kb-live-zen-cinema` | menu | `zen-cinema` | live | ⋯ → Inspiration → Mindful Theater | `ZEN_CINEMA_MENU_LABEL` | `KB-FUNC-0022` |
 | `kb-live-mustard-seed-seal` | menu | `mustard-seed-seal` | entitlement-gated | ⋯ → Inspiration → Mustard Seed · Sumeru (after unlock) | `MUSTARD_SEED_SEAL_MENU_LABEL` |  |
 | `kb-live-wallpapers` | menu | `wallpapers` | live | ⋯ → Inspiration → Wallpapers | `WALLPAPER_MENU_LABEL` | `KB-FUNC-0023` |

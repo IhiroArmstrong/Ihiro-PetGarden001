@@ -324,7 +324,7 @@ export const KB_LIVE_ENTRY_ROWS = Object.freeze([
     surface: 'menu',
     proxy: 'contemplative-inquiry',
     labelKeys: Object.freeze(['CI_EX1_MENU_LABEL']),
-    menuPath: '⋯ → Inspiration → Sit with a question',
+    menuPath: '⋯ → Practice & moments → Sit with a question',
     liveStatus: 'live',
     codeAnchors: Object.freeze([
       "proxy: 'contemplative-inquiry'",
