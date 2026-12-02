@@ -1033,7 +1033,7 @@
 - 再在修复后的代码上跑一次，证明它通过（**绿**）。
 - 如果用例在 Bug 存在时**没有失败**，说明这条用例没测到点子上，**必须重写**，不能直接采信。
 - **用户原话（PO 2026-11-28）**：红必须发生在当时 `origin/develop` tip，不能只发生在修好后的旁支上「假装先红」。断言锁的是原话（或用户点头的可量改写），不是内部收窄句。门禁条文：`WORKFLOW.md`「用户原话检查：先红后绿 · 发布门闩（不挡合并）」。  
-- **11/27 二十六行（PO 2026-12-02）**：该批收工条件与检查点口径见 `WORKFLOW.md` 同节第 5–6 款；旁路 [`docs-handtest-2026-11-27-po-2026-12-02.md`](./issue-entries/docs-handtest-2026-11-27-po-2026-12-02.md)。账本门禁 SSOT：[`.cursor/rules/focus-tiger-issue-ledger.mdc`](../../.cursor/rules/focus-tiger-issue-ledger.mdc)（`issue-ledger`）。勿在此复述。
+- **11/27 二十六行（PO 2026-12-02）**：该批收工条件与检查点口径见 `WORKFLOW.md` 同节第 5–7 款；旁路 [`docs-handtest-2026-11-27-po-2026-12-02.md`](./issue-entries/docs-handtest-2026-11-27-po-2026-12-02.md)。账本门禁 SSOT：[`.cursor/rules/focus-tiger-issue-ledger.mdc`](../../.cursor/rules/focus-tiger-issue-ledger.mdc)（`issue-ledger`）。勿在此复述。
 
 ### 7.4 push + CI 是修复完成的必要证据，不是充分条件
 

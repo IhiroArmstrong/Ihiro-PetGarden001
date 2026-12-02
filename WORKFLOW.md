@@ -564,7 +564,8 @@ Safari 仍是 `http://127.0.0.1:5173/?product=1`。切完后硬刷新一次，�
 3. **发布门闩**：[`ISSUE_LEDGER.md`](focus-tiger/docs/ISSUE_LEDGER.md) 里标记为挡住首包、且「未经用户在固定 QA 树点过」的原话，挡住 **邀请制首包发出**（见 [`first-package-written-risk-acceptance.md`](focus-tiger/docs/audit/first-package-written-risk-acceptance.md)），**不**挡合并。  
 4. **预检读账本**：结论 A「已完成」须覆盖 **用户原话**，不是「已有合并 PR」。账本该句仍写未点过 / 原话仍红 → **禁止**结论 A。见上一节 `git-task-preflight`。  
 5. **11/27 二十六行收工（PO 2026-12-02）**：该批收工 = 26 行原话检查绿 **且** 用户在固定 QA 树点过。12/8 是检查点，不是砍线日。Look / 拍板 / 麦克风均计入。禁止因日期丢掉任一行。该批覆盖 11/28「Look 不挡 / 麦克风不进本包」。旁路 SSOT：[`docs-handtest-2026-11-27-po-2026-12-02.md`](focus-tiger/docs/issue-entries/docs-handtest-2026-11-27-po-2026-12-02.md)。  
-6. **PR 范围核对（原话 PR）**：核对员须多查一句：红灯断言是否 **复述账本原话**（或用户点头过的可量改写），不是修的人对原话的窄读。缺「当时 develop tip 上先红」的输出 → 不通过。提示词：[`grok-bot-c-pr-scope-checker-prompt.md`](focus-tiger/docs/drafts/grok-bot-c-pr-scope-checker-prompt.md) 项 E。
+6. **PR 范围核对（原话 PR）**：核对员须多查一句：红灯断言是否 **复述账本原话**（或用户点头过的可量改写），不是修的人对原话的窄读。缺「当时 develop tip 上先红」的输出 → 不通过。提示词：[`grok-bot-c-pr-scope-checker-prompt.md`](focus-tiger/docs/drafts/grok-bot-c-pr-scope-checker-prompt.md) 项 E。  
+7. **11/27 手测 e2e 夜间单跑（PO 2026-12-02）**：[`.github/workflows/focus-tiger-handtest-original-sentence.yml`](.github/workflows/focus-tiger-handtest-original-sentence.yml) 只跑 `handtest-ticket-2` 与 `handtest-ticket-3`。**不是**合入闸。邀请制首包发出前，该 job 在当时 `origin/develop` tip 上须绿。全量夜间套件仍可能因无关文件红，不得当作这几行的报告。核对检查是否锁住 bug：把新检查拷到处理 PR 的 `mergeCommit^1` 上跑（脚本 `focus-tiger/scripts/run-column3-pre-merge-red.sh`）；父树上绿 = 检查无效，须重写。
 
 #### 合入前是否须同步（rebase/merge）`develop`——可执行判断
 
@@ -846,6 +847,7 @@ git tag -a vX.Y.Z -m "稳定发布点说明"
 - **PR→develop**：`pr-smoke.yml`（`test:smoke` + `test:e2e:smoke` + build）为轻量门闩。默认浏览器冒烟**不含**菜单走完；路径触发 / nightly / 合入 develop 后见 `PR_SMOKE_FAILURE_CLASSES.md`（`pr-smoke-failure-classes`）。  
 - **visibility 契约 e2e**：`focus-tiger-visibility-contract.yml`（path 触发 + `workflow_dispatch`）；**不是** develop Required check（Required 仍只有 `test:pr-smoke` + `pre-merge with develop`）。  
 - **全量 e2e**：`focus-tiger-e2e-full.yml`（schedule + `workflow_dispatch`）；**禁止**默认本机 `npm run test:e2e`。  
+- **11/27 手测原话 e2e**：`focus-tiger-handtest-original-sentence.yml`（schedule + `workflow_dispatch`）；**不是** Required 合入闸。  
 - **本地 Agent**：仅 `test:smoke` / `test:e2e:smoke` / `test:e2e:changed -- <单个 spec>`；多文件与全量见 `RULES_INDEX` → `e2e-local-budget`（`RUN_E2E_LOCAL=true` 逃生口会打警告）。  
 - 历史「临时接受本机全量」门槛（PR #2）**已废止**；细节见 `PROCESS.md` Backlog「CI 全量…」已落地节。
 
