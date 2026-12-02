@@ -169,7 +169,7 @@ export const LOCAL_BACKUP_NAMED_EXCLUDE_ROWS = Object.freeze([
   {
     key: 'focus-tiger.growth-journal.v1',
     tier: 'exclude-product',
-    note: 'T106 Thought Drop originals stay on this device; never practice-backup export or cloud snapshot'
+    note: 'Row 2 local sentences (diary, Thought Drop, confide). Not an export whitelist key and never a cloud snapshot key. The on-device backup file carries them as localSentences.'
   },
   {
     key: 'focus-tiger.growth-journal-consent.v1',

@@ -130,7 +130,7 @@ describe('T106 growth journal', () => {
       );
     }
     const ui = readFileSync(join(here, '../../ui/ConfideToYinUI.js'), 'utf8');
-    assert.match(ui, /considerGrowthJournalAfterSend/);
+    assert.match(ui, /rememberLocalSentence/);
     assert.match(ui, /confide-growth-journal-keep/);
   });
 });

@@ -45,7 +45,7 @@ Mac 版「和阿寅聊聊」中的 **Speak to type** 仅使用本机语音识别
 
 **可选的晚间练习结束时刻（练习观察纸，默认关）**：只有你在成长旅程的练习观察纸里开启后，本机才会按日记录计时专注在本地凌晨 1 点到 6 点之间**结束**的日期和时刻。**不是**睡眠监测、**不上传**、**不进**研究分享。可随时关闭（关闭会清空已记录）或一键清除记录。
 
-**本机成长日记（觉察一句，默认保存在本机）**：每条非危机句子会默认记在本机成长日记。**未加密、只留在本机、可在 Privacy 删除**。不进练习备份或云快照，用于本机后续成长辅导。危机场次不写入。
+**本机成长日记（日记、随手记下的句子、倾诉，默认保存在本机）**：每条非危机句子会默认记在本机。**未加密、只留在本机、可在 Privacy 删除**。本机备份文件会带上这些句子，云快照不会。危机场次不写入。
 
 **付款：** 本应用日后可能通过 **Stripe** 处理订阅或请茶。**当前邀请制第一份安装包不开启正式收款**，不会向你收取费用。
 
@@ -61,7 +61,7 @@ Mac 版「和阿寅聊聊」中的 **Speak to type** 仅使用本机语音识别
 - 导出文件**未加密**；**请自行妥善保管**。文件离开你的设备后，其安全性由你自行负责。
 - 导入会**覆盖**目标设备上对应的本机数据；本机已有数据时须勾选确认后再继续。
 - **导出范围（与工程白名单一致，当前 31 项键）**，主要包括：旅程记录、练习日历、里程碑标记、永久拥有标记、进阶仪式、芥子印、莲花池、部分偏好（语言、提醒、陪伴模式、氛围、语音等）、练习观察相关记录、部分已购标记与寅币账本、稳定偏好。名单以设置里「备份与恢复」实际勾选的键为准。
-- **不包含**：觉察一句对话原文、本机成长日记原文、阿寅个人记忆、研究共修编号与周包、云端登录令牌、派生缓存。反思日记键在导出白名单内；若你从未写过日记，导出文件里对应项为空。
+- **不包含**：阿寅个人记忆、研究共修编号与周包、云端登录令牌、派生缓存。反思日记键在导出白名单内；若你从未写过反思，导出文件里对应项为空。日记、随手记下的句子和倾诉原文不在那份白名单里，也不进云快照；它们随本机备份文件的 `localSentences` 一块走，只留在你保存的那份文件里。
 
 ### 4. 云端备份 / 邮箱找回
 
@@ -112,7 +112,7 @@ We never collect Layer 0: anything you type, anything Yin says, Memory summaries
 
 **Optional late-evening end times (Practice Paper, off by default):** only if you turn this on in Practice Paper does this device store local date and end time of timed sits that finish between 1:00 and 6:00 a.m. This is **not** sleep monitoring, **not uploaded**, and **not** research sharing. Turning it off clears stored rows.
 
-**On-device growth journal (Thought Drop, saved locally by default):** each non-crisis line is saved on this device as a growth journal. It is **unencrypted, stays on this device only, and can be deleted in Privacy**. It is not in practice backup or cloud snapshots. It supports future growth coaching on this device. Crisis sessions are not written.
+**On-device growth journal (diary, lines you jot down, and confide; saved locally by default):** each non-crisis line is saved on this device. It is **unencrypted, stays on this device only, and can be deleted in Privacy**. A backup file on this device includes those lines. Cloud snapshots do not. Crisis sessions are not written.
 
 **Payments:** we may later use **Stripe** for subscriptions or tips. **This invite build does not take live payment.**
 
@@ -128,7 +128,7 @@ Please note:
 - Exported files are **not encrypted**; **you are responsible for keeping them safe**.
 - Import **overwrites** matching on-device records; confirm if data already exists.
 - **Export scope (engineering whitelist, currently 31 keys)** includes Journey Log, practice calendar, milestone markers, ownership marks, ritual completions, the Mustard Seed seal, lotus pond, some preferences (locale, reminders, companion mode, ambient, TTS, and similar), practice-paper related rows, some entitlement marks and Focus Coins, and stable prefs. The live list is the Backup & restore registry.
-- **Not included:** Thought Drop conversation text, on-device growth-journal originals, Yin personal memory, research-study IDs and weekly packets, cloud login tokens, derived caches. The reflections key is on the export whitelist; if you never wrote a journal, that field is empty.
+- **Not included:** Yin personal memory, research-study IDs and weekly packets, cloud login tokens, derived caches. The reflections key is on the export whitelist; if you never wrote a reflection, that field is empty. Diary lines, lines you jot down, and confide originals are not on that whitelist and are not in cloud snapshots. They travel in the on-device backup file as `localSentences`, only in the file you keep.
 
 ### 4. Cloud backup / email restore
 
@@ -179,7 +179,7 @@ Mac版「寅と話す」の **Speak to type** は、端末内の音声認識の�
 
 **任意の夜遅い終了時刻（練習の観察紙、初期オフ）**：観察紙でオンにした場合のみ、午前 1 時から 6 時までに終わったタイマー座りについて、日付と終了時刻を端末内に記録します。睡眠モニタリングではなく、アップロードも研究共有もしません。
 
-**端末内の成長日記（Thought Drop、既定でこの端末に保存）**：非危機の各文は成長日記としてこの端末に保存されます。**暗号化されず、この端末のみに残り、Privacy で削除できます**。練習バックアップやクラウド控えには入りません。この端末での将来の成長コーチングの材料になります。危機の回は書きません。
+**端末内の成長日記（日記、書き留めた文、打ち明け。既定でこの端末に保存）**：非危機の各文はこの端末に保存されます。**暗号化されず、この端末のみに残り、Privacy で削除できます**。この端末のバックアップファイルには入り、クラウドの控えには入りません。危機の回は書きません。
 
 **支払い：** 将来 **Stripe** で購読やチップを扱う可能性があります。**この招待版では正式な課金を開きません。**
 
@@ -192,7 +192,7 @@ Mac版「寅と話す」の **Speak to type** は、端末内の音声認識の�
 - エクスポートファイルは**暗号化されていません**。**ご自身の責任で保管してください**。
 - インポートは該当する端末データを**上書き**します。
 - **対象範囲（現在 31 キー）**：旅の記録、練習カレンダー、節目、所有印、儀式、芥子の印、蓮の池、一部の設定（言語・リマインダー・同伴モードなど）、観察紙関連、一部の権利印と寅コイン、安定した好み。実リストは設定のバックアップ画面に従います。
-- **対象外**：寅と話すの原文、端末内成長日記の原文、寅の個人記憶、研究共修の番号と週次パケット、クラウドログイントークン、派生キャッシュ。振り返り日記のキーはエクスポート対象に含まれます。書いていなければ空です。
+- **対象外**：寅の個人記憶、研究共修の番号と週次パケット、クラウドログイントークン、派生キャッシュ。振り返り日記のキーはエクスポート対象に含まれます。書いていなければ空です。日記、書き留めた文、打ち明けの原文はその許可リストには入らず、クラウド控えにも入りません。端末のバックアップファイルの `localSentences` として、あなたが保管するファイルにだけ残ります。
 
 ### 4. クラウドバックアップ / メール復元
 

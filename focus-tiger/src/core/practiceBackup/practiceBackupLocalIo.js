@@ -34,6 +34,7 @@ import {
 import { reconcileDailyCompletionAfterRestore } from './practiceBackupDailyCompletionReconcile.js';
 import { reconcileEntitlementAfterPracticeRestore } from './practiceBackupEntitlementReconcile.js';
 import { normalizeSnapshotStoresForApply } from './practiceBackupSync.js';
+import { writeLocalSentenceBackup } from '../localSentence/localSentencePolicy.js';
 
 /** Dispatched after a successful local import (Preferences backup panel). */
 export const PRACTICE_DATA_IMPORTED_EVENT = 'ft:practice-data-imported';
@@ -674,6 +675,9 @@ export async function importPracticeSnapshotAtomic(storage, snapshot) {
       } else {
         storage.setItem(key, stringifyPracticeBackupStorageValue(val));
       }
+    }
+    if (Object.prototype.hasOwnProperty.call(snapshot, 'localSentences')) {
+      writeLocalSentenceBackup(storage, snapshot.localSentences);
     }
     reconcileDailyCompletionAfterRestore(storage, new Date());
     await reconcileEntitlementAfterPracticeRestore(storage);
