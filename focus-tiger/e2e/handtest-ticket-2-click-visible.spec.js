@@ -18,6 +18,11 @@
 import { test, expect } from '@playwright/test';
 import { dismissColdStartOverlay } from './helpers/cold-start-overlay.js';
 import {
+  installHandtestWitnessCloudMock,
+  reachHandtestWitnessEligibleFocusing,
+  riseThroughReflectionToWitnessLeavePicker
+} from './helpers/handtest-focus-circle-witness-path.js';
+import {
   openFreshProductShell
 } from './helpers/product-shell.js';
 
@@ -175,4 +180,34 @@ test('row 11: Idle menu Daily noticing Continue stays on noticing, not sit Pause
   await expect(page.locator('[data-testid="daily-noticing-closing"]')).not.toHaveText(
     /paus(e|ing)/i
   );
+});
+
+test('row 21: joined circle Sit ≥60s Rise leave-trace phrase must close or show reason', async ({
+  page
+}) => {
+  test.setTimeout(180_000);
+  await reachHandtestWitnessEligibleFocusing(page);
+  await installHandtestWitnessCloudMock(page);
+  const picker = await riseThroughReflectionToWitnessLeavePicker(page);
+  const phrase = picker.locator(
+    '[data-testid^=focus-circle-witness-picker-]:not([data-testid=focus-circle-witness-picker-cancel])'
+  ).first();
+  await expect(phrase).toBeVisible({ timeout: 1_000 });
+  await phrase.click();
+
+  const status = picker.locator('.focus-circle-witness-picker__status');
+  await expect
+    .poll(
+      async () => {
+        const visible = await picker.isVisible().catch(() => false);
+        if (!visible) return 'closed';
+        const text = (await status.innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
+        if (text.length > 4) return `reason:${text.slice(0, 80)}`;
+        const busy = await phrase.getAttribute('aria-busy');
+        if (busy === 'true') return 'pending';
+        return 'stuck';
+      },
+      { timeout: 3_000 }
+    )
+    .not.toBe('stuck');
 });

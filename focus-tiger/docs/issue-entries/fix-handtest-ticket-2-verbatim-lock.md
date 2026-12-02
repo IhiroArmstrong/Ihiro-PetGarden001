@@ -16,7 +16,7 @@ updated: 2026-12-02
 | 1 | 正常宽 1280×900 | 收藏空（无图无句）；空态句在 DOM 但当时看不见 | Idle 记忆轨打开收藏 | **先红**：内层 `min-height: 0`。本支 `12rem` **绿** |
 | 4 | 同 | 无 QA 参数 | 记忆轨 Inspiration | **先红**：`#ft-wide-more-radial` 仍可见。本支 **绿** |
 | 11 | 同 | Idle，没在静坐，底下没有 Pause HUD | ⋯ 菜单 Daily noticing → Continue | e2e HUD 路径在基准上也绿；截图关句 “Thank you for pausing here.” 用文案单测先红，本支改关句后绿 |
-| 21 | 同 | 入圈 Sit≥60s | Rise → 留痕迹点一项 | **未锁**：本机 Sit 后留痕迹钮没出来（被收尾卡挡住）。不写一条永远红的检查 |
+| 21 | 同 | 已入圈 · `sessionMinutes=10` · Arrival→Here&Now · 墙钟≥60s 再 Rise | Rise → Skip Reflection → 留痕迹点一项 | **先红**：点短语无 picker 反馈。进路 SSOT `e2e/helpers/handtest-focus-circle-witness-path.js` · row 21 e2e |
 
 URL 只用 `?product=1`。不种收藏 SKU。
 
