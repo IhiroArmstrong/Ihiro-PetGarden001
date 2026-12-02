@@ -10,10 +10,11 @@
 
 import { COPY_POOLS, t, onLocaleChange } from '../locales/i18n.js';
 import { homeClearanceBottomCss } from './homeChromeClearance.js';
+import { createGlassCard } from './glassPanelStyles.js';
 import { Z } from './zIndexLayers.js';
 
 const ROOT_ID = 'focus-awareness-card';
-const STYLE_ID = 'focus-awareness-card-styles-v2';
+const STYLE_ID = 'focus-awareness-card-styles-v3';
 const HOLD_MS = 4000;
 const FADE_MS = 380;
 const POOL_KEY = 'FOCUS_AWARENESS';
@@ -82,17 +83,28 @@ export class FocusAwarenessCardUI {
 
     this.hide({ immediate: true });
 
-    const root = document.createElement('button');
-    root.type = 'button';
-    root.id = ROOT_ID;
-    root.className = 'focus-awareness-card';
+    const root = createGlassCard({
+      id: ROOT_ID,
+      className: 'focus-awareness-card',
+      deck: false,
+      doc: this.container.ownerDocument
+    });
     root.dataset.testid = 'focus-awareness-card';
+    root.setAttribute('role', 'button');
+    root.tabIndex = 0;
     root.setAttribute('aria-live', 'polite');
     root.textContent = text;
+    const dismiss = () => this.hide();
     root.addEventListener('click', (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
-      this.hide();
+      dismiss();
+    });
+    root.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'Enter' && ev.key !== ' ') return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      dismiss();
     });
 
     root.style.bottom = homeClearanceBottomCss();
@@ -143,8 +155,12 @@ export class FocusAwarenessCardUI {
   }
 
   _injectStyles() {
-    const prior = document.getElementById('focus-awareness-card-styles-v1');
-    prior?.remove();
+    for (const staleId of [
+      'focus-awareness-card-styles-v1',
+      'focus-awareness-card-styles-v2'
+    ]) {
+      document.getElementById(staleId)?.remove();
+    }
     if (document.getElementById(STYLE_ID)) return;
     const style = document.createElement('style');
     style.id = STYLE_ID;
@@ -158,11 +174,6 @@ export class FocusAwarenessCardUI {
         max-width: min(320px, calc(100vw - 48px));
         margin: 0;
         padding: 10px 16px;
-        border: 1px solid rgba(196, 165, 116, 0.28);
-        border-radius: 14px;
-        background: rgba(255, 252, 245, 0.72);
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
         color: #3a2e22;
         font: inherit;
         font-size: 0.84rem;
@@ -175,7 +186,6 @@ export class FocusAwarenessCardUI {
         transform: translate(-50%, 10px);
         transition: opacity ${FADE_MS}ms ease, transform ${FADE_MS}ms ease;
         pointer-events: auto;
-        box-shadow: none;
       }
       .focus-awareness-card.is-visible {
         opacity: 1;

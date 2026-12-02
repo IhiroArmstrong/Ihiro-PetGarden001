@@ -34,3 +34,12 @@ test('FocusAwarenessCardUI anchors bottom and skips Moment Whisper gate', () => 
   assert.match(src, /homeClearanceBottomCss/);
   assert.match(src, /bottom:/);
 });
+
+test('awareness card uses the shared glass factory, not a one-off surface', () => {
+  const src = readFileSync(join(here, 'FocusAwarenessCardUI.js'), 'utf8');
+  assert.match(src, /createGlassCard\(/);
+  assert.match(src, /deck:\s*false/);
+  assert.equal(src.includes('rgba(196, 165, 116'), false);
+  assert.equal(src.includes('border-radius: 14px'), false);
+  assert.equal(src.includes('box-shadow: none'), false);
+});
