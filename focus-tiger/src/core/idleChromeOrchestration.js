@@ -830,6 +830,10 @@ export function listSecondaryChromeEntries(surface, visibility) {
     typeof visibility.confideUserVisible === 'boolean'
       ? visibility.confideUserVisible
       : isConfideUserVisible();
+  const contemplativeInquiryVisible =
+    typeof visibility.contemplativeInquiryVisible === 'boolean'
+      ? visibility.contemplativeInquiryVisible
+      : isContemplativeInquiryMenuVisible();
 
   pushLabeledGroup(out, 'MENU_GROUP_PRACTICE', [
     isHomeSanctuaryNavEnabled()
@@ -855,7 +859,14 @@ export function listSecondaryChromeEntries(surface, visibility) {
       proxy: 'daily-noticing',
       labelKey: 'DAILY_NOTICING_MENU_LABEL',
       testId: 'idle-daily-noticing'
-    }
+    },
+    contemplativeInquiryVisible
+      ? {
+          proxy: 'contemplative-inquiry',
+          labelKey: 'CI_EX1_MENU_LABEL',
+          testId: 'idle-contemplative-inquiry'
+        }
+      : null
   ]);
 
   pushLabeledGroup(out, 'MENU_GROUP_RECORDS', [
@@ -870,20 +881,8 @@ export function listSecondaryChromeEntries(surface, visibility) {
       : null
   ]);
 
-  const contemplativeInquiryVisible =
-    typeof visibility.contemplativeInquiryVisible === 'boolean'
-      ? visibility.contemplativeInquiryVisible
-      : isContemplativeInquiryMenuVisible();
-
   pushLabeledGroup(out, 'MENU_GROUP_INSPIRATION', [
     { proxy: 'daily-quote', labelKey: 'DAILY_ZEN_QUOTE_MENU_LABEL' },
-    contemplativeInquiryVisible
-      ? {
-          proxy: 'contemplative-inquiry',
-          labelKey: 'CI_EX1_MENU_LABEL',
-          testId: 'idle-contemplative-inquiry'
-        }
-      : null,
     {
       proxy: 'zen-cinema',
       labelKey: 'ZEN_CINEMA_MENU_LABEL',

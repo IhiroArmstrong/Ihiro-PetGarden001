@@ -1127,16 +1127,16 @@
   一级分类: 产品功能
   二级分类: 操作入口
   标题: Sit with a question
-  适用场景: 想找 Inspiration 里「带着问题坐一会儿」
+  适用场景: 想找练习与时刻里「带着问题坐一会儿」
   内容正文: |
-    短答（en）：Open More (⋯) or the drawer → Inspiration → Sit with a question. It is an optional awareness sit with a classic koan. It is not a religious practice and not therapy. You can skip it or leave anytime. Yin only points here and does not read the question or steps aloud.
+    短答（en）：Open More (⋯) or the drawer → Practice & moments → Sit with a question. It is an optional awareness sit with a classic koan. It is not a religious practice and not therapy. You can skip it or leave anytime. Yin only points here and does not read the question or steps aloud.
     禁止：念公案原文、防火墙长文、把选项当标准答案。
   yin_may_retrieve: 否
   来源: locale CI_EX1_* + 菜单代码表
   审核状态: 已通过
   审核人: PO（2026-11-12 锁 Brief；第 3 刀按 locked 口径入库仅帮助中心）
   风险标记: 否
-  适用产品版本: 现网 Inspiration → Sit with a question
+  适用产品版本: 现网 Practice & moments → Sit with a question
   更新时间: 2026-11-13
   locale_keys: [CI_EX1_MENU_LABEL, CI_EX1_FIREWALL_BODY, CI_EX1_NOT_NOW]
   检索关键词: [Sit with a question, 带着问题坐一会儿, 問いと一緒に坐る]

@@ -22,7 +22,7 @@ Source: `src/core/kbLiveEntryRegistry.js`. Refresh: `node scripts/write-internal
 | `kb-live-confide` | menu | conditional | ⋯ → Practice → Thought Drop (wide ear shortcut) | CONFIDE_MENU_LABEL | KB-FUNC-0005 KB-FUNC-0010 KB-FUNC-0039 |
 | `kb-live-daily-noticing` | menu | live | ⋯ → Practice → Daily noticing | DAILY_NOTICING_MENU_LABEL | — |
 | `kb-live-daily-quote` | menu | live | ⋯ → Inspiration → Daily quote | DAILY_ZEN_QUOTE_MENU_LABEL | KB-FUNC-0021 |
-| `kb-live-contemplative-inquiry` | menu | live | ⋯ → Inspiration → Sit with a question | CI_EX1_MENU_LABEL | KB-FUNC-0040 |
+| `kb-live-contemplative-inquiry` | menu | live | ⋯ → Practice & moments → Sit with a question | CI_EX1_MENU_LABEL | KB-FUNC-0040 |
 | `kb-live-zen-cinema` | menu | live | ⋯ → Inspiration → Mindful Theater | ZEN_CINEMA_MENU_LABEL | KB-FUNC-0022 |
 | `kb-live-mustard-seed-seal` | menu | entitlement-gated | ⋯ → Inspiration → Mustard Seed · Sumeru (after unlock) | MUSTARD_SEED_SEAL_MENU_LABEL | — |
 | `kb-live-wallpapers` | menu | live | ⋯ → Inspiration → Wallpapers | WALLPAPER_MENU_LABEL | KB-FUNC-0023 |
@@ -37,7 +37,7 @@ Source: `src/core/kbLiveEntryRegistry.js`. Refresh: `node scripts/write-internal
 | `kb-live-window-layout` | menu | conditional | ⋯ → Preferences → Window (Electron) | WINDOW_LAYOUT_MENU_LABEL | KB-FUNC-0046 |
 | `kb-live-global-sit-hotkey` | menu | conditional | ⋯ → Preferences → Sit shortcut (Electron Mac) | GLOBAL_SIT_HOTKEY_MENU_LABEL | KB-FUNC-0051 |
 | `kb-live-input-rhythm` | menu | conditional | ⋯ → Preferences → Focus rhythm (Electron) | INPUT_RHYTHM_MENU_LABEL | KB-FUNC-0047 |
-| `kb-live-mindflow-nebula` | menu | live | ⋯ → Preferences → Mindflow nebula | MINDFLOW_NEBULA_MENU_LABEL | — |
+| `kb-live-mindflow-nebula` | menu | gated-default-off | ⋯ → Preferences → Mindflow nebula | MINDFLOW_NEBULA_MENU_LABEL | — |
 | `kb-live-presence-field` | menu | live | ⋯ → Preferences → Presence Field | PRESENCE_FIELD_MENU_LABEL | KB-FUNC-0041 |
 | `kb-live-co-practice-contract` | menu | live | ⋯ → Preferences → How Yin may speak | CO_PRACTICE_CONTRACT_MENU_LABEL | — |
 | `kb-live-health-shortcut-log` | menu | live | ⋯ → Preferences → Log to Health (Shortcuts) | HEALTH_SHORTCUT_MENU_LABEL | KB-FUNC-0048 |

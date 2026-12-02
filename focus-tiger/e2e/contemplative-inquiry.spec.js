@@ -19,7 +19,7 @@ test("idle more menu opens sit-with-a-question firewall then the koan line", asy
   await dismissColdStartOverlay(page);
 
   await page.locator("#ft-wide-more-btn").click();
-  await pickWideMoreRadialGroup(page, "MENU_GROUP_INSPIRATION");
+  await pickWideMoreRadialGroup(page, "MENU_GROUP_PRACTICE");
   const menu = page.locator("#ft-wide-more-menu");
   await expect(menu).toBeVisible({ timeout: 5_000 });
   await expect(menu.locator("[data-proxy=\"contemplative-inquiry\"]")).toBeVisible();
@@ -41,7 +41,7 @@ test("turning the column off removes the inspiration row", async ({ page }) => {
   await dismissColdStartOverlay(page);
 
   await page.locator("#ft-wide-more-btn").click();
-  await pickWideMoreRadialGroup(page, "MENU_GROUP_INSPIRATION");
+  await pickWideMoreRadialGroup(page, "MENU_GROUP_PRACTICE");
   const menu = page.locator("#ft-wide-more-menu");
   await expect(menu.locator("[data-proxy=\"contemplative-inquiry\"]")).toBeVisible();
   await menu.locator("[data-proxy=\"contemplative-inquiry\"]").click();
@@ -51,7 +51,7 @@ test("turning the column off removes the inspiration row", async ({ page }) => {
   ).toBeHidden();
 
   await page.locator("#ft-wide-more-btn").click();
-  await pickWideMoreRadialGroup(page, "MENU_GROUP_INSPIRATION");
+  await pickWideMoreRadialGroup(page, "MENU_GROUP_PRACTICE");
   await expect(
     page.locator("#ft-wide-more-menu [data-proxy=\"contemplative-inquiry\"]")
   ).toHaveCount(0);
@@ -60,7 +60,7 @@ test("turning the column off removes the inspiration row", async ({ page }) => {
 
 async function openInquiryPastFirewall(page) {
   await page.locator("#ft-wide-more-btn").click();
-  await pickWideMoreRadialGroup(page, "MENU_GROUP_INSPIRATION");
+  await pickWideMoreRadialGroup(page, "MENU_GROUP_PRACTICE");
   const menu = page.locator("#ft-wide-more-menu");
   await expect(menu.locator("[data-proxy=\"contemplative-inquiry\"]")).toBeVisible();
   await menu.locator("[data-proxy=\"contemplative-inquiry\"]").click();

@@ -340,9 +340,10 @@ describe('listSecondaryChromeEntries', () => {
     const quoteIdx = proxies.indexOf('daily-quote');
     const sealIdx = proxies.indexOf('mustard-seed-seal');
     assert.ok(quoteIdx >= 0);
-    assert.equal(proxies[quoteIdx + 1], 'contemplative-inquiry');
-    assert.equal(proxies[quoteIdx + 2], 'zen-cinema');
-    assert.equal(sealIdx, quoteIdx + 3);
+    assert.equal(proxies[quoteIdx + 1], 'zen-cinema');
+    assert.equal(sealIdx, quoteIdx + 2);
+    const noticingIdx = proxies.indexOf('daily-noticing');
+    assert.equal(proxies[noticingIdx + 1], 'contemplative-inquiry');
   });
 
   it('narrow drawer omits honesty and breath; includes companion/reminder/language/five-moments/zen-cinema/…', () => {
@@ -358,11 +359,11 @@ describe('listSecondaryChromeEntries', () => {
         'honesty',
         'confide',
         'daily-noticing',
+        'contemplative-inquiry',
         'journey-log',
         'presence-signals',
         'yin-coin',
         'daily-quote',
-        'contemplative-inquiry',
         'zen-cinema',
         'wallpapers',
         'art-collection',
@@ -426,11 +427,11 @@ describe('listSecondaryChromeEntries', () => {
         'honesty',
         'confide',
         'daily-noticing',
+        'contemplative-inquiry',
         'journey-log',
         'presence-signals',
         'yin-coin',
         'daily-quote',
-        'contemplative-inquiry',
         'zen-cinema',
         'wallpapers',
         'art-collection',
@@ -605,11 +606,11 @@ describe('listSecondaryChromeEntries', () => {
         'honesty',
         'confide',
         'daily-noticing',
+        'contemplative-inquiry',
         'journey-log',
         'presence-signals',
         'yin-coin',
         'daily-quote',
-        'contemplative-inquiry',
         'zen-cinema',
         'wallpapers',
         'art-collection',
