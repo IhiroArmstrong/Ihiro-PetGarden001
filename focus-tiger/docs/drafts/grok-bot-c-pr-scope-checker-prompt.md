@@ -21,7 +21,7 @@ A 身份：base 是 develop；head 是本任务分支；描述有「任务 ID：
 B 范围：改动文件都在 Brief「范围」内；命中「不许碰的文件」即不通过。无 Brief 的 process/docs 写「无 Brief，按类型闸」。
 C 共享文件（仅功能/fix）：不得改 TASKS.md 已有段、ISSUE_LEDGER.md 已有行、TEST_TRACKER 已有行、PROCESS.md、en/zh/ja.json（新文案应进 locales/slices/）、GLOSSARY 与 SCHEDULING_GLOSSARY。
 D 枢纽 N18（仅功能/fix）：改了 Preferences 嵌页、宽屏 More 菜单、玻璃卡叠层、音符面板、菜单行入口任一枢纽路径时，列出其它同样命中的 OPEN PR；有则不通过，除非写明 Depends on 且依赖已绿。
-E 原话（用户原话类 fix）：是否引用原话或点头过的可量改写；是否附「在当时 develop tip 上先红」的输出；缺一不通过。
+E 原话（用户原话类 fix）：红灯断言是否 **复述账本原话**（`ISSUE_LEDGER` / 对应 `issue-entries` 压缩句，或用户点头过的可量改写），而不是修的人的窄读；是否附「在当时 develop tip 上先红」的输出；缺一不通过。11/27 二十六行以 [`docs-handtest-2026-11-27-po-2026-12-02.md`](../issue-entries/docs-handtest-2026-11-27-po-2026-12-02.md) 为收工口径。
 F A/B 类：影响用户可见行为却没有 PO 点头的 Brief 链接 → 不通过。
 G 打包：是否一 PR 一事；是否混入另一 OPEN PR 的 commit；描述里有 FT_SKIP_PRE_PUSH_SMOKE 字样 → 不通过。
 机器已查的（task-doc-sync、task-line-ref-check、docs:check、Required checks）只引用结果，不重做。

@@ -562,7 +562,9 @@ Safari 仍是 `http://127.0.0.1:5173/?product=1`。切完后硬刷新一次，�
 1. **先红后绿（原话）**：用户书面原话要修的可见行为，须先写成自动化检查（e2e 断言位置 / 可达性 / 点后 1 秒内目标可见；**禁止**像素对比）。该检查须在 **当时 `origin/develop` tip** 上先失败（红，附输出），再修到绿。断言须引用原话，或用户点头过的可量改写（例：「指南针放大」→ 双方同意的像素下限）。窄改法若在 develop 上已经绿、原话仍红 → **不得**把该 PR 当成原话已完成。  
 2. **合入口不变**：本条 **不**把人工点过写成合入 `develop` 的阻塞。第 2 条「合入门闩 = CI 绿」仍有效。  
 3. **发布门闩**：[`ISSUE_LEDGER.md`](focus-tiger/docs/ISSUE_LEDGER.md) 里标记为挡住首包、且「未经用户在固定 QA 树点过」的原话，挡住 **邀请制首包发出**（见 [`first-package-written-risk-acceptance.md`](focus-tiger/docs/audit/first-package-written-risk-acceptance.md)），**不**挡合并。  
-4. **预检读账本**：结论 A「已完成」须覆盖 **用户原话**，不是「已有合并 PR」。账本该句仍写未点过 / 原话仍红 → **禁止**结论 A。见上一节 `git-task-preflight`。
+4. **预检读账本**：结论 A「已完成」须覆盖 **用户原话**，不是「已有合并 PR」。账本该句仍写未点过 / 原话仍红 → **禁止**结论 A。见上一节 `git-task-preflight`。  
+5. **11/27 二十六行收工（PO 2026-12-02）**：该批收工 = 26 行原话检查绿 **且** 用户在固定 QA 树点过。12/8 是检查点，不是砍线日。Look / 拍板 / 麦克风均计入。禁止因日期丢掉任一行。该批覆盖 11/28「Look 不挡 / 麦克风不进本包」。旁路 SSOT：[`docs-handtest-2026-11-27-po-2026-12-02.md`](focus-tiger/docs/issue-entries/docs-handtest-2026-11-27-po-2026-12-02.md)。  
+6. **PR 范围核对（原话 PR）**：核对员须多查一句：红灯断言是否 **复述账本原话**（或用户点头过的可量改写），不是修的人对原话的窄读。缺「当时 develop tip 上先红」的输出 → 不通过。提示词：[`grok-bot-c-pr-scope-checker-prompt.md`](focus-tiger/docs/drafts/grok-bot-c-pr-scope-checker-prompt.md) 项 E。
 
 #### 合入前是否须同步（rebase/merge）`develop`——可执行判断
 
