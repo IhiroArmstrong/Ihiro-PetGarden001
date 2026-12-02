@@ -321,6 +321,24 @@
 
 ---
 
+## Brand logo · hands sage（非序列帧 · 对外清单）
+
+> **路径**：`marketing-site/brand/`（入库 2026-12-02）。RGBA / SVG 透明底 · 主色 **`#3B5547`**。  
+> **用途**：安装包元数据、应用商店/第三方产品清单、媒体 kit、社交预览。**不是** PWA 主屏幕方块标（见上节 `public/icons/pwa-*` · 坐禅 ensō）。  
+> **接线**：**无**自动产品引用；派生 `.icns` / favicon 时从此目录 master 导出。说明见 [`marketing-site/brand/README.md`](../../marketing-site/brand/README.md)。
+
+| 文件 | 尺寸 | 角色 |
+|---|---|---|
+| `logo-hands-sage.svg` | viewBox 568.82×383.57 | 横标矢量母版（已去 C2PA metadata） |
+| `logo-hands-sage.png` | 2048×1381 RGBA | 横标栅格母版 |
+| `logo-hands-sage-square.svg` | 方形容器 · ~12% 安全边距 | 方标矢量 |
+| `logo-hands-sage-square-512.png` | 512×512 RGBA | 商店缩略 / 社交 |
+| `logo-hands-sage-square-1024.png` | 1024×1024 RGBA | 高清方标导出 |
+
+仓库根目录临时稿 `logo_hands_sage.*` 已迁出，勿再回根目录堆放。
+
+---
+
 ## Yin Coin marks（非序列帧 · 货币 UI chrome）
 
 > **路径**：`public/ui/focus-coins/`（入库 2026-08-19）。  
