@@ -56,5 +56,9 @@ export function shouldIgnoreOutsideDismissTarget(target) {
   if (el.closest('#reminder-preference-panel')) return true;
   if (el.closest('#work-end-preference-panel')) return true;
   if (el.closest('#health-shortcut-log-preference-panel')) return true;
+  // 11/27 row 3: tapping the note is not blank space — keep other windows open.
+  if (el.closest('#ambient-soundscape')) return true;
+  if (el.closest('.ambient-soundscape__mute')) return true;
+  if (el.closest('#ft-narrow-mute-btn')) return true;
   return false;
 }

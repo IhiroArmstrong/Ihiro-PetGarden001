@@ -26,7 +26,7 @@ import {
 } from '../audio/UserAmbientLibrary.js';
 import { syncSecondaryMenuHintDot } from '../core/idleChromeOrchestration.js';
 import { onEntitlementChange } from '../core/entitlement/entitlementGate.js';
-import { canUseSystemTts } from '../core/systemTtsBridge.js';
+import { canOfferPracticeVoice } from '../core/systemTtsBridge.js';
 import {
   isSystemTtsAnnouncementsEnabled,
   setSystemTtsAnnouncementsEnabled
@@ -527,10 +527,11 @@ export class AmbientSoundscapeUI {
    */
   setSessionActive(focusing) {
     this._sessionActive = Boolean(focusing);
-    this.root.classList.toggle('is-armed', this._sessionActive);
-    this.root.classList.toggle('is-gated', !this._sessionActive);
+    const panelArmed = this._sessionActive || this._narrowForcedPanel;
+    this.root.classList.toggle('is-armed', panelArmed);
+    this.root.classList.toggle('is-gated', !panelArmed);
 
-    if (!this._sessionActive) {
+    if (!this._sessionActive && !this._narrowForcedPanel) {
       this._expanded = false;
       this.panel.hidden = true;
       this.soundBtn.setAttribute('aria-expanded', 'false');
@@ -595,7 +596,7 @@ export class AmbientSoundscapeUI {
   }
 
   _renderVoiceBlock() {
-    const showVoice = canUseSystemTts({
+    const showVoice = canOfferPracticeVoice({
       widthPx: typeof window !== 'undefined' ? window.innerWidth : 1280,
       globalObj: typeof window !== 'undefined' ? window : undefined
     });
