@@ -1,6 +1,6 @@
 # PWA / 主屏幕图标
 
-**状态：已入库（2026-08-08）**。路径与 `manifest.webmanifest` / `index.html` 对齐。
+**状态：已入库（2026-08-08）**；**2026-12-02** 换为 **hands sage** 方标（母版 `marketing-site/brand/logo-hands-sage-square-1024.png`）。底 **`#e8e6e1`** 与 `manifest` 一致；`maskable` 用 **20%** 安全边距。路径与 `manifest.webmanifest` / `index.html` 对齐。
 
 | 文件 | 尺寸 | 用途 |
 |---|---|---|

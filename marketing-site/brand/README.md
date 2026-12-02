@@ -11,3 +11,10 @@ Product listing / press / third-party directory logo — **not** the in-app PWA 
 | `logo-hands-sage-square-1024.png` | High-res square export |
 
 C2PA export metadata stripped from SVG on ingest (2026-12-02).
+
+## Wired surfaces (2026-12-02)
+
+| Surface | File |
+|---|---|
+| Marketing favicon | `../favicon.svg` (cream `#e8e6e1` + sage hands) |
+| PWA / iOS home | `focus-tiger/public/icons/pwa-192.png` · `pwa-512.png` · `pwa-maskable-512.png` · `apple-touch-icon.png` |
