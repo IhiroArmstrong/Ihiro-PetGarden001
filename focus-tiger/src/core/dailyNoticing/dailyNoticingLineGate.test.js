@@ -35,3 +35,19 @@ describe('daily noticing lines G3', () => {
     }
   }
 });
+
+describe('daily noticing closing is not sit Pause copy', () => {
+  for (const locale of ['en', 'zh', 'ja']) {
+    for (const key of [
+      'DAILY_NOTICING_CLOSE_1',
+      'DAILY_NOTICING_CLOSE_2',
+      'DAILY_NOTICING_CLOSE_3'
+    ]) {
+      it(`${locale} ${key} has no pause/Pause`, () => {
+        const text = slice[locale][key];
+        assert.match(text, /\S/);
+        assert.doesNotMatch(text, /paus(e|ing)|Pause/i);
+      });
+    }
+  }
+});
