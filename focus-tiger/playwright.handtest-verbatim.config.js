@@ -1,0 +1,28 @@
+/**
+ * Focus Tiger™ is a product of Twinsology.
+ * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
+ */
+
+import { defineConfig, devices } from '@playwright/test';
+import base from './playwright.config.js';
+
+/**
+ * Ticket-2 original-sentence lock: Chromium + WebKit, wide desktop.
+ * Does not change Required PR smoke (chromium-only default config).
+ */
+export default defineConfig({
+  ...base,
+  testMatch: /handtest-ticket-2-click-visible\.spec\.js$/,
+  fullyParallel: false,
+  workers: 1,
+  projects: [
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'] }
+    },
+    {
+      name: 'webkit',
+      use: { ...devices['Desktop Safari'] }
+    }
+  ]
+});

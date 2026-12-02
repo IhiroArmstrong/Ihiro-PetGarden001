@@ -15,7 +15,7 @@
     "DAILY_NOTICING_Q3": "What has been occupying your mind?",
     "DAILY_NOTICING_Q4": "What do you need to give yourself today?",
     "DAILY_NOTICING_CLOSE_1": "Noted. You can come back anytime today.",
-    "DAILY_NOTICING_CLOSE_2": "Thank you for pausing here.",
+    "DAILY_NOTICING_CLOSE_2": "Thank you for staying with this.",
     "DAILY_NOTICING_CLOSE_3": "Nothing more is required right now."
   },
   "zh": {
@@ -34,7 +34,7 @@
     "DAILY_NOTICING_Q3": "最近什么占用了你的心念？",
     "DAILY_NOTICING_Q4": "今天你需要给自己什么？",
     "DAILY_NOTICING_CLOSE_1": "看见了。今天随时可以再打开。",
-    "DAILY_NOTICING_CLOSE_2": "谢谢你在这里停一会儿。",
+    "DAILY_NOTICING_CLOSE_2": "谢谢你在这里待一会儿。",
     "DAILY_NOTICING_CLOSE_3": "此刻不必再多做什么。"
   },
   "ja": {
@@ -53,7 +53,7 @@
     "DAILY_NOTICING_Q3": "心に留まっていることは何ですか？",
     "DAILY_NOTICING_Q4": "今日、自分に何が必要ですか？",
     "DAILY_NOTICING_CLOSE_1": "受け取りました。今日いつでも戻れます。",
-    "DAILY_NOTICING_CLOSE_2": "ここで止まってくれてありがとう。",
+    "DAILY_NOTICING_CLOSE_2": "ここにいてくれてありがとう。",
     "DAILY_NOTICING_CLOSE_3": "今はこれ以上いりません。"
   }
 }
