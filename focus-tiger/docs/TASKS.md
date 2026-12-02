@@ -545,6 +545,108 @@ Arrive 在 Sit 之后、计时之前的 Arrival Practice（见 ARRIVE_MOMENT_DES
 上面的段落是既有排期，不再往里面改状态。新任务的进度，以及已部署、已备份，写 `docs/task-entries/` 里单独的文件。功能 PR 不要改本文件。说明见 `docs/task-entries/readme.md`。
 
 <!-- task-entries:begin -->
+### `docs-handtest-audit-ci-gate-2026-12-02` · note · 进行中 · docs PR · 2026-12-02
+
+审查 26 行表：手测 e2e 不进 Required 冒烟；夜间全量跑过单 2 三条且失败数为 0。排期从「26 行全写红灯」改为补缺口。
+
+### `docs-handtest-column3-redo-2026-12-02` · note · 进行中 · docs PR · 2026-12-02
+
+③：把已有手测检查拷到合并前源码上跑。含 #1942。行 1/4/11 在 SHA `8ab95d61` 上本机与夜间都绿，改记不再写未验证。新增只跑 handtest spec 的夜间任务（非合入闸）。1/4/11 与行 3 的 e2e 在父树上已绿 → 检查无效，须另片重写。
+
+### `docs-handtest-po-lock-2026-12-02` · note · 进行中 · docs PR · 2026-12-02
+
+11/27 手测 PO 2026-12-02 锁：26 行全绿且用户点过才收工；12/8 只是检查点。旁路 `issue-entries/docs-handtest-2026-11-27-po-2026-12-02.md`。不改产品运行时。
+
+### `handtest-ticket-3-note-panel` · feature · 进行中 · 旁支 fix/handtest-ticket-3-note-panel · 2026-11-30
+
+11/27 手测单 3（音符面板）：行 3、5、8、17。原话账本见 `issue-entries/docs-handtest-2026-11-27-ledger.md`。不撤回 #1923。
+
+### `t105-personal-growth-engine` · feature · 已完成（纯文档 · #1897） · 2026-11-30
+
+T105 四层对照图 [`PERSONAL_GROWTH_ENGINE.md`](../PERSONAL_GROWTH_ENGINE.md)。无运行时。#1907 虽历史标题写 T105，但那是 Daily Noticing 运行时，现属 **T110**；本条不是运行时、勿重开。实现日记/选练/状态见 T106–T108。
+
+### `t106-local-growth-journal` · feature · 已合 develop（#1910 · #1916） · 2026-11-30
+
+本机成长日记。Brief [`task-t106-local-growth-journal.md`](../task-briefs/task-t106-local-growth-journal.md)。Brief 已点头（PO 2026-11-27）。#1916 已将非危机句改为默认本机保存。键 `focus-tiger.growth-journal.v1` / consent；不进练习备份；危机不写；生成路径不读。Privacy 可删。口令「按 T106 Brief 开工」**不执行**。人工验收仍待勾（#1910/#1916 测试计划人工项未勾）。勿重开实现。
+
+### `t107-adaptive-next-practice` · feature · Brief 已点头（PO 2026-11-27）· 可开工 · 2026-11-30
+
+按体验选下一练。Brief [`task-t107-adaptive-next-practice.md`](../task-briefs/task-t107-adaptive-next-practice.md)。develop 上确无实现 PR。可按口令开实现；勿把已合的 T106/T108 重开。
+
+### `t108-growth-state-and-goals` · feature · 已合 develop（#1909） · 2026-11-30
+
+统一成长状态 + 授权目标。Brief [`task-t108-growth-state-and-goals.md`](../task-briefs/task-t108-growth-state-and-goals.md)。Brief 已点头（PO 2026-11-27）。`growth-state.v1` 聚合 + 旅程详情授权目标 UI。口令「按 T108 Brief 开工」**不执行**。人工验收仍待勾（#1909 测试计划 Manual 项未勾）。勿重开实现。
+
+### `t110-daily-noticing` · feature · 立即做 · P1 · #1907 + #1929 已合 · G4 人工项待 PO 勾 · 2026-11-30
+
+T110 Daily Noticing（每日觉察）。#1907 运行时（历史 PR 标题仍写 T105）；现规范 T110。#1911 危机 G2。#1929 止损切片（375 e2e + G4 登记 + tracker）已合 develop。G4 PO 双签前不算止损通过；禁止再开同刀验收旁支。不是 Honesty、不是 T105 四层图。
+
+### `handtest-ticket-2-click-visible` · feature · 进行中 · 旁支 fix/handtest-ticket-2-click-visible · 2026-11-28
+
+11/27 手测单 2（点了必须看见）：行 1、4、11、21。原话账本见 `issue-entries/docs-handtest-2026-11-27-ledger.md`。
+
+### `t105-inner-mirror` · feature · 历史指针 · 实现改号 T109 · 刀 1 已合 #1919 · 2026-11-28
+
+历史条目。Inner Mirror 运行时治理号是 **T109**。刀 1 已合 [#1919](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/1919)（标题仍写 T105）。现行进度见 [`t109-inner-mirror.md`](./t109-inner-mirror.md)。**T105** 现行含义是四层对照图 [`t105-personal-growth-engine.md`](./t105-personal-growth-engine.md)。
+
+### `t109-inner-mirror` · feature · 已完成 · Brief 范围 · #1919 · #1931 · 挂载默认关至 12/4 · 2026-11-28
+
+T109 Inner Mirror / 内在镜子。治理代号 T109。Brief [`task-t105-inner-mirror-first-package.md`](../task-briefs/task-t105-inner-mirror-first-package.md)。SSOT [`INNER_MIRROR.md`](../INNER_MIRROR.md)。
+
+刀 1（留下 / 忘掉 / 纠正 / 真删 / 七键词表）[#1919](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/1919)。刀 2（固定模板周回看、攒完问一句、改变时刻、三项测试）[#1931](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/1931)。2026-11-28 合入 develop。留下按钮与周回看入口仍受挂载开关约束（默认关；用户可见路径跟 12/4 与更新通道纪律）。
+
+口令「按 T109 Brief 开工内在镜子」或「开工刀 2 周回看」= **不执行**。月回看 / 勾 2 / 勾 3 不在本 Brief。不是 T110。
+
+### `t109-inner-mirror-l1` · feature · 立即做 · P1 · 刀 1 已合 #1919 · 挂载默认关 · 2026-11-28
+
+T109 Inner Mirror 首包第一层（留下 / 忘掉 / 纠正）。#1919 已合 develop。默认不挂留下钮。不是 T106 本机日记。刀 2 周回看另口令。
+
+### `t93-sign-in-discoverability` · feature · 实现旁支 · 槽位随 T93 · 菜单顶行 Sign in + 两步卡 + 典藏 Restore 文案 · 2026-11-28
+
+T93 D6：把邮箱找回从 Preferences 二级页改成 `⋯` 列表顶行「Sign in」/脱敏邮箱，两步式登录卡。关闸/商店隐藏该行。典藏卡 Sign in 改成 Restore with email，避免两套登录含义。不是 Circle 统一账号。不是重开 D1–D4。
+
+CI #1930：点 ⋯ 必须露出菜单壳。打开时列表刷新失败不再拦住径向/列表；叠层压制时 ⋯ 仍可打开（逃生舱）。Sign in 顶行只在列表阶段绘制。
+
+### `t109-inner-mirror-l2` · feature · 搁置 · 未排期 · 不进首包 · 2026-11-27
+
+T109 Inner Mirror 第二层：周/月回顾、Journal、Moments of Change。无独立 T 号排队。**不是** T107 按体验选下一练。口令不执行。
+
+### `fix-help-center-crisis-paraphrase-not-search` · feature · 只读审计缺口 2 · 帮助中心改写危机句不得当检索 · 2026-11-26
+
+`resolveHelpCenterAskSubmitPolicy` 在字面安全之后接入既有语义危机层。无关键词的改写句在向量命中时 `reason=safety`、`shouldSearch=false`。缺口 1 / 缺口 3 另 PR。
+
+### `membership-yearly-k1` · feature · 已完成 · #1883 已合 develop；年付 Price id 见 membership-yearly-k1-config · 2026-11-26
+
+Yin Membership 年订阅 SKU 第 1 刀。Brief [`task-membership-yearly-sku.md`](../task-briefs/task-membership-yearly-sku.md)。本刀只接 `STRIPE_MEMBERSHIP_YEARLY_PRICE_ID` 与结账 `plan=yearly`；主按钮仍月付。未登记独立 T 号（治理热点不在本 PR 改）。
+
+### `membership-yearly-k1-config` · deploy · 已合 #1893 · 年付 Test Mode Price id 写入 wrangler（部署见 membership-yearly-k1-worker-deploy-2026-11-26） · 2026-11-26
+
+接续 #1883（membership-yearly-k1 逻辑）。在 `wrangler.jsonc` 写入 Stripe **Test Mode** 年付 Price `price_1UftOEFuIhgJPGLiCCWi98s3`（US$47.99/year）。**本 PR 不执行** `wrangler deploy`；线上 Worker 须 PO 口令「部署」后在本机 redeploy。
+
+### `membership-yearly-k1-worker-deploy-2026-11-26` · deploy · 已部署生产 Worker 47066591 · 2026-11-26
+
+`focus-tiger-cloud` 生产 Version `47066591-dc7d-4e5d-8e1c-bd71a7d92411`（PO 口令「部署」，本机 163 / ihiro `npm run deploy`）。`STRIPE_MEMBERSHIP_YEARLY_PRICE_ID` = `price_1UftOEFuIhgJPGLiCCWi98s3`（Test Mode US$47.99/year）。验收：`POST https://focus-tiger-cloud.ihiro.workers.dev/api/create-membership-checkout-session` body `{ "plan": "yearly" }` → 200 + `cs_test_…` Checkout URL。Support 主按钮仍月付。
+
+### `t101-global-sit-hotkey` · feature · 已完成 · #1882 已合 develop · 可以进 12/8 首包 · 2026-11-26
+
+T101 全局开坐快捷键。默认 Command+Control+Shift+S。PO 2026-11-26 改口：可以进 12 月 8 日安装包。勿再开同内容旁支。
+
+### `t105-daily-noticing-runtime` · feature · 进行中 · Practice 菜单 · 玻璃卡 · 本机 7 日轮换 · 2026-11-26
+
+T105 Daily Noticing 运行时（菜单 + 玻璃卡 + 本机轮换）。口令「按 T105 Brief 开工每日觉察」本刀。不是 T106 Inner Mirror。
+
+### `t28-practice-paper-user-colors` · feature · Brief 已点头（PO 2026-11-27）· 最后合 · 2026-11-26
+
+观察纸用户自评色标。Brief [`task-t28-practice-paper-user-colors.md`](../task-briefs/task-t28-practice-paper-user-colors.md)。点头前不写 src。
+
+### `t74-constrained-generation-pregen-pool` · feature · 搁置 · 不执行填池 · PO 选 R #1543 · 2026-11-26
+
+受限生成预生成池 B 类 Brief：空闲填池、开口取用、kill switch。不插 T73 第二刀前面接线。**不是** 倾诉开放生成、**不是** T54。
+
+### `t85-local-helpfulness` · feature · Brief 已点头（PO 2026-11-27）· 12/8 后 · 2026-11-26
+
+帮助感本机采集。Brief [`task-t85-local-helpfulness.md`](../task-briefs/task-t85-local-helpfulness.md)。不上 T81。
+
 ### `docs-compliance-test-weakening-gate` · feature · 进行中 · 旁支 docs/compliance-test-weakening-gate · 2026-11-24
 
 可检验硬约束索引（COMPLIANCE.md）+ 测试弱化扫描（check-test-weakening）。不改产品运行时。允许新增回归测试；删断言 / 加 skip / 删测试文件须 Test-Weakening-Ack。
@@ -556,14 +658,6 @@ Arrive 在 Sit 之后、计时之前的 Arrival Practice（见 ARRIVE_MOMENT_DES
 ### `fix-voice-command-crisis-not-command` · feature · 只读审计缺口 3 · 称呼加命令不得夹走危机句 · 2026-11-24
 
 `matchClosedOperatingCommand` 要求 remaining 全是办理用词。无安全关键词的危机改写句套上称呼和备份/忘记全部时，通道保持倾诉。缺口 2 另 PR。
-
-### `membership-yearly-k1` · feature · 进行中 · 第 1 刀（年付 Price + plan=yearly 结账，不改 Support 主按钮） · 2026-11-24
-
-Yin Membership 年订阅 SKU 第 1 刀。Brief [`task-membership-yearly-sku.md`](../task-briefs/task-membership-yearly-sku.md)。本刀只接 `STRIPE_MEMBERSHIP_YEARLY_PRICE_ID` 与结账 `plan=yearly`；主按钮仍月付。未登记独立 T 号（治理热点不在本 PR 改）。
-
-### `t101-global-sit-hotkey` · feature · 进行中 · P1 · Brief 已点头 · 旁支 · 不进 12/8 首包 · 2026-11-24
-
-T101 全局开坐。默认 Command+Control+Shift+S。须可自定义。禁止 Control+Option 与 Control+Shift+Y。首包发出前不得合 develop。
 
 ### `t102-tray-today-sat` · feature · 排队中 · P2 · Brief 已点头 · 不进 12/8 首包 · 2026-11-24
 
@@ -710,7 +804,7 @@ T100 在觉察一句路线下按开门门禁 v2 §4 收口：G2 #1807、G3 证�
 
 ### `t95-electron-shell-upgrade` · feature · 立即做 · P1 · #1711 已合 develop（45.3.1）· 剩桶/公证/壳回归 · 2026-11-21
 
-T95 电脑壳升级 + 更新通道。发包装日 2026-12-08。升壳合入不晚于 2026-12-01，否则 12 月 8 日整日顺延。目标大版本 45。GitHub 当天稳定标签是 45.3.2；npm 没有该版本，可安装钉是 45.3.1，不升 46。最低 macOS 13。对客根地址 `https://updates.twinsology.com/`；测试前缀 `/prep/`（`FT_UPDATE_FEED_URL`）。存储桶未建；公证未做过。原生库加载失败时，电脑上的倾诉语义分和短生成一起不可用，走现有语料退路。不改倾诉发送链。
+T95 电脑壳升级 + 更新通道。发包装日 2026-12-08。升壳合入不晚于 2026-12-01，否则 12 月 8 日整日顺延。**T105 不改这个日期**：12/4 镜子数据面未绿则本包不带留下按钮，走更新。目标大版本 45。GitHub 当天稳定标签是 45.3.2；npm 没有该版本，可安装钉是 45.3.1，不升 46。最低 macOS 13。对客根地址 `https://updates.twinsology.com/`；测试前缀 `/prep/`（`FT_UPDATE_FEED_URL`）。存储桶未建；公证未做过。原生库加载失败时，电脑上的倾诉语义分和短生成一起不可用，走现有语料退路。不改倾诉发送链。
 
 ### `where-you-are-restore-copy` · feature · 实现中 · 2026-11-21
 
@@ -1124,10 +1218,6 @@ T86 官网数据字典、伦理审查、差分隐私后置。口令按 T86 Brief
 ### `presence-field-v0` · feature · Brief 已点头 · 实现中 · 旁支 feature/presence-field-v0 · 2026-11-02
 
 智能场 v0（同坐耦合场）。T 号交治理会话登记；本片不用自编 T 号。PO 已点头并补：最短 scatter + r 涌现进 lock；失败回弹无场单测；PR 附 375/768/宽屏截图。
-
-### `t74-constrained-generation-pregen-pool` · feature · 本支 docs/t73-t74-t75-governance · T74 Brief 待点头 · 不得写 src · 2026-11-02
-
-受限生成预生成池 B 类 Brief：空闲填池、开口取用、kill switch。不插 T73 第二刀前面接线。**不是** 倾诉开放生成、**不是** T54。
 
 ### `t75-adaptation-on-off-protocol` · note · 本支 docs/t73-t74-t75-governance · T75 一页纸已写 · 2026-11-02
 
