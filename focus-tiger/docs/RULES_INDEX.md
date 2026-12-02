@@ -297,6 +297,7 @@ cd focus-tiger && npm run rules:doc-sync
 | PR 轻量冒烟 | `.github/workflows/pr-smoke.yml`（Required on `develop`） |
 | 菜单走完（nightly / 合入 develop） | `.github/workflows/menu-full-reachability.yml`（非 Required；不进 `pr-smoke.yml`。见 `pr-smoke-failure-classes`） |
 | 全量 e2e（夜间+手动） | `.github/workflows/focus-tiger-e2e-full.yml`（**`schedule` 读默认分支 YAML，现为 `develop`**；见 `ENV_CONFIG.md` §3） |
+| 11/27 手测原话 e2e（夜间+手动，非合入闸） | `.github/workflows/focus-tiger-handtest-original-sentence.yml`（只跑 ticket-2 / ticket-3 spec；发布门闩的机器半边，见 `WORKFLOW.md`「用户原话检查」第 7 款） |
 | 环境与密钥规则 | `docs/ENV_CONFIG.md` · 现状摘要 `docs/INFRA_SNAPSHOT.md` |
 
 ---

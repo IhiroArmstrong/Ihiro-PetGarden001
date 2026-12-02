@@ -1,0 +1,69 @@
+name: focus-tiger handtest original-sentence
+
+# Only the 11/27 original-sentence Playwright specs.
+# Not a PR/merge gate. Machine half of the publish latch:
+# first-pack invite must wait until this job is green on then-current develop.
+#
+# Full suite stays in focus-tiger-e2e-full.yml (other files can fail there
+# without hiding these rows).
+# schedule YAML is loaded from the default branch (develop).
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Git ref to test (branch / tag / SHA)'
+        required: false
+        default: 'develop'
+  schedule:
+    # 02:30 UTC — after full e2e 02:00, so this report stands alone.
+    - cron: '30 2 * * *'
+
+jobs:
+  handtest-original-sentence:
+    name: handtest original-sentence e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: focus-tiger
+    steps:
+      - name: Checkout develop tip (or dispatch ref)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || 'develop' }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: focus-tiger/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install chromium --with-deps
+
+      - name: Handtest original-sentence Playwright
+        run: npm run test:e2e:handtest-original-sentence
+        env:
+          CI: 'true'
+          PLAYWRIGHT_CHANNEL: ''
+
+      - name: Upload JUnit (always)
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-handtest-original-sentence
+          path: focus-tiger/test-results/junit-handtest.xml
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Upload failure traces (slim)
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: traces-handtest-original-sentence
+          path: focus-tiger/test-results/**/trace.zip
+          retention-days: 7
+          if-no-files-found: ignore
