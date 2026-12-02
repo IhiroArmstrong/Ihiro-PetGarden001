@@ -18,6 +18,15 @@ test('journey rhythm keeps returned and paused in separate marks', () => {
   assert.doesNotMatch(src, /this\.rhythmEl\.append\(dot, returned\)/);
 });
 
+test('row 9: not-a-level line sits under the track, before the sitting-line sentence', () => {
+  assert.match(src, /growth-journey-detail-not-level/);
+  assert.match(
+    src,
+    /this\.track,\s*this\.notLevelEl,\s*this\.hereEl,/s
+  );
+  assert.match(src, /this\.notLevelEl\.textContent = model\.notALevel/);
+});
+
 test('lotus row sits between the next step and lifetime, never wraps', () => {
   assert.match(
     src,

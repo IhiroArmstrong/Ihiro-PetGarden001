@@ -131,6 +131,10 @@ export class GrowthJourneyDetailUI {
     this.dot.className = 'growth-journey-detail__dot';
     this.dot.setAttribute('aria-hidden', 'true');
 
+    this.notLevelEl = document.createElement('p');
+    this.notLevelEl.className = 'growth-journey-detail__not-level';
+    this.notLevelEl.dataset.testid = 'growth-journey-detail-not-level';
+
     this.hereEl = document.createElement('p');
     this.hereEl.className = 'growth-journey-detail__here';
     this.hereEl.dataset.testid = 'growth-journey-detail-here';
@@ -187,6 +191,7 @@ export class GrowthJourneyDetailUI {
     this.root.append(
       this.titleEl,
       this.track,
+      this.notLevelEl,
       this.hereEl,
       this.trackHintEl,
       this.nextEl,
@@ -276,6 +281,7 @@ export class GrowthJourneyDetailUI {
     });
     this.titleEl.textContent = t('GROWTH_JOURNEY_DETAIL_TITLE');
     this.closeBtn.textContent = t('GROWTH_JOURNEY_CLOSE');
+    this.notLevelEl.textContent = model.notALevel;
     this.hereEl.textContent = model.here;
     this.trackHintEl.textContent = t('GROWTH_JOURNEY_TRACK_HINT');
     this.nextEl.textContent = model.nextStep;
@@ -800,6 +806,7 @@ export class GrowthJourneyDetailUI {
       .growth-journey-detail__stage.is-last {
         transform: translateX(-100%);
       }
+      .growth-journey-detail__not-level,
       .growth-journey-detail__here,
       .growth-journey-detail__track-hint,
       .growth-journey-detail__next,

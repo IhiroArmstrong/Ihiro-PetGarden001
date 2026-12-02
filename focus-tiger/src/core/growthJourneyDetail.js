@@ -115,7 +115,8 @@ export function growthJourneyDetailModel({
   return {
     stage,
     position: line.position,
-    here: translate('GROWTH_JOURNEY_YOU_ARE_HERE'),
+    here: translate('GROWTH_JOURNEY_DETAIL_HERE'),
+    notALevel: translate('GROWTH_JOURNEY_NOT_A_LEVEL'),
     nextStep: nextKey ? translate(nextKey) : '',
     stages: GROWTH_JOURNEY_STAGES.map((id) => ({
       id,

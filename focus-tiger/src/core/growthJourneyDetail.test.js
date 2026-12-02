@@ -19,6 +19,9 @@ const zh = Object.freeze({
   GROWTH_JOURNEY_STAGE_STEADY: '安稳',
   GROWTH_JOURNEY_STAGE_INTEGRATED: '融入',
   GROWTH_JOURNEY_YOU_ARE_HERE: '你在这里',
+  GROWTH_JOURNEY_DETAIL_HERE: '你现在在这条坐过的线上。',
+  GROWTH_JOURNEY_NOT_A_LEVEL:
+    '这不是等级，只标这台机器上坐过多少。',
   GROWTH_JOURNEY_NEXT_BEGIN: '今天来练一次',
   GROWTH_JOURNEY_NEXT_NOTICE: '再回来练一次',
   GROWTH_JOURNEY_NEXT_PRACTICE: '慢慢来，不赶',
@@ -41,7 +44,8 @@ describe('growthJourneyDetail', () => {
     });
     assert.equal(model.stage, 'begin');
     assert.equal(model.position, 0);
-    assert.equal(model.here, '你在这里');
+    assert.equal(model.here, '你现在在这条坐过的线上。');
+    assert.equal(model.notALevel, '这不是等级，只标这台机器上坐过多少。');
     assert.equal(model.nextStep, '今天来练一次');
     assert.equal(model.lifetimeText, '累计 0 分钟');
     assert.equal(model.stages.length, 5);
