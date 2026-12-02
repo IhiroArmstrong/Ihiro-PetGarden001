@@ -130,4 +130,34 @@ describe('injectMenuFavoritesSection', () => {
     assert.equal(out[0].proxy, 'account');
     assert.equal(out[1].labelKey, 'MENU_GROUP_MY_FAVORITES');
   });
+
+  it('row 6: the list below does not repeat a favorited row', () => {
+    // 11/27 原话：我的收藏无分界、和下面列表同款还重复
+    // 可量改写：不重复同一行
+    const storage = mockStorage();
+    writeMenuFavoritesState({ itemIds: ['daily-quote'] }, storage);
+    const out = injectMenuFavoritesSection(base, storage);
+    const proxies = out.map((row) => row.proxy).filter(Boolean);
+    assert.equal(proxies.length, new Set(proxies).size);
+    assert.equal(proxies.filter((id) => id === 'daily-quote').length, 1);
+  });
+
+  it('row 7: the favorites block contains only the current favorites', () => {
+    // 11/27 原话：收藏区出现不是收藏的行
+    // 可量改写：收藏列表只含当前收藏
+    const storage = mockStorage();
+    writeMenuFavoritesState({ itemIds: ['daily-quote'] }, storage);
+    const out = injectMenuFavoritesSection(base, storage);
+    const start = out.findIndex(
+      (row) => row.labelKey === 'MENU_GROUP_MY_FAVORITES'
+    );
+    const next = out.findIndex(
+      (row, index) => index > start && row.kind === 'group-label'
+    );
+    const block = out.slice(start + 1, next === -1 ? undefined : next);
+    assert.deepEqual(
+      block.map((row) => row.proxy),
+      ['daily-quote']
+    );
+  });
 });

@@ -125,8 +125,15 @@ export function injectMenuFavoritesSection(entries, storage) {
   if (!itemIds.length) return entries;
   const favoriteRows = resolveMenuFavoriteEntries(entries, itemIds);
   if (!favoriteRows.length) return entries;
-  const pins = entries.filter((row) => row.pinToMenuTop);
-  const rest = entries.filter((row) => !row.pinToMenuTop);
+  const favoriteProxies = new Set(
+    favoriteRows.map((row) => row.proxy).filter(Boolean)
+  );
+  const pins = entries.filter(
+    (row) => row.pinToMenuTop && !favoriteProxies.has(row.proxy)
+  );
+  const rest = entries.filter(
+    (row) => !row.pinToMenuTop && !favoriteProxies.has(row.proxy)
+  );
   return [
     ...pins,
     { kind: 'group-label', labelKey: 'MENU_GROUP_MY_FAVORITES' },
