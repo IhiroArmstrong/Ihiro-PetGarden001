@@ -25,6 +25,9 @@ import {
 import {
   openFreshProductShell
 } from './helpers/product-shell.js';
+import {
+  expectClickableAndVisible
+} from './helpers/expect-clickable-and-visible.js';
 
 test.use({ viewport: { width: 1280, height: 900 } });
 
@@ -85,9 +88,12 @@ test('row 1: empty collections open with a readable empty shelf, not a collapsed
   await seedEmptyCollectionWallet(page);
   const enter = page.locator('[data-testid=ft-home-memorabilia-enter]');
   await expect(enter).toBeVisible({ timeout: 15_000 });
-  await enter.click();
   const panel = page.locator('#yin-coin-panel');
-  await expect(panel).toBeVisible({ timeout: 1_000 });
+  await expectClickableAndVisible(page, enter, 'Idle · Collections enter', {
+    kind: 'panelOpen',
+    locator: panel,
+    timeoutMs: 1_000
+  });
   await expect(panel).toHaveClass(/is-visible/);
   await expect(page.locator('#yin-coin-panel-title')).not.toBeEmpty();
 
@@ -148,9 +154,17 @@ test('row 4: memory rail opens one group list, not two menus', async ({
   page
 }) => {
   await openWideProduct(page);
-  await page.locator('[data-testid=ft-home-preview-inspiration]').click();
   const menu = page.locator('#ft-wide-more-menu');
-  await expect(menu).toBeVisible({ timeout: 1_000 });
+  await expectClickableAndVisible(
+    page,
+    page.locator('[data-testid=ft-home-preview-inspiration]'),
+    'Idle · Inspiration rail',
+    {
+      kind: 'panelOpen',
+      locator: menu,
+      timeoutMs: 1_000
+    }
+  );
   await expect(
     menu.locator('.ft-wide-more__section[data-group="MENU_GROUP_INSPIRATION"]')
   ).toBeVisible();
