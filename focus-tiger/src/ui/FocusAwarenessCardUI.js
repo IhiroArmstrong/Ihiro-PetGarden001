@@ -10,13 +10,38 @@
 
 import { COPY_POOLS, t, onLocaleChange } from '../locales/i18n.js';
 import { homeClearanceBottomCss } from './homeChromeClearance.js';
+import { createGlassCard } from './glassPanelStyles.js';
 import { Z } from './zIndexLayers.js';
 
 const ROOT_ID = 'focus-awareness-card';
-const STYLE_ID = 'focus-awareness-card-styles-v2';
+const STYLE_ID = 'focus-awareness-card-styles-v4';
 const HOLD_MS = 4000;
 const FADE_MS = 380;
 const POOL_KEY = 'FOCUS_AWARENESS';
+
+/**
+ * Show the one-microphone note. Focus the sit-adjust mic when that control
+ * is already on screen. Does not start a second capture.
+ * @param {ParentNode | null | undefined} root
+ * @param {ParentNode | null | undefined} doc
+ * @returns {'focused-sit-mic' | 'note-only' | 'missing'}
+ */
+export function revealAwarenessMicrophoneNote(root, doc) {
+  const note = root?.querySelector?.('[data-testid="focus-awareness-mic-note"]');
+  const mic = root?.querySelector?.('[data-testid="focus-awareness-mic"]');
+  if (!note) return 'missing';
+  note.hidden = false;
+  mic?.setAttribute?.('aria-expanded', 'true');
+  const chrome = doc?.querySelector?.(
+    '[data-testid="focus-sit-adjust-voice"] [data-testid="voice-command-adjust-chrome"]'
+  );
+  const speak = chrome?.querySelector?.('[data-testid="voice-command-speak"]');
+  if (chrome && chrome.hidden !== true && typeof speak?.focus === 'function') {
+    speak.focus();
+    return 'focused-sit-mic';
+  }
+  return 'note-only';
+}
 
 export class FocusAwarenessCardUI {
   /**
@@ -39,9 +64,13 @@ export class FocusAwarenessCardUI {
     this._sessionPoolKey = null;
     this._injectStyles();
     this._unsubLocale = onLocaleChange(() => {
-      if (this._visible && this.root && this._activeCopyKey) {
-        this.root.textContent = t(this._activeCopyKey);
-      }
+      if (!this._visible || !this.root || !this._activeCopyKey) return;
+      const line = this.root.querySelector('[data-testid="focus-awareness-card-dismiss"]');
+      if (line) line.textContent = t(this._activeCopyKey);
+      const mic = this.root.querySelector('[data-testid="focus-awareness-mic"]');
+      if (mic) mic.textContent = t('FOCUS_AWARENESS_MIC_LABEL');
+      const note = this.root.querySelector('[data-testid="focus-awareness-mic-note"]');
+      if (note) note.textContent = t('FOCUS_AWARENESS_MIC_NOTE');
     });
   }
 
@@ -82,14 +111,52 @@ export class FocusAwarenessCardUI {
 
     this.hide({ immediate: true });
 
-    const root = document.createElement('button');
-    root.type = 'button';
-    root.id = ROOT_ID;
-    root.className = 'focus-awareness-card';
+    const root = createGlassCard({
+      id: ROOT_ID,
+      className: 'focus-awareness-card',
+      deck: false,
+      doc: this.container.ownerDocument
+    });
     root.dataset.testid = 'focus-awareness-card';
     root.setAttribute('aria-live', 'polite');
-    root.textContent = text;
+
+    const line = document.createElement('button');
+    line.type = 'button';
+    line.className = 'focus-awareness-card__line';
+    line.dataset.testid = 'focus-awareness-card-dismiss';
+    line.textContent = text;
+    line.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      this.hide();
+    });
+
+    const mic = document.createElement('button');
+    mic.type = 'button';
+    mic.className = 'focus-awareness-card__mic';
+    mic.dataset.testid = 'focus-awareness-mic';
+    mic.setAttribute('aria-expanded', 'false');
+    mic.setAttribute('aria-controls', 'focus-awareness-mic-note');
+    mic.textContent = t('FOCUS_AWARENESS_MIC_LABEL');
+    mic.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      revealAwarenessMicrophoneNote(root, root.ownerDocument);
+      this._restartHold();
+    });
+
+    const note = document.createElement('p');
+    note.id = 'focus-awareness-mic-note';
+    note.className = 'focus-awareness-card__mic-note';
+    note.dataset.testid = 'focus-awareness-mic-note';
+    note.hidden = true;
+    note.textContent = t('FOCUS_AWARENESS_MIC_NOTE');
+
+    root.append(line, mic, note);
     root.addEventListener('click', (ev) => {
+      const target = ev.target;
+      if (target?.closest?.('[data-testid="focus-awareness-mic"]')) return;
+      if (target?.closest?.('[data-testid="focus-awareness-mic-note"]')) return;
       ev.preventDefault();
       ev.stopPropagation();
       this.hide();
@@ -106,8 +173,13 @@ export class FocusAwarenessCardUI {
     root.getBoundingClientRect();
     root.classList.add('is-visible');
 
-    this._holdTimer = window.setTimeout(() => this.hide(), HOLD_MS);
+    this._restartHold();
     return true;
+  }
+
+  _restartHold() {
+    if (this._holdTimer) clearTimeout(this._holdTimer);
+    this._holdTimer = window.setTimeout(() => this.hide(), HOLD_MS);
   }
 
   /**
@@ -143,8 +215,13 @@ export class FocusAwarenessCardUI {
   }
 
   _injectStyles() {
-    const prior = document.getElementById('focus-awareness-card-styles-v1');
-    prior?.remove();
+    for (const staleId of [
+      'focus-awareness-card-styles-v1',
+      'focus-awareness-card-styles-v2',
+      'focus-awareness-card-styles-v3'
+    ]) {
+      document.getElementById(staleId)?.remove();
+    }
     if (document.getElementById(STYLE_ID)) return;
     const style = document.createElement('style');
     style.id = STYLE_ID;
@@ -158,11 +235,6 @@ export class FocusAwarenessCardUI {
         max-width: min(320px, calc(100vw - 48px));
         margin: 0;
         padding: 10px 16px;
-        border: 1px solid rgba(196, 165, 116, 0.28);
-        border-radius: 14px;
-        background: rgba(255, 252, 245, 0.72);
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
         color: #3a2e22;
         font: inherit;
         font-size: 0.84rem;
@@ -175,7 +247,28 @@ export class FocusAwarenessCardUI {
         transform: translate(-50%, 10px);
         transition: opacity ${FADE_MS}ms ease, transform ${FADE_MS}ms ease;
         pointer-events: auto;
-        box-shadow: none;
+      }
+      .focus-awareness-card__line,
+      .focus-awareness-card__mic {
+        display: block;
+        width: 100%;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        letter-spacing: inherit;
+        cursor: pointer;
+      }
+      .focus-awareness-card__mic {
+        margin-top: 6px;
+        font-size: 0.78rem;
+      }
+      .focus-awareness-card__mic-note {
+        margin: 6px 0 0;
+        font-size: 0.78rem;
+        line-height: 1.4;
       }
       .focus-awareness-card.is-visible {
         opacity: 1;
