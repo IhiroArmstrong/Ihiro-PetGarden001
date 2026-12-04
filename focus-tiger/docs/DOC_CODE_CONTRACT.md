@@ -46,6 +46,7 @@
 | **A13-glass-visual** | 关键浮动卡暖米玻璃观感（防 #1147 深色底回归） | `task-briefs/task-a13-glass-card-screenshots.md`、`glassCardVisualSurfaces.js` | **(b)** | `e2e/glass-card-visual-guardrail.spec.js`（RGB 契约进 `test:e2e:smoke`）；可选 `FT_A13_SOFT_SNAP=1` 元件截图。人工叠层顺序仍 `TEST_TRACKER` |
 | **H8-pref-sheet-back** | 设置壳返回栈（11/27 行 15/16/22） | `TEST_TRACKER.md` 单 1 设置壳；H8 Preferences 同一张纸 | **(b)** | `e2e/handtest-ticket-1-pref-sheet-back.spec.js` 进 `test:e2e:smoke`（标题前缀 `pref-sheet-back:`） |
 | **H8-pref-catalog-absent** | 网页 Preferences 不出现 input-rhythm / mindflow-nebula（11/27 行 18/19） | `TEST_TRACKER.md` 单 1 设置壳；11/27 手测原话行 18/19 | **(b)** | `e2e/handtest-row-18-19-pref-catalog-absent.spec.js` 进 `test:e2e:smoke`（标题前缀 `pref-catalog-absent:`） |
+| **Layout-vis-snap** | 关键 UI 壳层布局错位（裁切 / 大片空白 / 叠字；不评判美观） | [`LAYOUT_VISUAL_REGRESSION.md`](./LAYOUT_VISUAL_REGRESSION.md)、[`task-briefs/task-layout-visual-regression.md`](./task-briefs/task-layout-visual-regression.md) | **方案已锁 · (b) 未开工** | 占位 `npm run test:e2e:layout-vis-snap`（echo，不跑 Playwright）。实现后：`FT_LAYOUT_VIS_SNAP=1` 元件 `toHaveScreenshot`；**不**进 `test:e2e:smoke` / `test:pr-smoke`（阶段 A）。基准只许 ubuntu artifact，禁止 Mac 入库 |
 
 ### 暂未纳入（已知风险 / 不宜形式主义）
 

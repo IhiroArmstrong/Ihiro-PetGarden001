@@ -1,0 +1,138 @@
+# DRAFT — Focus Tiger layout visual regression (Playwright toHaveScreenshot)
+#
+# SSOT: focus-tiger/docs/LAYOUT_VISUAL_REGRESSION.md
+# Brief: focus-tiger/docs/task-briefs/task-layout-visual-regression.md
+#
+# 2026-12-08 scheme freeze:
+#   Do NOT rename this file to *.yml until an e2e spec exists AND PO has
+#   enabled the ubuntu baseline process. A live schedule on develop with no
+#   spec would either no-op or fail nightly for the wrong reason.
+#
+# After implementation:
+#   1. Replace npm script test:e2e:layout-vis-snap with a real Playwright invoke.
+#   2. Copy this file to focus-tiger-layout-visual-baseline.yml
+#   3. Keep it OFF Required checks (stage A). Stage B (smoke) needs a separate PO call.
+#
+# schedule YAML is loaded from the default branch (develop).
+# Unique authority for PNGs: this ubuntu job — never commit Mac screenshots.
+name: focus-tiger layout visual baseline (DRAFT)
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Git ref to test or update (branch / tag / SHA)'
+        required: false
+        default: 'develop'
+      surface:
+        description: 'Surface id'
+        required: false
+        type: choice
+        options:
+          - all
+          - p1
+          - p2
+          - row14
+        default: 'all'
+      update_snapshots:
+        description: 'If true, --update-snapshots and upload PNG artifact (do not commit from CI)'
+        required: false
+        type: boolean
+        default: false
+  schedule:
+    # Daily 03:00 UTC — after full e2e 02:00 and handtest original-sentence 02:30.
+    - cron: '0 3 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  layout-visual:
+    name: layout visual (${{ github.event_name == 'workflow_dispatch' && inputs.update_snapshots && 'update' || 'compare' }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: focus-tiger
+
+    steps:
+      - name: Checkout ref
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || 'develop' }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: focus-tiger/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium (bundled, not PLAYWRIGHT_CHANNEL=chrome)
+        run: |
+          set -euo pipefail
+          if npx playwright install chromium --with-deps; then
+            exit 0
+          fi
+          echo "with-deps failed (often GitHub-hosted apt mirror DNS); installing browser binary only"
+          npx playwright install chromium
+
+      - name: Layout visual snapshots
+        env:
+          CI: 'true'
+          PLAYWRIGHT_CHANNEL: ''
+          FT_LAYOUT_VIS_SNAP: '1'
+          FT_LAYOUT_VIS_SURFACE: ${{ github.event_name == 'workflow_dispatch' && inputs.surface || 'all' }}
+          FT_LAYOUT_VIS_UPDATE: ${{ github.event_name == 'workflow_dispatch' && inputs.update_snapshots && '1' || '0' }}
+        run: |
+          set -euo pipefail
+          npm run test:e2e:layout-vis-snap
+
+      - name: Write manifest
+        if: ${{ always() }}
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/layout-visual
+          node -e "
+            const fs = require('fs');
+            const pkg = require('./focus-tiger/package.json');
+            const body = {
+              commit: process.env.GITHUB_SHA,
+              ref: process.env.GITHUB_REF,
+              event: process.env.GITHUB_EVENT_NAME,
+              playwright: pkg.devDependencies['@playwright/test'],
+              viewport: { width: 1280, height: 900 },
+              os: 'ubuntu-latest',
+              surface: process.env.FT_LAYOUT_VIS_SURFACE || 'all',
+              updateSnapshots: process.env.FT_LAYOUT_VIS_UPDATE === '1',
+              generatedAt: new Date().toISOString()
+            };
+            fs.writeFileSync(
+              'artifacts/layout-visual/manifest.json',
+              JSON.stringify(body, null, 2)
+            );
+          "
+        env:
+          FT_LAYOUT_VIS_SURFACE: ${{ github.event_name == 'workflow_dispatch' && inputs.surface || 'all' }}
+          FT_LAYOUT_VIS_UPDATE: ${{ github.event_name == 'workflow_dispatch' && inputs.update_snapshots && '1' || '0' }}
+
+      - name: Upload snapshot artifact (never auto-commit)
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: layout-visual-baseline
+          path: |
+            artifacts/layout-visual/manifest.json
+            focus-tiger/e2e/**/*-snapshots/**
+            focus-tiger/test-results/**
+          if-no-files-found: warn
+          retention-days: 14
+
+# Ingest gate (human, not this job):
+# PO opens the artifact zip, looks at PNGs, writes "this image is correct".
+# Only then may a separate docs/baseline PR add PNGs to the repo.
+# Nightly compare failures must NOT --update-snapshots.

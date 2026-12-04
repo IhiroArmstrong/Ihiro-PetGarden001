@@ -275,6 +275,7 @@ cd focus-tiger && npm run rules:doc-sync
 | `DESIGN.md` | 产品语义与玩法 |
 | `SANCTUARY_UI_ART_DIRECTION.md` | 栖居主屏 + 次级表面**唯一美术 SSOT**（A 语义 / B `#id` / C 主屏补丁 / D Presence·Drawer·Collections）；**不**覆盖断点 / z-index / 三球 / 寅币账本；C.3 实施前玩法仍以 `DESIGN.md` 为准 |
 | `RESPONSIVE_LAYOUT.md` | 窄屏 / 移动布局 |
+| `LAYOUT_VISUAL_REGRESSION.md` | **布局视觉回归方案 SSOT**（Playwright `toHaveScreenshot` 壳层；阶段 A 开关 `FT_LAYOUT_VIS_SNAP`；12/8 前无 e2e 实现） |
 | `SHARED_RESOURCES.md` | 共享资源波及面 |
 | `TODAY_PRACTICE_SEMANTICS_AUDIT.md` | **「今日算不算练过 / 已同坐」语义 SSOT**（完成账本 vs celebrated / Journey / DORMANT / 留存；新功能判断前先查） |
 | `EDGE_CASES.md` | 边角观察册 |
@@ -299,6 +300,7 @@ cd focus-tiger && npm run rules:doc-sync
 | 菜单走完（nightly / 合入 develop） | `.github/workflows/menu-full-reachability.yml`（非 Required；不进 `pr-smoke.yml`。见 `pr-smoke-failure-classes`） |
 | 全量 e2e（夜间+手动） | `.github/workflows/focus-tiger-e2e-full.yml`（**`schedule` 读默认分支 YAML，现为 `develop`**；见 `ENV_CONFIG.md` §3） |
 | 11/27 手测原话 e2e（夜间+手动，非合入闸） | `.github/workflows/focus-tiger-handtest-original-sentence.yml`（只跑 ticket-2 / ticket-3 spec；发布门闩的机器半边，见 `WORKFLOW.md`「用户原话检查」第 7 款） |
+| 布局视觉回归（方案草案 · 未启用） | `.github/workflows/focus-tiger-layout-visual-baseline.yml.example`（dispatch + 日更 compare；SSOT `LAYOUT_VISUAL_REGRESSION.md`；**勿**在无 spec 时改名为 `.yml`） |
 | 环境与密钥规则 | `docs/ENV_CONFIG.md` · 现状摘要 `docs/INFRA_SNAPSHOT.md` |
 
 ---
@@ -319,6 +321,7 @@ cd focus-tiger && npm run rules:doc-sync
 
 | 日期 | 说明 |
 |---|---|
+| 2026-12-04 | 产品表新增 `LAYOUT_VISUAL_REGRESSION.md`（布局 `toHaveScreenshot` 方案锁；阶段 A 不进 PR smoke）。不进 rules-authority 机器块 |
 | 2026-12-01 | `git-coordinator-never-merge`：总管只留 Grok 协调员，不再开 Cursor 本机总管 Chat；五 Bot 一律只读。N18 枢纽加音符面板与菜单行入口。SSOT `WORKFLOW.md`；索引 [`COORDINATOR_HANDBOOK.md`](./COORDINATOR_HANDBOOK.md) |
 | 2026-11-30 | 新增 `git-coordinator-never-merge`：本机总管 / 协调员永不 `gh pr merge`（含 develop）；实现会话仍走 `git-develop-small-pr-run-merge`。索引 [`COORDINATOR_HANDBOOK.md`](./COORDINATOR_HANDBOOK.md)。SSOT `WORKFLOW.md` |
 | 2026-11-28 | `git-feature-merge-preview` / `git-task-preflight`：用户原话检查须先在 `origin/develop` 上红再修到绿；合入口仍 CI 绿；未经用户点过的原话挡首包不挡合并。SSOT `WORKFLOW.md`。不新开 rules-authority 主题 |
