@@ -819,6 +819,8 @@ git tag -a vX.Y.Z -m "稳定发布点说明"
 
 ## 合并 main 前的日常检查清单
 
+**主观体验人工抽检（一页 · 记录表）**：稳定 tag / 对客包出门前见 [`focus-tiger/docs/release-pre-ship-checklists.md`](focus-tiger/docs/release-pre-ship-checklists.md)；基准录屏参数见 [`focus-tiger/docs/audit/baselines/release-spot/README.md`](focus-tiger/docs/audit/baselines/release-spot/README.md)。**只收不可自动化项**；机检欠账见该文 §待自动化清单（优先 A1、A10–A12）。
+
 每次看到一个 PR 准备合并进 `main` 之前，项目负责人会依次确认：
 
 1. **`test:smoke` + 轻量/CI e2e 是否绿**（本地 `test:e2e:smoke` 或 CI `pr-smoke` / 全量 workflow；**不是**默认本机全量 `npm run test:e2e`）  
