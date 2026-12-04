@@ -36,6 +36,7 @@
     "check:generation-gate": "node --test scripts/check-generation-gate.test.js && node scripts/check-generation-gate.js --check",
     "check:plan-a-guest-confide-copy": "node --test scripts/check-plan-a-guest-confide-copy.test.js && node scripts/check-plan-a-guest-confide-copy.js",
     "test:glass-card-visual": "playwright test e2e/glass-card-visual-guardrail.spec.js --project=chromium --grep \"warm sanctuary glass\"",
+    "test:e2e:layout-vis-snap": "node scripts/layout-visual-snap-placeholder.js",
     "docs:sync": "node scripts/docs-sync.js",
     "copyright:header-check": "node scripts/copyright-header.js",
     "copyright:header-write": "node scripts/copyright-header.js --write",
