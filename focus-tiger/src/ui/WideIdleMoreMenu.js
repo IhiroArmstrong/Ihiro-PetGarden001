@@ -1390,11 +1390,14 @@ export class WideIdleMoreMenu {
       btn.className = 'ft-wide-more__item';
       btn.setAttribute('role', 'menuitem');
       btn.dataset.proxy = item.proxy;
-      const storage =
+      // Not `storage`: that name is already bound above the loop for the
+      // sign-in pin. A second `const storage` here would shadow it for the
+      // whole loop body and throw before the pin can paint.
+      const rowStorage =
         typeof localStorage !== 'undefined' ? localStorage : null;
       paintSecondaryChromeMenuRow(btn, item, {
         t,
-        storage,
+        storage: rowStorage,
         alwaysOnTopOn: this._alwaysOnTopOn
       });
       if (item.testId) btn.dataset.testid = item.testId;
@@ -1423,7 +1426,7 @@ export class WideIdleMoreMenu {
       li.appendChild(btn);
       attachSecondaryMenuFavoriteHeart(li, btn, item, {
         t,
-        storage,
+        storage: rowStorage,
         onToggled: () => this._refreshItems()
       });
       host.appendChild(li);

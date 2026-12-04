@@ -4,6 +4,10 @@
  */
 
 import { test, expect } from '@playwright/test';
+import {
+  attachAppConsoleGuard,
+  unexpectedAppErrors
+} from './helpers/app-console-guard.js';
 import { dismissColdStartOverlay } from './helpers/cold-start-overlay.js';
 import {
   expandWideMoreMenuGroup,
@@ -459,6 +463,7 @@ async function walkMenu(page, surface, menuSelector) {
 test('menu full reachability · wide Idle ⋯ then narrow drawer', async ({
   page
 }) => {
+  const guardHits = attachAppConsoleGuard(page);
   await page.setViewportSize({ width: 1280, height: 800 });
   await openFreshProductShell(page);
   await walkMenu(page, 'wide-more', '#ft-wide-more-menu');
@@ -480,4 +485,8 @@ test('menu full reachability · wide Idle ⋯ then narrow drawer', async ({
   ).toBeHidden();
   await settleAfterRow(page);
   await walkMenu(page, 'narrow-drawer', '#ft-narrow-options-drawer');
+  expect(
+    unexpectedAppErrors(guardHits).map((hit) => hit.text),
+    'app ReferenceError / TypeError (see e2e/helpers/app-console-guard.js allow-list)'
+  ).toEqual([]);
 });
