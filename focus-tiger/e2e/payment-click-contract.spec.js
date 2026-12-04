@@ -5,6 +5,10 @@
 
 import { test, expect } from '@playwright/test';
 import { openFreshProductShell } from './helpers/product-shell.js';
+import {
+  expectClickTargetReady,
+  expectClickableAndVisible
+} from './helpers/expect-clickable-and-visible.js';
 
 const CHECKOUT_PATH_RE =
   /create-(pro|membership|sanctuary|tip|companion-addon|art-collection)-checkout-session/i;
@@ -17,34 +21,14 @@ const HIT_SELECTORS = [
   '[data-testid="yin-support-close"]'
 ];
 
-/**
- * @param {import('@playwright/test').Page} page
- * @param {string} selector
- */
-async function assertCenterHitsTarget(page, selector) {
-  const loc = page.locator(selector);
-  await expect(loc).toBeVisible();
-  await loc.scrollIntoViewIfNeeded();
-  const hit = await loc.evaluate((el) => {
-    const r = el.getBoundingClientRect();
-    const x = r.left + r.width / 2;
-    const y = r.top + r.height / 2;
-    const top = document.elementFromPoint(x, y);
-    const ok = Boolean(top && (top === el || el.contains(top)));
-    const topLabel = top
-      ? String(
-          /** @type {HTMLElement} */ (top).dataset?.testid ||
-            top.id ||
-            top.className ||
-            top.tagName
-        )
-      : 'null';
-    return { ok, topLabel, x, y };
-  });
-  expect(
-    hit.ok,
-    `${selector} center (${hit.x},${hit.y}) hit ${hit.topLabel} instead of the button`
-  ).toBe(true);
+/** @param {string} selector */
+function supportEntryLabel(selector) {
+  if (selector.includes('pro-cta')) return 'Support · Pro CTA';
+  if (selector.includes('membership-cta')) return 'Support · Membership CTA';
+  if (selector.includes('sanctuary-cta')) return 'Support · Sanctuary CTA';
+  if (selector.includes('tea-cta')) return 'Support · Tea CTA';
+  if (selector.includes('close')) return 'Support · Close';
+  return `Support · ${selector}`;
 }
 
 test('payment click contract: Support CTAs hit themselves not the dim', async ({
@@ -67,15 +51,22 @@ test('payment click contract: Support CTAs hit themselves not the dim', async ({
   });
 
   await openFreshProductShell(page);
-  await page.locator('#yin-support-fab').click();
-  await expect(page.locator('#yin-support-modal')).toBeVisible();
-  await expect(page.locator('#yin-support-modal')).toHaveClass(/is-visible/);
+  await expectClickableAndVisible(
+    page,
+    page.locator('#yin-support-fab'),
+    'Idle · Support FAB',
+    {
+      kind: 'panelOpen',
+      locator: page.locator('#yin-support-modal.is-visible'),
+      timeoutMs: 1_500
+    }
+  );
 
   for (const selector of HIT_SELECTORS) {
     const loc = page.locator(selector);
     if ((await loc.count()) === 0) continue;
     if (await loc.isHidden()) continue;
-    await assertCenterHitsTarget(page, selector);
+    await expectClickTargetReady(page, loc, supportEntryLabel(selector));
   }
 
   await expect(page.locator('[data-testid="yin-support-pro-cta"]')).toBeHidden();
@@ -85,7 +76,15 @@ test('payment click contract: Support CTAs hit themselves not the dim', async ({
     await expect(proCard).toBeHidden();
   }
 
-  await assertCenterHitsTarget(page, '[data-testid="yin-support-close"]');
-  await page.locator('[data-testid="yin-support-close"]').click();
-  await expect(page.locator('#yin-support-modal.is-visible')).toHaveCount(0);
+  await expectClickableAndVisible(
+    page,
+    page.locator('[data-testid="yin-support-close"]'),
+    'Support · Close',
+    {
+      kind: 'domChange',
+      label: 'Support modal should close after Close',
+      satisfied: async () =>
+        (await page.locator('#yin-support-modal.is-visible').count()) === 0
+    }
+  );
 });
