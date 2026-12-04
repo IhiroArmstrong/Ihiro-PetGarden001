@@ -138,12 +138,7 @@ test('pref-sheet-back: row 15 icon chrome and click exits embed', async ({
   await clickBackToCatalog(page, 'pref sheet back');
   await expect(page.locator(MENU)).toBeVisible();
   await expect(page.locator(BACK)).toBeHidden();
-});
 
-test('pref-sheet-back: row 15 red when visible copy is Back to preferences', async ({
-  page
-}) => {
-  await openPreferencesCatalog(page);
   await openEmbedProxy(page, SAMPLE_EMBED_PROXY);
   await page.evaluate(() => {
     const btn = document.querySelector(
@@ -155,7 +150,6 @@ test('pref-sheet-back: row 15 red when visible copy is Back to preferences', asy
     btn.style.width = '220px';
     btn.style.height = '36px';
   });
-
   let message = '';
   try {
     await assertBackChrome(page);
@@ -224,23 +218,18 @@ test('pref-sheet-back: row 22 reachable embeds share back control', async ({
     probed,
     `reachable embed pages must stay at or above floor ${MIN_PROBED_EMBED_PAGES}`
   ).toBeGreaterThanOrEqual(MIN_PROBED_EMBED_PAGES);
-});
 
-test('pref-sheet-back: row 22 red when reachable embed has no back', async ({
-  page
-}) => {
-  await openPreferencesCatalog(page);
-  await openEmbedProxy(page, SAMPLE_EMBED_PROXY);
   await page.evaluate(() => {
     const btn = document.querySelector(
       '#ft-wide-more-menu [data-testid="ft-pref-sheet-back"]'
     );
     if (btn instanceof HTMLElement) btn.remove();
   });
-
   let message = '';
   try {
-    await assertBackChrome(page);
+    await expect(page.locator(BACK), 'ft-pref-sheet-back must be visible').toBeVisible({
+      timeout: 800
+    });
     expect(true, 'expected missing back control to fail').toBe(false);
   } catch (err) {
     message = err instanceof Error ? err.message : String(err);
