@@ -82,7 +82,7 @@ export async function inspectClickTarget(locator) {
       }
       return false;
     };
-    const hitOk = true; // CI probe: intentional overlay-check bypass (revert next commit)
+    const hitOk = isHitOnTarget(el, hitNode);
     const topForBlocker = centerInViewport ? document.elementFromPoint(x, y) : null;
     const blockerDesc = !hitOk && topForBlocker ? describeDomNode(topForBlocker) : '';
     return {
