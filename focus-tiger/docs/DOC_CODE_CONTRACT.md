@@ -45,6 +45,7 @@
 | **A11-glass** | 浮动卡根暖米玻璃（禁止自写深色/近乎不透明奶油底板） | `SANCTUARY_UI_ART_DIRECTION.md`、`task-briefs/task-a11-shared-glass-card.md` | **(a)+(b)** | `createGlassCard()` + `scripts/check-glass-card-roots.js`（`docs:check`；#1147 前深色语音卡夹具必须红）+ `scripts/check-glass-card-factory.js`（叠层卡须走工厂；豁免只减不增；`#yin-support-modal` 仍 keep-stylesheet-z） |
 | **A13-glass-visual** | 关键浮动卡暖米玻璃观感（防 #1147 深色底回归） | `task-briefs/task-a13-glass-card-screenshots.md`、`glassCardVisualSurfaces.js` | **(b)** | `e2e/glass-card-visual-guardrail.spec.js`（RGB 契约进 `test:e2e:smoke`）；可选 `FT_A13_SOFT_SNAP=1` 元件截图。人工叠层顺序仍 `TEST_TRACKER` |
 | **H8-pref-sheet-back** | 设置壳返回栈（11/27 行 15/16/22） | `TEST_TRACKER.md` 单 1 设置壳；H8 Preferences 同一张纸 | **(b)** | `e2e/handtest-ticket-1-pref-sheet-back.spec.js` 进 `test:e2e:smoke`（标题前缀 `pref-sheet-back:`） |
+| **H8-pref-catalog-absent** | 网页 Preferences 不出现 input-rhythm / mindflow-nebula（11/27 行 18/19） | `TEST_TRACKER.md` 单 1 设置壳；11/27 手测原话行 18/19 | **(b)** | `e2e/handtest-row-18-19-pref-catalog-absent.spec.js` 进 `test:e2e:smoke`（标题前缀 `pref-catalog-absent:`） |
 
 ### 暂未纳入（已知风险 / 不宜形式主义）
 
