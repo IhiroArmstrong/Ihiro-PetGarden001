@@ -20,13 +20,18 @@ Failures include **entry label**, **blocker** (`id` / `data-testid` / `data-prox
 
 ### Shadow DOM (Lit / open shadow)
 
-Center hit uses **`elementFromPoint`**, then **`shadowRoot.elementFromPoint`** when the top node is an open shadow host, plus **`composedPath()`** for target ownership (plain `Element.contains` is not enough across shadow boundaries).
+Center hit: **`document.elementFromPoint`**, then loops **`shadowRoot.elementFromPoint`** (up to 8 levels) for nested open shadow hosts. Whether the hit counts as the target uses **`contains`** plus a **manual walk** (`parentNode` → shadow **`host`**) — not `composedPath()` (that API is on `Event`, not `Element`).
 
 **Limits:**
 
 - Prefer locators on the **actual control** (`data-testid`, role, text) so Playwright pierces open shadow; do not point only at the custom-element tag unless you mean the host.
 - **Closed** shadow roots are out of scope (Playwright cannot resolve inside; hit-test may false-fail or name the host as blocker).
-- **Light DOM** only for blockers/overlays on top — same as existing payment / menu overlap tests.
+- **Nested open shadow** (host inside host) is supported up to the loop depth in the helper (8); deeper nesting is unsupported — extend the helper if product adds deeper trees.
+- **Light DOM** blockers on top of shadow content are detected at the document `elementFromPoint` layer (same as payment / menu overlap tests).
+
+### TODO (follow-up, not blocking)
+
+- Harness **red** case: open-shadow **inner control covered by an in-shadow overlay** (today only green “inner button hit” + light-DOM overlay red).
 
 ### After click (only on `expectClickableAndVisible`)
 

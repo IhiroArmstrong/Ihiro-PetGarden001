@@ -5,6 +5,8 @@
 
 /**
  * Red-green harness for expect-clickable-and-visible helper (no product bundle).
+ *
+ * TODO: red path — open-shadow inner control with an in-shadow overlay on top.
  */
 
 import { test, expect } from '@playwright/test';

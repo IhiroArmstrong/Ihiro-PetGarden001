@@ -50,19 +50,41 @@ export async function inspectClickTarget(locator) {
     const x = rect.left + rect.width / 2;
     const y = rect.top + rect.height / 2;
     const centerInViewport = x >= 0 && y >= 0 && x <= vw && y <= vh;
-    const top = centerInViewport ? document.elementFromPoint(x, y) : null;
-    const nodeOwnsTarget = (target, node) => {
+    const resolveHitAtPoint = (px, py) => {
+      let hit = document.elementFromPoint(px, py);
+      if (!hit) return null;
+      for (let depth = 0; depth < 8; depth++) {
+        const root = hit.shadowRoot;
+        if (!root) break;
+        const inner = root.elementFromPoint(px, py);
+        if (!inner || inner === hit) break;
+        hit = inner;
+      }
+      return hit;
+    };
+    const hitNode = centerInViewport ? resolveHitAtPoint(x, y) : null;
+    const isHitOnTarget = (target, node) => {
       if (!node) return false;
       if (node === target || target.contains(node)) return true;
-      const path = node.composedPath?.();
-      return Array.isArray(path) && path.includes(target);
+      let cur = node;
+      for (let step = 0; step < 32 && cur; step++) {
+        if (cur === target) return true;
+        if (cur.parentNode) {
+          cur = cur.parentNode;
+          continue;
+        }
+        const root = cur.getRootNode?.();
+        if (root instanceof ShadowRoot) {
+          cur = root.host;
+          continue;
+        }
+        break;
+      }
+      return false;
     };
-    let hitOk = nodeOwnsTarget(el, top);
-    if (!hitOk && top?.shadowRoot) {
-      const inner = top.shadowRoot.elementFromPoint(x, y);
-      hitOk = nodeOwnsTarget(el, inner);
-    }
-    const blockerDesc = !hitOk && top ? describeDomNode(top) : '';
+    const hitOk = isHitOnTarget(el, hitNode);
+    const topForBlocker = centerInViewport ? document.elementFromPoint(x, y) : null;
+    const blockerDesc = !hitOk && topForBlocker ? describeDomNode(topForBlocker) : '';
     return {
       visuallyVisible,
       fullyInViewport,
