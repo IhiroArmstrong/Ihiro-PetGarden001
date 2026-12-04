@@ -51,8 +51,18 @@ export async function inspectClickTarget(locator) {
     const y = rect.top + rect.height / 2;
     const centerInViewport = x >= 0 && y >= 0 && x <= vw && y <= vh;
     const top = centerInViewport ? document.elementFromPoint(x, y) : null;
-    const hitOk = Boolean(top && (top === el || el.contains(top)));
-    const blockerDesc = top && !hitOk ? describeDomNode(top) : '';
+    const nodeOwnsTarget = (target, node) => {
+      if (!node) return false;
+      if (node === target || target.contains(node)) return true;
+      const path = node.composedPath?.();
+      return Array.isArray(path) && path.includes(target);
+    };
+    let hitOk = nodeOwnsTarget(el, top);
+    if (!hitOk && top?.shadowRoot) {
+      const inner = top.shadowRoot.elementFromPoint(x, y);
+      hitOk = nodeOwnsTarget(el, inner);
+    }
+    const blockerDesc = !hitOk && top ? describeDomNode(top) : '';
     return {
       visuallyVisible,
       fullyInViewport,
@@ -93,7 +103,7 @@ export async function expectClickTargetReady(page, locator, entryLabel, opts = {
   ).toBe(true);
   expect(
     snap.fullyInViewport,
-    `${entryLabel}: not fully in viewport — rect ${snap.rect.left},${snap.rect.top}–${snap.rect.right},${snap.rect.bottom} inside ${snap.vw}×${snap.vh}`
+    `${entryLabel}: not fully in viewport at center (${snap.x},${snap.y}) — rect ${snap.rect.left},${snap.rect.top}–${snap.rect.right},${snap.rect.bottom} inside ${snap.vw}×${snap.vh}`
   ).toBe(true);
   expect(
     snap.centerInViewport,

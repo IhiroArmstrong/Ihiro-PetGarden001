@@ -58,6 +58,7 @@ test('harness: center hit fails when a fixed overlay covers the target (red)', a
   expect(message).toMatch(/hit .* instead of target/i);
   expect(message).toMatch(/harness · blocked target/i);
   expect(message).toMatch(/\(\d+,\d+\)/);
+  expect(message).toMatch(/#ft-harness-blocker/);
 });
 
 test('harness: fully off-viewport target fails in-viewport check (red)', async ({
@@ -66,7 +67,10 @@ test('harness: fully off-viewport target fails in-viewport check (red)', async (
   await loadHarness(page, async (p) => {
     await p.evaluate(() => {
       const btn = document.getElementById('ft-harness-target');
-      if (btn) btn.style.left = '-200px';
+      if (btn) {
+        btn.style.top = 'calc(100vh - 12px)';
+        btn.style.left = '40px';
+      }
     });
   });
   const target = page.locator('#ft-harness-target');
@@ -80,6 +84,27 @@ test('harness: fully off-viewport target fails in-viewport check (red)', async (
     message = err instanceof Error ? err.message : String(err);
   }
   expect(message).toMatch(/not fully in viewport|outside viewport/i);
+  expect(message).toMatch(/harness · off-screen/i);
+  expect(message).toMatch(/\(\d+,\d+\)/);
+});
+
+test('harness: open shadow inner control passes center hit (green)', async ({
+  page
+}) => {
+  await page.setContent(
+    `
+    <div id="ft-harness-shadow-host" style="position:fixed;left:40px;top:200px"></div>
+  `,
+    { waitUntil: 'domcontentloaded' }
+  );
+  await page.evaluate(() => {
+    const host = document.getElementById('ft-harness-shadow-host');
+    const root = host.attachShadow({ mode: 'open' });
+    root.innerHTML =
+      '<button id="ft-harness-shadow-btn" type="button" style="width:120px;height:40px">Shadow</button>';
+  });
+  const btn = page.locator('#ft-harness-shadow-btn');
+  await expectClickTargetReady(page, btn, 'harness · shadow inner');
 });
 
 test('harness: unobstructed click opens panel (green)', async ({ page }) => {

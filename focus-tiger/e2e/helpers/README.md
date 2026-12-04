@@ -18,6 +18,16 @@ Source: [`expect-clickable-and-visible.js`](./expect-clickable-and-visible.js). 
 
 Failures include **entry label**, **blocker** (`id` / `data-testid` / `data-proxy`), and **coordinates**.
 
+### Shadow DOM (Lit / open shadow)
+
+Center hit uses **`elementFromPoint`**, then **`shadowRoot.elementFromPoint`** when the top node is an open shadow host, plus **`composedPath()`** for target ownership (plain `Element.contains` is not enough across shadow boundaries).
+
+**Limits:**
+
+- Prefer locators on the **actual control** (`data-testid`, role, text) so Playwright pierces open shadow; do not point only at the custom-element tag unless you mean the host.
+- **Closed** shadow roots are out of scope (Playwright cannot resolve inside; hit-test may false-fail or name the host as blocker).
+- **Light DOM** only for blockers/overlays on top — same as existing payment / menu overlap tests.
+
 ### After click (only on `expectClickableAndVisible`)
 
 Pass exactly one outcome:
@@ -27,6 +37,8 @@ Pass exactly one outcome:
 | `panelOpen` | A panel/card/modal should show (`locator` + optional `timeoutMs`) |
 | `routeChange` | URL should change (`url` string or `RegExp`) |
 | `domChange` | Custom predicate via `satisfied: () => Promise<boolean>` |
+
+`domChange` runs `satisfied` on an **`expect.poll` loop** until `timeoutMs` (default 1500ms) — not a single check. Write `satisfied` so it is **false before** the click outcome and **true only after** the expected DOM update; a always-`true` predicate makes the assertion a no-op.
 
 ### Examples
 
