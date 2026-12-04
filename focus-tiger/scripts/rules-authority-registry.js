@@ -755,6 +755,46 @@ export const RULE_AUTHORITY_TOPICS = [
     ]
   },
   {
+    id: 'git-pr-checks-after-create',
+    title: '开 PR 后同一回合 `gh pr checks` 验收 develop Required 三项',
+    ssotPath: 'WORKFLOW.md',
+    ssotSection: '开 PR 后 · Required checks 验收',
+    ssotMustContain: [
+      /git-pr-checks-after-create/,
+      /gh pr checks/,
+      /pre-merge with develop/,
+      /task-doc-sync/,
+      /test:pr-smoke/,
+      /Expected — Waiting for status to be reported/
+    ],
+    topicSignals: [
+      /git-pr-checks-after-create/,
+      /gh pr checks/,
+      /Required checks 验收/,
+      /retrigger pull_request required checks/
+    ],
+    mustCite: [/WORKFLOW\.md/],
+    restatementFingerprints: [
+      /gh pr checks/,
+      /pre-merge with develop/,
+      /Expected — Waiting for status to be reported/
+    ],
+    restatementThreshold: 2,
+    restatementExemptFiles: [
+      'focus-tiger/docs/RULES_INDEX.md',
+      'WORKFLOW.md',
+      '.cursor/rules/focus-tiger-regression-lock.mdc'
+    ],
+    forbiddenOutsideSsot: [
+      {
+        id: 'skip-pr-checks-after-create',
+        pattern: /开 PR 后.*(?:不必|不用|无需).*(?:gh pr checks|验收.*Required)/,
+        note: '开 PR 后须同一回合验收 develop Required 三项；见 WORKFLOW.md git-pr-checks-after-create',
+        exemptIfLineMatches: /禁止|不得|必须|须/
+      }
+    ]
+  },
+  {
     id: 'git-pr-task-line-ref',
     title: 'PR 描述须引用所属任务线 Issue（统一 Closes #NNN；仓库 auto-close 已关；Linked pull requests 列）',
     ssotPath: 'WORKFLOW.md',
