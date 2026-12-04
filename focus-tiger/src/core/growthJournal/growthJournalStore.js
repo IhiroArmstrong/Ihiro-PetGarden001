@@ -197,7 +197,7 @@ export function clearGrowthJournalEntries(storage) {
 
 /**
  * After a Thought Drop send: write locally by default (crisis only skips), or skip.
- * @param {{ storage?: unknown, text?: string, route?: string, now?: string | Date }} opts
+ * @param {{ storage?: unknown, text?: string, route?: string, now?: string | Date, source?: 'diary' | 'thought-drop' | 'confide' }} opts
  * @returns {{ action: 'written' | 'skip', reason?: string, showPolicyNotice?: boolean }}
  */
 export function considerGrowthJournalAfterSend(opts = {}) {
@@ -212,9 +212,15 @@ export function considerGrowthJournalAfterSend(opts = {}) {
   const consent = readGrowthJournalConsent(opts.storage);
   const showPolicyNotice =
     consent.status === 'unset' || consent.status === 'declined';
+  const source =
+    opts.source === 'diary' ||
+    opts.source === 'thought-drop' ||
+    opts.source === 'confide'
+      ? opts.source
+      : 'confide';
   const written = appendGrowthJournalEntry(opts.storage, {
     text,
-    source: 'confide',
+    source,
     at: opts.now
   });
   if (!written.ok) return { action: 'skip', reason: written.reason };
