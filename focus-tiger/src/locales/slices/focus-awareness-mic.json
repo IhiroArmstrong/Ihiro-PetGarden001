@@ -1,0 +1,14 @@
+{
+  "en": {
+    "FOCUS_AWARENESS_MIC_LABEL": "Microphone",
+    "FOCUS_AWARENESS_MIC_NOTE": "This sit keeps one microphone, on the time row."
+  },
+  "zh": {
+    "FOCUS_AWARENESS_MIC_LABEL": "麦克风",
+    "FOCUS_AWARENESS_MIC_NOTE": "这场坐只留一个麦克风，在时间那一行。"
+  },
+  "ja": {
+    "FOCUS_AWARENESS_MIC_LABEL": "マイク",
+    "FOCUS_AWARENESS_MIC_NOTE": "この坐りではマイクは一つで、時間の列にあります。"
+  }
+}

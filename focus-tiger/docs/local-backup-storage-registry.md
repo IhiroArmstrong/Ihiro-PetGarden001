@@ -42,6 +42,7 @@ CI classification (2026-11-09): every reset-whitelist key must appear in **expor
 **Explicitly NOT exported**:
 
 - `companion-l2/turns.jsonl` (`confideTurnsJsonl`) — local debug log only; retention on device via `confideTurnsJsonlRetention.js` (see `confide-turns-jsonl-backup-exclude.md`)
+- `focus-tiger.growth-journal.v1` — diary, Thought Drop, and confide originals. Not an export-whitelist key and never a cloud snapshot key. The on-device backup file carries them as `localSentences` (11/27 row 2).
 
 - `focus-tiger.entitlement-cache.v1` — recompute on import (`practiceBackupEntitlementReconcile.js`)
 - `focus-tiger.daily-completions.v1` — derive from practice-days (`practiceBackupDailyCompletionReconcile.js`)

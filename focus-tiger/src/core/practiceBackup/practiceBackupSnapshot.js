@@ -24,6 +24,11 @@ import {
   readGrowthJourneyStageFloor
 } from '../growthJourneyStage.js';
 import { mergePracticeBackupCloudStoreValue } from './practiceBackupCloudMerge.js';
+import {
+  LOCAL_SENTENCE_STORAGE_KEY,
+  normalizeLocalSentenceBackup,
+  readLocalSentenceBackup
+} from '../localSentence/localSentencePolicy.js';
 
 export const PRACTICE_BACKUP_SCHEMA_VERSION = 9;
 
@@ -120,7 +125,8 @@ export const PRACTICE_BACKUP_CLOUD_V2_STORE_KEYS = Object.freeze([
  *   schemaVersion: number,
  *   savedAt: string,
  *   stores: Record<string, unknown | null>,
- *   companionFiles?: PracticeBackupCompanionFiles | null
+ *   companionFiles?: PracticeBackupCompanionFiles | null,
+ *   localSentences?: { entries: { at: string, source: string, text: string }[] } | null
  * }} PracticeBackupSnapshot
  */
 
@@ -260,7 +266,8 @@ export function serializePracticeBackupSnapshot(
   return {
     schemaVersion: PRACTICE_BACKUP_SCHEMA_VERSION,
     savedAt: now().toISOString(),
-    stores
+    stores,
+    localSentences: readLocalSentenceBackup(storage)
   };
 }
 
@@ -296,6 +303,7 @@ export function serializePracticeBackupCloudSnapshot(
   if (stores[lotusKey] && typeof stores[lotusKey] === 'object') {
     stores[lotusKey] = lotusValueWithoutStageFloor(stores[lotusKey]);
   }
+  delete stores[LOCAL_SENTENCE_STORAGE_KEY];
   return {
     schemaVersion: PRACTICE_BACKUP_CLOUD_SCHEMA_VERSION,
     savedAt: now().toISOString(),
@@ -347,13 +355,17 @@ export function parsePracticeBackupSnapshotClient(raw) {
     schemaVersion >= 2
       ? normalizePracticeBackupCompanionFiles(o.companionFiles)
       : undefined;
+  const localSentences = Object.prototype.hasOwnProperty.call(o, 'localSentences')
+    ? normalizeLocalSentenceBackup(o.localSentences)
+    : undefined;
   return {
     ok: true,
     snapshot: {
       schemaVersion,
       savedAt: o.savedAt,
       stores,
-      ...(companionFiles ? { companionFiles } : {})
+      ...(companionFiles ? { companionFiles } : {}),
+      ...(localSentences ? { localSentences } : {})
     }
   };
 }

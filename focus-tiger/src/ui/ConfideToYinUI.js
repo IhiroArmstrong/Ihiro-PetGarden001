@@ -209,10 +209,10 @@ import {
   recordConfideConsent
 } from '../core/confide/confideConsent.js';
 import {
-  considerGrowthJournalAfterSend,
   writeGrowthJournalConsent,
   appendGrowthJournalEntry
 } from '../core/growthJournal/growthJournalStore.js';
+import { rememberLocalSentence } from '../core/localSentence/localSentencePolicy.js';
 import { shouldShowInnerMirrorLeave } from '../core/innerMirror/innerMirrorMount.js';
 import { isInnerMirrorCrisisRoute } from '../core/innerMirror/innerMirrorCrisis.js';
 import {
@@ -1835,7 +1835,12 @@ export class ConfideToYinUI {
     } catch {
       storage = null;
     }
-    const result = considerGrowthJournalAfterSend({ storage, text, route });
+    const result = rememberLocalSentence({
+      storage,
+      text,
+      route,
+      source: 'confide'
+    });
     this._pendingGrowthJournalText = null;
     if (result.action !== 'written') {
       this._hideGrowthJournalAsk();
