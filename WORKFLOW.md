@@ -207,6 +207,32 @@ gh pr create --base develop --head "$(git branch --show-current)" --title "…" 
 
 `--head` 须是本 worktree 当前分支名，**禁止**依赖「当前目录 checkout 碰巧是谁」。
 
+### 开 PR 后 · Required checks 验收（硬性 · 2026-12-04）
+
+> **本小节为 SSOT**（索引：`RULES_INDEX.md` → `git-pr-checks-after-create`）。教训：2026-12-02 批量手测 PR（#1964–#1967）上 `pull_request` workflow **未触发**，合并区长期 **Expected — Waiting for status to be reported**（`pre-merge with develop` / `task-doc-sync` / `test:pr-smoke`）；在拥有 head 的 worktree 推空提交、`pull_request` `synchronize` 后才挂上。
+
+Agent 在 `gh pr create` **同一回合**、汇报「PR 已开好」**之前**必须：
+
+1. **`gh pr checks <n>`**（或 `gh pr view <n> --json statusCheckRollup`）确认下列 **develop Required** 三项**已出现**（`pending` / `in_progress` / `completed` 均可；**禁止**长期只有 **Expected — Waiting for status to be reported**，或清单里完全缺名）：
+   - `pre-merge with develop`
+   - `task-doc-sync`
+   - `test:pr-smoke`
+2. **其它 workflow**（如 `focus-tiger doc-contract check`、visibility）按 `paths` 触发即可；**不得**用「只有 doc-contract 绿了」代替上述三项。
+3. **若三项任一未挂上** → **同一回合补救**，禁止把「等用户改天看 Checks」当交付完成：
+   - 在 **拥有该 head 分支的 worktree** 推一笔空提交后 `git push origin HEAD`；或
+   - 用户**当回合书面**要求时 Close → Reopen PR（次选）。
+   - **禁止**主仓 `git checkout` 失败时改推别的分支（并行 worktree 反面教材：误推空提交到错误旁支）。
+4. **开 PR 凭据**：`gh pr create` 等 `gh` 写操作须用 **用户 OAuth / PAT**（本机 `gh auth login`）。**禁止**用 GitHub Actions 默认 `GITHUB_TOKEN` 开功能 PR（防套娃；机器人 PR 见上文 **`TASK_STATUS_GEN_PAT`**）。
+5. **汇报**：开 PR 小结须写明三项是否 **已挂上**（不必等全绿）；若空提交补救须写 **补救 commit hash**。
+
+```bash
+gh pr view <n> --json number,url,baseRefName,headRefName
+gh pr checks <n>
+# 缺 develop Required 任一项时（在正确 worktree）：
+git commit --allow-empty -m "ci: retrigger pull_request required checks"
+git push origin HEAD
+```
+
 ### PR 描述须引用所属任务线 Issue（硬性 · 2026-09-07 · 2026-09-08 修订）
 
 > **本小节为 SSOT**（索引：`RULES_INDEX.md` → `git-pr-task-line-ref`）。与「任务完成后默认 push 旁支 + 开 PR」（`git-agent-commit`）并列；目的：PR 一开出来就挂到对应任务线，并填充 Projects **Linked pull requests** 列。
