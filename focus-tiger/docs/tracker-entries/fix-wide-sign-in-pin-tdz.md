@@ -1,0 +1,3 @@
+# fix/wide-sign-in-pin-tdz
+
+| 宽屏 Sign in 行能画出来 | UI可见 | 待人工测试 | **主路径（宽 ≥480，建议 1280×900，`?product=1`）**：打开 ⋯，再打开任意一组（练习或记录）。组列表最上方有一行 Sign in，数量是 1，控制台没有 `sign-in pin render failed`。**回流**：关掉菜单，再打开另一组，这行还在。**窄屏 375×667**：本次不改抽屉绘制；打开抽屉，Sign in 仍在列表里（人工看一眼即可）。**自动化**：`e2e/wide-sign-in-pin.spec.js`（冒烟子集）锁宽屏数量与控制台；`e2e/helpers/app-console-guard.js` 让 ReferenceError / TypeError 失败，允许名单只放在场信号 `onOpen`（构造函数没存 handlers，另案）。全菜单走完另在收尾断言同一守卫。 | 2026-12-04：宽屏打开任一组，Sign in 行不出现，控制台是 sign-in pin render failed。 | — | — | `http://127.0.0.1:5173/?product=1` · `#ft-wide-more-menu [data-proxy=account]` | 2026-12-05 |
