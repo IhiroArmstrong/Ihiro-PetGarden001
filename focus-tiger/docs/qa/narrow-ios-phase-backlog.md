@@ -10,8 +10,8 @@
 
 | proxy | E1–E4 | E5 | E8 | error | 分类 | 进 PR-1？ |
 |-------|-------|----|----|-------|------|-----------|
-| companion | pass | fail（无 E5 信号） | pass | 无 | **harness**：行找得到、点得着；E5 分类器没认到面板 | 否（不修产品） |
-| honesty | pass | fail（无 E5 信号） | pass | 无 | **harness**：同上 | 否 |
+| companion | pass | fail（无 E5 信号） | pass | 无 | **待证实**：E1–E4 过、E5 无信号，既可能是分类器没认到面板，也可能点了没反应；须等伴侣窗点击后有面板断言再定 | 否（不修产品） |
+| honesty | pass | fail（无 E5 信号） | pass | 无 | **待证实**：同上 | 否 |
 | ground-exercise | fail | fail | skip | `waitForFunction` 30s（`__FT_APP_READY__`） | **环境 / 壳加载**（与 E′ 同类），不是「宽屏找不到入口」 | 否 |
 | confide | fail | fail | skip | 同上 | **环境 / 壳加载** | 否 |
 | sound | fail | fail | skip | `ERR_CONNECTION_REFUSED` | **环境**：静态服已挂 | 否 |
@@ -26,7 +26,7 @@
 | 主题 | 证据来源 | 现象摘要 | 状态 |
 |------|----------|----------|------|
 | Honesty 滚动 | 夜间探索 harness · 窄屏 drawer E3/E4 | 窄屏菜单内需滚动的 Honesty 相关行，探索脚本的「滚尽」与 honesty 容器高度/触摸滚动多次红灯；宽屏同 proxy 常过。多轮归因指向 **harness 滚动与视口时序**，未在 DMG 壳内复现为阻断 Mac 用户的路径。 | 未证实为产品 bug |
-| Companion · E5 | `scripts/nightly-explore-harness.js` · `probeCompanion`（375×667 抽屉 `data-proxy="companion"`） | 三次探测中 E5 信号分类与点击后 DOM 增量不稳定；与宽屏 companion 路径对比多为 **窄屏专用探测**，未见 Mac 宽窗用户路径复现。 | 未证实为产品 bug |
+| Companion · E5 | `scripts/nightly-explore-harness.js` · `probeCompanion`（375×667 抽屉 `data-proxy="companion"`） | 三次探测中 E5 无明确信号。先前写成 harness 分类器漏认，**现改为待证实**（同样符合点了没反应）。伴侣窗用例须断言 `#honesty-check-in` / `.session-start-dock__panel`。 | 待证实 |
 | Sound · 原地展开信号 | 夜间探索 harness · `surface === 'narrow-drawer'` 且 `proxy === 'sound'` | 窄屏下环境音面板「原地展开」的 E5 分类与 `ambient-soundscape` 容器快照偶发与宽屏不一致；宽屏冒烟子集未等同锁定。记录见 harness `sound_container` 字段与 stabilize 旁支笔记。 | 未证实为产品 bug |
 
 ## 伴侣窗（约 420px · 只查不改）
@@ -57,6 +57,6 @@
 | harness E8 控制台 | 仅宽屏 | 窄屏 path 标 `E8: skip` |
 | `test:pr-smoke` / pre-push | 不含窄屏专项 |  unchanged |
 | `menu-full-reachability.spec.js` | 非 Required | **门闩用例** `12/8 gate` 仅宽屏；窄屏 `FT_EXPLORE_INCLUDE_NARROW=1` 另测。develop workflow 同命令 |
-| `e2e/companion-window-narrow-scroll.spec.js` | 不进 Required | 伴侣窗 420×720：抽屉内 honesty / companion 用 **mouse.wheel** 进视口 |
+| `e2e/companion-window-narrow-scroll.spec.js` | 不进 Required | 伴侣窗 420×720 与 420×560：滚轮进视口后断言 honesty → `#honesty-check-in`、companion → `.session-start-dock__panel`；1500ms 内不可见则记「点了无反应」 |
 | `e2e/wide-sign-in-pin.spec.js` | 冒烟子集 | 宽屏 + 控制台守卫 |
 | 窄屏产品代码 | 保留 | 不删，供未来 iOS |

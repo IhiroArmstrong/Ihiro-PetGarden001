@@ -7,6 +7,13 @@ import { test, expect } from '@playwright/test';
 import { dismissColdStartOverlay } from './helpers/cold-start-overlay.js';
 import { openFreshProductShell } from './helpers/product-shell.js';
 import { COMPANION_HEIGHT, COMPANION_WIDTH } from '../desktop/windowLayout/windowLayoutPolicy.js';
+import { MENU_REACHABILITY } from '../src/core/menuReachabilityContract.js';
+
+const SHORT_COMPANION_HEIGHT = 560;
+const PANEL_BY_PROXY = Object.freeze({
+  honesty: MENU_REACHABILITY.honesty.resultSelector,
+  companion: MENU_REACHABILITY.companion.resultSelector
+});
 
 test.setTimeout(90_000);
 
@@ -102,13 +109,54 @@ test.beforeEach(({}, testInfo) => {
 });
 
 /**
+ * Click-result snapshot for E5 vs silent no-op. DOM counts are notes, not pass.
+ * @param {import('@playwright/test').Page} page
+ */
+async function clickResultSnapshot(page) {
+  return page.evaluate(() => {
+    const vis = (el) => {
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      const st = getComputedStyle(el);
+      return {
+        tag: el.tagName.toLowerCase(),
+        id: el.id || '',
+        hidden: Boolean(el.hidden),
+        ariaHidden: el.getAttribute('aria-hidden'),
+        ariaExpanded: el.getAttribute('aria-expanded'),
+        display: st.display,
+        visibility: st.visibility,
+        opacity: st.opacity,
+        w: Math.round(r.width),
+        h: Math.round(r.height)
+      };
+    };
+    const q = (sel) => vis(document.querySelector(sel));
+    return {
+      honestyCheckIn: q('#honesty-check-in'),
+      companionPanel: q('.session-start-dock__panel'),
+      companionHint: q('.session-start-dock__hint'),
+      drawer: q('#ft-narrow-options-drawer'),
+      glassCards: [...document.querySelectorAll('[data-ft-glass-card]')]
+        .map(vis)
+        .slice(0, 8),
+      modals: [...document.querySelectorAll('[aria-modal="true"]')]
+        .map(vis)
+        .slice(0, 8)
+    };
+  });
+}
+
+/**
  * @param {import('@playwright/test').Page} page
  * @param {'honesty' | 'companion'} proxy
+ * @param {{ width: number, height: number }} size
  */
-async function openCompanionDrawerAndCheck(page, proxy) {
+async function openCompanionDrawerAndCheck(page, proxy, size) {
+  const panelSelector = PANEL_BY_PROXY[proxy];
   await page.setViewportSize({
-    width: COMPANION_WIDTH,
-    height: COMPANION_HEIGHT
+    width: size.width,
+    height: size.height
   });
   await openFreshProductShell(page);
   await dismissColdStartOverlay(page);
@@ -117,7 +165,7 @@ async function openCompanionDrawerAndCheck(page, proxy) {
   });
   await expect
     .poll(() => page.evaluate(() => window.innerWidth))
-    .toBe(COMPANION_WIDTH);
+    .toBe(size.width);
   await expect(page.locator('#ft-narrow-idle-shell')).toBeVisible({
     timeout: 15_000
   });
@@ -135,32 +183,58 @@ async function openCompanionDrawerAndCheck(page, proxy) {
     afterWheel.centerInViewport,
     `${proxy} center in viewport after mouse.wheel (${wheeled.steps} steps); before=${JSON.stringify(before)} after=${JSON.stringify(afterWheel)}`
   ).toBe(true);
+  const beforeClick = await clickResultSnapshot(page);
   await loc.click({ timeout: 5_000 });
-  await page.waitForTimeout(400);
-  const afterClick = await rowGeometry(loc);
+  const panel = page.locator(panelSelector).first();
+  let panelVisible = false;
+  try {
+    await expect(panel, `${proxy} panel ${panelSelector}`).toBeVisible({
+      timeout: 1_500
+    });
+    panelVisible = true;
+  } catch {
+    panelVisible = false;
+  }
+  const afterClick = await clickResultSnapshot(page);
   const report = {
     proxy,
-    companionWindow: { COMPANION_WIDTH, COMPANION_HEIGHT },
+    panelSelector,
+    companionWindow: size,
     before,
     afterWheel,
     wheelSteps: wheeled.steps,
     hitAtCenter: wheeled.snap.hit || null,
+    panelVisible,
+    beforeClick,
     afterClick
   };
-  await test.info().attach(`${proxy}-scroll.json`, {
+  await test.info().attach(`${proxy}-${size.width}x${size.height}-scroll.json`, {
     body: JSON.stringify(report, null, 2),
     contentType: 'application/json'
   });
+  expect(
+    panelVisible,
+    panelVisible
+      ? `${proxy} opened ${panelSelector}`
+      : `${proxy}: 点了无反应 — ${panelSelector} not visible within 1500ms; beforeClick=${JSON.stringify(beforeClick)} afterClick=${JSON.stringify(afterClick)}`
+  ).toBe(true);
 }
 
-test('companion-window size: honesty wheels into drawer viewport', async ({
-  page
-}) => {
-  await openCompanionDrawerAndCheck(page, 'honesty');
-});
+const COMPANION_SIZES = [
+  { width: COMPANION_WIDTH, height: COMPANION_HEIGHT },
+  { width: COMPANION_WIDTH, height: SHORT_COMPANION_HEIGHT }
+];
 
-test('companion-window size: companion wheels into drawer viewport', async ({
-  page
-}) => {
-  await openCompanionDrawerAndCheck(page, 'companion');
-});
+for (const size of COMPANION_SIZES) {
+  test(`companion-window ${size.width}x${size.height}: honesty wheels into drawer and opens panel`, async ({
+    page
+  }) => {
+    await openCompanionDrawerAndCheck(page, 'honesty', size);
+  });
+
+  test(`companion-window ${size.width}x${size.height}: companion wheels into drawer and opens panel`, async ({
+    page
+  }) => {
+    await openCompanionDrawerAndCheck(page, 'companion', size);
+  });
+}
