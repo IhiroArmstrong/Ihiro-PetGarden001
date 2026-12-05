@@ -21,13 +21,22 @@ export const OPEN_SHELL_STAGES = Object.freeze([
 /** @typedef {'preview_unhealthy'|'goto_timeout'|'app_ready_timeout'|'sit_invisible'|'other'|'ok'} OpenShellStage */
 
 /**
- * CI preview probe failed → do not burn a 40s page.goto.
- * @param {{ isCi: boolean, previewHealthy: boolean }} opts
+ * Preview probe failed → do not burn a 40s page.goto (CI or pre-push E′).
+ * @param {{ useReliability?: boolean, previewHealthy: boolean }} opts
  * @returns {'abort_preview'|'goto'}
  */
 export function decideOpenShellAttempt(opts) {
-  if (opts.isCi && opts.previewHealthy === false) return 'abort_preview';
+  if (opts.useReliability && opts.previewHealthy === false) return 'abort_preview';
   return 'goto';
+}
+
+/**
+ * Shared :5199 static server — probe + helper retry before goto (E′ pre-push smoke).
+ * @param {NodeJS.ProcessEnv} [env]
+ * @returns {boolean}
+ */
+export function useOpenShellReliabilityMode(env = process.env) {
+  return env.CI === 'true' || env.CI === '1' || env.FT_OPEN_SHELL_RELIABLE === '1';
 }
 
 /**

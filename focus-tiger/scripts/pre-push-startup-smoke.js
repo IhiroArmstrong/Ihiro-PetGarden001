@@ -116,11 +116,25 @@ function defaultRunGit(args) {
  * @param {string} [opts.cwd]
  * @returns {{ ok: boolean, status: number }}
  */
-export function runNpmScript(script, { cwd } = {}) {
+/**
+ * @param {string} script
+ * @param {NodeJS.ProcessEnv} [baseEnv]
+ * @returns {NodeJS.ProcessEnv}
+ */
+export function npmEnvForPrePushScript(script, baseEnv = process.env) {
+  const childEnv = { ...baseEnv }
+  if (script === 'test:e2e:smoke') {
+    childEnv.FT_OPEN_SHELL_RELIABLE = '1'
+  }
+  return childEnv
+}
+
+export function runNpmScript(script, { cwd, env: extraEnv } = {}) {
+  const childEnv = npmEnvForPrePushScript(script, { ...process.env, ...extraEnv })
   const r = spawnSync('npm', ['run', script], {
     cwd,
     stdio: 'inherit',
-    env: process.env,
+    env: childEnv,
     shell: process.platform === 'win32'
   })
   const status = r.status == null ? 1 : r.status
