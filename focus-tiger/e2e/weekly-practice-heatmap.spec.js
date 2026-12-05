@@ -128,9 +128,29 @@ test('375: bottom mindful toast clears narrow home CTAs', async ({ page }) => {
 });
 
 /**
- * Cold-start breathing regression (2026-08-04):
- * heatmap+? cluster must sit above home balls so weekly-heatmap mint hint stays visible.
+ * L4 discovery pulse (2026-11-21): at most one mint. Fresh Idle winner is
+ * how-shall-we-sit, so weekly-heatmap mint is not painted until higher
+ * ids rest/done. Cluster still must sit above home balls so the heatmap
+ * mint is visible when it is the winner (cold-start 2026-08-04).
  */
+const HEATMAP_MINT_YIELD_IDS = [
+  'how-shall-we-sit',
+  'rise-button',
+  'idle-after-session',
+  'ambient-soundscape',
+  'in-app-reminder'
+];
+
+async function yieldHigherPriorityDiscoveryPulses(page) {
+  await page.evaluate((ids) => {
+    const ui = window.__onboardingHints;
+    if (!ui?.store) return;
+    for (const id of ids) ui.store.markResting?.(id);
+    ui.syncVisibleAutos?.([...ids, 'weekly-heatmap', 'language-preference']);
+    ui.syncDiscoveryDots?.();
+  }, HEATMAP_MINT_YIELD_IDS);
+}
+
 test('wide Idle: weekly-heatmap mint badge visible above home CTAs', async ({
   page
 }) => {
@@ -138,7 +158,8 @@ test('wide Idle: weekly-heatmap mint badge visible above home CTAs', async ({
   await page.setViewportSize({ width: 1100, height: 720 });
   await expect(page.locator(HEATMAP)).toBeVisible({ timeout: 15_000 });
 
-  // Fresh shell = unread click hints; weekly-heatmap must show mint badge
+  await yieldHigherPriorityDiscoveryPulses(page);
+
   const badge = page.locator(
     '.onboarding-hint-badge[data-hint-id="weekly-heatmap"]'
   );
@@ -147,6 +168,7 @@ test('wide Idle: weekly-heatmap mint badge visible above home CTAs', async ({
   const layout = await page.evaluate(() => {
     const cluster = document.getElementById('weekly-practice-heatmap-cluster');
     const home =
+      document.querySelector('#ft-wide-home-ctas .ft-wide-home-ctas__row') ||
       document.getElementById('ft-wide-home-ctas') ||
       document.getElementById('ft-narrow-home-ctas');
     const badgeEl = document.querySelector(
