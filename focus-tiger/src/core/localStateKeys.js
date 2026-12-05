@@ -58,6 +58,7 @@ export const FOCUS_TIGER_LOCAL_STORAGE_KEYS = Object.freeze([
   'focus-tiger.pref-state-read.v1',
   'focus-tiger.co-practice-gift-art.v1',
   'focus-tiger.yin-adaptation.v1',
+  'focus-tiger.adaptive-next-practice.v1',
   'focus-tiger.focus-duration-manual-anchor.v1',
   'focus-tiger.session-cues.v1',
   'focus-tiger.system-tts-pref.v1',

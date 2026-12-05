@@ -22,6 +22,7 @@ import {
   resolveRiseClickDuringFocus,
   DEMO_SESSION_MINUTES_DEFAULT
 } from './FocusSession.js';
+import { queueAdaptiveNextSitMinutes } from './adaptiveNextPractice.js';
 
 test('elapsed time uses wall-clock timestamps, not tick accumulation', () => {
   let now = 1_000_000;
@@ -277,6 +278,37 @@ test('setTargetMinutes updates goal before start', () => {
   assert.equal(session.targetMinutes, 45);
   session.setTargetMinutes(0);
   assert.equal(session.targetMinutes, 45);
+});
+
+test('T107 queued suggestion minutes apply on start once', () => {
+  const data = {};
+  const original = globalThis.localStorage;
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: (k) => data[k] ?? null,
+      setItem: (k, v) => {
+        data[k] = String(v);
+      },
+      removeItem: (k) => {
+        delete data[k];
+      }
+    }
+  });
+  try {
+    queueAdaptiveNextSitMinutes(15);
+    const session = new FocusSession(25);
+    session.start({ companionMode: COMPANION_MODE_STAY });
+    assert.equal(session.targetMinutes, 15);
+    const again = new FocusSession(25);
+    again.start({ companionMode: COMPANION_MODE_STAY });
+    assert.equal(again.targetMinutes, 25);
+  } finally {
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      value: original
+    });
+  }
 });
 
 test('resolveDemoSessionMinutes defaults to 1; ?sessionMinutes=5 for Re-focus tab tests', () => {

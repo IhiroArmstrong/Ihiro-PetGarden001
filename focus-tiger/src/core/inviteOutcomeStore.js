@@ -18,7 +18,8 @@ export const INVITE_OUTCOME_KINDS = Object.freeze({
   AWAY: 'away',
   EXTEND: 'extend',
   LONG_SIT: 'long-sit',
-  WORK_END: 'work-end'
+  WORK_END: 'work-end',
+  NEXT_PRACTICE: 'next-practice'
 });
 
 export const INVITE_OUTCOME_VALUES = Object.freeze({
@@ -27,7 +28,7 @@ export const INVITE_OUTCOME_VALUES = Object.freeze({
   IGNORED: 'ignored'
 });
 
-/** @typedef {'away' | 'extend' | 'long-sit'} InviteOutcomeKind */
+/** @typedef {'away' | 'extend' | 'long-sit' | 'work-end' | 'next-practice'} InviteOutcomeKind */
 /** @typedef {'accepted' | 'dismissed' | 'ignored'} InviteOutcomeValue */
 
 /**
@@ -56,7 +57,8 @@ export function normalizeInviteOutcomeRows(rows) {
       (row.kind === INVITE_OUTCOME_KINDS.AWAY ||
         row.kind === INVITE_OUTCOME_KINDS.EXTEND ||
         row.kind === INVITE_OUTCOME_KINDS.LONG_SIT ||
-        row.kind === INVITE_OUTCOME_KINDS.WORK_END) &&
+        row.kind === INVITE_OUTCOME_KINDS.WORK_END ||
+        row.kind === INVITE_OUTCOME_KINDS.NEXT_PRACTICE) &&
       (row.outcome === INVITE_OUTCOME_VALUES.ACCEPTED ||
         row.outcome === INVITE_OUTCOME_VALUES.DISMISSED ||
         row.outcome === INVITE_OUTCOME_VALUES.IGNORED) &&
@@ -92,7 +94,8 @@ export function recordInviteOutcome(
     kind !== INVITE_OUTCOME_KINDS.AWAY &&
     kind !== INVITE_OUTCOME_KINDS.EXTEND &&
     kind !== INVITE_OUTCOME_KINDS.LONG_SIT &&
-    kind !== INVITE_OUTCOME_KINDS.WORK_END
+    kind !== INVITE_OUTCOME_KINDS.WORK_END &&
+    kind !== INVITE_OUTCOME_KINDS.NEXT_PRACTICE
   ) {
     return false;
   }
