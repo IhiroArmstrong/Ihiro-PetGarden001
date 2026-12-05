@@ -49,8 +49,11 @@ export class PresenceSignalsPanelUI {
    * @param {HTMLElement} mountRoot
    * @param {object} [handlers]
    * @param {Storage | null} [handlers.storage]
+   * @param {() => void} [handlers.onOpen]
+   * @param {() => void} [handlers.onClose]
    */
   constructor(mountRoot, handlers = {}) {
+    this.handlers = handlers;
     this._storage =
       handlers.storage ??
       (typeof localStorage !== 'undefined' ? localStorage : null);

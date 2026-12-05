@@ -147,7 +147,7 @@ export const MENU_REACHABILITY = Object.freeze({
   }),
   'health-shortcut-log': Object.freeze({
     kind: 'open-panel',
-    resultSelector: '#health-shortcut-log-preference'
+    resultSelector: '#health-shortcut-log-preference-panel'
   }),
   'today-direction': Object.freeze({
     kind: 'open-panel',
