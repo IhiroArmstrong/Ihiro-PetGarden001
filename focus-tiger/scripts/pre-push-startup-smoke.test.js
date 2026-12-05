@@ -13,7 +13,8 @@ import {
   shouldSkipStartupSmoke,
   parsePrePushStdin,
   collectPushedFiles,
-  main
+  main,
+  npmEnvForPrePushScript
 } from './pre-push-startup-smoke.js'
 
 describe('pre-push startup smoke (A5 / R4)', () => {
@@ -73,6 +74,15 @@ describe('pre-push startup smoke (A5 / R4)', () => {
       runGit: () => ({ ok: false, stdout: '' })
     })
     assert.equal(shouldSkipStartupSmoke(files), false)
+  })
+
+  it('tags test:e2e:smoke with FT_OPEN_SHELL_RELIABLE (E′)', () => {
+    const env = npmEnvForPrePushScript('test:e2e:smoke', {})
+    assert.equal(env.FT_OPEN_SHELL_RELIABLE, '1')
+    assert.equal(
+      npmEnvForPrePushScript('test:smoke', {}).FT_OPEN_SHELL_RELIABLE,
+      undefined
+    )
   })
 
   it('skips smoke when SKIP env is set', async () => {

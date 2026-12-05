@@ -15,13 +15,24 @@ import {
   attachOpenStage,
   classifyOpenShellError,
   decideOpenShellAttempt,
-  recordOpenShellEvent
+  recordOpenShellEvent,
+  useOpenShellReliabilityMode
 } from './open-shell-metrics.js';
 
 /** @type {WeakMap<import('@playwright/test').Page, true>} */
 const externalMocksByPage = new WeakMap();
 
 const PREVIEW_ORIGIN = 'http://127.0.0.1:5199';
+
+/**
+ * Local ambient audio/video are tens of MB. Chromium keeps sockets on :5199;
+ * the next `openFreshProductShell` goto then times out (E′ pre-push smoke).
+ * CI always stubbed; local must match so required `test:e2e:smoke` is honest.
+ * @returns {boolean}
+ */
+export function shouldInstallHeavyLocalMediaStubs() {
+  return true;
+}
 
 function sleep(ms) {
   return new Promise((resolve) => {
@@ -104,25 +115,28 @@ export async function openFreshProductShell(page, opts = {}) {
     await installExternalNetworkMocks(page, {
       allowCloud: opts.allowCloud === true
     });
-    // A real ambient file (tens of MB) holds Chromium's socket to the
-    // shared preview port, and the next page.goto dies at 40s.
-    if (process.env.CI || process.env.FT_VISIBILITY_SPEC) {
+    if (shouldInstallHeavyLocalMediaStubs()) {
       await installHeavyLocalMediaStubs(page);
     }
     externalMocksByPage.set(page, true);
   }
 
-  const isCi = Boolean(process.env.CI);
-  const attempts = isCi ? 2 : 1;
-  const gotoMs = isCi ? 40_000 : 45_000;
-  const readyMs = isCi ? 35_000 : 30_000;
-  const sitMs = isCi ? 15_000 : 10_000;
+  const useReliability = useOpenShellReliabilityMode();
+  const attempts = useReliability ? 2 : 1;
+  const gotoMs = useReliability ? 40_000 : 45_000;
+  const readyMs = useReliability ? 35_000 : 30_000;
+  const sitMs = useReliability ? 15_000 : 10_000;
 
   let lastErr;
   for (let attempt = 0; attempt < attempts; attempt++) {
     try {
-      const previewHealthy = isCi ? await waitForPreviewHealthy() : true;
-      if (decideOpenShellAttempt({ isCi, previewHealthy }) === 'abort_preview') {
+      const previewHealthy = useReliability
+        ? await waitForPreviewHealthy()
+        : true;
+      if (
+        decideOpenShellAttempt({ useReliability, previewHealthy }) ===
+        'abort_preview'
+      ) {
         throw attachOpenStage(
           new Error(':5199 did not answer before goto'),
           'preview_unhealthy'
