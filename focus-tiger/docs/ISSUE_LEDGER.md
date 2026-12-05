@@ -6,6 +6,7 @@ Confide 路由、语义、向量路由和算法盘点的依次跟进不在本表
 
 | 类型 | 问题描述 | 首次发现时间/来源 | 受影响项/范围 | 状态 |
 | --- | --- | --- | --- | --- |
+| 独立bug | 点「在场信号」报 onOpen：构造函数没存 handlers | 2026-12-04 夜间探索 / #1980 守卫旁注 | [`issue-entries/fix-presence-signals-onopen.md`](./issue-entries/fix-presence-signals-onopen.md) | 跟进中 |
 | 根因扇出 | 11/27 二十六行收工改为全绿且用户点过；12/8 只是检查点 | 2026-12-02 PO 拍板（覆盖 Look 不挡 / 麦克风不进本包） | [`issue-entries/docs-handtest-2026-11-27-po-2026-12-02.md`](./issue-entries/docs-handtest-2026-11-27-po-2026-12-02.md) | 跟进中 |
 | 根因扇出 | 11/27 手测 26 条原话：窄修法已合仍红；须先红后绿、发布门闩不挡合并 | 2026-11-27 用户手测 · PO 2026-11-28 | [`issue-entries/docs-handtest-2026-11-27-ledger.md`](./issue-entries/docs-handtest-2026-11-27-ledger.md) | 跟进中 |
 | 优化建议 | 句子默认存本机；菜单顶层 Sign in 用现有邮箱卡；设置底部订阅删除 | 2026-11-28 PO 拍板（11/27 行 2/24/25） | [`issue-entries/docs-handtest-2026-11-27-ledger.md`](./issue-entries/docs-handtest-2026-11-27-ledger.md) | 跟进中 |

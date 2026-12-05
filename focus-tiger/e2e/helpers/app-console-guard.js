@@ -13,14 +13,7 @@
  */
 
 /** @type {AppErrorAllow[]} */
-export const APP_CONSOLE_ERROR_ALLOW_LIST = [
-  {
-    id: 'presence-signals-handlers-missing',
-    pattern: /Cannot read properties of undefined \(reading 'onOpen'\)/,
-    reason:
-      'PresenceSignalsPanelUI.open calls this.handlers.onOpen, but the constructor never stores handlers. Separate defect from the wide sign-in pin. Not fixed in the pin TDZ change.'
-  }
-];
+export const APP_CONSOLE_ERROR_ALLOW_LIST = [];
 
 /**
  * @param {import('@playwright/test').Page} page
