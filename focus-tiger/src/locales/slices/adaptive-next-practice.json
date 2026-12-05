@@ -1,0 +1,35 @@
+{
+  "en": {
+    "ADAPTIVE_NEXT_PROMPT": "If you like, a small next step:",
+    "ADAPTIVE_NEXT_SAME_DURATION": "Same length as last time",
+    "ADAPTIVE_NEXT_SHORTER": "A shorter sit",
+    "ADAPTIVE_NEXT_CONTINUE": "Continue with your usual sit",
+    "ADAPTIVE_NEXT_PAUSE_FIRST": "Rest first",
+    "ADAPTIVE_NEXT_GROUND": "Feel the ground",
+    "ADAPTIVE_NEXT_SIT_QUESTION": "Sit with a question",
+    "ADAPTIVE_NEXT_DESK_ANCHOR": "When you sit down to work",
+    "ADAPTIVE_NEXT_NOT_NOW": "Not now"
+  },
+  "zh": {
+    "ADAPTIVE_NEXT_PROMPT": "若你愿意，下一步可以很小：",
+    "ADAPTIVE_NEXT_SAME_DURATION": "还是上次那个时长",
+    "ADAPTIVE_NEXT_SHORTER": "短一档",
+    "ADAPTIVE_NEXT_CONTINUE": "按你惯常的坐再来一次",
+    "ADAPTIVE_NEXT_PAUSE_FIRST": "先停一下",
+    "ADAPTIVE_NEXT_GROUND": "感受地面",
+    "ADAPTIVE_NEXT_SIT_QUESTION": "带着问题坐一会儿",
+    "ADAPTIVE_NEXT_DESK_ANCHOR": "伏案时再问一声",
+    "ADAPTIVE_NEXT_NOT_NOW": "先不用"
+  },
+  "ja": {
+    "ADAPTIVE_NEXT_PROMPT": "よければ、次は小さな一歩でも：",
+    "ADAPTIVE_NEXT_SAME_DURATION": "前回と同じ長さ",
+    "ADAPTIVE_NEXT_SHORTER": "少し短めに",
+    "ADAPTIVE_NEXT_CONTINUE": "いつもの坐りで続ける",
+    "ADAPTIVE_NEXT_PAUSE_FIRST": "いったん休む",
+    "ADAPTIVE_NEXT_GROUND": "地面を感じる",
+    "ADAPTIVE_NEXT_SIT_QUESTION": "問いを抱いて坐る",
+    "ADAPTIVE_NEXT_DESK_ANCHOR": "机に着いたとき",
+    "ADAPTIVE_NEXT_NOT_NOW": "いまはしない"
+  }
+}

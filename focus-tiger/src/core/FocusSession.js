@@ -14,6 +14,7 @@ import {
   OPEN_ENDED_HARD_CAP_MS,
   rewardCreditMsForElapsed
 } from './openEndedFocus.js';
+import { consumeAdaptiveNextSitMinutes } from './adaptiveNextPractice.js';
 
 export const COMPANION_MODE_STAY = 'stay';
 export const COMPANION_MODE_STEP_AWAY = 'stepAway';
@@ -198,11 +199,6 @@ export class FocusSession {
   }
 
   /**
-   * @param {object} [options]
-   * @param {CompanionMode} [options.companionMode]
-   * @param {() => number} [options.now]
-   */
-  /**
    * 开表前设定本场目标分钟（时长 chip / `?sessionMinutes=`）。
    * @param {number} minutes
    */
@@ -272,7 +268,14 @@ export class FocusSession {
     return Math.max(1, Math.floor(creditMs / 60000));
   }
 
+  /**
+   * @param {object} [options]
+   * @param {CompanionMode} [options.companionMode]
+   * @param {() => number} [options.now]
+   */
   start({ companionMode = COMPANION_MODE_STAY, now } = {}) {
+    const queuedMinutes = consumeAdaptiveNextSitMinutes();
+    if (queuedMinutes != null) this.setTargetMinutes(queuedMinutes);
     this._now = typeof now === 'function' ? now : () => Date.now();
     this.companionMode = isValidCompanionMode(companionMode)
       ? companionMode
