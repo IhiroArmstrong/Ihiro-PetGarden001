@@ -43,11 +43,11 @@
 
 | 项 | 现状 |
 |----|------|
-| Electron 主窗 `minWidth` | [`desktop/main.js`](../../desktop/main.js) · `390`（**低于** 480 断点） |
-| 用户拖窄主窗 | **可以** 进入窄屏布局（`innerWidth` 390–479） |
-| 伴侣小窗 | [`desktop/windowLayout/windowLayoutPolicy.js`](../../desktop/windowLayout/windowLayoutPolicy.js) · 宽约 `420`（**刻意**低于 480，内容层可能仍为窄屏 chrome） |
+| Electron 主窗 `minWidth` | [`desktop/windowLayout/windowLayoutPolicy.js`](../../desktop/windowLayout/windowLayoutPolicy.js) · `MAIN_WINDOW_MIN_WIDTH_PX = 520`（**高于** 480 断点） |
+| 用户拖窄主窗 | **不能** 进入窄屏布局（最小 520） |
+| 伴侣小窗 | 仍约 `420`（**刻意**低于 480）。同一扇窗在伴侣布局把 `minWidth` 临时降到 390，再设 420；**不加宽** |
 
-**建议修法（PO 已拍板 520 · PR-2 待 D 合入后跟）**：主窗 `minWidth` → **520**（高于 480 断点，抗 DPR/取整）。**须加** `520×640` 宽屏 e2e（径向菜单 + 组列表 + Sign in 行）——该尺寸从未在夜间探索跑过。伴侣窗 420 **另决**，不在 PR-2 改。
+**PR-2（本支）**：主窗 `minWidth` → **520**。e2e：[`e2e/wide-min-window-520.spec.js`](../../e2e/wide-min-window-520.spec.js) 锁 520×640 径向 / 组列表 / Sign in。伴侣窗 420 **另决**，本刀不加宽。
 
 ## 相关检查当前状态
 
@@ -59,4 +59,5 @@
 | `menu-full-reachability.spec.js` | 非 Required | **门闩用例** `12/8 gate` 仅宽屏；窄屏 `FT_EXPLORE_INCLUDE_NARROW=1` 另测。develop workflow 同命令 |
 | `e2e/companion-window-narrow-scroll.spec.js` | 不进 Required | 伴侣窗 420×720 与 420×560：滚轮进视口后断言 honesty → `#honesty-check-in`、companion → `.session-start-dock__panel`；1500ms 内不可见则记「点了无反应」 |
 | `e2e/wide-sign-in-pin.spec.js` | 冒烟子集 | 宽屏 + 控制台守卫 |
+| `e2e/wide-min-window-520.spec.js` | 不进 Required 冒烟 | 主窗最小 520×640：宽屏 ⋯、组列表、Sign in |
 | 窄屏产品代码 | 保留 | 不删，供未来 iOS |
