@@ -30,6 +30,31 @@ test('pickDiscoveryPulseWinner prefers how-shall-we-sit over ambient', () => {
   );
 });
 
+test('weekly-heatmap wins after higher-priority pulses rest', () => {
+  const store = createHintsSeenStore(
+    () => ({
+      'how-shall-we-sit': 'resting',
+      'rise-button': 'resting',
+      'idle-after-session': 'resting',
+      'ambient-soundscape': 'resting',
+      'in-app-reminder': 'resting'
+    }),
+    () => {}
+  );
+  assert.equal(
+    pickDiscoveryPulseWinner(
+      [
+        'how-shall-we-sit',
+        'ambient-soundscape',
+        'in-app-reminder',
+        'weekly-heatmap'
+      ],
+      store
+    ),
+    'weekly-heatmap'
+  );
+});
+
 test('resting hint yields next in arbitration order', () => {
   const store = createHintsSeenStore(
     () => ({ 'how-shall-we-sit': 'resting' }),
