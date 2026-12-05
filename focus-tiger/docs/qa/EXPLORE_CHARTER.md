@@ -23,7 +23,7 @@
 | --- | --- |
 | 入口 URL | `http://127.0.0.1:5199/?product=1`（与 e2e 静态站一致；见 `playwright.config.js` webServer） |
 | 默认可见性集 | `PRODUCT_IDLE_MENU_VISIBILITY`（[`menuReachabilityContract.js`](../../src/core/menuReachabilityContract.js)）— 与首包网页 explore 对齐；偏差须在报告里写明 query / 开关 |
-| 视口 | 产品断点：宽 ≥480px（`⋯`）/ 窄 ≤479px（抽屉）（[`wideMenuRadialLayout.js`](../../src/core/wideMenuRadialLayout.js) `WIDE_MENU_MIN_VIEWPORT_WIDTH_PX`）。**具体跑哪些宽高见 §1.4**（每条路径 ≥3 档）。 |
+| 视口 | 产品断点：宽 ≥480px（`⋯`）/ 窄 ≤479px（抽屉）（[`wideMenuRadialLayout.js`](../../src/core/wideMenuRadialLayout.js) `WIDE_MENU_MIN_VIEWPORT_WIDTH_PX`）。**12/8 默认宽屏只跑 1280×900**（与全菜单门闩一致）。平板 768×1024 / 1024×768 需 `FT_EXPLORE_WIDE_TABLET=1`。窄屏默认不跑（`FT_EXPLORE_INCLUDE_NARROW=1`）。 |
 | 前置叠层 | **菜单全表**用 A1 `prepareIdle` dismiss（否则 ⋯ 可能点不到）。**另跑一轮新用户状态，不 dismiss**（§1.3）。 |
 
 ### 1.1 打开次级菜单（共用）

@@ -6,6 +6,8 @@
 /**
  * Fail a test when the app itself throws ReferenceError / TypeError.
  * Caught console.error and uncaught pageerror both count.
+ * 12/8 Mac ship: enforce on wide paths only — narrow drawer walks skip final
+ * assertion (see `menu-full-reachability.spec.js`).
  * Each allow-list item must say why that one error is still permitted.
  *
  * @typedef {{ id: string, pattern: RegExp, reason: string }} AppErrorAllow

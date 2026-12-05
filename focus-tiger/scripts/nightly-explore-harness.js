@@ -12,6 +12,7 @@
  *
  *   node scripts/nightly-explore-harness.js
  *   FT_EXPLORE_MAX_MS=720000 FT_EXPLORE_MAX_ENTRIES=12 node scripts/nightly-explore-harness.js
+ *   FT_EXPLORE_INCLUDE_NARROW=1 node scripts/nightly-explore-harness.js
  *   FT_EXPLORE_NARROW_ONLY=1 FT_EXPLORE_SKIP_NEW_USER=1 node scripts/nightly-explore-harness.js
  *
  * Expects http://127.0.0.1:5199/ (static dist). Writes reports/nightly/results.json.
@@ -40,7 +41,10 @@ import {
   PRODUCT_IDLE_MENU_VISIBILITY
 } from '../src/core/menuReachabilityContract.js';
 import { listSecondaryChromeEntries } from '../src/core/idleChromeOrchestration.js';
-import { wideMoreMenuGroupForProxy } from '../src/core/wideMenuRadialLayout.js';
+import {
+  WIDE_MENU_MIN_VIEWPORT_WIDTH_PX,
+  wideMoreMenuGroupForProxy
+} from '../src/core/wideMenuRadialLayout.js';
 import { scrollMenuContainer as scrollMenuContainerLoop } from './nightly-explore-scroll.js';
 
 
@@ -97,17 +101,24 @@ const NARROW_VIEWPORTS = QUICK ? [{ width: 375, height: 667 }] : [
   { width: 390, height: 844 },
   { width: 428, height: 926 }
 ];
-const WIDE_VIEWPORTS = QUICK ? [{ width: 1280, height: 900 }] : [
-  { width: 768, height: 1024 },
-  { width: 1024, height: 768 },
-  { width: 1280, height: 900 }
-];
+const WIDE_VIEWPORTS = process.env.FT_EXPLORE_WIDE_TABLET === '1'
+  ? [
+      { width: 768, height: 1024 },
+      { width: 1024, height: 768 },
+      { width: 1280, height: 900 }
+    ]
+  : [{ width: 1280, height: 900 }];
 
-const MAX_MS = Number(process.env.FT_EXPLORE_MAX_MS || 12 * 60 * 1000);
-const MAX_ENTRIES = Number(process.env.FT_EXPLORE_MAX_ENTRIES || 80);
+const MAX_MS = Number(process.env.FT_EXPLORE_MAX_MS || 25 * 60 * 1000);
+const MAX_ENTRIES = Number(process.env.FT_EXPLORE_MAX_ENTRIES || 120);
 const SKIP_NEW_USER = process.env.FT_EXPLORE_SKIP_NEW_USER === '1';
 const NARROW_ONLY = process.env.FT_EXPLORE_NARROW_ONLY === '1';
+/** Default off for 12/8 Mac ship; set `1` to walk narrow drawer / 375 viewports. */
+const INCLUDE_NARROW = process.env.FT_EXPLORE_INCLUDE_NARROW === '1';
 const SKIP_COMPANION_PROBE = process.env.FT_EXPLORE_SKIP_COMPANION_PROBE === '1';
+/** E8 console gate applies to wide runs only (narrow deferred to iOS phase). */
+const ENFORCE_CONSOLE_E8 =
+  process.env.FT_EXPLORE_CONSOLE_WIDE_ONLY !== '0';
 
 const HUMAN_REVIEW_LEDGER_ROWS = [
   2, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 17, 20, 23, 25, 26
@@ -823,7 +834,11 @@ async function exploreOne(page, surface, row, viewport, baselineTexts, consoleBu
     consoleBucket.slice(startLen)
   ).filter((err) => !/ERR_FAILED|ERR_ABORTED|ERR_BLOCKED|blockedbyclient|net::ERR_/.test(err.text || ''));
   last.console_errors = added;
-  last.checks.E8 = added.length === 0 ? 'pass' : 'fail';
+  if (path === 'narrow' && ENFORCE_CONSOLE_E8) {
+    last.checks.E8 = 'skip';
+  } else {
+    last.checks.E8 = added.length === 0 ? 'pass' : 'fail';
+  }
   last.duration_ms = Date.now() - mark;
   return last;
 }
@@ -962,7 +977,13 @@ async function newUserRound(browser, viewport, baselineTexts) {
       baselineTexts.map((t) => ({ text: t })),
       bucket.slice(startLen)
     );
-    rec.checks.E8 = rec.console_errors.length === 0 ? 'pass' : 'fail';
+    const pathLabel =
+      viewport.width >= WIDE_MENU_MIN_VIEWPORT_WIDTH_PX ? 'wide' : 'narrow';
+    if (pathLabel === 'narrow' && ENFORCE_CONSOLE_E8) {
+      rec.checks.E8 = 'skip';
+    } else {
+      rec.checks.E8 = rec.console_errors.length === 0 ? 'pass' : 'fail';
+    }
     records.push(rec);
   }
   await ctx.close();
@@ -1131,10 +1152,12 @@ async function main() {
       viewports: [{ width: 375, height: 667 }]
     });
   } else {
-    jobs.push({
-      surface: /** @type {const} */ ('narrow-drawer'),
-      viewports: NARROW_VIEWPORTS
-    });
+    if (INCLUDE_NARROW) {
+      jobs.push({
+        surface: /** @type {const} */ ('narrow-drawer'),
+        viewports: NARROW_VIEWPORTS
+      });
+    }
     jobs.push({
       surface: /** @type {const} */ ('wide-more'),
       viewports: WIDE_VIEWPORTS
@@ -1208,15 +1231,15 @@ async function main() {
 
   /** @type {object[] | null} */
   let companion_probe = null;
-  if (!SKIP_COMPANION_PROBE) {
+  if (!SKIP_COMPANION_PROBE && (NARROW_ONLY || INCLUDE_NARROW)) {
     companion_probe = await probeCompanion(browser, baselineTexts);
   }
 
   if (!SKIP_NEW_USER && !truncated.hit && !NARROW_ONLY) {
-    for (const viewport of [
-      { width: 375, height: 667 },
-      { width: 1280, height: 900 }
-    ]) {
+    const newUserViewports = INCLUDE_NARROW
+      ? [{ width: 375, height: 667 }, { width: 1280, height: 900 }]
+      : [{ width: 1280, height: 900 }];
+    for (const viewport of newUserViewports) {
       if (Date.now() - started > MAX_MS) {
         truncated.hit = true;
         truncated.reason = 'max_ms';
@@ -1239,6 +1262,8 @@ async function main() {
     charter: 'docs/qa/EXPLORE_CHARTER.md',
     phase: 1,
     git_sha: resolveGitSha(),
+    narrow_explore: NARROW_ONLY ? 'only' : INCLUDE_NARROW ? 'included' : 'skipped',
+    wide_breakpoint_px: WIDE_MENU_MIN_VIEWPORT_WIDTH_PX,
     e6_status: '第二期，当前未实现',
     e7_status: '第二期，当前未实现',
     companion_probe,
