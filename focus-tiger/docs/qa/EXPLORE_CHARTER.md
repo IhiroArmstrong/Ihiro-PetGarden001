@@ -105,8 +105,8 @@ A1 已点遍 catalog 行并断言 `MENU_REACHABILITY.resultSelector`（或 stub 
 脚本对 `listSecondaryChromeEntries` 每一 `proxy`：
 
 1. 查 `MENU_REACHABILITY[proxy]`。
-2. **没有行**（例：`window-layout` 在 [`preferencesCenterCatalog.js`](../../src/core/preferencesCenterCatalog.js) 但 **不在** [`menuReachabilityContract.js`](../../src/core/menuReachabilityContract.js)）：报告该条 **`coverage: 未覆盖（无契约行）`**，截一张菜单行（若可见），**不算 E5 通过、也不算跳过**。
-3. 有行：夜间 **仍不** 用 `resultSelector` 当 pass（§1.2）；第一期只跑 E1–E5、E8（E6/E7 deferred）。
+2. **没有行**：报告该条 **`coverage: 未覆盖（无契约行）`**，截一张菜单行（若可见），**不算 E5 通过、也不算跳过**。
+3. 有行：夜间 **仍不** 用 `resultSelector` 当 pass（§1.2）；第一期只跑 E1–E5、E8（**E6、E7 第二期，当前未实现**，字段标 `deferred`）。
 
 ---
 
@@ -185,7 +185,7 @@ A1 已点遍 catalog 行并断言 `MENU_REACHABILITY.resultSelector`（或 stub 
 | `language` | `LANGUAGE_MENU_LABEL` | DEVICES | page | `shouldOfferLanguagePicker()` | `#language-preference-panel` |
 | `sound` | `SOUND_MENU_LABEL` | DEVICES | page | 始终 | `.ambient-soundscape__panel` |
 | `always-on-top` | `ALWAYS_ON_TOP_MENU_LABEL` | DEVICES | toggle | `alwaysOnTopAvailable` | `#always-on-top-preference` |
-| `window-layout` | `WINDOW_LAYOUT_MENU_LABEL` | DEVICES | page | `windowLayoutAvailable` | **无契约行** → 报告 `未覆盖（无契约行）`（§1.5），禁止静默跳过 |
+| `window-layout` | `WINDOW_LAYOUT_MENU_LABEL` | DEVICES | page | `windowLayoutAvailable` | `#window-layout-preference-panel`（内层玻璃卡；网页默认关，仅 Electron 目录露出时走 E1–E5/E8） |
 | `global-sit-hotkey` | `GLOBAL_SIT_HOTKEY_MENU_LABEL` | DEVICES | page | `globalSitHotkeyAvailable` | `#global-sit-hotkey-preference` |
 | `health-shortcut-log` | `HEALTH_SHORTCUT_MENU_LABEL` | DEVICES | page | 始终 | `#health-shortcut-log-preference` |
 | `newsletter` | `NEWSLETTER_MENU_LABEL` | ACCOUNT | action | 始终 | `#newsletter-capture-card` |
@@ -254,9 +254,9 @@ A1 已点遍 catalog 行并断言 `MENU_REACHABILITY.resultSelector`（或 stub 
 | 期 | 范围 | 理由 |
 | --- | --- | --- |
 | **第一期** | E1–E4、E8、E5（仅明确信号）；宽/窄各 3 尺寸；另跑新用户状态（§1.3） | 判断依据最硬 |
-| **第二期** | E6、E7 | 依赖各入口关闭行为；先看第一期噪声再校准 |
+| **第二期** | E6、E7 | **第二期，当前未实现。** 依赖各入口关闭行为；先看第一期噪声再校准。禁止把缺跑当成漏跑 |
 
-第一期 `results.json` 为 E6/E7 预留字段并标 `"deferred"`。任一检查失败先 **重试一次**，仍失败才记失败。单个入口失败不中断整轮；总时长与入口数设上限。
+第一期 `results.json` 为 E6/E7 预留字段并标 `"deferred"`（**第二期，当前未实现**）。任一检查失败先 **重试一次**，仍失败才记失败。单个入口失败不中断整轮；总时长与入口数设上限。
 
 ---
 
@@ -354,7 +354,7 @@ A1 已点遍 catalog 行并断言 `MENU_REACHABILITY.resultSelector`（或 stub 
 | `screenshot` | 文件名 |
 | `ledger_hint` | 账本行号数组（如 `[11]`），无则 `[]` |
 
-无 `MENU_REACHABILITY` 行（如 `window-layout`）：`coverage: "uncovered_no_contract"`，**不得静默跳过**。
+无 `MENU_REACHABILITY` 行：`coverage: "uncovered_no_contract"`，**不得静默跳过**。`window-layout` 已有契约行（`#window-layout-preference-panel`）；网页默认 `windowLayoutAvailable: false`，未露出则 `skipped_ungated`，不是无契约。
 
 ### 7.1 头部元数据
 
