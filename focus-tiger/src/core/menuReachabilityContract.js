@@ -125,6 +125,10 @@ export const MENU_REACHABILITY = Object.freeze({
     kind: 'open-panel',
     resultSelector: '#always-on-top-preference'
   }),
+  'window-layout': Object.freeze({
+    kind: 'open-panel',
+    resultSelector: '#window-layout-preference-panel'
+  }),
   'global-sit-hotkey': Object.freeze({
     kind: 'open-panel',
     resultSelector: '#global-sit-hotkey-preference'

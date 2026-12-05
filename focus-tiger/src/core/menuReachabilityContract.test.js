@@ -84,6 +84,20 @@ describe('menuReachabilityContract', () => {
     assert.equal(MENU_REACHABILITY['journey-log'].resultSelector, '#journey-log');
   });
 
+  it('maps window-layout to the inner preference panel when Electron exposes the row', () => {
+    assert.equal(MENU_REACHABILITY['window-layout'].kind, 'open-panel');
+    assert.equal(
+      MENU_REACHABILITY['window-layout'].resultSelector,
+      '#window-layout-preference-panel'
+    );
+    const rows = listMenuReachabilityRows('wide-more', {
+      ...PRODUCT_IDLE_MENU_VISIBILITY,
+      windowLayoutAvailable: true
+    });
+    const layout = rows.find((r) => r.proxy === 'window-layout');
+    assert.equal(layout?.contract.resultSelector, '#window-layout-preference-panel');
+  });
+
   it('every open-panel mapping has a result selector', () => {
     for (const [proxy, contract] of Object.entries(MENU_REACHABILITY)) {
       if (contract.kind === 'open-panel') {
