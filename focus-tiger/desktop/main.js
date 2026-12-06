@@ -57,6 +57,7 @@ import {
   companionBoundsForWorkArea,
   isCompanionBounds,
   loadWindowLayoutPrefs,
+  minimumSizeForWindowLayout,
   planWindowLayout,
   saveWindowLayoutPrefs
 } from './windowLayout/windowLayoutPolicy.js';
@@ -508,6 +509,15 @@ function applyPlannedBounds(win, bounds) {
   win.setSize(bounds.width, bounds.height);
 }
 
+function applyLayoutGeometry(win, plan) {
+  if (!win || win.isDestroyed() || !plan) return;
+  const min = plan.setMinimumSize;
+  if (min && Number.isFinite(min.width) && Number.isFinite(min.height)) {
+    win.setMinimumSize(min.width, min.height);
+  }
+  applyPlannedBounds(win, plan.setBounds);
+}
+
 function applyWindowLayoutAction(action) {
   showMainWindow();
   const win = mainWindow;
@@ -524,12 +534,12 @@ function applyWindowLayoutAction(action) {
     applyTrayMenu();
   };
   const finishGeometry = () => {
-    applyPlannedBounds(win, plan.setBounds);
+    applyLayoutGeometry(win, plan);
     commitPrefs();
   };
   if (plan.waitForLeaveFullScreen && win.isFullScreen()) {
     win.once('leave-full-screen', () => {
-      applyPlannedBounds(win, plan.setBounds);
+      applyLayoutGeometry(win, plan);
     });
     win.setFullScreen(false);
     commitPrefs();
@@ -615,11 +625,14 @@ function createTray() {
 }
 
 function createMainWindow() {
+  const startLayout =
+    windowLayoutPrefs.lastLayout === 'companion' ? 'companion' : 'regular';
+  const minSize = minimumSizeForWindowLayout(startLayout);
   const win = new BrowserWindow({
     width: 1100,
     height: 760,
-    minWidth: 390,
-    minHeight: 640,
+    minWidth: minSize.width,
+    minHeight: minSize.height,
     show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),

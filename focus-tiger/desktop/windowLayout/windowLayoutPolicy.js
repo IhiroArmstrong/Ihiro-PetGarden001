@@ -13,10 +13,35 @@ import path from 'node:path';
 export const COMPANION_WIDTH = 420;
 export const COMPANION_HEIGHT = 720;
 export const COMPANION_MARGIN = 24;
+/** Regular main window: above the 480 wide-chrome breakpoint (DPR / rounding slack). */
+export const MAIN_WINDOW_MIN_WIDTH_PX = 520;
+export const MAIN_WINDOW_MIN_HEIGHT_PX = 640;
+/**
+ * Same BrowserWindow as regular. Must stay ≤ COMPANION_WIDTH so 420 still fits.
+ * Not a product chrome change — companion layout is still 420 and stays narrow.
+ */
+export const COMPANION_WINDOW_MIN_WIDTH_PX = 390;
 export const DEFAULT_REGULAR_BOUNDS = Object.freeze({
   width: 1100,
   height: 760
 });
+
+/**
+ * @param {'regular' | 'companion' | 'fullscreen'} layout
+ * @returns {{ width: number, height: number }}
+ */
+export function minimumSizeForWindowLayout(layout) {
+  if (layout === 'companion') {
+    return {
+      width: COMPANION_WINDOW_MIN_WIDTH_PX,
+      height: MAIN_WINDOW_MIN_HEIGHT_PX
+    };
+  }
+  return {
+    width: MAIN_WINDOW_MIN_WIDTH_PX,
+    height: MAIN_WINDOW_MIN_HEIGHT_PX
+  };
+}
 
 export const DEFAULT_WINDOW_LAYOUT_PREFS = Object.freeze({
   lastLayout: 'regular',
@@ -100,7 +125,8 @@ export function isCompanionBounds(bounds) {
  *   setFullScreen: boolean | null,
  *   setBounds: ReturnType<typeof normalizeBounds>,
  *   waitForLeaveFullScreen: boolean,
- *   persist: ReturnType<typeof normalizeWindowLayoutPrefs>
+ *   persist: ReturnType<typeof normalizeWindowLayoutPrefs>,
+ *   setMinimumSize: { width: number, height: number }
  * }}
  */
 export function planWindowLayout(input) {
@@ -112,7 +138,7 @@ export function planWindowLayout(input) {
 
   if (action === 'fullscreen') {
     const nextFull = !isFullScreen;
-    return {
+    return attachMinimumSize({
       layout: nextFull ? 'fullscreen' : companionNow ? 'companion' : 'regular',
       setFullScreen: nextFull,
       setBounds: null,
@@ -124,11 +150,11 @@ export function planWindowLayout(input) {
             ? currentBounds
             : prefs.normalBounds
       }
-    };
+    });
   }
 
   if (!isFullScreen && companionNow) {
-    return {
+    return attachMinimumSize({
       layout: 'regular',
       setFullScreen: false,
       setBounds: prefs.normalBounds || { ...DEFAULT_REGULAR_BOUNDS },
@@ -137,10 +163,10 @@ export function planWindowLayout(input) {
         lastLayout: 'regular',
         normalBounds: prefs.normalBounds
       }
-    };
+    });
   }
 
-  return {
+  return attachMinimumSize({
     layout: 'companion',
     setFullScreen: false,
     setBounds: companionBoundsForWorkArea(input?.workArea),
@@ -150,6 +176,16 @@ export function planWindowLayout(input) {
       normalBounds:
         currentBounds && !companionNow ? currentBounds : prefs.normalBounds
     }
+  });
+}
+
+/**
+ * @param {{ layout: 'regular' | 'companion' | 'fullscreen' } & Record<string, unknown>} plan
+ */
+function attachMinimumSize(plan) {
+  return {
+    ...plan,
+    setMinimumSize: minimumSizeForWindowLayout(plan.layout)
   };
 }
 
