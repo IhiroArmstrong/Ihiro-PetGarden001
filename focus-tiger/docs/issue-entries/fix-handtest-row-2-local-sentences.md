@@ -25,4 +25,4 @@ updated: 2026-12-03
 
 ## 还没做
 
-你还没在固定验收页亲手点过。每日觉察卡里临时写下的那一句，仍不进这本日记。
+你还没在固定验收页亲手点过。每日觉察 Continue 写本机日记的检查见 `e2e/handtest-row-2-daily-noticing-sentence.spec.js`（本支）。

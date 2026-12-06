@@ -17,6 +17,7 @@ import {
   writeDailyNoticingDayRecord
 } from '../core/dailyNoticing/dailyNoticingMemory.js';
 import { routeDailyNoticingAnswer } from '../core/dailyNoticing/dailyNoticingAnswerRoute.js';
+import { rememberLocalSentence } from '../core/localSentence/localSentencePolicy.js';
 import { pushOverlayEscapeLayer } from '../core/overlayEscapeStack.js';
 import {
   GLASS_BLUR_CSS,
@@ -260,6 +261,12 @@ export class DailyNoticingUI {
           if (!this._answeredPromptIds.includes(id)) this._answeredPromptIds.push(id);
           this._step = 'closing';
           this._persistRecord({ promptIds: [...this._answeredPromptIds] });
+          // 11/27 row 2: the temporary Daily noticing line stays on this device.
+          rememberLocalSentence({
+            storage: this._storage,
+            text,
+            source: 'diary'
+          });
         }
         this._renderStep();
       })
