@@ -80,6 +80,16 @@ test('scan finds yin adaptation literals (T58 storage)', () => {
   assert.ok(literals.includes('focus-tiger.focus-duration-manual-anchor.v1'));
 });
 
+test('scan finds T107 adaptive next practice storage', () => {
+  const literals = scanFocusTigerLocalStorageKeyLiterals(SRC_ROOT);
+  assert.ok(literals.includes('focus-tiger.adaptive-next-practice.v1'));
+  assert.ok(
+    FOCUS_TIGER_LOCAL_STORAGE_KEYS.includes(
+      'focus-tiger.adaptive-next-practice.v1'
+    )
+  );
+});
+
 test('T60 reset whitelist includes open-ended nudge and practice-paper-hidden literals', () => {
   assert.ok(
     FOCUS_TIGER_LOCAL_STORAGE_KEYS.includes('focus-tiger.open-ended-nudge.v1')

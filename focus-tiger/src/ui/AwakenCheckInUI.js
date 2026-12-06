@@ -11,6 +11,7 @@ import { t, onLocaleChange } from '../locales/i18n.js';
 import { AWAKEN_AUTO_DISMISS_MS } from '../core/InterventionOrchestrator.js';
 import { AWAKEN_CHECKIN_LABELS } from '../core/AwakenCheckInOrchestrator.js';
 import { recordAwakenCheckIn } from '../core/awakenCheckInStore.js';
+import { AdaptiveNextPracticeUI } from './AdaptiveNextPracticeUI.js';
 import { homeClearanceTopCss } from './homeChromeClearance.js';
 import { Z } from './zIndexLayers.js';
 
@@ -40,6 +41,7 @@ export class AwakenCheckInUI {
     this._phase = null;
     /** @type {string | null} */
     this._sessionId = null;
+    this.nextPracticeUI = new AdaptiveNextPracticeUI(overlayContainer);
     this._injectStyles();
     this._unsubLocale = onLocaleChange(() => {
       if (this._visible && this.root) this._refreshCopy();
@@ -98,7 +100,12 @@ export class AwakenCheckInUI {
         btn.classList.add('is-selected');
         recordAwakenCheckIn(label, { sessionId, phase });
         this.hide({ immediate: true });
-        this.handlers.onClose?.('pick', phase);
+        this.handlers.onClose?.('pick', phase, label);
+        this.nextPracticeUI.afterEndCheckIn({
+          reason: 'pick',
+          phase,
+          label
+        });
       });
       actions.appendChild(btn);
     }
@@ -112,6 +119,11 @@ export class AwakenCheckInUI {
       ev.stopPropagation();
       this.hide();
       this.handlers.onClose?.('dismiss', phase);
+      this.nextPracticeUI.afterEndCheckIn({
+        reason: 'dismiss',
+        phase,
+        label: null
+      });
     });
     actions.appendChild(skip);
 
@@ -132,6 +144,11 @@ export class AwakenCheckInUI {
     this._holdTimer = window.setTimeout(() => {
       this.hide();
       this.handlers.onClose?.('timeout', phase);
+      this.nextPracticeUI.afterEndCheckIn({
+        reason: 'timeout',
+        phase,
+        label: null
+      });
     }, AWAKEN_AUTO_DISMISS_MS);
     return true;
   }
@@ -169,6 +186,7 @@ export class AwakenCheckInUI {
 
   destroy() {
     this._unsubLocale?.();
+    this.nextPracticeUI?.destroy();
     this.hide({ immediate: true });
   }
 

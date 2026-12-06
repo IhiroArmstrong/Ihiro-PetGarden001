@@ -28,6 +28,12 @@ test('Rise shows end check-in inside Reflection without blocking Skip', async ({
   await checkIn.locator('[data-testid="awaken-check-in-ease"]').click();
   await expect(checkIn).toHaveCount(0);
 
+  const nextPractice = reflection.locator('[data-testid="adaptive-next-practice"]');
+  await expect(nextPractice).toBeVisible({ timeout: 5_000 });
+  await expect(
+    nextPractice.locator('[data-testid="adaptive-next-practice-chip"]')
+  ).toBeVisible();
+
   await expect(
     reflection.getByRole('button', { name: /Skip all|全部跳过/i })
   ).toBeVisible();
