@@ -1,8 +1,8 @@
 ---
 id: t107-adaptive-next-practice
 kind: feature
-status: 进行中 · 旁支 feature/t107-adaptive-next-practice
+status: 已合 #1988 · 人工验收下次批量
 updated: 2026-12-06
 ---
 
-按体验选下一练。Brief [`task-t107-adaptive-next-practice.md`](../task-briefs/task-t107-adaptive-next-practice.md)。结束打卡后在 Reflection 内出现一条可点建议（不自动开表）。适应关则无本刀建议。T70 开桌锚点未合入故不展示。
+按体验选下一练。#1988 已合 develop。Brief [`task-t107-adaptive-next-practice.md`](../task-briefs/task-t107-adaptive-next-practice.md)。结束打卡后在 Reflection 内出现一条可点建议（不自动开表）。适应关则无本刀建议。T70 开桌锚点未合入故不展示。手测（结束勾选后的选项）并入下次批量人工测试。口令「按 T107 Brief 开工」不执行（勿再开同内容实现）。
