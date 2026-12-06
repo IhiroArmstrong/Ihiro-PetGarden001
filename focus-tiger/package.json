@@ -59,7 +59,7 @@
     "test:e2e:local-acceptance": "playwright test --project=local-acceptance",
     "test:e2e:startup": "playwright test -c playwright.startup.config.js --project=chromium",
     "test:e2e:changed": "node scripts/run-e2e-changed.js",
-    "test:e2e:handtest-original-sentence": "playwright test e2e/handtest-ticket-2-click-visible.spec.js e2e/handtest-ticket-3-note-panel.spec.js --project=chromium --config=playwright.ci-handtest.config.js --workers=1",
+    "test:e2e:handtest-original-sentence": "playwright test e2e/handtest-ticket-2-click-visible.spec.js e2e/handtest-ticket-3-note-panel.spec.js e2e/handtest-row-7-favorites-only.spec.js e2e/handtest-row-26-pref-list-scroll.spec.js e2e/handtest-row-2-daily-noticing-sentence.spec.js --project=chromium --config=playwright.ci-handtest.config.js --workers=1",
     "test:e2e:visibility": "node scripts/e2e-ci-guard.js visibility && node scripts/run-visibility-e2e.js",
     "test:pr-smoke": "npm run test:smoke && npm run test:e2e:smoke",
     "smoke:required": "npm run test:pr-smoke",

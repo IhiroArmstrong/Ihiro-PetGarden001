@@ -129,6 +129,15 @@ describe('row 2: 句子应默认全部保存到本机（可删、进备份、原
     const here = dirname(fileURLToPath(import.meta.url));
     const ui = readFileSync(join(here, '../../ui/ConfideToYinUI.js'), 'utf8');
     assert.match(ui, /rememberLocalSentence/);
+    const noticing = readFileSync(
+      join(here, '../../ui/DailyNoticingUI.js'),
+      'utf8'
+    );
+    assert.match(
+      noticing,
+      /rememberLocalSentence/,
+      'Daily noticing Continue must keep the typed line on this device (11/27 row 2)'
+    );
     const snapshot = readFileSync(
       join(here, '../practiceBackup/practiceBackupSnapshot.js'),
       'utf8'
