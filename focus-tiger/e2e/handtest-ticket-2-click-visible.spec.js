@@ -18,7 +18,7 @@
 import { test, expect } from '@playwright/test';
 import { dismissColdStartOverlay } from './helpers/cold-start-overlay.js';
 import {
-  installHandtestWitnessCloudMock,
+  installHandtestWitnessCloudFailureMock,
   reachHandtestWitnessEligibleFocusing,
   riseThroughReflectionToWitnessLeavePicker
 } from './helpers/handtest-focus-circle-witness-path.js';
@@ -155,6 +155,8 @@ test('row 4: memory rail opens one group list, not two menus', async ({
 }) => {
   await openWideProduct(page);
   const menu = page.locator('#ft-wide-more-menu');
+  const rail = page.locator('[data-testid=ft-home-memorabilia]');
+  await expect(rail).toBeVisible({ timeout: 15_000 });
   await expectClickableAndVisible(
     page,
     page.locator('[data-testid=ft-home-preview-inspiration]'),
@@ -169,7 +171,42 @@ test('row 4: memory rail opens one group list, not two menus', async ({
     menu.locator('.ft-wide-more__section[data-group="MENU_GROUP_INSPIRATION"]')
   ).toBeVisible();
   await expect(menu.locator('[data-proxy="art-collection"]')).toBeVisible();
-  await expect(page.locator('#ft-wide-more-radial')).toBeHidden();
+  const layers = await page.evaluate(() => {
+    const radial = document.querySelector('#ft-wide-more-radial');
+    const memorabilia = document.querySelector(
+      '[data-testid=ft-home-memorabilia]'
+    );
+    const radialBox = radial?.getBoundingClientRect();
+    const railBox = memorabilia?.getBoundingClientRect();
+    const radialShown =
+      Boolean(radial) &&
+      radial.hidden !== true &&
+      (radialBox?.width || 0) > 8 &&
+      (radialBox?.height || 0) > 8 &&
+      getComputedStyle(radial).visibility !== 'hidden' &&
+      getComputedStyle(radial).display !== 'none';
+    const railShown =
+      Boolean(memorabilia) &&
+      memorabilia.hidden !== true &&
+      (railBox?.width || 0) > 8 &&
+      (railBox?.height || 0) > 8 &&
+      Number(getComputedStyle(memorabilia).opacity || 1) > 0.05 &&
+      getComputedStyle(memorabilia).visibility !== 'hidden' &&
+      getComputedStyle(memorabilia).display !== 'none';
+    return {
+      radialShown,
+      railShown,
+      radialOpenClass: document.body.classList.contains('ft-wide-more-radial-open')
+    };
+  });
+  expect(
+    layers.radialShown || layers.radialOpenClass,
+    '记忆轨点组名不得再叠侧栏扇面（两层菜单）'
+  ).toBe(false);
+  expect(
+    layers.railShown,
+    '打开名单后记忆轨须让位，不得与名单同屏成第二层菜单'
+  ).toBe(false);
 });
 
 test('row 11: Idle menu Daily noticing Continue stays on noticing, not sit Pause', async ({
@@ -189,8 +226,32 @@ test('row 11: Idle menu Daily noticing Continue stays on noticing, not sit Pause
   await expect(page.locator('[data-testid="daily-noticing-card"]')).toHaveClass(
     /is-visible/
   );
-  await expect(page.locator('#focus-sit-pause')).toBeHidden();
-  await expect(page.locator('#focus-sit-adjust')).toBeHidden();
+  await page.waitForTimeout(1_000);
+  const sitHud = await page.evaluate(() => {
+    const pause = document.querySelector('#focus-sit-pause');
+    const adjust = document.querySelector('#focus-sit-adjust');
+    const sit = document.querySelector('#btn-focus');
+    const pauseBox = pause?.getBoundingClientRect();
+    const pauseShown =
+      Boolean(pause) &&
+      pause.hidden !== true &&
+      (pauseBox?.height || 0) > 8 &&
+      getComputedStyle(pause).display !== 'none' &&
+      getComputedStyle(pause).visibility !== 'hidden' &&
+      Number(getComputedStyle(pause).opacity || 1) > 0.05;
+    return {
+      pauseShown,
+      adjustHidden: !adjust || adjust.hidden === true,
+      sitText: (sit?.innerText || '').replace(/\s+/g, ' ').trim(),
+      focusing: document.body.classList.contains('is-focusing')
+    };
+  });
+  expect(sitHud.pauseShown, 'Continue 后不得落到静坐 Pause').toBe(false);
+  expect(sitHud.adjustHidden, 'Continue 后不得见计时调节').toBe(true);
+  expect(sitHud.focusing, 'Continue 不得开表').toBe(false);
+  expect(sitHud.sitText, 'Continue 后 Sit 文案须仍是坐下，不是 Pause/Rise').not.toMatch(
+    /paus(e|ing)|rise|起身/i
+  );
   await expect(page.locator('[data-testid="daily-noticing-closing"]')).not.toHaveText(
     /paus(e|ing)/i
   );
@@ -201,7 +262,7 @@ test('row 21: joined circle Sit ≥60s Rise leave-trace phrase must close or sho
 }) => {
   test.setTimeout(180_000);
   await reachHandtestWitnessEligibleFocusing(page);
-  await installHandtestWitnessCloudMock(page);
+  await installHandtestWitnessCloudFailureMock(page);
   const picker = await riseThroughReflectionToWitnessLeavePicker(page);
   const phrase = picker.locator(
     '[data-testid^=focus-circle-witness-picker-]:not([data-testid=focus-circle-witness-picker-cancel])'

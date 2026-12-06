@@ -31,12 +31,14 @@ const FOCUS_CIRCLE_API_RE =
   /\/api\/focus-circle(?:\?|$)/i;
 
 /**
- * Deterministic witness leave/respond — runs after default external mocks, must
- * register after `openFreshProductShell` so this handler wins for focus-circle.
+ * Leave-trace must not use a success cloud mock: that closed the picker on
+ * broken click wiring (11/27 row 21 false green). Force a visible failure
+ * (`ok: false`, not skip-dismiss) so old trees stay stuck and new trees
+ * show a reason.
  *
  * @param {import('@playwright/test').Page} page
  */
-export async function installHandtestWitnessCloudMock(page) {
+export async function installHandtestWitnessCloudFailureMock(page) {
   await page.route(FOCUS_CIRCLE_API_RE, async (route) => {
     if (route.request().method() !== 'POST') {
       return route.continue();
@@ -53,8 +55,9 @@ export async function installHandtestWitnessCloudMock(page) {
         contentType: 'application/json',
         body: JSON.stringify({
           schemaVersion: 1,
-          ok: true,
-          traceId: 'e2e-handtest-leave-trace-1'
+          ok: false,
+          skipped: false,
+          reason: 'network'
         })
       });
     }
@@ -68,9 +71,14 @@ export async function installHandtestWitnessCloudMock(page) {
     return route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify({ schemaVersion: 1, ok: true })
+      body: JSON.stringify({ schemaVersion: 1, ok: false, skipped: false })
     });
   });
+}
+
+/** @deprecated Use {@link installHandtestWitnessCloudFailureMock} — success mock saved old code. */
+export async function installHandtestWitnessCloudMock(page) {
+  return installHandtestWitnessCloudFailureMock(page);
 }
 
 /**

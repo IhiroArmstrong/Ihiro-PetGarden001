@@ -48,4 +48,8 @@ test('row 7: favorites block contains only the current favorites', async ({
     proxies,
     '收藏区出现不是收藏的行（收藏列表只含当前收藏）'
   ).toEqual(['daily-quote']);
+  expect(
+    proxies.includes('art-collection') || proxies.includes('zen-cinema'),
+    '收藏区不得出现未点心形的灵感行'
+  ).toBe(false);
 });
