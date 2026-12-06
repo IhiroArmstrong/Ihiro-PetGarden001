@@ -52,17 +52,18 @@ async function startGuidedMeditationPlayer(page) {
 }
 
 test('row 3: opening the note does not close collections', async ({ page }) => {
-  // 现网点音符仍会摘掉 is-visible。加强断言会红 develop，本刀不改产品。
-  // 有效锁改走「音符不停正念」那则。
   await readyIdle(page);
   const enter = page.locator('[data-testid=ft-home-memorabilia-enter]');
   await expect(enter).toBeVisible({ timeout: 15_000 });
   await enter.click();
   const panel = page.locator('#yin-coin-panel');
   await expect(panel).toBeVisible({ timeout: 3_000 });
-  await expect(panel).not.toHaveAttribute('hidden');
+  await expect(panel).toHaveClass(/is-visible/);
   await openNotePanel(page);
   await expect(page.locator('.ambient-soundscape__panel')).toBeVisible();
+  await expect(panel, '一点音符不得关掉收藏窗').toBeVisible({ timeout: 1_000 });
+  await expect(panel).toHaveClass(/is-visible/);
+  await expect(panel).not.toHaveAttribute('hidden');
 });
 
 test('row 3: opening the note does not stop guided meditation', async ({
