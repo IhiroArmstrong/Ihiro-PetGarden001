@@ -51,6 +51,7 @@ import {
   showOverlayBackdrop
 } from './overlayBackdrop.js';
 import { Z } from './zIndexLayers.js';
+import { shouldIgnoreOutsideDismissTarget } from './outsideDismissGuard.js';
 
 const STYLE_ID = 'yin-coin-panel-styles-v10';
 const FADE_MS = OVERLAY_BACKDROP_FADE_MS;
@@ -422,6 +423,8 @@ export class FocusCoinsPanelUI {
       if (!this._open) return;
       const target = /** @type {Node} */ (event.target);
       if (this.root.contains(target)) return;
+      // 11/27 row 3: tapping the note is not blank space — keep Collections open.
+      if (shouldIgnoreOutsideDismissTarget(event.target)) return;
       this.close();
     };
     document.addEventListener('pointerdown', this._onDocPointer, true);

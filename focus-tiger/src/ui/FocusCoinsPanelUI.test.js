@@ -218,3 +218,11 @@ test('Collections imprints tab renders memorial rows; imprint tiers reopen card'
     /this\.imprintsListEl\.append\(\s*this\._sectionHeader\('COLLECTIONS_SCARCITY_SECTION'\)/
   );
 });
+
+test('row 3: note click must not outside-dismiss Collections', () => {
+  assert.match(src, /shouldIgnoreOutsideDismissTarget/);
+  assert.match(
+    src,
+    /_onDocPointer[\s\S]*shouldIgnoreOutsideDismissTarget\(event\.target\)/
+  );
+});
