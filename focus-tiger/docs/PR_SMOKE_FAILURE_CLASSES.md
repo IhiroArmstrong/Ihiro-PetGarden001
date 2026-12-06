@@ -80,6 +80,14 @@
 
 **本刀不做**：种类 1/2 清零计划、flaky 观察集、每周红灯统计、CI 自动归类评论。
 
+## E′ 本机开壳超时（已知 · 12/8 后才隔离进程）
+
+本机 `pre-push` / `test:e2e:smoke` 在**同一 Playwright 进程**里跑完一条长用例后，下一条 `openFreshProductShell` 可能 `goto` 卡死（`domcontentloaded` 45s）。拆成两次进程则过。卡死期间 `chrome-headless-shell` 子进程可顶到约 900% CPU。旁路打 `:5199` 仍马上 200。
+
+- **不是** 种类 1 菜单走完、**不是** 种类 4 本 PR 产品、**不是** keep-alive / stub。  
+- #1986 的 `FT_OPEN_SHELL_RELIABLE` 只是重试，掩盖第一次超时。  
+- 登记 **T111**；对照证据 [`smoke-same-process-chromium-hang.md`](./audit/findings/2026-12-06/smoke-same-process-chromium-hang.md)。**12/8 前禁止**在功能 PR 里加重试或加超时当修法。合并只认远端 `test:pr-smoke`。
+
 ---
 
 ## 团队防范清单
