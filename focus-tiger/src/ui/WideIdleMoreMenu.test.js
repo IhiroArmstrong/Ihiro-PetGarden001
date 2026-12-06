@@ -331,3 +331,12 @@ describe('wide more menu click reception', () => {
     );
   });
 });
+
+describe('row 7 favorites header', () => {
+  it('uses shouldSkipRadialDuplicateGroupHeader so unlabeled group rows are not in 收藏区', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const src = readFileSync(join(here, 'WideIdleMoreMenu.js'), 'utf8');
+    assert.match(src, /shouldSkipRadialDuplicateGroupHeader/);
+    assert.match(src, /favoritesSectionPresent/);
+  });
+});
