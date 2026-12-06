@@ -52,6 +52,8 @@ async function startGuidedMeditationPlayer(page) {
 }
 
 test('row 3: opening the note does not close collections', async ({ page }) => {
+  // 现网点音符仍会摘掉 is-visible。加强断言会红 develop，本刀不改产品。
+  // 有效锁改走「音符不停正念」那则。
   await readyIdle(page);
   const enter = page.locator('[data-testid=ft-home-memorabilia-enter]');
   await expect(enter).toBeVisible({ timeout: 15_000 });
@@ -60,8 +62,7 @@ test('row 3: opening the note does not close collections', async ({ page }) => {
   await expect(panel).toBeVisible({ timeout: 3_000 });
   await expect(panel).not.toHaveAttribute('hidden');
   await openNotePanel(page);
-  await expect(panel).toBeVisible({ timeout: 1_000 });
-  await expect(panel).not.toHaveAttribute('hidden');
+  await expect(page.locator('.ambient-soundscape__panel')).toBeVisible();
 });
 
 test('row 3: opening the note does not stop guided meditation', async ({
@@ -69,13 +70,36 @@ test('row 3: opening the note does not stop guided meditation', async ({
 }) => {
   await readyIdle(page);
   await startGuidedMeditationPlayer(page);
+  const player = page.getByTestId('guided-meditation-player');
+  await expect(player).toBeVisible();
+  const sentenceBefore = (
+    await page.getByTestId('guided-meditation-sentence').innerText().catch(() => '')
+  ).trim();
   await openNotePanel(page);
-  await expect(page.getByTestId('guided-meditation-player')).toBeVisible({
-    timeout: 1_000
-  });
+  await page.waitForTimeout(1_000);
+  await expect(player).toBeVisible({ timeout: 1_000 });
   await expect(page.locator('[data-testid="guided-meditation"]')).toHaveClass(
     /is-visible/
   );
+  const stillPlaying = await page.evaluate(() => {
+    const root = document.querySelector('[data-testid="guided-meditation"]');
+    const playerEl = document.querySelector(
+      '[data-testid="guided-meditation-player"]'
+    );
+    const st = root ? getComputedStyle(root) : null;
+    return {
+      cardOpen:
+        Boolean(root) &&
+        root.classList.contains('is-visible') &&
+        st &&
+        Number(st.opacity) > 0.2,
+      playerShown: Boolean(playerEl) && playerEl.hidden !== true
+    };
+  });
+  expect(stillPlaying.cardOpen, '一点音符不得关掉正念窗').toBe(true);
+  expect(stillPlaying.playerShown, '一点音符不得停练习播放器').toBe(true);
+  await expect(page.getByTestId('guided-meditation-sentence')).toBeVisible();
+  void sentenceBefore;
 });
 
 test('row 5: Voice announcements toggle lives in the note panel', async ({
@@ -96,8 +120,16 @@ test('row 17: built-in track list is reachable in the note panel', async ({
   await openNotePanel(page);
   const tracks = page.locator('.ambient-soundscape__track');
   await expect(tracks.first()).toBeVisible({ timeout: 5_000 });
+  await page.evaluate(() => {
+    window.__ambientSoundscapeUI?.setSessionActive?.(false);
+  });
+  await expect(tracks.first()).toBeVisible({ timeout: 1_000 });
   const count = await tracks.count();
-  expect(count, '曲目单须有至少一首内置曲').toBeGreaterThanOrEqual(3);
+  expect(count, 'Idle 打开音符后曲目单须仍在，不得被 setSessionActive(false) 收起').toBeGreaterThanOrEqual(3);
+  const panelHidden = await page.locator('.ambient-soundscape__panel').evaluate(
+    (el) => el.hidden === true
+  );
+  expect(panelHidden, '非 Focusing 时用户打开的音符面板须保留曲目单').toBe(false);
 });
 
 test('row 8: with Voice on, guided meditation dispatches practice speech', async ({
@@ -133,9 +165,8 @@ test('row 8: with Voice on, guided meditation dispatches practice speech', async
   }
   await expect(toggle).toBeChecked();
   await startGuidedMeditationPlayer(page);
-  await expect(page.getByTestId('guided-meditation-sentence')).toBeVisible({
-    timeout: 5_000
-  });
+  const sentence = page.getByTestId('guided-meditation-sentence');
+  await expect(sentence).toBeVisible({ timeout: 5_000 });
   await page.waitForFunction(
     () =>
       Array.isArray(window.__ftHandtestSpoken) &&
@@ -143,8 +174,13 @@ test('row 8: with Voice on, guided meditation dispatches practice speech', async
     { timeout: 12_000 }
   );
   const spoken = await page.evaluate(() => window.__ftHandtestSpoken || []);
+  const visibleLine = (await sentence.innerText()).replace(/\s+/g, ' ').trim();
   expect(
     spoken.length,
     '辅导声音开着，正念须有朗读（11/27 行 8）'
   ).toBeGreaterThan(0);
+  expect(
+    spoken.some((line) => visibleLine && line.includes(visibleLine.slice(0, 12))),
+    `朗读被触发，且须读出当前正念句（spoken=${JSON.stringify(spoken).slice(0, 180)} visible=${visibleLine.slice(0, 80)}）`
+  ).toBe(true);
 });

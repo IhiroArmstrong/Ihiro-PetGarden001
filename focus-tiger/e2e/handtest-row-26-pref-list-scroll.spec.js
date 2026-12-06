@@ -37,16 +37,38 @@ async function openPreferencesCatalog(page) {
 async function expectLastCatalogRowReachable(page) {
   const list = page.locator(LIST);
   await expect(list).toBeVisible();
-  const overflowY = await list.evaluate((el) => getComputedStyle(el).overflowY);
+  const geom = await list.evaluate((el) => {
+    const last = el.querySelector('[data-proxy]:last-of-type') || el.lastElementChild;
+    last?.scrollIntoView({ block: 'nearest' });
+    const st = getComputedStyle(el);
+    const lastBox = last?.getBoundingClientRect();
+    const listBox = el.getBoundingClientRect();
+    return {
+      overflowY: st.overflowY,
+      scrollHeight: el.scrollHeight,
+      clientHeight: el.clientHeight,
+      lastBottom: lastBox ? lastBox.bottom : 0,
+      listBottom: listBox.bottom,
+      lastTop: lastBox ? lastBox.top : 0,
+      listTop: listBox.top
+    };
+  });
   expect(
-    overflowY === 'auto' || overflowY === 'scroll',
-    `Preferences list overflow-y=${overflowY} (列表须能滚)`
+    geom.overflowY === 'auto' || geom.overflowY === 'scroll',
+    `Preferences list overflow-y=${geom.overflowY} (列表须能滚)`
   ).toBeTruthy();
-
   const rows = list.locator('[data-proxy]');
   await expect(rows.first()).toBeVisible();
   const last = rows.last();
   await last.scrollIntoViewIfNeeded();
+  const after = await list.evaluate((el) => {
+    const nodes = [...el.querySelectorAll('[data-proxy]')];
+    const lastEl = nodes[nodes.length - 1];
+    const lastBox = lastEl.getBoundingClientRect();
+    const listBox = el.getBoundingClientRect();
+    return lastBox.bottom <= listBox.bottom + 2 && lastBox.top >= listBox.top - 2;
+  });
+  expect(after, '返回后列表须能滚到最后一行，整行落在名单视口内').toBe(true);
   await expectClickTargetReady(
     page,
     last,
