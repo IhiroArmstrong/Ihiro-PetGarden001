@@ -271,10 +271,10 @@ export const KB_LIVE_ENTRY_ROWS = Object.freeze([
     liveStatus: 'conditional',
     gate: Object.freeze({
       moduleRelPath: 'src/core/confide/confideUserVisibilityGate.js',
-      anchor: 'CONFIDE_USER_MOUNT_ENABLED = true',
+      anchor: 'CONFIDE_USER_MOUNT_ENABLED = false',
       queryParam: 'confide',
       queryOffValue: null,
-      note: 'First ship: English UI mount on; locale === ja hides menu, ear, shortcut, and panel'
+      note: 'First invite package: mount off; ?confide=1 harness only. locale === ja still hides when mount returns'
     }),
     codeAnchors: Object.freeze([
       "proxy: 'confide'",
