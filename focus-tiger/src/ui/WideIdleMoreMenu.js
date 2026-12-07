@@ -50,7 +50,10 @@ import {
   signedInPracticeEmailFromStorage
 } from './secondaryMenuRowRender.js';
 import { attachSecondaryMenuFavoriteHeart } from './secondaryMenuFavoriteHeart.js';
-import { injectMenuFavoritesSection } from '../core/menuFavoritesStore.js';
+import {
+  injectMenuFavoritesSection,
+  shouldSkipRadialDuplicateGroupHeader
+} from '../core/menuFavoritesStore.js';
 import { pickHomeIdleGreetingKey } from '../core/homeIdleGreeting.js';
 import {
   adoptPreferencePanelIntoSheet,
@@ -1333,8 +1336,14 @@ export class WideIdleMoreMenu {
         const expanded = radialListOnly
           ? true
           : this._expandedGroups.has(item.labelKey);
-        const skipRadialDuplicateHeader =
-          radialListOnly && item.labelKey === this._activeListGroup;
+        const skipRadialDuplicateHeader = shouldSkipRadialDuplicateGroupHeader({
+          radialListOnly,
+          labelKey: item.labelKey,
+          activeListGroup: this._activeListGroup,
+          favoritesSectionPresent: entriesWithFavorites.some(
+            (row) => row.labelKey === 'MENU_GROUP_MY_FAVORITES'
+          )
+        });
         const sectionLi = document.createElement('li');
         sectionLi.className = 'ft-wide-more__section';
         sectionLi.dataset.group = item.labelKey;
