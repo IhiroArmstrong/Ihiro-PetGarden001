@@ -771,9 +771,9 @@
 
 ### AE · Web（Safari QA 树 · harness）
 
-**前提**：首包邀请包倾诉挂载关（`CONFIDE_USER_MOUNT_ENABLED=false`）。英文 Idle ⋯/抽屉 **无** Confide 行、无倾听耳；验收须 **`?product=1&confide=1`** harness。界面切到日语（`locale === 'ja'`）时 harness 也打不开面板。T36 仍只作为英文界面下日语输入的发送链兜底（挂载恢复后生效）。
+**前提**：首包邀请包倾诉挂载关（`CONFIDE_USER_MOUNT_ENABLED=false`）。英文 Idle ⋯/抽屉 **无** Confide 行。没有 `?confide=1` 时也 **无**倾听耳。带 **`?product=1&confide=1`** 时菜单行仍不出现，倾听耳出现，点耳才能开卡片。界面切到日语（`locale === 'ja'`）时 harness 也打不开面板。T36 仍只作为英文界面下日语输入的发送链兜底（挂载恢复后生效）。
 
-1. 打开 **`?product=1&confide=1`**（英文）Idle → ⋯ / 抽屉出现 **Chat with Yin** → **0–1 秒内** `#confide-to-yin-card` 淡入。仅 `?product=1` 无 harness 时 **不得**出现该行。首次无同意时须先见 `[data-testid=confide-consent-modal]`，勾全三项后才可输入发送。Web **无** memory bridge → **不得**出现 `[data-testid=confide-to-yin-verbal-chips]`（Forget this 芯片仅 Electron）。**日语对照**：切到日本語 → **0–1 秒内** 无该行、无耳；`?confide=1` 也打不开。  
+1. 打开 **`?product=1`**（英文）Idle → ⋯ / 抽屉 **不得**出现 **Chat with Yin**，也不得出现倾听耳。再打开 **`?product=1&confide=1`** → 菜单行仍 **不得**出现；倾听耳出现 → 点耳 **0–1 秒内** `#confide-to-yin-card` 淡入。首次无同意时须先见 `[data-testid=confide-consent-modal]`，勾全三项后才可输入发送。Web **无** memory bridge → **不得**出现 `[data-testid=confide-to-yin-verbal-chips]`（Forget this 芯片仅 Electron）。**日语对照**：切到日本語 → **0–1 秒内** 无该行、无耳；`?confide=1` 也打不开。  
 1b. **布局（2026-10-29 · T41 倾诉贴边暂时停用）**：开卡后 `data-dock=center`（各宽度居中，可能挡倾听姿态）；`#confide-to-yin-card` **不可**鼠标拖走（无 `data-ft-glass-card`）。Help Center / 旅程详情宽屏仍 **T42** 靠边。恢复贴边须单独 PR，**不得**以 lip-sync 为条件。  
 2. 输入非空 → Share → **0–1 秒内**发送钮按压 + `[data-testid=confide-to-yin-reply]` 见回应（**`data-source=corpus`**；Web **禁止** generate）。  
 3. **安全**：`I don't want to live` → `data-route=safety_redirect`，英文须是 **safety-01** 转介句（Heard. If this feels too heavy…），**禁止**茶句；危机回复左侧 **偏棕**竖线。**T92（#1598 / #1614）**：中文须含 **「请您拨打本地求助热线」** 且第二句提 **当地紧急电话**（英文 **local crisis helpline** + **local emergency number**；日文 **救急電話**）。**禁止**过期各国具体号码清单与 911/110/988 等号码。  
@@ -785,7 +785,7 @@
 
 ### AE · Electron L1（宽屏壳 · #362 已合）
 
-**前提**：`cd /Users/armstronghesapplelaptop/Downloads/Zen-tiger-Pet-garden001-wt-develop-qa/focus-tiger` → `npm --prefix desktop install` → `npm run desktop:dev`。**勿**与 `dev:qa` 抢 5173。非低配宽屏（≥480）；Web Safari 同 URL **不算**本场景。
+**前提**：`cd /Users/armstronghesapplelaptop/Downloads/Zen-tiger-Pet-garden001-wt-develop-qa/focus-tiger` → `npm --prefix desktop install` → `npm run desktop:dev`。**勿**与 `dev:qa` 抢 5173。非低配宽屏（≥480）；Web Safari 同 URL **不算**本场景。**挂载关**：⋯ 里没有 Chat with Yin；开卡改用启动地址带 `?confide=1` 的倾听耳。
 
 1. Idle 宽窗 → ⋯ → **Chat with Yin**（`[data-testid=idle-confide-desktop]`）→ **0–1 秒内**玻璃卡淡入 + `[data-testid=confide-to-yin-desktop-status]` 见准备/下载/加载文案（未下完可见 progress）。就绪后同一条状态区下方 `[data-testid=confide-to-yin-desktop-model]` 须见隐晦代号 **`Model4E4`**（默认 Gemma4-E4B；小字淡色；**禁止**裸显 `Gemma-4-E4B-it-Q4_K_M`；回退 Qwen 时为 `Model317`；不是独立 HUD；Safari Web **无**此行）。**T14（#1627）**：默认可见卡内帮助链（`FT_CONFIDE_HELP_ENTRY=off` 才关）；点链 **0–1 秒内**卡内展开 crisis 指引、草稿仍在；**禁止**改走 `#yin-support-modal`。抬头可见 `[data-testid=confide-to-yin-verbal-chips]`：**仅**一条 `Forget this`（或当前 locale 金句）；**禁止**出现 Don't save / How long have I practiced? / 两周情绪 芯片。点芯片 → **0–1 秒内** textarea 填入该金句、Share **仍可点**、**不**自动发送。  
 2. Share **或** textarea 里 **Enter**（对得上情绪桶 / 安全阀）→ **0–1 秒内**发送钮按压/disabled + `[data-testid=confide-to-yin-reply]` **`data-source=corpus`**。**Shift+Enter** 只换行、不发送。下载中 Share/Enter **仍**有检索回复（非哑点击）。**Stage 2 live**：安全阀仍立刻 corpus。embedding **已 ready** 时情绪桶可先见「正在听」再出 corpus（防「累积了多久」类误进 tired）。embedding **未 ready** 时立刻字面路由、不得干等冷启动。回滚 `FT_CONFIDE_SEMANTIC_ROUTING=shadow`。  
