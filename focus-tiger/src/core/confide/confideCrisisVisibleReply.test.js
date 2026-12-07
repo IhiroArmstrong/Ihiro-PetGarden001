@@ -54,5 +54,6 @@ test('crisis route never uses noticing fixed-line pool (B-15 觉察句 excluded)
   assert.ok(crisisHit);
   assert.equal(crisisHit.route, CONFIDE_ROUTE.SAFETY_REDIRECT);
   assert.equal(crisisHit.line.id, 'safety-01');
+  assert.equal(confideLineText(crisisHit.line, 'zh').includes('我看见你写下的'), false);
   assert.notEqual(confideLineText(crisisHit.line, 'zh'), b15Zh);
 });
