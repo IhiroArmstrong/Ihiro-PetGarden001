@@ -191,6 +191,8 @@ describe('homeLayoutV2 visible placement', () => {
     assert.match(src, /position: relative !important/);
     assert.match(src, /ft-home-v2-tablet #ft-home-v2-right/);
     assert.match(src, /ft-home-v2-desktop #ft-home-v2-left/);
+    assert.match(src, /max-height: 72px/);
+    assert.match(src, /max-height: 620px/);
   });
 });
 

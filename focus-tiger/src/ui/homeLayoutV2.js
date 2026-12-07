@@ -206,18 +206,35 @@ function injectStyles() {
       width: min(420px, 46vw) !important;
       z-index: ${Z.DOCK};
     }
+    /* 上：阿寅 + 主按钮（中间留空给精灵）。中：状态一行。下：预览列表。 */
     body.ft-home-layout-v2.ft-home-v2-tablet #ft-home-v2-left,
     body.ft-home-layout-v2.ft-home-v2-phone #ft-home-v2-left {
       position: fixed;
       left: 12px;
       right: 12px;
-      top: 64px;
+      top: 8px;
       width: auto;
+      max-height: 72px;
+      overflow: hidden;
       z-index: ${Z.CLUSTER};
       display: flex;
       flex-direction: row;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
+      align-items: center;
       gap: 8px;
+    }
+    body.ft-home-layout-v2.ft-home-v2-tablet #focus-hud,
+    body.ft-home-layout-v2.ft-home-v2-phone #focus-hud {
+      flex: 0 0 auto;
+      max-width: 42%;
+      max-height: 72px;
+      overflow: hidden;
+    }
+    body.ft-home-layout-v2.ft-home-v2-tablet #weekly-practice-heatmap-cluster,
+    body.ft-home-layout-v2.ft-home-v2-phone #weekly-practice-heatmap-cluster {
+      flex: 1 1 auto;
+      max-height: 72px;
+      overflow: hidden;
     }
     body.ft-home-layout-v2.ft-home-v2-tablet #ft-home-v2-right,
     body.ft-home-layout-v2.ft-home-v2-phone #ft-home-v2-right {
@@ -225,24 +242,40 @@ function injectStyles() {
       left: 12px;
       right: 12px;
       top: auto;
-      bottom: max(88px, env(safe-area-inset-bottom, 0px));
+      bottom: max(12px, env(safe-area-inset-bottom, 0px));
       width: auto;
       transform: none;
       z-index: ${Z.CLUSTER};
+      max-height: 26vh;
+      overflow: auto;
     }
     body.ft-home-layout-v2.ft-home-v2-tablet #ft-home-zone-memories,
     body.ft-home-layout-v2.ft-home-v2-phone #ft-home-zone-memories {
-      max-height: 28vh;
+      max-height: 26vh;
+      overflow: auto;
     }
     body.ft-home-layout-v2.ft-home-v2-tablet #ft-wide-home-ctas,
     body.ft-home-layout-v2.ft-home-v2-phone #ft-wide-home-ctas {
       position: fixed !important;
       left: 50% !important;
-      top: 36% !important;
-      bottom: auto !important;
+      top: auto !important;
+      bottom: calc(26vh + 20px) !important;
       transform: translateX(-50%) !important;
       width: min(420px, 92vw) !important;
       z-index: ${Z.DOCK};
+    }
+    /* 矮窗口：不铺侧栏，避免挡住脸（沿用现网退化）。 */
+    @media (max-height: 620px) {
+      body.ft-home-layout-v2.ft-home-v2-tablet #ft-home-v2-left,
+      body.ft-home-layout-v2.ft-home-v2-tablet #ft-home-v2-right,
+      body.ft-home-layout-v2.ft-home-v2-phone #ft-home-v2-left,
+      body.ft-home-layout-v2.ft-home-v2-phone #ft-home-v2-right {
+        display: none !important;
+      }
+      body.ft-home-layout-v2.ft-home-v2-tablet #ft-wide-home-ctas,
+      body.ft-home-layout-v2.ft-home-v2-phone #ft-wide-home-ctas {
+        bottom: 8% !important;
+      }
     }
 `;
   document.head.appendChild(style);
