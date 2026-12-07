@@ -166,42 +166,85 @@ function injectStyles() {
     #ft-home-v2-journey[hidden] {
       display: none !important;
     }
+    /* Fixed layers ignore their parent. Pull them into the v2 boxes. */
+    body.ft-home-layout-v2 #focus-hud,
+    body.ft-home-layout-v2 #weekly-practice-heatmap-cluster,
+    body.ft-home-layout-v2 #ft-home-zone-memories {
+      position: relative !important;
+      left: auto !important;
+      right: auto !important;
+      top: auto !important;
+      bottom: auto !important;
+      transform: none !important;
+      margin: 0 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+    }
+    body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-left {
+      position: fixed;
+      left: max(12px, env(safe-area-inset-left, 0px));
+      top: 72px;
+      width: min(240px, 28vw);
+      z-index: ${Z.CLUSTER};
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
     body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-right {
       position: fixed;
-      right: max(16px, env(safe-area-inset-right, 0px));
-      top: 50%;
-      transform: translateY(-50%);
+      right: max(12px, env(safe-area-inset-right, 0px));
+      top: 72px;
+      width: min(240px, 28vw);
       z-index: ${Z.CLUSTER};
-      width: min(220px, calc(100vw - 48px));
-    }
-    body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-right .ft-home-zone-memories {
-      position: relative;
-      right: auto;
-      top: auto;
       transform: none;
-      width: 100%;
     }
-    @media (min-width: 480px) and (max-width: 899px) {
-      body.ft-home-layout-v2.ft-wide-park-secondary #ft-home-v2-right {
-        position: fixed;
-        left: 50%;
-        right: auto;
-        top: auto;
-        bottom: max(12px, env(safe-area-inset-bottom, 0px));
-        transform: translateX(-50%);
-        z-index: ${Z.CLUSTER};
-        width: min(360px, calc(100vw - 32px));
-      }
-      body.ft-home-layout-v2.ft-wide-park-secondary #ft-home-v2-right .ft-home-zone-memories {
-        position: relative;
-        right: auto;
-        top: auto;
-        transform: none;
-        width: 100%;
-        max-height: min(32vh, 280px);
-      }
+    body.ft-home-layout-v2.ft-home-v2-desktop #ft-wide-home-ctas {
+      position: fixed !important;
+      left: 50% !important;
+      bottom: 8% !important;
+      transform: translateX(-50%) !important;
+      width: min(420px, 46vw) !important;
+      z-index: ${Z.DOCK};
     }
-  `;
+    body.ft-home-layout-v2.ft-home-v2-tablet #ft-home-v2-left,
+    body.ft-home-layout-v2.ft-home-v2-phone #ft-home-v2-left {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      top: 64px;
+      width: auto;
+      z-index: ${Z.CLUSTER};
+      display: flex;
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    body.ft-home-layout-v2.ft-home-v2-tablet #ft-home-v2-right,
+    body.ft-home-layout-v2.ft-home-v2-phone #ft-home-v2-right {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      top: auto;
+      bottom: max(88px, env(safe-area-inset-bottom, 0px));
+      width: auto;
+      transform: none;
+      z-index: ${Z.CLUSTER};
+    }
+    body.ft-home-layout-v2.ft-home-v2-tablet #ft-home-zone-memories,
+    body.ft-home-layout-v2.ft-home-v2-phone #ft-home-zone-memories {
+      max-height: 28vh;
+    }
+    body.ft-home-layout-v2.ft-home-v2-tablet #ft-wide-home-ctas,
+    body.ft-home-layout-v2.ft-home-v2-phone #ft-wide-home-ctas {
+      position: fixed !important;
+      left: 50% !important;
+      top: 36% !important;
+      bottom: auto !important;
+      transform: translateX(-50%) !important;
+      width: min(420px, 92vw) !important;
+      z-index: ${Z.DOCK};
+    }
+`;
   document.head.appendChild(style);
 }
 

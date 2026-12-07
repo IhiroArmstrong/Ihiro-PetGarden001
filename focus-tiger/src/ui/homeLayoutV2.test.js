@@ -4,6 +4,9 @@
  */
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
 import {
   HOME_LAYOUT_V2_BODY_CLASS,
@@ -176,3 +179,18 @@ describe('homeLayoutV2 chrome', () => {
     }
   });
 });
+
+describe('homeLayoutV2 visible placement', () => {
+  const src = readFileSync(
+    join(dirname(fileURLToPath(import.meta.url)), 'homeLayoutV2.js'),
+    'utf8'
+  );
+
+  it('pulls fixed home pieces into the boxes and stacks 480-899', () => {
+    assert.match(src, /body\.ft-home-layout-v2 #focus-hud/);
+    assert.match(src, /position: relative !important/);
+    assert.match(src, /ft-home-v2-tablet #ft-home-v2-right/);
+    assert.match(src, /ft-home-v2-desktop #ft-home-v2-left/);
+  });
+});
+
