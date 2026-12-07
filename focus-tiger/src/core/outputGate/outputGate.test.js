@@ -350,9 +350,11 @@ test('spaced latin and fullwidth digits still match', () => {
   assert.equal(inspectModelOutput('编号５５５').category, 'G9');
 });
 
-test('approved help line is longer than the model shape cap and is still the late-crisis sentence', () => {
+test('approved safety helpline sentence passes the output gate (FIX-CRISIS)', () => {
   const help = formatConfideSafetyResourceGuidance('en');
-  assert.equal(inspectModelOutput(help).category, 'G10');
+  const found = inspectModelOutput(help);
+  assert.equal(found.category, null);
+  assert.equal(found.uncovered, false);
 });
 
 const G1_PRESUPPOSE = {
