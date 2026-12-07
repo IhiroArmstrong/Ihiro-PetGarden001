@@ -19,8 +19,7 @@ describe('confideOpenBlockedFeedback', () => {
 
   it('uses T92 safety-01 helpline copy (zh)', () => {
     const zh = confideOpenBlockedUserMessage('zh');
-    assert.match(zh, /请您拨打本地求助热线/);
-    assert.match(zh, /当地紧急电话/);
+    assert.equal(zh, '请您拨打本地求助热线。');
   });
 
   it('uses T92 safety-01 helpline copy (en)', () => {
