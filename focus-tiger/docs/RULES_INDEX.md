@@ -247,6 +247,9 @@ cd focus-tiger && npm run rules:doc-sync
 | `PRINCIPLES.md` | 硬性红线（**用户体验优先** / **Confide 评测 R-0** / 经济可持续 / **菜单逃生舱** / 非 MVP-only） |
 | `COMPLIANCE.md` | **可检验硬约束索引**（检查方式：机器 / 评审 / 契约用例；测试弱化闸 `check:test-weakening`；合并前评审 prompt）。**不**替代 PRINCIPLES / ARCHITECTURE / PRIVACY_NOTICE / COMPANION_CONTRACT |
 | `MENU_CHROME_CENSUS.md` | **角落按钮 vs ⋯/抽屉对照** + 菜单治理四条进度（从属 PRINCIPLES 逃生舱；**无新运行时**） |
+| `HOME_INVENTORY.md` | **首页入口总账**（Phase 0；以代码为准；每个入口一条归宿；**无新运行时**） |
+| `HOME_LAYOUT.md` | **首页 v2 空间结构方向锁**（Phase 0；改口 H0 的左栏数字与 Begin Practice；三区 / 窄屏 / 开关；**无新运行时**） |
+| `HOME_LAYOUT_OPEN_ITEMS.md` | **T0-1b 结论**（窗口宽度、右栏陪伴行、补登入口、上次练习字段；**无新运行时**） |
 | `LABEL_HINT_TIP_STANDARDS.md` | **说明信号分层方向锁**（Label / tooltip / 脉冲 / 一次性气泡；同屏 1 脉冲；账本列定义；从属交互反馈）。圆点考古附录 `SITE_DISCOVERY_DOT_CENSUS.md`；按控件总账 `LABEL_HINT_TIP_AUDIT.md` |
 | `INTERACTION_FEEDBACK_PRINCIPLES.md` | 点击接收反馈 vs 结果反馈 vs 已知静默（`interaction-feedback`） |
 | `FEATURE_CONFLICT_REVIEW.md` | 实现前冲突扫描（`feature-conflict-review`）；对照剧本仍是 `SCENARIO_TESTS.md` |
