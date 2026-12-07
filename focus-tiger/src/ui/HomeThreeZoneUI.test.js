@@ -55,4 +55,10 @@ describe('HomeThreeZoneUI H2 skeleton', () => {
     assert.match(src, /body:has\(#journey-log\.is-visible\) \.ft-home-zone-memories/);
     assert.match(src, /@media \(max-width: 479px\)/);
   });
+
+  it('applies home layout v2 chrome from sync', () => {
+    assert.match(src, /applyHomeLayoutV2Chrome/);
+    assert.match(src, /from '\.\/homeLayoutV2\.js'/);
+    assert.match(wide, /applyHomeLayoutV2Chrome/);
+  });
 });

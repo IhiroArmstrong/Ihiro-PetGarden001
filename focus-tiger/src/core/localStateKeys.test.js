@@ -177,6 +177,7 @@ import { HOME_SANCTUARY_NAV_SEEN_KEY } from './homeSanctuaryNavGate.js';
 import { COLLECTIONS_ART_BRIDGE_SEEN_KEY } from './collectionsArtBridgeGate.js';
 import {
   FOCUS_TIGER_LOCAL_STORAGE_KEYS,
+  HOME_LAYOUT_V2_STORAGE_KEY,
   clearAllFocusTigerLocalState,
   clearDevResetSessionState,
   markDevResetToast,
@@ -331,7 +332,8 @@ const MODULE_LOCAL_STORAGE_KEYS = Object.freeze([
   COMPANION_CHANNEL_RECENT_IDS_KEY,
   CONTEMPLATIVE_INQUIRY_STORAGE_KEY,
   DAILY_NOTICING_STORAGE_KEY,
-  HEALTH_SHORTCUT_LOG_ENABLED_KEY
+  HEALTH_SHORTCUT_LOG_ENABLED_KEY,
+  HOME_LAYOUT_V2_STORAGE_KEY
 ]);
 
 test('whitelist matches every module STORAGE_KEY (no orphan / no missing)', () => {
