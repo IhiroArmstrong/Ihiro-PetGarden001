@@ -8,8 +8,8 @@
  *
  * Gates (independent):
  * 1. Safety copy review=ok (`isConfideSafetyCorpusOk`)
- * 2. Product mount flag (`CONFIDE_USER_MOUNT_ENABLED`) — true for first
- *    English ship (PO 2026-11-14)
+ * 2. Product mount flag (`CONFIDE_USER_MOUNT_ENABLED`) — off for first
+ *    invite package (PO 2026-12-07 · FIX-CONFIDE)
  * 3. UI locale is not Japanese (`isConfideLocaleAllowed`) — first ship
  *    disables Confide chrome when the product language is 日本語
  * 4. Chrome stage must be idle (no Arrival / Focusing / overlay disturb)
@@ -22,10 +22,10 @@ import { isClientQaHarnessAllowed } from '../clientQaHarnessGate.js';
 import { getLocale } from '../../locales/i18n.js';
 
 /**
- * Flip to false only to hide Confide from every locale again.
- * First product ship: English (and other non-ja) Idle menu + ear are on.
+ * Flip to true when English Confide returns to the Idle menu + ear.
+ * First invite package (12/8): mount off; QA harness `?confide=1` only.
  */
-export const CONFIDE_USER_MOUNT_ENABLED = true;
+export const CONFIDE_USER_MOUNT_ENABLED = false;
 
 /**
  * Japanese UI locale is out of first-ship Confide. Input-language T36
