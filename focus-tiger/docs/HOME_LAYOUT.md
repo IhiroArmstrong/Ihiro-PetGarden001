@@ -1,7 +1,7 @@
 # 首页 v2 空间结构（HOME_LAYOUT）
 
 > **状态**：Phase 0 方向锁。没有运行时代码。Phase 1 的实现 Brief 引用本文件，并以 [`HOME_INVENTORY.md`](./HOME_INVENTORY.md) 的 ID 为总账。  
-> **从属**：[`PRODUCT_POSITIONING.md`](./PRODUCT_POSITIONING.md) · [`HOME_UX_ARCHITECTURE.md`](./HOME_UX_ARCHITECTURE.md) · [`GROWTH_JOURNEY.md`](./GROWTH_JOURNEY.md) · [`MENU_CHROME_CENSUS.md`](./MENU_CHROME_CENSUS.md) · [`RESPONSIVE_LAYOUT.md`](./RESPONSIVE_LAYOUT.md) · [`SANCTUARY_UI_ART_DIRECTION.md`](./SANCTUARY_UI_ART_DIRECTION.md)  
+> **从属**：[`PRODUCT_POSITIONING.md`](./PRODUCT_POSITIONING.md) · [`HOME_UX_ARCHITECTURE.md`](./HOME_UX_ARCHITECTURE.md) · [`GROWTH_JOURNEY.md`](./GROWTH_JOURNEY.md) · [`MENU_CHROME_CENSUS.md`](./MENU_CHROME_CENSUS.md) · [`RESPONSIVE_LAYOUT.md`](./RESPONSIVE_LAYOUT.md) · [`SANCTUARY_UI_ART_DIRECTION.md`](./SANCTUARY_UI_ART_DIRECTION.md) · T0-1b 结论 [`HOME_LAYOUT_OPEN_ITEMS.md`](./HOME_LAYOUT_OPEN_ITEMS.md)  
 > **产品名**：Samatia。示意图里的 Smartia 不采用。  
 > **立场**：下面的既有约束是验收项。和示意图冲突时，写在「冲突」里并给出建议，不作为停做的理由。
 
@@ -25,7 +25,7 @@
 |---|---|---|---|
 | 中央 | 阿寅 + 唯一主操作 + 一句短问候 | H-04 问候、H-05 主按钮、H-26 摸头仍在阿寅身上、主按钮下最多一行带字的小入口（H-06 H-07 H-08） | 菜单全文、付费目录、十二枚印 |
 | 左侧 | 个人状态，让人看见长期在走，而不是只看见一个秒表 | H-01 的本次/今日时间、H-02 一周小点、练习天数与累计（只读聚合）、H-03 的阶段名 | 百分比墙、连续打卡催促、会倒退的灰败 |
-| 右侧 | 陪伴和自己的记录，只放轻预览 | H-21 倾诉、H-23 记录、H-24 时刻、H-22 静礼、H-25 最近一件纪念。倾诉行跟着现有可见闸：首包默认不挂（#1997），闸关时不留一颗空按钮 | 把 Records / Quiet gifts 里每一行都铺在首页 |
+| 右侧 | 陪伴和自己的记录，只放轻预览 | 倾诉开着时第一行 H-21。倾诉关着时**建议**第一行 H-55（安静地在一起），不要留空、也不要用静礼顶替陪伴。其后 H-23 记录、H-24 时刻、H-22 静礼、H-25 最近一件纪念。闸关不留空按钮 | 把 Records / Quiet gifts 里每一行都铺在首页 |
 | 底部 | 一条成长 | H-03 同一条轨迹横过来，文案仍是旅程而不是等级 | 第二根用另一本账算的进度条；示意图上的四个底栏页 |
 
 顶栏不是第四个内容区。它只放一直要找得到的东西：H-12 声音、H-09 ⋯、H-11 Support、H-13 带「语言」字的地球。H-27 更新条贴边，不挡主按钮。
@@ -44,7 +44,9 @@
 
 冲突：现有代码把 ≥480 就算宽屏，并且已经在这个宽度画右栏（H-20）。示意图的三列在 375 和 480 都放不下。
 
-建议：三列只在 ≥900。480–899 保持「上中下」，右栏预览改成主按钮下的列表。不要为了像示意图去改 `RESPONSIVE_LAYOUT.md` 的 480 抽屉边界。
+建议：三列只在 ≥900，与 [`RESPONSIVE_LAYOUT.md`](./RESPONSIVE_LAYOUT.md) §4.1 已有的 wide 档一致。480–899 保持「上中下」。不要改 480 抽屉边界。
+
+桌面壳首次常规窗口 1100×760，**首次能看见三列**。最小宽 520，用户缩窄后走平板档。陪伴窗 420 走窄壳。**不建议**为三列去改默认窗口或把最小宽抬到 900。数字与候选见 [`HOME_LAYOUT_OPEN_ITEMS.md`](./HOME_LAYOUT_OPEN_ITEMS.md)。
 
 ## 功能归宿规则
 
@@ -62,7 +64,7 @@
 | 格子 | ID |
 |---|---|
 | 中央 | H-04 H-05 H-06 H-07 H-08 H-26 H-29 H-31 H-32 |
-| 左栏 | H-01 H-02；天数和累计是左栏新出现的读数，来源见数据节，不是新入口 |
+| 左栏 | H-01 H-02；天数和累计是左栏新出现的读数，来源见数据节，不是新入口。**建议** H-42 补登在此加一行带字小入口（1b/1c，不在 1a） |
 | 底部条 | H-03（与左栏阶段名是同一条，禁止两套数字） |
 | 右栏预览 | H-14 H-20 H-21 H-22 H-23 H-24 H-25 |
 | 顶栏 | H-09 H-11 H-12 H-13 H-27 |
@@ -196,9 +198,7 @@ Phase 1 应改 `HomeThreeZoneUI` 和现有宽/窄外壳，不要平行再写一�
 
 **建议用 (a)。** 理由：示意图和「不再先钻一层菜单」都指着一颗能马上开始的按钮。(b)(c) 把菜单换了个位置。
 
-还要补一句，否则 (a) 做不出来：代码里没有「上次选了哪一种」的存储，只有上次练习的日期。建议 Phase 1 只记住现有入口里的一种：坐下、快速开始、一天时刻、接地、某一仪式。没有记录时用坐下（`#btn-focus`）。「换一种」打开现有 Practice 组（H-24 那一组），不新做第三套选择器。H-29「接着练」是另一件事，不要把它当成这个字段。
-
-空格和全局热键（H-69）在这一刀不改，避免快速开始突然变成上次的仪式。
+产品负责人 2026-12-07 同意 (a)，并收窄白名单：**只记**坐、快速开始、一天时刻、接地、一分钟呼吸；**不记**仪式和补登；不可用回落坐下。字段草案见 [`HOME_LAYOUT_OPEN_ITEMS.md`](./HOME_LAYOUT_OPEN_ITEMS.md)。不要复用陪伴方式键。空格和 H-69 不改。
 
 ### 2. 底部 Home / Practice / Journey / Yin 要不要做？
 
@@ -218,4 +218,5 @@ Phase 1 应改 `HomeThreeZoneUI` 和现有宽/窄外壳，不要平行再写一�
 | 示意图齿轮 | 不取代 ⋯ |
 | 示意图三张付费卡 | 五张全留在 H-11 |
 | 示意图地球像地图 | 它是语言 |
-| 第三颗球像补登 | 字和点击都改成一天时刻；补登留在菜单 |
+| 第三颗球像补登 | 字和点击都改成一天时刻；补登建议进左栏 Today 带字行，菜单行仍留 |
+| 倾诉关着右栏第一行空 | 建议改放 H-55，不要用静礼顶替陪伴 |

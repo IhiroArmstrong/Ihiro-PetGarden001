@@ -1,7 +1,7 @@
 # 首页入口总账（HOME_INVENTORY）
 
-> **状态**：Phase 0 只读清点。不改运行时代码。  
-> **核对基线**：与 `origin/develop` 上这几份首页文件无差异（`HomeThreeZoneUI.js`、`WideIdleMoreMenu.js`、`NarrowIdleShell.js`、`idleChromeOrchestration.js`、`preferencesCenterCatalog.js`、`MENU_CHROME_CENSUS.md`、`HOME_UX_ARCHITECTURE.md`）。工作区另有未提交的语言切片生成文件，本表不采用它。  
+> **状态**：Phase 0 + T0-1b。不改运行时代码。  
+> **核对基线**：对照 `origin/develop@07f7d95d`（2026-12-07）。该提交关掉倾诉用户挂载（#1997），改了 `confideUserVisibilityGate.js`、`kbLiveEntryRegistry.js`、`a13SurfaceVisibility.js` 与相关测试。`HomeThreeZoneUI.js`、`WideIdleMoreMenu.js`、`NarrowIdleShell.js`、`idleChromeOrchestration.js`（运行时名单）、`preferencesCenterCatalog.js` 相对该提交无再变。倾诉相关 H-14 / H-19 / H-21 / H-43 以该提交为准，不以落后工作区为准。结论长文见 [`HOME_LAYOUT_OPEN_ITEMS.md`](./HOME_LAYOUT_OPEN_ITEMS.md)。  
 > **产品名**：Samatia（Focus Tiger）。示意图上的 Smartia 是笔误。  
 > **方向**：每个入口的新归宿见 [`HOME_LAYOUT.md`](./HOME_LAYOUT.md)。本表是不许丢功能的总账。
 
@@ -13,7 +13,7 @@
 
 从首页外壳往下追，不按关键词把全仓都扫一遍。宽屏外壳是 `WideIdleMoreMenu`，窄屏是 `NarrowIdleShell`，右边预览是 `HomeThreeZoneUI`，菜单名单是 `listSecondaryChromeEntries`。已有文档只当线索。文案不在本表里编英文日文句子，只写语言键，避免和现网译文打架。
 
-口头叫法和代码叫法不一致的，两种都写。用途对不上的，写「待确认」并附带读到的代码。
+口头叫法和代码叫法不一致的，两种都写。T0-1b 已把上一轮「待确认」逐项关掉。
 
 ## 总表
 
@@ -32,14 +32,14 @@
 | H-09 | `#ft-wide-more-btn` / 右上 ⋯ | 右上 | 打开右侧名单再进分组列表 `#ft-wide-more-menu` | 宽屏空闲；叠层时仍要在（逃生舱） | 无 | **不得**靠叠层仲裁决定出不出现 | 无 | 普查锚 `WideIdleMoreMenu._sync`；`#757` 行为已在普查写明 | 顶栏保留。示意图上的齿轮不要取代它 | 高：拿掉它首页会没有逃生舱 |
 | H-10 | `.ft-narrow-grabber`（无 id，`data-role="grabber"`）/ 窄屏抽屉抓手 | 窄屏底缘 | 打开 `#ft-narrow-options-drawer` | 窄于 480；Reflection 时首页可藏，抓手留下 | 无 | 同 H-09，不得被仲裁吞掉 | 无 | `NarrowIdleShell.test.js` | 窄屏仍留抓手，直到底部四页导航被单独拍板 | 高 |
 | H-11 | `#yin-support-fab` / Support Yin；口头「三张付费卡」/ 按钮自带标签节点 | 右上 | 打开 Support 模态。代码里是五张：栖居、会员、请茶、Pro、加购 | 常驻入口；已购态另有淡化规则 | 打开后各卡自己的购买条件 | 玻璃卡层级豁免，不得被压到遮罩下 | 购买状态，不是练习账 | `npm run test:payment-contract` | 顶栏保留，不进 ⋯ | 高：受保护付款路径 |
-| H-12 | `#ambient-soundscape` 里的 `.ambient-soundscape__fab` / 音符、环境音 | 角落音符 | 会话进行中打开同一张声音面板；`_sessionActive` 为假时只出受阻提示 | 角落是主入口；宽屏清场样式会挪它，Preferences 里另有一行逃生 | 无（面板内容另计） | 无 | 无练习账 | `menuReachabilityContract.js` 指向面板 | 顶栏音符，字写「声音」 | 中：空闲时可能点不开面板 |
+| H-12 | `#ambient-soundscape` 里的 `.ambient-soundscape__fab` / 音符、环境音 | 角落音符 | **角落钮**：空闲点下去只出受阻提示，不打开曲目单。`main.js` 专注开始 `setSessionActive(true)`，结束 `false`。**菜单 Sound / 窄屏 ♪** 走 `activateSoundFromNarrow`，空闲也能打开同一张面板 | 角落常在；宽屏清场会挪它 | 无 | 无 | 无练习账 | `AmbientSoundscapeUI.js`；`handtest-ticket-3-note-panel.spec.js` 测的是菜单/♪ 路径 | 顶栏音符，字写「声音」；空闲要以菜单那条能打开为准 | 中：角落钮空闲故意打不开，不是漏修 |
 | H-13 | `#language-preference-fab` / 口头「右下地球、地图」/ `HINT_LANGUAGE_PREFERENCE`；图标是 `GLOBE_ICON` | 语言浮动钮，默认可藏 | 打开 `#language-preference-panel` 选语言 | `hidden` 起步；该不该提供语言选择另有条件 | 无 | 无 | 无 | `LanguagePreferenceUI.test.js` | 顶栏，字写「语言」。不是地图，也不要新做地图 | 中：名字会让人以为是地球仪功能 |
 | H-14 | `#confide-ear-chrome` / 倾听耳 / 耳是快捷，不是唯一入口 | 宽屏 | 倾诉快捷 | 首包默认不挂（#1997，`CONFIDE_USER_MOUNT_ENABLED` 为关）；`?confide=1` 或日后重新打开才显示 | 无（倾诉本身另有可见闸） | 无 | 无 | `ConfideEarChromeUI.test.js` | 右栏 Yin · Companionship 的快捷，完整页仍走倾诉 | 中 |
 | H-15 | `#onboarding-hint-help-center` / 宽屏帮助中心快捷 | 宽屏簇 | 与菜单里帮助中心同一张 | 快捷，不是唯一入口 | 无 | 无 | 无 | `helpCenterBesideQuestion.test.js` | ⋯ 里的帮助中心留下；首页不必再做一颗裸图标 | 低 |
 | H-16 | `#ft-narrow-help-btn` `data-proxy="help"` / 窄屏问号 | 窄屏底栏 | 产品简介 / 提示 | 仅窄屏 | 无 | 无 | 无 | `NarrowIdleShell` | 窄屏底栏保留 | 低 |
 | H-17 | `#ft-narrow-help-center-btn` / 窄屏帮助中心 | 窄屏底栏 | 帮助中心 | 仅窄屏 | 无 | 无 | 无 | 同上 | 与 H-15 同一归宿 | 低 |
 | H-18 | `#ft-narrow-mute-btn` `data-proxy="mute"` / 窄屏静音 | 窄屏底栏 | 静音 | 仅窄屏 | 无 | 无 | 无 | 同上 | 窄屏顶栏或底栏，必须带「声音」字；桌面仍以音符为主 | 低 |
-| H-19 | `#ft-narrow-confide-btn` / 窄屏倾诉 | 窄屏底栏 | 倾诉 | 默认 `hidden`，条件满足才显示 | 倾诉可见闸 | 无 | 无 | 同上 | 右栏陪伴；窄屏变成列表第一行 | 低 |
+| H-19 | `#ft-narrow-confide-btn` / 窄屏倾诉 | 窄屏底栏 | 倾诉 | 同 H-14：首包默认不挂 | 倾诉可见闸 | 无 | 无 | 同上 | 右栏陪伴；窄屏变成列表第一行 | 低 |
 | H-20 | `#ft-home-zone-memories` / 右侧记忆栏 | 宽屏右侧 | 容器本身不跳转 | 同时满足：身体带 `ft-wide-park-secondary`（宽屏且空闲）、宽度至少 480、到达仪式没开 | 无 | 玻璃卡标记；不得盖住精灵 | 无 | `HomeThreeZoneUI.test.js` | 右栏容器。Phase 1 改这一份，不要另起第二套三区 | 中 |
 | H-21 | `ft-home-preview-confide` / You are not alone、倾诉预览 / `CONFIDE_MENU_LABEL` | 右栏第一行 | `proxyMenuItem('confide')` | 随 H-20，且首包默认不挂（同 H-14）；闸关不留空按钮 | 倾诉可见闸 | 无 | 无 | `HomeThreeZoneUI.js` `_syncConfideRow` | 右栏 Yin · Companionship | 低 |
 | H-22 | `ft-home-preview-inspiration` / Quiet gifts、静礼预览 / `MENU_GROUP_INSPIRATION` | 右栏 | 打开该菜单组 | 随 H-20 | 组内单行另有解锁 | 无 | 无 | `HomeThreeZoneUI.test.js` | 右栏轻预览，点进完整页 | 低 |
@@ -53,8 +53,8 @@
 | H-30 | `#ft-sanctuary-nav-compass-fab` / 栖居指南针 | 代码会去找这颗钮 | 菜单代理 `sanctuary-nav`，仅开关开时才进名单 | 方向锁写明开关保持关。找不到钮时宽屏刷新直接跳过 | 无 | 无 | 无 | `HomeSanctuaryNavFanUI` 测试仍在，不代表首页开着 | 不放首页 | 低：不要把它当成现网入口 |
 | H-31 | `#btn-focus` / 真正的坐下按钮 | 停靠在 `#session-start-dock`；宽屏空闲时由 H-05 / H-07 代点 | 现网坐下路径（含该路径本来有的到达） | 空闲时码头升起钮不单独闪一下；专注结束升起时才显示码头 | 无 | 无 | 无 | 场景 A / Sit | 用户不需要再看见第二颗隐藏坐下。主按钮和坐下球都还是点它 | 高：改主按钮行为时这条路径还在 |
 | H-32 | `#quick-start-focus` / 码头上的快速开始 | 码头 | 快速开始 | 被 H-06 代理；面板打开时逻辑另算 | 无 | 无 | 无 | 无专项在本轮点名 | 同 H-06 | 低 |
-| H-33 | `.session-start-dock__panel` / 陪伴方式三选一、How shall we sit | 从坐下或快速开始长出 | 选坐姿/陪伴方式 | 打开时才出现；打开时快速开始球要躲开 | 无 | 会挡住一部分首页钮 | 无「上次预设」字段在本轮读到 | 无专项点名 | 「换一种」先打开现有 Practice 组或这个选择，不新做第三套菜单 | 高：见待确认 |
-| H-34 | `.session-start-dock__micro-ritual-entry` / 一分钟呼吸、微仪式；注释里又叫左球 Breath | 码头；宽屏清场 CSS 把它藏起 | 本轮没追进点击函数 | 清场后首页上不单独露 | 无 | 无 | 无 | 无专项 | 留在 ⋯ 或主按钮下的小字，字写清楚。不要和 H-06 混成一个 | 中：注释和按钮对不上 |
+| H-33 | `.session-start-dock__panel` / 陪伴方式三选一、How shall we sit | 从坐下或快速开始长出 | 写入 `focus-tiger.companion-mode.v1`（stay / stepAway / acrossTools），**不是**上次练习种类 | 打开时才出现 | 无 | 会挡住一部分首页钮 | 陪伴方式键，已进备份白名单 | 无专项点名 | 不要复用这个键当「上次练习」。换一种打开 Practice 组 | 高：和主按钮字段容易混 |
+| H-34 | `#micro-ritual-idle-entry` / 一分钟呼吸、微仪式；注释里又叫左球 Breath | 码头节点仍在，默认 `hidden` | `onIdleEntryClick` → `microRitualUI.openDurationPicker()`。与 H-06 快速开始不是一条路。菜单没有 breath 行；`WideIdleMoreMenu` 若代理 `breath` 会去点这个隐藏钮然后直接 return | 产品面不再挂出（e2e `micro-ritual.spec.js` 写明）。宽屏清场 CSS 再藏一次 | 无付费锁 | 无 | 无 | `MicroRitualUI.js` · `e2e/micro-ritual.spec.js` | 可进「上次」白名单，但主按钮必须调处理函数，禁止点隐藏钮。「换一种」里要能开始它 | 中：首页上看不见，容易当死入口 |
 | H-35 | `#reminder-preference-toggle` / 角落提醒开关 | 角落；宽屏清场时被 CSS 藏 | 提醒 | 清场后首页不露，菜单里还有 | 无 | 无 | 提醒设置 | 无专项点名 | ⋯ → Preferences，不占首页 | 低 |
 | H-36 | `#work-end-preference-toggle` / 角落收工开关 | 同 H-35 | 收工提醒 | 同 H-35 | 无 | 无 | 无 | 无专项点名 | ⋯ → Preferences | 低 |
 | H-37 | 菜单 `account` / Sign in、用邮箱找回 / `idle-account-email-restore` | ⋯ 或抽屉列表顶 | `#email-journey-restore-panel` | 商店渠道整行隐藏 | 无 | 逃生舱列表的一行，不是首页角 | 邮箱找回，不是练习账 | 普查 §1 第 3 行 | ⋯ 顶行。不进宽屏五图标，也不做新的底栏「账号」 | 中 |
@@ -62,7 +62,7 @@
 | H-39 | `ground-exercise` / 接地练习 / `GROUND_EXERCISE_MENU_LABEL` | Practice 组 | 接地练习 | 常在该组 | 无 | 无 | 无 | 菜单可达契约 | ⋯ | 低 |
 | H-40 | `guided-meditation` / 引导冥想 / `GUIDED_MEDITATION_MENU_LABEL` | Practice 组 | 引导冥想 | `isGuidedMeditationAvailable()` | 无 | 无 | 无 | 无专项点名 | ⋯ | 低 |
 | H-41 | `five-moments` / Practice & moments 里的一天时刻 / `FIVE_MOMENTS_MENU_LABEL` | Practice 组 | 一天时刻 | 常在该组 | 无 | 无 | 无 | 无专项点名 | 与 H-08 同一目的。首页只留带字的那一颗，菜单行保留 | 中 |
-| H-42 | `honesty` / 真正的补登 / `HONESTY_IDLE_ENTRY` | Practice 组 | 补登 | 常在该组 | 无；诚实补登不占提醒额度 | 无 | 补登写入练习账，口径须与正常计时一视同仁 | 无专项点名 | ⋯ 保留。不要再靠 H-08 的图标表达它 | 高：和 H-08 名字撞车 |
+| H-42 | `honesty` / 真正的补登 / `HONESTY_IDLE_ENTRY` | Practice 组 | `onHonesty` → `honestyCheckIn.openDurationChoices({ force: true })` | 常在该组 | 无；不占提醒额度 | 无 | 补登写入练习账，与正常计时一视同仁 | `idleChromeOrchestration.test.js` 锁 honesty ≠ five-moments | **建议**左栏 Today 一行带字入口（见开放项）；⋯ 行仍留。不记进「上次练习」 | 高：从首页金球拿走后发现性下降 |
 | H-43 | `confide` / You are not alone / `CONFIDE_MENU_LABEL` | Practice 组，右栏也有预览 | 倾诉 | 首包默认不挂（同 H-14） | 无 | 无 | 倾诉不存原句（既有原则，本表不改） | 菜单行 + H-21 | 右栏预览 + ⋯ 行都留，直到切换后按方向锁删重复入口 | 中 |
 | H-44 | `daily-noticing` `idle-daily-noticing` / 觉察一句 | Practice 组 | 觉察一句 | 常在该组 | 无 | 无 | 不存原句 | `testId` 已有 | ⋯ | 低 |
 | H-45 | `contemplative-inquiry` `idle-contemplative-inquiry` / 静观提问 | Practice 组 | 静观提问 | `isContemplativeInquiryMenuVisible()` | 无 | 无 | 无 | 无专项点名 | ⋯ | 低 |
@@ -75,8 +75,8 @@
 | H-52 | `contemplative-archive-seal:ca-01` … `ca-12` / 静思典藏十二印 | 同上，来自 `contemplativeArchiveSealMenus` | 各印自己的卡 | 只列出已解锁的 | 逐枚解锁 | 无 | 解锁列表 | 无专项点名 | 右栏「还有 N 枚」点进完整页，首页不铺十二枚 | 低 |
 | H-53 | `wallpapers` / 壁纸 | Inspiration 组 | 壁纸 | 常在该组 | 无 | 无 | 无 | 无专项点名 | ⋯ 或静礼完整页 | 低 |
 | H-54 | `art-collection` `idle-art-collection` / 画集 | Inspiration 组 | 画集；购买走单独结账，不在本表改 | 常在该组 | 购买在画集里，不在首页 | 无 | 无 | 无专项点名 | ⋯。付款路径保持原卡 | 中 |
-| H-55 | `quiet-together` / 安静地在一起 | You are not alone 组 | 该页 | 常在该组 | 无 | 无 | 无 | 无专项点名 | 右栏陪伴的二级页，首页一行预览即可 | 低 |
-| H-56 | `focus-circle` / 同心圆 | 同上 | 该页 | 常在该组 | 无 | 无 | 无 | 无专项点名 | 同 H-55 | 低 |
+| H-55 | `quiet-together` / 安静地在一起 | You are not alone 组 | `quietTogetherPanelUI.openPanel` | 菜单常在。偏好缺省开（没写键 = 参加）。倾诉关着时仍在 | 无 | 无 | `focus-tiger.quiet-together.v1` | `quietTogetherPreference.js` | **倾诉关着时建议做右栏第一行陪伴** | 中：现在右栏没有这一行 |
+| H-56 | `focus-circle` / 同心圆 | 同上 | `focusCirclePanelUI.openPanel` | 菜单常在。客户端在有云地址且查询不是 `0` 时开启。与倾诉闸独立 | 无付费锁 | 无 | `focus-tiger.focus-circle.v1` | `isFocusCircleClientEnabled` | 可跟在 H-55 下一行，不要当倾诉关着时的唯一主角 | 低 |
 | H-57 | `community` / 社区 | 同上 | 社区 | 常在该组 | 无 | 无 | 无 | 无专项点名 | ⋯ | 低 |
 | H-58 | `co-practice-contract` `idle-co-practice-contract` / 阿寅怎么说话 | Preferences · Experience | 子页 | 常在 | 无 | 无 | 无 | `testId` 已有 | ⋯ | 低 |
 | H-59 | `reminder` / 提醒 / `reminder.setting_title` | Preferences | 提醒子页 | `reminderAvailable` | 无 | 无 | 提醒设置 | 无专项点名 | ⋯。角落开关清场后不要再露一颗无字钮 | 低 |
@@ -110,18 +110,18 @@
 | H-87 | E09 Five Moments Compass 首卡 | 开场卡片 | 指南卡 | 见过则不再 | 无 | defer | `focus-tiger.five-moments-compass-seen.v1` | 首卡场景；审计标过 gap | 冷启动队列。问号简介里不要再链它 | 中 |
 | H-88 | E10 Wellness 免责首卡 | 开场或问号 | 免责 | 默认不自动弹 | 无 | defer | `?wellnessFirst=1` | wellness 场景 | 冷启动 / 问号。不进三区 | 低 |
 | H-89 | E11 摸头发现提示 | 阿寅身上 | 提示可点区域，见 H-26 | 忙或吹花时不出 | 无 | 冷启动；`overlayBusy` | `focus-tiger.idle-yin-tap-hint.v1` | 摸头场景 | 留在阿寅上 | 高 |
-| H-90 | E12 应用内提醒横幅 + 鹦鹉 | 横幅 | 提醒确认 | 开场占用结束后再放 | 无 | 冷启动互斥 | 提醒时刻 | 场景 A/P3/V。审计在 2026-09-11 标过确认钮 gap，本轮没重验是否已好 | 冷启动之后的横幅，不改顺序 | 中 |
+| H-90 | E12 应用内提醒横幅 + 鹦鹉 | `#in-app-reminder-banner` | 只有关闭钮 `#in-app-reminder-banner-dismiss`，没有「确认」钮。鹦鹉在横幅出现时播 | 开场占用结束后再放 | 无 | 冷启动互斥 | 提醒时刻 | `InAppReminderBannerUI.js` · `e2e/in-app-reminder.spec.js` | 冷启动之后的横幅，不改顺序 | 低：2026-09-11 的「确认钮」对的是设置里保存，不是这条横幅。设置反馈见 `a9eb666c` |
 | H-91 | E13 自动提示气泡 | 各控件旁 | 提示 | 自动优先级；专注和回看时不抢 | 无 | 提示系统 | `OnboardingHintsStore` | `HINTS_WIRING.md` | 跟着被提示的控件走，不新做一层 | 低 |
 | H-92 | E14 Purpose / Privacy | 问号路径 | 目的与隐私卡 | 不是默认冷启动 | 无 | 会挡住别的首卡 | 无 | Privacy e2e | 问号 / 帮助，不进三区 | 低 |
-| H-93 | E15 目标问答首卡 | 冷启动 defer | 目标卡 | 审计写在吹花气泡之后、指南针卡之前 | 无 | 冷启动第一幕 | 审计所述 | 审计写已拍板。**选择器本轮没再打开目标卡源文件，不写 DOM id** | 冷启动队列 | 中：选择器待 Phase 1 开工时对一下 |
+| H-93 | E15 目标问答首卡 / `ColdStartGoalCardUI` | 冷启动 defer | 四选一，写入会话选择 | 首次；见过则不再 | 无 | `FIRST_CARD_DEFER_PRIORITY`：吹花欢迎之后、成长指南针与 wellness 首卡之前 | `COLD_START_GOAL_*` 键 | `ColdStartGoalCardUI.js` | 冷启动队列。`data-testid=cold-start-goal-card`；选项 `cold-start-goal-${id}` | 中 |
 
-挥手：首页可点名单里没有单独的挥手按钮。它是精灵自己的表现，不是入口。睡眠和吹花见 H-82、H-80，都是自动开场，不是钮。
+挥手：**不是首页入口，不新增 H-ID。** 首页可点 chrome 没有挥手钮。`welcomeBack` 停接线（`SHARED_RESOURCES.md`）。`yin-coin-wave-play` 在珍藏面板底栏，属于 H-48 打开之后的点播，不是 Idle 首页。睡眠和吹花见 H-82、H-80，都是自动开场。
 
 ## 差异清单
 
 | 哪里 | 文档或口头 | 代码 |
 |---|---|---|
-| 倾诉是否在首页 | 本工作区读到的闸是「条件满足才显示」 | `origin/develop` 上 #1997（`07f7d95d`）把 `CONFIDE_USER_MOUNT_ENABLED` 设为关。首包默认不挂倾诉耳、菜单行和右栏预览；QA 用 `?confide=1`。功能不删，只是现在看不见。本表 H-14 / H-21 / H-43 的「可见」按这个最新提交，不按落后的工作区 |
+| 倾诉是否在首页 | 旧工作区曾写成「条件满足才显示」 | `origin/develop@07f7d95d` #1997：`CONFIDE_USER_MOUNT_ENABLED` 为关。首包默认不挂耳、菜单行、右栏预览；QA 用 `?confide=1` |
 | 扇形菜单 | 普查 §5 仍指向 150° 扇面 Brief；旧说法是围着 ⋯ 的圆标 | 2026-11-17 的首页锁已改成右侧文字名单。按钮 id 仍叫 `ft-wide-more-radial`，避免旧脚本找不到。现在不是扇形 |
 | 左球 | `idleChromeOrchestration.js` 注释写 Breath 是首页左球，并且不进菜单 | 宽屏/窄屏左球是快速开始（H-06）。微仪式入口在清场时被藏（H-34） |
 | 第三颗球 | 口头「Honesty 补登」或「Five Moments」 | 同一颗钮：id 和图片像补登，无障碍文案和点击都是一天时刻（H-08）。真正的补登是菜单行 H-42 |
@@ -136,16 +136,37 @@
 
 核对方式：上面每一行都能在本文件「总表」的 ID 对上读过的函数或节点。没有用口头计划填「代码里一定有」。
 
-## 待确认清单
+## 抽查记录（T0-1b-2）
 
-| 项 | 已读到的证据 | 还缺什么 |
+人工对照 `origin/develop@07f7d95d` 源码，确认「点了去哪」和「可见条件」。
+
+| ID | 核对 | 结论 |
 |---|---|---|
-| H-12 音符在纯空闲能不能打开 | `AmbientSoundscapeUI` 点击时若 `_sessionActive` 为假，只出受阻提示 | 谁把 `_sessionActive` 设为真。本轮不猜「空闲一定能开」或「一定不能」 |
-| H-33「上次的练习」读哪 | 主按钮现在只点 `#btn-focus`。日期存在 `growthStateV1.lastPracticedDate`。码头有陪伴方式面板 | 没有名为上次预设的存储。Phase 1 必须指定读现有哪一个选择，见方向锁 |
-| H-34 微仪式和左球是不是同一个 | CSS 类名、编排注释、快速开始按钮三者名称不同 | 点击函数没追完，不把它写成快速开始 |
-| H-90 提醒确认钮 | 2026-09-11 审计标 gap | 本轮没重跑、没查后来的修复提交 |
-| H-93 目标卡的 DOM id | 冷启动审计有 E15 的顺序 | 没打开目标卡源文件 |
-| 挥手 | 可点 chrome 无此钮 | 若只是精灵动画，就不是迁移项 |
+| H-03 | `WeeklyPracticeHeatmap.js` `_build`：`.growth-journey-home-line` 点击 `_onOpenJourney` | 一致 |
+| H-05 | `WideIdleMoreMenu._proxyHome('sit')` 去点 `#btn-focus`；隐藏条件与坐下球同步 | 一致 |
+| H-08 | `_proxyHome('honesty')` 调用 `onFiveMoments`，不是 `onHonesty` | 一致（名字容易看错，行为对） |
+| H-09 | `_sync`：叠层 suppress 时 `showMore` 仍可走逃生；不读 overlay 仲裁来决定渲染 | 一致 |
+| H-11 | `SupportYinModalUI.js` `#yin-support-fab` | 一致 |
+| H-13 | `LanguagePreferenceUI.js` `#language-preference-fab` 打开语言面板 | 一致 |
+| H-26 | `IdleYinTapAnchorUI` `idle-yin-tap-hit` → `onTap` | 一致 |
+| H-31 | `#btn-focus` 在 `#session-start-dock`；空闲由 H-05/H-07 代点 | 一致 |
+| H-37 | `buildEmailJourneyAccountMenuRow` 列表顶行；商店渠道隐藏 | 一致 |
+| H-78 | `menuFavoritesStore.js` 只插入菜单组，首页无条 | 一致 |
+
+另核对倾诉三件：H-14 / H-21 / H-43 在 #1997 后默认不挂，H-21 `_syncConfideRow` 用 `shouldShowConfideEarChrome`，闸关则 `hidden`。一致。
+
+## 已关闭的待确认（T0-1b-3）
+
+| 项 | 结论 |
+|---|---|
+| H-12 | 角落钮空闲故意只出受阻提示；`setSessionActive` 由专注开始/结束调用。空闲打开曲目单走菜单 Sound。不是漏修 |
+| H-33 | 陪伴方式键 ≠ 上次练习种类。见开放项字段草案 |
+| H-34 | 点击打开一分钟呼吸时长选择，不是快速开始。产品面不再挂出该钮 |
+| H-90 | 横幅只有关闭，没有确认。审计里的确认钮是提醒设置保存 |
+| H-93 | `ColdStartGoalCardUI`，`data-testid=cold-start-goal-card` |
+| 挥手 | 不是首页入口，不新增编号 |
+
+本表待确认清单：**空**。需要产品负责人拍板的三项（窗口、陪伴行、补登）不在本表，写在开放项。
 
 ## 风险汇总（高）
 
@@ -177,4 +198,5 @@
 1. H-08 的图片和 id 像补登，点击是一天时刻。用户会觉得图标没有意义。修它属于 Phase 1 的贴标签，不在本轮改代码。
 2. 注释仍写左球是 Breath，按钮已是快速开始。
 3. 普查 §5 仍像扇形还在。现网第一眼已是侧边名单。
-4. 没有「上次练习种类」的存储，但主按钮的决定已经假设有。Phase 1 第一刀要先定字段，否则会做成一套新菜单。
+4. 没有「上次练习种类」的存储。草案见开放项；本轮不实现。
+5. H-34 一分钟呼吸在产品面不再挂出，菜单也没有 breath 行。若白名单要记住它，「换一种」必须能调处理函数。本轮不修。

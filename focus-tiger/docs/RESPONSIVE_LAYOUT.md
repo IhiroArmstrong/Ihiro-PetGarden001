@@ -112,7 +112,7 @@
 |---|---|---|
 | **narrow** | `< 480px`（实现：`max-width: 479px`） | 小屏手机竖屏；最严 P1 验收；启用 `NarrowIdleShell`（ActionBar + 上滑抽屉） |
 | **medium** | `480px – 899px` | 大屏手机 / 竖屏平板；Idle 底栏仍走宽屏清场（Sit · ⚡ · ⋯） |
-| **wide** | `≥ 900px` | 桌面与横屏手机（视高度而定） |
+| **wide** | `≥ 900px` | 桌面与横屏手机（视高度而定）。**首页 v2 三列只用这一档**（见 [`HOME_LAYOUT.md`](./HOME_LAYOUT.md)；待实现）。**不**改上面的 480 抽屉边界。桌面壳首次窗口 1100×760，结论见 [`HOME_LAYOUT_OPEN_ITEMS.md`](./HOME_LAYOUT_OPEN_ITEMS.md) |
 
 实现时优先 **mobile-first 或 narrow 先验**：先保证 320px 不炸，再在 `min-width` 上 enrich。
 
@@ -260,6 +260,7 @@
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| 1.14 | 2026-12-07 | 指针：首页 v2 三列用 §4.1 wide（≥900），不改 480 抽屉 |
 | 1.13 | 2026-08-19 | 原则 A：低配 ≤8.5 GiB（Mac 与 Windows）默认不出本地智能体入口 |
 | 1.12 | 2026-08-18 | 原则 A：本地智能体故意不对等（仅 Electron 宽屏；375 无该能力不算漏适配） |
 | 1.10 | 2026-07-30 | 工程债：Task 3 阶段 2（`IdleChromeFacade`） |
