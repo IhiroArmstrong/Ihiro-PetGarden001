@@ -38,10 +38,6 @@ export function shouldAssertA13SurfaceVisible(
   if (surface.visibilityDependsOn !== 'confide-user-or-harness') {
     return true
   }
-  const harnessSearch =
-    surface.shellQuery && surface.shellQuery.confide === '1'
-      ? 'confide=1'
-      : search
   if (!isConfideLocaleAllowed(locale)) return false
-  return mountEnabled === true || isConfideDevHarness(harnessSearch)
+  return mountEnabled === true || isConfideDevHarness(search)
 }

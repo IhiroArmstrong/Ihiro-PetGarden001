@@ -4200,7 +4200,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - 睡态唤醒（交叉 AD · #491）：在 DORMANT 或 `sleeping` / `cloakSleep` 姿态下（见 场景 D 步 1–2 或 场景 AD 深夜窗）
 
 **Then**
-- 开 Confide（harness ⋯ 行或倾听耳）→ 0–1 秒内 `dormantWake` 播放，面板出现后 Yin 须为 idle 坐姿（禁止背景仍 sleeping / 披毯睡）。倾听耳第二入口经 `confideToYinUI.open()` 同路径。
+- 开 Confide（倾听耳；菜单行没有）→ 0–1 秒内 `dormantWake` 播放，面板出现后 Yin 须为 idle 坐姿（禁止背景仍 sleeping / 披毯睡）。倾听耳第二入口经 `confideToYinUI.open()` 同路径。
 
 ---
 ## 场景 AE：AE · Electron L1（宽屏壳 · #362 已合）
@@ -6211,7 +6211,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - AD-2 · Welcome 后短切 tab：本页已 Welcome / Idle → 切到其他标签约 1 分钟再回 → 仍 Idle 醒着，不得披毯（#341）。
 - AD-6 · hidden≥2h 回前台（无叠层）：窗口 hidden ≥2h 再 visible，且 无 Reflection/Arrival/Honesty/Support 叠层 → 可按拍板进 DORMANT
 - AE-6 · 睡态唤醒（交叉 AD · #491）：DORMANT 或 sleeping 姿态下 → ⋯ Chat with Yin 或倾听耳 → 0–1 秒内 `dormantWake`，玻璃卡后 Yin 为 i
-- AE-6 · 睡态唤醒（交叉 AD · #491）：在 DORMANT 或 `sleeping` / `cloakSleep` 姿态下（见 场景 D 步 1–2 或 场景 AD 深夜窗）→ 开 Confide（ha
+- AE-6 · 睡态唤醒（交叉 AD · #491）：在 DORMANT 或 `sleeping` / `cloakSleep` 姿态下（见 场景 D 步 1–2 或 场景 AD 深夜窗）→ 开 Confide（倾听
 - AF-1 · 首次披露：清 `focus-tiger.presence-signals-disclosure-seen.v1` → `?product=1` → Sit → Arrival → Notice 任点 
 - AI-2 · DEV 清 6 whitelist key（保留 `focus-tiger.practice-backup.v1`）→ 硬刷新 → 约 2.5s 后自动恢复。
 - AJ-1 · 前置：`VITE_CLOUD_API_BASE_URL` 指向生产 Worker；Safari 用 `http://127.0.0.1:5173/?product=1`；先清 `localStorag

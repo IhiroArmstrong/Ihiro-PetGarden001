@@ -16,13 +16,13 @@ import {
 } from './confideUserVisibilityGate.js';
 import { isConfideSafetyCorpusOk } from './confideCorpus.js';
 
-test('safety copy is human-ok; product mount on for non-ja first ship', () => {
+test('safety copy is human-ok; product mount off for first invite package', () => {
   assert.equal(isConfideSafetyCorpusOk(), true);
-  assert.equal(CONFIDE_USER_MOUNT_ENABLED, true);
+  assert.equal(CONFIDE_USER_MOUNT_ENABLED, false);
   assert.equal(isConfideLocaleAllowed('en'), true);
   assert.equal(isConfideLocaleAllowed('zh'), true);
   assert.equal(isConfideLocaleAllowed('ja'), false);
-  assert.equal(isConfideUserVisible({ locale: 'en' }), true);
+  assert.equal(isConfideUserVisible({ locale: 'en' }), false);
   assert.equal(isConfideUserVisible({ locale: 'ja' }), false);
 });
 
@@ -79,10 +79,10 @@ test('chrome stage: only idle allowed', () => {
   assert.equal(isConfideChromeStageAllowed('bridge'), false);
 });
 
-test('canOpenConfidePanel: English idle mount on; Japanese UI never opens', () => {
+test('canOpenConfidePanel: mount off blocks real users; Japanese UI never opens', () => {
   assert.equal(
     canOpenConfidePanel({ search: '', stage: 'idle', locale: 'en' }),
-    true
+    false
   );
   assert.equal(
     canOpenConfidePanel({ search: '', stage: 'idle', locale: 'ja' }),
@@ -167,7 +167,7 @@ test('canOpenConfidePanel: ?confide=1 ignored when QA harness is off (production
 test('ear chrome visibility matches canOpen (no dead click)', () => {
   assert.equal(
     shouldShowConfideEarChrome({ search: '', stage: 'idle', locale: 'en' }),
-    true
+    false
   );
   assert.equal(
     shouldShowConfideEarChrome({ search: '', stage: 'idle', locale: 'ja' }),

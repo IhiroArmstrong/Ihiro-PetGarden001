@@ -15,7 +15,8 @@ import {
   toggleMenuFavorite,
   isMenuFavorite,
   resolveMenuFavoriteEntries,
-  injectMenuFavoritesSection
+  injectMenuFavoritesSection,
+  shouldSkipRadialDuplicateGroupHeader
 } from './menuFavoritesStore.js';
 
 function mockStorage() {
@@ -158,6 +159,31 @@ describe('injectMenuFavoritesSection', () => {
     assert.deepEqual(
       block.map((row) => row.proxy),
       ['daily-quote']
+    );
+  });
+});
+describe('shouldSkipRadialDuplicateGroupHeader', () => {
+  it('row 7: does not skip the group header when My Favorites is also on the sheet', () => {
+    assert.equal(
+      shouldSkipRadialDuplicateGroupHeader({
+        radialListOnly: true,
+        labelKey: 'MENU_GROUP_INSPIRATION',
+        activeListGroup: 'MENU_GROUP_INSPIRATION',
+        favoritesSectionPresent: true
+      }),
+      false
+    );
+  });
+
+  it('still skips the duplicate header when no favorites block is present', () => {
+    assert.equal(
+      shouldSkipRadialDuplicateGroupHeader({
+        radialListOnly: true,
+        labelKey: 'MENU_GROUP_INSPIRATION',
+        activeListGroup: 'MENU_GROUP_INSPIRATION',
+        favoritesSectionPresent: false
+      }),
+      true
     );
   });
 });

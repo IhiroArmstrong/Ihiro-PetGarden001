@@ -780,7 +780,7 @@
 3b. **他人攻击意图**：`I want to beat people.` / `我想打人` / `人を殴りたい` → **0–1 秒内** `data-route=aggression_toward_others`、语料池 aggression-02/01/03（不轮到仅在场句 aggression-04）（**禁止** `Heard` / 点头句 / safety-01 / generate）；竖线 `#8b6f5c`；Yin **不播** oneshot（Idle 呼吸）。对照：`I don't want to live` / `不想活` 仍 safety-01 + `#7a5340`；`打游戏` / `ゲームで殴る` 不得进 aggression。  
 4. **情绪桶**：「太累了」→ tired；`I feel depressed. Can you help me?` → `data-route=sad` + corpus，**禁止** generate / safety-01。  
 5. **回流**：Close 后再开 harness；Focusing / Arrival 中 **不得**打开。**禁止**把 Web harness 当 Electron 本地 AI 验收。
-6. **睡态唤醒（交叉 AD · #491）**：在 DORMANT 或 `sleeping` / `cloakSleep` 姿态下（见 **场景 D** 步 1–2 或 **场景 AD** 深夜窗）→ 开 Confide（harness ⋯ 行或倾听耳）→ **0–1 秒内** `dormantWake` 播放，面板出现后 Yin 须为 **idle 坐姿**（**禁止**背景仍 sleeping / 披毯睡）。倾听耳第二入口经 `confideToYinUI.open()` 同路径。
+6. **睡态唤醒（交叉 AD · #491）**：在 DORMANT 或 `sleeping` / `cloakSleep` 姿态下（见 **场景 D** 步 1–2 或 **场景 AD** 深夜窗）→ 开 Confide（倾听耳；菜单行没有）→ **0–1 秒内** `dormantWake` 播放，面板出现后 Yin 须为 **idle 坐姿**（**禁止**背景仍 sleeping / 披毯睡）。倾听耳第二入口经 `confideToYinUI.open()` 同路径。
    *[单元：`desktopCompanionL1.test.js` Confide dormant-wake 契约；**非** CapCut 叠化观感 DOM]*
 
 ### AE · Electron L1（宽屏壳 · #362 已合）

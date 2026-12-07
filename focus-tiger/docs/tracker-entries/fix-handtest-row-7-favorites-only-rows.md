@@ -1,0 +1,1 @@
+| 行 7 收藏区不画非收藏行 | UI/交互 | 待人工测试 | **主路径（宽 ≥480 · `?product=1`）**：⋯ → Inspiration，点心形收一句。见「我的常用」只有刚收的那行；下面组行须有组标题，不得像收藏续行。**回流**：取消心形后收藏区消失。**自动化**：`menuFavoritesStore.test.js` · `WideIdleMoreMenu.test.js` · `e2e/handtest-row-7-favorites-only.spec.js`。 | 11/27 原话：收藏区出现不是收藏的行 | — | — | `http://127.0.0.1:5173/?product=1` · `#ft-wide-more-menu` | 2026-12-06 |

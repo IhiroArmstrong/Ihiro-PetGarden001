@@ -157,3 +157,28 @@ export function resolveMenuFavoriteEntries(entries, favoriteIds) {
   }
   return out;
 }
+
+/**
+ * When a group sheet also paints My Favorites, keep the group's own header.
+ * Skipping it left unfavorited rows unlabeled under 收藏区 (11/27 row 7).
+ *
+ * @param {{
+ *   radialListOnly: boolean,
+ *   labelKey: string,
+ *   activeListGroup: string | null,
+ *   favoritesSectionPresent: boolean
+ * }} opts
+ * @returns {boolean}
+ */
+export function shouldSkipRadialDuplicateGroupHeader(opts) {
+  const radialListOnly = Boolean(opts?.radialListOnly);
+  const labelKey = opts?.labelKey || '';
+  const activeListGroup = opts?.activeListGroup || '';
+  const favoritesSectionPresent = Boolean(opts?.favoritesSectionPresent);
+  if (!radialListOnly) return false;
+  if (labelKey !== activeListGroup) return false;
+  if (favoritesSectionPresent && activeListGroup !== 'MENU_GROUP_MY_FAVORITES') {
+    return false;
+  }
+  return true;
+}
