@@ -1,6 +1,6 @@
 # 首页 v2 空间结构（HOME_LAYOUT）
 
-> **状态**：Phase 0 方向锁。没有运行时代码。Phase 1 的实现 Brief 引用本文件，并以 [`HOME_INVENTORY.md`](./HOME_INVENTORY.md) 的 ID 为总账。  
+> **状态**：方向锁。Phase 1a 运行时开关默认关（`homeLayoutV2` / `?homeLayout=v2` / `body.ft-home-layout-v2`）。Phase 1 的实现 Brief 引用本文件，并以 [`HOME_INVENTORY.md`](./HOME_INVENTORY.md) 的 ID 为总账。  
 > **从属**：[`PRODUCT_POSITIONING.md`](./PRODUCT_POSITIONING.md) · [`HOME_UX_ARCHITECTURE.md`](./HOME_UX_ARCHITECTURE.md) · [`GROWTH_JOURNEY.md`](./GROWTH_JOURNEY.md) · [`MENU_CHROME_CENSUS.md`](./MENU_CHROME_CENSUS.md) · [`RESPONSIVE_LAYOUT.md`](./RESPONSIVE_LAYOUT.md) · [`SANCTUARY_UI_ART_DIRECTION.md`](./SANCTUARY_UI_ART_DIRECTION.md) · T0-1b 结论 [`HOME_LAYOUT_OPEN_ITEMS.md`](./HOME_LAYOUT_OPEN_ITEMS.md)  
 > **产品名**：Samatia。示意图里的 Smartia 不采用。  
 > **立场**：下面的既有约束是验收项。和示意图冲突时，写在「冲突」里并给出建议，不作为停做的理由。
@@ -156,6 +156,19 @@ H-79 到 H-93 的先后不因 DOM 为了三列而重排。布局可以改视觉�
 - 截图快照：空闲首页桌面和 375 各留一张。现有快照规格的文件名在实现时从 e2e 里对，本锁不猜文件名。
 - 固定 QA 树上由产品负责人本人点过首页 v2，才算能把 v2 当成默认。这一条是发布门闩，不在本文件里定新的首包日期。
 - 手测账里「菜单结构」那一行并入 Phase 1 的菜单验收。其他进行中的手测单不因为首页停。
+
+## Phase 1a 容器契约（运行时）
+
+开关名 `homeLayoutV2`，本机 key `focus-tiger.home-layout-v2.v1`，**默认关**。查询参数 `?homeLayout=v2` 只给 QA，优先于本机、不写盘。打开后 `body` 带 `ft-home-layout-v2`，并按宽度带一档：`ft-home-v2-phone`（≤479）/ `ft-home-v2-tablet`（480–899）/ `ft-home-v2-desktop`（≥900）。
+
+| 容器 | ID | 本刀挂什么 |
+|---|---|---|
+| 左 | `#ft-home-v2-left` | H-01 `#focus-hud`、H-02/H-03 所在 `#weekly-practice-heatmap-cluster` |
+| 中 | `#ft-home-v2-center` | 占位。问候与主按钮仍在现有 `#ft-wide-home-ctas` / `#ft-narrow-home-ctas`（标 `data-ft-home-v2-region=center`），不挪出码头，避免拆 ⋯ 行 |
+| 右 | `#ft-home-v2-right` | H-20 `#ft-home-zone-memories`（预览行可见闸不变）。v2 开且 480–899 时此区改到底部列表，**不是**右栏三列 |
+| 底 | `#ft-home-v2-journey` | 空、隐藏。H-03 仍在左区；Phase 2 才接底部条 |
+
+480 抽屉 / 宽屏 ⋯ 仍按 480。v2 只改「右栏从几宽开始」。开关关：不建这些容器，H-20 仍 ≥480 画右栏。
 
 ## 切换策略
 

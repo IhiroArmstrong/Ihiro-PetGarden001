@@ -1,0 +1,198 @@
+/**
+ * Focus Tiger™ is a product of Twinsology.
+ * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
+ */
+
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, it } from 'node:test';
+import {
+  HOME_LAYOUT_V2_BODY_CLASS,
+  HOME_LAYOUT_V2_REGION_IDS,
+  HOME_LAYOUT_V2_STORAGE_KEY,
+  applyHomeLayoutV2Chrome,
+  homeLayoutV2Band,
+  homeLayoutV2IsRightColumn,
+  homeLayoutV2IsStacked,
+  homeLayoutV2IsThreeColumn,
+  isHomeLayoutV2Enabled
+} from './homeLayoutV2.js';
+
+describe('homeLayoutV2 switch', () => {
+  it('defaults off', () => {
+    const storage = { getItem() { return null; } };
+    assert.equal(isHomeLayoutV2Enabled({ search: '', storage }), false);
+    assert.equal(isHomeLayoutV2Enabled({ search: '?', storage }), false);
+  });
+
+  it('query param beats local storage', () => {
+    const on = { getItem() { return '1'; } };
+    const off = { getItem() { return null; } };
+    assert.equal(
+      isHomeLayoutV2Enabled({ search: '?homeLayout=v2', storage: off }),
+      true
+    );
+    assert.equal(
+      isHomeLayoutV2Enabled({ search: '?homeLayout=off', storage: on }),
+      false
+    );
+    assert.equal(
+      isHomeLayoutV2Enabled({ search: '', storage: on }),
+      true
+    );
+  });
+});
+
+describe('homeLayoutV2 bands', () => {
+  it('keeps today right-column at 480 when the switch is off', () => {
+    assert.equal(homeLayoutV2IsRightColumn(false, 480), true);
+    assert.equal(homeLayoutV2IsRightColumn(false, 899), true);
+    assert.equal(homeLayoutV2IsThreeColumn(false, 1100), false);
+  });
+
+  it('retracts the right column for 480-899 when v2 is on', () => {
+    assert.equal(homeLayoutV2Band(375), 'phone');
+    assert.equal(homeLayoutV2Band(480), 'tablet');
+    assert.equal(homeLayoutV2Band(899), 'tablet');
+    assert.equal(homeLayoutV2Band(900), 'desktop');
+    assert.equal(homeLayoutV2IsRightColumn(true, 480), false);
+    assert.equal(homeLayoutV2IsRightColumn(true, 899), false);
+    assert.equal(homeLayoutV2IsRightColumn(true, 900), true);
+    assert.equal(homeLayoutV2IsStacked(true, 768), true);
+    assert.equal(homeLayoutV2IsThreeColumn(true, 899), false);
+    assert.equal(homeLayoutV2IsThreeColumn(true, 900), true);
+    assert.equal(homeLayoutV2IsThreeColumn(true, 1100), true);
+  });
+
+  it('reflows 375 → 600 → 1100 → 600 → 375 without duplicating bands', () => {
+    const path = [375, 600, 1100, 600, 375].map((w) => ({
+      w,
+      band: homeLayoutV2Band(w),
+      three: homeLayoutV2IsThreeColumn(true, w),
+      right: homeLayoutV2IsRightColumn(true, w)
+    }));
+    assert.deepEqual(
+      path.map((row) => row.band),
+      ['phone', 'tablet', 'desktop', 'tablet', 'phone']
+    );
+    assert.deepEqual(
+      path.map((row) => row.three),
+      [false, false, true, false, false]
+    );
+    assert.deepEqual(
+      path.map((row) => row.right),
+      [false, false, true, false, false]
+    );
+  });
+});
+
+describe('homeLayoutV2 chrome', () => {
+  it('does not stamp body or regions when off', () => {
+    const previous = globalThis.document;
+    const classes = new Set();
+    const nodes = new Map();
+    const body = {
+      classList: {
+        toggle(name, on) {
+          if (on) classes.add(name);
+          else classes.delete(name);
+        }
+      }
+    };
+    globalThis.document = {
+      body,
+      getElementById: (id) => nodes.get(id) || null,
+      createElement() {
+        return { id: '', dataset: {}, hidden: false };
+      },
+      head: { appendChild() {} }
+    };
+    try {
+      const out = applyHomeLayoutV2Chrome({
+        search: '',
+        storage: { getItem() { return null; } },
+        widthPx: 1100
+      });
+      assert.equal(out.enabled, false);
+      assert.equal(classes.has(HOME_LAYOUT_V2_BODY_CLASS), false);
+      assert.equal(nodes.size, 0);
+    } finally {
+      globalThis.document = previous;
+    }
+  });
+
+  it('stamps body class and four region ids when on', () => {
+    const previous = globalThis.document;
+    const classes = new Set();
+    const nodes = new Map();
+    const bodyChildren = [];
+    const body = {
+      classList: {
+        toggle(name, on) {
+          if (on) classes.add(name);
+          else classes.delete(name);
+        }
+      },
+      appendChild(el) {
+        bodyChildren.push(el);
+        if (el.id) nodes.set(el.id, el);
+      }
+    };
+    globalThis.document = {
+      body,
+      head: { appendChild() {} },
+      getElementById: (id) => nodes.get(id) || null,
+      createElement() {
+        return {
+          id: '',
+          dataset: {},
+          hidden: false,
+          parentElement: null,
+          nextSibling: null,
+          isConnected: true,
+          appendChild() {},
+          remove() {},
+          removeAttribute() {},
+          setAttribute() {}
+        };
+      }
+    };
+    try {
+      const out = applyHomeLayoutV2Chrome({
+        search: '?homeLayout=v2',
+        storage: { getItem() { return null; } },
+        widthPx: 1100
+      });
+      assert.equal(out.enabled, true);
+      assert.equal(out.band, 'desktop');
+      assert.equal(classes.has(HOME_LAYOUT_V2_BODY_CLASS), true);
+      assert.equal(classes.has('ft-home-v2-desktop'), true);
+      for (const id of Object.values(HOME_LAYOUT_V2_REGION_IDS)) {
+        assert.equal(Boolean(nodes.get(id)), true, id);
+      }
+      assert.equal(nodes.get(HOME_LAYOUT_V2_REGION_IDS.journey).hidden, true);
+      assert.equal(HOME_LAYOUT_V2_STORAGE_KEY, 'focus-tiger.home-layout-v2.v1');
+    } finally {
+      globalThis.document = previous;
+    }
+  });
+});
+
+describe('homeLayoutV2 visible placement', () => {
+  const src = readFileSync(
+    join(dirname(fileURLToPath(import.meta.url)), 'homeLayoutV2.js'),
+    'utf8'
+  );
+
+  it('pulls fixed home pieces into the boxes and stacks 480-899', () => {
+    assert.match(src, /body\.ft-home-layout-v2 #focus-hud/);
+    assert.match(src, /position: relative !important/);
+    assert.match(src, /ft-home-v2-tablet #ft-home-v2-right/);
+    assert.match(src, /ft-home-v2-desktop #ft-home-v2-left/);
+    assert.match(src, /max-height: 72px/);
+    assert.match(src, /max-height: 620px/);
+  });
+});
+

@@ -45,6 +45,7 @@ import {
 } from '../core/wideMenuRadialLayout.js';
 import { Z } from './zIndexLayers.js';
 import { HomeThreeZoneUI } from './HomeThreeZoneUI.js';
+import { applyHomeLayoutV2Chrome } from './homeLayoutV2.js';
 import {
   paintSecondaryChromeMenuRow,
   signedInPracticeEmailFromStorage
@@ -962,6 +963,7 @@ export class WideIdleMoreMenu {
     const showDockRise = wide && !this._idle;
 
     document.body.classList.toggle('ft-wide-park-secondary', park);
+    applyHomeLayoutV2Chrome();
     document.body.classList.toggle('ft-wide-show-dock-rise', showDockRise);
     document.body.classList.toggle(
       'ft-wide-more-open',
