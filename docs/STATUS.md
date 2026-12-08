@@ -7,7 +7,8 @@
 
 | 任务 | 已合并 PR | 进行中 PR |
 |---|---|---|
-| T115 | — | [#2018](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2018) |
+| T116 | [#2023](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2023) 2026-12-08 | — |
+| T115 | [#2018](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2018) 2026-12-08 | — |
 | T114 | [#2017](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2017) 2026-12-08 | — |
 | T113 | [#2010](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2010) 2026-12-08<br>[#2013](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2013) 2026-12-08<br>[#2014](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2014) 2026-12-08 | — |
 | T112 | [#2007](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2007) 2026-12-08 | — |
