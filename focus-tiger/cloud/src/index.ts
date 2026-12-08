@@ -54,6 +54,8 @@ import { handleStripeWebhook } from "./routes/stripeWebhook";
 import { handleVerifyTip } from "./routes/verifyTip";
 import { handleSubscribeNewsletter } from "./routes/subscribeNewsletter";
 import { handleUnsubscribeNewsletter } from "./routes/unsubscribeNewsletter";
+import { handleGetNewsletterDigestLatest } from "./routes/getNewsletterDigestLatest";
+import { handlePublishNewsletterDigest } from "./routes/publishNewsletterDigest";
 import { handleYpePersonalizationIngest } from "./routes/ypePersonalizationIngest";
 import { handleYpePersonalizationDelete } from "./routes/ypePersonalizationDelete";
 import { handleT54ResearchIngest } from "./routes/t54ResearchIngest";
@@ -124,7 +126,8 @@ export default {
 				url.pathname === "/api/growth-metrics-config" ||
 				url.pathname === "/api/lantern-presence" ||
 				url.pathname === "/api/focus-circle" ||
-				url.pathname === "/api/newsletter/subscribe")
+				url.pathname === "/api/newsletter/subscribe" ||
+				url.pathname === "/api/newsletter/digest/latest")
 		) {
 			return preflightResponse(origin);
 		}
@@ -169,6 +172,36 @@ export default {
 			});
 			if (unsubLimited) return unsubLimited;
 			return handleUnsubscribeNewsletter(request, env);
+		}
+
+		if (url.pathname === "/api/newsletter/digest/latest") {
+			if (request.method !== "GET") {
+				return withCors(
+					errorJson(405, "method_not_allowed", "Use GET"),
+					origin,
+				);
+			}
+			const digestReadLimited = enforceRateLimit(request, {
+				limit: RATE_LIMIT_PER_MINUTE,
+				bucketPrefix: "newsletter-digest-latest",
+			});
+			if (digestReadLimited) return withCors(digestReadLimited, origin);
+			return withCors(
+				await handleGetNewsletterDigestLatest(request, env),
+				origin,
+			);
+		}
+
+		if (url.pathname === "/api/newsletter/digest/publish") {
+			if (request.method !== "POST") {
+				return errorJson(405, "method_not_allowed", "Use POST");
+			}
+			const digestPubLimited = enforceRateLimit(request, {
+				limit: 6,
+				bucketPrefix: "newsletter-digest-publish",
+			});
+			if (digestPubLimited) return digestPubLimited;
+			return handlePublishNewsletterDigest(request, env, ctx);
 		}
 
 		if (url.pathname === "/api/restore/request-otp") {
