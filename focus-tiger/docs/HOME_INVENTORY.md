@@ -80,7 +80,7 @@
 | H-52 | `contemplative-archive-seal:ca-01` … `ca-12` / 静思典藏十二印 | 同上，来自 `contemplativeArchiveSealMenus` | 各印自己的卡 | 只列出已解锁的 | 逐枚解锁 | 无 | 解锁列表 | 无专项点名 | 右栏「还有 N 枚」点进完整页，首页不铺十二枚 | 低 |
 | H-53 | `wallpapers` / 壁纸 | Inspiration 组 | 壁纸 | 常在该组 | 无 | 无 | 无 | 无专项点名 | ⋯ 或静礼完整页 | 低 |
 | H-54 | `art-collection` `idle-art-collection` / 画集 | Inspiration 组 | 画集；购买走单独结账，不在本表改 | 常在该组 | 购买在画集里，不在首页 | 无 | 无 | 无专项点名 | ⋯。付款路径保持原卡 | 中 |
-| H-55 | `quiet-together` / 安静地在一起 | You are not alone 组 | `quietTogetherPanelUI.openPanel` | 菜单常在。偏好缺省开（没写键 = 参加）。倾诉关着时仍在 | 无 | 无 | `focus-tiger.quiet-together.v1` | `quietTogetherPreference.js` | **倾诉关着时建议做右栏第一行陪伴** | 中：现在右栏没有这一行 |
+| H-55 | `quiet-together` / 安静地在一起 | You are not alone 组 | `quietTogetherPanelUI.openPanel` | 菜单常在。偏好缺省开（没写键 = 参加）。倾诉关着时仍在 | 无 | 无 | `focus-tiger.quiet-together.v1` | `quietTogetherPreference.js` | **倾诉关着时建议做右栏第一行陪伴**；Phase 1c Brief 已锁，[`task-home-layout-phase1c.md`](./task-briefs/task-home-layout-phase1c.md)（**待实现**） | 中：现在右栏没有这一行 |
 | H-56 | `focus-circle` / 同心圆 | 同上 | `focusCirclePanelUI.openPanel` | 菜单常在。客户端在有云地址且查询不是 `0` 时开启。与倾诉闸独立 | 无付费锁 | 无 | `focus-tiger.focus-circle.v1` | `isFocusCircleClientEnabled` | 可跟在 H-55 下一行，不要当倾诉关着时的唯一主角 | 低 |
 | H-57 | `community` / 社区 | 同上 | 社区 | 常在该组 | 无 | 无 | 无 | 无专项点名 | ⋯ | 低 |
 | H-58 | `co-practice-contract` `idle-co-practice-contract` / 阿寅怎么说话 | Preferences · Experience | 子页 | 常在 | 无 | 无 | 无 | `testId` 已有 | ⋯ | 低 |
