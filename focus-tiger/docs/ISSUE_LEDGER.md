@@ -6,6 +6,7 @@ Confide 路由、语义、向量路由和算法盘点的依次跟进不在本表
 
 | 类型 | 问题描述 | 首次发现时间/来源 | 受影响项/范围 | 状态 |
 | --- | --- | --- | --- | --- |
+| 优化建议 | 缺 notifications：首页要入口；站内消息须含呼吸/专注/正念进展、personal growth/evolution、产品发布与系统消息；频控、不焦虑 | 2026-12-08 PO 口令 T112 文档刀 | [`issue-entries/docs-t112-notifications-brief.md`](./issue-entries/docs-t112-notifications-brief.md) · **T112** Brief | 跟进中 · **未经用户在固定 QA 树点过** |
 | 技术债 | 本机冒烟同一 Chromium 被前一条长用例拖住，重试只掩盖第一次超时 | 2026-12-06 对照实验 · PO 收口后登记 | [`issue-entries/docs-t111-smoke-per-file-chromium.md`](./issue-entries/docs-t111-smoke-per-file-chromium.md) · **T111** | 跟进中 |
 | 独立bug | 点「在场信号」报 onOpen：构造函数没存 handlers | 2026-12-04 夜间探索 / #1980 守卫旁注 | [`issue-entries/fix-presence-signals-onopen.md`](./issue-entries/fix-presence-signals-onopen.md) | 跟进中 |
 | 根因扇出 | 11/27 二十六行收工改为全绿且用户点过；12/8 只是检查点 | 2026-12-02 PO 拍板（覆盖 Look 不挡 / 麦克风不进本包） | [`issue-entries/docs-handtest-2026-11-27-po-2026-12-02.md`](./issue-entries/docs-handtest-2026-11-27-po-2026-12-02.md) | 跟进中 |
