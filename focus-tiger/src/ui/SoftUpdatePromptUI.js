@@ -10,6 +10,7 @@
 
 import { t, onLocaleChange } from '../locales/i18n.js';
 import { formatSoftUpdateLabel } from '../core/appVersionCheck.js';
+import { notifyProductReleaseIfLive } from '../core/inAppNotificationLiveService.js';
 import {
   DESKTOP_UPDATE_PHASES,
   desktopUpdateFailedActionsVisible
@@ -100,19 +101,27 @@ export class SoftUpdatePromptUI {
   setVersionLabel(versionLabel) {
     this._versionLabel = String(versionLabel || '').trim();
     this._refreshCopy();
+    if (this._revealed) {
+      notifyProductReleaseIfLive(this._versionLabel);
+    }
   }
 
   /**
    * @param {boolean} revealed
    */
   setRevealed(revealed) {
-    this._revealed = Boolean(revealed);
+    const next = Boolean(revealed);
+    const becameVisible = next && !this._revealed;
+    this._revealed = next;
     this.root.hidden = !this._revealed;
     this.root.setAttribute('aria-hidden', this._revealed ? 'false' : 'true');
     if (this._revealed) {
       this.element.classList.add('is-visible');
     } else {
       this.element.classList.remove('is-visible');
+    }
+    if (becameVisible) {
+      notifyProductReleaseIfLive(this._versionLabel);
     }
   }
 
