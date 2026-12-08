@@ -51,6 +51,7 @@ const RIGHT_NODE_IDS = Object.freeze(['ft-home-zone-memories']);
 /** @type {Map<HTMLElement, { parent: Node | null, next: Node | null }>} */
 const nodeHomes = new Map();
 let resizeBound = false;
+let homeLayoutV2ChromeNotifyFp = '';
 
 /**
  * @param {string} [search]
@@ -541,6 +542,14 @@ export function applyHomeLayoutV2Chrome(options = {}) {
   if (!resizeBound && typeof window !== 'undefined') {
     resizeBound = true;
     window.addEventListener('resize', () => applyHomeLayoutV2Chrome());
+  }
+
+  if (typeof document !== 'undefined' && typeof document.dispatchEvent === 'function') {
+    const notifyFp = `${enabled}|${band}`;
+    if (notifyFp !== homeLayoutV2ChromeNotifyFp) {
+      homeLayoutV2ChromeNotifyFp = notifyFp;
+      document.dispatchEvent(new CustomEvent('focus-tiger:home-layout-v2-chrome'));
+    }
   }
 
   return { enabled, band };
