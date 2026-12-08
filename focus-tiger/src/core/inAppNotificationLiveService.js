@@ -55,3 +55,18 @@ export function notifyBreathMicroIfLive() {
   if (!service) return;
   service.enqueue('BREATH-MICRO', { dedupeKey: `week:${isoWeekKey(new Date())}` });
 }
+
+/**
+ * Soft-update chip became visible (or version label arrived while visible).
+ * Inbox copy is a quiet summary; the chip remains the immediate reload/restart action.
+ * @param {string} version
+ */
+export function notifyProductReleaseIfLive(version) {
+  const service = getLiveInAppNotificationService();
+  const label = typeof version === 'string' ? version.trim() : '';
+  if (!service || !label) return;
+  service.enqueue('PRODUCT-RELEASE', {
+    dedupeKey: `version:${label}`,
+    bodyParams: { version: label }
+  });
+}

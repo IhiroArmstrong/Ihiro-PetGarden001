@@ -2,7 +2,7 @@
 kind: feature
 updated: 2026-12-08
 id: t113-in-app-notifications
-status: 已合 #2010；剩余默认开接线进行中（feature/t113-remaining-event-hooks）
+status: 已合 #2010；剩余接线 #2013；产品发布入站进行中（feature/t113-product-release-hook）
 ---
 
-T113：站内通知中心（收件箱）+ H-94 入口 + 频控已由 [#2010](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2010) 合入 develop。本刀补 Brief §5 默认 **开** 事件在产品钩子上的接线（呼吸微仪式、Journey 记忆、Inner Mirror 留下、纪念印跨过门槛、邮箱恢复成功）。生产环境也挂 live service。不做邮件（T114）。不做账户同步（T115）。
+T113：站内收件箱 + H-94 已由 [#2010](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2010) 合入。默认开练习/成长钩子见 [#2013](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2013)。本刀：软更新芯片露出时写入 `PRODUCT-RELEASE`（芯片仍是立刻刷新/重启）。不做邮件（T114）。不做账户同步（T115）。不做 SYSTEM-MAINT 运营稿。
