@@ -168,6 +168,17 @@ H-79 到 H-93 的先后不因 DOM 为了三列而重排。布局可以改视觉�
 | 右 | `#ft-home-v2-right` | H-20 `#ft-home-zone-memories`（预览行可见闸不变）。v2 开且 480–899 时此区改到底部列表，**不是**右栏三列 |
 | 底 | `#ft-home-v2-journey` | 空、隐藏。H-03 仍在左区；Phase 2 才接底部条 |
 
+## Phase 1b 运行时（v2 开时）
+
+实现旁支 `feature/home-layout-v2-1b`。开关仍**默认关**。v2 开时：
+
+- H-05 读 `focus-tiger.last-home-practice.v1`（白名单 sit / quickstart / five-moments / ground-exercise / micro-ritual；缺省或不可用回落 sit），下面一行带字「换一种」。
+- H-06–H-08 常显短字；H-08 文案与点击均为一天时刻，不是补登。
+- H-42 左栏 Today 一带字补登行（`#ft-home-v2-honesty-log`）；菜单 honesty 行仍在；补登不写入 last-practice。
+- 空闲顶栏 H-12 与菜单 Sound 同路打开面板；专注中角落音符不改。
+- H-34 在 Practice 组有带字行；命中 last-practice 的 micro-ritual 直接 `openDurationPicker`，禁止点隐藏 `#micro-ritual-idle-entry`。
+- `#ft-home-v2-journey` 仍空/隐藏。1c 才接倾诉关时右栏 H-55。
+
 480 抽屉 / 宽屏 ⋯ 仍按 480。v2 只改「右栏从几宽开始」。开关关：不建这些容器，H-20 仍 ≥480 画右栏。
 
 ## 切换策略
