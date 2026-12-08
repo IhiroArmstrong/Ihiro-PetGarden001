@@ -6,6 +6,7 @@ Confide 路由、语义、向量路由和算法盘点的依次跟进不在本表
 
 | 类型 | 问题描述 | 首次发现时间/来源 | 受影响项/范围 | 状态 |
 | --- | --- | --- | --- | --- |
+| 优化建议 | SYSTEM-MAINT 运营系统消息：人工稿源、可标重要置顶、密钥 API 发布；无自动爬/LLM 稿、不做邮件群发 | 2026-12-09 PO 点头 T116 Brief | [`issue-entries/docs-t116-system-maint-brief.md`](./issue-entries/docs-t116-system-maint-brief.md) · **T116** Brief | 跟进中 · **未经用户在固定 QA 树点过** |
 | 优化建议 | 缺 notifications：首页要入口；站内消息须含呼吸/专注/正念进展、personal growth/evolution、产品发布与系统消息；频控、不焦虑 | 2026-12-08 PO 口令 T112 文档刀 | [`issue-entries/docs-t112-notifications-brief.md`](./issue-entries/docs-t112-notifications-brief.md) · **T112** Brief | 跟进中 · **未经用户在固定 QA 树点过** |
 | 技术债 | 本机冒烟同一 Chromium 被前一条长用例拖住，重试只掩盖第一次超时 | 2026-12-06 对照实验 · PO 收口后登记 | [`issue-entries/docs-t111-smoke-per-file-chromium.md`](./issue-entries/docs-t111-smoke-per-file-chromium.md) · **T111** | 跟进中 |
 | 独立bug | 点「在场信号」报 onOpen：构造函数没存 handlers | 2026-12-04 夜间探索 / #1980 守卫旁注 | [`issue-entries/fix-presence-signals-onopen.md`](./issue-entries/fix-presence-signals-onopen.md) | 跟进中 |
