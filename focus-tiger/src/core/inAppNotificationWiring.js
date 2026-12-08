@@ -8,6 +8,7 @@ import {
   IN_APP_NOTIFICATION_DEFAULT_ON,
   IN_APP_NOTIFICATION_EVENT_IDS
 } from './inAppNotificationCatalog.js';
+import { normalizeInAppNotificationState } from './inAppNotificationState.js';
 import { laterGrowthJourneyStage, normalizeGrowthJourneyStage } from './growthJourneyStage.js';
 
 /**
@@ -138,8 +139,33 @@ export function wireNewsletterDigestNotification(service, digestId, bodyParams) 
 }
 
 /**
- * @param {import('./inAppNotificationService.js').InAppNotificationService | null} service
+ * Count inbox rows that appear only on the cloud snapshot (by id).
+ * @param {unknown} localBefore
+ * @param {unknown} cloudVal
+ * @returns {number}
  */
+export function countInboxItemsImportedFromCloud(localBefore, cloudVal) {
+  const local = normalizeInAppNotificationState(localBefore);
+  const cloud = normalizeInAppNotificationState(cloudVal);
+  const localIds = new Set(local.items.map((row) => row.id));
+  let n = 0;
+  for (const item of cloud.items) {
+    if (item.id && !localIds.has(item.id)) n += 1;
+  }
+  return n;
+}
+
+/**
+ * @param {import('./inAppNotificationService.js').InAppNotificationService | null} service
+ * @param {number} importedCount
+ * @param {Date} [now]
+ */
+export function wireBackupInboxSyncNotification(service, importedCount, now = new Date()) {
+  if (!service || !importedCount || importedCount < 1) return;
+  const dayKey = now.toISOString().slice(0, 10);
+  service.enqueue('BACKUP-INBOX-SYNC', { dedupeKey: `inbox-sync:${dayKey}` });
+}
+
 export function wireEmailRestoreNotification(service) {
   if (!service) return;
   const stamp = new Date().toISOString();

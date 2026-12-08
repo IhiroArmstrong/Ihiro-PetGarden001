@@ -40,9 +40,10 @@ export const PRACTICE_BACKUP_V9_ADDED_KEYS = Object.freeze([
   'focus-tiger.growth-state.v1'
 ]);
 
-/** Keys added in schema v10 (2026-12-08 · home layout v2 last practice). */
+/** Keys added in schema v10 (2026-12-08 · home layout v2 last practice + T115 in-app inbox). */
 export const PRACTICE_BACKUP_V10_ADDED_KEYS = Object.freeze([
-  'focus-tiger.last-home-practice.v1'
+  'focus-tiger.last-home-practice.v1',
+  'focus-tiger.in-app-notifications.v1'
 ]);
 
 /** Keys added in schema v5 (2026-09-16). */
@@ -219,7 +220,6 @@ export const LOCAL_BACKUP_RESET_ONLY_KEYS = Object.freeze([
   'focus-tiger.work-end-invite-day.v1',
   'focus-tiger.evening-practice-facts-consent.v1',
   'focus-tiger.evening-practice-facts.v1',
-  'focus-tiger.in-app-notifications.v1',
   'focus-tiger.hints-seen.v1',
   'focus-tiger.hints-discovery-idle.v1',
   'focus-tiger.ambient-nudge.seen.v1',

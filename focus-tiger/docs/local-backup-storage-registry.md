@@ -22,9 +22,9 @@ Reverse-enumeration audit (Step 1) showed **61 → 65** reset keys vs **28** exp
 
 ---
 
-## Export whitelist (schema v8)
+## Export whitelist (schema v10)
 
-`PRACTICE_BACKUP_SCHEMA_VERSION = 9` · **34** localStorage keys + optional Electron `companionFiles`:
+`PRACTICE_BACKUP_SCHEMA_VERSION = 10` · **35** localStorage keys + optional Electron `companionFiles`:
 
 | Group | Keys |
 |---|---|
@@ -34,6 +34,9 @@ Reverse-enumeration audit (Step 1) showed **61 → 65** reset keys vs **28** exp
 | Essence (v6) | focus-essence |
 | Stable prefs (v7) | stable-prefs |
 | Menu favorites (v8) | menu-favorites |
+| Growth state (v9) | growth-state |
+| Home layout (v10) | last-home-practice |
+| In-app inbox (v10) | in-app-notifications |
 
 **Companion fields** (Electron): `yinPersonalMemory`
 

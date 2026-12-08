@@ -4,26 +4,13 @@
  */
 
 import { IN_APP_NOTIFICATION_STORAGE_KEY } from './inAppNotificationCatalog.js';
+import { normalizeInAppNotificationState } from './inAppNotificationState.js';
+
+export { normalizeInAppNotificationState };
 
 /**
- * @typedef {{
- *   id: string,
- *   eventId: string,
- *   dedupeKey: string,
- *   bodyKey: string,
- *   bodyParams?: Record<string, string>,
- *   createdAt: string,
- *   readAt: string | null,
- *   important?: boolean
- * }} InAppNotificationItem
- *
- * @typedef {{
- *   version: 1,
- *   items: InAppNotificationItem[],
- *   mutedEventIds: string[],
- *   dailyEnqueueCounts: Record<string, number>,
- *   dedupeMarks: Record<string, string>
- * }} InAppNotificationState
+ * @typedef {import('./inAppNotificationState.js').InAppNotificationItem} InAppNotificationItem
+ * @typedef {import('./inAppNotificationState.js').InAppNotificationState} InAppNotificationState
  */
 
 function defaultStorage() {
@@ -35,61 +22,7 @@ function defaultStorage() {
 }
 
 function emptyState() {
-  return {
-    version: 1,
-    items: [],
-    mutedEventIds: [],
-    dailyEnqueueCounts: {},
-    dedupeMarks: {}
-  };
-}
-
-/**
- * @param {unknown} raw
- * @returns {InAppNotificationState}
- */
-export function normalizeInAppNotificationState(raw) {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return emptyState();
-  const o = /** @type {Record<string, unknown>} */ (raw);
-  const items = Array.isArray(o.items)
-    ? o.items
-        .filter((row) => row && typeof row === 'object')
-        .map((row) => {
-          const r = /** @type {Record<string, unknown>} */ (row);
-          return {
-            id: String(r.id ?? ''),
-            eventId: String(r.eventId ?? ''),
-            dedupeKey: String(r.dedupeKey ?? ''),
-            bodyKey: String(r.bodyKey ?? ''),
-            bodyParams:
-              r.bodyParams && typeof r.bodyParams === 'object'
-                ? /** @type {Record<string, string>} */ (r.bodyParams)
-                : undefined,
-            createdAt: String(r.createdAt ?? ''),
-            readAt: r.readAt == null ? null : String(r.readAt),
-            important: Boolean(r.important)
-          };
-        })
-        .filter((row) => row.id && row.eventId && row.bodyKey && row.createdAt)
-    : [];
-  const mutedEventIds = Array.isArray(o.mutedEventIds)
-    ? o.mutedEventIds.map((x) => String(x)).filter(Boolean)
-    : [];
-  const dailyEnqueueCounts =
-    o.dailyEnqueueCounts && typeof o.dailyEnqueueCounts === 'object'
-      ? /** @type {Record<string, number>} */ (o.dailyEnqueueCounts)
-      : {};
-  const dedupeMarks =
-    o.dedupeMarks && typeof o.dedupeMarks === 'object'
-      ? /** @type {Record<string, string>} */ (o.dedupeMarks)
-      : {};
-  return {
-    version: 1,
-    items,
-    mutedEventIds,
-    dailyEnqueueCounts,
-    dedupeMarks
-  };
+  return normalizeInAppNotificationState(null);
 }
 
 export class InAppNotificationStore {

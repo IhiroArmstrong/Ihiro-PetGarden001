@@ -19,7 +19,8 @@
     "IN_APP_NOTIF_BODY_EMAIL_RESTORE": "This device has your journey back—nothing else changed.",
     "IN_APP_NOTIF_BODY_DAILY_DIGEST": "A few quiet updates were saved for today—open the list when you like.",
     "PREF_CENTER_HINT_NOTIFICATIONS": "In-app messages and quiet milestones",
-    "PREF_CENTER_NOTIFICATIONS_LABEL": "Messages"
+    "PREF_CENTER_NOTIFICATIONS_LABEL": "Messages",
+    "IN_APP_NOTIF_BODY_BACKUP_INBOX_SYNC": "Messages from your other devices were quietly merged into this list."
   },
   "zh": {
     "IN_APP_NOTIF_ENTRY_LABEL": "消息",
@@ -41,7 +42,8 @@
     "IN_APP_NOTIF_BODY_EMAIL_RESTORE": "这台设备已找回你的旅程备份——其它没有变。",
     "IN_APP_NOTIF_BODY_DAILY_DIGEST": "今天有几条安静的消息已收进列表——方便时再打开就好。",
     "PREF_CENTER_HINT_NOTIFICATIONS": "站内消息与克制的里程碑",
-    "PREF_CENTER_NOTIFICATIONS_LABEL": "消息"
+    "PREF_CENTER_NOTIFICATIONS_LABEL": "消息",
+    "IN_APP_NOTIF_BODY_BACKUP_INBOX_SYNC": "你在其他设备上的消息已并入这份列表。"
   },
   "ja": {
     "IN_APP_NOTIF_ENTRY_LABEL": "メッセージ",
@@ -63,6 +65,7 @@
     "IN_APP_NOTIF_BODY_EMAIL_RESTORE": "この端末に旅のバックアップが戻りました。それ以外は変わっていません。",
     "IN_APP_NOTIF_BODY_DAILY_DIGEST": "今日はいくつかの静かなお知らせを一覧に残しました。好きなときに開いてください。",
     "PREF_CENTER_HINT_NOTIFICATIONS": "アプリ内メッセージと控えめな節目",
-    "PREF_CENTER_NOTIFICATIONS_LABEL": "メッセージ"
+    "PREF_CENTER_NOTIFICATIONS_LABEL": "メッセージ",
+    "IN_APP_NOTIF_BODY_BACKUP_INBOX_SYNC": "ほかの端末にあったメッセージを、この一覧に静かに取り込みました。"
   }
 }

@@ -8,6 +8,7 @@ import { describe, it } from 'node:test';
 import {
   PRACTICE_BACKUP_STORE_KEYS,
   PRACTICE_BACKUP_V1_STORE_KEYS,
+  PRACTICE_BACKUP_CLOUD_V3_STORE_KEYS,
   PRACTICE_BACKUP_CLOUD_V2_STORE_KEYS,
   PRACTICE_BACKUP_CLOUD_SCHEMA_VERSION,
   PRACTICE_BACKUP_SCHEMA_VERSION,
@@ -100,7 +101,7 @@ describe('practiceBackupSnapshot', () => {
     assert.equal(isPracticeBackupWhitelistCompletelyEmpty(storage), false);
   });
 
-  it('cloud serialize includes v2 whitelist only (lotus + stage floor)', () => {
+  it('cloud serialize includes v3 whitelist (lotus + stage floor + inbox)', () => {
     const storage = memStorage({
       'focus-tiger.journey-log.v1': JSON.stringify({
         entries: [{ at: '2026-01-01T00:00:00.000Z', minutes: 10, arrive: true, reflect: false }]
@@ -116,7 +117,7 @@ describe('practiceBackupSnapshot', () => {
     assert.equal(snap.schemaVersion, PRACTICE_BACKUP_CLOUD_SCHEMA_VERSION);
     assert.deepEqual(
       Object.keys(snap.stores).sort(),
-      [...PRACTICE_BACKUP_CLOUD_V2_STORE_KEYS].sort()
+      [...PRACTICE_BACKUP_CLOUD_V3_STORE_KEYS].sort()
     );
     assert.equal('focus-tiger.tip-jar.v1' in snap.stores, false);
     assert.equal(snap.stores[GROWTH_JOURNEY_STAGE_FLOOR_KEY]?.highestStage, 'practice');
