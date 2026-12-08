@@ -9,20 +9,18 @@
 
 import { t, onLocaleChange } from '../locales/i18n.js';
 import { shouldShowConfideEarChrome } from '../core/confide/confideUserVisibilityGate.js';
+import { isFocusCircleClientEnabled } from '../core/focusCircleMembership.js';
+import { isQuietTogetherEnabled } from '../core/quietTogetherPreference.js';
 import { Z } from './zIndexLayers.js';
 import { HomeMemorabiliaSlotUI } from './HomeMemorabiliaSlotUI.js';
-import { applyHomeLayoutV2Chrome } from './homeLayoutV2.js';
+import { applyHomeLayoutV2Chrome, isHomeLayoutV2Enabled } from './homeLayoutV2.js';
 
 const STYLE_ID = 'ft-home-three-zone-styles-v1';
 const ROOT_ID = 'ft-home-zone-memories';
 const SLOT_ID = 'ft-home-memorabilia-slot';
 
-const GROUP_ROWS = Object.freeze([
-  {
-    id: 'inspiration',
-    group: 'MENU_GROUP_INSPIRATION',
-    testId: 'ft-home-preview-inspiration'
-  },
+/** @type {ReadonlyArray<{ id: string, group: string, testId: string }>} */
+const GROUP_ROWS_V2 = Object.freeze([
   {
     id: 'records',
     group: 'MENU_GROUP_RECORDS',
@@ -32,8 +30,22 @@ const GROUP_ROWS = Object.freeze([
     id: 'practice',
     group: 'MENU_GROUP_PRACTICE',
     testId: 'ft-home-preview-practice'
+  },
+  {
+    id: 'inspiration',
+    group: 'MENU_GROUP_INSPIRATION',
+    testId: 'ft-home-preview-inspiration'
   }
 ]);
+
+/** Legacy (homeLayoutV2 off) group preview order — unchanged from 1a/1b. */
+const GROUP_ROW_ORDER_LEGACY = Object.freeze([
+  'inspiration',
+  'records',
+  'practice'
+]);
+
+const GROUP_ROW_ORDER_V2 = Object.freeze(['records', 'practice', 'inspiration']);
 
 /**
  * @param {object} [options]
@@ -49,7 +61,12 @@ export class HomeThreeZoneUI {
     this._clusterTries = 0;
     this.root = null;
     this.headingEl = null;
+    this.listEl = null;
     this.confideBtn = null;
+    this.quietTogetherBtn = null;
+    this.focusCircleBtn = null;
+    /** @type {Record<string, HTMLButtonElement>} */
+    this._groupBtns = {};
     this.slotEl = null;
     this.memorabilia = null;
     if (typeof document === 'undefined') return;
@@ -59,6 +76,11 @@ export class HomeThreeZoneUI {
       slot: this.slotEl,
       wide: this.wide
     });
+    this._onHomeLayoutV2Chrome = () => this.sync();
+    document.addEventListener(
+      'focus-tiger:home-layout-v2-chrome',
+      this._onHomeLayoutV2Chrome
+    );
     this._unsubLocale = onLocaleChange(() => {
       this._refreshLabels();
       this.sync();
@@ -72,13 +94,16 @@ export class HomeThreeZoneUI {
     const park =
       typeof document !== 'undefined' &&
       document.body.classList.contains('ft-wide-park-secondary');
-    const wide =
+    const width =
       typeof window !== 'undefined' && Number.isFinite(window.innerWidth)
-        ? window.innerWidth >= 480
-        : park;
+        ? window.innerWidth
+        : null;
+    const v2 = isHomeLayoutV2Enabled();
+    const wideEnough =
+      width === null ? park : width >= 480 || v2;
     const arrival = document.getElementById('arrival-practice');
     const arrivalOpen = Boolean(arrival && !arrival.hidden);
-    const show = park && wide && !arrivalOpen;
+    const show = park && wideEnough && !arrivalOpen;
     document.body.classList.toggle('ft-home-three-zone', show);
     if (this.root) this.root.hidden = !show;
     const cluster = document.getElementById('weekly-practice-heatmap-cluster');
@@ -89,13 +114,20 @@ export class HomeThreeZoneUI {
       this._clusterTries = 0;
     }
     this._paintProgressLabel(show);
-    this._syncConfideRow();
+    this._syncPreviewRows();
     this._refreshLabels();
     this.memorabilia?.sync(show);
   }
 
   /** @returns {void} */
   destroy() {
+    if (this._onHomeLayoutV2Chrome) {
+      document.removeEventListener(
+        'focus-tiger:home-layout-v2-chrome',
+        this._onHomeLayoutV2Chrome
+      );
+      this._onHomeLayoutV2Chrome = null;
+    }
     this._unsubLocale?.();
     this._unsubLocale = null;
     this.memorabilia?.destroy();
@@ -128,38 +160,55 @@ export class HomeThreeZoneUI {
     this.slotEl.hidden = true;
     this.slotEl.dataset.testid = SLOT_ID;
 
-    const list = document.createElement('div');
-    list.className = 'ft-home-zone-memories__list';
+    this.listEl = document.createElement('div');
+    this.listEl.className = 'ft-home-zone-memories__list';
 
     this.confideBtn = this._makeRowButton({
       testId: 'ft-home-preview-confide',
+      labelKey: 'CONFIDE_MENU_LABEL',
       onClick: () => this.wide?.proxyMenuItem?.('confide')
     });
-    list.appendChild(this.confideBtn);
 
-    for (const row of GROUP_ROWS) {
+    this.quietTogetherBtn = this._makeRowButton({
+      testId: 'ft-home-preview-quiet-together',
+      labelKey: 'QUIET_TOGETHER_MENU_LABEL',
+      onClick: () => this.wide?.proxyMenuItem?.('quiet-together')
+    });
+
+    this.focusCircleBtn = this._makeRowButton({
+      testId: 'ft-home-preview-focus-circle',
+      labelKey: 'FOCUS_CIRCLE_MENU_LABEL',
+      className:
+        'ft-home-zone-memories__row ft-home-zone-memories__row--secondary',
+      onClick: () => this.wide?.proxyMenuItem?.('focus-circle')
+    });
+
+    for (const row of GROUP_ROWS_V2) {
       const btn = this._makeRowButton({
         testId: row.testId,
+        labelKey: row.group,
         onClick: () => this.wide?.openMenuGroup?.(row.group)
       });
       btn.dataset.group = row.group;
       btn.dataset.preview = row.id;
-      list.appendChild(btn);
+      this._groupBtns[row.id] = btn;
     }
 
-    this.root.append(this.headingEl, this.slotEl, list);
+    this.root.append(this.headingEl, this.slotEl, this.listEl);
     document.body.appendChild(this.root);
+    this._syncPreviewRows();
   }
 
   /**
-   * @param {{ testId: string, onClick: () => void }} spec
+   * @param {{ testId: string, onClick: () => void, labelKey?: string, className?: string }} spec
    * @returns {HTMLButtonElement}
    */
   _makeRowButton(spec) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'ft-home-zone-memories__row';
+    btn.className = spec.className || 'ft-home-zone-memories__row';
     btn.dataset.testid = spec.testId;
+    if (spec.labelKey) btn.dataset.labelKey = spec.labelKey;
     btn.addEventListener('click', (event) => {
       event.preventDefault();
       event.stopPropagation();
@@ -175,9 +224,10 @@ export class HomeThreeZoneUI {
     }
     const cluster = document.getElementById('weekly-practice-heatmap-cluster');
     if (cluster) cluster.setAttribute('data-zone-label', t('HOME_ZONE_PROGRESS'));
-    if (this.confideBtn) {
-      this.confideBtn.textContent = t('CONFIDE_MENU_LABEL');
-    }
+    this.root?.querySelectorAll('[data-label-key]').forEach((btn) => {
+      const key = btn.getAttribute('data-label-key');
+      if (key) btn.textContent = t(key);
+    });
     this.root?.querySelectorAll('[data-group]').forEach((btn) => {
       const key = btn.getAttribute('data-group');
       if (key) btn.textContent = t(key);
@@ -202,6 +252,62 @@ export class HomeThreeZoneUI {
       typeof window !== 'undefined' ? window.location.search || '' : '';
     const show = shouldShowConfideEarChrome({ search, stage: 'idle' });
     this.confideBtn.hidden = !show;
+  }
+
+  /** @returns {void} */
+  _syncPreviewRows() {
+    this._syncConfideRow();
+    if (!this.listEl) return;
+
+    const search =
+      typeof window !== 'undefined' ? window.location.search || '' : '';
+    const v2 = isHomeLayoutV2Enabled({ search });
+    const confideShow = !this.confideBtn?.hidden;
+    const storage =
+      typeof globalThis !== 'undefined' ? globalThis.localStorage : null;
+    const quietShow =
+      v2 &&
+      !confideShow &&
+      isQuietTogetherEnabled(
+        storage && typeof storage.getItem === 'function' ? storage : null
+      );
+    const focusShow = v2 && isFocusCircleClientEnabled({ search });
+
+    if (this.quietTogetherBtn) {
+      this.quietTogetherBtn.hidden = !quietShow;
+    }
+    if (this.focusCircleBtn) {
+      this.focusCircleBtn.hidden = !focusShow;
+    }
+
+    const order = [];
+    if (v2) {
+      if (confideShow && this.confideBtn) order.push(this.confideBtn);
+      if (quietShow && this.quietTogetherBtn) order.push(this.quietTogetherBtn);
+      if (focusShow && this.focusCircleBtn) order.push(this.focusCircleBtn);
+      for (const id of GROUP_ROW_ORDER_V2) {
+        const btn = this._groupBtns[id];
+        if (btn) order.push(btn);
+      }
+    } else {
+      if (confideShow && this.confideBtn) order.push(this.confideBtn);
+      for (const id of GROUP_ROW_ORDER_LEGACY) {
+        const btn = this._groupBtns[id];
+        if (btn) order.push(btn);
+      }
+      if (this.quietTogetherBtn) {
+        this.quietTogetherBtn.hidden = true;
+        order.push(this.quietTogetherBtn);
+      }
+      if (this.focusCircleBtn) {
+        this.focusCircleBtn.hidden = true;
+        order.push(this.focusCircleBtn);
+      }
+    }
+
+    for (const btn of order) {
+      this.listEl.appendChild(btn);
+    }
   }
 
   /** @returns {void} */
@@ -288,6 +394,10 @@ export class HomeThreeZoneUI {
         text-align: left;
         cursor: pointer;
       }
+      .ft-home-zone-memories__row--secondary {
+        font-size: 0.86rem;
+        color: rgba(74, 58, 40, 0.82);
+      }
       .ft-home-zone-memories__row:hover,
       .ft-home-zone-memories__row:focus-visible {
         background: rgba(255, 252, 245, 0.55);
@@ -301,6 +411,9 @@ export class HomeThreeZoneUI {
       @media (max-width: 479px) {
         .ft-home-zone-memories {
           display: none !important;
+        }
+        body.ft-home-layout-v2 .ft-home-zone-memories:not([hidden]) {
+          display: flex !important;
         }
       }
     `;

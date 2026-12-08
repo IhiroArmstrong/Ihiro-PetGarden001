@@ -46,7 +46,7 @@
 | H-18 | `#ft-narrow-mute-btn` `data-proxy="mute"` / 窄屏静音 | 窄屏底栏 | 静音 | 仅窄屏 | 无 | 无 | 无 | 同上 | 窄屏顶栏或底栏，必须带「声音」字；桌面仍以音符为主 | 低 |
 | H-19 | `#ft-narrow-confide-btn` / 窄屏倾诉 | 窄屏底栏 | 倾诉 | 同 H-14：首包默认不挂 | 倾诉可见闸 | 无 | 无 | 同上 | 右栏陪伴；窄屏变成列表第一行 | 低 |
 | H-20 | `#ft-home-zone-memories` / 右侧记忆栏 | 宽屏右侧 | 容器本身不跳转 | 同时满足：身体带 `ft-wide-park-secondary`（宽屏且空闲）、宽度至少 480、到达仪式没开 | 无 | 玻璃卡标记；不得盖住精灵 | 无 | `HomeThreeZoneUI.test.js` | 右栏容器。Phase 1 改这一份，不要另起第二套三区 | 中 |
-| H-21 | `ft-home-preview-confide` / You are not alone、倾诉预览 / `CONFIDE_MENU_LABEL` | 右栏第一行 | `proxyMenuItem('confide')` | 随 H-20，且首包默认不挂（同 H-14）；闸关不留空按钮 | 倾诉可见闸 | 无 | 无 | `HomeThreeZoneUI.js` `_syncConfideRow` | 右栏 Yin · Companionship | 低 |
+| H-21 | `ft-home-preview-confide` / You are not alone、倾诉预览 / `CONFIDE_MENU_LABEL` | 右栏第一行（倾诉开） | `proxyMenuItem('confide')` | 随 H-20，且首包默认不挂（同 H-14）；闸关不留空按钮；v2 开时由 `_syncPreviewRows` 与 H-55 互斥占「陪伴第一行」 | 倾诉可见闸 | 无 | 无 | `HomeThreeZoneUI.js` `_syncPreviewRows` | 右栏 Yin · Companionship | 低 |
 | H-22 | `ft-home-preview-inspiration` / Quiet gifts、静礼预览 / `MENU_GROUP_INSPIRATION` | 右栏 | 打开该菜单组 | 随 H-20 | 组内单行另有解锁 | 无 | 无 | `HomeThreeZoneUI.test.js` | 右栏轻预览，点进完整页 | 低 |
 | H-23 | `ft-home-preview-records` / Records / `MENU_GROUP_RECORDS` | 右栏 | 打开该菜单组 | 随 H-20 | 无 | 无 | 无 | 同上 | 右栏 Records | 低 |
 | H-24 | `ft-home-preview-practice` / Practice & moments / `MENU_GROUP_PRACTICE` | 右栏 | 打开该菜单组 | 随 H-20 | 无 | 无 | 无 | 同上 | 右栏 Moments。组里低频项仍留在 ⋯ | 低 |
@@ -80,8 +80,8 @@
 | H-52 | `contemplative-archive-seal:ca-01` … `ca-12` / 静思典藏十二印 | 同上，来自 `contemplativeArchiveSealMenus` | 各印自己的卡 | 只列出已解锁的 | 逐枚解锁 | 无 | 解锁列表 | 无专项点名 | 右栏「还有 N 枚」点进完整页，首页不铺十二枚 | 低 |
 | H-53 | `wallpapers` / 壁纸 | Inspiration 组 | 壁纸 | 常在该组 | 无 | 无 | 无 | 无专项点名 | ⋯ 或静礼完整页 | 低 |
 | H-54 | `art-collection` `idle-art-collection` / 画集 | Inspiration 组 | 画集；购买走单独结账，不在本表改 | 常在该组 | 购买在画集里，不在首页 | 无 | 无 | 无专项点名 | ⋯。付款路径保持原卡 | 中 |
-| H-55 | `quiet-together` / 安静地在一起 | You are not alone 组 | `quietTogetherPanelUI.openPanel` | 菜单常在。偏好缺省开（没写键 = 参加）。倾诉关着时仍在 | 无 | 无 | `focus-tiger.quiet-together.v1` | `quietTogetherPreference.js` | **倾诉关着时建议做右栏第一行陪伴**；Phase 1c Brief 已锁，[`task-home-layout-phase1c.md`](./task-briefs/task-home-layout-phase1c.md)（**待实现**） | 中：现在右栏没有这一行 |
-| H-56 | `focus-circle` / 同心圆 | 同上 | `focusCirclePanelUI.openPanel` | 菜单常在。客户端在有云地址且查询不是 `0` 时开启。与倾诉闸独立 | 无付费锁 | 无 | `focus-tiger.focus-circle.v1` | `isFocusCircleClientEnabled` | 可跟在 H-55 下一行，不要当倾诉关着时的唯一主角 | 低 |
+| H-55 | `ft-home-preview-quiet-together` / `quiet-together` / 安静地在一起 | You are not alone 组；**v2 开且倾诉关时右栏第一行预览** | `proxyMenuItem('quiet-together')`（与菜单同路径） | 菜单常在。偏好缺省开（没写键 = 参加）。**`homeLayoutV2` 关时不出现预览行** | 无 | 无 | `focus-tiger.quiet-together.v1` | `quietTogetherPreference.js` · `HomeThreeZoneUI.js` | v2 开：倾诉关第一陪伴行；开关关与现网一致（无预览） | 低 |
+| H-56 | `ft-home-preview-focus-circle` / `focus-circle` / 同心圆 | 同上；v2 下次行（次要样式） | `proxyMenuItem('focus-circle')` | 菜单常在。`isFocusCircleClientEnabled`；仅 v2 开时预览 | 无付费锁 | 无 | `focus-tiger.focus-circle.v1` | `isFocusCircleClientEnabled` · `HomeThreeZoneUI.js` | 跟在 H-55 后，非倾诉关唯一主角 | 低 |
 | H-57 | `community` / 社区 | 同上 | 社区 | 常在该组 | 无 | 无 | 无 | 无专项点名 | ⋯ | 低 |
 | H-58 | `co-practice-contract` `idle-co-practice-contract` / 阿寅怎么说话 | Preferences · Experience | 子页 | 常在 | 无 | 无 | 无 | `testId` 已有 | ⋯ | 低 |
 | H-59 | `reminder` / 提醒 / `reminder.setting_title` | Preferences | 提醒子页 | `reminderAvailable` | 无 | 无 | 提醒设置 | 无专项点名 | ⋯。角落开关清场后不要再露一颗无字钮 | 低 |

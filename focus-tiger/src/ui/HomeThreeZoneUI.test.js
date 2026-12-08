@@ -61,4 +61,25 @@ describe('HomeThreeZoneUI H2 skeleton', () => {
     assert.match(src, /from '\.\/homeLayoutV2\.js'/);
     assert.match(wide, /applyHomeLayoutV2Chrome/);
   });
+
+  it('Phase 1c: quiet-together / focus-circle previews proxy menu items when v2 on', () => {
+    assert.match(src, /ft-home-preview-quiet-together/);
+    assert.match(src, /proxyMenuItem\?\.\('quiet-together'\)/);
+    assert.match(src, /ft-home-preview-focus-circle/);
+    assert.match(src, /proxyMenuItem\?\.\('focus-circle'\)/);
+    assert.match(src, /QUIET_TOGETHER_MENU_LABEL/);
+    assert.match(src, /FOCUS_CIRCLE_MENU_LABEL/);
+    assert.match(src, /isHomeLayoutV2Enabled/);
+    assert.match(src, /isQuietTogetherEnabled/);
+    assert.match(src, /isFocusCircleClientEnabled/);
+    assert.match(src, /_syncPreviewRows/);
+    assert.match(src, /GROUP_ROW_ORDER_LEGACY/);
+    assert.match(src, /GROUP_ROW_ORDER_V2/);
+  });
+
+  it('Phase 1c: confide off leaves no visible confide placeholder when v2 fills H-55', () => {
+    assert.match(src, /confideBtn\.hidden = !show/);
+    assert.match(src, /!confideShow/);
+    assert.match(src, /quietTogetherBtn\.hidden = !quietShow/);
+  });
 });
