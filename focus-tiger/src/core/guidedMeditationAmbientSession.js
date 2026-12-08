@@ -3,6 +3,7 @@
  * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
  */
 
+import { getLiveInAppNotificationService } from './inAppNotificationLiveService.js';
 import { wireGuidedMedNewNotification } from './inAppNotificationWiring.js';
 
 /**
@@ -64,7 +65,7 @@ export function createGuidedMeditationUIHandlers(ctx) {
     onPracticeDay: (payload) => {
       noteGuidedMeditationPracticeDay(payload);
       wireGuidedMedNewNotification(
-        typeof globalThis !== 'undefined' ? globalThis.__inAppNotificationService : null,
+        getLiveInAppNotificationService(),
         payload?.lessonId
       );
     },

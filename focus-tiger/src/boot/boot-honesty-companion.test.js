@@ -11,6 +11,7 @@ import {
   mountCompanionModePicker,
   mountMicroRitualUI
 } from './boot-honesty-companion.js';
+import { setLiveInAppNotificationService } from '../core/inAppNotificationLiveService.js';
 
 describe('bootHonestyCompanion (A7.3)', () => {
   it('creates Honesty / Companion / ritual / Arrival before construct', () => {
@@ -48,5 +49,34 @@ describe('bootHonestyCompanion (A7.3)', () => {
     assert.equal(state.microRitualUI, ritual);
     assert.equal(state.arrivalPractice, null);
     assert.equal(picker.args[1], sit);
+  });
+
+  it('wraps micro-ritual complete to enqueue BREATH-MICRO', () => {
+    const state = createBootHonestyCompanionState();
+    class Fake {
+      constructor(_overlay, handlers) {
+        this.handlers = handlers;
+      }
+    }
+    const queued = [];
+    setLiveInAppNotificationService({
+      enqueue(eventId) {
+        queued.push(eventId);
+        return { eventId };
+      }
+    });
+    let productComplete = 0;
+    mountMicroRitualUI(
+      state,
+      { id: 'ui-overlay' },
+      { onComplete: () => {
+        productComplete += 1;
+      } },
+      { RitualUI: Fake }
+    );
+    state.microRitualUI.handlers.onComplete();
+    assert.equal(productComplete, 1);
+    assert.deepEqual(queued, ['BREATH-MICRO']);
+    setLiveInAppNotificationService(null);
   });
 });

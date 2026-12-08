@@ -12,6 +12,7 @@
 import { HonestyCheckInUI } from '../ui/HonestyCheckInUI.js';
 import { CompanionModePicker } from '../ui/CompanionModePicker.js';
 import { MicroRitualUI } from '../ui/MicroRitualUI.js';
+import { notifyBreathMicroIfLive } from '../core/inAppNotificationLiveService.js';
 
 export function createBootHonestyCompanionState() {
   return {
@@ -51,6 +52,13 @@ export function mountMicroRitualUI(
   handlers,
   { RitualUI = MicroRitualUI } = {}
 ) {
-  state.microRitualUI = new RitualUI(overlayRoot, handlers);
+  const prevComplete = handlers?.onComplete;
+  state.microRitualUI = new RitualUI(overlayRoot, {
+    ...handlers,
+    onComplete: () => {
+      notifyBreathMicroIfLive();
+      prevComplete?.();
+    }
+  });
   return state.microRitualUI;
 }

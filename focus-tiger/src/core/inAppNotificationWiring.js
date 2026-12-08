@@ -168,3 +168,61 @@ export function listDefaultOnEventIdsForPrefs() {
     IN_APP_NOTIFICATION_DEFAULT_ON.has(id)
   );
 }
+
+/**
+ * Brief forbids STREAK in the inbox; Come Back + non-streak milestones may notify.
+ * @param {{ kind?: string, id?: string } | null | undefined} memory
+ * @returns {boolean}
+ */
+export function isNotifiableJourneyMemory(memory) {
+  if (!memory || typeof memory !== 'object') return false;
+  if (memory.kind === 'come-back') return true;
+  if (memory.kind !== 'milestone') return false;
+  const id = typeof memory.id === 'string' ? memory.id : '';
+  if (!id || id.startsWith('streak-')) return false;
+  return true;
+}
+
+/**
+ * @param {import('./inAppNotificationService.js').InAppNotificationService | null} service
+ * @param {Array<{ kind?: string, id?: string, at?: string, dateKey?: string }>} memories
+ */
+export function wireJourneyMemoriesFromSync(service, memories) {
+  if (!service || !Array.isArray(memories)) return;
+  for (const memory of memories) {
+    if (!isNotifiableJourneyMemory(memory)) continue;
+    const key =
+      memory.kind === 'come-back'
+        ? `come-back:${memory.dateKey || memory.at || 'date'}`
+        : `milestone:${memory.id}`;
+    wireJourneyMemoryNotification(service, key);
+  }
+}
+
+/**
+ * @param {{ nextEntry?: { id?: string }, nextCase?: { id?: string }, unlocked?: boolean } | null | undefined} snap
+ * @returns {string | null}
+ */
+function sealPendingId(snap) {
+  if (!snap) return null;
+  const fromEntry = snap.nextEntry?.id;
+  if (typeof fromEntry === 'string' && fromEntry) return fromEntry;
+  const fromCase = snap.nextCase?.id;
+  if (typeof fromCase === 'string' && fromCase) return fromCase;
+  return null;
+}
+
+/**
+ * @param {import('./inAppNotificationService.js').InAppNotificationService | null} service
+ * @param {{ nextEntry?: { id?: string }, nextCase?: { id?: string }, unlocked?: boolean } | null | undefined} before
+ * @param {{ nextEntry?: { id?: string }, nextCase?: { id?: string }, unlocked?: boolean } | null | undefined} after
+ */
+export function wireSealUnlockIfCrossed(service, before, after) {
+  if (!service || !after) return;
+  const afterId = sealPendingId(after);
+  const beforeId = sealPendingId(before);
+  const unlockedFlip = before?.unlocked === false && after.unlocked === true;
+  const pendingChanged = Boolean(afterId) && afterId !== beforeId;
+  if (!unlockedFlip && !pendingChanged) return;
+  wireSealUnlockNotification(service, afterId || 'seal');
+}
