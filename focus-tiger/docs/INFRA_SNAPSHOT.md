@@ -71,8 +71,8 @@
 
 | 字段 | 值 |
 |---|---|
-| `prod_worker_version` | `3c393134-ea7b-40c6-97b3-c4ad264c0d64` |
-| `prod_verified_at` | 2026-11-11（用户口令「部署」。`wrangler deployments status` 100% Version `3c393134` · 创建 2026-11-11T05:32:38Z · 作者 `13709691005@163.com` · Worker `focus-tiger-cloud`。HTTP：`GET /health` → 200；`POST /api/practice-backup/request-otp` 无效邮箱 → **400** `invalid_email`（不再 410）。Plan A 新结账仍 410。未用真邮箱发信。） |
+| `prod_worker_version` | `0e4d8ecc-ff6d-4c1d-bb24-5866ea9d7ee5` |
+| `prod_verified_at` | 2026-12-09（#2018 合入 develop 后 Worker deploy · T115 云 practice-backup **schema v3** 含 `in-app-notifications` · 含 T114 Newsletter digest publish/latest）。`wrangler deployments status` 100% Version `0e4d8ecc` · 创建 2026-12-08T17:03:32Z · 作者 `13709691005@163.com` · `https://focus-tiger-cloud.ihiro.workers.dev`。HTTP：`GET /health` → 200；`POST /api/practice-backup/put` 空体 → **400** `invalid_email`（路由存活，非 410）。未用真邮箱 OTP/写入快照。 |
 
 | 源码 `develop` 有 · 生产 Version **可能未含** | 说明 |
 |---|---|
