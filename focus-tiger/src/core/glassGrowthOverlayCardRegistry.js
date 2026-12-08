@@ -42,7 +42,8 @@ export const GLASS_GROWTH_OVERLAY_CARD_IDS = Object.freeze([
   'email-journey-restore',
   'practice-study',
   'quiet-together',
-  'focus-circle'
+  'focus-circle',
+  'in-app-notifications'
 ]);
 
 /**
@@ -72,6 +73,7 @@ export const MENU_PROXY_TO_GROWTH_OVERLAY_CARD_ID = Object.freeze({
   'help-center': 'help-center',
   'local-backup': 'local-backup',
   'co-practice-contract': 'co-practice-contract',
+  notifications: 'in-app-notifications',
   account: 'email-journey-restore',
   'practice-study': 'practice-study',
   'quiet-together': 'quiet-together',

@@ -1,0 +1,170 @@
+/**
+ * Focus Tiger™ is a product of Twinsology.
+ * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
+ */
+
+import { t } from '../locales/i18n.js';
+import {
+  IN_APP_NOTIFICATION_DEFAULT_ON,
+  IN_APP_NOTIFICATION_EVENT_IDS
+} from './inAppNotificationCatalog.js';
+import { laterGrowthJourneyStage, normalizeGrowthJourneyStage } from './growthJourneyStage.js';
+
+/**
+ * @param {import('./inAppNotificationService.js').InAppNotificationService | null} service
+ * @param {string | null} previousStage
+ * @param {string | null} nextStage
+ */
+export function wireGrowthStageNotification(service, previousStage, nextStage) {
+  if (!service) return;
+  const prev = normalizeGrowthJourneyStage(previousStage);
+  const next = normalizeGrowthJourneyStage(nextStage);
+  if (!next) return;
+  const advanced =
+    !prev || growthJourneyAdvanced(prev, next);
+  if (!advanced) return;
+  const stageLabel = t(`GROWTH_JOURNEY_STAGE_${next.toUpperCase()}`);
+  service.enqueue('GROWTH-STAGE', {
+    dedupeKey: `stage:${next}`,
+    bodyParams: { stage: stageLabel }
+  });
+}
+
+/**
+ * @param {string} prev
+ * @param {string} next
+ */
+function growthJourneyAdvanced(prev, next) {
+  return laterGrowthJourneyStage(prev, next) === next && prev !== next;
+}
+
+/**
+ * @param {import('./inAppNotificationService.js').InAppNotificationService | null} service
+ * @param {number[]} newBloomIndices
+ */
+export function wireLotusBloomNotification(service, newBloomIndices) {
+  if (!service || !Array.isArray(newBloomIndices) || newBloomIndices.length === 0) {
+    return;
+  }
+  const day = new Date().toISOString().slice(0, 10);
+  service.enqueue('LOTUS-BLOOM', {
+    dedupeKey: `lotus:${day}`,
+    bodyParams: { count: String(newBloomIndices.length) }
+  });
+}
+
+/**
+ * @param {import('./inAppNotificationService.js').InAppNotificationService | null} service
+ * @param {string} memoryKey
+ */
+export function wireJourneyMemoryNotification(service, memoryKey) {
+  if (!service || !memoryKey) return;
+  service.enqueue('JOURNEY-MEMORY', { dedupeKey: `memory:${memoryKey}` });
+}
+
+/**
+ * @param {import('./inAppNotificationService.js').InAppNotificationService | null} service
+ */
+export function wireBreathMicroNotification(service) {
+  if (!service) return;
+  const week = isoWeekKey(new Date());
+  service.enqueue('BREATH-MICRO', { dedupeKey: `week:${week}` });
+}
+
+/**
+ * @param {import('./inAppNotificationService.js').InAppNotificationService | null} service
+ * @param {string} lessonId
+ */
+export function wireGuidedMedNewNotification(service, lessonId) {
+  if (!service || !lessonId) return;
+  service.enqueue('GUIDED-MED-NEW', { dedupeKey: `lesson:${lessonId}` });
+}
+
+/**
+ * @param {import('./inAppNotificationService.js').InAppNotificationService | null} service
+ */
+export function wireInnerMirrorNotification(service) {
+  if (!service) return;
+  service.enqueue('INNER-MIRROR', { dedupeKey: 'mirror:leave' });
+}
+
+/**
+ * @param {import('./inAppNotificationService.js').InAppNotificationService | null} service
+ * @param {string} sealId
+ */
+export function wireSealUnlockNotification(service, sealId) {
+  if (!service) return;
+  const day = new Date().toISOString().slice(0, 10);
+  service.enqueue('SEAL-UNLOCK', {
+    dedupeKey: `seal:${day}`,
+    bodyParams: { seal: sealId }
+  });
+}
+
+/**
+ * @param {import('./inAppNotificationService.js').InAppNotificationService | null} service
+ * @param {string} version
+ */
+export function wireProductReleaseNotification(service, version) {
+  if (!service || !version) return;
+  service.enqueue('PRODUCT-RELEASE', {
+    dedupeKey: `version:${version}`,
+    bodyParams: { version }
+  });
+}
+
+/**
+ * @param {import('./inAppNotificationService.js').InAppNotificationService | null} service
+ * @param {string} noteId
+ */
+export function wireSystemMaintNotification(service, noteId) {
+  if (!service || !noteId) return;
+  service.enqueue('SYSTEM-MAINT', {
+    dedupeKey: `maint:${noteId}`,
+    important: true
+  });
+}
+
+/**
+ * @param {import('./inAppNotificationService.js').InAppNotificationService | null} service
+ * @param {string} digestId
+ */
+export function wireNewsletterDigestNotification(service, digestId) {
+  if (!service || !digestId) return;
+  service.enqueue('NEWSLETTER-DIGEST', { dedupeKey: `digest:${digestId}` });
+}
+
+/**
+ * @param {import('./inAppNotificationService.js').InAppNotificationService | null} service
+ */
+export function wireEmailRestoreNotification(service) {
+  if (!service) return;
+  const stamp = new Date().toISOString();
+  service.enqueue('EMAIL-RESTORE', { dedupeKey: `restore:${stamp}` });
+}
+
+/**
+ * @param {Date} date
+ * @returns {string}
+ */
+function isoWeekKey(date) {
+  const d = new Date(date.getTime());
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7));
+  const week1 = new Date(d.getFullYear(), 0, 4);
+  const week =
+    1 +
+    Math.round(
+      ((d.getTime() - week1.getTime()) / 86400000 -
+        3 +
+        ((week1.getDay() + 6) % 7)) /
+        7
+    );
+  return `${d.getFullYear()}-W${String(week).padStart(2, '0')}`;
+}
+
+export function listDefaultOnEventIdsForPrefs() {
+  return IN_APP_NOTIFICATION_EVENT_IDS.filter((id) =>
+    IN_APP_NOTIFICATION_DEFAULT_ON.has(id)
+  );
+}

@@ -173,6 +173,10 @@ export const MENU_REACHABILITY = Object.freeze({
     kind: 'open-panel',
     resultSelector: '#local-practice-data-panel'
   }),
+  notifications: Object.freeze({
+    kind: 'open-panel',
+    resultSelector: '#in-app-notification-center-panel'
+  }),
   'co-practice-contract': Object.freeze({
     kind: 'open-panel',
     resultSelector: '#co-practice-contract-panel'

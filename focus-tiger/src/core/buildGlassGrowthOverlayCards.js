@@ -120,6 +120,11 @@ export function buildGlassGrowthOverlayCards(d) {
       id: 'focus-circle',
       ui: d.focusCirclePanelUI,
       close: () => d.focusCirclePanelUI.closePanel()
+    },
+    {
+      id: 'in-app-notifications',
+      ui: d.inAppNotificationCenterUI,
+      close: () => d.inAppNotificationCenterUI?.close()
     }
   ];
   assertGlassGrowthOverlayCardOrder(cards.map((card) => card.id));
