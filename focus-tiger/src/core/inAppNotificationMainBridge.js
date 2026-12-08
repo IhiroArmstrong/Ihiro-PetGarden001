@@ -17,15 +17,22 @@ import {
  * @param {{ notePracticeMinutes: (n: number) => { newBloomIndices?: number[] }, store: { getScoreEligibleLifetimeMinutes: () => number } }} runtime
  * @param {number} durationMinutes
  * @param {Storage | null | undefined} storage
+ * @param {(minutes: number) => { newBloomIndices?: number[] }} [notePracticeMinutesImpl]
+ *   Pass the unwrapped pond `notePracticeMinutes` when the runtime method is patched.
  */
 export function noteLotusPracticeMinutesWithNotifications(
   service,
   runtime,
   durationMinutes,
-  storage
+  storage,
+  notePracticeMinutesImpl
 ) {
+  const applyMinutes =
+    typeof notePracticeMinutesImpl === 'function'
+      ? notePracticeMinutesImpl
+      : (mins) => runtime.notePracticeMinutes(mins);
   const prevStage = readGrowthJourneyStageFloor(storage ?? null);
-  const result = runtime.notePracticeMinutes(durationMinutes);
+  const result = applyMinutes(durationMinutes);
   wireLotusBloomNotification(service ?? null, result.newBloomIndices);
   const nextStage = noteGrowthJourneyEligibleMinutes(
     storage ?? null,

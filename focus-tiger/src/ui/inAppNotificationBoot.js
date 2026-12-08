@@ -31,8 +31,12 @@ export function mountInAppNotificationProduct(ctx) {
 
   const service = new InAppNotificationService(store, {
     getBusyContext: ctx.getBusyContext,
-    showToast: () => {
-      ctx.showToast?.(t('IN_APP_NOTIF_TOAST_GENERIC'));
+    showToast: (bodyKey, bodyParams) => {
+      const message = bodyKey
+        ? t(bodyKey, bodyParams)
+        : t('IN_APP_NOTIF_TOAST_GENERIC');
+      if (!message) return;
+      ctx.showToast?.(message);
     },
     onStoreChanged: () => panel?.refresh(),
     onUnreadDotChanged: (visible) => entry?.setUnreadDot(visible)
@@ -129,12 +133,14 @@ export function installInAppNotificationFromMain(ctx) {
     attachLotusPondRuntime(lotusPondRuntime) {
       const orig = lotusPondRuntime.notePracticeMinutes.bind(lotusPondRuntime);
       lotusPondRuntime.notePracticeMinutes = (durationMinutes) => {
-        orig(durationMinutes);
-        noteLotusPracticeMinutesWithNotifications(
+        const storage =
+          typeof localStorage !== 'undefined' ? localStorage : null;
+        return noteLotusPracticeMinutesWithNotifications(
           product.service,
           lotusPondRuntime,
           durationMinutes,
-          typeof localStorage !== 'undefined' ? localStorage : null
+          storage,
+          orig
         );
       };
     }

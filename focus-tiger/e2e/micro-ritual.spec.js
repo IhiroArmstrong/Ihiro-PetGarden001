@@ -72,11 +72,16 @@ test('micro ritual: entry → pick → breath → complete → record + toast + 
     })
     .toMatch(/^00:0[1-9]$|^00:[1-5]\d$/);
 
-  await expect
-    .poll(async () => page.locator('#mindful-acknowledge-toast').textContent(), {
-      timeout: 10_000
-    })
-    .toMatch(/Today counts, too|今天，也算数/i);
+  await expect(ritual).toBeHidden({ timeout: 12_000 });
+  await page.waitForFunction(
+    () => {
+      const text =
+        document.getElementById('mindful-acknowledge-toast')?.textContent ?? '';
+      return /Today counts, too|今天，也算数/i.test(text);
+    },
+    undefined,
+    { timeout: 15_000 }
+  );
 
   await expect(page.locator('#mindful-acknowledge-toast')).toHaveAttribute(
     'data-placement',
@@ -101,8 +106,6 @@ test('micro ritual: entry → pick → breath → complete → record + toast + 
   // 中置偏低：胸口/蒲团一带（避开脸；非底栏夹缝）
   expect(toastBox.y).toBeGreaterThan(320);
   expect(toastBox.y + toastBox.height).toBeLessThan(700);
-
-  await expect(ritual).toBeHidden({ timeout: 8_000 });
 
   await expect
     .poll(async () => {
@@ -405,7 +408,10 @@ test('375 bridge real path: grabber hidden during Yes/No (not inject)', async ({
   await checkIn
     .getByRole('button', { name: /brief moment|片刻清静|~10m|约 10/i })
     .click();
-  await expect(checkIn).toBeHidden({ timeout: 12_000 });
+  await expect(checkIn).toContainText(/Inhale|Exhale|吸气|呼气/i, {
+    timeout: 8_000
+  });
+  await expect(checkIn).toBeHidden({ timeout: 16_000 });
 
   const bridge = page.locator('#honesty-bridge-cta');
   await expect(bridge).toBeVisible({ timeout: 8_000 });
