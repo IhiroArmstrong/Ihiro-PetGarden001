@@ -11,6 +11,8 @@ import {
   setInnerMirrorDiagnosticBody
 } from './innerMirrorDerivatives.js';
 import { matchInnerMirrorThemes } from './innerMirrorLexicon.js';
+import { getLiveInAppNotificationService } from '../inAppNotificationLiveService.js';
+import { wireInnerMirrorNotification } from '../inAppNotificationWiring.js';
 
 export const INNER_MIRROR_STORAGE_KEY = 'focus-tiger.inner-mirror.v1';
 export const INNER_MIRROR_MAY_ENTER_GENERATION = false;
@@ -194,7 +196,10 @@ export function leaveInnerMirrorEntry(storage, opts = {}) {
     changeMoments: state.changeMoments
   };
   const written = persist(resolveStorage(storage), next);
-  if (written.ok) appendInnerMirrorLog(`left:${entry.id}`);
+  if (written.ok) {
+    appendInnerMirrorLog(`left:${entry.id}`);
+    wireInnerMirrorNotification(getLiveInAppNotificationService());
+  }
   return written.ok ? { ok: true, entry, state: written.state } : written;
 }
 

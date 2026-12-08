@@ -37,6 +37,8 @@ import {
 } from './practiceBackupEntitlementReconcile.js';
 import { practiceBackupCloudEnabled } from './practiceBackupCloudEnabled.js';
 import { isPracticeBackupCloudDisabledError } from './practiceBackupCloudHttp.js';
+import { getLiveInAppNotificationService } from '../inAppNotificationLiveService.js';
+import { wireEmailRestoreNotification } from '../inAppNotificationWiring.js';
 import { backfillLotusPondStoreForImport } from './practiceBackupLotusBackfill.js';
 
 export const PRACTICE_BACKUP_DEBOUNCE_MS = 10 * 60 * 1000;
@@ -428,6 +430,7 @@ export async function pullAndMergePracticeBackup(opts = {}) {
       ...readPracticeBackupOptIn(storage),
       lastRestoreAt: new Date().toISOString()
     });
+    wireEmailRestoreNotification(getLiveInAppNotificationService());
     return { ok: true, merged: true };
   } catch (err) {
     if (isPracticeBackupCloudDisabledError(err)) {
