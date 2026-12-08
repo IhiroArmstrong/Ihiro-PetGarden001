@@ -29,6 +29,15 @@ export function setLiveInAppNotificationService(service) {
   }
 }
 
+/** T114 · delayed digest pull (dynamic import avoids import cycles). */
+export function beginNewsletterDigestInboxSync(ctx) {
+  import('./newsletter/newsletterDigestInboxSync.js')
+    .then(({ scheduleNewsletterDigestInboxSync }) => {
+      scheduleNewsletterDigestInboxSync(ctx);
+    })
+    .catch(() => {});
+}
+
 /**
  * @param {Date} date
  * @returns {string}

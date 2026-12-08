@@ -237,6 +237,7 @@ export const LOCAL_BACKUP_RESET_ONLY_KEYS = Object.freeze([
   'focus-tiger.monetization-funnel.v1',
   'focus-tiger.monetization-funnel-opt-in.v1',
   'focus-tiger.newsletter-capture.v1',
+  'focus-tiger.newsletter-digest-seen.v1',
   'focus-tiger.open-ended-nudge.v1',
   'focus-tiger.companion-entitlement.v1',
   'focus-tiger.entitlement-mock.v1',

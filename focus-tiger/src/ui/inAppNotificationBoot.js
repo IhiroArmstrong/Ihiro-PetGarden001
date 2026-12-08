@@ -6,7 +6,11 @@
 import { InAppNotificationStore } from '../core/inAppNotificationStore.js';
 import { InAppNotificationService } from '../core/inAppNotificationService.js';
 import { noteLotusPracticeMinutesWithNotifications } from '../core/inAppNotificationMainBridge.js';
-import { setLiveInAppNotificationService } from '../core/inAppNotificationLiveService.js';
+import {
+  setLiveInAppNotificationService,
+  beginNewsletterDigestInboxSync
+} from '../core/inAppNotificationLiveService.js';
+import { getLocale } from '../locales/i18n.js';
 import { t } from '../locales/i18n.js';
 import { setInAppNotificationCenterPanelRef } from '../core/inAppNotificationPanelRef.js';
 import { InAppNotificationCenterUI } from './InAppNotificationCenterUI.js';
@@ -99,6 +103,14 @@ export function bootInAppNotifications(deps) {
     }
   });
   setLiveInAppNotificationService(product.service);
+  beginNewsletterDigestInboxSync({
+    service: product.service,
+    getBusyContext: () => ({
+      state: deps.stateManager.state,
+      arrivalOpen: window.__arrivalPractice?.isOpen?.() === true
+    }),
+    getLocale: () => getLocale()
+  });
   return {
     product,
     onNotifications: () => product.openCenter({ embed: true }),
