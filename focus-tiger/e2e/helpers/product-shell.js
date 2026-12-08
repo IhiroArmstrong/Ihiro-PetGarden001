@@ -317,8 +317,8 @@ export async function expandWideMoreMenuGroup(page, groupKey) {
 }
 
 /**
- * Honesty Check-in（非 Five Moments 右球）：宽屏 ⋯ Practice 行 / 窄屏抽屉 Practice 行。
- * Home `#ft-*-home-honesty` 已映射 Five Moments（TEST_TRACKER 2026-09-11）。
+ * Honesty Check-in：宽屏 ⋯ Practice 行 / 窄屏首页 Honesty 球 / 抽屉 Practice 行 / dock 补登。
+ * Home `#ft-*-home-honesty` 走 idleChrome `onHonesty` → 时长三选一（非 Five Moments）。
  * @param {import('@playwright/test').Page} page
  */
 export async function clickHonestyCheckInEntry(page) {
@@ -327,6 +327,13 @@ export async function clickHonestyCheckInEntry(page) {
     const honestyRow = page.locator('#ft-wide-more-menu [data-proxy="honesty"]');
     if ((await honestyRow.count()) > 0) {
       await honestyRow.click();
+      return;
+    }
+  }
+  for (const id of ['#ft-narrow-home-honesty', '#ft-wide-home-honesty']) {
+    const homeHonesty = page.locator(id);
+    if (await homeHonesty.isVisible().catch(() => false)) {
+      await homeHonesty.click();
       return;
     }
   }

@@ -644,6 +644,7 @@ export class NarrowIdleShell {
         <button type="button" class="ft-narrow-sheet__close" data-role="close" aria-label=""></button>
       </div>
       <div class="ft-narrow-sheet__heatmap" data-role="heatmap-slot" hidden></div>
+            <div class="ft-narrow-notifications-entry-slot" data-role="notifications-entry"></div>
       <ul class="ft-narrow-sheet__list" data-role="list"></ul>
       <div class="ft-pref-sheet-page" data-testid="ft-pref-sheet-page" hidden></div>
     `;
@@ -659,6 +660,7 @@ export class NarrowIdleShell {
     this.stateEl = this.actionBar.querySelector('[data-role="state"]');
     this.listEl = this.sheet.querySelector('[data-role="list"]');
     this.heatmapSlot = this.sheet.querySelector('[data-role="heatmap-slot"]');
+    this.notificationsEntrySlot = this.sheet.querySelector('[data-role="notifications-entry"]');
     this.prefBack = this.sheet.querySelector('[data-testid="ft-pref-sheet-back-narrow"]');
     this.prefPageSlot = this.sheet.querySelector('[data-testid="ft-pref-sheet-page"]');
     this.prefBack?.addEventListener('click', (event) => {

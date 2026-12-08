@@ -20,7 +20,8 @@ export const PREFERENCE_SHEET_EMBED_SELECTORS = Object.freeze({
   'presence-field': '#presence-field-preference',
   'health-shortcut-log': '#health-shortcut-log-preference-panel',
   'co-practice-contract': '#co-practice-contract-panel',
-  'local-backup': '#local-practice-data-panel'
+  'local-backup': '#local-practice-data-panel',
+  notifications: '#in-app-notification-center-panel'
 });
 
 export const PREFERENCE_SHEET_EMBED_PROXIES = Object.freeze(

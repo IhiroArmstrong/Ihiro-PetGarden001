@@ -208,6 +208,7 @@ export const OVERLAY_UI_SURFACE = Object.freeze([
   glassCard('ConfideToYinUI.js'),
   glassCard('JourneyLogUI.js'),
   glassCard('HelpCenterUI.js'),
+  glassCard('InAppNotificationCenterUI.js'),
   surface({
     file: 'GrowthJourneyDetailUI.js',
     slotRequest: deriveSlot(),

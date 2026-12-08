@@ -61,6 +61,14 @@ export function listPreferenceCenterSubgroups(visibility, deps = {}) {
           kind: 'page',
           icon: '◌'
         },
+        {
+          proxy: 'notifications',
+          labelKey: 'PREF_CENTER_NOTIFICATIONS_LABEL',
+          testId: 'idle-notifications-center',
+          hintKey: 'PREF_CENTER_HINT_NOTIFICATIONS',
+          kind: 'page',
+          icon: '✉'
+        },
         visibility.reminderAvailable
           ? {
               proxy: 'reminder',

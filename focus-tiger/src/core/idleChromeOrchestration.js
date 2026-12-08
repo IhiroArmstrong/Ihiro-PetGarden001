@@ -141,6 +141,7 @@ export const SECONDARY_PROXY_DISPATCH = Object.freeze({
     stage: 'companion',
     prelude: 'onClearCompanion'
   },
+  notifications: { handler: 'onNotifications', close: true, stage: 'notifications' },
   reminder: { handler: 'onReminder', close: true, stage: 'reminder' },
   'work-end': { handler: 'onWorkEnd', close: true, stage: 'workEnd' },
   language: { handler: 'onLanguage', close: false, stage: 'language' },
@@ -503,6 +504,7 @@ function buildEmailJourneyAccountMenuRow(visibility = {}) {
 /** Narrow park / stage body classes (single spelling). */
 export const NARROW_STAGE_CLASS = Object.freeze({
   companion: 'ft-narrow-stage-companion',
+  notifications: 'ft-narrow-stage-notifications',
   reminder: 'ft-narrow-stage-reminder',
   workEnd: 'ft-narrow-stage-work-end',
   sound: 'ft-narrow-stage-sound',
@@ -525,6 +527,7 @@ export const NARROW_STAGE_CLASS = Object.freeze({
 /** Wide park / stage body classes (single spelling). */
 export const WIDE_STAGE_CLASS = Object.freeze({
   companion: 'ft-wide-stage-companion',
+  notifications: 'ft-wide-stage-notifications',
   reminder: 'ft-wide-stage-reminder',
   workEnd: 'ft-wide-stage-work-end',
   sound: 'ft-wide-stage-sound',

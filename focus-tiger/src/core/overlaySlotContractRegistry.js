@@ -71,7 +71,8 @@ export const OVERLAY_SOURCES = Object.freeze({
   SUPPORT_MODAL: 'support-modal',
   TIP_JAR: 'tip-jar',
   SANCTUARY: 'sanctuary',
-  MEMBERSHIP: 'membership'
+  MEMBERSHIP: 'membership',
+  IN_APP_NOTIFICATIONS: 'in-app-notifications'
 });
 
 export const OVERLAY_SLOT_KIND = Object.freeze({
@@ -326,6 +327,17 @@ export const OVERLAY_SOURCE_CONTRACTS = Object.freeze([
     outsideDismiss: OVERLAY_OUTSIDE_DISMISS.BLANK_CLOSES,
     dismissRoot: '#journey-log',
     snapshotField: 'journeyOpen'
+  }),
+  contract({
+    id: OVERLAY_SOURCES.IN_APP_NOTIFICATIONS,
+    kind: OVERLAY_SLOT_KIND.GROWTH_CARD,
+    tier: 12,
+    readers: 'In-app notification center glass card',
+    blocksIdleYinTap: true,
+    blocksEnterSleep: true,
+    outsideDismiss: OVERLAY_OUTSIDE_DISMISS.BLANK_CLOSES,
+    dismissRoot: '#in-app-notification-center-panel',
+    snapshotField: 'inAppNotificationCenterOpen'
   }),
   contract({
     id: OVERLAY_SOURCES.HELP_CENTER,
@@ -774,6 +786,7 @@ export const OVERLAY_UI_FILE_SOURCES = Object.freeze({
   'CalmActionArriveCardUI.js': [OVERLAY_SOURCES.CALM_ACTION_ARRIVE],
   'TransitionMomentUI.js': [OVERLAY_SOURCES.TRANSITION_MOMENT],
   'RecoverResetPracticeUI.js': [OVERLAY_SOURCES.RECOVER_RESET_PRACTICE],
+  'InAppNotificationCenterUI.js': [OVERLAY_SOURCES.IN_APP_NOTIFICATIONS],
   'FocusCircleWitnessLeaveUI.js': [
     OVERLAY_SOURCES.FOCUS_CIRCLE_WITNESS_LEAVE,
     OVERLAY_SOURCES.FOCUS_CIRCLE_WITNESS_RESPOND

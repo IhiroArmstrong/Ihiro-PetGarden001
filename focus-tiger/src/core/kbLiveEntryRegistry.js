@@ -453,6 +453,24 @@ export const KB_LIVE_ENTRY_ROWS = Object.freeze([
     catalogKbIds: Object.freeze(['KB-FUNC-0033'])
   }),
   Object.freeze({
+    id: 'kb-live-notifications',
+    surface: 'menu',
+    proxy: 'notifications',
+    labelKeys: Object.freeze(['PREF_CENTER_NOTIFICATIONS_LABEL']),
+    menuPath: '⋯ → Preferences → Messages',
+    liveStatus: 'live',
+    codeAnchors: Object.freeze([
+      "proxy: 'notifications'",
+      'PREF_CENTER_NOTIFICATIONS_LABEL'
+    ]),
+    authoritativeSources: Object.freeze([
+      'src/core/idleChromeOrchestration.js',
+      'src/locales/slices/in-app-notifications.json'
+    ]),
+    catalogKbIds: Object.freeze([])
+  }),
+
+  Object.freeze({
     id: 'kb-live-work-end',
     surface: 'menu',
     proxy: 'work-end',

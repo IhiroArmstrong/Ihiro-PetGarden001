@@ -207,8 +207,9 @@ test('375 viewport: narrow ActionBar + home CTAs; no dock canvas chrome', async 
   await expect(page.locator('.ft-narrow-action-bar')).toBeVisible();
   await expect(page.locator('#ft-narrow-home-ctas')).toBeVisible();
   // Home band is Quick · Sit · Honesty. Compass FAB is off (PO 2026-11-13).
+  // Home layout v2: `#ft-narrow-home-begin-practice` also carries data-proxy="sit".
   const homeOrder = await page
-    .locator('#ft-narrow-home-ctas [data-proxy]')
+    .locator('.ft-narrow-home-ctas__row [data-proxy]')
     .evaluateAll((els) => els.map((el) => el.getAttribute('data-proxy')));
   expect(homeOrder).toEqual(['quickstart', 'sit', 'honesty']);
   await expect(page.locator('#ft-sanctuary-nav-compass-fab')).toHaveCount(0);

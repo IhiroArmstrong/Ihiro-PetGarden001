@@ -129,6 +129,8 @@
 | **22** | `src/ui/OnboardingHintsUI.js` | 左下 Help Center 快捷（`.onboarding-hint-help-center` / `#onboarding-hint-help-center`；与 `?` 同簇。帮助中心开时簇抬到 22，以免 z17 遮罩挡住） |
 | **22** | `src/ui/SoftUpdatePromptUI.js` | 仅有新版本时出现的轻量更新芯片（`#ft-soft-update-prompt`；左下、几何在 `?` **上方**；点一下刷新；忙时隐藏；与 `?` 同带勿抢 23 右下 Sound chrome） |
 | **23** | `src/ui/AmbientSoundscapeUI.js` | Soundscape 右下 focus chrome（曲目面板 + Sound FAB 容器） |
+| **18** | `src/ui/InAppNotificationCenterUI.js` | H-94 收件箱面板 `#in-app-notification-center-panel` |
+| **24** | `src/ui/InAppNotificationEntryChrome.js` | H-94 顶栏「消息」入口 |
 | **24** | `src/ui/AmbientSoundscapeUI.js` | 右上 mute / 音符钮（`.ambient-soundscape__mute`） |
 | **24** | `src/ui/SupportYinModalUI.js` | 右上 Support Yin FAB（`#yin-support-fab`；在 mute 左侧） |
 | **24** | `src/ui/ConfideEarChromeUI.js` | 宽屏 Idle 左上倾听耳 `#confide-ear-chrome`（与菜单同一开闸；窄屏 CSS 隐藏，改走 ActionBar `#ft-narrow-confide-btn`） |

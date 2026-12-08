@@ -18,9 +18,11 @@ import {
   MICRO_RITUAL_BREATH_PHASE_MS,
   MICRO_RITUAL_DURATION_OPTIONS_MINUTES,
   MICRO_RITUAL_MS_DEFAULT,
+  hasMicroRitualMsOverride,
   isInhalePhase,
   microRitualMinutesToMs,
   normalizeMicroRitualMinutes,
+  resolveMicroRitualMs,
   shouldCompleteMicroRitualByWallClock
 } from '../core/MicroRitual.js';
 import {
@@ -444,7 +446,15 @@ export class MicroRitualUI {
         String(minutes)
       );
       chip.addEventListener('click', () => {
-        const override = this.handlers.resolveDurationMs?.(minutes);
+        const fromHandler = this.handlers.resolveDurationMs?.(minutes);
+        const fromUrl =
+          typeof location !== 'undefined' &&
+          hasMicroRitualMsOverride(location.search)
+            ? resolveMicroRitualMs(location.search)
+            : undefined;
+        const override = Number.isFinite(fromHandler)
+          ? fromHandler
+          : fromUrl;
         this.selectDurationAndStart(minutes, override);
       });
       row.appendChild(chip);

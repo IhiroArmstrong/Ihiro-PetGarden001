@@ -128,6 +128,7 @@ import {
 } from './core/immersivePresenceSupport.js';
 import { IdleCompanionPipUI } from './ui/IdleCompanionPipUI.js';
 import { createIdleChromeFacade } from './core/createIdleChromeFacade.js';
+import { installInAppNotificationFromMain } from './ui/inAppNotificationBoot.js';
 import {
   WeeklyPracticeHeatmap,
   WEEKLY_PRACTICE_HEATMAP_DAYS
@@ -1348,8 +1349,7 @@ async function init() {
   const voiceCommandUndoToast = new VoiceCommandUndoToast(
     document.getElementById('ui-overlay')
   );
-  // E2E / lab: show bottom wellness toast without waiting for wall-clock late night.
-  window.__mindfulToast = mindfulToast;
+  window.__mindfulToast = mindfulToast; const inAppNotifications = installInAppNotificationFromMain({ idleChrome, stateManager, mindfulToast, toastPlacement: MINDFUL_TOAST_PLACEMENT_ACKNOWLEDGE });
   window.__voiceCommandUndoToast = voiceCommandUndoToast;
   /** Phase 2a Lab + Phase 2b 产品冷启动共用 */
   flowerBlowWelcomeBubble = new FlowerBlowWelcomeBubbleUI(
@@ -3300,7 +3300,7 @@ async function init() {
   const lotusPondRuntime = new LotusPondRuntime({
     store: lotusPondStore,
     incenseGreeting
-  });
+  }); inAppNotifications.attachLotusPondRuntime(lotusPondRuntime);
   lotusPondRuntime.attach(growthJourneyDetailUI.lotusRow);
   lotusPondRuntime.boot();
   subscribePracticeDataImported(() => {
