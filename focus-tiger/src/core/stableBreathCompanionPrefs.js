@@ -7,6 +7,7 @@
  * T78 — Breath minutes + Companion mode stable dimensions (PR-3).
  */
 
+import { recordLastHomePracticeOnBreathBegin } from './homeLayoutV2PracticeHooks.js';
 import {
   COMPANION_MODE_ACROSS_TOOLS,
   COMPANION_MODE_STEP_AWAY,
@@ -178,6 +179,7 @@ export function clearBreathStableAwaitingVote(storage) {
  * @param {number} [opts.at]
  */
 export function onBreathSessionBeginStablePrefs({ minutes, storage, at = Date.now() }) {
+  recordLastHomePracticeOnBreathBegin(storage ?? null);
   const store = resolveStore(storage);
   const now = Number(at) || Date.now();
   const normalized = normalizeMicroRitualMinutes(minutes);

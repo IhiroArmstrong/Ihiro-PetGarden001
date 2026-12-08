@@ -9,7 +9,16 @@
  * Not practice-backup memory.
  */
 
+import { t, onLocaleChange } from '../locales/i18n.js';
 import { Z } from './zIndexLayers.js';
+
+export const HOME_V2_HONESTY_LOG_ID = 'ft-home-v2-honesty-log';
+export const HOME_V2_LEFT_HEADING_ID = 'ft-home-v2-left-heading';
+
+/** @type {(() => void) | null} */
+let honestyLogClickHandler = null;
+/** @type {(() => void) | null} */
+let localeUnsub = null;
 
 export const HOME_LAYOUT_V2_STORAGE_KEY = 'focus-tiger.home-layout-v2.v1';
 export const HOME_LAYOUT_V2_QUERY_PARAM = 'homeLayout';
@@ -189,6 +198,71 @@ function injectStyles() {
       display: flex;
       flex-direction: column;
       gap: 8px;
+      padding: 10px 12px;
+      border-radius: 16px;
+      background: rgba(255, 252, 245, 0.42);
+      border: 1px solid rgba(139, 115, 85, 0.14);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    body.ft-home-layout-v2 #${HOME_V2_LEFT_HEADING_ID} {
+      margin: 0 0 4px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: rgba(74, 58, 40, 0.72);
+    }
+    body.ft-home-layout-v2 #${HOME_V2_HONESTY_LOG_ID} {
+      margin-top: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(139, 115, 85, 0.2);
+      background: rgba(255, 252, 245, 0.65);
+      color: rgba(74, 58, 40, 0.92);
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    body.ft-home-layout-v2 #${HOME_V2_HONESTY_LOG_ID}:active {
+      transform: scale(0.99);
+    }
+    body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-right #ft-home-zone-memories {
+      padding: 10px 12px;
+      border-radius: 16px;
+      background: rgba(255, 252, 245, 0.38);
+      border: 1px solid rgba(139, 115, 85, 0.12);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    body.ft-home-layout-v2 .ft-home-cta-caption {
+      display: block;
+      margin-top: 4px;
+      max-width: 72px;
+      font-size: 0.62rem;
+      font-weight: 650;
+      line-height: 1.15;
+      text-align: center;
+      color: rgba(74, 58, 40, 0.88);
+      pointer-events: none;
+    }
+    body.ft-home-layout-v2 .ft-home-try-another {
+      margin-top: 4px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      color: rgba(92, 74, 56, 0.88);
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      cursor: pointer;
+    }
+    body.ft-home-layout-v2 .ft-home-try-another[hidden] {
+      display: none !important;
     }
     body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-right {
       position: fixed;
@@ -279,6 +353,59 @@ function injectStyles() {
     }
 `;
   document.head.appendChild(style);
+}
+
+/**
+ * @param {string} id
+ * @param {string} slot
+ * @param {{ hidden?: boolean }} [spec]
+ * @returns {HTMLElement | null}
+ */
+/**
+ * @param {(() => void) | null} handler
+ * @returns {void}
+ */
+export function setHomeV2HonestyLogHandler(handler) {
+  honestyLogClickHandler = handler;
+}
+
+/**
+ * @param {HTMLElement | null} left
+ * @returns {void}
+ */
+function syncHomeV2LeftChrome(left) {
+  if (!left || typeof left.appendChild !== 'function') return;
+  let heading = document.getElementById(HOME_V2_LEFT_HEADING_ID);
+  if (!heading) {
+    heading = document.createElement('p');
+    heading.id = HOME_V2_LEFT_HEADING_ID;
+    heading.className = 'ft-home-v2-left-heading';
+    heading.dataset.testid = HOME_V2_LEFT_HEADING_ID;
+    if (typeof left.insertBefore === 'function' && left.firstChild) {
+      left.insertBefore(heading, left.firstChild);
+    } else {
+      left.appendChild(heading);
+    }
+  }
+  heading.textContent = t('HOME_V2_LEFT_TODAY_HEADING');
+
+  let btn = document.getElementById(HOME_V2_HONESTY_LOG_ID);
+  if (!btn) {
+    btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = HOME_V2_HONESTY_LOG_ID;
+    btn.className = 'ft-home-v2-honesty-log';
+    btn.dataset.testid = HOME_V2_HONESTY_LOG_ID;
+    if (typeof btn.addEventListener === 'function') {
+      btn.addEventListener('click', (event) => {
+        event.stopPropagation();
+        honestyLogClickHandler?.();
+      });
+    }
+    left.appendChild(btn);
+  }
+  btn.textContent = t('HOME_HONESTY_LOG_TODAY');
+  btn.hidden = false;
 }
 
 /**
@@ -379,10 +506,18 @@ export function applyHomeLayoutV2Chrome(options = {}) {
         hidden: true
       });
       if (left) {
+        syncHomeV2LeftChrome(left);
         for (const id of LEFT_NODE_IDS) {
           const node = document.getElementById(id);
           if (node) adoptNode(node, left);
         }
+      }
+      if (!localeUnsub) {
+        localeUnsub = onLocaleChange(() => {
+          if (!isHomeLayoutV2Enabled()) return;
+          const leftEl = document.getElementById(HOME_LAYOUT_V2_REGION_IDS.left);
+          syncHomeV2LeftChrome(leftEl);
+        });
       }
       if (right) {
         for (const id of RIGHT_NODE_IDS) {
@@ -396,6 +531,8 @@ export function applyHomeLayoutV2Chrome(options = {}) {
           ?.setAttribute('data-ft-home-v2-region', 'center');
       }
     } else {
+      document.getElementById(HOME_V2_HONESTY_LOG_ID)?.remove();
+      document.getElementById(HOME_V2_LEFT_HEADING_ID)?.remove();
       restoreAdoptedNodes();
       removeRegions();
     }

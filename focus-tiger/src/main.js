@@ -52,6 +52,7 @@ import {
   setBreathStableAwaitingVoteFromChip,
   setCompanionStableAwaitingVoteFromPick
 } from './core/stableBreathCompanionPrefs.js';
+import { wrapGroundExerciseOnSelect, openFiveMomentsWithLastPractice, bindHomeLayoutV2MicroRitualFromMain } from './core/homeLayoutV2PracticeHooks.js';
 import {
   applyCoPracticeContinueSlotConfig,
   resolveCoPracticeContinueSlot
@@ -2319,10 +2320,10 @@ async function init() {
     }
   });
   groundExerciseChoiceUI = new GroundExerciseChoiceUI(overlayRoot, {
-    onSelect: (route) => {
+    onSelect: wrapGroundExerciseOnSelect((route) => {
       groundExerciseChoiceUI?.close();
       recoverResetPracticeUI?.show(route);
-    },
+    }),
     onClose: () => syncIdleYinTap()
   });
   dailyNoticingUI = new DailyNoticingUI(overlayRoot, { onClose: () => syncIdleYinTap() });
@@ -2950,7 +2951,6 @@ async function init() {
       freezeUntilCrossFadeEnds: true
     });
   }
-
 
   function maybeToastColdStartDirectSitHint() {
     const local = typeof localStorage !== 'undefined' ? localStorage : null;
@@ -4905,6 +4905,7 @@ async function init() {
       closeGrowthOverlayCards({ except: 'ground-exercise' });
       groundExerciseChoiceUI?.open();
     },
+    onMicroRitual: bindHomeLayoutV2MicroRitualFromMain({ stateManager, STATES, bootAmbientHints, beginMicroRitualChrome, microRitualUI: () => bootHonestyCompanion.microRitualUI, resyncSessionChrome, syncOnboardingAutoHints }),
     onGuidedMeditation: () => {
       if (!isGuidedMeditationAvailable()) return;
       const action = resolveGuidedMeditationMenuClick({
@@ -4924,10 +4925,7 @@ async function init() {
       closeGrowthOverlayCards({ except: 'guided-meditation' });
       guidedMeditationUI?.open();
     },
-    onFiveMoments: () => {
-      closeGrowthOverlayCards({ except: 'moments' });
-      bootMomentHosts.fiveMomentsCompassUI.open({ markSeenOnOpen: true });
-    },
+    onFiveMoments: () => { closeGrowthOverlayCards({ except: 'moments' }); openFiveMomentsWithLastPractice(bootMomentHosts.fiveMomentsCompassUI); },
     onJourneyLog: () => {
       closeGrowthOverlayCards({ except: 'journey' });
       journeyLogUI.open();
@@ -7653,4 +7651,6 @@ async function init() {
 init().catch((error) => {
   console.error('初始化失败:', error);
 });
+
+
 

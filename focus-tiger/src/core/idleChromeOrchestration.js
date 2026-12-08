@@ -183,6 +183,7 @@ export const SECONDARY_PROXY_DISPATCH = Object.freeze({
   },
   'today-direction': { handler: 'onTodayDirection', close: true },
   'ground-exercise': { handler: 'onGroundExercise', close: true },
+  'micro-ritual': { handler: 'onMicroRitual', close: true },
   'guided-meditation': { handler: 'onGuidedMeditation', close: true },
   'five-moments': { handler: 'onFiveMoments', close: true },
   honesty: { handler: 'onHonesty', close: true },
