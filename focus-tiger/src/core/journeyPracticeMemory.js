@@ -20,6 +20,8 @@
  * reconcile gates against `catalogJourneyMilestoneMetOnSync` / `catalogJourneyMilestoneFirstHitDate`.
  */
 
+import { getLiveInAppNotificationService } from './inAppNotificationLiveService.js';
+import { wireJourneyMemoriesFromSync } from './inAppNotificationWiring.js';
 import { bloomCountForMinutes } from './lotusPondMath.js';
 import { LotusPondStore } from './LotusPondStore.js';
 import {
@@ -460,7 +462,9 @@ export function syncJourneyPracticeMemories(
     writeJourneyLogExtended(storage, state);
   }
 
-  return memories.slice(beforeCount);
+  const appended = memories.slice(beforeCount);
+  wireJourneyMemoriesFromSync(getLiveInAppNotificationService(), appended);
+  return appended;
 }
 
 /**

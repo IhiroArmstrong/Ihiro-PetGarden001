@@ -6,6 +6,7 @@
 import { InAppNotificationStore } from '../core/inAppNotificationStore.js';
 import { InAppNotificationService } from '../core/inAppNotificationService.js';
 import { noteLotusPracticeMinutesWithNotifications } from '../core/inAppNotificationMainBridge.js';
+import { setLiveInAppNotificationService } from '../core/inAppNotificationLiveService.js';
 import { t } from '../locales/i18n.js';
 import { setInAppNotificationCenterPanelRef } from '../core/inAppNotificationPanelRef.js';
 import { InAppNotificationCenterUI } from './InAppNotificationCenterUI.js';
@@ -97,9 +98,7 @@ export function bootInAppNotifications(deps) {
       });
     }
   });
-  if (import.meta.env.DEV) {
-    window.__inAppNotificationService = product.service;
-  }
+  setLiveInAppNotificationService(product.service);
   return {
     product,
     onNotifications: () => product.openCenter({ embed: true }),
