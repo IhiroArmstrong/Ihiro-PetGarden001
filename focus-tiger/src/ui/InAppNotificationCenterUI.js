@@ -180,6 +180,7 @@ export class InAppNotificationCenterUI {
         box-shadow: 0 12px 40px rgba(40, 28, 12, 0.18);
         border: 1px solid rgba(120, 96, 64, 0.12);
         overflow: hidden;
+        pointer-events: auto;
       }
       .in-app-notification-center[hidden] { display: none !important; }
       .in-app-notification-center__head {

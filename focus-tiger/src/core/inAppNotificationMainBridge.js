@@ -14,7 +14,7 @@ import {
 
 /**
  * @param {import('./inAppNotificationService.js').InAppNotificationService | null | undefined} service
- * @param {import('../ui/LotusPondRuntime.js').LotusPondRuntime} runtime
+ * @param {{ notePracticeMinutes: (n: number) => { newBloomIndices?: number[] }, store: { getScoreEligibleLifetimeMinutes: () => number } }} runtime
  * @param {number} durationMinutes
  * @param {Storage | null | undefined} storage
  */

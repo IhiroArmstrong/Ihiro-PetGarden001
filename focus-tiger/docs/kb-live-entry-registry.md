@@ -24,7 +24,7 @@ This table answers: **which product surfaces are live in code right now**, which
 
 > **机器块 · 勿手改**。真源：`src/core/kbLiveEntryRegistry.js`。刷新：`npm run audit:kb-live-entries -- --write`。
 
-**Row count**: 59 (54 menu/ritual · 4 home-ball · 1 hud)
+**Row count**: 60 (55 menu/ritual · 4 home-ball · 1 hud)
 
 | id | surface | proxy | liveStatus | menuPath | labelKeys | catalogKbIds |
 |---|---|---|---|---|---|---|
@@ -51,6 +51,7 @@ This table answers: **which product surfaces are live in code right now**, which
 | `kb-live-quiet-together` | menu | `quiet-together` | gated-default-on | ⋯ → Not alone → Quiet together | `QUIET_TOGETHER_MENU_LABEL` | `KB-FUNC-0027` |
 | `kb-live-focus-circle` | menu | `focus-circle` | live | ⋯ → Not alone → Focus circle | `FOCUS_CIRCLE_MENU_LABEL` | `KB-FUNC-0028` |
 | `kb-live-reminder` | menu | `reminder` | conditional | ⋯ → Preferences → Reminder | `reminder.setting_title` | `KB-FUNC-0033` |
+| `kb-live-notifications` | menu | `notifications` | live | ⋯ → Preferences → Messages | `PREF_CENTER_NOTIFICATIONS_LABEL` |  |
 | `kb-live-work-end` | menu | `work-end` | conditional | ⋯ → Preferences → Wrap-up time | `WORK_END_MENU_LABEL` | `KB-FUNC-0044` |
 | `kb-live-language` | menu | `language` | conditional | ⋯ → Preferences → Language | `LANGUAGE_MENU_LABEL` | — |
 | `kb-live-sound` | menu | `sound` | live | ⋯ → Preferences → Sound | `SOUND_MENU_LABEL` | `KB-FUNC-0037` |

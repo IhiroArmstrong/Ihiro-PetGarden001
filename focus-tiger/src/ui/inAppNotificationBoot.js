@@ -1,0 +1,142 @@
+/**
+ * Focus Tiger™ is a product of Twinsology.
+ * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
+ */
+
+import { InAppNotificationStore } from '../core/inAppNotificationStore.js';
+import { InAppNotificationService } from '../core/inAppNotificationService.js';
+import { noteLotusPracticeMinutesWithNotifications } from '../core/inAppNotificationMainBridge.js';
+import { t } from '../locales/i18n.js';
+import { setInAppNotificationCenterPanelRef } from '../core/inAppNotificationPanelRef.js';
+import { InAppNotificationCenterUI } from './InAppNotificationCenterUI.js';
+import { InAppNotificationEntryChrome } from './InAppNotificationEntryChrome.js';
+
+/**
+ * Product mount (ui layer — avoids core→ui cross-import gate).
+ *
+ * @param {{
+ *   overlayRoot: HTMLElement,
+ *   wideMoreBtn?: HTMLElement | null,
+ *   narrowDrawerHead?: HTMLElement | null,
+ *   getBusyContext?: () => object,
+ *   showToast?: (message: string) => void
+ * }} ctx
+ */
+export function mountInAppNotificationProduct(ctx) {
+  const store = new InAppNotificationStore();
+  /** @type {InAppNotificationCenterUI | null} */
+  let panel = null;
+  /** @type {InAppNotificationEntryChrome | null} */
+  let entry = null;
+
+  const service = new InAppNotificationService(store, {
+    getBusyContext: ctx.getBusyContext,
+    showToast: () => {
+      ctx.showToast?.(t('IN_APP_NOTIF_TOAST_GENERIC'));
+    },
+    onStoreChanged: () => panel?.refresh(),
+    onUnreadDotChanged: (visible) => entry?.setUnreadDot(visible)
+  });
+
+  panel = new InAppNotificationCenterUI(ctx.overlayRoot, {
+    service,
+    onRequestClose: () => {}
+  });
+  setInAppNotificationCenterPanelRef(panel);
+
+  entry = new InAppNotificationEntryChrome({
+    onOpen: () => panel?.open(),
+    mountWideBefore: ctx.wideMoreBtn ?? null,
+    mountNarrowParent: ctx.narrowDrawerHead ?? null
+  });
+  entry.setUnreadDot(store.hasUnreadDot());
+
+  return {
+    store,
+    service,
+    panel,
+    entry,
+    openCenter(opts = {}) {
+      panel?.open();
+    },
+    closeCenter() {
+      panel?.close();
+    }
+  };
+}
+
+/**
+ * Thin main.js wiring (keeps entry file small).
+ *
+ * @param {{
+ *   idleChrome: { narrow?: { notificationsEntrySlot?: HTMLElement | null } },
+ *   stateManager: { state: string },
+ *   mindfulToast: { show: (msg: string, opts?: object) => void },
+ *   toastPlacement: string
+ * }} deps
+ */
+export function bootInAppNotifications(deps) {
+  const product = mountInAppNotificationProduct({
+    overlayRoot: document.getElementById('ui-overlay') || document.body,
+    wideMoreBtn: document.getElementById('ft-wide-more-btn'),
+    narrowDrawerHead: deps.idleChrome.narrow?.notificationsEntrySlot ?? null,
+    getBusyContext: () => ({
+      state: deps.stateManager.state,
+      arrivalOpen: window.__arrivalPractice?.isOpen?.() === true,
+      reflectionOpen: window.__reflectionMoment?.isOpen?.() === true,
+      microRitualOpen: window.__microRitualUI?.isOpen?.() === true
+    }),
+    showToast: (message) => {
+      deps.mindfulToast.show(message, {
+        placement: deps.toastPlacement,
+        visibleMs: 4_200
+      });
+    }
+  });
+  if (import.meta.env.DEV) {
+    window.__inAppNotificationService = product.service;
+  }
+  return {
+    product,
+    onNotifications: () => product.openCenter({ embed: true }),
+    noteLotusMinutes: (runtime, durationMinutes, storage) =>
+      noteLotusPracticeMinutesWithNotifications(
+        product.service,
+        runtime,
+        durationMinutes,
+        storage
+      )
+  };
+}
+/**
+ * Boot in-app notifications and wire idle chrome handlers without growing main.js.
+ *
+ * @param {Parameters<typeof bootInAppNotifications>[0]} ctx
+ */
+export function installInAppNotificationFromMain(ctx) {
+  const product = bootInAppNotifications(ctx);
+  const idleChrome = ctx.idleChrome;
+  const prevSetHandlers = idleChrome.setHandlers.bind(idleChrome);
+  idleChrome.setHandlers = (handlers) => {
+    prevSetHandlers({
+      ...handlers,
+      onNotifications: () => product.onNotifications()
+    });
+  };
+
+  return {
+    ...product,
+    attachLotusPondRuntime(lotusPondRuntime) {
+      const orig = lotusPondRuntime.notePracticeMinutes.bind(lotusPondRuntime);
+      lotusPondRuntime.notePracticeMinutes = (durationMinutes) => {
+        orig(durationMinutes);
+        noteLotusPracticeMinutesWithNotifications(
+          product.service,
+          lotusPondRuntime,
+          durationMinutes,
+          typeof localStorage !== 'undefined' ? localStorage : null
+        );
+      };
+    }
+  };
+}

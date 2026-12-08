@@ -7,6 +7,7 @@ import { NarrowIdleShell } from '../ui/NarrowIdleShell.js';
 import { WideIdleMoreMenu } from '../ui/WideIdleMoreMenu.js';
 import { IdleChromeFacade } from './IdleChromeFacade.js';
 
+
 /**
  * Product wiring: construct both presentation adapters + facade.
  *

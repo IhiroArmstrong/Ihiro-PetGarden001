@@ -5,6 +5,7 @@
 
 import { CO_PRACTICE_GIFT_ART_SURFACE_ENABLED } from './coPracticeGiftArtCatalog.js';
 import { assertGlassGrowthOverlayCardOrder } from './glassGrowthOverlayCardRegistry.js';
+import { getInAppNotificationCenterPanelRef } from './inAppNotificationPanelRef.js';
 
 export function buildGlassGrowthOverlayCards(d) {
   const cards = [
@@ -123,8 +124,8 @@ export function buildGlassGrowthOverlayCards(d) {
     },
     {
       id: 'in-app-notifications',
-      ui: d.inAppNotificationCenterUI,
-      close: () => d.inAppNotificationCenterUI?.close()
+      ui: d.inAppNotificationCenterUI ?? getInAppNotificationCenterPanelRef(),
+      close: () => (d.inAppNotificationCenterUI ?? getInAppNotificationCenterPanelRef())?.close()
     }
   ];
   assertGlassGrowthOverlayCardOrder(cards.map((card) => card.id));

@@ -128,15 +128,7 @@ import {
 } from './core/immersivePresenceSupport.js';
 import { IdleCompanionPipUI } from './ui/IdleCompanionPipUI.js';
 import { createIdleChromeFacade } from './core/createIdleChromeFacade.js';
-import { createInAppNotificationProduct } from './core/createInAppNotificationProduct.js';
-import { noteLotusPracticeMinutesWithNotifications } from './core/inAppNotificationMainBridge.js';
-import {
-  wireBreathMicroNotification,
-  wireEmailRestoreNotification,
-  wireGuidedMedNewNotification,
-  wireJourneyMemoryNotification,
-  wireProductReleaseNotification
-} from './core/inAppNotificationWiring.js';
+import { installInAppNotificationFromMain } from './ui/inAppNotificationBoot.js';
 import {
   WeeklyPracticeHeatmap,
   WEEKLY_PRACTICE_HEATMAP_DAYS
@@ -1357,29 +1349,7 @@ async function init() {
   const voiceCommandUndoToast = new VoiceCommandUndoToast(
     document.getElementById('ui-overlay')
   );
-  // E2E / lab: show bottom wellness toast without waiting for wall-clock late night.
-  window.__mindfulToast = mindfulToast;
-  const inAppNotificationProduct = createInAppNotificationProduct({
-    overlayRoot: document.getElementById('ui-overlay') || document.body,
-    wideMoreBtn: document.getElementById('ft-wide-more-btn'),
-    narrowDrawerHead: idleChrome.narrow?.notificationsEntrySlot ?? null,
-    getBusyContext: () => ({
-      state: stateManager.state,
-      arrivalOpen: window.__arrivalPractice?.isOpen?.() === true,
-      reflectionOpen: window.__reflectionMoment?.isOpen?.() === true,
-      microRitualOpen: window.__microRitualUI?.isOpen?.() === true
-    }),
-    showToast: (message) => {
-      mindfulToast.show(message, {
-        placement: MINDFUL_TOAST_PLACEMENT_ACKNOWLEDGE,
-        visibleMs: 4_200
-      });
-    }
-  });
-  if (import.meta.env.DEV) {
-    window.__inAppNotificationService = inAppNotificationProduct.service;
-  }
-
+  window.__mindfulToast = mindfulToast; const inAppNotifications = installInAppNotificationFromMain({ idleChrome, stateManager, mindfulToast, toastPlacement: MINDFUL_TOAST_PLACEMENT_ACKNOWLEDGE });
   window.__voiceCommandUndoToast = voiceCommandUndoToast;
   /** Phase 2a Lab + Phase 2b 产品冷启动共用 */
   flowerBlowWelcomeBubble = new FlowerBlowWelcomeBubbleUI(
@@ -2890,8 +2860,7 @@ async function init() {
       preferenceBackupPanels,
       practiceStudyConsentPanelUI,
       quietTogetherPanelUI,
-      focusCirclePanelUI,
-      inAppNotificationCenterUI: inAppNotificationProduct.panel
+      focusCirclePanelUI
     });
 
   function closeGrowthOverlayCards({ except = null } = {}) {
@@ -3331,7 +3300,7 @@ async function init() {
   const lotusPondRuntime = new LotusPondRuntime({
     store: lotusPondStore,
     incenseGreeting
-  });
+  }); inAppNotifications.attachLotusPondRuntime(lotusPondRuntime);
   lotusPondRuntime.attach(growthJourneyDetailUI.lotusRow);
   lotusPondRuntime.boot();
   subscribePracticeDataImported(() => {
@@ -3616,12 +3585,7 @@ async function init() {
     },
     onPracticeDay: ({ durationMinutes, sourceId } = {}) => {
       practiceDaysStore.markToday(durationMinutes);
-      noteLotusPracticeMinutesWithNotifications(
-        inAppNotificationProduct.service,
-        lotusPondRuntime,
-        durationMinutes,
-        typeof localStorage !== 'undefined' ? localStorage : null
-      );
+      lotusPondRuntime.notePracticeMinutes(durationMinutes);
       tipKindnessBadgesChrome.armAwardHold();
       tipKindnessBadgesChrome.refresh();
       const storage =
@@ -4631,7 +4595,7 @@ async function init() {
       bootHonestyCompanion.microRitualUI?.getDurationMinutes?.() ?? 1;
     dailyCompletionStore.recordCompletion(durationMinutes);
     practiceDaysStore.markToday(durationMinutes);
-    noteLotusPracticeMinutesWithNotifications(inAppNotificationProduct.service, lotusPondRuntime, durationMinutes, typeof localStorage !== 'undefined' ? localStorage : null);
+    lotusPondRuntime.notePracticeMinutes(durationMinutes);
     tipKindnessBadgesChrome.armAwardHold();
     syncJourneyPracticeMemories(
       typeof localStorage !== 'undefined' ? localStorage : null,
@@ -4898,9 +4862,6 @@ async function init() {
     },
     onClearCompanion: () => {
       bootHonestyCompanion.companionModePicker.hide();
-    },
-    onNotifications: () => {
-      inAppNotificationProduct.openCenter({ embed: true });
     },
     onReminder: () => {
       reminderPreferenceUI.openPanel();
@@ -5792,7 +5753,7 @@ async function init() {
 
   function noteGuidedMeditationPracticeDay({ durationMinutes, sourceId } = {}) {
     practiceDaysStore.markToday(durationMinutes);
-    noteLotusPracticeMinutesWithNotifications(inAppNotificationProduct.service, lotusPondRuntime, durationMinutes, typeof localStorage !== 'undefined' ? localStorage : null);
+    lotusPondRuntime.notePracticeMinutes(durationMinutes);
     const storage =
       typeof localStorage !== 'undefined' ? localStorage : null;
     if (sourceId) {

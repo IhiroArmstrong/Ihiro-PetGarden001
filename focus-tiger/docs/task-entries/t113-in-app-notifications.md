@@ -1,4 +1,6 @@
 ---
+kind: feature
+updated: 2026-12-08
 id: t113-in-app-notifications
 status: 实现中（feature/t113-in-app-notifications）
 ---
