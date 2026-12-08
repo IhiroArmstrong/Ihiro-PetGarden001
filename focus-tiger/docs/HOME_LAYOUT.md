@@ -199,8 +199,8 @@ Phase 1 应改 `HomeThreeZoneUI` 和现有宽/窄外壳，不要平行再写一�
 |---|---|---|
 | 1a | 开关 + 三档容器。≥900 三列，更窄则上中下。不改点击目的 | 本文件 |
 | 1b | 主按钮按问题 1 的决定接线；下面一行小字「换一种」；三颗小球带始终可见的字；H-08 的字和点击一致 | 1a；问题 1 的「上次」字段定下来 |
-| 1c | 右栏预览按总账接到现有菜单动作；倾诉关第一行 H-55；⋯ 仍在。不在这一片删菜单。实现 Brief：[`task-briefs/task-home-layout-phase1c.md`](./task-briefs/task-home-layout-phase1c.md)（**进行中** · `feature/home-layout-v2-1c`） | 1a；[#2019](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2019) 1b |
-| 1d | 对一下精灵让位、付款钮没被挡住、冷启动顺序没变 | 1a–1c |
+| 1c | 右栏预览按总账接到现有菜单动作；倾诉关第一行 H-55；⋯ 仍在。不在这一片删菜单。已合 [#2027](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2027)；Brief：[`task-briefs/task-home-layout-phase1c.md`](./task-briefs/task-home-layout-phase1c.md) | 1a；[#2019](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2019) 1b |
+| 1d | 精灵让位、Support/付款可点、冷启动 E01–E14（含顺序）在 v2 开/关回归。**待实现** · 实现 Brief：[`task-briefs/task-home-layout-phase1d.md`](./task-briefs/task-home-layout-phase1d.md)（`feature/home-layout-v2-1d`） | 1a–1c；须含 #2027 |
 | 2 | 左栏数字改读聚合；底部条接 H-03；纪念物预览；有收藏才出 H-78 | 1d。聚合没接上之前不要写「累计」 |
 | 3 | 呼吸和转场；默认打开开关；删掉被替代的旧排法 | 产品负责人在 QA 树上点过 |
 
