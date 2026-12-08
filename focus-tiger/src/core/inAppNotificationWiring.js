@@ -129,9 +129,12 @@ export function wireSystemMaintNotification(service, noteId) {
  * @param {import('./inAppNotificationService.js').InAppNotificationService | null} service
  * @param {string} digestId
  */
-export function wireNewsletterDigestNotification(service, digestId) {
-  if (!service || !digestId) return;
-  service.enqueue('NEWSLETTER-DIGEST', { dedupeKey: `digest:${digestId}` });
+export function wireNewsletterDigestNotification(service, digestId, bodyParams) {
+  if (!service || !digestId) return null;
+  return service.enqueue('NEWSLETTER-DIGEST', {
+    dedupeKey: `digest:${digestId}`,
+    bodyParams
+  });
 }
 
 /**
