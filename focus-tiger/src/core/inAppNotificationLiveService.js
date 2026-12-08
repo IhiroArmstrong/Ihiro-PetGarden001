@@ -38,6 +38,15 @@ export function beginNewsletterDigestInboxSync(ctx) {
     .catch(() => {});
 }
 
+/** T117 · delayed SYSTEM-MAINT pull (dynamic import avoids import cycles). */
+export function beginSystemMaintInboxSync(ctx) {
+  import('./systemMaint/systemMaintInboxSync.js')
+    .then(({ scheduleSystemMaintInboxSync }) => {
+      scheduleSystemMaintInboxSync(ctx);
+    })
+    .catch(() => {});
+}
+
 /**
  * @param {Date} date
  * @returns {string}

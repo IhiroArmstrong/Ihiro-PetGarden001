@@ -56,6 +56,8 @@ import { handleSubscribeNewsletter } from "./routes/subscribeNewsletter";
 import { handleUnsubscribeNewsletter } from "./routes/unsubscribeNewsletter";
 import { handleGetNewsletterDigestLatest } from "./routes/getNewsletterDigestLatest";
 import { handlePublishNewsletterDigest } from "./routes/publishNewsletterDigest";
+import { handleGetSystemMaintLatest } from "./routes/getSystemMaintLatest";
+import { handlePublishSystemMaint } from "./routes/publishSystemMaint";
 import { handleYpePersonalizationIngest } from "./routes/ypePersonalizationIngest";
 import { handleYpePersonalizationDelete } from "./routes/ypePersonalizationDelete";
 import { handleT54ResearchIngest } from "./routes/t54ResearchIngest";
@@ -202,6 +204,33 @@ export default {
 			});
 			if (digestPubLimited) return digestPubLimited;
 			return handlePublishNewsletterDigest(request, env, ctx);
+		}
+
+		if (url.pathname === "/api/system-maint/latest") {
+			if (request.method !== "GET") {
+				return withCors(
+					errorJson(405, "method_not_allowed", "Use GET"),
+					origin,
+				);
+			}
+			const maintReadLimited = enforceRateLimit(request, {
+				limit: RATE_LIMIT_PER_MINUTE,
+				bucketPrefix: "system-maint-latest",
+			});
+			if (maintReadLimited) return withCors(maintReadLimited, origin);
+			return withCors(await handleGetSystemMaintLatest(request, env), origin);
+		}
+
+		if (url.pathname === "/api/system-maint/publish") {
+			if (request.method !== "POST") {
+				return errorJson(405, "method_not_allowed", "Use POST");
+			}
+			const maintPubLimited = enforceRateLimit(request, {
+				limit: 6,
+				bucketPrefix: "system-maint-publish",
+			});
+			if (maintPubLimited) return maintPubLimited;
+			return handlePublishSystemMaint(request, env);
 		}
 
 		if (url.pathname === "/api/restore/request-otp") {

@@ -5,6 +5,7 @@
 
 import { t, onLocaleChange } from '../locales/i18n.js';
 import { Z } from './zIndexLayers.js';
+import { formatInAppNotificationBody } from '../core/inAppNotificationBodyFormat.js';
 import { listDefaultOnEventIdsForPrefs } from '../core/inAppNotificationWiring.js';
 
 const STYLE_ID = 'ft-in-app-notification-center-ui-v1';
@@ -129,9 +130,17 @@ export class InAppNotificationCenterUI {
       li.dataset.testid = 'in-app-notification-item';
       li.dataset.eventId = row.eventId;
 
+      if (row.important) {
+        li.classList.add('is-important');
+        const badge = document.createElement('span');
+        badge.className = 'in-app-notification-center__important';
+        badge.textContent = t('IN_APP_NOTIF_LABEL_IMPORTANT');
+        li.appendChild(badge);
+      }
+
       const body = document.createElement('p');
       body.className = 'in-app-notification-center__body';
-      body.textContent = interpolateTemplate(t(row.bodyKey), row.bodyParams ?? {});
+      body.textContent = formatInAppNotificationBody(row);
 
       li.appendChild(body);
       li.addEventListener('click', () => {
@@ -229,6 +238,16 @@ export class InAppNotificationCenterUI {
       .in-app-notification-center__item.is-unread {
         background: rgba(186, 214, 196, 0.22);
       }
+      .in-app-notification-center__important {
+        display: inline-block;
+        margin-bottom: 4px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        letter-spacing: 0.03em;
+        color: rgba(74, 58, 40, 0.75);
+        background: rgba(160, 120, 72, 0.12);
+      }
       .in-app-notification-center__item.is-unread::before {
         content: '';
         display: inline-block;
@@ -285,14 +304,3 @@ export class InAppNotificationCenterUI {
   }
 }
 
-/**
- * @param {string} template
- * @param {Record<string, string>} params
- */
-function interpolateTemplate(template, params) {
-  let out = template;
-  for (const [key, value] of Object.entries(params)) {
-    out = out.split(`{${key}}`).join(value);
-  }
-  return out;
-}

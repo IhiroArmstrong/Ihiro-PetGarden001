@@ -36,7 +36,7 @@ function nextItemId() {
  * @typedef {{
  *   onStoreChanged?: () => void,
  *   onUnreadDotChanged?: (visible: boolean) => void,
- *   showToast?: (bodyKey: string, bodyParams?: Record<string, string>) => void,
+ *   showToast?: (item: import('./inAppNotificationStore.js').InAppNotificationItem) => void,
  *   getBusyContext?: () => {
  *     state?: string,
  *     arrivalOpen?: boolean,
@@ -153,7 +153,7 @@ export class InAppNotificationService {
 
     const ctx = this.hooks.getBusyContext?.() ?? {};
     if (isReminderBusySession(ctx)) return;
-    this.hooks.showToast?.(item.bodyKey, item.bodyParams);
+    this.hooks.showToast?.(item);
   }
 
   markRead(id) {

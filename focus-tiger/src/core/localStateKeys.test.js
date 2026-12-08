@@ -99,6 +99,7 @@ import { MONETIZATION_FUNNEL_STORAGE_KEY } from './monetizationIntentFunnel.js';
 import { MONETIZATION_FUNNEL_OPT_IN_STORAGE_KEY } from './monetizationFunnelOptIn.js';
 import { NEWSLETTER_CAPTURE_STORAGE_KEY } from './newsletter/newsletterCaptureGate.js';
 import { NEWSLETTER_DIGEST_SEEN_STORAGE_KEY } from './newsletter/newsletterDigestSeen.js';
+import { SYSTEM_MAINT_SEEN_STORAGE_KEY } from './systemMaint/systemMaintSeen.js';
 import { SANCTUARY_STORAGE_KEY } from './sanctuaryEntitlementGate.js';
 import { ENTITLEMENT_CACHE_STORAGE_KEY } from './entitlement/entitlementState.js';
 import { COMPANION_ENTITLEMENT_STORAGE_KEY } from './companionEntitlement.js';
@@ -271,6 +272,7 @@ const MODULE_LOCAL_STORAGE_KEYS = Object.freeze([
   MONETIZATION_FUNNEL_OPT_IN_STORAGE_KEY,
   NEWSLETTER_CAPTURE_STORAGE_KEY,
   NEWSLETTER_DIGEST_SEEN_STORAGE_KEY,
+  SYSTEM_MAINT_SEEN_STORAGE_KEY,
   OPEN_ENDED_NUDGE_STORAGE_KEY,
   SANCTUARY_STORAGE_KEY,
   ENTITLEMENT_CACHE_STORAGE_KEY,

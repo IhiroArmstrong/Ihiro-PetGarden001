@@ -117,12 +117,15 @@ export function wireProductReleaseNotification(service, version) {
 /**
  * @param {import('./inAppNotificationService.js').InAppNotificationService | null} service
  * @param {string} noteId
+ * @param {{ important?: boolean, bodyParams?: Record<string, string> }} [opts]
+ * @returns {import('./inAppNotificationStore.js').InAppNotificationItem | null}
  */
-export function wireSystemMaintNotification(service, noteId) {
-  if (!service || !noteId) return;
-  service.enqueue('SYSTEM-MAINT', {
+export function wireSystemMaintNotification(service, noteId, opts = {}) {
+  if (!service || !noteId) return null;
+  return service.enqueue('SYSTEM-MAINT', {
     dedupeKey: `maint:${noteId}`,
-    important: true
+    important: Boolean(opts.important),
+    bodyParams: opts.bodyParams
   });
 }
 

@@ -3,7 +3,8 @@
  *
  * Secrets (wrangler secret put — never commit values):
  *   STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET
- *   RESEND_API_KEY, RESTORE_OTP_PEPPER, NEWSLETTER_DIGEST_PUBLISH_SECRET
+ *   RESEND_API_KEY, RESTORE_OTP_PEPPER, NEWSLETTER_DIGEST_PUBLISH_SECRET,
+ *   SYSTEM_MAINT_PUBLISH_SECRET
  *
  * Vars / wrangler.jsonc (non-secret):
  *   STRIPE_PRICE_ID, STRIPE_SANCTUARY_PRICE_ID, STRIPE_MEMBERSHIP_PRICE_ID
@@ -94,6 +95,8 @@ export interface Env {
 	NEWSLETTER_FROM?: string;
 	/** Bearer secret for POST /api/newsletter/digest/publish (ops only). */
 	NEWSLETTER_DIGEST_PUBLISH_SECRET?: string;
+	/** Bearer secret for POST /api/system-maint/publish (ops only; not newsletter). */
+	SYSTEM_MAINT_PUBLISH_SECRET?: string;
 }
 
 /** Provisional request bodies — awaiting product review of field names. */

@@ -6,9 +6,11 @@
 import { InAppNotificationStore } from '../core/inAppNotificationStore.js';
 import { InAppNotificationService } from '../core/inAppNotificationService.js';
 import { noteLotusPracticeMinutesWithNotifications } from '../core/inAppNotificationMainBridge.js';
+import { formatInAppNotificationBody } from '../core/inAppNotificationBodyFormat.js';
 import {
   setLiveInAppNotificationService,
-  beginNewsletterDigestInboxSync
+  beginNewsletterDigestInboxSync,
+  beginSystemMaintInboxSync
 } from '../core/inAppNotificationLiveService.js';
 import { getLocale } from '../locales/i18n.js';
 import { t } from '../locales/i18n.js';
@@ -36,9 +38,9 @@ export function mountInAppNotificationProduct(ctx) {
 
   const service = new InAppNotificationService(store, {
     getBusyContext: ctx.getBusyContext,
-    showToast: (bodyKey, bodyParams) => {
-      const message = bodyKey
-        ? t(bodyKey, bodyParams)
+    showToast: (item) => {
+      const message = item
+        ? formatInAppNotificationBody(item)
         : t('IN_APP_NOTIF_TOAST_GENERIC');
       if (!message) return;
       ctx.showToast?.(message);
@@ -103,14 +105,16 @@ export function bootInAppNotifications(deps) {
     }
   });
   setLiveInAppNotificationService(product.service);
-  beginNewsletterDigestInboxSync({
+  const digestSyncCtx = {
     service: product.service,
     getBusyContext: () => ({
       state: deps.stateManager.state,
       arrivalOpen: window.__arrivalPractice?.isOpen?.() === true
     }),
     getLocale: () => getLocale()
-  });
+  };
+  beginNewsletterDigestInboxSync(digestSyncCtx);
+  beginSystemMaintInboxSync(digestSyncCtx);
   return {
     product,
     onNotifications: () => product.openCenter({ embed: true }),
