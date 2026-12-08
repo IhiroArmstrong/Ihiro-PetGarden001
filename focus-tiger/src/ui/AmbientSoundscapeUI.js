@@ -10,6 +10,7 @@
  */
 
 import { t, onLocaleChange } from '../locales/i18n.js';
+import { isHomeLayoutV2Enabled } from './homeLayoutV2.js';
 import {
   AMBIENT_TRACK_OFF,
   AMBIENT_TRACKS,
@@ -153,6 +154,10 @@ export class AmbientSoundscapeUI {
     this.soundBtn.setAttribute('aria-expanded', 'false');
     this.soundBtn.addEventListener('click', () => {
       if (!this._sessionActive) {
+        if (isHomeLayoutV2Enabled()) {
+          this._openPanelOnly();
+          return;
+        }
         this._showBlockedTip();
         return;
       }
@@ -1197,8 +1202,13 @@ export class AmbientSoundscapeUI {
       this.controller.wantsEnabled() &&
       this.controller.isAudiblePlaying();
     this.soundBtn.classList.toggle('is-active', on);
-    const label = t('AMBIENT_FAB_LABEL');
-    this.soundBtn.textContent = on ? `♫  ${label}` : `♪  ${label}`;
+    const v2 = isHomeLayoutV2Enabled();
+    const label = v2 ? t('HOME_SOUND_TOPBAR_LABEL') : t('AMBIENT_FAB_LABEL');
+    if (v2) {
+      this.soundBtn.textContent = on ? `♫ ${label}` : `♪ ${label}`;
+    } else {
+      this.soundBtn.textContent = on ? `♫  ${label}` : `♪  ${label}`;
+    }
     this.soundBtn.setAttribute('aria-label', t('AMBIENT_TOGGLE_ARIA'));
   }
 

@@ -45,7 +45,16 @@ import {
 } from '../core/wideMenuRadialLayout.js';
 import { Z } from './zIndexLayers.js';
 import { HomeThreeZoneUI } from './HomeThreeZoneUI.js';
-import { applyHomeLayoutV2Chrome } from './homeLayoutV2.js';
+import {
+  applyHomeLayoutV2Chrome,
+  isHomeLayoutV2Enabled,
+  setHomeV2HonestyLogHandler
+} from './homeLayoutV2.js';
+import {
+  beginPracticeLabelForKind,
+  dispatchLastHomePracticeKind,
+  readLastHomePracticeKind
+} from '../core/lastHomePractice.js';
 import {
   paintSecondaryChromeMenuRow,
   signedInPracticeEmailFromStorage
@@ -167,6 +176,8 @@ export class WideIdleMoreMenu {
    *     onSound?: () => void,
    *     onHonesty?: () => void,
      *     onQuickStart?: () => void,
+     *     onMicroRitual?: () => void,
+     *     onGroundExercise?: () => void,
      *     onSanctuaryNav?: () => void,
      *     shouldShowSanctuaryNavPulse?: () => boolean,
      *     onClearCompanion?: () => void,
@@ -206,6 +217,7 @@ export class WideIdleMoreMenu {
         : null;
 
     this._injectStyles();
+    setHomeV2HonestyLogHandler(() => invokeHandler(this.handlers, 'onHonesty'));
     this._ensureBuilt();
     this._bind();
     this.threeZone = new HomeThreeZoneUI({ wide: this });
@@ -552,15 +564,19 @@ export class WideIdleMoreMenu {
     this.homeCtas.innerHTML = `
       <p class="ft-home-idle-greeting" id="ft-home-idle-greeting" data-testid="ft-home-idle-greeting"></p>
       <button type="button" class="ft-home-begin-practice" id="ft-home-begin-practice" data-proxy="sit" data-testid="ft-home-begin-practice"></button>
+      <button type="button" class="ft-home-try-another" id="ft-home-try-another" data-testid="ft-home-try-another" hidden></button>
       <div class="ft-wide-home-ctas__row">
       <button type="button" class="ft-wide-home-ctas__btn is-asset" id="ft-wide-home-quickstart" data-proxy="quickstart" aria-label="">
         <img class="ft-wide-home-ctas__img" src="${ICON_QUICK}" alt="" width="${HOME_CTA_PX}" height="${HOME_CTA_PX}" draggable="false" decoding="async" />
+        <span class="ft-home-cta-caption" data-testid="ft-home-caption-quickstart"></span>
       </button>
       <button type="button" class="ft-wide-home-ctas__btn is-asset" id="ft-wide-home-sit" data-proxy="sit" aria-label="">
         <img class="ft-wide-home-ctas__img" src="${ICON_SIT}" alt="" width="${HOME_SIT_PX}" height="${HOME_SIT_PX}" draggable="false" decoding="async" />
+        <span class="ft-home-cta-caption" data-testid="ft-home-caption-sit"></span>
       </button>
       <button type="button" class="ft-wide-home-ctas__btn is-asset" id="ft-wide-home-honesty" data-proxy="honesty" aria-label="">
         <img class="ft-wide-home-ctas__img" src="${ICON_HONESTY}" alt="" width="${HOME_CTA_PX}" height="${HOME_CTA_PX}" draggable="false" decoding="async" />
+        <span class="ft-home-cta-caption" data-testid="ft-home-caption-moments"></span>
       </button>
       </div>
     `;
@@ -569,6 +585,7 @@ export class WideIdleMoreMenu {
     );
     this.greetingEl = this.homeCtas.querySelector('#ft-home-idle-greeting');
     this.beginPracticeBtn = this.homeCtas.querySelector('#ft-home-begin-practice');
+    this.tryAnotherBtn = this.homeCtas.querySelector('#ft-home-try-another');
     this.sitHomeBtn = this.homeCtas.querySelector('#ft-wide-home-sit');
     this.quickHomeBtn = this.homeCtas.querySelector('#ft-wide-home-quickstart');
     this.honestyHomeBtn = this.homeCtas.querySelector('#ft-wide-home-honesty');
@@ -724,6 +741,23 @@ export class WideIdleMoreMenu {
 
   _bindHomeCtas() {
     this.homeCtas?.addEventListener('click', (e) => {
+      const tryAnother = e.target.closest('#ft-home-try-another');
+      if (tryAnother && !tryAnother.hidden) {
+        this.openMenuGroup('MENU_GROUP_PRACTICE');
+        return;
+      }
+      const begin = e.target.closest('#ft-home-begin-practice');
+      if (begin && !begin.disabled && !begin.hidden) {
+        if (isHomeLayoutV2Enabled()) {
+          this.clearStage();
+          dispatchLastHomePracticeKind(readLastHomePracticeKind(), this.handlers, {
+            clearStage: () => this.clearStage()
+          });
+        } else {
+          this._proxyHome('sit');
+        }
+        return;
+      }
       const btn = e.target.closest('[data-proxy]');
       if (!btn || btn.disabled || btn.hidden) return;
       this._proxyHome(btn.getAttribute('data-proxy'));
@@ -829,7 +863,10 @@ export class WideIdleMoreMenu {
         setBoolPropIfChanged(this.greetingEl, 'hidden', sitHidden);
       }
       if (this.beginPracticeBtn) {
-        const beginLabel = t('HOME_BEGIN_PRACTICE');
+        const v2 = isHomeLayoutV2Enabled();
+        const beginLabel = v2
+          ? beginPracticeLabelForKind(readLastHomePracticeKind())
+          : t('HOME_BEGIN_PRACTICE');
         this.beginPracticeBtn.textContent = beginLabel;
         setAttrIfChanged(this.beginPracticeBtn, 'aria-label', beginLabel);
         setBoolPropIfChanged(this.beginPracticeBtn, 'disabled', !sitOk);
@@ -839,6 +876,31 @@ export class WideIdleMoreMenu {
           sitOk ? 'false' : 'true'
         );
         setBoolPropIfChanged(this.beginPracticeBtn, 'hidden', sitHidden);
+      }
+      if (this.tryAnotherBtn) {
+        const v2 = isHomeLayoutV2Enabled();
+        const tryLabel = t('HOME_TRY_ANOTHER_PRACTICE');
+        this.tryAnotherBtn.textContent = tryLabel;
+        setAttrIfChanged(this.tryAnotherBtn, 'aria-label', tryLabel);
+        setBoolPropIfChanged(this.tryAnotherBtn, 'hidden', !v2 || sitHidden);
+      }
+      const v2Labels = isHomeLayoutV2Enabled();
+      const setCaption = (btn, text) => {
+        const cap = btn?.querySelector('.ft-home-cta-caption');
+        if (!cap) return;
+        cap.textContent = text;
+        cap.hidden = !v2Labels || btn.hidden;
+      };
+      if (this.quickHomeBtn) {
+        setCaption(this.quickHomeBtn, t('QUICK_START_ARIA'));
+      }
+      if (this.sitHomeBtn) {
+        const sitCap =
+          focusEl?.textContent?.trim() || t('BTN_FOCUS_START');
+        setCaption(this.sitHomeBtn, sitCap);
+      }
+      if (this.honestyHomeBtn) {
+        setCaption(this.honestyHomeBtn, t('FIVE_MOMENTS_IDLE_ENTRY'));
       }
 
       const quickEl = document.getElementById('quick-start-focus');
@@ -1627,18 +1689,24 @@ export class WideIdleMoreMenu {
         flex: 0 0 auto;
         box-sizing: border-box;
         width: ${HOME_CTA_PX}px;
-        height: ${HOME_CTA_PX}px;
+        min-width: ${HOME_CTA_PX}px;
+        height: auto;
         min-height: ${HOME_CTA_PX}px;
         padding: 0;
         border: none;
         border-radius: 0;
         background: transparent;
-        line-height: 0;
+        line-height: 1.1;
         display: inline-flex;
+        flex-direction: column;
         align-items: center;
-        justify-content: center;
+        justify-content: flex-start;
         cursor: pointer;
         box-shadow: none;
+      }
+      body:not(.ft-home-layout-v2) .ft-home-cta-caption,
+      body:not(.ft-home-layout-v2) .ft-home-try-another {
+        display: none !important;
       }
       #ft-wide-home-sit.ft-wide-home-ctas__btn.is-asset {
         width: ${HOME_SIT_PX}px;

@@ -9,6 +9,7 @@
  * and then begins a timed Focus session.
  */
 
+import { recordLastHomePracticeOnFocusBegin } from './homeLayoutV2PracticeHooks.js';
 import {
   FOCUS_DURATION_DEFAULT_MINUTES,
   FOCUS_DURATION_MODE_FIXED,
@@ -377,6 +378,7 @@ export function onFocusSessionBeginStablePrefs({
   storage,
   at = Date.now()
 }) {
+  recordLastHomePracticeOnFocusBegin(storage);
   const store = resolveStore(storage);
   const now = Number(at) || Date.now();
   const mode = normalizeFocusDurationMode(durationMode);

@@ -24,6 +24,7 @@ import {
   readAlwaysOnTopEnabled,
   writeAlwaysOnTopEnabled
 } from '../core/alwaysOnTopBridge.js';
+import { isHomeLayoutV2Enabled } from './homeLayoutV2.js';
 import {
   paintSecondaryChromeMenuRow,
   signedInPracticeEmailFromStorage
@@ -611,12 +612,15 @@ export class NarrowIdleShell {
       <div class="ft-narrow-home-ctas__row">
       <button type="button" class="ft-narrow-home-ctas__btn is-asset" id="ft-narrow-home-quickstart" data-proxy="quickstart" aria-label="">
         <img class="ft-narrow-home-ctas__img" src="${ICON_QUICK}" alt="" width="${HOME_CTA_PX}" height="${HOME_CTA_PX}" draggable="false" decoding="async" />
+        <span class="ft-home-cta-caption" data-testid="ft-narrow-home-caption-quickstart"></span>
       </button>
       <button type="button" class="ft-narrow-home-ctas__btn is-asset" id="ft-narrow-home-sit" data-proxy="sit" aria-label="">
         <img class="ft-narrow-home-ctas__img" src="${ICON_SIT}" alt="" width="${HOME_SIT_PX}" height="${HOME_SIT_PX}" draggable="false" decoding="async" />
+        <span class="ft-home-cta-caption" data-testid="ft-narrow-home-caption-sit"></span>
       </button>
       <button type="button" class="ft-narrow-home-ctas__btn is-asset" id="ft-narrow-home-honesty" data-proxy="honesty" aria-label="">
         <img class="ft-narrow-home-ctas__img" src="${ICON_HONESTY}" alt="" width="${HOME_CTA_PX}" height="${HOME_CTA_PX}" draggable="false" decoding="async" />
+        <span class="ft-home-cta-caption" data-testid="ft-narrow-home-caption-moments"></span>
       </button>
       </div>
     `;
@@ -812,6 +816,23 @@ export class NarrowIdleShell {
     muteBtn?.addEventListener('pointerdown', clearHover);
 
     this.homeCtas?.addEventListener('click', (e) => {
+      const tryAnother = e.target.closest('#ft-narrow-home-try-another');
+      if (tryAnother && !tryAnother.hidden) {
+        this.openSheetToPracticeGroup();
+        return;
+      }
+      const begin = e.target.closest('#ft-narrow-home-begin-practice');
+      if (begin && !begin.disabled && !begin.hidden) {
+        if (isHomeLayoutV2Enabled()) {
+          this.clearStage();
+          dispatchLastHomePracticeKind(readLastHomePracticeKind(), this.handlers, {
+            clearStage: () => this.clearStage()
+          });
+        } else {
+          this._proxy('sit');
+        }
+        return;
+      }
       const btn = e.target.closest('[data-proxy]');
       if (!btn || btn.disabled || btn.hidden) return;
       this._proxy(btn.getAttribute('data-proxy'));
@@ -1015,7 +1036,10 @@ export class NarrowIdleShell {
       this.greetingEl.hidden = sitHidden;
     }
     if (this.beginPracticeBtn) {
-      const beginLabel = t('HOME_BEGIN_PRACTICE');
+      const v2 = isHomeLayoutV2Enabled();
+      const beginLabel = v2
+        ? beginPracticeLabelForKind(readLastHomePracticeKind())
+        : t('HOME_BEGIN_PRACTICE');
       this.beginPracticeBtn.textContent = beginLabel;
       this.beginPracticeBtn.setAttribute('aria-label', beginLabel);
       this.beginPracticeBtn.disabled = !sitOk;
@@ -1065,6 +1089,24 @@ export class NarrowIdleShell {
     const companionOpen =
       document.querySelector('.session-start-dock__panel:not([hidden])') !=
       null;
+    const tryBtn = this.homeCtas?.querySelector('#ft-narrow-home-try-another');
+    if (tryBtn) {
+      const v2Try = isHomeLayoutV2Enabled();
+      const tryLabel = t('HOME_TRY_ANOTHER_PRACTICE');
+      tryBtn.textContent = tryLabel;
+      tryBtn.setAttribute('aria-label', tryLabel);
+      tryBtn.hidden = !v2Try || sitHidden;
+    }
+    const v2Labels = isHomeLayoutV2Enabled();
+    const setCaption = (btn, label) => {
+      const cap = btn?.querySelector('.ft-home-cta-caption');
+      if (!cap) return;
+      cap.textContent = label;
+      cap.hidden = !v2Labels || btn.hidden;
+    };
+    setCaption(this.quickHomeBtn, t('QUICK_START_ARIA'));
+    setCaption(this.sitHomeBtn, focusEl?.textContent?.trim() || t('BTN_FOCUS_START'));
+    setCaption(this.honestyHomeBtn, t('FIVE_MOMENTS_IDLE_ENTRY'));
     if (this._keepQuickStart && this.quickHomeBtn && !companionOpen) {
       this.quickHomeBtn.hidden = false;
       this.quickHomeBtn.disabled = false;
@@ -1078,6 +1120,7 @@ export class NarrowIdleShell {
     const microEl = document.getElementById('micro-ritual-idle-entry');
     const companionEl = document.querySelector('.session-start-dock__hint');
     const entries = listSecondaryChromeEntries('narrow-drawer', {
+      homeLayoutV2Enabled: isHomeLayoutV2Enabled(),
       microRitualVisible: Boolean(microEl && !microEl.hidden),
       companionVisible: Boolean(companionEl && !companionEl.hidden),
       reminderAvailable: Boolean(
