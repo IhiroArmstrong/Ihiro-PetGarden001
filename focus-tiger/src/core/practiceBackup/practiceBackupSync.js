@@ -16,7 +16,8 @@ import {
   writePracticeBackupCloudStoresRaw,
   practiceBackupStoresFingerprint,
   practiceBackupCloudStoreKeysForSchemaVersion,
-  PRACTICE_BACKUP_STORE_KEYS
+  PRACTICE_BACKUP_STORE_KEYS,
+  parsePracticeBackupStorageRaw
 } from './practiceBackupSnapshot.js';
 import {
   readPracticeBackupOptIn,
@@ -38,7 +39,12 @@ import {
 import { practiceBackupCloudEnabled } from './practiceBackupCloudEnabled.js';
 import { isPracticeBackupCloudDisabledError } from './practiceBackupCloudHttp.js';
 import { getLiveInAppNotificationService } from '../inAppNotificationLiveService.js';
-import { wireEmailRestoreNotification } from '../inAppNotificationWiring.js';
+import {
+  wireEmailRestoreNotification,
+  wireBackupInboxSyncNotification,
+  countInboxItemsImportedFromCloud
+} from '../inAppNotificationWiring.js';
+import { IN_APP_NOTIFICATION_STORAGE_KEY } from '../inAppNotificationCatalog.js';
 import { backfillLotusPondStoreForImport } from './practiceBackupLotusBackfill.js';
 
 export const PRACTICE_BACKUP_DEBOUNCE_MS = 10 * 60 * 1000;
@@ -420,6 +426,14 @@ export async function pullAndMergePracticeBackup(opts = {}) {
     if (!parsed.ok) {
       return { ok: false, reason: parsed.reason };
     }
+    const inboxLocalBefore = storage
+      ? parsePracticeBackupStorageRaw(storage.getItem(IN_APP_NOTIFICATION_STORAGE_KEY))
+      : null;
+    const inboxCloud = parsed.snapshot.stores[IN_APP_NOTIFICATION_STORAGE_KEY] ?? null;
+    const importedCount = countInboxItemsImportedFromCloud(
+      inboxLocalBefore,
+      inboxCloud
+    );
     applyPracticeBackupCloudSnapshot(storage, parsed.snapshot, {
       now: opts.now instanceof Date ? opts.now : undefined
     });
@@ -430,7 +444,9 @@ export async function pullAndMergePracticeBackup(opts = {}) {
       ...readPracticeBackupOptIn(storage),
       lastRestoreAt: new Date().toISOString()
     });
-    wireEmailRestoreNotification(getLiveInAppNotificationService());
+    const notifService = getLiveInAppNotificationService();
+    wireEmailRestoreNotification(notifService);
+    wireBackupInboxSyncNotification(notifService, importedCount, opts.now instanceof Date ? opts.now : new Date());
     return { ok: true, merged: true };
   } catch (err) {
     if (isPracticeBackupCloudDisabledError(err)) {
