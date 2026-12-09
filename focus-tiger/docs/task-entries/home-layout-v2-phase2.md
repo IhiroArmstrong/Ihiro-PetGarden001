@@ -3,7 +3,7 @@ id: home-layout-v2-phase2
 kind: feature
 title: Home layout Phase 2 (aggregate · bottom journey · H-25 · H-78)
 updated: 2026-12-09
-status: 进行中 · PR 待开/待合（feature/home-layout-v2-2）
+status: 已合 #2036；init Loading 漏 import 见 fix-narrow-idle-last-home-practice-import
 brief: ../task-briefs/task-home-layout-phase2.md
 ---
 
