@@ -75,6 +75,7 @@ export const FOCUS_TIGER_LOCAL_STORAGE_KEYS = Object.freeze([
   'focus-tiger.monetization-funnel-opt-in.v1',
   'focus-tiger.newsletter-capture.v1',
   'focus-tiger.newsletter-digest-seen.v1',
+  'focus-tiger.system-maint-seen.v1',
   'focus-tiger.open-ended-nudge.v1',
   'focus-tiger.sanctuary-entitlement.v1',
   'focus-tiger.entitlement-cache.v1',

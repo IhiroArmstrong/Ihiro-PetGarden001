@@ -1,0 +1,1 @@
+| T117 SYSTEM-MAINT 密钥发布 + 收件箱置顶 | 单测 + 文档 | 待人工测试 | Cloud `publishSystemMaint` / `getSystemMaintLatest`；客户端 `systemMaintInboxSync`；置顶排序 `InAppNotificationStore.listItems`。Worker deploy + `wrangler secret put SYSTEM_MAINT_PUBLISH_SECRET` 后 curl 验收。 | — | — | — | 固定 QA 树点开收件箱 | 2026-12-09 |

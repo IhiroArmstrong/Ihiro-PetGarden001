@@ -48,9 +48,12 @@ export class InAppNotificationStore {
   }
 
   listItems() {
-    return [...this._read().items].sort((a, b) =>
-      b.createdAt.localeCompare(a.createdAt)
-    );
+    return [...this._read().items].sort((a, b) => {
+      const ai = a.important ? 1 : 0;
+      const bi = b.important ? 1 : 0;
+      if (bi !== ai) return bi - ai;
+      return b.createdAt.localeCompare(a.createdAt);
+    });
   }
 
   hasUnreadDot() {
