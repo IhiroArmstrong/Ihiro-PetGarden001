@@ -19,6 +19,7 @@ import {
   HOME_LAYOUT_V2_REGION_IDS,
   isHomeLayoutV2Enabled
 } from './homeLayoutV2.js';
+import { syncHomeLayoutV2DesignFreezeSkeleton } from './homeLayoutV2DesignFreezeSkeleton.js';
 
 export const HOME_V2_LEFT_AGGREGATE_ID = 'ft-home-v2-left-aggregate';
 export const HOME_V2_FAVORITES_SHORTCUT_ID = 'ft-home-v2-favorites-shortcut';
@@ -318,6 +319,7 @@ export function syncHomeLayoutV2Phase2(opts) {
   syncLeftAggregate(left, show, opts.aggregate);
   syncBottomJourney(show, opts.eligibleMinutes, opts.stageFloor);
   syncFavoritesShortcut(show, homeCtasVisible);
+  syncHomeLayoutV2DesignFreezeSkeleton(v2);
 }
 
 /** @type {(() => void) | null} */

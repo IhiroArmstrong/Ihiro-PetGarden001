@@ -4,9 +4,9 @@
 > **状态**：设计冻结（仅文档；**本 PR 不实现**）  
 > **类型**：文档刀  
 > **分支**：`docs/home-layout-design-freeze`（基线：**最新 `origin/develop`**）  
-> **验收效果图**（仓库根目录）：[`Home v3 · 右上展开态@2x (1)-带Logo.png`](../../../Home%20v3%20%C2%B7%20%E5%8F%B3%E4%B8%8A%E5%B1%95%E5%BC%80%E6%80%81@2x%20(1)-%E5%B8%A6Logo.png)  
+> **验收效果图**（仓库根目录；**仅右上可收缩顶栏**相对旧稿有更新，其它区域不变）：[`Home v5 · 默认(右上按钮调整-哪些可以收起)·唯一验收基准@2x (1).png`](../../../Home%20v5%20%C2%B7%20%E9%BB%98%E8%AE%A4(%E5%8F%B3%E4%B8%8A%E6%8C%89%E9%92%AE%E8%B0%83%E6%95%B4-%E5%93%AA%E4%BA%9B%E5%8F%AF%E4%BB%A5%E6%94%B6%E8%B5%B7)%C2%B7%E5%94%AF%E4%B8%80%E9%AA%8C%E6%94%B6%E5%9F%BA%E5%87%86@2x%20(1).png) · [`Home v5 · 右上按钮调整-右上展开态@2x (1).png`](../../../Home%20v5%20%C2%B7%20%E5%8F%B3%E4%B8%8A%E6%8C%89%E9%92%AE%E8%B0%83%E6%95%B4-%E5%8F%B3%E4%B8%8A%E5%B1%95%E5%BC%80%E6%80%81@2x%20(1).png)  
 > **方向锁引用**：[HOME_LAYOUT.md](../HOME_LAYOUT.md) · [HOME_INVENTORY.md](../HOME_INVENTORY.md) · [HOME_UX_ARCHITECTURE.md](../HOME_UX_ARCHITECTURE.md) · [NOTICING_ONE_LINE.md](../NOTICING_ONE_LINE.md)（Thought Drop 可见名）· [GROWTH_JOURNEY.md](../GROWTH_JOURNEY.md)（H-03 旅程）  
-> **冲突裁决**：与本 Brief 正文「锁定清单」或验收效果图 **冲突时，以本 Brief 为准**（见 [HOME_LAYOUT.md](../HOME_LAYOUT.md) §「设计冻结」）。
+> **冲突裁决**：与本 Brief 正文「锁定清单」或验收效果图 **冲突时，以本 Brief 为准**（见 [HOME_LAYOUT.md](../HOME_LAYOUT.md) §「设计冻结」）。顶栏展开组左右顺序若与 §1.3 行文不一致，**以两张 Home v5 为准**。
 
 **与本 Brief 无关（实现刀不得混入）**：站内通知功能实现、T112、T113、T114、#2010。顶栏 **Notifications** 只作为**设计入口**写入本冻结稿，不改通知行为或后端。
 
@@ -175,7 +175,7 @@
 | **底色** | 暖米玻璃层次保留，非扁平米色替换 |
 | **Logo** | 深绿色正确、高分屏清晰资产 |
 
-**交付纪律**：每个首页布局相关实现 task 合入前，附与 [`Home v3 · 右上展开态@2x (1)-带Logo.png`](../../../Home%20v3%20%C2%B7%20%E5%8F%B3%E4%B8%8A%E5%B1%95%E5%BC%80%E6%80%81@2x%20(1)-%E5%B8%A6Logo.png) 的**对照截图**（可标注已知与现网 UI 的合理偏差）。
+**交付纪律**：每个首页布局相关实现 task 合入前，附与上述两张 **Home v5** 验收基准图的**对照截图**（可标注已知与现网 UI 的合理偏差；顶栏对照以 Home v5 为准）。
 
 ---
 

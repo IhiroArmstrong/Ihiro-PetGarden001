@@ -10,6 +10,7 @@
  */
 
 import { t, onLocaleChange } from '../locales/i18n.js';
+import { syncHomeLayoutV2DesignFreezeSkeleton } from './homeLayoutV2DesignFreezeSkeleton.js';
 import { Z } from './zIndexLayers.js';
 
 export const HOME_V2_HONESTY_LOG_ID = 'ft-home-v2-honesty-log';
@@ -581,6 +582,8 @@ export function applyHomeLayoutV2Chrome(options = {}) {
       document.dispatchEvent(new CustomEvent('focus-tiger:home-layout-v2-chrome'));
     }
   }
+
+  syncHomeLayoutV2DesignFreezeSkeleton(enabled);
 
   return { enabled, band };
 }
