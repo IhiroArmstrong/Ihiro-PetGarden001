@@ -63,6 +63,11 @@ import {
   HELP_CENTER_BESIDE_GLYPH_PX
 } from './helpCenterBesideGlyph.js';
 import { pickHomeIdleGreetingKey } from '../core/homeIdleGreeting.js';
+import {
+  beginPracticeLabelForKind,
+  dispatchLastHomePracticeKind,
+  readLastHomePracticeKind
+} from '../core/lastHomePractice.js';
 
 const STYLE_ID = 'ft-narrow-idle-shell-styles-v26';
 const NARROW_MQ = '(max-width: 479px)';

@@ -73,6 +73,13 @@ test('narrow home CTAs keep Quick · Sit · Honesty; compass lives on the corner
   );
 });
 
+test('home layout v2 Begin Practice wires lastHomePractice helpers (no init TDZ)', () => {
+  assert.match(src, /from '\.\.\/core\/lastHomePractice\.js'/);
+  assert.match(src, /beginPracticeLabelForKind/);
+  assert.match(src, /readLastHomePracticeKind/);
+  assert.match(src, /dispatchLastHomePracticeKind/);
+});
+
 test('H6 narrow Idle greeting and Begin Practice sit above the three balls', () => {
   assert.match(src, /id="ft-narrow-home-idle-greeting"/);
   assert.match(src, /id="ft-narrow-home-begin-practice"/);
