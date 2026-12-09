@@ -29,6 +29,11 @@ export const HOME_LAYOUT_V2_BAND_TABLET = 'ft-home-v2-tablet';
 export const HOME_LAYOUT_V2_BAND_DESKTOP = 'ft-home-v2-desktop';
 export const HOME_LAYOUT_V2_THREE_COL_MIN_PX = 900;
 export const HOME_LAYOUT_V2_WIDE_SHELL_MIN_PX = 480;
+/**
+ * Horizontal inset of `#sprite-stage` in `SpriteSequencePlayer` (percent).
+ * v2 desktop side columns stay outside this gutter so the face box stays clear.
+ */
+export const HOME_LAYOUT_V2_SPRITE_STAGE_SIDE_INSET_PCT = 11;
 
 export const HOME_LAYOUT_V2_REGION_IDS = Object.freeze({
   left: 'ft-home-v2-left',
@@ -194,7 +199,15 @@ function injectStyles() {
       position: fixed;
       left: max(12px, env(safe-area-inset-left, 0px));
       top: 72px;
-      width: min(240px, 28vw);
+      width: min(
+        220px,
+        calc(
+          ${HOME_LAYOUT_V2_SPRITE_STAGE_SIDE_INSET_PCT}vw -
+            max(12px, env(safe-area-inset-left, 0px)) - 8px
+        )
+      );
+      max-height: min(56vh, calc(100vh - 96px));
+      overflow: auto;
       z-index: ${Z.CLUSTER};
       display: flex;
       flex-direction: column;
@@ -232,6 +245,10 @@ function injectStyles() {
       transform: scale(0.99);
     }
     body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-right #ft-home-zone-memories {
+      width: 100%;
+      max-width: 100%;
+      transform: none;
+      top: auto;
       padding: 10px 12px;
       border-radius: 16px;
       background: rgba(255, 252, 245, 0.38);
@@ -269,9 +286,22 @@ function injectStyles() {
       position: fixed;
       right: max(12px, env(safe-area-inset-right, 0px));
       top: 72px;
-      width: min(240px, 28vw);
+      width: min(
+        220px,
+        calc(
+          ${HOME_LAYOUT_V2_SPRITE_STAGE_SIDE_INSET_PCT}vw -
+            max(12px, env(safe-area-inset-right, 0px)) - 8px
+        )
+      );
+      max-height: min(56vh, calc(100vh - 96px));
+      overflow: auto;
       z-index: ${Z.CLUSTER};
       transform: none;
+    }
+    body.ft-home-layout-v2 #yin-support-fab,
+    body.ft-home-layout-v2 [data-testid='yin-support-fab'] {
+      z-index: ${Z.IDLE_FAB};
+      pointer-events: auto;
     }
     body.ft-home-layout-v2.ft-home-v2-desktop #ft-wide-home-ctas {
       position: fixed !important;
@@ -553,4 +583,21 @@ export function applyHomeLayoutV2Chrome(options = {}) {
   }
 
   return { enabled, band };
+}
+
+/**
+ * Axis-aligned overlap (viewport px). Used by 1d regression tests — H-26 excluded at call site.
+ *
+ * @param {{ left: number, top: number, right: number, bottom: number }} a
+ * @param {{ left: number, top: number, right: number, bottom: number }} b
+ * @returns {boolean}
+ */
+export function homeLayoutV2RectsOverlap(a, b) {
+  const gap = 0.5;
+  return (
+    a.left < b.right - gap &&
+    a.right > b.left + gap &&
+    a.top < b.bottom - gap &&
+    a.bottom > b.top + gap
+  );
 }
