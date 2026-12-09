@@ -17,6 +17,8 @@ import {
   homeLayoutV2IsRightColumn,
   homeLayoutV2IsStacked,
   homeLayoutV2IsThreeColumn,
+  homeLayoutV2RectsOverlap,
+  HOME_LAYOUT_V2_SPRITE_STAGE_SIDE_INSET_PCT,
   isHomeLayoutV2Enabled
 } from './homeLayoutV2.js';
 
@@ -193,6 +195,40 @@ describe('homeLayoutV2 visible placement', () => {
     assert.match(src, /ft-home-v2-desktop #ft-home-v2-left/);
     assert.match(src, /max-height: 72px/);
     assert.match(src, /max-height: 620px/);
+  });
+
+  it('keeps desktop side columns inside the sprite-stage horizontal gutter (Phase 1d)', () => {
+    assert.equal(HOME_LAYOUT_V2_SPRITE_STAGE_SIDE_INSET_PCT, 11);
+    assert.match(
+      src,
+      /ft-home-v2-desktop #ft-home-v2-left[\s\S]*HOME_LAYOUT_V2_SPRITE_STAGE_SIDE_INSET_PCT}vw/
+    );
+    assert.match(
+      src,
+      /ft-home-v2-desktop #ft-home-v2-right[\s\S]*HOME_LAYOUT_V2_SPRITE_STAGE_SIDE_INSET_PCT}vw/
+    );
+    assert.match(src, /body\.ft-home-layout-v2 #yin-support-fab/);
+    assert.match(src, /pointer-events: auto/);
+    assert.match(src, /z-index: \$\{Z\.IDLE_FAB\}/);
+  });
+});
+
+describe('homeLayoutV2RectsOverlap', () => {
+  it('detects intersection for sprite-yield e2e', () => {
+    assert.equal(
+      homeLayoutV2RectsOverlap(
+        { left: 0, top: 0, right: 100, bottom: 100 },
+        { left: 50, top: 50, right: 150, bottom: 150 }
+      ),
+      true
+    );
+    assert.equal(
+      homeLayoutV2RectsOverlap(
+        { left: 0, top: 0, right: 40, bottom: 100 },
+        { left: 50, top: 0, right: 100, bottom: 100 }
+      ),
+      false
+    );
   });
 });
 
