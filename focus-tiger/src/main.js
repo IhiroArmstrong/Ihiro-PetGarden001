@@ -52,7 +52,7 @@ import {
   setBreathStableAwaitingVoteFromChip,
   setCompanionStableAwaitingVoteFromPick
 } from './core/stableBreathCompanionPrefs.js';
-import { wrapGroundExerciseOnSelect, openFiveMomentsWithLastPractice, bindHomeLayoutV2MicroRitualFromMain } from './core/homeLayoutV2PracticeHooks.js';
+import { wrapGroundExerciseOnSelect, openFiveMomentsWithLastPractice, bindHomeLayoutV2MicroRitualFromMain, registerHomeLayoutV2Phase2Stores, resolveHomeLayoutV2Phase2EligibleMinutes } from './core/homeLayoutV2PracticeHooks.js';
 import {
   applyCoPracticeContinueSlotConfig,
   resolveCoPracticeContinueSlot
@@ -3275,7 +3275,7 @@ async function init() {
       search: location.search
     });
   }
-  const lotusPondStore = new LotusPondStore();
+  const lotusPondStore = new LotusPondStore();registerHomeLayoutV2Phase2Stores({wide:idleChrome.wide,lotusPondStore,practiceDaysStore,dailyCompletionStore});
   growthJourneyDetailUI = new GrowthJourneyDetailUI(
     document.body,
     withIdleOverlayOccupancySync({
@@ -7441,7 +7441,7 @@ async function init() {
       // Hide during Focusing / overlays / micro-ritual.
       visible: growthJourneyDetailAllowed,
       days: practiceDaysStore.getLastNDays(WEEKLY_PRACTICE_HEATMAP_DAYS),
-      eligibleMinutes: lotusPondStore.getScoreEligibleLifetimeMinutes(),
+      eligibleMinutes: resolveHomeLayoutV2Phase2EligibleMinutes() ?? lotusPondStore.getScoreEligibleLifetimeMinutes(),
       stageFloor: readGrowthJourneyStageFloor(globalThis.localStorage)
     });
     workEndPreferenceUI?.setVisible?.(idlePreferenceChromeVisible);
