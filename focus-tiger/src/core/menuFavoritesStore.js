@@ -61,6 +61,14 @@ export function readMenuFavoritesState(storage = getDefaultStorage()) {
 }
 
 /**
+ * @param {Storage | null | undefined} [storage]
+ * @returns {boolean}
+ */
+export function hasMenuFavorites(storage = getDefaultStorage()) {
+  return readMenuFavoritesState(storage).itemIds.length > 0;
+}
+
+/**
  * @param {MenuFavoritesV1} state
  * @param {Storage | null | undefined} [storage]
  */

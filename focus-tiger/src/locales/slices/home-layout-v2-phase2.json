@@ -1,0 +1,17 @@
+{
+  "en": {
+    "HOME_V2_AGGREGATE_TODAY_MINUTES": "Today · {minutes} min",
+    "HOME_V2_AGGREGATE_PRACTICE_DAYS": "{count} practice days",
+    "HOME_V2_AGGREGATE_LIFETIME_MINUTES": "{minutes} min lifetime"
+  },
+  "zh": {
+    "HOME_V2_AGGREGATE_TODAY_MINUTES": "今日 · {minutes} 分钟",
+    "HOME_V2_AGGREGATE_PRACTICE_DAYS": "练习 {count} 天",
+    "HOME_V2_AGGREGATE_LIFETIME_MINUTES": "累计 {minutes} 分钟"
+  },
+  "ja": {
+    "HOME_V2_AGGREGATE_TODAY_MINUTES": "今日 · {minutes} 分",
+    "HOME_V2_AGGREGATE_PRACTICE_DAYS": "練習 {count} 日",
+    "HOME_V2_AGGREGATE_LIFETIME_MINUTES": "累計 {minutes} 分"
+  }
+}

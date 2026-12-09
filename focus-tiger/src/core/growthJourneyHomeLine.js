@@ -45,3 +45,19 @@ export function growthJourneyHomeLineModel(minutes, floor, translate) {
     position: growthJourneyTrackPosition(minutes, floor)
   };
 }
+
+/**
+ * @param {{
+ *   journeyRow: HTMLElement,
+ *   journeyText: HTMLElement,
+ *   journeyDot: HTMLElement
+ * }} els
+ * @param {unknown} minutes
+ * @param {unknown} floor
+ * @param {(key: string) => string} translate
+ */
+export function paintGrowthJourneyHomeLine(els, minutes, floor, translate) {
+  const line = growthJourneyHomeLineModel(minutes, floor, translate);
+  els.journeyText.textContent = line.text;
+  els.journeyDot.style.left = `${line.position * 100}%`;
+}

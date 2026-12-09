@@ -14,6 +14,7 @@ import { isQuietTogetherEnabled } from '../core/quietTogetherPreference.js';
 import { Z } from './zIndexLayers.js';
 import { HomeMemorabiliaSlotUI } from './HomeMemorabiliaSlotUI.js';
 import { applyHomeLayoutV2Chrome, isHomeLayoutV2Enabled } from './homeLayoutV2.js';
+import './homeLayoutV2Phase2.js';
 
 const STYLE_ID = 'ft-home-three-zone-styles-v1';
 const ROOT_ID = 'ft-home-zone-memories';

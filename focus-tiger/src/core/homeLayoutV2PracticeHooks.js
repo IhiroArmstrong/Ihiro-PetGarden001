@@ -11,6 +11,14 @@ import {
   consumePendingLastHomePracticeWrite,
   writeLastHomePracticeKind
 } from './lastHomePractice.js';
+import { registerHomeLayoutV2Phase2IdleStores } from './homeLayoutV2Phase2Stores.js';
+
+export { resolveHomeLayoutV2Phase2EligibleMinutes } from './homeLayoutV2Phase2Stores.js';
+
+/** @param {Parameters<typeof registerHomeLayoutV2Phase2IdleStores>[0]} deps */
+export function registerHomeLayoutV2Phase2Stores(deps) {
+  registerHomeLayoutV2Phase2IdleStores(deps);
+}
 
 /**
  * @param {Storage | null | undefined} storage
