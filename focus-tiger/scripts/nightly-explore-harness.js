@@ -23,6 +23,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { resolveChromiumLaunchOptions } from './nightly-explore-launch.js';
 import { chromium } from '@playwright/test';
 import { inspectClickTarget } from '../e2e/helpers/expect-clickable-and-visible.js';
 import {
@@ -1119,7 +1120,7 @@ async function main() {
   const started = Date.now();
   const truncated = { hit: false, reason: '' };
 
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch(resolveChromiumLaunchOptions());
   const baselineTexts = await collectBaseline(browser);
 
   /** @type {object[]} */
