@@ -865,16 +865,15 @@ export class WideIdleMoreMenu {
       }
       if (this.beginPracticeBtn) {
         const v2 = isHomeLayoutV2Enabled();
-        const beginLabel = v2
-          ? t('HOME_BEGIN_PRACTICE')
-          : t('HOME_BEGIN_PRACTICE');
+        const beginLabel = t('HOME_BEGIN_PRACTICE');
         this.beginPracticeBtn.textContent = beginLabel;
         setAttrIfChanged(this.beginPracticeBtn, 'aria-label', beginLabel);
-        setBoolPropIfChanged(this.beginPracticeBtn, 'disabled', !sitOk);
+        const beginBlocked = v2 ? false : !sitOk;
+        setBoolPropIfChanged(this.beginPracticeBtn, 'disabled', beginBlocked);
         setAttrIfChanged(
           this.beginPracticeBtn,
           'aria-disabled',
-          sitOk ? 'false' : 'true'
+          beginBlocked ? 'true' : 'false'
         );
         setBoolPropIfChanged(this.beginPracticeBtn, 'hidden', sitHidden && !v2);
       }
@@ -976,6 +975,9 @@ export class WideIdleMoreMenu {
       this.clearStage();
       invokeHandler(this.handlers, 'onFiveMoments');
       return;
+    }
+    if (key === 'micro-ritual') {
+      invokeHandler(this.handlers, 'onMicroRitual');
     }
   }
 
