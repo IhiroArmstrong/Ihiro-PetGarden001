@@ -13,6 +13,8 @@ import { consumeTouchFirstToast } from '../core/OnboardingHintsStore.js';
 import { t, onLocaleChange, getLocale, setLocale } from '../locales/i18n.js';
 import { listPickerLocales } from '../locales/localePreference.js';
 import { attachGlassHoverTip } from './ft-glass-hover-tip.js';
+import { isHomeLayoutV2Enabled } from './homeLayoutV2Switch.js';
+import { suppressHomeLayoutV2IdleDockChrome } from './homeLayoutV2IdleDockSuppress.js';
 import { Z } from './zIndexLayers.js';
 
 const STYLE_ID = 'language-preference-styles-v7';
@@ -133,7 +135,11 @@ export class LanguagePreferenceUI {
    * @param {boolean} visible
    */
   setFabVisible(visible) {
-    const next = visible === true;
+    let next = visible === true;
+    if (isHomeLayoutV2Enabled()) {
+      next = false;
+      suppressHomeLayoutV2IdleDockChrome();
+    }
     if (this._fabVisible === next) {
       this.fab.hidden = !next;
       return;
@@ -147,6 +153,7 @@ export class LanguagePreferenceUI {
    * Used by onboarding mint sync — do not treat narrow drawer Language as FAB.
    */
   isFabVisible() {
+    if (isHomeLayoutV2Enabled()) return false;
     if (!this._fabVisible || this.fab.hidden) return false;
     if (typeof window.matchMedia === 'function') {
       return window.matchMedia('(min-width: 480px)').matches;

@@ -136,11 +136,14 @@ export const FOCUS_TIGER_LOCAL_STORAGE_KEYS = Object.freeze([
   'focus-tiger.ritual-recipe.v1',
   'focus-tiger.ritual-recipe-analytics-opt-in.v1',
   'focus-tiger.home-layout-v2.v1',
+  'focus-tiger.home-v2-topbar-expanded.v1',
   'focus-tiger.last-home-practice.v1'
 ]);
 
 /** sessionStorage：重置后首屏 toast（不写入 localStorage，避免被清空逻辑误伤）。 */
 export const HOME_LAYOUT_V2_STORAGE_KEY = 'focus-tiger.home-layout-v2.v1';
+export const HOME_V2_TOPBAR_EXPANDED_STORAGE_KEY =
+  'focus-tiger.home-v2-topbar-expanded.v1';
 export const LAST_HOME_PRACTICE_STORAGE_KEY =
   'focus-tiger.last-home-practice.v1';
 

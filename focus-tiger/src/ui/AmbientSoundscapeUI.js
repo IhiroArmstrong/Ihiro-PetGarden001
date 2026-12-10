@@ -1205,7 +1205,7 @@ export class AmbientSoundscapeUI {
     const v2 = isHomeLayoutV2Enabled();
     const label = v2 ? t('HOME_SOUND_TOPBAR_LABEL') : t('AMBIENT_FAB_LABEL');
     if (v2) {
-      this.soundBtn.textContent = on ? `♫ ${label}` : `♪ ${label}`;
+      this.soundBtn.textContent = on ? '♫' : '♪';
     } else {
       this.soundBtn.textContent = on ? `♫  ${label}` : `♪  ${label}`;
     }

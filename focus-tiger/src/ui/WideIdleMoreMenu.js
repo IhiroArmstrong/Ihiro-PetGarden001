@@ -750,9 +750,7 @@ export class WideIdleMoreMenu {
       if (begin && !begin.disabled && !begin.hidden) {
         if (isHomeLayoutV2Enabled()) {
           this.clearStage();
-          dispatchLastHomePracticeKind(readLastHomePracticeKind(), this.handlers, {
-            clearStage: () => this.clearStage()
-          });
+          this._proxyHome('micro-ritual');
         } else {
           this._proxyHome('sit');
         }
@@ -859,13 +857,16 @@ export class WideIdleMoreMenu {
         setBoolPropIfChanged(this.sitHomeBtn, 'hidden', sitHidden);
       }
       if (this.greetingEl) {
-        this.greetingEl.textContent = t(pickHomeIdleGreetingKey());
-        setBoolPropIfChanged(this.greetingEl, 'hidden', sitHidden);
+        const v2Greet = isHomeLayoutV2Enabled();
+        this.greetingEl.textContent = v2Greet
+          ? t('HOME_IDLE_GREETING_2')
+          : t(pickHomeIdleGreetingKey());
+        setBoolPropIfChanged(this.greetingEl, 'hidden', sitHidden && !v2Greet);
       }
       if (this.beginPracticeBtn) {
         const v2 = isHomeLayoutV2Enabled();
         const beginLabel = v2
-          ? beginPracticeLabelForKind(readLastHomePracticeKind())
+          ? t('HOME_BEGIN_PRACTICE')
           : t('HOME_BEGIN_PRACTICE');
         this.beginPracticeBtn.textContent = beginLabel;
         setAttrIfChanged(this.beginPracticeBtn, 'aria-label', beginLabel);
@@ -875,14 +876,15 @@ export class WideIdleMoreMenu {
           'aria-disabled',
           sitOk ? 'false' : 'true'
         );
-        setBoolPropIfChanged(this.beginPracticeBtn, 'hidden', sitHidden);
+        setBoolPropIfChanged(this.beginPracticeBtn, 'hidden', sitHidden && !v2);
       }
       if (this.tryAnotherBtn) {
         const v2 = isHomeLayoutV2Enabled();
         const tryLabel = t('HOME_TRY_ANOTHER_PRACTICE');
         this.tryAnotherBtn.textContent = tryLabel;
         setAttrIfChanged(this.tryAnotherBtn, 'aria-label', tryLabel);
-        setBoolPropIfChanged(this.tryAnotherBtn, 'hidden', !v2 || sitHidden);
+        setBoolPropIfChanged(this.tryAnotherBtn, 'hidden', true);
+        void v2;
       }
       const v2Labels = isHomeLayoutV2Enabled();
       const setCaption = (btn, text) => {

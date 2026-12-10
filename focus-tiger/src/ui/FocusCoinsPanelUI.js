@@ -52,6 +52,7 @@ import {
 } from './overlayBackdrop.js';
 import { Z } from './zIndexLayers.js';
 import { shouldIgnoreOutsideDismissTarget } from './outsideDismissGuard.js';
+import { isHomeLayoutV2Enabled } from './homeLayoutV2.js';
 
 const STYLE_ID = 'yin-coin-panel-styles-v10';
 const FADE_MS = OVERLAY_BACKDROP_FADE_MS;
@@ -99,6 +100,7 @@ export class FocusCoinsPanelUI {
    * @param {() => void} [handlers.onOpenArtCollection]
    */
   constructor(mountRoot, handlers = {}) {
+    this._mountRoot = mountRoot;
     this.handlers = handlers;
     this._open = false;
     this._ceremonialTimer = 0;
@@ -403,7 +405,11 @@ export class FocusCoinsPanelUI {
     );
 
     this.root.append(this.headingEl, this.scrollEl, this.detail);
-    mountRoot.appendChild(this.root);
+    this.root.hidden = true;
+    this._deferDomMountForHomeV2 = isHomeLayoutV2Enabled();
+    if (!this._deferDomMountForHomeV2) {
+      mountRoot.appendChild(this.root);
+    }
 
     this._onKeyDown = (event) => {
       if (!this._open) return;
@@ -444,7 +450,31 @@ export class FocusCoinsPanelUI {
     this._open = true;
     this._setTab('bond', { focusTab: false });
     showOverlayBackdrop(this.backdrop);
+    if (this.backdrop && !this.backdrop.isConnected) {
+      this._mountRoot?.append?.(this.backdrop);
+    }
+    if (this.root && !this.root.isConnected) {
+      (this._mountRoot || this.backdrop?.parentElement || document.body)?.appendChild(
+        this.root
+      );
+    }
     this.root.hidden = false;
+    this.root.style.removeProperty('display');
+    this.root.style.removeProperty('visibility');
+    this.root.style.removeProperty('opacity');
+    this.root.style.removeProperty('left');
+    this.root.style.removeProperty('top');
+    this.root.style.removeProperty('width');
+    this.root.style.removeProperty('height');
+    this.root.style.removeProperty('overflow');
+    this.root.style.removeProperty('position');
+    this.root.style.removeProperty('z-index');
+    this.root.style.removeProperty('backdrop-filter');
+    this.root.style.removeProperty('-webkit-backdrop-filter');
+    this.root.querySelectorAll('img').forEach((img) => {
+      img.hidden = false;
+      img.style.removeProperty('display');
+    });
     this.root.getBoundingClientRect();
     this.root.classList.add('is-visible');
     this._refresh();

@@ -7,7 +7,12 @@ import { resolvePracticeAggregate } from './practiceAggregate.js';
 
 /**
  * @typedef {{
- *   wide?: { openMenuGroup?: (key: string) => void },
+ *   wide?: {
+ *     openMenuGroup?: (key: string) => void,
+ *     openMenu?: (opts?: object) => void,
+ *     proxyMenuItem?: (key: string) => void,
+ *     handlers?: { onLanguage?: () => void }
+ *   },
  *   lotusPondStore: import('./LotusPondStore.js').LotusPondStore,
  *   practiceDaysStore: import('./PracticeDaysStore.js').PracticeDaysStore,
  *   dailyCompletionStore: import('./DailyCompletionStore.js').DailyCompletionStore

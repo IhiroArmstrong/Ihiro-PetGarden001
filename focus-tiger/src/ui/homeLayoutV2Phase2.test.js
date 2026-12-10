@@ -28,12 +28,13 @@ describe('homeLayoutV2Phase2 wiring', () => {
   });
 
   it('uses shared growth journey paint for bottom strip', () => {
-    assert.match(phase2Src, /paintGrowthJourneyHomeLine/);
+    assert.match(phase2Src, /growthJourneyHomeLineModel/);
     assert.match(phase2Src, /ft-home-v2-journey-strip/);
+    assert.match(phase2Src, /HOME_V2_JOURNEY_BEGIN_HERE/);
   });
 
-  it('gates favorites shortcut on menu favorites store', () => {
-    assert.match(phase2Src, /hasMenuFavorites/);
+  it('routes My favorites via top bar handlers', () => {
+    assert.match(phase2Src, /setHomeLayoutV2TopBarHandlers/);
     assert.match(phase2Src, /MENU_GROUP_MY_FAVORITES/);
   });
 
