@@ -174,7 +174,7 @@ describe('homeLayoutV2 chrome', () => {
       for (const id of Object.values(HOME_LAYOUT_V2_REGION_IDS)) {
         assert.equal(Boolean(nodes.get(id)), true, id);
       }
-      assert.equal(nodes.get(HOME_LAYOUT_V2_REGION_IDS.journey).hidden, true);
+      assert.equal(nodes.get(HOME_LAYOUT_V2_REGION_IDS.journey).hidden, false);
       assert.equal(HOME_LAYOUT_V2_STORAGE_KEY, 'focus-tiger.home-layout-v2.v1');
     } finally {
       globalThis.document = previous;
@@ -193,21 +193,29 @@ describe('homeLayoutV2 visible placement', () => {
     assert.match(src, /position: relative !important/);
     assert.match(src, /ft-home-v2-tablet #ft-home-v2-right/);
     assert.match(src, /ft-home-v2-desktop #ft-home-v2-left/);
-    assert.match(src, /max-height: 72px/);
+    assert.match(src, /bottom: calc\(88px/);
     assert.match(src, /max-height: 620px/);
   });
 
-  it('keeps desktop side columns inside the sprite-stage horizontal gutter (Phase 1d)', () => {
+  it('gives desktop side columns wireframe card width (not the 11vw sprite gutter)', () => {
     assert.equal(HOME_LAYOUT_V2_SPRITE_STAGE_SIDE_INSET_PCT, 11);
+    assert.match(src, /--ft-v2-side: clamp\(232px, 22vw, 280px\)/);
     assert.match(
       src,
-      /ft-home-v2-desktop #ft-home-v2-left[\s\S]*HOME_LAYOUT_V2_SPRITE_STAGE_SIDE_INSET_PCT}vw/
+      /ft-home-v2-desktop #ft-home-v2-left[\s\S]*width: var\(--ft-v2-side\)/
     );
     assert.match(
       src,
-      /ft-home-v2-desktop #ft-home-v2-right[\s\S]*HOME_LAYOUT_V2_SPRITE_STAGE_SIDE_INSET_PCT}vw/
+      /ft-home-v2-desktop #ft-home-v2-right[\s\S]*width: var\(--ft-v2-side\)/
     );
+    assert.match(src, /body\.ft-home-layout-v2 #sprite-stage/);
     assert.match(src, /body\.ft-home-layout-v2 #yin-support-fab/);
+    assert.match(src, /body\.ft-home-layout-v2 #language-preference-fab/);
+    assert.match(src, /body\.ft-home-layout-v2 #ft-sanctuary-nav-compass-fab/);
+    assert.match(src, /body\.ft-home-layout-v2 #yin-tip-kindness-badges/);
+    assert.match(src, /suppressHomeLayoutV2IdleDockChrome/);
+    assert.match(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'homeLayoutV2IdleDockSuppress.js'), 'utf8'), /export function suppressHomeLayoutV2IdleDockChrome/);
+    assert.match(src, /#yin-coin-panel:not\(.is-visible\)/);
     assert.match(src, /pointer-events: auto/);
     assert.match(src, /z-index: \$\{Z\.IDLE_FAB\}/);
   });

@@ -10,16 +10,17 @@
 
 import { readGrowthJourneyStageFloor } from '../core/growthJourneyStage.js';
 import { getHomeLayoutV2Phase2IdleStores } from '../core/homeLayoutV2Phase2Stores.js';
-import { paintGrowthJourneyHomeLine } from '../core/growthJourneyHomeLine.js';
-import { hasMenuFavorites } from '../core/menuFavoritesStore.js';
+import { growthJourneyHomeLineModel } from '../core/growthJourneyHomeLine.js';
 import { resolvePracticeAggregate } from '../core/practiceAggregate.js';
 import { t, onLocaleChange } from '../locales/i18n.js';
 import { Z } from './zIndexLayers.js';
 import {
   HOME_LAYOUT_V2_REGION_IDS,
   isHomeLayoutV2Enabled
-} from './homeLayoutV2.js';
+} from './homeLayoutV2Switch.js';
 import { syncHomeLayoutV2DesignFreezeSkeleton } from './homeLayoutV2DesignFreezeSkeleton.js';
+import { setHomeLayoutV2TopBarHandlers } from './homeLayoutV2TopBar.js';
+import { HOME_V2_SKELETON_LEFT_TODAY_ID } from './homeLayoutV2DesignFreezeSkeleton.js';
 
 export const HOME_V2_LEFT_AGGREGATE_ID = 'ft-home-v2-left-aggregate';
 export const HOME_V2_FAVORITES_SHORTCUT_ID = 'ft-home-v2-favorites-shortcut';
@@ -42,9 +43,7 @@ let localeUnsub = null;
 /** @type {HTMLElement | null} */
 let journeyRow = null;
 /** @type {HTMLElement | null} */
-let journeyText = null;
-/** @type {HTMLElement | null} */
-let journeyDot = null;
+let journeyFill = null;
 /** @type {HTMLButtonElement | null} */
 let favoritesBtn = null;
 /** @type {Parameters<typeof syncHomeLayoutV2Phase2>[0] | null} */
@@ -76,23 +75,16 @@ function roundMinutes(n) {
  * @param {import('../core/practiceAggregate.js').PracticeAggregate} aggregate
  * @returns {string}
  */
-function formatLeftAggregateLine(aggregate) {
+function formatLeftAggregateParts(aggregate) {
   const today = roundMinutes(aggregate.todayMinutes);
   const days = Number(aggregate.practiceDayCount) || 0;
-  const lifetime = roundMinutes(aggregate.scoreEligibleLifetimeMinutes);
-  const todayPart = t('HOME_V2_AGGREGATE_TODAY_MINUTES').replaceAll(
-    '{minutes}',
-    String(today)
-  );
-  const daysPart = t('HOME_V2_AGGREGATE_PRACTICE_DAYS').replaceAll(
-    '{count}',
-    String(days)
-  );
-  const lifetimePart = t('HOME_V2_AGGREGATE_LIFETIME_MINUTES').replaceAll(
-    '{minutes}',
-    String(lifetime)
-  );
-  return `${todayPart} · ${daysPart} · ${lifetimePart}`;
+  return {
+    minutes: t('HOME_V2_AGGREGATE_TODAY_MINUTES').replaceAll(
+      '{minutes}',
+      String(today)
+    ),
+    days: t('HOME_V2_AGGREGATE_PRACTICE_DAYS').replaceAll('{count}', String(days))
+  };
 }
 
 /**
@@ -112,14 +104,34 @@ function syncLeftAggregate(left, show, aggregate) {
     el.id = HOME_V2_LEFT_AGGREGATE_ID;
     el.className = 'ft-home-v2-left-aggregate';
     el.dataset.testid = HOME_V2_LEFT_AGGREGATE_ID;
-    const heading = document.getElementById('ft-home-v2-left-heading');
-    if (heading?.nextSibling) {
-      left.insertBefore(el, heading.nextSibling);
+    const todayBody = document
+      .getElementById(HOME_V2_SKELETON_LEFT_TODAY_ID)
+      ?.querySelector('.ft-home-v2-design-card__body');
+    if (todayBody) {
+      todayBody.appendChild(el);
     } else {
       left.appendChild(el);
     }
   }
-  el.textContent = formatLeftAggregateLine(aggregate);
+  const parts = formatLeftAggregateParts(aggregate);
+  el.replaceChildren?.();
+  if (typeof el.replaceChildren !== 'function') {
+    el.textContent = '';
+  }
+  let minEl = el.querySelector?.('.ft-home-v2-today-min');
+  let daysEl = el.querySelector?.('.ft-home-v2-today-days');
+  if (!minEl) {
+    minEl = document.createElement('p');
+    minEl.className = 'ft-home-v2-today-min';
+    el.appendChild(minEl);
+  }
+  if (!daysEl) {
+    daysEl = document.createElement('p');
+    daysEl.className = 'ft-home-v2-today-days';
+    el.appendChild(daysEl);
+  }
+  minEl.textContent = parts.minutes;
+  daysEl.textContent = parts.days;
   el.hidden = false;
 }
 
@@ -133,28 +145,64 @@ function ensurePhase2Styles() {
   style.id = PHASE2_STYLE_ID;
   style.textContent = `
     body.ft-home-layout-v2 #${HOME_V2_LEFT_AGGREGATE_ID} {
-      margin: 0 0 6px;
-      font-size: 0.76rem;
-      line-height: 1.35;
+      margin: 0;
       color: rgba(74, 58, 40, 0.88);
     }
     body.ft-home-layout-v2 #ft-home-v2-journey:not([hidden]) {
       position: fixed;
-      left: max(12px, env(safe-area-inset-left, 0px));
-      right: max(12px, env(safe-area-inset-right, 0px));
+      left: max(16px, env(safe-area-inset-left, 0px));
+      right: max(16px, env(safe-area-inset-right, 0px));
       bottom: max(10px, env(safe-area-inset-bottom, 0px));
       z-index: ${Z.CLUSTER};
-      padding: 8px 12px;
-      border-radius: 14px;
-      background: rgba(255, 252, 245, 0.48);
+      padding: 10px 18px 12px;
+      border-radius: 18px;
+      background: rgba(255, 252, 245, 0.62);
       border: 1px solid rgba(139, 115, 85, 0.12);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       pointer-events: auto;
     }
-    body.ft-home-layout-v2.ft-home-v2-phone #ft-home-v2-journey:not([hidden]),
-    body.ft-home-layout-v2.ft-home-v2-tablet #ft-home-v2-journey:not([hidden]) {
-      bottom: calc(26vh + 12px);
+    body.ft-home-layout-v2 .ft-home-v2-journey-stages {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      width: 100%;
+    }
+    body.ft-home-layout-v2 .ft-home-v2-journey-stages li {
+      flex: 1 1 0;
+      min-width: 0;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: rgba(74, 58, 40, 0.55);
+      text-align: center;
+    }
+    body.ft-home-layout-v2 .ft-home-v2-journey-stages li:first-child {
+      text-align: left;
+      color: rgba(74, 58, 40, 0.88);
+    }
+    body.ft-home-layout-v2 .ft-home-v2-journey-stages li:last-child {
+      text-align: right;
+    }
+    body.ft-home-layout-v2 .ft-home-v2-journey-track {
+      display: block;
+      position: relative;
+      height: 3px;
+      margin: 8px 0 0;
+      border-radius: 99px;
+      background: rgba(139, 115, 85, 0.18);
+    }
+    body.ft-home-layout-v2 .ft-home-v2-journey-track__fill {
+      display: block;
+      height: 100%;
+      border-radius: 99px;
+      background: #8a6a3d;
+      width: 18%;
+    }
+    body.ft-home-layout-v2.ft-home-v2-phone #ft-home-v2-journey:not([hidden]) {
+      bottom: max(10px, env(safe-area-inset-bottom, 0px));
     }
     body.ft-home-layout-v2 #ft-home-v2-journey .growth-journey-home-line {
       width: 100%;
@@ -205,31 +253,51 @@ function syncBottomJourney(show, eligibleMinutes, stageFloor) {
   document.body?.classList.add(HOME_V2_JOURNEY_BOTTOM_VISIBLE_CLASS);
 
   if (!journeyRow) {
-    journeyRow = document.createElement('button');
-    journeyRow.type = 'button';
-    journeyRow.className = 'growth-journey-home-line';
+    journeyRow = document.createElement('div');
+    journeyRow.className = 'ft-home-v2-journey-strip';
     journeyRow.dataset.testid = 'ft-home-v2-journey-strip';
-    journeyText = document.createElement('span');
-    journeyText.className = 'growth-journey-home-line__text';
+    const stages = document.createElement('ol');
+    stages.className = 'ft-home-v2-journey-stages';
+    const labels = [
+      t('HOME_V2_JOURNEY_BEGIN_HERE'),
+      t('HOME_V2_JOURNEY_NOTICE'),
+      t('HOME_V2_JOURNEY_PRACTICE'),
+      t('HOME_V2_JOURNEY_STEADY'),
+      t('HOME_V2_JOURNEY_INTEGRATED')
+    ];
+    for (const label of labels) {
+      const li = document.createElement('li');
+      li.textContent = label;
+      stages.appendChild(li);
+    }
     const track = document.createElement('span');
-    track.className = 'growth-journey-home-line__track';
+    track.className = 'ft-home-v2-journey-track';
     track.setAttribute('aria-hidden', 'true');
-    journeyDot = document.createElement('span');
-    journeyDot.className = 'growth-journey-home-line__dot';
-    track.appendChild(journeyDot);
-    journeyRow.append(journeyText, track);
-    journeyRow.addEventListener('click', () => onOpenJourney?.());
+    journeyFill = document.createElement('span');
+    journeyFill.className = 'ft-home-v2-journey-track__fill';
+    track.appendChild(journeyFill);
+    journeyRow.append(stages, track);
     host.replaceChildren(journeyRow);
+  } else if (typeof journeyRow.querySelector === 'function') {
+    const items = journeyRow.querySelectorAll('.ft-home-v2-journey-stages li');
+    const labels = [
+      t('HOME_V2_JOURNEY_BEGIN_HERE'),
+      t('HOME_V2_JOURNEY_NOTICE'),
+      t('HOME_V2_JOURNEY_PRACTICE'),
+      t('HOME_V2_JOURNEY_STEADY'),
+      t('HOME_V2_JOURNEY_INTEGRATED')
+    ];
+    items.forEach((li, i) => {
+      if (labels[i]) li.textContent = labels[i];
+    });
   }
 
-  paintGrowthJourneyHomeLine(
-    { journeyRow, journeyText, journeyDot },
-    eligibleMinutes,
-    stageFloor,
-    t
-  );
+  const model = growthJourneyHomeLineModel(eligibleMinutes, stageFloor, t);
+  if (journeyFill) {
+    const pct = Math.max(12, Math.min(100, Math.round((model.position || 0.12) * 100)));
+    journeyFill.style.width = `${pct}%`;
+  }
   journeyRow.hidden = false;
-  journeyRow.setAttribute('aria-hidden', 'false');
 }
 
 /**
@@ -237,46 +305,14 @@ function syncBottomJourney(show, eligibleMinutes, stageFloor) {
  * @param {boolean} homeCtasVisible
  */
 function syncFavoritesShortcut(show, homeCtasVisible) {
-  const visible =
-    show &&
-    homeCtasVisible &&
-    isHomeLayoutV2Enabled() &&
-    hasMenuFavorites();
-
+  void show;
+  void homeCtasVisible;
   for (const hostId of CTA_HOST_IDS) {
     const host = document.getElementById(hostId);
-    if (!host) continue;
-    let btn = host.querySelector(`.${HOME_V2_FAVORITES_SHORTCUT_ID}`);
-    if (!visible) {
-      btn?.remove();
-      continue;
-    }
-    ensurePhase2Styles();
-    if (!btn) {
-      btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = HOME_V2_FAVORITES_SHORTCUT_ID;
-      btn.id =
-        hostId === 'ft-narrow-home-ctas'
-          ? `${HOME_V2_FAVORITES_SHORTCUT_ID}-narrow`
-          : HOME_V2_FAVORITES_SHORTCUT_ID;
-      btn.dataset.testid = HOME_V2_FAVORITES_SHORTCUT_ID;
-      btn.addEventListener('click', (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        onOpenFavorites?.();
-      });
-      host.appendChild(btn);
-    }
-    btn.textContent = t('MENU_GROUP_MY_FAVORITES');
-    btn.hidden = false;
+  if (!host) continue;
+    host.querySelector(`.${HOME_V2_FAVORITES_SHORTCUT_ID}`)?.remove();
   }
-
-  if (!visible) {
-    favoritesBtn = null;
-    return;
-  }
-  favoritesBtn = document.getElementById(HOME_V2_FAVORITES_SHORTCUT_ID);
+  favoritesBtn = null;
 }
 
 /**
@@ -360,6 +396,11 @@ export function syncHomeLayoutV2Phase2AfterHeatmap(heatmap, frame) {
       onOpenJourney: () => boundOpenJourney?.(),
       onOpenFavorites: () =>
         stores.wide?.openMenuGroup?.('MENU_GROUP_MY_FAVORITES')
+    });
+    setHomeLayoutV2TopBarHandlers({
+      onSignIn: () => stores.wide?.proxyMenuItem?.('account'),
+      onLanguage: () => stores.wide?.handlers?.onLanguage?.(),
+      onSettings: () => stores.wide?.openMenu?.()
     });
     phase2HandlersInstalled = true;
   }

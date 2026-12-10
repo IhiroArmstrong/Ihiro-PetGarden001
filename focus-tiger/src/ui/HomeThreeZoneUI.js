@@ -104,7 +104,7 @@ export class HomeThreeZoneUI {
       width === null ? park : width >= 480 || v2;
     const arrival = document.getElementById('arrival-practice');
     const arrivalOpen = Boolean(arrival && !arrival.hidden);
-    const show = park && wideEnough && !arrivalOpen;
+    const show = park && wideEnough && !arrivalOpen && !v2;
     document.body.classList.toggle('ft-home-three-zone', show);
     if (this.root) this.root.hidden = !show;
     const cluster = document.getElementById('weekly-practice-heatmap-cluster');

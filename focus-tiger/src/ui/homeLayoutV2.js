@@ -11,7 +11,24 @@
 
 import { t, onLocaleChange } from '../locales/i18n.js';
 import { syncHomeLayoutV2DesignFreezeSkeleton } from './homeLayoutV2DesignFreezeSkeleton.js';
+import { suppressHomeLayoutV2IdleDockChrome } from './homeLayoutV2IdleDockSuppress.js';
+import {
+  HOME_LAYOUT_V2_QUERY_ON,
+  HOME_LAYOUT_V2_QUERY_PARAM,
+  HOME_LAYOUT_V2_REGION_IDS,
+  HOME_LAYOUT_V2_STORAGE_KEY,
+  isHomeLayoutV2Enabled
+} from './homeLayoutV2Switch.js';
 import { Z } from './zIndexLayers.js';
+
+export {
+  HOME_LAYOUT_V2_QUERY_ON,
+  HOME_LAYOUT_V2_QUERY_PARAM,
+  HOME_LAYOUT_V2_REGION_IDS,
+  HOME_LAYOUT_V2_STORAGE_KEY,
+  isHomeLayoutV2Enabled,
+  suppressHomeLayoutV2IdleDockChrome
+};
 
 export const HOME_V2_HONESTY_LOG_ID = 'ft-home-v2-honesty-log';
 export const HOME_V2_LEFT_HEADING_ID = 'ft-home-v2-left-heading';
@@ -21,9 +38,6 @@ let honestyLogClickHandler = null;
 /** @type {(() => void) | null} */
 let localeUnsub = null;
 
-export const HOME_LAYOUT_V2_STORAGE_KEY = 'focus-tiger.home-layout-v2.v1';
-export const HOME_LAYOUT_V2_QUERY_PARAM = 'homeLayout';
-export const HOME_LAYOUT_V2_QUERY_ON = 'v2';
 export const HOME_LAYOUT_V2_BODY_CLASS = 'ft-home-layout-v2';
 export const HOME_LAYOUT_V2_BAND_PHONE = 'ft-home-v2-phone';
 export const HOME_LAYOUT_V2_BAND_TABLET = 'ft-home-v2-tablet';
@@ -35,13 +49,6 @@ export const HOME_LAYOUT_V2_WIDE_SHELL_MIN_PX = 480;
  * v2 desktop side columns stay outside this gutter so the face box stays clear.
  */
 export const HOME_LAYOUT_V2_SPRITE_STAGE_SIDE_INSET_PCT = 11;
-
-export const HOME_LAYOUT_V2_REGION_IDS = Object.freeze({
-  left: 'ft-home-v2-left',
-  center: 'ft-home-v2-center',
-  right: 'ft-home-v2-right',
-  journey: 'ft-home-v2-journey'
-});
 
 const STYLE_ID = 'ft-home-layout-v2-styles';
 const LEFT_NODE_IDS = Object.freeze([
@@ -58,52 +65,6 @@ const RIGHT_NODE_IDS = Object.freeze(['ft-home-zone-memories']);
 const nodeHomes = new Map();
 let resizeBound = false;
 let homeLayoutV2ChromeNotifyFp = '';
-
-/**
- * @param {string} [search]
- * @returns {string | null}
- */
-function queryHomeLayoutValue(search) {
-  const raw =
-    search ??
-    (typeof window !== 'undefined' ? window.location.search : '');
-  try {
-    return new URLSearchParams(String(raw).replace(/^\?/, '')).get(
-      HOME_LAYOUT_V2_QUERY_PARAM
-    );
-  } catch {
-    return null;
-  }
-}
-
-/**
- * @returns {Storage | null}
- */
-function defaultStorage() {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Query param beats local storage. Missing both → off.
- * @param {{ search?: string, storage?: Storage | null }} [options]
- * @returns {boolean}
- */
-export function isHomeLayoutV2Enabled(options = {}) {
-  const q = queryHomeLayoutValue(options.search);
-  if (q === HOME_LAYOUT_V2_QUERY_ON) return true;
-  if (q === 'off' || q === 'v1') return false;
-  try {
-    const storage =
-      options.storage === undefined ? defaultStorage() : options.storage;
-    return storage?.getItem(HOME_LAYOUT_V2_STORAGE_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
 
 /**
  * @param {number} widthPx
@@ -196,29 +157,38 @@ function injectStyles() {
       width: 100% !important;
       max-width: 100% !important;
     }
+    body.ft-home-layout-v2.ft-home-v2-desktop {
+      --ft-v2-side: clamp(232px, 22vw, 280px);
+      --ft-v2-pad: 16px;
+      --ft-v2-top: 64px;
+      --ft-v2-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+      --ft-v2-center-dock: 120px;
+    }
+    body.ft-home-layout-v2.ft-home-v2-tablet {
+      --ft-v2-side: clamp(196px, 26vw, 240px);
+      --ft-v2-pad: 12px;
+      --ft-v2-top: 64px;
+      --ft-v2-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+      --ft-v2-center-dock: 112px;
+    }
     body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-left {
       position: fixed;
-      left: max(12px, env(safe-area-inset-left, 0px));
-      top: 72px;
-      width: min(
-        220px,
-        calc(
-          ${HOME_LAYOUT_V2_SPRITE_STAGE_SIDE_INSET_PCT}vw -
-            max(12px, env(safe-area-inset-left, 0px)) - 8px
-        )
-      );
-      max-height: min(56vh, calc(100vh - 96px));
-      overflow: auto;
+      left: max(var(--ft-v2-pad), env(safe-area-inset-left, 0px));
+      top: var(--ft-v2-top);
+      bottom: var(--ft-v2-bottom);
+      width: var(--ft-v2-side);
+      max-height: none;
+      overflow: visible;
       z-index: ${Z.CLUSTER};
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      padding: 10px 12px;
-      border-radius: 16px;
-      background: rgba(255, 252, 245, 0.42);
-      border: 1px solid rgba(139, 115, 85, 0.14);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      gap: 12px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      box-shadow: none;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
     }
     body.ft-home-layout-v2 #${HOME_V2_LEFT_HEADING_ID} {
       margin: 0 0 4px;
@@ -285,102 +255,150 @@ function injectStyles() {
     }
     body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-right {
       position: fixed;
-      right: max(12px, env(safe-area-inset-right, 0px));
-      top: 72px;
-      width: min(
-        220px,
-        calc(
-          ${HOME_LAYOUT_V2_SPRITE_STAGE_SIDE_INSET_PCT}vw -
-            max(12px, env(safe-area-inset-right, 0px)) - 8px
-        )
-      );
-      max-height: min(56vh, calc(100vh - 96px));
-      overflow: auto;
+      right: max(var(--ft-v2-pad), env(safe-area-inset-right, 0px));
+      top: var(--ft-v2-top);
+      bottom: var(--ft-v2-bottom);
+      width: var(--ft-v2-side);
+      max-height: none;
+      overflow: visible;
       z-index: ${Z.CLUSTER};
       transform: none;
+      display: flex;
+      flex-direction: column;
     }
     body.ft-home-layout-v2 #yin-support-fab,
     body.ft-home-layout-v2 [data-testid='yin-support-fab'] {
       z-index: ${Z.IDLE_FAB};
       pointer-events: auto;
     }
-    body.ft-home-layout-v2.ft-home-v2-desktop #ft-wide-home-ctas {
+    body.ft-home-layout-v2.ft-home-v2-desktop #ft-wide-home-ctas,
+    body.ft-home-layout-v2.ft-home-v2-tablet #ft-wide-home-ctas {
       position: fixed !important;
       left: 50% !important;
-      bottom: 8% !important;
+      bottom: calc(var(--ft-v2-bottom) + 16px) !important;
       transform: translateX(-50%) !important;
-      width: min(420px, 46vw) !important;
+      width: min(420px, 42vw) !important;
       z-index: ${Z.DOCK};
     }
-    /* 上：阿寅 + 主按钮（中间留空给精灵）。中：状态一行。下：预览列表。 */
-    body.ft-home-layout-v2.ft-home-v2-tablet #ft-home-v2-left,
+    body.ft-home-layout-v2 #sprite-stage {
+      top: calc(var(--ft-v2-top, 64px) + 8px) !important;
+      left: calc(var(--ft-v2-pad, 16px) + var(--ft-v2-side, 240px) + 20px) !important;
+      right: calc(var(--ft-v2-pad, 16px) + var(--ft-v2-side, 240px) + 20px) !important;
+      bottom: calc(var(--ft-v2-bottom, 88px) + var(--ft-v2-center-dock, 120px)) !important;
+    }
+    body.ft-home-layout-v2.ft-home-v2-tablet #ft-home-v2-left {
+      position: fixed;
+      left: max(var(--ft-v2-pad), env(safe-area-inset-left, 0px));
+      top: var(--ft-v2-top);
+      bottom: var(--ft-v2-bottom);
+      width: var(--ft-v2-side);
+      max-height: none;
+      overflow: visible;
+      z-index: ${Z.CLUSTER};
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      box-shadow: none;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+    body.ft-home-layout-v2.ft-home-v2-tablet #ft-home-v2-right {
+      position: fixed;
+      right: max(var(--ft-v2-pad), env(safe-area-inset-right, 0px));
+      top: var(--ft-v2-top);
+      bottom: var(--ft-v2-bottom);
+      width: var(--ft-v2-side);
+      max-height: none;
+      overflow: visible;
+      z-index: ${Z.CLUSTER};
+      transform: none;
+      display: flex;
+      flex-direction: column;
+    }
     body.ft-home-layout-v2.ft-home-v2-phone #ft-home-v2-left {
       position: fixed;
       left: 12px;
       right: 12px;
-      top: 8px;
+      top: 64px;
       width: auto;
-      max-height: 72px;
-      overflow: hidden;
+      max-height: min(38vh, 280px);
+      overflow: auto;
       z-index: ${Z.CLUSTER};
       display: flex;
-      flex-direction: row;
-      flex-wrap: nowrap;
-      align-items: center;
+      flex-direction: column;
       gap: 8px;
     }
-    body.ft-home-layout-v2.ft-home-v2-tablet #focus-hud,
-    body.ft-home-layout-v2.ft-home-v2-phone #focus-hud {
-      flex: 0 0 auto;
-      max-width: 42%;
-      max-height: 72px;
-      overflow: hidden;
-    }
-    body.ft-home-layout-v2.ft-home-v2-tablet #weekly-practice-heatmap-cluster,
-    body.ft-home-layout-v2.ft-home-v2-phone #weekly-practice-heatmap-cluster {
-      flex: 1 1 auto;
-      max-height: 72px;
-      overflow: hidden;
-    }
-    body.ft-home-layout-v2.ft-home-v2-tablet #ft-home-v2-right,
     body.ft-home-layout-v2.ft-home-v2-phone #ft-home-v2-right {
       position: fixed;
       left: 12px;
       right: 12px;
       top: auto;
-      bottom: max(12px, env(safe-area-inset-bottom, 0px));
+      bottom: calc(76px + env(safe-area-inset-bottom, 0px));
       width: auto;
-      transform: none;
+      max-height: min(28vh, 240px);
+      overflow: auto;
       z-index: ${Z.CLUSTER};
-      max-height: 26vh;
-      overflow: auto;
     }
-    body.ft-home-layout-v2.ft-home-v2-tablet #ft-home-zone-memories,
-    body.ft-home-layout-v2.ft-home-v2-phone #ft-home-zone-memories {
-      max-height: 26vh;
-      overflow: auto;
-    }
-    body.ft-home-layout-v2.ft-home-v2-tablet #ft-wide-home-ctas,
     body.ft-home-layout-v2.ft-home-v2-phone #ft-wide-home-ctas {
       position: fixed !important;
       left: 50% !important;
       top: auto !important;
-      bottom: calc(26vh + 20px) !important;
+      bottom: calc(28vh + 88px) !important;
       transform: translateX(-50%) !important;
       width: min(420px, 92vw) !important;
       z-index: ${Z.DOCK};
     }
-    /* 矮窗口：不铺侧栏，避免挡住脸（沿用现网退化）。 */
+    body.ft-home-layout-v2 #yin-coin-panel:not(.is-visible),
+    body.ft-home-layout-v2 #yin-coin-panel:not(.is-visible) *,
+    body.ft-home-layout-v2 #yin-coin-panel[hidden],
+    body.ft-home-layout-v2 #yin-coin-panel[hidden] *,
+    body.ft-home-layout-v2 .yin-coin-panel__mark,
+    body.ft-home-layout-v2 #yin-tip-kindness-badges,
+    body.ft-home-layout-v2 #yin-tip-kindness-badges *,
+    body.ft-home-layout-v2 .yin-coin-panel__ceremonial-mark,
+    body.ft-home-layout-v2 #language-preference-fab,
+    body.ft-home-layout-v2 .language-pref__fab,
+    body.ft-home-layout-v2 #ft-sanctuary-nav-compass-fab,
+    body.ft-home-layout-v2 .ft-sanctuary-nav-compass-fab,
+    body.ft-home-layout-v2.ft-wide-home-ctas .ft-sanctuary-nav-compass-fab {
+      display: none !important;
+      visibility: hidden !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+      width: 0 !important;
+      height: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: hidden !important;
+      clip-path: inset(50%) !important;
+    }
+    html[data-ft-home-v2-coin="off"] #yin-coin-panel:not(.is-visible),
+    html[data-ft-home-v2-coin="off"] #yin-coin-panel-backdrop:not(.is-visible),
+    html[data-ft-home-v2-coin="off"] img[src*="yin-coin-mark"] {
+      display: none !important;
+      visibility: hidden !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+      max-width: 0 !important;
+      max-height: 0 !important;
+    }
+    html[data-ft-home-v2-coin="off"] #yin-coin-panel.is-visible img[src*="yin-coin-mark"] {
+      display: block !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      max-width: none !important;
+      max-height: none !important;
+    }
+    /* 矮窗口仍保留侧栏（线框三列），只允许内部滚动。 */
     @media (max-height: 620px) {
       body.ft-home-layout-v2.ft-home-v2-tablet #ft-home-v2-left,
       body.ft-home-layout-v2.ft-home-v2-tablet #ft-home-v2-right,
-      body.ft-home-layout-v2.ft-home-v2-phone #ft-home-v2-left,
-      body.ft-home-layout-v2.ft-home-v2-phone #ft-home-v2-right {
-        display: none !important;
-      }
-      body.ft-home-layout-v2.ft-home-v2-tablet #ft-wide-home-ctas,
-      body.ft-home-layout-v2.ft-home-v2-phone #ft-wide-home-ctas {
-        bottom: 8% !important;
+      body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-left,
+      body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-right {
+        overflow: auto;
       }
     }
 `;
@@ -407,6 +425,11 @@ export function setHomeV2HonestyLogHandler(handler) {
  */
 function syncHomeV2LeftChrome(left) {
   if (!left || typeof left.appendChild !== 'function') return;
+  if (isHomeLayoutV2Enabled()) {
+    document.getElementById(HOME_V2_LEFT_HEADING_ID)?.remove();
+    document.getElementById(HOME_V2_HONESTY_LOG_ID)?.remove();
+    return;
+  }
   let heading = document.getElementById(HOME_V2_LEFT_HEADING_ID);
   if (!heading) {
     heading = document.createElement('p');
@@ -554,7 +577,10 @@ export function applyHomeLayoutV2Chrome(options = {}) {
       if (right) {
         for (const id of RIGHT_NODE_IDS) {
           const node = document.getElementById(id);
-          if (node) adoptNode(node, right);
+          if (node && node.parentElement === right) {
+            nodeHomes.delete(node);
+            document.body.appendChild(node);
+          }
         }
       }
       for (const id of CENTER_MARK_IDS) {
@@ -584,6 +610,7 @@ export function applyHomeLayoutV2Chrome(options = {}) {
   }
 
   syncHomeLayoutV2DesignFreezeSkeleton(enabled);
+  if (enabled) suppressHomeLayoutV2IdleDockChrome();
 
   return { enabled, band };
 }

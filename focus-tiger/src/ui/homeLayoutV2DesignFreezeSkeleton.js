@@ -4,23 +4,21 @@
  */
 
 /**
- * Design-freeze layout skeleton (Brief §10 step 1): region labels + five-zone slots when
- * `homeLayoutV2` is on. No new navigation; existing nodes stay in their slots.
+ * Design-freeze home layout (Brief §2–§5): five zones when `homeLayoutV2` is on.
+ * Replaces legacy skeleton labels with production glass cards and default right rail.
  */
 
+import { getHomeLayoutV2Phase2IdleStores } from '../core/homeLayoutV2Phase2Stores.js';
+import { t, onLocaleChange } from '../locales/i18n.js';
+import { suppressHomeLayoutV2IdleDockChrome } from './homeLayoutV2IdleDockSuppress.js';
+import { syncHomeLayoutV2TopBar } from './homeLayoutV2TopBar.js';
 import { Z } from './zIndexLayers.js';
-
 const HOME_V2_REGION_LEFT = 'ft-home-v2-left';
 const HOME_V2_REGION_RIGHT = 'ft-home-v2-right';
-const HOME_V2_REGION_CENTER = 'ft-home-v2-center';
-const HOME_V2_REGION_JOURNEY = 'ft-home-v2-journey';
-const HOME_V2_LEFT_HEADING_ID = 'ft-home-v2-left-heading';
-const HOME_V2_HONESTY_LOG_ID = 'ft-home-v2-honesty-log';
-const HOME_V2_LEFT_AGGREGATE_ID = 'ft-home-v2-left-aggregate';
 const HOME_V2_BODY_CLASS = 'ft-home-layout-v2';
 
-export const HOME_V2_SKELETON_STYLE_ID = 'ft-home-v2-design-freeze-skeleton-styles';
-export const HOME_V2_SKELETON_BODY_CLASS = 'ft-home-v2-design-freeze-skeleton';
+export const HOME_V2_SKELETON_STYLE_ID = 'ft-home-v2-design-freeze-styles';
+export const HOME_V2_SKELETON_BODY_CLASS = 'ft-home-v2-design-freeze';
 export const HOME_V2_SKELETON_TOPBAR_ID = 'ft-home-v2-skeleton-topbar';
 export const HOME_V2_SKELETON_JOURNEY_GHOST_ID = 'ft-home-v2-skeleton-journey-ghost';
 export const HOME_V2_SKELETON_CENTER_ID = 'ft-home-v2-skeleton-center-markers';
@@ -28,205 +26,431 @@ export const HOME_V2_SKELETON_CENTER_ID = 'ft-home-v2-skeleton-center-markers';
 export const HOME_V2_SKELETON_LEFT_CALM_ID = 'ft-home-v2-skeleton-left-calm';
 export const HOME_V2_SKELETON_LEFT_TODAY_ID = 'ft-home-v2-skeleton-left-today';
 export const HOME_V2_SKELETON_LEFT_WHERE_ID = 'ft-home-v2-skeleton-left-where';
+export const HOME_V2_CENTER_STAGE_ID = 'ft-home-v2-center-stage';
 
-/** @type {ReadonlyArray<{ id: string, title: string, subtitle: string }>} */
+/**
+ * @param {HTMLElement} parent
+ * @param {HTMLElement[]} nodes
+ */
+function appendEl(parent, ...nodes) {
+  if (typeof parent.append === 'function') parent.append(...nodes);
+  else for (const n of nodes) parent.appendChild(n);
+}
+
+/** @type {(() => void) | null} */
+let localeUnsub = null;
+
+/** @type {ReadonlyArray<{ id: string, titleKey: string, subKey: string, proxy: string }>} */
 export const HOME_V2_SKELETON_RIGHT_ROWS = Object.freeze([
   {
     id: 'ft-home-v2-skeleton-right-sit-yin',
-    title: 'Sit with Yin',
-    subtitle: 'A quiet sit together'
+    titleKey: 'HOME_V2_RIGHT_SIT_YIN',
+    subKey: 'HOME_V2_RIGHT_SIT_YIN_SUB',
+    proxy: 'quiet-together'
   },
   {
     id: 'ft-home-v2-skeleton-right-thought-drop',
-    title: 'Thought Drop',
-    subtitle: 'Leave one thought'
+    titleKey: 'HOME_V2_RIGHT_THOUGHT_DROP',
+    subKey: 'HOME_V2_RIGHT_THOUGHT_DROP_SUB',
+    proxy: 'confide'
   },
   {
     id: 'ft-home-v2-skeleton-right-guided',
-    title: 'Guided meditation',
-    subtitle: 'Voice and words, together'
+    titleKey: 'HOME_V2_RIGHT_GUIDED',
+    subKey: 'HOME_V2_RIGHT_GUIDED_SUB',
+    proxy: 'guided-meditation'
   },
   {
     id: 'ft-home-v2-skeleton-right-question',
-    title: 'Sit with a question',
-    subtitle: 'One question, a few minutes'
+    titleKey: 'HOME_V2_RIGHT_QUESTION',
+    subKey: 'HOME_V2_RIGHT_QUESTION_SUB',
+    proxy: 'contemplative-inquiry'
   },
   {
     id: 'ft-home-v2-skeleton-right-practice-log',
-    title: 'Practice log',
-    subtitle: 'Your minutes and days'
+    titleKey: 'HOME_V2_RIGHT_PRACTICE_LOG',
+    subKey: 'HOME_V2_RIGHT_PRACTICE_LOG_SUB',
+    proxy: 'journey-log'
   }
 ]);
+
+const WHERE_COMPASS_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.25" stroke="currentColor" stroke-width="1.5"/><path d="M12 4.25 L13.6 12 L12 19.75 L10.4 12 Z" fill="currentColor" fill-opacity="0.22"/><path d="M12 4.25 L13.6 12 L12 12 Z" fill="currentColor"/><path d="M12 12 H19.75" stroke="currentColor" stroke-width="1" stroke-linecap="round" opacity="0.35"/><path d="M12 12 H4.25" stroke="currentColor" stroke-width="1" stroke-linecap="round" opacity="0.35"/></svg>`;
 
 const LEFT_SLOTS = Object.freeze([
   {
     id: HOME_V2_SKELETON_LEFT_CALM_ID,
-    label: 'Calm 00:00',
+    labelKey: 'HOME_V2_CARD_CALM',
     nodeIds: Object.freeze(['focus-hud'])
   },
   {
     id: HOME_V2_SKELETON_LEFT_TODAY_ID,
-    label: 'Today',
-    nodeIds: Object.freeze([
-      HOME_V2_LEFT_HEADING_ID,
-      HOME_V2_LEFT_AGGREGATE_ID,
-      HOME_V2_HONESTY_LOG_ID
-    ])
+    labelKey: 'HOME_V2_CARD_TODAY',
+    nodeIds: Object.freeze(['ft-home-v2-left-aggregate'])
   },
   {
     id: HOME_V2_SKELETON_LEFT_WHERE_ID,
-    label: 'Where you are',
+    labelKey: 'HOME_V2_CARD_WHERE',
     nodeIds: Object.freeze(['weekly-practice-heatmap-cluster'])
   }
 ]);
 
-const CENTER_MARKERS = Object.freeze([
-  { id: 'ft-home-v2-skeleton-center-yin', label: 'Yin (sprite)', targetId: 'sprite-stage' },
-  {
-    id: 'ft-home-v2-skeleton-center-greeting',
-    label: 'Greeting',
-    targetId: 'ft-home-idle-greeting'
-  },
-  {
-    id: 'ft-home-v2-skeleton-center-cta',
-    label: 'Begin Practice (primary)',
-    targetId: 'ft-wide-home-ctas'
-  }
-]);
-
-/** @type {HTMLElement | null} */
-let rightLegacyHost = null;
-
 /**
  * @returns {void}
  */
-function injectSkeletonStyles() {
+function injectDesignFreezeStyles() {
   if (typeof document === 'undefined') return;
   if (document.getElementById(HOME_V2_SKELETON_STYLE_ID)) return;
   const style = document.createElement('style');
   style.id = HOME_V2_SKELETON_STYLE_ID;
   style.textContent = `
-    body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_SKELETON_TOPBAR_ID} {
-      position: fixed;
-      left: 0;
-      right: 0;
-      top: 0;
-      height: 56px;
-      z-index: ${Z.CLUSTER};
-      display: flex;
-      align-items: center;
-      padding: 0 12px;
-      box-sizing: border-box;
-      pointer-events: none;
-      border-bottom: 1px dashed rgba(139, 115, 85, 0.22);
-      background: rgba(255, 252, 245, 0.28);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
+    body.${HOME_V2_SKELETON_BODY_CLASS} #ft-home-v2-left-aggregate {
+      margin: 0;
     }
-  body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_SKELETON_TOPBAR_ID} span {
+  body.${HOME_V2_SKELETON_BODY_CLASS} #ft-home-v2-left-heading,
+    body.${HOME_V2_SKELETON_BODY_CLASS} #ft-home-v2-honesty-log,
+    body.${HOME_V2_SKELETON_BODY_CLASS} #ft-home-zone-memories,
+    body.${HOME_V2_SKELETON_BODY_CLASS} #ft-home-v2-skeleton-journey-ghost,
+    body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_SKELETON_CENTER_ID},
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-try-another,
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-wide-home-ctas__row,
+    body.${HOME_V2_SKELETON_BODY_CLASS} .session-start-dock__micro-ritual-entry,
+    body.${HOME_V2_SKELETON_BODY_CLASS} .session-start-dock__honesty-entry,
+    body.${HOME_V2_SKELETON_BODY_CLASS} #quick-start-focus,
+    body.${HOME_V2_SKELETON_BODY_CLASS} #yin-coin-panel:not(.is-visible),
+    body.${HOME_V2_SKELETON_BODY_CLASS} #yin-coin-panel:not(.is-visible) *,
+    body.${HOME_V2_SKELETON_BODY_CLASS} #yin-coin-panel[hidden],
+    body.${HOME_V2_SKELETON_BODY_CLASS} #yin-coin-panel[hidden] *,
+    body.${HOME_V2_SKELETON_BODY_CLASS} .yin-coin-panel__mark,
+    body.${HOME_V2_SKELETON_BODY_CLASS} .yin-coin-panel__ceremonial-mark,
+    body.${HOME_V2_SKELETON_BODY_CLASS} #language-preference-fab,
+    body.${HOME_V2_SKELETON_BODY_CLASS} #ft-sanctuary-nav-compass-fab {
+      display: none !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} #weekly-practice-heatmap-cluster::before,
+    body.${HOME_V2_SKELETON_BODY_CLASS} #weekly-practice-heatmap-cluster [data-zone-label],
+    body.${HOME_V2_SKELETON_BODY_CLASS} #weekly-practice-heatmap-cluster .growth-journey-home-line__text {
+      display: none !important;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-design-card {
+      flex: 0 0 auto;
+      min-height: 0;
+      min-width: 0;
+      padding: 14px 16px;
+      border-radius: 22px;
+      background: rgba(255, 252, 245, 0.56);
+      border: 1px solid rgba(139, 115, 85, 0.14);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 8px 24px rgba(44, 31, 20, 0.05);
+      box-sizing: border-box;
+      overflow: visible;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-design-card__title {
+      margin: 0 0 8px;
       font-size: 0.72rem;
       font-weight: 700;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: rgba(74, 58, 40, 0.65);
-    }
-    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-skeleton-slot {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      padding: 6px 0;
-      border-bottom: 1px dashed rgba(139, 115, 85, 0.16);
-    }
-    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-skeleton-slot:last-child {
-      border-bottom: none;
-    }
-    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-skeleton-slot__label {
-      margin: 0;
-      font-size: 0.68rem;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: rgba(74, 58, 40, 0.58);
-      pointer-events: none;
-    }
-    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-skeleton-slot__body {
-      min-height: 0;
-    }
-    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-skeleton-right-row {
-      padding: 8px 0;
-      border-bottom: 1px dashed rgba(139, 115, 85, 0.14);
-      pointer-events: none;
-    }
-    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-skeleton-right-row__title {
-      margin: 0;
-      font-size: 0.8rem;
-      font-weight: 650;
-      color: rgba(74, 58, 40, 0.82);
-    }
-    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-skeleton-right-row__sub {
-      margin: 2px 0 0;
-      font-size: 0.7rem;
       color: rgba(74, 58, 40, 0.62);
     }
-    body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_SKELETON_RIGHT_ROWS[4].id}
-      + .ft-home-v2-skeleton-right-legacy-label {
-      margin: 8px 0 4px;
-      font-size: 0.62rem;
-      font-weight: 650;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: rgba(74, 58, 40, 0.5);
-      pointer-events: none;
+    body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_SKELETON_LEFT_CALM_ID} {
+      flex: 0 0 auto;
     }
-    body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_SKELETON_CENTER_ID} {
+    body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_SKELETON_LEFT_TODAY_ID} {
+      flex: 0 0 auto;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_SKELETON_LEFT_WHERE_ID} {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_SKELETON_LEFT_WHERE_ID} .ft-home-v2-design-card__body {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-height: 0;
+      padding-top: 34px;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_SKELETON_LEFT_CALM_ID} .ft-home-v2-design-card__title {
       display: none;
     }
-    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop #${HOME_V2_SKELETON_CENTER_ID} {
+    body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_CENTER_STAGE_ID} {
+      position: fixed;
+      top: var(--ft-v2-top, 64px);
+      bottom: var(--ft-v2-bottom, 88px);
+      left: calc(var(--ft-v2-pad, 16px) + var(--ft-v2-side, 232px) + 12px);
+      right: calc(var(--ft-v2-pad, 16px) + var(--ft-v2-side, 232px) + 12px);
+      z-index: ${Z.LOCAL};
+      display: flex;
+      flex-direction: column;
+      pointer-events: none;
+      border-radius: 28px;
+      background: transparent;
+      border: 1px solid rgba(139, 115, 85, 0.16);
+      box-shadow: 0 10px 32px rgba(44, 31, 20, 0.04);
+      overflow: hidden;
+      box-sizing: border-box;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-center-stage__face {
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-center-stage__dock {
+      flex: 0 0 var(--ft-v2-center-dock, 120px);
+      pointer-events: none;
+      background: linear-gradient(
+        to top,
+        rgba(255, 252, 245, 0.72) 0%,
+        rgba(255, 252, 245, 0.12) 70%,
+        transparent 100%
+      );
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-design-card__body {
+      min-width: 0;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} #focus-hud,
+    body.${HOME_V2_SKELETON_BODY_CLASS} #weekly-practice-heatmap-cluster {
+      position: absolute !important;
+      width: 1px !important;
+      height: 1px !important;
+      overflow: hidden !important;
+      clip: rect(0 0 0 0);
+      opacity: 0;
+      pointer-events: none !important;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-calm-face {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 56px;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-calm-ring {
+      width: 56px;
+      height: 56px;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 50% 50%, #f3c56b 0 10px, transparent 11px),
+        conic-gradient(#c4b8a8 0 75%, #ead9b8 0);
+      box-shadow: inset 0 0 0 8px rgba(255, 252, 245, 0.92);
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-calm-copy {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-calm-copy strong {
       display: block;
-      position: fixed;
-      left: 50%;
-      top: 38%;
-      transform: translate(-50%, -50%);
-      z-index: ${Z.CLUSTER};
-      pointer-events: none;
-      text-align: center;
-      max-width: min(420px, 46vw);
-    }
-    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-skeleton-center-marker {
-      margin: 6px 0;
-      padding: 4px 8px;
-      border-radius: 8px;
-      border: 1px dashed rgba(139, 115, 85, 0.2);
-      font-size: 0.68rem;
+      font-size: 1.05rem;
       font-weight: 650;
+      color: rgba(74, 58, 40, 0.92);
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-calm-copy span {
+      display: block;
+      margin-top: 2px;
+      font-size: 0.92rem;
+      color: rgba(74, 58, 40, 0.7);
+      font-variant-numeric: tabular-nums;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-calm-dots {
+      width: 40px;
+      height: 40px;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 50% 8%, #c9bba8 2px, transparent 3px),
+        radial-gradient(circle at 85% 30%, #c9bba8 2px, transparent 3px),
+        radial-gradient(circle at 85% 70%, #c9bba8 2px, transparent 3px),
+        radial-gradient(circle at 50% 92%, #c9bba8 2px, transparent 3px),
+        radial-gradient(circle at 15% 70%, #c9bba8 2px, transparent 3px),
+        radial-gradient(circle at 15% 30%, #c9bba8 2px, transparent 3px);
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_SKELETON_LEFT_TODAY_ID} .ft-home-v2-today-min {
+      margin: 0;
+      font-size: 1.7rem;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+      color: rgba(40, 32, 24, 0.92);
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_SKELETON_LEFT_TODAY_ID} .ft-home-v2-today-days {
+      margin: 4px 0 0;
+      font-size: 0.92rem;
+      color: rgba(74, 58, 40, 0.72);
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_SKELETON_LEFT_WHERE_ID} {
+      position: relative;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-where-head {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      margin: 0;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-where-help,
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-where-compass {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      border: 1px solid rgba(139, 115, 85, 0.18);
+      background: rgba(255, 252, 245, 0.86);
+      color: rgba(74, 58, 40, 0.72);
+      font-size: 0.85rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-where-compass svg {
+      display: block;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-where-copy {
+      margin: 0 0 12px;
+      padding-right: 72px;
+      font-size: 0.95rem;
+      line-height: 1.35;
+      color: rgba(74, 58, 40, 0.82);
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-week-dots {
+      display: flex;
+      justify-content: space-between;
+      gap: 4px;
+      margin: auto 0 0;
+      padding: 8px 0 0;
+      list-style: none;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-week-dots li {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.62rem;
       color: rgba(74, 58, 40, 0.55);
-      background: rgba(255, 252, 245, 0.35);
     }
-    body.${HOME_V2_SKELETON_BODY_CLASS} [data-ft-home-v2-skeleton-live='1'] {
-      outline: 1px dashed rgba(120, 150, 110, 0.35);
-      outline-offset: 2px;
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-week-dots i {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #d8d0c4;
+      display: block;
     }
-    body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_SKELETON_JOURNEY_GHOST_ID} {
-      position: fixed;
-      left: max(12px, env(safe-area-inset-left, 0px));
-      right: max(12px, env(safe-area-inset-right, 0px));
-      bottom: max(10px, env(safe-area-inset-bottom, 0px));
-      z-index: ${Z.CLUSTER};
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-week-dots li.is-today i {
+      background: transparent;
+      box-shadow: inset 0 0 0 2px #c4a574;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-tablet #ft-home-v2-right,
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop #ft-home-v2-right {
+      overflow: hidden !important;
+      scrollbar-width: none;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} img[src*="yin-coin"] {
+      display: none !important;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} #yin-coin-panel.is-visible img[src*="yin-coin"] {
+      display: block !important;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-tablet #ft-home-v2-right::-webkit-scrollbar,
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop #ft-home-v2-right::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+    @media (max-height: 620px) {
+      body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-tablet #ft-home-v2-left,
+      body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-tablet #ft-home-v2-right,
+      body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop #ft-home-v2-left,
+      body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop #ft-home-v2-right {
+        overflow: hidden !important;
+      }
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-right-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      flex: 1 1 0;
+      min-height: 0;
+      width: 100%;
+      margin: 0;
       padding: 10px 12px;
-      border-radius: 14px;
-      border: 1px dashed rgba(139, 115, 85, 0.22);
-      background: rgba(255, 252, 245, 0.32);
+      border: 1px solid rgba(139, 115, 85, 0.12);
+      border-radius: 18px;
+      background: rgba(255, 252, 245, 0.96);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      overflow: hidden;
+      text-align: left;
+      cursor: default;
+      box-sizing: border-box;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-right-row__text {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-right-row__title {
+      margin: 0;
+      font-size: 0.88rem;
+      font-weight: 650;
+      color: rgba(74, 58, 40, 0.94);
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-right-row__sub {
+      margin: 2px 0 0;
       font-size: 0.72rem;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: rgba(74, 58, 40, 0.58);
-      text-align: center;
+      color: rgba(74, 58, 40, 0.66);
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-right-row__more {
+      flex: 0 0 auto;
+      margin-top: 2px;
+      color: rgba(74, 58, 40, 0.45);
+      font-size: 1rem;
+      line-height: 1;
       pointer-events: none;
     }
-    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-phone #${HOME_V2_SKELETON_JOURNEY_GHOST_ID},
-    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-tablet #${HOME_V2_SKELETON_JOURNEY_GHOST_ID} {
-      bottom: calc(26vh + 12px);
+    body.${HOME_V2_SKELETON_BODY_CLASS} #ft-home-v2-skeleton-right-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      flex: 1 1 auto;
+      overflow: hidden;
+      box-sizing: border-box;
+      padding: 0;
+      margin: 0;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      /* flex gap 露出页面底色；寅币卡已在 v2 非可见时卸下单卡，不靠外壳填缝 */
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} #ft-home-v2-skeleton-right-list::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-right-row[hidden] {
+      display: flex !important;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop #ft-wide-home-ctas {
+      display: flex !important;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} #ft-home-begin-practice {
+      display: inline-flex !important;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} #ft-home-idle-greeting {
+      display: block !important;
     }
   `;
   document.head.appendChild(style);
@@ -234,43 +458,36 @@ function injectSkeletonStyles() {
 
 /**
  * @param {string} id
- * @param {string} label
+ * @param {string} labelKey
  * @returns {{ slot: HTMLElement, body: HTMLElement }}
  */
-function ensureNamedSlot(id, label) {
+function ensureNamedCard(id, labelKey) {
   let slot = document.getElementById(id);
   if (!slot) {
-    slot = document.createElement('div');
+    slot = document.createElement('section');
     slot.id = id;
-    slot.className = 'ft-home-v2-skeleton-slot';
+    slot.className = 'ft-home-v2-design-card';
     slot.dataset.testid = id;
-    const cap = document.createElement('p');
-    cap.className = 'ft-home-v2-skeleton-slot__label';
-    cap.textContent = label;
+    const cap = document.createElement('h2');
+    cap.className = 'ft-home-v2-design-card__title';
+    cap.dataset.labelKey = labelKey;
+    cap.textContent = t(labelKey);
     const body = document.createElement('div');
-    body.className = 'ft-home-v2-skeleton-slot__body';
+    body.className = 'ft-home-v2-design-card__body';
     body.dataset.testid = `${id}-body`;
-    if (typeof slot.append === 'function') {
-      slot.append(cap, body);
-    } else {
-      slot.appendChild(cap);
-      slot.appendChild(body);
-    }
+    appendEl(slot, cap, body);
   }
-  let body =
-    typeof slot.querySelector === 'function'
-      ? slot.querySelector('.ft-home-v2-skeleton-slot__body')
-      : null;
-  if (!body && Array.isArray(slot.children)) {
-    body = slot.children.find(
-      (child) => child?.className === 'ft-home-v2-skeleton-slot__body'
-    );
+  let title = null;
+  let body = null;
+  if (typeof slot.querySelector === 'function') {
+    title = slot.querySelector('.ft-home-v2-design-card__title');
+    body = slot.querySelector('.ft-home-v2-design-card__body');
   }
-  if (!body || typeof body.appendChild !== 'function') {
+  if (title?.dataset?.labelKey) title.textContent = t(title.dataset.labelKey);
+  if (!body) {
     body = document.createElement('div');
-    body.className = 'ft-home-v2-skeleton-slot__body';
-    body.dataset.testid = `${id}-body`;
-    if (typeof slot.appendChild === 'function') slot.appendChild(body);
+    body.className = 'ft-home-v2-design-card__body';
+    slot.appendChild(body);
   }
   return { slot, body };
 }
@@ -278,7 +495,6 @@ function ensureNamedSlot(id, label) {
 /**
  * @param {HTMLElement} body
  * @param {string[]} nodeIds
- * @returns {void}
  */
 function tuckNodesInto(body, nodeIds) {
   for (const nodeId of nodeIds) {
@@ -290,32 +506,110 @@ function tuckNodesInto(body, nodeIds) {
 
 /**
  * @param {HTMLElement} left
- * @returns {void}
  */
+function ensureCalmFace(body) {
+  if (typeof body.querySelector === 'function' && body.querySelector('.ft-home-v2-calm-face')) {
+    return;
+  }
+  const face = document.createElement('div');
+  face.className = 'ft-home-v2-calm-face';
+  const ring = document.createElement('div');
+  ring.className = 'ft-home-v2-calm-ring';
+  ring.setAttribute('aria-hidden', 'true');
+  const copy = document.createElement('div');
+  copy.className = 'ft-home-v2-calm-copy';
+  const name = document.createElement('strong');
+  name.textContent = t('HOME_V2_CARD_CALM');
+  const time = document.createElement('span');
+  time.textContent = '00:00';
+  appendEl(copy, name, time);
+  const dots = document.createElement('div');
+  dots.className = 'ft-home-v2-calm-dots';
+  dots.setAttribute('aria-hidden', 'true');
+  appendEl(face, ring, copy, dots);
+  body.appendChild(face);
+}
+
+function paintWhereCompass(compassEl) {
+  if (!compassEl || typeof compassEl.querySelector !== 'function') return;
+  if (compassEl.querySelector('svg')) return;
+  if (typeof compassEl.insertAdjacentHTML === 'function') {
+    compassEl.textContent = '';
+    compassEl.insertAdjacentHTML('beforeend', WHERE_COMPASS_SVG);
+    return;
+  }
+  if ('innerHTML' in compassEl) {
+    compassEl.innerHTML = WHERE_COMPASS_SVG;
+  }
+}
+
+function ensureWhereFace(body) {
+  if (typeof body.querySelector === 'function' && body.querySelector('.ft-home-v2-where-copy')) {
+    const copy = body.querySelector('.ft-home-v2-where-copy');
+    if (copy) copy.textContent = t('HOME_V2_WHERE_COPY');
+    paintWhereCompass(body.querySelector('.ft-home-v2-where-compass'));
+    return;
+  }
+  const head = document.createElement('div');
+  head.className = 'ft-home-v2-where-head';
+  const help = document.createElement('span');
+  help.className = 'ft-home-v2-where-help';
+  help.textContent = '?';
+  help.setAttribute('aria-hidden', 'true');
+  const compass = document.createElement('span');
+  compass.className = 'ft-home-v2-where-compass';
+  compass.setAttribute('aria-hidden', 'true');
+  paintWhereCompass(compass);
+  appendEl(head, help, compass);
+  const copy = document.createElement('p');
+  copy.className = 'ft-home-v2-where-copy';
+  copy.textContent = t('HOME_V2_WHERE_COPY');
+  const dots = document.createElement('ul');
+  dots.className = 'ft-home-v2-week-dots';
+  const labels = ['We', 'Th', 'Fr', 'Sa', 'Su', 'Mo', 'Tu'];
+  const todayIdx = labels.length - 1;
+  labels.forEach((label, i) => {
+    const li = document.createElement('li');
+    if (i === todayIdx) li.className = 'is-today';
+    const iEl = document.createElement('i');
+    const cap = document.createElement('span');
+    cap.textContent = label;
+    appendEl(li, iEl, cap);
+    dots.appendChild(li);
+  });
+  appendEl(body, head, copy, dots);
+}
+
 function syncLeftSlots(left) {
   for (const spec of LEFT_SLOTS) {
-    const { slot, body } = ensureNamedSlot(spec.id, spec.label);
+    const { slot, body } = ensureNamedCard(spec.id, spec.labelKey);
     tuckNodesInto(body, [...spec.nodeIds]);
+    if (spec.id === HOME_V2_SKELETON_LEFT_CALM_ID) ensureCalmFace(body);
+    if (spec.id === HOME_V2_SKELETON_LEFT_WHERE_ID) ensureWhereFace(body);
     left.appendChild(slot);
   }
 }
 
 /**
- * @param {HTMLElement} right
- * @returns {void}
+ * @param {string} proxy
  */
-function syncRightSlots(right) {
-  const listHost = document.getElementById('ft-home-v2-skeleton-right-list');
-  let host = listHost;
+function proxyRightRow(proxy) {
+  const wide = getHomeLayoutV2Phase2IdleStores()?.wide;
+  wide?.proxyMenuItem?.(proxy);
+}
+
+/**
+ * @param {HTMLElement} right
+ */
+function syncRightRail(right) {
+  let host = document.getElementById('ft-home-v2-skeleton-right-list');
   if (!host) {
     host = document.createElement('div');
     host.id = 'ft-home-v2-skeleton-right-list';
     host.dataset.testid = 'ft-home-v2-skeleton-right-list';
-    if (typeof right.insertBefore === 'function' && right.firstChild) {
-      right.insertBefore(host, right.firstChild);
-    } else if (typeof right.prepend === 'function') {
-      right.prepend(host);
-    } else {
+    if (typeof right.replaceChildren === 'function') right.replaceChildren(host);
+    else {
+      while (right.firstChild) right.removeChild(right.firstChild);
       right.appendChild(host);
     }
   }
@@ -323,136 +617,76 @@ function syncRightSlots(right) {
   for (const row of HOME_V2_SKELETON_RIGHT_ROWS) {
     let el = document.getElementById(row.id);
     if (!el) {
-      el = document.createElement('div');
+      el = document.createElement('button');
+      el.type = 'button';
       el.id = row.id;
-      el.className = 'ft-home-v2-skeleton-right-row';
+      el.className = 'ft-home-v2-right-row';
       el.dataset.testid = row.id;
+      el.dataset.proxy = row.proxy;
+      const text = document.createElement('div');
+      text.className = 'ft-home-v2-right-row__text';
       const title = document.createElement('p');
-      title.className = 'ft-home-v2-skeleton-right-row__title';
-      title.textContent = row.title;
+      title.className = 'ft-home-v2-right-row__title';
+      title.dataset.labelKey = row.titleKey;
       const sub = document.createElement('p');
-      sub.className = 'ft-home-v2-skeleton-right-row__sub';
-      sub.textContent = row.subtitle;
-      if (typeof el.append === 'function') {
-        el.append(title, sub);
-      } else {
-        el.appendChild(title);
-        el.appendChild(sub);
-      }
+      sub.className = 'ft-home-v2-right-row__sub';
+      sub.dataset.labelKey = row.subKey;
+      const more = document.createElement('span');
+      more.className = 'ft-home-v2-right-row__more';
+      more.setAttribute('aria-hidden', 'true');
+      more.textContent = '⋯';
+      appendEl(text, title, sub);
+      appendEl(el, text, more);
+      el.addEventListener?.('click', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        proxyRightRow(row.proxy);
+      });
     }
+    if (typeof el.querySelector === 'function') {
+      const title = el.querySelector('.ft-home-v2-right-row__title');
+      const sub = el.querySelector('.ft-home-v2-right-row__sub');
+      if (title?.dataset?.labelKey) title.textContent = t(title.dataset.labelKey);
+      if (sub?.dataset?.labelKey) sub.textContent = t(sub.dataset.labelKey);
+    }
+
+    el.hidden = false;
     host.appendChild(el);
   }
-
-  let legacyLabel =
-    typeof host.querySelector === 'function'
-      ? host.querySelector('.ft-home-v2-skeleton-right-legacy-label')
-      : null;
-  if (!legacyLabel) {
-    legacyLabel = document.createElement('p');
-    legacyLabel.className = 'ft-home-v2-skeleton-right-legacy-label';
-    legacyLabel.textContent = 'Existing preview rail (Phase 1c)';
-    host.appendChild(legacyLabel);
-  }
-
-  const memories = document.getElementById('ft-home-zone-memories');
-  if (memories && memories.parentElement === right) {
-    right.appendChild(memories);
-  } else if (memories && !rightLegacyHost && memories.parentElement) {
-    rightLegacyHost = memories.parentElement;
-  }
 }
 
 /**
  * @returns {void}
  */
-function syncCenterMarkers() {
-  const center = document.getElementById(HOME_V2_REGION_CENTER);
-  if (!center) return;
-  let host = document.getElementById(HOME_V2_SKELETON_CENTER_ID);
-  if (!host) {
-    host = document.createElement('div');
-    host.id = HOME_V2_SKELETON_CENTER_ID;
-    host.dataset.testid = HOME_V2_SKELETON_CENTER_ID;
-    center.appendChild(host);
-  }
-  for (const spec of CENTER_MARKERS) {
-    let marker = document.getElementById(spec.id);
-    if (!marker) {
-      marker = document.createElement('p');
-      marker.id = spec.id;
-      marker.className = 'ft-home-v2-skeleton-center-marker';
-      marker.dataset.testid = spec.id;
-      marker.textContent = spec.label;
-      host.appendChild(marker);
-    }
-    const live = document.getElementById(spec.targetId);
-    if (live) live.dataset.ftHomeV2SkeletonLive = '1';
-  }
-  const narrowGreeting = document.getElementById('ft-narrow-home-idle-greeting');
-  if (narrowGreeting) narrowGreeting.dataset.ftHomeV2SkeletonLive = '1';
-  const narrowCtas = document.getElementById('ft-narrow-home-ctas');
-  if (narrowCtas) narrowCtas.dataset.ftHomeV2SkeletonLive = '1';
-}
-
-/**
- * @returns {void}
- */
-function syncTopBar() {
-  let bar = document.getElementById(HOME_V2_SKELETON_TOPBAR_ID);
-  if (!bar) {
-    bar = document.createElement('div');
-    bar.id = HOME_V2_SKELETON_TOPBAR_ID;
-    bar.dataset.testid = HOME_V2_SKELETON_TOPBAR_ID;
-    const span = document.createElement('span');
-    span.textContent = 'Top bar (skeleton · step 2)';
-    bar.appendChild(span);
-    document.body?.appendChild(bar);
-  }
-}
-
-/**
- * @returns {void}
- */
-function syncJourneyGhost() {
-  const journey = document.getElementById(HOME_V2_REGION_JOURNEY);
-  let ghost = document.getElementById(HOME_V2_SKELETON_JOURNEY_GHOST_ID);
-  const journeyVisible =
-    journey && !journey.hidden && journey.childElementCount > 0;
-  if (journeyVisible) {
-    ghost?.remove();
-    return;
-  }
-  if (!ghost) {
-    ghost = document.createElement('div');
-    ghost.id = HOME_V2_SKELETON_JOURNEY_GHOST_ID;
-    ghost.dataset.testid = HOME_V2_SKELETON_JOURNEY_GHOST_ID;
-    ghost.textContent = 'Bottom journey (H-03)';
-    document.body?.appendChild(ghost);
-  }
-  ghost.hidden = false;
-}
-
-/**
- * @returns {void}
- */
-function teardownSkeleton() {
+function ensureCenterStage() {
   if (typeof document === 'undefined') return;
-  const bodyList = document.body?.classList;
-  if (bodyList && typeof bodyList.remove === 'function') {
-    bodyList.remove(HOME_V2_SKELETON_BODY_CLASS);
-  }
-  if (typeof document.querySelectorAll === 'function') {
-    document
-      .querySelectorAll('[data-ft-home-v2-skeleton-live]')
-      .forEach((el) => el.removeAttribute('data-ft-home-v2-skeleton-live'));
-  }
+  let stage = document.getElementById(HOME_V2_CENTER_STAGE_ID);
+  if (stage) return;
+  stage = document.createElement('div');
+  stage.id = HOME_V2_CENTER_STAGE_ID;
+  stage.className = 'ft-home-v2-center-stage';
+  stage.dataset.testid = HOME_V2_CENTER_STAGE_ID;
+  const face = document.createElement('div');
+  face.className = 'ft-home-v2-center-stage__face';
+  const dock = document.createElement('div');
+  dock.className = 'ft-home-v2-center-stage__dock';
+  appendEl(stage, face, dock);
+  document.body?.appendChild(stage);
+}
+
+/**
+ * @returns {void}
+ */
+function teardownDesignFreeze() {
+  if (typeof document === 'undefined') return;
+  document.body?.classList?.remove?.(HOME_V2_SKELETON_BODY_CLASS);
 
   const left = document.getElementById(HOME_V2_REGION_LEFT);
   if (left) {
     for (const spec of LEFT_SLOTS) {
       const slot = document.getElementById(spec.id);
-      const body = slot?.querySelector('.ft-home-v2-skeleton-slot__body');
-      if (!body || typeof body.appendChild !== 'function') continue;
+      const body = typeof slot?.querySelector === 'function' ? slot.querySelector('.ft-home-v2-design-card__body') : null;
+      if (!body) continue;
       for (const nodeId of spec.nodeIds) {
         const node = document.getElementById(nodeId);
         if (node && node.parentElement === body) left.appendChild(node);
@@ -460,12 +694,9 @@ function teardownSkeleton() {
       slot.remove();
     }
   }
-
   document.getElementById('ft-home-v2-skeleton-right-list')?.remove();
-  document.getElementById(HOME_V2_SKELETON_TOPBAR_ID)?.remove();
-  document.getElementById(HOME_V2_SKELETON_JOURNEY_GHOST_ID)?.remove();
-  document.getElementById(HOME_V2_SKELETON_CENTER_ID)?.remove();
-  rightLegacyHost = null;
+  document.getElementById(HOME_V2_CENTER_STAGE_ID)?.remove();
+  syncHomeLayoutV2TopBar(false);
 }
 
 /**
@@ -479,21 +710,65 @@ export function syncHomeLayoutV2DesignFreezeSkeleton(enabled) {
     on = Boolean(document.body?.classList?.contains?.(HOME_V2_BODY_CLASS));
   }
   if (!on) {
-    teardownSkeleton();
+    teardownDesignFreeze();
     return;
   }
 
-  injectSkeletonStyles();
-  const enableList = document.body?.classList;
-  if (enableList && typeof enableList.add === 'function') {
-    enableList.add(HOME_V2_SKELETON_BODY_CLASS);
+  injectDesignFreezeStyles();
+  document.body?.classList?.add?.(HOME_V2_SKELETON_BODY_CLASS);
+
+  syncHomeLayoutV2TopBar(true);
+  if (!localeUnsub) {
+    localeUnsub = onLocaleChange(() => {
+      if (!document.body?.classList.contains(HOME_V2_SKELETON_BODY_CLASS)) return;
+      const left = document.getElementById(HOME_V2_REGION_LEFT);
+      if (left) syncLeftSlots(left);
+      const right = document.getElementById(HOME_V2_REGION_RIGHT);
+      if (right) syncRightRail(right);
+    });
   }
 
-  syncTopBar();
   const left = document.getElementById(HOME_V2_REGION_LEFT);
   if (left) syncLeftSlots(left);
   const right = document.getElementById(HOME_V2_REGION_RIGHT);
-  if (right) syncRightSlots(right);
-  syncCenterMarkers();
-  syncJourneyGhost();
+  if (right) syncRightRail(right);
+  ensureCenterStage();
+  suppressHomeLayoutV2IdleDockChrome();
+
+  const journey = document.getElementById('ft-home-v2-journey');
+  if (journey) {
+    journey.hidden = false;
+    if (
+      typeof journey.querySelector !== 'function' ||
+      !journey.querySelector('.ft-home-v2-journey-strip')
+    ) {
+      const strip = document.createElement('div');
+      strip.className = 'ft-home-v2-journey-strip';
+      strip.dataset.testid = 'ft-home-v2-journey-strip';
+      const stages = document.createElement('ol');
+      stages.className = 'ft-home-v2-journey-stages';
+      for (const key of [
+        'HOME_V2_JOURNEY_BEGIN_HERE',
+        'HOME_V2_JOURNEY_NOTICE',
+        'HOME_V2_JOURNEY_PRACTICE',
+        'HOME_V2_JOURNEY_STEADY',
+        'HOME_V2_JOURNEY_INTEGRATED'
+      ]) {
+        const li = document.createElement('li');
+        li.textContent = t(key);
+        stages.appendChild(li);
+      }
+      const track = document.createElement('span');
+      track.className = 'ft-home-v2-journey-track';
+      const fill = document.createElement('span');
+      fill.className = 'ft-home-v2-journey-track__fill';
+      track.appendChild(fill);
+      appendEl(strip, stages, track);
+      if (typeof journey.replaceChildren === 'function') journey.replaceChildren(strip);
+      else {
+        while (journey.firstChild) journey.removeChild(journey.firstChild);
+        journey.appendChild(strip);
+      }
+    }
+  }
 }

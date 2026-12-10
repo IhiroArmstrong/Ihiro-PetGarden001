@@ -830,9 +830,7 @@ export class NarrowIdleShell {
       if (begin && !begin.disabled && !begin.hidden) {
         if (isHomeLayoutV2Enabled()) {
           this.clearStage();
-          dispatchLastHomePracticeKind(readLastHomePracticeKind(), this.handlers, {
-            clearStage: () => this.clearStage()
-          });
+          this._proxy('micro-ritual');
         } else {
           this._proxy('sit');
         }
@@ -1036,23 +1034,23 @@ export class NarrowIdleShell {
     const sitOk = Boolean(focusEl) && !focusEl.hidden && !focusEl.disabled;
     const sitHidden =
       Boolean(this._keepQuickStart) || !focusEl || focusEl.hidden;
+    const v2Home = isHomeLayoutV2Enabled();
     if (this.greetingEl) {
-      this.greetingEl.textContent = t(pickHomeIdleGreetingKey());
-      this.greetingEl.hidden = sitHidden;
+      this.greetingEl.textContent = v2Home
+        ? t('HOME_IDLE_GREETING_2')
+        : t(pickHomeIdleGreetingKey());
+      this.greetingEl.hidden = sitHidden && !v2Home;
     }
     if (this.beginPracticeBtn) {
-      const v2 = isHomeLayoutV2Enabled();
-      const beginLabel = v2
-        ? beginPracticeLabelForKind(readLastHomePracticeKind())
-        : t('HOME_BEGIN_PRACTICE');
+      const beginLabel = t('HOME_BEGIN_PRACTICE');
       this.beginPracticeBtn.textContent = beginLabel;
       this.beginPracticeBtn.setAttribute('aria-label', beginLabel);
-      this.beginPracticeBtn.disabled = !sitOk;
+      this.beginPracticeBtn.disabled = !sitOk && !v2Home;
       this.beginPracticeBtn.setAttribute(
         'aria-disabled',
-        sitOk ? 'false' : 'true'
+        sitOk || v2Home ? 'false' : 'true'
       );
-      this.beginPracticeBtn.hidden = sitHidden;
+      this.beginPracticeBtn.hidden = sitHidden && !v2Home;
     }
     if (this.sitHomeBtn) {
       const sitLabel =

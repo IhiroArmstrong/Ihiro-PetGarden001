@@ -43,7 +43,8 @@
 | **12** | `src/ui/WeeklyPracticeHeatmap.js` | 周练习热力图簇（含 Reminder 时钟、成长旅程短轨迹；短轨迹不新开一层） |
 | **12** | `src/ui/HomeThreeZoneUI.js` · `src/ui/homeLayoutV2.js` | 宽屏 Idle 右栏记忆轻入口（`#ft-home-zone-memories`）；v2 区容器 `#ft-home-v2-left/center/right` 同带（默认关）；⋯ 打开时隐藏；低于 Support FAB 24 / ⋯ 遮罩 25 |
 | **12** | `src/ui/homeLayoutV2Phase2.js` | v2 底成长条 `#ft-home-v2-journey`（H-03 横条；与左栏旅程同模型；`homeLayoutV2` 默认关；与热力图簇同带） |
-| **12** | `src/ui/homeLayoutV2DesignFreezeSkeleton.js` | v2 设计冻结骨架占位（`#ft-home-v2-skeleton-topbar`、左三卡槽、右五格标签、底条 ghost；`homeLayoutV2` 默认关；标签 `pointer-events: none`） |
+| **12** | `src/ui/homeLayoutV2DesignFreezeSkeleton.js` | v2 设计冻结骨架占位（左三卡槽、右五格、底条 ghost；`homeLayoutV2` 默认关） |
+| **14** | `src/ui/homeLayoutV2TopBar.js` | v2 设计冻结顶栏 `#ft-home-v2-skeleton-topbar`（`Z.CLUSTER+2`；收放顶栏工具；低于 Support FAB 24） |
 | **12** | `src/ui/ActiveRecoverAnchorUI.js` | Focusing Tiger Anchor（轻触阿寅 / 幽灵提示）；冷却期微光+提示 hidden、**invisible hit 仍在**（FB-01）；`#ui-overlay` 内；须低于 dock Rise(16) 与 toast(18/40) |
 | **12** | `src/ui/IdleYinTapAnchorUI.js` | Idle 轻点阿寅额头 `#idle-yin-tap-anchor`（invisible hit，`top:30%` 盖额头；无微光）；与 Active Recover **互斥**（Idle vs Focusing）；须低于 dock Sit(16) |
 | **12** | `src/ui/TransitionMomentTriggerUI.js` | Idle Transition 微入口 `#transition-moment-trigger`（热力图簇邻接；Focusing 隐藏；低于 dock Sit(16)） |

@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-08",
+  "updated": "2026-12-10",
   "note": "Purpose native title assignments grandfathered until L5 migration.",
   "titleViolations": [
     "src/core/idleChromeOrchestration.js:395:btn.title = translate('ritual.menu_locked');",
@@ -25,7 +25,7 @@
     "src/ui/QuietTogetherLanternsChrome.js:174:this.root.setAttribute('title', ariaLabel);",
     "src/ui/SanctuaryUnlockUI.js:433:btn.title = t('SANCTUARY_BADGES_DOWNLOAD_ONE');",
     "src/ui/TipJarUI.js:321:btn.title = t('TIP_BADGES_DOWNLOAD_ONE');",
-    "src/ui/TipKindnessBadgesChrome.js:149:btn.title =",
+    "src/ui/TipKindnessBadgesChrome.js:152:btn.title =",
     "src/ui/VoiceCommandChrome.js:298:this.speakBtn.title = t(speakKey);",
     "ui-kit/components/collection-shelf.js:118:cell.title = item.unlocked ? item.label || \"\" : \"Not yet revealed\";"
   ]

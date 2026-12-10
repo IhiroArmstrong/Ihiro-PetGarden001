@@ -9,6 +9,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
 import {
+  HOME_V2_CENTER_STAGE_ID,
   HOME_V2_SKELETON_LEFT_CALM_ID,
   HOME_V2_SKELETON_LEFT_TODAY_ID,
   HOME_V2_SKELETON_LEFT_WHERE_ID,
@@ -19,6 +20,10 @@ import {
 import { applyHomeLayoutV2Chrome } from './homeLayoutV2.js';
 
 describe('homeLayoutV2DesignFreezeSkeleton', () => {
+  const skeletonSrc = readFileSync(
+    join(dirname(fileURLToPath(import.meta.url)), 'homeLayoutV2DesignFreezeSkeleton.js'),
+    'utf8'
+  );
   const v2Src = readFileSync(
     join(dirname(fileURLToPath(import.meta.url)), 'homeLayoutV2.js'),
     'utf8'
@@ -27,6 +32,23 @@ describe('homeLayoutV2DesignFreezeSkeleton', () => {
     join(dirname(fileURLToPath(import.meta.url)), 'homeLayoutV2Phase2.js'),
     'utf8'
   );
+
+  it('does not wrap the five right cards in a painted rounded outer shell', () => {
+    assert.match(
+      skeletonSrc,
+      /#ft-home-v2-right[\s\S]*background:\s*transparent/
+    );
+    assert.match(
+      skeletonSrc,
+      /#ft-home-v2-skeleton-right-list[\s\S]*background:\s*transparent/
+    );
+    assert.doesNotMatch(skeletonSrc, /#ft-home-v2-right[\s\S]*border-radius:\s*20px/);
+    assert.doesNotMatch(
+      skeletonSrc,
+      /#ft-home-v2-skeleton-right-list[\s\S]*border-radius:\s*18px/
+    );
+    assert.match(skeletonSrc, /\.ft-home-v2-right-row[\s\S]*border-radius:\s*18px/);
+  });
 
   it('is wired from applyHomeLayoutV2Chrome and phase2 sync', () => {
     assert.match(v2Src, /syncHomeLayoutV2DesignFreezeSkeleton/);
@@ -51,6 +73,7 @@ describe('homeLayoutV2DesignFreezeSkeleton', () => {
           classes.delete(name);
         }
       },
+      prepend(el) { bodyChildren.unshift(el); registerNode(el); },
       appendChild(el) {
         bodyChildren.push(el);
         const register = (node) => {
@@ -134,6 +157,9 @@ describe('homeLayoutV2DesignFreezeSkeleton', () => {
           origAppend(child);
           registerNode(el);
         };
+        el.addEventListener = () => {};
+        el.replaceChildren = (...kids) => { el.children = kids; kids.forEach(c => { c.parentElement = el; registerNode(c);}); el.childElementCount = kids.length; };
+        el.replaceChildren = function(...kids) { this.children = kids; for (const c of kids) { c.parentElement = this; registerNode(c);} this.childElementCount = kids.length; };
         return el;
       },
       querySelectorAll() {
@@ -149,9 +175,14 @@ describe('homeLayoutV2DesignFreezeSkeleton', () => {
       });
       syncHomeLayoutV2DesignFreezeSkeleton(true);
       assert.equal(Boolean(nodes.get(HOME_V2_SKELETON_TOPBAR_ID)), true);
+      assert.match(
+        String(nodes.get('ft-home-v2-skeleton-right-sit-yin')?.className || ''),
+        /ft-home-v2-right-row/
+      );
       assert.equal(Boolean(nodes.get(HOME_V2_SKELETON_LEFT_CALM_ID)), true);
       assert.equal(Boolean(nodes.get(HOME_V2_SKELETON_LEFT_TODAY_ID)), true);
       assert.equal(Boolean(nodes.get(HOME_V2_SKELETON_LEFT_WHERE_ID)), true);
+      assert.equal(Boolean(nodes.get(HOME_V2_CENTER_STAGE_ID)), true);
       assert.equal(
         HOME_V2_SKELETON_RIGHT_ROWS.every((row) => Boolean(nodes.get(row.id))),
         true

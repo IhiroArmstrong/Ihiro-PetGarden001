@@ -24,6 +24,7 @@ import {
 import { GLASS_BLUR_CSS, GLASS_FILL, GLASS_RADIUS } from './glassPanelStyles.js';
 import { pickNewestAwardedId } from '../core/badgeAwardMoment.js';
 import { Z } from './zIndexLayers.js';
+import { isHomeLayoutV2Enabled } from './homeLayoutV2.js';
 
 const STYLE_ID = 'yin-tip-kindness-badges-chrome-v6';
 
@@ -73,7 +74,9 @@ export class TipKindnessBadgesChrome {
    * @param {boolean} visible
    */
   setVisible(visible) {
-    this._visibleAllowed = Boolean(visible);
+    let next = Boolean(visible);
+    if (isHomeLayoutV2Enabled()) next = false;
+    this._visibleAllowed = next;
     this.refresh();
   }
 
@@ -174,7 +177,7 @@ export class TipKindnessBadgesChrome {
     }
 
     const show =
-      this._visibleAllowed && pack.ids.length > 0;
+      this._visibleAllowed && pack.ids.length > 0 && !isHomeLayoutV2Enabled();
     this.root.hidden = !show;
     this._lastRenderedIds = renderedIds;
 
