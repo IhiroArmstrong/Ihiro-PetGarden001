@@ -10,7 +10,6 @@
 
 import { readGrowthJourneyStageFloor } from '../core/growthJourneyStage.js';
 import { getHomeLayoutV2Phase2IdleStores } from '../core/homeLayoutV2Phase2Stores.js';
-import { growthJourneyHomeLineModel } from '../core/growthJourneyHomeLine.js';
 import { resolvePracticeAggregate } from '../core/practiceAggregate.js';
 import { t, onLocaleChange } from '../locales/i18n.js';
 import { Z } from './zIndexLayers.js';
@@ -21,6 +20,15 @@ import {
 import { syncHomeLayoutV2DesignFreezeSkeleton } from './homeLayoutV2DesignFreezeSkeleton.js';
 import { setHomeLayoutV2TopBarHandlers } from './homeLayoutV2TopBar.js';
 import { HOME_V2_SKELETON_LEFT_TODAY_ID } from './homeLayoutV2DesignFreezeSkeleton.js';
+import {
+  formatHomeV2PracticeDays,
+  formatHomeV2TodayMinutes,
+  homeLayoutV2JourneyReadout,
+  paintHomeLayoutV2JourneySurfaces,
+  syncHomeLayoutV2CalmFace,
+  syncHomeLayoutV2WeekDots,
+  watchHomeLayoutV2CalmFace
+} from './homeLayoutV2LeftLive.js';
 
 export const HOME_V2_LEFT_AGGREGATE_ID = 'ft-home-v2-left-aggregate';
 export const HOME_V2_FAVORITES_SHORTCUT_ID = 'ft-home-v2-favorites-shortcut';
@@ -62,28 +70,13 @@ export function setHomeLayoutV2Phase2Handlers(handlers = {}) {
 }
 
 /**
- * @param {number} n
- * @returns {number}
- */
-function roundMinutes(n) {
-  const v = Number(n);
-  if (!Number.isFinite(v) || v <= 0) return 0;
-  return Math.round(v);
-}
-
-/**
  * @param {import('../core/practiceAggregate.js').PracticeAggregate} aggregate
- * @returns {string}
+ * @returns {{ minutes: string, days: string }}
  */
 function formatLeftAggregateParts(aggregate) {
-  const today = roundMinutes(aggregate.todayMinutes);
-  const days = Number(aggregate.practiceDayCount) || 0;
   return {
-    minutes: t('HOME_V2_AGGREGATE_TODAY_MINUTES').replaceAll(
-      '{minutes}',
-      String(today)
-    ),
-    days: t('HOME_V2_AGGREGATE_PRACTICE_DAYS').replaceAll('{count}', String(days))
+    minutes: formatHomeV2TodayMinutes(aggregate.todayMinutes, t),
+    days: formatHomeV2PracticeDays(aggregate.practiceDayCount, t)
   };
 }
 
@@ -181,6 +174,8 @@ function ensurePhase2Styles() {
     }
     body.ft-home-layout-v2 .ft-home-v2-journey-stages li:first-child {
       text-align: left;
+    }
+    body.ft-home-layout-v2 .ft-home-v2-journey-stages li.is-here {
       color: rgba(74, 58, 40, 0.88);
     }
     body.ft-home-layout-v2 .ft-home-v2-journey-stages li:last-child {
@@ -234,10 +229,9 @@ function ensurePhase2Styles() {
 
 /**
  * @param {boolean} show
- * @param {unknown} eligibleMinutes
- * @param {unknown} stageFloor
+ * @param {ReturnType<typeof homeLayoutV2JourneyReadout> | null} model
  */
-function syncBottomJourney(show, eligibleMinutes, stageFloor) {
+function syncBottomJourney(show, model) {
   const host = document.getElementById(HOME_LAYOUT_V2_REGION_IDS.journey);
   if (!host || !isHomeLayoutV2Enabled()) {
     document.body?.classList.remove(HOME_V2_JOURNEY_BOTTOM_VISIBLE_CLASS);
@@ -292,8 +286,7 @@ function syncBottomJourney(show, eligibleMinutes, stageFloor) {
     });
   }
 
-  const model = growthJourneyHomeLineModel(eligibleMinutes, stageFloor, t);
-  if (journeyFill) {
+  if (journeyFill && model) {
     const pct = Math.max(12, Math.min(100, Math.round((model.position || 0.12) * 100)));
     journeyFill.style.width = `${pct}%`;
   }
@@ -353,9 +346,18 @@ export function syncHomeLayoutV2Phase2(opts) {
   ensurePhase2Styles();
   const left = document.getElementById(HOME_LAYOUT_V2_REGION_IDS.left);
   syncLeftAggregate(left, show, opts.aggregate);
-  syncBottomJourney(show, opts.eligibleMinutes, opts.stageFloor);
+  const journeyModel = show
+    ? homeLayoutV2JourneyReadout(opts.eligibleMinutes, opts.stageFloor, t)
+    : null;
+  syncBottomJourney(show, journeyModel);
   syncFavoritesShortcut(show, homeCtasVisible);
   syncHomeLayoutV2DesignFreezeSkeleton(v2);
+  if (show && journeyModel) {
+    paintHomeLayoutV2JourneySurfaces(journeyModel, document, t);
+    syncHomeLayoutV2CalmFace(document);
+    watchHomeLayoutV2CalmFace(document);
+    syncHomeLayoutV2WeekDots(document);
+  }
 }
 
 /** @type {(() => void) | null} */

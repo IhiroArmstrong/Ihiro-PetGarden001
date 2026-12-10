@@ -1,0 +1,3 @@
+# feature/home-layout-m2-left
+
+| 首页左栏三卡与底条接现网 | UI/交互 | 待人工测试 | **主路径（1280×800 · `?product=1&homeLayout=v2`）**：左栏 Calm 显示现网状态字和计时；Today 是今日分钟和练习天数（1 天为单数，无百分比、无催签到、无连续天数）；Where you are 是一句现网下一步、一周小点、可点的 ? 和指南针，卡上不写阶段名。? 打开现有帮助，指南针打开现有帮助中心。底条阶段与这张卡读同一个 `growthJourneyHomeLineModel`。**自动化**：`homeLayoutV2LeftLive.test.js`、`growthJourneyHomeLine.test.js`。**不测**：顶栏、中间、右栏、各区域像素。Where you are 卡内留白不在本刀。 | — | — | — | `http://127.0.0.1:5173/?product=1&homeLayout=v2` · `#ft-home-v2-skeleton-left-calm` · `#ft-home-v2-skeleton-left-today` · `#ft-home-v2-skeleton-left-where` · `#ft-home-v2-journey` | 2026-12-10 |

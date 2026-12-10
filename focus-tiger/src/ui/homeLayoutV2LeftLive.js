@@ -1,0 +1,219 @@
+/**
+ * Focus Tiger™ is a product of Twinsology.
+ * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
+ */
+
+/**
+ * Home v2 left column live data (M2).
+ * Where-you-are sentence and the bottom stage strip both read
+ * `growthJourneyHomeLineModel` — one stage, no second formula.
+ * Calm words and the clock are copied from the existing FocusHUD nodes.
+ */
+
+import { growthJourneyHomeLineModel } from '../core/growthJourneyHomeLine.js';
+import { GROWTH_JOURNEY_STAGES } from '../core/growthJourneyStage.js';
+import { t } from '../locales/i18n.js';
+
+const BOTTOM_LABEL_KEYS = Object.freeze([
+  'HOME_V2_JOURNEY_BEGIN_HERE',
+  'HOME_V2_JOURNEY_NOTICE',
+  'HOME_V2_JOURNEY_PRACTICE',
+  'HOME_V2_JOURNEY_STEADY',
+  'HOME_V2_JOURNEY_INTEGRATED'
+]);
+
+/** @type {MutationObserver | null} */
+let calmObserver = null;
+
+/**
+ * Single journey readout for the Where card and the bottom strip.
+ * @param {unknown} minutes
+ * @param {unknown} floor
+ * @param {(key: string) => string} [translate]
+ * @returns {ReturnType<typeof growthJourneyHomeLineModel>}
+ */
+export function homeLayoutV2JourneyReadout(minutes, floor, translate = t) {
+  return growthJourneyHomeLineModel(minutes, floor, translate);
+}
+
+/**
+ * @param {unknown} n
+ * @returns {number}
+ */
+function roundCount(n) {
+  const v = Number(n);
+  if (!Number.isFinite(v) || v <= 0) return 0;
+  return Math.round(v);
+}
+
+/**
+ * @param {unknown} minutes
+ * @param {(key: string) => string} [translate]
+ * @returns {string}
+ */
+export function formatHomeV2TodayMinutes(minutes, translate = t) {
+  const n = roundCount(minutes);
+  const key =
+    n === 1
+      ? 'HOME_V2_AGGREGATE_TODAY_MINUTES_ONE'
+      : 'HOME_V2_AGGREGATE_TODAY_MINUTES';
+  return translate(key).replaceAll('{minutes}', String(n));
+}
+
+/**
+ * @param {unknown} count
+ * @param {(key: string) => string} [translate]
+ * @returns {string}
+ */
+export function formatHomeV2PracticeDays(count, translate = t) {
+  const n = roundCount(count);
+  const key =
+    n === 1
+      ? 'HOME_V2_AGGREGATE_PRACTICE_DAYS_ONE'
+      : 'HOME_V2_AGGREGATE_PRACTICE_DAYS';
+  return translate(key).replaceAll('{count}', String(n));
+}
+
+/**
+ * @param {(key: string) => string} translate
+ * @returns {string}
+ */
+function hereSuffix(translate) {
+  const full = translate('HOME_V2_JOURNEY_BEGIN_HERE');
+  const cut = full.indexOf(' · ');
+  if (cut >= 0) return full.slice(cut + 3);
+  return translate('GROWTH_JOURNEY_YOU_ARE_HERE');
+}
+
+/**
+ * @param {ReturnType<typeof growthJourneyHomeLineModel>} model
+ * @param {Document | { querySelector?: Function, getElementById?: Function }} [doc]
+ * @param {(key: string) => string} [translate]
+ */
+export function paintHomeLayoutV2JourneySurfaces(model, doc = document, translate = t) {
+  if (!model || !doc) return;
+  const where = doc.querySelector?.('.ft-home-v2-where-copy');
+  if (where) {
+    where.textContent = model.cardSentence;
+    if (where.dataset) {
+      where.dataset.journeyBound = '1';
+      where.dataset.journeyStage = model.stage;
+    }
+  }
+  const whereCard = doc.getElementById?.('ft-home-v2-skeleton-left-where');
+  if (whereCard?.dataset) whereCard.dataset.journeyStage = model.stage;
+
+  const strip = doc.querySelector?.('.ft-home-v2-journey-strip');
+  if (strip) {
+    if (strip.dataset) strip.dataset.journeyStage = model.stage;
+    const items = strip.querySelectorAll?.('.ft-home-v2-journey-stages li') ?? [];
+    const here = hereSuffix(translate);
+    const stageIndex = GROWTH_JOURNEY_STAGES.indexOf(model.stage);
+    items.forEach((li, i) => {
+      const stage = GROWTH_JOURNEY_STAGES[i];
+      if (!stage) return;
+      if (li.dataset) li.dataset.journeyStage = stage;
+      const current = i === stageIndex;
+      li.classList?.toggle?.('is-here', current);
+      if (model.stage === 'begin') {
+        li.textContent = translate(BOTTOM_LABEL_KEYS[i]);
+      } else if (current) {
+        const label = translate(`GROWTH_JOURNEY_STAGE_${stage.toUpperCase()}`);
+        li.textContent = `${label} · ${here}`;
+      } else if (stage === 'begin') {
+        li.textContent = translate('GROWTH_JOURNEY_STAGE_BEGIN');
+      } else {
+        li.textContent = translate(BOTTOM_LABEL_KEYS[i]);
+      }
+    });
+  }
+
+  const fill = doc.querySelector?.('.ft-home-v2-journey-track__fill');
+  if (fill?.style) {
+    const pct = Math.max(
+      12,
+      Math.min(100, Math.round((Number(model.position) || 0.12) * 100))
+    );
+    fill.style.width = `${pct}%`;
+  }
+}
+
+/**
+ * @param {Document | { getElementById?: Function, querySelector?: Function }} [doc]
+ */
+export function syncHomeLayoutV2CalmFace(doc = document) {
+  if (!doc) return;
+  const state = doc.getElementById?.('hud-state');
+  const time = doc.getElementById?.('hud-time');
+  const name = doc.querySelector?.('.ft-home-v2-calm-copy strong');
+  const clock = doc.querySelector?.('.ft-home-v2-calm-copy span');
+  const stateText = state?.textContent?.trim?.() ?? '';
+  const timeText = time?.textContent?.trim?.() ?? '';
+  if (name && stateText) name.textContent = stateText;
+  if (clock && timeText) clock.textContent = timeText;
+}
+
+/**
+ * @param {Document} [doc]
+ */
+export function watchHomeLayoutV2CalmFace(doc = document) {
+  if (calmObserver || typeof MutationObserver !== 'function' || !doc?.getElementById) {
+    return;
+  }
+  const state = doc.getElementById('hud-state');
+  const time = doc.getElementById('hud-time');
+  if (!state && !time) return;
+  calmObserver = new MutationObserver(() => syncHomeLayoutV2CalmFace(doc));
+  for (const node of [state, time]) {
+    if (!node) continue;
+    calmObserver.observe(node, {
+      childList: true,
+      characterData: true,
+      subtree: true
+    });
+  }
+}
+
+/**
+ * Copy weekday labels and lit/today marks from the existing heatmap.
+ * @param {Document | { getElementById?: Function, querySelector?: Function }} [doc]
+ */
+export function syncHomeLayoutV2WeekDots(doc = document) {
+  if (!doc?.getElementById || !doc.querySelector) return;
+  const heatmap = doc.getElementById('weekly-practice-heatmap');
+  const list = doc.querySelector('.ft-home-v2-week-dots');
+  if (!heatmap || !list || heatmap.hidden) return;
+  const days = heatmap.querySelectorAll?.('.weekly-practice-heatmap__day') ?? [];
+  const dots = list.querySelectorAll?.('li') ?? [];
+  if (!days.length || days.length !== dots.length) return;
+  days.forEach((day, i) => {
+    const li = dots[i];
+    const dow = day.querySelector?.('.weekly-practice-heatmap__dow')?.textContent ?? '';
+    const cap = li.querySelector?.('span');
+    if (cap && dow) cap.textContent = dow;
+    const cell = day.querySelector?.('.weekly-practice-heatmap__cell');
+    const today = day.dataset?.today === '1' || cell?.dataset?.today === '1';
+    const lit = cell?.dataset?.lit === '1';
+    li.classList?.toggle?.('is-today', today);
+    li.classList?.toggle?.('is-lit', lit);
+  });
+}
+
+/**
+ * Click the existing help or help-center control. Compass uses the help-center button.
+ * @param {string} targetId
+ * @param {{ getElementById?: Function }} [doc]
+ * @returns {boolean}
+ */
+export function activateHomeLayoutV2WhereControl(targetId, doc = document) {
+  const target = doc?.getElementById?.(targetId);
+  if (typeof target?.click !== 'function') return false;
+  target.click();
+  return true;
+}
+
+/** @returns {void} */
+export function resetHomeLayoutV2LeftLiveForTests() {
+  calmObserver?.disconnect?.();
+  calmObserver = null;
+}
