@@ -11,6 +11,7 @@
 import { getHomeLayoutV2Phase2IdleStores } from '../core/homeLayoutV2Phase2Stores.js';
 import { t, onLocaleChange } from '../locales/i18n.js';
 import { suppressHomeLayoutV2IdleDockChrome } from './homeLayoutV2IdleDockSuppress.js';
+import { activateHomeLayoutV2WhereControl } from './homeLayoutV2LeftLive.js';
 import { syncHomeLayoutV2TopBar } from './homeLayoutV2TopBar.js';
 import { Z } from './zIndexLayers.js';
 const HOME_V2_REGION_LEFT = 'ft-home-v2-left';
@@ -74,7 +75,7 @@ export const HOME_V2_SKELETON_RIGHT_ROWS = Object.freeze([
   }
 ]);
 
-const WHERE_COMPASS_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.25" stroke="currentColor" stroke-width="1.5"/><path d="M12 4.25 L13.6 12 L12 19.75 L10.4 12 Z" fill="currentColor" fill-opacity="0.22"/><path d="M12 4.25 L13.6 12 L12 12 Z" fill="currentColor"/><path d="M12 12 H19.75" stroke="currentColor" stroke-width="1" stroke-linecap="round" opacity="0.35"/><path d="M12 12 H4.25" stroke="currentColor" stroke-width="1" stroke-linecap="round" opacity="0.35"/></svg>`;
+const WHERE_COMPASS_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="11" stroke="currentColor" stroke-width="1.6"/><path d="M16 5.5 L19 17 L16 15.2 L13 17 Z" fill="currentColor"/><path d="M16 26.5 L13 15 L16 16.8 L19 15 Z" fill="currentColor" opacity="0.4"/><circle cx="16" cy="16" r="1.7" fill="currentColor"/></svg>`;
 
 const LEFT_SLOTS = Object.freeze([
   {
@@ -297,15 +298,21 @@ function injectDesignFreezeStyles() {
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-where-compass {
       width: 28px;
       height: 28px;
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
       border-radius: 999px;
       border: 1px solid rgba(139, 115, 85, 0.18);
       background: rgba(255, 252, 245, 0.86);
       color: rgba(74, 58, 40, 0.72);
+      font: inherit;
       font-size: 0.85rem;
+      line-height: 1;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       flex: 0 0 auto;
+      cursor: pointer;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-where-compass svg {
       display: block;
@@ -343,6 +350,9 @@ function injectDesignFreezeStyles() {
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-week-dots li.is-today i {
       background: transparent;
       box-shadow: inset 0 0 0 2px #c4a574;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-week-dots li.is-lit:not(.is-today) i {
+      background: #c4a574;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-tablet #ft-home-v2-right,
     body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop #ft-home-v2-right {
@@ -565,22 +575,66 @@ function paintWhereCompass(compassEl) {
   }
 }
 
+/**
+ * @param {HTMLElement} el
+ * @param {string} targetId
+ */
+function bindWhereControl(el, targetId) {
+  if (!el || el.dataset?.ftWhereBound === '1') return;
+  if (el.dataset) el.dataset.ftWhereBound = '1';
+  el.addEventListener?.('click', (event) => {
+    event.preventDefault?.();
+    event.stopPropagation?.();
+    activateHomeLayoutV2WhereControl(targetId);
+  });
+}
+
+/**
+ * @param {string} className
+ * @param {string} label
+ * @param {string} targetId
+ * @returns {HTMLButtonElement}
+ */
+function makeWhereButton(className, label, targetId) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = className;
+  btn.dataset.testid = className;
+  btn.setAttribute('aria-label', label);
+  bindWhereControl(btn, targetId);
+  return btn;
+}
+
 function ensureWhereFace(body) {
   if (typeof body.querySelector === 'function' && body.querySelector('.ft-home-v2-where-copy')) {
     const copy = body.querySelector('.ft-home-v2-where-copy');
-    if (copy) copy.textContent = t('HOME_V2_WHERE_COPY');
-    paintWhereCompass(body.querySelector('.ft-home-v2-where-compass'));
+    if (copy && copy.dataset?.journeyBound !== '1') {
+      copy.textContent = t('HOME_V2_WHERE_COPY');
+    }
+    const help = body.querySelector('.ft-home-v2-where-help');
+    const compass = body.querySelector('.ft-home-v2-where-compass');
+    if (help) help.setAttribute?.('aria-label', t('HINT_HELP_ARIA'));
+    if (compass) {
+      compass.setAttribute?.('aria-label', t('HELP_CENTER_BESIDE_ARIA'));
+      paintWhereCompass(compass);
+    }
+    bindWhereControl(help, 'onboarding-hint-help');
+    bindWhereControl(compass, 'onboarding-hint-help-center');
     return;
   }
   const head = document.createElement('div');
   head.className = 'ft-home-v2-where-head';
-  const help = document.createElement('span');
-  help.className = 'ft-home-v2-where-help';
+  const help = makeWhereButton(
+    'ft-home-v2-where-help',
+    t('HINT_HELP_ARIA'),
+    'onboarding-hint-help'
+  );
   help.textContent = '?';
-  help.setAttribute('aria-hidden', 'true');
-  const compass = document.createElement('span');
-  compass.className = 'ft-home-v2-where-compass';
-  compass.setAttribute('aria-hidden', 'true');
+  const compass = makeWhereButton(
+    'ft-home-v2-where-compass',
+    t('HELP_CENTER_BESIDE_ARIA'),
+    'onboarding-hint-help-center'
+  );
   paintWhereCompass(compass);
   appendEl(head, help, compass);
   const copy = document.createElement('p');

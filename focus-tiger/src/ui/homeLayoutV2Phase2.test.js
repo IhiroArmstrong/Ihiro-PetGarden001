@@ -28,9 +28,11 @@ describe('homeLayoutV2Phase2 wiring', () => {
   });
 
   it('uses shared growth journey paint for bottom strip', () => {
-    assert.match(phase2Src, /growthJourneyHomeLineModel/);
+    assert.match(phase2Src, /homeLayoutV2JourneyReadout/);
+    assert.match(phase2Src, /paintHomeLayoutV2JourneySurfaces/);
     assert.match(phase2Src, /ft-home-v2-journey-strip/);
     assert.match(phase2Src, /HOME_V2_JOURNEY_BEGIN_HERE/);
+    assert.doesNotMatch(phase2Src, /stageForEligibleMinutes|displayGrowthJourneyStage/);
   });
 
   it('routes My favorites via top bar handlers', () => {

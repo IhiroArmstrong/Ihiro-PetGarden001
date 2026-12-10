@@ -26,7 +26,7 @@ const NEXT_STEP_KEYS = Object.freeze({
  * @param {unknown} minutes
  * @param {unknown} floor
  * @param {(key: string) => string} translate
- * @returns {{ stage: string, text: string, position: number }}
+ * @returns {{ stage: string, text: string, cardSentence: string, position: number }}
  */
 export function growthJourneyHomeLineModel(minutes, floor, translate) {
   const stage = displayGrowthJourneyStage(
@@ -39,9 +39,11 @@ export function growthJourneyHomeLineModel(minutes, floor, translate) {
   const text = nextKey
     ? `${stageLabel} · ${here} · ${translate(nextKey)}`
     : `${stageLabel} · ${here}`;
+  const cardSentence = nextKey ? translate(nextKey) : here;
   return {
     stage,
     text,
+    cardSentence,
     position: growthJourneyTrackPosition(minutes, floor)
   };
 }
