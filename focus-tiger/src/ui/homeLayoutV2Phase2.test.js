@@ -37,7 +37,14 @@ describe('homeLayoutV2Phase2 wiring', () => {
 
   it('routes My favorites via top bar handlers', () => {
     assert.match(phase2Src, /setHomeLayoutV2TopBarHandlers/);
-    assert.match(phase2Src, /MENU_GROUP_MY_FAVORITES/);
+    assert.match(phase2Src, /onFavorites: \(\) =>\s*stores\.wide\?\.openMenuGroup\?\.\('MENU_GROUP_MY_FAVORITES'\)/);
+    assert.match(phase2Src, /onSettings: \(\) =>\s*stores\.wide\?\.openMenuGroup\?\.\('MENU_GROUP_PREFERENCES'\)/);
+    assert.match(phase2Src, /onSound: \(\) =>\s*stores\.wide\?\.proxyMenuItem\?\.\('sound'\)/);
+    assert.match(
+      phase2Src,
+      /onNotifications: \(\) =>\s*stores\.wide\?\.proxyMenuItem\?\.\('notifications'\)/
+    );
+    assert.doesNotMatch(phase2Src, /onSettings: \(\) => stores\.wide\?\.openMenu\?\.\(\)/);
   });
 
   it('does not stamp phase2 chrome when v2 switch is off', () => {

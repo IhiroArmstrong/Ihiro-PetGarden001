@@ -4,19 +4,25 @@
  */
 
 /**
- * Home layout v2 · design-freeze top bar (Brief §1).
- * Default collapsed expand group; Support Yin stays a top-bar capsule, not in Menu.
+ * Home layout v2 · top bar (design-freeze Brief §1).
+ * Each launch starts collapsed. The expand group grows left and does not
+ * move the brand or the other home regions. Support Yin stays the existing
+ * capsule, not a Menu row.
  */
 
 import { t, onLocaleChange } from '../locales/i18n.js';
 import { Z } from './zIndexLayers.js';
 import { isHomeLayoutV2Enabled } from './homeLayoutV2Switch.js';
 import { getHomeLayoutV2Phase2IdleStores } from '../core/homeLayoutV2Phase2Stores.js';
-import { HOME_V2_TOPBAR_EXPANDED_STORAGE_KEY } from '../core/localStateKeys.js';
+import { signedInPracticeEmailFromStorage } from './secondaryMenuRowRender.js';
+import { maskEmailForAccount } from '../core/practiceBackup/maskEmailForAccount.js';
 
 export const HOME_V2_TOPBAR_ID = 'ft-home-v2-skeleton-topbar';
 export const HOME_V2_TOPBAR_STYLE_ID = 'ft-home-v2-topbar-styles';
-const EXPAND_STORAGE_KEY = HOME_V2_TOPBAR_EXPANDED_STORAGE_KEY;
+
+const GLOBE_ICON = `<svg class="ft-home-v2-topbar__globe" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3 12h18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M12 3c2.4 2.8 3.6 5.7 3.6 9s-1.2 6.2-3.6 9c-2.4-2.8-3.6-5.7-3.6-9S9.6 5.8 12 3z" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>`;
+
+const GEAR_ICON = `<svg class="ft-home-v2-topbar__gear" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.2 7.2 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.22-1.14.53-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94L2.83 15.1a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.6.22l2.39-.96c.49.41 1.04.72 1.63.94l.36 2.54c.05.24.26.42.5.42h3.84c.24 0 .45-.18.5-.42l.36-2.54c.59-.22 1.14-.53 1.63-.94l2.39.96c.22.09.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>`;
 
 /** @type {(() => void) | null} */
 let onSignIn = null;
@@ -25,8 +31,18 @@ let onLanguage = null;
 /** @type {(() => void) | null} */
 let onSettings = null;
 /** @type {(() => void) | null} */
+let onSound = null;
+/** @type {(() => void) | null} */
+let onFavorites = null;
+/** @type {(() => void) | null} */
+let onNotifications = null;
+/** @type {(() => void) | null} */
 let localeUnsub = null;
 let expanded = false;
+let accountRefreshBound = false;
+let escapeBound = false;
+let lateChromeWatch = false;
+let reparenting = false;
 
 /**
  * @param {HTMLElement} parent
@@ -41,35 +57,55 @@ function appendNodes(parent, ...nodes) {
  * @param {{
  *   onSignIn?: () => void,
  *   onLanguage?: () => void,
- *   onSettings?: () => void
+ *   onSettings?: () => void,
+ *   onSound?: () => void,
+ *   onFavorites?: () => void,
+ *   onNotifications?: () => void
  * }} handlers
  */
 export function setHomeLayoutV2TopBarHandlers(handlers = {}) {
   if (typeof handlers.onSignIn === 'function') onSignIn = handlers.onSignIn;
   if (typeof handlers.onLanguage === 'function') onLanguage = handlers.onLanguage;
   if (typeof handlers.onSettings === 'function') onSettings = handlers.onSettings;
-}
-
-/**
- * @returns {boolean}
- */
-function readExpandedPref() {
-  try {
-    return globalThis.localStorage?.getItem(EXPAND_STORAGE_KEY) === '1';
-  } catch {
-    return false;
+  if (typeof handlers.onSound === 'function') onSound = handlers.onSound;
+  if (typeof handlers.onFavorites === 'function') onFavorites = handlers.onFavorites;
+  if (typeof handlers.onNotifications === 'function') {
+    onNotifications = handlers.onNotifications;
   }
 }
 
-/**
- * @param {boolean} next
- */
-function writeExpandedPref(next) {
-  try {
-    globalThis.localStorage?.setItem(EXPAND_STORAGE_KEY, next ? '1' : '0');
-  } catch {
-    /* ignore */
-  }
+function wideStores() {
+  return getHomeLayoutV2Phase2IdleStores()?.wide ?? null;
+}
+
+function openFavorites() {
+  if (onFavorites) onFavorites();
+  else wideStores()?.openMenuGroup?.('MENU_GROUP_MY_FAVORITES');
+}
+
+function openLanguage() {
+  if (onLanguage) onLanguage();
+  else wideStores()?.handlers?.onLanguage?.();
+}
+
+function openSettings() {
+  if (onSettings) onSettings();
+  else wideStores()?.openMenuGroup?.('MENU_GROUP_PREFERENCES');
+}
+
+function openSound() {
+  if (onSound) onSound();
+  else wideStores()?.proxyMenuItem?.('sound');
+}
+
+function openSignIn() {
+  if (onSignIn) onSignIn();
+  else wideStores()?.proxyMenuItem?.('account');
+}
+
+function openNotifications() {
+  if (onNotifications) onNotifications();
+  else wideStores()?.proxyMenuItem?.('notifications');
 }
 
 /**
@@ -89,10 +125,10 @@ function ensureTopBarStyles() {
       z-index: ${Z.CLUSTER + 2};
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      min-height: 56px;
-      padding: 8px max(12px, env(safe-area-inset-right, 0px)) 8px
+      height: 64px;
+      min-height: 64px;
+      max-height: 64px;
+      padding: 0 max(12px, env(safe-area-inset-right, 0px)) 0
         max(12px, env(safe-area-inset-left, 0px));
       box-sizing: border-box;
       pointer-events: none;
@@ -101,15 +137,14 @@ function ensureTopBarStyles() {
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
     }
-    body.ft-home-layout-v2 #${HOME_V2_TOPBAR_ID} > * {
-      pointer-events: auto;
-    }
     body.ft-home-layout-v2 .ft-home-v2-topbar__brand {
       display: inline-flex;
       align-items: center;
       gap: 10px;
       min-width: 0;
-      flex: 0 1 auto;
+      flex: 0 0 auto;
+      pointer-events: auto;
+      position: relative;
     }
     body.ft-home-layout-v2 .ft-home-v2-topbar__logo {
       width: 36px;
@@ -125,25 +160,37 @@ function ensureTopBarStyles() {
       color: #2f4a3e;
     }
     body.ft-home-layout-v2 .ft-home-v2-topbar__tools {
+      position: absolute;
+      right: max(12px, env(safe-area-inset-right, 0px));
+      top: 0;
+      height: 64px;
       display: inline-flex;
       align-items: center;
       justify-content: flex-end;
       gap: 6px;
-      flex: 1 1 auto;
-      min-width: 0;
-      flex-wrap: nowrap;
+      width: max-content;
+      pointer-events: auto;
     }
-    body.ft-home-layout-v2 .ft-home-v2-topbar__expand,
-    body.ft-home-layout-v2 .ft-home-v2-topbar__collapse {
+    body.ft-home-layout-v2 .ft-home-v2-topbar__toggle,
+    body.ft-home-layout-v2 .ft-home-v2-topbar__chip,
+    body.ft-home-layout-v2 .ft-home-v2-topbar__note,
+    body.ft-home-layout-v2 #ft-wide-more-btn,
+    body.ft-home-layout-v2 #ft-home-v2-topbar-support-slot .yin-support-fab,
+    body.ft-home-layout-v2 #ft-home-v2-topbar-notif-slot .ft-in-app-notifications-btn {
+      box-sizing: border-box;
+      min-width: 44px;
+      min-height: 44px;
+    }
+    body.ft-home-layout-v2 .ft-home-v2-topbar__toggle {
       position: relative;
-      width: 32px;
-      height: 32px;
+      width: 44px;
+      height: 44px;
       padding: 0;
       border-radius: 999px;
       border: 1px solid rgba(139, 115, 85, 0.18);
       background: rgba(255, 252, 245, 0.72);
       color: rgba(74, 58, 40, 0.88);
-      font-size: 0.9rem;
+      font-size: 1.05rem;
       line-height: 1;
       cursor: pointer;
       box-shadow:
@@ -151,15 +198,15 @@ function ensureTopBarStyles() {
         0 2px 0 rgba(165, 130, 85, 0.12),
         0 2px 6px rgba(44, 31, 20, 0.06);
     }
-    body.ft-home-layout-v2 .ft-home-v2-topbar__expand::after {
+    body.ft-home-layout-v2:not(.ft-home-v2-topbar-expanded) .ft-home-v2-topbar__toggle.is-unread::after {
       content: '';
       position: absolute;
-      top: 3px;
-      right: 3px;
-      width: 7px;
-      height: 7px;
+      top: 6px;
+      right: 6px;
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
-      background: #e8a04a;
+      background: #d23b3b;
       box-shadow: 0 0 0 1.5px rgba(255, 252, 245, 0.95);
       pointer-events: none;
     }
@@ -174,8 +221,8 @@ function ensureTopBarStyles() {
     }
     body.ft-home-layout-v2 .ft-home-v2-topbar__chip {
       box-sizing: border-box;
-      min-height: 32px;
-      padding: 6px 10px;
+      min-height: 44px;
+      padding: 6px 12px;
       border-radius: 999px;
       border: 1px solid rgba(139, 115, 85, 0.16);
       background: rgba(255, 252, 245, 0.78);
@@ -185,54 +232,62 @@ function ensureTopBarStyles() {
       cursor: pointer;
       white-space: nowrap;
     }
-    body.ft-home-layout-v2 .ft-home-v2-topbar__chip.icon-only {
-      width: 32px;
-      min-width: 32px;
-      height: 32px;
+    body.ft-home-layout-v2 .ft-home-v2-topbar__chip:active,
+    body.ft-home-layout-v2 .ft-home-v2-topbar__toggle:active,
+    body.ft-home-layout-v2 .ft-home-v2-topbar__note:active {
+      transform: scale(0.96);
+    }
+    body.ft-home-layout-v2 .ft-home-v2-topbar__chip.icon-only,
+    body.ft-home-layout-v2 .ft-home-v2-topbar__note {
+      width: 44px;
+      min-width: 44px;
+      height: 44px;
       padding: 0;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 16px;
+      font-size: 18px;
       line-height: 1;
+      border-radius: 999px;
+      border: 1px solid rgba(139, 115, 85, 0.16);
+      background: rgba(255, 252, 245, 0.78);
+      color: rgba(74, 58, 40, 0.92);
+      cursor: pointer;
       box-shadow:
         0 1px 0 rgba(255, 255, 255, 0.9) inset,
         0 2px 0 rgba(165, 130, 85, 0.12),
         0 2px 6px rgba(44, 31, 20, 0.06);
     }
-    body.ft-home-layout-v2 [data-testid='ft-home-v2-topbar-settings'] {
-      font-size: 17px;
-    }
-    body.ft-home-layout-v2 #ft-home-v2-topbar-sound-slot {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
+    body.ft-home-layout-v2 .ft-home-v2-topbar__gear,
+    body.ft-home-layout-v2 .ft-home-v2-topbar__globe {
+      width: 18px;
+      height: 18px;
       flex: 0 0 auto;
+      display: block;
     }
-    body.ft-home-layout-v2 #ft-home-v2-topbar-sound-slot .ambient-soundscape__fab {
-      width: 32px;
-      min-width: 32px;
-      height: 32px;
-      min-height: 32px;
-      padding: 0;
-      border-radius: 999px;
-      border: 1px solid rgba(139, 115, 85, 0.16);
-      background: rgba(255, 252, 245, 0.78);
-      color: rgba(74, 58, 40, 0.92);
-      font-size: 1.05rem;
-      line-height: 1;
-      letter-spacing: 0;
-      box-shadow: none;
+    body.ft-home-layout-v2 .ft-home-v2-topbar__lang {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    body.ft-home-layout-v2 .ft-home-v2-topbar__avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      background: #2f4a3e;
+      color: #fffaf3;
+      font-size: 0.85rem;
+      font-weight: 700;
     }
     body.ft-home-layout-v2 #ft-wide-more {
       position: static !important;
       top: auto !important;
       right: auto !important;
-      width: 32px;
-      height: 32px;
+      width: 44px;
+      height: 44px;
       overflow: visible;
       flex: 0 0 auto;
     }
@@ -240,21 +295,27 @@ function ensureTopBarStyles() {
       display: none !important;
     }
     body.ft-home-layout-v2 #ft-wide-more-btn {
-      width: 32px;
-      height: 32px;
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      min-height: 44px;
       font-size: 16px;
       letter-spacing: 0;
       display: inline-flex;
       align-items: center;
       justify-content: center;
     }
-    body.ft-home-layout-v2.ft-home-v2-topbar-expanded #yin-support-fab,
-    body.ft-home-layout-v2.ft-home-v2-topbar-expanded [data-testid='yin-support-fab'] {
+    body.ft-home-layout-v2.ft-home-v2-topbar-expanded #ft-home-v2-topbar-support-slot .yin-support-fab,
+    body.ft-home-layout-v2.ft-home-v2-topbar-expanded #ft-home-v2-topbar-support-slot [data-testid='yin-support-fab'] {
       position: static !important;
       top: auto !important;
       right: auto !important;
-      max-width: min(200px, 28vw);
+      max-width: min(220px, 28vw);
       margin: 0;
+    }
+    body.ft-home-layout-v2.ft-home-v2-topbar-expanded #ft-home-v2-topbar-support-slot .yin-support-fab__label {
+      max-width: 9em !important;
+      opacity: 1 !important;
     }
     body.ft-home-layout-v2:not(.ft-home-v2-topbar-expanded) #yin-support-fab,
     body.ft-home-layout-v2:not(.ft-home-v2-topbar-expanded) [data-testid='yin-support-fab'] {
@@ -263,38 +324,36 @@ function ensureTopBarStyles() {
     body.ft-home-layout-v2 #ft-home-v2-topbar-support-slot:empty {
       display: none;
     }
-    body.ft-home-layout-v2 #ft-in-app-notifications-btn {
-      position: static !important;
+    body.ft-home-layout-v2 #ft-home-v2-topbar-notif-slot .ft-in-app-notifications-btn {
+      position: relative !important;
       display: inline-flex !important;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      font-size: 0;
+      color: rgba(74, 58, 40, 0.92);
+    }
+    body.ft-home-layout-v2 #ft-home-v2-topbar-notif-slot .ft-in-app-notifications-btn::before {
+      content: '🔔';
+      font-size: 18px;
+      line-height: 1;
+    }
+    body.ft-home-layout-v2 #ft-home-v2-topbar-notif-slot .ft-in-app-notifications-dot {
+      background: #d23b3b;
+      width: 8px;
+      height: 8px;
+      top: 8px;
+      right: 8px;
+      box-shadow: 0 0 0 1.5px rgba(255, 252, 245, 0.95);
     }
     body.ft-home-layout-v2:not(.ft-home-v2-topbar-expanded) #ft-in-app-notifications-btn {
       display: none !important;
     }
-    body.ft-home-layout-v2 .ambient-soundscape__mute {
+    body.ft-home-layout-v2 .ambient-soundscape__mute,
+    body.ft-home-layout-v2 #ambient-soundscape > .ambient-soundscape__fab {
       display: none !important;
-    }
-    body.ft-home-layout-v2 #ambient-soundscape .ambient-soundscape__fab {
-      position: static !important;
-      left: auto !important;
-      top: auto !important;
-      right: auto !important;
-      margin: 0;
-    }
-    @media (min-width: 480px) {
-      body.ft-home-layout-v2 #ft-home-v2-topbar-sound-slot .ambient-soundscape__fab {
-        position: static !important;
-        left: auto !important;
-        top: auto !important;
-        width: 32px !important;
-        height: 32px !important;
-        min-height: 32px !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        opacity: 1 !important;
-        visibility: visible !important;
-        pointer-events: auto !important;
-        z-index: auto !important;
-      }
     }
     body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-left,
     body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-right,
@@ -315,6 +374,7 @@ function ensureTopBarDom(bar) {
 
   const brand = document.createElement('div');
   brand.className = 'ft-home-v2-topbar__brand';
+  brand.dataset.ftLayoutAnchor = 'brand';
   const logo = document.createElement('img');
   logo.className = 'ft-home-v2-topbar__logo';
   logo.src = '/brand/logo-hands-sage.svg';
@@ -330,25 +390,9 @@ function ensureTopBarDom(bar) {
   const tools = document.createElement('div');
   tools.className = 'ft-home-v2-topbar__tools';
 
-  const expandBtn = document.createElement('button');
-  expandBtn.type = 'button';
-  expandBtn.className = 'ft-home-v2-topbar__expand';
-  expandBtn.dataset.testid = 'ft-home-v2-topbar-expand';
-  expandBtn.setAttribute('aria-label', t('HOME_V2_TOPBAR_EXPAND'));
-  expandBtn.textContent = '‹';
-  expandBtn.addEventListener?.('click', () => setExpanded(true));
-
-  const collapseBtn = document.createElement('button');
-  collapseBtn.type = 'button';
-  collapseBtn.className = 'ft-home-v2-topbar__collapse';
-  collapseBtn.dataset.testid = 'ft-home-v2-topbar-collapse';
-  collapseBtn.setAttribute('aria-label', t('HOME_V2_TOPBAR_COLLAPSE'));
-  collapseBtn.textContent = '›';
-  collapseBtn.hidden = true;
-  collapseBtn.addEventListener?.('click', () => setExpanded(false));
-
   const expandGroup = document.createElement('div');
   expandGroup.className = 'ft-home-v2-topbar__group ft-home-v2-topbar__group--expand';
+  expandGroup.id = 'ft-home-v2-topbar-expand-group';
   expandGroup.dataset.testid = 'ft-home-v2-topbar-expand-group';
   expandGroup.hidden = true;
 
@@ -356,17 +400,19 @@ function ensureTopBarDom(bar) {
   favBtn.type = 'button';
   favBtn.className = 'ft-home-v2-topbar__chip';
   favBtn.dataset.testid = 'ft-home-v2-topbar-favorites';
-  favBtn.addEventListener?.('click', () => {
-    getHomeLayoutV2Phase2IdleStores()?.wide?.openMenuGroup?.(
-      'MENU_GROUP_MY_FAVORITES'
-    );
-  });
+  favBtn.addEventListener?.('click', () => openFavorites());
 
   const langBtn = document.createElement('button');
   langBtn.type = 'button';
-  langBtn.className = 'ft-home-v2-topbar__chip';
+  langBtn.className = 'ft-home-v2-topbar__chip ft-home-v2-topbar__lang';
   langBtn.dataset.testid = 'ft-home-v2-topbar-language';
-  langBtn.addEventListener?.('click', () => onLanguage?.());
+  const langGlyph = document.createElement('span');
+  langGlyph.className = 'ft-home-v2-topbar__globe-wrap';
+  langGlyph.innerHTML = GLOBE_ICON;
+  const langLabel = document.createElement('span');
+  langLabel.className = 'ft-home-v2-topbar__lang-label';
+  appendNodes(langBtn, langGlyph, langLabel);
+  langBtn.addEventListener?.('click', () => openLanguage());
 
   const supportSlot = document.createElement('span');
   supportSlot.id = 'ft-home-v2-topbar-support-slot';
@@ -375,38 +421,55 @@ function ensureTopBarDom(bar) {
   const notifSlot = document.createElement('span');
   notifSlot.id = 'ft-home-v2-topbar-notif-slot';
   notifSlot.dataset.testid = 'ft-home-v2-topbar-notif-slot';
+  const notifFallback = document.createElement('button');
+  notifFallback.type = 'button';
+  notifFallback.id = 'ft-home-v2-topbar-notifications';
+  notifFallback.className = 'ft-home-v2-topbar__note';
+  notifFallback.dataset.testid = 'ft-home-v2-topbar-notifications';
+  notifFallback.textContent = '🔔';
+  notifFallback.addEventListener?.('click', () => openNotifications());
+  notifSlot.appendChild(notifFallback);
 
   appendNodes(expandGroup, favBtn, langBtn, supportSlot, notifSlot);
+
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'ft-home-v2-topbar__toggle';
+  toggle.dataset.testid = 'ft-home-v2-topbar-toggle';
+  toggle.setAttribute('aria-controls', 'ft-home-v2-topbar-expand-group');
+  toggle.addEventListener?.('click', () => setExpanded(!expanded));
 
   const persistGroup = document.createElement('div');
   persistGroup.className = 'ft-home-v2-topbar__group ft-home-v2-topbar__group--persist';
   persistGroup.dataset.testid = 'ft-home-v2-topbar-persist-group';
+  persistGroup.dataset.ftLayoutAnchor = 'persist';
 
   const signInBtn = document.createElement('button');
   signInBtn.type = 'button';
   signInBtn.className = 'ft-home-v2-topbar__chip';
   signInBtn.dataset.testid = 'ft-home-v2-topbar-sign-in';
-  signInBtn.addEventListener?.('click', () => onSignIn?.());
+  signInBtn.addEventListener?.('click', () => openSignIn());
 
-  const soundSlot = document.createElement('span');
-  soundSlot.id = 'ft-home-v2-topbar-sound-slot';
-  soundSlot.dataset.testid = 'ft-home-v2-topbar-sound-slot';
+  const soundBtn = document.createElement('button');
+  soundBtn.type = 'button';
+  soundBtn.className = 'ft-home-v2-topbar__note';
+  soundBtn.dataset.testid = 'ft-home-v2-topbar-sound';
+  soundBtn.textContent = '♪';
+  soundBtn.addEventListener?.('click', () => openSound());
 
   const settingsBtn = document.createElement('button');
   settingsBtn.type = 'button';
   settingsBtn.className = 'ft-home-v2-topbar__chip icon-only';
   settingsBtn.dataset.testid = 'ft-home-v2-topbar-settings';
-  settingsBtn.textContent = '⚙';
-  settingsBtn.setAttribute('aria-label', t('HOME_V2_TOPBAR_SETTINGS'));
-  settingsBtn.addEventListener?.('click', () => onSettings?.());
+  settingsBtn.innerHTML = GEAR_ICON;
+  settingsBtn.addEventListener?.('click', () => openSettings());
 
   const menuSlot = document.createElement('span');
   menuSlot.id = 'ft-home-v2-topbar-menu-slot';
   menuSlot.dataset.testid = 'ft-home-v2-topbar-menu-slot';
 
-  appendNodes(persistGroup, signInBtn, soundSlot, settingsBtn, menuSlot);
-
-  appendNodes(tools, expandBtn, expandGroup, collapseBtn, persistGroup);
+  appendNodes(persistGroup, signInBtn, soundBtn, settingsBtn, menuSlot);
+  appendNodes(tools, expandGroup, toggle, persistGroup);
   appendNodes(bar, brand, tools);
 }
 
@@ -415,18 +478,99 @@ function ensureTopBarDom(bar) {
  */
 function setExpanded(next) {
   expanded = Boolean(next);
-  writeExpandedPref(expanded);
   document.body?.classList?.toggle?.('ft-home-v2-topbar-expanded', expanded);
   const bar = document.getElementById(HOME_V2_TOPBAR_ID);
   if (typeof bar?.querySelector === 'function') {
     const expandGroup = bar.querySelector('.ft-home-v2-topbar__group--expand');
-    const expandBtn = bar.querySelector('.ft-home-v2-topbar__expand');
-    const collapseBtn = bar.querySelector('.ft-home-v2-topbar__collapse');
+    const toggle = bar.querySelector('.ft-home-v2-topbar__toggle');
     if (expandGroup) expandGroup.hidden = !expanded;
-    if (expandBtn) expandBtn.hidden = expanded;
-    if (collapseBtn) collapseBtn.hidden = !expanded;
+    if (toggle) {
+      toggle.textContent = expanded ? '›' : '‹';
+      toggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      toggle.setAttribute(
+        'aria-label',
+        t(expanded ? 'HOME_V2_TOPBAR_COLLAPSE' : 'HOME_V2_TOPBAR_EXPAND')
+      );
+    }
   }
   reparentChromeIntoTopBar();
+  syncUnreadDot();
+}
+
+/**
+ * @returns {boolean}
+ */
+function overlayOwnsEscape() {
+  const menu = document.getElementById('ft-wide-more-menu');
+  if (menu && menu.hidden === false) return true;
+  const support = document.getElementById('yin-support-modal');
+  if (support?.classList?.contains?.('is-visible')) return true;
+  const lang = document.getElementById('language-preference-panel');
+  if (lang && lang.hidden === false) return true;
+  const notif = document.getElementById('in-app-notification-center-panel');
+  if (notif?.classList?.contains?.('is-open')) return true;
+  const soundPanel = document.querySelector?.('.ambient-soundscape__panel');
+  if (soundPanel && soundPanel.hidden === false) return true;
+  const dialogs = document.querySelectorAll?.('[role="dialog"]') ?? [];
+  for (const dialog of dialogs) {
+    if (dialog.hidden) continue;
+    if (dialog.getAttribute?.('aria-hidden') === 'true') continue;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * @param {KeyboardEvent} event
+ */
+function onEscapeKey(event) {
+  if (event.key !== 'Escape' || !expanded) return;
+  if (overlayOwnsEscape()) return;
+  event.preventDefault?.();
+  setExpanded(false);
+}
+
+function bindEscape() {
+  if (escapeBound || typeof document === 'undefined') return;
+  escapeBound = true;
+  document.addEventListener?.('keydown', onEscapeKey);
+}
+
+function syncUnreadDot() {
+  const notif =
+    document.getElementById('ft-in-app-notifications-btn') ||
+    document.getElementById('ft-narrow-in-app-notifications-row');
+  const bar = document.getElementById(HOME_V2_TOPBAR_ID);
+  const toggle =
+    typeof bar?.querySelector === 'function'
+      ? bar.querySelector('.ft-home-v2-topbar__toggle')
+      : null;
+  const on = Boolean(notif?.querySelector?.('.ft-in-app-notifications-dot'));
+  toggle?.classList?.toggle?.('is-unread', on);
+}
+
+function watchLateChrome() {
+  if (lateChromeWatch || typeof MutationObserver !== 'function' || !document.body) return;
+  lateChromeWatch = true;
+  const observer = new MutationObserver(() => {
+    if (reparenting || !document.getElementById(HOME_V2_TOPBAR_ID)) return;
+    reparenting = true;
+    reparentChromeIntoTopBar();
+    reparenting = false;
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+}
+
+function watchUnreadDot() {
+  const notif =
+    document.getElementById('ft-in-app-notifications-btn') ||
+    document.getElementById('ft-narrow-in-app-notifications-row');
+  syncUnreadDot();
+  if (!notif || notif.dataset.ftTopbarUnreadWatch === '1') return;
+  notif.dataset.ftTopbarUnreadWatch = '1';
+  if (typeof MutationObserver !== 'function') return;
+  const observer = new MutationObserver(() => syncUnreadDot());
+  observer.observe(notif, { childList: true, subtree: true });
 }
 
 /**
@@ -444,24 +588,22 @@ function reparentChromeIntoTopBar() {
 
   const notifSlot = document.getElementById('ft-home-v2-topbar-notif-slot');
   const notifBtn = document.getElementById('ft-in-app-notifications-btn');
-  if (notifSlot && notifBtn && expanded && notifBtn.parentElement !== notifSlot) {
+  const notifFallback = document.getElementById('ft-home-v2-topbar-notifications');
+  if (notifSlot && notifBtn && notifBtn.parentElement !== notifSlot) {
     notifSlot.appendChild(notifBtn);
   }
-
-  const soundSlot = document.getElementById('ft-home-v2-topbar-sound-slot');
-  const soundBtn =
-    typeof document.querySelector === 'function'
-      ? document.querySelector('#ambient-soundscape .ambient-soundscape__fab')
-      : null;
-  if (soundSlot && soundBtn && soundBtn.parentElement !== soundSlot) {
-    soundSlot.appendChild(soundBtn);
-  }
+  if (notifFallback) notifFallback.hidden = Boolean(notifBtn?.isConnected);
 
   const menuSlot = document.getElementById('ft-home-v2-topbar-menu-slot');
   const moreWrap = document.getElementById('ft-wide-more');
   if (menuSlot && moreWrap && moreWrap.parentElement !== menuSlot) {
     menuSlot.appendChild(moreWrap);
   }
+  const moreBtn = document.getElementById('ft-wide-more-btn');
+  if (moreBtn && !moreBtn.getAttribute?.('aria-label')) {
+    moreBtn.setAttribute('aria-label', t('WIDE_MORE_ARIA'));
+  }
+  watchUnreadDot();
 }
 
 /**
@@ -469,23 +611,72 @@ function reparentChromeIntoTopBar() {
  */
 function paintTopBarLabels() {
   const bar = document.getElementById(HOME_V2_TOPBAR_ID);
-  if (!bar) return;
-  if (typeof bar.querySelector !== 'function') return;
+  if (!bar || typeof bar.querySelector !== 'function') return;
   const fav = bar.querySelector('[data-testid="ft-home-v2-topbar-favorites"]');
-  if (fav) fav.textContent = t('MENU_GROUP_MY_FAVORITES');
+  if (fav) {
+    const label = t('MENU_GROUP_MY_FAVORITES');
+    fav.textContent = label;
+    fav.setAttribute('aria-label', label);
+  }
   const lang = bar.querySelector('[data-testid="ft-home-v2-topbar-language"]');
   if (lang) {
-    lang.textContent = t('HOME_V2_TOPBAR_LANGUAGE');
-    lang.setAttribute('aria-label', t('HOME_V2_TOPBAR_LANGUAGE'));
+    const label = t('HOME_V2_TOPBAR_LANGUAGE');
+    const text = lang.querySelector?.('.ft-home-v2-topbar__lang-label');
+    if (text) text.textContent = label;
+    lang.setAttribute('aria-label', label);
+  }
+  const settings = bar.querySelector('[data-testid="ft-home-v2-topbar-settings"]');
+  if (settings) settings.setAttribute('aria-label', t('HOME_V2_TOPBAR_SETTINGS'));
+  const sound = bar.querySelector('[data-testid="ft-home-v2-topbar-sound"]');
+  if (sound) sound.setAttribute('aria-label', t('SOUND_MENU_LABEL'));
+  const notifFallback = bar.querySelector('[data-testid="ft-home-v2-topbar-notifications"]');
+  if (notifFallback) {
+    notifFallback.setAttribute('aria-label', t('IN_APP_NOTIF_ENTRY_LABEL'));
   }
   const signIn = bar.querySelector('[data-testid="ft-home-v2-topbar-sign-in"]');
-  if (signIn) signIn.textContent = t('HOME_V2_TOPBAR_SIGN_IN');
+  if (signIn) paintSignIn(signIn);
   const word = bar.querySelector('.ft-home-v2-topbar__wordmark');
   if (word) word.textContent = t('APP_TITLE');
+  const toggle = bar.querySelector('.ft-home-v2-topbar__toggle');
+  if (toggle) {
+    toggle.setAttribute(
+      'aria-label',
+      t(expanded ? 'HOME_V2_TOPBAR_COLLAPSE' : 'HOME_V2_TOPBAR_EXPAND')
+    );
+  }
 }
 
 /**
- * @param {boolean} enabled
+ * @param {HTMLElement} signIn
+ */
+function paintSignIn(signIn) {
+  const email = signedInPracticeEmailFromStorage(globalThis.localStorage ?? null);
+  if (!email) {
+    signIn.classList.remove('is-account');
+    signIn.textContent = t('HOME_V2_TOPBAR_SIGN_IN');
+    signIn.setAttribute('aria-label', t('HOME_V2_TOPBAR_SIGN_IN'));
+    return;
+  }
+  signIn.classList.add('is-account');
+  const initial = email.trim().charAt(0).toUpperCase();
+  signIn.textContent = '';
+  const avatar = document.createElement('span');
+  avatar.className = 'ft-home-v2-topbar__avatar';
+  avatar.setAttribute('aria-hidden', 'true');
+  avatar.textContent = initial;
+  signIn.appendChild(avatar);
+  signIn.setAttribute('aria-label', maskEmailForAccount(email));
+}
+
+function bindAccountRefresh() {
+  if (accountRefreshBound || typeof window === 'undefined') return;
+  accountRefreshBound = true;
+  window.addEventListener?.('focus', () => paintTopBarLabels());
+  window.addEventListener?.('storage', () => paintTopBarLabels());
+}
+
+/**
+ * @param {boolean} [enabled]
  */
 export function syncHomeLayoutV2TopBar(enabled) {
   if (typeof document === 'undefined') return;
@@ -493,22 +684,28 @@ export function syncHomeLayoutV2TopBar(enabled) {
   if (!on) {
     document.body?.classList?.remove?.('ft-home-v2-topbar-expanded');
     document.getElementById(HOME_V2_TOPBAR_ID)?.remove();
+    expanded = false;
     return;
   }
 
   ensureTopBarStyles();
   let bar = document.getElementById(HOME_V2_TOPBAR_ID);
+  const created = !bar;
   if (!bar) {
     bar = document.createElement('header');
     bar.id = HOME_V2_TOPBAR_ID;
     bar.dataset.testid = HOME_V2_TOPBAR_ID;
-    if (typeof document.body?.prepend === "function") { document.body.prepend(bar); } else { document.body?.appendChild(bar); }
+    if (typeof document.body?.prepend === 'function') document.body.prepend(bar);
+    else document.body?.appendChild(bar);
   }
   ensureTopBarDom(bar);
   if (!localeUnsub) {
     localeUnsub = onLocaleChange(() => paintTopBarLabels());
   }
-  expanded = readExpandedPref();
+  bindEscape();
+  bindAccountRefresh();
+  watchLateChrome();
+  if (created) expanded = false;
   setExpanded(expanded);
   paintTopBarLabels();
 }

@@ -402,7 +402,10 @@ export function syncHomeLayoutV2Phase2AfterHeatmap(heatmap, frame) {
     setHomeLayoutV2TopBarHandlers({
       onSignIn: () => stores.wide?.proxyMenuItem?.('account'),
       onLanguage: () => stores.wide?.handlers?.onLanguage?.(),
-      onSettings: () => stores.wide?.openMenu?.()
+      onSettings: () => stores.wide?.openMenuGroup?.('MENU_GROUP_PREFERENCES'),
+      onSound: () => stores.wide?.proxyMenuItem?.('sound'),
+      onFavorites: () => stores.wide?.openMenuGroup?.('MENU_GROUP_MY_FAVORITES'),
+      onNotifications: () => stores.wide?.proxyMenuItem?.('notifications')
     });
     phase2HandlersInstalled = true;
   }
