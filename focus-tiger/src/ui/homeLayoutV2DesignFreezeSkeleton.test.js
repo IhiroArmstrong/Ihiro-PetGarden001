@@ -9,6 +9,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
 import {
+  HOME_V2_CENTER_FACE_BG,
   HOME_V2_CENTER_STAGE_ID,
   HOME_V2_SKELETON_LEFT_CALM_ID,
   HOME_V2_SKELETON_LEFT_TODAY_ID,
@@ -32,6 +33,19 @@ describe('homeLayoutV2DesignFreezeSkeleton', () => {
     join(dirname(fileURLToPath(import.meta.url)), 'homeLayoutV2Phase2.js'),
     'utf8'
   );
+
+  it('paints a warm glass panel on the center stage face behind Yin', () => {
+    assert.match(
+      skeletonSrc,
+      /\.ft-home-v2-center-stage__face \{[\s\S]*?background: \$\{HOME_V2_CENTER_FACE_BG\}/
+    );
+    assert.match(
+      skeletonSrc,
+      new RegExp(
+        `export const HOME_V2_CENTER_FACE_BG =\\s*'${HOME_V2_CENTER_FACE_BG.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}'`
+      )
+    );
+  });
 
   it('does not wrap the five right cards in a painted rounded outer shell', () => {
     assert.match(

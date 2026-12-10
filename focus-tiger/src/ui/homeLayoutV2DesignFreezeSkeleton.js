@@ -29,6 +29,10 @@ export const HOME_V2_SKELETON_LEFT_TODAY_ID = 'ft-home-v2-skeleton-left-today';
 export const HOME_V2_SKELETON_LEFT_WHERE_ID = 'ft-home-v2-skeleton-left-where';
 export const HOME_V2_CENTER_STAGE_ID = 'ft-home-v2-center-stage';
 
+/** Warm glass panel behind Yin (Brief §6); deeper than outer center shell. */
+export const HOME_V2_CENTER_FACE_BG =
+  'linear-gradient(168deg, rgba(243, 232, 210, 0.84) 0%, rgba(225, 205, 172, 0.7) 100%)';
+
 /**
  * @param {HTMLElement} parent
  * @param {HTMLElement[]} nodes
@@ -187,17 +191,29 @@ function injectDesignFreezeStyles() {
       z-index: ${Z.LOCAL};
       display: flex;
       flex-direction: column;
+      gap: 10px;
+      padding: 12px;
       pointer-events: none;
       border-radius: 28px;
-      background: transparent;
+      background: rgba(255, 252, 245, 0.4);
       border: 1px solid rgba(139, 115, 85, 0.16);
       box-shadow: 0 10px 32px rgba(44, 31, 20, 0.04);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       overflow: hidden;
       box-sizing: border-box;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-center-stage__face {
       flex: 1 1 auto;
       min-height: 0;
+      border-radius: 20px;
+      background: ${HOME_V2_CENTER_FACE_BG};
+      border: 1px solid rgba(139, 115, 85, 0.22);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 252, 245, 0.5),
+        0 6px 16px rgba(44, 31, 20, 0.05);
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-center-stage__dock {
       flex: 0 0 var(--ft-v2-center-dock, 120px);
