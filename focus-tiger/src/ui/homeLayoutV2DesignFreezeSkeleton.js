@@ -440,17 +440,39 @@ function injectDesignFreezeStyles() {
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-right-row[hidden] {
       display: flex !important;
     }
-    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop #ft-wide-home-ctas {
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop,
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-tablet {
+      --ft-v2-center-dock: 168px;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop #ft-wide-home-ctas,
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-tablet #ft-wide-home-ctas {
       display: flex !important;
       flex-direction: column;
       align-items: center;
-      gap: 10px;
+      justify-content: flex-end;
+      gap: 14px;
+      width: max-content !important;
+      max-width: min(420px, 46vw) !important;
+      left: 50% !important;
+      right: auto !important;
+      transform: translateX(-50%) !important;
+      bottom: calc(var(--ft-v2-bottom, 88px) + 36px) !important;
+      text-align: center;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} #ft-home-begin-practice {
       display: inline-flex !important;
+      align-items: center;
+      justify-content: center;
+      min-width: 196px;
+      padding: 12px 28px;
+      background: #8d6b32;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} #ft-home-idle-greeting {
       display: block !important;
+      margin: 0;
+      text-align: center;
+      font-size: 1.05rem;
+      color: rgba(44, 31, 20, 0.88);
     }
   `;
   document.head.appendChild(style);
