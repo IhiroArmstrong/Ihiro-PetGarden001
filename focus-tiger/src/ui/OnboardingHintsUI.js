@@ -48,6 +48,7 @@ import {
   NOTIFICATION_BADGE_TAG
 } from '../../ui-kit/components/notification-badge.js';
 import { resolvePurposeCardAwayFromTips } from './purposeCardTipLayout.js';
+import { isHomeLayoutV2Enabled } from './homeLayoutV2Switch.js';
 import {
   PRIVACY_SHEET_INTRO_KEY,
   PRIVACY_SHEET_FULL_LEAD_KEY,
@@ -2892,6 +2893,7 @@ export class OnboardingHintsUI {
    * so they stay clickable (Brief: 新钮不哑).
    */
   pinHelpChromeAboveOverlay() {
+    if (isHomeLayoutV2Enabled()) return;
     if (this._helpChromePinned) return;
     const buttons = [this.helpBtn, this.helpCenterBtn].filter(Boolean);
     if (!buttons.length) return;
@@ -3206,7 +3208,8 @@ export class OnboardingHintsUI {
         height: ${HELP_CENTER_BESIDE_GLYPH_PX}px;
         margin: 0;
       }
-      body:has(#help-center:not([hidden])) .weekly-practice-heatmap-cluster {
+      body:not(.ft-home-layout-v2):has(#help-center:not([hidden]))
+        .weekly-practice-heatmap-cluster {
         z-index: ${Z.AMBIENT};
       }
       @media (max-width: 479px) {
@@ -3254,9 +3257,9 @@ export class OnboardingHintsUI {
       .onboarding-app-purpose-backdrop[hidden] {
         display: none !important;
       }
-      body.ft-purpose-pinned .onboarding-hint-help,
-      body.ft-purpose-pinned #ft-narrow-help-btn,
-      body.ft-purpose-pinned #ft-narrow-help-center-btn {
+      body.ft-purpose-pinned:not(.ft-home-layout-v2) .onboarding-hint-help,
+      body.ft-purpose-pinned:not(.ft-home-layout-v2) #ft-narrow-help-btn,
+      body.ft-purpose-pinned:not(.ft-home-layout-v2) #ft-narrow-help-center-btn {
         z-index: ${Z.HINT_CHIP};
       }
       .onboarding-app-purpose {
