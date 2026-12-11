@@ -188,14 +188,27 @@ export function syncHomeLayoutV2WeekDots(doc = document) {
   if (!days.length || days.length !== dots.length) return;
   days.forEach((day, i) => {
     const li = dots[i];
-    const dow = day.querySelector?.('.weekly-practice-heatmap__dow')?.textContent ?? '';
-    const cap = li.querySelector?.('span');
+    const dow =
+      day.querySelector?.('.weekly-practice-heatmap__dow')?.textContent?.trim?.() ?? '';
+    const cap = li.querySelector?.('.weekly-practice-heatmap__dow');
     if (cap && dow) cap.textContent = dow;
-    const cell = day.querySelector?.('.weekly-practice-heatmap__cell');
-    const today = day.dataset?.today === '1' || cell?.dataset?.today === '1';
-    const lit = cell?.dataset?.lit === '1';
+    const srcCell = day.querySelector?.('.weekly-practice-heatmap__cell');
+    const today =
+      day.dataset?.today === '1' || srcCell?.dataset?.today === '1';
+    const lit = srcCell?.dataset?.lit === '1';
+    let mirrorCell = li.querySelector?.('.ft-home-v2-week-cell');
+    if (!mirrorCell) {
+      mirrorCell = li.querySelector?.('.weekly-practice-heatmap__cell');
+    }
+    if (mirrorCell?.dataset) {
+      mirrorCell.dataset.lit = lit ? '1' : '0';
+      mirrorCell.dataset.today = today ? '1' : '0';
+    }
     li.classList?.toggle?.('is-today', today);
     li.classList?.toggle?.('is-lit', lit);
+    if (cap?.classList) {
+      cap.classList.toggle('weekly-practice-heatmap__dow--today', today);
+    }
   });
 }
 

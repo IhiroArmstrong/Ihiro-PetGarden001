@@ -51,10 +51,20 @@ function node(className) {
       }
     },
     querySelector(sel) {
-      return (el.children || []).find((child) => sel.includes(child.className)) ?? null;
+      const token = String(sel).replace(/^\./, '').split(/[.#\s[]/)[0];
+      return (
+        (el.children || []).find(
+          (child) =>
+            typeof child.className === 'string' && child.className.includes(token)
+        ) ?? null
+      );
     },
     querySelectorAll(sel) {
-      return (el.children || []).filter((child) => sel.includes(child.className));
+      const token = String(sel).replace(/^\./, '').split(/[.#\s[]/)[0];
+      return (el.children || []).filter(
+        (child) =>
+          typeof child.className === 'string' && child.className.includes(token)
+      );
     },
     children: []
   };
@@ -219,10 +229,17 @@ describe('Calm face and where controls', () => {
   });
 
   it('paints week dots from the existing heatmap, not a second calendar', () => {
-    const caps = ['', '', '', '', '', '', ''].map(() => node('span'));
+    const caps = ['', '', '', '', '', '', ''].map(() => {
+      const cap = node('span');
+      cap.className = 'weekly-practice-heatmap__dow';
+      return cap;
+    });
     const dots = caps.map((cap) => {
       const li = node('li');
-      li.children = [node('i'), cap];
+      const cell = node('ft-home-v2-week-cell weekly-practice-heatmap__cell');
+      cell.dataset = {};
+      cap.className = 'weekly-practice-heatmap__dow';
+      li.children = [cell, cap];
       return li;
     });
     const list = node('ft-home-v2-week-dots');
@@ -256,5 +273,31 @@ describe('Calm face and where controls', () => {
     assert.equal(dots[6].classList.contains('is-today'), true);
     assert.equal(dots[3].classList.contains('is-lit'), true);
     assert.equal(dots[0].classList.contains('is-lit'), false);
+    const todayCell = dots[6].querySelector('.ft-home-v2-week-cell');
+    const litCell = dots[3].querySelector('.ft-home-v2-week-cell');
+    assert.equal(todayCell?.dataset?.today, '1');
+    assert.equal(litCell?.dataset?.lit, '1');
+    assert.equal(caps[6].classList.contains('weekly-practice-heatmap__dow--today'), true);
+  });
+});
+
+describe('Left column original UI chrome', () => {
+  const skeletonSrc = readFileSync(
+    join(here, 'homeLayoutV2DesignFreezeSkeleton.js'),
+    'utf8'
+  );
+
+  it('reuses FocusHUD gauge and streak-meter instead of placeholder rings', () => {
+    assert.match(skeletonSrc, /display: contents/);
+    assert.match(skeletonSrc, /ft-hud__gauge/);
+    assert.match(skeletonSrc, /ft-hud__streak/);
+    assert.doesNotMatch(skeletonSrc, /className = 'ft-home-v2-calm-ring'/);
+    assert.doesNotMatch(skeletonSrc, /className = 'ft-home-v2-calm-dots'/);
+  });
+
+  it('paints week cells as rounded squares like the heatmap', () => {
+    assert.match(skeletonSrc, /ft-home-v2-week-cell/);
+    assert.match(skeletonSrc, /border-radius: 4px/);
+    assert.doesNotMatch(skeletonSrc, /ft-home-v2-week-dots i/);
   });
 });
