@@ -25,6 +25,8 @@ export const HOME_V2_TOPBAR_CHIP_HEIGHT_PX = 32;
 export const HOME_V2_TOPBAR_HEIGHT_PX = 48;
 /** Gap between top bar bottom and three-zone columns (design-freeze). */
 export const HOME_V2_TOPBAR_BELOW_GAP_PX = 8;
+/** Body class while H-94 Messages panel is open (lifts `#ui-overlay` above v2 side columns). */
+export const HOME_V2_INBOX_OPEN_BODY_CLASS = 'ft-home-v2-inbox-open';
 
 const GLOBE_ICON = `<svg class="ft-home-v2-topbar__globe" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3 12h18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M12 3c2.4 2.8 3.6 5.7 3.6 9s-1.2 6.2-3.6 9c-2.4-2.8-3.6-5.7-3.6-9S9.6 5.8 12 3z" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>`;
 
@@ -49,6 +51,7 @@ let accountRefreshBound = false;
 let escapeBound = false;
 let lateChromeWatch = false;
 let reparenting = false;
+let inboxPanelWatchBound = false;
 
 /**
  * @param {HTMLElement} parent
@@ -102,17 +105,29 @@ function wideStores() {
   return getHomeLayoutV2Phase2IdleStores()?.wide ?? null;
 }
 
+function dismissOrphanWideMoreBackdrop() {
+  const menu = document.getElementById('ft-wide-more-menu');
+  const backdrop = document.getElementById('ft-wide-more-backdrop');
+  if (!backdrop || backdrop.hidden) return;
+  if (menu?.hidden === false) return;
+  backdrop.hidden = true;
+  backdrop.classList.remove('is-visible');
+}
+
 function openFavorites() {
+  dismissOrphanWideMoreBackdrop();
   if (onFavorites) onFavorites();
   else wideStores()?.openMenuGroup?.('MENU_GROUP_MY_FAVORITES');
 }
 
 function openLanguage() {
+  dismissOrphanWideMoreBackdrop();
   if (onLanguage) onLanguage();
   else wideStores()?.handlers?.onLanguage?.();
 }
 
 function openSettings() {
+  dismissOrphanWideMoreBackdrop();
   if (onSettings) onSettings();
   else wideStores()?.openPreferencesCatalog?.();
 }
@@ -123,11 +138,13 @@ function openSupport() {
 }
 
 function openSound() {
+  dismissOrphanWideMoreBackdrop();
   if (onSound) onSound();
   else wideStores()?.proxyMenuItem?.('sound');
 }
 
 function openSignIn() {
+  dismissOrphanWideMoreBackdrop();
   if (onSignIn) {
     onSignIn();
     return;
@@ -137,6 +154,7 @@ function openSignIn() {
 }
 
 function openNotifications() {
+  dismissOrphanWideMoreBackdrop();
   if (onNotifications) onNotifications();
   else wideStores()?.proxyMenuItem?.('notifications');
 }
@@ -386,6 +404,22 @@ function ensureTopBarStyles() {
     body.ft-home-layout-v2.ft-home-v2-tablet #ft-home-v2-right {
       top: calc(var(--ft-v2-topbar-height) + var(--ft-v2-topbar-gap));
     }
+    /* #ui-overlay is z10; v2 side columns are z12 on body — lift overlay while Messages is open. */
+    body.ft-home-layout-v2.${HOME_V2_INBOX_OPEN_BODY_CLASS} #ui-overlay {
+      z-index: ${Z.PANEL};
+    }
+    body.ft-home-layout-v2.ft-home-v2-desktop #in-app-notification-center-panel.is-open,
+    body.ft-home-layout-v2.ft-home-v2-tablet #in-app-notification-center-panel.is-open {
+      right: calc(max(var(--ft-v2-pad), env(safe-area-inset-right, 0px)) + var(--ft-v2-side) + 12px);
+      width: min(380px, calc(100vw - 48px - var(--ft-v2-side)));
+    }
+    /* Sign in lives only on the v2 top bar (not Menu / Preferences top). */
+    body.ft-home-layout-v2 .ft-wide-more__sign-in-pin {
+      display: none !important;
+    }
+    body.ft-home-layout-v2 #ft-wide-more-menu [data-testid="idle-account-email-restore"] {
+      display: none !important;
+    }
   `;
   document.head.appendChild(style);
 }
@@ -587,9 +621,32 @@ function watchLateChrome() {
     if (reparenting || !document.getElementById(HOME_V2_TOPBAR_ID)) return;
     reparenting = true;
     reparentChromeIntoTopBar();
+    bindInboxPanelWatch();
     reparenting = false;
   });
   observer.observe(document.body, { childList: true, subtree: true });
+}
+
+function syncInboxOpenBodyClass() {
+  const panel = document.getElementById('in-app-notification-center-panel');
+  const open =
+    Boolean(panel) &&
+    panel.hidden === false &&
+    panel.classList.contains('is-open');
+  document.body?.classList?.toggle?.(HOME_V2_INBOX_OPEN_BODY_CLASS, open);
+}
+
+function bindInboxPanelWatch() {
+  if (inboxPanelWatchBound || typeof MutationObserver !== 'function') return;
+  const panel = document.getElementById('in-app-notification-center-panel');
+  if (!panel) return;
+  inboxPanelWatchBound = true;
+  syncInboxOpenBodyClass();
+  const observer = new MutationObserver(() => syncInboxOpenBodyClass());
+  observer.observe(panel, {
+    attributes: true,
+    attributeFilter: ['class', 'hidden']
+  });
 }
 
 function watchUnreadDot() {
@@ -714,8 +771,10 @@ export function syncHomeLayoutV2TopBar(enabled) {
   const on = enabled === undefined ? isHomeLayoutV2Enabled() : Boolean(enabled);
   if (!on) {
     document.body?.classList?.remove?.('ft-home-v2-topbar-expanded');
+    document.body?.classList?.remove?.(HOME_V2_INBOX_OPEN_BODY_CLASS);
     document.getElementById(HOME_V2_TOPBAR_ID)?.remove();
     expanded = false;
+    inboxPanelWatchBound = false;
     return;
   }
 
@@ -737,6 +796,7 @@ export function syncHomeLayoutV2TopBar(enabled) {
   bindEscape();
   bindAccountRefresh();
   watchLateChrome();
+  bindInboxPanelWatch();
   if (created) expanded = false;
   setExpanded(expanded);
   paintTopBarLabels();

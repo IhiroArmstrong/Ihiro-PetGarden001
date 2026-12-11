@@ -44,6 +44,17 @@ describe('home layout v2 top bar source', () => {
     assert.ok(expand > 0 && resident > expand && tools > resident);
   });
 
+  it('lifts ui-overlay above v2 side columns while Messages is open', () => {
+    assert.match(src, /ft-home-v2-inbox-open/);
+    assert.match(src, /#ui-overlay/);
+    assert.match(src, /Z\.PANEL/);
+  });
+
+  it('hides duplicate Sign in from wide menu when v2 is on', () => {
+    assert.match(src, /ft-wide-more__sign-in-pin/);
+    assert.match(src, /idle-account-email-restore/);
+  });
+
   it('routes Sign in through the wide menu account proxy', () => {
     assert.match(src, /const wide = wideStores\(\)/);
     assert.match(src, /wide\.proxyMenuItem\('account'\)/);
