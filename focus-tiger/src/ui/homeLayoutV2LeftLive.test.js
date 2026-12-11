@@ -17,6 +17,7 @@ import {
   homeLayoutV2JourneyReadout,
   homeV2TodayMinutesDisplayValue,
   paintHomeLayoutV2JourneySurfaces,
+  resolveHomeV2HeldLiveMinutes,
   syncHomeLayoutV2CalmFace,
   syncHomeLayoutV2WeekDots
 } from './homeLayoutV2LeftLive.js';
@@ -188,6 +189,45 @@ describe('Today minutes and practice days', () => {
     assert.equal(formatHomeV2PracticeDays(1, dict('zh')), '练习 1 天');
     assert.equal(formatHomeV2PracticeDays(1, dict('ja')), '練習 1 日');
   });
+
+  it('keeps live sit minutes when heatmap omits them, and after incomplete Leave', () => {
+    const focusing = resolveHomeV2HeldLiveMinutes({
+      incomingLive: 0.4,
+      heldLive: 0,
+      todayMinutes: 0,
+      lastTodayMinutes: 0
+    });
+    assert.equal(focusing, 0.4);
+    const afterHeatmap = resolveHomeV2HeldLiveMinutes({
+      incomingLive: null,
+      heldLive: focusing,
+      todayMinutes: 0,
+      lastTodayMinutes: 0
+    });
+    assert.equal(afterHeatmap, 0.4);
+    const afterLeave = resolveHomeV2HeldLiveMinutes({
+      incomingLive: 0,
+      heldLive: afterHeatmap,
+      todayMinutes: 0,
+      lastTodayMinutes: 0
+    });
+    assert.equal(afterLeave, 0.4);
+    assert.equal(homeV2TodayMinutesDisplayValue(0, afterLeave), 1);
+    const afterComplete = resolveHomeV2HeldLiveMinutes({
+      incomingLive: 0,
+      heldLive: afterLeave,
+      todayMinutes: 1,
+      lastTodayMinutes: 0
+    });
+    assert.equal(afterComplete, 0);
+    const newDay = resolveHomeV2HeldLiveMinutes({
+      incomingLive: null,
+      heldLive: 0.4,
+      todayMinutes: 0,
+      lastTodayMinutes: 12
+    });
+    assert.equal(newDay, 0);
+  });
 });
 
 describe('Calm face and where controls', () => {
@@ -307,5 +347,24 @@ describe('Left column original UI chrome', () => {
     assert.match(skeletonSrc, /ft-home-v2-week-cell/);
     assert.match(skeletonSrc, /border-radius: 4px/);
     assert.doesNotMatch(skeletonSrc, /ft-home-v2-week-dots i/);
+  });
+
+  it('keeps the lotus row off the sitting-minutes hint line', () => {
+    assert.match(
+      skeletonSrc,
+      /ft-home-v2-skeleton-left-where[\s\S]*growth-journey-detail__track-hint[\s\S]*width: 100%/
+    );
+    assert.match(
+      skeletonSrc,
+      /ft-home-v2-skeleton-left-where[\s\S]*growth-journey-detail__lotus-row[\s\S]*min-height: 44px/
+    );
+    assert.match(
+      skeletonSrc,
+      /ft-home-v2-skeleton-left-where[\s\S]*lotus-pond-bloom[\s\S]*flex: 0 0 auto !important/
+    );
+    assert.match(
+      skeletonSrc,
+      /ft-home-v2-skeleton-left-where[\s\S]*growth-journey-detail__lotus-row[\s\S]*order: 5/
+    );
   });
 });

@@ -67,6 +67,39 @@ export function homeV2TodayMinutesDisplayValue(completedMinutes, liveSessionMinu
 }
 
 /**
+ * Keep HUD shared-sitting live minutes across heatmap / locale resyncs
+ * that omit `liveSessionMinutes`, and after Leave when DailyCompletion
+ * has not yet recorded the sit. Not a second ledger: completed minutes
+ * stay on the existing aggregate; live minutes stay the HUD live value.
+ *
+ * @param {{
+ *   incomingLive?: number | null,
+ *   heldLive?: number,
+ *   todayMinutes?: number,
+ *   lastTodayMinutes?: number
+ * }} input
+ * @returns {number}
+ */
+export function resolveHomeV2HeldLiveMinutes({
+  incomingLive,
+  heldLive = 0,
+  todayMinutes = 0,
+  lastTodayMinutes = 0
+} = {}) {
+  const held = Math.max(0, Number(heldLive) || 0);
+  const today = Math.max(0, Number(todayMinutes) || 0);
+  const lastToday = Math.max(0, Number(lastTodayMinutes) || 0);
+  const liveOmitted = incomingLive == null;
+  const live = liveOmitted ? 0 : Math.max(0, Number(incomingLive) || 0);
+  if (today !== lastToday) {
+    return liveOmitted ? 0 : live;
+  }
+  if (liveOmitted) return held;
+  if (live > 0) return live;
+  return held;
+}
+
+/**
  * @param {unknown} minutes
  * @param {(key: string) => string} [translate]
  * @returns {string}

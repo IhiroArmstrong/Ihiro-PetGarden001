@@ -1,53 +1,44 @@
-# 首页左栏 · 修正 #2048 · 短报告
+# 首页左栏 · 再修 #2048 Today · 短报告
 
 ## 白话
 
-`?homeLayout=v2` 左栏三刀修正：**Today** 在选时长、练习中、回到首页时都不再整块消失；今日分钟按 FocusHUD「今日同坐」算法（今日已完成 + 进行中坐分钟），坐过但不足 1 分钟显示 **1 min** 而不是 0；练习天数仍是现有聚合，含 `1 practice day`。**Where you are** 在保留顶句 + 一周圆角方格的前提下，把成长详情（非阶段名、非第二根轨）嵌进卡内可滚动区：说明行、下一歩、莲、累计分钟、节奏点、目标、适应笔记、练习纸等。**?** 直连「What Samatia is」、指南针直连 Help Center；并提高按钮层级、先关通知/帮助中心残留，避免通知面板流程后点不动。关 v2 时旧首页不变。
+练习进行中，左栏 Today 不再被热力图刷回 0；不足一分钟显示 **1 min**，不会在 1 和 0 之间跳。短练点 Leave、没有写成完成记录时，回到首页仍留下这段时长。Where 卡里莲花和「This line follows sitting minutes…」错开，不再互相挡住。关开关后旧首页不变。本刀未合入，等你和核对员点头。
 
 ## PR + 提交
 
 | 项 | 内容 |
 |---|---|
 | PR | **OPEN** [#2048](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2048) · `feature/home-layout-left-original-ui` → `develop` |
-| 提交 | `c5a30e22` |
-| 预检 | 接手 **OPEN** #2048 · 分支 `feature/home-layout-left-original-ui`；未另开旁支 |
+| 提交 | 本刀推送后填入 |
+| 预检 | 接手 **OPEN** #2048（当时 `cd0f2206`）；未另开旁支 |
 
 ## 计划 → 现状 → 还差
 
 | 阶段 | 内容 |
 |---|---|
-| **计划** | Today 常驻 + 同坐算法；Where 嵌入 `GrowthJourneyDetailUI` 正文；? / 指南针穿透遮罩 |
-| **现状** | 已实现上述三点；单测见下表 |
-| **还差** | 全页 **1280×800** 截图（验收要求整页，非只裁左栏）；你 + 核对员按顺序点测：Begin Practice 一小段 → Notifications → ? → 指南针；并排 [Home v5 基准](../../Home%20v5%20%C2%B7%20%E9%BB%98%E8%AE%A4(%E5%8F%B3%E4%B8%8A%E6%8C%89%E9%92%AE%E8%B0%83%E6%95%B4-%E5%93%AA%E4%BA%9B%E5%8F%AF%E4%BB%A5%E6%94%B6%E8%B5%B7)%C2%B7%E5%94%AF%E4%B8%80%E9%AA%8C%E6%94%B6%E5%9F%BA%E5%87%86@2x%20(1).png) 只核三卡框位 |
+| **计划** | 热力图/语言切换不得清掉进行中分钟；短练 Leave 后 Today 留下同坐时长；莲花与说明行错开 |
+| **现状** | 已实现。Today 仍读现有 `DailyCompletion` + FocusHUD 同坐 live 分钟，不另造账。热力图重绘故意不传 `liveSessionMinutes`，改由 `resolveHomeV2HeldLiveMinutes` 保住。Leave 后完成记录未写时仍保住刚坐过的分钟，不足 1 显示 1 min。莲花单独成行。 |
+| **还差** | 合入 develop：等你 + 核对员点头（本回合 **不 merge**） |
 
-### Today
+### 本机点测（1280×800）
 
-- 显示逻辑与 `homeV2TodayMinutesDisplayValue` + `syncHomeLayoutV2LeftTodayFromHud`（每帧与 FocusHUD 同参）
-- 离开 idle 热力图隐藏时不再拆掉 Today 数字节点
+- Begin Practice → 1 min → 练习中 Today 稳定 **1 min** / **1 min**（不是 0）
+- 点 Leave 回首页，Today 仍 **1 min**
+- Notifications 可点；Where **?** 打开原帮助；指南针打开 Help Center
+- `?homeLayout=off`：无 v2 左栏聚合，旧 HUD 仍在
 
-### Where 卡内嵌入块（对照原 `GrowthJourneyDetailUI`）
+验收图：
 
-| 块 | 卡内 |
-|---|---|
-| 下一歩句（`.ft-home-v2-where-copy`） | 保留（`growthJourneyHomeLineModel.cardSentence`） |
-| 一周圆角方格 | 保留 |
-| Not a level / Here / Track hint / Next | 嵌入滚动区 |
-| 莲行 `#growth-journey-lotus-row` | 嵌入 |
-| 累计分钟、节奏点、目标、Yin 笔记、练习纸 | 嵌入 |
-| 阶段名 + 详情轨（track/stage 标签） | **不出现**（仅底条阶段） |
-
-### ? / 指南针
-
-- 优先 `registerHomeLayoutV2WhereControls` 直连 purpose / Help Center
-- `beforeActivate` 关闭 Help Center 与提示残留
-- `.ft-home-v2-where-head`：`z-index` + `pointer-events: auto`
+- 整页：[home-layout-left-today-fix-1280x800.png](../audit/home-layout-left-today-fix-1280x800.png)
+- Leave 后 Today 仍 1 min：[home-layout-left-today-after-leave-1280x800.png](../audit/home-layout-left-today-after-leave-1280x800.png)
 
 ## 待拍板
 
 - 合入 develop：等你 + 核对员点头（本回合 **不 merge**）
-- 全页 1280×800 截图文件名是否沿用 `home-layout-left-original-ui-1280x800.png` 或另存本刀专名（建议本刀新名以免与上刀左栏裁切混淆）
 
 ## Checks
 
-- 本机：`node --test src/ui/homeLayoutV2LeftLive.test.js src/ui/homeLayoutV2Phase2.test.js src/ui/homeLayoutV2DesignFreezeSkeleton.test.js src/ui/growthJourneyDetailRhythm.test.js` ✅
-- PR `test:pr-smoke`：推送后以待 CI 为准
+- 本机：`node --test src/ui/homeLayoutV2LeftLive.test.js src/ui/homeLayoutV2Phase2.test.js` ✅ 18 pass（热力图省略 live 仍保住分钟；这条在没修之前会红，因为 heatmap 同步会把 live 默认成 0）
+- 本机：`npm run test:smoke` ✅
+- 本机点测 1280×800：练习中 Today **1 min / 1 min**；Leave 后 **1 min**；莲花与说明行 bounding box 不重叠；? 与指南针能打开原面板；`?homeLayout=off` 无 v2 聚合、旧 HUD 在
+- PR `test:pr-smoke` / Checks：推送后以 CI 为准

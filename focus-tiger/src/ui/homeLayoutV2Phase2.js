@@ -26,6 +26,7 @@ import {
   homeLayoutV2JourneyReadout,
   homeV2TodayMinutesDisplayValue,
   paintHomeLayoutV2JourneySurfaces,
+  resolveHomeV2HeldLiveMinutes,
   syncHomeLayoutV2CalmFace,
   syncHomeLayoutV2WeekDots,
   watchHomeLayoutV2CalmFace
@@ -61,6 +62,10 @@ let journeyFill = null;
 let favoritesBtn = null;
 /** @type {Parameters<typeof syncHomeLayoutV2Phase2>[0] | null} */
 let lastSyncOpts = null;
+/** Last HUD shared-sitting live minutes (kept across heatmap / locale). */
+let heldLiveSessionMinutes = 0;
+/** `aggregate.todayMinutes` from the previous sync (day roll / record). */
+let lastTodayMinutesForHold = 0;
 
 /**
  * @param {{ onOpenJourney?: () => void, onOpenFavorites?: () => void }} handlers
@@ -333,15 +338,27 @@ function syncFavoritesShortcut(show, homeCtasVisible) {
  */
 export function syncHomeLayoutV2Phase2(opts) {
   if (typeof document === 'undefined') return;
-  lastSyncOpts = { ...opts };
   const v2 = isHomeLayoutV2Enabled();
   const showChrome = Boolean(v2 && opts.chromeVisible);
   const showToday = Boolean(v2);
-  const liveSessionMinutes = Math.max(0, Number(opts.liveSessionMinutes) || 0);
+  const todayMinutes = Math.max(0, Number(opts.aggregate?.todayMinutes) || 0);
+  const liveSessionMinutes = resolveHomeV2HeldLiveMinutes({
+    incomingLive: Object.prototype.hasOwnProperty.call(opts, 'liveSessionMinutes')
+      ? Math.max(0, Number(opts.liveSessionMinutes) || 0)
+      : null,
+    heldLive: heldLiveSessionMinutes,
+    todayMinutes,
+    lastTodayMinutes: lastTodayMinutesForHold
+  });
+  heldLiveSessionMinutes = liveSessionMinutes;
+  lastTodayMinutesForHold = todayMinutes;
+  lastSyncOpts = { ...opts, liveSessionMinutes };
   const homeCtasVisible =
     opts.homeCtasVisible !== undefined ? Boolean(opts.homeCtasVisible) : showChrome;
 
   if (!v2) {
+    heldLiveSessionMinutes = 0;
+    lastTodayMinutesForHold = 0;
     document.getElementById(HOME_V2_LEFT_AGGREGATE_ID)?.remove();
     document
       .querySelectorAll(`.${HOME_V2_FAVORITES_SHORTCUT_ID}`)
@@ -398,6 +415,13 @@ export function syncHomeLayoutV2Phase2LiveToday(liveSessionMinutes) {
   });
 }
 
+/** @returns {void} */
+export function resetHomeLayoutV2Phase2ForTests() {
+  lastSyncOpts = null;
+  heldLiveSessionMinutes = 0;
+  lastTodayMinutesForHold = 0;
+}
+
 /** @type {(() => void) | null} */
 let boundOpenJourney = null;
 let phase2HandlersInstalled = false;
@@ -452,6 +476,7 @@ export function syncHomeLayoutV2Phase2AfterHeatmap(heatmap, frame) {
       ? document.getElementById('ft-wide-home-ctas')
       : null;
 
+  // Omit liveSessionMinutes so heatmap redraw cannot wipe HUD live sit minutes.
   syncHomeLayoutV2Phase2({
     chromeVisible: frame.chromeVisible,
     homeCtasVisible:

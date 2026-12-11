@@ -1,0 +1,3 @@
+# feature/home-layout-left-original-ui
+
+| 首页左栏 Today 进行中分钟 + Where 莲花错开 | UI/交互 | 待人工测试 | **主路径（1280×800 · `?product=1&homeLayout=v2`）**：Begin Practice → 选 1 min → 坐十几秒，练习中 Today 须稳定显示今日同坐分钟（不是 0，不足 1 分钟显示 1 min，不在 1/0 间跳）。点 Leave 回首页，Today 仍留下这段时长。再点 Notifications，再点 Where 卡 **?** 与指南针，须仍打开原来的帮助 / Help Center。Where 卡内「This line follows sitting minutes…」不得被莲花挡住。关 `homeLayoutV2` 后旧首页不变。**自动化**：`homeLayoutV2LeftLive.test.js`（热力图省略 live 仍保住分钟；不足 1 分钟显示 1）、`homeLayoutV2Phase2.test.js`（heatmap 同步不传 liveSessionMinutes）。**不测**：顶栏、Messages 被右栏盖住、菜单重复 Sign in、蒲团白影、M4 右栏。 | — | — | — | `http://127.0.0.1:5173/?product=1&homeLayout=v2` · `#ft-home-v2-left-aggregate` · `.ft-home-v2-today-min` · `#growth-journey-lotus-row` · `.growth-journey-detail__track-hint` | 2026-12-11 |

@@ -391,13 +391,95 @@ function injectDesignFreezeStyles() {
       pointer-events: auto;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-where-detail-scroll {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
       flex: 1 1 auto;
       min-height: 0;
       overflow-x: hidden;
       overflow-y: auto;
       margin-top: 4px;
       padding-right: 2px;
+      gap: 8px;
       -webkit-overflow-scrolling: touch;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS}
+      #ft-home-v2-skeleton-left-where
+      .growth-journey-detail__not-level,
+    body.${HOME_V2_SKELETON_BODY_CLASS}
+      #ft-home-v2-skeleton-left-where
+      .growth-journey-detail__here,
+    body.${HOME_V2_SKELETON_BODY_CLASS}
+      #ft-home-v2-skeleton-left-where
+      .growth-journey-detail__track-hint,
+    body.${HOME_V2_SKELETON_BODY_CLASS}
+      #ft-home-v2-skeleton-left-where
+      .growth-journey-detail__next,
+    body.${HOME_V2_SKELETON_BODY_CLASS}
+      #ft-home-v2-skeleton-left-where
+      .growth-journey-detail__lifetime {
+      display: block;
+      position: relative;
+      width: 100%;
+      clear: both;
+      float: none;
+      margin: 0;
+      padding: 0;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS}
+      #ft-home-v2-skeleton-left-where
+      .growth-journey-detail__track-hint {
+      order: 3;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS}
+      #ft-home-v2-skeleton-left-where
+      .growth-journey-detail__next {
+      order: 4;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS}
+      #ft-home-v2-skeleton-left-where
+      .growth-journey-detail__lotus-row {
+      position: relative !important;
+      display: flex !important;
+      flex: 0 0 auto;
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: flex-start;
+      align-self: stretch;
+      order: 5;
+      gap: 6px;
+      width: 100%;
+      min-height: 44px;
+      margin: 8px 0 0;
+      overflow: hidden;
+      isolation: isolate;
+      float: none !important;
+      inset: auto !important;
+      left: auto !important;
+      top: auto !important;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS}
+      #ft-home-v2-skeleton-left-where
+      .growth-journey-detail__lifetime {
+      order: 6;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS}
+      #ft-home-v2-skeleton-left-where
+      .lotus-pond-bloom {
+      position: relative !important;
+      float: none !important;
+      display: block !important;
+      flex: 0 0 auto !important;
+      inset: auto !important;
+      left: auto !important;
+      top: auto !important;
+      width: 36px !important;
+      max-width: 36px !important;
+      height: 36px !important;
+      object-fit: contain;
+      transform: none !important;
+      transform-origin: 50% 50%;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS}
       .ft-home-v2-where-detail-scroll
