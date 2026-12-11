@@ -55,6 +55,10 @@ describe('homeLayoutV2DesignFreezeSkeleton', () => {
       /HOME_V2_CENTER_INSET_X_RATIO = 0\.032[\s\S]*HOME_V2_CENTER_INNER_BOTTOM_RATIO = 0\.794/
     );
     assert.match(skeletonSrc, /\.ft-home-v2-center-stage__dock[\s\S]*background: transparent/);
+    assert.match(
+      skeletonSrc,
+      /#sprite-stage::after[\s\S]*HOME_V2_CUSHION_BASE_MASK_HEIGHT_RATIO[\s\S]*HOME_V2_CENTER_FACE_BG_MID/
+    );
   });
 
   it('paints a warm glass panel on the center stage face behind Yin', () => {

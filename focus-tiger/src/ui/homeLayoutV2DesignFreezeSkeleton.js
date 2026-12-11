@@ -33,6 +33,15 @@ export const HOME_V2_CENTER_STAGE_ID = 'ft-home-v2-center-stage';
 export const HOME_V2_CENTER_FACE_BG =
   'linear-gradient(90deg, #D9D0BE 0%, #E7E0CF 50%, #D9D0BE 100%)';
 
+/** Center stop of {@link HOME_V2_CENTER_FACE_BG} — v2-only cushion-base mask. */
+export const HOME_V2_CENTER_FACE_BG_MID = '#E7E0CF';
+
+/**
+ * Masks blow-away petal sparkles under the futon on v2 idle (sprite art, not a separate layer).
+ * Ratio vs `#sprite-stage` border box height.
+ */
+export const HOME_V2_CUSHION_BASE_MASK_HEIGHT_RATIO = 0.16;
+
 /** Begin Practice pill (Home v5 @1280×800). */
 export const HOME_V2_BEGIN_PRACTICE_BG =
   'linear-gradient(180deg, rgb(165, 130, 46) 0%, rgb(142, 110, 33) 100%)';
@@ -258,6 +267,23 @@ function injectDesignFreezeStyles() {
         inset 0 1px 0 rgba(255, 252, 245, 0.5),
         0 6px 16px rgba(44, 31, 20, 0.05);
       box-sizing: border-box;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} #sprite-stage::after {
+      content: '';
+      position: absolute;
+      left: 9%;
+      right: 9%;
+      bottom: 0;
+      height: calc(100% * ${HOME_V2_CUSHION_BASE_MASK_HEIGHT_RATIO});
+      z-index: ${Z.LOCAL};
+      pointer-events: none;
+      border-radius: 0 0 18px 18px;
+      background: linear-gradient(
+        180deg,
+        rgba(231, 224, 207, 0) 0%,
+        rgba(231, 224, 207, 0.55) 42%,
+        ${HOME_V2_CENTER_FACE_BG_MID} 76%
+      );
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-center-stage__dock {
       flex: 1 1 auto;
