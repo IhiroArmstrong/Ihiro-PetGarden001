@@ -12,6 +12,9 @@
 
 import { growthJourneyHomeLineModel } from '../core/growthJourneyHomeLine.js';
 import { GROWTH_JOURNEY_STAGES } from '../core/growthJourneyStage.js';
+import {
+  sittingBarLiveMinutes
+} from './focusHudLive.js';
 import { t } from '../locales/i18n.js';
 
 const BOTTOM_LABEL_KEYS = Object.freeze([
@@ -44,6 +47,23 @@ function roundCount(n) {
   const v = Number(n);
   if (!Number.isFinite(v) || v <= 0) return 0;
   return Math.round(v);
+}
+
+/**
+ * Same completed + live blend as FocusHUD shared-sitting bar (todayCompleted + live session).
+ * @param {unknown} completedMinutes
+ * @param {unknown} liveSessionMinutes
+ * @returns {number}
+ */
+export function homeV2TodayMinutesDisplayValue(completedMinutes, liveSessionMinutes) {
+  const done = Math.max(0, Number(completedMinutes) || 0);
+  const live = sittingBarLiveMinutes({
+    liveSessionMinutes: Math.max(0, Number(liveSessionMinutes) || 0)
+  });
+  const total = done + live;
+  if (total <= 0) return 0;
+  if (total < 1) return 1;
+  return Math.round(total);
 }
 
 /**

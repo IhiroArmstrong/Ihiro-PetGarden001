@@ -53,6 +53,7 @@ import {
   setCompanionStableAwaitingVoteFromPick
 } from './core/stableBreathCompanionPrefs.js';
 import { wrapGroundExerciseOnSelect, openFiveMomentsWithLastPractice, bindHomeLayoutV2MicroRitualFromMain, registerHomeLayoutV2Phase2Stores, resolveHomeLayoutV2Phase2EligibleMinutes } from './core/homeLayoutV2PracticeHooks.js';
+import { wireHomeLayoutV2LeftColumnIntegrations } from './ui/homeLayoutV2LeftWire.js';
 import {
   applyCoPracticeContinueSlotConfig,
   resolveCoPracticeContinueSlot
@@ -3289,8 +3290,6 @@ async function init() {
       getPracticeDates: () => practiceDaysStore.getPracticedDateKeys()
     })
   );
-  // T63 · contract surface is under ⋯ Preferences.
-  // Wire after reminder / work-end panels exist.
   wireCoPracticeContractRuntime(preferenceBackupChrome, {
     reminderPreferenceUI,
     workEndPreferenceUI,
@@ -5230,6 +5229,7 @@ async function init() {
     }
   }, { HintsUI: OnboardingHintsUI });
   onboardingHintHost.hints = bootAmbientHints.onboardingHints;
+  wireHomeLayoutV2LeftColumnIntegrations({ growthJourneyDetailUI, helpCenterUI, getOnboardingHints: () => bootAmbientHints.onboardingHints, openHelpCenterFromChrome });
   const { closeIdleSecondaryPanels } = createIdleSecondaryPanelCoordinator({
     membershipUnlockUI,
     getOnboardingHints: () => onboardingHintHost.hints,

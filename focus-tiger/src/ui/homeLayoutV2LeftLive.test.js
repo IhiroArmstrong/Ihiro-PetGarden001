@@ -15,6 +15,7 @@ import {
   formatHomeV2PracticeDays,
   formatHomeV2TodayMinutes,
   homeLayoutV2JourneyReadout,
+  homeV2TodayMinutesDisplayValue,
   paintHomeLayoutV2JourneySurfaces,
   syncHomeLayoutV2CalmFace,
   syncHomeLayoutV2WeekDots
@@ -181,6 +182,9 @@ describe('Today minutes and practice days', () => {
     assert.equal(formatHomeV2TodayMinutes(0, dict('en')), '0 min');
     assert.equal(formatHomeV2TodayMinutes(1, dict('en')), '1 min');
     assert.equal(formatHomeV2TodayMinutes(12, dict('en')), '12 min');
+    assert.equal(homeV2TodayMinutesDisplayValue(0, 0), 0);
+    assert.equal(homeV2TodayMinutesDisplayValue(0, 0.4), 1);
+    assert.equal(homeV2TodayMinutesDisplayValue(2, 0.5), 3);
     assert.equal(formatHomeV2PracticeDays(1, dict('zh')), '练习 1 天');
     assert.equal(formatHomeV2PracticeDays(1, dict('ja')), '練習 1 日');
   });
@@ -293,6 +297,10 @@ describe('Left column original UI chrome', () => {
     assert.match(skeletonSrc, /ft-hud__streak/);
     assert.doesNotMatch(skeletonSrc, /className = 'ft-home-v2-calm-ring'/);
     assert.doesNotMatch(skeletonSrc, /className = 'ft-home-v2-calm-dots'/);
+  });
+
+  it('allows Where detail to scroll inside the card', () => {
+    assert.match(skeletonSrc, /ft-home-v2-where-detail-scroll/);
   });
 
   it('paints week cells as rounded squares like the heatmap', () => {

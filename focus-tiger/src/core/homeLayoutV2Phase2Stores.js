@@ -17,7 +17,13 @@ import { resolvePracticeAggregate } from './practiceAggregate.js';
  *   },
  *   lotusPondStore: import('./LotusPondStore.js').LotusPondStore,
  *   practiceDaysStore: import('./PracticeDaysStore.js').PracticeDaysStore,
- *   dailyCompletionStore: import('./DailyCompletionStore.js').DailyCompletionStore
+ *   dailyCompletionStore: import('./DailyCompletionStore.js').DailyCompletionStore,
+ *   growthJourneyDetailUI?: { mountIntoHomeV2Where: (host: HTMLElement) => void, refreshIfOpen: () => void } | null,
+ *   whereControls?: {
+ *     beforeActivate?: () => void,
+ *     onPurposeHelp?: () => void,
+ *     onHelpCenter?: () => void
+ *   }
  * }} HomeLayoutV2Phase2IdleStores
  */
 
@@ -34,6 +40,22 @@ export function registerHomeLayoutV2Phase2IdleStores(deps) {
 /** @returns {HomeLayoutV2Phase2IdleStores | null} */
 export function getHomeLayoutV2Phase2IdleStores() {
   return phase2IdleStores;
+}
+
+/**
+ * @param {HomeLayoutV2Phase2IdleStores['whereControls']} whereControls
+ */
+export function registerHomeLayoutV2WhereControls(whereControls) {
+  if (!phase2IdleStores || !whereControls) return;
+  phase2IdleStores.whereControls = whereControls;
+}
+
+/**
+ * @param {object | null} ui
+ */
+export function registerHomeLayoutV2GrowthJourneyDetailUI(ui) {
+  if (!phase2IdleStores) return;
+  phase2IdleStores.growthJourneyDetailUI = ui ?? null;
 }
 
 /**

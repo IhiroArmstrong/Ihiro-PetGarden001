@@ -24,11 +24,16 @@ import {
   formatHomeV2PracticeDays,
   formatHomeV2TodayMinutes,
   homeLayoutV2JourneyReadout,
+  homeV2TodayMinutesDisplayValue,
   paintHomeLayoutV2JourneySurfaces,
   syncHomeLayoutV2CalmFace,
   syncHomeLayoutV2WeekDots,
   watchHomeLayoutV2CalmFace
 } from './homeLayoutV2LeftLive.js';
+import {
+  resolveFocusHudLiveView,
+  sittingBarLiveMinutes
+} from './focusHudLive.js';
 
 export const HOME_V2_LEFT_AGGREGATE_ID = 'ft-home-v2-left-aggregate';
 export const HOME_V2_FAVORITES_SHORTCUT_ID = 'ft-home-v2-favorites-shortcut';
@@ -73,9 +78,13 @@ export function setHomeLayoutV2Phase2Handlers(handlers = {}) {
  * @param {import('../core/practiceAggregate.js').PracticeAggregate} aggregate
  * @returns {{ minutes: string, days: string }}
  */
-function formatLeftAggregateParts(aggregate) {
+function formatLeftAggregateParts(aggregate, liveSessionMinutes = 0) {
+  const minutes = homeV2TodayMinutesDisplayValue(
+    aggregate.todayMinutes,
+    liveSessionMinutes
+  );
   return {
-    minutes: formatHomeV2TodayMinutes(aggregate.todayMinutes, t),
+    minutes: formatHomeV2TodayMinutes(minutes, t),
     days: formatHomeV2PracticeDays(aggregate.practiceDayCount, t)
   };
 }
@@ -85,10 +94,14 @@ function formatLeftAggregateParts(aggregate) {
  * @param {boolean} show
  * @param {import('../core/practiceAggregate.js').PracticeAggregate | null} aggregate
  */
-function syncLeftAggregate(left, show, aggregate) {
+function syncLeftAggregate(left, show, aggregate, liveSessionMinutes = 0) {
   if (!left) return;
   let el = document.getElementById(HOME_V2_LEFT_AGGREGATE_ID);
-  if (!show || !aggregate) {
+  if (!show) {
+    el?.remove();
+    return;
+  }
+  if (!aggregate) {
     el?.remove();
     return;
   }
@@ -106,7 +119,7 @@ function syncLeftAggregate(left, show, aggregate) {
       left.appendChild(el);
     }
   }
-  const parts = formatLeftAggregateParts(aggregate);
+  const parts = formatLeftAggregateParts(aggregate, liveSessionMinutes);
   el.replaceChildren?.();
   if (typeof el.replaceChildren !== 'function') {
     el.textContent = '';
@@ -314,16 +327,19 @@ function syncFavoritesShortcut(show, homeCtasVisible) {
  *   aggregate: import('../core/practiceAggregate.js').PracticeAggregate | null,
  *   eligibleMinutes: unknown,
  *   stageFloor: unknown,
- *   homeCtasVisible?: boolean
+ *   homeCtasVisible?: boolean,
+ *   liveSessionMinutes?: number
  * }} opts
  */
 export function syncHomeLayoutV2Phase2(opts) {
   if (typeof document === 'undefined') return;
   lastSyncOpts = { ...opts };
   const v2 = isHomeLayoutV2Enabled();
-  const show = Boolean(v2 && opts.chromeVisible);
+  const showChrome = Boolean(v2 && opts.chromeVisible);
+  const showToday = Boolean(v2);
+  const liveSessionMinutes = Math.max(0, Number(opts.liveSessionMinutes) || 0);
   const homeCtasVisible =
-    opts.homeCtasVisible !== undefined ? Boolean(opts.homeCtasVisible) : show;
+    opts.homeCtasVisible !== undefined ? Boolean(opts.homeCtasVisible) : showChrome;
 
   if (!v2) {
     document.getElementById(HOME_V2_LEFT_AGGREGATE_ID)?.remove();
@@ -345,19 +361,41 @@ export function syncHomeLayoutV2Phase2(opts) {
 
   ensurePhase2Styles();
   const left = document.getElementById(HOME_LAYOUT_V2_REGION_IDS.left);
-  syncLeftAggregate(left, show, opts.aggregate);
-  const journeyModel = show
+  syncLeftAggregate(left, showToday, opts.aggregate, liveSessionMinutes);
+  const journeyModel = showChrome
     ? homeLayoutV2JourneyReadout(opts.eligibleMinutes, opts.stageFloor, t)
     : null;
-  syncBottomJourney(show, journeyModel);
-  syncFavoritesShortcut(show, homeCtasVisible);
+  syncBottomJourney(showChrome, journeyModel);
+  syncFavoritesShortcut(showChrome, homeCtasVisible);
   syncHomeLayoutV2DesignFreezeSkeleton(v2);
-  if (show && journeyModel) {
+  if (showChrome && journeyModel) {
     paintHomeLayoutV2JourneySurfaces(journeyModel, document, t);
     syncHomeLayoutV2CalmFace(document);
     watchHomeLayoutV2CalmFace(document);
     syncHomeLayoutV2WeekDots(document);
   }
+  if (showToday) {
+    const detail = getHomeLayoutV2Phase2IdleStores()?.growthJourneyDetailUI;
+    const whereBody = document
+      .getElementById('ft-home-v2-skeleton-left-where')
+      ?.querySelector?.('.ft-home-v2-design-card__body');
+    if (detail && whereBody) {
+      detail.mountIntoHomeV2Where(whereBody);
+      detail.refreshIfOpen();
+    }
+  }
+}
+
+/**
+ * Live Today minutes while Focusing / shared-sitting (same cadence as FocusHUD).
+ * @param {number} liveSessionMinutes
+ */
+export function syncHomeLayoutV2Phase2LiveToday(liveSessionMinutes) {
+  if (!isHomeLayoutV2Enabled() || !lastSyncOpts) return;
+  syncHomeLayoutV2Phase2({
+    ...lastSyncOpts,
+    liveSessionMinutes: Math.max(0, Number(liveSessionMinutes) || 0)
+  });
 }
 
 /** @type {(() => void) | null} */
@@ -421,5 +459,24 @@ export function syncHomeLayoutV2Phase2AfterHeatmap(heatmap, frame) {
     aggregate,
     eligibleMinutes: aggregate.scoreEligibleLifetimeMinutes,
     stageFloor: readGrowthJourneyStageFloor(storage)
+  });
+}
+if (typeof document !== 'undefined') {
+  document.addEventListener('focus-tiger:focus-hud-rendered', (event) => {
+    const detail = /** @type {CustomEvent} */ (event).detail;
+    if (!detail) return;
+    const live = resolveFocusHudLiveView({
+      state: detail.state,
+      sessionElapsedSeconds: detail.sessionElapsedSeconds,
+      sessionFocusLevel: detail.sessionFocusLevel,
+      liveElapsedSeconds: detail.liveElapsedSeconds,
+      treatAsFocusing: detail.treatAsFocusing,
+      focusLevelOverride: detail.focusLevelOverride
+    });
+    const liveMin = sittingBarLiveMinutes({
+      liveSessionMinutes: live.liveSessionMinutes,
+      countLiveSessionMinutes: detail.countLiveSessionMinutes
+    });
+    syncHomeLayoutV2Phase2LiveToday(liveMin);
   });
 }

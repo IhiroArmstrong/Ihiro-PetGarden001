@@ -76,6 +76,19 @@ import { Z } from './zIndexLayers.js';
 const STYLE_ID = 'growth-journey-detail-styles-v1';
 const FADE_MS = 220;
 
+const HOME_V2_WHERE_INLINE_ORDER = Object.freeze([
+  'notLevelEl',
+  'hereEl',
+  'trackHintEl',
+  'nextEl',
+  'lotusRow',
+  'lifetimeEl',
+  'rhythmEl',
+  'goalsEl',
+  'notebookEl',
+  'paperEl'
+]);
+
 export class GrowthJourneyDetailUI {
   /**
    * @param {HTMLElement} mountRoot
@@ -93,6 +106,8 @@ export class GrowthJourneyDetailUI {
   constructor(mountRoot, handlers = {}) {
     this.handlers = handlers;
     this._open = false;
+    /** @type {HTMLElement | null} */
+    this._v2WhereScrollHost = null;
     /** @type {ReturnType<typeof setTimeout> | null} */
     this._hideTimer = null;
 
@@ -237,10 +252,58 @@ export class GrowthJourneyDetailUI {
 
   /** Refresh detail copy when open (e.g. after settings panels save). */
   refreshIfOpen() {
-    if (this._open) this._refresh();
+    if (this._v2WhereScrollHost || this._open) this._refresh();
+  }
+
+  /**
+   * Embed detail body (no title, track, or stage labels) into the v2 Where card.
+   * @param {HTMLElement} whereCardBody `.ft-home-v2-design-card__body`
+   */
+  mountIntoHomeV2Where(whereCardBody) {
+    if (!whereCardBody || typeof whereCardBody.querySelector !== 'function') return;
+    let scroll = whereCardBody.querySelector('.ft-home-v2-where-detail-scroll');
+    if (!scroll) {
+      scroll = document.createElement('div');
+      scroll.className = 'ft-home-v2-where-detail-scroll';
+      scroll.dataset.testid = 'ft-home-v2-where-detail-scroll';
+      whereCardBody.appendChild(scroll);
+    }
+    if (this._v2WhereScrollHost === scroll) return;
+    this._unmountHomeV2Where();
+    this._v2WhereScrollHost = scroll;
+    for (const key of HOME_V2_WHERE_INLINE_ORDER) {
+      const el = this[key];
+      if (el && el.parentElement !== scroll) scroll.appendChild(el);
+    }
+    this.track.hidden = true;
+    this.titleEl.hidden = true;
+    this._refresh();
+  }
+
+  _unmountHomeV2Where() {
+    if (!this._v2WhereScrollHost) return;
+    const anchor = this.closeBtn;
+    for (const key of HOME_V2_WHERE_INLINE_ORDER) {
+      const el = this[key];
+      if (!el || el.parentElement === this.root) continue;
+      if (anchor && typeof this.root.insertBefore === 'function') {
+        this.root.insertBefore(el, anchor);
+      } else {
+        this.root.appendChild(el);
+      }
+    }
+    this.track.hidden = false;
+    this.titleEl.hidden = false;
+    this._v2WhereScrollHost = null;
   }
 
   open() {
+    if (typeof document !== 'undefined' && document.body?.classList?.contains?.('ft-home-layout-v2') && this._v2WhereScrollHost) {
+      this._refresh();
+      this._v2WhereScrollHost.scrollTop = 0;
+      this._v2WhereScrollHost.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+      return;
+    }
     if (this._open) {
       this._refresh();
       return;

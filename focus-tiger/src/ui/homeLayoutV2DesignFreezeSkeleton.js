@@ -11,7 +11,7 @@
 import { getHomeLayoutV2Phase2IdleStores } from '../core/homeLayoutV2Phase2Stores.js';
 import { t, onLocaleChange } from '../locales/i18n.js';
 import { suppressHomeLayoutV2IdleDockChrome } from './homeLayoutV2IdleDockSuppress.js';
-import { activateHomeLayoutV2WhereControl } from './homeLayoutV2LeftLive.js';
+import { activateHomeLayoutV2WhereControl } from './homeLayoutV2LeftWire.js';
 import { syncHomeLayoutV2TopBar } from './homeLayoutV2TopBar.js';
 import { Z } from './zIndexLayers.js';
 const HOME_V2_REGION_LEFT = 'ft-home-v2-left';
@@ -387,6 +387,30 @@ function injectDesignFreezeStyles() {
       justify-content: flex-end;
       gap: 6px;
       margin: 0;
+      z-index: ${Z.LOCAL};
+      pointer-events: auto;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-where-detail-scroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-x: hidden;
+      overflow-y: auto;
+      margin-top: 4px;
+      padding-right: 2px;
+      -webkit-overflow-scrolling: touch;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS}
+      .ft-home-v2-where-detail-scroll
+      .growth-journey-detail__track {
+      display: none !important;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS}
+      .ft-home-v2-where-detail-scroll
+      .growth-journey-detail__title,
+    body.${HOME_V2_SKELETON_BODY_CLASS}
+      .ft-home-v2-where-detail-scroll
+      .growth-journey-detail__close {
+      display: none !important;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-where-help,
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-where-compass {
