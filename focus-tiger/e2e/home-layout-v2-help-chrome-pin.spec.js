@@ -64,6 +64,25 @@ test.describe('home layout v2 Help Center chrome pin', () => {
     await compass.click();
     await expect(helpCenter(page)).toBeVisible({ timeout: 8_000 });
     await expectLegacyHelpChromeNotPinnedToBody(page);
+    const yinVisible = await page.evaluate(() => {
+      const stage = document.getElementById("sprite-stage");
+      const overlay = document.getElementById("sprite-overlay");
+      const dim = document.getElementById("help-center-backdrop");
+      if (!stage || !overlay) return { ok: false };
+      const r = stage.getBoundingClientRect();
+      const cs = overlay.ownerDocument.defaultView.getComputedStyle(overlay);
+      const dcs = dim ? overlay.ownerDocument.defaultView.getComputedStyle(dim) : null;
+      return {
+        ok: r.width > 80 && r.height > 80,
+        opacity: cs.opacity,
+        dimBg: dcs ? dcs.backgroundColor : null,
+        dimFilter: dcs ? dcs.backdropFilter || dcs.webkitBackdropFilter : null
+      };
+    });
+    expect(yinVisible.ok).toBe(true);
+    expect(Number(yinVisible.opacity)).toBeGreaterThan(0);
+    expect(yinVisible.dimFilter === "none" || yinVisible.dimFilter === "").toBeTruthy();
+
     await page.screenshot({
       path: `${AUDIT}/home-layout-left-help-center-open-v2-1280x800.png`,
       fullPage: true

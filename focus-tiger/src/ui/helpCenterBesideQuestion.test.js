@@ -36,9 +36,10 @@ test('v2 home skips pinning legacy ? / Help Center chrome to body', () => {
   );
   assert.match(
     hints,
-    /body:not\(\.ft-home-layout-v2\):has\(#help-center:not\(\[hidden\]\)\)/
+    /body:has\(#help-center:not\(\[hidden\]\)\) \.weekly-practice-heatmap-cluster/
   );
-  assert.match(hints, /body\.ft-purpose-pinned:not\(\.ft-home-layout-v2\)/);
+  assert.match(hints, /body\.ft-purpose-pinned \.onboarding-hint-help/);
+  assert.doesNotMatch(hints, /body:not\(\.ft-home-layout-v2\):has\(#help-center/);
 });
 
 test('narrow ActionBar mounts Help Center chrome beside ?', () => {

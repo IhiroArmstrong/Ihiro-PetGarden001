@@ -3208,8 +3208,7 @@ export class OnboardingHintsUI {
         height: ${HELP_CENTER_BESIDE_GLYPH_PX}px;
         margin: 0;
       }
-      body:not(.ft-home-layout-v2):has(#help-center:not([hidden]))
-        .weekly-practice-heatmap-cluster {
+      body:has(#help-center:not([hidden])) .weekly-practice-heatmap-cluster {
         z-index: ${Z.AMBIENT};
       }
       @media (max-width: 479px) {
@@ -3257,9 +3256,9 @@ export class OnboardingHintsUI {
       .onboarding-app-purpose-backdrop[hidden] {
         display: none !important;
       }
-      body.ft-purpose-pinned:not(.ft-home-layout-v2) .onboarding-hint-help,
-      body.ft-purpose-pinned:not(.ft-home-layout-v2) #ft-narrow-help-btn,
-      body.ft-purpose-pinned:not(.ft-home-layout-v2) #ft-narrow-help-center-btn {
+      body.ft-purpose-pinned .onboarding-hint-help,
+      body.ft-purpose-pinned #ft-narrow-help-btn,
+      body.ft-purpose-pinned #ft-narrow-help-center-btn {
         z-index: ${Z.HINT_CHIP};
       }
       .onboarding-app-purpose {

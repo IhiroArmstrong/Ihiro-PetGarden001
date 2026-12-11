@@ -93,7 +93,7 @@
 | **17** | `src/ui/DailyZenQuoteCardUI.js` | `#daily-zen-quote-backdrop` 今日静语卡遮罩（`overlayBackdrop` · `BLANK_CLOSES`） |
 | **17** | `src/ui/ContemplativeInquiryUI.js` | `#contemplative-inquiry-backdrop` T79 带着问题坐一会儿遮罩（`overlayBackdrop` · `BLANK_CLOSES`；玻璃卡层 18，不得 inline 压过 Support 25/26） |
 | **17** | `src/ui/DailyNoticingUI.js` | `#daily-noticing-backdrop` T105 每日觉察遮罩（`overlayBackdrop` · `BLANK_CLOSES`；玻璃卡层 18） |
-| **17** | `src/ui/HelpCenterUI.js` | `#help-center-backdrop` 帮助中心遮罩（`overlayBackdrop` · `BLANK_CLOSES`） |
+| **17** | `src/ui/HelpCenterUI.js` | `#help-center-backdrop` 帮助中心遮罩（`overlayBackdrop` · `BLANK_CLOSES`）。**homeLayout v2** 仍用本层数字，不抬 `#sprite-overlay`(3)；v2 下遮罩视觉透明，以免盖住中线阿寅（见 `homeLayoutV2.js`） |
 | **18** | `src/ui/DailyZenQuoteCardUI.js` | `#daily-zen-quote-card` 今日静语卡（⋯ / 抽屉；保存 PNG） |
 | **18** | `src/ui/ContemplativeInquiryUI.js` | `#contemplative-inquiry-card` T79 带着问题坐一会儿（Inspiration；`Z.GLASS_CARD`；不进 Support 付款路径） |
 | **18** | `src/ui/DailyNoticingUI.js` | `#daily-noticing-card` T105 每日觉察（Practice；固定问句；`Z.GLASS_CARD`） |

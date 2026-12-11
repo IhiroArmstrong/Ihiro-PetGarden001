@@ -286,6 +286,13 @@ function injectStyles() {
       right: calc(var(--ft-v2-pad, 16px) + var(--ft-v2-side, 240px) + 20px) !important;
       bottom: calc(var(--ft-v2-bottom, 88px) + var(--ft-v2-center-dock, 120px)) !important;
     }
+    /* Overlay dim stays z17 (Z.OVERLAY_DIM). Do not raise #sprite-overlay (z3).
+       Docked Help Center must not frost the midline companion. */
+    body.ft-home-layout-v2 #help-center-backdrop {
+      background: transparent !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
     body.ft-home-layout-v2.ft-home-v2-tablet #ft-home-v2-left {
       position: fixed;
       left: max(var(--ft-v2-pad), env(safe-area-inset-left, 0px));
