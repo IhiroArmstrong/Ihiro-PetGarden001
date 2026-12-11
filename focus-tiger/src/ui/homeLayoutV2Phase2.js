@@ -12,6 +12,12 @@ import { readGrowthJourneyStageFloor } from '../core/growthJourneyStage.js';
 import { getHomeLayoutV2Phase2IdleStores } from '../core/homeLayoutV2Phase2Stores.js';
 import { resolvePracticeAggregate } from '../core/practiceAggregate.js';
 import { t, onLocaleChange } from '../locales/i18n.js';
+import {
+  applyWhereCardScrollTop,
+  captureWhereCardScrollPreservingUserHold,
+  heldWhereCardScrollTop,
+  resetWhereCardScrollHoldForTests
+} from './homeV2WhereScrollHold.js';
 import { Z } from './zIndexLayers.js';
 import {
   HOME_LAYOUT_V2_REGION_IDS,
@@ -90,16 +96,16 @@ let heldHomeV2WhereScrollTop = 0;
 
 function captureHomeV2WhereScrollEl(scroll) {
   if (!scroll) return;
-  const top = Math.max(0, Number(scroll.scrollTop) || 0);
-  if (top > 0) heldHomeV2WhereScrollTop = top;
+  heldHomeV2WhereScrollTop = captureWhereCardScrollPreservingUserHold(scroll);
 }
 
 function restoreHomeV2WhereScrollEl(scroll) {
   if (!scroll) return;
-  const saved = Math.max(0, Number(heldHomeV2WhereScrollTop) || 0);
-  if (saved <= 0) return;
   const apply = () => {
-    scroll.scrollTop = saved;
+    const saved = heldWhereCardScrollTop();
+    heldHomeV2WhereScrollTop = saved;
+    if (saved <= 0) return;
+    applyWhereCardScrollTop(scroll, saved);
   };
   apply();
   if (typeof requestAnimationFrame === 'function') {
@@ -515,6 +521,7 @@ export function resetHomeLayoutV2Phase2ForTests() {
   lastSyncOpts = null;
   lastJourneyDetailRefreshOpts = null;
   heldHomeV2WhereScrollTop = 0;
+  resetWhereCardScrollHoldForTests();
   heldLiveSessionMinutes = 0;
   lastTodayMinutesForHold = 0;
   lastHeatmapPhase2FrameKey = '';

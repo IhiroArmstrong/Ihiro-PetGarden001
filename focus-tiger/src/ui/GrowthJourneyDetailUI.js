@@ -72,6 +72,13 @@ import {
   wideSecondaryDockPlacement
 } from '../core/wideSecondaryDockCss.js';
 import { Z } from './zIndexLayers.js';
+import {
+  applyWhereCardScrollTop,
+  captureWhereCardScrollPreservingUserHold,
+  heldWhereCardScrollTop,
+  noteWhereCardUserScroll,
+  rememberWhereCardScrollTop
+} from './homeV2WhereScrollHold.js';
 
 const STYLE_ID = 'growth-journey-detail-styles-v1';
 const FADE_MS = 220;
@@ -266,32 +273,28 @@ export class GrowthJourneyDetailUI {
   /** @param {HTMLElement | null} host */
   _captureV2WhereScroll(host = this._v2WhereScrollHost) {
     if (!host) return;
-    const top = Math.max(0, Number(host.scrollTop) || 0);
-    if (top > 0) {
-      this._v2WhereScrollTopMemory = top;
-      if (host.dataset) host.dataset.ftSavedScrollTop = String(top);
-    }
+    const top = captureWhereCardScrollPreservingUserHold(host);
+    this._v2WhereScrollTopMemory = top;
+    if (host.dataset) host.dataset.ftSavedScrollTop = String(top);
   }
 
   /** @param {HTMLElement | null} host */
   _restoreV2WhereScroll(host = this._v2WhereScrollHost) {
     if (!host) return;
-    const top = Math.max(0, Number(this._v2WhereScrollTopMemory) || 0);
-    if (top <= 0) return;
     const apply = () => {
-      host.scrollTop = top;
+      const top = heldWhereCardScrollTop();
+      this._v2WhereScrollTopMemory = top;
+      this._v2WhereScrollPinTop = top;
+      applyWhereCardScrollTop(host, top);
     };
     apply();
-    if (typeof requestAnimationFrame === "function") {
+    if (typeof requestAnimationFrame === 'function') {
       requestAnimationFrame(() => {
         apply();
         requestAnimationFrame(apply);
       });
     }
-    if (top > 2) {
-      this._v2WhereScrollPinTop = top;
-      this._startV2WhereScrollPinLoop();
-    }
+    if (heldWhereCardScrollTop() > 2) this._startV2WhereScrollPinLoop();
   }
 
   /** @param {HTMLElement} host */
@@ -302,15 +305,11 @@ export class GrowthJourneyDetailUI {
     this._v2WhereScrollHost = host;
     if (this._v2WhereScrollListener) return;
     this._v2WhereScrollListener = () => {
-      const top = Math.max(0, Number(host.scrollTop) || 0);
-      if (top <= 2) {
-        this._v2WhereScrollPinTop = 0;
-        return;
-      }
-      this._v2WhereScrollPinTop = top;
-      this._captureV2WhereScroll(host);
+      const top = noteWhereCardUserScroll(host.scrollTop);
+      this._v2WhereScrollTopMemory = top;
       if (host.dataset) host.dataset.ftSavedScrollTop = String(top);
-      this._startV2WhereScrollPinLoop();
+      this._v2WhereScrollPinTop = top;
+      if (top > 2) this._startV2WhereScrollPinLoop();
     };
     host.addEventListener?.('scroll', this._v2WhereScrollListener, { passive: true });
   }
@@ -320,9 +319,9 @@ export class GrowthJourneyDetailUI {
     const tick = () => {
       this._v2WhereScrollPinRaf = 0;
       const host = this._v2WhereScrollHost;
-      const pin = Math.max(0, Number(this._v2WhereScrollPinTop) || 0);
-      if (!host || pin <= 0) return;
-      if (host.scrollTop !== pin) host.scrollTop = pin;
+      const pin = rememberWhereCardScrollTop(this._v2WhereScrollPinTop);
+      if (!host || pin <= 2) return;
+      if (host.scrollTop !== pin) applyWhereCardScrollTop(host, pin);
       this._v2WhereScrollPinRaf = requestAnimationFrame(tick);
     };
     this._v2WhereScrollPinRaf = requestAnimationFrame(tick);

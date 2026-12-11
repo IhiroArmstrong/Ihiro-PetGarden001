@@ -13,4 +13,6 @@ brief: ../task-briefs/task-home-layout-design-freeze.md
 
 2026-12-11 Where：去掉 flex `order` 误排，说明行→下一句→莲花→累计分钟恢复可见；莲花单行不压字；v2 刷新保留卡内滚动。
 
+2026-12-11 Where 再修：用户滚回顶部记 `scrollTop === 0`，刷新不得把布局瞬时的 0 当成用户意图而钉回旧偏移；滚到底仍能停住。
+
 验收：有/无莲花 + 练习中/Leave 后整页图见短报告 · [home-layout-left-original-ui-short-report.md](../delivery/home-layout-left-original-ui-short-report.md)

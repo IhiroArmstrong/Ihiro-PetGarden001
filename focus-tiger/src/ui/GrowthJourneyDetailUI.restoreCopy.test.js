@@ -24,8 +24,10 @@ describe('Where you are restore copy wiring', () => {
     assert.match(src, /_captureV2WhereScroll/);
     assert.match(src, /_restoreV2WhereScroll/);
     assert.match(src, /_v2WhereScrollTopMemory/);
+    assert.match(src, /noteWhereCardUserScroll/);
     assert.match(src, /_startV2WhereScrollPinLoop/);
     assert.match(src, /addEventListener\?\.\('scroll'/);
+    assert.doesNotMatch(src, /if \(top > 0\) \{\s*this\._v2WhereScrollTopMemory/);
     assert.doesNotMatch(src, /_v2WhereScrollHost\.scrollIntoView/);
   });
 });
