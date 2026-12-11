@@ -160,14 +160,14 @@ function injectStyles() {
     body.ft-home-layout-v2.ft-home-v2-desktop {
       --ft-v2-side: clamp(232px, 22vw, 280px);
       --ft-v2-pad: 16px;
-      --ft-v2-top: 64px;
+      --ft-v2-top: calc(var(--ft-v2-topbar-height, 48px) + var(--ft-v2-topbar-gap, 8px));
       --ft-v2-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
       --ft-v2-center-dock: 120px;
     }
     body.ft-home-layout-v2.ft-home-v2-tablet {
       --ft-v2-side: clamp(196px, 26vw, 240px);
       --ft-v2-pad: 12px;
-      --ft-v2-top: 64px;
+      --ft-v2-top: calc(var(--ft-v2-topbar-height, 48px) + var(--ft-v2-topbar-gap, 8px));
       --ft-v2-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
       --ft-v2-center-dock: 112px;
     }

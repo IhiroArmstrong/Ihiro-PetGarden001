@@ -9,6 +9,8 @@ import { resolvePracticeAggregate } from './practiceAggregate.js';
  * @typedef {{
  *   wide?: {
  *     openMenuGroup?: (key: string) => void,
+ *     openPreferencesCatalog?: () => void,
+ *     openFullMoreMenu?: () => void,
  *     openMenu?: (opts?: object) => void,
  *     proxyMenuItem?: (key: string) => void,
  *     handlers?: { onLanguage?: () => void }

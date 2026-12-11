@@ -19,6 +19,8 @@
 
 开关关时本表「现在」列仍是现网。v2 开时：H-05 跟 last-practice 白名单；H-06–H-08 常显短字；H-08 仍是一天时刻；H-12 空闲顶栏「声音」= 菜单 Sound；H-34 在 Practice 组带字行并走处理函数；H-42 另在左栏 Today 有带字行，菜单行仍留。详见 [`HOME_LAYOUT.md`](./HOME_LAYOUT.md) Phase 1b 运行时。
 
+M3（`homeLayoutV2` 开时，顶栏）：每次打开都是收起，不记住。常驻从左到右是 Sign in（已登录变成邮箱首字母头像，仍走账号入口）、音符（菜单 Sound）、齿轮（Preferences 组）、⋯（H-09，仍打开现有菜单）。展开键左边从左到右是 My favorites、Language（H-13，地球加随语言变化的字）、Support Yin（H-11 原胶囊）、Notifications（H-94）。有未读时，收起的展开键上有红点；展开后红点在通知铃铛上。左栏、中间、右栏、底条不在这刀。
+
 ## 总表
 
 列说明：可见 = 什么时候看得到。门槛 = 要不要付费或解锁。仲裁 = 会不会被叠层或精灵通道管。数据 = 读哪本账。测试 = 已看到的测试文件，没有专项就写「无专项」。
@@ -33,12 +35,12 @@
 | H-06 | `#ft-wide-home-quickstart` `#ft-narrow-home-quickstart` / 底部左球、快速开始 / `QUICK_START_ARIA`；图标 `icon-quick-start.png` | 主按钮下一行左 | `onQuickStart` | 空闲可见；选陪伴模式的面板开着时藏 | 无 | 无 | 无 | `WideIdleMoreMenu.test.js` | 主按钮下方一行，必须有始终可见的字，不能只靠悬停 | 中：现在主要靠悬停小字条 |
 | H-07 | `#ft-wide-home-sit` `#ft-narrow-home-sit` / Sit with Yin、坐下球 / 文案跟 `#btn-focus`；图标 `icon-sit-with-yin.png` | 主按钮下一行中 | 同样去点 `#btn-focus` | 与 H-05 同步 | 无 | 无 | 无 | 同上 | 主按钮下方一行，标明这是「坐」，避免和主按钮变成两个都叫开始 | 中：和 H-05 重复 |
 | H-08 | `#ft-wide-home-honesty` `#ft-narrow-home-honesty` / 口头有人叫 Honesty 补登球，也有人叫 Five Moments 球 / 无障碍名是 `FIVE_MOMENTS_IDLE_ENTRY`；图标文件却是 `icon-honesty-checkin.png` | 主按钮下一行右 | **`onFiveMoments`，不是补登** | 空闲可见；到达只留快速开始时藏 | 无 | 无 | 无 | 同上（代理键名仍叫 honesty） | 主按钮下方一行，字必须写成一天里的时刻，补登走菜单里的另一行 | 高：图标、id、点击目的三套名字 |
-| **H-94** | Notifications / 消息 | Idle 顶栏（宽 H-09 左）+ 窄屏抽屉 + Preferences 同一面板 | `InAppNotificationEntryChrome.js` · `#ft-in-app-notifications-btn` · `data-testid=yin-in-app-notifications-entry` | T113 |
-| H-09 | `#ft-wide-more-btn` / 右上 ⋯ | 右上 | 打开右侧名单再进分组列表 `#ft-wide-more-menu` | 宽屏空闲；叠层时仍要在（逃生舱） | 无 | **不得**靠叠层仲裁决定出不出现 | 无 | 普查锚 `WideIdleMoreMenu._sync`；`#757` 行为已在普查写明 | 顶栏保留。示意图上的齿轮不要取代它 | 高：拿掉它首页会没有逃生舱 |
+| **H-94** | Notifications / 消息 | Idle 顶栏（宽 H-09 左）+ 窄屏抽屉 + Preferences 同一面板。v2 展开组最右：宽屏按钮若已在页面上就用它；这次启动没挂上，顶栏铃铛走菜单里已有的通知入口，打开同一个通知中心。收起时未读红点在展开键上；展开后红点在铃铛上。不改通知功能 | `InAppNotificationEntryChrome.js` · `#ft-in-app-notifications-btn` · `data-testid=yin-in-app-notifications-entry` | T113 |
+| H-09 | `#ft-wide-more-btn` / 右上 ⋯ | 右上 | 打开右侧名单再进分组列表 `#ft-wide-more-menu` | 宽屏空闲；叠层时仍要在（逃生舱） | 无 | **不得**靠叠层仲裁决定出不出现 | 无 | 普查锚 `WideIdleMoreMenu._sync`；`#757` 行为已在普查写明 | 顶栏常驻最右。齿轮是另一颗设置钮，不取代 ⋯ | 高：拿掉它首页会没有逃生舱 |
 | H-10 | `.ft-narrow-grabber`（无 id，`data-role="grabber"`）/ 窄屏抽屉抓手 | 窄屏底缘 | 打开 `#ft-narrow-options-drawer` | 窄于 480；Reflection 时首页可藏，抓手留下 | 无 | 同 H-09，不得被仲裁吞掉 | 无 | `NarrowIdleShell.test.js` | 窄屏仍留抓手，直到底部四页导航被单独拍板 | 高 |
-| H-11 | `#yin-support-fab` / Support Yin；口头「三张付费卡」/ 按钮自带标签节点 | 右上 | 打开 Support 模态。代码里是五张：栖居、会员、请茶、Pro、加购 | 常驻入口；已购态另有淡化规则 | 打开后各卡自己的购买条件 | 玻璃卡层级豁免，不得被压到遮罩下 | 购买状态，不是练习账 | `npm run test:payment-contract` | 顶栏保留，不进 ⋯ | 高：受保护付款路径 |
-| H-12 | `#ambient-soundscape` 里的 `.ambient-soundscape__fab` / 音符、环境音 | 角落音符 | **角落钮**：空闲点下去只出受阻提示，不打开曲目单。`main.js` 专注开始 `setSessionActive(true)`，结束 `false`。**菜单 Sound / 窄屏 ♪** 走 `activateSoundFromNarrow`，空闲也能打开同一张面板 | 角落常在；宽屏清场会挪它 | 无 | 无 | 无练习账 | `AmbientSoundscapeUI.js`；`handtest-ticket-3-note-panel.spec.js` 测的是菜单/♪ 路径 | 顶栏音符，字写「声音」；空闲要以菜单那条能打开为准 | 中：角落钮空闲故意打不开，不是漏修 |
-| H-13 | `#language-preference-fab` / 口头「右下地球、地图」/ `HINT_LANGUAGE_PREFERENCE`；图标是 `GLOBE_ICON` | 语言浮动钮，默认可藏 | 打开 `#language-preference-panel` 选语言 | `hidden` 起步；该不该提供语言选择另有条件 | 无 | 无 | 无 | `LanguagePreferenceUI.test.js` | 顶栏，字写「语言」。不是地图，也不要新做地图 | 中：名字会让人以为是地球仪功能 |
+| H-11 | `#yin-support-fab` / Support Yin；口头「三张付费卡」/ 按钮自带标签节点 | 右上 | 打开 Support 模态。代码里是五张：栖居、会员、请茶、Pro、加购 | 常驻入口；已购态另有淡化规则 | 打开后各卡自己的购买条件 | 玻璃卡层级豁免，不得被压到遮罩下 | 购买状态，不是练习账 | `npm run test:payment-contract` | 顶栏展开组第三位，仍是现网小老虎胶囊，不进 ⋯。v2 收起时先藏起 | 高：受保护付款路径 |
+| H-12 | `#ambient-soundscape` 里的 `.ambient-soundscape__fab` / 音符、环境音 | 角落音符 | **角落钮**：空闲点下去只出受阻提示，不打开曲目单。`main.js` 专注开始 `setSessionActive(true)`，结束 `false`。**菜单 Sound / 窄屏 ♪** 走 `activateSoundFromNarrow`，空闲也能打开同一张面板 | 角落常在；宽屏清场会挪它 | 无 | 无 | 无练习账 | `AmbientSoundscapeUI.js`；`handtest-ticket-3-note-panel.spec.js` 测的是菜单/♪ 路径 | 顶栏常驻音符。v2 空闲走菜单 Sound（`proxy sound`），不走角落钮 | 中：角落钮空闲故意打不开，不是漏修 |
+| H-13 | `#language-preference-fab` / 口头「右下地球、地图」/ `HINT_LANGUAGE_PREFERENCE`；图标是 `GLOBE_ICON` | 语言浮动钮，默认可藏 | 打开 `#language-preference-panel` 选语言 | `hidden` 起步；该不该提供语言选择另有条件 | 无 | 无 | 无 | `LanguagePreferenceUI.test.js` | 顶栏展开组第二位：同一地球加「Language」字（随语言）。不是地图 | 中：名字会让人以为是地球仪功能 |
 | H-14 | `#confide-ear-chrome` / 倾听耳 / 耳是快捷，不是唯一入口 | 宽屏 | 倾诉快捷 | 首包默认不挂（#1997，`CONFIDE_USER_MOUNT_ENABLED` 为关）；`?confide=1` 或日后重新打开才显示 | 无（倾诉本身另有可见闸） | 无 | 无 | `ConfideEarChromeUI.test.js` | 右栏 Yin · Companionship 的快捷，完整页仍走倾诉 | 中 |
 | H-15 | `#onboarding-hint-help-center` / 宽屏帮助中心快捷 | 宽屏簇 | 与菜单里帮助中心同一张 | 快捷，不是唯一入口 | 无 | 无 | 无 | `helpCenterBesideQuestion.test.js` | ⋯ 里的帮助中心留下；首页不必再做一颗裸图标 | 低 |
 | H-16 | `#ft-narrow-help-btn` `data-proxy="help"` / 窄屏问号 | 窄屏底栏 | 产品简介 / 提示 | 仅窄屏 | 无 | 无 | 无 | `NarrowIdleShell` | 窄屏底栏保留 | 低 |
