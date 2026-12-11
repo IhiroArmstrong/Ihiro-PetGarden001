@@ -37,11 +37,18 @@ describe('homeLayoutV2DesignFreezeSkeleton', () => {
   it('locks Home v5 center proportions, greeting center band, and Yin stage fill', () => {
     assert.match(skeletonSrc, /HOME_V2_CENTER_FACE_BG[\s\S]*#D9D0BE[\s\S]*#E7E0CF/);
     assert.match(skeletonSrc, /HOME_V2_BEGIN_PRACTICE_BG[\s\S]*165, 130, 46/);
+    assert.match(skeletonSrc, /HOME_V2_BEGIN_PRACTICE_FONT_PX = 19/);
+    assert.match(skeletonSrc, /HOME_V2_BEGIN_PRACTICE_SHADOW[\s\S]*211, 199, 169/);
+    assert.match(
+      skeletonSrc,
+      /#ft-home-begin-practice[\s\S]*font-size: \$\{HOME_V2_BEGIN_PRACTICE_FONT_PX\}/
+    );
     assert.match(
       skeletonSrc,
       /#ft-home-idle-greeting[\s\S]*position: fixed[\s\S]*var\(--ft-v2-center-edge\)/
     );
     assert.match(skeletonSrc, /HOME_V2_IDLE_GREETING_FONT_PX = 19/);
+    assert.match(skeletonSrc, /HOME_V2_IDLE_GREETING_LETTER_SPACING/);
     assert.match(skeletonSrc, /HOME_V2_CENTER_STAGE_BG[\s\S]*#FCF9F2[\s\S]*#ECE6D8/);
     assert.match(
       skeletonSrc,

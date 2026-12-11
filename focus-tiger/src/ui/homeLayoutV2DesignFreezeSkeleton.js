@@ -37,8 +37,19 @@ export const HOME_V2_CENTER_FACE_BG =
 export const HOME_V2_BEGIN_PRACTICE_BG =
   'linear-gradient(180deg, rgb(165, 130, 46) 0%, rgb(142, 110, 33) 100%)';
 
+/** Begin Practice label cap height ≈19px; width ≈134px @1280×800. */
+export const HOME_V2_BEGIN_PRACTICE_FONT_PX = 19;
+export const HOME_V2_BEGIN_PRACTICE_FONT_WEIGHT = 700;
+
+/** Warm soft drop under the pill (baseline ≈#D3C7A9 against #EDE7D9). */
+export const HOME_V2_BEGIN_PRACTICE_SHADOW =
+  '0 5px 16px rgba(211, 199, 169, 0.58), 0 3px 8px rgba(163, 140, 95, 0.22)';
+
 /** Idle greeting type size (baseline measured cap height ≈19px). */
 export const HOME_V2_IDLE_GREETING_FONT_PX = 19;
+/** Letter-spacing to match baseline text width ≈224px @1280×800. */
+export const HOME_V2_IDLE_GREETING_LETTER_SPACING = '0.38px';
+export const HOME_V2_IDLE_GREETING_FONT_WEIGHT = 500;
 
 /** Outer center shell gradient (Home v5 measured @1280×800). */
 export const HOME_V2_CENTER_STAGE_BG =
@@ -551,7 +562,11 @@ function injectDesignFreezeStyles() {
       box-sizing: border-box;
       pointer-events: auto;
       background: ${HOME_V2_BEGIN_PRACTICE_BG};
-      box-shadow: 0 5px 16px rgba(44, 31, 20, 0.16);
+      font-size: ${HOME_V2_BEGIN_PRACTICE_FONT_PX}px !important;
+      font-weight: ${HOME_V2_BEGIN_PRACTICE_FONT_WEIGHT} !important;
+      line-height: ${HOME_V2_BEGIN_PRACTICE_FONT_PX}px !important;
+      letter-spacing: 0.01em !important;
+      box-shadow: ${HOME_V2_BEGIN_PRACTICE_SHADOW};
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} #ft-home-begin-practice:active:not(:disabled) {
       transform: translateX(-50%) scale(0.98) !important;
@@ -572,7 +587,8 @@ function injectDesignFreezeStyles() {
       text-align: center !important;
       font-size: ${HOME_V2_IDLE_GREETING_FONT_PX}px !important;
       line-height: ${HOME_V2_IDLE_GREETING_FONT_PX}px !important;
-      font-weight: 450;
+      font-weight: ${HOME_V2_IDLE_GREETING_FONT_WEIGHT} !important;
+      letter-spacing: ${HOME_V2_IDLE_GREETING_LETTER_SPACING} !important;
       color: rgba(44, 31, 20, 0.88);
       pointer-events: none;
     }
