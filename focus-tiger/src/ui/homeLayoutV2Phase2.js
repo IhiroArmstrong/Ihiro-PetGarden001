@@ -18,7 +18,7 @@ import {
   isHomeLayoutV2Enabled
 } from './homeLayoutV2Switch.js';
 import { syncHomeLayoutV2DesignFreezeSkeleton } from './homeLayoutV2DesignFreezeSkeleton.js';
-import { setHomeLayoutV2TopBarHandlers } from './homeLayoutV2TopBar.js';
+import { installHomeLayoutV2TopBarEntryHandlers } from './homeLayoutV2TopBar.js';
 import { HOME_V2_SKELETON_LEFT_TODAY_ID } from './homeLayoutV2DesignFreezeSkeleton.js';
 import {
   formatHomeV2PracticeDays,
@@ -399,14 +399,7 @@ export function syncHomeLayoutV2Phase2AfterHeatmap(heatmap, frame) {
       onOpenFavorites: () =>
         stores.wide?.openMenuGroup?.('MENU_GROUP_MY_FAVORITES')
     });
-    setHomeLayoutV2TopBarHandlers({
-      onSignIn: () => stores.wide?.proxyMenuItem?.('account'),
-      onLanguage: () => stores.wide?.handlers?.onLanguage?.(),
-      onSettings: () => stores.wide?.openMenuGroup?.('MENU_GROUP_PREFERENCES'),
-      onSound: () => stores.wide?.proxyMenuItem?.('sound'),
-      onFavorites: () => stores.wide?.openMenuGroup?.('MENU_GROUP_MY_FAVORITES'),
-      onNotifications: () => stores.wide?.proxyMenuItem?.('notifications')
-    });
+    installHomeLayoutV2TopBarEntryHandlers();
     phase2HandlersInstalled = true;
   }
 

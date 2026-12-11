@@ -689,7 +689,7 @@ export class WideIdleMoreMenu {
     this.moreBtn?.addEventListener('click', (e) => {
       e.stopPropagation();
       if (this._menuOpen) this.closeMenu();
-      else this.openMenu();
+      else this.openFullMoreMenu();
     });
     this.moreBtn?.addEventListener('focus', () => {
       if (this._moreOrGrabberRole() !== 'edge-recall') return;
@@ -1073,6 +1073,16 @@ export class WideIdleMoreMenu {
     this._expandedGroups = new Set([groupKey]);
     this._refreshItems();
     this._syncMenuLayers();
+  }
+
+  /** ⋯ → Preferences catalog only (v2 top-bar gear). */
+  openPreferencesCatalog() {
+    this.openMenuGroup('MENU_GROUP_PREFERENCES');
+  }
+
+  /** Full ⋯ radial / accordion — not the Preferences-only sheet. */
+  openFullMoreMenu() {
+    this.openMenu({ homeRailListOnly: false });
   }
 
   /**

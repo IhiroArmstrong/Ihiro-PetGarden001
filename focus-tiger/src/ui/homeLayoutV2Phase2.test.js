@@ -36,15 +36,16 @@ describe('homeLayoutV2Phase2 wiring', () => {
   });
 
   it('routes My favorites via top bar handlers', () => {
-    assert.match(phase2Src, /setHomeLayoutV2TopBarHandlers/);
-    assert.match(phase2Src, /onFavorites: \(\) =>\s*stores\.wide\?\.openMenuGroup\?\.\('MENU_GROUP_MY_FAVORITES'\)/);
-    assert.match(phase2Src, /onSettings: \(\) =>\s*stores\.wide\?\.openMenuGroup\?\.\('MENU_GROUP_PREFERENCES'\)/);
-    assert.match(phase2Src, /onSound: \(\) =>\s*stores\.wide\?\.proxyMenuItem\?\.\('sound'\)/);
-    assert.match(
-      phase2Src,
-      /onNotifications: \(\) =>\s*stores\.wide\?\.proxyMenuItem\?\.\('notifications'\)/
+    assert.match(phase2Src, /installHomeLayoutV2TopBarEntryHandlers/);
+    const topBarSrc = readFileSync(
+      join(dirname(fileURLToPath(import.meta.url)), 'homeLayoutV2TopBar.js'),
+      'utf8'
     );
-    assert.doesNotMatch(phase2Src, /onSettings: \(\) => stores\.wide\?\.openMenu\?\.\(\)/);
+    assert.match(topBarSrc, /onFavorites: \(\) => wide\.openMenuGroup\('MENU_GROUP_MY_FAVORITES'\)/);
+    assert.match(topBarSrc, /onSound: \(\) => wide\.proxyMenuItem\('sound'\)/);
+    assert.match(topBarSrc, /onSettings: \(\) => wide\.openPreferencesCatalog\(\)/);
+    assert.match(topBarSrc, /wide\.proxyMenuItem\('account'\)/);
+    assert.match(topBarSrc, /onNotifications: \(\) => wide\.proxyMenuItem\('notifications'\)/);
   });
 
   it('does not stamp phase2 chrome when v2 switch is off', () => {

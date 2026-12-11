@@ -19,6 +19,12 @@ import { maskEmailForAccount } from '../core/practiceBackup/maskEmailForAccount.
 
 export const HOME_V2_TOPBAR_ID = 'ft-home-v2-skeleton-topbar';
 export const HOME_V2_TOPBAR_STYLE_ID = 'ft-home-v2-topbar-styles';
+/** Compact chip height (Brief: align with Language / Sign in). */
+export const HOME_V2_TOPBAR_CHIP_HEIGHT_PX = 32;
+/** Top bar chrome height (chip + vertical padding). */
+export const HOME_V2_TOPBAR_HEIGHT_PX = 48;
+/** Gap between top bar bottom and three-zone columns (design-freeze). */
+export const HOME_V2_TOPBAR_BELOW_GAP_PX = 8;
 
 const GLOBE_ICON = `<svg class="ft-home-v2-topbar__globe" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3 12h18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M12 3c2.4 2.8 3.6 5.7 3.6 9s-1.2 6.2-3.6 9c-2.4-2.8-3.6-5.7-3.6-9S9.6 5.8 12 3z" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>`;
 
@@ -74,6 +80,24 @@ export function setHomeLayoutV2TopBarHandlers(handlers = {}) {
   }
 }
 
+let topBarEntryHandlersInstalled = false;
+
+/** Wire top-bar taps to wide idle chrome once phase-2 stores exist. */
+export function installHomeLayoutV2TopBarEntryHandlers() {
+  if (topBarEntryHandlersInstalled) return;
+  const wide = getHomeLayoutV2Phase2IdleStores()?.wide;
+  if (!wide) return;
+  setHomeLayoutV2TopBarHandlers({
+    onSignIn: () => wide.proxyMenuItem('account'),
+    onLanguage: () => wide.handlers?.onLanguage?.(),
+    onSettings: () => wide.openPreferencesCatalog(),
+    onSound: () => wide.proxyMenuItem('sound'),
+    onFavorites: () => wide.openMenuGroup('MENU_GROUP_MY_FAVORITES'),
+    onNotifications: () => wide.proxyMenuItem('notifications')
+  });
+  topBarEntryHandlersInstalled = true;
+}
+
 function wideStores() {
   return getHomeLayoutV2Phase2IdleStores()?.wide ?? null;
 }
@@ -90,7 +114,12 @@ function openLanguage() {
 
 function openSettings() {
   if (onSettings) onSettings();
-  else wideStores()?.openMenuGroup?.('MENU_GROUP_PREFERENCES');
+  else wideStores()?.openPreferencesCatalog?.();
+}
+
+function openSupport() {
+  const fab = document.getElementById('yin-support-fab');
+  fab?.click?.();
 }
 
 function openSound() {
@@ -99,8 +128,12 @@ function openSound() {
 }
 
 function openSignIn() {
-  if (onSignIn) onSignIn();
-  else wideStores()?.proxyMenuItem?.('account');
+  if (onSignIn) {
+    onSignIn();
+    return;
+  }
+  const wide = wideStores();
+  if (wide?.proxyMenuItem) wide.proxyMenuItem('account');
 }
 
 function openNotifications() {
@@ -117,6 +150,10 @@ function ensureTopBarStyles() {
   const style = document.createElement('style');
   style.id = HOME_V2_TOPBAR_STYLE_ID;
   style.textContent = `
+    body.ft-home-layout-v2 {
+      --ft-v2-topbar-height: ${HOME_V2_TOPBAR_HEIGHT_PX}px;
+      --ft-v2-topbar-gap: ${HOME_V2_TOPBAR_BELOW_GAP_PX}px;
+    }
     body.ft-home-layout-v2 #${HOME_V2_TOPBAR_ID} {
       position: fixed;
       left: 0;
@@ -125,9 +162,9 @@ function ensureTopBarStyles() {
       z-index: ${Z.CLUSTER + 2};
       display: flex;
       align-items: center;
-      height: 64px;
-      min-height: 64px;
-      max-height: 64px;
+      height: var(--ft-v2-topbar-height);
+      min-height: var(--ft-v2-topbar-height);
+      max-height: var(--ft-v2-topbar-height);
       padding: 0 max(12px, env(safe-area-inset-right, 0px)) 0
         max(12px, env(safe-area-inset-left, 0px));
       box-sizing: border-box;
@@ -163,7 +200,7 @@ function ensureTopBarStyles() {
       position: absolute;
       right: max(12px, env(safe-area-inset-right, 0px));
       top: 0;
-      height: 64px;
+      height: var(--ft-v2-topbar-height);
       display: inline-flex;
       align-items: center;
       justify-content: flex-end;
@@ -175,16 +212,15 @@ function ensureTopBarStyles() {
     body.ft-home-layout-v2 .ft-home-v2-topbar__chip,
     body.ft-home-layout-v2 .ft-home-v2-topbar__note,
     body.ft-home-layout-v2 #ft-wide-more-btn,
-    body.ft-home-layout-v2 #ft-home-v2-topbar-support-slot .yin-support-fab,
     body.ft-home-layout-v2 #ft-home-v2-topbar-notif-slot .ft-in-app-notifications-btn {
       box-sizing: border-box;
-      min-width: 44px;
-      min-height: 44px;
+      min-width: ${HOME_V2_TOPBAR_CHIP_HEIGHT_PX}px;
+      min-height: ${HOME_V2_TOPBAR_CHIP_HEIGHT_PX}px;
     }
     body.ft-home-layout-v2 .ft-home-v2-topbar__toggle {
       position: relative;
-      width: 44px;
-      height: 44px;
+      width: ${HOME_V2_TOPBAR_CHIP_HEIGHT_PX}px;
+      height: ${HOME_V2_TOPBAR_CHIP_HEIGHT_PX}px;
       padding: 0;
       border-radius: 999px;
       border: 1px solid rgba(139, 115, 85, 0.18);
@@ -221,8 +257,9 @@ function ensureTopBarStyles() {
     }
     body.ft-home-layout-v2 .ft-home-v2-topbar__chip {
       box-sizing: border-box;
-      min-height: 44px;
-      padding: 6px 12px;
+      height: ${HOME_V2_TOPBAR_CHIP_HEIGHT_PX}px;
+      min-height: ${HOME_V2_TOPBAR_CHIP_HEIGHT_PX}px;
+      padding: 0 12px;
       border-radius: 999px;
       border: 1px solid rgba(139, 115, 85, 0.16);
       background: rgba(255, 252, 245, 0.78);
@@ -239,9 +276,9 @@ function ensureTopBarStyles() {
     }
     body.ft-home-layout-v2 .ft-home-v2-topbar__chip.icon-only,
     body.ft-home-layout-v2 .ft-home-v2-topbar__note {
-      width: 44px;
-      min-width: 44px;
-      height: 44px;
+      width: ${HOME_V2_TOPBAR_CHIP_HEIGHT_PX}px;
+      min-width: ${HOME_V2_TOPBAR_CHIP_HEIGHT_PX}px;
+      height: ${HOME_V2_TOPBAR_CHIP_HEIGHT_PX}px;
       padding: 0;
       display: inline-flex;
       align-items: center;
@@ -286,8 +323,8 @@ function ensureTopBarStyles() {
       position: static !important;
       top: auto !important;
       right: auto !important;
-      width: 44px;
-      height: 44px;
+      width: ${HOME_V2_TOPBAR_CHIP_HEIGHT_PX}px;
+      height: ${HOME_V2_TOPBAR_CHIP_HEIGHT_PX}px;
       overflow: visible;
       flex: 0 0 auto;
     }
@@ -295,30 +332,18 @@ function ensureTopBarStyles() {
       display: none !important;
     }
     body.ft-home-layout-v2 #ft-wide-more-btn {
-      width: 44px;
-      height: 44px;
-      min-width: 44px;
-      min-height: 44px;
-      font-size: 16px;
+      width: ${HOME_V2_TOPBAR_CHIP_HEIGHT_PX}px;
+      height: ${HOME_V2_TOPBAR_CHIP_HEIGHT_PX}px;
+      min-width: ${HOME_V2_TOPBAR_CHIP_HEIGHT_PX}px;
+      min-height: ${HOME_V2_TOPBAR_CHIP_HEIGHT_PX}px;
+      font-size: 14px;
       letter-spacing: 0;
       display: inline-flex;
       align-items: center;
       justify-content: center;
     }
-    body.ft-home-layout-v2.ft-home-v2-topbar-expanded #ft-home-v2-topbar-support-slot .yin-support-fab,
-    body.ft-home-layout-v2.ft-home-v2-topbar-expanded #ft-home-v2-topbar-support-slot [data-testid='yin-support-fab'] {
-      position: static !important;
-      top: auto !important;
-      right: auto !important;
-      max-width: min(220px, 28vw);
-      margin: 0;
-    }
-    body.ft-home-layout-v2.ft-home-v2-topbar-expanded #ft-home-v2-topbar-support-slot .yin-support-fab__label {
-      max-width: 9em !important;
-      opacity: 1 !important;
-    }
-    body.ft-home-layout-v2:not(.ft-home-v2-topbar-expanded) #yin-support-fab,
-    body.ft-home-layout-v2:not(.ft-home-v2-topbar-expanded) [data-testid='yin-support-fab'] {
+    body.ft-home-layout-v2 #yin-support-fab,
+    body.ft-home-layout-v2 [data-testid='yin-support-fab'] {
       display: none !important;
     }
     body.ft-home-layout-v2 #ft-home-v2-topbar-support-slot:empty {
@@ -329,8 +354,8 @@ function ensureTopBarStyles() {
       display: inline-flex !important;
       align-items: center;
       justify-content: center;
-      width: 44px;
-      height: 44px;
+      width: ${HOME_V2_TOPBAR_CHIP_HEIGHT_PX}px;
+      height: ${HOME_V2_TOPBAR_CHIP_HEIGHT_PX}px;
       padding: 0;
       font-size: 0;
       color: rgba(74, 58, 40, 0.92);
@@ -359,7 +384,7 @@ function ensureTopBarStyles() {
     body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-right,
     body.ft-home-layout-v2.ft-home-v2-tablet #ft-home-v2-left,
     body.ft-home-layout-v2.ft-home-v2-tablet #ft-home-v2-right {
-      top: 64px;
+      top: calc(var(--ft-v2-topbar-height) + var(--ft-v2-topbar-gap));
     }
   `;
   document.head.appendChild(style);
@@ -417,6 +442,12 @@ function ensureTopBarDom(bar) {
   const supportSlot = document.createElement('span');
   supportSlot.id = 'ft-home-v2-topbar-support-slot';
   supportSlot.dataset.testid = 'ft-home-v2-topbar-support-slot';
+  const supportBtn = document.createElement('button');
+  supportBtn.type = 'button';
+  supportBtn.className = 'ft-home-v2-topbar__chip ft-home-v2-topbar__support';
+  supportBtn.dataset.testid = 'ft-home-v2-topbar-support';
+  supportBtn.addEventListener?.('click', () => openSupport());
+  supportSlot.appendChild(supportBtn);
 
   const notifSlot = document.createElement('span');
   notifSlot.id = 'ft-home-v2-topbar-notif-slot';
@@ -580,12 +611,6 @@ function reparentChromeIntoTopBar() {
   const bar = document.getElementById(HOME_V2_TOPBAR_ID);
   if (!bar) return;
 
-  const supportSlot = document.getElementById('ft-home-v2-topbar-support-slot');
-  const fab = document.getElementById('yin-support-fab');
-  if (supportSlot && fab && expanded && fab.parentElement !== supportSlot) {
-    supportSlot.appendChild(fab);
-  }
-
   const notifSlot = document.getElementById('ft-home-v2-topbar-notif-slot');
   const notifBtn = document.getElementById('ft-in-app-notifications-btn');
   const notifFallback = document.getElementById('ft-home-v2-topbar-notifications');
@@ -624,6 +649,12 @@ function paintTopBarLabels() {
     const text = lang.querySelector?.('.ft-home-v2-topbar__lang-label');
     if (text) text.textContent = label;
     lang.setAttribute('aria-label', label);
+  }
+  const support = bar.querySelector('[data-testid="ft-home-v2-topbar-support"]');
+  if (support) {
+    const label = t('SUPPORT_FAB_LABEL');
+    support.textContent = label;
+    support.setAttribute('aria-label', t('SUPPORT_FAB_ARIA'));
   }
   const settings = bar.querySelector('[data-testid="ft-home-v2-topbar-settings"]');
   if (settings) settings.setAttribute('aria-label', t('HOME_V2_TOPBAR_SETTINGS'));
@@ -699,6 +730,7 @@ export function syncHomeLayoutV2TopBar(enabled) {
     else document.body?.appendChild(bar);
   }
   ensureTopBarDom(bar);
+  installHomeLayoutV2TopBarEntryHandlers();
   if (!localeUnsub) {
     localeUnsub = onLocaleChange(() => paintTopBarLabels());
   }

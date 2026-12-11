@@ -24,9 +24,9 @@ describe('home layout v2 top bar source', () => {
     assert.doesNotMatch(src, /HOME_V2_TOPBAR_EXPANDED_STORAGE_KEY/);
   });
 
-  it('keeps a 44px hit target and does not park the expand group in document flow', () => {
-    assert.match(src, /min-width: 44px/);
-    assert.match(src, /min-height: 44px/);
+  it('keeps a 32px compact chip height and does not park the expand group in document flow', () => {
+    assert.match(src, /HOME_V2_TOPBAR_CHIP_HEIGHT_PX = 32/);
+    assert.match(src, /min-height: \$\{HOME_V2_TOPBAR_CHIP_HEIGHT_PX\}px/);
     assert.match(src, /\.ft-home-v2-topbar__tools \{[\s\S]*position: absolute/);
     assert.match(src, /right: max\(12px, env\(safe-area-inset-right, 0px\)\)/);
   });
@@ -44,9 +44,17 @@ describe('home layout v2 top bar source', () => {
     assert.ok(expand > 0 && resident > expand && tools > resident);
   });
 
-  it('opens the menu Sound path and the preferences group, with a gear icon', () => {
-    assert.match(src, /proxyMenuItem\?\.\('sound'\)/);
-    assert.match(src, /openMenuGroup\?\.\('MENU_GROUP_PREFERENCES'\)/);
+  it('routes Sign in through the wide menu account proxy', () => {
+    assert.match(src, /const wide = wideStores\(\)/);
+    assert.match(src, /wide\.proxyMenuItem\('account'\)/);
+    assert.doesNotMatch(src, /getHomeLayoutV2Phase2IdleStores\(\)\?\.proxyMenuItem/);
+  });
+
+  it('opens the menu Sound path and the preferences catalog, with a gear icon', () => {
+    assert.match(src, /wideStores\(\)\?\.proxyMenuItem\?\.\('sound'\)/);
+    assert.match(src, /openPreferencesCatalog/);
+    assert.match(src, /ft-home-v2-topbar-support/);
+    assert.doesNotMatch(src, /supportSlot\.appendChild\(fab\)/);
     assert.match(src, /class="ft-home-v2-topbar__gear"/);
     assert.doesNotMatch(src, /ambient-soundscape__fab'\)/);
     assert.doesNotMatch(src, /appendChild\(soundBtn\)/);
