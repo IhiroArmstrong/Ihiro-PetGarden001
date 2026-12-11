@@ -64,6 +64,7 @@ describe('home layout M1 center', () => {
     assert.match(skeleton, /HOME_V2_CENTER_GREETING_TOP_RATIO = 0\.822/);
     assert.match(skeleton, /HOME_V2_CENTER_BUTTON_TOP_RATIO = 0\.873/);
     assert.match(skeleton, /#ft-home-idle-greeting[\s\S]*text-align:\s*center/);
+    assert.match(skeleton, /#ft-home-idle-greeting[\s\S]*var\(--ft-v2-center-edge\)/);
     assert.match(skeleton, /#ft-wide-home-ctas[\s\S]*var\(--ft-v2-center-edge\)/);
     assert.doesNotMatch(skeleton, /--ft-v2-side:\s*\d+px/);
     assert.doesNotMatch(skeleton, /--ft-v2-bottom:\s*\d+px/);

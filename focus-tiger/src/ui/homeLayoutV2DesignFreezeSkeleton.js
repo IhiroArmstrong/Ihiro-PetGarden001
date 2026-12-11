@@ -29,8 +29,16 @@ export const HOME_V2_SKELETON_LEFT_TODAY_ID = 'ft-home-v2-skeleton-left-today';
 export const HOME_V2_SKELETON_LEFT_WHERE_ID = 'ft-home-v2-skeleton-left-where';
 export const HOME_V2_CENTER_STAGE_ID = 'ft-home-v2-center-stage';
 
-/** Warm fill behind Yin on `#sprite-stage` (Home v5 §中间); flat — no strong top/bottom gradient. */
-export const HOME_V2_CENTER_FACE_BG = '#DFD7C5';
+/** Warm fill behind Yin on `#sprite-stage` — light horizontal vignette (not vertical). */
+export const HOME_V2_CENTER_FACE_BG =
+  'linear-gradient(90deg, #D9D0BE 0%, #E7E0CF 50%, #D9D0BE 100%)';
+
+/** Begin Practice pill (Home v5 @1280×800). */
+export const HOME_V2_BEGIN_PRACTICE_BG =
+  'linear-gradient(180deg, rgb(165, 130, 46) 0%, rgb(142, 110, 33) 100%)';
+
+/** Idle greeting type size (baseline measured cap height ≈19px). */
+export const HOME_V2_IDLE_GREETING_FONT_PX = 19;
 
 /** Outer center shell gradient (Home v5 measured @1280×800). */
 export const HOME_V2_CENTER_STAGE_BG =
@@ -542,21 +550,31 @@ function injectDesignFreezeStyles() {
       padding: 0 16px !important;
       box-sizing: border-box;
       pointer-events: auto;
-      background: #8d6b32;
+      background: ${HOME_V2_BEGIN_PRACTICE_BG};
+      box-shadow: 0 5px 16px rgba(44, 31, 20, 0.16);
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} #ft-home-begin-practice:active:not(:disabled) {
+      transform: translateX(-50%) scale(0.98) !important;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} #ft-home-idle-greeting {
       display: block !important;
-      position: absolute !important;
-      top: calc(100% * ${HOME_V2_CENTER_GREETING_TOP_RATIO}) !important;
-      left: 0 !important;
-      right: 0 !important;
+      position: fixed !important;
+      top: calc(
+        var(--ft-v2-top, 64px) +
+          var(--ft-v2-center-stage-h) * ${HOME_V2_CENTER_GREETING_TOP_RATIO}
+      ) !important;
+      left: var(--ft-v2-center-edge) !important;
+      right: var(--ft-v2-center-edge) !important;
       width: auto !important;
-      margin: 0;
-      text-align: center;
-      font-size: 1.05rem;
-      line-height: 1.2;
+      max-width: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      text-align: center !important;
+      font-size: ${HOME_V2_IDLE_GREETING_FONT_PX}px !important;
+      line-height: ${HOME_V2_IDLE_GREETING_FONT_PX}px !important;
+      font-weight: 450;
       color: rgba(44, 31, 20, 0.88);
-      pointer-events: auto;
+      pointer-events: none;
     }
   `;
   document.head.appendChild(style);
