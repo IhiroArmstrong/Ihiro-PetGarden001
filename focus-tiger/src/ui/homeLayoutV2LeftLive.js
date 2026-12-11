@@ -231,6 +231,8 @@ export function watchHomeLayoutV2CalmFace(doc = document) {
  * Copy weekday labels and lit/today marks from the existing heatmap.
  * @param {Document | { getElementById?: Function, querySelector?: Function }} [doc]
  */
+let lastHomeV2WeekDotsSig = "";
+
 export function syncHomeLayoutV2WeekDots(doc = document) {
   if (!doc?.getElementById || !doc.querySelector) return;
   const heatmap = doc.getElementById('weekly-practice-heatmap');

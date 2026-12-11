@@ -116,5 +116,7 @@ describe('homeLayoutV2Phase2 exports', () => {
     assert.doesNotMatch(afterFn, /liveSessionMinutes:/);
     assert.match(phase2Src, /resolveHomeV2HeldLiveMinutes/);
     assert.match(phase2Src, /heldLiveSessionMinutes/);
+    assert.match(phase2Src, /homeV2JourneyDetailDirty/);
+    assert.match(phase2Src, /lastJourneyDetailRefreshOpts/);
   });
 });

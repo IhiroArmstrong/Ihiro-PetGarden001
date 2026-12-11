@@ -108,6 +108,14 @@ export class GrowthJourneyDetailUI {
     this._open = false;
     /** @type {HTMLElement | null} */
     this._v2WhereScrollHost = null;
+    /** @type {number} */
+    this._v2WhereScrollTopMemory = 0;
+    /** @type {((event: Event) => void) | null} */
+    this._v2WhereScrollListener = null;
+    /** @type {number} */
+    this._v2WhereScrollPinTop = 0;
+    /** @type {number} */
+    this._v2WhereScrollPinRaf = 0;
     /** @type {ReturnType<typeof setTimeout> | null} */
     this._hideTimer = null;
 
@@ -235,7 +243,7 @@ export class GrowthJourneyDetailUI {
     this._injectStyles();
     this._syncDock();
     this._unsubLocale = onLocaleChange(() => {
-      if (this._open) this._refresh();
+      if (this._open || this._v2WhereScrollHost) this._refresh();
     });
     this._refresh();
   }
@@ -255,6 +263,88 @@ export class GrowthJourneyDetailUI {
     if (this._v2WhereScrollHost || this._open) this._refresh();
   }
 
+  /** @param {HTMLElement | null} host */
+  _captureV2WhereScroll(host = this._v2WhereScrollHost) {
+    if (!host) return;
+    const top = Math.max(0, Number(host.scrollTop) || 0);
+    if (top > 0) {
+      this._v2WhereScrollTopMemory = top;
+      if (host.dataset) host.dataset.ftSavedScrollTop = String(top);
+    }
+  }
+
+  /** @param {HTMLElement | null} host */
+  _restoreV2WhereScroll(host = this._v2WhereScrollHost) {
+    if (!host) return;
+    const top = Math.max(0, Number(this._v2WhereScrollTopMemory) || 0);
+    if (top <= 0) return;
+    const apply = () => {
+      host.scrollTop = top;
+    };
+    apply();
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(() => {
+        apply();
+        requestAnimationFrame(apply);
+      });
+    }
+    if (top > 2) {
+      this._v2WhereScrollPinTop = top;
+      this._startV2WhereScrollPinLoop();
+    }
+  }
+
+  /** @param {HTMLElement} host */
+  _bindV2WhereScroll(host) {
+    if (this._v2WhereScrollHost && this._v2WhereScrollHost !== host) {
+      this._unbindV2WhereScroll();
+    }
+    this._v2WhereScrollHost = host;
+    if (this._v2WhereScrollListener) return;
+    this._v2WhereScrollListener = () => {
+      const top = Math.max(0, Number(host.scrollTop) || 0);
+      if (top <= 2) {
+        this._v2WhereScrollPinTop = 0;
+        return;
+      }
+      this._v2WhereScrollPinTop = top;
+      this._captureV2WhereScroll(host);
+      if (host.dataset) host.dataset.ftSavedScrollTop = String(top);
+      this._startV2WhereScrollPinLoop();
+    };
+    host.addEventListener?.('scroll', this._v2WhereScrollListener, { passive: true });
+  }
+
+  _startV2WhereScrollPinLoop() {
+    if (this._v2WhereScrollPinRaf) return;
+    const tick = () => {
+      this._v2WhereScrollPinRaf = 0;
+      const host = this._v2WhereScrollHost;
+      const pin = Math.max(0, Number(this._v2WhereScrollPinTop) || 0);
+      if (!host || pin <= 0) return;
+      if (host.scrollTop !== pin) host.scrollTop = pin;
+      this._v2WhereScrollPinRaf = requestAnimationFrame(tick);
+    };
+    this._v2WhereScrollPinRaf = requestAnimationFrame(tick);
+  }
+
+  _stopV2WhereScrollPinLoop() {
+    if (this._v2WhereScrollPinRaf && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(this._v2WhereScrollPinRaf);
+    }
+    this._v2WhereScrollPinRaf = 0;
+    this._v2WhereScrollPinTop = 0;
+  }
+
+  _unbindV2WhereScroll() {
+    this._stopV2WhereScrollPinLoop();
+    const host = this._v2WhereScrollHost;
+    if (host && this._v2WhereScrollListener) {
+      host.removeEventListener?.('scroll', this._v2WhereScrollListener);
+    }
+    this._v2WhereScrollListener = null;
+  }
+
   /**
    * Embed detail body (no title, track, or stage labels) into the v2 Where card.
    * @param {HTMLElement} whereCardBody `.ft-home-v2-design-card__body`
@@ -268,9 +358,12 @@ export class GrowthJourneyDetailUI {
       scroll.dataset.testid = 'ft-home-v2-where-detail-scroll';
       whereCardBody.appendChild(scroll);
     }
-    if (this._v2WhereScrollHost === scroll) return;
+    if (this._v2WhereScrollHost === scroll) {
+      this._bindV2WhereScroll(scroll);
+      return;
+    }
     this._unmountHomeV2Where();
-    this._v2WhereScrollHost = scroll;
+    this._bindV2WhereScroll(scroll);
     for (const key of HOME_V2_WHERE_INLINE_ORDER) {
       const el = this[key];
       if (el && el.parentElement !== scroll) scroll.appendChild(el);
@@ -281,6 +374,7 @@ export class GrowthJourneyDetailUI {
   }
 
   _unmountHomeV2Where() {
+    this._unbindV2WhereScroll();
     if (!this._v2WhereScrollHost) return;
     const anchor = this.closeBtn;
     for (const key of HOME_V2_WHERE_INLINE_ORDER) {
@@ -299,6 +393,8 @@ export class GrowthJourneyDetailUI {
 
   open() {
     if (typeof document !== 'undefined' && document.body?.classList?.contains?.('ft-home-layout-v2') && this._v2WhereScrollHost) {
+      this._stopV2WhereScrollPinLoop();
+      this._v2WhereScrollTopMemory = 0;
       this._refresh();
       this._v2WhereScrollHost.scrollTop = 0;
       return;
@@ -334,7 +430,7 @@ export class GrowthJourneyDetailUI {
 
   _refresh() {
     const v2Scroll = this._v2WhereScrollHost;
-    const savedScrollTop = v2Scroll ? v2Scroll.scrollTop : 0;
+    this._captureV2WhereScroll(v2Scroll);
     const practiceDates = this.handlers.getPracticeDates?.() ?? [];
     const model = growthJourneyDetailModel({
       eligibleMinutes: this.handlers.getEligibleMinutes?.() ?? 0,
@@ -396,7 +492,7 @@ export class GrowthJourneyDetailUI {
     this._refreshGoals();
     this._refreshNotebook();
     this._refreshPaper(practiceDates);
-    if (v2Scroll) v2Scroll.scrollTop = savedScrollTop;
+    this._restoreV2WhereScroll(v2Scroll);
   }
 
   _refreshGoals() {

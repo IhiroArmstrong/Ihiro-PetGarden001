@@ -402,6 +402,7 @@ function injectDesignFreezeStyles() {
       padding-right: 2px;
       gap: 8px;
       -webkit-overflow-scrolling: touch;
+      overflow-anchor: none;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS}
       #ft-home-v2-skeleton-left-where
@@ -447,6 +448,15 @@ function injectDesignFreezeStyles() {
       inset: auto !important;
       left: auto !important;
       top: auto !important;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS}
+      #ft-home-v2-skeleton-left-where
+      .growth-journey-detail__lotus-row[hidden] {
+      display: none !important;
+      min-height: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: hidden !important;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS}
       #ft-home-v2-skeleton-left-where
@@ -924,7 +934,7 @@ function syncLeftSlots(left) {
     tuckNodesInto(body, [...spec.nodeIds]);
     if (spec.id === HOME_V2_SKELETON_LEFT_CALM_ID) ensureCalmFace(body);
     if (spec.id === HOME_V2_SKELETON_LEFT_WHERE_ID) ensureWhereFace(body);
-    left.appendChild(slot);
+    if (slot.parentElement !== left) left.appendChild(slot);
   }
 }
 

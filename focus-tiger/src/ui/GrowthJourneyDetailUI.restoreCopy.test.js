@@ -21,8 +21,11 @@ describe('Where you are restore copy wiring', () => {
   });
 
   it('preserves v2 Where scroll position across refresh', () => {
-    assert.match(src, /const savedScrollTop = v2Scroll \? v2Scroll\.scrollTop : 0/);
-    assert.match(src, /if \(v2Scroll\) v2Scroll\.scrollTop = savedScrollTop/);
+    assert.match(src, /_captureV2WhereScroll/);
+    assert.match(src, /_restoreV2WhereScroll/);
+    assert.match(src, /_v2WhereScrollTopMemory/);
+    assert.match(src, /_startV2WhereScrollPinLoop/);
+    assert.match(src, /addEventListener\?\.\('scroll'/);
     assert.doesNotMatch(src, /_v2WhereScrollHost\.scrollIntoView/);
   });
 });

@@ -32,11 +32,28 @@ export class LotusPondChrome {
    */
   renderQuiet(count, src) {
     if (!this.root) return;
-    this.root.replaceChildren();
     const n = Math.max(0, Math.floor(Number(count)) || 0);
+    const existing = this.getPlantedCount();
+    if (n === 0) {
+      if (existing === 0 && this.root.hidden) return;
+    } else if (existing === n && !this.root.hidden) {
+      return;
+    }
+    /** @type {HTMLElement | null} */
+    const scrollHost = this.root.closest?.('.ft-home-v2-where-detail-scroll') ?? null;
+    const savedScrollTop = scrollHost ? Math.max(0, Number(scrollHost.scrollTop) || 0) : 0;
+    this.root.replaceChildren();
     this.root.hidden = n === 0;
     for (let i = 0; i < n; i += 1) {
       this.plantBloom(i, src, { quiet: true });
+    }
+    if (!scrollHost || savedScrollTop <= 0) return;
+    const restore = () => {
+      scrollHost.scrollTop = savedScrollTop;
+    };
+    restore();
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => requestAnimationFrame(restore));
     }
   }
 

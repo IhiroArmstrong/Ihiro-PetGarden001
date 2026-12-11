@@ -341,6 +341,7 @@ describe('Left column original UI chrome', () => {
 
   it('allows Where detail to scroll inside the card', () => {
     assert.match(skeletonSrc, /ft-home-v2-where-detail-scroll/);
+    assert.match(skeletonSrc, /slot\.parentElement !== left/);
   });
 
   it('paints week cells as rounded squares like the heatmap', () => {
@@ -369,6 +370,10 @@ describe('Left column original UI chrome', () => {
     assert.doesNotMatch(
       skeletonSrc,
       /growth-journey-detail__lotus-row[\s\S]{0,400}order:\s*\d/
+    );
+    assert.match(
+      skeletonSrc,
+      /growth-journey-detail__lotus-row\[hidden\][\s\S]*display: none !important/
     );
   });
 });

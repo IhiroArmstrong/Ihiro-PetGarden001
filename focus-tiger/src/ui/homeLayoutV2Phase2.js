@@ -66,6 +66,75 @@ let lastSyncOpts = null;
 let heldLiveSessionMinutes = 0;
 /** `aggregate.todayMinutes` from the previous sync (day roll / record). */
 let lastTodayMinutesForHold = 0;
+/** @type {Parameters<typeof syncHomeLayoutV2Phase2>[0] | null} */
+let lastJourneyDetailRefreshOpts = null;
+
+/**
+ * Whether embedded Where journey copy must refresh (skip HUD-only Today ticks).
+ * @param {Parameters<typeof syncHomeLayoutV2Phase2>[0] | null} prev
+ * @param {Parameters<typeof syncHomeLayoutV2Phase2>[0] | null} next
+ */
+function homeV2JourneyDetailDirty(prev, next) {
+  if (!next) return false;
+  if (!prev) return true;
+  return (
+    Boolean(prev.chromeVisible) !== Boolean(next.chromeVisible) ||
+    Number(prev.eligibleMinutes) !== Number(next.eligibleMinutes) ||
+    prev.stageFloor !== next.stageFloor ||
+    Number(prev.aggregate?.todayMinutes) !== Number(next.aggregate?.todayMinutes) ||
+    Boolean(prev.aggregate?.todayCompleted) !== Boolean(next.aggregate?.todayCompleted) ||
+    Number(prev.aggregate?.lifetimeMinutes) !== Number(next.aggregate?.lifetimeMinutes)
+  );
+}
+let heldHomeV2WhereScrollTop = 0;
+
+function captureHomeV2WhereScrollEl(scroll) {
+  if (!scroll) return;
+  const top = Math.max(0, Number(scroll.scrollTop) || 0);
+  if (top > 0) heldHomeV2WhereScrollTop = top;
+}
+
+function restoreHomeV2WhereScrollEl(scroll) {
+  if (!scroll) return;
+  const saved = Math.max(0, Number(heldHomeV2WhereScrollTop) || 0);
+  if (saved <= 0) return;
+  const apply = () => {
+    scroll.scrollTop = saved;
+  };
+  apply();
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(() => requestAnimationFrame(apply));
+  }
+}
+
+
+
+function isSameHomeV2Phase2SyncOpts(prev, next) {
+  if (!prev || !next) return false;
+  return JSON.stringify(prev) === JSON.stringify(next);
+}
+function isHomeV2LiveTodayOnlyTick(prev, next) {
+  if (!prev || !next) return false;
+  return (
+    Boolean(prev.chromeVisible) === Boolean(next.chromeVisible) &&
+    Number(prev.eligibleMinutes) === Number(next.eligibleMinutes) &&
+    prev.stageFloor === next.stageFloor &&
+    Number(prev.aggregate?.todayMinutes) === Number(next.aggregate?.todayMinutes) &&
+    Boolean(prev.aggregate?.todayCompleted) === Boolean(next.aggregate?.todayCompleted) &&
+    Number(prev.aggregate?.lifetimeMinutes) === Number(next.aggregate?.lifetimeMinutes) &&
+    Boolean(prev.homeCtasVisible) === Boolean(next.homeCtasVisible) &&
+    Number(prev.liveSessionMinutes) !== Number(next.liveSessionMinutes)
+  );
+}
+
+function queryHomeV2WhereScrollEl() {
+  return (
+    document
+      .getElementById('ft-home-v2-skeleton-left-where')
+      ?.querySelector?.('.ft-home-v2-where-detail-scroll') ?? null
+  );
+}
+
 
 /**
  * @param {{ onOpenJourney?: () => void, onOpenFavorites?: () => void }} handlers
@@ -339,7 +408,11 @@ function syncFavoritesShortcut(show, homeCtasVisible) {
 export function syncHomeLayoutV2Phase2(opts) {
   if (typeof document === 'undefined') return;
   const v2 = isHomeLayoutV2Enabled();
+  const stores = getHomeLayoutV2Phase2IdleStores();
+  const journeyDetail = stores?.growthJourneyDetailUI;
   const showChrome = Boolean(v2 && opts.chromeVisible);
+  const whereScrollEl = v2 ? queryHomeV2WhereScrollEl() : null;
+  captureHomeV2WhereScrollEl(whereScrollEl);
   const showToday = Boolean(v2);
   const todayMinutes = Math.max(0, Number(opts.aggregate?.todayMinutes) || 0);
   const liveSessionMinutes = resolveHomeV2HeldLiveMinutes({
@@ -352,7 +425,25 @@ export function syncHomeLayoutV2Phase2(opts) {
   });
   heldLiveSessionMinutes = liveSessionMinutes;
   lastTodayMinutesForHold = todayMinutes;
-  lastSyncOpts = { ...opts, liveSessionMinutes };
+  const prevSyncOpts = lastSyncOpts;
+  const nextSyncOpts = { ...opts, liveSessionMinutes };
+  if (v2 && prevSyncOpts && isSameHomeV2Phase2SyncOpts(prevSyncOpts, nextSyncOpts)) {
+    captureHomeV2WhereScrollEl(queryHomeV2WhereScrollEl());
+    restoreHomeV2WhereScrollEl(queryHomeV2WhereScrollEl());
+    return;
+  }
+  lastSyncOpts = nextSyncOpts;
+  if (
+    v2 &&
+    prevSyncOpts &&
+    isHomeV2LiveTodayOnlyTick(prevSyncOpts, lastSyncOpts)
+  ) {
+    captureHomeV2WhereScrollEl(queryHomeV2WhereScrollEl());
+    const leftFast = document.getElementById(HOME_LAYOUT_V2_REGION_IDS.left);
+    syncLeftAggregate(leftFast, showToday, opts.aggregate, liveSessionMinutes);
+    restoreHomeV2WhereScrollEl(queryHomeV2WhereScrollEl());
+    return;
+  }
   const homeCtasVisible =
     opts.homeCtasVisible !== undefined ? Boolean(opts.homeCtasVisible) : showChrome;
 
@@ -392,15 +483,19 @@ export function syncHomeLayoutV2Phase2(opts) {
     syncHomeLayoutV2WeekDots(document);
   }
   if (showToday) {
-    const detail = getHomeLayoutV2Phase2IdleStores()?.growthJourneyDetailUI;
+    const detail = journeyDetail;
     const whereBody = document
       .getElementById('ft-home-v2-skeleton-left-where')
       ?.querySelector?.('.ft-home-v2-design-card__body');
     if (detail && whereBody) {
       detail.mountIntoHomeV2Where(whereBody);
-      detail.refreshIfOpen();
+      if (homeV2JourneyDetailDirty(lastJourneyDetailRefreshOpts, lastSyncOpts)) {
+        detail.refreshIfOpen();
+        lastJourneyDetailRefreshOpts = { ...lastSyncOpts };
+      }
     }
   }
+  restoreHomeV2WhereScrollEl(whereScrollEl);
 }
 
 /**
@@ -418,14 +513,19 @@ export function syncHomeLayoutV2Phase2LiveToday(liveSessionMinutes) {
 /** @returns {void} */
 export function resetHomeLayoutV2Phase2ForTests() {
   lastSyncOpts = null;
+  lastJourneyDetailRefreshOpts = null;
+  heldHomeV2WhereScrollTop = 0;
   heldLiveSessionMinutes = 0;
   lastTodayMinutesForHold = 0;
+  lastHeatmapPhase2FrameKey = '';
 }
 
 /** @type {(() => void) | null} */
 let boundOpenJourney = null;
 let phase2HandlersInstalled = false;
 let heatmapListenerBound = false;
+/** @type {string} */
+let lastHeatmapPhase2FrameKey = '';
 
 /**
  * @returns {void}
@@ -470,6 +570,24 @@ export function syncHomeLayoutV2Phase2AfterHeatmap(heatmap, frame) {
     practiceDaysStore: stores.practiceDaysStore,
     dailyCompletionStore: stores.dailyCompletionStore
   });
+  const heatmapRoot = typeof document !== 'undefined' ? document.getElementById('weekly-practice-heatmap') : null;
+  const heatSig = heatmapRoot
+    ? Array.from(heatmapRoot.querySelectorAll?.('.weekly-practice-heatmap__cell') ?? [])
+        .map((cell) => `${cell.dataset?.lit ?? ''}:${cell.dataset?.today ?? ''}`)
+        .join('|')
+    : '';
+  const frameKey = [
+    frame.chromeVisible ? '1' : '0',
+    aggregate.scoreEligibleLifetimeMinutes,
+    aggregate.todayMinutes,
+    aggregate.practiceDayCount,
+    heatSig
+  ].join('~');
+  if (frameKey === lastHeatmapPhase2FrameKey) {
+    restoreHomeV2WhereScrollEl(queryHomeV2WhereScrollEl());
+    return;
+  }
+  lastHeatmapPhase2FrameKey = frameKey;
   const storage = globalThis.localStorage ?? null;
   const wideHomeCtas =
     typeof document !== 'undefined'
