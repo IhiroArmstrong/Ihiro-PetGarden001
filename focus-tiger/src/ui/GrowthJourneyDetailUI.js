@@ -72,9 +72,29 @@ import {
   wideSecondaryDockPlacement
 } from '../core/wideSecondaryDockCss.js';
 import { Z } from './zIndexLayers.js';
+import {
+  applyWhereCardScrollTop,
+  captureWhereCardScrollPreservingUserHold,
+  heldWhereCardScrollTop,
+  noteWhereCardUserScroll,
+  rememberWhereCardScrollTop
+} from './homeV2WhereScrollHold.js';
 
 const STYLE_ID = 'growth-journey-detail-styles-v1';
 const FADE_MS = 220;
+
+const HOME_V2_WHERE_INLINE_ORDER = Object.freeze([
+  'notLevelEl',
+  'hereEl',
+  'trackHintEl',
+  'nextEl',
+  'lotusRow',
+  'lifetimeEl',
+  'rhythmEl',
+  'goalsEl',
+  'notebookEl',
+  'paperEl'
+]);
 
 export class GrowthJourneyDetailUI {
   /**
@@ -93,6 +113,16 @@ export class GrowthJourneyDetailUI {
   constructor(mountRoot, handlers = {}) {
     this.handlers = handlers;
     this._open = false;
+    /** @type {HTMLElement | null} */
+    this._v2WhereScrollHost = null;
+    /** @type {number} */
+    this._v2WhereScrollTopMemory = 0;
+    /** @type {((event: Event) => void) | null} */
+    this._v2WhereScrollListener = null;
+    /** @type {number} */
+    this._v2WhereScrollPinTop = 0;
+    /** @type {number} */
+    this._v2WhereScrollPinRaf = 0;
     /** @type {ReturnType<typeof setTimeout> | null} */
     this._hideTimer = null;
 
@@ -220,7 +250,7 @@ export class GrowthJourneyDetailUI {
     this._injectStyles();
     this._syncDock();
     this._unsubLocale = onLocaleChange(() => {
-      if (this._open) this._refresh();
+      if (this._open || this._v2WhereScrollHost) this._refresh();
     });
     this._refresh();
   }
@@ -237,10 +267,137 @@ export class GrowthJourneyDetailUI {
 
   /** Refresh detail copy when open (e.g. after settings panels save). */
   refreshIfOpen() {
-    if (this._open) this._refresh();
+    if (this._v2WhereScrollHost || this._open) this._refresh();
+  }
+
+  /** @param {HTMLElement | null} host */
+  _captureV2WhereScroll(host = this._v2WhereScrollHost) {
+    if (!host) return;
+    const top = captureWhereCardScrollPreservingUserHold(host);
+    this._v2WhereScrollTopMemory = top;
+    if (host.dataset) host.dataset.ftSavedScrollTop = String(top);
+  }
+
+  /** @param {HTMLElement | null} host */
+  _restoreV2WhereScroll(host = this._v2WhereScrollHost) {
+    if (!host) return;
+    const apply = () => {
+      const top = heldWhereCardScrollTop();
+      this._v2WhereScrollTopMemory = top;
+      this._v2WhereScrollPinTop = top;
+      applyWhereCardScrollTop(host, top);
+    };
+    apply();
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => {
+        apply();
+        requestAnimationFrame(apply);
+      });
+    }
+    if (heldWhereCardScrollTop() > 2) this._startV2WhereScrollPinLoop();
+  }
+
+  /** @param {HTMLElement} host */
+  _bindV2WhereScroll(host) {
+    if (this._v2WhereScrollHost && this._v2WhereScrollHost !== host) {
+      this._unbindV2WhereScroll();
+    }
+    this._v2WhereScrollHost = host;
+    if (this._v2WhereScrollListener) return;
+    this._v2WhereScrollListener = () => {
+      const top = noteWhereCardUserScroll(host.scrollTop);
+      this._v2WhereScrollTopMemory = top;
+      if (host.dataset) host.dataset.ftSavedScrollTop = String(top);
+      this._v2WhereScrollPinTop = top;
+      if (top > 2) this._startV2WhereScrollPinLoop();
+    };
+    host.addEventListener?.('scroll', this._v2WhereScrollListener, { passive: true });
+  }
+
+  _startV2WhereScrollPinLoop() {
+    if (this._v2WhereScrollPinRaf) return;
+    const tick = () => {
+      this._v2WhereScrollPinRaf = 0;
+      const host = this._v2WhereScrollHost;
+      const pin = rememberWhereCardScrollTop(this._v2WhereScrollPinTop);
+      if (!host || pin <= 2) return;
+      if (host.scrollTop !== pin) applyWhereCardScrollTop(host, pin);
+      this._v2WhereScrollPinRaf = requestAnimationFrame(tick);
+    };
+    this._v2WhereScrollPinRaf = requestAnimationFrame(tick);
+  }
+
+  _stopV2WhereScrollPinLoop() {
+    if (this._v2WhereScrollPinRaf && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(this._v2WhereScrollPinRaf);
+    }
+    this._v2WhereScrollPinRaf = 0;
+    this._v2WhereScrollPinTop = 0;
+  }
+
+  _unbindV2WhereScroll() {
+    this._stopV2WhereScrollPinLoop();
+    const host = this._v2WhereScrollHost;
+    if (host && this._v2WhereScrollListener) {
+      host.removeEventListener?.('scroll', this._v2WhereScrollListener);
+    }
+    this._v2WhereScrollListener = null;
+  }
+
+  /**
+   * Embed detail body (no title, track, or stage labels) into the v2 Where card.
+   * @param {HTMLElement} whereCardBody `.ft-home-v2-design-card__body`
+   */
+  mountIntoHomeV2Where(whereCardBody) {
+    if (!whereCardBody || typeof whereCardBody.querySelector !== 'function') return;
+    let scroll = whereCardBody.querySelector('.ft-home-v2-where-detail-scroll');
+    if (!scroll) {
+      scroll = document.createElement('div');
+      scroll.className = 'ft-home-v2-where-detail-scroll';
+      scroll.dataset.testid = 'ft-home-v2-where-detail-scroll';
+      whereCardBody.appendChild(scroll);
+    }
+    if (this._v2WhereScrollHost === scroll) {
+      this._bindV2WhereScroll(scroll);
+      return;
+    }
+    this._unmountHomeV2Where();
+    this._bindV2WhereScroll(scroll);
+    for (const key of HOME_V2_WHERE_INLINE_ORDER) {
+      const el = this[key];
+      if (el && el.parentElement !== scroll) scroll.appendChild(el);
+    }
+    this.track.hidden = true;
+    this.titleEl.hidden = true;
+    this._refresh();
+  }
+
+  _unmountHomeV2Where() {
+    this._unbindV2WhereScroll();
+    if (!this._v2WhereScrollHost) return;
+    const anchor = this.closeBtn;
+    for (const key of HOME_V2_WHERE_INLINE_ORDER) {
+      const el = this[key];
+      if (!el || el.parentElement === this.root) continue;
+      if (anchor && typeof this.root.insertBefore === 'function') {
+        this.root.insertBefore(el, anchor);
+      } else {
+        this.root.appendChild(el);
+      }
+    }
+    this.track.hidden = false;
+    this.titleEl.hidden = false;
+    this._v2WhereScrollHost = null;
   }
 
   open() {
+    if (typeof document !== 'undefined' && document.body?.classList?.contains?.('ft-home-layout-v2') && this._v2WhereScrollHost) {
+      this._stopV2WhereScrollPinLoop();
+      this._v2WhereScrollTopMemory = 0;
+      this._refresh();
+      this._v2WhereScrollHost.scrollTop = 0;
+      return;
+    }
     if (this._open) {
       this._refresh();
       return;
@@ -271,6 +428,8 @@ export class GrowthJourneyDetailUI {
   }
 
   _refresh() {
+    const v2Scroll = this._v2WhereScrollHost;
+    this._captureV2WhereScroll(v2Scroll);
     const practiceDates = this.handlers.getPracticeDates?.() ?? [];
     const model = growthJourneyDetailModel({
       eligibleMinutes: this.handlers.getEligibleMinutes?.() ?? 0,
@@ -332,6 +491,7 @@ export class GrowthJourneyDetailUI {
     this._refreshGoals();
     this._refreshNotebook();
     this._refreshPaper(practiceDates);
+    this._restoreV2WhereScroll(v2Scroll);
   }
 
   _refreshGoals() {

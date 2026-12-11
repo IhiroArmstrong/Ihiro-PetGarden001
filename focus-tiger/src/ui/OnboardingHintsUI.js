@@ -48,6 +48,7 @@ import {
   NOTIFICATION_BADGE_TAG
 } from '../../ui-kit/components/notification-badge.js';
 import { resolvePurposeCardAwayFromTips } from './purposeCardTipLayout.js';
+import { isHomeLayoutV2Enabled } from './homeLayoutV2Switch.js';
 import {
   PRIVACY_SHEET_INTRO_KEY,
   PRIVACY_SHEET_FULL_LEAD_KEY,
@@ -2892,6 +2893,7 @@ export class OnboardingHintsUI {
    * so they stay clickable (Brief: 新钮不哑).
    */
   pinHelpChromeAboveOverlay() {
+    if (isHomeLayoutV2Enabled()) return;
     if (this._helpChromePinned) return;
     const buttons = [this.helpBtn, this.helpCenterBtn].filter(Boolean);
     if (!buttons.length) return;

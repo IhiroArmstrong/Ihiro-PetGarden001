@@ -17,7 +17,7 @@
 | **-1** | `src/ui/WideIdleMoreMenu.js` | 宽屏 Idle 次要入口 + Sit/⚡ 文案 pill park 屏外（Honesty dock / 微仪式 / dock hint / Sound FAB / Reminder toggle / `#btn-focus` / `#quick-start-focus`）时压到底层，避免误抢点击 |
 | **0** | `src/effects/LightProgression.js` | Arrival 暖光 backdrop（`#light-progression-backdrop`），最底层氛围 |
 | **0** | `src/ui/SeasonalThemeChromeUI.js` | `#seasonal-theme-wash` 节日轻氛围（pointer-events:none；在角色/UI 下） |
-| **1** | `src/ui/homeLayoutV2DesignFreezeSkeleton.js` | v2 中间外圈 `#ft-home-v2-center-stage`（`Z.LOCAL`；更深底色画在 `#sprite-stage` 背景、阿寅图后面；`homeLayoutV2` 默认关） |
+| **1** | `src/ui/homeLayoutV2DesignFreezeSkeleton.js` | v2 中间外圈 `#ft-home-v2-center-stage`（`Z.LOCAL`；挂在 `#app` 内、`#sprite-overlay` 前。Idle 的 `filter` 会把 `#app` 收成一层，纸片若挂 `body` 会盖住阿寅。更深底色画在 `#sprite-stage` 背景、阿寅图后面；`homeLayoutV2` 默认关） |
 | **1** | `index.html` | `#poster` 启动海报图 |
 | **1** | `src/ui/ReminderPreferenceUI.js` | Reminder 时钟控件根（`.reminder-pref`），相对热力图簇内叠层 |
 | **1** | `src/ui/WorkEndPreferenceUI.js` | Work-end 时钟控件根（`.work-end-pref`），热力图簇内叠在 reminder 旁 |
@@ -93,7 +93,7 @@
 | **17** | `src/ui/DailyZenQuoteCardUI.js` | `#daily-zen-quote-backdrop` 今日静语卡遮罩（`overlayBackdrop` · `BLANK_CLOSES`） |
 | **17** | `src/ui/ContemplativeInquiryUI.js` | `#contemplative-inquiry-backdrop` T79 带着问题坐一会儿遮罩（`overlayBackdrop` · `BLANK_CLOSES`；玻璃卡层 18，不得 inline 压过 Support 25/26） |
 | **17** | `src/ui/DailyNoticingUI.js` | `#daily-noticing-backdrop` T105 每日觉察遮罩（`overlayBackdrop` · `BLANK_CLOSES`；玻璃卡层 18） |
-| **17** | `src/ui/HelpCenterUI.js` | `#help-center-backdrop` 帮助中心遮罩（`overlayBackdrop` · `BLANK_CLOSES`） |
+| **17** | `src/ui/HelpCenterUI.js` | `#help-center-backdrop` 帮助中心遮罩（`overlayBackdrop` · `BLANK_CLOSES`）。**homeLayout v2** 仍用本层数字，不抬 `#sprite-overlay`(3)；v2 下遮罩视觉透明，以免盖住中线阿寅（见 `homeLayoutV2.js`） |
 | **18** | `src/ui/DailyZenQuoteCardUI.js` | `#daily-zen-quote-card` 今日静语卡（⋯ / 抽屉；保存 PNG） |
 | **18** | `src/ui/ContemplativeInquiryUI.js` | `#contemplative-inquiry-card` T79 带着问题坐一会儿（Inspiration；`Z.GLASS_CARD`；不进 Support 付款路径） |
 | **18** | `src/ui/DailyNoticingUI.js` | `#daily-noticing-card` T105 每日觉察（Practice；固定问句；`Z.GLASS_CARD`） |

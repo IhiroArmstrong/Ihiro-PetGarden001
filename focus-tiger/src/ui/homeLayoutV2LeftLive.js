@@ -12,6 +12,9 @@
 
 import { growthJourneyHomeLineModel } from '../core/growthJourneyHomeLine.js';
 import { GROWTH_JOURNEY_STAGES } from '../core/growthJourneyStage.js';
+import {
+  sittingBarLiveMinutes
+} from './focusHudLive.js';
 import { t } from '../locales/i18n.js';
 
 const BOTTOM_LABEL_KEYS = Object.freeze([
@@ -44,6 +47,56 @@ function roundCount(n) {
   const v = Number(n);
   if (!Number.isFinite(v) || v <= 0) return 0;
   return Math.round(v);
+}
+
+/**
+ * Same completed + live blend as FocusHUD shared-sitting bar (todayCompleted + live session).
+ * @param {unknown} completedMinutes
+ * @param {unknown} liveSessionMinutes
+ * @returns {number}
+ */
+export function homeV2TodayMinutesDisplayValue(completedMinutes, liveSessionMinutes) {
+  const done = Math.max(0, Number(completedMinutes) || 0);
+  const live = sittingBarLiveMinutes({
+    liveSessionMinutes: Math.max(0, Number(liveSessionMinutes) || 0)
+  });
+  const total = done + live;
+  if (total <= 0) return 0;
+  if (total < 1) return 1;
+  return Math.round(total);
+}
+
+/**
+ * Keep HUD shared-sitting live minutes across heatmap / locale resyncs
+ * that omit `liveSessionMinutes`, and after Leave when DailyCompletion
+ * has not yet recorded the sit. Not a second ledger: completed minutes
+ * stay on the existing aggregate; live minutes stay the HUD live value.
+ *
+ * @param {{
+ *   incomingLive?: number | null,
+ *   heldLive?: number,
+ *   todayMinutes?: number,
+ *   lastTodayMinutes?: number
+ * }} input
+ * @returns {number}
+ */
+export function resolveHomeV2HeldLiveMinutes({
+  incomingLive,
+  heldLive = 0,
+  todayMinutes = 0,
+  lastTodayMinutes = 0
+} = {}) {
+  const held = Math.max(0, Number(heldLive) || 0);
+  const today = Math.max(0, Number(todayMinutes) || 0);
+  const lastToday = Math.max(0, Number(lastTodayMinutes) || 0);
+  const liveOmitted = incomingLive == null;
+  const live = liveOmitted ? 0 : Math.max(0, Number(incomingLive) || 0);
+  if (today !== lastToday) {
+    return liveOmitted ? 0 : live;
+  }
+  if (liveOmitted) return held;
+  if (live > 0) return live;
+  return held;
 }
 
 /**
@@ -178,6 +231,8 @@ export function watchHomeLayoutV2CalmFace(doc = document) {
  * Copy weekday labels and lit/today marks from the existing heatmap.
  * @param {Document | { getElementById?: Function, querySelector?: Function }} [doc]
  */
+let lastHomeV2WeekDotsSig = "";
+
 export function syncHomeLayoutV2WeekDots(doc = document) {
   if (!doc?.getElementById || !doc.querySelector) return;
   const heatmap = doc.getElementById('weekly-practice-heatmap');
@@ -188,14 +243,27 @@ export function syncHomeLayoutV2WeekDots(doc = document) {
   if (!days.length || days.length !== dots.length) return;
   days.forEach((day, i) => {
     const li = dots[i];
-    const dow = day.querySelector?.('.weekly-practice-heatmap__dow')?.textContent ?? '';
-    const cap = li.querySelector?.('span');
+    const dow =
+      day.querySelector?.('.weekly-practice-heatmap__dow')?.textContent?.trim?.() ?? '';
+    const cap = li.querySelector?.('.weekly-practice-heatmap__dow');
     if (cap && dow) cap.textContent = dow;
-    const cell = day.querySelector?.('.weekly-practice-heatmap__cell');
-    const today = day.dataset?.today === '1' || cell?.dataset?.today === '1';
-    const lit = cell?.dataset?.lit === '1';
+    const srcCell = day.querySelector?.('.weekly-practice-heatmap__cell');
+    const today =
+      day.dataset?.today === '1' || srcCell?.dataset?.today === '1';
+    const lit = srcCell?.dataset?.lit === '1';
+    let mirrorCell = li.querySelector?.('.ft-home-v2-week-cell');
+    if (!mirrorCell) {
+      mirrorCell = li.querySelector?.('.weekly-practice-heatmap__cell');
+    }
+    if (mirrorCell?.dataset) {
+      mirrorCell.dataset.lit = lit ? '1' : '0';
+      mirrorCell.dataset.today = today ? '1' : '0';
+    }
     li.classList?.toggle?.('is-today', today);
     li.classList?.toggle?.('is-lit', lit);
+    if (cap?.classList) {
+      cap.classList.toggle('weekly-practice-heatmap__dow--today', today);
+    }
   });
 }
 

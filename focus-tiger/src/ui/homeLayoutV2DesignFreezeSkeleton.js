@@ -11,7 +11,7 @@
 import { getHomeLayoutV2Phase2IdleStores } from '../core/homeLayoutV2Phase2Stores.js';
 import { t, onLocaleChange } from '../locales/i18n.js';
 import { suppressHomeLayoutV2IdleDockChrome } from './homeLayoutV2IdleDockSuppress.js';
-import { activateHomeLayoutV2WhereControl } from './homeLayoutV2LeftLive.js';
+import { activateHomeLayoutV2WhereControl } from './homeLayoutV2LeftWire.js';
 import { syncHomeLayoutV2TopBar } from './homeLayoutV2TopBar.js';
 import { Z } from './zIndexLayers.js';
 const HOME_V2_REGION_LEFT = 'ft-home-v2-left';
@@ -165,6 +165,7 @@ function injectDesignFreezeStyles() {
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} #weekly-practice-heatmap-cluster::before,
     body.${HOME_V2_SKELETON_BODY_CLASS} #weekly-practice-heatmap-cluster [data-zone-label],
+    body.${HOME_V2_SKELETON_BODY_CLASS} #weekly-practice-heatmap-cluster .growth-journey-home-line,
     body.${HOME_V2_SKELETON_BODY_CLASS} #weekly-practice-heatmap-cluster .growth-journey-home-line__text {
       display: none !important;
     }
@@ -207,7 +208,8 @@ function injectDesignFreezeStyles() {
       flex-direction: column;
       flex: 1 1 auto;
       min-height: 0;
-      padding-top: 34px;
+      gap: 8px;
+      padding-top: 28px;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_SKELETON_LEFT_CALM_ID} .ft-home-v2-design-card__title {
       display: none;
@@ -283,7 +285,6 @@ function injectDesignFreezeStyles() {
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-design-card__body {
       min-width: 0;
     }
-    body.${HOME_V2_SKELETON_BODY_CLASS} #focus-hud,
     body.${HOME_V2_SKELETON_BODY_CLASS} #weekly-practice-heatmap-cluster {
       position: absolute !important;
       width: 1px !important;
@@ -293,24 +294,59 @@ function injectDesignFreezeStyles() {
       opacity: 0;
       pointer-events: none !important;
     }
+    body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_SKELETON_LEFT_CALM_ID} #focus-hud {
+      position: static !important;
+      width: auto !important;
+      height: auto !important;
+      overflow: visible !important;
+      clip: auto !important;
+      opacity: 1 !important;
+      pointer-events: auto !important;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_SKELETON_LEFT_CALM_ID} #focus-hud .ft-hud {
+      min-width: 0;
+      padding: 0;
+      border: none;
+      background: transparent;
+      box-shadow: none;
+    }
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-calm-face {
       display: flex;
+      flex-wrap: nowrap;
       align-items: center;
-      justify-content: space-between;
       gap: 10px;
       min-height: 56px;
+      min-width: 0;
     }
-    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-calm-ring {
+    body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_SKELETON_LEFT_CALM_ID} #focus-hud,
+    body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_SKELETON_LEFT_CALM_ID} #focus-hud .ft-hud,
+    body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_SKELETON_LEFT_CALM_ID} #focus-hud .ft-hud__row {
+      display: contents;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_SKELETON_LEFT_CALM_ID} #focus-hud .ft-hud__gauge {
+      order: 1;
+      position: relative;
       width: 56px;
       height: 56px;
-      flex: 0 0 auto;
-      border-radius: 50%;
-      background:
-        radial-gradient(circle at 50% 50%, #f3c56b 0 10px, transparent 11px),
-        conic-gradient(#c4b8a8 0 75%, #ead9b8 0);
-      box-shadow: inset 0 0 0 8px rgba(255, 252, 245, 0.92);
+      flex-shrink: 0;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_SKELETON_LEFT_CALM_ID} #focus-hud .ft-hud__streak {
+      order: 3;
+      flex-shrink: 0;
+      margin-left: auto;
+      --meter-size: 48px;
+      opacity: 1;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_SKELETON_LEFT_CALM_ID} #focus-hud .ft-hud__meta,
+    body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_SKELETON_LEFT_CALM_ID} #focus-hud .ft-hud__bar,
+    body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_SKELETON_LEFT_CALM_ID} #focus-hud .ft-hud__detail {
+      display: none !important;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_SKELETON_LEFT_CALM_ID} #focus-hud .ft-hud {
+      --ft-hud-fill: var(--ft-hud-fill, 0);
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-calm-copy {
+      order: 2;
       flex: 1 1 auto;
       min-width: 0;
     }
@@ -326,19 +362,6 @@ function injectDesignFreezeStyles() {
       font-size: 0.92rem;
       color: rgba(74, 58, 40, 0.7);
       font-variant-numeric: tabular-nums;
-    }
-    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-calm-dots {
-      width: 40px;
-      height: 40px;
-      flex: 0 0 auto;
-      border-radius: 50%;
-      background:
-        radial-gradient(circle at 50% 8%, #c9bba8 2px, transparent 3px),
-        radial-gradient(circle at 85% 30%, #c9bba8 2px, transparent 3px),
-        radial-gradient(circle at 85% 70%, #c9bba8 2px, transparent 3px),
-        radial-gradient(circle at 50% 92%, #c9bba8 2px, transparent 3px),
-        radial-gradient(circle at 15% 70%, #c9bba8 2px, transparent 3px),
-        radial-gradient(circle at 15% 30%, #c9bba8 2px, transparent 3px);
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_SKELETON_LEFT_TODAY_ID} .ft-home-v2-today-min {
       margin: 0;
@@ -364,6 +387,106 @@ function injectDesignFreezeStyles() {
       justify-content: flex-end;
       gap: 6px;
       margin: 0;
+      z-index: ${Z.LOCAL};
+      pointer-events: auto;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-where-detail-scroll {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-x: hidden;
+      overflow-y: auto;
+      margin-top: 4px;
+      padding-right: 2px;
+      gap: 8px;
+      -webkit-overflow-scrolling: touch;
+      overflow-anchor: none;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS}
+      #ft-home-v2-skeleton-left-where
+      .growth-journey-detail__not-level,
+    body.${HOME_V2_SKELETON_BODY_CLASS}
+      #ft-home-v2-skeleton-left-where
+      .growth-journey-detail__here,
+    body.${HOME_V2_SKELETON_BODY_CLASS}
+      #ft-home-v2-skeleton-left-where
+      .growth-journey-detail__track-hint,
+    body.${HOME_V2_SKELETON_BODY_CLASS}
+      #ft-home-v2-skeleton-left-where
+      .growth-journey-detail__next,
+    body.${HOME_V2_SKELETON_BODY_CLASS}
+      #ft-home-v2-skeleton-left-where
+      .growth-journey-detail__lifetime {
+      display: block;
+      position: relative;
+      width: 100%;
+      clear: both;
+      float: none;
+      margin: 0;
+      padding: 0;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS}
+      #ft-home-v2-skeleton-left-where
+      .growth-journey-detail__lotus-row {
+      position: relative !important;
+      display: flex !important;
+      flex: 0 0 auto;
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: flex-start;
+      align-self: stretch;
+      gap: 6px;
+      width: 100%;
+      min-height: 44px;
+      margin: 8px 0 0;
+      overflow: hidden;
+      isolation: isolate;
+      float: none !important;
+      inset: auto !important;
+      left: auto !important;
+      top: auto !important;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS}
+      #ft-home-v2-skeleton-left-where
+      .growth-journey-detail__lotus-row[hidden] {
+      display: none !important;
+      min-height: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: hidden !important;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS}
+      #ft-home-v2-skeleton-left-where
+      .lotus-pond-bloom {
+      position: relative !important;
+      float: none !important;
+      display: block !important;
+      flex: 0 0 auto !important;
+      inset: auto !important;
+      left: auto !important;
+      top: auto !important;
+      width: 36px !important;
+      max-width: 36px !important;
+      height: 36px !important;
+      object-fit: contain;
+      transform: none !important;
+      transform-origin: 50% 50%;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS}
+      .ft-home-v2-where-detail-scroll
+      .growth-journey-detail__track {
+      display: none !important;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS}
+      .ft-home-v2-where-detail-scroll
+      .growth-journey-detail__title,
+    body.${HOME_V2_SKELETON_BODY_CLASS}
+      .ft-home-v2-where-detail-scroll
+      .growth-journey-detail__close {
+      display: none !important;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-where-help,
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-where-compass {
@@ -389,41 +512,59 @@ function injectDesignFreezeStyles() {
       display: block;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-where-copy {
-      margin: 0 0 12px;
-      padding-right: 72px;
-      font-size: 0.95rem;
+      margin: 0;
+      padding: 0;
+      flex: 0 0 auto;
+      font-size: 12px;
       line-height: 1.35;
-      color: rgba(74, 58, 40, 0.82);
+      color: rgba(44, 31, 20, 0.72);
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-week-dots {
       display: flex;
+      flex-direction: row;
+      align-items: flex-start;
       justify-content: space-between;
-      gap: 4px;
-      margin: auto 0 0;
-      padding: 8px 0 0;
+      gap: 6px;
+      margin: 0;
+      padding: 0;
       list-style: none;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-week-dots li {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
-      font-size: 0.62rem;
-      color: rgba(74, 58, 40, 0.55);
+      gap: 3px;
+      min-width: 14px;
     }
-    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-week-dots i {
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      background: #d8d0c4;
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-week-dots .ft-home-v2-week-cell {
+      width: 12px;
+      height: 12px;
+      border-radius: 4px;
+      box-sizing: border-box;
+      background: var(--color-ink-faint, rgba(46, 43, 40, 0.1));
+      border: 1px solid transparent;
       display: block;
     }
-    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-week-dots li.is-today i {
-      background: transparent;
-      box-shadow: inset 0 0 0 2px #c4a574;
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-week-dots .ft-home-v2-week-cell[data-lit="1"] {
+      background: var(--color-accent, #b5623a);
+      border-color: transparent;
+      opacity: 0.78;
     }
-    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-week-dots li.is-lit:not(.is-today) i {
-      background: #c4a574;
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-week-dots .ft-home-v2-week-cell[data-today="1"] {
+      box-shadow: 0 0 0 1.5px rgba(181, 98, 58, 0.62);
+      outline: none;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-week-dots .weekly-practice-heatmap__dow {
+      font-size: 8px;
+      line-height: 1;
+      letter-spacing: 0.02em;
+      color: rgba(74, 58, 40, 0.42);
+      font-weight: 500;
+      user-select: none;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-week-dots .weekly-practice-heatmap__dow--today {
+      color: rgba(74, 58, 40, 0.78);
+      font-weight: 600;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-tablet #ft-home-v2-right,
     body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop #ft-home-v2-right {
@@ -648,26 +789,32 @@ function tuckNodesInto(body, nodeIds) {
  * @param {HTMLElement} left
  */
 function ensureCalmFace(body) {
-  if (typeof body.querySelector === 'function' && body.querySelector('.ft-home-v2-calm-face')) {
-    return;
+  const query = typeof body.querySelector === 'function' ? body.querySelector.bind(body) : null;
+  let face = query?.('.ft-home-v2-calm-face') ?? null;
+  if (!face) {
+    face = document.createElement('div');
+    face.className = 'ft-home-v2-calm-face';
+    body.appendChild(face);
   }
-  const face = document.createElement('div');
-  face.className = 'ft-home-v2-calm-face';
-  const ring = document.createElement('div');
-  ring.className = 'ft-home-v2-calm-ring';
-  ring.setAttribute('aria-hidden', 'true');
-  const copy = document.createElement('div');
-  copy.className = 'ft-home-v2-calm-copy';
-  const name = document.createElement('strong');
-  name.textContent = t('HOME_V2_CARD_CALM');
-  const time = document.createElement('span');
-  time.textContent = '00:00';
-  appendEl(copy, name, time);
-  const dots = document.createElement('div');
-  dots.className = 'ft-home-v2-calm-dots';
-  dots.setAttribute('aria-hidden', 'true');
-  appendEl(face, ring, copy, dots);
-  body.appendChild(face);
+  face.querySelector?.('.ft-home-v2-calm-ring')?.remove();
+  face.querySelector?.('.ft-home-v2-calm-dots')?.remove();
+
+  let copy = query?.('.ft-home-v2-calm-copy') ?? null;
+  if (!copy) {
+    copy = document.createElement('div');
+    copy.className = 'ft-home-v2-calm-copy';
+    const name = document.createElement('strong');
+    name.textContent = t('STATE_IDLE');
+    const time = document.createElement('span');
+    time.textContent = '00:00';
+    appendEl(copy, name, time);
+    face.appendChild(copy);
+  }
+
+  const hud = document.getElementById('focus-hud');
+  if (hud && hud.parentElement !== face) {
+    face.insertBefore(hud, copy);
+  }
 }
 
 function paintWhereCompass(compassEl) {
@@ -728,6 +875,21 @@ function ensureWhereFace(body) {
     }
     bindWhereControl(help, 'onboarding-hint-help');
     bindWhereControl(compass, 'onboarding-hint-help-center');
+    const weekDots = body.querySelector('.ft-home-v2-week-dots');
+    weekDots?.querySelectorAll?.('li')?.forEach((li) => {
+      if (li.querySelector('.ft-home-v2-week-cell')) return;
+      const legacy = li.querySelector('i');
+      if (!legacy) return;
+      const cell = document.createElement('span');
+      cell.className = 'ft-home-v2-week-cell weekly-practice-heatmap__cell';
+      cell.dataset.lit = '0';
+      cell.dataset.today = '0';
+      legacy.replaceWith(cell);
+      const cap = li.querySelector('span:not(.ft-home-v2-week-cell)');
+      if (cap && !cap.classList.contains('weekly-practice-heatmap__dow')) {
+        cap.classList.add('weekly-practice-heatmap__dow');
+      }
+    });
     return;
   }
   const head = document.createElement('div');
@@ -750,17 +912,19 @@ function ensureWhereFace(body) {
   copy.textContent = t('HOME_V2_WHERE_COPY');
   const dots = document.createElement('ul');
   dots.className = 'ft-home-v2-week-dots';
-  const labels = ['We', 'Th', 'Fr', 'Sa', 'Su', 'Mo', 'Tu'];
-  const todayIdx = labels.length - 1;
-  labels.forEach((label, i) => {
+  dots.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < 7; i += 1) {
     const li = document.createElement('li');
-    if (i === todayIdx) li.className = 'is-today';
-    const iEl = document.createElement('i');
+    const cell = document.createElement('span');
+    cell.className = 'ft-home-v2-week-cell weekly-practice-heatmap__cell';
+    cell.dataset.lit = '0';
+    cell.dataset.today = '0';
     const cap = document.createElement('span');
-    cap.textContent = label;
-    appendEl(li, iEl, cap);
+    cap.className = 'weekly-practice-heatmap__dow';
+    cap.setAttribute('aria-hidden', 'true');
+    appendEl(li, cell, cap);
     dots.appendChild(li);
-  });
+  }
   appendEl(body, head, copy, dots);
 }
 
@@ -770,7 +934,7 @@ function syncLeftSlots(left) {
     tuckNodesInto(body, [...spec.nodeIds]);
     if (spec.id === HOME_V2_SKELETON_LEFT_CALM_ID) ensureCalmFace(body);
     if (spec.id === HOME_V2_SKELETON_LEFT_WHERE_ID) ensureWhereFace(body);
-    left.appendChild(slot);
+    if (slot.parentElement !== left) left.appendChild(slot);
   }
 }
 
@@ -842,20 +1006,41 @@ function syncRightRail(right) {
 /**
  * @returns {void}
  */
+/**
+ * Paper must live in `#app` with `#sprite-overlay`. Idle chrome dim applies
+ * `filter` on `#app`, which traps the sprite stacking context; a `body`
+ * child at `Z.LOCAL` then paints the empty beige card over Yin.
+ * @param {HTMLElement} stage
+ * @returns {void}
+ */
+function mountCenterStage(stage) {
+  const app = document.getElementById('app');
+  const overlay = document.getElementById('sprite-overlay');
+  const host = app || document.body;
+  if (!host || !stage) return;
+  if (stage.parentElement === host) return;
+  if (overlay && overlay.parentElement === host && typeof host.insertBefore === 'function') {
+    host.insertBefore(stage, overlay);
+    return;
+  }
+  host.appendChild(stage);
+}
+
 function ensureCenterStage() {
   if (typeof document === 'undefined') return;
   let stage = document.getElementById(HOME_V2_CENTER_STAGE_ID);
-  if (stage) return;
-  stage = document.createElement('div');
-  stage.id = HOME_V2_CENTER_STAGE_ID;
-  stage.className = 'ft-home-v2-center-stage';
-  stage.dataset.testid = HOME_V2_CENTER_STAGE_ID;
-  const face = document.createElement('div');
-  face.className = 'ft-home-v2-center-stage__face';
-  const dock = document.createElement('div');
-  dock.className = 'ft-home-v2-center-stage__dock';
-  appendEl(stage, face, dock);
-  document.body?.appendChild(stage);
+  if (!stage) {
+    stage = document.createElement('div');
+    stage.id = HOME_V2_CENTER_STAGE_ID;
+    stage.className = 'ft-home-v2-center-stage';
+    stage.dataset.testid = HOME_V2_CENTER_STAGE_ID;
+    const face = document.createElement('div');
+    face.className = 'ft-home-v2-center-stage__face';
+    const dock = document.createElement('div');
+    dock.className = 'ft-home-v2-center-stage__dock';
+    appendEl(stage, face, dock);
+  }
+  mountCenterStage(stage);
 }
 
 /**

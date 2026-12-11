@@ -209,6 +209,7 @@ describe('homeLayoutV2 visible placement', () => {
       /ft-home-v2-desktop #ft-home-v2-right[\s\S]*width: var\(--ft-v2-side\)/
     );
     assert.match(src, /body\.ft-home-layout-v2 #sprite-stage/);
+    assert.match(src, /body\.ft-home-layout-v2 #help-center-backdrop/);
     assert.match(src, /body\.ft-home-layout-v2 #yin-support-fab/);
     assert.match(src, /body\.ft-home-layout-v2 #language-preference-fab/);
     assert.match(src, /body\.ft-home-layout-v2 #ft-sanctuary-nav-compass-fab/);

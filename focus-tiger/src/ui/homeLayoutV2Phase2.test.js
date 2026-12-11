@@ -102,4 +102,21 @@ describe('homeLayoutV2Phase2 exports', () => {
     assert.equal(HOME_V2_LEFT_AGGREGATE_ID, 'ft-home-v2-left-aggregate');
     assert.equal(HOME_V2_FAVORITES_SHORTCUT_ID, 'ft-home-v2-favorites-shortcut');
   });
+
+  it('heatmap resync omits live minutes and reuses the held HUD value', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const phase2Src = readFileSync(join(here, 'homeLayoutV2Phase2.js'), 'utf8');
+    const afterStart = phase2Src.indexOf('export function syncHomeLayoutV2Phase2AfterHeatmap');
+    const afterEnd = phase2Src.indexOf(
+      'document.addEventListener(\'focus-tiger:focus-hud-rendered\'',
+      afterStart
+    );
+    assert.ok(afterStart > 0 && afterEnd > afterStart);
+    const afterFn = phase2Src.slice(afterStart, afterEnd);
+    assert.doesNotMatch(afterFn, /liveSessionMinutes:/);
+    assert.match(phase2Src, /resolveHomeV2HeldLiveMinutes/);
+    assert.match(phase2Src, /heldLiveSessionMinutes/);
+    assert.match(phase2Src, /homeV2JourneyDetailDirty/);
+    assert.match(phase2Src, /lastJourneyDetailRefreshOpts/);
+  });
 });

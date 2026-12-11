@@ -82,6 +82,10 @@ describe('homeLayoutV2DesignFreezeSkeleton', () => {
     )?.[0] || '';
     assert.match(spriteRule, /background: \$\{HOME_V2_CENTER_FACE_BG\}/);
     assert.doesNotMatch(spriteRule, /backdrop-filter/);
+    assert.match(skeletonSrc, /function mountCenterStage/);
+    assert.match(skeletonSrc, /getElementById\('app'\)/);
+    assert.match(skeletonSrc, /getElementById\('sprite-overlay'\)/);
+    assert.match(skeletonSrc, /host\.insertBefore\(stage, overlay\)/);
   });
 
   it('does not wrap the five right cards in a painted rounded outer shell', () => {
@@ -165,6 +169,7 @@ describe('homeLayoutV2DesignFreezeSkeleton', () => {
           else children.push(child);
           child.parentElement = el;
           el.childElementCount = children.length;
+          registerNode(child);
         },
         append(...items) {
           for (const child of items) el.appendChild(child);
@@ -191,11 +196,16 @@ describe('homeLayoutV2DesignFreezeSkeleton', () => {
     const right = makeEl('ft-home-v2-right');
     const center = makeEl('ft-home-v2-center');
     const journey = makeEl('ft-home-v2-journey');
+    const app = makeEl('app');
+    const overlay = makeEl('sprite-overlay');
+    app.appendChild(overlay);
     journey.hidden = true;
     nodes.set(left.id, left);
     nodes.set(right.id, right);
     nodes.set(center.id, center);
     nodes.set(journey.id, journey);
+    nodes.set(app.id, app);
+    nodes.set(overlay.id, overlay);
 
     globalThis.document = {
       body,
@@ -234,6 +244,7 @@ describe('homeLayoutV2DesignFreezeSkeleton', () => {
       assert.equal(Boolean(nodes.get(HOME_V2_SKELETON_LEFT_TODAY_ID)), true);
       assert.equal(Boolean(nodes.get(HOME_V2_SKELETON_LEFT_WHERE_ID)), true);
       assert.equal(Boolean(nodes.get(HOME_V2_CENTER_STAGE_ID)), true);
+      assert.equal(nodes.get(HOME_V2_CENTER_STAGE_ID)?.parentElement?.id, 'app');
       assert.equal(
         HOME_V2_SKELETON_RIGHT_ROWS.every((row) => Boolean(nodes.get(row.id))),
         true

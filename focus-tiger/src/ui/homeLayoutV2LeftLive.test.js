@@ -15,7 +15,9 @@ import {
   formatHomeV2PracticeDays,
   formatHomeV2TodayMinutes,
   homeLayoutV2JourneyReadout,
+  homeV2TodayMinutesDisplayValue,
   paintHomeLayoutV2JourneySurfaces,
+  resolveHomeV2HeldLiveMinutes,
   syncHomeLayoutV2CalmFace,
   syncHomeLayoutV2WeekDots
 } from './homeLayoutV2LeftLive.js';
@@ -51,10 +53,20 @@ function node(className) {
       }
     },
     querySelector(sel) {
-      return (el.children || []).find((child) => sel.includes(child.className)) ?? null;
+      const token = String(sel).replace(/^\./, '').split(/[.#\s[]/)[0];
+      return (
+        (el.children || []).find(
+          (child) =>
+            typeof child.className === 'string' && child.className.includes(token)
+        ) ?? null
+      );
     },
     querySelectorAll(sel) {
-      return (el.children || []).filter((child) => sel.includes(child.className));
+      const token = String(sel).replace(/^\./, '').split(/[.#\s[]/)[0];
+      return (el.children || []).filter(
+        (child) =>
+          typeof child.className === 'string' && child.className.includes(token)
+      );
     },
     children: []
   };
@@ -171,8 +183,50 @@ describe('Today minutes and practice days', () => {
     assert.equal(formatHomeV2TodayMinutes(0, dict('en')), '0 min');
     assert.equal(formatHomeV2TodayMinutes(1, dict('en')), '1 min');
     assert.equal(formatHomeV2TodayMinutes(12, dict('en')), '12 min');
+    assert.equal(homeV2TodayMinutesDisplayValue(0, 0), 0);
+    assert.equal(homeV2TodayMinutesDisplayValue(0, 0.4), 1);
+    assert.equal(homeV2TodayMinutesDisplayValue(2, 0.5), 3);
     assert.equal(formatHomeV2PracticeDays(1, dict('zh')), '练习 1 天');
     assert.equal(formatHomeV2PracticeDays(1, dict('ja')), '練習 1 日');
+  });
+
+  it('keeps live sit minutes when heatmap omits them, and after incomplete Leave', () => {
+    const focusing = resolveHomeV2HeldLiveMinutes({
+      incomingLive: 0.4,
+      heldLive: 0,
+      todayMinutes: 0,
+      lastTodayMinutes: 0
+    });
+    assert.equal(focusing, 0.4);
+    const afterHeatmap = resolveHomeV2HeldLiveMinutes({
+      incomingLive: null,
+      heldLive: focusing,
+      todayMinutes: 0,
+      lastTodayMinutes: 0
+    });
+    assert.equal(afterHeatmap, 0.4);
+    const afterLeave = resolveHomeV2HeldLiveMinutes({
+      incomingLive: 0,
+      heldLive: afterHeatmap,
+      todayMinutes: 0,
+      lastTodayMinutes: 0
+    });
+    assert.equal(afterLeave, 0.4);
+    assert.equal(homeV2TodayMinutesDisplayValue(0, afterLeave), 1);
+    const afterComplete = resolveHomeV2HeldLiveMinutes({
+      incomingLive: 0,
+      heldLive: afterLeave,
+      todayMinutes: 1,
+      lastTodayMinutes: 0
+    });
+    assert.equal(afterComplete, 0);
+    const newDay = resolveHomeV2HeldLiveMinutes({
+      incomingLive: null,
+      heldLive: 0.4,
+      todayMinutes: 0,
+      lastTodayMinutes: 12
+    });
+    assert.equal(newDay, 0);
   });
 });
 
@@ -219,10 +273,17 @@ describe('Calm face and where controls', () => {
   });
 
   it('paints week dots from the existing heatmap, not a second calendar', () => {
-    const caps = ['', '', '', '', '', '', ''].map(() => node('span'));
+    const caps = ['', '', '', '', '', '', ''].map(() => {
+      const cap = node('span');
+      cap.className = 'weekly-practice-heatmap__dow';
+      return cap;
+    });
     const dots = caps.map((cap) => {
       const li = node('li');
-      li.children = [node('i'), cap];
+      const cell = node('ft-home-v2-week-cell weekly-practice-heatmap__cell');
+      cell.dataset = {};
+      cap.className = 'weekly-practice-heatmap__dow';
+      li.children = [cell, cap];
       return li;
     });
     const list = node('ft-home-v2-week-dots');
@@ -256,5 +317,63 @@ describe('Calm face and where controls', () => {
     assert.equal(dots[6].classList.contains('is-today'), true);
     assert.equal(dots[3].classList.contains('is-lit'), true);
     assert.equal(dots[0].classList.contains('is-lit'), false);
+    const todayCell = dots[6].querySelector('.ft-home-v2-week-cell');
+    const litCell = dots[3].querySelector('.ft-home-v2-week-cell');
+    assert.equal(todayCell?.dataset?.today, '1');
+    assert.equal(litCell?.dataset?.lit, '1');
+    assert.equal(caps[6].classList.contains('weekly-practice-heatmap__dow--today'), true);
+  });
+});
+
+describe('Left column original UI chrome', () => {
+  const skeletonSrc = readFileSync(
+    join(here, 'homeLayoutV2DesignFreezeSkeleton.js'),
+    'utf8'
+  );
+
+  it('reuses FocusHUD gauge and streak-meter instead of placeholder rings', () => {
+    assert.match(skeletonSrc, /display: contents/);
+    assert.match(skeletonSrc, /ft-hud__gauge/);
+    assert.match(skeletonSrc, /ft-hud__streak/);
+    assert.doesNotMatch(skeletonSrc, /className = 'ft-home-v2-calm-ring'/);
+    assert.doesNotMatch(skeletonSrc, /className = 'ft-home-v2-calm-dots'/);
+  });
+
+  it('allows Where detail to scroll inside the card', () => {
+    assert.match(skeletonSrc, /ft-home-v2-where-detail-scroll/);
+    assert.match(skeletonSrc, /slot\.parentElement !== left/);
+  });
+
+  it('paints week cells as rounded squares like the heatmap', () => {
+    assert.match(skeletonSrc, /ft-home-v2-week-cell/);
+    assert.match(skeletonSrc, /border-radius: 4px/);
+    assert.doesNotMatch(skeletonSrc, /ft-home-v2-week-dots i/);
+  });
+
+  it('keeps the lotus row off the sitting-minutes hint line', () => {
+    assert.match(
+      skeletonSrc,
+      /ft-home-v2-skeleton-left-where[\s\S]*growth-journey-detail__track-hint[\s\S]*width: 100%/
+    );
+    assert.match(
+      skeletonSrc,
+      /ft-home-v2-skeleton-left-where[\s\S]*growth-journey-detail__lotus-row[\s\S]*min-height: 44px/
+    );
+    assert.match(
+      skeletonSrc,
+      /ft-home-v2-skeleton-left-where[\s\S]*lotus-pond-bloom[\s\S]*flex: 0 0 auto !important/
+    );
+    assert.doesNotMatch(
+      skeletonSrc,
+      /growth-journey-detail__track-hint[\s\S]{0,240}order:\s*\d/
+    );
+    assert.doesNotMatch(
+      skeletonSrc,
+      /growth-journey-detail__lotus-row[\s\S]{0,400}order:\s*\d/
+    );
+    assert.match(
+      skeletonSrc,
+      /growth-journey-detail__lotus-row\[hidden\][\s\S]*display: none !important/
+    );
   });
 });

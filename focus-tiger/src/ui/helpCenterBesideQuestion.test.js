@@ -28,6 +28,20 @@ test('wide Idle mounts Help Center chrome to the right of ?', () => {
   assert.match(hints, /unpinHelpChromeAboveOverlay/);
 });
 
+test('v2 home skips pinning legacy ? / Help Center chrome to body', () => {
+  assert.match(hints, /from '\.\/homeLayoutV2Switch\.js'/);
+  assert.match(
+    hints,
+    /pinHelpChromeAboveOverlay\(\) \{[\s\S]*?if \(isHomeLayoutV2Enabled\(\)\) return;/
+  );
+  assert.match(
+    hints,
+    /body:has\(#help-center:not\(\[hidden\]\)\) \.weekly-practice-heatmap-cluster/
+  );
+  assert.match(hints, /body\.ft-purpose-pinned \.onboarding-hint-help/);
+  assert.doesNotMatch(hints, /body:not\(\.ft-home-layout-v2\):has\(#help-center/);
+});
+
 test('narrow ActionBar mounts Help Center chrome beside ?', () => {
   assert.match(shell, /id="ft-narrow-help-center-btn"/);
   assert.match(shell, /data-proxy="help-center-beside"/);
