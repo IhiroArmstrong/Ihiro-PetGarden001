@@ -301,7 +301,6 @@ export class GrowthJourneyDetailUI {
     if (typeof document !== 'undefined' && document.body?.classList?.contains?.('ft-home-layout-v2') && this._v2WhereScrollHost) {
       this._refresh();
       this._v2WhereScrollHost.scrollTop = 0;
-      this._v2WhereScrollHost.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
       return;
     }
     if (this._open) {
@@ -334,6 +333,8 @@ export class GrowthJourneyDetailUI {
   }
 
   _refresh() {
+    const v2Scroll = this._v2WhereScrollHost;
+    const savedScrollTop = v2Scroll ? v2Scroll.scrollTop : 0;
     const practiceDates = this.handlers.getPracticeDates?.() ?? [];
     const model = growthJourneyDetailModel({
       eligibleMinutes: this.handlers.getEligibleMinutes?.() ?? 0,
@@ -395,6 +396,7 @@ export class GrowthJourneyDetailUI {
     this._refreshGoals();
     this._refreshNotebook();
     this._refreshPaper(practiceDates);
+    if (v2Scroll) v2Scroll.scrollTop = savedScrollTop;
   }
 
   _refreshGoals() {

@@ -428,16 +428,6 @@ function injectDesignFreezeStyles() {
     }
     body.${HOME_V2_SKELETON_BODY_CLASS}
       #ft-home-v2-skeleton-left-where
-      .growth-journey-detail__track-hint {
-      order: 3;
-    }
-    body.${HOME_V2_SKELETON_BODY_CLASS}
-      #ft-home-v2-skeleton-left-where
-      .growth-journey-detail__next {
-      order: 4;
-    }
-    body.${HOME_V2_SKELETON_BODY_CLASS}
-      #ft-home-v2-skeleton-left-where
       .growth-journey-detail__lotus-row {
       position: relative !important;
       display: flex !important;
@@ -447,7 +437,6 @@ function injectDesignFreezeStyles() {
       align-items: flex-start;
       justify-content: flex-start;
       align-self: stretch;
-      order: 5;
       gap: 6px;
       width: 100%;
       min-height: 44px;
@@ -458,11 +447,6 @@ function injectDesignFreezeStyles() {
       inset: auto !important;
       left: auto !important;
       top: auto !important;
-    }
-    body.${HOME_V2_SKELETON_BODY_CLASS}
-      #ft-home-v2-skeleton-left-where
-      .growth-journey-detail__lifetime {
-      order: 6;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS}
       #ft-home-v2-skeleton-left-where

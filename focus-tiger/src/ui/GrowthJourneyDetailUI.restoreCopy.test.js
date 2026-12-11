@@ -19,4 +19,10 @@ describe('Where you are restore copy wiring', () => {
     assert.match(src, /sitBreathEmptyLocaleKey/);
     assert.match(src, /growth-journey-detail-track-hint/);
   });
+
+  it('preserves v2 Where scroll position across refresh', () => {
+    assert.match(src, /const savedScrollTop = v2Scroll \? v2Scroll\.scrollTop : 0/);
+    assert.match(src, /if \(v2Scroll\) v2Scroll\.scrollTop = savedScrollTop/);
+    assert.doesNotMatch(src, /_v2WhereScrollHost\.scrollIntoView/);
+  });
 });

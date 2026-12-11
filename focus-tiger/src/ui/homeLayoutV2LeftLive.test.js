@@ -362,9 +362,13 @@ describe('Left column original UI chrome', () => {
       skeletonSrc,
       /ft-home-v2-skeleton-left-where[\s\S]*lotus-pond-bloom[\s\S]*flex: 0 0 auto !important/
     );
-    assert.match(
+    assert.doesNotMatch(
       skeletonSrc,
-      /ft-home-v2-skeleton-left-where[\s\S]*growth-journey-detail__lotus-row[\s\S]*order: 5/
+      /growth-journey-detail__track-hint[\s\S]{0,240}order:\s*\d/
+    );
+    assert.doesNotMatch(
+      skeletonSrc,
+      /growth-journey-detail__lotus-row[\s\S]{0,400}order:\s*\d/
     );
   });
 });
