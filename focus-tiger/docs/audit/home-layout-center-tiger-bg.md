@@ -12,7 +12,8 @@
 
 ![左为验收基准，右为本刀 1280×800](./home-layout-center-tiger-bg-compare.png)
 
-## 底色
+## 底色与叠层
 
-- 外圈大卡：`rgba(255, 252, 245, 0.4)` + `blur(12px)`
-- 上半段 `.ft-home-v2-center-stage__face`：`linear-gradient(168deg, rgba(243, 232, 210, 0.84) 0%, rgba(225, 205, 172, 0.7) 100%)` + `blur(14px)`
+- 外圈大卡 `#ft-home-v2-center-stage`：`rgba(255, 252, 245, 0.4)`，`z-index: 1`（`Z.LOCAL`），不挡点击
+- 更深一档底色画在 `#sprite-stage` 背景上（小老虎 `<img>` 后面）：`linear-gradient(168deg, rgba(243, 232, 210, 0.84) 0%, rgba(225, 205, 172, 0.7) 100%)`
+- `.ft-home-v2-center-stage__face` 透明，无 `backdrop-filter`

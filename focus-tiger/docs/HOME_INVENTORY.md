@@ -51,7 +51,7 @@
 | H-23 | `ft-home-preview-records` / Records / `MENU_GROUP_RECORDS` | 右栏 | 打开该菜单组 | 随 H-20 | 无 | 无 | 无 | 同上 | 右栏 Records | 低 |
 | H-24 | `ft-home-preview-practice` / Practice & moments / `MENU_GROUP_PRACTICE` | 右栏 | 打开该菜单组 | 随 H-20 | 无 | 无 | 无 | 同上 | 右栏 Moments。组里低频项仍留在 ⋯ | 低 |
 | H-25 | `#ft-home-memorabilia-slot` / 纪念物、小圆物件 / `HomeMemorabiliaSlotUI` | 右栏预览槽，默认可藏 | 进收藏/纪念 | 右栏显示且有东西可展示时 | 有的物件要练习解锁 | 无 | 纪念物自己的解锁状态 | `HomeMemorabiliaSlotUI.test.js` | 右栏一行：最近一件、件数、进收藏 | 中 |
-| H-26 | `#idle-yin-tap-anchor` `idle-yin-tap-hit` / 摸头、点阿寅 | 盖在精灵额头和上身的透明热区，不在精灵图层里面 | `onTap` → 耳动/摸头表现；提示门闩 `idleYinTapHintGate` | 武装后才出现 | 无 | 冷启动 E11；忙时和吹花时要让路 | `focus-tiger.idle-yin-tap-hint.v1` | `IdleYinTapAnchorUI.test.js` | 留在阿寅身上。新栏目只能围在旁边；`homeLayoutV2` 开时中间 `#ft-home-v2-center-stage` 的 `.ft-home-v2-center-stage__face` 单独铺暖米玻璃底色框托住精灵，问候与 Begin 仍在底色框下 | 高：不许盖住或改到精灵层之上 |
+| H-26 | `#idle-yin-tap-anchor` `idle-yin-tap-hit` / 摸头、点阿寅 | 盖在精灵额头和上身的透明热区，不在精灵图层里面 | `onTap` → 耳动/摸头表现；提示门闩 `idleYinTapHintGate` | 武装后才出现 | 无 | 冷启动 E11；忙时和吹花时要让路 | `focus-tiger.idle-yin-tap-hint.v1` | `IdleYinTapAnchorUI.test.js` | 留在阿寅身上。新栏目只能围在旁边；`homeLayoutV2` 开时暖米底色画在 `#sprite-stage` 背景上（精灵图下面），外圈浅框仍是 `#ft-home-v2-center-stage`；问候与 Begin 仍在底色框下 | 高：不许盖住或改到精灵层之上 |
 | H-27 | `#ft-soft-update-prompt` / 桌面更新条、Update 芯片 | 左下，问号上方 | 重试或跳过更新 | 仅桌面壳，且到了该提醒时 | 无 | 叠层槽里有 soft-update 这个名字 | 无练习账 | 普查豁免 `desktop-update-bar` | 顶栏或底边一条细状态，不挡主按钮 | 低 |
 | H-28 | `#seasonal-theme-wash` / 节日主题铺色 | 全屏铺色 | 无点击 | 节日条件 | 无 | 无 | 无 | `SeasonalThemeChromeUI.js` | 留作背景，不占三区格子 | 低 |
 | H-29 | `#co-practice-continue-slot` / 接着练 | 条件按钮 | 点了继续上次共修相关动作 | 有可继续的状态才出现 | 无 | 无 | 共修槽自己的状态 | `coPracticeContinueSlot.test.js` | 主按钮附近的一行小字，没有就不出 | 中：和「上次练习」可能是两件不同的事 |

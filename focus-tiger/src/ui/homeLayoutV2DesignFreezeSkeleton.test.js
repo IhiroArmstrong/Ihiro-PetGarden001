@@ -37,7 +37,11 @@ describe('homeLayoutV2DesignFreezeSkeleton', () => {
   it('paints a warm glass panel on the center stage face behind Yin', () => {
     assert.match(
       skeletonSrc,
-      /\.ft-home-v2-center-stage__face \{[\s\S]*?background: \$\{HOME_V2_CENTER_FACE_BG\}/
+      /#\$\{HOME_V2_CENTER_STAGE_ID\} \{[\s\S]*?z-index: \$\{Z\.LOCAL\}/
+    );
+    assert.match(
+      skeletonSrc,
+      /#sprite-stage \{[\s\S]*?background: \$\{HOME_V2_CENTER_FACE_BG\}/
     );
     assert.match(
       skeletonSrc,
@@ -45,6 +49,16 @@ describe('homeLayoutV2DesignFreezeSkeleton', () => {
         `export const HOME_V2_CENTER_FACE_BG =\\s*'${HOME_V2_CENTER_FACE_BG.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}'`
       )
     );
+    const faceRule = skeletonSrc.match(
+      /\.ft-home-v2-center-stage__face \{[^}]+\}/
+    )?.[0] || '';
+    assert.match(faceRule, /background: transparent/);
+    assert.doesNotMatch(faceRule, /backdrop-filter/);
+    const spriteRule = skeletonSrc.match(
+      /#sprite-stage \{[^}]+\}/
+    )?.[0] || '';
+    assert.match(spriteRule, /background: \$\{HOME_V2_CENTER_FACE_BG\}/);
+    assert.doesNotMatch(spriteRule, /backdrop-filter/);
   });
 
   it('does not wrap the five right cards in a painted rounded outer shell', () => {
