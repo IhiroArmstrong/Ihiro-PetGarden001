@@ -1006,20 +1006,41 @@ function syncRightRail(right) {
 /**
  * @returns {void}
  */
+/**
+ * Paper must live in `#app` with `#sprite-overlay`. Idle chrome dim applies
+ * `filter` on `#app`, which traps the sprite stacking context; a `body`
+ * child at `Z.LOCAL` then paints the empty beige card over Yin.
+ * @param {HTMLElement} stage
+ * @returns {void}
+ */
+function mountCenterStage(stage) {
+  const app = document.getElementById('app');
+  const overlay = document.getElementById('sprite-overlay');
+  const host = app || document.body;
+  if (!host || !stage) return;
+  if (stage.parentElement === host) return;
+  if (overlay && overlay.parentElement === host && typeof host.insertBefore === 'function') {
+    host.insertBefore(stage, overlay);
+    return;
+  }
+  host.appendChild(stage);
+}
+
 function ensureCenterStage() {
   if (typeof document === 'undefined') return;
   let stage = document.getElementById(HOME_V2_CENTER_STAGE_ID);
-  if (stage) return;
-  stage = document.createElement('div');
-  stage.id = HOME_V2_CENTER_STAGE_ID;
-  stage.className = 'ft-home-v2-center-stage';
-  stage.dataset.testid = HOME_V2_CENTER_STAGE_ID;
-  const face = document.createElement('div');
-  face.className = 'ft-home-v2-center-stage__face';
-  const dock = document.createElement('div');
-  dock.className = 'ft-home-v2-center-stage__dock';
-  appendEl(stage, face, dock);
-  document.body?.appendChild(stage);
+  if (!stage) {
+    stage = document.createElement('div');
+    stage.id = HOME_V2_CENTER_STAGE_ID;
+    stage.className = 'ft-home-v2-center-stage';
+    stage.dataset.testid = HOME_V2_CENTER_STAGE_ID;
+    const face = document.createElement('div');
+    face.className = 'ft-home-v2-center-stage__face';
+    const dock = document.createElement('div');
+    dock.className = 'ft-home-v2-center-stage__dock';
+    appendEl(stage, face, dock);
+  }
+  mountCenterStage(stage);
 }
 
 /**

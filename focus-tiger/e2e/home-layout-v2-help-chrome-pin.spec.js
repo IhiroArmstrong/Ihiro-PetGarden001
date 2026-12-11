@@ -72,16 +72,24 @@ test.describe('home layout v2 Help Center chrome pin', () => {
       const r = stage.getBoundingClientRect();
       const cs = overlay.ownerDocument.defaultView.getComputedStyle(overlay);
       const dcs = dim ? overlay.ownerDocument.defaultView.getComputedStyle(dim) : null;
+      const paper = document.getElementById("ft-home-v2-center-stage");
+      const imgOk = [...overlay.querySelectorAll("img")].some(
+        (img) => img.naturalWidth > 80 && overlay.ownerDocument.defaultView.getComputedStyle(img).opacity === "1"
+      );
       return {
         ok: r.width > 80 && r.height > 80,
         opacity: cs.opacity,
         dimBg: dcs ? dcs.backgroundColor : null,
-        dimFilter: dcs ? dcs.backdropFilter || dcs.webkitBackdropFilter : null
+        dimFilter: dcs ? dcs.backdropFilter || dcs.webkitBackdropFilter : null,
+        paperParent: paper ? paper.parentElement?.id : null,
+        imgOk
       };
     });
     expect(yinVisible.ok).toBe(true);
     expect(Number(yinVisible.opacity)).toBeGreaterThan(0);
     expect(yinVisible.dimFilter === "none" || yinVisible.dimFilter === "").toBeTruthy();
+    expect(yinVisible.paperParent).toBe("app");
+    expect(yinVisible.imgOk).toBe(true);
 
     await page.screenshot({
       path: `${AUDIT}/home-layout-left-help-center-open-v2-1280x800.png`,

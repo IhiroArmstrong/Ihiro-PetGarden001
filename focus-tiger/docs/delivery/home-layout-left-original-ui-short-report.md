@@ -2,14 +2,14 @@
 
 ## 白话
 
-新首页点左栏指南针开 Help Center 时，左边不再冒出旧版 ? / 指南针；中间的老虎阿寅仍在，不会被帮助中心那层毛玻璃盖住。点左栏 ? 出简介卡时，旧钮也不会跑出来。关掉 v2 开关的旧首页，开 Help Center 仍把 ? / 指南针钉在遮罩上可点。Where 滚动、莲花、Today 1 min 没动。本刀未合入。
+新首页点左栏指南针开 Help Center 时，左边不再冒出旧版 ? / 指南针；中间米色框里能看见打坐的小老虎。帮助中心打开时也不被毛玻璃盖住。点左栏 ? 出简介卡时，旧钮也不会跑出来。关掉 v2 开关的旧首页，开 Help Center 仍把 ? / 指南针钉在遮罩上可点。Where 滚动、莲花、Today 1 min 没动。本刀未合入。
 
 ## PR + 提交
 
 | 项 | 内容 |
 |---|---|
 | PR | **OPEN** [#2048](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2048) · `feature/home-layout-left-original-ui` → `develop` |
-| 提交 | **47a77778** |
+| 提交 | **待本回合 hash** |
 | 预检 | 接手 **OPEN** #2048；未另开旁支 |
 
 ## 计划 → 现状 → 还差
@@ -17,7 +17,7 @@
 | 阶段 | 内容 |
 |---|---|
 | **计划** | 不露旧钮；中线阿寅不被 z17 遮罩盖住；不新开 z 数字；legacy pin 保留 |
-| **现状** | v2 跳过 pin（登记表：簇在 overlay z10 内抬层仍挡不住 body 遮罩，所以才 pin；v2 代理钮在卡片上，不必 pin）。v2 下 Help Center 遮罩仍登记为 17，只去掉填色和模糊，不抬 `#sprite-overlay`(3)。撤回上一刀对簇 / purpose 的额外 z 选择器改写。 |
+| **现状** | v2 跳过 pin（登记表：簇在 overlay z10 内抬层仍挡不住 body 遮罩，所以才 pin；v2 代理钮在卡片上，不必 pin）。v2 下 Help Center 遮罩仍登记为 17，只去掉填色和模糊，不抬 `#sprite-overlay`(3)。中间米色纸 `#ft-home-v2-center-stage` 挂进 `#app`、排在小虎层前面：Idle 的 `filter` 会把 `#app` 收成一层，纸片若挂在 `body` 上会盖住小虎（Safari 只剩空米色框）。 |
 | **还差** | 合入：等你 + 核对员点头 |
 
 ### 本机点测（1280×800 · `?product=1&homeLayout=v2`）

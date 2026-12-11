@@ -17,7 +17,7 @@
 | **-1** | `src/ui/WideIdleMoreMenu.js` | 宽屏 Idle 次要入口 + Sit/⚡ 文案 pill park 屏外（Honesty dock / 微仪式 / dock hint / Sound FAB / Reminder toggle / `#btn-focus` / `#quick-start-focus`）时压到底层，避免误抢点击 |
 | **0** | `src/effects/LightProgression.js` | Arrival 暖光 backdrop（`#light-progression-backdrop`），最底层氛围 |
 | **0** | `src/ui/SeasonalThemeChromeUI.js` | `#seasonal-theme-wash` 节日轻氛围（pointer-events:none；在角色/UI 下） |
-| **1** | `src/ui/homeLayoutV2DesignFreezeSkeleton.js` | v2 中间外圈 `#ft-home-v2-center-stage`（`Z.LOCAL`；更深底色画在 `#sprite-stage` 背景、阿寅图后面；`homeLayoutV2` 默认关） |
+| **1** | `src/ui/homeLayoutV2DesignFreezeSkeleton.js` | v2 中间外圈 `#ft-home-v2-center-stage`（`Z.LOCAL`；挂在 `#app` 内、`#sprite-overlay` 前。Idle 的 `filter` 会把 `#app` 收成一层，纸片若挂 `body` 会盖住阿寅。更深底色画在 `#sprite-stage` 背景、阿寅图后面；`homeLayoutV2` 默认关） |
 | **1** | `index.html` | `#poster` 启动海报图 |
 | **1** | `src/ui/ReminderPreferenceUI.js` | Reminder 时钟控件根（`.reminder-pref`），相对热力图簇内叠层 |
 | **1** | `src/ui/WorkEndPreferenceUI.js` | Work-end 时钟控件根（`.work-end-pref`），热力图簇内叠在 reminder 旁 |
