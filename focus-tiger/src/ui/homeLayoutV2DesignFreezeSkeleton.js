@@ -29,9 +29,20 @@ export const HOME_V2_SKELETON_LEFT_TODAY_ID = 'ft-home-v2-skeleton-left-today';
 export const HOME_V2_SKELETON_LEFT_WHERE_ID = 'ft-home-v2-skeleton-left-where';
 export const HOME_V2_CENTER_STAGE_ID = 'ft-home-v2-center-stage';
 
-/** Warm fill behind Yin (Brief §6); deeper than the outer center shell. No backdrop-filter — that would frost the cub. */
-export const HOME_V2_CENTER_FACE_BG =
-  'linear-gradient(168deg, rgba(243, 232, 210, 0.84) 0%, rgba(225, 205, 172, 0.7) 100%)';
+/** Warm fill behind Yin on `#sprite-stage` (Home v5 §中间); flat — no strong top/bottom gradient. */
+export const HOME_V2_CENTER_FACE_BG = '#DFD7C5';
+
+/** Outer center shell gradient (Home v5 measured @1280×800). */
+export const HOME_V2_CENTER_STAGE_BG =
+  'linear-gradient(180deg, #FCF9F2 0%, #ECE6D8 100%)';
+
+/** Ratios vs `#ft-home-v2-center-stage` border box (Home v5 @1280×800). */
+export const HOME_V2_CENTER_INSET_X_RATIO = 0.032;
+export const HOME_V2_CENTER_INNER_BOTTOM_RATIO = 0.794;
+export const HOME_V2_CENTER_GREETING_TOP_RATIO = 0.822;
+export const HOME_V2_CENTER_BUTTON_TOP_RATIO = 0.873;
+export const HOME_V2_CENTER_BUTTON_HEIGHT_RATIO = 0.093;
+export const HOME_V2_CENTER_BUTTON_WIDTH_RATIO = 0.359;
 
 /**
  * @param {HTMLElement} parent
@@ -182,6 +193,18 @@ function injectDesignFreezeStyles() {
     body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_SKELETON_LEFT_CALM_ID} .ft-home-v2-design-card__title {
       display: none;
     }
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop,
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-tablet {
+      --ft-v2-center-w: calc(
+        100vw - 2 * (var(--ft-v2-pad, 16px) + var(--ft-v2-side, 232px) + 12px)
+      );
+      --ft-v2-center-stage-h: calc(
+        100vh - var(--ft-v2-top, 64px) - var(--ft-v2-bottom, 88px)
+      );
+      --ft-v2-center-edge: calc(
+        var(--ft-v2-pad, 16px) + var(--ft-v2-side, 232px) + 12px
+      );
+    }
     body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_CENTER_STAGE_ID} {
       position: fixed;
       top: var(--ft-v2-top, 64px);
@@ -191,11 +214,11 @@ function injectDesignFreezeStyles() {
       z-index: ${Z.LOCAL};
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      padding: 12px;
+      gap: 0;
+      padding: 0;
       pointer-events: none;
       border-radius: 28px;
-      background: rgba(255, 252, 245, 0.4);
+      background: ${HOME_V2_CENTER_STAGE_BG};
       border: 1px solid rgba(139, 115, 85, 0.16);
       box-shadow: 0 10px 32px rgba(44, 31, 20, 0.04);
       overflow: hidden;
@@ -216,14 +239,27 @@ function injectDesignFreezeStyles() {
       box-sizing: border-box;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-center-stage__dock {
-      flex: 0 0 var(--ft-v2-center-dock, 120px);
+      flex: 1 1 auto;
+      min-height: 0;
       pointer-events: none;
-      background: linear-gradient(
-        to top,
-        rgba(255, 252, 245, 0.72) 0%,
-        rgba(255, 252, 245, 0.12) 70%,
-        transparent 100%
-      );
+      background: transparent;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop #sprite-stage,
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-tablet #sprite-stage {
+      top: calc(
+        var(--ft-v2-top, 64px) + var(--ft-v2-center-w) * ${HOME_V2_CENTER_INSET_X_RATIO}
+      ) !important;
+      left: calc(
+        var(--ft-v2-center-edge) + var(--ft-v2-center-w) * ${HOME_V2_CENTER_INSET_X_RATIO}
+      ) !important;
+      right: calc(
+        var(--ft-v2-center-edge) + var(--ft-v2-center-w) * ${HOME_V2_CENTER_INSET_X_RATIO}
+      ) !important;
+      bottom: auto !important;
+      height: calc(
+        var(--ft-v2-center-stage-h) * ${HOME_V2_CENTER_INNER_BOTTOM_RATIO} -
+          var(--ft-v2-center-w) * ${HOME_V2_CENTER_INSET_X_RATIO}
+      ) !important;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-design-card__body {
       min-width: 0;
@@ -466,39 +502,61 @@ function injectDesignFreezeStyles() {
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-right-row[hidden] {
       display: flex !important;
     }
-    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop,
-    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-tablet {
-      --ft-v2-center-dock: 168px;
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop #session-start-dock,
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-tablet #session-start-dock {
+      transform: none !important;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop #ft-wide-home-ctas,
     body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-tablet #ft-wide-home-ctas {
-      display: flex !important;
-      flex-direction: column;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 14px;
-      width: max-content !important;
-      max-width: min(420px, 46vw) !important;
-      left: 50% !important;
-      right: auto !important;
-      transform: translateX(-50%) !important;
-      bottom: calc(var(--ft-v2-bottom, 88px) + 36px) !important;
-      text-align: center;
+      display: block !important;
+      position: fixed !important;
+      top: var(--ft-v2-top, 64px) !important;
+      left: var(--ft-v2-center-edge) !important;
+      right: var(--ft-v2-center-edge) !important;
+      bottom: auto !important;
+      width: auto !important;
+      height: var(--ft-v2-center-stage-h) !important;
+      max-width: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      transform: none !important;
+      pointer-events: none;
+      background: transparent;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} #ft-home-begin-practice {
       display: inline-flex !important;
+      position: absolute !important;
       align-items: center;
       justify-content: center;
-      min-width: 196px;
-      padding: 12px 28px;
+      top: calc(100% * ${HOME_V2_CENTER_BUTTON_TOP_RATIO}) !important;
+      left: 50% !important;
+      right: auto !important;
+      bottom: auto !important;
+      transform: translateX(-50%) !important;
+      width: calc(var(--ft-v2-center-w) * ${HOME_V2_CENTER_BUTTON_WIDTH_RATIO}) !important;
+      height: calc(
+        var(--ft-v2-center-stage-h) * ${HOME_V2_CENTER_BUTTON_HEIGHT_RATIO}
+      ) !important;
+      min-width: 0 !important;
+      max-width: none !important;
+      padding: 0 16px !important;
+      box-sizing: border-box;
+      pointer-events: auto;
       background: #8d6b32;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} #ft-home-idle-greeting {
       display: block !important;
+      position: absolute !important;
+      top: calc(100% * ${HOME_V2_CENTER_GREETING_TOP_RATIO}) !important;
+      left: 0 !important;
+      right: 0 !important;
+      width: auto !important;
       margin: 0;
       text-align: center;
       font-size: 1.05rem;
+      line-height: 1.2;
       color: rgba(44, 31, 20, 0.88);
+      pointer-events: auto;
     }
   `;
   document.head.appendChild(style);

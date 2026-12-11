@@ -1,0 +1,21 @@
+{
+  "stage": {
+    "w": 664,
+    "h": 648
+  },
+  "sprite": {
+    "bg": "rgb(223, 215, 197)",
+    "bgImage": "none"
+  },
+  "insetTopRatioW": 0.031979480421686746,
+  "insetLeftRatioW": 0.031979480421686746,
+  "spriteWidthRatio": 0.9360410391566265,
+  "spriteBottomRatioH": 0.7939573688271605,
+  "stageBg": "linear-gradient(rgb(252, 249, 242) 0%, rgb(236, 230, 216) 100%)",
+  "greetTopRatioH": 0.8219762731481481,
+  "btnTopRatioH": 0.872998649691358,
+  "btnBottomRatioH": 0.9659770447530864,
+  "btnWidthRatio": 0.3589984939759036,
+  "btnHeightRatio": 0.09297839506172839,
+  "tigerImgVisible": true
+}

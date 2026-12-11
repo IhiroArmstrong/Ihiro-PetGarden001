@@ -34,6 +34,16 @@ describe('homeLayoutV2DesignFreezeSkeleton', () => {
     'utf8'
   );
 
+  it('locks Home v5 center proportions and flat Yin stage fill', () => {
+    assert.match(skeletonSrc, /HOME_V2_CENTER_FACE_BG = '#DFD7C5'/);
+    assert.match(skeletonSrc, /HOME_V2_CENTER_STAGE_BG[\s\S]*#FCF9F2[\s\S]*#ECE6D8/);
+    assert.match(
+      skeletonSrc,
+      /HOME_V2_CENTER_INSET_X_RATIO = 0\.032[\s\S]*HOME_V2_CENTER_INNER_BOTTOM_RATIO = 0\.794/
+    );
+    assert.match(skeletonSrc, /\.ft-home-v2-center-stage__dock[\s\S]*background: transparent/);
+  });
+
   it('paints a warm glass panel on the center stage face behind Yin', () => {
     assert.match(
       skeletonSrc,
