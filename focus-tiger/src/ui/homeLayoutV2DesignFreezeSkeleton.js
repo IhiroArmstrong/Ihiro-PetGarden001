@@ -29,6 +29,40 @@ export const HOME_V2_SKELETON_LEFT_TODAY_ID = 'ft-home-v2-skeleton-left-today';
 export const HOME_V2_SKELETON_LEFT_WHERE_ID = 'ft-home-v2-skeleton-left-where';
 export const HOME_V2_CENTER_STAGE_ID = 'ft-home-v2-center-stage';
 
+/** Warm fill behind Yin on `#sprite-stage` — light horizontal vignette (not vertical). */
+export const HOME_V2_CENTER_FACE_BG =
+  'linear-gradient(90deg, #D9D0BE 0%, #E7E0CF 50%, #D9D0BE 100%)';
+
+/** Begin Practice pill (Home v5 @1280×800). */
+export const HOME_V2_BEGIN_PRACTICE_BG =
+  'linear-gradient(180deg, rgb(165, 130, 46) 0%, rgb(142, 110, 33) 100%)';
+
+/** Begin Practice label cap height ≈19px; width ≈134px @1280×800. */
+export const HOME_V2_BEGIN_PRACTICE_FONT_PX = 19;
+export const HOME_V2_BEGIN_PRACTICE_FONT_WEIGHT = 700;
+
+/** Warm soft drop under the pill (baseline ≈#D3C7A9 against #EDE7D9). */
+export const HOME_V2_BEGIN_PRACTICE_SHADOW =
+  '0 5px 16px rgba(211, 199, 169, 0.58), 0 3px 8px rgba(163, 140, 95, 0.22)';
+
+/** Idle greeting type size (baseline measured cap height ≈19px). */
+export const HOME_V2_IDLE_GREETING_FONT_PX = 19;
+/** Letter-spacing to match baseline text width ≈224px @1280×800. */
+export const HOME_V2_IDLE_GREETING_LETTER_SPACING = '0.38px';
+export const HOME_V2_IDLE_GREETING_FONT_WEIGHT = 500;
+
+/** Outer center shell gradient (Home v5 measured @1280×800). */
+export const HOME_V2_CENTER_STAGE_BG =
+  'linear-gradient(180deg, #FCF9F2 0%, #ECE6D8 100%)';
+
+/** Ratios vs `#ft-home-v2-center-stage` border box (Home v5 @1280×800). */
+export const HOME_V2_CENTER_INSET_X_RATIO = 0.032;
+export const HOME_V2_CENTER_INNER_BOTTOM_RATIO = 0.794;
+export const HOME_V2_CENTER_GREETING_TOP_RATIO = 0.822;
+export const HOME_V2_CENTER_BUTTON_TOP_RATIO = 0.873;
+export const HOME_V2_CENTER_BUTTON_HEIGHT_RATIO = 0.093;
+export const HOME_V2_CENTER_BUTTON_WIDTH_RATIO = 0.359;
+
 /**
  * @param {HTMLElement} parent
  * @param {HTMLElement[]} nodes
@@ -178,6 +212,18 @@ function injectDesignFreezeStyles() {
     body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_SKELETON_LEFT_CALM_ID} .ft-home-v2-design-card__title {
       display: none;
     }
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop,
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-tablet {
+      --ft-v2-center-w: calc(
+        100vw - 2 * (var(--ft-v2-pad, 16px) + var(--ft-v2-side, 232px) + 12px)
+      );
+      --ft-v2-center-stage-h: calc(
+        100vh - var(--ft-v2-top, 64px) - var(--ft-v2-bottom, 88px)
+      );
+      --ft-v2-center-edge: calc(
+        var(--ft-v2-pad, 16px) + var(--ft-v2-side, 232px) + 12px
+      );
+    }
     body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_CENTER_STAGE_ID} {
       position: fixed;
       top: var(--ft-v2-top, 64px);
@@ -187,9 +233,11 @@ function injectDesignFreezeStyles() {
       z-index: ${Z.LOCAL};
       display: flex;
       flex-direction: column;
+      gap: 0;
+      padding: 0;
       pointer-events: none;
       border-radius: 28px;
-      background: transparent;
+      background: ${HOME_V2_CENTER_STAGE_BG};
       border: 1px solid rgba(139, 115, 85, 0.16);
       box-shadow: 0 10px 32px rgba(44, 31, 20, 0.04);
       overflow: hidden;
@@ -198,16 +246,39 @@ function injectDesignFreezeStyles() {
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-center-stage__face {
       flex: 1 1 auto;
       min-height: 0;
+      background: transparent;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} #sprite-stage {
+      background: ${HOME_V2_CENTER_FACE_BG};
+      border-radius: 20px;
+      border: 1px solid rgba(139, 115, 85, 0.22);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 252, 245, 0.5),
+        0 6px 16px rgba(44, 31, 20, 0.05);
+      box-sizing: border-box;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-center-stage__dock {
-      flex: 0 0 var(--ft-v2-center-dock, 120px);
+      flex: 1 1 auto;
+      min-height: 0;
       pointer-events: none;
-      background: linear-gradient(
-        to top,
-        rgba(255, 252, 245, 0.72) 0%,
-        rgba(255, 252, 245, 0.12) 70%,
-        transparent 100%
-      );
+      background: transparent;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop #sprite-stage,
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-tablet #sprite-stage {
+      top: calc(
+        var(--ft-v2-top, 64px) + var(--ft-v2-center-w) * ${HOME_V2_CENTER_INSET_X_RATIO}
+      ) !important;
+      left: calc(
+        var(--ft-v2-center-edge) + var(--ft-v2-center-w) * ${HOME_V2_CENTER_INSET_X_RATIO}
+      ) !important;
+      right: calc(
+        var(--ft-v2-center-edge) + var(--ft-v2-center-w) * ${HOME_V2_CENTER_INSET_X_RATIO}
+      ) !important;
+      bottom: auto !important;
+      height: calc(
+        var(--ft-v2-center-stage-h) * ${HOME_V2_CENTER_INNER_BOTTOM_RATIO} -
+          var(--ft-v2-center-w) * ${HOME_V2_CENTER_INSET_X_RATIO}
+      ) !important;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-design-card__body {
       min-width: 0;
@@ -450,39 +521,76 @@ function injectDesignFreezeStyles() {
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-right-row[hidden] {
       display: flex !important;
     }
-    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop,
-    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-tablet {
-      --ft-v2-center-dock: 168px;
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop #session-start-dock,
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-tablet #session-start-dock {
+      transform: none !important;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop #ft-wide-home-ctas,
     body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-tablet #ft-wide-home-ctas {
-      display: flex !important;
-      flex-direction: column;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 14px;
-      width: max-content !important;
-      max-width: min(420px, 46vw) !important;
-      left: 50% !important;
-      right: auto !important;
-      transform: translateX(-50%) !important;
-      bottom: calc(var(--ft-v2-bottom, 88px) + 36px) !important;
-      text-align: center;
+      display: block !important;
+      position: fixed !important;
+      top: var(--ft-v2-top, 64px) !important;
+      left: var(--ft-v2-center-edge) !important;
+      right: var(--ft-v2-center-edge) !important;
+      bottom: auto !important;
+      width: auto !important;
+      height: var(--ft-v2-center-stage-h) !important;
+      max-width: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      transform: none !important;
+      pointer-events: none;
+      background: transparent;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} #ft-home-begin-practice {
       display: inline-flex !important;
+      position: absolute !important;
       align-items: center;
       justify-content: center;
-      min-width: 196px;
-      padding: 12px 28px;
-      background: #8d6b32;
+      top: calc(100% * ${HOME_V2_CENTER_BUTTON_TOP_RATIO}) !important;
+      left: 50% !important;
+      right: auto !important;
+      bottom: auto !important;
+      transform: translateX(-50%) !important;
+      width: calc(var(--ft-v2-center-w) * ${HOME_V2_CENTER_BUTTON_WIDTH_RATIO}) !important;
+      height: calc(
+        var(--ft-v2-center-stage-h) * ${HOME_V2_CENTER_BUTTON_HEIGHT_RATIO}
+      ) !important;
+      min-width: 0 !important;
+      max-width: none !important;
+      padding: 0 16px !important;
+      box-sizing: border-box;
+      pointer-events: auto;
+      background: ${HOME_V2_BEGIN_PRACTICE_BG};
+      font-size: ${HOME_V2_BEGIN_PRACTICE_FONT_PX}px !important;
+      font-weight: ${HOME_V2_BEGIN_PRACTICE_FONT_WEIGHT} !important;
+      line-height: ${HOME_V2_BEGIN_PRACTICE_FONT_PX}px !important;
+      letter-spacing: 0.01em !important;
+      box-shadow: ${HOME_V2_BEGIN_PRACTICE_SHADOW};
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} #ft-home-begin-practice:active:not(:disabled) {
+      transform: translateX(-50%) scale(0.98) !important;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} #ft-home-idle-greeting {
       display: block !important;
-      margin: 0;
-      text-align: center;
-      font-size: 1.05rem;
+      position: fixed !important;
+      top: calc(
+        var(--ft-v2-top, 64px) +
+          var(--ft-v2-center-stage-h) * ${HOME_V2_CENTER_GREETING_TOP_RATIO}
+      ) !important;
+      left: var(--ft-v2-center-edge) !important;
+      right: var(--ft-v2-center-edge) !important;
+      width: auto !important;
+      max-width: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      text-align: center !important;
+      font-size: ${HOME_V2_IDLE_GREETING_FONT_PX}px !important;
+      line-height: ${HOME_V2_IDLE_GREETING_FONT_PX}px !important;
+      font-weight: ${HOME_V2_IDLE_GREETING_FONT_WEIGHT} !important;
+      letter-spacing: ${HOME_V2_IDLE_GREETING_LETTER_SPACING} !important;
       color: rgba(44, 31, 20, 0.88);
+      pointer-events: none;
     }
   `;
   document.head.appendChild(style);

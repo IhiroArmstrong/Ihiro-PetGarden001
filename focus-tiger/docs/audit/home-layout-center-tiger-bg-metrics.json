@@ -1,0 +1,32 @@
+{
+  "greeting": {
+    "textLeft": 528.90625,
+    "textRight": 751.09375,
+    "textWidth": 222.1875,
+    "offsetHeight": 19,
+    "fontSizePx": "19px",
+    "lineHeightPx": "19px",
+    "fontWeight": "500",
+    "letterSpacing": "0.38px",
+    "textCenterX": 640,
+    "stageCenterX": 640,
+    "deltaPx": 0
+  },
+  "buttonText": {
+    "textLeft": 572.65625,
+    "textRight": 707.328125,
+    "textWidth": 134.671875,
+    "textHeight": 21,
+    "fontSizePx": "19px",
+    "fontWeight": "700",
+    "letterSpacing": "0.19px"
+  },
+  "button": {
+    "boxShadow": "rgba(211, 199, 169, 0.58) 0px 5px 16px 0px, rgba(163, 140, 95, 0.22) 0px 3px 8px 0px",
+    "top": 629.703125,
+    "bottom": 689.953125,
+    "width": 238.375,
+    "height": 60.25
+  },
+  "tigerImgVisible": true
+}

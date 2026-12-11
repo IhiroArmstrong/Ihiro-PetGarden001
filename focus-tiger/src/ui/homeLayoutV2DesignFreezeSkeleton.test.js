@@ -9,6 +9,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
 import {
+  HOME_V2_CENTER_FACE_BG,
   HOME_V2_CENTER_STAGE_ID,
   HOME_V2_SKELETON_LEFT_CALM_ID,
   HOME_V2_SKELETON_LEFT_TODAY_ID,
@@ -32,6 +33,56 @@ describe('homeLayoutV2DesignFreezeSkeleton', () => {
     join(dirname(fileURLToPath(import.meta.url)), 'homeLayoutV2Phase2.js'),
     'utf8'
   );
+
+  it('locks Home v5 center proportions, greeting center band, and Yin stage fill', () => {
+    assert.match(skeletonSrc, /HOME_V2_CENTER_FACE_BG[\s\S]*#D9D0BE[\s\S]*#E7E0CF/);
+    assert.match(skeletonSrc, /HOME_V2_BEGIN_PRACTICE_BG[\s\S]*165, 130, 46/);
+    assert.match(skeletonSrc, /HOME_V2_BEGIN_PRACTICE_FONT_PX = 19/);
+    assert.match(skeletonSrc, /HOME_V2_BEGIN_PRACTICE_SHADOW[\s\S]*211, 199, 169/);
+    assert.match(
+      skeletonSrc,
+      /#ft-home-begin-practice[\s\S]*font-size: \$\{HOME_V2_BEGIN_PRACTICE_FONT_PX\}/
+    );
+    assert.match(
+      skeletonSrc,
+      /#ft-home-idle-greeting[\s\S]*position: fixed[\s\S]*var\(--ft-v2-center-edge\)/
+    );
+    assert.match(skeletonSrc, /HOME_V2_IDLE_GREETING_FONT_PX = 19/);
+    assert.match(skeletonSrc, /HOME_V2_IDLE_GREETING_LETTER_SPACING/);
+    assert.match(skeletonSrc, /HOME_V2_CENTER_STAGE_BG[\s\S]*#FCF9F2[\s\S]*#ECE6D8/);
+    assert.match(
+      skeletonSrc,
+      /HOME_V2_CENTER_INSET_X_RATIO = 0\.032[\s\S]*HOME_V2_CENTER_INNER_BOTTOM_RATIO = 0\.794/
+    );
+    assert.match(skeletonSrc, /\.ft-home-v2-center-stage__dock[\s\S]*background: transparent/);
+  });
+
+  it('paints a warm glass panel on the center stage face behind Yin', () => {
+    assert.match(
+      skeletonSrc,
+      /#\$\{HOME_V2_CENTER_STAGE_ID\} \{[\s\S]*?z-index: \$\{Z\.LOCAL\}/
+    );
+    assert.match(
+      skeletonSrc,
+      /#sprite-stage \{[\s\S]*?background: \$\{HOME_V2_CENTER_FACE_BG\}/
+    );
+    assert.match(
+      skeletonSrc,
+      new RegExp(
+        `export const HOME_V2_CENTER_FACE_BG =\\s*'${HOME_V2_CENTER_FACE_BG.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}'`
+      )
+    );
+    const faceRule = skeletonSrc.match(
+      /\.ft-home-v2-center-stage__face \{[^}]+\}/
+    )?.[0] || '';
+    assert.match(faceRule, /background: transparent/);
+    assert.doesNotMatch(faceRule, /backdrop-filter/);
+    const spriteRule = skeletonSrc.match(
+      /#sprite-stage \{[^}]+\}/
+    )?.[0] || '';
+    assert.match(spriteRule, /background: \$\{HOME_V2_CENTER_FACE_BG\}/);
+    assert.doesNotMatch(spriteRule, /backdrop-filter/);
+  });
 
   it('does not wrap the five right cards in a painted rounded outer shell', () => {
     assert.match(
