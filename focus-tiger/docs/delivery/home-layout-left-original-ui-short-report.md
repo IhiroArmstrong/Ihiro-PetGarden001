@@ -9,7 +9,7 @@
 | 项 | 内容 |
 |---|---|
 | PR | **OPEN** [#2048](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2048) · `feature/home-layout-left-original-ui` → `develop` |
-| 提交 | 推送后见 PR 最新 commit |
+| 提交 | `c5a30e22` |
 | 预检 | 接手 **OPEN** #2048 · 分支 `feature/home-layout-left-original-ui`；未另开旁支 |
 
 ## 计划 → 现状 → 还差
