@@ -12,6 +12,10 @@ import { getHomeLayoutV2Phase2IdleStores } from '../core/homeLayoutV2Phase2Store
 import { t, onLocaleChange } from '../locales/i18n.js';
 import { suppressHomeLayoutV2IdleDockChrome } from './homeLayoutV2IdleDockSuppress.js';
 import { activateHomeLayoutV2WhereControl } from './homeLayoutV2LeftWire.js';
+import {
+  activateHomeLayoutV2RightEntry,
+  isHomeLayoutV2RightRowVisible
+} from './homeLayoutV2RightWire.js';
 import { syncHomeLayoutV2TopBar } from './homeLayoutV2TopBar.js';
 import {
   HELP_CENTER_BESIDE_GLYPH,
@@ -633,7 +637,7 @@ function injectDesignFreezeStyles() {
       -webkit-backdrop-filter: none;
       overflow: hidden;
       text-align: left;
-      cursor: default;
+      cursor: pointer;
       box-sizing: border-box;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-right-row__text {
@@ -652,12 +656,7 @@ function injectDesignFreezeStyles() {
       color: rgba(74, 58, 40, 0.66);
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-right-row__more {
-      flex: 0 0 auto;
-      margin-top: 2px;
-      color: rgba(74, 58, 40, 0.45);
-      font-size: 1rem;
-      line-height: 1;
-      pointer-events: none;
+      display: none !important;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} #ft-home-v2-skeleton-right-list {
       display: flex;
@@ -964,8 +963,7 @@ function syncLeftSlots(left) {
  * @param {string} proxy
  */
 function proxyRightRow(proxy) {
-  const wide = getHomeLayoutV2Phase2IdleStores()?.wide;
-  wide?.proxyMenuItem?.(proxy);
+  activateHomeLayoutV2RightEntry(proxy);
 }
 
 /**
@@ -1020,7 +1018,7 @@ function syncRightRail(right) {
       if (sub?.dataset?.labelKey) sub.textContent = t(sub.dataset.labelKey);
     }
 
-    el.hidden = false;
+    el.hidden = !isHomeLayoutV2RightRowVisible(row.proxy);
     host.appendChild(el);
   }
 }
