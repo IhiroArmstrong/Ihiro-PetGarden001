@@ -6,6 +6,16 @@
         "command": ".cursor/hooks/gate-handtest-ready-url.sh",
         "loop_limit": 1,
         "failClosed": false
+      },
+      {
+        "command": ".cursor/hooks/reap-session-tails.sh",
+        "failClosed": false
+      }
+    ],
+    "sessionEnd": [
+      {
+        "command": ".cursor/hooks/reap-session-tails.sh",
+        "failClosed": false
       }
     ],
     "subagentStart": [
@@ -17,6 +27,11 @@
     "preToolUse": [
       {
         "command": ".cursor/hooks/tool_budget.sh",
+        "failClosed": false
+      },
+      {
+        "command": ".cursor/hooks/gate-session-tail.sh",
+        "matcher": "[Ss]hell",
         "failClosed": false
       },
       {
