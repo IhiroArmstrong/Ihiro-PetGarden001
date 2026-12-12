@@ -9,6 +9,7 @@ import {
   ZERO_SHA,
   SKIP_ENV,
   SKIP_ENV_SMOKE,
+  PRE_PUSH_E2E_MODE_ENV,
   isDocsOnlyPath,
   shouldSkipStartupSmoke,
   parsePrePushStdin,
@@ -144,7 +145,7 @@ describe('pre-push startup smoke (A5 / R4)', () => {
   it('does not run menu full-walk extra when menu paths change', async () => {
     const ran = []
     const code = await main({
-      env: {},
+      env: { [PRE_PUSH_E2E_MODE_ENV]: 'smoke' },
       readInput: async () => `refs/heads/feat local1 refs/heads/feat remote1\n`,
       runGit: (args) => {
         if (args[0] === 'diff') {
@@ -165,10 +166,37 @@ describe('pre-push startup smoke (A5 / R4)', () => {
     assert.equal(code, 0)
   })
 
+  it('runs mapped e2e:changed when a single spec route matches', async () => {
+    /** @type {string[]} */
+    const mappedSpecs = []
+    const code = await main({
+      env: { [PRE_PUSH_E2E_MODE_ENV]: 'changed' },
+      readInput: async () => `refs/heads/feat local1 refs/heads/feat remote1\n`,
+      runGit: (args) => {
+        if (args[0] === 'diff') {
+          return {
+            ok: true,
+            stdout: 'focus-tiger/src/ui/WideIdleMoreMenu.js\n'
+          }
+        }
+        return { ok: true, stdout: '' }
+      },
+      runMappedChanged: (spec) => {
+        mappedSpecs.push(spec)
+        return { ok: true, status: 0 }
+      },
+      log: { error: () => {} }
+    })
+    assert.deepEqual(mappedSpecs, [
+      'e2e/handtest-ticket-1-pref-sheet-back.spec.js'
+    ])
+    assert.equal(code, 0)
+  })
+
   it('runs smoke and fails closed when the spec is red', async () => {
     let ran = false
     const code = await main({
-      env: {},
+      env: { [PRE_PUSH_E2E_MODE_ENV]: 'smoke' },
       readInput: async () => `refs/heads/feat local1 refs/heads/feat remote1\n`,
       runGit: (args) => {
         if (args[0] === 'diff') {

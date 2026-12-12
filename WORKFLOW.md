@@ -1,3 +1,9 @@
+### Husky pre-push（`FT_PRE_PUSH_E2E_MODE`）
+
+- 默认 `changed`：push 路径映射到单个 `e2e/*.spec.js` 时跑 `test:e2e:changed -- <spec> --project=chromium` + 与 `test:e2e:smoke` 相同 `--grep`。
+- 映射不明确：stderr 打印 `映射不明确，改跑全量`，回退 `test:e2e:smoke`（不硬拒 push）。
+- 显式全量：`FT_PRE_PUSH_E2E_MODE=smoke`。纯 `.md`/`.mdc` push 跳过逻辑不变。
+
 # Git 分支与工作流
 
 > **适用范围**：整个仓库（`focus-tiger/` 及根目录文档）。  
