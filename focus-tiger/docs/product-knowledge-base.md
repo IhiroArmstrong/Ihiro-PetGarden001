@@ -727,6 +727,40 @@
 
 > **权威源（EDU-0001–0004）**：`task-kb-practice-edu-concepts.md` · `PRODUCT_POSITIONING.md` · §4.1 现网入口速查 · `KB-FUNC-0001` / `0002` / `0011` / `0006`
 
+#### KB-EDU-0005（Growth Journey 五阶段释义 · catalog 已入库）
+
+```yaml
+- id: KB-EDU-0005
+  所属库: 陪伴可检索
+  一级分类: 心理练习
+  二级分类: 科普概念
+  内容类型: 科普概念
+  标题: Growth Journey 五个阶段（Begin / Notice / Practice / Steady / Integrated）各是什么意思
+  适用场景: 用户问首页底条或「走到哪」详情里的阶段名含义；需要读完即懂的五段释义，不是等级或修行位阶说明
+  内容正文: |
+    短答（en）：见 `productKnowledgeCatalog.json` · `shortAnswerEn`（概述 + 五段英文释义，与 `GROWTH_JOURNEY.md` §阶段 表一致）。
+    中文用户正文：Help Center · Practice ·「成长旅程的五个阶段」`HELP_CENTER_ARTICLE_KB_EDU_0005_BODY`（`help-center.json` · zh）；开发对照；不设 `shortAnswerZh`。
+    日文用户正文（首发正式）：Help Center · Practice ·「Growth Journey の五つの段階」`HELP_CENTER_ARTICLE_KB_EDU_0005_BODY`（`help-center.json` · ja）；catalog **无** `shortAnswerJa`。
+    界面悬停：`GROWTH_JOURNEY_STAGE_EXPLAIN_*` locale 切片 `growth-journey-stage-explanations.json`（en / zh / ja）。
+  禁止事项核查:
+    具体步骤指令: 否（释义描述节奏与可选反思，非跟做引导）
+    治疗类表述: 否
+    具体数字: 否（不进阶段门槛分钟数）
+    具体疾病或症状名称: 否
+    针对你的行动指令: 否
+    照搬信源: 否
+  信源类型: 产品方向锁 `GROWTH_JOURNEY.md` · PO 书面讲义原文
+  来源: PO 讲义纳入（2026-12-12）
+  审核状态: 已通过
+  审核人: PO（讲义原文纳入）
+  审核人角色: 产品/内容团队
+  风险标记: 否
+  yin_may_retrieve: 是
+  适用产品版本: 现网 Growth Journey / Home v2 底条
+  更新时间: 2026-12-12
+  检索关键词: [Growth Journey stages, five stages of the Growth Journey, 成长旅程五个阶段, Begin Notice Practice Steady Integrated, Where you are stages]
+```
+
 ### 4.8 batch-2 Step 4（Rituals 三场景 · 已通过 · catalog 已入库）
 
 > **Status**: **PO 2026-09-26 书面放行** · **已进** `productKnowledgeCatalog.json` · registry `kb-live-ritual-morning` / `kb-live-ritual-emotional-reset` / `kb-live-ritual-work-transition` 链 **0024–0026** · 闸门 **28 条**。

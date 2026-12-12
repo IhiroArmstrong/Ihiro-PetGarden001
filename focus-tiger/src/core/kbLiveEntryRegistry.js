@@ -759,6 +759,7 @@ export const KB_LIVE_ENTRY_ROWS = Object.freeze([
       'KB-EDU-0002',
       'KB-EDU-0003',
       'KB-EDU-0004',
+      'KB-EDU-0005',
       'KB-FUNC-0001',
       'KB-FUNC-0002',
       'KB-FUNC-0003',

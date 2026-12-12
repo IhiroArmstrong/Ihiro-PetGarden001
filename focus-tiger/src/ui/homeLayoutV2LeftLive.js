@@ -16,6 +16,7 @@ import {
   sittingBarLiveMinutes
 } from './focusHudLive.js';
 import { t } from '../locales/i18n.js';
+import { ensureHomeLayoutV2JourneyStageTips } from './homeLayoutV2JourneyStageTips.js';
 
 const BOTTOM_LABEL_KEYS = Object.freeze([
   'HOME_V2_JOURNEY_BEGIN_HERE',
@@ -179,6 +180,7 @@ export function paintHomeLayoutV2JourneySurfaces(model, doc = document, translat
         li.textContent = translate(BOTTOM_LABEL_KEYS[i]);
       }
     });
+    ensureHomeLayoutV2JourneyStageTips(doc, translate);
   }
 
   const fill = doc.querySelector?.('.ft-home-v2-journey-track__fill');
