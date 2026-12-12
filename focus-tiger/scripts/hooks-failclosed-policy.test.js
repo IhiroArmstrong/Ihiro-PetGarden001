@@ -45,7 +45,8 @@ describe('hooks.json failClosed policy', () => {
       'deny-subagent-start.sh',
       'deny-ide-browser-mcp.sh',
       'gate-destructive-shell.sh',
-      'gate-local-heavy-e2e.sh'
+      'gate-local-heavy-e2e.sh',
+      'gate-pr-scope.sh'
     ];
     for (const suffix of mustFailClosed) {
       for (const item of entriesForCommand(config, suffix)) {
