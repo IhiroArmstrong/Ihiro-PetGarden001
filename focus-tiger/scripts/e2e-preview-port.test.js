@@ -62,15 +62,50 @@ describe('e2e preview port (:5199)', () => {
     )
   })
 
-  it('fails closed when a non-Playwright process owns the port', () => {
+  it('blocks when a foreign process owns :5199 and never sends kill', () => {
+    /** @type {string[][]} */
+    const calls = []
     const r = ensureE2ePreviewPortFree({
       run: (args) => {
+        calls.push(args)
         if (args[0] === 'lsof') return { ok: true, stdout: '99\n' }
-        if (args[0] === 'ps') return { ok: true, stdout: 'python -m http.server 5199\n' }
+        if (args[0] === 'ps') {
+          return { ok: true, stdout: 'python -m http.server 5199\n' }
+        }
         return { ok: true, stdout: '' }
       }
     })
     assert.equal(r.ok, false)
+    assert.deepEqual(r.killed, [])
     assert.match(r.message, /non-Playwright/)
+    assert.equal(
+      calls.some((a) => a[0] === 'kill'),
+      false,
+      'must not kill an unrelated listener (dev server, etc.)'
+    )
+  })
+
+  it('does not kill leftover Playwright static if a foreign process also listens', () => {
+    /** @type {string[][]} */
+    const calls = []
+    const r = ensureE2ePreviewPortFree({
+      run: (args) => {
+        calls.push(args)
+        if (args[0] === 'lsof') return { ok: true, stdout: '4242\n99\n' }
+        if (args[0] === 'ps' && args[2] === '4242') {
+          return {
+            ok: true,
+            stdout: 'node scripts/ft-playwright-static-5199.js\n'
+          }
+        }
+        if (args[0] === 'ps') {
+          return { ok: true, stdout: 'npm run desktop:dev\n' }
+        }
+        return { ok: true, stdout: '' }
+      }
+    })
+    assert.equal(r.ok, false)
+    assert.deepEqual(r.killed, [])
+    assert.equal(calls.some((a) => a[0] === 'kill'), false)
   })
 })

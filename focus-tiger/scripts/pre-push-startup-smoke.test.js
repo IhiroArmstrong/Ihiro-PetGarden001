@@ -285,8 +285,9 @@ describe('pre-push startup smoke (A5 / R4)', () => {
     assert.equal(ran, true)
   })
 
-  it('blocks push when the preview port cannot be freed', async () => {
+  it('blocks push when a foreign process occupies :5199 and does not run e2e', async () => {
     let ran = false
+    let killed = false
     const code = await main({
       env: {},
       readInput: async () => `refs/heads/feat local1 refs/heads/feat remote1\n`,
@@ -296,11 +297,14 @@ describe('pre-push startup smoke (A5 / R4)', () => {
         }
         return { ok: true, stdout: '' }
       },
-      ensurePreviewPort: () => ({
-        ok: false,
-        killed: [],
-        message: 'pre-push: :5199 is in use by a non-Playwright process'
-      }),
+      ensurePreviewPort: () => {
+        killed = false
+        return {
+          ok: false,
+          killed: [],
+          message: 'pre-push: :5199 is in use by a non-Playwright process'
+        }
+      },
       runSmoke: () => {
         ran = true
         return { ok: true, status: 0 }
@@ -309,5 +313,6 @@ describe('pre-push startup smoke (A5 / R4)', () => {
     })
     assert.equal(code, 1)
     assert.equal(ran, false)
+    assert.equal(killed, false)
   })
 })
