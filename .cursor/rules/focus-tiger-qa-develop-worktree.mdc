@@ -1,5 +1,5 @@
 ---
-description: 固定 develop QA worktree——关单验收/批量人工测试/PR 合 develop 后 sync:qa-develop 前须 Read
+description: 固定 develop QA worktree——关单验收/批量人工测试/按需 sync:qa-develop 前须 Read
 alwaysApply: false
 ---
 
@@ -13,8 +13,8 @@ alwaysApply: false
 ## 强制（本会话）
 
 1. **关单验收 / 批量人工测试 / PR 已合 develop 后给用户的测试链接** 只用固定树 `…-wt-develop-qa`、端口 **5173**（`npm run dev:qa`）。**禁止**用仓库根目录主仓、禁止用其它 `…-wt-*` 冒充 develop 验收。树内 **不用于开发**、**禁止 `git commit`**。feature/fix 开发仍走各自 `…-wt-<topic>`。批量清单见 `TEST_TRACKER.md`。  
-2. **任何 PR 已合并进 `develop` 之后**（含本回合 merge / auto-merge 完成 / 发现 `origin/develop` 已前进）：必须在 QA 树跑 `cd focus-tiger && npm run sync:qa-develop`（脏树可先 `npm run check:qa-worktree-clean` 看 `recovery:`）；本机有该树时脚本会 `git pull --ff-only origin develop`。产品首包验收接着跑 **`npm run desktop:dev`**（Electron 壳；**不是**主仓 `npm run dev`）。  
-3. **向用户明确写出**：  
+2. **`sync:qa-develop` 按需（2026-12-12）**：PR 合入 `develop` **不**自动要求 sync。关单 / 批量人工测试 / 用户明确要求时，再跑 `cd focus-tiger && npm run sync:qa-develop`（脏树可先 `npm run check:qa-worktree-clean` 看 `recovery:`）；本机有该树时脚本会 `git pull --ff-only origin develop`。产品首包验收接着跑 **`npm run desktop:dev`**（Electron 壳；**不是**主仓 `npm run dev`）。  
+3. **跑过 sync 时向用户明确写出**：  
    - **①** 是否需要重启 QA Vite（脚本 `restart:`：依赖或构建配置改动才重启，否则硬刷新即可）  
    - **②** 一句这次合并带来什么变化（脚本 `summary:`）  
 4. **Cloud / 本机无此树**：不得假装已在 Mac 上 pull；汇报须含 `qa_worktree: ABSENT`，①② 仍要写。  

@@ -1,0 +1,56 @@
+/**
+ * Focus Tiger™ is a product of Twinsology.
+ * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
+ */
+
+import { getHomeLayoutV2Phase2IdleStores } from '../core/homeLayoutV2Phase2Stores.js';
+import { isConfideUserVisible } from '../core/confide/confideUserVisibilityGate.js';
+import { isContemplativeInquiryMenuVisible } from '../core/contemplativeInquiryMemory.js';
+import { isGuidedMeditationAvailable } from '../core/guidedMeditationScriptCatalog.js';
+import { isQuietTogetherEnabled } from '../core/quietTogetherPreference.js';
+
+/** M4: five right-rail entries open real panels (not menu-group previews). */
+export const HOME_V2_RIGHT_M4_NO_MORE_MENU = true;
+
+/**
+ * @param {string} proxy
+ * @returns {boolean}
+ */
+export function isHomeLayoutV2RightRowVisible(proxy) {
+  switch (proxy) {
+    case 'confide':
+      return isConfideUserVisible();
+    case 'guided-meditation':
+      return isGuidedMeditationAvailable();
+    case 'contemplative-inquiry':
+      return isContemplativeInquiryMenuVisible();
+    case 'quiet-together':
+      return isQuietTogetherEnabled();
+    default:
+      return true;
+  }
+}
+
+/**
+ * @returns {void}
+ */
+export function dismissOrphanWideMoreBackdrop() {
+  if (typeof document === 'undefined') return;
+  const menu = document.getElementById('ft-wide-more-menu');
+  const backdrop = document.getElementById('ft-wide-more-backdrop');
+  if (!backdrop || backdrop.hidden) return;
+  if (menu?.hidden === false) return;
+  backdrop.hidden = true;
+  backdrop.classList.remove('is-visible');
+}
+
+/**
+ * @param {string} proxy
+ * @returns {void}
+ */
+export function activateHomeLayoutV2RightEntry(proxy) {
+  dismissOrphanWideMoreBackdrop();
+  const wide = getHomeLayoutV2Phase2IdleStores()?.wide;
+  if (!wide?.proxyMenuItem) return;
+  wide.proxyMenuItem(proxy);
+}

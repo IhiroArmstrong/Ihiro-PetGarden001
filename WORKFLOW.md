@@ -499,17 +499,18 @@ npm run dev:qa
 Safari 仍是 `http://127.0.0.1:5173/?product=1`。切完后硬刷新一次，确认 hash = 当时 `origin/develop` tip。  
 废止每次新建 `…-wt-qa-develop-tip` 再拆掉的口径。禁止默认 `git switch --detach origin/main` 去给 QA 腾 `develop`——那会把正在测的目录换成别的代码。
 
-#### 合入 develop 之后（强制）
+#### 合入 develop 之后：QA 树 sync **按需**（2026-12-12）
 
-任何 PR **已经合并进** `develop`（含本回合 `gh pr merge`、GitHub auto-merge 完成、或发现 `origin/develop` 已前进）后，Agent **必须**：
+任何 PR **已经合并进** `develop`（含本回合 `gh pr merge`、GitHub auto-merge 完成、或发现 `origin/develop` 已前进）后，Agent **默认不**跑 `sync:qa-develop`（合入 ≠ 立刻要用 5173）。**仅当**本回合你要关单验收 / 批量人工测试 / 明确对照 develop tip，或用户说「同步 QA 树」时，才执行：
 
 1. 跑 `cd focus-tiger && npm run sync:qa-develop`。  
    - **本机且 QA 树存在**：脚本在该目录执行 `git fetch` + **`git pull --ff-only origin develop`**（detached 则为 `git merge --ff-only origin/develop`）。脏树或无法快进则停手汇报，禁止 `reset --hard` 清别人的改动。  
    - **Cloud / 本机无此树**：脚本 **不得**假装已 pull；打印 `qa_worktree: ABSENT`，仍根据 `origin/develop` 的 diff 给出下面 ①②。  
-2. 在用户可见回复（「待你知道」）**明确写出**：  
-   - **① 是否需要重启 dev server**：依赖或构建配置改动（`package.json` / lockfile / `vite.config.*` / `index.html` / `.env*` 等，见脚本 `restart:` 行）→ **需要重启**（必要时先 `npm install`）；否则写 **硬刷新即可**。  
-   - **② 一句这次合并带来什么变化**（脚本 `summary:` 行），方便知道该测什么。  
-3. **禁止**用过时 feature worktree / 非 5173 端口冒充关单 tip。
+2. 若本回合**未**跑 sync：**不必**写 ①②；「待你知道」注明 **「QA 树未 sync；要验收前说一声」**。  
+3. 若本回合**已**跑 sync：在「待你知道」**明确写出**：  
+   - **① 是否需要重启 dev server**（脚本 `restart:` 行；依赖/构建配置改动才重启，否则写 **硬刷新即可**）  
+   - **② 一句这次合并带来什么变化**（脚本 `summary:` 行）  
+4. **禁止**用过时 feature worktree / 非 5173 端口冒充关单 tip。
 
 ### 长期并存功能分支的同步纪律
 
@@ -574,9 +575,9 @@ Safari 仍是 `http://127.0.0.1:5173/?product=1`。切完后硬刷新一次，�
 
 #### 硬规则
 
-1. **研发冒烟自检（非人工关单）**：`feature/*` / `fix/*`（及同类短命支）在 push / 开 PR 前，Agent 须按 regression-lock 跑完本地冒烟（`test:smoke` / `test:e2e:smoke` 或 `test:pr-smoke`，触及面按完工门禁）。这是**工程自检**，**不等**用户确认「测过了」才开 PR。  
+1. **研发冒烟自检（非人工关单 · 三层不重复 · 2026-12-12）**：`feature/*` / `fix/*` 在 push / 开 PR 前，Agent 只跑 **1 条** `test:e2e:changed`（见 `focus-tiger-regression-lock.mdc`）；完整 `test:smoke` 交给 **`git commit` → pre-commit**，`test:e2e:smoke` 交给 **`git push` → pre-push**。**禁止** Agent 在 push 前再自行跑后两者（与钩子重复）。小改动尽量 **一次 commit**。这是**工程自检**，**不等**用户确认「测过了」才开 PR。  
 2. **合入门闩 = CI 绿**：Required checks 通过即可合入 `develop`。**禁止**把「待人工测试」或「等你 Safari 预览」写成合入阻塞。关单级人工测试默认在合入之后、对 `origin/develop` tip 批量进行（见 `TEST_TRACKER` / `qa-batch-human-test`）。  
-3. **推荐动作顺序**：旁支上完成改动 → 本地冒烟 → commit → **默认** push 旁支 + 开 `--base develop` 的 PR → CI 绿后合并（见下一节）。需要看产品壳时，Agent 仍可起 Vite 并给本地 URL（Safari），但**不**把「等你点确认」当成开 PR / 合入的前置。
+3. **推荐动作顺序**：旁支上完成改动 → **1 条** `test:e2e:changed` → commit（pre-commit 跑 `test:smoke`）→ push（pre-push 跑 `test:e2e:smoke`）→ 开 `--base develop` 的 PR → CI 绿后合并（见下一节）。需要看产品壳时，Agent 仍可起 Vite 并给本地 URL（Safari），但**不**把「等你点确认」当成开 PR / 合入的前置。
 
 #### 为什么（develop-integrity）
 
@@ -678,7 +679,7 @@ git log HEAD..origin/develop --stat  # develop 上多出来、本支还没有的
 2. **已全绿** → 立刻执行 `gh pr merge <n> --merge`（或团队当时约定的 merge 方式 / Cloud 侧等价合并工具）。若 Cursor Auto-review 弹出 **Run** → 点 Run 即执行，**不要**改口成「等人工测完再合」。  
 3. **尚未绿** → **只做一次** `gh pr merge <n> --auto --merge`（启用 GitHub auto-merge），汇报 PR URL +「等 CI 绿后自动合」；**禁止**在本回合轮询长 CI（见 `agent-token-cost`）。  
 4. 合并成功后汇报：**PR 号**、**merge commit 短 hash**、**`origin/develop` tip**。并写明：TEST_TRACKER 相关行仍是「待人工测试」——**已合入 ≠ 已验证**。  
-5. 合并成功后跑 `npm run sync:qa-develop`（见 `qa-develop-worktree`），并在「待你知道」写清脚本的 **① `restart:`（是否须重启 QA Vite）** 与 **② `summary:`（一句变化）**。Cloud 无 QA 树时仍须汇报 ①②，并注明 `qa_worktree: ABSENT`。
+5. 合并成功后 **默认不**跑 `sync:qa-develop`（见上节「合入 develop 之后」）。若本回合要验收 5173 或你要求同步，再跑并写清 **① `restart:`** **② `summary:`**；否则「待你知道」写 **「QA 树未 sync；要验收前说一声」**。Cloud 无 QA 树且需要 sync 时注明 `qa_worktree: ABSENT`。
 
 #### 不适用（仍须你明确下令，或停手汇报）
 
@@ -720,7 +721,7 @@ for pr in 702 695 677; do
 done
 ```
 
-每合一个后按上文跑 `npm run sync:qa-develop`（有 QA 树时）。
+批量合并后 **不必**逐 PR sync QA 树；仅在当批要验收 5173 或你要求时跑 `npm run sync:qa-develop`（有 QA 树时）。
 
 **仍须 Update branch / rebase 的情形**（与黄条无关）：
 
@@ -1105,7 +1106,7 @@ git checkout develop && git merge --no-ff hotfix/<简述>
 | PR 引用任务线 | 统一 `Closes #NNN`（仓库已关 auto-close；见「PR 描述须引用所属任务线 Issue」） |
 | 开第二个写会话 | `git worktree add -b feature/… ../…-wt-… develop`（见「并行 Cursor 会话」） |
 | 把 Cloud 旁支落到本机 | `git fetch` + `git worktree add …-wt-… origin/<branch>`；禁止主仓 Apply / migrated checkout（见「并行 Cursor 会话」第 8 款） |
-| 关单 / 批量人工测试 | 固定 QA 树 `…-wt-develop-qa` · `:5173`；合入后 `npm run sync:qa-develop`（见 `qa-develop-worktree`） |
+| 关单 / 批量人工测试 | 固定 QA 树 `…-wt-develop-qa` · `:5173`；验收前按需 `npm run sync:qa-develop`（见 `qa-develop-worktree`） |
 | 修 bug（且有姊妹功能分支） | 修完后对照姊妹线是否需同修；写入「待你决定 / 待你知道」（见「长期并存功能分支的同步纪律」） |
 | 修 bug | 从 `develop` 切 `fix/…` |
 | 纯文档更新 | 在 `develop` 或 `feature/…` 上改、跑 `docs:check`、**立刻 commit** |
