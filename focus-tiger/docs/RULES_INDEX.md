@@ -130,7 +130,7 @@ cd focus-tiger && npm run rules:doc-sync
 | `regression-gate` / `bug-close-s7` | `DEV_WORKFLOW_QUALITY` 解释 why；`PROCESS` 一句话摘要 + 链接 | 在 COLLAB / docs.mdc 再写一整份 checklist |
 | `doc-code-contract` | 在 ARCHITECTURE / TEST_TRACKER 链到本文 | 平行发明第二套 docs:check 语义 |
 | `rules-authority` | 各处链到本索引 | 「以最后修改的文档为准」 |
-| `browser-energy` | 「预览浏览器 / 进程收尾 / Cloud 独立会话 / 用户侧 `cd` 路径口径见 `focus-tiger-browser-energy.mdc`」 | 复述完整条款或具体分钟/时长数值；主张把内置 Browser 当默认预览 / 窄屏特例可开；绕过 IDE Browser 硬闸；违反 SSOT 连续开放上限 / 续开不清零 / 精确时间戳汇报；起过 Vite/Playwright 却不在「待你知道」提醒收尾；给用户 `npm run dev` 却写省略号 / 占位 `cd` 路径 |
+| `browser-energy` | 「预览浏览器 / 进程收尾 / Cloud 独立会话 / 用户侧 `cd` 路径口径见 `focus-tiger-browser-energy.mdc`」；会话收尾闸见同文件「会话收尾闸」 | 复述完整条款或具体分钟/时长数值；主张把内置 Browser 当默认预览 / 窄屏特例可开；绕过 IDE Browser 硬闸；违反 SSOT 连续开放上限 / 续开不清零 / 精确时间戳汇报；起过 Vite/Playwright 却不在「待你知道」提醒收尾；给用户 `npm run dev` 却写省略号 / 占位 `cd` 路径；主张回合结束后还可以用命令输出再叫一轮模型；把收尾闸的秒数抄到别的文档 |
 | `agent-token-cost` | 「控 Fast Request / 禁子 Agent / `Merged` 须新开会话见 `focus-tiger-agent-token-cost.mdc`」 | 复述完整条款；主张默认可并行 Task/explore；主张 Agent 可自行轮询全量 CI；主张 `Merged` 后可在同会话继续 |
 | `agent-tool-budget` | 「工具调用预算分档 / 口令「开工」「继续」「大任务」见 `focus-tiger-agent-token-cost.mdc`」；执行：`session_gate.sh` / `tool_budget.sh` / `config.json`；只计探索；「继续」只留本 Chat；跨模块+单测+PR 用「大任务」；实现类冒烟见 `testing-strategy.mdc` | 平行写第二套软/硬上限数字；主张可无「继续」无限探索；主张每改一点就跑 smoke；主张硬顶后 New Agent / 新开 Chat 续同一任务；主张硬顶统计全部工具调用 |
 | `e2e-local-budget` | 「本地 e2e 硬顶见 `testing-strategy.mdc`；执行：`run-e2e-changed` / `e2e-ci-guard` / `gate-local-heavy-e2e`」；regression-lock / agent-token-cost / WORKFLOW 可一行引用 | 主张本地可一次跑多个 changed spec；主张无 override 可跑全量；平行写第二套数字（如「最多 2 次」） |
@@ -325,6 +325,7 @@ cd focus-tiger && npm run rules:doc-sync
 
 | 日期 | 说明 |
 |---|---|
+| 2026-12-12 | `browser-energy` 增加「会话收尾闸」：回合结束收掉本会话仍在跑的 Agent 命令，不按命令名字区分；拒绝输出通知再叫模型。执行 `gate-session-tail.sh` / `reap-session-tails.sh`。不新开 rules-authority 主题。硬顶秒数只留在钩子脚本里。 |
 | 2026-12-04 | 产品表新增 `LAYOUT_VISUAL_REGRESSION.md`（布局 `toHaveScreenshot` 方案锁；阶段 A 不进 PR smoke）。不进 rules-authority 机器块 |
 | 2026-12-01 | `git-coordinator-never-merge`：总管只留 Grok 协调员，不再开 Cursor 本机总管 Chat；五 Bot 一律只读。N18 枢纽加音符面板与菜单行入口。SSOT `WORKFLOW.md`；索引 [`COORDINATOR_HANDBOOK.md`](./COORDINATOR_HANDBOOK.md) |
 | 2026-11-30 | 新增 `git-coordinator-never-merge`：本机总管 / 协调员永不 `gh pr merge`（含 develop）；实现会话仍走 `git-develop-small-pr-run-merge`。索引 [`COORDINATOR_HANDBOOK.md`](./COORDINATOR_HANDBOOK.md)。SSOT `WORKFLOW.md` |
