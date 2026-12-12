@@ -271,10 +271,10 @@ export const KB_LIVE_ENTRY_ROWS = Object.freeze([
     liveStatus: 'conditional',
     gate: Object.freeze({
       moduleRelPath: 'src/core/confide/confideUserVisibilityGate.js',
-      anchor: 'CONFIDE_USER_MOUNT_ENABLED = false',
+      anchor: 'resolveConfideProductMountEnabled · Electron on · Web off',
       queryParam: 'confide',
       queryOffValue: null,
-      note: 'First invite package: mount off; ?confide=1 harness only. locale === ja still hides when mount returns'
+      note: 'PO 2026-12-12 FIX-CONFIDE: Electron first pack Thought Drop on; Web ?product=1 off; ?confide=1 corpus harness. locale === ja hides.'
     }),
     codeAnchors: Object.freeze([
       "proxy: 'confide'",

@@ -52,6 +52,20 @@
 
 步骤须：**先浏览器路径**（终端可选）；每步写清 **做什么 → 点哪里 → 成功时长什么样**；若有多条 run，写明 **看哪一条**。
 
+### 浏览器复测：链接先备好（强制）
+
+> 索引：`RULES_INDEX.md` → `handtest-ready-urls`。常驻摘要：`.cursor/rules/focus-tiger-handtest-ready-urls.mdc`。
+
+请用户用 **Safari / 系统浏览器** 做产品壳肉眼验收时，**禁止**只写「去 Safari 测 v2 / 打开本地首页」而不给可点地址。
+
+**同一回合、请人之前** Agent 须：
+
+1. 在**正确检出**（PR 旁支或关单 QA 树）上起好 Vite，或确认已在跑的实例就是该 commit；端口纪律见「固定 develop 验收 worktree」与 `browser-energy`（5173 = QA；feature 未合用 5174+）。  
+2. 自证该端口 HTTP 可开。  
+3. 在「请你操作」**之前**附 **「测试链接（可直接点开）」**：一条或多条 **完整** `http://127.0.0.1:<port>/…?…`（Markdown 链接），并写明 **端口 · 分支或 commit · 是否硬刷新**。
+
+**禁止**把「请你先 `npm run dev`」当作默认第一步（除非用户明确要自己起服务）。CI / PR 检查仍须给 **https** 链到具体 PR 或 check run。
+
 ---
 
 ## 用户可见回复：文件须可点开、可定位（强制）

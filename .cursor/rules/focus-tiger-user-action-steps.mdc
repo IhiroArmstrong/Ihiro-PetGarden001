@@ -17,6 +17,8 @@ alwaysApply: true
 
 **禁止**：只写「结果出来后贴回来」「你去看看 CI」而不写具体点哪里、复制什么。
 
+**浏览器复测**：另须遵守 `focus-tiger-handtest-ready-urls.mdc`（`handtest-ready-urls`）——**本回合先起好 Vite / 跑完该跑的 npm**，再在「请你操作」**之前**给 **「测试链接（可直接点开）」**（完整 `http://127.0.0.1:端口/…?…`），**禁止**只写「去 Safari 测」。
+
 逐条点、逐句发、整批审核之前，先按 `testing-strategy.mdc`「减少人工测试与审核」（`batch-before-human`）：能终端批量的先跑。仍请人时，先写清终端已覆盖什么、人只补什么。
 
 ## 步骤写法

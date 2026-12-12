@@ -8,8 +8,8 @@
  *
  * Gates (independent):
  * 1. Safety copy review=ok (`isConfideSafetyCorpusOk`)
- * 2. Product mount flag (`CONFIDE_USER_MOUNT_ENABLED`) — off for first
- *    invite package (PO 2026-12-07 · FIX-CONFIDE)
+ * 2. Product mount by platform (`resolveConfideProductMountEnabled`) — Electron
+ *    first pack on (PO 2026-12-12 · FIX-CONFIDE); Web `?product=1` off
  * 3. UI locale is not Japanese (`isConfideLocaleAllowed`) — first ship
  *    disables Confide chrome when the product language is 日本語
  * 4. Chrome stage must be idle (no Arrival / Focusing / overlay disturb)
@@ -19,13 +19,33 @@
 
 import { isConfideSafetyCorpusOk } from './confideCorpus.js';
 import { isClientQaHarnessAllowed } from '../clientQaHarnessGate.js';
+import { isDesktopShellRuntime } from '../desktopShell.js';
 import { getLocale } from '../../locales/i18n.js';
 
 /**
- * Flip to true when English Confide returns to the Idle menu + ear.
- * First invite package (12/8): mount off; QA harness `?confide=1` only.
+ * Web `?product=1` product path: no Confide mount (not a boolean flip for Electron).
+ * @see resolveConfideProductMountEnabled
  */
-export const CONFIDE_USER_MOUNT_ENABLED = false;
+export const CONFIDE_WEB_USER_MOUNT_ENABLED = false;
+
+/** Audit alias: «web formal path off». */
+export const CONFIDE_USER_MOUNT_ENABLED = CONFIDE_WEB_USER_MOUNT_ENABLED;
+
+/** kb-live gate anchor: resolveConfideProductMountEnabled · Electron on · Web off */
+/**
+ * @param {{ mountEnabled?: boolean, isDesktopShell?: boolean }} [opts]
+ * @returns {boolean}
+ */
+export function resolveConfideProductMountEnabled(opts = {}) {
+  if (typeof opts.mountEnabled === 'boolean') {
+    return opts.mountEnabled;
+  }
+  const isDesktop =
+    typeof opts.isDesktopShell === 'boolean'
+      ? opts.isDesktopShell
+      : isDesktopShellRuntime();
+  return isDesktop;
+}
 
 /**
  * Japanese UI locale is out of first-ship Confide. Input-language T36
@@ -41,19 +61,23 @@ export function isConfideLocaleAllowed(locale) {
  * Real-user Idle ⋯ / drawer row.
  * @param {object} [opts]
  * @param {() => boolean} [opts.safetyOk]
- * @param {boolean} [opts.mountEnabled]
+ * @param {boolean} [opts.mountEnabled] explicit override (tests / harness census)
+ * @param {boolean} [opts.isDesktopShell] override runtime desktop detection
  * @param {string} [opts.locale]
  * @returns {boolean}
  */
 export function isConfideUserVisible({
   safetyOk = isConfideSafetyCorpusOk,
-  mountEnabled = CONFIDE_USER_MOUNT_ENABLED,
+  mountEnabled,
+  isDesktopShell,
   locale = getLocale()
 } = {}) {
+  const mount = resolveConfideProductMountEnabled({
+    mountEnabled,
+    isDesktopShell
+  });
   return (
-    mountEnabled === true &&
-    safetyOk() === true &&
-    isConfideLocaleAllowed(locale)
+    mount === true && safetyOk() === true && isConfideLocaleAllowed(locale)
   );
 }
 
@@ -88,7 +112,8 @@ export function isConfideChromeStageAllowed(stage) {
  * @param {string} [opts.stage]
  * @param {() => boolean} [opts.safetyOk]
  * @param {boolean} [opts.mountEnabled]
- * @param {boolean} [opts.companionGeneration] ignored (Plan A option 1: purchase does not open Confide while mount is off)
+ * @param {boolean} [opts.isDesktopShell]
+ * @param {boolean} [opts.companionGeneration] ignored (Plan A option 1)
  * @param {boolean} [opts.qaHarnessAllowed]
  * @param {string} [opts.locale]
  * @returns {boolean}
@@ -97,7 +122,8 @@ export function canOpenConfidePanel({
   search = '',
   stage = 'idle',
   safetyOk = isConfideSafetyCorpusOk,
-  mountEnabled = CONFIDE_USER_MOUNT_ENABLED,
+  mountEnabled,
+  isDesktopShell,
   companionGeneration = false,
   qaHarnessAllowed = isClientQaHarnessAllowed(),
   locale = getLocale()
@@ -107,7 +133,14 @@ export function canOpenConfidePanel({
   if (!isConfideLocaleAllowed(locale)) return false;
   const harnessAllowed =
     qaHarnessAllowed === true && isConfideDevHarness(search);
-  return isConfideUserVisible({ safetyOk, mountEnabled, locale }) || harnessAllowed;
+  return (
+    isConfideUserVisible({
+      safetyOk,
+      mountEnabled,
+      isDesktopShell,
+      locale
+    }) || harnessAllowed
+  );
 }
 
 /**

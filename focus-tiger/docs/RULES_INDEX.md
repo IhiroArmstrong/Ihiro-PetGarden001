@@ -96,6 +96,7 @@ cd focus-tiger && npm run rules:doc-sync
 | `source-read-granularity` | 源码读取粒度（大文件先定位再片段读，控上下文 token） | `.cursor/rules/focus-tiger-source-read-granularity.mdc` | Focus Tiger · 源码读取粒度（控上下文 token · 按需层） |
 | `feature-conflict-review` | 实现前功能冲突扫描（强度 / 语气 / 职责） | `focus-tiger/docs/FEATURE_CONFLICT_REVIEW.md` | 扫描三轴 |
 | `background-network` | 非用户点击的网络请求（时机 / 写盘 / 慢网动效） | `focus-tiger/docs/BACKGROUND_NETWORK.md` | 实现前三问（强制） |
+| `handtest-ready-urls` | 请人浏览器复测前须起 Vite 并给完整 http 测试链接 | `WORKFLOW.md` | 浏览器复测：链接先备好（强制） |
 | `chat-openable-file-links` | 用户可见回复里文件须可点开、可定位（禁止只写反引号路径） | `WORKFLOW.md` | 用户可见回复：文件须可点开、可定位（强制） |
 | `batch-before-human` | 减少人工测试与审核（能终端批量就不要整表请人） | `.cursor/rules/testing-strategy.mdc` | 减少人工测试与审核（batch-before-human · 强制） |
 | `confide-class-blind` | Confide 按类盲测与冻表分工（R-Confide-Class） | `.cursor/rules/testing-strategy.mdc` | Confide 按类盲测与冻表分工（confide-class-blind · 强制） |
