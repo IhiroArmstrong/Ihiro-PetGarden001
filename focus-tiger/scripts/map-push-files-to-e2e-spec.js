@@ -1,0 +1,163 @@
+/**
+ * Focus Tiger™ is a product of Twinsology.
+ * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
+ */
+
+/**
+ * Maps pushed product paths to a single Playwright spec for pre-push
+ * `e2e:changed` (must still pass smoke grep + chromium — see pre-push hook).
+ *
+ * Ambiguous or unmapped pushes fall back to full `test:e2e:smoke`.
+ */
+
+/** @typedef {{ kind: 'skip' }} PrePushE2eSkip */
+/** @typedef {{ kind: 'changed', spec: string }} PrePushE2eChanged */
+/** @typedef {{ kind: 'fallback', reason: string, detail?: string }} PrePushE2eFallback */
+
+/**
+ * @typedef {object} PushE2eSpecRoute
+ * @property {string} id
+ * @property {string} pathRe
+ * @property {string} spec path under focus-tiger/ (e.g. e2e/foo.spec.js)
+ */
+
+/** @type {readonly PushE2eSpecRoute[]} */
+export const PUSH_E2E_SPEC_ROUTES = Object.freeze([
+  Object.freeze({
+    id: 'product-shell',
+    pathRe:
+      '^focus-tiger/(src/main\\.js|src/core/productShell|src/ui/productShell|e2e/product-shell\\.smoke|e2e/helpers/product-shell)',
+    spec: 'e2e/product-shell.smoke.spec.js'
+  }),
+  Object.freeze({
+    id: 'scenario-a',
+    pathRe:
+      '^focus-tiger/(src/.*companion|e2e/scenario-a\\.companion)',
+    spec: 'e2e/scenario-a.companion.spec.js'
+  }),
+  Object.freeze({
+    id: 'payment-click',
+    pathRe:
+      '^focus-tiger/(src/ui/SupportYinModalUI|src/ui/.*(Membership|Sanctuary|TipJar)|supportPaidCardPresentation|e2e/payment-click-contract)',
+    spec: 'e2e/payment-click-contract.spec.js'
+  }),
+  Object.freeze({
+    id: 'glass-visual',
+    pathRe:
+      '^focus-tiger/(src/core/glassCard|src/ui/glass|e2e/glass-card-visual|e2e/helpers/glass-card-visual)',
+    spec: 'e2e/glass-card-visual-guardrail.spec.js'
+  }),
+  Object.freeze({
+    id: 'clickable-harness',
+    pathRe:
+      '^focus-tiger/(e2e/expect-clickable-and-visible|e2e/helpers/expect-clickable-and-visible)',
+    spec: 'e2e/expect-clickable-and-visible.harness.spec.js'
+  }),
+  Object.freeze({
+    id: 'pref-sheet-back',
+    pathRe:
+      '^focus-tiger/(src/ui/WideIdleMoreMenu|src/ui/NarrowIdleShell|src/core/preferenceSheetEmbed|e2e/handtest-ticket-1-pref-sheet-back)',
+    spec: 'e2e/handtest-ticket-1-pref-sheet-back.spec.js'
+  }),
+  Object.freeze({
+    id: 'pref-catalog-absent',
+    pathRe:
+      '^focus-tiger/(e2e/handtest-row-18-19-pref-catalog-absent)',
+    spec: 'e2e/handtest-row-18-19-pref-catalog-absent.spec.js'
+  }),
+  Object.freeze({
+    id: 'wide-sign-in-pin',
+    pathRe:
+      '^focus-tiger/(src/ui/homeLayoutV2|e2e/wide-sign-in-pin)',
+    spec: 'e2e/wide-sign-in-pin.spec.js'
+  })
+]);
+
+export const PRE_PUSH_FALLBACK_REASON_ZH = '映射不明确，改跑全量';
+
+/**
+ * @param {string} file
+ * @returns {string}
+ */
+export function normalizePushPath(file) {
+  return String(file || '').replace(/\\/g, '/').trim();
+}
+
+/**
+ * @param {string} file
+ * @returns {boolean}
+ */
+export function isPrePushMappableProductPath(file) {
+  const n = normalizePushPath(file);
+  if (!n || isDocsOnlyStylePath(n)) return false;
+  if (n.startsWith('.github/') || n.startsWith('.husky/')) return false;
+  if (n.startsWith('scripts/') && !n.startsWith('focus-tiger/')) return false;
+  return (
+    n.startsWith('focus-tiger/') ||
+    n.startsWith('package.json') ||
+    n.startsWith('package-lock.json')
+  );
+}
+
+/**
+ * @param {string} file
+ * @returns {boolean}
+ */
+export function isDocsOnlyStylePath(file) {
+  return /\.(md|mdc)$/i.test(normalizePushPath(file));
+}
+
+/**
+ * @param {string} file
+ * @returns {string[]}
+ */
+export function specsForPushFile(file) {
+  const n = normalizePushPath(file);
+  const specs = new Set();
+  for (const route of PUSH_E2E_SPEC_ROUTES) {
+    if (new RegExp(route.pathRe).test(n)) specs.add(route.spec);
+  }
+  return [...specs];
+}
+
+/**
+ * @param {string[]} files
+ * @returns {PrePushE2eSkip | PrePushE2eChanged | PrePushE2eFallback}
+ */
+export function resolvePrePushE2eSpec(files) {
+  const list = Array.isArray(files) ? files : [];
+  const product = list.filter(isPrePushMappableProductPath);
+  if (product.length === 0) {
+    return { kind: 'skip' };
+  }
+
+  /** @type {Set<string>} */
+  const specs = new Set();
+  /** @type {string[]} */
+  const unmapped = [];
+
+  for (const file of product) {
+    const hit = specsForPushFile(file);
+    if (hit.length === 0) {
+      unmapped.push(file);
+      continue;
+    }
+    for (const spec of hit) specs.add(spec);
+  }
+
+  if (unmapped.length > 0) {
+    return {
+      kind: 'fallback',
+      reason: PRE_PUSH_FALLBACK_REASON_ZH,
+      detail: `未映射: ${unmapped.join(', ')}`
+    };
+  }
+  if (specs.size !== 1) {
+    return {
+      kind: 'fallback',
+      reason: PRE_PUSH_FALLBACK_REASON_ZH,
+      detail: `命中多个 spec: ${[...specs].join(', ')}`
+    };
+  }
+  return { kind: 'changed', spec: [...specs][0] };
+}

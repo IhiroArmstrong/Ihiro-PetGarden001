@@ -18,6 +18,7 @@ import {
 /**
  * Wide ⋯ pin: Sign in must render when any radial group opens.
  * A later `const storage` in the same loop used to shadow the pin's binding.
+ * Locked into test:e2e:smoke via title prefix `wide sign-in pin`.
  */
 test('wide sign-in pin is visible without a render error', async ({ page }) => {
   /** @type {string[]} */

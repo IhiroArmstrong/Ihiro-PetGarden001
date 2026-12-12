@@ -1,3 +1,11 @@
+### Husky pre-push（`FT_PRE_PUSH_E2E_MODE`）
+
+- 默认 `changed`：push 路径映射到单个 `e2e/*.spec.js` 时跑 `test:e2e:changed -- <spec> --project=chromium` + 与 `test:e2e:smoke` 相同 `--grep`。
+- 映射不明确：stderr 打印 `映射不明确，改跑全量`，回退 `test:e2e:smoke`（不硬拒 push）。
+- 显式全量：`FT_PRE_PUSH_E2E_MODE=smoke`。
+- 纯 `.md`/`.mdc` 且**已收集到非空文件列表**才跳过 e2e。stdin 空 / 文件列表空：打印 `未能收集到 push 文件，按全量处理` 并跑 `test:e2e:smoke`（宁可多跑，不可漏跑）。
+- 跑 e2e 前检查 `:5199`：残留 `ft-playwright-static-5199` 则杀掉；清不掉或被其它进程占用则 **拦 push** 并打印原因。
+
 # Git 分支与工作流
 
 > **适用范围**：整个仓库（`focus-tiger/` 及根目录文档）。  
