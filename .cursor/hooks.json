@@ -61,6 +61,11 @@
         "command": ".cursor/hooks/gate-local-heavy-e2e.sh",
         "matcher": "test:e2e|playwright\\s+test|npx\\s+playwright",
         "failClosed": true
+      },
+      {
+        "command": ".cursor/hooks/gate-pr-scope.sh",
+        "matcher": "git\\s+commit\\b",
+        "failClosed": true
       }
     ],
     "afterShellExecution": [

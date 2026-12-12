@@ -399,6 +399,7 @@ _（无）_
 | `gate-full-e2e-dispatch.sh` | `beforeShellExecution` | `gh workflow run`；`gh run watch\|rerun`；长 `sleep`（≥60s） | `permission: ask` — 全量 e2e / CI 轮询须确认 |
 | `gate-local-heavy-e2e.sh` | `beforeShellExecution` | `test:e2e`；`playwright test`；多 spec 链式 | `permission: deny` — 本地重 e2e 硬拦（逃生：`RUN_E2E_LOCAL=true`） |
 | `shell_guard.sh` | `beforeShellExecution` | 通用 shell 护栏 | 见脚本 |
+| `gate-pr-scope.sh` | `beforeShellExecution` | `git commit` | `permission: deny` — 已有 OPEN PR 时，禁止把另一车道夹进同一次提交（产品 PR 不得再带 `.cursor/`、`focus-tiger/scripts/`、术语表、CI 工作流、`WORKFLOW.md`）。无环境变量逃生。用户自己的终端提交不经过此钩子 |
 | `read_file_gate.sh` | `beforeReadFile` | 大文件 / 粒度读闸 | 见脚本 |
 
 **`failClosed: false`（治理 / 预算 · runner 起不来则 fail open，避免整会话瘫痪）**
