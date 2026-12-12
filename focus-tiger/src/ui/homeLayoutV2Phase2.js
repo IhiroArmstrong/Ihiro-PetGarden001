@@ -26,6 +26,7 @@ import {
 import { syncHomeLayoutV2DesignFreezeSkeleton } from './homeLayoutV2DesignFreezeSkeleton.js';
 import { installHomeLayoutV2TopBarEntryHandlers } from './homeLayoutV2TopBar.js';
 import { HOME_V2_SKELETON_LEFT_TODAY_ID } from './homeLayoutV2DesignFreezeSkeleton.js';
+import { homeLayoutV2JourneyStageTipStyles } from './homeLayoutV2JourneyStageTips.js';
 import {
   formatHomeV2PracticeDays,
   formatHomeV2TodayMinutes,
@@ -246,8 +247,8 @@ function ensurePhase2Styles() {
       border: 1px solid rgba(139, 115, 85, 0.12);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
-      pointer-events: auto;
     }
+    ${homeLayoutV2JourneyStageTipStyles()}
     body.ft-home-layout-v2 .ft-home-v2-journey-stages {
       display: flex;
       justify-content: space-between;

@@ -868,11 +868,32 @@
       ]
     },
     {
+      "id": "KB-EDU-0005",
+      "factKeyEn": "What do the five stages of the Growth Journey mean (Begin, Notice, Practice, Steady, Integrated)?",
+      "askRoleShapes": [
+        "what-is"
+      ],
+      "shortAnswerEn": "Growth Journey is a five-stage guide in Focus tiger (Samatia) that reflects where you are in building a steady inner practice. It is not a score or ranking—just a gentle map from starting out to carrying calm into everyday life.\n\nBegin — Start & Prepare: Understand the benefits for mind and body, set up a calm space, and build a regular weekly rhythm for breath, focus, or mindfulness.\n\nNotice — See & Notice: Bring attention to the present moment—body sensations, breath, and surroundings—letting thoughts and attachments pass without holding on.\n\nPractice — Steady Practice & Flow: Turn practice into a natural habit and find an easy, enjoyable flow. Optional reflective prompts (like Sit with a question) can support deeper inquiry at your own pace.\n\nSteady — Inner Steadiness: Experience calmer emotions, quiet joy (calm joy), stronger focus, and clearer creativity—with room for deeper, less reactive awareness if you choose to explore further.\n\nIntegrated — Integrated in Daily Life: Carry clarity, flow, and calm joy beyond dedicated sessions into work, movement, rest, and everyday routines.",
+      "keywords": [
+        "Growth Journey stages",
+        "five stages of the Growth Journey",
+        "Begin Notice Practice Steady Integrated",
+        "成长旅程五个阶段",
+        "起始 看见 练习 安稳 融入",
+        "Where you are stages",
+        "personal growth stages"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "practice",
+      "helpCenterOrder": 43
+    },
+    {
       "id": "HELP-LOTUS-BLOOMS",
       "yinMayRetrieve": false,
       "helpCenterVisible": true,
       "helpSectionId": "practice",
-      "helpCenterOrder": 43,
+      "helpCenterOrder": 44,
       "shortAnswerEn": "Lotus blooms are quiet traces of time you have sat. They are not ranks, scores, or a character evolution track.\n\nOpen Where you are from the home journey line. Up to twelve blooms sit in a row between the next-step sentence and your lifetime minutes. The home seat no longer draws flowers in front of Yin.",
       "keywords": [
         "What the lotus blooms mean"
@@ -883,7 +904,7 @@
       "yinMayRetrieve": false,
       "helpCenterVisible": true,
       "helpSectionId": "data",
-      "helpCenterOrder": 44,
+      "helpCenterOrder": 45,
       "shortAnswerEn": "There are two shelves.\n\nYin's Collections (fan Collection, or More → Yin's Collections) uses focus coins you earn by sitting. Those pieces cannot be bought with money.\n\nYin's Art Collection (More → Yin's Art Collection) is a separate paid art shelf. Choose a set, leave an email, and check out if you want the prints.",
       "keywords": [
         "Buying Yin's Collections"
@@ -894,7 +915,7 @@
       "yinMayRetrieve": false,
       "helpCenterVisible": true,
       "helpSectionId": "data",
-      "helpCenterOrder": 45,
+      "helpCenterOrder": 46,
       "shortAnswerEn": "A badge may look like a Focus Coin, but it is a keepsake. You cannot spend a badge in Yin's Collections.\n\nFocus coins are earned by sitting or breathing, and you spend those under Yin's Collections. If you already have a badge, tap it in the badge frame to download the picture.",
       "keywords": [
         "Badges are not focus coins"
@@ -905,7 +926,7 @@
       "yinMayRetrieve": false,
       "helpCenterVisible": true,
       "helpSectionId": "start",
-      "helpCenterOrder": 46,
+      "helpCenterOrder": 47,
       "shortAnswerEn": "Samatia runs in Safari on iPhone and iPad. There is no App Store or TestFlight app in this release — open the website in Safari. You can add it to your Home Screen for a full-screen shortcut.\n\nPractice data stays on that device. The desktop app and another browser on the same account do not share the same local store.\n\nA native iOS app is planned for a later phase after we validate paid conversion and retention on Mac — not permanently shelved. This release stays Safari-only; we will update this article when timing is set.",
       "keywords": [
         "Safari on iPhone",
@@ -920,7 +941,7 @@
       "yinMayRetrieve": false,
       "helpCenterVisible": true,
       "helpSectionId": "data",
-      "helpCenterOrder": 47,
+      "helpCenterOrder": 48,
       "shortAnswerEn": "Samatia does not use Apple's system health SDK and does not read Apple Health. Journey Log on this device is separate local history — not Health data.\n\nIf you turn on the optional preference, a Log to Health button after a sit can open your Shortcuts app to run your installed mindful-minutes shortcut (you set it up once; permissions are between you and Apple, not a Samatia sign-in).\n\nSupported path: iPhone or iPad, page opened in Safari — not WeChat or other in-app browsers. Mac has no Health app; the desktop app does not promise this button. The preference is off until you enable it.",
       "keywords": [
         "Apple Health",
@@ -934,7 +955,7 @@
       "yinMayRetrieve": false,
       "helpCenterVisible": true,
       "helpSectionId": "learn",
-      "helpCenterOrder": 48,
+      "helpCenterOrder": 49,
       "shortAnswerEn": "Open More (⋯) or the drawer → Practice & moments → Sit with a question.\n\nIt is an optional awareness sit with a classic koan. It is not a religious practice and not therapy. You can skip it or leave anytime.\n\nYin only points here and does not read the question or steps aloud.",
       "keywords": [
         "Sit with a question",
@@ -948,7 +969,7 @@
       "yinMayRetrieve": false,
       "helpCenterVisible": true,
       "helpSectionId": "start",
-      "helpCenterOrder": 49,
+      "helpCenterOrder": 50,
       "shortAnswerEn": "Open More (⋯) or the drawer → Preferences → Presence Field.\n\nYou can show a sit-together glow while focusing. It is an atmosphere of sitting together — not a focus score, not mind-reading, and not therapy.\n\nIt stays off until you turn it on.",
       "keywords": [
         "Presence Field",
