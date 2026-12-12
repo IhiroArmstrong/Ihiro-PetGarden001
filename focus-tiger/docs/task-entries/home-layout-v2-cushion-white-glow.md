@@ -19,4 +19,4 @@ status: 待合 · 核对员/PO 点头前勿 merge
 
 ## PR
 
-（commit 后补链）
+[#2050](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2050) · `4a5cb5e6`
