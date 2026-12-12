@@ -88,8 +88,8 @@ describe('H-03 one journey readout', () => {
       join(here, 'homeLayoutV2DesignFreezeSkeleton.js'),
       'utf8'
     );
-    assert.match(skeletonSrc, /M16 5\.5 L19 17/);
-    assert.match(skeletonSrc, /<circle cx="16" cy="16" r="11"/);
+    assert.match(skeletonSrc, /HELP_CENTER_BESIDE_GLYPH/);
+    assert.match(skeletonSrc, /HELP_CENTER_BESIDE_GLYPH_PX/);
     assert.doesNotMatch(skeletonSrc, /H19\.75|bookmark/);
   });
 
