@@ -41,7 +41,8 @@ import { pushOverlayEscapeLayer } from '../core/overlayEscapeStack.js';
 import {
   WIDE_MENU_RADIAL_GROUP_KEYS,
   isWideMenuViewport,
-  shouldDegenerateWideMenuRadialForButton
+  shouldDegenerateWideMenuRadialForButton,
+  wideMoreMenuGroupForProxy
 } from '../core/wideMenuRadialLayout.js';
 import { Z } from './zIndexLayers.js';
 import { HomeThreeZoneUI } from './HomeThreeZoneUI.js';
@@ -355,6 +356,13 @@ export class WideIdleMoreMenu {
    * @returns {void}
    */
   _enterPreferencePage(proxy) {
+    if (!this._activeListGroup && this._menuFlat) {
+      const group = wideMoreMenuGroupForProxy(proxy);
+      if (group) {
+        this._activeListGroup = group;
+        this._expandedGroups = new Set([group]);
+      }
+    }
     this._prefPage = proxy;
     document.body.classList.add('ft-pref-sheet-embed');
     if (this.listEl) this.listEl.hidden = true;
@@ -624,7 +632,8 @@ export class WideIdleMoreMenu {
     this.sheetHead = document.createElement('div');
     this.sheetHead.className = 'ft-wide-more__head';
     this.sheetHead.setAttribute('data-ft-glass-drag-chrome', '1');
-    this.sheetTitle = document.createElement('p');
+    this.sheetTitle = document.createElement('button');
+    this.sheetTitle.type = 'button';
     this.sheetTitle.className = 'ft-wide-more__title';
     this.sheetTitle.addEventListener('click', (event) => {
       if (!this._prefPage) return;
@@ -1113,7 +1122,7 @@ export class WideIdleMoreMenu {
     }
     const listPhase = Boolean(this._activeListGroup);
     if (this.menu) this.menu.hidden = !listPhase;
-    const showRadial = !this._homeRailListOnly;
+    const showRadial = !this._homeRailListOnly && !this._prefPage;
     // H1 side nav stays while a group sheet is open so the user can switch groups.
     // H2 Yin & memories previews open only the group sheet (Brief: 浅遮罩 + 该组列表).
     if (this.radialRoot) this.radialRoot.hidden = !showRadial;
@@ -1975,6 +1984,10 @@ export class WideIdleMoreMenu {
       }
       .ft-wide-more__title {
         margin: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        font: inherit;
         font-size: 1.35rem;
         font-weight: 650;
         letter-spacing: -0.02em;
