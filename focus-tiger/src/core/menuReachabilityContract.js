@@ -207,7 +207,8 @@ export const MENU_REACHABILITY = Object.freeze({
 export const MENU_RESULT_FORBIDDEN_TEXT = VISIBLE_TEXT_POISON_RE;
 
 /**
- * Default Idle visibility for `?product=1` web (English first-ship Confide on).
+ * Default Idle visibility for Web `?product=1` explore / menu census.
+ * Real Confide row uses `isConfideUserVisible()` (Electron on, Web off).
  * @type {import('./idleChromeOrchestration.js').SecondaryEntryVisibility}
  */
 export const PRODUCT_IDLE_MENU_VISIBILITY = Object.freeze({
@@ -215,7 +216,7 @@ export const PRODUCT_IDLE_MENU_VISIBILITY = Object.freeze({
   companionVisible: true,
   companionEnabled: true,
   reminderAvailable: true,
-  confideUserVisible: true,
+  confideUserVisible: false,
   companionGeneration: false,
   mustardSeedSealUnlocked: false,
   systemTtsAvailable: false,
