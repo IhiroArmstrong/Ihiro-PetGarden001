@@ -411,7 +411,7 @@ _（无）_
 
 > **2026-11-03**：`session_gate` / `tool_budget` 改为 **`failClosed: false`**，因 Cursor 间歇 `spawn /bin/zsh ENOENT` 曾配合 `failClosed: true` 锁死整 Chat；安全类 hook 仍 fail closed。规则与口令纪律仍见 `focus-tiger-agent-token-cost.mdc`。
 
-**`stop`**：空数组（2026-07-21 起不再发 Git 同步系统通知；`remind-git-sync.sh` 保留未挂）。
+**`stop`**：`gate-handtest-ready-url.sh`（2026-12-12）——若末条 assistant 回复请人浏览器复测却无 `http://127.0.0.1:` 完整测试链接，自动 `followup_message` **一次**（`loop_limit: 1`；`failClosed: false`）。Git 同步 macOS 通知钩子仍关闭；`remind-git-sync.sh` 保留未挂。
 
 **模型路由**：hooks **不能**硬控 Cursor 模型档位；控 token 靠上表 + `permissions.json` + rules。Cursor CLI / headless 批量任务是另一条路径，须单独设计。
 

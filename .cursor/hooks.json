@@ -1,7 +1,13 @@
 {
   "version": 1,
   "hooks": {
-    "stop": [],
+    "stop": [
+      {
+        "command": ".cursor/hooks/gate-handtest-ready-url.sh",
+        "loop_limit": 1,
+        "failClosed": false
+      }
+    ],
     "subagentStart": [
       {
         "command": ".cursor/hooks/deny-subagent-start.sh",
