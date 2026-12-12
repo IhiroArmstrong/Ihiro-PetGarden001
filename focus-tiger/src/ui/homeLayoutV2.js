@@ -5,7 +5,7 @@
 
 /**
  * Home layout v2 (Phase 1a): QA/dev switch + three-band container skeleton.
- * Default off. Query `?homeLayout=v2` wins over local storage.
+ * Default on (PO 2026-12-12). `?homeLayout=off` / stored `'0'` → legacy v1. Query `?homeLayout=v2` forces on.
  * Not practice-backup memory.
  */
 

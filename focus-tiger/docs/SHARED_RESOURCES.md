@@ -118,7 +118,7 @@
 | `focus-tiger.growth-journal.v1` | `growthJournalStore` / `ConfideToYinUI` | T106 本机成长日记原文 `{ entries: { at, source, text }[] }`。**不进**练习备份导出 / 云快照；**禁止**进生成路径；危机场次不写；DEV 重置清 |
 | `focus-tiger.growth-journal-consent.v1` | `growthJournalStore` / `ConfideToYinUI` | T106 Keep / Not now：`{ status: unset\|granted\|declined, at? }`。**不进**练习备份；DEV 重置清 |
 | `focus-tiger.inner-mirror.v1` | `innerMirrorStore` / `ConfideToYinUI` | T109 Inner Mirror 点过「留下」的非危机原文 `{ entries, themeMarks, changeMoments }`。周回看只读规则键次数；**不进**练习备份 / 研究共修 / 云快照；危机不写；忘掉真删六处；挂载开关默认关；DEV 重置清 |
-| `focus-tiger.home-layout-v2.v1` | `homeLayoutV2` / `HomeThreeZoneUI` | 首页 v2 布局开发开关（`'1'`=开）。默认关。查询参数 `?homeLayout=v2` 仅 QA、不写盘。**不进**练习备份 / 云快照；DEV 重置清 |
+| `focus-tiger.home-layout-v2.v1` | `homeLayoutV2` / `HomeThreeZoneUI` | 首页 v2：**默认开**（PO 2026-12-12）。`'0'`=持久关旧版 v1；`'1'`=显式开。`?homeLayout=off` / `v1` 当次关。**不进**练习备份 / 云快照；DEV 重置清 |
 | `focus-tiger.moment-whispers-seen.v1` | `momentWhispersGate` / `MomentWhisperUI` | Moment Whisper 各键已见 `{ arrive?, focus?, recover?, transition?, reflect? }`；一生一次；Transition 暂不 play |
 | `focus-tiger.practice-paper-hidden.v1` | `practicePaperFacts` / `GrowthJourneyDetailUI` | 练习观察纸隐藏逃生舱。缺省=显示。值 `'1'`=隐藏。只影响成长旅程详情下半部（节奏句 + Sit & Breath 卡 + 免责）。**不进**练习备份。读写须 `try/catch`；读失败按显示。 |
 | `focus-tiger.journey-log.v1` | `journeyLogGate` / `JourneyLogUI` / `journeyPracticeMemory` | Journey Log 本地 `{ entries: { at, minutes, arrive, reflect, insightSpark? }[], memories?: { kind, id, at, dateKey? }[], sourcesSeen?: string[] }`（Tea Log 模式；上限约 30；**非** HealthKit；与 tip-jar / Sanctuary / `practiceBadgeAward` **零耦合**）。`entries` 写入：正式 Focus Rise 后 Reflection 关闭，**或** Breath practice 完成且 Reflection 关闭（chip 分钟、`arrive: false`）。Honesty / RitualFlow **不**写 entry。`memories` / `sourcesSeen`（Yin Evolution P0）：baseline 练习完成后 `syncJourneyPracticeMemories` 静默追加见证记忆与来源 variety；打开 Journey 时 `reconcileJourneyPracticeMemoriesFromHistory` 回填老用户；**presentation only**，非 unlock-gate / 非 scoreFormula 消费者。`insightSpark` 仅在当场打开 Quiet Line 且当日句来自洞察种子池时为 `true`；缺省降级为无标记。**本地导入成功**后 `dispatchPracticeDataImported`（`ft:practice-data-imported`）：`JourneyLogUI` 重读列表；`WeeklyPracticeHeatmap.bindPracticeImportRefresh` 重绘 7 格；`NarrowIdleShell` **microtask** 再克隆抽屉热力图（壳构造早于热力图，避免拷到旧 DOM） |
@@ -411,7 +411,7 @@ _（无）_
 
 > **2026-11-03**：`session_gate` / `tool_budget` 改为 **`failClosed: false`**，因 Cursor 间歇 `spawn /bin/zsh ENOENT` 曾配合 `failClosed: true` 锁死整 Chat；安全类 hook 仍 fail closed。规则与口令纪律仍见 `focus-tiger-agent-token-cost.mdc`。
 
-**`stop`**：空数组（2026-07-21 起不再发 Git 同步系统通知；`remind-git-sync.sh` 保留未挂）。
+**`stop`**：`gate-handtest-ready-url.sh`（2026-12-12）——若末条 assistant 回复请人浏览器复测却无 `http://127.0.0.1:` 完整测试链接，自动 `followup_message` **一次**（`loop_limit: 1`；`failClosed: false`）。Git 同步 macOS 通知钩子仍关闭；`remind-git-sync.sh` 保留未挂。
 
 **模型路由**：hooks **不能**硬控 Cursor 模型档位；控 token 靠上表 + `permissions.json` + rules。Cursor CLI / headless 批量任务是另一条路径，须单独设计。
 

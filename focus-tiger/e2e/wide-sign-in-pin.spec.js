@@ -31,6 +31,13 @@ test('wide sign-in pin is visible without a render error', async ({ page }) => {
   await openFreshProductShell(page);
   await dismissColdStartOverlay(page);
 
+  const homeV2 = Boolean(await page.locator('body.ft-home-layout-v2').count());
+  if (homeV2) {
+    await expect(page.getByTestId('ft-home-v2-topbar-sign-in')).toBeVisible({
+      timeout: 8_000
+    });
+  }
+
   /** @type {number[]} */
   const counts = [];
   /** @type {boolean[]} */
@@ -57,7 +64,7 @@ test('wide sign-in pin is visible without a render error', async ({ page }) => {
     unexpected: unexpectedAppErrors(guardHits).map((hit) => hit.text)
   }).toEqual({
     counts: [1, 1],
-    visible: [true, true],
+    visible: homeV2 ? [false, false] : [true, true],
     pinFailures: [],
     unexpected: []
   });

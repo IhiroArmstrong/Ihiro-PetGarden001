@@ -9,6 +9,7 @@ import {
   expectClickTargetReady,
   expectClickableAndVisible
 } from './helpers/expect-clickable-and-visible.js';
+import { resolveIdleSupportEntryLocator } from './helpers/home-layout-v2-shell.js';
 
 const CHECKOUT_PATH_RE =
   /create-(pro|membership|sanctuary|tip|companion-addon|art-collection)-checkout-session/i;
@@ -51,10 +52,11 @@ test('payment click contract: Support CTAs hit themselves not the dim', async ({
   });
 
   await openFreshProductShell(page);
+  const supportEntry = await resolveIdleSupportEntryLocator(page);
   await expectClickableAndVisible(
     page,
-    page.locator('#yin-support-fab'),
-    'Idle · Support FAB',
+    supportEntry,
+    'Idle · Support entry',
     {
       kind: 'panelOpen',
       locator: page.locator('#yin-support-modal.is-visible'),
