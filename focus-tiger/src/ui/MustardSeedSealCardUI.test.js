@@ -42,6 +42,14 @@ describe('mustardSeedSealZhIsPrimaryLocale', () => {
   });
 });
 
+describe('MustardSeedSealCardUI poem locale', () => {
+  it('renders mustard verses through resolveMustardSeedPoemPresentation', () => {
+    assert.match(src, /resolveMustardSeedPoemPresentation/);
+    assert.match(src, /_applyPoemLines/);
+    assert.match(src, /memorialSealEntryToVerseCase/);
+  });
+});
+
 describe('MustardSeedSealCardUI narrow compact styles', () => {
   it('ships v4 stylesheet id', () => {
     assert.match(src, /mustard-seed-seal-card-styles-v4/);

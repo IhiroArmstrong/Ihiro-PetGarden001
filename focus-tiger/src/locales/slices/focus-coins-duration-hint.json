@@ -1,0 +1,11 @@
+{
+  "en": {
+    "FOCUS_COINS_DURATION_HINT": "From 5 minutes on, a sitting can gather Focus Coins — for titles and space variants money cannot buy."
+  },
+  "zh": {
+    "FOCUS_COINS_DURATION_HINT": "坐满 5 分钟即可累积寅币，用于称号与空间变体这类钱买不到的身份。"
+  },
+  "ja": {
+    "FOCUS_COINS_DURATION_HINT": "5分以上坐ると寅コインが静かに増えます。称号や空間の変体など、お金では手に入らないものに。"
+  }
+}

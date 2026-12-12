@@ -29,7 +29,8 @@ import { saveMustardSeedSealImage } from '../core/saveMustardSeedSealImage.js';
 import {
   formatMemorialSealAttribution,
   getMemorialSealEntry,
-  memorialSealBadgeSrcForEntry
+  memorialSealBadgeSrcForEntry,
+  memorialSealEntryToVerseCase
 } from '../core/memorialSealDirectory.js';
 import {
   markContemplativeArchiveSealRevealed,
@@ -278,14 +279,19 @@ export class MustardSeedSealCardUI {
       markContemplativeArchiveSealRevealed(storage, entry.id);
     }
 
-    const originalLines = entry.poemJa ?? entry.poemZh ?? [];
+    this._archiveEntry = entry;
+    const verseCase = memorialSealEntryToVerseCase(entry);
+    const { primary, secondary } = resolveMustardSeedPoemPresentation(
+      verseCase,
+      getLocale()
+    );
     this._presentArchiveEntry({
       entryId: entry.id,
       title: t(entry.cardTitleKey || 'CONTEMPLATIVE_ARCHIVE_SEAL_CARD_TITLE'),
       blurb: t('CONTEMPLATIVE_ARCHIVE_SEAL_CARD_BLURB'),
       badgeSrc: memorialSealBadgeSrcForEntry(entry),
-      originalLines,
-      poemEnLines: entry.poemEn,
+      primaryLines: primary,
+      secondaryLines: secondary,
       attribution: formatMemorialSealAttribution(entry)
     });
   }
@@ -313,8 +319,8 @@ export class MustardSeedSealCardUI {
    *   title: string,
    *   blurb: string,
    *   badgeSrc: string,
-   *   originalLines: readonly string[],
-   *   poemEnLines: readonly string[],
+   *   primaryLines: readonly string[],
+   *   secondaryLines: readonly string[],
    *   attribution: string
    * }} view
    */
@@ -328,9 +334,7 @@ export class MustardSeedSealCardUI {
     this.badgeImg.alt = t('MUSTARD_SEED_SEAL_BADGE_ALT');
     this.titleEl.textContent = view.title;
     this.blurbEl.textContent = view.blurb;
-    this.poemZhEl.textContent = view.originalLines.join('\n');
-    this.poemZhEl.hidden = view.originalLines.length === 0;
-    this.poemEnEl.textContent = view.poemEnLines.join('\n');
+    this._applyPoemLines(view.primaryLines, view.secondaryLines);
     this.attrEl.textContent = view.attribution;
     this._revealCard(true);
     this._syncNavChrome();
@@ -353,13 +357,33 @@ export class MustardSeedSealCardUI {
   }
 
   /**
+   * @param {readonly string[]} primary
+   * @param {readonly string[]} secondary
+   */
+  _applyPoemLines(primary, secondary) {
+    this.poemZhEl.textContent = primary.join('\n');
+    this.poemZhEl.hidden = primary.length === 0;
+    this.poemEnEl.textContent = secondary.join('\n');
+    this.poemEnEl.hidden = secondary.length === 0;
+  }
+
+  /**
    * @param {(typeof MUSTARD_SEED_SEAL_CASES)[number]} verse
    */
   _renderMustardSeedVerse(verse) {
-    this.poemZhEl.textContent = verse.poemZh.join('\n');
-    this.poemZhEl.hidden = false;
-    this.poemEnEl.textContent = verse.poemEn.join('\n');
-    this.attrEl.textContent = `${verse.attributionZh} · ${verse.attributionEn}`;
+    this._archiveEntry = null;
+    const locale = getLocale();
+    const { primary, secondary } = resolveMustardSeedPoemPresentation(
+      verse,
+      locale
+    );
+    this._applyPoemLines(primary, secondary);
+    if (mustardSeedSealZhIsPrimaryLocale(locale)) {
+      this.attrEl.textContent = `${verse.attributionZh} · ${verse.attributionEn}`;
+    } else {
+      this.attrEl.textContent =
+        verse.attributionEn?.trim() || verse.attributionZh || '';
+    }
   }
 
   /** @param {'prev' | 'next'} direction */
@@ -478,7 +502,20 @@ export class MustardSeedSealCardUI {
       this.badgeImg.alt = t('MUSTARD_SEED_SEAL_BADGE_ALT');
     }
     this._syncPresentationChrome();
-    if (this._open) this._syncNavChrome();
+    if (this._open) {
+      if (this._surface === 'contemplative-archive' && this._archiveEntry) {
+        const verseCase = memorialSealEntryToVerseCase(this._archiveEntry);
+        const { primary, secondary } = resolveMustardSeedPoemPresentation(
+          verseCase,
+          getLocale()
+        );
+        this._applyPoemLines(primary, secondary);
+      } else if (this._surface === 'mustard-seed' && this._currentCaseId) {
+        const verse = getMustardSeedSealCase(this._currentCaseId);
+        if (verse) this._renderMustardSeedVerse(verse);
+      }
+      this._syncNavChrome();
+    }
   }
 
   _syncPresentationChrome() {
