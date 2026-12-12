@@ -2,19 +2,19 @@
 
 ## 白话
 
-新首页（`?homeLayout=v2`）冷启动时阿寅会播「吹花」循环动画，部分帧在蒲团正下方露出白色花瓣闪点，看起来像脚垫在晃。这一刀**没改老虎图**，只在 v2 打开时给中间舞台加一条和现有米色底同色的渐变遮罩，盖住蒲团下沿闪点。关掉 v2 开关，旧首页样式与行为不变。旁支已压在 **#2049 合入后的 develop** 上。
+新首页冷启动吹花时，蒲团正下方会露出白色闪点。这一刀**只保留 v2 舞台底部的米色渐变遮罩**（`#sprite-stage::after`），**不改动画 PNG**。今天的抠图像素清理已撤回，主干美术库仍是昨天那套。关掉新首页后，旧首页不加这层遮罩。
 
 ## PR + 提交
 
 - PR：[#2050](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2050)
-- 提交：`4a5cb5e6` — `fix(home): mask v2 cushion-base flower sparkle under futon`
+- 提交：`4a5cb5e6` — 遮罩实现；旁支已并入最新 `develop`（改帧未进本 PR）
 
 ## 计划 → 现状 → 还差
 
 | 阶段 | 内容 |
 |---|---|
 | 计划 | v2 专用、不动左/顶/右/中卡底色；1280×800 连帧验收 |
-| 现状 | `#sprite-stage::after` 遮罩 + 单测；已 rebase 含 #2049 的 develop；pre-push smoke 过（2 条 flaky goto，重试绿） |
+| 现状 | 只留 CSS 遮罩 + 单测；改帧已从本机旁支撤掉；已 merge 最新 develop |
 | 还差 | PO / 核对员 Safari 肉眼确认蒲团下不再闪；你点头前**勿 merge** PR |
 
 ## 验收图（1280×800 · Chromium）

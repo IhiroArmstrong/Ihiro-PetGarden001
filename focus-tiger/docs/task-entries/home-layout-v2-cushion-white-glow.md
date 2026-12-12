@@ -10,7 +10,7 @@ status: 待合 · 核对员/PO 点头前勿 merge
 
 ## 做什么
 
-仅在 `?homeLayout=v2` 时，用 `#sprite-stage::after` 暖色渐变遮罩盖住蒲团正下方吹花序列里外露的白色粒子；不改精灵素材、不改中卡底色常量、不动左/顶/右栏。关 v2 后不注入该规则。
+仅在新首页（v2）时，用 `#sprite-stage::after` 暖色渐变遮罩盖住蒲团正下方吹花序列里外露的白色粒子；**不改精灵 PNG**、不改中卡底色常量、不动左/顶/右栏。关 v2 后不注入该规则。像素清边方案已撤回。
 
 ## 验收
 
@@ -19,4 +19,4 @@ status: 待合 · 核对员/PO 点头前勿 merge
 
 ## PR
 
-[#2050](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2050) · `4a5cb5e6`
+[#2050](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2050) · 遮罩 `4a5cb5e6` · 已 merge develop · 无 PNG 改动
