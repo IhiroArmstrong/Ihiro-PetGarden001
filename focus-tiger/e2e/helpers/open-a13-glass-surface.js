@@ -85,6 +85,9 @@ export async function openA13GlassSurface(page, surface) {
 
   if (surface.openKind === 'support-fab') {
     await clickIdleSupportEntry(page);
+    await expect(page.locator('#yin-support-modal.is-visible')).toBeVisible({
+      timeout: 8_000
+    });
     return;
   }
 

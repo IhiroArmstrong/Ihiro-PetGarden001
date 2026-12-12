@@ -157,9 +157,16 @@ export async function openFreshProductShell(page, opts = {}) {
           timeout: readyMs
         })
       );
-      await withOpenStage('sit_invisible', () =>
-        expectIdleSitEntryVisible(page, sitMs)
-      );
+      await withOpenStage('sit_invisible', async () => {
+        await expectIdleSitEntryVisible(page, sitMs);
+        await expect(
+          page
+            .locator(
+              '#ft-home-begin-practice, #ft-wide-home-sit, #ft-narrow-home-sit, #btn-focus'
+            )
+            .first()
+        ).toBeVisible();
+      });
       recordOpenShellEvent({
         stage: 'ok',
         attempt,
