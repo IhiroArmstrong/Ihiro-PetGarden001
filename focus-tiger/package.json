@@ -68,6 +68,7 @@
     "check:worktree-occupancy": "node scripts/check-worktree-occupancy.js",
     "check:worktree-hygiene": "node scripts/check-worktree-hygiene.js",
     "worktree:hygiene-remove": "node scripts/apply-worktree-hygiene.js",
+    "check:qa-worktree-clean": "node scripts/check-qa-worktree-clean.js",
     "sync:qa-develop": "node scripts/sync-qa-develop-worktree.js",
     "desktop:dev": "npm --prefix desktop run dev",
     "desktop:build": "npm --prefix desktop run pack",
