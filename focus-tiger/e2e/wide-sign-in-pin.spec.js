@@ -31,6 +31,22 @@ test('wide sign-in pin is visible without a render error', async ({ page }) => {
   await openFreshProductShell(page);
   await dismissColdStartOverlay(page);
 
+  if (await page.locator('body.ft-home-layout-v2').count()) {
+    const signIn = page.getByTestId('ft-home-v2-topbar-sign-in');
+    await expect(signIn).toBeVisible({ timeout: 8_000 });
+    const pinFailures = consoleErrors.filter((line) =>
+      line.includes('sign-in pin render failed')
+    );
+    expect({
+      pinFailures,
+      unexpected: unexpectedAppErrors(guardHits).map((hit) => hit.text)
+    }).toEqual({
+      pinFailures: [],
+      unexpected: []
+    });
+    return;
+  }
+
   /** @type {number[]} */
   const counts = [];
   /** @type {boolean[]} */

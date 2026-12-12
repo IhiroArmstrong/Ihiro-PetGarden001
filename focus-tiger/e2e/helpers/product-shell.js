@@ -18,6 +18,7 @@ import {
   recordOpenShellEvent,
   useOpenShellReliabilityMode
 } from './open-shell-metrics.js';
+import { expectIdleSitEntryVisible } from './home-layout-v2-shell.js';
 
 /** @type {WeakMap<import('@playwright/test').Page, true>} */
 const externalMocksByPage = new WeakMap();
@@ -154,7 +155,7 @@ export async function openFreshProductShell(page, opts = {}) {
         })
       );
       await withOpenStage('sit_invisible', () =>
-        expect(page.locator('#btn-focus')).toBeVisible({ timeout: sitMs })
+        expectIdleSitEntryVisible(page, sitMs)
       );
       recordOpenShellEvent({
         stage: 'ok',
@@ -194,7 +195,11 @@ async function withOpenStage(stage, fn) {
  * @returns {Promise<void>}
  */
 export async function clickSitEntry(page) {
-  for (const id of ['#ft-wide-home-sit', '#ft-narrow-home-sit']) {
+  for (const id of [
+    '#ft-home-begin-practice',
+    '#ft-wide-home-sit',
+    '#ft-narrow-home-sit'
+  ]) {
     const ball = page.locator(id);
     if (await ball.isVisible().catch(() => false)) {
       await ball.click();

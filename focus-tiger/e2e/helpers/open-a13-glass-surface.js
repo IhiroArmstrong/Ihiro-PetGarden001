@@ -12,6 +12,7 @@ import {
 } from './product-shell.js';
 import { MENU_REACHABILITY } from '../../src/core/menuReachabilityContract.js';
 import { wideMoreMenuGroupForProxy } from '../../src/core/wideMenuRadialLayout.js';
+import { clickIdleSupportEntry } from './home-layout-v2-shell.js';
 
 /**
  * @param {import('@playwright/test').Page} page
@@ -80,10 +81,7 @@ export async function openA13GlassSurface(page, surface) {
   }
 
   if (surface.openKind === 'support-fab') {
-    await page.locator('#yin-support-fab').click();
-    await expect(page.locator('#yin-support-modal')).toHaveClass(/is-visible/, {
-      timeout: 8_000
-    });
+    await clickIdleSupportEntry(page);
     return;
   }
 
