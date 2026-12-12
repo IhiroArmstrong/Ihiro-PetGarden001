@@ -53,9 +53,19 @@ alwaysApply: false
    > **这是一个新的、和本机完全独立的会话**——两边不会自动同步对话上下文。  
 2. 协调按既有规则：先查最新 git 状态（分支 tip / 开放 PR / 是否已有人在改同一文件）；**避免**本机与 Cloud 同时改同一分支或同一共享契约文件（`TEST_TRACKER.md`、`PROCESS.md`、locale 大文件等）。衔接面 = Git 分支 + PR + 权威 md。详见 `PROCESS.md`「同一帐号：本机 Cursor + Cloud Agent」与 `WORKFLOW.md` 跨会话 / 并行 worktree 节。Cloud 旁支落到本机：见 `WORKFLOW.md` 并行 worktree 第 8 款（禁止主仓 Apply / migrated checkout）。
 
+## 会话收尾闸（通用 · 不看命令名字）
+
+回合写完或会话结束时，**这一条会话**里还在跑的 Agent 命令要停掉。不区分是开发服务器、推送、测试还是别的；看不懂、已过时、没人等的结果，都不留。
+
+- 执行：`preToolUse` → `.cursor/hooks/gate-session-tail.sh`（给命令登记，并拒绝「有输出就再叫模型」）；`stop` 与 `sessionEnd` → `.cursor/hooks/reap-session-tails.sh`（只收本会话登记过的进程）。
+- 收尾钩子**只返回 `{}`**，禁止 `followup_message`（再叫一轮模型等于又烧一轮）。
+- 命令本身还有一层硬顶，秒数只写在 `track-and-run.sh` 的 `FT_AGENT_CMD_CEILING_SEC`。别的文档不要再写死这个秒数。
+- **例外**：固定 QA 验收树（路径含 `…-wt-develop-qa`）上的 `:5173` / `desktop:dev` / `dev:qa` 不收。其它工作副本的预览服务器照收。
+- 只收本会话登记过的进程，不扫整台机器，避免误杀另一条还在进行的会话。
+
 ## 诚实边界
 
-规则约束 **Agent 在会话内的行为**。会话中断后无法保证硬杀；残留进程按用户指示清理。勿声称「已有 OS 级自动关浏览器 / 自动关 Vite」或「到期会自动关 IDE Browser」。连续开放上限与续开不清零靠 Agent 自守 + 精确时间戳收尾汇报；无 OS 级计时器。IDE Browser 硬闸依赖 hooks 已加载；hooks 被卸下时本规则仍要求 Agent 自禁，并遵守上方时长规则。
+上面的收尾闸只作用于**被本钩子包过的 Agent 命令**。钩子卸掉、或命令没经过这个包装时，不会自动停。勿声称「已有 OS 级自动关浏览器 / 自动关 Vite」或「到期会自动关 IDE Browser」。连续开放上限与续开不清零靠 Agent 自守 + 精确时间戳收尾汇报；无 OS 级计时器。IDE Browser 硬闸依赖 hooks 已加载；hooks 被卸下时本规则仍要求 Agent 自禁，并遵守上方时长规则。
 
 ## 汇报（并入 N14「待你知道」）
 
