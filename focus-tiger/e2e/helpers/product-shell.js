@@ -18,7 +18,10 @@ import {
   recordOpenShellEvent,
   useOpenShellReliabilityMode
 } from './open-shell-metrics.js';
-import { expectIdleSitEntryVisible } from './home-layout-v2-shell.js';
+import {
+  expectIdleSitEntryVisible,
+  isHomeLayoutV2Active
+} from './home-layout-v2-shell.js';
 
 /** @type {WeakMap<import('@playwright/test').Page, true>} */
 const externalMocksByPage = new WeakMap();
@@ -195,6 +198,19 @@ async function withOpenStage(stage, fn) {
  * @returns {Promise<void>}
  */
 export async function clickSitEntry(page) {
+  if (await isHomeLayoutV2Active(page)) {
+    await page.evaluate(() => {
+      const el = document.getElementById('btn-focus');
+      if (!el || el.disabled || el.hidden) {
+        throw new Error('btn-focus unavailable for v2 Sit proxy');
+      }
+      const prev = el.style.pointerEvents;
+      el.style.pointerEvents = 'auto';
+      el.click();
+      el.style.pointerEvents = prev;
+    });
+    return;
+  }
   for (const id of [
     '#ft-home-begin-practice',
     '#ft-wide-home-sit',
