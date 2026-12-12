@@ -125,3 +125,4 @@ Confide 路由、语义、向量路由和算法盘点的依次跟进不在本表
 | 优化建议 | B3·5-02：「只做专注陪伴」与多入口表面是否一致，须安装包冷启动第一眼清单 | 2026-11-09 B3 首稿 · #1638 | 旁路同上。发现稿 §5-02。 | 未跟进 |
 | 技术债 | B3·5-05：欢迎/提醒/节奏统计默认开关未在安装包设置里核对 | 2026-11-09 B3 首稿 · #1638 | 旁路同上。发现稿 §5-05。 | 未跟进 |
 | 独立bug | 觉察一句把伤害他人专用回复池换成了通用接住句 | 2026-11-21 只读核对 · PO 授权安全审 | 旁路 [`issue-entries/docs-noticing-nf02-aggression-pool-audit.md`](./issue-entries/docs-noticing-nf02-aggression-pool-audit.md)。路由名仍是 `aggression_toward_others`，可见句为 A/B（例 A-19），不是 `aggression-01/02/03`。相对场景 AE 3b 回退。不改热线、不调 0.78。恢复池须 Brief。 | 跟进中 |
+| 技术债 | pre-push `e2e:changed` 合入后须观测映射命中与假绿 | 2026-12-12 #2057 合入 · PO 书面 | 旁路 [`issue-entries/chore-husky-pre-push-e2e-changed-review.md`](./issue-entries/chore-husky-pre-push-e2e-changed-review.md)。预定复核 **2026-12-26**（三项：映射命中/回退、pre-push 绿 CI 红、#2058 间歇红）。 | 跟进中 |
