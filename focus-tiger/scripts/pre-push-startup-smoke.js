@@ -22,8 +22,10 @@ import {
   PRE_PUSH_FALLBACK_REASON_ZH,
   resolvePrePushE2eSpec
 } from './map-push-files-to-e2e-spec.js'
+import { ensureE2ePreviewPortFree } from './e2e-preview-port.js'
 
 export const PRE_PUSH_E2E_MODE_ENV = 'FT_PRE_PUSH_E2E_MODE'
+export const EMPTY_PUSH_FILES_REASON_ZH = '未能收集到 push 文件，按全量处理'
 
 export const ZERO_SHA = '0'.repeat(40)
 /** @deprecated alias kept so existing skip docs still work */
@@ -46,7 +48,7 @@ export function isDocsOnlyPath(file) {
  * @returns {boolean}
  */
 export function shouldSkipStartupSmoke(files) {
-  if (!Array.isArray(files) || files.length === 0) return true
+  if (!Array.isArray(files) || files.length === 0) return false
   return files.every(isDocsOnlyPath)
 }
 
@@ -217,6 +219,7 @@ export async function main({
   runNpm = runNpmScript,
   runMappedChanged = runMappedE2eChanged,
   runSmoke,
+  ensurePreviewPort = ensureE2ePreviewPortFree,
   log = console,
   focusTigerDir
 } = {}) {
@@ -235,17 +238,23 @@ export async function main({
 
   const updates = parsePrePushStdin(await readInput())
   const files = collectPushedFiles({ updates, runGit })
-  if (shouldSkipStartupSmoke(files)) {
+  const unknownFileList = !Array.isArray(files) || files.length === 0
+  if (!unknownFileList && shouldSkipStartupSmoke(files)) {
     log.error(
-      'pre-push: docs-only (.md/.mdc) or empty push — skipping required browser smoke.'
+      'pre-push: docs-only (.md/.mdc) — skipping required browser smoke.'
     )
     return 0
   }
 
   const here = dirname(fileURLToPath(import.meta.url))
   const cwd = focusTigerDir || join(here, '..')
+  const portGate = ensurePreviewPort()
+  if (portGate.message) log.error(portGate.message)
+  if (!portGate.ok) return 1
+
   const mode = readPrePushE2eMode(env)
-  const resolution = mode === 'changed' ? resolvePrePushE2eSpec(files) : null
+  const resolution =
+    unknownFileList || mode !== 'changed' ? null : resolvePrePushE2eSpec(files)
 
   /** @type {{ ok: boolean, status: number }} */
   let smoke
@@ -268,7 +277,9 @@ export async function main({
       smoke = runMappedChanged(resolution.spec, grepPattern, { cwd, env })
     }
   } else {
-    if (mode === 'changed' && resolution?.kind === 'fallback') {
+    if (unknownFileList) {
+      log.error(`pre-push: ${EMPTY_PUSH_FILES_REASON_ZH}`)
+    } else if (mode === 'changed' && resolution?.kind === 'fallback') {
       log.error(
         `pre-push: ${resolution.reason}（${resolution.detail || 'see map-push-files-to-e2e-spec'}）`
       )
