@@ -460,7 +460,7 @@ git push origin HEAD
 #### 用途与禁区
 
 1. **只用于**关单级人工验收、口令「批量人工测试」、以及声称代表 `origin/develop` tip 的 Safari 预览。  
-2. **不用于开发**：禁止在此树改产品代码、切 `feature/*` / `fix/*`、`git commit`。pre-commit 硬拦（`…-wt-develop-qa`）。开发仍走各自 `…-wt-<topic>`。  
+2. **不用于开发**：禁止在此树改产品代码、切 `feature/*` / `fix/*`、`git commit`。pre-commit 硬拦（`…-wt-develop-qa`）；Agent 另见 `.cursor/rules/focus-tiger-qa-develop-worktree.mdc` §写盘硬闸（禁止未提交脏改）。开发仍走各自 `…-wt-<topic>`。脏树自检：`cd focus-tiger && npm run check:qa-worktree-clean`（与 `sync:qa-develop` 脏中止时的 `recovery:` 文案一致）。  
 3. **Git**：此树跟踪 `origin/develop` tip。默认 **detached 于 `origin/develop`**（不抢正在测的目录所占的 `develop`）。独占检出本地 `develop` 是可选项，且 **不得**在 `5173` 正在测时对正在出码的目录做 `git switch`。禁止两棵树同时检出 `develop`。
 
 #### 固定路径与端口
