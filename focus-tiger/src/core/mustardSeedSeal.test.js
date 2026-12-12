@@ -37,8 +37,13 @@ import {
   resolveMustardSeedSeal,
   shouldOfferMustardSeedSealAfterCeremony,
   MUSTARD_SEED_SEAL_BADGE_FILE,
-  MUSTARD_SEED_SEAL_BADGE_PUBLIC_DIR
+  MUSTARD_SEED_SEAL_BADGE_PUBLIC_DIR,
+  resolveMustardSeedPoemPresentation
 } from './mustardSeedSeal.js';
+import {
+  getMemorialSealEntry,
+  memorialSealEntryToVerseCase
+} from './memorialSealDirectory.js';
 import { PRACTICE_DAYS_STORAGE_KEY } from './PracticeDaysStore.js';
 
 function memoryStorage(seed = {}) {
@@ -388,5 +393,15 @@ describe('mustardSeedSeal', () => {
 
     clearMustardSeedSealState(storage);
     assert.equal(storage.getItem(MUSTARD_SEED_SEAL_STORAGE_KEY), null);
+  });
+
+  it('ja archive seal without poemJa prefers English over Chinese', () => {
+    const entry = getMemorialSealEntry('ca-03-morning-field');
+    assert.ok(entry);
+    const verse = memorialSealEntryToVerseCase(entry);
+    const { primary, secondary } = resolveMustardSeedPoemPresentation(verse, 'ja');
+    assert.ok(primary.length > 0);
+    assert.ok(!primary.join('\n').includes('採菊'));
+    assert.equal(secondary, verse.poemEn);
   });
 });

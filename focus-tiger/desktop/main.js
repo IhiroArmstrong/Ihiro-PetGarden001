@@ -435,7 +435,7 @@ function installMacApplicationMenu() {
         { role: 'about' },
         { type: 'separator' },
         {
-          label: 'Preferences…',
+          label: labels.preferences,
           accelerator: 'Cmd+,',
           click: () => openPreferencesFromMenu()
         },

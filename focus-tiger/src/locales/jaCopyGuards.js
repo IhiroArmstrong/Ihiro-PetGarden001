@@ -21,8 +21,7 @@ export const JA_MAY_MATCH_EN = Object.freeze(
     'APP_TITLE',
     'SUPPORT_PRO_TITLE',
     'HINT_APP_PURPOSE_PRONUNCIATION',
-    'ZEN_CINEMA_FILM_TITLE',
-    'MENU_GROUP_NOT_ALONE'
+    'ZEN_CINEMA_FILM_TITLE'
   ])
 );
 
