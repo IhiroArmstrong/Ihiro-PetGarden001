@@ -46,20 +46,27 @@ function defaultStorage() {
   }
 }
 
+/** Persisted opt-out when product default is v2 on. */
+export const HOME_LAYOUT_V2_STORAGE_OFF = '0';
+
 /**
- * Query param beats local storage. Missing both → off.
+ * Query param beats local storage. Missing both → **on** (PO 2026-12-12).
  * @param {{ search?: string, storage?: Storage | null }} [options]
  * @returns {boolean}
  */
 export function isHomeLayoutV2Enabled(options = {}) {
   const q = queryHomeLayoutValue(options.search);
-  if (q === HOME_LAYOUT_V2_QUERY_ON) return true;
   if (q === 'off' || q === 'v1') return false;
+  if (q === HOME_LAYOUT_V2_QUERY_ON) return true;
   try {
     const storage =
       options.storage === undefined ? defaultStorage() : options.storage;
-    return storage?.getItem(HOME_LAYOUT_V2_STORAGE_KEY) === '1';
+    if (storage == null) return true;
+    const stored = storage.getItem(HOME_LAYOUT_V2_STORAGE_KEY);
+    if (stored === HOME_LAYOUT_V2_STORAGE_OFF) return false;
+    if (stored === '1') return true;
+    return true;
   } catch {
-    return false;
+    return true;
   }
 }

@@ -50,6 +50,7 @@ describe('homeLayoutV2Phase2 wiring', () => {
 
   it('does not stamp phase2 chrome when v2 switch is off', () => {
     const previous = globalThis.document;
+    const previousWindow = globalThis.window;
     const classes = new Set();
     const nodes = new Map();
     const body = {
@@ -75,6 +76,7 @@ describe('homeLayoutV2Phase2 wiring', () => {
         return [];
       }
     };
+    globalThis.window = { location: { search: '?homeLayout=off' } };
     try {
       syncHomeLayoutV2Phase2({
         chromeVisible: true,
@@ -93,6 +95,7 @@ describe('homeLayoutV2Phase2 wiring', () => {
       assert.equal(nodes.has(HOME_V2_LEFT_AGGREGATE_ID), false);
     } finally {
       globalThis.document = previous;
+      globalThis.window = previousWindow;
     }
   });
 });

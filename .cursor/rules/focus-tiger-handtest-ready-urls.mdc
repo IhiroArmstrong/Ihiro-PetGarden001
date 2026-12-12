@@ -14,12 +14,33 @@ alwaysApply: true
 
 **不触发**：只看 GitHub PR / Actions（仍给 **https** 链到具体 PR 或 check run）；纯文档审阅。
 
+## 已合入 `develop`（硬闸 · 常驻）
+
+**PR 已合并进 GitHub `develop` 之后**，关单 / 复测 / 给用户测试链接 **只允许** 固定 QA worktree：
+
+```text
+/Users/armstronghesapplelaptop/Downloads/Zen-tiger-Pet-garden001-wt-develop-qa/focus-tiger
+```
+
+**禁止**用仓库根目录（主仓 checkout）、`…-wt-<feature>` 旁支树、或 Cursor 当前窗口任意其它检出，冒充「develop 已合后的验收」。
+
+Agent **必须先**（在同一条回复请人测之前）：
+
+```bash
+cd /Users/armstronghesapplelaptop/Downloads/Zen-tiger-Pet-garden001-wt-develop-qa/focus-tiger && npm run sync:qa-develop && npm run desktop:dev
+```
+
+- **首包 / 产品发布口径**：验收以 **Electron 壳**（`desktop:dev`）为准；`?product=1` 在 v2 默认开 PR 合入后即为新首页（旧版对照 `?homeLayout=off`）。Safari 仅作 Web 对照（倾诉 harness 等）。  
+- 向用户给的 **测试链接** 须注明：**QA 树 · `origin/develop` tip（sync 后短 hash）· ① `restart:` ② `summary:`**（来自 `sync:qa-develop` 输出）。  
+- 给用户的 `http://127.0.0.1:5173/...` 必须对应 **上述 QA 树** 正在服务的 5173（`desktop:dev` 或 `dev:qa`），**禁止**主仓 `npm run dev` 的 5173 链接。
+
 ## Agent 在本回合必须先做（再开口请人）
 
 1. **弄清测哪份代码**：PR 旁支 / 当前检出 / `origin/develop`（关单固定 QA 树）。写明 **分支名或 commit 短 hash**。  
 2. **在本机把服务或命令跑通**（禁止把「请你先 `npm run dev`」当默认第一步）：  
-   - 产品壳：在**正确目录**起 Vite（关单见 `qa-develop-worktree` → **5173** + `npm run dev:qa`；feature 改动未合 develop → 另开端口如 **5174**，`--strictPort`，**不抢 5173**）。  
-   - PR 未合 develop：须在 **该 PR 的 worktree 或检出** 上起 dev，**禁止** 5173 跑 QA 旧 tip 却让人验新 PR。  
+   - **已合 develop**：仅 QA 树 + `sync:qa-develop` + `desktop:dev`（见上节硬闸）。  
+   - **PR 未合 develop**：在该 PR 的 **专用** `…-wt-<topic>` 上另开端口（如 **5174**，`--strictPort`），**禁止**抢 QA 树 **5173**。  
+   - **未合 develop 的 Web 快览**（可选）：在 PR worktree 起 dev:qa/ vite；**不得**与已合 develop 的验收链接混在同一小节。  
    - 需要时先 `npm install` / `npm run sync:qa-develop`（关单）；自动化该 Agent 跑的 `npm run …` **先跑完**再请人补眼。  
 3. **自证可打开**：`curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:<port>/` 为 2xx，或本回合已用同 URL 打开成功。  
 4. **失败时**：不得只写「去某页测试」。须写清 **端口占用 / 未 install** 等阻塞，并给出**可复制**的绝对路径命令；或修好再起。
