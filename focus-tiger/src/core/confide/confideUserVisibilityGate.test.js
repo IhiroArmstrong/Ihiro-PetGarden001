@@ -8,22 +8,28 @@ import test from 'node:test';
 import {
   canOpenConfidePanel,
   CONFIDE_USER_MOUNT_ENABLED,
+  CONFIDE_WEB_USER_MOUNT_ENABLED,
   isConfideChromeStageAllowed,
   isConfideDevHarness,
   isConfideLocaleAllowed,
   isConfideUserVisible,
+  resolveConfideProductMountEnabled,
   shouldShowConfideEarChrome
 } from './confideUserVisibilityGate.js';
 import { isConfideSafetyCorpusOk } from './confideCorpus.js';
 
-test('safety copy is human-ok; product mount off for first invite package', () => {
+test('safety copy is human-ok; web product mount off; Electron mount on by runtime', () => {
   assert.equal(isConfideSafetyCorpusOk(), true);
+  assert.equal(CONFIDE_WEB_USER_MOUNT_ENABLED, false);
   assert.equal(CONFIDE_USER_MOUNT_ENABLED, false);
+  assert.equal(resolveConfideProductMountEnabled({ isDesktopShell: false }), false);
+  assert.equal(resolveConfideProductMountEnabled({ isDesktopShell: true }), true);
   assert.equal(isConfideLocaleAllowed('en'), true);
   assert.equal(isConfideLocaleAllowed('zh'), true);
   assert.equal(isConfideLocaleAllowed('ja'), false);
-  assert.equal(isConfideUserVisible({ locale: 'en' }), false);
-  assert.equal(isConfideUserVisible({ locale: 'ja' }), false);
+  assert.equal(isConfideUserVisible({ locale: 'en', isDesktopShell: false }), false);
+  assert.equal(isConfideUserVisible({ locale: 'en', isDesktopShell: true }), true);
+  assert.equal(isConfideUserVisible({ locale: 'ja', isDesktopShell: true }), false);
 });
 
 test('user-visible requires mountEnabled AND safety ok AND non-ja locale', () => {
@@ -61,12 +67,12 @@ test('user-visible requires mountEnabled AND safety ok AND non-ja locale', () =>
   );
 });
 
-test('dev harness ?confide=1 does not imply user-visible when mount is off', () => {
+test('dev harness ?confide=1 does not imply user-visible on web product path', () => {
   assert.equal(isConfideDevHarness('?confide=1'), true);
   assert.equal(isConfideDevHarness('product=1&confide=1'), true);
   assert.equal(isConfideDevHarness('?product=1'), false);
   assert.equal(
-    isConfideUserVisible({ mountEnabled: false, locale: 'en' }),
+    isConfideUserVisible({ isDesktopShell: false, locale: 'en' }),
     false
   );
 });
@@ -79,13 +85,32 @@ test('chrome stage: only idle allowed', () => {
   assert.equal(isConfideChromeStageAllowed('bridge'), false);
 });
 
-test('canOpenConfidePanel: mount off blocks real users; Japanese UI never opens', () => {
+test('canOpenConfidePanel: web blocks without harness; Electron opens; Japanese never', () => {
   assert.equal(
-    canOpenConfidePanel({ search: '', stage: 'idle', locale: 'en' }),
+    canOpenConfidePanel({
+      search: '',
+      stage: 'idle',
+      locale: 'en',
+      isDesktopShell: false
+    }),
     false
   );
   assert.equal(
-    canOpenConfidePanel({ search: '', stage: 'idle', locale: 'ja' }),
+    canOpenConfidePanel({
+      search: '',
+      stage: 'idle',
+      locale: 'en',
+      isDesktopShell: true
+    }),
+    true
+  );
+  assert.equal(
+    canOpenConfidePanel({
+      search: '',
+      stage: 'idle',
+      locale: 'ja',
+      isDesktopShell: true
+    }),
     false
   );
   assert.equal(
@@ -93,7 +118,8 @@ test('canOpenConfidePanel: mount off blocks real users; Japanese UI never opens'
       search: '?confide=1',
       stage: 'idle',
       locale: 'ja',
-      qaHarnessAllowed: true
+      qaHarnessAllowed: true,
+      isDesktopShell: false
     }),
     false
   );
@@ -102,7 +128,8 @@ test('canOpenConfidePanel: mount off blocks real users; Japanese UI never opens'
       search: '?confide=1',
       stage: 'idle',
       locale: 'en',
-      qaHarnessAllowed: true
+      qaHarnessAllowed: true,
+      isDesktopShell: false
     }),
     true
   );
@@ -111,7 +138,8 @@ test('canOpenConfidePanel: mount off blocks real users; Japanese UI never opens'
       search: '?confide=1',
       stage: 'focusing',
       locale: 'en',
-      qaHarnessAllowed: true
+      qaHarnessAllowed: true,
+      isDesktopShell: false
     }),
     false
   );
@@ -137,14 +165,14 @@ test('canOpenConfidePanel: mount off blocks real users; Japanese UI never opens'
   );
 });
 
-test('canOpenConfidePanel: companion purchase does not bypass mount-off (Plan A option 1)', () => {
+test('canOpenConfidePanel: companion purchase does not bypass web mount-off (Plan A option 1)', () => {
   assert.equal(
     canOpenConfidePanel({
       search: '',
       stage: 'idle',
       companionGeneration: true,
       safetyOk: () => true,
-      mountEnabled: false,
+      isDesktopShell: false,
       locale: 'en'
     }),
     false
@@ -157,7 +185,7 @@ test('canOpenConfidePanel: ?confide=1 ignored when QA harness is off (production
       search: '?confide=1',
       stage: 'idle',
       qaHarnessAllowed: false,
-      mountEnabled: false,
+      isDesktopShell: false,
       locale: 'en'
     }),
     false
@@ -166,11 +194,30 @@ test('canOpenConfidePanel: ?confide=1 ignored when QA harness is off (production
 
 test('ear chrome visibility matches canOpen (no dead click)', () => {
   assert.equal(
-    shouldShowConfideEarChrome({ search: '', stage: 'idle', locale: 'en' }),
+    shouldShowConfideEarChrome({
+      search: '',
+      stage: 'idle',
+      locale: 'en',
+      isDesktopShell: false
+    }),
     false
   );
   assert.equal(
-    shouldShowConfideEarChrome({ search: '', stage: 'idle', locale: 'ja' }),
+    shouldShowConfideEarChrome({
+      search: '',
+      stage: 'idle',
+      locale: 'en',
+      isDesktopShell: true
+    }),
+    true
+  );
+  assert.equal(
+    shouldShowConfideEarChrome({
+      search: '',
+      stage: 'idle',
+      locale: 'ja',
+      isDesktopShell: true
+    }),
     false
   );
   assert.equal(
@@ -178,7 +225,8 @@ test('ear chrome visibility matches canOpen (no dead click)', () => {
       search: '?confide=1',
       stage: 'idle',
       locale: 'en',
-      qaHarnessAllowed: true
+      qaHarnessAllowed: true,
+      isDesktopShell: false
     }),
     true
   );
@@ -187,7 +235,8 @@ test('ear chrome visibility matches canOpen (no dead click)', () => {
       search: '?confide=1',
       stage: 'focusing',
       locale: 'en',
-      qaHarnessAllowed: true
+      qaHarnessAllowed: true,
+      isDesktopShell: false
     }),
     false
   );
@@ -197,7 +246,7 @@ test('ear chrome visibility matches canOpen (no dead click)', () => {
       stage: 'idle',
       companionGeneration: true,
       safetyOk: () => true,
-      mountEnabled: false,
+      isDesktopShell: false,
       locale: 'en'
     }),
     false

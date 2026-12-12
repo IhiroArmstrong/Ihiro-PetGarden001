@@ -23,17 +23,18 @@ import {
 } from './homeLayoutV2.js';
 
 describe('homeLayoutV2 switch', () => {
-  it('defaults off', () => {
+  it('defaults on (PO 2026-12-12)', () => {
     const storage = { getItem() { return null; } };
-    assert.equal(isHomeLayoutV2Enabled({ search: '', storage }), false);
-    assert.equal(isHomeLayoutV2Enabled({ search: '?', storage }), false);
+    assert.equal(isHomeLayoutV2Enabled({ search: '', storage }), true);
+    assert.equal(isHomeLayoutV2Enabled({ search: '?', storage }), true);
   });
 
-  it('query param beats local storage', () => {
+  it('query param and storage opt-out beat default on', () => {
     const on = { getItem() { return '1'; } };
-    const off = { getItem() { return null; } };
+    const empty = { getItem() { return null; } };
+    const optedOut = { getItem() { return '0'; } };
     assert.equal(
-      isHomeLayoutV2Enabled({ search: '?homeLayout=v2', storage: off }),
+      isHomeLayoutV2Enabled({ search: '?homeLayout=v2', storage: empty }),
       true
     );
     assert.equal(
@@ -44,6 +45,7 @@ describe('homeLayoutV2 switch', () => {
       isHomeLayoutV2Enabled({ search: '', storage: on }),
       true
     );
+    assert.equal(isHomeLayoutV2Enabled({ search: '', storage: optedOut }), false);
   });
 });
 
@@ -113,7 +115,7 @@ describe('homeLayoutV2 chrome', () => {
     };
     try {
       const out = applyHomeLayoutV2Chrome({
-        search: '',
+        search: '?homeLayout=off',
         storage: { getItem() { return null; } },
         widthPx: 1100
       });
@@ -146,6 +148,9 @@ describe('homeLayoutV2 chrome', () => {
       body,
       head: { appendChild() {} },
       getElementById: (id) => nodes.get(id) || null,
+      querySelectorAll() {
+        return [];
+      },
       createElement() {
         return {
           id: '',
@@ -163,7 +168,7 @@ describe('homeLayoutV2 chrome', () => {
     };
     try {
       const out = applyHomeLayoutV2Chrome({
-        search: '?homeLayout=v2',
+        search: '',
         storage: { getItem() { return null; } },
         widthPx: 1100
       });

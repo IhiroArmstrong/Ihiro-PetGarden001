@@ -7,6 +7,10 @@ import { test, expect } from '@playwright/test';
 import { dismissColdStartOverlay } from './helpers/cold-start-overlay.js';
 import { expectClickTargetReady } from './helpers/expect-clickable-and-visible.js';
 import { openFreshProductShell } from './helpers/product-shell.js';
+import {
+  clickIdleSupportEntry,
+  ensureHomeV2TopBarExpanded
+} from './helpers/home-layout-v2-shell.js';
 
 const HOME_LAYOUT_V2_KEY = 'focus-tiger.home-layout-v2.v1';
 
@@ -108,7 +112,7 @@ test.describe('home layout v2 Phase 1d sprite yield + Support', () => {
     ]);
   });
 
-  test('v2 on: Support FAB remains hit-testable above chrome', async ({
+  test('v2 on: Support entry opens modal (top bar; FAB hidden)', async ({
     page
   }) => {
     await page.setViewportSize({ width: 1100, height: 760 });
@@ -116,13 +120,14 @@ test.describe('home layout v2 Phase 1d sprite yield + Support', () => {
     await dismissColdStartOverlay(page);
     await enableHomeLayoutV2OnPage(page);
     await expect(page.locator('body')).toHaveClass(/ft-home-layout-v2/);
+    await ensureHomeV2TopBarExpanded(page);
     await expectClickTargetReady(
       page,
-      page.locator('#yin-support-fab'),
-      'Home v2 · Support FAB',
+      page.getByTestId('ft-home-v2-topbar-support'),
+      'Home v2 · Support top bar',
       { skipScroll: true }
     );
-    await page.locator('#yin-support-fab').click();
+    await clickIdleSupportEntry(page);
     await expect(page.locator('#yin-support-modal.is-visible')).toBeVisible({
       timeout: 8_000
     });

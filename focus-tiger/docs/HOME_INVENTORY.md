@@ -207,3 +207,11 @@ M3（`homeLayoutV2` 开时，顶栏）：每次打开都是收起，不记住。
 3. 普查 §5 仍像扇形还在。现网第一眼已是侧边名单。
 4. 没有「上次练习种类」的存储。草案见开放项；本轮不实现。
 5. H-34 一分钟呼吸在产品面不再挂出，菜单也没有 breath 行。若白名单要记住它，「换一种」必须能调处理函数。本轮不修。
+
+## M4 右栏五入口（`homeLayoutV2` · 2026-12-12）
+
+- 五张卡整张可点，走 `activateHomeLayoutV2RightEntry` → 菜单同源 handler，打开各功能原面板（不是只开 Practice/Records 组列表）。
+- 卡片右上 **⋯ 本刀不渲染**（推迟到自定义「换一种」）。
+- Thought Drop：Electron 首包按 `isConfideUserVisible` 显示；Web `?product=1` 不挂倾诉行（不是首包缺倾诉）。
+- Guided meditation / Sit with a question：菜单闸关时不显示对应卡，不在迁移刀造功能。
+

@@ -1,7 +1,13 @@
 {
   "version": 1,
   "hooks": {
-    "stop": [],
+    "stop": [
+      {
+        "command": ".cursor/hooks/gate-handtest-ready-url.sh",
+        "loop_limit": 1,
+        "failClosed": false
+      }
+    ],
     "subagentStart": [
       {
         "command": ".cursor/hooks/deny-subagent-start.sh",
@@ -54,6 +60,11 @@
       {
         "command": ".cursor/hooks/gate-local-heavy-e2e.sh",
         "matcher": "test:e2e|playwright\\s+test|npx\\s+playwright",
+        "failClosed": true
+      },
+      {
+        "command": ".cursor/hooks/gate-pr-scope.sh",
+        "matcher": "git\\s+commit\\b",
         "failClosed": true
       }
     ],

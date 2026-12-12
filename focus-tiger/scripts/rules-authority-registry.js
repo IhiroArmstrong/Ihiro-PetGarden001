@@ -57,6 +57,7 @@ export const RULE_AUTHORITY_SCAN_FILES = [
   '.cursor/rules/focus-tiger-background-network.mdc',
   '.cursor/rules/focus-tiger-chat-openable-file-links.mdc',
   '.cursor/rules/focus-tiger-user-action-steps.mdc',
+  '.cursor/rules/focus-tiger-handtest-ready-urls.mdc',
   '.cursor/rules/00-protected-paths.mdc',
   '.cursor/rules/10-ui-layers.mdc',
   '.github/PULL_REQUEST_TEMPLATE.md',
@@ -2366,6 +2367,30 @@ export const RULE_AUTHORITY_TOPICS = [
     restatementExemptFiles: [
       '.cursor/rules/focus-tiger-background-network.mdc'
     ]
+  },
+  {
+    id: 'handtest-ready-urls',
+    title: '请人浏览器复测前须起 Vite 并给完整 http 测试链接',
+    ssotPath: 'WORKFLOW.md',
+    ssotSection: '浏览器复测：链接先备好（强制）',
+    ssotMustContain: [
+      /handtest-ready-urls/,
+      /测试链接（可直接点开）/,
+      /http:\/\/127\.0\.0\.1/,
+      /禁止.*去 Safari 测/
+    ],
+    topicSignals: [/handtest-ready-urls/, /测试链接（可直接点开）/],
+    mustCite: [/WORKFLOW\.md|handtest-ready-urls/],
+    restatementFingerprints: [/去 Safari 测/, /打开本地.*测/],
+    restatementThreshold: 2,
+    forbiddenOutsideSsot: [],
+    citeExemptFiles: [
+      '.cursor/rules/focus-tiger-handtest-ready-urls.mdc',
+      '.cursor/rules/focus-tiger-user-action-steps.mdc',
+      '.cursor/rules/focus-tiger-core.mdc',
+      'focus-tiger/docs/RULES_INDEX.md'
+    ],
+    restatementExemptFiles: ['.cursor/rules/focus-tiger-handtest-ready-urls.mdc']
   },
   {
     id: 'chat-openable-file-links',

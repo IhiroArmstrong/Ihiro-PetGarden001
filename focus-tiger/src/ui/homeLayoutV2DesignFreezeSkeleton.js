@@ -12,7 +12,15 @@ import { getHomeLayoutV2Phase2IdleStores } from '../core/homeLayoutV2Phase2Store
 import { t, onLocaleChange } from '../locales/i18n.js';
 import { suppressHomeLayoutV2IdleDockChrome } from './homeLayoutV2IdleDockSuppress.js';
 import { activateHomeLayoutV2WhereControl } from './homeLayoutV2LeftWire.js';
+import {
+  activateHomeLayoutV2RightEntry,
+  isHomeLayoutV2RightRowVisible
+} from './homeLayoutV2RightWire.js';
 import { syncHomeLayoutV2TopBar } from './homeLayoutV2TopBar.js';
+import {
+  HELP_CENTER_BESIDE_GLYPH,
+  HELP_CENTER_BESIDE_GLYPH_PX
+} from './helpCenterBesideGlyph.js';
 import { Z } from './zIndexLayers.js';
 const HOME_V2_REGION_LEFT = 'ft-home-v2-left';
 const HOME_V2_REGION_RIGHT = 'ft-home-v2-right';
@@ -117,8 +125,6 @@ export const HOME_V2_SKELETON_RIGHT_ROWS = Object.freeze([
     proxy: 'journey-log'
   }
 ]);
-
-const WHERE_COMPASS_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="11" stroke="currentColor" stroke-width="1.6"/><path d="M16 5.5 L19 17 L16 15.2 L13 17 Z" fill="currentColor"/><path d="M16 26.5 L13 15 L16 16.8 L19 15 Z" fill="currentColor" opacity="0.4"/><circle cx="16" cy="16" r="1.7" fill="currentColor"/></svg>`;
 
 const LEFT_SLOTS = Object.freeze([
   {
@@ -516,26 +522,46 @@ function injectDesignFreezeStyles() {
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-where-help,
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-where-compass {
-      width: 28px;
-      height: 28px;
+      width: 40px;
+      height: 40px;
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      border-radius: 999px;
-      border: 1px solid rgba(139, 115, 85, 0.18);
-      background: rgba(255, 252, 245, 0.86);
+      border-radius: 50%;
+      border: 1px solid rgba(139, 115, 85, 0.16);
+      background: rgba(255, 252, 245, 0.55);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       color: rgba(74, 58, 40, 0.72);
       font: inherit;
-      font-size: 0.85rem;
+      font-size: 17px;
+      font-weight: 650;
       line-height: 1;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       flex: 0 0 auto;
       cursor: pointer;
+      box-shadow: 0 2px 10px rgba(44, 31, 20, 0.06);
+      opacity: 0.88;
+      transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease,
+        opacity 160ms ease;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-where-help:hover,
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-where-compass:hover {
+      filter: brightness(1.03);
+      opacity: 1;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-where-help:active,
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-where-compass:active {
+      transform: translateY(1px) scale(0.97);
+      box-shadow: 0 1px 4px rgba(44, 31, 20, 0.08);
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-where-compass svg {
       display: block;
+      width: ${HELP_CENTER_BESIDE_GLYPH_PX}px;
+      height: ${HELP_CENTER_BESIDE_GLYPH_PX}px;
+      flex: 0 0 auto;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-where-copy {
       margin: 0;
@@ -637,7 +663,7 @@ function injectDesignFreezeStyles() {
       -webkit-backdrop-filter: none;
       overflow: hidden;
       text-align: left;
-      cursor: default;
+      cursor: pointer;
       box-sizing: border-box;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-right-row__text {
@@ -656,12 +682,7 @@ function injectDesignFreezeStyles() {
       color: rgba(74, 58, 40, 0.66);
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-right-row__more {
-      flex: 0 0 auto;
-      margin-top: 2px;
-      color: rgba(74, 58, 40, 0.45);
-      font-size: 1rem;
-      line-height: 1;
-      pointer-events: none;
+      display: none !important;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} #ft-home-v2-skeleton-right-list {
       display: flex;
@@ -848,11 +869,11 @@ function paintWhereCompass(compassEl) {
   if (compassEl.querySelector('svg')) return;
   if (typeof compassEl.insertAdjacentHTML === 'function') {
     compassEl.textContent = '';
-    compassEl.insertAdjacentHTML('beforeend', WHERE_COMPASS_SVG);
+    compassEl.insertAdjacentHTML('beforeend', HELP_CENTER_BESIDE_GLYPH);
     return;
   }
   if ('innerHTML' in compassEl) {
-    compassEl.innerHTML = WHERE_COMPASS_SVG;
+    compassEl.innerHTML = HELP_CENTER_BESIDE_GLYPH;
   }
 }
 
@@ -968,8 +989,7 @@ function syncLeftSlots(left) {
  * @param {string} proxy
  */
 function proxyRightRow(proxy) {
-  const wide = getHomeLayoutV2Phase2IdleStores()?.wide;
-  wide?.proxyMenuItem?.(proxy);
+  activateHomeLayoutV2RightEntry(proxy);
 }
 
 /**
@@ -1024,7 +1044,7 @@ function syncRightRail(right) {
       if (sub?.dataset?.labelKey) sub.textContent = t(sub.dataset.labelKey);
     }
 
-    el.hidden = false;
+    el.hidden = !isHomeLayoutV2RightRowVisible(row.proxy);
     host.appendChild(el);
   }
 }

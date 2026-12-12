@@ -22,6 +22,7 @@ alwaysApply: true
 ## 任务纪律
 
 - **一 PR 一任务**（改动范围）；同一会话可连续多任务见 `focus-tiger-multi-task-session.mdc`（`RULES_INDEX` → `multi-task-session`）；新文件/目录路径须英文 ASCII、`kebab-case`（全文见 `PRINCIPLES.md`）。
+- **已有 OPEN PR 的旁支禁止夹带无关改动**。产品 PR 上不得再提交另一车道：`.cursor/`、`focus-tiger/scripts/`、术语表、`.github/`、`WORKFLOW.md` / `AGENTS.md`。另开旁支。机械闸：Agent 的 `git commit` 由 `.cursor/hooks/gate-pr-scope.sh` 直接拒绝。用户自己在终端提交不经过该钩子。
 - 接**实现类**任务前 → 先 `Read` **`focus-tiger-docs.mdc`**。
 - 声称修好 / 交互修复收尾 / commit·push 前 → 先 `Read` **`focus-tiger-regression-lock.mdc`**。
 - 回答某功能是否已实现 / 已开工 / 已合入（**含随口提问**）→ 先 `Read` **`focus-tiger-regression-lock.mdc`**（「分支新鲜度」+「地面真相优先级」）；**禁止**只凭 Brief/计划文档措辞下结论。细则勿在本文件复述。
@@ -57,8 +58,8 @@ alwaysApply: true
 | UI/交互回归 bug（菜单无反应、点击无反馈等）且未给锚点 | `focus-tiger-ui-bug-triage.mdc`（`RULES_INDEX` → `ui-bug-triage`） |
 | CI/单测绿但手动复测失败 | `focus-tiger-ui-bug-triage.mdc` **Step A0**（先核对官方 `resetScenario` / `SCENARIO_TESTS`，再怀疑代码） |
 | 多层系统集成 bug（权限/进程/音频/系统 API；症状单一、根因分层） | `focus-tiger-layered-bug-diagnostics.mdc`（`RULES_INDEX` → `layered-bug-diagnostics`） |
-| 关单 QA·5173·PR 合 develop 后 | `focus-tiger-qa-develop-worktree.mdc`（`WORKFLOW.md` · `qa-develop-worktree`） |
-| 邀你复测 / 改动看似无效 / 声称已修 | `focus-tiger-qa-develop-worktree.mdc` §「复测提醒」 |
+| 关单 QA·5173·PR 合 develop 后 | `focus-tiger-qa-develop-worktree.mdc`（含验收树写盘硬闸；脏树 `check:qa-worktree-clean`）· `WORKFLOW.md` `qa-develop-worktree` + `focus-tiger-handtest-ready-urls.mdc` §「已合 develop」 |
+| 邀你复测 / 改动看似无效 / 声称已修 | `focus-tiger-qa-develop-worktree.mdc` §「复测提醒」；已合 develop **禁止**主仓/旁支链接 |
 | 口令「生成交接」·阶段性收尾 | `focus-tiger-session-handoff.mdc` |
 | 记录未闭环 bug/根因扇出·「核对问题清单」·「产品盘点」 | `focus-tiger-issue-ledger.mdc` + `WEEKLY_PRODUCT_BACKLOG_AUDIT.md` |
 | 实现前冲突扫描 | `focus-tiger-feature-conflict-review.mdc` |
@@ -67,6 +68,7 @@ alwaysApply: true
 | 调试本地 AI companion | `focus-tiger-companion-debug.mdc` |
 | 读/改 `focus-tiger/src` 大文件 | `focus-tiger-source-read-granularity.mdc` |
 | 请你配合（看 CI、复测、贴链接、选方案等） | `focus-tiger-user-action-steps.mdc`（`RULES_INDEX` → `user-action-steps`） |
+| 请人浏览器复测前须备好 Vite + 完整测试 URL | `focus-tiger-handtest-ready-urls.mdc`（`RULES_INDEX` → `handtest-ready-urls`） |
 | 请人逐条点测、逐句发送或整批审核 | 先 Read `testing-strategy.mdc`「减少人工测试与审核」（`batch-before-human`） |
 | 回复里请用户打开仓库文件 | `focus-tiger-chat-openable-file-links.mdc`（`RULES_INDEX` → `chat-openable-file-links`） |
 | 向 PO 汇报排期/队列/「是否同一安排」/风险与搁置 | `focus-tiger-scheduling-glossary.mdc` + `SCHEDULING_GLOSSARY.md`（`scheduling-glossary`）+ `GLOSSARY.md`（`communication-glossary`） |

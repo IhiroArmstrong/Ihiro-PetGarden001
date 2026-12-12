@@ -1,0 +1,76 @@
+---
+description: 请人浏览器复测前须本回合起好 Vite/命令并给出可点满的 http 测试链接（禁止只写「去 Safari 测」）
+alwaysApply: true
+---
+
+# Focus Tiger · 人工复测链接须先备好（handtest-ready-urls · 常驻）
+
+> **条文 SSOT**：[`WORKFLOW.md`](../WORKFLOW.md)「需要用户配合时的操作步骤」→「浏览器复测：链接先备好」。  
+> 索引：`RULES_INDEX.md` → `handtest-ready-urls`。与 `user-action-steps`、`browser-energy`、`qa-develop-worktree` 配套。
+
+## 何时触发
+
+同条回复里请用户 **Safari / 浏览器肉眼复测、截图、点一点**，或写「请你操作」里含本地产品壳验收时，**必须先满足本节**，再写步骤。
+
+**不触发**：只看 GitHub PR / Actions（仍给 **https** 链到具体 PR 或 check run）；纯文档审阅。
+
+## 已合入 `develop`（硬闸 · 常驻）
+
+**PR 已合并进 GitHub `develop` 之后**，关单 / 复测 / 给用户测试链接 **只允许** 固定 QA worktree：
+
+```text
+/Users/armstronghesapplelaptop/Downloads/Zen-tiger-Pet-garden001-wt-develop-qa/focus-tiger
+```
+
+**禁止**用仓库根目录（主仓 checkout）、`…-wt-<feature>` 旁支树、或 Cursor 当前窗口任意其它检出，冒充「develop 已合后的验收」。
+
+Agent **必须先**（在同一条回复请人测之前）：
+
+```bash
+cd /Users/armstronghesapplelaptop/Downloads/Zen-tiger-Pet-garden001-wt-develop-qa/focus-tiger && npm run sync:qa-develop && npm run desktop:dev
+```
+
+- **首包 / 产品发布口径**：验收以 **Electron 壳**（`desktop:dev`）为准；`?product=1` 在 v2 默认开 PR 合入后即为新首页（旧版对照 `?homeLayout=off`）。Safari 仅作 Web 对照（倾诉 harness 等）。  
+- 向用户给的 **测试链接** 须注明：**QA 树 · `origin/develop` tip（sync 后短 hash）· ① `restart:` ② `summary:`**（来自 `sync:qa-develop` 输出）。  
+- 给用户的 `http://127.0.0.1:5173/...` 必须对应 **上述 QA 树** 正在服务的 5173（`desktop:dev` 或 `dev:qa`），**禁止**主仓 `npm run dev` 的 5173 链接。
+
+## Agent 在本回合必须先做（再开口请人）
+
+1. **弄清测哪份代码**：PR 旁支 / 当前检出 / `origin/develop`（关单固定 QA 树）。写明 **分支名或 commit 短 hash**。  
+2. **在本机把服务或命令跑通**（禁止把「请你先 `npm run dev`」当默认第一步）：  
+   - **已合 develop**：仅 QA 树 + `sync:qa-develop` + `desktop:dev`（见上节硬闸）。  
+   - **PR 未合 develop**：在该 PR 的 **专用** `…-wt-<topic>` 上另开端口（如 **5174**，`--strictPort`），**禁止**抢 QA 树 **5173**。  
+   - **未合 develop 的 Web 快览**（可选）：在 PR worktree 起 dev:qa/ vite；**不得**与已合 develop 的验收链接混在同一小节。  
+   - 需要时先 `npm install` / `npm run sync:qa-develop`（关单）；自动化该 Agent 跑的 `npm run …` **先跑完**再请人补眼。  
+3. **自证可打开**：`curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:<port>/` 为 2xx，或本回合已用同 URL 打开成功。  
+4. **失败时**：不得只写「去某页测试」。须写清 **端口占用 / 未 install** 等阻塞，并给出**可复制**的绝对路径命令；或修好再起。
+
+## 回复里必须给用户的「测试链接」块
+
+在 **「请你操作（大白话）」最前**（或在步骤 1 之前）单独小节 **「测试链接（可直接点开）」**：
+
+- **至少 1 条完整 URL**：`http://127.0.0.1:<端口>/<路径>?<查询串>`（含 `product=1`、`homeLayout=v2` 等），**禁止**省略 host/端口/查询。  
+- **多条场景分条列**（v2 / 关 v2 / 窄屏加 `375` 视口说明等）。  
+- **一行上下文**：`端口 · 分支/commit · 是否需要硬刷新`。  
+- URL 用 Markdown 链接：`[说明文字](http://127.0.0.1:5174/?product=1&homeLayout=v2)`。
+
+## 禁止
+
+- 只写「打开 Safari 测新首页」「去本地看 v2」**不给** `http://127.0.0.1:…`。  
+- 只写 `?homeLayout=v2` 或 `localhost:5173` **不写** `http://` 与完整 query。  
+- 默认让用户自己猜 worktree、自己起 Vite（除非用户**明确**说「我自己起服务器」）。
+
+## 示例（节选）
+
+```markdown
+### 测试链接（可直接点开）
+
+- [新首页 v2 · 1280 宽](http://127.0.0.1:5174/?product=1&homeLayout=v2) — 端口 **5174** · 分支 `feature/foo` · commit `4a5cb5e6` · 已在该旁支起 Vite；请 **硬刷新**
+- [旧首页对照](http://127.0.0.1:5174/?product=1&homeLayout=off)
+
+### 请你操作（大白话）
+
+1. 点上面第一条链接 …
+```
+
+终端 `cd` 须 **绝对路径**（见 `browser-energy`）；测试链接块优先于让用户自己敲命令。

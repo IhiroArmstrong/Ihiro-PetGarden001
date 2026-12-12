@@ -18,6 +18,7 @@ import {
 /**
  * Wide ⋯ pin: Sign in must render when any radial group opens.
  * A later `const storage` in the same loop used to shadow the pin's binding.
+ * Locked into test:e2e:smoke via title prefix `wide sign-in pin`.
  */
 test('wide sign-in pin is visible without a render error', async ({ page }) => {
   /** @type {string[]} */
@@ -30,6 +31,13 @@ test('wide sign-in pin is visible without a render error', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await openFreshProductShell(page);
   await dismissColdStartOverlay(page);
+
+  const homeV2 = Boolean(await page.locator('body.ft-home-layout-v2').count());
+  if (homeV2) {
+    await expect(page.getByTestId('ft-home-v2-topbar-sign-in')).toBeVisible({
+      timeout: 8_000
+    });
+  }
 
   /** @type {number[]} */
   const counts = [];
@@ -57,7 +65,7 @@ test('wide sign-in pin is visible without a render error', async ({ page }) => {
     unexpected: unexpectedAppErrors(guardHits).map((hit) => hit.text)
   }).toEqual({
     counts: [1, 1],
-    visible: [true, true],
+    visible: homeV2 ? [false, false] : [true, true],
     pinFailures: [],
     unexpected: []
   });

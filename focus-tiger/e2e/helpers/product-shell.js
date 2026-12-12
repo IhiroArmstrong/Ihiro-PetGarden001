@@ -18,6 +18,10 @@ import {
   recordOpenShellEvent,
   useOpenShellReliabilityMode
 } from './open-shell-metrics.js';
+import {
+  expectIdleSitEntryVisible,
+  isHomeLayoutV2Active
+} from './home-layout-v2-shell.js';
 
 /** @type {WeakMap<import('@playwright/test').Page, true>} */
 const externalMocksByPage = new WeakMap();
@@ -153,9 +157,16 @@ export async function openFreshProductShell(page, opts = {}) {
           timeout: readyMs
         })
       );
-      await withOpenStage('sit_invisible', () =>
-        expect(page.locator('#btn-focus')).toBeVisible({ timeout: sitMs })
-      );
+      await withOpenStage('sit_invisible', async () => {
+        await expectIdleSitEntryVisible(page, sitMs);
+        await expect(
+          page
+            .locator(
+              '#ft-home-begin-practice, #ft-wide-home-sit, #ft-narrow-home-sit, #btn-focus'
+            )
+            .first()
+        ).toBeVisible();
+      });
       recordOpenShellEvent({
         stage: 'ok',
         attempt,
@@ -194,7 +205,24 @@ async function withOpenStage(stage, fn) {
  * @returns {Promise<void>}
  */
 export async function clickSitEntry(page) {
-  for (const id of ['#ft-wide-home-sit', '#ft-narrow-home-sit']) {
+  if (await isHomeLayoutV2Active(page)) {
+    await page.evaluate(() => {
+      const el = document.getElementById('btn-focus');
+      if (!el || el.disabled || el.hidden) {
+        throw new Error('btn-focus unavailable for v2 Sit proxy');
+      }
+      const prev = el.style.pointerEvents;
+      el.style.pointerEvents = 'auto';
+      el.click();
+      el.style.pointerEvents = prev;
+    });
+    return;
+  }
+  for (const id of [
+    '#ft-home-begin-practice',
+    '#ft-wide-home-sit',
+    '#ft-narrow-home-sit'
+  ]) {
     const ball = page.locator(id);
     if (await ball.isVisible().catch(() => false)) {
       await ball.click();

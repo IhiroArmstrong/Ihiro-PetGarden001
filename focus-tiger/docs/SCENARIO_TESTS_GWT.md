@@ -1,6 +1,6 @@
 # SCENARIO_TESTS_GWT.md — Given-When-Then 场景剧本
 
-生成日期：2026-12-07  
+生成日期：2026-12-12  
 源文档：`focus-tiger/docs/SCENARIO_TESTS.md`  
 备份：`focus-tiger/docs/archive/SCENARIO_TESTS.backup-2026-09-23-pre-gwt.md`  
 
@@ -4211,11 +4211,11 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 
 | 步骤 ID | 优先级 | 覆盖 | 摘要 |
 |---|---|---|---|
-| AE-1 | P0 | 无自动化标注 | Idle 宽窗 → ⋯ → Chat with Yin（`[data-testid=idle-con |
+| AE-1 | P0 | 无自动化标注 | Idle 宽窗 → ⋯ → Thought Drop（`[data-testid=idle-conf |
 | AE-2 | P0 | 无自动化标注 | Share 或 textarea 里 Enter（对得上情绪桶 / 安全阀）→ 0–1 秒内发送钮按 |
 | AE-3 | P0 | 无自动化标注 | Focusing 卸载：Sit→Focusing → companion 状态不再 ready；Sh |
 | AE-4 | P0 | 无自动化标注 | 拖窄关层：拖到 ≤479 → 生成层关掉；窄屏抽屉 无 Confide 行。 |
-| AE-5 | P0 | 无自动化标注 | 对照：低配 ≤8GB / Web `?product=1` → 无 companion key、无该 |
+| AE-5 | P0 | 无自动化标注 | 对照：低配 ≤8GB / Web `?product=1`（无 harness）→ 无 compan |
 | AE-6 | P0 | 无自动化标注 | 睡态唤醒（交叉 AD · #491）：DORMANT 或 sleeping 姿态下 → ⋯ Chat |
 
 ### Given-When-Then 明细
@@ -4233,7 +4233,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - Idle 宽窗
 
 **Then**
-- ⋯ → Chat with Yin（`[data-testid=idle-confide-desktop]`）→ 0–1 秒内玻璃卡淡入 + `[data-testid=confide-to-yin-desktop-status]` 见准备/下载/加载文案（未下完可见 progress）。就绪后同一条状态区下方 `[data-testid=confide-to-yin-desktop-model]` 须见隐晦代号 `Model4E4`（默认 Gemma4-E4B；小字淡色；禁止裸显 `Gemma-4-E4B-it-Q4_K_M`；回退 Qwen 时为 `Model317`；不是独立 HUD；Safari Web 无此行）。T14（#1627）：默认可见卡内帮助链（`FT_CONFIDE_HELP_ENTRY=off` 才关）；点链 0–1 秒内卡内展开 crisis 指引、草稿仍在；禁止改走 `#yin-support-modal`。抬头可见 `[data-testid=confide-to-yin-verbal-chips]`：仅一条 `Forget this`（或当前 locale 金句）；禁止出现 Don't save / How long have I practiced? / 两周情绪 芯片。点芯片 → 0–1 秒内 textarea 填入该金句、Share 仍可点、不自动发送。
+- ⋯ → Thought Drop（`[data-testid=idle-confide-desktop]`）→ 0–1 秒内玻璃卡淡入 + `[data-testid=confide-to-yin-desktop-status]` 见准备/下载/加载文案（未下完可见 progress）。就绪后同一条状态区下方 `[data-testid=confide-to-yin-desktop-model]` 须见隐晦代号 `Model4E4`（默认 Gemma4-E4B；小字淡色；禁止裸显 `Gemma-4-E4B-it-Q4_K_M`；回退 Qwen 时为 `Model317`；不是独立 HUD；Safari Web 无此行）。T14（#1627）：默认可见卡内帮助链（`FT_CONFIDE_HELP_ENTRY=off` 才关）；点链 0–1 秒内卡内展开 crisis 指引、草稿仍在；禁止改走 `#yin-support-modal`。抬头可见 `[data-testid=confide-to-yin-verbal-chips]`：仅一条 `Forget this`（或当前 locale 金句）；禁止出现 Don't save / How long have I practiced? / 两周情绪 芯片。点芯片 → 0–1 秒内 textarea 填入该金句、Share 仍可点、不自动发送。
 
 #### AE-2
 
@@ -4247,7 +4247,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - Share 或 textarea 里 Enter（对得上情绪桶 / 安全阀）
 
 **Then**
-- 0–1 秒内发送钮按压/disabled + `[data-testid=confide-to-yin-reply]` `data-source=corpus`。Shift+Enter 只换行、不发送。下载中 Share/Enter 仍有检索回复（非哑点击）。Stage 2 live：安全阀仍立刻 corpus。embedding 已 ready 时情绪桶可先见「正在听」再出 corpus（防「累积了多久」类误进 tired）。embedding 未 ready 时立刻字面路由、不得干等冷启动。回滚 `FT_CONFIDE_SEMANTIC_ROUTING=shadow`。
+- 0–1 秒内发送钮按压/disabled + `[data-testid=confide-to-yin-reply]` `data-source=corpus`（首包 禁止 `generate`；见 `noticingOneLineGenerateGate.js`）。Shift+Enter 只换行、不发送。下载中 Share/Enter 仍有检索回复（非哑点击）。Stage 2 live：安全阀仍立刻 corpus。embedding 已 ready 时情绪桶可先见「正在听」再出 corpus（防「累积了多久」类误进 tired）。embedding 未 ready 时立刻字面路由、不得干等冷启动。回滚 `FT_CONFIDE_SEMANTIC_ROUTING=shadow`。
 
 #### AE-3
 
@@ -4287,10 +4287,10 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - 页面 URL：http://localhost:5173/?product=1
 
 **When**
-- 对照：低配 ≤8GB / Web `?product=1`
+- 对照：低配 ≤8GB / Web `?product=1`（无 harness）
 
 **Then**
-- 无 companion key、无该行。
+- 无 companion key、无该行、无倾听耳。
 
 #### AE-6
 
@@ -4341,7 +4341,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - 等 status ready（型号行须为 1.7B）
 
 **Then**
-- 输入对不上情绪桶的句子（如 `What's the weather like in Beijing this week?`）→ Share 或 Enter → 0–1 秒内发送钮 disabled +「正在听」→ 随后 reply `data-source=generate`（失败才可见 corpus fallback，禁止空白）。已确认的产品问（操作问法，如 `What is the observation wing?` / `Sit 按钮在哪` / `How can I do some ground exercise`）在 Help Center 问卡可点时 → 0–1 秒内 `data-source=help_center_redirect`（跳转句；禁止念卡、禁止诚实空态金句、禁止 generate）。问卡打不开 → 仍走现网短答 / `product_knowledge_honesty`。向量像产品问但没有操作问法（如 `Why should I do some meditation?` / 不想练）→ generate，禁止跳转、禁止诚实空态。
+- 输入对不上情绪桶的句子（如 `What's the weather like in Beijing this week?`）→ Share 或 Enter → 0–1 秒内发送钮 disabled +「正在听」→ 翻闸前 reply `data-source=corpus`；翻闸后须 `data-source=generate`（失败才可见 corpus fallback，禁止空白）。已确认的产品问（操作问法，如 `What is the observation wing?` / `Sit 按钮在哪` / `How can I do some ground exercise`）在 Help Center 问卡可点时 → 0–1 秒内 `data-source=help_center_redirect`（跳转句；禁止念卡、禁止诚实空态金句、禁止 generate）。问卡打不开 → 仍走现网短答 / `product_knowledge_honesty`。向量像产品问但没有操作问法（如 `Why should I do some meditation?` / 不想练）→ generate，禁止跳转、禁止诚实空态。
 
 #### AE-2
 
