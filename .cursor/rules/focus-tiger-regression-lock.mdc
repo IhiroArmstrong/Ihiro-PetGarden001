@@ -68,12 +68,12 @@ alwaysApply: false
 - [ ] **主路径**已跑通（浏览器或等价）  
 - [ ] **回流路径**已跑通（结束/关闭/二次进入至少一条）  
 - [ ] **静默失败已消除**（不可点或有明确结果）  
-- [ ] **自动化冒烟已跑通**：本地 `cd focus-tiger && npm run test:smoke` **且** `npm run test:e2e:smoke`（或 `test:e2e:changed -- <单个相关 spec>`；硬顶 1，见 `RULES_INDEX` → `e2e-local-budget`）；不过 → 不得声称修好。冒烟全绿 ≠ 序列观感通过。全量 `test:e2e` / `test:e2e:visibility` / 多文件 changed **不在本门禁本地跑**（`e2e-ci-guard` + `run-e2e-changed`；仅 CI 或 `RUN_E2E_LOCAL=true`）  
+- [ ] **Agent 收尾 e2e（硬顶 1 条）**：push 前 Agent **只跑** `cd focus-tiger && npm run test:e2e:changed -- <与本次改动相关的单个 spec>`（见 `RULES_INDEX` → `e2e-local-budget`），并在汇报贴 **命令 + pass/fail 摘要**。**禁止** Agent 在 push 前自行再跑完整 `npm run test:smoke` 或 `npm run test:e2e:smoke`——逻辑冒烟由 **husky `pre-commit`**（`test:smoke` 等），浏览器 e2e 冒烟由 **husky `pre-push`**（`test:e2e:smoke`；纯 `.md`/`.mdc` 推送可跳过）。**小改动尽量攒成一次 commit**，因每次 commit 都会跑 pre-commit 全链路。不过 → 不得声称修好。全量 `test:e2e` / `test:e2e:visibility` / 多文件 changed **不在 Agent 本地跑**（仅 CI 或 `RUN_E2E_LOCAL=true`）  
 - [ ] **回归锚已补**：门闩失败用例 / 观感契约 / **本次确认修复 bug 的自动化回归**；确无法自动化 → TEST_TRACKER 标明「须人工锁路径」（不限于门闩类）；**观感子项须分列，禁止笼统一行**  
 - [ ] **已好清单**（若本次为重写/改转场）已逐条自检  
 - [ ] **TEST_TRACKER**：用户原话进「用户反馈」列；测试步骤与其它行不冲突；状态「待人工测试」（**禁止**在本门禁收尾自行标「已通过」；关单见「标「已通过」门禁」/ `qa-pass-coverage-split`）  
 - [ ] **相关项目文档已同步（N15）**：至少 TEST_TRACKER；触及行为/情绪/架构/素材/共享面时同步对应权威 md（`EMOTION_BIBLE` / `DESIGN` / `ARCHITECTURE` / `SHARED_RESOURCES` / `ASSET_INVENTORY` / `PROCESS` 速览等）。**禁止**只改代码、文档滞后  
-- [ ] **交付前单条 e2e（A19）**：在请用户**人工复测**之前，Agent 须已跑过**本次改动入口**对应的**一条** Playwright spec（`npm run test:e2e:changed -- <spec>` 或该入口在 A1 可达网中的同 proxy 用例），并在汇报里贴**命令 + pass/fail 摘要**。菜单/chrome 改动默认对照 `e2e/menu-full-reachability.spec.js` 中相关项；纯后端/无 UI 入口写 `n/a` 并说明替代的 `test:smoke` 子集。**禁止**只写「请你点一下」而未先跑单条 e2e。  
+- [ ] **交付前单条 e2e（A19）**：与上条 **同一条** `test:e2e:changed` 计入；在请用户**人工复测**之前须已绿。菜单/chrome 改动默认对照 `e2e/menu-full-reachability.spec.js` 中相关项；纯后端/无 UI 入口写 `n/a` 并说明 commit 后 pre-commit 会覆盖的子集。**禁止**只写「请你点一下」而未先跑该条 e2e。  
 - [ ] **立刻本地 commit**（已验证通过的任务收尾后，Agent **可自动** `git commit` 到**当前工作分支**——旁支 `feature/*` / `fix/*` / `docs/*`；**代码 + 文档同批**；**已完成且验证通过的改动不得跨任务周期悬置未 commit**；缺文档或未 commit → **不得**声称修好）；**默认** push 该旁支 + 开 `--base develop` 的 PR（禁止直推 `develop`/`main`）；**禁止**任何会话自动合并进 `main`（见下文「Commit 汇报与分支门禁」）  
 - [ ] **commit 后同回合汇报**（禁止静默提交）：回复须明确写出 **commit hash**、**分支名**、**涉及文件**（或 `git show --stat` 摘要）；**并行会话**执行的 commit 同样须遵守；缺此项 = 视同未汇报  
 - [ ] **commit 粒度与 message 合格**：每个 commit 只承载**一个逻辑完整改动**（功能 / bug 修复 / 文档更新），message 必须说明 **改了什么 + 为什么改**；禁止 `update docs` / `misc fix` / `wip`  
@@ -81,7 +81,7 @@ alwaysApply: false
 
 未通过门禁 → 不得在回复里写「已修好 / 已修正」，只可写「主路径已改，回流路径尚未验证」等诚实状态。
 
-**冒烟说明**：本地 `test:smoke` = 控制器逻辑；本地 `test:e2e:smoke` / `test:e2e:changed`（**每次 1 个 spec**）= 轻量 Playwright。全量 `test:e2e` / `test:e2e:visibility` 由 **CI** 承接（如 `focus-tiger-e2e-full.yml` / visibility workflow；本地有守卫，见 `scripts/e2e-ci-guard.js` + `run-e2e-changed.js`；索引 `e2e-local-budget`）。Idle 闪一下等序列观感仍靠契约单测 + 人工分列行。见 `DEV_WORKFLOW_QUALITY.md` §6.1。
+**冒烟说明（Agent vs husky · 2026-12-12）**：**Agent** 本地只跑 **1 条** `test:e2e:changed`；**`test:smoke`** = 控制器逻辑，在 **`git commit` → pre-commit** 跑；**`test:e2e:smoke`** = 轻量 Playwright 子集，在 **`git push` → pre-push** 跑（勿与 Agent 收尾重复）。CI 上 `test:pr-smoke` = 二者合集。全量 `test:e2e` / `test:e2e:visibility` 由 **CI** 承接；本地守卫见 `e2e-local-budget`。Idle 闪一下等序列观感仍靠契约单测 + 人工分列行。见 `DEV_WORKFLOW_QUALITY.md` §6.1。
 
 **口径分层**：上列门禁 = **研发收尾最低线**（含本地冒烟 + 本地 commit）。**声称 Bug「已修复 / 已修好」** 还须满足下文 **§7 AI 修复验收规范**——本地 commit / 本地测试绿 **不等于** 修复完成。
 
@@ -243,7 +243,7 @@ cd focus-tiger && npm run check:open-blockers -- --release-gate
   - 若本回合起过 Vite / Playwright → **必须**含进程收尾提醒（见 `RULES_INDEX` → `browser-energy`）
   - 若本回合为 Cloud 或建议启用 Cloud → **必须**含「独立会话」提醒句（同上）
   - 若本回合起过给人验收的预览、正式邀测 / 声称 develop 行为、或回答了「是否已实现 / 已开工 / 已合入」→ **必须**含 `check:branch-freshness` 的落后数（见「分支新鲜度」）；状态判断类还须含当前分支名 + 最近相关 commit hash（或简短 git 依据）
-  - 若本回合有 PR **已合入 `develop`** → **必须**跑 `npm run sync:qa-develop` 并写清 ① 是否须重启 QA Vite ② 一句合并变化（见 `RULES_INDEX` → `qa-develop-worktree`）
+  - 若本回合有 PR **已合入 `develop`**：**默认不**跑 `sync:qa-develop`（合入 ≠ 立刻验收）。仅当本回合你要 **5173 关单 / 批量人工测试 / Safari 对照 develop tip**，或你**明确要求同步 QA 树**时，再跑 `npm run sync:qa-develop` 并写清 ① 是否须重启 QA Vite ② 一句变化（见 `RULES_INDEX` → `qa-develop-worktree`）；未跑时「待你知道」写 **「QA 树未 sync；要验收前请说一声」**
   - **会话明显结束**（任务收尾 / 用户明确停止 / 本工作线已完）→ **必须**写明 `.ft-session-lock` 实际状态：`已删除` 或 `已标 releasable`（见 `RULES_INDEX` → `git-worktree-occupancy`）；**禁止**默认同条提议 `worktree remove`（拆盘口令见 `git-worktree-hygiene`）
   - 用户口令「请清理闲置 worktree」→ 跑 `npm run check:worktree-hygiene`，把候选清单贴进「待你决定」；未点名 path 前禁止 remove
 
