@@ -46,7 +46,7 @@
   "ja": {
     "CONFIDE_PRACTICE_FACTS_ARRIVE_COMPARE": "この {days} 日は {recentCount} 回のうち 到着 が {recentArrive} 回；その前の {days} 日は {priorCount} 回のうち {priorArrive} 回です。",
     "CONFIDE_PRACTICE_FACTS_ARRIVE_INSUFFICIENT": "記された同坐がまだ少なく、到着の対照は言えません。",
-    "FOCUS_CIRCLE_PASSIVE_SHARE_HINT": "自動の「今日いました」印だけを隠します。Witness の痕は毎回あなたが選びます。",
+    "FOCUS_CIRCLE_PASSIVE_SHARE_HINT": "自動の「今日いました」印だけを隠します。痕跡は毎回あなたが選びます。",
     "HINT_HONESTY_BRIDGE": "「はい」は到着へ。「いいえ」は待機画面のまま。どちらでも大丈夫です。",
     "JOURNEY_DAILY_CARD_FALLBACK_0": "静かな一日、留めました。",
     "JOURNEY_DAILY_CARD_FALLBACK_1": "坐った分だけ。余計なものはありません。",
