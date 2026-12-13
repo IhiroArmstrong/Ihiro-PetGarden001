@@ -38,3 +38,10 @@ test('D6 two-step card: continue then code, no consent checkbox, masked account 
 test('Journey corner is not the D3 entry', () => {
   assert.doesNotMatch(src, /journey-log-backup/);
 });
+
+test('hidden step inputs stay off-screen (display:block must not beat [hidden])', () => {
+  assert.match(
+    src,
+    /\.email-journey-restore-panel__input\[hidden\][\s\S]*?display:\s*none/
+  );
+});
