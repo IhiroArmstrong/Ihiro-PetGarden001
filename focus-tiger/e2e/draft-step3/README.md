@@ -1,6 +1,6 @@
 # Draft key-path Playwright specs — automation step 3 (wide viewport)
 
-Wide-viewport draft e2e specs checked in for review. **Not** wired into `test:pr-smoke`, `test:e2e:smoke`, or pre-push hooks.
+Wide-viewport draft e2e specs checked in for review. **Not** wired into `test:pr-smoke`, `test:e2e:smoke`, pre-push hooks, or the daily full e2e workflow (`playwright.ci-full.config.js` ignores this folder). Run these drafts only when explicitly named (see commands below).
 
 Base: `origin/develop` at `55a58c52`.
 
