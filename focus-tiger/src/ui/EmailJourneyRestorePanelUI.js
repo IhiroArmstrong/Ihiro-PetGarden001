@@ -490,6 +490,9 @@ export class EmailJourneyRestorePanelUI {
         background: rgba(255,252,245,.9);
         color: #4a3a28;
       }
+      .email-journey-restore-panel__input[hidden] {
+        display: none;
+      }
       .email-journey-restore-panel__foot-consent {
         margin: 10px 0 0;
         font-size: 12px;
