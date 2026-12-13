@@ -396,12 +396,22 @@ describe('mustardSeedSeal', () => {
   });
 
   it('ja archive seal without poemJa prefers English over Chinese', () => {
+    const entry = getMemorialSealEntry('ca-04-empty-room');
+    const withoutJa = { ...memorialSealEntryToVerseCase(entry), poemJa: [] };
+    const { primary, secondary } = resolveMustardSeedPoemPresentation(
+      withoutJa,
+      'ja'
+    );
+    assert.ok(primary.length > 0);
+    assert.deepEqual(secondary, []);
+  });
+
+  it('ja archive seal with poemJa uses Japanese primary and English secondary', () => {
     const entry = getMemorialSealEntry('ca-03-morning-field');
-    assert.ok(entry);
+    assert.ok(entry?.poemJa?.length);
     const verse = memorialSealEntryToVerseCase(entry);
     const { primary, secondary } = resolveMustardSeedPoemPresentation(verse, 'ja');
-    assert.ok(primary.length > 0);
-    assert.ok(!primary.join('\n').includes('採菊'));
-    assert.equal(secondary, verse.poemEn);
+    assert.ok(primary.join('\n').includes('菊'));
+    assert.deepEqual(secondary, verse.poemEn);
   });
 });

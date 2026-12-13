@@ -77,5 +77,26 @@ describe('memorialSealDirectory', () => {
     assert.equal(cherry?.enabled, true);
     assert.equal(cherry?.scoreThreshold, 60);
     assert.ok(cherry?.poemEnExpanded?.length);
+    assert.ok(cherry?.poemJa?.length);
+  });
+
+  it('CA-02 through CA-12 expose poemJa for Japanese primary copy', () => {
+    const ids = [
+      'ca-02-cherry-blossoms',
+      'ca-03-morning-field',
+      'ca-04-empty-room',
+      'ca-05-bird-has-flown',
+      'ca-06-spring-water',
+      'ca-07-distant-mountain',
+      'ca-08-moonlight',
+      'ca-09-still-tree',
+      'ca-10-sound-after-bell',
+      'ca-11-falling-leaf',
+      'ca-12-cypress-old-lane'
+    ];
+    for (const id of ids) {
+      const entry = getMemorialSealEntry(id);
+      assert.ok(entry?.poemJa?.length, id);
+    }
   });
 });
