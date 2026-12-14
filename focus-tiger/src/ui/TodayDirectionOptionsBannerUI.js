@@ -12,6 +12,7 @@ import { t, onLocaleChange } from '../locales/i18n.js';
 import { Z } from './zIndexLayers.js';
 
 const FADE_MS = 280;
+const HOME_V2_BANNER_VISIBLE_BODY_CLASS = 'ft-home-v2-direction-banner-visible';
 
 export class TodayDirectionOptionsBannerUI {
   /**
@@ -74,6 +75,9 @@ export class TodayDirectionOptionsBannerUI {
     this._refreshCopy();
     this.element.hidden = false;
     this._visible = true;
+    if (document.body?.classList?.contains?.('ft-home-layout-v2')) {
+      document.body.classList.add(HOME_V2_BANNER_VISIBLE_BODY_CLASS);
+    }
     requestAnimationFrame(() => {
       this.element.classList.add('is-visible');
     });
@@ -86,6 +90,7 @@ export class TodayDirectionOptionsBannerUI {
     window.clearTimeout(this._hideTimer);
     this._hideTimer = null;
     this._visible = false;
+    document.body?.classList?.remove?.(HOME_V2_BANNER_VISIBLE_BODY_CLASS);
     this.element.classList.remove('is-visible');
     if (immediate || silent) {
       this.element.hidden = true;
@@ -146,7 +151,10 @@ export class TodayDirectionOptionsBannerUI {
         opacity: 0;
         transition: opacity ${FADE_MS}ms ease, transform ${FADE_MS}ms ease;
       }
-      body.ft-home-layout-v2.ft-home-v2-desktop .today-direction-options-banner,
+      body.ft-home-layout-v2.${HOME_V2_BANNER_VISIBLE_BODY_CLASS} #ui-overlay {
+        z-index: ${Z.PANEL};
+      }
+            body.ft-home-layout-v2.ft-home-v2-desktop .today-direction-options-banner,
       body.ft-home-layout-v2.ft-home-v2-tablet .today-direction-options-banner {
         top: calc(
           env(safe-area-inset-top, 0px) + var(--ft-v2-topbar-height, 48px) +
