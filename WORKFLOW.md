@@ -405,6 +405,8 @@ git push origin HEAD
    - **先查是否还该落**：PR 已关未合、behind `develop` 很大、或口径已被更新 PR 取代（例 2026-08-15 #297 Worker `8c649d12` 已被 `d0140328` 取代）→ **不要**再 checkout。看对话用 Cloud 网页。  
    - Agent **禁止**叫用户对本机主仓点「Open in Cursor / Apply」来接 Cloud 旁支。
 
+9. **主仓禁止切到另一条功能旁支（硬 · Agent 终端）**：主工作树（`git rev-parse --git-common-dir` 与当前 git 目录相同的那一棵；不是 `git worktree add` 出来的并列目录）里，Agent 要换分支时，开工第一下就停。当前已在一条功能旁支上（`develop` / `main` / `master` 以外）时，**禁止** `git checkout` / `git switch` 到另一条功能旁支，也禁止先切到 `develop` 或 `main` 再切走，也禁止在主仓 `checkout -b` / `switch -c` 新开一条功能旁支。主仓停在 `develop` 时，同样禁止直接 checkout 到功能旁支。正确动作：在主仓执行 `git worktree add -b <branch> <并列目录> <基线>`，只在该目录改、提交、推送。`develop` 与 `main` 之间的切换不在本闸。同一条分支再 checkout、以及 `git checkout -- <文件>`（不换分支）放行。已经在并列 worktree 里的 checkout / switch 放行。技术闸：`.cursor/hooks/gate-main-feature-switch.sh`（`beforeShellExecution`，`failClosed`，**无**环境变量逃生）。用户自己的终端不经过此钩子。下一节第 4 款「主仓 + `develop`」pre-commit 闸仍然有效，它不覆盖「两条功能旁支抢主仓」。
+
 ### 工作树占用检测与 `.ft-session-lock`（强制）
 
 > **本小节为 SSOT**（索引：`RULES_INDEX.md` → `git-worktree-occupancy`）。与「并行 worktree」互补：上节要求**物理隔离**；本条要求**同一 worktree 内同一时间只服务一条工作线**，并用锁文件 + **技术闸（pre-commit）** + 开工检测拦住误用。
@@ -441,7 +443,7 @@ git push origin HEAD
    - **会话明显结束时的 N14 播报（强制）**：任务收尾 / 用户明确停止 / 本会话工作线已完时，「待你知道」**必须**写明锁的实际状态——`已删除` 或 `已标 releasable`（二选一写实，禁止笼统「收尾完成」带过）。**默认不要**在同一条里提议拆 worktree 目录（拆盘走口令「请清理闲置 worktree」，见上节第 6 款 / `git-worktree-hygiene`）。
    - **与拆盘 hygiene 对齐（Prompt 3 ↔ hygiene）**：锁陈旧判定与 worktree 候选清单都只提供**客观依据**（`last_heartbeat`+阈值 / `check:worktree-hygiene` 输出）。风险分档：**锁清除/接管 = 低风险可逆**（陈旧或 `releasable` 可自动接管 + history 留痕）；**`git worktree remove` = 高风险不可逆**（禁止静默；须口令 + 点名）。禁止把两套说成同一宽松标准。
    - **缺字段 / 非法 / 非 JSON**：未知占用；心跳已陈旧可按陈旧外锁，否则按非陈旧 `active`。
-4. **禁止主仓 `develop` 直接检出写/commit（硬）**：任何写操作（含小文档）**一律不得**在主仓通用目录（路径名无 `…-wt-…`）且当前分支为 `develop` 时进行；必须先 `git worktree add …-wt-<topic>`。**取消**「小改动可在主仓顺手改」的隐性例外。技术闸：husky pre-commit 对此组合 **reject**（紧急：`FT_ALLOW_MAIN_DEVELOP_COMMIT=1`，须汇报说明）。
+4. **禁止主仓 `develop` 直接检出写/commit（硬）**：任何写操作（含小文档）**一律不得**在主仓通用目录（路径名无 `…-wt-…`）且当前分支为 `develop` 时进行；必须先 `git worktree add …-wt-<topic>`。**取消**「小改动可在主仓顺手改」的隐性例外。技术闸：husky pre-commit 对此组合 **reject**（紧急：`FT_ALLOW_MAIN_DEVELOP_COMMIT=1`，须汇报说明）。本闸只拦提交，不拦主仓从一条功能旁支切到另一条；那条见上一节第 9 款。
 5. **写前检查（Agent 规则 + pre-commit）**：
    - **无锁** → 创建本任务锁 + identity；
    - **本会话**（identity / `FT_SESSION_TASK_ID` 匹配）→ 继续并刷新心跳；
@@ -999,7 +1001,7 @@ gh run view <run-id> --log-failed | tail -80
 
 ### 轻量做法
 
-- **日常**：`git worktree add -b feature/<topic> … develop`（或 `git switch -c feature/<topic> develop`）→ 在旁支上改 → push + `--base develop` 的 PR。  
+- **日常**：`git worktree add -b feature/<topic> <并列目录> develop` → 只在该目录改 → push + `--base develop` 的 PR。主仓里不要 `git switch -c` / `git checkout` 换功能旁支（并行 worktree 第 9 款）。  
 - **高风险加码**（可选）：在**本机旁支 tip** 打 annotated 任务锚点（不与稳定版 `vX.Y.Z` 混淆）：
   ```bash
   git tag -a pre-<简述> -m "task anchor before risky change"
@@ -1109,14 +1111,14 @@ git checkout develop && git merge --no-ff hotfix/<简述>
 |---|---|
 | 用户下「立刻开工」但会改用户可见行为 | 先判 B 类 → 须有 PO 点头的 Brief 再写代码；见「用户可见改动：Brief 开工门禁」（`brief-before-user-visible`） |
 | 开总管 | 打开 Grok 协调员（提示词 [`COORDINATOR_HANDBOOK.md`](focus-tiger/docs/COORDINATOR_HANDBOOK.md)）；**不要**新开 Cursor 本机总管 Chat；永不合并见 `git-coordinator-never-merge` |
-| 日常开发 | `git checkout develop` → `feature/…` 或直接 commit |
+| 日常开发 | 主仓不要 `git checkout` 换功能旁支；`git worktree add -b feature/… <并列目录> develop`（见并行 worktree 第 9 款） |
 | Agent 任务要不要先打 git 快照？ | **默认不用**；直改共享分支 / 数据迁移 / 脏工作区 → **必须先处理**；其余见「任务级保护」 |
 | PR 引用任务线 | 统一 `Closes #NNN`（仓库已关 auto-close；见「PR 描述须引用所属任务线 Issue」） |
 | 开第二个写会话 | `git worktree add -b feature/… ../…-wt-… develop`（见「并行 Cursor 会话」） |
 | 把 Cloud 旁支落到本机 | `git fetch` + `git worktree add …-wt-… origin/<branch>`；禁止主仓 Apply / migrated checkout（见「并行 Cursor 会话」第 8 款） |
 | 关单 / 批量人工测试 | 固定 QA 树 `…-wt-develop-qa` · `:5173`；验收前按需 `npm run sync:qa-develop`（见 `qa-develop-worktree`） |
 | 修 bug（且有姊妹功能分支） | 修完后对照姊妹线是否需同修；写入「待你决定 / 待你知道」（见「长期并存功能分支的同步纪律」） |
-| 修 bug | 从 `develop` 切 `fix/…` |
+| 修 bug | `git worktree add -b fix/… <并列目录> develop`（主仓不要 `git checkout` 去切 `fix/`） |
 | 纯文档更新 | 在 `develop` 或 `feature/…` 上改、跑 `docs:check`、**立刻 commit** |
 | 中高风险新功能落地 | 先扫 `FEATURE_CONFLICT_REVIEW.md`，再读 `RISK_MITIGATION_PLAYBOOK.md`（见上「中高风险功能落地」）；Lab → 切片 → 门闩 → flag |
 | 发布稳定版 | 过门禁 → `main` ← merge `develop` → **annotated tag** `vX.Y.Z`（首稳 = `v1.0.0`；**不**切 `release/*`） |

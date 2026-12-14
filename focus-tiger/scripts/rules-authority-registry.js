@@ -391,7 +391,9 @@ export const RULE_AUTHORITY_TOPICS = [
       /请清理闲置 worktree/,
       /check:worktree-hygiene/,
       /Cloud 旁支落到本机/,
-      /migrated branch/
+      /migrated branch/,
+      /另一条功能旁支/,
+      /gate-main-feature-switch/
     ],
     topicSignals: [
       /并行 Cursor 会话/,
@@ -416,6 +418,11 @@ export const RULE_AUTHORITY_TOPICS = [
         id: 'primary-migrated-checkout-ok',
         pattern: /(?:可以|允许|应当|请)(?:在主仓|在本机主仓|在当前打开的目录).*(?:Apply|migrated branch|迁入 Cloud)/,
         note: '禁止主张在主仓点 Cursor Apply / checkout migrated branch；须另开 worktree'
+      },
+      {
+        id: 'primary-feature-switch-ok',
+        pattern: /(?:可以|允许|应当)(?:在主仓|在主仓库).*(?:checkout|switch).*(?:另一条|其它|其他)(?:功能)?旁支/,
+        note: '禁止主张主仓可以切到另一条功能旁支；须 worktree add'
       }
     ]
   },
