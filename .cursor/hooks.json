@@ -78,6 +78,11 @@
         "failClosed": true
       },
       {
+        "command": ".cursor/hooks/gate-main-feature-switch.sh",
+        "matcher": "\\bgit\\b[^\\n]*\\b(?:checkout|switch)\\b",
+        "failClosed": true
+      },
+      {
         "command": ".cursor/hooks/gate-pr-scope.sh",
         "matcher": "git\\s+commit\\b",
         "failClosed": true

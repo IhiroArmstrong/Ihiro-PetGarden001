@@ -116,7 +116,7 @@ cd focus-tiger && npm run rules:doc-sync
 | `git-cross-session` | 「见 `WORKFLOW.md` 跨会话节」；对话交接摘要见 `session-handoff`，勿与本条混写 | 在 regression-lock 再写完整三步骤（门禁文件只保留一行指针）；把本条扩成交接模板 |
 | `git-pr-next-step-gate` | 「开工/继续须先查有没有 PR 见 `WORKFLOW.md`」；常驻摘要见 `focus-tiger-pr-next-step-gate.mdc` | 主张只有 MERGED 才算完成；主张 Brief / PROCESS「下一步」可代替 `gh`；完整复述两问表 |
 | `git-task-preflight` | 「开工预检见 `WORKFLOW.md` `git-task-preflight`」；常驻 `.cursor/rules/task-preflight.mdc`；脚本 `scripts/task-preflight.sh` | 主张术语表「待做」可单独当开工依据；把文档 sync 写成等口令；完整复述预检三结论 |
-| `git-parallel-worktree` | 「并行写见 `WORKFLOW.md` 并行 worktree 节」；Cloud 旁支落本机见同节第 8 款（一行指针即可）；`ISSUE_LEDGER.md` 已有行与 `TASKS.md` 同为共享热点，进度见 `issue-ledger` | 主张同目录并行写可接受；主张可在主仓点 Cursor Apply / checkout migrated branch；在非 SSOT 复述完整 SOP |
+| `git-parallel-worktree` | 「并行写见 `WORKFLOW.md` 并行 worktree 节」；Cloud 旁支落本机见同节第 8 款（一行指针即可）；主仓切另一条功能旁支见同节第 9 款（一行指针）；`ISSUE_LEDGER.md` 已有行与 `TASKS.md` 同为共享热点，进度见 `issue-ledger` | 主张同目录并行写可接受；主张可在主仓点 Cursor Apply / checkout migrated branch；主张主仓可以 checkout 到另一条功能旁支；在非 SSOT 复述完整 SOP |
 | `git-worktree-occupancy` | 「占用检测 / `.ft-session-lock` 见 `WORKFLOW.md`」；`releasable` **仅**锁占用态，**≠** develop-integrity（见 `git-feature-merge-preview`）；会话结束 N14 须报锁态 | 主张可按 OS mtime / git log 推断占用态；缺 `occupancy` 仍凭旁证当成可接管；主张可静默 stash 别人的脏树；完整复述清锁 SOP；把锁 `releasable` 说成主干可发布；把「锁可自动接管」扩成可静默 `worktree remove` |
 | `git-worktree-hygiene` | 「闲置 worktree」口令见 `WORKFLOW.md` 第 6 款：**方案 A** `check:worktree-hygiene` → `worktree:hygiene-remove` dry-run → `--apply`（只拆 `propose_remove`）；**方案 B 扩大清点**（同口令 +「扩大清点」或授权自行确认）：`fetch develop` + `git worktree list` 全集 + `gh` MERGED/`headRefOid`/无 OPEN PR + **有意义脏改**判定（仅 `node_modules` 等不算要留源码）；squash 后 cherry 仍有 `+` 但 PR 已合且 oid 对齐 **可拆**；**不**删远端分支；不拆主仓 / `…-wt-develop-qa`；口令表「按清单清」= 仅 A | 主张 Agent 可静默 `worktree remove`；一见 dirty 就 report_only、不查 develop；**cherry+ 一律不拆**（忽略已 MERGED+oid）；每回合默认问要不要清盘；无口令即拆除；把 hygiene 与锁陈旧自动接管混成同一宽松标准；仅用 cherry 判定已合入；把 `…-wt-develop-qa` 列入 `propose_remove`；用 Finder 列表代替 `git worktree list` |
 | `git-feature-merge-preview` | 「合入前研发自检 / 主干同步 / **develop-integrity**（≠ session-lock `releasable`）见 `WORKFLOW.md`」；`TEST_TRACKER` / `COLLAB` / PR 模板可一行引用两层验收（CI 合入 vs tip 关单） | 主张须等用户 Safari 确认才可开 PR / 合 develop；把 develop-integrity 与 session-lock `releasable` 混为一谈；笼统「纯文档」跳过冒烟（未按运行时路径白/黑名单）；完整平行复述 rebase/`comm -12` SOP |
@@ -325,6 +325,7 @@ cd focus-tiger && npm run rules:doc-sync
 
 | 日期 | 说明 |
 |---|---|
+| 2026-12-14 | 扩展 `git-parallel-worktree` 第 9 款：主仓要切到另一条功能旁支时，Agent 终端 `git checkout` / `git switch` 直接拒绝，只允许 `git worktree add` 到并列目录。执行 `gate-main-feature-switch.sh`。不替代「主仓 + develop」pre-commit 闸。SSOT `WORKFLOW.md` |
 | 2026-12-12 | `browser-energy` 增加「会话收尾闸」：回合结束收掉本会话仍在跑的 Agent 命令，不按命令名字区分；拒绝输出通知再叫模型。执行 `gate-session-tail.sh` / `reap-session-tails.sh`。不新开 rules-authority 主题。硬顶秒数只留在钩子脚本里。 |
 | 2026-12-04 | 产品表新增 `LAYOUT_VISUAL_REGRESSION.md`（布局 `toHaveScreenshot` 方案锁；阶段 A 不进 PR smoke）。不进 rules-authority 机器块 |
 | 2026-12-01 | `git-coordinator-never-merge`：总管只留 Grok 协调员，不再开 Cursor 本机总管 Chat；五 Bot 一律只读。N18 枢纽加音符面板与菜单行入口。SSOT `WORKFLOW.md`；索引 [`COORDINATOR_HANDBOOK.md`](./COORDINATOR_HANDBOOK.md) |

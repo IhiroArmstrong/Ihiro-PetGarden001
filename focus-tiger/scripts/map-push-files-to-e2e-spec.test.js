@@ -45,6 +45,38 @@ describe('map-push-files-to-e2e-spec', () => {
     assert.equal(r.kind, 'fallback')
   })
 
+  it('does not treat hook tests as unmapped product paths', () => {
+    const onlyHooks = resolvePrePushE2eSpec([
+      '.cursor/hooks/gate-main-feature-switch.sh',
+      '.cursor/hooks.json',
+      'focus-tiger/scripts/gate-main-feature-switch-hook.test.js',
+      'focus-tiger/scripts/hooks-failclosed-policy.test.js',
+      'WORKFLOW.md'
+    ])
+    assert.equal(onlyHooks.kind, 'skip')
+
+    const withProduct = resolvePrePushE2eSpec([
+      'focus-tiger/scripts/gate-pr-scope-hook.test.js',
+      'focus-tiger/src/ui/homeLayoutV2TopBar.js'
+    ])
+    assert.equal(withProduct.kind, 'changed')
+    if (withProduct.kind === 'changed') {
+      assert.equal(withProduct.spec, 'e2e/wide-sign-in-pin.spec.js')
+    }
+  })
+
+  it('still falls back when a hook test is pushed with an unmapped product file', () => {
+    const r = resolvePrePushE2eSpec([
+      'focus-tiger/scripts/gate-main-feature-switch-hook.test.js',
+      'focus-tiger/scripts/rules-authority-registry.js'
+    ])
+    assert.equal(r.kind, 'fallback')
+    if (r.kind === 'fallback') {
+      assert.match(r.detail || '', /rules-authority-registry/)
+      assert.doesNotMatch(r.detail || '', /hook\.test/)
+    }
+  })
+
   it('skips resolution when push is docs-only (no mappable product paths)', () => {
     const r = resolvePrePushE2eSpec([
       'WORKFLOW.md',

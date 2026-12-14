@@ -13,6 +13,7 @@ alwaysApply: true
 > 分支/PR/合入细则 SSOT：`WORKFLOW.md`（`RULES_INDEX` → `git-agent-commit` / `git-pr-base-develop` / `git-pr-open-close-gate`）。
 
 - **禁止** `git push` 到 `origin/develop` / `origin/main`；进主干只能 PR 合入。
+- **主仓换功能旁支**：主仓要离开当前功能旁支、或要改去另一条功能旁支时，禁止 `git checkout` / `git switch`。只 `git worktree add` 到并列目录，并只在那里改、提交、推送。机器闸 `.cursor/hooks/gate-main-feature-switch.sh`。细则 `WORKFLOW.md` 并行 worktree 第 9 款。
 - 任务验证通过后：**默认** `git commit`（旁支 `feature/*` / `fix/*` / `docs/*`）→ **默认** `git push -u origin HEAD` → 开/更新 `--base develop` 的 PR；同回合汇报 hash、分支、文件、PR URL。
 - **禁止**自动合并进 `main`；合 `develop` 须 CI 绿（细则按需读 `focus-tiger-regression-lock.mdc`）。
 - 代码与文档同批 commit；只改代码、文档不进 commit = 假完成。
