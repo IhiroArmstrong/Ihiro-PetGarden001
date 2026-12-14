@@ -154,17 +154,59 @@ export class TodayDirectionOptionsBannerUI {
       body.ft-home-layout-v2.${HOME_V2_BANNER_VISIBLE_BODY_CLASS} #ui-overlay {
         z-index: ${Z.PANEL};
       }
-            body.ft-home-layout-v2.ft-home-v2-desktop .today-direction-options-banner,
+      body.ft-home-layout-v2.${HOME_V2_BANNER_VISIBLE_BODY_CLASS} #ft-home-v2-left {
+        padding-top: 54px;
+      }
+      body.ft-home-layout-v2.ft-home-v2-desktop .today-direction-options-banner,
       body.ft-home-layout-v2.ft-home-v2-tablet .today-direction-options-banner {
         top: calc(
           env(safe-area-inset-top, 0px) + var(--ft-v2-topbar-height, 48px) +
-            var(--ft-v2-topbar-gap, 8px) + 6px
+            var(--ft-v2-topbar-gap, 8px) + 4px
         );
         left: max(var(--ft-v2-pad, 16px), env(safe-area-inset-left, 0px));
         right: auto;
         transform: none;
         max-width: min(360px, calc(var(--ft-v2-side, 232px) - 8px));
         z-index: ${Z.HINT_BUBBLE};
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 6px 8px;
+        padding: 10px 12px;
+        border-radius: 16px;
+        border: 1px solid rgba(139, 115, 85, 0.34);
+        background: #fcf9f2;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        box-shadow: 0 6px 18px rgba(44, 31, 20, 0.14);
+        color: rgba(44, 31, 20, 0.92);
+        isolation: isolate;
+      }
+      body.ft-home-layout-v2.ft-home-v2-desktop
+        .today-direction-options-banner__message,
+      body.ft-home-layout-v2.ft-home-v2-tablet
+        .today-direction-options-banner__message {
+        flex: 1 1 100%;
+        min-width: 0;
+        font-size: 13px;
+        line-height: 1.4;
+        font-weight: 550;
+        color: rgba(44, 31, 20, 0.94);
+      }
+      body.ft-home-layout-v2.ft-home-v2-desktop .today-direction-options-banner__cta,
+      body.ft-home-layout-v2.ft-home-v2-tablet .today-direction-options-banner__cta {
+        padding: 7px 12px;
+        border: 1px solid rgba(139, 115, 85, 0.38);
+        background: rgba(181, 98, 58, 0.14);
+        color: rgba(44, 31, 20, 0.95);
+        font-weight: 650;
+      }
+      body.ft-home-layout-v2.ft-home-v2-desktop .today-direction-options-banner__dismiss,
+      body.ft-home-layout-v2.ft-home-v2-tablet .today-direction-options-banner__dismiss {
+        padding: 7px 10px;
+        border: 1px solid rgba(139, 115, 85, 0.22);
+        background: rgba(255, 252, 245, 0.95);
+        color: rgba(44, 31, 20, 0.88);
+        font-weight: 600;
       }
             body.ft-narrow-shell.ft-narrow-idle .today-direction-options-banner,
       body.ft-narrow-shell.ft-narrow-park .today-direction-options-banner {
