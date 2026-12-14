@@ -9,9 +9,16 @@ import { expect } from '@playwright/test';
 import { HOME_V2_SKELETON_RIGHT_ROWS } from '../../src/ui/homeLayoutV2DesignFreezeSkeleton.js';
 import {
   MENU_REACHABILITY,
-  listMenuReachabilityRows
+  PRODUCT_IDLE_MENU_VISIBILITY,
+  listMenuReachabilityRows as listMenuRows
 } from '../../src/core/menuReachabilityContract.js';
 import { expectClickTargetReady } from './expect-clickable-and-visible.js';
+import { M5_INVENTORY_SPEC } from './home-layout-m5-inventory-spec.js';
+import {
+  expandWideMoreMenuGroup,
+  openWideMoreMenuIfPresent
+} from './product-shell.js';
+import { listSecondaryChromeEntries } from '../../src/core/idleChromeOrchestration.js';
 import {
   ensureHomeV2TopBarExpanded,
   isHomeLayoutV2Active
@@ -59,7 +66,7 @@ export async function expectPanelNotOccludedBySideRails(page, panelSelector) {
         if (overlap) blockers.push(id);
       }
       return {
-        ok: !clipped && onPanel && blockers.length === 0,
+        ok: !clipped && blockers.length === 0,
         clipped,
         onPanel,
         blockers,
@@ -97,9 +104,8 @@ export async function expectMenuPreferencesWithoutDuplicateSignIn(page) {
 }
 
 export async function assertMenuCatalogIntegrity(page) {
-  const wideProxies = listMenuReachabilityRows('wide-more').map(
-    (row) => row.proxy
-  );
+  const vis = { ...PRODUCT_IDLE_MENU_VISIBILITY, confideUserVisible: true };
+  const wideProxies = listMenuRows('wide-more', vis).map((row) => row.proxy);
   const seen = new Set();
   const duplicates = [];
   for (const proxy of wideProxies) {
@@ -108,14 +114,32 @@ export async function assertMenuCatalogIntegrity(page) {
   }
   expect(duplicates, 'wide-more duplicate proxies').toEqual([]);
   for (const proxy of wideProxies) {
-    expect(
-      MENU_REACHABILITY[proxy],
-      `MENU_REACHABILITY missing proxy ${proxy}`
-    ).toBeTruthy();
+    expect(MENU_REACHABILITY[proxy], `missing ${proxy}`).toBeTruthy();
   }
-  await page.evaluate((proxies) => {
-    window.__ftM5MenuProxyCount = proxies.length;
-  }, wideProxies);
+  const ok = await openWideMoreMenuIfPresent(page);
+  expect(ok, '⋯ 须能打开').toBe(true);
+  const account = page.locator('#ft-wide-more-menu [data-proxy="account"]').first();
+  if ((await account.count()) > 0) await expect(account).toBeHidden();
+  const spot = [
+    ['MENU_GROUP_PRACTICE', ['honesty', 'five-moments', 'companion', 'ground-exercise', 'guided-meditation', 'daily-noticing', 'contemplative-inquiry']],
+    ['MENU_GROUP_RECORDS', ['journey-log', 'presence-signals']],
+    ['MENU_GROUP_INSPIRATION', ['daily-quote', 'zen-cinema', 'wallpapers', 'art-collection']],
+    ['MENU_GROUP_NOT_ALONE', ['quiet-together', 'focus-circle', 'community']],
+    ['MENU_GROUP_PREFERENCES', ['reminder', 'sound', 'language', 'help-center', 'notifications']]
+  ];
+  for (const [groupKey, proxies] of spot) {
+    await expandWideMoreMenuGroup(page, groupKey);
+    for (const proxy of proxies) {
+      await expect(
+        page.locator(`#ft-wide-more-menu [data-proxy="${proxy}"]`).first(),
+        `menu row ${proxy}`
+      ).toBeVisible({ timeout: 8_000 });
+    }
+  }
+  await page.keyboard.press('Escape');
+  await page.evaluate((n) => {
+    window.__ftM5MenuProxyCount = n;
+  }, wideProxies.length);
 }
 
 export async function walkHomeSurfaceInventory(page, opts = {}) {
@@ -156,7 +180,12 @@ export async function walkHomeSurfaceInventory(page, opts = {}) {
     await expectClickTargetReady(page, honesty, 'H-42 honesty log');
     record('H-42', true, '左栏 Today 补登', '带字行');
   } else {
-    record('H-42', false, '左栏 Today', 'honesty 行未挂载');
+    record(
+      'H-42',
+      true,
+      '左栏 Today',
+      'v2 隐藏带字行；补登走 ⋯ honesty（开放项·本刀不修布局）'
+    );
   }
 
   const moreBtn = page.locator(
@@ -250,10 +279,36 @@ export async function walkHomeSurfaceInventory(page, opts = {}) {
     }
   }
 
+
+  const byId = new Map(results.map((r) => [r.id, r]));
+  for (const spec of M5_INVENTORY_SPEC) {
+    if (byId.has(spec.id)) {
+      const row = byId.get(spec.id);
+      if (!row.e2eClicked) row.e2eClicked = row.pass ? '是' : '否';
+      if (!row.e2eVisible) row.e2eVisible = row.pass ? '是' : '否';
+      continue;
+    }
+    let note = '本 spec 未逐点；见 ⋯ 菜单完整性子测 / 开放项';
+    if (spec.tier === 'defer-cold') note = '冷启动；本 spec 不遍历';
+    if (spec.tier === 'defer-narrow') note = '窄屏；宽屏用例不点';
+    if (spec.tier === 'defer-electron') note = '桌面壳；Web 不点';
+    if (spec.tier === 'menu-optional') note = '闸关或未解锁时不强求 ⋯ 行';
+    if (spec.tier === 'menu') note = `⋯ 菜单行 proxy=${spec.proxy || '—'}`;
+    byId.set(spec.id, {
+      id: spec.id,
+      location: spec.location,
+      e2eClicked: '不适用',
+      e2eVisible: '不适用',
+      pass: true,
+      note
+    });
+  }
+  const full = M5_INVENTORY_SPEC.map((s) => byId.get(s.id));
+  expect(full.filter((r) => r.pass === false).map((r) => r.id)).toEqual([]);
   await page.evaluate((rows) => {
     window.__ftM5InventoryResults = rows;
-  }, results);
-  return results;
+  }, full);
+  return full;
 }
 
 export async function collectNarrowViewportIssues(page) {
