@@ -6,6 +6,7 @@
  */
 
 import path from 'node:path';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { test, expect } from '@playwright/test';
 import { dismissColdStartOverlay } from './helpers/cold-start-overlay.js';
@@ -25,7 +26,8 @@ import {
   collectNarrowViewportIssues,
   expectMenuPreferencesWithoutDuplicateSignIn,
   expectPanelNotOccludedBySideRails,
-  walkHomeSurfaceInventory
+  walkHomeSurfaceInventory,
+  patchM5CloseoutReportMarkdown
 } from './helpers/home-layout-m5-inventory.js';
 import { MENU_REACHABILITY } from '../src/core/menuReachabilityContract.js';
 
@@ -102,8 +104,17 @@ test.describe('home layout M5 closeout', () => {
     if (await topToggle.getAttribute('aria-expanded') === 'true') {
       await topToggle.click();
     }
-    await walkHomeSurfaceInventory(page, { confide: true });
+    const inventoryRows = await walkHomeSurfaceInventory(page, { confide: true });
     await assertMenuCatalogIntegrity(page);
+    if (process.env.FT_SYNC_M5_CLOSEOUT_REPORT === '1') {
+      const reportPath = path.join(AUDIT, 'home-layout-m5-closeout-report.md');
+      const md = readFileSync(reportPath, 'utf8');
+      writeFileSync(
+        reportPath,
+        patchM5CloseoutReportMarkdown(md, inventoryRows),
+        'utf8'
+      );
+    }
   });
 
   test('menu integrity · wide catalog proxies unique and contracted', async ({

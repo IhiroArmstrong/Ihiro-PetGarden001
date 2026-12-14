@@ -24,6 +24,133 @@ import {
   isHomeLayoutV2Active
 } from './home-layout-v2-shell.js';
 
+const M5_MENU_SPOT_PROXIES = new Set([
+  'honesty',
+  'five-moments',
+  'companion',
+  'ground-exercise',
+  'guided-meditation',
+  'daily-noticing',
+  'contemplative-inquiry',
+  'journey-log',
+  'presence-signals',
+  'daily-quote',
+  'zen-cinema',
+  'wallpapers',
+  'art-collection',
+  'quiet-together',
+  'focus-circle',
+  'community',
+  'reminder',
+  'sound',
+  'language',
+  'help-center',
+  'notifications'
+]);
+
+const M5_RITUAL_PROXIES = [
+  'ritual-morning',
+  'ritual-emotional-reset',
+  'ritual-work-transition'
+];
+
+export function finalizeM5InventoryRow(row, spec) {
+  if (row.clickOverride) row.e2eClicked = row.clickOverride;
+  else if (row.e2eClicked) {
+    /* keep */
+  } else if (row.clicked === true) row.e2eClicked = '是';
+  else if (row.clicked === false) row.e2eClicked = '否';
+  else if (row.pass === false) row.e2eClicked = '否';
+  else if (row.pass === true) row.e2eClicked = '否';
+  else if (spec?.tier === 'absent') row.e2eClicked = '不适用';
+  else if (spec?.tier?.startsWith('defer-')) row.e2eClicked = '不适用';
+  else if (spec?.tier === 'menu' && M5_MENU_SPOT_PROXIES.has(spec.proxy)) {
+    row.e2eClicked = '否';
+  } else if (M5_RITUAL_PROXIES.includes(spec?.proxy)) {
+    row.e2eClicked = '否';
+  } else row.e2eClicked = '未测';
+
+  if (row.visibleOverride) row.e2eVisible = row.visibleOverride;
+  else if (row.e2eVisible) {
+    /* keep */
+  } else if (row.pass === false) row.e2eVisible = '否';
+  else if (row.pass === null && row.id === 'H-42') row.e2eVisible = '否';
+  else if (row.pass === null) row.e2eVisible = '未测';
+  else if (row.pass === true) row.e2eVisible = '是';
+  else if (spec?.tier === 'absent') row.e2eVisible = '否';
+  else if (spec?.tier?.startsWith('defer-')) row.e2eVisible = '不适用';
+  else if (spec?.tier === 'menu' && M5_MENU_SPOT_PROXIES.has(spec.proxy)) {
+    row.e2eVisible = '是';
+  } else if (M5_RITUAL_PROXIES.includes(spec?.proxy)) {
+    row.e2eVisible = '是';
+  } else if (spec?.tier === 'menu' || spec?.tier === 'menu-optional') {
+    row.e2eVisible = '未测';
+  } else row.e2eVisible = '未测';
+  return row;
+}
+
+export function renderM5CloseoutReportTableLines(rows) {
+  return rows.map((r) => {
+    const note = (r.note || '').replace(/\|/g, '\\|');
+    return `| ${r.id} | ${r.location} | ${r.e2eClicked} | ${r.e2eVisible} | ${note} |`;
+  });
+}
+
+export function patchM5CloseoutReportMarkdown(markdown, rows) {
+  const tableLines = renderM5CloseoutReportTableLines(rows);
+  const header =
+    '| ID | 新位置（v2 默认） | e2e 点到 | 看得见 | 备注 |\n|---|---|---|---|---|';
+  const block = `${header}\n${tableLines.join('\n')}`;
+  const re =
+    /\| ID \| 新位置（v2 默认） \| e2e 点到 \| 看得见 \| 备注 \|\n\|---\|---\|---\|---\|---\|\n(?:\| H-\d+ \|[^\n]*\n){94}/;
+  if (!re.test(markdown)) {
+    throw new Error('home-layout-m5-closeout-report.md: table block not found');
+  }
+  return markdown.replace(re, block);
+}
+
+export function buildM5InventoryReportRows(partialResults) {
+  const byId = new Map(partialResults.map((r) => [r.id, { ...r }]));
+  for (const spec of M5_INVENTORY_SPEC) {
+    if (byId.has(spec.id)) {
+      finalizeM5InventoryRow(byId.get(spec.id), spec);
+      continue;
+    }
+    let note = '本 spec 宽屏未逐点该行';
+    if (spec.tier === 'defer-cold') note = '冷启动；本 spec 不遍历';
+    if (spec.tier === 'defer-narrow') note = '窄屏专测；本用例 1280 宽屏不点';
+    if (spec.tier === 'defer-electron') note = '桌面 Electron；Web 不测';
+    if (spec.tier === 'menu-optional') note = '闸关或未解锁时不强求 ⋯ 行';
+    if (spec.tier === 'menu') note = `⋯ proxy=${spec.proxy || '—'}`;
+    if (spec.tier === 'absent') note = '设计上不应出现在首页';
+    const row = {
+      id: spec.id,
+      location: spec.location,
+      pass: null,
+      note
+    };
+    finalizeM5InventoryRow(row, spec);
+    byId.set(spec.id, row);
+  }
+  const h37 = byId.get('H-37');
+  if (h37) {
+    h37.e2eVisible = '否';
+    h37.e2eClicked = '不适用';
+    h37.note =
+      'v2 顶栏 Sign in；⋯ 内 account 行隐藏（子测 assertMenuPreferencesWithoutDuplicateSignIn）';
+  }
+  for (const id of ['H-75', 'H-76', 'H-77']) {
+    const row = byId.get(id);
+    if (!row) continue;
+    row.e2eVisible = '是';
+    row.e2eClicked = '否';
+    row.note =
+      '⋯ ritual.menu_group 段三行可见；分组 spot 未点仪式行（menu integrity 子测已展开核对）';
+  }
+  return M5_INVENTORY_SPEC.map((s) => byId.get(s.id));
+}
+
+
 export async function expectPanelNotOccludedBySideRails(page, panelSelector) {
   const report = await page.evaluate(
     ({ sel, leftId, rightId }) => {
@@ -136,6 +263,13 @@ export async function assertMenuCatalogIntegrity(page) {
       ).toBeVisible({ timeout: 8_000 });
     }
   }
+  await expandWideMoreMenuGroup(page, 'ritual.menu_group');
+  for (const proxy of M5_RITUAL_PROXIES) {
+    await expect(
+      page.locator(`#ft-wide-more-menu [data-proxy="${proxy}"]`).first(),
+      `ritual row ${proxy}`
+    ).toBeVisible({ timeout: 8_000 });
+  }
   await page.keyboard.press('Escape');
   await page.evaluate((n) => {
     window.__ftM5MenuProxyCount = n;
@@ -144,8 +278,8 @@ export async function assertMenuCatalogIntegrity(page) {
 
 export async function walkHomeSurfaceInventory(page, opts = {}) {
   const results = [];
-  const record = (id, pass, location, note = '') => {
-    results.push({ id, pass, location, note });
+  const record = (id, pass, location, note = '', clicked = false) => {
+    results.push({ id, pass, location, note, clicked });
   };
 
   await expect(page.locator('body')).toHaveClass(/ft-home-layout-v2/);
@@ -163,7 +297,7 @@ export async function walkHomeSurfaceInventory(page, opts = {}) {
 
   const journey = page.getByTestId('ft-home-v2-journey-strip');
   await expect(journey).toBeVisible({ timeout: 8_000 });
-  record('H-03', true, '底条成长', '与左栏同源');
+  record('H-03', true, '底条 Your journey（与 Where 同源）', '与左栏同源', false);
 
   await expect(page.locator('#ft-home-idle-greeting')).toBeVisible();
   record('H-04', true, '中央问候', '无点击');
@@ -173,7 +307,7 @@ export async function walkHomeSurfaceInventory(page, opts = {}) {
     page.locator('#ft-home-begin-practice'),
     'H-05 Begin Practice'
   );
-  record('H-05', true, '中央主按钮', '短练回路另测');
+  record('H-05', true, '中央 Begin Practice', 'inventory 主测已点', true);
 
   const honesty = page.locator('#ft-home-v2-honesty-log');
   if (await honesty.isVisible().catch(() => false)) {
@@ -182,24 +316,65 @@ export async function walkHomeSurfaceInventory(page, opts = {}) {
   } else {
     record(
       'H-42',
-      true,
-      '左栏 Today',
-      'v2 隐藏带字行；补登走 ⋯ honesty（开放项·本刀不修布局）'
+      null,
+      '左栏 Today 补登带字行',
+      '未能自动化：v2 隐藏带字行；补登走 ⋯ honesty（开放项·本刀不修布局）'
     );
   }
+
+  const qsHidden = await page.evaluate(() => {
+    const hidden = (sel) => {
+      const el = document.querySelector(sel);
+      if (!el) return true;
+      const st = getComputedStyle(el);
+      return (
+        st.display === 'none' ||
+        st.visibility === 'hidden' ||
+        el.hidden ||
+        el.getBoundingClientRect().width < 2
+      );
+    };
+    return {
+      quick: hidden('#ft-wide-home-quickstart'),
+      sit: hidden('#ft-wide-home-sit'),
+      honestyBall: hidden('#ft-wide-home-honesty')
+    };
+  });
+  record(
+    'H-06',
+    qsHidden.quick ? null : true,
+    '主按钮下方 Quick Start（v2 宽屏三球行隐藏）',
+    qsHidden.quick
+      ? 'v2 宽屏隐藏三球行；走 ⋯ companion / 右栏代理'
+      : '三球行可见',
+    false,
+    qsHidden.quick ? '否' : '是'
+  );
+  record(
+    'H-07',
+    qsHidden.sit ? null : true,
+    '主按钮下方 Sit（v2 宽屏三球行隐藏）',
+    qsHidden.sit ? 'v2 宽屏隐藏三球行' : '三球行可见'
+  );
+  record(
+    'H-08',
+    qsHidden.honestyBall ? null : true,
+    '主按钮下方 Five Moments（v2 宽屏三球行隐藏）',
+    qsHidden.honestyBall ? 'v2 宽屏隐藏；走 ⋯ five-moments' : '三球行可见'
+  );
 
   const moreBtn = page.locator(
     '#ft-home-v2-topbar-menu-slot #ft-wide-more-btn, #ft-wide-more-btn'
   ).first();
   await expectClickTargetReady(page, moreBtn, 'H-09 ⋯', { skipScroll: true });
-  record('H-09', true, '顶栏 ⋯', '');
+  record('H-09', true, '顶栏 ⋯', 'inventory 主测已开菜单', true);
 
   await expectClickTargetReady(
     page,
     page.getByTestId('ft-home-v2-topbar-sound'),
     'H-12 sound'
   );
-  record('H-12', true, '顶栏音符', '空闲走 Sound 同路');
+  record('H-12', true, '顶栏音符 → 菜单 Sound 同路', 'inventory 主测已点', true);
 
   await ensureHomeV2TopBarExpanded(page);
 
@@ -210,7 +385,7 @@ export async function walkHomeSurfaceInventory(page, opts = {}) {
     timeout: 8_000
   });
   await page.locator('[data-testid=yin-support-close]').click();
-  record('H-11', true, '顶栏展开 Support', '');
+  record('H-11', true, '顶栏展开 Support Yin', '点开 Support 模态', true);
 
   await expectClickTargetReady(
     page,
@@ -225,7 +400,7 @@ export async function walkHomeSurfaceInventory(page, opts = {}) {
   await expectClickTargetReady(page, notifPick, 'H-94 Notifications', {
     skipScroll: true
   });
-  record('H-94', true, '顶栏展开通知', '');
+  record('H-94', true, '顶栏展开 Notifications', 'inventory 主测已点', true);
 
   const sanctuaryFab = page.locator('#ft-sanctuary-nav-compass-fab');
   record(
@@ -235,7 +410,27 @@ export async function walkHomeSurfaceInventory(page, opts = {}) {
     '指南针 FAB 不应出现'
   );
 
-  record('H-26', true, '阿寅热区', '武装条件另测');
+  const tapAnchor = page.locator('#idle-yin-tap-anchor');
+  const tapPresent = (await tapAnchor.count()) > 0;
+  record(
+    'H-26',
+    tapPresent ? true : null,
+    '阿寅摸头热区',
+    tapPresent ? 'DOM 在；武装/表现另测' : '未武装未渲染'
+  );
+
+  const ear = page.locator('#confide-ear-chrome');
+  const earVis = opts.confide && (await ear.isVisible().catch(() => false));
+  record(
+    'H-14',
+    earVis ? true : null,
+    '宽屏倾听耳（Web 仅 confide=1；Electron 首包）',
+    opts.confide
+      ? earVis
+        ? 'confide=1 可见'
+        : '本跑未见倾听耳节点可见'
+      : '本 spec 用 confide=1'
+  );
 
   const rightHost = page.getByTestId('ft-home-v2-skeleton-right-list');
   await expect(rightHost).toBeVisible();
@@ -246,14 +441,14 @@ export async function walkHomeSurfaceInventory(page, opts = {}) {
     if (!(await card.isVisible().catch(() => false))) {
       if (row.proxy === 'confide' && !opts.confide) {
         record(
-          'H-21/H-43',
-          true,
-          '右栏 Thought Drop',
+          'H-21',
+          null,
+          '右栏 Thought Drop（confide=1 / Electron）',
           'Web 无 confide=1 时隐藏（预期）'
         );
         continue;
       }
-      record(`右栏·${row.proxy}`, false, '右栏五入口', '闸关或未渲染');
+      record(row.proxy, false, '右栏五卡', '闸关或未渲染');
       continue;
     }
     await expectClickTargetReady(page, card, `right · ${row.proxy}`);
@@ -267,43 +462,44 @@ export async function walkHomeSurfaceInventory(page, opts = {}) {
       await page.keyboard.press('Escape');
     }
     if (row.proxy === 'confide') {
-      record('H-14/H-21/H-43', true, '右栏 Thought Drop', 'confide=1');
+      record(
+        'H-21',
+        true,
+        '右栏 Thought Drop（confide=1 / Electron）',
+        '右栏卡点开倾诉面',
+        true
+      );
+      record(
+        'H-43',
+        null,
+        '右栏 + ⋯ 倾诉',
+        '⋯ confide 行本 spec 分组 spot 未点；catalog 含 proxy'
+      );
     } else if (row.proxy === 'quiet-together') {
-      record('H-55', true, '右栏 Sit with Yin', '');
+      record('H-55', true, '右栏 Sit with Yin', '右栏卡可点', true);
     } else if (row.proxy === 'journey-log') {
-      record('H-23/H-46', true, '右栏 Practice log', '');
+      record('H-23', true, '右栏 Records（v2 以 Practice log 卡代表）', '右栏卡可点', true);
+      record(
+        'H-46',
+        null,
+        '右栏 Practice log / ⋯ 旅程',
+        '⋯ journey-log 行 spot 可见未点'
+      );
     } else if (row.proxy === 'guided-meditation') {
-      record('H-40', true, '右栏 Guided', '闸开时');
+      record('H-40', true, '右栏 Guided / ⋯ 冥想', '右栏卡可点', true);
     } else if (row.proxy === 'contemplative-inquiry') {
-      record('H-45', true, '右栏 Question', '闸开时');
+      record('H-45', true, '右栏 Question / ⋯ 静观', '右栏卡可点', true);
     }
   }
 
 
-  const byId = new Map(results.map((r) => [r.id, r]));
-  for (const spec of M5_INVENTORY_SPEC) {
-    if (byId.has(spec.id)) {
-      const row = byId.get(spec.id);
-      if (!row.e2eClicked) row.e2eClicked = row.pass ? '是' : '否';
-      if (!row.e2eVisible) row.e2eVisible = row.pass ? '是' : '否';
-      continue;
+  const full = buildM5InventoryReportRows(results);
+  for (const row of full) {
+    if (!row.location && row.id) {
+      const spec = M5_INVENTORY_SPEC.find((s) => s.id === row.id);
+      if (spec) row.location = spec.location;
     }
-    let note = '本 spec 未逐点；见 ⋯ 菜单完整性子测 / 开放项';
-    if (spec.tier === 'defer-cold') note = '冷启动；本 spec 不遍历';
-    if (spec.tier === 'defer-narrow') note = '窄屏；宽屏用例不点';
-    if (spec.tier === 'defer-electron') note = '桌面壳；Web 不点';
-    if (spec.tier === 'menu-optional') note = '闸关或未解锁时不强求 ⋯ 行';
-    if (spec.tier === 'menu') note = `⋯ 菜单行 proxy=${spec.proxy || '—'}`;
-    byId.set(spec.id, {
-      id: spec.id,
-      location: spec.location,
-      e2eClicked: '不适用',
-      e2eVisible: '不适用',
-      pass: true,
-      note
-    });
   }
-  const full = M5_INVENTORY_SPEC.map((s) => byId.get(s.id));
   expect(full.filter((r) => r.pass === false).map((r) => r.id)).toEqual([]);
   await page.evaluate((rows) => {
     window.__ftM5InventoryResults = rows;
