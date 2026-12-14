@@ -18,4 +18,4 @@ status: 待合 · 核对员/PO 点头前勿 merge
 
 ## PR
 
-（开 PR 后补链）· 基线 `origin/develop` @ `f9755647`
+[#2071](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2071) · `95f31260` · 基线 `origin/develop` @ `f9755647`

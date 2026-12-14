@@ -23,6 +23,11 @@
 - `node --test src/ui/homeLayoutV2DesignFreezeSkeleton.test.js` — 6 passed
 - 全量回归：交给 GitHub CI（本回合未在本机会话等 CI）
 
+## PR + 提交
+
+- PR：[#2071](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2071)
+- 提交：`95f31260`
+
 ## 待拍板
 
 - PO / 核对员肉眼确认后，再 **merge PR**（本回合按口令 **先不合**）。
