@@ -90,6 +90,7 @@ export function normalizePushPath(file) {
 export function isPrePushMappableProductPath(file) {
   const n = normalizePushPath(file);
   if (!n || isDocsOnlyStylePath(n)) return false;
+  if (isAgentHookToolingPath(n)) return false;
   if (n.startsWith('.github/') || n.startsWith('.husky/')) return false;
   if (n.startsWith('scripts/') && !n.startsWith('focus-tiger/')) return false;
   return (
@@ -105,6 +106,30 @@ export function isPrePushMappableProductPath(file) {
  */
 export function isDocsOnlyStylePath(file) {
   return /\.(md|mdc)$/i.test(normalizePushPath(file));
+}
+
+/**
+ * Cursor hook scripts and the node tests that lock them.
+ * Also the pre-push classifier itself: a browser smoke run does not
+ * exercise this table, and counting these files as "unmapped product"
+ * is what forced a full `test:e2e:smoke` on a hook-only push.
+ * @param {string} file
+ * @returns {boolean}
+ */
+export function isAgentHookToolingPath(file) {
+  const n = normalizePushPath(file);
+  if (n === '.cursor/hooks.json' || n.startsWith('.cursor/hooks/')) return true;
+  if (n === 'focus-tiger/scripts/hooks-failclosed-policy.test.js') return true;
+  if (/^focus-tiger\/scripts\/[^/]*hook[^/]*\.test\.js$/i.test(n)) return true;
+  if (
+    n === 'focus-tiger/scripts/map-push-files-to-e2e-spec.js' ||
+    n === 'focus-tiger/scripts/map-push-files-to-e2e-spec.test.js' ||
+    n === 'focus-tiger/scripts/pre-push-startup-smoke.js' ||
+    n === 'focus-tiger/scripts/pre-push-startup-smoke.test.js'
+  ) {
+    return true;
+  }
+  return false;
 }
 
 /**

@@ -19,6 +19,7 @@ import { createInterface } from 'node:readline'
 import { extraPrePushNpmScripts } from './pr-smoke-path-routes.js'
 import { readE2eSmokeGrepFromPackage } from './e2e-smoke-grep.js'
 import {
+  isAgentHookToolingPath,
   PRE_PUSH_FALLBACK_REASON_ZH,
   resolvePrePushE2eSpec
 } from './map-push-files-to-e2e-spec.js'
@@ -49,7 +50,7 @@ export function isDocsOnlyPath(file) {
  */
 export function shouldSkipStartupSmoke(files) {
   if (!Array.isArray(files) || files.length === 0) return false
-  return files.every(isDocsOnlyPath)
+  return files.every((file) => isDocsOnlyPath(file) || isAgentHookToolingPath(file))
 }
 
 /**
@@ -240,8 +241,11 @@ export async function main({
   const files = collectPushedFiles({ updates, runGit })
   const unknownFileList = !Array.isArray(files) || files.length === 0
   if (!unknownFileList && shouldSkipStartupSmoke(files)) {
+    const hookTooling = files.some((file) => isAgentHookToolingPath(file))
     log.error(
-      'pre-push: docs-only (.md/.mdc) — skipping required browser smoke.'
+      hookTooling
+        ? 'pre-push: hooks and hook tests only — skipping required browser smoke.'
+        : 'pre-push: docs-only (.md/.mdc) — skipping required browser smoke.'
     )
     return 0
   }

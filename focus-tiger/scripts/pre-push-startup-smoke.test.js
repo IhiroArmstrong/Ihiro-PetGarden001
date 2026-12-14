@@ -107,6 +107,27 @@ describe('pre-push startup smoke (A5 / R4)', () => {
     assert.match(logs.join('\n'), /skipped required browser smoke/)
   })
 
+  it('skips smoke for a hook-and-hook-test push', () => {
+    assert.equal(
+      shouldSkipStartupSmoke([
+        '.cursor/hooks/gate-main-feature-switch.sh',
+        '.cursor/hooks.json',
+        'focus-tiger/scripts/gate-main-feature-switch-hook.test.js',
+        'focus-tiger/scripts/hooks-failclosed-policy.test.js',
+        'focus-tiger/scripts/map-push-files-to-e2e-spec.js',
+        'WORKFLOW.md'
+      ]),
+      true
+    )
+    assert.equal(
+      shouldSkipStartupSmoke([
+        'focus-tiger/scripts/gate-main-feature-switch-hook.test.js',
+        'focus-tiger/src/main.js'
+      ]),
+      false
+    )
+  })
+
   it('skips smoke for docs-only push', async () => {
     let ran = false
     const code = await main({
