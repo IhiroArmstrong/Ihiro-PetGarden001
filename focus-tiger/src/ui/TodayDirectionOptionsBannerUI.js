@@ -154,9 +154,6 @@ export class TodayDirectionOptionsBannerUI {
       body.ft-home-layout-v2.${HOME_V2_BANNER_VISIBLE_BODY_CLASS} #ui-overlay {
         z-index: ${Z.PANEL};
       }
-      body.ft-home-layout-v2.${HOME_V2_BANNER_VISIBLE_BODY_CLASS} #ft-home-v2-left {
-        padding-top: 54px;
-      }
       body.ft-home-layout-v2.ft-home-v2-desktop .today-direction-options-banner,
       body.ft-home-layout-v2.ft-home-v2-tablet .today-direction-options-banner {
         top: calc(
@@ -208,7 +205,38 @@ export class TodayDirectionOptionsBannerUI {
         color: rgba(44, 31, 20, 0.88);
         font-weight: 600;
       }
-            body.ft-narrow-shell.ft-narrow-idle .today-direction-options-banner,
+      @media (max-height: 720px) {
+        body.ft-home-layout-v2.${HOME_V2_BANNER_VISIBLE_BODY_CLASS}.ft-home-v2-desktop .today-direction-options-banner,
+        body.ft-home-layout-v2.${HOME_V2_BANNER_VISIBLE_BODY_CLASS}.ft-home-v2-tablet .today-direction-options-banner {
+          padding: 6px 10px;
+          gap: 3px 8px;
+        }
+        body.ft-home-layout-v2.${HOME_V2_BANNER_VISIBLE_BODY_CLASS}.ft-home-v2-desktop
+          .today-direction-options-banner__message,
+        body.ft-home-layout-v2.${HOME_V2_BANNER_VISIBLE_BODY_CLASS}.ft-home-v2-tablet
+          .today-direction-options-banner__message {
+          line-height: 1.25;
+          font-size: 12.5px;
+        }
+        body.ft-home-layout-v2.${HOME_V2_BANNER_VISIBLE_BODY_CLASS}.ft-home-v2-desktop .today-direction-options-banner__cta,
+        body.ft-home-layout-v2.${HOME_V2_BANNER_VISIBLE_BODY_CLASS}.ft-home-v2-tablet .today-direction-options-banner__cta,
+        body.ft-home-layout-v2.${HOME_V2_BANNER_VISIBLE_BODY_CLASS}.ft-home-v2-desktop .today-direction-options-banner__dismiss,
+        body.ft-home-layout-v2.${HOME_V2_BANNER_VISIBLE_BODY_CLASS}.ft-home-v2-tablet .today-direction-options-banner__dismiss {
+          padding: 4px 10px;
+        }
+        body.ft-home-layout-v2.${HOME_V2_BANNER_VISIBLE_BODY_CLASS} #ft-home-v2-skeleton-left-where {
+          padding-bottom: 2px;
+        }
+        body.ft-home-layout-v2.${HOME_V2_BANNER_VISIBLE_BODY_CLASS} #ft-home-v2-skeleton-left-where .ft-home-v2-design-card__body {
+          padding-top: 2px;
+          padding-bottom: 0;
+        }
+        body.ft-home-layout-v2.${HOME_V2_BANNER_VISIBLE_BODY_CLASS} #ft-home-v2-skeleton-left-where .ft-home-v2-where-detail-scroll {
+          gap: 2px;
+          margin-top: 0;
+        }
+      }
+      body.ft-narrow-shell.ft-narrow-idle .today-direction-options-banner,
       body.ft-narrow-shell.ft-narrow-park .today-direction-options-banner {
         top: calc(env(safe-area-inset-top, 0px) + 58px);
         z-index: ${Z.HINT_BUBBLE};
