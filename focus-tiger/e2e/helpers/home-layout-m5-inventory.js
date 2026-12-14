@@ -75,15 +75,20 @@ export function finalizeM5InventoryRow(row, spec) {
     /* keep */
   } else if (row.pass === false) row.e2eVisible = '否';
   else if (row.pass === null && row.id === 'H-42') row.e2eVisible = '否';
-  else if (row.pass === null) row.e2eVisible = '未测';
-  else if (row.pass === true) row.e2eVisible = '是';
-  else if (spec?.tier === 'absent') row.e2eVisible = '否';
+  else if (
+    row.pass === null &&
+    (row.id === 'H-06' || row.id === 'H-07' || row.id === 'H-08')
+  ) {
+    row.e2eVisible = '否';
+  } else if (spec?.tier === 'absent') row.e2eVisible = '否';
   else if (spec?.tier?.startsWith('defer-')) row.e2eVisible = '不适用';
   else if (spec?.tier === 'menu' && M5_MENU_SPOT_PROXIES.has(spec.proxy)) {
     row.e2eVisible = '是';
   } else if (M5_RITUAL_PROXIES.includes(spec?.proxy)) {
     row.e2eVisible = '是';
-  } else if (spec?.tier === 'menu' || spec?.tier === 'menu-optional') {
+  } else if (row.pass === null) row.e2eVisible = '未测';
+  else if (row.pass === true) row.e2eVisible = '是';
+  else if (spec?.tier === 'menu' || spec?.tier === 'menu-optional') {
     row.e2eVisible = '未测';
   } else row.e2eVisible = '未测';
   return row;
@@ -146,6 +151,21 @@ export function buildM5InventoryReportRows(partialResults) {
     row.e2eClicked = '否';
     row.note =
       '⋯ ritual.menu_group 段三行可见；分组 spot 未点仪式行（menu integrity 子测已展开核对）';
+  }
+  const h46 = byId.get('H-46');
+  if (h46) {
+    h46.e2eVisible = '是';
+    h46.e2eClicked = '否';
+  }
+  const h42 = byId.get('H-42');
+  if (h42) {
+    h42.e2eVisible = '否';
+    if (h42.pass !== true) h42.e2eClicked = '否';
+  }
+  for (const id of ['H-06', 'H-07', 'H-08']) {
+    const row = byId.get(id);
+    if (!row) continue;
+    if (row.pass === null) row.e2eVisible = '否';
   }
   return M5_INVENTORY_SPEC.map((s) => byId.get(s.id));
 }
@@ -278,8 +298,15 @@ export async function assertMenuCatalogIntegrity(page) {
 
 export async function walkHomeSurfaceInventory(page, opts = {}) {
   const results = [];
-  const record = (id, pass, location, note = '', clicked = false) => {
-    results.push({ id, pass, location, note, clicked });
+  const record = (
+    id,
+    pass,
+    location,
+    note = '',
+    clicked = false,
+    visibleOverride
+  ) => {
+    results.push({ id, pass, location, note, clicked, visibleOverride });
   };
 
   await expect(page.locator('body')).toHaveClass(/ft-home-layout-v2/);
@@ -354,13 +381,17 @@ export async function walkHomeSurfaceInventory(page, opts = {}) {
     'H-07',
     qsHidden.sit ? null : true,
     '主按钮下方 Sit（v2 宽屏三球行隐藏）',
-    qsHidden.sit ? 'v2 宽屏隐藏三球行' : '三球行可见'
+    qsHidden.sit ? 'v2 宽屏隐藏三球行' : '三球行可见',
+    false,
+    qsHidden.sit ? '否' : '是'
   );
   record(
     'H-08',
     qsHidden.honestyBall ? null : true,
     '主按钮下方 Five Moments（v2 宽屏三球行隐藏）',
-    qsHidden.honestyBall ? 'v2 宽屏隐藏；走 ⋯ five-moments' : '三球行可见'
+    qsHidden.honestyBall ? 'v2 宽屏隐藏；走 ⋯ five-moments' : '三球行可见',
+    false,
+    qsHidden.honestyBall ? '否' : '是'
   );
 
   const moreBtn = page.locator(
