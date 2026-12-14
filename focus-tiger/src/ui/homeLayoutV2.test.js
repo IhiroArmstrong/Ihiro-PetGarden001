@@ -199,7 +199,7 @@ describe('homeLayoutV2 visible placement', () => {
     assert.match(src, /ft-home-v2-tablet #ft-home-v2-right/);
     assert.match(src, /ft-home-v2-desktop #ft-home-v2-left/);
     assert.match(src, /bottom: calc\(88px/);
-    assert.match(src, /max-height: 620px/);
+    assert.match(src, /max-height: 720px/);
   });
 
   it('gives desktop side columns wireframe card width (not the 11vw sprite gutter)', () => {

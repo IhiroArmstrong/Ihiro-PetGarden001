@@ -146,7 +146,19 @@ export class TodayDirectionOptionsBannerUI {
         opacity: 0;
         transition: opacity ${FADE_MS}ms ease, transform ${FADE_MS}ms ease;
       }
-      body.ft-narrow-shell.ft-narrow-idle .today-direction-options-banner,
+      body.ft-home-layout-v2.ft-home-v2-desktop .today-direction-options-banner,
+      body.ft-home-layout-v2.ft-home-v2-tablet .today-direction-options-banner {
+        top: calc(
+          env(safe-area-inset-top, 0px) + var(--ft-v2-topbar-height, 48px) +
+            var(--ft-v2-topbar-gap, 8px) + 6px
+        );
+        left: max(var(--ft-v2-pad, 16px), env(safe-area-inset-left, 0px));
+        right: auto;
+        transform: none;
+        max-width: min(360px, calc(var(--ft-v2-side, 232px) - 8px));
+        z-index: ${Z.HINT_BUBBLE};
+      }
+            body.ft-narrow-shell.ft-narrow-idle .today-direction-options-banner,
       body.ft-narrow-shell.ft-narrow-park .today-direction-options-banner {
         top: calc(env(safe-area-inset-top, 0px) + 58px);
         z-index: ${Z.HINT_BUBBLE};
@@ -162,6 +174,13 @@ export class TodayDirectionOptionsBannerUI {
         opacity: 1;
         transform: translate(-50%, 0);
       }
+      body.ft-home-layout-v2.ft-home-v2-desktop
+        .today-direction-options-banner.is-visible,
+      body.ft-home-layout-v2.ft-home-v2-tablet
+        .today-direction-options-banner.is-visible {
+        transform: none;
+      }
+
       .today-direction-options-banner[hidden] {
         display: none !important;
       }

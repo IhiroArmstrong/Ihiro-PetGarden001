@@ -341,6 +341,7 @@ describe('Left column original UI chrome', () => {
 
   it('allows Where detail to scroll inside the card', () => {
     assert.match(skeletonSrc, /ft-home-v2-where-detail-scroll/);
+    assert.match(skeletonSrc, /skeleton-left-where[\s\S]*design-card__body[\s\S]*overflow-y: auto/);
     assert.match(skeletonSrc, /slot\.parentElement !== left/);
   });
 

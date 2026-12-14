@@ -208,6 +208,7 @@ function injectDesignFreezeStyles() {
       display: flex;
       flex-direction: column;
       min-height: 0;
+      overflow: hidden;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_SKELETON_LEFT_WHERE_ID} .ft-home-v2-design-card__body {
       display: flex;
@@ -216,6 +217,10 @@ function injectDesignFreezeStyles() {
       min-height: 0;
       gap: 8px;
       padding-top: 28px;
+      overflow-x: hidden;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 6px;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_SKELETON_LEFT_CALM_ID} .ft-home-v2-design-card__title {
       display: none;
@@ -539,7 +544,7 @@ function injectDesignFreezeStyles() {
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-where-copy {
       margin: 0;
-      padding: 0;
+      padding: 0 72px 0 0;
       flex: 0 0 auto;
       font-size: 12px;
       line-height: 1.35;
@@ -613,7 +618,7 @@ function injectDesignFreezeStyles() {
       width: 0;
       height: 0;
     }
-    @media (max-height: 620px) {
+    @media (max-height: 720px) {
       body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-tablet #ft-home-v2-left,
       body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-tablet #ft-home-v2-right,
       body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop #ft-home-v2-left,

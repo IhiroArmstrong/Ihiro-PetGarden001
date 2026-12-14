@@ -400,7 +400,7 @@ function injectStyles() {
       max-height: none !important;
     }
     /* 矮窗口仍保留侧栏（线框三列），只允许内部滚动。 */
-    @media (max-height: 620px) {
+    @media (max-height: 720px) {
       body.ft-home-layout-v2.ft-home-v2-tablet #ft-home-v2-left,
       body.ft-home-layout-v2.ft-home-v2-tablet #ft-home-v2-right,
       body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-left,
