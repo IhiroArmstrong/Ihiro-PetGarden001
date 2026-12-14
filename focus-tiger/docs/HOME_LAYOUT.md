@@ -1,6 +1,6 @@
 # 首页 v2 空间结构（HOME_LAYOUT）
 
-> **状态**：方向锁。Phase 1a 运行时开关默认关（`homeLayoutV2` / `?homeLayout=v2` / `body.ft-home-layout-v2`）。Phase 1 的实现 Brief 引用本文件，并以 [`HOME_INVENTORY.md`](./HOME_INVENTORY.md) 的 ID 为总账。  
+> **状态**：方向锁 + M2–M4 已进 `develop`（PO 2026-12-12 起 **默认开** v2）。`?homeLayout=off` 回旧首页。`body.ft-home-layout-v2` 为运行时标记。Phase 1 的实现 Brief 引用本文件，并以 [`HOME_INVENTORY.md`](./HOME_INVENTORY.md) 的 ID 为总账。  
 > **从属**：[`PRODUCT_POSITIONING.md`](./PRODUCT_POSITIONING.md) · [`HOME_UX_ARCHITECTURE.md`](./HOME_UX_ARCHITECTURE.md) · [`GROWTH_JOURNEY.md`](./GROWTH_JOURNEY.md) · [`MENU_CHROME_CENSUS.md`](./MENU_CHROME_CENSUS.md) · [`RESPONSIVE_LAYOUT.md`](./RESPONSIVE_LAYOUT.md) · [`SANCTUARY_UI_ART_DIRECTION.md`](./SANCTUARY_UI_ART_DIRECTION.md) · T0-1b 结论 [`HOME_LAYOUT_OPEN_ITEMS.md`](./HOME_LAYOUT_OPEN_ITEMS.md)  
 > **产品名**：Samatia。示意图里的 Smartia 不采用。  
 > **立场**：下面的既有约束是验收项。和示意图冲突时，写在「冲突」里并给出建议，不作为停做的理由。
@@ -168,20 +168,37 @@ H-79 到 H-93 的先后不因 DOM 为了三列而重排。布局可以改视觉�
 - 固定 QA 树上由产品负责人本人点过首页 v2，才算能把 v2 当成默认。这一条是发布门闩，不在本文件里定新的首包日期。
 - 手测账里「菜单结构」那一行并入 Phase 1 的菜单验收。其他进行中的手测单不因为首页停。
 
+
+
+## M 系列迁移后布局（`develop` · 2026-12-14 清点）
+
+对照仓库根 [`Home v5 · 默认(右上按钮调整-哪些可以收起)·唯一验收基准@2x (1).png`](../../Home%20v5%20·%20默认(右上按钮调整-哪些可以收起)·唯一验收基准@2x%20(1).png)。**本刀只清点，不改格子。**
+
+| 区域 | 运行时 | 对应 HOME_INVENTORY |
+|---|---|---|
+| 顶栏常驻 | Sign in（已登录为头像）、音符（Sound）、齿轮（Preferences 组）、⋯（H-09） | H-37 不进顶栏图标 |
+| 顶栏展开组 | 每次 Idle 打开为收起；展开后从左到右：My favorites、Language、Support Yin、Notifications | H-11 H-13 H-78 H-94 |
+| 左栏三卡 | Calm（H-01 HUD）、Today（聚合 + H-42 补登行）、Where（周格 + 成长句 + 帮助/指南针） | H-02 H-03 |
+| 中央 | 问候 H-04、Begin Practice H-05、垫呼吸框下主操作 | H-26 仍在阿寅 |
+| 右栏五入口 | M4：quiet-together / confide（闸）/ guided-meditation（闸）/ contemplative-inquiry（闸）/ journey-log — 整卡 `activateHomeLayoutV2RightEntry` | 详见 [`HOME_INVENTORY.md`](./HOME_INVENTORY.md) M4 节 |
+| 底条 | `ft-home-v2-journey-strip` 与左栏共用 H-03 旅程 | 禁止第二根账 |
+
+桌面 ≥900 为三列（`ft-home-v2-desktop`）；480–899 为平板档（右栏下移为列表）；≤479 走窄壳 + 抓手 H-10。
+
 ## Phase 1a 容器契约（运行时）
 
-开关名 `homeLayoutV2`，本机 key `focus-tiger.home-layout-v2.v1`，**默认关**。查询参数 `?homeLayout=v2` 只给 QA，优先于本机、不写盘。打开后 `body` 带 `ft-home-layout-v2`，并按宽度带一档：`ft-home-v2-phone`（≤479）/ `ft-home-v2-tablet`（480–899）/ `ft-home-v2-desktop`（≥900）。
+开关名 `homeLayoutV2`，本机 key `focus-tiger.home-layout-v2.v1`。**2026-12-12 起默认开**；持久 opt-out 写 `0`。查询参数 `?homeLayout=off` / `v1` 关 v2；`?homeLayout=v2` 强制开（QA）。参数优先于本机。打开后 `body` 带 `ft-home-layout-v2`，并按宽度带一档：`ft-home-v2-phone`（≤479）/ `ft-home-v2-tablet`（480–899）/ `ft-home-v2-desktop`（≥900）。
 
 | 容器 | ID | 本刀挂什么 |
 |---|---|---|
 | 左 | `#ft-home-v2-left` | H-01 `#focus-hud`、H-02/H-03 所在 `#weekly-practice-heatmap-cluster` |
 | 中 | `#ft-home-v2-center` | 占位。问候与主按钮仍在现有 `#ft-wide-home-ctas` / `#ft-narrow-home-ctas`（标 `data-ft-home-v2-region=center`），不挪出码头，避免拆 ⋯ 行 |
-| 右 | `#ft-home-v2-right` | H-20 `#ft-home-zone-memories`（预览行可见闸不变）。v2 开且 480–899 时此区改到底部列表，**不是**右栏三列 |
-| 底 | `#ft-home-v2-journey` | 空、隐藏。H-03 仍在左区；Phase 2 才接底部条 |
+| 右 | `#ft-home-v2-right` | M4：`ft-home-v2-skeleton-right-list` 五卡；480–899 改底部列表 |
+| 底 | `#ft-home-v2-journey` | Phase 2 + M2：`ft-home-v2-journey-strip`（H-03 旅程） |
 
 ## Phase 1b 运行时（v2 开时）
 
-实现旁支 `feature/home-layout-v2-1b`。开关仍**默认关**。v2 开时：
+历史 1b 旁支 `feature/home-layout-v2-1b`。v2 开时（现网默认）：
 
 - H-05 读 `focus-tiger.last-home-practice.v1`（白名单 sit / quickstart / five-moments / ground-exercise / micro-ritual；缺省或不可用回落 sit），下面一行带字「换一种」。
 - H-06–H-08 常显短字；H-08 文案与点击均为一天时刻，不是补登。
@@ -194,10 +211,10 @@ H-79 到 H-93 的先后不因 DOM 为了三列而重排。布局可以改视觉�
 
 ## 切换策略
 
-v2 跟现有布局并存，默认仍是今天的首页。
+v2 与旧首页并存；**默认已是 v2**（`homeLayoutV2Switch` · PO 2026-12-12）。
 
-- 建议开关名：`homeLayoutV2`，存在本机设置里，默认关。
-- 查询参数 `?homeLayout=v2` 只给 QA 打开，不作为用户入口。
+- 开关名：`homeLayoutV2`，本机 key `focus-tiger.home-layout-v2.v1`；显式 `0` 才持久关。
+- 查询参数：`?homeLayout=off` 仅 QA / 对照旧首页。
 - 打开后给 `body` 加 `ft-home-layout-v2`。不要复用栖居指南针那个开关。
 - 通过后再默认打开，并删掉被替代的旧排法。⋯ 本身不删，删的是「两套都暴露在第一眼」的重复钮。
 - 开发期可以两套都在；切换完成前不长期留两套主按钮。

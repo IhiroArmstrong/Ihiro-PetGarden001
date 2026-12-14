@@ -214,4 +214,7 @@ M3（`homeLayoutV2` 开时，顶栏）：每次打开都是收起，不记住。
 - 卡片右上 **⋯ 本刀不渲染**（推迟到自定义「换一种」）。
 - Thought Drop：Electron 首包按 `isConfideUserVisible` 显示；Web `?product=1` 不挂倾诉行（不是首包缺倾诉）。
 - Guided meditation / Sit with a question：菜单闸关时不显示对应卡，不在迁移刀造功能。
+## M5 收尾清点（2026-12-14）
+
+- **结论**：见 [`audit/home-layout-m5-closeout-report.md`](./audit/home-layout-m5-closeout-report.md)；自动化：`e2e/home-layout-m5-closeout.spec.js`（Web 倾诉用 `?confide=1`，**不**把 Thought Drop 缺席记为首包缺倾诉）。
 
