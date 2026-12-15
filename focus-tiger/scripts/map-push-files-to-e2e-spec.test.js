@@ -156,4 +156,17 @@ describe('map-push-files-to-e2e-spec', () => {
     ])
     assert.equal(r.kind, 'skip')
   })
+
+  it('ignores package.json smoke manifest when other paths map', () => {
+    const r = resolvePrePushE2eSpec([
+      'focus-tiger/package.json',
+      'focus-tiger/e2e/practice-marks-records-entry.smoke.spec.js'
+    ])
+    assert.equal(r.kind, 'changed')
+    if (r.kind === 'changed') {
+      assert.deepEqual(r.specs, [
+        'e2e/practice-marks-records-entry.smoke.spec.js'
+      ])
+    }
+  })
 })

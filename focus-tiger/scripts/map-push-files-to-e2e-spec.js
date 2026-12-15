@@ -103,6 +103,16 @@ export function isPrePushCodegenOrBaselinePath(file) {
 }
 
 /**
+ * Smoke manifest edits (script list / grep) ride along with mapped product paths.
+ * @param {string} file
+ * @returns {boolean}
+ */
+export function isPrePushE2eManifestPath(file) {
+  const n = normalizePushPath(file);
+  return n === 'focus-tiger/package.json';
+}
+
+/**
  * @param {string} file
  * @returns {boolean}
  */
@@ -111,6 +121,7 @@ export function isPrePushMappableProductPath(file) {
   if (!n || isDocsOnlyStylePath(n)) return false;
   if (isAgentHookToolingPath(n)) return false;
   if (isPrePushCodegenOrBaselinePath(n)) return false;
+  if (isPrePushE2eManifestPath(n)) return false;
   if (n.startsWith('.github/') || n.startsWith('.husky/')) return false;
   if (n.startsWith('scripts/') && !n.startsWith('focus-tiger/')) return false;
   return (
