@@ -211,6 +211,21 @@ export class FocusHUD {
       this.streakEl.setAttribute('filled', String(ringFilled));
       this.streakEl.setAttribute('label', t('HUD_STREAK_HOVER'));
     }
+    if (typeof document !== 'undefined') {
+      document.dispatchEvent(
+        new CustomEvent('focus-tiger:focus-hud-rendered', {
+          detail: {
+            state: stateManager.state,
+            sessionElapsedSeconds: focusSession.getElapsedSeconds(),
+            sessionFocusLevel: focusSession.getFocusLevel(),
+            liveElapsedSeconds: opts.liveElapsedSeconds,
+            treatAsFocusing: opts.treatAsFocusing,
+            focusLevelOverride: opts.focusLevelOverride,
+            countLiveSessionMinutes: opts.countLiveSessionMinutes
+          }
+        })
+      );
+    }
   }
 
   /**

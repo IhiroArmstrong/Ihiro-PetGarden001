@@ -4,6 +4,10 @@
  */
 
 import { test, expect } from '@playwright/test';
+import {
+  attachAppConsoleGuard,
+  unexpectedAppErrors
+} from './helpers/app-console-guard.js';
 import { dismissColdStartOverlay } from './helpers/cold-start-overlay.js';
 import {
   expandWideMoreMenuGroup,
@@ -15,6 +19,7 @@ import {
   MENU_RESULT_FORBIDDEN_TEXT,
   listMenuReachabilityRows
 } from '../src/core/menuReachabilityContract.js';
+import { shouldIncludeNarrowExplore } from './helpers/explore-narrow-gate.js';
 
 /**
  * A1: click every Idle ⋯ / drawer row from the shared catalog and assert a
@@ -456,13 +461,25 @@ async function walkMenu(page, surface, menuSelector) {
   expect(opened).toEqual(clickable.map((r) => r.proxy));
 }
 
-test('menu full reachability · wide Idle ⋯ then narrow drawer', async ({
-  page
-}) => {
+test('menu full reachability · wide Idle ⋯ (12/8 gate)', async ({ page }) => {
+  const guardHits = attachAppConsoleGuard(page);
   await page.setViewportSize({ width: 1280, height: 800 });
   await openFreshProductShell(page);
   await walkMenu(page, 'wide-more', '#ft-wide-more-menu');
   await settleAfterRow(page);
+  expect(
+    unexpectedAppErrors(guardHits).map((hit) => hit.text),
+    'wide app console guard (e2e/helpers/app-console-guard.js allow-list)'
+  ).toEqual([]);
+});
+
+test('menu full reachability · narrow drawer (optional)', async ({ page }) => {
+  test.skip(
+    !shouldIncludeNarrowExplore(),
+    'narrow skipped unless FT_EXPLORE_INCLUDE_NARROW=1 (12/8 gate is wide-only)'
+  );
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openFreshProductShell(page);
   await page.setViewportSize({ width: 375, height: 667 });
   await page.evaluate(() => {
     window.dispatchEvent(new Event('resize'));

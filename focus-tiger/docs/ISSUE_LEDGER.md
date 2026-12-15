@@ -6,8 +6,18 @@ Confide 路由、语义、向量路由和算法盘点的依次跟进不在本表
 
 | 类型 | 问题描述 | 首次发现时间/来源 | 受影响项/范围 | 状态 |
 | --- | --- | --- | --- | --- |
+| 优化建议 | SYSTEM-MAINT 运营系统消息：人工稿源、可标重要置顶、密钥 API 发布；无自动爬/LLM 稿、不做邮件群发 | 2026-12-09 PO 点头 T116 Brief | [`issue-entries/docs-t116-system-maint-brief.md`](./issue-entries/docs-t116-system-maint-brief.md) · **T116** Brief | 跟进中 · **未经用户在固定 QA 树点过** |
+| 优化建议 | 缺 notifications：首页要入口；站内消息须含呼吸/专注/正念进展、personal growth/evolution、产品发布与系统消息；频控、不焦虑 | 2026-12-08 PO 口令 T112 文档刀 | [`issue-entries/docs-t112-notifications-brief.md`](./issue-entries/docs-t112-notifications-brief.md) · **T112** Brief | 跟进中 · **未经用户在固定 QA 树点过** |
+| 技术债 | 本机冒烟同一 Chromium 被前一条长用例拖住，重试只掩盖第一次超时 | 2026-12-06 对照实验 · PO 收口后登记 | [`issue-entries/docs-t111-smoke-per-file-chromium.md`](./issue-entries/docs-t111-smoke-per-file-chromium.md) · **T111** | 跟进中 |
+| 独立bug | 点「在场信号」报 onOpen：构造函数没存 handlers | 2026-12-04 夜间探索 / #1980 守卫旁注 | [`issue-entries/fix-presence-signals-onopen.md`](./issue-entries/fix-presence-signals-onopen.md) | 跟进中 |
+| 根因扇出 | 11/27 二十六行收工改为全绿且用户点过；12/8 只是检查点 | 2026-12-02 PO 拍板（覆盖 Look 不挡 / 麦克风不进本包） | [`issue-entries/docs-handtest-2026-11-27-po-2026-12-02.md`](./issue-entries/docs-handtest-2026-11-27-po-2026-12-02.md) | 跟进中 |
+| 根因扇出 | 11/27 手测 26 条原话：窄修法已合仍红；须先红后绿、发布门闩不挡合并 | 2026-11-27 用户手测 · PO 2026-11-28 | [`issue-entries/docs-handtest-2026-11-27-ledger.md`](./issue-entries/docs-handtest-2026-11-27-ledger.md) | 跟进中 |
+| 优化建议 | 句子默认存本机；菜单顶层 Sign in 用现有邮箱卡；设置底部订阅删除 | 2026-11-28 PO 拍板（11/27 行 2/24/25） | [`issue-entries/docs-handtest-2026-11-27-ledger.md`](./issue-entries/docs-handtest-2026-11-27-ledger.md) | 跟进中 |
+| 独立bug | 对话里的仓库相对链接打开的是当前窗口检出的文件，旁支新稿点开仍是旧标题 | 2026-11-26 用户核对 T105 Brief | 文件链接规则 `WORKFLOW.md` | 已修：窗口不在该旁支时必须改以 https blob 为核对稿 |
+| 优化建议 | 个人成长四层尚无基本完整用户体验，不得以 12-08 收工 | 2026-11-26 PO 拍板 | [`issue-entries/docs-pge-growth-engine-po-2026-11-26.md`](./issue-entries/docs-pge-growth-engine-po-2026-11-26.md) · **T105–T108** | 跟进中 |
 | 技术债 | L3 generate 写入 turns.jsonl 时带用户原句，与语义危机日志（只存哈希和长度）不一致 | 2026-11-24 只读审计缺口 1 | [`issue-entries/fix-l3-generate-log-redact.md`](./issue-entries/fix-l3-generate-log-redact.md) | 跟进中 |
 | 技术债 | 日语倾诉未开放只认假名；仅汉字日语是源码已承认的漏检 | 2026-11-24 只读审计（未进三缺口） | [`issue-entries/docs-ja-kanji-confide-miss.md`](./issue-entries/docs-ja-kanji-confide-miss.md) | 未跟进 |
+| 独立bug | 帮助中心问卡把没有安全关键词的改写危机句当成普通检索 | 2026-11-24 只读审计缺口 2 | [`issue-entries/fix-help-center-crisis-paraphrase-not-search.md`](./issue-entries/fix-help-center-crisis-paraphrase-not-search.md) | 跟进中 |
 | 独立bug | 倾诉称呼加封闭命令（备份/忘记全部）会夹走没有安全关键词的危机句，整条筛查被跳过 | 2026-11-24 只读审计缺口 3 | [`issue-entries/fix-voice-command-crisis-not-command.md`](./issue-entries/fix-voice-command-crisis-not-command.md) | 跟进中 |
 | 优化建议 | Mac 生态钩子尚未按优先级收口（全局开坐 / 今日已坐 / Shortcuts 食谱 / 网页转安装包） | 2026-11-24 PO 点头锁 | [`issue-entries/docs-t101-t104-brief-lock.md`](./issue-entries/docs-t101-t104-brief-lock.md) · **T101–T104** | 跟进中 |
 | 根因扇出 | 觉察 overlay 用黑名单默认放行，#1828 夹带踢掉 safety_care，CI 没拦 | 2026-11-21 手测 · 2026-11-23 复盘 | [`issue-entries/fix-noticing-overlay-whitelist.md`](./issue-entries/fix-noticing-overlay-whitelist.md) | 跟进中 |
@@ -115,3 +125,4 @@ Confide 路由、语义、向量路由和算法盘点的依次跟进不在本表
 | 优化建议 | B3·5-02：「只做专注陪伴」与多入口表面是否一致，须安装包冷启动第一眼清单 | 2026-11-09 B3 首稿 · #1638 | 旁路同上。发现稿 §5-02。 | 未跟进 |
 | 技术债 | B3·5-05：欢迎/提醒/节奏统计默认开关未在安装包设置里核对 | 2026-11-09 B3 首稿 · #1638 | 旁路同上。发现稿 §5-05。 | 未跟进 |
 | 独立bug | 觉察一句把伤害他人专用回复池换成了通用接住句 | 2026-11-21 只读核对 · PO 授权安全审 | 旁路 [`issue-entries/docs-noticing-nf02-aggression-pool-audit.md`](./issue-entries/docs-noticing-nf02-aggression-pool-audit.md)。路由名仍是 `aggression_toward_others`，可见句为 A/B（例 A-19），不是 `aggression-01/02/03`。相对场景 AE 3b 回退。不改热线、不调 0.78。恢复池须 Brief。 | 跟进中 |
+| 技术债 | pre-push `e2e:changed` 合入后须观测映射命中与假绿 | 2026-12-12 #2057 合入 · PO 书面 | 旁路 [`issue-entries/chore-husky-pre-push-e2e-changed-review.md`](./issue-entries/chore-husky-pre-push-e2e-changed-review.md)。预定复核 **2026-12-26**（三项：映射命中/回退、pre-push 绿 CI 红、#2058 间歇红）。 | 跟进中 |

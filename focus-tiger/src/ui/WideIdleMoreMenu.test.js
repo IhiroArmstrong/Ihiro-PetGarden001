@@ -73,12 +73,50 @@ describe('wide more menu click reception', () => {
     assert.match(src, /this\.radialRoot\?\.contains\(target\)/);
   });
 
-  it('keeps the H1 side nav while a group sheet is open', () => {
+  it('pins Sign in above radial group lists', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const src = readFileSync(join(here, 'WideIdleMoreMenu.js'), 'utf8');
+    assert.match(src, /item\.pinToMenuTop/);
+    assert.match(src, /ft-wide-more__sign-in-pin/);
+    assert.match(src, /const showPin = this\._menuFlat \|\| Boolean\(this\._activeListGroup\)/);
+    assert.doesNotMatch(src, /WIDE_MENU_RADIAL_GROUP_KEYS\.push/);
+  });
+
+  it('still reveals the ⋯ shell if list refresh throws', () => {
     const here = dirname(fileURLToPath(import.meta.url));
     const src = readFileSync(join(here, 'WideIdleMoreMenu.js'), 'utf8');
     assert.match(
       src,
-      /const listPhase = Boolean\(this\._activeListGroup\);[\s\S]*this\.radialRoot\.hidden = false;/
+      /try \{\s*this\._refreshItems\(\);\s*this\._refreshRadial\(\);/
+    );
+    assert.match(src, /refresh after radial group failed/);
+    assert.match(src, /this\._syncMenuLayers\(\);\s*this\._sync\(\);/);
+  });
+
+  it('opens ⋯ whenever the button role is on screen', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const src = readFileSync(join(here, 'WideIdleMoreMenu.js'), 'utf8');
+    assert.match(
+      src,
+      /return role === 'visible' \|\| role === 'edge-recall'/
+    );
+    assert.doesNotMatch(
+      src,
+      /return !this\._suppressed \|\| this\._keepQuickStart/
+    );
+  });
+
+  it('keeps the H1 side nav while a group sheet is open', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const src = readFileSync(join(here, 'WideIdleMoreMenu.js'), 'utf8');
+    assert.match(src, /const showRadial = !this\._homeRailListOnly/);
+    assert.match(
+      src,
+      /const radialListOnly =[\s\S]*_homeRailListOnly/
+    );
+    assert.match(
+      src,
+      /if \(this\.radialRoot\) this\.radialRoot\.hidden = !showRadial/
     );
   });
 
@@ -168,7 +206,7 @@ describe('wide more menu click reception', () => {
     assert.match(src, /_dismissIdleVisualPrimaryOverlays/);
     assert.match(
       src,
-      /openMenu\(\) \{[\s\S]*_dismissIdleVisualPrimaryOverlays\(\);[\s\S]*this\._menuOpen = true/
+      /openMenu\(opts = \{\}\) \{[\s\S]*_dismissIdleVisualPrimaryOverlays\(\);[\s\S]*this\._menuOpen = true/
     );
     assert.match(src, /clearStage\(\) \{[\s\S]*_dismissIdleVisualPrimaryOverlays\(\)/);
   });
@@ -238,11 +276,34 @@ describe('wide more menu click reception', () => {
     assert.match(src, /new HomeThreeZoneUI/);
   });
 
+  it('hides side NAVIGATION when H2 home rail opens a group list', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const src = readFileSync(join(here, 'WideIdleMoreMenu.js'), 'utf8');
+    assert.match(src, /_homeRailListOnly/);
+    assert.match(src, /openMenu\(\{ homeRailListOnly: true \}\)/);
+    assert.match(src, /const showRadial = !this\._homeRailListOnly/);
+    assert.match(src, /Home-rail previews: one group list only/);
+    const groupFn = src.match(
+      /openMenuGroup\(groupKey\) \{[\s\S]*?\n  \}/
+    )?.[0];
+    assert.ok(groupFn);
+    assert.doesNotMatch(groupFn, /_openRadialGroup/);
+  });
+
   it('hides ⋯ during Honesty bridge but keeps escape hatch for overlay suppress', () => {
     const here = dirname(fileURLToPath(import.meta.url));
     const src = readFileSync(join(here, 'WideIdleMoreMenu.js'), 'utf8');
     assert.match(src, /moreRole === 'edge-recall'/);
     assert.match(src, /_honestyBridgeActive/);
+  });
+
+  it('registers wide menu sheets for glass drag and respects manual placement', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const src = readFileSync(join(here, 'WideIdleMoreMenu.js'), 'utf8');
+    assert.match(src, /dataset\.ftGlassCard = '1'/);
+    assert.match(src, /data-ft-glass-drag-chrome/);
+    assert.match(src, /ftUserDragged/);
+    assert.match(src, /_resetIdleMenuDragGeometry/);
   });
 
   it('keeps the Preferences sheet open for embedded glass cards (H8)', () => {
@@ -252,5 +313,30 @@ describe('wide more menu click reception', () => {
     assert.match(src, /_enterPreferencePage/);
     assert.match(src, /ft-pref-sheet-back/);
     assert.match(src, /if \(this\._prefPage\) return;/);
+  });
+
+  it('sheet title click exits H8 preference subpage', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const src = readFileSync(join(here, 'WideIdleMoreMenu.js'), 'utf8');
+    assert.match(src, /sheetTitle\.addEventListener\('click'/);
+    assert.match(src, /isMindflowNebulaUserMountEnabled/);
+  });
+
+  it('side-nav re-click on active group exits H8 preference subpage', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const src = readFileSync(join(here, 'WideIdleMoreMenu.js'), 'utf8');
+    assert.match(
+      src,
+      /_openRadialGroup\(groupKey\) \{[\s\S]*?if \(this\._prefPage\) \{[\s\S]*?this\._activeListGroup === groupKey\) \{[\s\S]*?_exitPreferencePage/
+    );
+  });
+});
+
+describe('row 7 favorites header', () => {
+  it('uses shouldSkipRadialDuplicateGroupHeader so unlabeled group rows are not in 收藏区', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const src = readFileSync(join(here, 'WideIdleMoreMenu.js'), 'utf8');
+    assert.match(src, /shouldSkipRadialDuplicateGroupHeader/);
+    assert.match(src, /favoritesSectionPresent/);
   });
 });

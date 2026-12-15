@@ -42,3 +42,8 @@ test('C.1 badge strip floats without panel chrome on narrow shell', () => {
     /@media \(max-width: 479px\)[\s\S]*backdrop-filter:\s*none/
   );
 });
+
+test('home layout v2 suppresses beside-Yin kindness badge strip', () => {
+  assert.match(src, /isHomeLayoutV2Enabled/);
+  assert.match(src, /!isHomeLayoutV2Enabled\(\)/);
+});

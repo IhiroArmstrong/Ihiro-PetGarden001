@@ -12,7 +12,9 @@ import {
   PRACTICE_BACKUP_V5_ADDED_KEYS,
   PRACTICE_BACKUP_V6_ADDED_KEYS,
   PRACTICE_BACKUP_V7_ADDED_KEYS,
-  PRACTICE_BACKUP_V8_ADDED_KEYS
+  PRACTICE_BACKUP_V8_ADDED_KEYS,
+  PRACTICE_BACKUP_V9_ADDED_KEYS,
+  PRACTICE_BACKUP_V10_ADDED_KEYS
 } from './localBackupStorageRegistry.js';
 import {
   attachStageFloorToLotusValue,
@@ -23,8 +25,13 @@ import {
   readGrowthJourneyStageFloor
 } from '../growthJourneyStage.js';
 import { mergePracticeBackupCloudStoreValue } from './practiceBackupCloudMerge.js';
+import {
+  LOCAL_SENTENCE_STORAGE_KEY,
+  normalizeLocalSentenceBackup,
+  readLocalSentenceBackup
+} from '../localSentence/localSentencePolicy.js';
 
-export const PRACTICE_BACKUP_SCHEMA_VERSION = 8;
+export const PRACTICE_BACKUP_SCHEMA_VERSION = 10;
 
 /** Legacy cloud snapshot (6 keys). Import still accepted via migration. */
 export const PRACTICE_BACKUP_V1_STORE_KEYS = Object.freeze([
@@ -82,12 +89,22 @@ export const PRACTICE_BACKUP_V8_STORE_KEYS = Object.freeze([
   ...PRACTICE_BACKUP_V8_ADDED_KEYS
 ]);
 
+export const PRACTICE_BACKUP_V9_STORE_KEYS = Object.freeze([
+  ...PRACTICE_BACKUP_V8_STORE_KEYS,
+  ...PRACTICE_BACKUP_V9_ADDED_KEYS
+]);
+
+export const PRACTICE_BACKUP_V10_STORE_KEYS = Object.freeze([
+  ...PRACTICE_BACKUP_V9_STORE_KEYS,
+  ...PRACTICE_BACKUP_V10_ADDED_KEYS
+]);
+
 export const PRACTICE_BACKUP_STORE_KEYS = PRACTICE_BACKUP_EXPORT_KEYS;
 
 export const PRACTICE_BACKUP_OPT_IN_KEY = 'focus-tiger.practice-backup.v1';
 
 /** Cloud practice-backup schema (separate from local file schema v1–v6). */
-export const PRACTICE_BACKUP_CLOUD_SCHEMA_VERSION = 2;
+export const PRACTICE_BACKUP_CLOUD_SCHEMA_VERSION = 3;
 
 /** Legacy cloud snapshot (6 keys). Restore still accepted. */
 export const PRACTICE_BACKUP_CLOUD_V1_STORE_KEYS = PRACTICE_BACKUP_V1_STORE_KEYS;
@@ -97,6 +114,11 @@ export const PRACTICE_BACKUP_CLOUD_V2_STORE_KEYS = Object.freeze([
   ...PRACTICE_BACKUP_V1_STORE_KEYS,
   'focus-tiger.lotus-pond.v1',
   GROWTH_JOURNEY_STAGE_FLOOR_KEY
+]);
+
+export const PRACTICE_BACKUP_CLOUD_V3_STORE_KEYS = Object.freeze([
+  ...PRACTICE_BACKUP_CLOUD_V2_STORE_KEYS,
+  'focus-tiger.in-app-notifications.v1'
 ]);
 
 /**
@@ -114,7 +136,8 @@ export const PRACTICE_BACKUP_CLOUD_V2_STORE_KEYS = Object.freeze([
  *   schemaVersion: number,
  *   savedAt: string,
  *   stores: Record<string, unknown | null>,
- *   companionFiles?: PracticeBackupCompanionFiles | null
+ *   companionFiles?: PracticeBackupCompanionFiles | null,
+ *   localSentences?: { entries: { at: string, source: string, text: string }[] } | null
  * }} PracticeBackupSnapshot
  */
 
@@ -134,6 +157,12 @@ export function practiceBackupStoreKeysForSchemaVersion(schemaVersion) {
   if (schemaVersion === 7) {
     return PRACTICE_BACKUP_V7_STORE_KEYS;
   }
+  if (schemaVersion === 9) {
+    return PRACTICE_BACKUP_V9_STORE_KEYS;
+  }
+  if (schemaVersion === 10) {
+    return PRACTICE_BACKUP_V10_STORE_KEYS;
+  }
   if (schemaVersion === PRACTICE_BACKUP_SCHEMA_VERSION) {
     return PRACTICE_BACKUP_STORE_KEYS;
   }
@@ -146,8 +175,11 @@ export function practiceBackupStoreKeysForSchemaVersion(schemaVersion) {
  */
 export function practiceBackupCloudStoreKeysForSchemaVersion(cloudSchemaVersion) {
   if (cloudSchemaVersion === 1) return PRACTICE_BACKUP_CLOUD_V1_STORE_KEYS;
-  if (cloudSchemaVersion === PRACTICE_BACKUP_CLOUD_SCHEMA_VERSION) {
+  if (cloudSchemaVersion === 2) {
     return PRACTICE_BACKUP_CLOUD_V2_STORE_KEYS;
+  }
+  if (cloudSchemaVersion === PRACTICE_BACKUP_CLOUD_SCHEMA_VERSION) {
+    return PRACTICE_BACKUP_CLOUD_V3_STORE_KEYS;
   }
   return null;
 }
@@ -251,12 +283,13 @@ export function serializePracticeBackupSnapshot(
   return {
     schemaVersion: PRACTICE_BACKUP_SCHEMA_VERSION,
     savedAt: now().toISOString(),
-    stores
+    stores,
+    localSentences: readLocalSentenceBackup(storage)
   };
 }
 
 /**
- * Cloud upload: v2 whitelist only (8 keys). Stage floor is a separate key, not embedded in lotus.
+ * Cloud upload: v3 whitelist (9 keys). Stage floor is a separate key, not embedded in lotus.
  * @param {Storage | null | undefined} storage
  * @param {() => Date} [now]
  * @returns {PracticeBackupSnapshot}
@@ -267,7 +300,7 @@ export function serializePracticeBackupCloudSnapshot(
 ) {
   /** @type {Record<string, unknown | null>} */
   const stores = {};
-  for (const key of PRACTICE_BACKUP_CLOUD_V2_STORE_KEYS) {
+  for (const key of PRACTICE_BACKUP_CLOUD_V3_STORE_KEYS) {
     if (!storage) {
       stores[key] = null;
       continue;
@@ -287,6 +320,7 @@ export function serializePracticeBackupCloudSnapshot(
   if (stores[lotusKey] && typeof stores[lotusKey] === 'object') {
     stores[lotusKey] = lotusValueWithoutStageFloor(stores[lotusKey]);
   }
+  delete stores[LOCAL_SENTENCE_STORAGE_KEY];
   return {
     schemaVersion: PRACTICE_BACKUP_CLOUD_SCHEMA_VERSION,
     savedAt: now().toISOString(),
@@ -338,19 +372,23 @@ export function parsePracticeBackupSnapshotClient(raw) {
     schemaVersion >= 2
       ? normalizePracticeBackupCompanionFiles(o.companionFiles)
       : undefined;
+  const localSentences = Object.prototype.hasOwnProperty.call(o, 'localSentences')
+    ? normalizeLocalSentenceBackup(o.localSentences)
+    : undefined;
   return {
     ok: true,
     snapshot: {
       schemaVersion,
       savedAt: o.savedAt,
       stores,
-      ...(companionFiles ? { companionFiles } : {})
+      ...(companionFiles ? { companionFiles } : {}),
+      ...(localSentences ? { localSentences } : {})
     }
   };
 }
 
 /**
- * Parse cloud practice-backup snapshot (schema v1 or v2).
+ * Parse cloud practice-backup snapshot (schema v1, v2, or v3).
  * @param {unknown} raw
  * @returns {{ ok: true, snapshot: PracticeBackupSnapshot } | { ok: false, reason: string }}
  */
@@ -600,7 +638,7 @@ export function writePracticeBackupCloudStoresRaw(storage, snapshot) {
   let skipped = 0;
   const keys = [
     ...(practiceBackupCloudStoreKeysForSchemaVersion(snapshot.schemaVersion) ??
-      PRACTICE_BACKUP_CLOUD_V2_STORE_KEYS)
+      PRACTICE_BACKUP_CLOUD_V3_STORE_KEYS)
   ];
   const lotusKey = 'focus-tiger.lotus-pond.v1';
   if (

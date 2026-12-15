@@ -84,13 +84,22 @@ export function mustardSeedSealJaIsPrimaryLocale(locale) {
  * @param {string} locale
  * @returns {{ primary: readonly string[], secondary: readonly string[] }}
  */
+function mustardSeedPoemLinesEqual(a, b) {
+  return a.join('\n') === b.join('\n');
+}
+
 export function resolveMustardSeedPoemPresentation(verse, locale) {
   if (mustardSeedSealZhIsPrimaryLocale(locale)) {
     return { primary: verse.poemZh, secondary: verse.poemEn };
   }
   if (mustardSeedSealJaIsPrimaryLocale(locale)) {
-    const primary = verse.poemJa?.length ? verse.poemJa : verse.poemEn;
-    return { primary, secondary: verse.poemEn };
+    const hasJa = Boolean(verse.poemJa?.length);
+    const primary = hasJa ? verse.poemJa : verse.poemEn;
+    let secondary = hasJa ? verse.poemEn : [];
+    if (mustardSeedPoemLinesEqual(primary, secondary)) {
+      secondary = [];
+    }
+    return { primary, secondary };
   }
   return { primary: verse.poemEn, secondary: verse.poemZh };
 }

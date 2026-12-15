@@ -54,12 +54,12 @@ describe('menuReachabilityContract', () => {
     );
   });
 
-  it('keeps account grey when tests force the cloud gate off', () => {
+  it('omits account when tests force the cloud gate off', () => {
     setPracticeBackupCloudEnabledForTests(false);
     try {
       const rows = listMenuReachabilityRows('wide-more');
       const account = rows.find((r) => r.proxy === 'account');
-      assert.equal(account?.interactive, false);
+      assert.equal(account, undefined);
     } finally {
       setPracticeBackupCloudEnabledForTests(true);
     }
@@ -82,6 +82,20 @@ describe('menuReachabilityContract', () => {
   it('journey log result requires the Idle menu to hide', () => {
     assert.equal(MENU_REACHABILITY['journey-log'].menuMustHide, true);
     assert.equal(MENU_REACHABILITY['journey-log'].resultSelector, '#journey-log');
+  });
+
+  it('maps window-layout to the inner preference panel when Electron exposes the row', () => {
+    assert.equal(MENU_REACHABILITY['window-layout'].kind, 'open-panel');
+    assert.equal(
+      MENU_REACHABILITY['window-layout'].resultSelector,
+      '#window-layout-preference-panel'
+    );
+    const rows = listMenuReachabilityRows('wide-more', {
+      ...PRODUCT_IDLE_MENU_VISIBILITY,
+      windowLayoutAvailable: true
+    });
+    const layout = rows.find((r) => r.proxy === 'window-layout');
+    assert.equal(layout?.contract.resultSelector, '#window-layout-preference-panel');
   });
 
   it('every open-panel mapping has a result selector', () => {

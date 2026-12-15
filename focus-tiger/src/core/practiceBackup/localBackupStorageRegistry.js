@@ -35,6 +35,17 @@ export const PRACTICE_BACKUP_V8_ADDED_KEYS = Object.freeze([
   'focus-tiger.menu-favorites.v1'
 ]);
 
+/** Keys added in schema v9 (2026-11-26 · T108 growth-state authorized goals). */
+export const PRACTICE_BACKUP_V9_ADDED_KEYS = Object.freeze([
+  'focus-tiger.growth-state.v1'
+]);
+
+/** Keys added in schema v10 (2026-12-08 · home layout v2 last practice + T115 in-app inbox). */
+export const PRACTICE_BACKUP_V10_ADDED_KEYS = Object.freeze([
+  'focus-tiger.last-home-practice.v1',
+  'focus-tiger.in-app-notifications.v1'
+]);
+
 /** Keys added in schema v5 (2026-09-16). */
 export const PRACTICE_BACKUP_V5_ADDED_KEYS = Object.freeze([
   'focus-tiger.focus-duration-pref.v1',
@@ -76,7 +87,9 @@ export const PRACTICE_BACKUP_EXPORT_KEYS = Object.freeze([
   ...PRACTICE_BACKUP_V5_ADDED_KEYS,
   ...PRACTICE_BACKUP_V6_ADDED_KEYS,
   ...PRACTICE_BACKUP_V7_ADDED_KEYS,
-  ...PRACTICE_BACKUP_V8_ADDED_KEYS
+  ...PRACTICE_BACKUP_V8_ADDED_KEYS,
+  ...PRACTICE_BACKUP_V9_ADDED_KEYS,
+  ...PRACTICE_BACKUP_V10_ADDED_KEYS
 ]);
 
 /**
@@ -161,6 +174,21 @@ export const LOCAL_BACKUP_NAMED_EXCLUDE_ROWS = Object.freeze([
     note: 'Chat with Yin first-use consent stays on this device; do not copy via practice backup'
   },
   {
+    key: 'focus-tiger.growth-journal.v1',
+    tier: 'exclude-product',
+    note: 'Row 2 local sentences (diary, Thought Drop, confide). Not an export whitelist key and never a cloud snapshot key. The on-device backup file carries them as localSentences.'
+  },
+  {
+    key: 'focus-tiger.growth-journal-consent.v1',
+    tier: 'exclude-product',
+    note: 'T106 journal Keep/Not-now stays on this device; do not copy via practice backup'
+  },
+  {
+    key: 'focus-tiger.inner-mirror.v1',
+    tier: 'exclude-product',
+    note: 'T105 Inner Mirror left lines stay on this device; never export or cloud-backup'
+  },
+  {
     key: 'focus-tiger.t54-research-last-post.v1',
     tier: 'exclude-ephemeral',
     note: 'T54 last POST fingerprint; device throttle'
@@ -198,11 +226,13 @@ export const LOCAL_BACKUP_RESET_ONLY_KEYS = Object.freeze([
   'focus-tiger.awaken-check-ins.v1',
   'focus-tiger.companion-channel-recent-ids.v1',
   'focus-tiger.contemplative-inquiry-ex1.v1',
+  'focus-tiger.daily-noticing.v1',
   'focus-tiger.invite-outcomes.v1',
   'focus-tiger.session-duration-offer.v1',
   'focus-tiger.pref-state-read.v1',
   'focus-tiger.co-practice-gift-art.v1',
   'focus-tiger.yin-adaptation.v1',
+  'focus-tiger.adaptive-next-practice.v1',
   'focus-tiger.focus-duration-manual-anchor.v1',
   'focus-tiger.locale-greeting.v1',
   'focus-tiger.scene-anim-cooldown.v1',
@@ -213,6 +243,8 @@ export const LOCAL_BACKUP_RESET_ONLY_KEYS = Object.freeze([
   'focus-tiger.monetization-funnel.v1',
   'focus-tiger.monetization-funnel-opt-in.v1',
   'focus-tiger.newsletter-capture.v1',
+  'focus-tiger.newsletter-digest-seen.v1',
+  'focus-tiger.system-maint-seen.v1',
   'focus-tiger.open-ended-nudge.v1',
   'focus-tiger.companion-entitlement.v1',
   'focus-tiger.entitlement-mock.v1',
@@ -237,7 +269,9 @@ export const LOCAL_BACKUP_RESET_ONLY_KEYS = Object.freeze([
   'focus-tiger.confide-observation.v1',
   'focus-tiger.session-presence-ring.v1',
   'focus-tiger.seasonal-whisper.v1',
-  'focus-tiger.desktop-checkout-pending.v1'
+  'focus-tiger.desktop-checkout-pending.v1',
+  'focus-tiger.home-layout-v2.v1',
+  'focus-tiger.home-v2-topbar-expanded.v1'
 ]);
 
 const RESET_ONLY_EXCLUDE_ROWS = LOCAL_BACKUP_RESET_ONLY_KEYS.map((key) => ({

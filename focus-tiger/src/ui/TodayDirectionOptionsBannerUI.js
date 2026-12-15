@@ -12,6 +12,7 @@ import { t, onLocaleChange } from '../locales/i18n.js';
 import { Z } from './zIndexLayers.js';
 
 const FADE_MS = 280;
+const HOME_V2_BANNER_VISIBLE_BODY_CLASS = 'ft-home-v2-direction-banner-visible';
 
 export class TodayDirectionOptionsBannerUI {
   /**
@@ -74,6 +75,9 @@ export class TodayDirectionOptionsBannerUI {
     this._refreshCopy();
     this.element.hidden = false;
     this._visible = true;
+    if (document.body?.classList?.contains?.('ft-home-layout-v2')) {
+      document.body.classList.add(HOME_V2_BANNER_VISIBLE_BODY_CLASS);
+    }
     requestAnimationFrame(() => {
       this.element.classList.add('is-visible');
     });
@@ -86,6 +90,7 @@ export class TodayDirectionOptionsBannerUI {
     window.clearTimeout(this._hideTimer);
     this._hideTimer = null;
     this._visible = false;
+    document.body?.classList?.remove?.(HOME_V2_BANNER_VISIBLE_BODY_CLASS);
     this.element.classList.remove('is-visible');
     if (immediate || silent) {
       this.element.hidden = true;
@@ -146,6 +151,91 @@ export class TodayDirectionOptionsBannerUI {
         opacity: 0;
         transition: opacity ${FADE_MS}ms ease, transform ${FADE_MS}ms ease;
       }
+      body.ft-home-layout-v2.${HOME_V2_BANNER_VISIBLE_BODY_CLASS} #ui-overlay {
+        z-index: ${Z.PANEL};
+      }
+      body.ft-home-layout-v2.ft-home-v2-desktop .today-direction-options-banner,
+      body.ft-home-layout-v2.ft-home-v2-tablet .today-direction-options-banner {
+        top: calc(
+          env(safe-area-inset-top, 0px) + var(--ft-v2-topbar-height, 48px) +
+            var(--ft-v2-topbar-gap, 8px) + 4px
+        );
+        left: max(var(--ft-v2-pad, 16px), env(safe-area-inset-left, 0px));
+        right: auto;
+        transform: none;
+        max-width: min(360px, calc(var(--ft-v2-side, 232px) - 8px));
+        z-index: ${Z.HINT_BUBBLE};
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 6px 8px;
+        padding: 10px 12px;
+        border-radius: 16px;
+        border: 1px solid rgba(139, 115, 85, 0.34);
+        background: #fcf9f2;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        box-shadow: 0 6px 18px rgba(44, 31, 20, 0.14);
+        color: rgba(44, 31, 20, 0.92);
+        isolation: isolate;
+      }
+      body.ft-home-layout-v2.ft-home-v2-desktop
+        .today-direction-options-banner__message,
+      body.ft-home-layout-v2.ft-home-v2-tablet
+        .today-direction-options-banner__message {
+        flex: 1 1 100%;
+        min-width: 0;
+        font-size: 13px;
+        line-height: 1.4;
+        font-weight: 550;
+        color: rgba(44, 31, 20, 0.94);
+      }
+      body.ft-home-layout-v2.ft-home-v2-desktop .today-direction-options-banner__cta,
+      body.ft-home-layout-v2.ft-home-v2-tablet .today-direction-options-banner__cta {
+        padding: 7px 12px;
+        border: 1px solid rgba(139, 115, 85, 0.38);
+        background: rgba(181, 98, 58, 0.14);
+        color: rgba(44, 31, 20, 0.95);
+        font-weight: 650;
+      }
+      body.ft-home-layout-v2.ft-home-v2-desktop .today-direction-options-banner__dismiss,
+      body.ft-home-layout-v2.ft-home-v2-tablet .today-direction-options-banner__dismiss {
+        padding: 7px 10px;
+        border: 1px solid rgba(139, 115, 85, 0.22);
+        background: rgba(255, 252, 245, 0.95);
+        color: rgba(44, 31, 20, 0.88);
+        font-weight: 600;
+      }
+      @media (max-height: 720px) {
+        body.ft-home-layout-v2.${HOME_V2_BANNER_VISIBLE_BODY_CLASS}.ft-home-v2-desktop .today-direction-options-banner,
+        body.ft-home-layout-v2.${HOME_V2_BANNER_VISIBLE_BODY_CLASS}.ft-home-v2-tablet .today-direction-options-banner {
+          padding: 6px 10px;
+          gap: 3px 8px;
+        }
+        body.ft-home-layout-v2.${HOME_V2_BANNER_VISIBLE_BODY_CLASS}.ft-home-v2-desktop
+          .today-direction-options-banner__message,
+        body.ft-home-layout-v2.${HOME_V2_BANNER_VISIBLE_BODY_CLASS}.ft-home-v2-tablet
+          .today-direction-options-banner__message {
+          line-height: 1.25;
+          font-size: 12.5px;
+        }
+        body.ft-home-layout-v2.${HOME_V2_BANNER_VISIBLE_BODY_CLASS}.ft-home-v2-desktop .today-direction-options-banner__cta,
+        body.ft-home-layout-v2.${HOME_V2_BANNER_VISIBLE_BODY_CLASS}.ft-home-v2-tablet .today-direction-options-banner__cta,
+        body.ft-home-layout-v2.${HOME_V2_BANNER_VISIBLE_BODY_CLASS}.ft-home-v2-desktop .today-direction-options-banner__dismiss,
+        body.ft-home-layout-v2.${HOME_V2_BANNER_VISIBLE_BODY_CLASS}.ft-home-v2-tablet .today-direction-options-banner__dismiss {
+          padding: 4px 10px;
+        }
+        body.ft-home-layout-v2.${HOME_V2_BANNER_VISIBLE_BODY_CLASS} #ft-home-v2-skeleton-left-where {
+          padding-bottom: 2px;
+        }
+        body.ft-home-layout-v2.${HOME_V2_BANNER_VISIBLE_BODY_CLASS} #ft-home-v2-skeleton-left-where .ft-home-v2-design-card__body {
+          padding-top: 2px;
+          padding-bottom: 0;
+        }
+        body.ft-home-layout-v2.${HOME_V2_BANNER_VISIBLE_BODY_CLASS} #ft-home-v2-skeleton-left-where .ft-home-v2-where-detail-scroll {
+          gap: 2px;
+          margin-top: 0;
+        }
+      }
       body.ft-narrow-shell.ft-narrow-idle .today-direction-options-banner,
       body.ft-narrow-shell.ft-narrow-park .today-direction-options-banner {
         top: calc(env(safe-area-inset-top, 0px) + 58px);
@@ -162,6 +252,13 @@ export class TodayDirectionOptionsBannerUI {
         opacity: 1;
         transform: translate(-50%, 0);
       }
+      body.ft-home-layout-v2.ft-home-v2-desktop
+        .today-direction-options-banner.is-visible,
+      body.ft-home-layout-v2.ft-home-v2-tablet
+        .today-direction-options-banner.is-visible {
+        transform: none;
+      }
+
       .today-direction-options-banner[hidden] {
         display: none !important;
       }

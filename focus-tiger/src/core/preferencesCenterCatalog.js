@@ -39,8 +39,7 @@ export const PREF_CENTER_SUBGROUP_KEYS = Object.freeze([
  * @param {object} visibility
  * @param {{
  *   shouldOfferLanguagePicker?: () => boolean,
- *   accountRow?: PrefCenterRowSpec,
- *   membershipTestId?: string
+ *   accountRow?: PrefCenterRowSpec
  * }} [deps]
  * @returns {PrefCenterSubgroupSpec[]}
  */
@@ -49,7 +48,6 @@ export function listPreferenceCenterSubgroups(visibility, deps = {}) {
     typeof deps.shouldOfferLanguagePicker === 'function'
       ? deps.shouldOfferLanguagePicker()
       : true;
-  const membershipTestId = deps.membershipTestId;
 
   return [
     {
@@ -62,6 +60,14 @@ export function listPreferenceCenterSubgroups(visibility, deps = {}) {
           hintKey: 'PREF_CENTER_HINT_YIN_SPEAK',
           kind: 'page',
           icon: '◌'
+        },
+        {
+          proxy: 'notifications',
+          labelKey: 'PREF_CENTER_NOTIFICATIONS_LABEL',
+          testId: 'idle-notifications-center',
+          hintKey: 'PREF_CENTER_HINT_NOTIFICATIONS',
+          kind: 'page',
+          icon: '✉'
         },
         visibility.reminderAvailable
           ? {
@@ -110,14 +116,16 @@ export function listPreferenceCenterSubgroups(visibility, deps = {}) {
     {
       labelKey: 'PREF_CENTER_GROUP_SPACE',
       rows: [
-        {
-          proxy: 'mindflow-nebula',
-          labelKey: 'MINDFLOW_NEBULA_MENU_LABEL',
-          testId: 'idle-mindflow-nebula',
-          hintKey: 'PREF_CENTER_HINT_MINDFLOW',
-          kind: 'page',
-          icon: '✧'
-        },
+        visibility.mindflowNebulaAvailable
+          ? {
+              proxy: 'mindflow-nebula',
+              labelKey: 'MINDFLOW_NEBULA_MENU_LABEL',
+              testId: 'idle-mindflow-nebula',
+              hintKey: 'PREF_CENTER_HINT_MINDFLOW',
+              kind: 'page',
+              icon: '✧'
+            }
+          : null,
         {
           proxy: 'presence-field',
           labelKey: 'PRESENCE_FIELD_MENU_LABEL',
@@ -126,7 +134,7 @@ export function listPreferenceCenterSubgroups(visibility, deps = {}) {
           kind: 'page',
           icon: '✦'
         }
-      ]
+      ].filter(Boolean)
     },
     {
       labelKey: 'PREF_CENTER_GROUP_DEVICES',
@@ -206,15 +214,6 @@ export function listPreferenceCenterSubgroups(visibility, deps = {}) {
               kind: 'action',
               icon: '✉'
             },
-        deps.accountRow
-          ? {
-              ...deps.accountRow,
-              hintKey:
-                deps.accountRow.hintKey || 'PREF_CENTER_HINT_EMAIL_RESTORE',
-              kind: deps.accountRow.kind || 'action',
-              icon: deps.accountRow.icon || '☁'
-            }
-          : null,
         {
           proxy: 'help-center',
           labelKey: 'HELP_CENTER_MENU_LABEL',
@@ -237,14 +236,6 @@ export function listPreferenceCenterSubgroups(visibility, deps = {}) {
           hintKey: 'PREF_CENTER_HINT_STUDY',
           kind: 'page',
           icon: '⌘'
-        },
-        {
-          proxy: 'membership',
-          labelKey: 'MENU_SUBSCRIPTION_ROW',
-          testId: membershipTestId,
-          hintKey: 'PREF_CENTER_HINT_SUBSCRIPTION',
-          kind: 'page',
-          icon: '◇'
         }
       ].filter((row) => row && typeof row === 'object')
     }

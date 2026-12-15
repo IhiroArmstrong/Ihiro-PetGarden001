@@ -164,11 +164,12 @@ export const WIDE_MORE_PROXY_MENU_GROUP = Object.freeze({
   'five-moments': 'MENU_GROUP_PRACTICE',
   honesty: 'MENU_GROUP_PRACTICE',
   confide: 'MENU_GROUP_PRACTICE',
+  'daily-noticing': 'MENU_GROUP_PRACTICE',
+  'contemplative-inquiry': 'MENU_GROUP_PRACTICE',
   'journey-log': 'MENU_GROUP_RECORDS',
   'presence-signals': 'MENU_GROUP_RECORDS',
   'yin-coin': 'MENU_GROUP_RECORDS',
   'daily-quote': 'MENU_GROUP_INSPIRATION',
-  'contemplative-inquiry': 'MENU_GROUP_INSPIRATION',
   'zen-cinema': 'MENU_GROUP_INSPIRATION',
   'mustard-seed-seal': 'MENU_GROUP_INSPIRATION',
   wallpapers: 'MENU_GROUP_INSPIRATION',
@@ -190,10 +191,10 @@ export const WIDE_MORE_PROXY_MENU_GROUP = Object.freeze({
   newsletter: 'MENU_GROUP_PREFERENCES',
   account: 'MENU_GROUP_PREFERENCES',
   'help-center': 'MENU_GROUP_PREFERENCES',
+  notifications: 'MENU_GROUP_PREFERENCES',
   'co-practice-contract': 'MENU_GROUP_PREFERENCES',
   'local-backup': 'MENU_GROUP_PREFERENCES',
-  'practice-study': 'MENU_GROUP_PREFERENCES',
-  membership: 'MENU_GROUP_PREFERENCES'
+  'practice-study': 'MENU_GROUP_PREFERENCES'
 });
 
 /**

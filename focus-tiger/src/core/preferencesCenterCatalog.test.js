@@ -22,34 +22,27 @@ const vis = {
 };
 
 describe('preferences center catalog', () => {
-  it('keeps leftover Help / Backup / Study / Subscription in Account', () => {
+  it('keeps leftover Help / Backup / Study in Account and omits Subscription', () => {
     const groups = listPreferenceCenterSubgroups(vis, {
-      shouldOfferLanguagePicker: () => true,
-      accountRow: {
-        proxy: 'account',
-        labelKey: 'EMAIL_JOURNEY_MENU_LABEL',
-        kind: 'action'
-      },
-      membershipTestId: 'idle-membership-cta'
+      shouldOfferLanguagePicker: () => true
     });
     const account = groups.find((g) => g.labelKey === 'PREF_CENTER_GROUP_ACCOUNT');
     assert.deepEqual(
       account.rows.map((r) => r.proxy),
       [
         'newsletter',
-        'account',
         'help-center',
         'local-backup',
-        'practice-study',
-        'membership'
+        'practice-study'
       ]
     );
+    assert.ok(!account.rows.some((r) => r.proxy === 'account'));
+    assert.ok(!account.rows.some((r) => r.proxy === 'membership'));
   });
 
   it('marks Keep in front as an in-list toggle and Sound as a page', () => {
     const groups = listPreferenceCenterSubgroups(vis, {
       shouldOfferLanguagePicker: () => true,
-      accountRow: { proxy: 'account', labelKey: 'EMAIL_JOURNEY_MENU_LABEL' }
     });
     const devices = groups.find((g) => g.labelKey === 'PREF_CENTER_GROUP_DEVICES');
     const sound = devices.rows.find((r) => r.proxy === 'sound');
@@ -58,11 +51,25 @@ describe('preferences center catalog', () => {
     assert.equal(pin.kind, 'toggle');
   });
 
+  it('omits mindflow nebula unless the mount flag is on', () => {
+    const off = listPreferenceCenterSubgroups(vis, {
+      shouldOfferLanguagePicker: () => true
+    });
+    assert.equal(
+      off.some((g) => g.rows.some((r) => r.proxy === 'mindflow-nebula')),
+      false
+    );
+    const on = listPreferenceCenterSubgroups(
+      { ...vis, mindflowNebulaAvailable: true },
+      { shouldOfferLanguagePicker: () => true }
+    );
+    assert.ok(on.some((g) => g.rows.some((r) => r.proxy === 'mindflow-nebula')));
+  });
+
   it('flattens subgroup labels without dropping proxies', () => {
     const flat = flattenPreferenceCenterEntries(
       listPreferenceCenterSubgroups(vis, {
         shouldOfferLanguagePicker: () => false,
-        accountRow: { proxy: 'account', labelKey: 'EMAIL_JOURNEY_MENU_LABEL' }
       })
     );
     assert.ok(flat.some((e) => e.kind === 'sub-group-label'));

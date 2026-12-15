@@ -51,6 +51,7 @@ export const OVERLAY_SOURCES = Object.freeze({
   SOFT_UPDATE: 'soft-update',
   SEASONAL_WHISPER: 'seasonal-whisper',
   CONFIDE: 'confide',
+  DAILY_NOTICING: 'daily-noticing',
   PRIVACY_SHEET: 'privacy-sheet',
   PURPOSE_CARD: 'purpose-card',
   JOURNEY_LOG: 'journey-log',
@@ -70,7 +71,8 @@ export const OVERLAY_SOURCES = Object.freeze({
   SUPPORT_MODAL: 'support-modal',
   TIP_JAR: 'tip-jar',
   SANCTUARY: 'sanctuary',
-  MEMBERSHIP: 'membership'
+  MEMBERSHIP: 'membership',
+  IN_APP_NOTIFICATIONS: 'in-app-notifications'
 });
 
 export const OVERLAY_SLOT_KIND = Object.freeze({
@@ -305,6 +307,17 @@ export const OVERLAY_SOURCE_CONTRACTS = Object.freeze([
     snapshotField: 'confideOpen'
   }),
   contract({
+    id: OVERLAY_SOURCES.DAILY_NOTICING,
+    kind: OVERLAY_SLOT_KIND.GROWTH_CARD,
+    tier: 11,
+    readers: 'T105 Daily Noticing; fixed prompts; zero generate',
+    blocksIdleYinTap: true,
+    blocksEnterSleep: true,
+    outsideDismiss: OVERLAY_OUTSIDE_DISMISS.BLANK_CLOSES,
+    dismissRoot: '#daily-noticing-card',
+    snapshotField: 'dailyNoticingOpen'
+  }),
+  contract({
     id: OVERLAY_SOURCES.JOURNEY_LOG,
     kind: OVERLAY_SLOT_KIND.GROWTH_CARD,
     tier: 12,
@@ -314,6 +327,17 @@ export const OVERLAY_SOURCE_CONTRACTS = Object.freeze([
     outsideDismiss: OVERLAY_OUTSIDE_DISMISS.BLANK_CLOSES,
     dismissRoot: '#journey-log',
     snapshotField: 'journeyOpen'
+  }),
+  contract({
+    id: OVERLAY_SOURCES.IN_APP_NOTIFICATIONS,
+    kind: OVERLAY_SLOT_KIND.GROWTH_CARD,
+    tier: 12,
+    readers: 'In-app notification center glass card',
+    blocksIdleYinTap: true,
+    blocksEnterSleep: true,
+    outsideDismiss: OVERLAY_OUTSIDE_DISMISS.BLANK_CLOSES,
+    dismissRoot: '#in-app-notification-center-panel',
+    snapshotField: 'inAppNotificationCenterOpen'
   }),
   contract({
     id: OVERLAY_SOURCES.HELP_CENTER,
@@ -641,7 +665,7 @@ export const OVERLAY_SOURCE_CONTRACTS = Object.freeze([
     kind: OVERLAY_SLOT_KIND.HINT,
     tier: 27,
     readers: 'Focus Circle Gentle Witness respond phrase picker',
-    blocksIdleYinTap: false,
+    blocksIdleYinTap: true,
     blocksEnterSleep: false,
     snapshotField: 'focusCircleWitnessRespondOpen'
   }),
@@ -724,6 +748,7 @@ export const OVERLAY_UI_FILE_SOURCES = Object.freeze({
   'FocusCoinsPanelUI.js': [OVERLAY_SOURCES.YIN_COIN],
   'DailyZenQuoteCardUI.js': [OVERLAY_SOURCES.DAILY_QUOTE],
   'ContemplativeInquiryUI.js': [OVERLAY_SOURCES.CONTEMPLATIVE_INQUIRY],
+  'DailyNoticingUI.js': [OVERLAY_SOURCES.DAILY_NOTICING],
   'DigitalWallpapersCardUI.js': [OVERLAY_SOURCES.WALLPAPERS],
   'ArtCollectionPanelUI.js': [OVERLAY_SOURCES.ART_COLLECTION],
   'ZenCinemaCardUI.js': [OVERLAY_SOURCES.ZEN_CINEMA],
@@ -761,6 +786,7 @@ export const OVERLAY_UI_FILE_SOURCES = Object.freeze({
   'CalmActionArriveCardUI.js': [OVERLAY_SOURCES.CALM_ACTION_ARRIVE],
   'TransitionMomentUI.js': [OVERLAY_SOURCES.TRANSITION_MOMENT],
   'RecoverResetPracticeUI.js': [OVERLAY_SOURCES.RECOVER_RESET_PRACTICE],
+  'InAppNotificationCenterUI.js': [OVERLAY_SOURCES.IN_APP_NOTIFICATIONS],
   'FocusCircleWitnessLeaveUI.js': [
     OVERLAY_SOURCES.FOCUS_CIRCLE_WITNESS_LEAVE,
     OVERLAY_SOURCES.FOCUS_CIRCLE_WITNESS_RESPOND

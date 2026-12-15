@@ -17,6 +17,16 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createInterface } from 'node:readline'
 import { extraPrePushNpmScripts } from './pr-smoke-path-routes.js'
+import { readE2eSmokeGrepFromPackage } from './e2e-smoke-grep.js'
+import {
+  isAgentHookToolingPath,
+  PRE_PUSH_FALLBACK_REASON_ZH,
+  resolvePrePushE2eSpec
+} from './map-push-files-to-e2e-spec.js'
+import { ensureE2ePreviewPortFree } from './e2e-preview-port.js'
+
+export const PRE_PUSH_E2E_MODE_ENV = 'FT_PRE_PUSH_E2E_MODE'
+export const EMPTY_PUSH_FILES_REASON_ZH = '未能收集到 push 文件，按全量处理'
 
 export const ZERO_SHA = '0'.repeat(40)
 /** @deprecated alias kept so existing skip docs still work */
@@ -39,8 +49,8 @@ export function isDocsOnlyPath(file) {
  * @returns {boolean}
  */
 export function shouldSkipStartupSmoke(files) {
-  if (!Array.isArray(files) || files.length === 0) return true
-  return files.every(isDocsOnlyPath)
+  if (!Array.isArray(files) || files.length === 0) return false
+  return files.every((file) => isDocsOnlyPath(file) || isAgentHookToolingPath(file))
 }
 
 /**
@@ -116,15 +126,74 @@ function defaultRunGit(args) {
  * @param {string} [opts.cwd]
  * @returns {{ ok: boolean, status: number }}
  */
-export function runNpmScript(script, { cwd } = {}) {
+/**
+ * @param {string} script
+ * @param {NodeJS.ProcessEnv} [baseEnv]
+ * @returns {NodeJS.ProcessEnv}
+ */
+export function npmEnvForPrePushScript(script, baseEnv = process.env) {
+  const childEnv = { ...baseEnv }
+  if (script === 'test:e2e:smoke') {
+    childEnv.FT_OPEN_SHELL_RELIABLE = '1'
+  }
+  return childEnv
+}
+
+export function runNpmScript(script, { cwd, env: extraEnv } = {}) {
+  const childEnv = npmEnvForPrePushScript(script, { ...process.env, ...extraEnv })
   const r = spawnSync('npm', ['run', script], {
     cwd,
     stdio: 'inherit',
-    env: process.env,
+    env: childEnv,
     shell: process.platform === 'win32'
   })
   const status = r.status == null ? 1 : r.status
   return { ok: status === 0, status }
+}
+
+
+/**
+ * @param {string} spec
+ * @param {string} grepPattern
+ * @param {{ cwd?: string, env?: NodeJS.ProcessEnv }} [opts]
+ * @returns {{ ok: boolean, status: number }}
+ */
+export function runMappedE2eChanged(spec, grepPattern, { cwd, env: extraEnv } = {}) {
+  const childEnv = npmEnvForPrePushScript('test:e2e:smoke', {
+    ...process.env,
+    ...extraEnv
+  })
+  const r = spawnSync(
+    'npm',
+    [
+      'run',
+      'test:e2e:changed',
+      '--',
+      spec,
+      '--project=chromium',
+      `--grep=${grepPattern}`
+    ],
+    {
+      cwd,
+      stdio: 'inherit',
+      env: childEnv,
+      shell: process.platform === 'win32'
+    }
+  )
+  const status = r.status == null ? 1 : r.status
+  return { ok: status === 0, status }
+}
+
+/**
+ * @param {NodeJS.ProcessEnv} env
+ * @returns {'smoke' | 'changed'}
+ */
+export function readPrePushE2eMode(env = process.env) {
+  const raw = String(env[PRE_PUSH_E2E_MODE_ENV] || 'changed')
+    .trim()
+    .toLowerCase()
+  if (raw === 'smoke') return 'smoke'
+  return 'changed'
 }
 
 /** @deprecated A5 name; T99 runs `test:e2e:smoke` instead */
@@ -149,7 +218,9 @@ export async function main({
   readInput = readStdin,
   runGit = defaultRunGit,
   runNpm = runNpmScript,
+  runMappedChanged = runMappedE2eChanged,
   runSmoke,
+  ensurePreviewPort = ensureE2ePreviewPortFree,
   log = console,
   focusTigerDir
 } = {}) {
@@ -168,20 +239,62 @@ export async function main({
 
   const updates = parsePrePushStdin(await readInput())
   const files = collectPushedFiles({ updates, runGit })
-  if (shouldSkipStartupSmoke(files)) {
+  const unknownFileList = !Array.isArray(files) || files.length === 0
+  if (!unknownFileList && shouldSkipStartupSmoke(files)) {
+    const hookTooling = files.some((file) => isAgentHookToolingPath(file))
     log.error(
-      'pre-push: docs-only (.md/.mdc) or empty push — skipping required browser smoke.'
+      hookTooling
+        ? 'pre-push: hooks and hook tests only — skipping required browser smoke.'
+        : 'pre-push: docs-only (.md/.mdc) — skipping required browser smoke.'
     )
     return 0
   }
 
   const here = dirname(fileURLToPath(import.meta.url))
   const cwd = focusTigerDir || join(here, '..')
-  log.error('pre-push: running required browser smoke (test:e2e:smoke)…')
-  const smoke = run('test:e2e:smoke', { cwd })
+  const portGate = ensurePreviewPort()
+  if (portGate.message) log.error(portGate.message)
+  if (!portGate.ok) return 1
+
+  const mode = readPrePushE2eMode(env)
+  const resolution =
+    unknownFileList || mode !== 'changed' ? null : resolvePrePushE2eSpec(files)
+
+  /** @type {{ ok: boolean, status: number }} */
+  let smoke
+  if (mode === 'changed' && resolution?.kind === 'changed') {
+    let grepPattern
+    try {
+      grepPattern = readE2eSmokeGrepFromPackage()
+    } catch (err) {
+      log.error(
+        `pre-push: ${PRE_PUSH_FALLBACK_REASON_ZH}（无法读取 smoke grep: ${
+          err instanceof Error ? err.message : String(err)
+        }）`
+      )
+      smoke = run('test:e2e:smoke', { cwd })
+    }
+    if (!smoke) {
+      log.error(
+        `pre-push: mapped push → ${resolution.spec} (test:e2e:changed + chromium + smoke grep)…`
+      )
+      smoke = runMappedChanged(resolution.spec, grepPattern, { cwd, env })
+    }
+  } else {
+    if (unknownFileList) {
+      log.error(`pre-push: ${EMPTY_PUSH_FILES_REASON_ZH}`)
+    } else if (mode === 'changed' && resolution?.kind === 'fallback') {
+      log.error(
+        `pre-push: ${resolution.reason}（${resolution.detail || 'see map-push-files-to-e2e-spec'}）`
+      )
+    }
+    log.error('pre-push: running required browser smoke (test:e2e:smoke)…')
+    smoke = run('test:e2e:smoke', { cwd })
+  }
+
   if (!smoke.ok) {
     log.error(
-      'pre-push: test:e2e:smoke failed. Push blocked (T99). Fix locally; do not wait for GitHub.'
+      'pre-push: required browser e2e failed. Push blocked (T99). Fix locally; do not wait for GitHub.'
     )
     return smoke.status || 1
   }

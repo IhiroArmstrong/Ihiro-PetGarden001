@@ -208,6 +208,7 @@ export const OVERLAY_UI_SURFACE = Object.freeze([
   glassCard('ConfideToYinUI.js'),
   glassCard('JourneyLogUI.js'),
   glassCard('HelpCenterUI.js'),
+  glassCard('InAppNotificationCenterUI.js'),
   surface({
     file: 'GrowthJourneyDetailUI.js',
     slotRequest: deriveSlot(),
@@ -252,6 +253,25 @@ export const OVERLAY_UI_SURFACE = Object.freeze([
       files: Object.freeze([
         'docs/tracker-entries/feature-t79-r1-landing-copy.md',
         'docs/tracker-entries/feature-t79-r1-sit-question-hud.md'
+      ]),
+      tokens: Object.freeze(['待人工测试'])
+    })
+  }),
+  surface({
+    file: 'DailyNoticingUI.js',
+    slotRequest: deriveSlot(),
+    zIndexFloor: overlayStack(),
+    mount: 'ui-overlay',
+    mutationFeedback: MUTATION_GAP,
+    e2eOverlap: {
+      mode: 'spec',
+      path: 'e2e/daily-noticing-menu.spec.js',
+      tokens: Object.freeze(['daily-noticing-card', 'daily-noticing-skip'])
+    },
+    trackerCoverage: Object.freeze({
+      mode: 'token',
+      files: Object.freeze([
+        'docs/tracker-entries/feature-t110-daily-noticing-stop-loss.md'
       ]),
       tokens: Object.freeze(['待人工测试'])
     })

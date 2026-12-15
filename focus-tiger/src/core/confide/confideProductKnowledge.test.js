@@ -30,9 +30,9 @@ const readyOpen = {
 };
 
 describe('confide product knowledge retrieval', () => {
-  it('indexes exactly 41 approved entries (excludes 0006 breath inventory and 0009 cloud backup)', () => {
+  it('indexes exactly 42 approved entries (excludes 0006 breath inventory and 0009 cloud backup)', () => {
     const ids = listRetrievableProductKnowledgeEntries().map((row) => row.id);
-    assert.equal(ids.length, 41);
+    assert.equal(ids.length, 42);
     assert.equal(ids.includes('KB-FUNC-0006'), false);
     assert.equal(ids.includes('KB-FUNC-0009'), false);
     assert.equal(ids.includes('KB-FUNC-0001'), true);
@@ -62,6 +62,7 @@ describe('confide product knowledge retrieval', () => {
     assert.equal(ids.includes('KB-FUNC-0041'), false);
     assert.equal(ids.includes('KB-EDU-0001'), true);
     assert.equal(ids.includes('KB-EDU-0004'), true);
+    assert.equal(ids.includes('KB-EDU-0005'), true);
   });
 
   it('kill switch FT_CONFIDE_KB_RETRIEVAL=off disables retrieval', () => {
@@ -442,6 +443,8 @@ describe('confide product knowledge retrieval', () => {
     const membershipEn = retrieveProductKnowledge('Where is membership?');
     assert.equal(membershipEn.hit, true);
     assert.equal(membershipEn.id, 'KB-FUNC-0032');
+    assert.match(membershipEn.text || '', /Support/i);
+    assert.doesNotMatch(membershipEn.text || '', /Preferences → Subscription/);
   });
 
   it('hits reminder menu entry questions', () => {

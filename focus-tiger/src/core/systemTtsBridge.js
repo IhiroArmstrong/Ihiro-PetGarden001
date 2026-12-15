@@ -64,6 +64,31 @@ export function hasSystemTtsBridge(globalObj = globalThis) {
   return getSystemTtsBridge(globalObj) != null;
 }
 
+export function canUseWebSpeech(globalObj = globalThis) {
+  return Boolean(
+    globalObj &&
+      globalObj.speechSynthesis &&
+      typeof globalObj.SpeechSynthesisUtterance === 'function'
+  );
+}
+
+/**
+ * Note-panel Voice + practice/guided announcements (11/27 rows 5, 8).
+ * Confide reply speech stays on {@link canUseSystemTts} (desktop wide only).
+ *
+ * @param {{ widthPx?: number, globalObj?: object }} [opts]
+ * @returns {boolean}
+ */
+export function canOfferPracticeVoice({
+  widthPx: _widthPx = 0,
+  globalObj = globalThis
+} = {}) {
+  if (isDesktopShellRuntime(globalObj) && hasSystemTtsBridge(globalObj)) {
+    return true;
+  }
+  return canUseWebSpeech(globalObj);
+}
+
 /**
  * Single dispatch point for every product speech request.
  *
@@ -90,8 +115,6 @@ export function speakSystemTts({
   onFinished,
   rate: _rate
 } = {}) {
-  const bridge = getSystemTtsBridge(globalObj);
-  if (!bridge || typeof bridge.speak !== 'function') return false;
   const body = String(text || '').trim();
   if (!body) return false;
 
@@ -106,17 +129,39 @@ export function speakSystemTts({
         }
       : null;
 
-  const stopped =
-    typeof bridge.stop === 'function'
-      ? Promise.resolve()
-          .then(() => bridge.stop())
-          .catch(() => {})
-      : Promise.resolve();
-  void stopped
-    .then(() => bridge.speak({ text: body, locale }))
-    .then(() => finish?.())
-    .catch(() => finish?.());
-  return true;
+  const bridge = getSystemTtsBridge(globalObj);
+  if (bridge && typeof bridge.speak === 'function') {
+
+    const stopped =
+      typeof bridge.stop === 'function'
+        ? Promise.resolve()
+            .then(() => bridge.stop())
+            .catch(() => {})
+        : Promise.resolve();
+    void stopped
+      .then(() => bridge.speak({ text: body, locale }))
+      .then(() => finish?.())
+      .catch(() => finish?.());
+    return true;
+  }
+
+  if (!canUseWebSpeech(globalObj)) return false;
+  try {
+    globalObj.speechSynthesis.cancel();
+    const utterance = new globalObj.SpeechSynthesisUtterance(body);
+    utterance.lang = mapLocaleToTtsLocale(locale);
+    if (typeof _rate === 'number' && Number.isFinite(_rate)) {
+      utterance.rate = _rate;
+    }
+    if (finish) {
+      utterance.onend = finish;
+      utterance.onerror = finish;
+    }
+    globalObj.speechSynthesis.speak(utterance);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -127,11 +172,22 @@ export function speakSystemTts({
  */
 export function stopSystemTts(globalObj = globalThis) {
   const bridge = getSystemTtsBridge(globalObj);
-  if (!bridge || typeof bridge.stop !== 'function') return false;
-  void Promise.resolve()
-    .then(() => bridge.stop())
-    .catch(() => {});
-  return true;
+  let dispatched = false;
+  if (bridge && typeof bridge.stop === 'function') {
+    void Promise.resolve()
+      .then(() => bridge.stop())
+      .catch(() => {});
+    dispatched = true;
+  }
+  if (canUseWebSpeech(globalObj)) {
+    try {
+      globalObj.speechSynthesis.cancel();
+      dispatched = true;
+    } catch {
+      /* ignore */
+    }
+  }
+  return dispatched;
 }
 
 /**

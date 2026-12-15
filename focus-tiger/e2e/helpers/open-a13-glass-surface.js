@@ -12,6 +12,10 @@ import {
 } from './product-shell.js';
 import { MENU_REACHABILITY } from '../../src/core/menuReachabilityContract.js';
 import { wideMoreMenuGroupForProxy } from '../../src/core/wideMenuRadialLayout.js';
+import {
+  clickIdleSupportEntry,
+  isHomeLayoutV2Active
+} from './home-layout-v2-shell.js';
 
 /**
  * @param {import('@playwright/test').Page} page
@@ -80,15 +84,25 @@ export async function openA13GlassSurface(page, surface) {
   }
 
   if (surface.openKind === 'support-fab') {
-    await page.locator('#yin-support-fab').click();
-    await expect(page.locator('#yin-support-modal')).toHaveClass(/is-visible/, {
+    await clickIdleSupportEntry(page);
+    await expect(page.locator('#yin-support-modal.is-visible')).toBeVisible({
       timeout: 8_000
     });
     return;
   }
 
   if (surface.openKind === 'help-button') {
-    await page.locator('#onboarding-hint-help').click();
+    const help = page.locator('#onboarding-hint-help');
+    if (await isHomeLayoutV2Active(page)) {
+      await help.evaluate((el) => {
+        const prev = el.style.pointerEvents;
+        el.style.pointerEvents = 'auto';
+        /** @type {HTMLElement} */ (el).click();
+        el.style.pointerEvents = prev;
+      });
+    } else {
+      await help.click();
+    }
     await expect(page.locator('#onboarding-app-purpose:not([hidden])')).toBeVisible({
       timeout: 8_000
     });

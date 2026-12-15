@@ -3,7 +3,8 @@
 > **状态**：已锁（2026-11-17 PO 书面：先写本锁，无需再点头，立刻开工 H1）  
 > **从属**：[`PRODUCT_POSITIONING.md`](./PRODUCT_POSITIONING.md) · [`PRINCIPLES.md`](./PRINCIPLES.md) · [`GROWTH_JOURNEY.md`](./GROWTH_JOURNEY.md) · [`MENU_CHROME_CENSUS.md`](./MENU_CHROME_CENSUS.md) · [`SANCTUARY_UI_ART_DIRECTION.md`](./SANCTUARY_UI_ART_DIRECTION.md)  
 > **切片 Brief**：[`task-briefs/task-home-ux-architecture.md`](./task-briefs/task-home-ux-architecture.md)  
-> **不是**：全盘推倒现网栖居。**不是**把产品改成 productivity dashboard。**不是**照搬概念示意图的米色后台视觉。**不是**复活栖居指南针三叶。
+> **不是**：全盘推倒现网栖居。**不是**把产品改成 productivity dashboard。**不是**照搬概念示意图的米色后台视觉。**不是**复活栖居指南针三叶。  
+> **2026-12-07 后续**：产品负责人要求按新示意图重排首页，发布日可以延后。H1–H6 已在代码里，本锁不作废。新的空间结构以 [`HOME_LAYOUT.md`](./HOME_LAYOUT.md) 为准，入口总账是 [`HOME_INVENTORY.md`](./HOME_INVENTORY.md)。只改口两处：左栏可以出现今日 / 累计 / 练习天数；Begin Practice 改为「上次的练习，第一次是 Sit with Yin」。度量口径、精灵层、付费卡、⋯ 逃生舱仍以本锁未改口的句子和 `HOME_LAYOUT.md` 的验收节为准。
 
 本锁只定首页**空间结构与入口层级**。视觉仍用现网暖米玻璃与阿寅形象。
 

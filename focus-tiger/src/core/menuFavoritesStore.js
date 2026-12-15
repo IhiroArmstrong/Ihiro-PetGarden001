@@ -61,6 +61,14 @@ export function readMenuFavoritesState(storage = getDefaultStorage()) {
 }
 
 /**
+ * @param {Storage | null | undefined} [storage]
+ * @returns {boolean}
+ */
+export function hasMenuFavorites(storage = getDefaultStorage()) {
+  return readMenuFavoritesState(storage).itemIds.length > 0;
+}
+
+/**
  * @param {MenuFavoritesV1} state
  * @param {Storage | null | undefined} [storage]
  */
@@ -125,10 +133,20 @@ export function injectMenuFavoritesSection(entries, storage) {
   if (!itemIds.length) return entries;
   const favoriteRows = resolveMenuFavoriteEntries(entries, itemIds);
   if (!favoriteRows.length) return entries;
+  const favoriteProxies = new Set(
+    favoriteRows.map((row) => row.proxy).filter(Boolean)
+  );
+  const pins = entries.filter(
+    (row) => row.pinToMenuTop && !favoriteProxies.has(row.proxy)
+  );
+  const rest = entries.filter(
+    (row) => !row.pinToMenuTop && !favoriteProxies.has(row.proxy)
+  );
   return [
+    ...pins,
     { kind: 'group-label', labelKey: 'MENU_GROUP_MY_FAVORITES' },
     ...favoriteRows,
-    ...entries
+    ...rest
   ];
 }
 
@@ -146,4 +164,29 @@ export function resolveMenuFavoriteEntries(entries, favoriteIds) {
     if (entry) out.push({ ...entry });
   }
   return out;
+}
+
+/**
+ * When a group sheet also paints My Favorites, keep the group's own header.
+ * Skipping it left unfavorited rows unlabeled under 收藏区 (11/27 row 7).
+ *
+ * @param {{
+ *   radialListOnly: boolean,
+ *   labelKey: string,
+ *   activeListGroup: string | null,
+ *   favoritesSectionPresent: boolean
+ * }} opts
+ * @returns {boolean}
+ */
+export function shouldSkipRadialDuplicateGroupHeader(opts) {
+  const radialListOnly = Boolean(opts?.radialListOnly);
+  const labelKey = opts?.labelKey || '';
+  const activeListGroup = opts?.activeListGroup || '';
+  const favoritesSectionPresent = Boolean(opts?.favoritesSectionPresent);
+  if (!radialListOnly) return false;
+  if (labelKey !== activeListGroup) return false;
+  if (favoritesSectionPresent && activeListGroup !== 'MENU_GROUP_MY_FAVORITES') {
+    return false;
+  }
+  return true;
 }

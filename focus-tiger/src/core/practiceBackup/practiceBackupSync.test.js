@@ -16,6 +16,7 @@ import {
 } from './practiceBackupSync.js';
 import { readPracticeBackupOptIn } from './practiceBackupOptIn.js';
 import {
+  PRACTICE_BACKUP_CLOUD_V3_STORE_KEYS,
   PRACTICE_BACKUP_CLOUD_V2_STORE_KEYS,
   PRACTICE_BACKUP_V1_STORE_KEYS
 } from './practiceBackupSnapshot.js';
@@ -88,7 +89,7 @@ describe('practiceBackupSync', () => {
     assert.equal(calls, 0);
   });
 
-  it('uploads cloud v2 snapshot when consented', async () => {
+  it('uploads cloud v3 snapshot when consented', async () => {
     const storage = memStorage({
       'focus-tiger.journey-log.v1': JSON.stringify({
         entries: [
@@ -123,10 +124,10 @@ describe('practiceBackupSync', () => {
     const snap = /** @type {{ snapshot: { schemaVersion: number, stores: Record<string, unknown> } }} */ (
       body
     ).snapshot;
-    assert.equal(snap.schemaVersion, 2);
+    assert.equal(snap.schemaVersion, 3);
     assert.deepEqual(
       Object.keys(snap.stores).sort(),
-      [...PRACTICE_BACKUP_CLOUD_V2_STORE_KEYS].sort()
+      [...PRACTICE_BACKUP_CLOUD_V3_STORE_KEYS].sort()
     );
     assert.equal('focus-tiger.tip-jar.v1' in snap.stores, false);
     assert.equal(snap.stores[GROWTH_JOURNEY_STAGE_FLOOR_KEY]?.highestStage, 'notice');

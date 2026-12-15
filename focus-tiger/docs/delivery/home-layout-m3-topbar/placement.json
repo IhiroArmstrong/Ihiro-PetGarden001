@@ -1,0 +1,104 @@
+{
+  "order": {
+    "expand": [
+      "ft-home-v2-topbar-favorites",
+      "ft-home-v2-topbar-language",
+      "ft-home-v2-topbar-support-slot",
+      "ft-home-v2-topbar-notif-slot"
+    ],
+    "persist": [
+      "ft-home-v2-topbar-sign-in",
+      "ft-home-v2-topbar-sound",
+      "ft-home-v2-topbar-settings",
+      "ft-home-v2-topbar-menu-slot"
+    ]
+  },
+  "collapsed": {
+    "[data-ft-layout-anchor=\"brand\"]": {
+      "x": 12,
+      "y": 13.5,
+      "w": 113,
+      "h": 36
+    },
+    ".ft-home-v2-topbar__wordmark": {
+      "x": 58,
+      "y": 21.5,
+      "w": 67,
+      "h": 20
+    },
+    "[data-ft-layout-anchor=\"persist\"]": {
+      "x": 1051.5,
+      "y": 10,
+      "w": 216.5,
+      "h": 44
+    },
+    "#ft-home-v2-left": {
+      "x": 16,
+      "y": 64,
+      "w": 280,
+      "h": 648
+    },
+    "#ft-home-v2-center-stage": {
+      "x": 308,
+      "y": 64,
+      "w": 664,
+      "h": 648
+    },
+    "#ft-home-v2-right": {
+      "x": 984,
+      "y": 64,
+      "w": 280,
+      "h": 648
+    },
+    "#ft-home-v2-journey": {
+      "x": 16,
+      "y": 742,
+      "w": 1248,
+      "h": 48
+    }
+  },
+  "expanded": {
+    "[data-ft-layout-anchor=\"brand\"]": {
+      "x": 12,
+      "y": 13.5,
+      "w": 113,
+      "h": 36
+    },
+    ".ft-home-v2-topbar__wordmark": {
+      "x": 58,
+      "y": 21.5,
+      "w": 67,
+      "h": 20
+    },
+    "[data-ft-layout-anchor=\"persist\"]": {
+      "x": 1051.5,
+      "y": 10,
+      "w": 216.5,
+      "h": 44
+    },
+    "#ft-home-v2-left": {
+      "x": 16,
+      "y": 64,
+      "w": 280,
+      "h": 648
+    },
+    "#ft-home-v2-center-stage": {
+      "x": 308,
+      "y": 64,
+      "w": 664,
+      "h": 648
+    },
+    "#ft-home-v2-right": {
+      "x": 984,
+      "y": 64,
+      "w": 280,
+      "h": 648
+    },
+    "#ft-home-v2-journey": {
+      "x": 16,
+      "y": 742,
+      "w": 1248,
+      "h": 48
+    }
+  }
+}

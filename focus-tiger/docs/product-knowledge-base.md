@@ -727,6 +727,40 @@
 
 > **权威源（EDU-0001–0004）**：`task-kb-practice-edu-concepts.md` · `PRODUCT_POSITIONING.md` · §4.1 现网入口速查 · `KB-FUNC-0001` / `0002` / `0011` / `0006`
 
+#### KB-EDU-0005（Growth Journey 五阶段释义 · catalog 已入库）
+
+```yaml
+- id: KB-EDU-0005
+  所属库: 陪伴可检索
+  一级分类: 心理练习
+  二级分类: 科普概念
+  内容类型: 科普概念
+  标题: Growth Journey 五个阶段（Begin / Notice / Practice / Steady / Integrated）各是什么意思
+  适用场景: 用户问首页底条或「走到哪」详情里的阶段名含义；需要读完即懂的五段释义，不是等级或修行位阶说明
+  内容正文: |
+    短答（en）：见 `productKnowledgeCatalog.json` · `shortAnswerEn`（概述 + 五段英文释义，与 `GROWTH_JOURNEY.md` §阶段 表一致）。
+    中文用户正文：Help Center · Practice ·「成长旅程的五个阶段」`HELP_CENTER_ARTICLE_KB_EDU_0005_BODY`（`help-center.json` · zh）；开发对照；不设 `shortAnswerZh`。
+    日文用户正文（首发正式）：Help Center · Practice ·「Growth Journey の五つの段階」`HELP_CENTER_ARTICLE_KB_EDU_0005_BODY`（`help-center.json` · ja）；catalog **无** `shortAnswerJa`。
+    界面悬停：`GROWTH_JOURNEY_STAGE_EXPLAIN_*` locale 切片 `growth-journey-stage-explanations.json`（en / zh / ja）。
+  禁止事项核查:
+    具体步骤指令: 否（释义描述节奏与可选反思，非跟做引导）
+    治疗类表述: 否
+    具体数字: 否（不进阶段门槛分钟数）
+    具体疾病或症状名称: 否
+    针对你的行动指令: 否
+    照搬信源: 否
+  信源类型: 产品方向锁 `GROWTH_JOURNEY.md` · PO 书面讲义原文
+  来源: PO 讲义纳入（2026-12-12）
+  审核状态: 已通过
+  审核人: PO（讲义原文纳入）
+  审核人角色: 产品/内容团队
+  风险标记: 否
+  yin_may_retrieve: 是
+  适用产品版本: 现网 Growth Journey / Home v2 底条
+  更新时间: 2026-12-12
+  检索关键词: [Growth Journey stages, five stages of the Growth Journey, 成长旅程五个阶段, Begin Notice Practice Steady Integrated, Where you are stages]
+```
+
 ### 4.8 batch-2 Step 4（Rituals 三场景 · 已通过 · catalog 已入库）
 
 > **Status**: **PO 2026-09-26 书面放行** · **已进** `productKnowledgeCatalog.json` · registry `kb-live-ritual-morning` / `kb-live-ritual-emotional-reset` / `kb-live-ritual-work-transition` 链 **0024–0026** · 闸门 **28 条**。
@@ -915,15 +949,15 @@
   标题: 会员从哪开
   适用场景: 想找订阅入口，或分不清会员、终身通行证和请茶的区别
   内容正文: |
-    短答（en）：Open More (⋯) or the drawer → Preferences → Subscription. That row opens the membership card. Locked ritual rows also open the same card. Membership is optional and can be canceled anytime — it opens the same advanced rituals and ambience as Sanctuary Lifetime. A tea tip does not unlock those. Sit with Yin works without it. Yin only points here and does not read prices aloud.
-    指路：菜单行 `MENU_SUBSCRIPTION_ROW`（proxy `membership`，Preferences 末）→ `idleChromeOrchestration.js`。卡片文案 `MEMBERSHIP_CARD_BLURB`。与请茶分工：请茶不解锁场景。与 0024–0026 分工：本条只指路会员行，不念仪式步骤。
+    短答（en）：Tap the Support button at the top-right, then Join Membership. Preferences does not list Subscription or prices. Locked ritual rows still open the same membership card. Membership is optional and can be canceled anytime — it opens the same advanced rituals and ambience as Sanctuary Lifetime. A tea tip does not unlock those. Sit with Yin works without it. Yin only points here and does not read prices aloud.
+    指路：右上 Support FAB 会员卡（`yin-support-membership-cta`）→ `SupportYinModalUI.js`。Preferences 不再列 Subscription。卡片文案 `MEMBERSHIP_CARD_BLURB`。与请茶分工：请茶不解锁场景。与 0024–0026 分工：本条只指路付款入口，不念仪式步骤。
     禁止：FOMO / 硬推销；禁止在短答里念价格；禁止说成不订阅就不能 Sit。
   yin_may_retrieve: 是
   来源: 界面文案
   审核状态: 已通过
   审核人: PO（2026-09-27 · 书面放行成批入库）
   风险标记: 否
-  适用产品版本: 现网 Preferences · Subscription（live · 锁仪式行也可打开同一张会员卡）
+  适用产品版本: 现网 Support FAB 会员卡（live · 锁仪式行也可打开同一张会员卡；Preferences 无订阅行）
   更新时间: 2026-10-16
   locale_keys: [MENU_SUBSCRIPTION_ROW, MEMBERSHIP_MENU_LABEL, MEMBERSHIP_CARD_BLURB, MEMBERSHIP_CLOSE, SUPPORT_MODAL_SUBTITLE]
   检索关键词: [Yin Membership, 会员, Subscribe for more scenes, Premium unlocked, membership menu, 订阅会员, where is membership, 会员从哪开]
@@ -1127,16 +1161,16 @@
   一级分类: 产品功能
   二级分类: 操作入口
   标题: Sit with a question
-  适用场景: 想找 Inspiration 里「带着问题坐一会儿」
+  适用场景: 想找练习与时刻里「带着问题坐一会儿」
   内容正文: |
-    短答（en）：Open More (⋯) or the drawer → Inspiration → Sit with a question. It is an optional awareness sit with a classic koan. It is not a religious practice and not therapy. You can skip it or leave anytime. Yin only points here and does not read the question or steps aloud.
+    短答（en）：Open More (⋯) or the drawer → Practice & moments → Sit with a question. It is an optional awareness sit with a classic koan. It is not a religious practice and not therapy. You can skip it or leave anytime. Yin only points here and does not read the question or steps aloud.
     禁止：念公案原文、防火墙长文、把选项当标准答案。
   yin_may_retrieve: 否
   来源: locale CI_EX1_* + 菜单代码表
   审核状态: 已通过
   审核人: PO（2026-11-12 锁 Brief；第 3 刀按 locked 口径入库仅帮助中心）
   风险标记: 否
-  适用产品版本: 现网 Inspiration → Sit with a question
+  适用产品版本: 现网 Practice & moments → Sit with a question
   更新时间: 2026-11-13
   locale_keys: [CI_EX1_MENU_LABEL, CI_EX1_FIREWALL_BODY, CI_EX1_NOT_NOW]
   检索关键词: [Sit with a question, 带着问题坐一会儿, 問いと一緒に坐る]

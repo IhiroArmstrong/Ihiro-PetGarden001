@@ -10,7 +10,7 @@
  */
 
 import {
-  canUseSystemTts,
+  canOfferPracticeVoice,
   speakSystemTts,
   stopSystemTts
 } from './systemTtsBridge.js';
@@ -23,7 +23,7 @@ export const GUIDED_MEDITATION_SPEECH_RATE = 0.75;
  * @returns {boolean}
  */
 export function canSpeakGuidedMeditation(opts = {}) {
-  return canUseSystemTts({
+  return canOfferPracticeVoice({
     widthPx: opts.widthPx,
     globalObj: opts.globalObj
   });

@@ -16,8 +16,15 @@ test('product shell shows Sit with Yin and hides emotion debug UI', async ({
 }) => {
   await openFreshProductShell(page);
 
-  const sit = page.locator('#btn-focus');
-  await expect(sit).toContainText(/Sit with Yin|与阿寅同坐/i);
+  const homeV2 = Boolean(await page.locator('body.ft-home-layout-v2').count());
+  if (homeV2) {
+    const begin = page.locator('#ft-home-begin-practice');
+    await expect(begin).toBeVisible();
+    await expect(begin).toContainText(/Begin Practice|开始练习|練習をはじめる/i);
+  } else {
+    const sit = page.locator('#btn-focus');
+    await expect(sit).toContainText(/Sit with Yin|与阿寅同坐/i);
+  }
 
   await expect(page.locator('#emotion-debug-ui')).toHaveCount(0);
   await expect(page.locator('#dev-reset-all-local-state')).toHaveCount(0);

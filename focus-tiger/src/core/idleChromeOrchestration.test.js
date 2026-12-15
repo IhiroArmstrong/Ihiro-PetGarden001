@@ -340,9 +340,10 @@ describe('listSecondaryChromeEntries', () => {
     const quoteIdx = proxies.indexOf('daily-quote');
     const sealIdx = proxies.indexOf('mustard-seed-seal');
     assert.ok(quoteIdx >= 0);
-    assert.equal(proxies[quoteIdx + 1], 'contemplative-inquiry');
-    assert.equal(proxies[quoteIdx + 2], 'zen-cinema');
-    assert.equal(sealIdx, quoteIdx + 3);
+    assert.equal(proxies[quoteIdx + 1], 'zen-cinema');
+    assert.equal(sealIdx, quoteIdx + 2);
+    const noticingIdx = proxies.indexOf('daily-noticing');
+    assert.equal(proxies[noticingIdx + 1], 'contemplative-inquiry');
   });
 
   it('narrow drawer omits honesty and breath; includes companion/reminder/language/five-moments/zen-cinema/…', () => {
@@ -350,17 +351,18 @@ describe('listSecondaryChromeEntries', () => {
     assert.deepEqual(
       entries.filter((e) => e.proxy).map((e) => e.proxy),
       [
+        'account',
         'companion',
         'ground-exercise',
         'guided-meditation',
         'five-moments',
         'honesty',
-        'confide',
+        'daily-noticing',
+        'contemplative-inquiry',
         'journey-log',
         'presence-signals',
         'yin-coin',
         'daily-quote',
-        'contemplative-inquiry',
         'zen-cinema',
         'wallpapers',
         'art-collection',
@@ -368,20 +370,18 @@ describe('listSecondaryChromeEntries', () => {
         'focus-circle',
         'community',
         'co-practice-contract',
+        'notifications',
         'reminder',
         'work-end',
         'today-direction',
-        'mindflow-nebula',
         'presence-field',
         'language',
         'sound',
         'health-shortcut-log',
         'newsletter',
-        'account',
         'help-center',
         'local-backup',
         'practice-study',
-        'membership',
         'ritual-morning',
         'ritual-emotional-reset',
         'ritual-work-transition'
@@ -418,17 +418,18 @@ describe('listSecondaryChromeEntries', () => {
     assert.deepEqual(
       entries.filter((e) => e.proxy).map((e) => e.proxy),
       [
+        'account',
         'companion',
         'ground-exercise',
         'guided-meditation',
         'five-moments',
         'honesty',
-        'confide',
+        'daily-noticing',
+        'contemplative-inquiry',
         'journey-log',
         'presence-signals',
         'yin-coin',
         'daily-quote',
-        'contemplative-inquiry',
         'zen-cinema',
         'wallpapers',
         'art-collection',
@@ -436,20 +437,18 @@ describe('listSecondaryChromeEntries', () => {
         'focus-circle',
         'community',
         'co-practice-contract',
+        'notifications',
         'reminder',
         'work-end',
         'today-direction',
-        'mindflow-nebula',
         'presence-field',
         'language',
         'sound',
         'health-shortcut-log',
         'newsletter',
-        'account',
         'help-center',
         'local-backup',
         'practice-study',
-        'membership',
         'ritual-morning',
         'ritual-emotional-reset',
         'ritual-work-transition'
@@ -485,6 +484,26 @@ describe('listSecondaryChromeEntries', () => {
     assert.ok(
       listSecondaryChromeEntries('narrow-drawer', on).some(
         (e) => e.proxy === 'always-on-top'
+      )
+    );
+  });
+
+  it('hides mindflow-nebula unless mindflowNebulaAvailable', () => {
+    assert.equal(
+      listSecondaryChromeEntries('wide-more', allOn).some(
+        (e) => e.proxy === 'mindflow-nebula'
+      ),
+      false
+    );
+    const on = { ...allOn, mindflowNebulaAvailable: true };
+    assert.ok(
+      listSecondaryChromeEntries('wide-more', on).some(
+        (e) => e.proxy === 'mindflow-nebula'
+      )
+    );
+    assert.ok(
+      listSecondaryChromeEntries('narrow-drawer', on).some(
+        (e) => e.proxy === 'mindflow-nebula'
       )
     );
   });
@@ -578,16 +597,17 @@ describe('listSecondaryChromeEntries', () => {
     assert.deepEqual(
       entries.filter((e) => e.proxy).map((e) => e.proxy),
       [
+        'account',
         'ground-exercise',
         'guided-meditation',
         'five-moments',
         'honesty',
-        'confide',
+        'daily-noticing',
+        'contemplative-inquiry',
         'journey-log',
         'presence-signals',
         'yin-coin',
         'daily-quote',
-        'contemplative-inquiry',
         'zen-cinema',
         'wallpapers',
         'art-collection',
@@ -595,18 +615,16 @@ describe('listSecondaryChromeEntries', () => {
         'focus-circle',
         'community',
         'co-practice-contract',
+        'notifications',
         'today-direction',
-        'mindflow-nebula',
         'presence-field',
         'language',
         'sound',
         'health-shortcut-log',
         'newsletter',
-        'account',
         'help-center',
         'local-backup',
         'practice-study',
-        'membership',
         'ritual-morning',
         'ritual-emotional-reset',
         'ritual-work-transition'
@@ -652,45 +670,30 @@ describe('listSecondaryChromeEntries', () => {
     assert.ok(entries.some((e) => e.proxy === 'community'));
   });
 
-  it('membership row sits after local-backup and immediately above Rituals group', () => {
+  it('Preferences omits Subscription; practice-study sits immediately above Rituals', () => {
     const entries = listSecondaryChromeEntries('wide-more', allOn);
-    const localBackupIdx = entries.findIndex((e) => e.proxy === 'local-backup');
     const practiceStudyIdx = entries.findIndex((e) => e.proxy === 'practice-study');
-    const membershipIdx = entries.findIndex((e) => e.proxy === 'membership');
     const ritualsIdx = entries.findIndex(
       (e) => e.labelKey === 'ritual.menu_group'
     );
-    assert.ok(localBackupIdx >= 0);
-    assert.equal(practiceStudyIdx, localBackupIdx + 1);
-    assert.equal(membershipIdx, practiceStudyIdx + 1);
-    assert.equal(ritualsIdx, membershipIdx + 1);
+    assert.ok(practiceStudyIdx >= 0);
+    assert.equal(ritualsIdx, practiceStudyIdx + 1);
     assert.equal(entries[ritualsIdx]?.kind, 'group-label');
-    assert.equal(entries[membershipIdx]?.labelKey, 'MENU_SUBSCRIPTION_ROW');
-    assert.equal(entries[membershipIdx]?.emphasis, undefined);
+    assert.equal(
+      entries.some((e) => e.proxy === 'membership'),
+      false
+    );
   });
 
-  it('Subscription row uses CTA testId when scenes are locked', () => {
-    const entries = listSecondaryChromeEntries('wide-more', {
-      ...allOn,
-      scenesEntitled: false
-    });
-    const row = entries.find((e) => e.proxy === 'membership');
-    assert.equal(row?.labelKey, 'MENU_SUBSCRIPTION_ROW');
-    assert.equal(row?.emphasis, undefined);
-    assert.equal(row?.interactive, undefined);
-    assert.equal(row?.testId, 'idle-membership-cta');
-  });
-
-  it('Subscription row uses unlocked testId when scenes are entitled', () => {
+  it('Preferences still omits Subscription when scenes are entitled', () => {
     const entries = listSecondaryChromeEntries('wide-more', {
       ...allOn,
       scenesEntitled: true
     });
-    const row = entries.find((e) => e.proxy === 'membership');
-    assert.equal(row?.labelKey, 'MENU_SUBSCRIPTION_ROW');
-    assert.equal(row?.interactive, undefined);
-    assert.equal(row?.emphasis, undefined);
-    assert.equal(row?.testId, 'idle-membership-unlocked');
+    assert.equal(
+      entries.some((e) => e.proxy === 'membership'),
+      false
+    );
   });
 
   it('lock accessible name includes requires-subscription copy', () => {

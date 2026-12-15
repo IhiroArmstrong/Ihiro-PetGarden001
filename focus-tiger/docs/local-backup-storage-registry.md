@@ -22,9 +22,9 @@ Reverse-enumeration audit (Step 1) showed **61 → 65** reset keys vs **28** exp
 
 ---
 
-## Export whitelist (schema v8)
+## Export whitelist (schema v10)
 
-`PRACTICE_BACKUP_SCHEMA_VERSION = 8` · **32** localStorage keys + optional Electron `companionFiles`:
+`PRACTICE_BACKUP_SCHEMA_VERSION = 10` · **35** localStorage keys + optional Electron `companionFiles`:
 
 | Group | Keys |
 |---|---|
@@ -34,6 +34,9 @@ Reverse-enumeration audit (Step 1) showed **61 → 65** reset keys vs **28** exp
 | Essence (v6) | focus-essence |
 | Stable prefs (v7) | stable-prefs |
 | Menu favorites (v8) | menu-favorites |
+| Growth state (v9) | growth-state |
+| Home layout (v10) | last-home-practice |
+| In-app inbox (v10) | in-app-notifications |
 
 **Companion fields** (Electron): `yinPersonalMemory`
 
@@ -42,6 +45,7 @@ CI classification (2026-11-09): every reset-whitelist key must appear in **expor
 **Explicitly NOT exported**:
 
 - `companion-l2/turns.jsonl` (`confideTurnsJsonl`) — local debug log only; retention on device via `confideTurnsJsonlRetention.js` (see `confide-turns-jsonl-backup-exclude.md`)
+- `focus-tiger.growth-journal.v1` — diary, Thought Drop, and confide originals. Not an export-whitelist key and never a cloud snapshot key. The on-device backup file carries them as `localSentences` (11/27 row 2).
 
 - `focus-tiger.entitlement-cache.v1` — recompute on import (`practiceBackupEntitlementReconcile.js`)
 - `focus-tiger.daily-completions.v1` — derive from practice-days (`practiceBackupDailyCompletionReconcile.js`)

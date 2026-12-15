@@ -8,8 +8,10 @@ import { describe, it } from 'node:test';
 import {
   COMPANION_WIDTH,
   DEFAULT_REGULAR_BOUNDS,
+  MAIN_WINDOW_MIN_WIDTH_PX,
   companionBoundsForWorkArea,
   isCompanionBounds,
+  minimumSizeForWindowLayout,
   normalizeWindowLayoutPrefs,
   planWindowLayout
 } from './windowLayoutPolicy.js';
@@ -99,5 +101,19 @@ describe('windowLayoutPolicy', () => {
     });
     assert.equal(leave.setFullScreen, false);
     assert.notEqual(leave.layout, 'fullscreen');
+  });
+
+  it('drops min-width only while companion so 420 still fits', () => {
+    assert.equal(MAIN_WINDOW_MIN_WIDTH_PX, 520);
+    assert.equal(minimumSizeForWindowLayout('regular').width, 520);
+    assert.equal(minimumSizeForWindowLayout('companion').width, 390);
+    const plan = planWindowLayout({
+      action: 'companion',
+      isFullScreen: false,
+      currentBounds: { x: 40, y: 50, width: 1100, height: 760 },
+      workArea: { x: 0, y: 0, width: 1440, height: 900 }
+    });
+    assert.equal(plan.setBounds?.width, COMPANION_WIDTH);
+    assert.equal(plan.setMinimumSize.width, 390);
   });
 });

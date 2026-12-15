@@ -13,7 +13,7 @@ import { downloadCanvasPng, readDailyZenQuotePoolV2 } from './dailyZenQuote.js';
 export const JOURNEY_DAILY_CARD_STILL =
   '/ui/tiger-badge-silver-gold-rim-sparkle.png';
 
-/** Independent of the Daily Wisdom pool. */
+/** Independent of the Daily Wisdom pool (English defaults for tests). */
 export const JOURNEY_DAILY_CARD_FALLBACK_LINES = Object.freeze([
   'A quiet day, kept.',
   'Minutes sat. Nothing extra.',
@@ -21,13 +21,39 @@ export const JOURNEY_DAILY_CARD_FALLBACK_LINES = Object.freeze([
   'One sitting, written down.'
 ]);
 
+export const JOURNEY_DAILY_CARD_FALLBACK_KEYS = Object.freeze([
+  'JOURNEY_DAILY_CARD_FALLBACK_0',
+  'JOURNEY_DAILY_CARD_FALLBACK_1',
+  'JOURNEY_DAILY_CARD_FALLBACK_2',
+  'JOURNEY_DAILY_CARD_FALLBACK_3'
+]);
+
 /**
- * @param {{ dateKey?: string, sameDayQuietLine?: string }} input
+ * @param {(key: string) => string} [translate]
+ * @returns {readonly string[]}
  */
-export function quoteForJourneyDailyCard({ dateKey, sameDayQuietLine } = {}) {
+export function journeyDailyCardFallbackLines(translate) {
+  if (typeof translate !== 'function') return JOURNEY_DAILY_CARD_FALLBACK_LINES;
+  return JOURNEY_DAILY_CARD_FALLBACK_KEYS.map((key) => {
+    const text = translate(key);
+    return text && text !== key ? text : JOURNEY_DAILY_CARD_FALLBACK_LINES[0];
+  });
+}
+
+/**
+ * @param {{ dateKey?: string, sameDayQuietLine?: string, fallbackLines?: readonly string[] }} input
+ */
+export function quoteForJourneyDailyCard({
+  dateKey,
+  sameDayQuietLine,
+  fallbackLines
+} = {}) {
   const line = typeof sameDayQuietLine === 'string' ? sameDayQuietLine.trim() : '';
   if (line) return line;
-  const lines = JOURNEY_DAILY_CARD_FALLBACK_LINES;
+  const lines =
+    fallbackLines && fallbackLines.length > 0
+      ? fallbackLines
+      : JOURNEY_DAILY_CARD_FALLBACK_LINES;
   const key = String(dateKey || '');
   let n = 0;
   for (let i = 0; i < key.length; i += 1) n = (n + key.charCodeAt(i)) % lines.length;
@@ -53,6 +79,7 @@ export function sameDayQuietLineText(storage, dateKey, translate) {
  *   dateKey: string,
  *   minutes: number,
  *   quote: string,
+ *   minutesLabel?: string,
  *   image?: CanvasImageSource | null
  * }} card
  */
@@ -81,7 +108,11 @@ export function paintJourneyDailyCard(ctx, card) {
   ctx.font = '600 42px system-ui, sans-serif';
   ctx.fillText(String(card.dateKey || ''), cx, textTop);
   ctx.font = '400 32px system-ui, sans-serif';
-  ctx.fillText(`${Number(card.minutes) || 0} min`, cx, textTop + 58);
+  const minutesLabel =
+    typeof card.minutesLabel === 'string' && card.minutesLabel.trim()
+      ? card.minutesLabel
+      : `${Number(card.minutes) || 0} min`;
+  ctx.fillText(minutesLabel, cx, textTop + 58);
   ctx.font = '400 28px "Iowan Old Style", Palatino, serif';
   const quote = String(card.quote || '');
   const max = w - 140;

@@ -57,6 +57,7 @@ export const RULE_AUTHORITY_SCAN_FILES = [
   '.cursor/rules/focus-tiger-background-network.mdc',
   '.cursor/rules/focus-tiger-chat-openable-file-links.mdc',
   '.cursor/rules/focus-tiger-user-action-steps.mdc',
+  '.cursor/rules/focus-tiger-handtest-ready-urls.mdc',
   '.cursor/rules/00-protected-paths.mdc',
   '.cursor/rules/10-ui-layers.mdc',
   '.github/PULL_REQUEST_TEMPLATE.md',
@@ -83,7 +84,8 @@ export const RULE_AUTHORITY_SCAN_FILES = [
   'focus-tiger/docs/INFRA_SNAPSHOT.md',
   'focus-tiger/docs/ENV_CONFIG.md',
   '.cursor/rules/task-preflight.mdc',
-  'AGENTS.md'
+  'AGENTS.md',
+  'focus-tiger/docs/COORDINATOR_HANDBOOK.md'
 ];
 
 /**
@@ -389,7 +391,9 @@ export const RULE_AUTHORITY_TOPICS = [
       /请清理闲置 worktree/,
       /check:worktree-hygiene/,
       /Cloud 旁支落到本机/,
-      /migrated branch/
+      /migrated branch/,
+      /另一条功能旁支/,
+      /gate-main-feature-switch/
     ],
     topicSignals: [
       /并行 Cursor 会话/,
@@ -414,6 +418,11 @@ export const RULE_AUTHORITY_TOPICS = [
         id: 'primary-migrated-checkout-ok',
         pattern: /(?:可以|允许|应当|请)(?:在主仓|在本机主仓|在当前打开的目录).*(?:Apply|migrated branch|迁入 Cloud)/,
         note: '禁止主张在主仓点 Cursor Apply / checkout migrated branch；须另开 worktree'
+      },
+      {
+        id: 'primary-feature-switch-ok',
+        pattern: /(?:可以|允许|应当)(?:在主仓|在主仓库).*(?:checkout|switch).*(?:另一条|其它|其他)(?:功能)?旁支/,
+        note: '禁止主张主仓可以切到另一条功能旁支；须 worktree add'
       }
     ]
   },
@@ -512,6 +521,44 @@ export const RULE_AUTHORITY_TOPICS = [
     ]
   },
   {
+    id: 'git-hub-pr-smoke-discipline',
+    title: '并行枢纽 PR 与冒烟纪律（硬闸 · N18）',
+    ssotPath: 'WORKFLOW.md',
+    ssotSection: '并行枢纽 PR 与冒烟纪律（硬闸 · N18）',
+    ssotMustContain: [
+      /同一枢纽同时只留 1 个 OPEN/,
+      /底座 PR 冒烟红，禁止叠进下一刀/,
+      /FT_SKIP_PRE_PUSH_SMOKE/,
+      /platform: 'darwin'/,
+      /batch-merge-develop-open-prs/
+    ],
+    topicSignals: [
+      /枢纽 PR/,
+      /hub.*smoke/i,
+      /并行枢纽/,
+      /红底座/
+    ],
+    mustCite: [/WORKFLOW\.md/],
+    restatementFingerprints: [
+      /同一枢纽同时只留 1 个 OPEN/,
+      /底座 PR 冒烟红/,
+      /禁止 skip 推送/
+    ],
+    restatementThreshold: 2,
+    forbiddenOutsideSsot: [
+      {
+        id: 'parallel-hub-prs-ok',
+        pattern: /(?:可以|允许)(?:两个|多条).*(?:OPEN|开放).*(?:WideIdleMoreMenu|preferenceSheetEmbed|glassCardDeck|AmbientSoundscapeUI|secondaryMenuRowRender)/,
+        note: '禁止主张同一枢纽多 OPEN 功能 PR 可并行'
+      },
+      {
+        id: 'skip-pre-push-on-red-smoke',
+        pattern: /FT_SKIP_PRE_PUSH_SMOKE.*(?:功能|fix|产品)/,
+        note: '禁止主张功能 PR 在本地冒烟红时 skip 推送'
+      }
+    ]
+  },
+  {
     id: 'git-feature-merge-preview',
     title: 'feature/fix 合入 develop：研发自检 + 主干同步（非人工关单）',
     ssotPath: 'WORKFLOW.md',
@@ -593,16 +640,52 @@ export const RULE_AUTHORITY_TOPICS = [
       'focus-tiger/docs/PROCESS.md',
       'focus-tiger/docs/COLLAB.md',
       '.cursor/rules/focus-tiger-regression-lock.mdc',
-      '.cursor/rules/focus-tiger-docs.mdc'
+      '.cursor/rules/focus-tiger-docs.mdc',
+      'focus-tiger/docs/COORDINATOR_HANDBOOK.md'
     ],
     forbiddenOutsideSsot: [
       {
         id: 'default-github-hand-merge-docs',
         pattern: /(?:合入\s*`?develop`?|develop\s*PR).{0,40}(?:应当|应该|默认).{0,20}(?:请你|通知你).{0,12}(?:GitHub|网页).*合并/,
         note: '合入 develop 默认 CI 绿后合并；勿写回「默认请你上 GitHub 手合」',
-        exemptIfLineMatches: /不适用|main|禁止|除非/
+        exemptIfLineMatches: /不适用|main|禁止|除非|总管|协调员|git-coordinator-never-merge/
       }
     ]
+  },
+  {
+    id: 'git-coordinator-never-merge',
+    title: 'Grok 总管 / 协调员会话永不合并 PR（含 develop）',
+    ssotPath: 'WORKFLOW.md',
+    ssotSection: '总管会话：永不合并 PR',
+    ssotMustContain: [
+      /git-coordinator-never-merge/,
+      /总管/,
+      /永不/,
+      /gh pr merge/,
+      /COORDINATOR_HANDBOOK/,
+      /Grok 五 Bot 一律只读/
+    ],
+    topicSignals: [
+      /git-coordinator-never-merge/,
+      /总管会话：永不合并/,
+      /Grok 五 Bot 一律只读/,
+      /本机总管 Chat/
+    ],
+    mustCite: [/WORKFLOW\.md/],
+    restatementFingerprints: [
+      /永不.*gh pr merge/,
+      /待 PO 合/,
+      /Grok 五 Bot 一律只读/,
+      /本机总管 Chat/
+    ],
+    restatementThreshold: 2,
+    restatementExemptFiles: [
+      'focus-tiger/docs/RULES_INDEX.md',
+      'focus-tiger/docs/PROCESS.md',
+      'focus-tiger/docs/COORDINATOR_HANDBOOK.md',
+      'AGENTS.md'
+    ],
+    forbiddenOutsideSsot: []
   },
   {
     id: 'prod-worker-deploy',
@@ -675,6 +758,46 @@ export const RULE_AUTHORITY_TOPICS = [
         id: 'omit-base-rely-on-github-default',
         pattern: /(?:可以|允许|不妨).*(?:省略|不写)\s*`?--base`?.*(?:GitHub|默认)/,
         note: '日常 PR 须显式 --base develop；勿主张省略靠 GitHub 默认',
+        exemptIfLineMatches: /禁止|不得|必须|须/
+      }
+    ]
+  },
+  {
+    id: 'git-pr-checks-after-create',
+    title: '开 PR 后同一回合 `gh pr checks` 验收 develop Required 三项',
+    ssotPath: 'WORKFLOW.md',
+    ssotSection: '开 PR 后 · Required checks 验收',
+    ssotMustContain: [
+      /git-pr-checks-after-create/,
+      /gh pr checks/,
+      /pre-merge with develop/,
+      /task-doc-sync/,
+      /test:pr-smoke/,
+      /Expected — Waiting for status to be reported/
+    ],
+    topicSignals: [
+      /git-pr-checks-after-create/,
+      /gh pr checks/,
+      /Required checks 验收/,
+      /retrigger pull_request required checks/
+    ],
+    mustCite: [/WORKFLOW\.md/],
+    restatementFingerprints: [
+      /gh pr checks/,
+      /pre-merge with develop/,
+      /Expected — Waiting for status to be reported/
+    ],
+    restatementThreshold: 2,
+    restatementExemptFiles: [
+      'focus-tiger/docs/RULES_INDEX.md',
+      'WORKFLOW.md',
+      '.cursor/rules/focus-tiger-regression-lock.mdc'
+    ],
+    forbiddenOutsideSsot: [
+      {
+        id: 'skip-pr-checks-after-create',
+        pattern: /开 PR 后.*(?:不必|不用|无需).*(?:gh pr checks|验收.*Required)/,
+        note: '开 PR 后须同一回合验收 develop Required 三项；见 WORKFLOW.md git-pr-checks-after-create',
         exemptIfLineMatches: /禁止|不得|必须|须/
       }
     ]
@@ -2251,6 +2374,30 @@ export const RULE_AUTHORITY_TOPICS = [
     restatementExemptFiles: [
       '.cursor/rules/focus-tiger-background-network.mdc'
     ]
+  },
+  {
+    id: 'handtest-ready-urls',
+    title: '请人浏览器复测前须起 Vite 并给完整 http 测试链接',
+    ssotPath: 'WORKFLOW.md',
+    ssotSection: '浏览器复测：链接先备好（强制）',
+    ssotMustContain: [
+      /handtest-ready-urls/,
+      /测试链接（可直接点开）/,
+      /http:\/\/127\.0\.0\.1/,
+      /禁止.*去 Safari 测/
+    ],
+    topicSignals: [/handtest-ready-urls/, /测试链接（可直接点开）/],
+    mustCite: [/WORKFLOW\.md|handtest-ready-urls/],
+    restatementFingerprints: [/去 Safari 测/, /打开本地.*测/],
+    restatementThreshold: 2,
+    forbiddenOutsideSsot: [],
+    citeExemptFiles: [
+      '.cursor/rules/focus-tiger-handtest-ready-urls.mdc',
+      '.cursor/rules/focus-tiger-user-action-steps.mdc',
+      '.cursor/rules/focus-tiger-core.mdc',
+      'focus-tiger/docs/RULES_INDEX.md'
+    ],
+    restatementExemptFiles: ['.cursor/rules/focus-tiger-handtest-ready-urls.mdc']
   },
   {
     id: 'chat-openable-file-links',

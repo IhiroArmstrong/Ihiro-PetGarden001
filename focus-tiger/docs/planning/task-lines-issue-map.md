@@ -2,7 +2,8 @@
 
 > 由 2026-09-07 批量建库生成。草案 SSOT：[`task-lines-epic-draft.md`](./task-lines-epic-draft.md)。  
 > **Epic 之间不设 `blocked by`。** 仅有的真先后：#638 blocked by 审计 #648；切片 #650 blocked by #649。  
-> **#640（2026-09-10）**：意义层 SSOT `YIN_EVOLUTION.md`（莲花池降为 Visible Growth 切片，不另开 Epic）。P0 表面耦合 #643。
+> **#640（2026-09-10）**：意义层 SSOT `YIN_EVOLUTION.md`（莲花池降为 Visible Growth 切片，不另开 Epic）。P0 表面耦合 #643。  
+> **对照日期（2026-12-02 脉搏 · Asia/Shanghai）**：目录 31 条仍与 GitHub 开放 `type:epic`（#627–#647、#742、#792、#793、#888、#933、#1495–#1499）一一对应；无多出的开放 Epic，也无表内 Epic 已关闭。过期的是切片进度与「已知子任务」——落后于 2026-11 月中旬以来 develop 上的合入。**禁止**按任务号或文件名猜线后补进本表，也**禁止**回改已合 PR。本表不改任务线优先级，不关 Epic。已进版本 ≠ 完成；已合但账本未验，写「已进版本待验」，不要写成已完成。挂线口径仍以 `WORKFLOW.md` 现行要求为准（新 PR 写 `Closes #任务线`）；本轮不改 `WORKFLOW.md`、不改检查脚本。巡检所称自 2026-11-18 起大量 PR 未写 `Relates to`、以及历史 `Closes` 指向仍开放 Epic，仅作观察记入 `EPIC_COVERAGE_AUDIT.md` 2026-12-02 增补，不作为改挂线口径的依据，也不按缺 `Relates to` 把已合 PR 补进本表或标成本表必须写「未挂线」。
 
 仓库：https://github.com/IhiroArmstrong/Ihiro-PetGarden001
 
@@ -53,7 +54,7 @@
 |---|---|---|---|---|
 | 人机共修（T56–T68） | [#1495](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/1495) | [#627](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/627) 开表 · T55 契约 | `CO_PRACTICE_*` · `task-co-practice-*` | 切片 PR **`Closes #1500`–`#1506`**（见下表）；Epic 耦合可另加 `Closes #1495` |
 | Yin 数字艺术 + 寅币策略 | [#1496](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/1496) | [#632](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/632) · [#888](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/888) · [#630](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/630) | `FOCUS_COINS.md` · 行为稀缺 Brief | 运行时 `Relates to #632`；原则 `Relates to #888`；策略索引 `Relates to #1496` |
-| T54 / 90 天 / 使用证据 | [#1497](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/1497) | [#1495](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/1495) 共修对照 | `task-t54-*` | `Relates to #1497` |
+| T54 / 90 天 / 使用证据 | [#1497](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/1497) | [#1495](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/1495) 共修对照 | `task-t54-*` | `Relates to #1497`。Privacy 分享开关 / 影子流水（#1511/#1512）与 90 天（#1513/#1514）须分开写；前者已合 develop 只标「已进版本待验」，后者仍搁置。 |
 | 越来越懂你 / 读层 / T58 | [#1498](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/1498) | [#634](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/634) YPE | `pref-state-read-inventory.md` · T58 | `Relates to #1498` |
 | 进展可视化 | [#1499](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/1499) | [#640](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/640) · [#643](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/643) | `YIN_EVOLUTION.md` · Journey | `Relates to #1499` |
 | 坐的配方（ritual-recipe） | [#627](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/627) | [#628](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/628) · [#792](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/792) | `RITUAL_RECIPE_A1_SPEC.md` | `Relates to #627` |
@@ -84,14 +85,14 @@
 | 切片 | [#1509](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/1509) | 行为稀缺与数字资产原则 | #888 |
 | 切片 | [#1510](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/1510) | 付费商品与 Stripe | #630 |
 
-## 产品研究与证据 · 切片（2026-11-01 · 父 #1497）
+## 产品研究与证据 · 切片（2026-11-01 · 父 #1497；2026-12-02 备注对齐）
 
 | 类型 | Issue | 标题 | 备注 |
 |---|---|---|---|
-| 切片 | [#1511](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/1511) | T54 Privacy 分享开关 | #1434 已合 |
-| 切片 | [#1512](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/1512) | T54 影子流水 | 已合 |
-| 切片 | [#1513](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/1513) | T54 90 天预注册 | 搁置 |
-| 切片 | [#1514](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/1514) | 共修 90 天对照 | 搁置 · 未排期 |
+| 切片 | [#1511](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/1511) | T54 Privacy 分享开关 | #1434 已合 develop · **已进版本待验**（≠已完成；与 #1513/#1514 分开写） |
+| 切片 | [#1512](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/1512) | T54 影子流水 | 已合 develop · **已进版本待验**（≠已完成；本行不补猜 PR 号；与 #1513/#1514 分开写） |
+| 切片 | [#1513](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/1513) | T54 90 天预注册 | 搁置（仍与分享开关/影子流水分开） |
+| 切片 | [#1514](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/1514) | 共修 90 天对照 | 搁置 · 未排期（仍与分享开关/影子流水分开） |
 
 ## 越来越懂你 · 切片（2026-11-01 · 父 #1498）
 
@@ -249,3 +250,12 @@
 | 对照表 | 上表「人机共修 · 切片」增 **T 列 + 可点 PR 列**；Agent 扇出行改为 **`Closes #1500`–`#1506`** |
 | 脚本 | `backfill-open-pr-task-line-refs.sh --merged` 映射 #1417–#1490 等 → #1500–#1506（**17** 条已执行） |
 | 验收 | 各切片 Issue **Development / Projects Linked pull requests** 出现对应 PR；Epic #1495 仍 **OPEN** |
+
+## 对照表同步（2026-12-02 · Epic 脉搏 · 只对齐目录与 #1497 切片备注）
+
+| 步骤 | 结果 |
+|---|---|
+| 地面真相 | `gh` / 只读检索 `is:open label:type:epic` → **31** 条（#627–#647、#742、#792、#793、#888、#933、#1495–#1499），与目录一一对应；**不关**任何 Epic |
+| 切片进度 | 表内「已知子任务」仍停在 2026-11-02 及更早记录；落后于 2026-11 月中旬以来合入。不按任务号或文件名猜线补行，也不回改已合 PR |
+| #1497 | #1511/#1512 与 #1513/#1514 **保持分开**；分享开关/影子流水改为「已进版本待验」；90 天仍搁置 |
+| 优先级 | **不改**任务线优先级，不改 P1/P2 槽位 |

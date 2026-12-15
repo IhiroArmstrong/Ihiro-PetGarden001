@@ -61,6 +61,8 @@ alwaysApply: false
 
 `gh pr checks <n>` 和/或 `gh pr view <n> --json statusCheckRollup,headRefName,url`
 
+开 PR 后三项 develop Required 是否挂上，SSOT：[`WORKFLOW.md`](../../WORKFLOW.md)「开 PR 后 · Required checks 验收」（`git-pr-checks-after-create`）。本条 A2 用于 **已挂上但红** 的排查。
+
 汇报：**哪些 check 红**、对应 workflow run 链接（若有）。
 
 ### A3. 拉失败摘要（一次，结构化）

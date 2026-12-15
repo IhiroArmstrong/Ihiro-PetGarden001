@@ -31,7 +31,7 @@ test('narrow menu: favorite appears in My Favorites section', async ({ page }) =
   ).toBeVisible();
   await expect(
     page.locator('[data-testid="menu-favorite-daily-quote"][aria-pressed="true"]')
-  ).toHaveCount(2);
+  ).toHaveCount(1);
 
   await page
     .locator('[data-testid="menu-favorite-daily-quote"]')

@@ -1,11 +1,17 @@
 {
   "en": {
-    "GROWTH_JOURNEY_TRACK_HINT": "This line follows sitting minutes on this device. It is not how Yin looks."
+    "GROWTH_JOURNEY_TRACK_HINT": "This line follows sitting minutes on this device. It is not how Yin looks.",
+    "GROWTH_JOURNEY_NOT_A_LEVEL": "This is not a level. It only marks how long you have sat on this device.",
+    "GROWTH_JOURNEY_DETAIL_HERE": "You are on the line of minutes you have sat on this device."
   },
   "zh": {
-    "GROWTH_JOURNEY_TRACK_HINT": "这条线跟的是这台设备上坐过的分钟，不是寅现在长什么样。"
+    "GROWTH_JOURNEY_TRACK_HINT": "这条线跟的是这台设备上坐过的分钟，不是寅现在长什么样。",
+    "GROWTH_JOURNEY_NOT_A_LEVEL": "这不是等级，只标这台机器上坐过多少。",
+    "GROWTH_JOURNEY_DETAIL_HERE": "你现在在这条坐过的线上。"
   },
   "ja": {
-    "GROWTH_JOURNEY_TRACK_HINT": "この線は、この端末で座った分数に沿います。寅の見た目の変化ではありません。"
+    "GROWTH_JOURNEY_TRACK_HINT": "この線は、この端末で座った分数に沿います。寅の見た目の変化ではありません。",
+    "GROWTH_JOURNEY_NOT_A_LEVEL": "等級ではありません。この端末で座った時間を示すだけです。",
+    "GROWTH_JOURNEY_DETAIL_HERE": "いま、この端末で座った時間の線の上にいます。"
   }
 }

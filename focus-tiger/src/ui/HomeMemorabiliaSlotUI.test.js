@@ -30,4 +30,9 @@ describe('HomeMemorabiliaSlotUI H3', () => {
     assert.doesNotMatch(src, /for \(const row of/);
     assert.match(src, /latest/);
   });
+
+  it('hides the slot on v2 when there is no memorabilia preview', () => {
+    assert.match(src, /isHomeLayoutV2Enabled/);
+    assert.match(src, /v2EmptyShell/);
+  });
 });

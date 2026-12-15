@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { createIdleSecondaryPanelCoordinator } from './idleSecondaryPanels.js';
 
 describe('createIdleSecondaryPanelCoordinator', () => {
-  it('closes purpose, soundscape, membership, and growth cards except the opener', () => {
+  it('does not close other windows when the opener is the note panel', () => {
     const calls = [];
     const { closeIdleSecondaryPanels } = createIdleSecondaryPanelCoordinator({
       membershipUnlockUI: { close: () => calls.push('membership') },
@@ -21,11 +21,23 @@ describe('createIdleSecondaryPanelCoordinator', () => {
     });
 
     closeIdleSecondaryPanels({ except: 'soundscape' });
-    assert.deepEqual(calls, [
-      'membership',
-      'purpose',
-      'growth:none'
-    ]);
+    assert.deepEqual(calls, []);
+  });
+
+  it('opening soundscape does not close growth cards (11/27 row 3)', () => {
+    const calls = [];
+    const { closeIdleSecondaryPanels } = createIdleSecondaryPanelCoordinator({
+      membershipUnlockUI: { close: () => calls.push('membership') },
+      getOnboardingHints: () => ({
+        closePurposeCard: () => calls.push('purpose')
+      }),
+      ambientSoundscapeUI: { closeSoundPanel: () => calls.push('soundscape') },
+      closeGrowthOverlayCards: (opts) =>
+        calls.push(`growth:${opts?.except ?? 'none'}`)
+    });
+    closeIdleSecondaryPanels({ except: 'soundscape' });
+    assert.equal(calls.includes('growth:none'), false);
+    assert.equal(calls.includes('membership'), false);
   });
 
   it('passes membership through to growth close except', () => {

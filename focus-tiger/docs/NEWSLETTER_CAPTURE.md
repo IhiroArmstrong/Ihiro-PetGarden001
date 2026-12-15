@@ -5,7 +5,8 @@
 > **文案（2026-08-13 批准）**：欢迎信 + 第一封群发草稿定稿，不改字。群发仍未接线。  
 > **卡面（2026-08-15）**：`NEWSLETTER_CARD_BLURB` / `OPTIONAL` 说明定期更新会把 **known-error 修复** 与 **更好的最新版（latest release）** 发到邮箱；仍写「不是推销名单」。不改欢迎信正文。  
 > **欢迎信（2026-08-16）**：用户再提交后书面确认仍收到 From `Yin <hello@twinsology.com>`，且 Dashboard `NEWSLETTER_KV` 有 `newsletter:v1:{email}`（JSON 含 email + subscribedAt）。2026-08-15：约 18:54+08 一封进**垃圾箱**（早于 #302，属旧 `8c649d12` `waitUntil`）；约 20:54+08 第二次提交又收到一封（无 `welcomeSentAt` 重发，属设计）。await/502 仍保留。`RB-20260815-L394` 已关。TRACKER 仍「待人工测试」（退订页 / We'll keep in touch / mock / 社群外链 / 375·宽屏未书面）。  
-> **本期不做**：情境软提示（Phase 2）、Resend Audiences / 群发 UI、自动群发第一封。
+> **T114（2026-12）**：偶发 **digest** 已设计为运维 `POST /api/newsletter/digest/publish`（Bearer secret）+ 客户端 `GET /api/newsletter/digest/latest`；与站内 **NEWSLETTER-DIGEST** 同源 JSON；**每月最多 1 次**。仍 **无** Resend Audiences / 营销 UI。  
+> **本期不做**：情境软提示（Phase 2）、自动 cron 群发。
 
 ## 产品入口（已实现）
 

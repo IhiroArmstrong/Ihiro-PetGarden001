@@ -25,6 +25,7 @@ export const GLASS_GROWTH_OVERLAY_CARD_IDS = Object.freeze([
   'tip',
   'newsletter',
   'confide',
+  'daily-noticing',
   'cinema',
   'ground-exercise',
   'guided-meditation',
@@ -41,7 +42,8 @@ export const GLASS_GROWTH_OVERLAY_CARD_IDS = Object.freeze([
   'email-journey-restore',
   'practice-study',
   'quiet-together',
-  'focus-circle'
+  'focus-circle',
+  'in-app-notifications'
 ]);
 
 /**
@@ -59,6 +61,7 @@ export const MENU_PROXY_TO_GROWTH_OVERLAY_CARD_ID = Object.freeze({
   'tip-jar': 'tip',
   newsletter: 'newsletter',
   confide: 'confide',
+  'daily-noticing': 'daily-noticing',
   'zen-cinema': 'cinema',
   'ground-exercise': 'ground-exercise',
   'guided-meditation': 'guided-meditation',
@@ -70,6 +73,7 @@ export const MENU_PROXY_TO_GROWTH_OVERLAY_CARD_ID = Object.freeze({
   'help-center': 'help-center',
   'local-backup': 'local-backup',
   'co-practice-contract': 'co-practice-contract',
+  notifications: 'in-app-notifications',
   account: 'email-journey-restore',
   'practice-study': 'practice-study',
   'quiet-together': 'quiet-together',

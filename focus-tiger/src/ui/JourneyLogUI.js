@@ -12,6 +12,7 @@ import { t, getLocale, onLocaleChange } from '../locales/i18n.js';
 import {
   JOURNEY_DAILY_CARD_STILL,
   loadDailyCardStill,
+  journeyDailyCardFallbackLines,
   quoteForJourneyDailyCard,
   sameDayQuietLineText,
   saveJourneyDailyCard
@@ -388,15 +389,21 @@ export class JourneyLogUI {
     const dateKey = journeyLogDateKey(entry.at);
     const quote = quoteForJourneyDailyCard({
       dateKey,
-      sameDayQuietLine: sameDayQuietLineText(this._storage, dateKey, t)
+      sameDayQuietLine: sameDayQuietLineText(this._storage, dateKey, t),
+      fallbackLines: journeyDailyCardFallbackLines(t)
     });
     const image = await loadDailyCardStill(JOURNEY_DAILY_CARD_STILL);
+    const minutesLabel = t('JOURNEY_DAILY_CARD_MINUTES_ON_CARD').replaceAll(
+      '{n}',
+      String(Number(entry.minutes) || 0)
+    );
     const ok = await saveJourneyDailyCard({
       dateKey,
       at: entry.at,
       kind: journeyLogLineKind(entry),
       minutes: entry.minutes,
       quote,
+      minutesLabel,
       image
     });
     button.disabled = false;

@@ -8,7 +8,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { HELP_CENTER_BESIDE_GLYPH } from './helpCenterBesideGlyph.js';
+import {
+  HELP_CENTER_BESIDE_GLYPH,
+  HELP_CENTER_BESIDE_GLYPH_PX
+} from './helpCenterBesideGlyph.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const hints = readFileSync(join(here, 'OnboardingHintsUI.js'), 'utf8');
@@ -25,6 +28,20 @@ test('wide Idle mounts Help Center chrome to the right of ?', () => {
   assert.match(hints, /unpinHelpChromeAboveOverlay/);
 });
 
+test('v2 home skips pinning legacy ? / Help Center chrome to body', () => {
+  assert.match(hints, /from '\.\/homeLayoutV2Switch\.js'/);
+  assert.match(
+    hints,
+    /pinHelpChromeAboveOverlay\(\) \{[\s\S]*?if \(isHomeLayoutV2Enabled\(\)\) return;/
+  );
+  assert.match(
+    hints,
+    /body:has\(#help-center:not\(\[hidden\]\)\) \.weekly-practice-heatmap-cluster/
+  );
+  assert.match(hints, /body\.ft-purpose-pinned \.onboarding-hint-help/);
+  assert.doesNotMatch(hints, /body:not\(\.ft-home-layout-v2\):has\(#help-center/);
+});
+
 test('narrow ActionBar mounts Help Center chrome beside ?', () => {
   assert.match(shell, /id="ft-narrow-help-center-btn"/);
   assert.match(shell, /data-proxy="help-center-beside"/);
@@ -38,11 +55,14 @@ test('Help Center beside ? uses compass glyph (not book)', () => {
   assert.match(shell, /from '\.\/helpCenterBesideGlyph\.js'/);
 });
 
-test('Help Center compass glyph is centered in the round chrome (regression)', () => {
+test('row 13: compass ring fills the agreed 32px slot inside the round button', () => {
   assert.match(hints, /\.onboarding-hint-help-center \.onboarding-hint-help__glyph/);
   assert.match(hints, /margin: 0;/);
-  assert.match(hints, /width: 22px/);
+  assert.match(hints, /HELP_CENTER_BESIDE_GLYPH_PX/);
   assert.match(shell, /#ft-narrow-help-center-btn/);
   assert.match(shell, /align-items: center/);
-  assert.match(shell, /\.ft-narrow-help-center-glyph[\s\S]*width: 22px/);
+  assert.match(shell, /HELP_CENTER_BESIDE_GLYPH_PX/);
+  assert.match(HELP_CENTER_BESIDE_GLYPH, /viewBox="10 10 52 52"/);
+  assert.equal(HELP_CENTER_BESIDE_GLYPH_PX, 32);
+  assert.match(HELP_CENTER_BESIDE_GLYPH, /<circle cx="36" cy="36" r="24"/);
 });

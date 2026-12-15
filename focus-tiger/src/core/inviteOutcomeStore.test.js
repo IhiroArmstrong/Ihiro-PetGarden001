@@ -82,6 +82,21 @@ describe('inviteOutcomeStore', () => {
   });
 
 
+  it('records next-practice invite kind (T107)', () => {
+    withMockLocalStorage(() => {
+      assert.equal(
+        recordInviteOutcome(
+          INVITE_OUTCOME_KINDS.NEXT_PRACTICE,
+          INVITE_OUTCOME_VALUES.DISMISSED,
+          1000
+        ),
+        true
+      );
+      const rows = readInviteOutcomeRecords();
+      assert.equal(rows.at(-1).kind, INVITE_OUTCOME_KINDS.NEXT_PRACTICE);
+    });
+  });
+
   it('records work-end invite kind (T61)', () => {
     withMockLocalStorage(() => {
       assert.equal(

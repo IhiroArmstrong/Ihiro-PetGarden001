@@ -1,6 +1,8 @@
 name: menu-full-reachability
 
-# Idle menu full walk (wide ⋯ → narrow drawer). Not a develop Required check.
+# Idle menu full walk — 12/8 gate is wide ⋯ only (`npm run test:e2e:menu-reachability`).
+# Narrow drawer: `npm run test:e2e:menu-reachability:narrow` (FT_EXPLORE_INCLUDE_NARROW=1).
+# Not a develop Required check.
 # Not in PR smoke, even when menu paths change (shared-page flake amplifier).
 # Runs: nightly, every push to develop, and workflow_dispatch.
 # SSOT: focus-tiger/docs/PR_SMOKE_FAILURE_CLASSES.md

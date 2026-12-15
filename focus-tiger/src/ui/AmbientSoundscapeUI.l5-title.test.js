@@ -20,4 +20,13 @@ describe('AmbientSoundscapeUI L5 volume tips', () => {
     assert.doesNotMatch(src, /volumeLabel\?\.setAttribute\('title'/);
     assert.doesNotMatch(src, /chimeVolumeLabel\?\.setAttribute\('title'/);
   });
+
+  it('keeps a user-opened note panel when focusing ends (11/27 row 17)', () => {
+    const src = readFileSync(join(here, 'AmbientSoundscapeUI.js'), 'utf8');
+    assert.match(src, /canOfferPracticeVoice/);
+    assert.match(
+      src,
+      /if \(!this\._sessionActive && !this\._narrowForcedPanel\)/
+    );
+  });
 });

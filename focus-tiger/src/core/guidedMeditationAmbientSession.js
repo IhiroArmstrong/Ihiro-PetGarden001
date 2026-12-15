@@ -3,6 +3,9 @@
  * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
  */
 
+import { getLiveInAppNotificationService } from './inAppNotificationLiveService.js';
+import { wireGuidedMedNewNotification } from './inAppNotificationWiring.js';
+
 /**
  * @param {{ isAudiblePlaying?: () => boolean } | null | undefined} ctrl
  * @returns {boolean}
@@ -59,7 +62,13 @@ export function createGuidedMeditationUIHandlers(ctx) {
   const getAmbientSoundscapeUI = () => globalThis.__ambientSoundscapeUI;
   return {
     onClose: () => syncIdleYinTap(),
-    onPracticeDay: (payload) => noteGuidedMeditationPracticeDay(payload),
+    onPracticeDay: (payload) => {
+      noteGuidedMeditationPracticeDay(payload);
+      wireGuidedMedNewNotification(
+        getLiveInAppNotificationService(),
+        payload?.lessonId
+      );
+    },
     getAmbient: () => bootAmbientHints.ambientSoundscape,
     shouldOfferMusic: () =>
       shouldOfferGuidedMeditationMusic(bootAmbientHints.ambientSoundscape),

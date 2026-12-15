@@ -33,7 +33,7 @@ export function createFocusCoinsDurationHint({ search = '' } = {}) {
   hint.dataset.focusCoinsDurationHint = '1';
   hint.style.cssText =
     'margin:0 0 12px;font-size:11px;line-height:1.45;color:#8b7355;text-align:center;font-weight:400;';
-  hint.textContent = t('focus_coins.duration_hint');
+  hint.textContent = t('FOCUS_COINS_DURATION_HINT');
   return hint;
 }
 

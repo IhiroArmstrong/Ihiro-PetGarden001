@@ -52,6 +52,8 @@ import {
   setBreathStableAwaitingVoteFromChip,
   setCompanionStableAwaitingVoteFromPick
 } from './core/stableBreathCompanionPrefs.js';
+import { wrapGroundExerciseOnSelect, openFiveMomentsWithLastPractice, bindHomeLayoutV2MicroRitualFromMain, registerHomeLayoutV2Phase2Stores, resolveHomeLayoutV2Phase2EligibleMinutes } from './core/homeLayoutV2PracticeHooks.js';
+import { wireHomeLayoutV2LeftColumnIntegrations } from './ui/homeLayoutV2LeftWire.js';
 import {
   applyCoPracticeContinueSlotConfig,
   resolveCoPracticeContinueSlot
@@ -128,6 +130,7 @@ import {
 } from './core/immersivePresenceSupport.js';
 import { IdleCompanionPipUI } from './ui/IdleCompanionPipUI.js';
 import { createIdleChromeFacade } from './core/createIdleChromeFacade.js';
+import { installInAppNotificationFromMain } from './ui/inAppNotificationBoot.js';
 import {
   WeeklyPracticeHeatmap,
   WEEKLY_PRACTICE_HEATMAP_DAYS
@@ -251,7 +254,9 @@ import {
   installGlassCardDeck
 } from './ui/glassCardDeck.js';
 import { openThoughtDropMemoryPanel } from './ui/openThoughtDropMemoryPanel.js';
-import { assertGlassGrowthOverlayCardOrder } from './core/glassGrowthOverlayCardRegistry.js';
+import { buildGlassGrowthOverlayCards } from './core/buildGlassGrowthOverlayCards.js';
+import { DailyNoticingUI } from './ui/DailyNoticingUI.js';
+import { resolveDailyNoticingMenuClick } from './core/dailyNoticing/dailyNoticingMenuClick.js';
 import { startFocusCircleOnlinePresence } from './core/focusCircleOnline.js';
 import { GrowthJourneyDetailUI } from './ui/GrowthJourneyDetailUI.js';
 import { PresenceSignalsPanelUI } from './ui/PresenceSignalsPanelUI.js';
@@ -348,9 +353,9 @@ import { syncFocusCircleIdleObserverPeek } from './core/focusCircleIdleSchedule.
 import {
   bindFocusCircleWitnessPageHide,
   clearFocusCircleWitnessSnapshot,
-  isWitnessEligibleSession,
   peekFocusCircleWitness,
   rememberRespondedTraceId,
+  shouldOfferWitnessLeaveAfterRise,
   resetFocusCircleWitnessSessionPrompt,
   scheduleFocusCircleWitnessPeek,
   setFocusCircleWitnessBusyProbe
@@ -1346,8 +1351,7 @@ async function init() {
   const voiceCommandUndoToast = new VoiceCommandUndoToast(
     document.getElementById('ui-overlay')
   );
-  // E2E / lab: show bottom wellness toast without waiting for wall-clock late night.
-  window.__mindfulToast = mindfulToast;
+  window.__mindfulToast = mindfulToast; const inAppNotifications = installInAppNotificationFromMain({ idleChrome, stateManager, mindfulToast, toastPlacement: MINDFUL_TOAST_PLACEMENT_ACKNOWLEDGE });
   window.__voiceCommandUndoToast = voiceCommandUndoToast;
   /** Phase 2a Lab + Phase 2b 产品冷启动共用 */
   flowerBlowWelcomeBubble = new FlowerBlowWelcomeBubbleUI(
@@ -2108,6 +2112,8 @@ async function init() {
   let pendingInviteOutcomeKind = null;
   /** @type {GroundExerciseChoiceUI | null} */
   let groundExerciseChoiceUI = null;
+  /** @type {DailyNoticingUI | null} */
+  let dailyNoticingUI = null;
   /** @type {GuidedMeditationUI | null} */
   let guidedMeditationUI = null;
 
@@ -2315,15 +2321,17 @@ async function init() {
     }
   });
   groundExerciseChoiceUI = new GroundExerciseChoiceUI(overlayRoot, {
-    onSelect: (route) => {
+    onSelect: wrapGroundExerciseOnSelect((route) => {
       groundExerciseChoiceUI?.close();
       recoverResetPracticeUI?.show(route);
-    },
+    }),
     onClose: () => syncIdleYinTap()
   });
+  dailyNoticingUI = new DailyNoticingUI(overlayRoot, { onClose: () => syncIdleYinTap() });
   guidedMeditationUI = new GuidedMeditationUI(overlayRoot, createGuidedMeditationUIHandlers({ bootAmbientHints, idleChrome, noteGuidedMeditationPracticeDay, syncIdleYinTap }));
   window.__recoverResetPractice = recoverResetPracticeUI;
   window.__groundExerciseChoice = groundExerciseChoiceUI;
+  window.__dailyNoticingCard = dailyNoticingUI;
   window.__guidedMeditation = guidedMeditationUI;
 
   function recordInviteOutcomeForSession(kind, outcome, ts) {
@@ -2599,7 +2607,7 @@ async function init() {
   }
 
   function maybeOfferWitnessLeave(elapsedSeconds) {
-    if (!isWitnessEligibleSession(elapsedSeconds)) return;
+    if (!shouldOfferWitnessLeaveAfterRise(elapsedSeconds)) return;
     focusCircleWitnessLeaveUI.scheduleLeaveOffer();
   }
 
@@ -2825,114 +2833,37 @@ async function init() {
   /** @type {string[]} */
   const glassOpenOrder = [];
   // Built on close, not at startup. Support modal is created later in init.
-  const glassOverlayCards = () => {
-    const cards = [
-      { id: 'support', ui: bootMomentHosts.supportYinModalUI, close: () => bootMomentHosts.supportYinModalUI.close() },
-      { id: 'quote', ui: dailyZenQuoteCardUI, close: () => dailyZenQuoteCardUI.close() },
-      {
-        id: 'contemplative-inquiry',
-        ui: contemplativeInquiryUI,
-        close: () => contemplativeInquiryUI.close()
-      },
-      {
-        id: 'mustard-seed',
-        ui: mustardSeedSealCardUI,
-        close: () => mustardSeedSealCardUI.close()
-      },
-      {
-        id: 'practice-imprint',
-        ui: practiceImprintCardUI,
-        close: () => practiceImprintCardUI.close()
-      },
-      // Surface off: omit from glass growth deck — registration breaks
-      // Arrival keepQuickStart (scenario-a e2e) via closeGrowthOverlayCards.
-            ...(CO_PRACTICE_GIFT_ART_SURFACE_ENABLED
-        ? [
-            {
-              id: 'co-practice-gift-art',
-              ui: coPracticeGiftArtCardUI,
-              close: () => coPracticeGiftArtCardUI.close()
-            }
-          ]
-        : []),
-      {
-        id: 'wallpapers',
-        ui: digitalWallpapersCardUI,
-        close: () => digitalWallpapersCardUI.close()
-      },
-      {
-        id: 'art-collection',
-        ui: artCollectionPanelUI,
-        close: () => artCollectionPanelUI.close()
-      },
-      { id: 'sanctuary', ui: sanctuaryUnlockUI, close: () => sanctuaryUnlockUI.close() },
-      {
-        id: 'membership',
-        ui: membershipUnlockUI,
-        close: () => membershipUnlockUI.close()
-      },
-      { id: 'tip', ui: tipJarUI, close: () => tipJarUI.close() },
-      {
-        id: 'newsletter',
-        ui: newsletterCaptureUI,
-        close: () => newsletterCaptureUI.close()
-      },
-      { id: 'confide', ui: confideToYinUI, close: () => confideToYinUI.close() },
-      { id: 'cinema', ui: zenCinemaCardUI, close: () => zenCinemaCardUI.close() },
-      {
-        id: 'ground-exercise',
-        ui: groundExerciseChoiceUI,
-        close: () => groundExerciseChoiceUI?.close()
-      },
-      {
-        id: 'guided-meditation',
-        ui: guidedMeditationUI,
-        close: () => guidedMeditationUI?.close()
-      },
-      { id: 'moments', ui: bootMomentHosts.fiveMomentsCompassUI, close: () => bootMomentHosts.fiveMomentsCompassUI.close() },
-      {
-        id: 'cold-start-goal',
-        ui: coldStartGoalCardUI,
-        close: () => coldStartGoalCardUI.close()
-      },
-      { id: 'journey', ui: journeyLogUI, close: () => journeyLogUI.close() },
-      { id: 'help-center', ui: helpCenterUI, close: () => helpCenterUI.close() },
-      {
-        id: 'growth-journey',
-        ui: growthJourneyDetailUI,
-        close: () => growthJourneyDetailUI?.close()
-      },
-      {
-        id: 'presence',
-        ui: presenceSignalsPanelUI,
-        close: () => presenceSignalsPanelUI.close()
-      },
-      {
-        id: 'yin-memory',
-        ui: yinPersonalMemoryUI,
-        close: () => yinPersonalMemoryUI.close()
-      },
-      { id: 'yin-coin', ui: yinCoinPanelUI, close: () => yinCoinPanelUI?.close() },
-      ...preferenceBackupPanels.overlayCards,
-      {
-        id: 'practice-study',
-        ui: practiceStudyConsentPanelUI,
-        close: () => practiceStudyConsentPanelUI.closePanel()
-      },
-      {
-        id: 'quiet-together',
-        ui: quietTogetherPanelUI,
-        close: () => quietTogetherPanelUI.closePanel()
-      },
-      {
-        id: 'focus-circle',
-        ui: focusCirclePanelUI,
-        close: () => focusCirclePanelUI.closePanel()
-      }
-    ];
-    assertGlassGrowthOverlayCardOrder(cards.map((card) => card.id));
-    return cards;
-  };
+  const glassOverlayCards = () =>
+    buildGlassGrowthOverlayCards({
+      bootMomentHosts,
+      dailyZenQuoteCardUI,
+      contemplativeInquiryUI,
+      mustardSeedSealCardUI,
+      practiceImprintCardUI,
+      coPracticeGiftArtCardUI,
+      digitalWallpapersCardUI,
+      artCollectionPanelUI,
+      sanctuaryUnlockUI,
+      membershipUnlockUI,
+      tipJarUI,
+      newsletterCaptureUI,
+      confideToYinUI,
+      dailyNoticingUI,
+      zenCinemaCardUI,
+      groundExerciseChoiceUI,
+      guidedMeditationUI,
+      coldStartGoalCardUI,
+      journeyLogUI,
+      helpCenterUI,
+      growthJourneyDetailUI,
+      presenceSignalsPanelUI,
+      yinPersonalMemoryUI,
+      yinCoinPanelUI,
+      preferenceBackupPanels,
+      practiceStudyConsentPanelUI,
+      quietTogetherPanelUI,
+      focusCirclePanelUI
+    });
 
   function closeGrowthOverlayCards({ except = null } = {}) {
     installGlassCardDeck(document);
@@ -3021,7 +2952,6 @@ async function init() {
       freezeUntilCrossFadeEnds: true
     });
   }
-
 
   function maybeToastColdStartDirectSitHint() {
     const local = typeof localStorage !== 'undefined' ? localStorage : null;
@@ -3346,7 +3276,7 @@ async function init() {
       search: location.search
     });
   }
-  const lotusPondStore = new LotusPondStore();
+  const lotusPondStore = new LotusPondStore();registerHomeLayoutV2Phase2Stores({wide:idleChrome.wide,lotusPondStore,practiceDaysStore,dailyCompletionStore});
   growthJourneyDetailUI = new GrowthJourneyDetailUI(
     document.body,
     withIdleOverlayOccupancySync({
@@ -3360,8 +3290,6 @@ async function init() {
       getPracticeDates: () => practiceDaysStore.getPracticedDateKeys()
     })
   );
-  // T63 · contract surface is under ⋯ Preferences.
-  // Wire after reminder / work-end panels exist.
   wireCoPracticeContractRuntime(preferenceBackupChrome, {
     reminderPreferenceUI,
     workEndPreferenceUI,
@@ -3371,7 +3299,7 @@ async function init() {
   const lotusPondRuntime = new LotusPondRuntime({
     store: lotusPondStore,
     incenseGreeting
-  });
+  }); inAppNotifications.attachLotusPondRuntime(lotusPondRuntime);
   lotusPondRuntime.attach(growthJourneyDetailUI.lotusRow);
   lotusPondRuntime.boot();
   subscribePracticeDataImported(() => {
@@ -3524,6 +3452,7 @@ async function init() {
       closeGrowthOverlayCards({ except: 'art-collection' });
       artCollectionPanelUI.reveal();
     },
+    onGiftArtOpen: (pieceId) => { pendingGiftArtPieceId = pieceId || pendingGiftArtPieceId; giftArtPreviewOnly = true; closeGrowthOverlayCards({ except: 'co-practice-gift-art' }); coPracticeGiftArtCardUI.open({ pieceId }); },
     onMessage: (message) =>
       mindfulToast.show(message, { placement: 'center' }),
     getMemorialRows: () => {
@@ -3994,11 +3923,10 @@ async function init() {
       const result = mod.runCoPracticeGiftArtJoinFourScenes();
       return { ...result, allPass: mod.fourScenesAllPass(result) };
     };
-    window.__coPracticeGiftArtPreviewCard = (pieceId = 'mountain-boat-tray') => {
-      giftArtPreviewOnly = true;
-      coPracticeGiftArtCardUI.open({ pieceId });
-      return { pieceId, wroteGrant: false };
-    };
+    window.__coPracticeGiftArtPreviewCard = (pieceId = 'mountain-boat-tray') => (
+      giftArtPreviewOnly = true,
+      coPracticeGiftArtCardUI.open({ pieceId }),
+      { pieceId, wroteGrant: false });
   }
 
   let hasEndedAnySession = false;
@@ -4077,6 +4005,7 @@ async function init() {
       zenCinemaCardUI?.isOpen?.() === true ||
       presenceSignalsPanelUI?.isOpen?.() === true ||
       confideToYinUI?.isOpen?.() === true ||
+      dailyNoticingUI?.isOpen?.() === true ||
       groundExerciseChoiceUI?.isOpen?.() === true ||
       guidedMeditationUI?.isOpen?.() === true ||
       bootMomentHosts.fiveMomentsCompassUI?.isOpen?.() === true ||
@@ -4141,6 +4070,7 @@ async function init() {
       flowerWelcomeVisible: flowerBlowWelcomeBubble?.isOpen?.() === true,
       welcomeSequencePlaying: isWelcomeFirstPaintPlaying(),
       confideOpen: window.__confideToYin?.isOpen?.() === true,
+      dailyNoticingOpen: window.__dailyNoticingCard?.isOpen?.() === true,
       journeyOpen: window.__journeyLog?.isOpen?.() === true,
       helpCenterOpen: window.__helpCenter?.isOpen?.() === true,
       growthJourneyDetailOpen:
@@ -4974,6 +4904,7 @@ async function init() {
       closeGrowthOverlayCards({ except: 'ground-exercise' });
       groundExerciseChoiceUI?.open();
     },
+    onMicroRitual: bindHomeLayoutV2MicroRitualFromMain({ stateManager, STATES, bootAmbientHints, beginMicroRitualChrome, microRitualUI: () => bootHonestyCompanion.microRitualUI, resyncSessionChrome, syncOnboardingAutoHints }),
     onGuidedMeditation: () => {
       if (!isGuidedMeditationAvailable()) return;
       const action = resolveGuidedMeditationMenuClick({
@@ -4993,10 +4924,7 @@ async function init() {
       closeGrowthOverlayCards({ except: 'guided-meditation' });
       guidedMeditationUI?.open();
     },
-    onFiveMoments: () => {
-      closeGrowthOverlayCards({ except: 'moments' });
-      bootMomentHosts.fiveMomentsCompassUI.open({ markSeenOnOpen: true });
-    },
+    onFiveMoments: () => { closeGrowthOverlayCards({ except: 'moments' }); openFiveMomentsWithLastPractice(bootMomentHosts.fiveMomentsCompassUI); },
     onJourneyLog: () => {
       closeGrowthOverlayCards({ except: 'journey' });
       journeyLogUI.open();
@@ -5012,6 +4940,28 @@ async function init() {
     onConfide: () => {
       closeGrowthOverlayCards({ except: 'confide' });
       confideToYinUI.open();
+    },
+    onDailyNoticing: () => {
+      const action = resolveDailyNoticingMenuClick({
+        focusing: stateManager.state === STATES.FOCUSING,
+        honestyBusy:
+          typeof window.__honestyCheckInUI?.phase === 'string' &&
+          window.__honestyCheckInUI.phase !== 'hidden',
+        breathBusy: window.__microRitualUI?.isOpen?.() === true,
+        recoverBusy: recoverResetPracticeUI?.isVisible?.() === true,
+        confideBusy: window.__confideToYin?.isOpen?.() === true,
+        reflectionBusy: window.__reflectionMoment?.isOpen?.() === true,
+        arrivalBusy: window.__arrivalPractice?.isOpen?.() === true
+      });
+      if (action === 'busy') {
+        mindfulToast.show(t('DAILY_NOTICING_BUSY_HINT'), {
+          placement: MINDFUL_TOAST_PLACEMENT_ACKNOWLEDGE,
+          visibleMs: 4_500
+        });
+        return;
+      }
+      closeGrowthOverlayCards({ except: 'daily-noticing' });
+      dailyNoticingUI?.open();
     },
     onZenCinema: () => {
       closeGrowthOverlayCards({ except: 'cinema' });
@@ -5279,6 +5229,7 @@ async function init() {
     }
   }, { HintsUI: OnboardingHintsUI });
   onboardingHintHost.hints = bootAmbientHints.onboardingHints;
+  wireHomeLayoutV2LeftColumnIntegrations({ growthJourneyDetailUI, helpCenterUI, getOnboardingHints: () => bootAmbientHints.onboardingHints, openHelpCenterFromChrome });
   const { closeIdleSecondaryPanels } = createIdleSecondaryPanelCoordinator({
     membershipUnlockUI,
     getOnboardingHints: () => onboardingHintHost.hints,
@@ -7490,7 +7441,7 @@ async function init() {
       // Hide during Focusing / overlays / micro-ritual.
       visible: growthJourneyDetailAllowed,
       days: practiceDaysStore.getLastNDays(WEEKLY_PRACTICE_HEATMAP_DAYS),
-      eligibleMinutes: lotusPondStore.getScoreEligibleLifetimeMinutes(),
+      eligibleMinutes: resolveHomeLayoutV2Phase2EligibleMinutes() ?? lotusPondStore.getScoreEligibleLifetimeMinutes(),
       stageFloor: readGrowthJourneyStageFloor(globalThis.localStorage)
     });
     workEndPreferenceUI?.setVisible?.(idlePreferenceChromeVisible);
@@ -7700,4 +7651,6 @@ async function init() {
 init().catch((error) => {
   console.error('初始化失败:', error);
 });
+
+
 

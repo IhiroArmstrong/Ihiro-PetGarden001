@@ -39,6 +39,7 @@
 | `focus-tiger.practice-days.v1` | `PracticeDaysStore` | 近日同坐（最多 **90** 条）；条目 `{ date, totalMinutes }`（见 §1.2）；HUD `streak-meter` + Idle `#weekly-practice-heatmap`（`getLastNDays`）；计时 / Honesty / **微仪式**经 `markToday(minutes)`；无断签惩罚文案。与 DailyCompletion **分 key**。**不足以**作为莲花池终身累计（窗口会滚掉）。**QA（仅 dev 或 `FT_QA_BOOT=1` 构建）**：`?qaSeedStreak=N` 启动时覆盖为本日前 N 日（不含今天；默认每天 25 分，可用 `qaSeedMinutes`）；见 `qaPracticeSeed.js`。**生产构建剔除**（`build:verify-no-qa-boot`）。**只读消费者**：Support Modal 请茶优先（与莲花分钟并上；有练习日则不再 Tea 打头） |
 | `focus-tiger.lotus-pond.v1` | `LotusPondStore` | **独立只增**终身练习分钟 `{ lifetimeMinutes }`；可见朵数 `min(earned, 12)`。计时 / Honesty / 微仪式与 `markToday` **同一钩**写入，**不**走付费 RitualFlow、**不**走未达标 Rise。**QA（仅 dev 或 `FT_QA_BOOT=1` 构建）**：`?qaLotusBlooms=N`。**生产构建剔除**。**本地** Backup & restore 文件（schema v6）含整份莲花 JSON，计入分钟一起走。**云端**练习备份 v2 含莲花（不含本机导出文件里的 `growthJourneyStageFloor` 嵌入字段）。贴图：一炷香 `/textures/lotus.png`。**可见花（2026-10-11）**：画在 Where you are `#growth-journey-lotus-row`（最多 12 朵横排）；Idle `#sprite-overlay` **不再**种植。**只读消费者**：Support Modal 请茶优先（`lifetimeMinutes > 0` 则 Sanctuary 打头） |
 | `focus-tiger.growth-journey-stage.v1` | `growthJourneyStage` | 已到达的最高阶段 `{ highestStage }`。只升不降。本机导出时挂在莲花对象上，导入取较大值后写回此键。**云端**练习备份 v2 含此键（独立字段，不嵌在莲花 JSON 里）。不进分数，不展示给他人。 |
+| `focus-tiger.growth-state.v1` | `growthStateStore` / `readGrowthStateV1` | T108：**授权成长目标**（须先勾选本机保存同意）+ `derivedSuppress` 标记；**禁止**写入倾诉/日记原文。只读聚合字段见 `growthStateV1.js` 白名单。**本地**练习备份 schema v9 导出；**不上云**。 |
 | `focus-tiger.milestone-glow.v1` | `MilestoneGlowStore` | 已播里程碑节点记录 `{ records: [{ id, origin?, journey_id?, rarity_basis? }] }`（legacy `played[]` 仍可读）；只增不减；占位字段暂不接 UI / 判定。**QA（仅 dev 或 `FT_QA_BOOT=1` 构建）**：带 `qaSeedStreak` 时默认清本 key（`qaKeepMilestones=1` 可保留）；亦可单独 `qaResetMilestones=1` |
 | `focus-tiger.ritual-completions.v1` | `RitualCompletionStore` | 进阶 RitualFlow（Morning / Emotional Reset / Work Transition）完成记录；**不**走 MicroRitual / Focus / Journey Log / Reflection |)
 | `focus-tiger.honesty-bridge.v1` | `HonestyBridgeStore` | 桥接 CTA 诊断标记（不限次出现）；场景 D·N |
@@ -81,6 +82,7 @@
 | `focus-tiger.ambient-nudge.seen.v1` | `AmbientSoundscapeUI` | Ambient 首次轻提示已读 |
 | `focus-tiger.ambient-pref.v1` | `AmbientSoundscapeController` | 背景音乐开关偏好 + 上次曲目（**Idle / 冷启动**默认关 / opt-in；曲目默认 Mer-Ka-Ba；可含 `user-*`）。**开坐**（Focusing `startSittingMusic` / Breath `playTrackEphemeral`）自动播但不把 `enabled:true` 写回此 key；**本地** Backup & restore v2 白名单（不含 IndexedDB 上传 blobs） |
 | `focus-tiger.awaken-check-ins.v1` | `awakenCheckInStore` / T52 觉照微打卡 | 本机 `{ sessionId, ts, label, phase }` 环缓（顺 / 乱 / 倦）；**不**上传、**不进**练习云备份；DEV 重置须清 |
+| `focus-tiger.adaptive-next-practice.v1` | `adaptiveNextPractice` / T107 下一练建议 | 本机上次建议 `{ lastOfferId, lastOfferTs, lastLabel, lastMinutes }`；结束打卡后 chip 回显；**不**上传、**不进** T54 / 练习云备份；DEV 重置须清 |
 | `focus-tiger.companion-channel-recent-ids.v1` | `companionChannelCopyPicker` | 四通道句包最近模板 id 环 `{ [channelId]: { [subtypeId]: { [locale]: string[] } } }`。**不进** T54 研究分享、练习云备份、本地 Backup 导出。`overlayLive` 关时开口仍走冻表，不写此键。删除全部本地数据须清 |
 | `focus-tiger.session-cues.v1` | `sessionCuePreference` + `SessionCueController` + Soundscape | 开始/结束铃总开关（**默认关** · T39）；已写盘布尔值不强制改；**间隔节奏** `sessionIntervalMs`：`0`（默认）/ `180000` / `300000`（不跟总开关绑死）；**觉察卡** `focusAwarenessCardEnabled`（默认开，可单独关）；**Focusing 与 Breath practice 共用**；音量跟 Soundscape volume bar（默认 0.45）再乘 **0.5 相对增益**（瞬态磬不得按 HTMLAudio 1.0 或与音乐同一数字就当「一样响」）；资产 `/audio/cues/`；**不**走 Ambient entitlement / Sound Gate；**本地** Backup & restore v2 白名单 |
 | `focus-tiger.system-tts-pref.v1` | `systemTtsPreference` + Soundscape Voice 块 + `systemTtsAnnouncements` + `guidedMeditationSpeech`（见 `audioConsumerRegistry`） | 全局系统播报开关（**默认关**）；Electron 音符面板 Voice 块（**非**独立 `#system-tts-preference`）；练习引导句、专注达标结束、引导冥想逐步语音；**不**控制 Confide / Thought Drop 朗读；**本地** Backup & restore v2 白名单 |
@@ -113,6 +115,10 @@
 | `focus-tiger.five-moments-compass-seen.v1` | `fiveMomentsCompassGate` / `FiveMomentsCompassUI` | Compass 首卡 / 指南已读（`'1'`）；⋯ /「?」打开亦 mark；DEV 重置清 |
 | `focus-tiger.wellness-disclaimer-seen.v1` | `wellnessDisclaimerGate` / `OnboardingHintsUI` | Wellness 非诊疗已读（`'1'`）；点「?」打开简介 / Sit / QA Got it 亦 mark；默认**不**自动出首卡；`?wellnessFirst=1` 强制 QA 卡；DEV 重置清 |
 | `focus-tiger.confide-consent.v1` | `confideConsent` / `ConfideToYinUI` | Chat with Yin 首次强制勾选（item1 / item2 / 满 18 岁、`consentVersion`、`textHash`、locale）。**不进**练习备份导出；DEV 重置清；日语入口仍隐藏但守卫与文案齐全 |
+| `focus-tiger.growth-journal.v1` | `growthJournalStore` / `ConfideToYinUI` | T106 本机成长日记原文 `{ entries: { at, source, text }[] }`。**不进**练习备份导出 / 云快照；**禁止**进生成路径；危机场次不写；DEV 重置清 |
+| `focus-tiger.growth-journal-consent.v1` | `growthJournalStore` / `ConfideToYinUI` | T106 Keep / Not now：`{ status: unset\|granted\|declined, at? }`。**不进**练习备份；DEV 重置清 |
+| `focus-tiger.inner-mirror.v1` | `innerMirrorStore` / `ConfideToYinUI` | T109 Inner Mirror 点过「留下」的非危机原文 `{ entries, themeMarks, changeMoments }`。周回看只读规则键次数；**不进**练习备份 / 研究共修 / 云快照；危机不写；忘掉真删六处；挂载开关默认关；DEV 重置清 |
+| `focus-tiger.home-layout-v2.v1` | `homeLayoutV2` / `HomeThreeZoneUI` | 首页 v2：**默认开**（PO 2026-12-12）。`'0'`=持久关旧版 v1；`'1'`=显式开。`?homeLayout=off` / `v1` 当次关。**不进**练习备份 / 云快照；DEV 重置清 |
 | `focus-tiger.moment-whispers-seen.v1` | `momentWhispersGate` / `MomentWhisperUI` | Moment Whisper 各键已见 `{ arrive?, focus?, recover?, transition?, reflect? }`；一生一次；Transition 暂不 play |
 | `focus-tiger.practice-paper-hidden.v1` | `practicePaperFacts` / `GrowthJourneyDetailUI` | 练习观察纸隐藏逃生舱。缺省=显示。值 `'1'`=隐藏。只影响成长旅程详情下半部（节奏句 + Sit & Breath 卡 + 免责）。**不进**练习备份。读写须 `try/catch`；读失败按显示。 |
 | `focus-tiger.journey-log.v1` | `journeyLogGate` / `JourneyLogUI` / `journeyPracticeMemory` | Journey Log 本地 `{ entries: { at, minutes, arrive, reflect, insightSpark? }[], memories?: { kind, id, at, dateKey? }[], sourcesSeen?: string[] }`（Tea Log 模式；上限约 30；**非** HealthKit；与 tip-jar / Sanctuary / `practiceBadgeAward` **零耦合**）。`entries` 写入：正式 Focus Rise 后 Reflection 关闭，**或** Breath practice 完成且 Reflection 关闭（chip 分钟、`arrive: false`）。Honesty / RitualFlow **不**写 entry。`memories` / `sourcesSeen`（Yin Evolution P0）：baseline 练习完成后 `syncJourneyPracticeMemories` 静默追加见证记忆与来源 variety；打开 Journey 时 `reconcileJourneyPracticeMemoriesFromHistory` 回填老用户；**presentation only**，非 unlock-gate / 非 scoreFormula 消费者。`insightSpark` 仅在当场打开 Quiet Line 且当日句来自洞察种子池时为 `true`；缺省降级为无标记。**本地导入成功**后 `dispatchPracticeDataImported`（`ft:practice-data-imported`）：`JourneyLogUI` 重读列表；`WeeklyPracticeHeatmap.bindPracticeImportRefresh` 重绘 7 格；`NarrowIdleShell` **microtask** 再克隆抽屉热力图（壳构造早于热力图，避免拷到旧 DOM） |
@@ -393,6 +399,8 @@ _（无）_
 | `gate-full-e2e-dispatch.sh` | `beforeShellExecution` | `gh workflow run`；`gh run watch\|rerun`；长 `sleep`（≥60s） | `permission: ask` — 全量 e2e / CI 轮询须确认 |
 | `gate-local-heavy-e2e.sh` | `beforeShellExecution` | `test:e2e`；`playwright test`；多 spec 链式 | `permission: deny` — 本地重 e2e 硬拦（逃生：`RUN_E2E_LOCAL=true`） |
 | `shell_guard.sh` | `beforeShellExecution` | 通用 shell 护栏 | 见脚本 |
+| `gate-pr-scope.sh` | `beforeShellExecution` | `git commit` | `permission: deny` — 已有 OPEN PR 时，禁止把另一车道夹进同一次提交（产品 PR 不得再带 `.cursor/`、`focus-tiger/scripts/`、术语表、CI 工作流、`WORKFLOW.md`）。无环境变量逃生。用户自己的终端提交不经过此钩子 |
+| `gate-main-feature-switch.sh` | `beforeShellExecution` | `git checkout` / `git switch` | `permission: deny` — 主仓要切到另一条功能旁支时拒绝（含先切 `develop` 再切走）。并列 worktree 与 `develop`↔`main` 放行。无环境变量逃生。用户自己的终端不经过此钩子。不替代「主仓 + develop」pre-commit |
 | `read_file_gate.sh` | `beforeReadFile` | 大文件 / 粒度读闸 | 见脚本 |
 
 **`failClosed: false`（治理 / 预算 · runner 起不来则 fail open，避免整会话瘫痪）**
@@ -405,7 +413,7 @@ _（无）_
 
 > **2026-11-03**：`session_gate` / `tool_budget` 改为 **`failClosed: false`**，因 Cursor 间歇 `spawn /bin/zsh ENOENT` 曾配合 `failClosed: true` 锁死整 Chat；安全类 hook 仍 fail closed。规则与口令纪律仍见 `focus-tiger-agent-token-cost.mdc`。
 
-**`stop`**：空数组（2026-07-21 起不再发 Git 同步系统通知；`remind-git-sync.sh` 保留未挂）。
+**`stop`**：`gate-handtest-ready-url.sh`（2026-12-12）——若末条 assistant 回复请人浏览器复测却无 `http://127.0.0.1:` 完整测试链接，自动 `followup_message` **一次**（`loop_limit: 1`；`failClosed: false`）。Git 同步 macOS 通知钩子仍关闭；`remind-git-sync.sh` 保留未挂。
 
 **模型路由**：hooks **不能**硬控 Cursor 模型档位；控 token 靠上表 + `permissions.json` + rules。Cursor CLI / headless 批量任务是另一条路径，须单独设计。
 

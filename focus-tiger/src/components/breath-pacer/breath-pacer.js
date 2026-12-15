@@ -390,7 +390,7 @@ export class BreathPacerElement extends LitElement {
       <button
         type="button"
         class="breath-pacer__dismiss"
-        aria-label="Close"
+        aria-label=${t('RESET_DISMISS')}
         @click=${this._onDismiss}
       >
         ✕

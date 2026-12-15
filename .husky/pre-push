@@ -1,6 +1,7 @@
 #!/usr/bin/env sh
 # core.hooksPath=.husky (tracked). Do not point at gitignored .husky/_.
-# T99: required browser smoke (test:e2e:smoke) before push. Docs-only skips.
+# T99: required browser smoke before push. Skip only when collected files
+# are all .md/.mdc. Empty stdin/file list → full smoke (do not skip).
 # Menu-path extras from scripts/pr-smoke-path-routes.js.
 cd "$(dirname "$0")/.." || exit 1
 exec node focus-tiger/scripts/pre-push-startup-smoke.js

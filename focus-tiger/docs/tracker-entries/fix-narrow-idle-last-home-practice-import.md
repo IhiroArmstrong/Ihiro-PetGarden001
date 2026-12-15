@@ -1,0 +1,3 @@
+# fix/narrow-idle-last-home-practice-import
+
+| 窄屏壳能过 Loading（lastHomePractice import） | UI可见 | 待人工测试 | **主路径（`?product=1&homeLayout=v2`，任意宽度）**：页面能离开 Loading，控制台没有 `beginPracticeLabelForKind is not defined`。**回流**：硬刷新同一 URL，仍离开 Loading。**对照**：`?product=1`（不带 v2）同样能离开 Loading。**自动化**：`NarrowIdleShell.test.js` 锁 `lastHomePractice.js` 的 import 与 `beginPracticeLabelForKind` / `readLastHomePracticeKind` / `dispatchLastHomePracticeKind` 出现（这条测试在没修之前会红，因为窄屏壳调用了这些名字却没导入，`init()` 抛错后 Loading 遮罩不掉）。观感/文案仍须人工看一眼。 | 2026-12-09：`http://127.0.0.1:5173/?product=1&homeLayout=v2` 不停 Loading，无法测试。 | — | — | `http://127.0.0.1:5173/?product=1&homeLayout=v2` | 2026-12-09 |

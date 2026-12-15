@@ -56,6 +56,10 @@ export const MENU_REACHABILITY = Object.freeze({
     kind: 'open-panel',
     resultSelector: '#confide-to-yin-card'
   }),
+  'daily-noticing': Object.freeze({
+    kind: 'open-panel',
+    resultSelector: '#daily-noticing-card'
+  }),
   'journey-log': Object.freeze({
     kind: 'open-panel',
     resultSelector: '#journey-log',
@@ -121,6 +125,10 @@ export const MENU_REACHABILITY = Object.freeze({
     kind: 'open-panel',
     resultSelector: '#always-on-top-preference'
   }),
+  'window-layout': Object.freeze({
+    kind: 'open-panel',
+    resultSelector: '#window-layout-preference-panel'
+  }),
   'global-sit-hotkey': Object.freeze({
     kind: 'open-panel',
     resultSelector: '#global-sit-hotkey-preference'
@@ -139,7 +147,7 @@ export const MENU_REACHABILITY = Object.freeze({
   }),
   'health-shortcut-log': Object.freeze({
     kind: 'open-panel',
-    resultSelector: '#health-shortcut-log-preference'
+    resultSelector: '#health-shortcut-log-preference-panel'
   }),
   'today-direction': Object.freeze({
     kind: 'open-panel',
@@ -164,6 +172,10 @@ export const MENU_REACHABILITY = Object.freeze({
   'local-backup': Object.freeze({
     kind: 'open-panel',
     resultSelector: '#local-practice-data-panel'
+  }),
+  notifications: Object.freeze({
+    kind: 'open-panel',
+    resultSelector: '#in-app-notification-center-panel'
   }),
   'co-practice-contract': Object.freeze({
     kind: 'open-panel',
@@ -195,7 +207,8 @@ export const MENU_REACHABILITY = Object.freeze({
 export const MENU_RESULT_FORBIDDEN_TEXT = VISIBLE_TEXT_POISON_RE;
 
 /**
- * Default Idle visibility for `?product=1` web (English first-ship Confide on).
+ * Default Idle visibility for Web `?product=1` explore / menu census.
+ * Real Confide row uses `isConfideUserVisible()` (Electron on, Web off).
  * @type {import('./idleChromeOrchestration.js').SecondaryEntryVisibility}
  */
 export const PRODUCT_IDLE_MENU_VISIBILITY = Object.freeze({
@@ -203,7 +216,7 @@ export const PRODUCT_IDLE_MENU_VISIBILITY = Object.freeze({
   companionVisible: true,
   companionEnabled: true,
   reminderAvailable: true,
-  confideUserVisible: true,
+  confideUserVisible: false,
   companionGeneration: false,
   mustardSeedSealUnlocked: false,
   systemTtsAvailable: false,

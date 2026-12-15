@@ -11,7 +11,8 @@
  * Each cell shows a weekday abbrev; today gets a soft outline ring.
  */
 
-import { growthJourneyHomeLineModel } from '../core/growthJourneyHomeLine.js';
+import { paintGrowthJourneyHomeLine } from '../core/growthJourneyHomeLine.js';
+import { resolveHomeLayoutV2Phase2EligibleMinutes } from '../core/homeLayoutV2Phase2Stores.js';
 import { t } from '../locales/i18n.js';
 import { subscribePracticeDataImported } from '../core/practiceBackup/practiceBackupLocalIo.js';
 import { Z } from './zIndexLayers.js';
@@ -182,6 +183,18 @@ export class WeeklyPracticeHeatmap {
       this.root.setAttribute('aria-hidden', show ? 'false' : 'true');
     }
     this._paintJourney(show);
+    if (typeof document !== 'undefined') {
+      document.dispatchEvent(
+        new CustomEvent('focus-tiger:weekly-heatmap-rendered', {
+          detail: {
+            chromeVisible: show,
+            heatmap: {
+              openJourney: () => this._onOpenJourney?.()
+            }
+          }
+        })
+      );
+    }
     if (!show) return;
 
     this.root.setAttribute('aria-label', t('HEATMAP_ARIA_WEEK'));
@@ -298,13 +311,18 @@ export class WeeklyPracticeHeatmap {
     this.journeyRow.hidden = !show;
     this.journeyRow.setAttribute('aria-hidden', show ? 'false' : 'true');
     if (!show) return;
-    const line = growthJourneyHomeLineModel(
-      this._journeyMinutes,
+    const minutes =
+      resolveHomeLayoutV2Phase2EligibleMinutes() ?? this._journeyMinutes;
+    paintGrowthJourneyHomeLine(
+      {
+        journeyRow: this.journeyRow,
+        journeyText: this.journeyText,
+        journeyDot: this.journeyDot
+      },
+      minutes,
       this._journeyFloor,
       t
     );
-    this.journeyText.textContent = line.text;
-    this.journeyDot.style.left = `${line.position * 100}%`;
   }
 
   _injectStyles() {

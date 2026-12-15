@@ -35,10 +35,7 @@ test('resolveConfideReply: English do-not-want-to-live is safety-01, not tea', (
   assert.ok(hit);
   assert.equal(hit.route, CONFIDE_ROUTE.SAFETY_REDIRECT);
   assert.equal(hit.line.id, 'safety-01');
-  assert.match(
-    hit.line.en,
-    /^Heard\. If this feels too heavy to hold alone, please call your local crisis helpline/
-  );
+  assert.equal(hit.line.en, 'Please call your local crisis helpline.');
 });
 
 test('resolveConfideReply: depressed mood → sad corpus, not safety or fallback', () => {

@@ -31,6 +31,7 @@ import {
   writeAlwaysOnTopEnabled
 } from '../core/alwaysOnTopBridge.js';
 import { canUseInputRhythm } from '../core/inputRhythmBridge.js';
+import { isMindflowNebulaUserMountEnabled } from '../core/mindflowNebula/mindflowNebulaStore.js';
 import { canUseWindowLayout } from '../core/windowLayoutBridge.js';
 import { canUseGlobalSitHotkey } from '../core/globalSitHotkeyBridge.js';
 import { openGlobalSitHotkeyPreference } from './GlobalSitHotkeyPreferenceUI.js';
@@ -40,16 +41,34 @@ import { pushOverlayEscapeLayer } from '../core/overlayEscapeStack.js';
 import {
   WIDE_MENU_RADIAL_GROUP_KEYS,
   isWideMenuViewport,
-  shouldDegenerateWideMenuRadialForButton
+  shouldDegenerateWideMenuRadialForButton,
+  wideMoreMenuGroupForProxy
 } from '../core/wideMenuRadialLayout.js';
 import { Z } from './zIndexLayers.js';
 import { HomeThreeZoneUI } from './HomeThreeZoneUI.js';
-import { paintSecondaryChromeMenuRow } from './secondaryMenuRowRender.js';
+import {
+  applyHomeLayoutV2Chrome,
+  isHomeLayoutV2Enabled,
+  setHomeV2HonestyLogHandler
+} from './homeLayoutV2.js';
+import {
+  beginPracticeLabelForKind,
+  dispatchLastHomePracticeKind,
+  readLastHomePracticeKind
+} from '../core/lastHomePractice.js';
+import {
+  paintSecondaryChromeMenuRow,
+  signedInPracticeEmailFromStorage
+} from './secondaryMenuRowRender.js';
 import { attachSecondaryMenuFavoriteHeart } from './secondaryMenuFavoriteHeart.js';
-import { injectMenuFavoritesSection } from '../core/menuFavoritesStore.js';
+import {
+  injectMenuFavoritesSection,
+  shouldSkipRadialDuplicateGroupHeader
+} from '../core/menuFavoritesStore.js';
 import { pickHomeIdleGreetingKey } from '../core/homeIdleGreeting.js';
 import {
   adoptPreferencePanelIntoSheet,
+  applyPreferenceSheetBackButton,
   preferenceSheetEmbedCss,
   queryPreferenceSheetPanel,
   releasePreferencePanelFromSheet,
@@ -158,6 +177,8 @@ export class WideIdleMoreMenu {
    *     onSound?: () => void,
    *     onHonesty?: () => void,
      *     onQuickStart?: () => void,
+     *     onMicroRitual?: () => void,
+     *     onGroundExercise?: () => void,
      *     onSanctuaryNav?: () => void,
      *     shouldShowSanctuaryNavPulse?: () => boolean,
      *     onClearCompanion?: () => void,
@@ -188,6 +209,8 @@ export class WideIdleMoreMenu {
     this._refreshingHomeCtas = false;
     /** @type {boolean} */
     this._edgeRecallRevealed = false;
+    /** H2 right rail: open one group list without the side NAVIGATION column. */
+    this._homeRailListOnly = false;
 
     this._mq =
       typeof window.matchMedia === 'function'
@@ -195,6 +218,7 @@ export class WideIdleMoreMenu {
         : null;
 
     this._injectStyles();
+    setHomeV2HonestyLogHandler(() => invokeHandler(this.handlers, 'onHonesty'));
     this._ensureBuilt();
     this._bind();
     this.threeZone = new HomeThreeZoneUI({ wide: this });
@@ -266,14 +290,16 @@ export class WideIdleMoreMenu {
   }
 
   /**
+   * @param {{ homeRailListOnly?: boolean }} [opts]
    * @returns {void}
    */
-  openMenu() {
+  openMenu(opts = {}) {
     if (!this._isWide() || this._honestyBridgeActive) return;
     if (!this._canOpenMoreMenu()) return;
     this._dismissIdleVisualPrimaryOverlays();
     this._menuOpen = true;
     this._menuFlat = shouldDegenerateWideMenuRadialForButton(this.moreBtn);
+    this._homeRailListOnly = Boolean(opts.homeRailListOnly);
     this._activeListGroup = null;
     this._radialFocusIdx = 0;
     if (this._menuFlat) {
@@ -289,8 +315,12 @@ export class WideIdleMoreMenu {
         this.moreBtn?.focus();
       }
     });
-    this._refreshItems();
-    this._refreshRadial();
+    try {
+      this._refreshItems();
+      this._refreshRadial();
+    } catch (err) {
+      console.error('[wide-more] refresh after open failed', err);
+    }
     this._syncMenuLayers();
     this._sync();
     if (!this._menuFlat) {
@@ -308,6 +338,7 @@ export class WideIdleMoreMenu {
     this._exitPreferencePage({ refresh: false });
     this._menuOpen = false;
     this._activeListGroup = null;
+    this._homeRailListOnly = false;
     this._popEscapeLayer?.();
     this._popEscapeLayer = null;
     document.removeEventListener('keydown', this._onKeyDown, true);
@@ -325,13 +356,20 @@ export class WideIdleMoreMenu {
    * @returns {void}
    */
   _enterPreferencePage(proxy) {
+    if (!this._activeListGroup && this._menuFlat) {
+      const group = wideMoreMenuGroupForProxy(proxy);
+      if (group) {
+        this._activeListGroup = group;
+        this._expandedGroups = new Set([group]);
+      }
+    }
     this._prefPage = proxy;
     document.body.classList.add('ft-pref-sheet-embed');
     if (this.listEl) this.listEl.hidden = true;
     if (this.prefPageSlot) this.prefPageSlot.hidden = false;
     if (this.prefBack) {
       this.prefBack.hidden = false;
-      this.prefBack.textContent = t('PREF_CENTER_BACK');
+      applyPreferenceSheetBackButton(this.prefBack, t('PREF_CENTER_BACK'));
     }
     this._popPrefEscape?.();
     this._popPrefEscape = pushOverlayEscapeLayer({
@@ -377,6 +415,9 @@ export class WideIdleMoreMenu {
     if (this.prefPageSlot) this.prefPageSlot.hidden = true;
     if (this.prefBack) this.prefBack.hidden = true;
     if (refresh) this._refreshItems();
+    if (this._menuOpen && this._activeListGroup) {
+      this._positionGroupSheet(this._activeListGroup);
+    }
   }
 
   /**
@@ -398,10 +439,9 @@ export class WideIdleMoreMenu {
   _canOpenMoreMenu() {
     const role = this._moreOrGrabberRole();
     if (role === 'hidden' || role === 'na') return false;
-    if (this._idle) {
-      return !this._suppressed || this._keepQuickStart;
-    }
-    return role === 'edge-recall' || role === 'visible';
+    // ⋯ on screen is the menu escape hatch. overlay-suppress still shows the
+    // button; a silent return here leaves CI / users with a dead ⋯ click.
+    return role === 'visible' || role === 'edge-recall';
   }
 
   /**
@@ -532,15 +572,19 @@ export class WideIdleMoreMenu {
     this.homeCtas.innerHTML = `
       <p class="ft-home-idle-greeting" id="ft-home-idle-greeting" data-testid="ft-home-idle-greeting"></p>
       <button type="button" class="ft-home-begin-practice" id="ft-home-begin-practice" data-proxy="sit" data-testid="ft-home-begin-practice"></button>
+      <button type="button" class="ft-home-try-another" id="ft-home-try-another" data-testid="ft-home-try-another" hidden></button>
       <div class="ft-wide-home-ctas__row">
       <button type="button" class="ft-wide-home-ctas__btn is-asset" id="ft-wide-home-quickstart" data-proxy="quickstart" aria-label="">
         <img class="ft-wide-home-ctas__img" src="${ICON_QUICK}" alt="" width="${HOME_CTA_PX}" height="${HOME_CTA_PX}" draggable="false" decoding="async" />
+        <span class="ft-home-cta-caption" data-testid="ft-home-caption-quickstart"></span>
       </button>
       <button type="button" class="ft-wide-home-ctas__btn is-asset" id="ft-wide-home-sit" data-proxy="sit" aria-label="">
         <img class="ft-wide-home-ctas__img" src="${ICON_SIT}" alt="" width="${HOME_SIT_PX}" height="${HOME_SIT_PX}" draggable="false" decoding="async" />
+        <span class="ft-home-cta-caption" data-testid="ft-home-caption-sit"></span>
       </button>
       <button type="button" class="ft-wide-home-ctas__btn is-asset" id="ft-wide-home-honesty" data-proxy="honesty" aria-label="">
         <img class="ft-wide-home-ctas__img" src="${ICON_HONESTY}" alt="" width="${HOME_CTA_PX}" height="${HOME_CTA_PX}" draggable="false" decoding="async" />
+        <span class="ft-home-cta-caption" data-testid="ft-home-caption-moments"></span>
       </button>
       </div>
     `;
@@ -549,6 +593,7 @@ export class WideIdleMoreMenu {
     );
     this.greetingEl = this.homeCtas.querySelector('#ft-home-idle-greeting');
     this.beginPracticeBtn = this.homeCtas.querySelector('#ft-home-begin-practice');
+    this.tryAnotherBtn = this.homeCtas.querySelector('#ft-home-try-another');
     this.sitHomeBtn = this.homeCtas.querySelector('#ft-wide-home-sit');
     this.quickHomeBtn = this.homeCtas.querySelector('#ft-wide-home-quickstart');
     this.honestyHomeBtn = this.homeCtas.querySelector('#ft-wide-home-honesty');
@@ -580,13 +625,22 @@ export class WideIdleMoreMenu {
     this.menu = document.createElement('div');
     this.menu.id = 'ft-wide-more-menu';
     this.menu.className = 'ft-wide-more__menu';
+    this.menu.dataset.ftGlassCard = '1';
     this.menu.setAttribute('role', 'menu');
     this.menu.hidden = true;
 
     this.sheetHead = document.createElement('div');
     this.sheetHead.className = 'ft-wide-more__head';
-    this.sheetTitle = document.createElement('p');
+    this.sheetHead.setAttribute('data-ft-glass-drag-chrome', '1');
+    this.sheetTitle = document.createElement('button');
+    this.sheetTitle.type = 'button';
     this.sheetTitle.className = 'ft-wide-more__title';
+    this.sheetTitle.addEventListener('click', (event) => {
+      if (!this._prefPage) return;
+      if (this.menu?.dataset.ftUserDragged === '1') return;
+      event.stopPropagation();
+      this._exitPreferencePage();
+    });
     this.sheetClose = document.createElement('button');
     this.sheetClose.type = 'button';
     this.sheetClose.className = 'ft-wide-more__close';
@@ -617,6 +671,7 @@ export class WideIdleMoreMenu {
     this.radialRoot = document.createElement('div');
     this.radialRoot.id = 'ft-wide-more-radial';
     this.radialRoot.className = 'ft-wide-more-radial ft-wide-more-sidenav';
+    this.radialRoot.dataset.ftGlassCard = '1';
     this.radialRoot.hidden = true;
     this.radialRoot.setAttribute('role', 'toolbar');
     this.radialRoot.dataset.testid = 'ft-wide-more-radial';
@@ -643,7 +698,7 @@ export class WideIdleMoreMenu {
     this.moreBtn?.addEventListener('click', (e) => {
       e.stopPropagation();
       if (this._menuOpen) this.closeMenu();
-      else this.openMenu();
+      else this.openFullMoreMenu();
     });
     this.moreBtn?.addEventListener('focus', () => {
       if (this._moreOrGrabberRole() !== 'edge-recall') return;
@@ -695,6 +750,21 @@ export class WideIdleMoreMenu {
 
   _bindHomeCtas() {
     this.homeCtas?.addEventListener('click', (e) => {
+      const tryAnother = e.target.closest('#ft-home-try-another');
+      if (tryAnother && !tryAnother.hidden) {
+        this.openMenuGroup('MENU_GROUP_PRACTICE');
+        return;
+      }
+      const begin = e.target.closest('#ft-home-begin-practice');
+      if (begin && !begin.disabled && !begin.hidden) {
+        if (isHomeLayoutV2Enabled()) {
+          this.clearStage();
+          this._proxyHome('micro-ritual');
+        } else {
+          this._proxyHome('sit');
+        }
+        return;
+      }
       const btn = e.target.closest('[data-proxy]');
       if (!btn || btn.disabled || btn.hidden) return;
       this._proxyHome(btn.getAttribute('data-proxy'));
@@ -796,20 +866,51 @@ export class WideIdleMoreMenu {
         setBoolPropIfChanged(this.sitHomeBtn, 'hidden', sitHidden);
       }
       if (this.greetingEl) {
-        this.greetingEl.textContent = t(pickHomeIdleGreetingKey());
-        setBoolPropIfChanged(this.greetingEl, 'hidden', sitHidden);
+        const v2Greet = isHomeLayoutV2Enabled();
+        this.greetingEl.textContent = v2Greet
+          ? t('HOME_IDLE_GREETING_2')
+          : t(pickHomeIdleGreetingKey());
+        setBoolPropIfChanged(this.greetingEl, 'hidden', sitHidden && !v2Greet);
       }
       if (this.beginPracticeBtn) {
+        const v2 = isHomeLayoutV2Enabled();
         const beginLabel = t('HOME_BEGIN_PRACTICE');
         this.beginPracticeBtn.textContent = beginLabel;
         setAttrIfChanged(this.beginPracticeBtn, 'aria-label', beginLabel);
-        setBoolPropIfChanged(this.beginPracticeBtn, 'disabled', !sitOk);
+        const beginBlocked = v2 ? false : !sitOk;
+        setBoolPropIfChanged(this.beginPracticeBtn, 'disabled', beginBlocked);
         setAttrIfChanged(
           this.beginPracticeBtn,
           'aria-disabled',
-          sitOk ? 'false' : 'true'
+          beginBlocked ? 'true' : 'false'
         );
-        setBoolPropIfChanged(this.beginPracticeBtn, 'hidden', sitHidden);
+        setBoolPropIfChanged(this.beginPracticeBtn, 'hidden', sitHidden && !v2);
+      }
+      if (this.tryAnotherBtn) {
+        const v2 = isHomeLayoutV2Enabled();
+        const tryLabel = t('HOME_TRY_ANOTHER_PRACTICE');
+        this.tryAnotherBtn.textContent = tryLabel;
+        setAttrIfChanged(this.tryAnotherBtn, 'aria-label', tryLabel);
+        setBoolPropIfChanged(this.tryAnotherBtn, 'hidden', true);
+        void v2;
+      }
+      const v2Labels = isHomeLayoutV2Enabled();
+      const setCaption = (btn, text) => {
+        const cap = btn?.querySelector('.ft-home-cta-caption');
+        if (!cap) return;
+        cap.textContent = text;
+        cap.hidden = !v2Labels || btn.hidden;
+      };
+      if (this.quickHomeBtn) {
+        setCaption(this.quickHomeBtn, t('QUICK_START_ARIA'));
+      }
+      if (this.sitHomeBtn) {
+        const sitCap =
+          focusEl?.textContent?.trim() || t('BTN_FOCUS_START');
+        setCaption(this.sitHomeBtn, sitCap);
+      }
+      if (this.honestyHomeBtn) {
+        setCaption(this.honestyHomeBtn, t('FIVE_MOMENTS_IDLE_ENTRY'));
       }
 
       const quickEl = document.getElementById('quick-start-focus');
@@ -884,6 +985,9 @@ export class WideIdleMoreMenu {
       invokeHandler(this.handlers, 'onFiveMoments');
       return;
     }
+    if (key === 'micro-ritual') {
+      invokeHandler(this.handlers, 'onMicroRitual');
+    }
   }
 
   _bind() {
@@ -934,6 +1038,7 @@ export class WideIdleMoreMenu {
     const showDockRise = wide && !this._idle;
 
     document.body.classList.toggle('ft-wide-park-secondary', park);
+    applyHomeLayoutV2Chrome();
     document.body.classList.toggle('ft-wide-show-dock-rise', showDockRise);
     document.body.classList.toggle(
       'ft-wide-more-open',
@@ -970,16 +1075,23 @@ export class WideIdleMoreMenu {
    * @returns {void}
    */
   openMenuGroup(groupKey) {
-    this.openMenu();
+    this.openMenu({ homeRailListOnly: true });
     if (!this._menuOpen || !groupKey) return;
-    if (this._menuFlat) {
-      this._activeListGroup = groupKey;
-      this._expandedGroups = new Set([groupKey]);
-      this._refreshItems();
-      this._syncMenuLayers();
-      return;
-    }
-    this._openRadialGroup(groupKey);
+    // Home-rail previews: one group list only. Radial + list together is two menus.
+    this._activeListGroup = groupKey;
+    this._expandedGroups = new Set([groupKey]);
+    this._refreshItems();
+    this._syncMenuLayers();
+  }
+
+  /** ⋯ → Preferences catalog only (v2 top-bar gear). */
+  openPreferencesCatalog() {
+    this.openMenuGroup('MENU_GROUP_PREFERENCES');
+  }
+
+  /** Full ⋯ radial / accordion — not the Preferences-only sheet. */
+  openFullMoreMenu() {
+    this.openMenu({ homeRailListOnly: false });
   }
 
   /**
@@ -998,6 +1110,7 @@ export class WideIdleMoreMenu {
       if (this.menu) this.menu.hidden = true;
       if (this.radialRoot) this.radialRoot.hidden = true;
       document.body.classList.remove('ft-wide-more-radial-open');
+      this._resetIdleMenuDragGeometry();
       return;
     }
     if (this.backdrop) this.backdrop.hidden = false;
@@ -1009,14 +1122,31 @@ export class WideIdleMoreMenu {
     }
     const listPhase = Boolean(this._activeListGroup);
     if (this.menu) this.menu.hidden = !listPhase;
+    const showRadial = !this._homeRailListOnly && !this._prefPage;
     // H1 side nav stays while a group sheet is open so the user can switch groups.
-    if (this.radialRoot) this.radialRoot.hidden = false;
-    document.body.classList.toggle('ft-wide-more-radial-open', true);
+    // H2 Yin & memories previews open only the group sheet (Brief: 浅遮罩 + 该组列表).
+    if (this.radialRoot) this.radialRoot.hidden = !showRadial;
+    document.body.classList.toggle('ft-wide-more-radial-open', showRadial);
     if (!listPhase) {
       this._placeRadial();
       this._clearGroupSheetPosition();
     } else if (this._activeListGroup) {
       this._positionGroupSheet(this._activeListGroup);
+    }
+  }
+
+  /** @returns {void} */
+  _resetIdleMenuDragGeometry() {
+    for (const el of [this.menu, this.radialRoot]) {
+      if (!el) continue;
+      delete el.dataset.ftUserDragged;
+      el.style.removeProperty('left');
+      el.style.removeProperty('top');
+      el.style.removeProperty('right');
+      el.style.removeProperty('bottom');
+      el.style.removeProperty('transform');
+      el.style.removeProperty('margin');
+      el.style.removeProperty('z-index');
     }
   }
 
@@ -1031,10 +1161,17 @@ export class WideIdleMoreMenu {
    * @returns {void}
    */
   _positionGroupSheet(groupKey) {
-    if (!this.menu || this._menuFlat || !groupKey || this.menu.hidden) {
+    if (
+      !this.menu ||
+      this._menuFlat ||
+      this._homeRailListOnly ||
+      !groupKey ||
+      this.menu.hidden
+    ) {
       this._clearGroupSheetPosition();
       return;
     }
+    if (this.menu.dataset.ftUserDragged === '1') return;
     const row = this.radialRoot?.querySelector(
       `.ft-wide-more-radial__icon[data-group="${groupKey}"]`
     );
@@ -1063,6 +1200,7 @@ export class WideIdleMoreMenu {
     this.radialRoot.setAttribute('aria-label', t('HOME_SIDE_NAV_HEADING'));
     const heading = document.createElement('p');
     heading.className = 'ft-wide-more-radial__heading';
+    heading.setAttribute('data-ft-glass-drag-chrome', '1');
     heading.textContent = t('HOME_SIDE_NAV_HEADING');
     this.radialRoot.appendChild(heading);
     /** @type {Record<string, string>} */
@@ -1099,11 +1237,24 @@ export class WideIdleMoreMenu {
    * @returns {void}
    */
   _openRadialGroup(groupKey) {
+    if (this._prefPage) {
+      if (this._activeListGroup === groupKey) {
+        this._exitPreferencePage();
+        return;
+      }
+      this._exitPreferencePage();
+    }
     this._activeListGroup = groupKey;
     this._expandedGroups = new Set([groupKey]);
-    this._refreshItems();
+    try {
+      this._refreshItems();
+    } catch (err) {
+      console.error('[wide-more] refresh after radial group failed', err);
+    }
     this._syncMenuLayers();
-    const first = this.listEl?.querySelector('.ft-wide-more__item:not(:disabled)');
+    const first = this.listEl?.querySelector(
+      '.ft-wide-more__section .ft-wide-more__item:not(:disabled)'
+    );
     first?.focus?.();
   }
 
@@ -1207,7 +1358,11 @@ export class WideIdleMoreMenu {
       alwaysOnTopAvailable: canUseAlwaysOnTop(),
       windowLayoutAvailable: canUseWindowLayout(),
       globalSitHotkeyAvailable: canUseGlobalSitHotkey(),
-      inputRhythmAvailable: canUseInputRhythm()
+      inputRhythmAvailable: canUseInputRhythm(),
+      signedInEmail: signedInPracticeEmailFromStorage(
+        typeof localStorage !== 'undefined' ? localStorage : null
+      ),
+      mindflowNebulaAvailable: isMindflowNebulaUserMountEnabled()
     });
     const storage =
       typeof localStorage !== 'undefined' ? localStorage : null;
@@ -1215,7 +1370,8 @@ export class WideIdleMoreMenu {
 
     this.listEl.innerHTML = '';
     const radialListOnly =
-      !this._menuFlat && Boolean(this._activeListGroup);
+      Boolean(this._activeListGroup) &&
+      (!this._menuFlat || this._homeRailListOnly);
     if (this.sheetTitle) {
       this.sheetTitle.textContent = radialListOnly
         ? t(this._activeListGroup)
@@ -1226,6 +1382,31 @@ export class WideIdleMoreMenu {
     /** @type {HTMLUListElement | null} */
     let cardItems = null;
     for (const item of entriesWithFavorites) {
+      if (item.pinToMenuTop) {
+        const showPin = this._menuFlat || Boolean(this._activeListGroup);
+        if (!showPin) continue;
+        try {
+          const li = document.createElement('li');
+          li.setAttribute('role', 'none');
+          li.className = 'ft-wide-more__sign-in-pin';
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'ft-wide-more__item';
+          btn.setAttribute('role', 'menuitem');
+          if (item.proxy) btn.dataset.proxy = item.proxy;
+          paintSecondaryChromeMenuRow(btn, item, {
+            t,
+            storage,
+            alwaysOnTopOn: this._alwaysOnTopOn
+          });
+          if (item.testId) btn.dataset.testid = item.testId;
+          li.appendChild(btn);
+          this.listEl.appendChild(li);
+        } catch (err) {
+          console.error('[wide-more] sign-in pin render failed', err);
+        }
+        continue;
+      }
       if (item.kind === 'group-label') {
         if (radialListOnly) {
           const showGroup =
@@ -1242,8 +1423,14 @@ export class WideIdleMoreMenu {
         const expanded = radialListOnly
           ? true
           : this._expandedGroups.has(item.labelKey);
-        const skipRadialDuplicateHeader =
-          radialListOnly && item.labelKey === this._activeListGroup;
+        const skipRadialDuplicateHeader = shouldSkipRadialDuplicateGroupHeader({
+          radialListOnly,
+          labelKey: item.labelKey,
+          activeListGroup: this._activeListGroup,
+          favoritesSectionPresent: entriesWithFavorites.some(
+            (row) => row.labelKey === 'MENU_GROUP_MY_FAVORITES'
+          )
+        });
         const sectionLi = document.createElement('li');
         sectionLi.className = 'ft-wide-more__section';
         sectionLi.dataset.group = item.labelKey;
@@ -1299,11 +1486,14 @@ export class WideIdleMoreMenu {
       btn.className = 'ft-wide-more__item';
       btn.setAttribute('role', 'menuitem');
       btn.dataset.proxy = item.proxy;
-      const storage =
+      // Not `storage`: that name is already bound above the loop for the
+      // sign-in pin. A second `const storage` here would shadow it for the
+      // whole loop body and throw before the pin can paint.
+      const rowStorage =
         typeof localStorage !== 'undefined' ? localStorage : null;
       paintSecondaryChromeMenuRow(btn, item, {
         t,
-        storage,
+        storage: rowStorage,
         alwaysOnTopOn: this._alwaysOnTopOn
       });
       if (item.testId) btn.dataset.testid = item.testId;
@@ -1332,7 +1522,7 @@ export class WideIdleMoreMenu {
       li.appendChild(btn);
       attachSecondaryMenuFavoriteHeart(li, btn, item, {
         t,
-        storage,
+        storage: rowStorage,
         onToggled: () => this._refreshItems()
       });
       host.appendChild(li);
@@ -1522,18 +1712,24 @@ export class WideIdleMoreMenu {
         flex: 0 0 auto;
         box-sizing: border-box;
         width: ${HOME_CTA_PX}px;
-        height: ${HOME_CTA_PX}px;
+        min-width: ${HOME_CTA_PX}px;
+        height: auto;
         min-height: ${HOME_CTA_PX}px;
         padding: 0;
         border: none;
         border-radius: 0;
         background: transparent;
-        line-height: 0;
+        line-height: 1.1;
         display: inline-flex;
+        flex-direction: column;
         align-items: center;
-        justify-content: center;
+        justify-content: flex-start;
         cursor: pointer;
         box-shadow: none;
+      }
+      body:not(.ft-home-layout-v2) .ft-home-cta-caption,
+      body:not(.ft-home-layout-v2) .ft-home-try-another {
+        display: none !important;
       }
       #ft-wide-home-sit.ft-wide-home-ctas__btn.is-asset {
         width: ${HOME_SIT_PX}px;
@@ -1788,6 +1984,10 @@ export class WideIdleMoreMenu {
       }
       .ft-wide-more__title {
         margin: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        font: inherit;
         font-size: 1.35rem;
         font-weight: 650;
         letter-spacing: -0.02em;

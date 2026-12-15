@@ -1,0 +1,212 @@
+# Spike only: validate Cursor CLI + Playwright explore report in GitHub Actions.
+# Trigger manually; no schedule in this phase. NEVER add pull_request — agent uses
+# --force / --sandbox disabled and reads CURSOR_API_KEY; manual dispatch only.
+# First-run focus: did agent exit on its own? See reports/nightly/agent-exit.txt
+# (0 = self-exit; 124/137 + artifacts = hung after work, known Actions issue).
+# SSOT for e2e static server: focus-tiger/playwright.config.js webServer.
+name: nightly explore (Cursor CLI spike)
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: 'Cursor agent model override (default composer-2.5 = mid-tier for spike)'
+        required: false
+        type: string
+        default: composer-2.5
+
+permissions:
+  contents: read
+
+jobs:
+  nightly-explore-spike:
+    name: nightly explore spike
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: focus-tiger
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: focus-tiger/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: |
+          set -euo pipefail
+          if npx playwright install chromium --with-deps; then
+            exit 0
+          fi
+          echo "with-deps failed (often GitHub-hosted apt mirror DNS); installing browser binary only"
+          npx playwright install chromium
+
+      - name: Build and start Samatia static server (same as e2e webServer)
+        env:
+          CI: 'true'
+        run: |
+          set -euo pipefail
+          FT_QA_BOOT=1 npm run build
+          FT_E2E_PORT=5199 node scripts/ft-playwright-static-5199.js > /tmp/ft-server.log 2>&1 &
+          echo $! > /tmp/ft-e2e-server.pid
+          for i in $(seq 1 90); do
+            if curl -sf http://127.0.0.1:5199/ >/dev/null; then
+              echo "Static server ready on :5199"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Timed out waiting for http://127.0.0.1:5199/"
+          exit 1
+
+      - name: Install Cursor CLI
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          curl https://cursor.com/install -fsS | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/agent" --version
+
+      - name: List Cursor agent models (diagnostic)
+        working-directory: ${{ github.workspace }}
+        env:
+          CURSOR_API_KEY: ${{ secrets.CURSOR_API_KEY }}
+        run: |
+          "$HOME/.local/bin/agent" models || true
+
+      - name: Save git porcelain baseline (pre-agent)
+        working-directory: ${{ github.workspace }}
+        run: git status --porcelain > /tmp/before.txt
+
+      - name: Run Cursor agent (Playwright screenshot + spike report)
+        timeout-minutes: 20
+        working-directory: ${{ github.workspace }}
+        env:
+          CURSOR_API_KEY: ${{ secrets.CURSOR_API_KEY }}
+          SPIKE_MODEL: ${{ inputs.model }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CURSOR_API_KEY:-}" ]; then
+            echo "::error::CURSOR_API_KEY repository secret is not set."
+            exit 1
+          fi
+          mkdir -p reports/nightly
+          AGENT_MODEL="${SPIKE_MODEL:-composer-2.5}"
+
+          # Headless CI flags (from `agent --help`):
+          # -p / --print · --force · --trust · --sandbox disabled · --output-format text
+          # Auth: CURSOR_API_KEY (see cursor.com/docs/cli/reference/authentication)
+          PROMPT="$(cat <<'EOF'
+          Nightly explore spike — do exactly this and nothing else:
+          1. Do NOT use MCP. Use shell and file tools only.
+          2. Do NOT modify anything under focus-tiger/src/, focus-tiger/e2e/, or other tracked product source. You may create files only under reports/nightly/ and a temporary Playwright script under reports/nightly/.
+          3. Write a Node Playwright script at the repo-root path reports/nightly/spike-screenshot.mjs that:
+             - runs from the focus-tiger directory (cwd = focus-tiger), but ALL outputs MUST land at the repository root reports/nightly/ — never under focus-tiger/reports/.
+             - loads playwright from focus-tiger via createRequire(process.cwd() + '/package.json'); try require('playwright') first; if that fails, fall back to require('@playwright/test').chromium
+             - example top of script: import { createRequire } from 'node:module'; import path from 'node:path'; const require = createRequire(process.cwd() + '/package.json'); let chromium; try { chromium = require('playwright').chromium; } catch { chromium = require('@playwright/test').chromium; } const screenshotPath = path.resolve(process.cwd(), '..', 'reports/nightly/home.png'); const reportPath = path.resolve(process.cwd(), '..', 'reports/nightly/spike.md');
+             - launches Chromium (Playwright uses default browser install from npm ci step)
+             - opens http://127.0.0.1:5199/ and waits until window.__FT_APP_READY__ is true (timeout 90s) or body is visible
+             - collects console error messages (page.on('console') type error)
+             - saves a full-page screenshot to screenshotPath (absolute: repo-root reports/nightly/home.png)
+             - prints the console error count to stdout and exits 0 on success
+          4. Run from focus-tiger: cd focus-tiger && node ../reports/nightly/spike-screenshot.mjs
+          5. Write spike.md to reportPath (absolute: repo-root reports/nightly/spike.md) with: run timestamp (UTC ISO), base URL, screenshot filename home.png, console error count, and a one-line pass/fail summary.
+          6. Stop when repo-root reports/nightly/spike.md and reports/nightly/home.png exist.
+          EOF
+          )"
+
+          set +e
+          timeout -k 30s 15m "$HOME/.local/bin/agent" -p --force --trust --sandbox disabled \
+            --output-format text \
+            --model "${AGENT_MODEL}" \
+            --workspace "${{ github.workspace }}" \
+            "${PROMPT}"
+          rc=$?
+          set -e
+          echo "agent_exit=${rc}" | tee reports/nightly/agent-exit.txt
+          if [ "${rc}" -eq 0 ]; then
+            exit 0
+          fi
+          SCREENSHOT="$(find reports/nightly -maxdepth 1 -type f \( -name '*.png' -o -name '*.jpg' -o -name '*.jpeg' \) -print -quit || true)"
+          if { [ "${rc}" -eq 124 ] || [ "${rc}" -eq 137 ]; } && [ -f reports/nightly/spike.md ] && [ -n "${SCREENSHOT}" ]; then
+            echo "::warning::agent 产出完整但未自行退出（已知问题）；agent_exit=${rc}"
+            exit 0
+          fi
+          echo "::error::agent failed with exit ${rc} (see agent-exit.txt)"
+          exit 1
+
+      - name: Enforce no repo changes outside reports/
+        if: always()
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          BAD=()
+          while IFS= read -r line; do
+            [ -z "${line}" ] && continue
+            if grep -Fxq "${line}" /tmp/before.txt 2>/dev/null; then
+              continue
+            fi
+            path="${line:3}"
+            case "${path}" in
+              reports/*) ;;
+              *) BAD+=("${line}") ;;
+            esac
+          done < <(git status --porcelain)
+          if [ "${#BAD[@]}" -gt 0 ]; then
+            echo "::error::New changes outside reports/ since pre-agent baseline (agent must not modify product source):"
+            printf '%s\n' "${BAD[@]}"
+            exit 1
+          fi
+          echo "OK: no new dirty paths outside reports/ since baseline"
+
+      - name: Copy static-server log into reports/nightly
+        if: always()
+        working-directory: ${{ github.workspace }}
+        run: |
+          mkdir -p reports/nightly
+          if [ -f /tmp/ft-server.log ]; then
+            cp /tmp/ft-server.log reports/nightly/server.log
+          fi
+
+      - name: Verify spike artifacts
+        working-directory: ${{ github.workspace }}
+        if: always()
+        run: |
+          set -euo pipefail
+          if [ ! -f reports/nightly/spike.md ]; then
+            echo "::warning::reports/nightly/spike.md missing"
+            exit 1
+          fi
+          SCREENSHOT="$(find reports/nightly -maxdepth 1 -type f \( -name '*.png' -o -name '*.jpg' -o -name '*.jpeg' \) -print -quit)"
+          if [ -z "${SCREENSHOT}" ]; then
+            echo "::warning::No screenshot in reports/nightly/"
+            exit 1
+          fi
+          echo "Spike outputs present:"
+          ls -la reports/nightly/
+
+      - name: Upload nightly explore report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-explore-spike
+          path: reports/nightly/
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Stop static server
+        if: always()
+        working-directory: ${{ github.workspace }}
+        run: |
+          if [ -f /tmp/ft-e2e-server.pid ]; then
+            kill "$(cat /tmp/ft-e2e-server.pid)" 2>/dev/null || true
+          fi

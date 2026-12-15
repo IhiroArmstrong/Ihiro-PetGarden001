@@ -21,6 +21,8 @@ import {
   PRACTICE_BACKUP_V5_STORE_KEYS,
   PRACTICE_BACKUP_V6_STORE_KEYS,
   PRACTICE_BACKUP_V7_STORE_KEYS,
+  PRACTICE_BACKUP_V9_STORE_KEYS,
+  PRACTICE_BACKUP_V10_STORE_KEYS,
   practiceBackupStoreKeysForSchemaVersion,
   stringifyPracticeBackupStorageValue,
   parsePracticeBackupStorageRaw,
@@ -33,6 +35,7 @@ import {
 import { reconcileDailyCompletionAfterRestore } from './practiceBackupDailyCompletionReconcile.js';
 import { reconcileEntitlementAfterPracticeRestore } from './practiceBackupEntitlementReconcile.js';
 import { normalizeSnapshotStoresForApply } from './practiceBackupSync.js';
+import { writeLocalSentenceBackup } from '../localSentence/localSentencePolicy.js';
 
 /** Dispatched after a successful local import (Preferences backup panel). */
 export const PRACTICE_DATA_IMPORTED_EVENT = 'ft:practice-data-imported';
@@ -114,6 +117,7 @@ export const PRACTICE_DATA_CATEGORY_DEFS = Object.freeze([
   { id: 'focus_duration_pref', storeKey: 'focus-tiger.focus-duration-pref.v1' },
   { id: 'stable_prefs', storeKey: 'focus-tiger.stable-prefs.v1' },
   { id: 'menu_favorites', storeKey: 'focus-tiger.menu-favorites.v1' },
+  { id: 'growth_state', storeKey: 'focus-tiger.growth-state.v1' },
   { id: 'intentions', storeKey: 'focus-tiger.intentions.v1' },
   { id: 'quiet_together', storeKey: 'focus-tiger.quiet-together.v1' },
   { id: 'focus_circle', storeKey: 'focus-tiger.focus-circle.v1' },
@@ -397,6 +401,54 @@ export function migratePracticeSnapshot(snapshot, fromVersion, toVersion) {
       }
     };
   }
+  if (fromVersion === 8 && toVersion === 9) {
+    if (!snapshot || typeof snapshot !== 'object') {
+      return { ok: false, reason: 'not_object' };
+    }
+    const o = /** @type {Record<string, unknown>} */ (snapshot);
+    const storesIn =
+      o.stores && typeof o.stores === 'object' && !Array.isArray(o.stores)
+        ? /** @type {Record<string, unknown>} */ (o.stores)
+        : {};
+    /** @type {Record<string, unknown | null>} */
+    const stores = {};
+    for (const key of PRACTICE_BACKUP_V9_STORE_KEYS) {
+      stores[key] = key in storesIn ? storesIn[key] ?? null : null;
+    }
+    return {
+      ok: true,
+      snapshot: {
+        schemaVersion: 9,
+        savedAt: typeof o.savedAt === 'string' ? o.savedAt : new Date().toISOString(),
+        stores,
+        companionFiles: o.companionFiles ?? null
+      }
+    };
+  }
+  if (fromVersion === 9 && toVersion === 10) {
+    if (!snapshot || typeof snapshot !== 'object') {
+      return { ok: false, reason: 'not_object' };
+    }
+    const o = /** @type {Record<string, unknown>} */ (snapshot);
+    const storesIn =
+      o.stores && typeof o.stores === 'object' && !Array.isArray(o.stores)
+        ? /** @type {Record<string, unknown>} */ (o.stores)
+        : {};
+    /** @type {Record<string, unknown | null>} */
+    const stores = {};
+    for (const key of PRACTICE_BACKUP_V10_STORE_KEYS) {
+      stores[key] = key in storesIn ? storesIn[key] ?? null : null;
+    }
+    return {
+      ok: true,
+      snapshot: {
+        schemaVersion: 10,
+        savedAt: typeof o.savedAt === 'string' ? o.savedAt : new Date().toISOString(),
+        stores,
+        companionFiles: o.companionFiles ?? null
+      }
+    };
+  }
   return { ok: false, reason: `no_migration_${fromVersion}_to_${toVersion}` };
 }
 
@@ -497,6 +549,10 @@ export function countPracticeStoreEntries(storeKey, val) {
     case 'focus-tiger.menu-favorites.v1': {
       const ids = /** @type {{ itemIds?: unknown }} */ (val).itemIds;
       return Array.isArray(ids) ? ids.length : 0;
+    }
+    case 'focus-tiger.growth-state.v1': {
+      const goals = /** @type {{ goals?: unknown }} */ (val).goals;
+      return Array.isArray(goals) ? goals.length : 0;
     }
     case 'focus-tiger.ambient-pref.v1':
     case 'focus-tiger.session-cues.v1':
@@ -644,6 +700,9 @@ export async function importPracticeSnapshotAtomic(storage, snapshot) {
       } else {
         storage.setItem(key, stringifyPracticeBackupStorageValue(val));
       }
+    }
+    if (Object.prototype.hasOwnProperty.call(snapshot, 'localSentences')) {
+      writeLocalSentenceBackup(storage, snapshot.localSentences);
     }
     reconcileDailyCompletionAfterRestore(storage, new Date());
     await reconcileEntitlementAfterPracticeRestore(storage);

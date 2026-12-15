@@ -1,0 +1,26 @@
+{
+  "en": {
+    "HOME_TRY_ANOTHER_PRACTICE": "Try another",
+    "HOME_MICRO_RITUAL_SHORT_LABEL": "One-minute breath",
+    "HOME_MICRO_RITUAL_MENU_LABEL": "One-minute breath",
+    "HOME_SOUND_TOPBAR_LABEL": "Sound",
+    "HOME_HONESTY_LOG_TODAY": "Log practice elsewhere",
+    "HOME_V2_LEFT_TODAY_HEADING": "Today"
+  },
+  "zh": {
+    "HOME_TRY_ANOTHER_PRACTICE": "换一种",
+    "HOME_MICRO_RITUAL_SHORT_LABEL": "一分钟呼吸",
+    "HOME_MICRO_RITUAL_MENU_LABEL": "一分钟呼吸",
+    "HOME_SOUND_TOPBAR_LABEL": "声音",
+    "HOME_HONESTY_LOG_TODAY": "补登练习",
+    "HOME_V2_LEFT_TODAY_HEADING": "今天"
+  },
+  "ja": {
+    "HOME_TRY_ANOTHER_PRACTICE": "別の練習",
+    "HOME_MICRO_RITUAL_SHORT_LABEL": "一分の呼吸",
+    "HOME_MICRO_RITUAL_MENU_LABEL": "一分の呼吸",
+    "HOME_SOUND_TOPBAR_LABEL": "サウンド",
+    "HOME_HONESTY_LOG_TODAY": "練習を記録",
+    "HOME_V2_LEFT_TODAY_HEADING": "今日"
+  }
+}

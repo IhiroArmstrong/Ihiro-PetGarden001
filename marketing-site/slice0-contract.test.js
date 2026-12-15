@@ -77,6 +77,14 @@ describe('marketing-site Slice 0 contract', () => {
     assert.match(css, /--color-bg: #e8e6e1/);
     assert.match(css, /--color-accent: #b5623a/);
   });
+
+  it('favicon shows sage hands on product wash', () => {
+    const favicon = readFileSync(join(dir, 'favicon.svg'), 'utf8');
+    assert.match(favicon, /aria-label="Focus Tiger"/);
+    assert.match(favicon, /#3B5547/);
+    assert.match(favicon, /#e8e6e1/);
+    assert.doesNotMatch(favicon, /aria-label="Twinsology"/);
+  });
 });
 
 describe('marketing-site Slice 1 contract', () => {

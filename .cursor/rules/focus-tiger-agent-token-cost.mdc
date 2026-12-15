@@ -104,6 +104,7 @@ alwaysApply: false
 3. **禁止轮询长 CI**（全量 e2e、visibility 长跑、`gh run watch`、反复 `gh run view` + 长 `sleep`）。
    - 允许：触发一次（须用户当回合批准）→ 贴 run URL → **结束**。
    - 结果另开短回合查摘要；不要在本回合守 30–120 分钟。
+   - **禁止**给命令加「有输出就通知」。那种通知会在回复已经写完之后再开一轮模型。硬闸：`gate-session-tail.sh` 直接拒绝。回合结束时仍在跑的命令由 `reap-session-tails.sh` 收掉（见 `browser-energy`「会话收尾闸」）。
 4. **禁止擅自触发全量 e2e**（`gh workflow run` 指向 `focus-tiger-e2e-full` / `test:e2e` 全量）。须用户当回合明确批准（如「批准触发 full e2e」）。
    - 硬闸：`beforeShellExecution` → ask（`gate-full-e2e-dispatch.sh`）。
 5. **工具轮数上限**（**仅探索类 / 试错空转**）：可执行硬顶见上文「工具调用预算分档」（`tool_budget.sh` 按 `qa`/`impl`/`large` **只计探索**）。单任务若已接近软上限仍无收敛，先停下来用「待你决定」问用户，禁止为凑绿而空转；硬顶耗尽须在**本 Chat**发「继续」重置探索计数（禁止 New Agent）。**本条不覆盖**上一节验证类 git / freshness 检查——那些几乎零成本，该跑就跑，且 **hook 不计次**。CI/smoke 失败且用户未附日志 → 先 Read `focus-tiger-ci-failure-triage.mdc`（`ci-failure-triage`）；其 Step C **5 轮硬顶**在本场景优先于分档硬顶。UI/交互回归 bug 且用户未给足够锚点（复现 / 怀疑 commit / 怀疑文件）→ 先 Read `focus-tiger-ui-bug-triage.mdc`（`ui-bug-triage`）；其 Step C **5 轮硬顶**在本场景同样优先于分档硬顶。

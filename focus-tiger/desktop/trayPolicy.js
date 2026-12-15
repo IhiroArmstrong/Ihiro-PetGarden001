@@ -35,7 +35,7 @@ export function isTrayHideReason(reason) {
  * Native tray labels. Web i18n is not available in the main process.
  *
  * @param {string} [locale]
- * @returns {{ show: string, quit: string, alwaysOnTop: string, companionWindow: string, sitFullscreen: string, floatingMarker: string, hideInFullScreen: string }}
+ * @returns {{ show: string, quit: string, preferences: string, alwaysOnTop: string, companionWindow: string, sitFullscreen: string, floatingMarker: string, hideInFullScreen: string }}
  */
 export function trayMenuLabels(locale = '') {
   const tag = String(locale || '').toLowerCase();
@@ -43,6 +43,7 @@ export function trayMenuLabels(locale = '') {
     return {
       show: '表示',
       quit: '終了',
+      preferences: '設定…',
       alwaysOnTop: '常に手前に表示',
       companionWindow: 'ほどよい伴走ウィンドウ',
       sitFullscreen: '全画面で静坐',
@@ -54,6 +55,7 @@ export function trayMenuLabels(locale = '') {
     return {
       show: '显示',
       quit: '退出',
+      preferences: '偏好设置…',
       alwaysOnTop: '始终在最前',
       companionWindow: '适中陪伴窗',
       sitFullscreen: '全屏静坐',
@@ -64,6 +66,7 @@ export function trayMenuLabels(locale = '') {
   return {
     show: 'Show',
     quit: 'Quit',
+    preferences: 'Preferences…',
     alwaysOnTop: 'Keep in front',
     companionWindow: 'Companion window',
     sitFullscreen: 'Sit fullscreen',

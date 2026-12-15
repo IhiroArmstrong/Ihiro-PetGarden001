@@ -14,7 +14,12 @@ export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
+  retries:
+    process.env.CI === 'true' || process.env.CI === '1'
+      ? 2
+      : process.env.FT_OPEN_SHELL_RELIABLE === '1'
+        ? 1
+        : 0,
   // PR smoke: 2 workers on ubuntu-latest. Full e2e workflow passes --workers=1.
   workers: process.env.CI ? 2 : 1,
   reporter: 'list',

@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  journeyDailyCardFallbackLines,
   journeyDailyCardFilename,
   paintJourneyDailyCard,
   quoteForJourneyDailyCard,
@@ -13,6 +14,17 @@ import {
 } from './journeyDailyCard.js';
 
 describe('journeyDailyCard', () => {
+  it('maps locale fallback keys through translate', () => {
+    const lines = journeyDailyCardFallbackLines((key) =>
+      key === 'JOURNEY_DAILY_CARD_FALLBACK_1' ? '静かな一行' : key
+    );
+    assert.equal(lines[1], '静かな一行');
+    assert.equal(
+      quoteForJourneyDailyCard({ dateKey: '2026-10-03', fallbackLines: lines }),
+      lines[lines.length - 1]
+    );
+  });
+
   it('uses the same-day quiet line, otherwise a stable fallback', () => {
     assert.equal(
       quoteForJourneyDailyCard({

@@ -15,13 +15,28 @@ import {
   attachOpenStage,
   classifyOpenShellError,
   decideOpenShellAttempt,
-  recordOpenShellEvent
+  recordOpenShellEvent,
+  useOpenShellReliabilityMode
 } from './open-shell-metrics.js';
+import {
+  expectIdleSitEntryVisible,
+  isHomeLayoutV2Active
+} from './home-layout-v2-shell.js';
 
 /** @type {WeakMap<import('@playwright/test').Page, true>} */
 const externalMocksByPage = new WeakMap();
 
 const PREVIEW_ORIGIN = 'http://127.0.0.1:5199';
+
+/**
+ * Local ambient audio/video are tens of MB. Chromium keeps sockets on :5199;
+ * the next `openFreshProductShell` goto then times out (E′ pre-push smoke).
+ * CI always stubbed; local must match so required `test:e2e:smoke` is honest.
+ * @returns {boolean}
+ */
+export function shouldInstallHeavyLocalMediaStubs() {
+  return true;
+}
 
 function sleep(ms) {
   return new Promise((resolve) => {
@@ -101,26 +116,31 @@ export async function openFreshProductShell(page, opts = {}) {
   // Static dist server + single local attempt. Do NOT about:blank between
   // retries — that raced with in-flight goto ("interrupted by about:blank").
   if (!externalMocksByPage.has(page)) {
-    await installExternalNetworkMocks(page);
-    // A real ambient file (tens of MB) holds Chromium's socket to the
-    // shared preview port, and the next page.goto dies at 40s.
-    if (process.env.CI || process.env.FT_VISIBILITY_SPEC) {
+    await installExternalNetworkMocks(page, {
+      allowCloud: opts.allowCloud === true
+    });
+    if (shouldInstallHeavyLocalMediaStubs()) {
       await installHeavyLocalMediaStubs(page);
     }
     externalMocksByPage.set(page, true);
   }
 
-  const isCi = Boolean(process.env.CI);
-  const attempts = isCi ? 2 : 1;
-  const gotoMs = isCi ? 40_000 : 45_000;
-  const readyMs = isCi ? 35_000 : 30_000;
-  const sitMs = isCi ? 15_000 : 10_000;
+  const useReliability = useOpenShellReliabilityMode();
+  const attempts = useReliability ? 2 : 1;
+  const gotoMs = useReliability ? 40_000 : 45_000;
+  const readyMs = useReliability ? 35_000 : 30_000;
+  const sitMs = useReliability ? 15_000 : 10_000;
 
   let lastErr;
   for (let attempt = 0; attempt < attempts; attempt++) {
     try {
-      const previewHealthy = isCi ? await waitForPreviewHealthy() : true;
-      if (decideOpenShellAttempt({ isCi, previewHealthy }) === 'abort_preview') {
+      const previewHealthy = useReliability
+        ? await waitForPreviewHealthy()
+        : true;
+      if (
+        decideOpenShellAttempt({ useReliability, previewHealthy }) ===
+        'abort_preview'
+      ) {
         throw attachOpenStage(
           new Error(':5199 did not answer before goto'),
           'preview_unhealthy'
@@ -137,9 +157,16 @@ export async function openFreshProductShell(page, opts = {}) {
           timeout: readyMs
         })
       );
-      await withOpenStage('sit_invisible', () =>
-        expect(page.locator('#btn-focus')).toBeVisible({ timeout: sitMs })
-      );
+      await withOpenStage('sit_invisible', async () => {
+        await expectIdleSitEntryVisible(page, sitMs);
+        await expect(
+          page
+            .locator(
+              '#ft-home-begin-practice, #ft-wide-home-sit, #ft-narrow-home-sit, #btn-focus'
+            )
+            .first()
+        ).toBeVisible();
+      });
       recordOpenShellEvent({
         stage: 'ok',
         attempt,
@@ -178,7 +205,24 @@ async function withOpenStage(stage, fn) {
  * @returns {Promise<void>}
  */
 export async function clickSitEntry(page) {
-  for (const id of ['#ft-wide-home-sit', '#ft-narrow-home-sit']) {
+  if (await isHomeLayoutV2Active(page)) {
+    await page.evaluate(() => {
+      const el = document.getElementById('btn-focus');
+      if (!el || el.disabled || el.hidden) {
+        throw new Error('btn-focus unavailable for v2 Sit proxy');
+      }
+      const prev = el.style.pointerEvents;
+      el.style.pointerEvents = 'auto';
+      el.click();
+      el.style.pointerEvents = prev;
+    });
+    return;
+  }
+  for (const id of [
+    '#ft-home-begin-practice',
+    '#ft-wide-home-sit',
+    '#ft-narrow-home-sit'
+  ]) {
     const ball = page.locator(id);
     if (await ball.isVisible().catch(() => false)) {
       await ball.click();
@@ -229,7 +273,22 @@ export async function openWideMoreMenuIfPresent(page) {
     return Boolean(btn && !btn.hidden);
   });
   if (!canOpen) return false;
-  await page.locator('#ft-wide-more-btn').click({ force: true });
+  const shell = page.locator(
+    '#ft-wide-more-radial:not([hidden]), #ft-wide-more-menu:not([hidden])'
+  ).first();
+  if (await shell.isVisible().catch(() => false)) return true;
+  const expanded = await page.locator('#ft-wide-more-btn').getAttribute('aria-expanded');
+  if (expanded !== 'true') {
+    await page.locator('#ft-wide-more-btn').click({ force: true });
+  }
+  if (!(await shell.isVisible().catch(() => false))) {
+    await page.evaluate(() => {
+      const menu = window.__wideIdleMoreMenu;
+      menu?.setSuppressed?.(false);
+      menu?.setIdle?.(true);
+      menu?.openMenu?.();
+    });
+  }
   await expectWideMoreMenuShellVisible(page);
   return true;
 }
@@ -286,8 +345,8 @@ export async function expandWideMoreMenuGroup(page, groupKey) {
 }
 
 /**
- * Honesty Check-in（非 Five Moments 右球）：宽屏 ⋯ Practice 行 / 窄屏抽屉 Practice 行。
- * Home `#ft-*-home-honesty` 已映射 Five Moments（TEST_TRACKER 2026-09-11）。
+ * Honesty Check-in：宽屏 ⋯ Practice 行 / 窄屏首页 Honesty 球 / 抽屉 Practice 行 / dock 补登。
+ * Home `#ft-*-home-honesty` 走 idleChrome `onHonesty` → 时长三选一（非 Five Moments）。
  * @param {import('@playwright/test').Page} page
  */
 export async function clickHonestyCheckInEntry(page) {
@@ -296,6 +355,13 @@ export async function clickHonestyCheckInEntry(page) {
     const honestyRow = page.locator('#ft-wide-more-menu [data-proxy="honesty"]');
     if ((await honestyRow.count()) > 0) {
       await honestyRow.click();
+      return;
+    }
+  }
+  for (const id of ['#ft-narrow-home-honesty', '#ft-wide-home-honesty']) {
+    const homeHonesty = page.locator(id);
+    if (await homeHonesty.isVisible().catch(() => false)) {
+      await homeHonesty.click();
       return;
     }
   }

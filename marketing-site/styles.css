@@ -297,6 +297,59 @@ h1 {
   color: var(--color-ink-muted);
 }
 
+.growth-journey {
+  width: 100%;
+  margin-top: clamp(3rem, 10vw, 5rem);
+  padding-top: 0.5rem;
+  scroll-margin-top: 1.5rem;
+  text-align: center;
+}
+
+.growth-journey-heading {
+  margin: 0 0 1rem;
+  font-size: clamp(1.15rem, 3.5vw, 1.35rem);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+
+.growth-journey-lead {
+  margin: 0 auto 1.25rem;
+  max-width: 34rem;
+  line-height: 1.6;
+  font-size: 0.98rem;
+  color: var(--color-ink-muted);
+}
+
+.growth-journey-lang {
+  margin-bottom: 0.75rem;
+}
+
+.growth-journey-stages {
+  margin: 1.25rem auto 0;
+  padding: 0;
+  list-style: none;
+  max-width: 36rem;
+  text-align: left;
+  display: grid;
+  gap: 1.25rem;
+}
+
+.growth-journey-stages h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.growth-journey-stages p {
+  margin: 0 0 0.5rem;
+  line-height: 1.55;
+  font-size: 0.95rem;
+  color: var(--color-ink-muted);
+}
+
 .community-lab {
   width: 100%;
   margin-top: clamp(3rem, 10vw, 5rem);

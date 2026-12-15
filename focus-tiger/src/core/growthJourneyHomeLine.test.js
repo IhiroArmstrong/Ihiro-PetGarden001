@@ -26,6 +26,7 @@ test('begin with no minutes still names a next step', () => {
     line.text,
     'GROWTH_JOURNEY_STAGE_BEGIN · GROWTH_JOURNEY_YOU_ARE_HERE · GROWTH_JOURNEY_NEXT_BEGIN'
   );
+  assert.equal(line.cardSentence, 'GROWTH_JOURNEY_NEXT_BEGIN');
 });
 
 test('integrated omits the next step and pins the dot', () => {
@@ -41,6 +42,8 @@ test('integrated omits the next step and pins the dot', () => {
     'GROWTH_JOURNEY_STAGE_INTEGRATED · GROWTH_JOURNEY_YOU_ARE_HERE'
   );
   assert.equal(line.text.includes('NEXT'), false);
+  assert.equal(line.cardSentence, 'GROWTH_JOURNEY_YOU_ARE_HERE');
+  assert.equal(line.cardSentence.includes('STAGE'), false);
 });
 
 test('a higher floor keeps the label and the dot from walking back', () => {
@@ -50,6 +53,7 @@ test('a higher floor keeps the label and the dot from walking back', () => {
     line.text,
     'GROWTH_JOURNEY_STAGE_STEADY · GROWTH_JOURNEY_YOU_ARE_HERE · GROWTH_JOURNEY_NEXT_STEADY'
   );
+  assert.equal(line.cardSentence, 'GROWTH_JOURNEY_NEXT_STEADY');
   assert.ok(line.position >= 0.75);
 });
 

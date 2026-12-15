@@ -1,0 +1,3 @@
+# fix/handtest-row-18-19-pref-catalog-absent
+
+| 单 1 设置壳目录缺席合入闸（11/27 原话 18、19） | UI/交互 | 待人工测试 | **主路径（宽 1280×900 · `?product=1`）**：Idle → ⋯ → Preferences。同页能看见 How Yin may speak 或 Presence Field。网页目录没有打字节奏行（`data-proxy=input-rhythm` / `idle-input-rhythm`）。心念流行在挂载关时也不出现（`data-proxy=mindflow-nebula`）。**不要**拨开关指望心念流行出来。**自动化**：`e2e/handtest-row-18-19-pref-catalog-absent.spec.js`（进 `test:e2e:smoke`）。**本条验收的是合入闸会红，不代表 12/8 你已点过。** | 11/27 手测原话（见 issue-entries/docs-handtest-2026-11-27-po-2026-12-02.md 行 18/19） | — | — | `http://127.0.0.1:5173/?product=1` · `#ft-wide-more-menu` · `[data-proxy=input-rhythm]` · `[data-proxy=mindflow-nebula]` | 2026-12-04 |

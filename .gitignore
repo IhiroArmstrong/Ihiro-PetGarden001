@@ -48,6 +48,7 @@ coverage/
 playwright-report/
 test-results/
 focus-tiger/.playwright-browsers/
+focus-tiger/reports/nightly/
 
 # Large local art sources (keep on disk; do not push)
 focus-tiger/art-reference/models/sources/*

@@ -24,11 +24,16 @@ import {
   readAlwaysOnTopEnabled,
   writeAlwaysOnTopEnabled
 } from '../core/alwaysOnTopBridge.js';
-import { paintSecondaryChromeMenuRow } from './secondaryMenuRowRender.js';
+import { isHomeLayoutV2Enabled } from './homeLayoutV2.js';
+import {
+  paintSecondaryChromeMenuRow,
+  signedInPracticeEmailFromStorage
+} from './secondaryMenuRowRender.js';
 import { attachSecondaryMenuFavoriteHeart } from './secondaryMenuFavoriteHeart.js';
 import { injectMenuFavoritesSection } from '../core/menuFavoritesStore.js';
 import {
   adoptPreferencePanelIntoSheet,
+  applyPreferenceSheetBackButton,
   preferenceSheetEmbedCss,
   queryPreferenceSheetPanel,
   releasePreferencePanelFromSheet,
@@ -36,6 +41,7 @@ import {
   shouldEmbedPreferenceInSheet
 } from '../core/preferenceSheetEmbed.js';
 import { canUseInputRhythm } from '../core/inputRhythmBridge.js';
+import { isMindflowNebulaUserMountEnabled } from '../core/mindflowNebula/mindflowNebulaStore.js';
 import { canUseWindowLayout } from '../core/windowLayoutBridge.js';
 import { canUseGlobalSitHotkey } from '../core/globalSitHotkeyBridge.js';
 import { openGlobalSitHotkeyPreference } from './GlobalSitHotkeyPreferenceUI.js';
@@ -52,8 +58,16 @@ import {
 import { attachGlassHoverTip } from './ft-glass-hover-tip.js';
 import { pushOverlayEscapeLayer } from '../core/overlayEscapeStack.js';
 import { Z } from './zIndexLayers.js';
-import { HELP_CENTER_BESIDE_GLYPH } from './helpCenterBesideGlyph.js';
+import {
+  HELP_CENTER_BESIDE_GLYPH,
+  HELP_CENTER_BESIDE_GLYPH_PX
+} from './helpCenterBesideGlyph.js';
 import { pickHomeIdleGreetingKey } from '../core/homeIdleGreeting.js';
+import {
+  beginPracticeLabelForKind,
+  dispatchLastHomePracticeKind,
+  readLastHomePracticeKind
+} from '../core/lastHomePractice.js';
 
 const STYLE_ID = 'ft-narrow-idle-shell-styles-v26';
 const NARROW_MQ = '(max-width: 479px)';
@@ -407,7 +421,7 @@ export class NarrowIdleShell {
     if (this.prefPageSlot) this.prefPageSlot.hidden = false;
     if (this.prefBack) {
       this.prefBack.hidden = false;
-      this.prefBack.textContent = t('PREF_CENTER_BACK');
+      applyPreferenceSheetBackButton(this.prefBack, t('PREF_CENTER_BACK'));
     }
     this._popPrefEscape?.();
     this._popPrefEscape = pushOverlayEscapeLayer({
@@ -603,12 +617,15 @@ export class NarrowIdleShell {
       <div class="ft-narrow-home-ctas__row">
       <button type="button" class="ft-narrow-home-ctas__btn is-asset" id="ft-narrow-home-quickstart" data-proxy="quickstart" aria-label="">
         <img class="ft-narrow-home-ctas__img" src="${ICON_QUICK}" alt="" width="${HOME_CTA_PX}" height="${HOME_CTA_PX}" draggable="false" decoding="async" />
+        <span class="ft-home-cta-caption" data-testid="ft-narrow-home-caption-quickstart"></span>
       </button>
       <button type="button" class="ft-narrow-home-ctas__btn is-asset" id="ft-narrow-home-sit" data-proxy="sit" aria-label="">
         <img class="ft-narrow-home-ctas__img" src="${ICON_SIT}" alt="" width="${HOME_SIT_PX}" height="${HOME_SIT_PX}" draggable="false" decoding="async" />
+        <span class="ft-home-cta-caption" data-testid="ft-narrow-home-caption-sit"></span>
       </button>
       <button type="button" class="ft-narrow-home-ctas__btn is-asset" id="ft-narrow-home-honesty" data-proxy="honesty" aria-label="">
         <img class="ft-narrow-home-ctas__img" src="${ICON_HONESTY}" alt="" width="${HOME_CTA_PX}" height="${HOME_CTA_PX}" draggable="false" decoding="async" />
+        <span class="ft-home-cta-caption" data-testid="ft-narrow-home-caption-moments"></span>
       </button>
       </div>
     `;
@@ -636,6 +653,7 @@ export class NarrowIdleShell {
         <button type="button" class="ft-narrow-sheet__close" data-role="close" aria-label=""></button>
       </div>
       <div class="ft-narrow-sheet__heatmap" data-role="heatmap-slot" hidden></div>
+            <div class="ft-narrow-notifications-entry-slot" data-role="notifications-entry"></div>
       <ul class="ft-narrow-sheet__list" data-role="list"></ul>
       <div class="ft-pref-sheet-page" data-testid="ft-pref-sheet-page" hidden></div>
     `;
@@ -651,12 +669,20 @@ export class NarrowIdleShell {
     this.stateEl = this.actionBar.querySelector('[data-role="state"]');
     this.listEl = this.sheet.querySelector('[data-role="list"]');
     this.heatmapSlot = this.sheet.querySelector('[data-role="heatmap-slot"]');
+    this.notificationsEntrySlot = this.sheet.querySelector('[data-role="notifications-entry"]');
     this.prefBack = this.sheet.querySelector('[data-testid="ft-pref-sheet-back-narrow"]');
     this.prefPageSlot = this.sheet.querySelector('[data-testid="ft-pref-sheet-page"]');
     this.prefBack?.addEventListener('click', (event) => {
       event.stopPropagation();
       this._exitPreferencePage();
     });
+    this.sheet
+      ?.querySelector('[data-role="sheet-title"]')
+      ?.addEventListener('click', (event) => {
+        if (!this._prefPage) return;
+        event.stopPropagation();
+        this._exitPreferencePage();
+      });
     this.sanctuaryNavHomeBtn = document.getElementById(
       'ft-sanctuary-nav-compass-fab'
     );
@@ -795,6 +821,21 @@ export class NarrowIdleShell {
     muteBtn?.addEventListener('pointerdown', clearHover);
 
     this.homeCtas?.addEventListener('click', (e) => {
+      const tryAnother = e.target.closest('#ft-narrow-home-try-another');
+      if (tryAnother && !tryAnother.hidden) {
+        this.openSheetToPracticeGroup();
+        return;
+      }
+      const begin = e.target.closest('#ft-narrow-home-begin-practice');
+      if (begin && !begin.disabled && !begin.hidden) {
+        if (isHomeLayoutV2Enabled()) {
+          this.clearStage();
+          this._proxy('micro-ritual');
+        } else {
+          this._proxy('sit');
+        }
+        return;
+      }
       const btn = e.target.closest('[data-proxy]');
       if (!btn || btn.disabled || btn.hidden) return;
       this._proxy(btn.getAttribute('data-proxy'));
@@ -993,20 +1034,23 @@ export class NarrowIdleShell {
     const sitOk = Boolean(focusEl) && !focusEl.hidden && !focusEl.disabled;
     const sitHidden =
       Boolean(this._keepQuickStart) || !focusEl || focusEl.hidden;
+    const v2Home = isHomeLayoutV2Enabled();
     if (this.greetingEl) {
-      this.greetingEl.textContent = t(pickHomeIdleGreetingKey());
-      this.greetingEl.hidden = sitHidden;
+      this.greetingEl.textContent = v2Home
+        ? t('HOME_IDLE_GREETING_2')
+        : t(pickHomeIdleGreetingKey());
+      this.greetingEl.hidden = sitHidden && !v2Home;
     }
     if (this.beginPracticeBtn) {
       const beginLabel = t('HOME_BEGIN_PRACTICE');
       this.beginPracticeBtn.textContent = beginLabel;
       this.beginPracticeBtn.setAttribute('aria-label', beginLabel);
-      this.beginPracticeBtn.disabled = !sitOk;
+      this.beginPracticeBtn.disabled = !sitOk && !v2Home;
       this.beginPracticeBtn.setAttribute(
         'aria-disabled',
-        sitOk ? 'false' : 'true'
+        sitOk || v2Home ? 'false' : 'true'
       );
-      this.beginPracticeBtn.hidden = sitHidden;
+      this.beginPracticeBtn.hidden = sitHidden && !v2Home;
     }
     if (this.sitHomeBtn) {
       const sitLabel =
@@ -1048,6 +1092,24 @@ export class NarrowIdleShell {
     const companionOpen =
       document.querySelector('.session-start-dock__panel:not([hidden])') !=
       null;
+    const tryBtn = this.homeCtas?.querySelector('#ft-narrow-home-try-another');
+    if (tryBtn) {
+      const v2Try = isHomeLayoutV2Enabled();
+      const tryLabel = t('HOME_TRY_ANOTHER_PRACTICE');
+      tryBtn.textContent = tryLabel;
+      tryBtn.setAttribute('aria-label', tryLabel);
+      tryBtn.hidden = !v2Try || sitHidden;
+    }
+    const v2Labels = isHomeLayoutV2Enabled();
+    const setCaption = (btn, label) => {
+      const cap = btn?.querySelector('.ft-home-cta-caption');
+      if (!cap) return;
+      cap.textContent = label;
+      cap.hidden = !v2Labels || btn.hidden;
+    };
+    setCaption(this.quickHomeBtn, t('QUICK_START_ARIA'));
+    setCaption(this.sitHomeBtn, focusEl?.textContent?.trim() || t('BTN_FOCUS_START'));
+    setCaption(this.honestyHomeBtn, t('FIVE_MOMENTS_IDLE_ENTRY'));
     if (this._keepQuickStart && this.quickHomeBtn && !companionOpen) {
       this.quickHomeBtn.hidden = false;
       this.quickHomeBtn.disabled = false;
@@ -1061,6 +1123,7 @@ export class NarrowIdleShell {
     const microEl = document.getElementById('micro-ritual-idle-entry');
     const companionEl = document.querySelector('.session-start-dock__hint');
     const entries = listSecondaryChromeEntries('narrow-drawer', {
+      homeLayoutV2Enabled: isHomeLayoutV2Enabled(),
       microRitualVisible: Boolean(microEl && !microEl.hidden),
       companionVisible: Boolean(companionEl && !companionEl.hidden),
       reminderAvailable: Boolean(
@@ -1079,7 +1142,11 @@ export class NarrowIdleShell {
       alwaysOnTopAvailable: canUseAlwaysOnTop(),
       windowLayoutAvailable: canUseWindowLayout(),
       globalSitHotkeyAvailable: canUseGlobalSitHotkey(),
-      inputRhythmAvailable: canUseInputRhythm()
+      inputRhythmAvailable: canUseInputRhythm(),
+      signedInEmail: signedInPracticeEmailFromStorage(
+        typeof localStorage !== 'undefined' ? localStorage : null
+      ),
+      mindflowNebulaAvailable: isMindflowNebulaUserMountEnabled()
     });
     const storage =
       typeof localStorage !== 'undefined' ? localStorage : null;
@@ -1415,8 +1482,8 @@ export class NarrowIdleShell {
       }
       .ft-narrow-help-center-glyph {
         display: block;
-        width: 22px;
-        height: 22px;
+        width: ${HELP_CENTER_BESIDE_GLYPH_PX}px;
+        height: ${HELP_CENTER_BESIDE_GLYPH_PX}px;
         margin: 0;
         flex: 0 0 auto;
       }

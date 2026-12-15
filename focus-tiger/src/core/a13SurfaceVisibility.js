@@ -9,9 +9,9 @@
  */
 
 import {
-  CONFIDE_USER_MOUNT_ENABLED,
   isConfideDevHarness,
-  isConfideLocaleAllowed
+  isConfideLocaleAllowed,
+  resolveConfideProductMountEnabled
 } from './confide/confideUserVisibilityGate.js'
 import { isHomeSanctuaryNavEnabled } from './homeSanctuaryNavEnabled.js'
 
@@ -20,6 +20,7 @@ import { isHomeSanctuaryNavEnabled } from './homeSanctuaryNavEnabled.js'
  * @param {object} [opts]
  * @param {string} [opts.search]
  * @param {boolean} [opts.mountEnabled]
+ * @param {boolean} [opts.isDesktopShell]
  * @param {string} [opts.locale]
  * @returns {boolean}
  */
@@ -27,10 +28,15 @@ export function shouldAssertA13SurfaceVisible(
   surface,
   {
     search = '',
-    mountEnabled = CONFIDE_USER_MOUNT_ENABLED,
+    mountEnabled,
+    isDesktopShell,
     locale = 'en'
   } = {}
 ) {
+  const mount = resolveConfideProductMountEnabled({
+    mountEnabled,
+    isDesktopShell
+  });
   if (!surface) return true
   if (surface.visibilityDependsOn === 'home-sanctuary-nav') {
     return isHomeSanctuaryNavEnabled()
@@ -38,10 +44,6 @@ export function shouldAssertA13SurfaceVisible(
   if (surface.visibilityDependsOn !== 'confide-user-or-harness') {
     return true
   }
-  const harnessSearch =
-    surface.shellQuery && surface.shellQuery.confide === '1'
-      ? 'confide=1'
-      : search
   if (!isConfideLocaleAllowed(locale)) return false
-  return mountEnabled === true || isConfideDevHarness(harnessSearch)
+  return mount === true || isConfideDevHarness(search)
 }

@@ -1,7 +1,23 @@
 {
   "version": 1,
   "hooks": {
-    "stop": [],
+    "stop": [
+      {
+        "command": ".cursor/hooks/gate-handtest-ready-url.sh",
+        "loop_limit": 1,
+        "failClosed": false
+      },
+      {
+        "command": ".cursor/hooks/reap-session-tails.sh",
+        "failClosed": false
+      }
+    ],
+    "sessionEnd": [
+      {
+        "command": ".cursor/hooks/reap-session-tails.sh",
+        "failClosed": false
+      }
+    ],
     "subagentStart": [
       {
         "command": ".cursor/hooks/audit-subagent-start.sh",
@@ -15,6 +31,11 @@
     "preToolUse": [
       {
         "command": ".cursor/hooks/tool_budget.sh",
+        "failClosed": false
+      },
+      {
+        "command": ".cursor/hooks/gate-session-tail.sh",
+        "matcher": "[Ss]hell",
         "failClosed": false
       },
       {
@@ -63,6 +84,16 @@
       {
         "command": ".cursor/hooks/gate-local-heavy-e2e.sh",
         "matcher": "test:e2e|playwright\\s+test|npx\\s+playwright",
+        "failClosed": true
+      },
+      {
+        "command": ".cursor/hooks/gate-main-feature-switch.sh",
+        "matcher": "\\bgit\\b[^\\n]*\\b(?:checkout|switch)\\b",
+        "failClosed": true
+      },
+      {
+        "command": ".cursor/hooks/gate-pr-scope.sh",
+        "matcher": "git\\s+commit\\b",
         "failClosed": true
       }
     ],

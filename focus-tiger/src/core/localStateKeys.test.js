@@ -33,6 +33,8 @@ import {
   LOTUS_POND_STORAGE_KEY
 } from './LotusPondStore.js';
 import { GROWTH_JOURNEY_STAGE_FLOOR_KEY } from './growthJourneyStage.js';
+import { IN_APP_NOTIFICATION_STORAGE_KEY } from './inAppNotificationCatalog.js';
+import { GROWTH_STATE_STORAGE_KEY } from './growthState/growthStateStore.js';
 import { MILESTONE_GLOW_STORAGE_KEY } from './MilestoneGlowStore.js';
 import { RITUAL_COMPLETION_STORAGE_KEY } from './RitualCompletionStore.js';
 import { COMPANION_MODE_STORAGE_KEY } from './FocusSession.js';
@@ -48,6 +50,8 @@ import {
 } from './t54ResearchLedger.js';
 import { LAST_POST_FINGERPRINT_KEY } from './t54ResearchUpload.js';
 import { CONTEMPLATIVE_INQUIRY_STORAGE_KEY } from './contemplativeInquiryMemory.js';
+import { DAILY_NOTICING_STORAGE_KEY } from './dailyNoticing/dailyNoticingMemory.js';
+import { INNER_MIRROR_STORAGE_KEY } from './innerMirror/innerMirrorStore.js';
 import {
   createHintsSeenStore,
   HINTS_SEEN_STORAGE_KEY
@@ -94,6 +98,8 @@ import { CONTEXTUAL_TEA_TIP_STORAGE_KEY } from './contextualTeaTipGate.js';
 import { MONETIZATION_FUNNEL_STORAGE_KEY } from './monetizationIntentFunnel.js';
 import { MONETIZATION_FUNNEL_OPT_IN_STORAGE_KEY } from './monetizationFunnelOptIn.js';
 import { NEWSLETTER_CAPTURE_STORAGE_KEY } from './newsletter/newsletterCaptureGate.js';
+import { NEWSLETTER_DIGEST_SEEN_STORAGE_KEY } from './newsletter/newsletterDigestSeen.js';
+import { SYSTEM_MAINT_SEEN_STORAGE_KEY } from './systemMaint/systemMaintSeen.js';
 import { SANCTUARY_STORAGE_KEY } from './sanctuaryEntitlementGate.js';
 import { ENTITLEMENT_CACHE_STORAGE_KEY } from './entitlement/entitlementState.js';
 import { COMPANION_ENTITLEMENT_STORAGE_KEY } from './companionEntitlement.js';
@@ -130,6 +136,10 @@ import {
 } from './focusCircleIdentity.js';
 import { CONFIDE_OBSERVATION_STORAGE_KEY } from './confide/confideObservationTelemetry.js';
 import { CONFIDE_CONSENT_STORAGE_KEY } from './confide/confideConsent.js';
+import {
+  GROWTH_JOURNAL_CONSENT_KEY,
+  GROWTH_JOURNAL_STORAGE_KEY
+} from './growthJournal/growthJournalStore.js';
 import { CO_PRACTICE_RESEARCH_WEEK_LEDGER_KEY } from './coPracticeResearchWeekLedger.js';
 import {
   CO_PRACTICE_RESEARCH_CONSENT_STORAGE_KEY,
@@ -155,6 +165,7 @@ import {
   FOCUS_DURATION_MANUAL_ANCHOR_STORAGE_KEY,
   YIN_ADAPTATION_STORAGE_KEY
 } from './yinAdaptationStore.js';
+import { ADAPTIVE_NEXT_PRACTICE_STORAGE_KEY } from './adaptiveNextPractice.js';
 import { PRACTICE_BACKUP_OPT_IN_KEY } from './practiceBackup/practiceBackupSnapshot.js';
 import { STABLE_PREFS_STORAGE_KEY } from './stablePrefsStore.js';
 import { MENU_FAVORITES_STORAGE_KEY } from './menuFavoritesStore.js';
@@ -167,8 +178,11 @@ import {
 } from './coldStartGoalGate.js';
 import { HOME_SANCTUARY_NAV_SEEN_KEY } from './homeSanctuaryNavGate.js';
 import { COLLECTIONS_ART_BRIDGE_SEEN_KEY } from './collectionsArtBridgeGate.js';
+import { LAST_HOME_PRACTICE_STORAGE_KEY } from './lastHomePractice.js';
 import {
   FOCUS_TIGER_LOCAL_STORAGE_KEYS,
+  HOME_LAYOUT_V2_STORAGE_KEY,
+  HOME_V2_TOPBAR_EXPANDED_STORAGE_KEY,
   clearAllFocusTigerLocalState,
   clearDevResetSessionState,
   markDevResetToast,
@@ -212,6 +226,7 @@ const MODULE_LOCAL_STORAGE_KEYS = Object.freeze([
   PRACTICE_DAYS_STORAGE_KEY,
   LOTUS_POND_STORAGE_KEY,
   GROWTH_JOURNEY_STAGE_FLOOR_KEY,
+  GROWTH_STATE_STORAGE_KEY,
   MILESTONE_GLOW_STORAGE_KEY,
   RITUAL_COMPLETION_STORAGE_KEY,
   HONESTY_BRIDGE_STORAGE_KEY,
@@ -230,6 +245,7 @@ const MODULE_LOCAL_STORAGE_KEYS = Object.freeze([
   HOME_SANCTUARY_NAV_SEEN_KEY,
   COLLECTIONS_ART_BRIDGE_SEEN_KEY,
   REMINDER_QUOTA_STORAGE_KEY,
+  IN_APP_NOTIFICATION_STORAGE_KEY,
   REMINDER_PREFERENCE_STORAGE_KEY,
   ICS_REMINDER_SEQUENCE_STORAGE_KEY,
   WORK_END_PREFERENCE_STORAGE_KEY,
@@ -256,6 +272,8 @@ const MODULE_LOCAL_STORAGE_KEYS = Object.freeze([
   MONETIZATION_FUNNEL_STORAGE_KEY,
   MONETIZATION_FUNNEL_OPT_IN_STORAGE_KEY,
   NEWSLETTER_CAPTURE_STORAGE_KEY,
+  NEWSLETTER_DIGEST_SEEN_STORAGE_KEY,
+  SYSTEM_MAINT_SEEN_STORAGE_KEY,
   OPEN_ENDED_NUDGE_STORAGE_KEY,
   SANCTUARY_STORAGE_KEY,
   ENTITLEMENT_CACHE_STORAGE_KEY,
@@ -297,9 +315,13 @@ const MODULE_LOCAL_STORAGE_KEYS = Object.freeze([
   PREF_STATE_READ_STORAGE_KEY,
   CO_PRACTICE_GIFT_ART_STORAGE_KEY,
   YIN_ADAPTATION_STORAGE_KEY,
+  ADAPTIVE_NEXT_PRACTICE_STORAGE_KEY,
   FOCUS_DURATION_MANUAL_ANCHOR_STORAGE_KEY,
   CONFIDE_OBSERVATION_STORAGE_KEY,
   CONFIDE_CONSENT_STORAGE_KEY,
+  GROWTH_JOURNAL_STORAGE_KEY,
+  GROWTH_JOURNAL_CONSENT_KEY,
+  INNER_MIRROR_STORAGE_KEY,
   CO_PRACTICE_RESEARCH_WEEK_LEDGER_KEY,
   CO_PRACTICE_RESEARCH_CONSENT_STORAGE_KEY,
   CO_PRACTICE_RESEARCH_LAST_POST_KEY,
@@ -317,7 +339,11 @@ const MODULE_LOCAL_STORAGE_KEYS = Object.freeze([
   RITUAL_RECIPE_ANALYTICS_OPT_IN_STORAGE_KEY,
   COMPANION_CHANNEL_RECENT_IDS_KEY,
   CONTEMPLATIVE_INQUIRY_STORAGE_KEY,
-  HEALTH_SHORTCUT_LOG_ENABLED_KEY
+  DAILY_NOTICING_STORAGE_KEY,
+  HEALTH_SHORTCUT_LOG_ENABLED_KEY,
+  HOME_LAYOUT_V2_STORAGE_KEY,
+  HOME_V2_TOPBAR_EXPANDED_STORAGE_KEY,
+  LAST_HOME_PRACTICE_STORAGE_KEY
 ]);
 
 test('whitelist matches every module STORAGE_KEY (no orphan / no missing)', () => {

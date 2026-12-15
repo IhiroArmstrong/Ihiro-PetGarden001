@@ -22,7 +22,7 @@ describe('PR smoke e2e subset (menu walk demoted)', () => {
     assert.doesNotMatch(smoke, /menu-full-reachability/)
     assert.doesNotMatch(smoke, /menu full reachability/)
     assert.match(dedicated, /menu-full-reachability\.spec\.js/)
-    assert.match(dedicated, /menu full reachability/)
+    assert.match(dedicated, /12\/8 gate/)
   })
 
   it('pr-smoke.yml does not run menu-full-reachability as a Required extra', () => {

@@ -65,6 +65,16 @@ export function ensureMenuFavoriteHeartStyles() {
     .ft-menu-favorite-btn .ft-menu-favorite-glyph {
       pointer-events: none;
     }
+    .ft-wide-more__section[data-group="MENU_GROUP_MY_FAVORITES"] {
+      border-bottom: 1px solid rgba(92, 67, 48, 0.45);
+      margin-bottom: 8px;
+      padding-bottom: 4px;
+    }
+    li:has(> .ft-narrow-sheet__group[data-group="MENU_GROUP_MY_FAVORITES"]) + .ft-pref-card {
+      border-bottom: 1px solid rgba(92, 67, 48, 0.45);
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+    }
   `;
   document.head.appendChild(style);
 }

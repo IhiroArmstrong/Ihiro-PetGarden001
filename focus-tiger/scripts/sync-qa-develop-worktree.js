@@ -29,6 +29,7 @@ import {
   defaultQaDevelopWorktreePath
 } from './session-lock-lib.js'
 import { parseWorktreePorcelain } from './check-worktree-hygiene.js'
+import { formatQaWorktreeDirtyRecovery } from './qa-worktree-dirty-recovery.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const FOCUS_TIGER = join(__dirname, '..')
@@ -205,9 +206,14 @@ export function syncQaDevelopWorktree(opts = {}) {
       return { ok: false, code: 1, lines }
     }
     if (dirty) {
+      const dirtyLines = dirty.split('\n').filter(Boolean)
       lines.push('qa_worktree: PRESENT')
       lines.push('pull: ABORTED — dirty worktree; will not clobber')
-      lines.push(dirty.split('\n').slice(0, 20).map((l) => `  ${l}`).join('\n'))
+      lines.push(dirtyLines.slice(0, 20).map((l) => `  ${l}`).join('\n'))
+      lines.push('')
+      for (const r of formatQaWorktreeDirtyRecovery(qa.path, dirtyLines)) {
+        lines.push(r)
+      }
       printReport(lines)
       return { ok: false, code: 2, lines }
     }

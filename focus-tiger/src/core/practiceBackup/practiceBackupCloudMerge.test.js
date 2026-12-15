@@ -111,4 +111,49 @@ describe('mergePracticeBackupCloudStoreValue (T93 D1)', () => {
     );
     assert.equal(merged.lifetimeMinutes, 400);
   });
+
+  it('unions in-app notification inbox rows by id (T115)', () => {
+    const local = {
+      version: 1,
+      items: [
+        {
+          id: 'a',
+          eventId: 'LOTUS-BLOOM',
+          dedupeKey: 'x',
+          bodyKey: 'IN_APP_NOTIF_BODY_LOTUS_BLOOM',
+          createdAt: '2026-01-01T00:00:00.000Z',
+          readAt: null
+        }
+      ],
+      mutedEventIds: [],
+      dailyEnqueueCounts: {},
+      dedupeMarks: {}
+    };
+    const cloud = {
+      version: 1,
+      items: [
+        {
+          id: 'b',
+          eventId: 'EMAIL-RESTORE',
+          dedupeKey: 'y',
+          bodyKey: 'IN_APP_NOTIF_BODY_EMAIL_RESTORE',
+          createdAt: '2026-01-02T00:00:00.000Z',
+          readAt: null
+        }
+      ],
+      mutedEventIds: ['PRODUCT-RELEASE'],
+      dailyEnqueueCounts: { '2026-01-02': 1 },
+      dedupeMarks: {}
+    };
+    const merged = mergePracticeBackupCloudStoreValue(
+      'focus-tiger.in-app-notifications.v1',
+      local,
+      cloud
+    );
+    assert.equal(merged.items.length, 2);
+    assert.ok(merged.items.some((row) => row.id === 'a'));
+    assert.ok(merged.items.some((row) => row.id === 'b'));
+    assert.ok(merged.mutedEventIds.includes('PRODUCT-RELEASE'));
+  });
+
 });

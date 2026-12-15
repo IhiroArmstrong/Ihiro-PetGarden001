@@ -71,7 +71,7 @@
 
 | 条 | 机制 | 仍靠自觉的部分 |
 |---|---|---|
-| 推送前必跑浏览器冒烟 | husky `pre-push` → `npm run test:e2e:smoke`；文档-only 跳过 | `FT_SKIP_PRE_PUSH_SMOKE=1` 可绕过，须在 PR 写明 |
+| 推送前必跑浏览器冒烟 | husky `pre-push` → `npm run test:e2e:smoke`；文档-only 跳过。只改 `.cursor/hooks` 与钩子单测（含这条对照表自己）也跳过，不因「未映射」改跑全量。产品源码仍在时照旧映射或全量。判定：`scripts/map-push-files-to-e2e-spec.js` 的 `isAgentHookToolingPath` | `FT_SKIP_PRE_PUSH_SMOKE=1` 可绕过，须在 PR 写明 |
 | 改菜单再跑菜单走完 | **已废止（必过关）**。菜单走完只在 nightly / 合入 develop 后。路径表 [`scripts/menu-reachability-trigger-paths.js`](../scripts/menu-reachability-trigger-paths.js) 仅标明菜单核心文件。其它路径加跑仍看 [`scripts/pr-smoke-path-routes.js`](../scripts/pr-smoke-path-routes.js)（玻璃护栏在默认 smoke 内） | 本地仍可用 `test:e2e:changed` 单跑 |
 | 入口 `main.js` 不加行 | `pre-commit` 先跑 `audit:b1-architecture-gate`；超 cap 拒绝并提示抽到 `src/core/` / `src/ui/` | 抬上限须单独基线 PR + PO 点头 |
 | 禁止功能 PR 改行数基线 | [`.github/CODEOWNERS`](../../.github/CODEOWNERS) 钉死 `b1-architecture-gate-baseline.json` | GitHub 须开启 CODEOWNERS 审查 |
@@ -79,6 +79,14 @@
 | 红灯先归类 | Agent 规则 `ci-failure-triage` Step 0；重跑上限 1 | **未做**：CI 自动正则贴种类评论（后续） |
 
 **本刀不做**：种类 1/2 清零计划、flaky 观察集、每周红灯统计、CI 自动归类评论。
+
+## E′ 本机开壳超时（已知 · 12/8 后才隔离进程）
+
+本机 `pre-push` / `test:e2e:smoke` 在**同一 Playwright 进程**里跑完一条长用例后，下一条 `openFreshProductShell` 可能 `goto` 卡死（`domcontentloaded` 45s）。拆成两次进程则过。卡死期间 `chrome-headless-shell` 子进程可顶到约 900% CPU。旁路打 `:5199` 仍马上 200。
+
+- **不是** 种类 1 菜单走完、**不是** 种类 4 本 PR 产品、**不是** keep-alive / stub。  
+- #1986 的 `FT_OPEN_SHELL_RELIABLE` 只是重试，掩盖第一次超时。  
+- 登记 **T111**；对照证据 [`smoke-same-process-chromium-hang.md`](./audit/findings/2026-12-06/smoke-same-process-chromium-hang.md)。**12/8 前禁止**在功能 PR 里加重试或加超时当修法。合并只认远端 `test:pr-smoke`。
 
 ---
 

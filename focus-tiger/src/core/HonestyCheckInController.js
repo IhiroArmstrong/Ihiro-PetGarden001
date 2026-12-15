@@ -338,7 +338,11 @@ export class HonestyCheckInController {
         holdPose: true
       });
     }
-    this.ui.startBreathGuide(this.breathMs);
+    const breathMs =
+      typeof location !== 'undefined'
+        ? resolveHonestyBreathMs(location.search)
+        : this.breathMs;
+    this.ui.startBreathGuide(breathMs);
   }
 
   _onBreathComplete() {

@@ -10,6 +10,12 @@
  * lotus-front-rising / lotus-chest-halo frames.
  */
 
+import {
+  applyWhereCardScrollTop,
+  heldWhereCardScrollTop,
+  rememberWhereCardScrollTop
+} from './homeV2WhereScrollHold.js';
+
 /** Half of the retired Idle width `min(12vw, 96px)`. */
 export const LOTUS_ROW_BLOOM_WIDTH_CSS = 'min(6vw, 48px)';
 
@@ -32,11 +38,31 @@ export class LotusPondChrome {
    */
   renderQuiet(count, src) {
     if (!this.root) return;
-    this.root.replaceChildren();
     const n = Math.max(0, Math.floor(Number(count)) || 0);
+    const existing = this.getPlantedCount();
+    if (n === 0) {
+      if (existing === 0 && this.root.hidden) return;
+    } else if (existing === n && !this.root.hidden) {
+      return;
+    }
+    /** @type {HTMLElement | null} */
+    const scrollHost = this.root.closest?.('.ft-home-v2-where-detail-scroll') ?? null;
+    const savedScrollTop = scrollHost
+      ? rememberWhereCardScrollTop(scrollHost.scrollTop)
+      : 0;
+    this.root.replaceChildren();
     this.root.hidden = n === 0;
     for (let i = 0; i < n; i += 1) {
       this.plantBloom(i, src, { quiet: true });
+    }
+    if (!scrollHost) return;
+    const restore = () => {
+      const held = heldWhereCardScrollTop();
+      applyWhereCardScrollTop(scrollHost, held > 0 ? held : savedScrollTop);
+    };
+    restore();
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => requestAnimationFrame(restore));
     }
   }
 

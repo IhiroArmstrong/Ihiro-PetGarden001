@@ -1,3 +1,11 @@
+### Husky pre-push（`FT_PRE_PUSH_E2E_MODE`）
+
+- 默认 `changed`：push 路径映射到单个 `e2e/*.spec.js` 时跑 `test:e2e:changed -- <spec> --project=chromium` + 与 `test:e2e:smoke` 相同 `--grep`。
+- 映射不明确：stderr 打印 `映射不明确，改跑全量`，回退 `test:e2e:smoke`（不硬拒 push）。
+- 显式全量：`FT_PRE_PUSH_E2E_MODE=smoke`。
+- 纯 `.md`/`.mdc` 且**已收集到非空文件列表**才跳过 e2e。stdin 空 / 文件列表空：打印 `未能收集到 push 文件，按全量处理` 并跑 `test:e2e:smoke`（宁可多跑，不可漏跑）。
+- 跑 e2e 前检查 `:5199`：残留 `ft-playwright-static-5199` 则杀掉；清不掉或被其它进程占用则 **拦 push** 并打印原因。
+
 # Git 分支与工作流
 
 > **适用范围**：整个仓库（`focus-tiger/` 及根目录文档）。  
@@ -52,6 +60,20 @@
 
 步骤须：**先浏览器路径**（终端可选）；每步写清 **做什么 → 点哪里 → 成功时长什么样**；若有多条 run，写明 **看哪一条**。
 
+### 浏览器复测：链接先备好（强制）
+
+> 索引：`RULES_INDEX.md` → `handtest-ready-urls`。常驻摘要：`.cursor/rules/focus-tiger-handtest-ready-urls.mdc`。
+
+请用户用 **Safari / 系统浏览器** 做产品壳肉眼验收时，**禁止**只写「去 Safari 测 v2 / 打开本地首页」而不给可点地址。
+
+**同一回合、请人之前** Agent 须：
+
+1. 在**正确检出**（PR 旁支或关单 QA 树）上起好 Vite，或确认已在跑的实例就是该 commit；端口纪律见「固定 develop 验收 worktree」与 `browser-energy`（5173 = QA；feature 未合用 5174+）。  
+2. 自证该端口 HTTP 可开。  
+3. 在「请你操作」**之前**附 **「测试链接（可直接点开）」**：一条或多条 **完整** `http://127.0.0.1:<port>/…?…`（Markdown 链接），并写明 **端口 · 分支或 commit · 是否硬刷新**。
+
+**禁止**把「请你先 `npm run dev`」当作默认第一步（除非用户明确要自己起服务）。CI / PR 检查仍须给 **https** 链到具体 PR 或 check run。
+
 ---
 
 ## 用户可见回复：文件须可点开、可定位（强制）
@@ -64,6 +86,9 @@
 
 1. **Markdown 链接**，锚点用短名，地址用**相对仓库根**的路径：`[Voice Input V1 Brief](focus-tiger/docs/task-briefs/task-voice-input-v1.md)`
 2. 文件已在 GitHub 上（当前旁支或 `develop`）时，**再给一条 https 网页链接**（浏览器一定能开）。
+
+**当前窗口的检出不是这份文件的旁支时**（2026-11-26 实录：相对链接打开了另一条分支上的旧 Brief，标题对不上旁支新稿）：相对路径点开的是**这个窗口正在检出的那一版**。回复里必须先写一句「编辑器里的相对链接会打开当前窗口的文件，可能是旧稿」，并以该旁支的 **https blob 链接**作为核对用的那一份。禁止把窗口里旧稿的标题说成新稿标题。
+
 
 **本机绝对路径**仅在用户要手动进终端 / Finder 时补充，不作默认强制。**禁止** Agent 在未获明确要求时自动 `open_resource` 或 `open -R` 访达定位——会打断正常工作；仅用户明确要「编辑器打开 / 访达定位 / 帮我点开」时才做。
 
@@ -204,6 +229,32 @@ gh pr create --base develop --head "$(git branch --show-current)" --title "…" 
 
 `--head` 须是本 worktree 当前分支名，**禁止**依赖「当前目录 checkout 碰巧是谁」。
 
+### 开 PR 后 · Required checks 验收（硬性 · 2026-12-04）
+
+> **本小节为 SSOT**（索引：`RULES_INDEX.md` → `git-pr-checks-after-create`）。教训：2026-12-02 批量手测 PR（#1964–#1967）上 `pull_request` workflow **未触发**，合并区长期 **Expected — Waiting for status to be reported**（`pre-merge with develop` / `task-doc-sync` / `test:pr-smoke`）；在拥有 head 的 worktree 推空提交、`pull_request` `synchronize` 后才挂上。
+
+Agent 在 `gh pr create` **同一回合**、汇报「PR 已开好」**之前**必须：
+
+1. **`gh pr checks <n>`**（或 `gh pr view <n> --json statusCheckRollup`）确认下列 **develop Required** 三项**已出现**（`pending` / `in_progress` / `completed` 均可；**禁止**长期只有 **Expected — Waiting for status to be reported**，或清单里完全缺名）：
+   - `pre-merge with develop`
+   - `task-doc-sync`
+   - `test:pr-smoke`
+2. **其它 workflow**（如 `focus-tiger doc-contract check`、visibility）按 `paths` 触发即可；**不得**用「只有 doc-contract 绿了」代替上述三项。
+3. **若三项任一未挂上** → **同一回合补救**，禁止把「等用户改天看 Checks」当交付完成：
+   - 在 **拥有该 head 分支的 worktree** 推一笔空提交后 `git push origin HEAD`；或
+   - 用户**当回合书面**要求时 Close → Reopen PR（次选）。
+   - **禁止**主仓 `git checkout` 失败时改推别的分支（并行 worktree 反面教材：误推空提交到错误旁支）。
+4. **开 PR 凭据**：`gh pr create` 等 `gh` 写操作须用 **用户 OAuth / PAT**（本机 `gh auth login`）。**禁止**用 GitHub Actions 默认 `GITHUB_TOKEN` 开功能 PR（防套娃；机器人 PR 见上文 **`TASK_STATUS_GEN_PAT`**）。
+5. **汇报**：开 PR 小结须写明三项是否 **已挂上**（不必等全绿）；若空提交补救须写 **补救 commit hash**。
+
+```bash
+gh pr view <n> --json number,url,baseRefName,headRefName
+gh pr checks <n>
+# 缺 develop Required 任一项时（在正确 worktree）：
+git commit --allow-empty -m "ci: retrigger pull_request required checks"
+git push origin HEAD
+```
+
 ### PR 描述须引用所属任务线 Issue（硬性 · 2026-09-07 · 2026-09-08 修订）
 
 > **本小节为 SSOT**（索引：`RULES_INDEX.md` → `git-pr-task-line-ref`）。与「任务完成后默认 push 旁支 + 开 PR」（`git-agent-commit`）并列；目的：PR 一开出来就挂到对应任务线，并填充 Projects **Linked pull requests** 列。
@@ -269,7 +320,8 @@ gh pr create --base develop --head "$(git branch --show-current)" --title "…" 
 > **本小节为 SSOT**（索引：`RULES_INDEX.md` → `git-task-preflight`）。常驻：`.cursor/rules/task-preflight.mdc`。脚本：`scripts/task-preflight.sh`。CI：`.github/workflows/task-doc-sync.yml`（检查名 **`task-doc-sync`**）。  
 > 与上一小节 `git-pr-next-step-gate` **互补，不互相替代**：那条回答「有没有 PR / 待合还是已合」；本条回答「文档里的待做能不能当真」以及「发现过期后还要不要等口令」。
 
-**总原则**：git / GitHub 的合并记录是任务（Tn）状态的**唯一真相**。`GLOSSARY.md` / `SCHEDULING_GLOSSARY.md` / `TASKS.md` / 队列 / 口令表里的「待做 / 立即做 / Brief 已点头 / 进行中」只是**可能已过期的缓存**。文档与 git 冲突时以 git 为准。**禁止仅凭文档里的「待做」状态就开始实现。**
+**总原则**：git / GitHub 的合并记录是任务（Tn）状态的**唯一真相**。`GLOSSARY.md` / `SCHEDULING_GLOSSARY.md` / `TASKS.md` / 队列 / 口令表里的「待做 / 立即做 / Brief 已点头 / 进行中」只是**可能已过期的缓存**。文档与 git 冲突时以 git 为准。**禁止仅凭文档里的「待做」状态就开始实现。**  
+用户**原话**是否做完，另读 [`ISSUE_LEDGER.md`](focus-tiger/docs/ISSUE_LEDGER.md)（及 `issue-entries/`）：已合并 PR 覆盖了窄改法 **≠** 原话已完成。账本该句仍「未经用户点过」或原话检查仍红 → **禁止**预检结论 A。详见「用户原话检查：先红后绿」。
 
 **触发**：用户或交接出现任务 ID（`T` + 数字）并伴随开工 / 实现 / 第 N 刀 / 按 Brief / 继续做 / 重做 / 补做 / 开分支 / 开 PR。
 
@@ -353,6 +405,8 @@ gh pr create --base develop --head "$(git branch --show-current)" --title "…" 
    - **先查是否还该落**：PR 已关未合、behind `develop` 很大、或口径已被更新 PR 取代（例 2026-08-15 #297 Worker `8c649d12` 已被 `d0140328` 取代）→ **不要**再 checkout。看对话用 Cloud 网页。  
    - Agent **禁止**叫用户对本机主仓点「Open in Cursor / Apply」来接 Cloud 旁支。
 
+9. **主仓禁止切到另一条功能旁支（硬 · Agent 终端）**：主工作树（`git rev-parse --git-common-dir` 与当前 git 目录相同的那一棵；不是 `git worktree add` 出来的并列目录）里，Agent 要换分支时，开工第一下就停。当前已在一条功能旁支上（`develop` / `main` / `master` 以外）时，**禁止** `git checkout` / `git switch` 到另一条功能旁支，也禁止先切到 `develop` 或 `main` 再切走，也禁止在主仓 `checkout -b` / `switch -c` 新开一条功能旁支。主仓停在 `develop` 时，同样禁止直接 checkout 到功能旁支。正确动作：在主仓执行 `git worktree add -b <branch> <并列目录> <基线>`，只在该目录改、提交、推送。`develop` 与 `main` 之间的切换不在本闸。同一条分支再 checkout、以及 `git checkout -- <文件>`（不换分支）放行。已经在并列 worktree 里的 checkout / switch 放行。技术闸：`.cursor/hooks/gate-main-feature-switch.sh`（`beforeShellExecution`，`failClosed`，**无**环境变量逃生）。用户自己的终端不经过此钩子。下一节第 4 款「主仓 + `develop`」pre-commit 闸仍然有效，它不覆盖「两条功能旁支抢主仓」。
+
 ### 工作树占用检测与 `.ft-session-lock`（强制）
 
 > **本小节为 SSOT**（索引：`RULES_INDEX.md` → `git-worktree-occupancy`）。与「并行 worktree」互补：上节要求**物理隔离**；本条要求**同一 worktree 内同一时间只服务一条工作线**，并用锁文件 + **技术闸（pre-commit）** + 开工检测拦住误用。
@@ -389,7 +443,7 @@ gh pr create --base develop --head "$(git branch --show-current)" --title "…" 
    - **会话明显结束时的 N14 播报（强制）**：任务收尾 / 用户明确停止 / 本会话工作线已完时，「待你知道」**必须**写明锁的实际状态——`已删除` 或 `已标 releasable`（二选一写实，禁止笼统「收尾完成」带过）。**默认不要**在同一条里提议拆 worktree 目录（拆盘走口令「请清理闲置 worktree」，见上节第 6 款 / `git-worktree-hygiene`）。
    - **与拆盘 hygiene 对齐（Prompt 3 ↔ hygiene）**：锁陈旧判定与 worktree 候选清单都只提供**客观依据**（`last_heartbeat`+阈值 / `check:worktree-hygiene` 输出）。风险分档：**锁清除/接管 = 低风险可逆**（陈旧或 `releasable` 可自动接管 + history 留痕）；**`git worktree remove` = 高风险不可逆**（禁止静默；须口令 + 点名）。禁止把两套说成同一宽松标准。
    - **缺字段 / 非法 / 非 JSON**：未知占用；心跳已陈旧可按陈旧外锁，否则按非陈旧 `active`。
-4. **禁止主仓 `develop` 直接检出写/commit（硬）**：任何写操作（含小文档）**一律不得**在主仓通用目录（路径名无 `…-wt-…`）且当前分支为 `develop` 时进行；必须先 `git worktree add …-wt-<topic>`。**取消**「小改动可在主仓顺手改」的隐性例外。技术闸：husky pre-commit 对此组合 **reject**（紧急：`FT_ALLOW_MAIN_DEVELOP_COMMIT=1`，须汇报说明）。
+4. **禁止主仓 `develop` 直接检出写/commit（硬）**：任何写操作（含小文档）**一律不得**在主仓通用目录（路径名无 `…-wt-…`）且当前分支为 `develop` 时进行；必须先 `git worktree add …-wt-<topic>`。**取消**「小改动可在主仓顺手改」的隐性例外。技术闸：husky pre-commit 对此组合 **reject**（紧急：`FT_ALLOW_MAIN_DEVELOP_COMMIT=1`，须汇报说明）。本闸只拦提交，不拦主仓从一条功能旁支切到另一条；那条见上一节第 9 款。
 5. **写前检查（Agent 规则 + pre-commit）**：
    - **无锁** → 创建本任务锁 + identity；
    - **本会话**（identity / `FT_SESSION_TASK_ID` 匹配）→ 继续并刷新心跳；
@@ -416,7 +470,7 @@ gh pr create --base develop --head "$(git branch --show-current)" --title "…" 
 #### 用途与禁区
 
 1. **只用于**关单级人工验收、口令「批量人工测试」、以及声称代表 `origin/develop` tip 的 Safari 预览。  
-2. **不用于开发**：禁止在此树改产品代码、切 `feature/*` / `fix/*`、`git commit`。pre-commit 硬拦（`…-wt-develop-qa`）。开发仍走各自 `…-wt-<topic>`。  
+2. **不用于开发**：禁止在此树改产品代码、切 `feature/*` / `fix/*`、`git commit`。pre-commit 硬拦（`…-wt-develop-qa`）；Agent 另见 `.cursor/rules/focus-tiger-qa-develop-worktree.mdc` §写盘硬闸（禁止未提交脏改）。开发仍走各自 `…-wt-<topic>`。脏树自检：`cd focus-tiger && npm run check:qa-worktree-clean`（与 `sync:qa-develop` 脏中止时的 `recovery:` 文案一致）。  
 3. **Git**：此树跟踪 `origin/develop` tip。默认 **detached 于 `origin/develop`**（不抢正在测的目录所占的 `develop`）。独占检出本地 `develop` 是可选项，且 **不得**在 `5173` 正在测时对正在出码的目录做 `git switch`。禁止两棵树同时检出 `develop`。
 
 #### 固定路径与端口
@@ -455,17 +509,18 @@ npm run dev:qa
 Safari 仍是 `http://127.0.0.1:5173/?product=1`。切完后硬刷新一次，确认 hash = 当时 `origin/develop` tip。  
 废止每次新建 `…-wt-qa-develop-tip` 再拆掉的口径。禁止默认 `git switch --detach origin/main` 去给 QA 腾 `develop`——那会把正在测的目录换成别的代码。
 
-#### 合入 develop 之后（强制）
+#### 合入 develop 之后：QA 树 sync **按需**（2026-12-12）
 
-任何 PR **已经合并进** `develop`（含本回合 `gh pr merge`、GitHub auto-merge 完成、或发现 `origin/develop` 已前进）后，Agent **必须**：
+任何 PR **已经合并进** `develop`（含本回合 `gh pr merge`、GitHub auto-merge 完成、或发现 `origin/develop` 已前进）后，Agent **默认不**跑 `sync:qa-develop`（合入 ≠ 立刻要用 5173）。**仅当**本回合你要关单验收 / 批量人工测试 / 明确对照 develop tip，或用户说「同步 QA 树」时，才执行：
 
 1. 跑 `cd focus-tiger && npm run sync:qa-develop`。  
    - **本机且 QA 树存在**：脚本在该目录执行 `git fetch` + **`git pull --ff-only origin develop`**（detached 则为 `git merge --ff-only origin/develop`）。脏树或无法快进则停手汇报，禁止 `reset --hard` 清别人的改动。  
    - **Cloud / 本机无此树**：脚本 **不得**假装已 pull；打印 `qa_worktree: ABSENT`，仍根据 `origin/develop` 的 diff 给出下面 ①②。  
-2. 在用户可见回复（「待你知道」）**明确写出**：  
-   - **① 是否需要重启 dev server**：依赖或构建配置改动（`package.json` / lockfile / `vite.config.*` / `index.html` / `.env*` 等，见脚本 `restart:` 行）→ **需要重启**（必要时先 `npm install`）；否则写 **硬刷新即可**。  
-   - **② 一句这次合并带来什么变化**（脚本 `summary:` 行），方便知道该测什么。  
-3. **禁止**用过时 feature worktree / 非 5173 端口冒充关单 tip。
+2. 若本回合**未**跑 sync：**不必**写 ①②；「待你知道」注明 **「QA 树未 sync；要验收前说一声」**。  
+3. 若本回合**已**跑 sync：在「待你知道」**明确写出**：  
+   - **① 是否需要重启 dev server**（脚本 `restart:` 行；依赖/构建配置改动才重启，否则写 **硬刷新即可**）  
+   - **② 一句这次合并带来什么变化**（脚本 `summary:` 行）  
+4. **禁止**用过时 feature worktree / 非 5173 端口冒充关单 tip。
 
 ### 长期并存功能分支的同步纪律
 
@@ -477,6 +532,36 @@ Safari 仍是 `http://127.0.0.1:5173/?product=1`。切完后硬刷新一次，�
 3. **合回单线 vs 继续并行 → 用户拍板（B3）**：若两条分支本质是同一功能的响应式变体，Agent 应**提出**评估合回 `develop`（或单 feature 线）+ 断点处理差异的选项，**不得**自行决定长期并行或擅自 merge 策略。  
 
 **反面教材**：`feature/wide-idle-more-menu` 建在窄屏初版 tip 上、未跟随后续窄屏修复 → 宽屏复现已修 bug（2026-07-21）。
+
+### 并行枢纽 PR 与冒烟纪律（硬闸 · N18）
+
+> **本小节为 SSOT**（索引：`RULES_INDEX.md` → `git-hub-pr-smoke-discipline`）。按需层：`.cursor/rules/focus-tiger-hub-pr-smoke-discipline.mdc`。  
+> 背景：2026-11-27–28 一批并行 PR 同时改 Idle chrome 枢纽，叠加 Linux CI 验 Mac 桌面行为、红底座叠刀与 `FT_SKIP_PRE_PUSH_SMOKE` 推送，导致冲突与 `test:pr-smoke` 成片红（与「并行 worktree」「姊妹线同步」**叠加**，不替代）。  
+> 冒烟失败须先按 [`focus-tiger/docs/PR_SMOKE_FAILURE_CLASSES.md`](focus-tiger/docs/PR_SMOKE_FAILURE_CLASSES.md) 归类，再决定修或重跑（见 `focus-tiger-pr-smoke-gates.mdc`）。
+
+#### 枢纽路径（同一时间只允许一个 OPEN **功能/fix** PR 改下列路径）
+
+| 枢纽 | 典型路径（以代码为准，非穷举） |
+|---|---|
+| 宽屏 More 菜单 | `focus-tiger/src/ui/WideIdleMoreMenu.js` · `wideMenu*` · `idleChromeOrchestration.js` · `listSecondaryChromeEntries` 契约测试 |
+| 偏好嵌页 / Preferences sheet | `preferenceSheetEmbed.js` · `preferencesCenterCatalog.js` · `WorkEndPreferenceUI.js` · 相关 `*-pref-*` e2e |
+| 玻璃卡叠层 | `glassCardDeck.js` · `bringGlassCardToFront` · `GLASS_CARD_KEEP_STYLESHEET_Z` 受保护路径 |
+| 音符面板 / Soundscape | `AmbientSoundscapeUI.js` · `AmbientSoundscapeController.js` · `idleSecondaryPanels.js` · 相关 `handtest-ticket-3-note-panel` / ambient e2e |
+| 菜单行入口 | `secondaryMenuRowRender.js` · `idleAccountMenu.test.js` 所锁的顶层账号行（实现仍在 chrome 编排；与宽屏 More 菜单同时命中时仍算同一闸） |
+
+1. **同一枢纽同时只留 1 个 OPEN 功能/fix PR**。下一刀须等上一 PR **合入 `develop`** 后从 **当时 `origin/develop` tip** 新建旁支；或 **stacked PR** 且描述写明 `Depends on #NNN` / `stacked on` + 依赖 PR 已绿。  
+   **禁止**两条 OPEN PR 改上表同一枢纽（`dependabot/*` 与纯 `docs/*` 治理 PR 除外）。  
+   Agent 开第二刀前须 `gh pr list --state open` 扫 head 文件是否命中上表；命中则停手、先 rebase/合依赖或排队。  
+2. **底座 PR 冒烟红，禁止叠进下一刀**。若 PR A 的 Required `test:pr-smoke` 或本地 `test:e2e:smoke` 红，**禁止**在含 A 的 commit 上继续写 B 的功能提交；须先修绿 A，或从 B **拿掉** A 已覆盖的文件后再开 PR。  
+   **禁止**「cherry-pick 另一 OPEN PR 的整 commit」进本 PR 当 workaround（例：节奏开关修复已单独 PR 时，圈修复 PR 不得再叠那颗 commit）。  
+3. **本地必跑已红，禁止 skip 推送功能/fix PR**。`npm run test:e2e:smoke`（或 `smoke:required`）红时 **禁止** `git push` 该旁支，**禁止** `FT_SKIP_PRE_PUSH_SMOKE=1` / `FT_SKIP_PRE_PUSH_STARTUP=1` 推产品改动。  
+   唯一例外：纯 `docs/*` / `type:process` PR（无 `focus-tiger/src` diff），或 PO **单独** 开流程 PR 下调必跑范围（不得在功能 PR 里偷偷改闸或跳过）。  
+4. **桌面 / Mac 专有单测须注入平台，禁止绑死 runner `process.platform`**。覆盖 Input Monitoring、Darwin 快捷键、Companion 路径等行为的单测须：`create*(…, { platform: 'darwin' })` 或等效注入；Linux CI 上 **skip** 须写明原因且不得替代产品断言。  
+   实现侧宜接受可注入 `platform`（见 #1922 `sensorBridge`）；**禁止**在 Ubuntu 上靠真实 `process.platform` 断言「用户偏好仍为开」。  
+5. **`docs:sync` 机器块冲突：取 `develop`，不当产品冲突**。`git merge origin/develop` 若冲突**仅**在 `scripts/docs-sync.js` 的 `DOCS_SYNC_MACHINE_BLOCK_PATHS`（含 [`kb-live-gap-audit.md`](focus-tiger/docs/kb-live-gap-audit.md) 日期戳等），须 **保留 `origin/develop` 版本** 并完成 merge，或跑 `focus-tiger/scripts/batch-merge-develop-open-prs.sh`（语义冲突仍中止）。  
+   **禁止**把机器块手工改当成需要 PO 拍板的产品分歧；合入后 `npm run docs:check` 须绿。
+
+**与 wide-menu Brief 分支纪律的关系**：[`task-wide-menu-radial-index.md`](focus-tiger/docs/task-briefs/task-wide-menu-radial-index.md)「分支纪律」仍是宽屏扇形历史线细则；**本条是仓级硬闸**，覆盖上述枢纽（含音符面板与菜单行入口）及冒烟叠刀。
 
 ### 中高风险功能落地：先套降险 Playbook（引用）
 
@@ -500,9 +585,9 @@ Safari 仍是 `http://127.0.0.1:5173/?product=1`。切完后硬刷新一次，�
 
 #### 硬规则
 
-1. **研发冒烟自检（非人工关单）**：`feature/*` / `fix/*`（及同类短命支）在 push / 开 PR 前，Agent 须按 regression-lock 跑完本地冒烟（`test:smoke` / `test:e2e:smoke` 或 `test:pr-smoke`，触及面按完工门禁）。这是**工程自检**，**不等**用户确认「测过了」才开 PR。  
+1. **研发冒烟自检（非人工关单 · 三层不重复 · 2026-12-12）**：`feature/*` / `fix/*` 在 push / 开 PR 前，Agent 只跑 **1 条** `test:e2e:changed`（见 `focus-tiger-regression-lock.mdc`）；完整 `test:smoke` 交给 **`git commit` → pre-commit**，`test:e2e:smoke` 交给 **`git push` → pre-push**。**禁止** Agent 在 push 前再自行跑后两者（与钩子重复）。小改动尽量 **一次 commit**。这是**工程自检**，**不等**用户确认「测过了」才开 PR。  
 2. **合入门闩 = CI 绿**：Required checks 通过即可合入 `develop`。**禁止**把「待人工测试」或「等你 Safari 预览」写成合入阻塞。关单级人工测试默认在合入之后、对 `origin/develop` tip 批量进行（见 `TEST_TRACKER` / `qa-batch-human-test`）。  
-3. **推荐动作顺序**：旁支上完成改动 → 本地冒烟 → commit → **默认** push 旁支 + 开 `--base develop` 的 PR → CI 绿后合并（见下一节）。需要看产品壳时，Agent 仍可起 Vite 并给本地 URL（Safari），但**不**把「等你点确认」当成开 PR / 合入的前置。
+3. **推荐动作顺序**：旁支上完成改动 → **1 条** `test:e2e:changed` → commit（pre-commit 跑 `test:smoke`）→ push（pre-push 跑 `test:e2e:smoke`）→ 开 `--base develop` 的 PR → CI 绿后合并（见下一节）。需要看产品壳时，Agent 仍可起 Vite 并给本地 URL（Safari），但**不**把「等你点确认」当成开 PR / 合入的前置。
 
 #### 为什么（develop-integrity）
 
@@ -520,6 +605,18 @@ Safari 仍是 `http://127.0.0.1:5173/?product=1`。切完后硬刷新一次，�
 | **关单级人工验收**（`qa-develop-tip`） | **已合入 `develop` 之后**（可批量） | **仅**当时 `origin/develop` tip | 决定 TEST_TRACKER 能否标「已通过」/ 关闭「有问题」；决定能否声称「已修复」 |
 
 关单只认 develop tip，因此 **关单级人工测试的默认路径就是先合再测**。feature 上的试跑仍 **不得**单独当作关单证据（见 `TEST_TRACKER.md`）。**禁止**把「已合入 develop」写成「已验证 / 已修复」。
+
+#### 用户原话检查：先红后绿 · 发布门闩（不挡合并）（PO 2026-11-28）
+
+> 与上表两层验收并列：合入仍只认 CI 绿；本条管 **检查写哪句话** 以及 **哪一层挡住 12/8 首包**。叙事见 `DEV_WORKFLOW_QUALITY.md` §7.3。
+
+1. **先红后绿（原话）**：用户书面原话要修的可见行为，须先写成自动化检查（e2e 断言位置 / 可达性 / 点后 1 秒内目标可见；**禁止**像素对比）。该检查须在 **当时 `origin/develop` tip** 上先失败（红，附输出），再修到绿。断言须引用原话，或用户点头过的可量改写（例：「指南针放大」→ 双方同意的像素下限）。窄改法若在 develop 上已经绿、原话仍红 → **不得**把该 PR 当成原话已完成。  
+2. **合入口不变**：本条 **不**把人工点过写成合入 `develop` 的阻塞。第 2 条「合入门闩 = CI 绿」仍有效。  
+3. **发布门闩**：[`ISSUE_LEDGER.md`](focus-tiger/docs/ISSUE_LEDGER.md) 里标记为挡住首包、且「未经用户在固定 QA 树点过」的原话，挡住 **邀请制首包发出**（见 [`first-package-written-risk-acceptance.md`](focus-tiger/docs/audit/first-package-written-risk-acceptance.md)），**不**挡合并。  
+4. **预检读账本**：结论 A「已完成」须覆盖 **用户原话**，不是「已有合并 PR」。账本该句仍写未点过 / 原话仍红 → **禁止**结论 A。见上一节 `git-task-preflight`。  
+5. **11/27 二十六行收工（PO 2026-12-02）**：该批收工 = 26 行原话检查绿 **且** 用户在固定 QA 树点过。12/8 是检查点，不是砍线日。Look / 拍板 / 麦克风均计入。禁止因日期丢掉任一行。该批覆盖 11/28「Look 不挡 / 麦克风不进本包」。旁路 SSOT：[`docs-handtest-2026-11-27-po-2026-12-02.md`](focus-tiger/docs/issue-entries/docs-handtest-2026-11-27-po-2026-12-02.md)。  
+6. **PR 范围核对（原话 PR）**：核对员须多查一句：红灯断言是否 **复述账本原话**（或用户点头过的可量改写），不是修的人对原话的窄读。缺「当时 develop tip 上先红」的输出 → 不通过。提示词：[`grok-bot-c-pr-scope-checker-prompt.md`](focus-tiger/docs/drafts/grok-bot-c-pr-scope-checker-prompt.md) 项 E。  
+7. **11/27 手测 e2e 夜间单跑（PO 2026-12-02）**：[`.github/workflows/focus-tiger-handtest-original-sentence.yml`](.github/workflows/focus-tiger-handtest-original-sentence.yml) 只跑 `handtest-ticket-2` 与 `handtest-ticket-3`。**不是**合入闸。邀请制首包发出前，该 job 在当时 `origin/develop` tip 上须绿。全量夜间套件仍可能因无关文件红，不得当作这几行的报告。核对检查是否锁住 bug：把新检查拷到处理 PR 的 `mergeCommit^1` 上跑（脚本 `focus-tiger/scripts/run-column3-pre-merge-red.sh`）；父树上绿 = 检查无效，须重写。
 
 #### 合入前是否须同步（rebase/merge）`develop`——可执行判断
 
@@ -592,14 +689,28 @@ git log HEAD..origin/develop --stat  # develop 上多出来、本支还没有的
 2. **已全绿** → 立刻执行 `gh pr merge <n> --merge`（或团队当时约定的 merge 方式 / Cloud 侧等价合并工具）。若 Cursor Auto-review 弹出 **Run** → 点 Run 即执行，**不要**改口成「等人工测完再合」。  
 3. **尚未绿** → **只做一次** `gh pr merge <n> --auto --merge`（启用 GitHub auto-merge），汇报 PR URL +「等 CI 绿后自动合」；**禁止**在本回合轮询长 CI（见 `agent-token-cost`）。  
 4. 合并成功后汇报：**PR 号**、**merge commit 短 hash**、**`origin/develop` tip**。并写明：TEST_TRACKER 相关行仍是「待人工测试」——**已合入 ≠ 已验证**。  
-5. 合并成功后跑 `npm run sync:qa-develop`（见 `qa-develop-worktree`），并在「待你知道」写清脚本的 **① `restart:`（是否须重启 QA Vite）** 与 **② `summary:`（一句变化）**。Cloud 无 QA 树时仍须汇报 ①②，并注明 `qa_worktree: ABSENT`。
+5. 合并成功后 **默认不**跑 `sync:qa-develop`（见上节「合入 develop 之后」）。若本回合要验收 5173 或你要求同步，再跑并写清 **① `restart:`** **② `summary:`**；否则「待你知道」写 **「QA 树未 sync；要验收前说一声」**。Cloud 无 QA 树且需要 sync 时注明 `qa_worktree: ABSENT`。
 
 #### 不适用（仍须你明确下令，或停手汇报）
 
 - 合进 **`main`**（永远须你明确下令；见 `git-merge-main`）。  
 - **生产 Worker Redeploy**（永远须你明确说「部署」；见 `prod-worker-deploy`）。  
 - 「请安排下班前的 Git 同步」口令：**仍不**顺手推进**无关** PR（见 regression-lock 第 7 条）；本条只管本回合刚开/正在收尾的 develop PR。  
-- 检查红 / 冲突 / 不可 MERGEABLE → 停手汇报，不硬合。
+- 检查红 / 冲突 / 不可 MERGEABLE → 停手汇报，不硬合。  
+- **总管 / 协调员会话**（见下一小节 `git-coordinator-never-merge`）——即使 CI 绿也**禁止** `gh pr merge`。
+
+#### 总管会话：永不合并 PR（2026-11-30 · `git-coordinator-never-merge`）
+
+> **本小节为 SSOT**（索引：`RULES_INDEX.md` → `git-coordinator-never-merge`）。  
+> **不**改写上一节：实现会话在 CI 绿后仍须走默认收尾。开场提示词见 [`COORDINATOR_HANDBOOK.md`](focus-tiger/docs/COORDINATOR_HANDBOOK.md)。
+
+**谁算总管：** Grok **协调员** Bot（2026-12-01 拍板）。**不要**再开 Cursor 本机总管 Chat。日后若启用 Cursor Projects 协调员，同样适用本条。
+
+**Grok 五 Bot 一律只读：** 协调员、队列巡检员、治理草稿员、账本盯盘员、PR 范围核对员 **不**合并、**不** `git push`、**不**开关或改 PR。写仓库只在 Cursor **实现**或 **治理** 会话。
+
+**硬规则：** 总管**永不**执行 `gh pr merge`、GitHub auto-merge、或等价合并工具（**含**合入 `develop`）。Required checks 全绿后只汇报「待 PO 合」。PO 当回合说「合」之后，由 **PO 在 GitHub 手合**，或由 PO 点名的**实现会话**按上一节执行。
+
+**与日常习惯：** 合入**资格**仍是 CI 绿（人工测试不是合入门闩，见上一节）。**谁按下合并：** 日常多为 PO 手合；总管会话不得代按。实现 Chat 收尾仍走上一节，除非用户当回合要求「先别合」。
 
 #### 与「谁点了合并」
 
@@ -620,7 +731,7 @@ for pr in 702 695 677; do
 done
 ```
 
-每合一个后按上文跑 `npm run sync:qa-develop`（有 QA 树时）。
+批量合并后 **不必**逐 PR sync QA 树；仅在当批要验收 5173 或你要求时跑 `npm run sync:qa-develop`（有 QA 树时）。
 
 **仍须 Update branch / rebase 的情形**（与黄条无关）：
 
@@ -759,6 +870,8 @@ git tag -a vX.Y.Z -m "稳定发布点说明"
 
 ## 合并 main 前的日常检查清单
 
+**主观体验人工抽检（一页 · 记录表）**：稳定 tag / 对客包出门前见 [`focus-tiger/docs/release-pre-ship-checklists.md`](focus-tiger/docs/release-pre-ship-checklists.md)；基准录屏参数见 [`focus-tiger/docs/audit/baselines/release-spot/README.md`](focus-tiger/docs/audit/baselines/release-spot/README.md)。**只收不可自动化项**；机检欠账见该文 §待自动化清单（优先 A1、A10–A12）。
+
 每次看到一个 PR 准备合并进 `main` 之前，项目负责人会依次确认：
 
 1. **`test:smoke` + 轻量/CI e2e 是否绿**（本地 `test:e2e:smoke` 或 CI `pr-smoke` / 全量 workflow；**不是**默认本机全量 `npm run test:e2e`）  
@@ -787,6 +900,7 @@ git tag -a vX.Y.Z -m "稳定发布点说明"
 - **PR→develop**：`pr-smoke.yml`（`test:smoke` + `test:e2e:smoke` + build）为轻量门闩。默认浏览器冒烟**不含**菜单走完；路径触发 / nightly / 合入 develop 后见 `PR_SMOKE_FAILURE_CLASSES.md`（`pr-smoke-failure-classes`）。  
 - **visibility 契约 e2e**：`focus-tiger-visibility-contract.yml`（path 触发 + `workflow_dispatch`）；**不是** develop Required check（Required 仍只有 `test:pr-smoke` + `pre-merge with develop`）。  
 - **全量 e2e**：`focus-tiger-e2e-full.yml`（schedule + `workflow_dispatch`）；**禁止**默认本机 `npm run test:e2e`。  
+- **11/27 手测原话 e2e**：`focus-tiger-handtest-original-sentence.yml`（schedule + `workflow_dispatch`）；**不是** Required 合入闸。  
 - **本地 Agent**：仅 `test:smoke` / `test:e2e:smoke` / `test:e2e:changed -- <单个 spec>`；多文件与全量见 `RULES_INDEX` → `e2e-local-budget`（`RUN_E2E_LOCAL=true` 逃生口会打警告）。  
 - 历史「临时接受本机全量」门槛（PR #2）**已废止**；细节见 `PROCESS.md` Backlog「CI 全量…」已落地节。
 
@@ -887,7 +1001,7 @@ gh run view <run-id> --log-failed | tail -80
 
 ### 轻量做法
 
-- **日常**：`git worktree add -b feature/<topic> … develop`（或 `git switch -c feature/<topic> develop`）→ 在旁支上改 → push + `--base develop` 的 PR。  
+- **日常**：`git worktree add -b feature/<topic> <并列目录> develop` → 只在该目录改 → push + `--base develop` 的 PR。主仓里不要 `git switch -c` / `git checkout` 换功能旁支（并行 worktree 第 9 款）。  
 - **高风险加码**（可选）：在**本机旁支 tip** 打 annotated 任务锚点（不与稳定版 `vX.Y.Z` 混淆）：
   ```bash
   git tag -a pre-<简述> -m "task anchor before risky change"
@@ -996,14 +1110,15 @@ git checkout develop && git merge --no-ff hotfix/<简述>
 | 我想… | 做法 |
 |---|---|
 | 用户下「立刻开工」但会改用户可见行为 | 先判 B 类 → 须有 PO 点头的 Brief 再写代码；见「用户可见改动：Brief 开工门禁」（`brief-before-user-visible`） |
-| 日常开发 | `git checkout develop` → `feature/…` 或直接 commit |
+| 开总管 | 打开 Grok 协调员（提示词 [`COORDINATOR_HANDBOOK.md`](focus-tiger/docs/COORDINATOR_HANDBOOK.md)）；**不要**新开 Cursor 本机总管 Chat；永不合并见 `git-coordinator-never-merge` |
+| 日常开发 | 主仓不要 `git checkout` 换功能旁支；`git worktree add -b feature/… <并列目录> develop`（见并行 worktree 第 9 款） |
 | Agent 任务要不要先打 git 快照？ | **默认不用**；直改共享分支 / 数据迁移 / 脏工作区 → **必须先处理**；其余见「任务级保护」 |
 | PR 引用任务线 | 统一 `Closes #NNN`（仓库已关 auto-close；见「PR 描述须引用所属任务线 Issue」） |
 | 开第二个写会话 | `git worktree add -b feature/… ../…-wt-… develop`（见「并行 Cursor 会话」） |
 | 把 Cloud 旁支落到本机 | `git fetch` + `git worktree add …-wt-… origin/<branch>`；禁止主仓 Apply / migrated checkout（见「并行 Cursor 会话」第 8 款） |
-| 关单 / 批量人工测试 | 固定 QA 树 `…-wt-develop-qa` · `:5173`；合入后 `npm run sync:qa-develop`（见 `qa-develop-worktree`） |
+| 关单 / 批量人工测试 | 固定 QA 树 `…-wt-develop-qa` · `:5173`；验收前按需 `npm run sync:qa-develop`（见 `qa-develop-worktree`） |
 | 修 bug（且有姊妹功能分支） | 修完后对照姊妹线是否需同修；写入「待你决定 / 待你知道」（见「长期并存功能分支的同步纪律」） |
-| 修 bug | 从 `develop` 切 `fix/…` |
+| 修 bug | `git worktree add -b fix/… <并列目录> develop`（主仓不要 `git checkout` 去切 `fix/`） |
 | 纯文档更新 | 在 `develop` 或 `feature/…` 上改、跑 `docs:check`、**立刻 commit** |
 | 中高风险新功能落地 | 先扫 `FEATURE_CONFLICT_REVIEW.md`，再读 `RISK_MITIGATION_PLAYBOOK.md`（见上「中高风险功能落地」）；Lab → 切片 → 门闩 → flag |
 | 发布稳定版 | 过门禁 → `main` ← merge `develop` → **annotated tag** `vX.Y.Z`（首稳 = `v1.0.0`；**不**切 `release/*`） |

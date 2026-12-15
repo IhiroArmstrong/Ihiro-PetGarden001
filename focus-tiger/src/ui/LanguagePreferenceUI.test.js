@@ -19,4 +19,10 @@ describe('LanguagePreferenceUI query tip', () => {
     assert.doesNotMatch(src, /fab\.title\s*=/);
     assert.doesNotMatch(src, /fab\.setAttribute\('title'/);
   });
+
+  it('never shows wide Idle globe when home layout v2 is on', () => {
+    const src = readFileSync(join(here, 'LanguagePreferenceUI.js'), 'utf8');
+    assert.match(src, /isHomeLayoutV2Enabled\(\)/);
+    assert.match(src, /if \(isHomeLayoutV2Enabled\(\)\) \{[\s\S]*suppressHomeLayoutV2IdleDockChrome/);
+  });
 });

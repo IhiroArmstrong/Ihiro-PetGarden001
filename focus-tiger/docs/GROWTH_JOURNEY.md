@@ -31,7 +31,7 @@
 
 **首页一行**：当前阶段名、下一小步，旁边一条极细的短轨迹和一个小圆点（轨迹上的位置）。不写数字、不写百分比。点开才进详情。不盖住阿寅的脸；贴在热力簇里，见实现说明。
 
-**详情保留图里的轨迹**：一条横线，阶段名标在线上，一个圆点，旁边「You are here / 你在这里」。圆点落在两个阶段之间的相对位置，**不写任何百分比或分数**。线下一句温和的话。
+**详情保留图里的轨迹**：一条横线，阶段名标在线上，一个圆点。轨道下面先写「这不是等级，只标这台机器上坐过多少。」定位句是「你现在在这条坐过的线上。」（英文 You are on the line of minutes you have sat on this device.）。首页短行仍用短句「You are here / 你在这里」，避免一行过长。圆点落在两个阶段之间的相对位置，**不写任何百分比或分数**。线下一句温和的话。
 
 **去掉**：中间的百分比（如 67%）；五条能力分（Practice / Awareness / Regulation / Focus / Continuity 的 72、54、63、71、82）；植物阶段名（Seed / Root / Growing 那套树）。莲花已经是园子里的生长物。
 
@@ -43,15 +43,23 @@
 
 ## 阶段
 
-旅程位置，不是等级。后一阶段不表示这个人更优秀。
+旅程位置，不是等级。后一阶段不表示这个人更优秀。五条阶段名同时配有**释义**（帮助用户理解每段在说什么），不等于打分、考级或修行位阶。
 
-| 英文 | 中文 |
-|---|---|
-| Begin | 起始 |
-| Notice | 看见 |
-| Practice | 练习 |
-| Steady | 安稳 |
-| Integrated | 融入 |
+**概述（中文）**：Growth Journey 是 Focus tiger (Samatia) 用来帮你看见当前练习节奏的五阶段路径。它不是考核或等级制度，而是陪你从“开始留出安静时间”，逐步走向“日常中的稳定与心流”。
+
+**概述（English）**：Growth Journey is a five-stage guide in Focus tiger (Samatia) that reflects where you are in building a steady inner practice. It is not a score or ranking—just a gentle map from starting out to carrying calm into everyday life.
+
+**概述（日本語）**：Growth Journey は、Focus tiger（Samatia）で、落ち着いた内なる練習を育てるいまの位置を映す、五つの段階の案内です。点数や順位ではなく、はじめの一歩から、日常へ落ち着きを運ぶところまでをやさしく示す地図です。
+
+| 英文 | 中文 | 日本語 | 释义（中文） | Meaning (English) | 释义（日本語） |
+|---|---|---|---|---|---|
+| Begin | 起始 | はじまり | 起步与准备：了解练习对身心的益处，找一个安静舒适的空间，安排固定的每周节奏，开始做呼吸、专注或正念练习。 | Start & Prepare: Understand the benefits for mind and body, set up a calm space, and build a regular weekly rhythm for breath, focus, or mindfulness. | はじまり — はじめの準備：練習が心と身体にもたらすよさを知り、静かで心地よい場所を整え、呼吸・集中・マインドフルネスのための、毎週の決まったリズムをつくる。 |
+| Notice | 看见 | 気づき | 看见与觉察：把注意力带回当下，感受呼吸、身体状态与周围感官，对念头和执念“看见但不纠缠”，让它们自然来去。 | See & Notice: Bring attention to the present moment—body sensations, breath, and surroundings—letting thoughts and attachments pass without holding on. | 気づき — 見て、気づく：注意をいまこの瞬間へ戻し、身体の感覚、呼吸、まわりの様子を感じる。思いやこだわりは、気づいてもつかまない。それらが自然に現れ、去っていくのに任せる。 |
+| Practice | 练习 | 練習 | 持续练习与心流：把练习变成自然习惯，逐渐进入顺畅、愉悦的心流状态。若感兴趣，也可借助“Sit with a question”等提示做一点开放式反思（无关宗教，按个人节奏选择）。 | Steady Practice & Flow: Turn practice into a natural habit and find an easy, enjoyable flow. Optional reflective prompts (like Sit with a question) can support deeper inquiry at your own pace. | 練習 — 続ける練習とフロー：練習を自然な習慣にし、無理がなく、心地よいフローを見つける。関心があれば、「問いと一緒に坐る」のような振り返りの問いかけを使い、自分のペースで少し深く問いを見つめてもよい。 |
+| Steady | 安稳 | 安定 | 情绪安稳与清晰：日常情绪更平稳，体会到平静而喜悦的状态（Calm joy），专注力与创造力提升；若愿做更深内观，也可能体会到更开阔、少对立的觉察。 | Inner Steadiness: Experience calmer emotions, quiet joy (calm joy), stronger focus, and clearer creativity—with room for deeper, less reactive awareness if you choose to explore further. | 安定 — 内なる安定：感情がより穏やかになり、静かでよろこびのある状態（calm joy）を味わい、集中と、より澄んだ創造性を感じる。さらに深く探したいときは、より広く、とらわれにくい気づきに触れる余地もある。 |
+| Integrated | 融入 | 溶けあい | 融入日常生活：不再把练习局限于打坐或计时器，而是在工作、运动、饮食与起居之间，自然保持清明、心流与身心平衡。 | Integrated in Daily Life: Carry clarity, flow, and calm joy beyond dedicated sessions into work, movement, rest, and everyday routines. | 溶けあい — 日常に溶けあう：練習を、わざわざ設けた時間だけに限らず、仕事、からだを動かすこと、休息、日々の暮らしのなかへ、澄んだ感覚、フロー、静かでよろこびのある状態を運ぶ。 |
+
+界面与知识库中的用户可见正文见 locale 键 `GROWTH_JOURNEY_*` / Help Center **KB-EDU-0005**（en / zh 开发对照 · **ja** 首发正式正文）；首页底栏阶段名悬停或点按可展开对应一段释义。
 
 阶段只向前。门槛是客户端常量，**不上远程参数**（与 `REMOTE_PARAM_CANDIDATES.md`「没有反复调整证据的产品判断先不搬」一致）。中文「安稳」不用「安住」：后者带佛教语感，产品是世俗化的练习。具体分钟数见 [`GROWTH_JOURNEY_IMPLEMENTATION.md`](./GROWTH_JOURNEY_IMPLEMENTATION.md)。实现时若成长章程把「只读展示」也算一条消费者，只补 `presentation-feedback` 一行。persona 只锁一件事：练习天数变化之后，圆点阶段不变——因为圆点读的是莲花里那格只增的计入分钟，不是天数。不新造加权指数。
 

@@ -5,16 +5,30 @@ import {
 	PRACTICE_BACKUP_SCHEMA_VERSION,
 	PRACTICE_BACKUP_V1_STORE_KEYS,
 	PRACTICE_BACKUP_V2_STORE_KEYS,
+	PRACTICE_BACKUP_V3_STORE_KEYS,
 	practiceBackupSnapshotKvKey,
 } from "./practiceBackupKv.ts";
 
 describe("practiceBackupKv", () => {
+
+	it("accepts exact v3 whitelist snapshot", () => {
+		const stores = Object.fromEntries(
+			PRACTICE_BACKUP_V3_STORE_KEYS.map((k) => [k, null]),
+		);
+		const parsed = parsePracticeBackupSnapshot({
+			schemaVersion: PRACTICE_BACKUP_SCHEMA_VERSION,
+			savedAt: "2026-08-12T00:00:00.000Z",
+			stores,
+		});
+		assert.equal(parsed.ok, true);
+	});
+
 	it("accepts exact v2 whitelist snapshot", () => {
 		const stores = Object.fromEntries(
 			PRACTICE_BACKUP_V2_STORE_KEYS.map((k) => [k, null]),
 		);
 		const parsed = parsePracticeBackupSnapshot({
-			schemaVersion: PRACTICE_BACKUP_SCHEMA_VERSION,
+			schemaVersion: 2,
 			savedAt: "2026-08-12T00:00:00.000Z",
 			stores,
 		});
@@ -52,7 +66,7 @@ describe("practiceBackupKv", () => {
 		);
 		stores["focus-tiger.lotus-pond.v1"] = { lifetimeMinutes: 10 };
 		const parsed = parsePracticeBackupSnapshot({
-			schemaVersion: PRACTICE_BACKUP_SCHEMA_VERSION,
+			schemaVersion: 2,
 			savedAt: "2026-08-12T00:00:00.000Z",
 			stores,
 		});
@@ -65,7 +79,7 @@ describe("practiceBackupKv", () => {
 		);
 		stores["focus-tiger.tip-jar.v1"] = { tipped: true };
 		const parsed = parsePracticeBackupSnapshot({
-			schemaVersion: PRACTICE_BACKUP_SCHEMA_VERSION,
+			schemaVersion: 2,
 			savedAt: "2026-08-12T00:00:00.000Z",
 			stores,
 		});

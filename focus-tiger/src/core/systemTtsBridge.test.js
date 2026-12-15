@@ -11,6 +11,7 @@ import {
   speakSystemTts,
   stopSystemTts,
   canUseSystemTts,
+  canOfferPracticeVoice,
   hasSystemTtsBridge,
   mapLocaleToTtsLocale,
   shouldSpeakConfideReply
@@ -120,7 +121,7 @@ describe('systemTtsBridge', () => {
     assert.equal(
       shouldSpeakConfideReply(
         CONFIDE_ROUTE.SAFETY_REDIRECT,
-        'Heard. If this feels too heavy to hold alone, please call your local crisis helpline.'
+        'Please call your local crisis helpline.'
       ),
       true
     );
@@ -141,6 +142,38 @@ describe('systemTtsBridge', () => {
 
   it('hides TTS on web builds without bridge', () => {
     assert.equal(canUseSystemTts({ widthPx: 1200, globalObj: {} }), false);
+  });
+
+  it('offers practice Voice on desktop narrow and on web speech (11/27 rows 5, 8)', () => {
+    const desktop = {
+      desktopShell: {
+        isDesktop: true,
+        systemTts: { speak() {} }
+      }
+    };
+    assert.equal(canUseSystemTts({ widthPx: 375, globalObj: desktop }), false);
+    assert.equal(canOfferPracticeVoice({ widthPx: 375, globalObj: desktop }), true);
+    assert.equal(canOfferPracticeVoice({ widthPx: 1200, globalObj: {} }), false);
+
+    function FakeUtterance(text) {
+      this.text = text;
+    }
+    const spoken = [];
+    const web = {
+      SpeechSynthesisUtterance: FakeUtterance,
+      speechSynthesis: {
+        cancel() {
+          spoken.push('cancel');
+        },
+        speak(utterance) {
+          spoken.push(utterance.text);
+        }
+      }
+    };
+    assert.equal(canOfferPracticeVoice({ widthPx: 800, globalObj: web }), true);
+    assert.equal(speakSystemTts({ text: 'breathe', locale: 'en', globalObj: web }), true);
+    assert.deepEqual(spoken, ['cancel', 'breathe']);
+    assert.equal(stopSystemTts(web), true);
   });
 
   it('keeps speaking the local-AI reply route (task-confide-tts-v1 挂载点)', () => {
@@ -177,8 +210,7 @@ describe('systemTtsBridge', () => {
 
   it('lets stop interrupt a crisis line the same as any other line', async () => {
     const shell = fakeShell();
-    const line =
-      'Heard. If this feels too heavy to hold alone, please call your local crisis helpline.';
+    const line = 'Please call your local crisis helpline.';
     assert.equal(speakSystemTts({ text: line, globalObj: shell.globalObj }), true);
     await flush();
     assert.equal(stopSystemTts(shell.globalObj), true);

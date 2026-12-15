@@ -17,6 +17,7 @@
 | **-1** | `src/ui/WideIdleMoreMenu.js` | 宽屏 Idle 次要入口 + Sit/⚡ 文案 pill park 屏外（Honesty dock / 微仪式 / dock hint / Sound FAB / Reminder toggle / `#btn-focus` / `#quick-start-focus`）时压到底层，避免误抢点击 |
 | **0** | `src/effects/LightProgression.js` | Arrival 暖光 backdrop（`#light-progression-backdrop`），最底层氛围 |
 | **0** | `src/ui/SeasonalThemeChromeUI.js` | `#seasonal-theme-wash` 节日轻氛围（pointer-events:none；在角色/UI 下） |
+| **1** | `src/ui/homeLayoutV2DesignFreezeSkeleton.js` | v2 中间外圈 `#ft-home-v2-center-stage`（`Z.LOCAL`；挂在 `#app` 内、`#sprite-overlay` 前。Idle 的 `filter` 会把 `#app` 收成一层，纸片若挂 `body` 会盖住阿寅。更深底色画在 `#sprite-stage` 背景、阿寅图后面；`homeLayoutV2` 默认关） |
 | **1** | `index.html` | `#poster` 启动海报图 |
 | **1** | `src/ui/ReminderPreferenceUI.js` | Reminder 时钟控件根（`.reminder-pref`），相对热力图簇内叠层 |
 | **1** | `src/ui/WorkEndPreferenceUI.js` | Work-end 时钟控件根（`.work-end-pref`），热力图簇内叠在 reminder 旁 |
@@ -41,7 +42,11 @@
 | **4** | `src/ui/SanctuaryEnsoMarkChrome.js` | Sanctuary Enso 页面左下角印记（`#yin-sanctuary-enso-mark`）；代码为 z4（与 FX 同带，**不是** kindness 11）。宽屏真左下角、375 抬到三球之上；`pointer-events: none`；Focusing 淡化。A12 对账只改正表，未改运行时数字 |
 | **12** | `src/ui/MindflowNebulaChromeUI.js` | 心念流粒子画布（；pointer-events none；Focusing 隐藏） |
 | **12** | `src/ui/WeeklyPracticeHeatmap.js` | 周练习热力图簇（含 Reminder 时钟、成长旅程短轨迹；短轨迹不新开一层） |
-| **12** | `src/ui/HomeThreeZoneUI.js` | 宽屏 Idle 右栏记忆轻入口（`#ft-home-zone-memories`）；与热力簇同带；⋯ 打开时隐藏；低于 Support FAB 24 / ⋯ 遮罩 25 |
+| **12** | `src/ui/HomeThreeZoneUI.js` · `src/ui/homeLayoutV2.js` | 宽屏 Idle 右栏记忆轻入口（`#ft-home-zone-memories`）；v2 区容器 `#ft-home-v2-left/center/right` 同带（默认关）；⋯ 打开时隐藏；低于 Support FAB 24 / ⋯ 遮罩 25 |
+| **12** | `src/ui/homeLayoutV2Phase2.js` | v2 底成长条 `#ft-home-v2-journey`（H-03 横条；与左栏旅程同模型；`homeLayoutV2` 默认关；与热力图簇同带） |
+| **12** | `src/ui/homeLayoutV2DesignFreezeSkeleton.js` | v2 设计冻结骨架占位（左三卡槽、右五格、底条 ghost；`homeLayoutV2` 默认关） |
+| **14** | `src/ui/homeLayoutV2TopBar.js` | v2 设计冻结顶栏 `#ft-home-v2-skeleton-topbar`（`Z.CLUSTER+2`；收放顶栏工具；低于 Support FAB 24） |
+| **14** | `src/ui/homeLayoutV2JourneyStageTips.js` | v2 底成长条阶段悬停/点按讲义浮层（`Z.CLUSTER+2`；高于 `#ft-home-v2-journey` 12；低于 Support FAB 24） |
 | **12** | `src/ui/ActiveRecoverAnchorUI.js` | Focusing Tiger Anchor（轻触阿寅 / 幽灵提示）；冷却期微光+提示 hidden、**invisible hit 仍在**（FB-01）；`#ui-overlay` 内；须低于 dock Rise(16) 与 toast(18/40) |
 | **12** | `src/ui/IdleYinTapAnchorUI.js` | Idle 轻点阿寅额头 `#idle-yin-tap-anchor`（invisible hit，`top:30%` 盖额头；无微光）；与 Active Recover **互斥**（Idle vs Focusing）；须低于 dock Sit(16) |
 | **12** | `src/ui/TransitionMomentTriggerUI.js` | Idle Transition 微入口 `#transition-moment-trigger`（热力图簇邻接；Focusing 隐藏；低于 dock Sit(16)） |
@@ -88,9 +93,11 @@
 | **17** | `src/ui/ZenCinemaCardUI.js` | `#zen-cinema-backdrop` Zen Cinema 遮罩（`overlayBackdrop` · `BLANK_CLOSES`） |
 | **17** | `src/ui/DailyZenQuoteCardUI.js` | `#daily-zen-quote-backdrop` 今日静语卡遮罩（`overlayBackdrop` · `BLANK_CLOSES`） |
 | **17** | `src/ui/ContemplativeInquiryUI.js` | `#contemplative-inquiry-backdrop` T79 带着问题坐一会儿遮罩（`overlayBackdrop` · `BLANK_CLOSES`；玻璃卡层 18，不得 inline 压过 Support 25/26） |
-| **17** | `src/ui/HelpCenterUI.js` | `#help-center-backdrop` 帮助中心遮罩（`overlayBackdrop` · `BLANK_CLOSES`） |
+| **17** | `src/ui/DailyNoticingUI.js` | `#daily-noticing-backdrop` T105 每日觉察遮罩（`overlayBackdrop` · `BLANK_CLOSES`；玻璃卡层 18） |
+| **17** | `src/ui/HelpCenterUI.js` | `#help-center-backdrop` 帮助中心遮罩（`overlayBackdrop` · `BLANK_CLOSES`）。**homeLayout v2** 仍用本层数字，不抬 `#sprite-overlay`(3)；v2 下遮罩视觉透明，以免盖住中线阿寅（见 `homeLayoutV2.js`） |
 | **18** | `src/ui/DailyZenQuoteCardUI.js` | `#daily-zen-quote-card` 今日静语卡（⋯ / 抽屉；保存 PNG） |
 | **18** | `src/ui/ContemplativeInquiryUI.js` | `#contemplative-inquiry-card` T79 带着问题坐一会儿（Inspiration；`Z.GLASS_CARD`；不进 Support 付款路径） |
+| **18** | `src/ui/DailyNoticingUI.js` | `#daily-noticing-card` T105 每日觉察（Practice；固定问句；`Z.GLASS_CARD`） |
 | **18** | `src/ui/HelpCenterUI.js` | `#help-center` 帮助中心（⋯ / 抽屉 Preferences；? 简介卡次级链；可浏览主题目录） |
 | **17** | `src/ui/MustardSeedSealCardUI.js` | `#mustard-seed-seal-backdrop` 芥子须弥纪念印遮罩 |
 | **18** | `src/ui/MustardSeedSealCardUI.js` | `#mustard-seed-seal-card` 芥子须弥纪念印（完成仪式后按未揭示 case 出卡；其后 ⋯ / 抽屉轮换；保存 PNG） |
@@ -127,6 +134,8 @@
 | **22** | `src/ui/OnboardingHintsUI.js` | 左下 Help Center 快捷（`.onboarding-hint-help-center` / `#onboarding-hint-help-center`；与 `?` 同簇。帮助中心开时簇抬到 22，以免 z17 遮罩挡住） |
 | **22** | `src/ui/SoftUpdatePromptUI.js` | 仅有新版本时出现的轻量更新芯片（`#ft-soft-update-prompt`；左下、几何在 `?` **上方**；点一下刷新；忙时隐藏；与 `?` 同带勿抢 23 右下 Sound chrome） |
 | **23** | `src/ui/AmbientSoundscapeUI.js` | Soundscape 右下 focus chrome（曲目面板 + Sound FAB 容器） |
+| **18** | `src/ui/InAppNotificationCenterUI.js` | H-94 收件箱面板 `#in-app-notification-center-panel` |
+| **24** | `src/ui/InAppNotificationEntryChrome.js` | H-94 顶栏「消息」入口 |
 | **24** | `src/ui/AmbientSoundscapeUI.js` | 右上 mute / 音符钮（`.ambient-soundscape__mute`） |
 | **24** | `src/ui/SupportYinModalUI.js` | 右上 Support Yin FAB（`#yin-support-fab`；在 mute 左侧） |
 | **24** | `src/ui/ConfideEarChromeUI.js` | 宽屏 Idle 左上倾听耳 `#confide-ear-chrome`（与菜单同一开闸；窄屏 CSS 隐藏，改走 ActionBar `#ft-narrow-confide-btn`） |

@@ -23,6 +23,7 @@ import {
   RITUAL_COMPLETION_MAX_ENTRIES
 } from '../RitualCompletionStore.js';
 import { normalizeLotusPondState } from '../LotusPondStore.js';
+import { mergeInAppNotificationStates } from '../inAppNotificationState.js';
 
 /**
  * @param {unknown} a
@@ -295,6 +296,8 @@ export function mergePracticeBackupCloudStoreValue(storeKey, localVal, cloudVal)
       return mergeMustardSeed(localVal, cloudVal);
     case 'focus-tiger.lotus-pond.v1':
       return mergeLotusPond(localVal, cloudVal);
+    case 'focus-tiger.in-app-notifications.v1':
+      return mergeInAppNotificationStates(localVal, cloudVal);
     default:
       return richerObject(localVal, cloudVal);
   }

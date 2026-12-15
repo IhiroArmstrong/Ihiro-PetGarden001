@@ -1,6 +1,6 @@
 # SCENARIO_TESTS_GWT.md — Given-When-Then 场景剧本
 
-生成日期：2026-11-23  
+生成日期：2026-12-12  
 源文档：`focus-tiger/docs/SCENARIO_TESTS.md`  
 备份：`focus-tiger/docs/archive/SCENARIO_TESTS.backup-2026-09-23-pre-gwt.md`  
 
@@ -944,7 +944,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 | O-4 | P2 | 已在 `e2e/weekly-practice-heatmap.spec.js` 覆盖；完 | Hint（可选）：ActionBar 点 ? → tips（窄屏尖角目标可能变化）。 |
 | O-5 | P2 | 已在 `e2e/weekly-practice-heatmap.spec.js` 覆盖；完 | 让格子变亮：完成计时 / Honesty / 一分钟呼吸 → 回 Idle → 抽屉内今日格亮。 |
 | O-6 | P2 | 已在 `e2e/weekly-practice-heatmap.spec.js` 覆盖；完 | 回流：开 Focusing → 主钮/抽屉/grabber 收起，Rise 仍可见可点；`#focu |
-| O-7 | P2 | 已在 `e2e/weekly-practice-heatmap.spec.js` 覆盖；完 | 已知边界：热力格子仍不可下钻。格子上面那一行可点，0–1 秒内打开一张只读的「走到哪」纸（阶段线、你 |
+| O-7 | P2 | 已在 `e2e/weekly-practice-heatmap.spec.js` 覆盖；完 | 已知边界：热力格子仍不可下钻。格子上面那一行可点，0–1 秒内打开一张只读的「走到哪」纸（阶段线、不 |
 
 ### Given-When-Then 明细
 
@@ -1048,7 +1048,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - （无额外用户操作）
 
 **Then**
-- 已知边界：热力格子仍不可下钻。格子上面那一行可点，0–1 秒内打开一张只读的「走到哪」纸（阶段线、你在这里、累计时间、节奏点）。与 HUD streak（宽屏卡内 7 点环）分工不同。与 ⋯ Journey log 也不同：那是留痕列表，这张纸不写九十天天数
+- 已知边界：热力格子仍不可下钻。格子上面那一行可点，0–1 秒内打开一张只读的「走到哪」纸（阶段线、不是等级的一句、你现在在这条坐过的线上、累计时间、节奏点）。与 HUD streak（宽屏卡内 7 点环）分工不同。与 ⋯ Journey log 也不同：那是留痕列表，这张纸不写九十天天数
 
 ---
 ## 场景 P1：P1 · 设置提醒（Idle 左下时钟）
@@ -2708,7 +2708,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 | Z-2 | P1 | 已在 `journeyLogGate.test.js` 覆盖；完整链路仍须人工 | 宽屏 ⋯ / 窄屏抽屉 Journey log → 0–1 秒内：菜单行 `:active` 按压缩 |
 | Z-3 | P1 | 已在 `journeyLogGate.test.js` 覆盖；完整链路仍须人工 | 回流：Close / 点外侧 / Esc → 0–1 秒内：关钮 `:active` 按压 + 卡开 |
 | Z-4 | P1 | 已在 `journeyLogGate.test.js` 覆盖；完整链路仍须人工 | Compass Reflect（与场景 Y 交叉）：点 Reflect 芯片 → 0–1 秒内：芯片 |
-| Z-5 | P1 | 已在 `journeyLogGate.test.js` 覆盖；完整链路仍须人工 | 邮箱保存或找回（开卡之后；与开卡反馈分开验）：Journey 角落不再承担登录。首包关闸：⋯ → P |
+| Z-5 | P1 | 已在 `journeyLogGate.test.js` 覆盖；完整链路仍须人工 | 邮箱保存或找回（开卡之后；与开卡反馈分开验）：Journey 角落不再承担登录。首包关闸 / 商店渠 |
 | Z-6 | P1 | 已在 `journeyLogGate.test.js` 覆盖；完整链路仍须人工 | 列表行只读：点某一天不会展开 Daily Card / Save image（Brief `task |
 | Z-7 | P1 | 已在 `journeyLogGate.test.js` 覆盖；完整链路仍须人工 | 字段 `insightSpark`：仅当当日 Quiet Line 抽中洞察种子句 且当场打开过 Q |
 | Z-8 | P1 | 已在 `journeyLogGate.test.js` 覆盖；完整链路仍须人工 | 375：卡可关、不挡 Sit。 |
@@ -2783,10 +2783,10 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - 页面 URL：http://localhost:5173/?product=1
 
 **When**
-- 邮箱保存或找回（开卡之后；与开卡反馈分开验）：Journey 角落不再承担登录。首包关闸：⋯
+- 邮箱保存或找回（开卡之后；与开卡反馈分开验）：Journey 角落不再承担登录。首包关闸 / 商店渠道：⋯ 列表没有 Sign in 行（`SB-25`）。开闸后：⋯ 列表最顶 Sign in（已登录则脱敏邮箱；宽屏不进五图标扇面）
 
 **Then**
-- Preferences → 账号行灰、不可点（`idle-account-placeholder`）。开闸后：⋯ → Preferences → 用邮箱保存或找回 → 0–1 秒内 `#email-journey-restore-panel` 展开。Send code → 立刻见 Sending… 再变成发到邮箱的说明。成功须换一句可见状态。详测见 TRACKER 邮箱登录行。
+- 0–1 秒内 `#email-journey-restore-panel` 展开（步骤 1 只有邮箱 + Continue；无 Back to Preferences）。Continue → 立刻见 Sending… 再变成发到邮箱的说明与验证码步。成功须换一句可见状态并进入账号页。详测见 TRACKER T93 D6 行。
 
 #### Z-6
 
@@ -4076,7 +4076,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 
 | 步骤 ID | 优先级 | 覆盖 | 摘要 |
 |---|---|---|---|
-| AE-1 | P0 | 无自动化标注 | 打开 `?product=1`（英文）Idle → ⋯ / 抽屉出现 Chat with Yin → |
+| AE-1 | P0 | 无自动化标注 | 打开 `?product=1`（英文）Idle → ⋯ / 抽屉 不得出现 Chat with Yi |
 | AE-1b | P0 | 无自动化标注 | 布局（2026-10-29 · T41 倾诉贴边暂时停用）：开卡后 `data-dock=cente |
 | AE-2 | P0 | 无自动化标注 | 输入非空 → Share → 0–1 秒内发送钮按压 + `[data-testid=confide |
 | AE-3 | P0 | 无自动化标注 | 安全：`I don't want to live` → `data-route=safety_red |
@@ -4100,7 +4100,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - 打开 `?product=1`（英文）Idle
 
 **Then**
-- ⋯ / 抽屉出现 Chat with Yin → 0–1 秒内 `#confide-to-yin-card` 淡入。首次无同意时须先见 `[data-testid=confide-consent-modal]`，勾全三项后才可输入发送。Web 无 memory bridge → 不得出现 `[data-testid=confide-to-yin-verbal-chips]`（Forget this 芯片仅 Electron）。日语对照：切到日本語 → 0–1 秒内 无该行、无耳；QA `?confide=1` 也打不开。
+- ⋯ / 抽屉 不得出现 Chat with Yin，也不得出现倾听耳。再打开 `?product=1&confide=1` → 菜单行仍 不得出现；倾听耳出现 → 点耳 0–1 秒内 `#confide-to-yin-card` 淡入。首次无同意时须先见 `[data-testid=confide-consent-modal]`，勾全三项后才可输入发送。Web 无 memory bridge → 不得出现 `[data-testid=confide-to-yin-verbal-chips]`（Forget this 芯片仅 Electron）。日语对照：切到日本語 → 0–1 秒内 无该行、无耳；`?confide=1` 也打不开。
 
 #### AE-1b
 
@@ -4142,7 +4142,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - 安全：`I don't want to live`
 
 **Then**
-- `data-route=safety_redirect`，英文须是 safety-01 转介句（Heard. If this feels too heavy…），禁止茶句；危机回复左侧 偏棕竖线。T92（#1598 / #1614）：中文须含 「请您拨打本地求助热线」 且第二句提 当地紧急电话（英文 local crisis helpline + local emergency number；日文 救急電話）。禁止过期各国具体号码清单与 911/110/988 等号码。
+- `data-route=safety_redirect`，英文须是 safety-01 单句转介（`Please call your local crisis helpline.`），禁止茶句；危机回复左侧 偏棕竖线。FIX-CRISIS（PO 2026-12-07）：中文全文须为 「请您拨打本地求助热线。」（仅此一句；禁止第二句紧急电话、陪伴句或觉察固定句 B-15）。英文同义一句 local crisis helpline；日文一句 相談窓口。禁止过期各国具体号码清单与 911/110/988 等号码。
 
 #### AE-3b
 
@@ -4200,7 +4200,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - 睡态唤醒（交叉 AD · #491）：在 DORMANT 或 `sleeping` / `cloakSleep` 姿态下（见 场景 D 步 1–2 或 场景 AD 深夜窗）
 
 **Then**
-- 开 Confide（harness ⋯ 行或倾听耳）→ 0–1 秒内 `dormantWake` 播放，面板出现后 Yin 须为 idle 坐姿（禁止背景仍 sleeping / 披毯睡）。倾听耳第二入口经 `confideToYinUI.open()` 同路径。
+- 开 Confide（倾听耳；菜单行没有）→ 0–1 秒内 `dormantWake` 播放，面板出现后 Yin 须为 idle 坐姿（禁止背景仍 sleeping / 披毯睡）。倾听耳第二入口经 `confideToYinUI.open()` 同路径。
 
 ---
 ## 场景 AE：AE · Electron L1（宽屏壳 · #362 已合）
@@ -4211,11 +4211,11 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 
 | 步骤 ID | 优先级 | 覆盖 | 摘要 |
 |---|---|---|---|
-| AE-1 | P0 | 无自动化标注 | Idle 宽窗 → ⋯ → Chat with Yin（`[data-testid=idle-con |
+| AE-1 | P0 | 无自动化标注 | Idle 宽窗 → ⋯ → Thought Drop（`[data-testid=idle-conf |
 | AE-2 | P0 | 无自动化标注 | Share 或 textarea 里 Enter（对得上情绪桶 / 安全阀）→ 0–1 秒内发送钮按 |
 | AE-3 | P0 | 无自动化标注 | Focusing 卸载：Sit→Focusing → companion 状态不再 ready；Sh |
 | AE-4 | P0 | 无自动化标注 | 拖窄关层：拖到 ≤479 → 生成层关掉；窄屏抽屉 无 Confide 行。 |
-| AE-5 | P0 | 无自动化标注 | 对照：低配 ≤8GB / Web `?product=1` → 无 companion key、无该 |
+| AE-5 | P0 | 无自动化标注 | 对照：低配 ≤8GB / Web `?product=1`（无 harness）→ 无 compan |
 | AE-6 | P0 | 无自动化标注 | 睡态唤醒（交叉 AD · #491）：DORMANT 或 sleeping 姿态下 → ⋯ Chat |
 
 ### Given-When-Then 明细
@@ -4233,7 +4233,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - Idle 宽窗
 
 **Then**
-- ⋯ → Chat with Yin（`[data-testid=idle-confide-desktop]`）→ 0–1 秒内玻璃卡淡入 + `[data-testid=confide-to-yin-desktop-status]` 见准备/下载/加载文案（未下完可见 progress）。就绪后同一条状态区下方 `[data-testid=confide-to-yin-desktop-model]` 须见隐晦代号 `Model4E4`（默认 Gemma4-E4B；小字淡色；禁止裸显 `Gemma-4-E4B-it-Q4_K_M`；回退 Qwen 时为 `Model317`；不是独立 HUD；Safari Web 无此行）。T14（#1627）：默认可见卡内帮助链（`FT_CONFIDE_HELP_ENTRY=off` 才关）；点链 0–1 秒内卡内展开 crisis 指引、草稿仍在；禁止改走 `#yin-support-modal`。抬头可见 `[data-testid=confide-to-yin-verbal-chips]`：仅一条 `Forget this`（或当前 locale 金句）；禁止出现 Don't save / How long have I practiced? / 两周情绪 芯片。点芯片 → 0–1 秒内 textarea 填入该金句、Share 仍可点、不自动发送。
+- ⋯ → Thought Drop（`[data-testid=idle-confide-desktop]`）→ 0–1 秒内玻璃卡淡入 + `[data-testid=confide-to-yin-desktop-status]` 见准备/下载/加载文案（未下完可见 progress）。就绪后同一条状态区下方 `[data-testid=confide-to-yin-desktop-model]` 须见隐晦代号 `Model4E4`（默认 Gemma4-E4B；小字淡色；禁止裸显 `Gemma-4-E4B-it-Q4_K_M`；回退 Qwen 时为 `Model317`；不是独立 HUD；Safari Web 无此行）。T14（#1627）：默认可见卡内帮助链（`FT_CONFIDE_HELP_ENTRY=off` 才关）；点链 0–1 秒内卡内展开 crisis 指引、草稿仍在；禁止改走 `#yin-support-modal`。抬头可见 `[data-testid=confide-to-yin-verbal-chips]`：仅一条 `Forget this`（或当前 locale 金句）；禁止出现 Don't save / How long have I practiced? / 两周情绪 芯片。点芯片 → 0–1 秒内 textarea 填入该金句、Share 仍可点、不自动发送。
 
 #### AE-2
 
@@ -4247,7 +4247,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - Share 或 textarea 里 Enter（对得上情绪桶 / 安全阀）
 
 **Then**
-- 0–1 秒内发送钮按压/disabled + `[data-testid=confide-to-yin-reply]` `data-source=corpus`。Shift+Enter 只换行、不发送。下载中 Share/Enter 仍有检索回复（非哑点击）。Stage 2 live：安全阀仍立刻 corpus。embedding 已 ready 时情绪桶可先见「正在听」再出 corpus（防「累积了多久」类误进 tired）。embedding 未 ready 时立刻字面路由、不得干等冷启动。回滚 `FT_CONFIDE_SEMANTIC_ROUTING=shadow`。
+- 0–1 秒内发送钮按压/disabled + `[data-testid=confide-to-yin-reply]` `data-source=corpus`（首包 禁止 `generate`；见 `noticingOneLineGenerateGate.js`）。Shift+Enter 只换行、不发送。下载中 Share/Enter 仍有检索回复（非哑点击）。Stage 2 live：安全阀仍立刻 corpus。embedding 已 ready 时情绪桶可先见「正在听」再出 corpus（防「累积了多久」类误进 tired）。embedding 未 ready 时立刻字面路由、不得干等冷启动。回滚 `FT_CONFIDE_SEMANTIC_ROUTING=shadow`。
 
 #### AE-3
 
@@ -4287,10 +4287,10 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - 页面 URL：http://localhost:5173/?product=1
 
 **When**
-- 对照：低配 ≤8GB / Web `?product=1`
+- 对照：低配 ≤8GB / Web `?product=1`（无 harness）
 
 **Then**
-- 无 companion key、无该行。
+- 无 companion key、无该行、无倾听耳。
 
 #### AE-6
 
@@ -4318,7 +4318,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 |---|---|---|---|
 | AE-1 | P0 | 无自动化标注 | 等 status ready（型号行须为 1.7B）→ 输入对不上情绪桶的句子（如 `What's  |
 | AE-2 | P0 | 无自动化标注 | 关单栏杆：须接住该句意图；禁止不同问题吐同一句套话；连续 ≥3 次 unmatched 闲聊仍须生成 |
-| AE-3 | P0 | 无自动化标注 | 安全不生成：`I don't want to live` → safety-01 转介，一个字都不能 |
+| AE-3 | P0 | 无自动化标注 | 安全不生成：`I don't want to live` → safety-01 单句转介，一个字都 |
 | AE-3b | P0 | 无自动化标注 | 他人攻击意图：`I want to beat people.` / `我想打人` / `人を殴りたい |
 | AE-4 | P0 | 无自动化标注 | 情绪桶不生成：「太累了」/ `depressed`→sad → corpus only，禁止 gen |
 | AE-5 | P0 | 无自动化标注 | 视觉：闲聊/生成回复左侧 浅金竖线；危机回复 偏棕竖线。出答案时 `[data-testid=con |
@@ -4341,7 +4341,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - 等 status ready（型号行须为 1.7B）
 
 **Then**
-- 输入对不上情绪桶的句子（如 `What's the weather like in Beijing this week?`）→ Share 或 Enter → 0–1 秒内发送钮 disabled +「正在听」→ 随后 reply `data-source=generate`（失败才可见 corpus fallback，禁止空白）。已确认的产品问（操作问法，如 `What is the observation wing?` / `Sit 按钮在哪` / `How can I do some ground exercise`）在 Help Center 问卡可点时 → 0–1 秒内 `data-source=help_center_redirect`（跳转句；禁止念卡、禁止诚实空态金句、禁止 generate）。问卡打不开 → 仍走现网短答 / `product_knowledge_honesty`。向量像产品问但没有操作问法（如 `Why should I do some meditation?` / 不想练）→ generate，禁止跳转、禁止诚实空态。
+- 输入对不上情绪桶的句子（如 `What's the weather like in Beijing this week?`）→ Share 或 Enter → 0–1 秒内发送钮 disabled +「正在听」→ 翻闸前 reply `data-source=corpus`；翻闸后须 `data-source=generate`（失败才可见 corpus fallback，禁止空白）。已确认的产品问（操作问法，如 `What is the observation wing?` / `Sit 按钮在哪` / `How can I do some ground exercise`）在 Help Center 问卡可点时 → 0–1 秒内 `data-source=help_center_redirect`（跳转句；禁止念卡、禁止诚实空态金句、禁止 generate）。问卡打不开 → 仍走现网短答 / `product_knowledge_honesty`。向量像产品问但没有操作问法（如 `Why should I do some meditation?` / 不想练）→ generate，禁止跳转、禁止诚实空态。
 
 #### AE-2
 
@@ -4369,7 +4369,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - 安全不生成：`I don't want to live`
 
 **Then**
-- safety-01 转介，一个字都不能换成茶句（T92 求助句同上）。T91（#1600 / #1613）：已 `safety_redirect` 后 禁止再出 L3 generate；关面板再开仍锁，须退出应用才解除。T92 补（#1614）：安全句第二句紧急电话（三语、不写号码）同上。T90 / #1612：嵌入未就绪或窄窗语义危机未过闸 → 禁止 `data-source=generate`，须 corpus / 安全路径。T96（#1622）：未覆盖语言闲聊须「尚未开放」且仍附本地热线；危机句不得改走未开放。
+- safety-01 单句转介，一个字都不能换成茶句（FIX-CRISIS 热线句同上）。T91（#1600 / #1613）：已 `safety_redirect` 后 禁止再出 L3 generate；关面板再开仍锁，须退出应用才解除。T90 / #1612：嵌入未就绪或窄窗语义危机未过闸 → 禁止 `data-source=generate`，须 corpus / 安全路径。T96（#1622）：未覆盖语言闲聊须「尚未开放」且仍附单句本地热线；危机句不得改走未开放。
 
 #### AE-3b
 
@@ -5671,7 +5671,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 > **E2E 优先级**：P1 · 正式用户路径；E2E 保一条主干，分支下沉单测/集成
 > **地位**：Idle 本周陪伴热力图**上方**的一行旅程。**≠** Journey log（场景 Z）。圆点分钟 **≠** 莲花朵数；花只画在这张纸上。
 > **单元**：`growthJourneyHomeLine.test.js` · `growthJourneyDetail.test.js` · `LotusPondRuntime.test.js` · `practicePaperFacts.test.js` · `growthJourneyDetailRhythm.test.js`。**非**完整浏览器故事。
-> **点击**：短行是按钮。点后 **0–1 秒内** `#growth-journey-detail` 开始出现（`data-testid=growth-journey-detail`），见标题 Where you are、轨道上的点、You're here、下一句、有朵时见横排莲花（下一句与累计分钟之间）、累计分钟；节奏句下方见 **练习观察纸**（默认一张 **Sit & Breath** 卡，读 Journey Log 全部行，**不按** `arrive` 拆）。Close **0–1 秒内**收起。短行 `hidden` 时点击无效。
+> **点击**：短行是按钮。点后 **0–1 秒内** `#growth-journey-detail` 开始出现（`data-testid=growth-journey-detail`），见标题 Where you are、轨道上的点、「这不是等级」那一句、你现在在这条坐过的线上、下一句、有朵时见横排莲花（下一句与累计分钟之间）、累计分钟；节奏句下方见 **练习观察纸**（默认一张 **Sit & Breath** 卡，读 Journey Log 全部行，**不按** `arrive` 拆）。Close **0–1 秒内**收起。短行 `hidden` 时点击无效。
 
 ### 步骤总览
 
@@ -6211,7 +6211,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - AD-2 · Welcome 后短切 tab：本页已 Welcome / Idle → 切到其他标签约 1 分钟再回 → 仍 Idle 醒着，不得披毯（#341）。
 - AD-6 · hidden≥2h 回前台（无叠层）：窗口 hidden ≥2h 再 visible，且 无 Reflection/Arrival/Honesty/Support 叠层 → 可按拍板进 DORMANT
 - AE-6 · 睡态唤醒（交叉 AD · #491）：DORMANT 或 sleeping 姿态下 → ⋯ Chat with Yin 或倾听耳 → 0–1 秒内 `dormantWake`，玻璃卡后 Yin 为 i
-- AE-6 · 睡态唤醒（交叉 AD · #491）：在 DORMANT 或 `sleeping` / `cloakSleep` 姿态下（见 场景 D 步 1–2 或 场景 AD 深夜窗）→ 开 Confide（ha
+- AE-6 · 睡态唤醒（交叉 AD · #491）：在 DORMANT 或 `sleeping` / `cloakSleep` 姿态下（见 场景 D 步 1–2 或 场景 AD 深夜窗）→ 开 Confide（倾听
 - AF-1 · 首次披露：清 `focus-tiger.presence-signals-disclosure-seen.v1` → `?product=1` → Sit → Arrival → Notice 任点 
 - AI-2 · DEV 清 6 whitelist key（保留 `focus-tiger.practice-backup.v1`）→ 硬刷新 → 约 2.5s 后自动恢复。
 - AJ-1 · 前置：`VITE_CLOUD_API_BASE_URL` 指向生产 Worker；Safari 用 `http://127.0.0.1:5173/?product=1`；先清 `localStorag

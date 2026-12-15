@@ -39,6 +39,12 @@ export const CONTEMPLATIVE_ARCHIVE_CATALOG_ENTRIES = Object.freeze([
     id: 'ca-02-cherry-blossoms',
     sealSceneId: 'ca-02-cherry-blossoms',
     scoreThreshold: 60,
+    poemJa: Object.freeze([
+      'いまを生きる—',
+      '月や雪や',
+      '桜や紅葉に',
+      '心を向ける。'
+    ]),
     poemEn: Object.freeze([
       'WE LIVE ONLY FOR THE MOMENT—',
       'TURNING OUR FULL ATTENTION',
@@ -63,6 +69,10 @@ export const CONTEMPLATIVE_ARCHIVE_CATALOG_ENTRIES = Object.freeze([
     sealSceneId: 'ca-03-morning-field',
     scoreThreshold: 45,
     poemZh: Object.freeze(['採菊東籬下，悠然見南山。']),
+    poemJa: Object.freeze([
+      '東籬に菊を摘み、',
+      '悠然として南山を見る。'
+    ]),
     poemEn: Object.freeze([
       'PICKING CHRYSANTHEMUMS',
       'BY THE EASTERN FENCE,',
@@ -82,6 +92,12 @@ export const CONTEMPLATIVE_ARCHIVE_CATALOG_ENTRIES = Object.freeze([
     id: 'ca-04-empty-room',
     sealSceneId: 'ca-04-empty-room',
     scoreThreshold: 45,
+    poemJa: Object.freeze([
+      '部屋は静か—',
+      '何も起きていないからではなく、',
+      'すべてに',
+      'ようやく余白が与えられたから。'
+    ]),
     poemEn: Object.freeze([
       'THE ROOM IS QUIET',
       'NOT BECAUSE NOTHING IS HAPPENING,',
@@ -101,6 +117,12 @@ export const CONTEMPLATIVE_ARCHIVE_CATALOG_ENTRIES = Object.freeze([
     id: 'ca-05-bird-has-flown',
     sealSceneId: 'ca-05-bird-has-flown',
     scoreThreshold: 45,
+    poemJa: Object.freeze([
+      '鳥は飛び立った。',
+      '空は残る。',
+      'いまは過ぎた。',
+      'それでも何も失われない。'
+    ]),
     poemEn: Object.freeze([
       'THE BIRD HAS FLOWN.',
       'THE SKY REMAINS.',
@@ -120,6 +142,11 @@ export const CONTEMPLATIVE_ARCHIVE_CATALOG_ENTRIES = Object.freeze([
     id: 'ca-06-spring-water',
     sealSceneId: 'ca-06-spring-water',
     scoreThreshold: 45,
+    poemJa: Object.freeze([
+      '春水は流れ、',
+      'どこまで行くか知らず。',
+      'それでも流れる。'
+    ]),
     poemEn: Object.freeze([
       'SPRING WATER FLOWS',
       'WITHOUT KNOWING',
@@ -139,6 +166,13 @@ export const CONTEMPLATIVE_ARCHIVE_CATALOG_ENTRIES = Object.freeze([
     id: 'ca-07-distant-mountain',
     sealSceneId: 'ca-07-distant-mountain',
     scoreThreshold: 60,
+    poemJa: Object.freeze([
+      '遠い山は',
+      'あなたの方へ急がない。',
+      'あなたも',
+      '遠い山へ急がない。',
+      'それでも距離は変わる。'
+    ]),
     poemEn: Object.freeze([
       'THE DISTANT MOUNTAIN',
       'NEVER HURRIES TOWARD YOU.',
@@ -159,6 +193,11 @@ export const CONTEMPLATIVE_ARCHIVE_CATALOG_ENTRIES = Object.freeze([
     id: 'ca-08-moonlight',
     sealSceneId: 'ca-08-moonlight',
     scoreThreshold: 45,
+    poemJa: Object.freeze([
+      '月は',
+      'いく夜照らしたか',
+      '記録を残さない。'
+    ]),
     poemEn: Object.freeze([
       'THE MOON DOES NOT KEEP',
       'A RECORD OF HOW MANY NIGHTS',
@@ -177,6 +216,12 @@ export const CONTEMPLATIVE_ARCHIVE_CATALOG_ENTRIES = Object.freeze([
     id: 'ca-09-still-tree',
     sealSceneId: 'ca-09-still-tree',
     scoreThreshold: 45,
+    poemJa: Object.freeze([
+      '木は何もしないように見える。',
+      '一日中、',
+      '枝で空を',
+      '支えている。'
+    ]),
     poemEn: Object.freeze([
       'THE TREE APPEARS TO DO NOTHING.',
       'ALL DAY,',
@@ -196,6 +241,12 @@ export const CONTEMPLATIVE_ARCHIVE_CATALOG_ENTRIES = Object.freeze([
     id: 'ca-10-sound-after-bell',
     sealSceneId: 'ca-10-sound-after-bell',
     scoreThreshold: 45,
+    poemJa: Object.freeze([
+      '鐘は鳴り止んだ。',
+      '聴け—',
+      '音はまだここに',
+      'しばらく残る。'
+    ]),
     poemEn: Object.freeze([
       'THE BELL HAS STOPPED RINGING.',
       'LISTEN—',
@@ -215,6 +266,12 @@ export const CONTEMPLATIVE_ARCHIVE_CATALOG_ENTRIES = Object.freeze([
     id: 'ca-11-falling-leaf',
     sealSceneId: 'ca-11-falling-leaf',
     scoreThreshold: 45,
+    poemJa: Object.freeze([
+      '葉が一枚落ちる。',
+      '木は謝らない。',
+      '春は',
+      'その時に来る。'
+    ]),
     poemEn: Object.freeze([
       'A LEAF FALLS.',
       'THE TREE DOES NOT APOLOGIZE.',
@@ -239,6 +296,12 @@ export const CONTEMPLATIVE_ARCHIVE_CATALOG_ENTRIES = Object.freeze([
       '一蛙一躍入古塘；',
       '誰言本來無一物，',
       '無一物中無盡藏。'
+    ]),
+    poemJa: Object.freeze([
+      '庭に一本の柏、古い路。',
+      '蛙が古い池へ飛び込む。',
+      'もともと何もないなどと言うな。',
+      'ないものの中に尽きないものあり。'
     ]),
     poemEn: Object.freeze([
       'ONE CYPRESS IN AN OLD LANE.',

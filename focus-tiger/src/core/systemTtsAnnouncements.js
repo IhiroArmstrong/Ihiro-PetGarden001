@@ -15,7 +15,7 @@
 
 import { t, getLocale } from '../locales/i18n.js';
 import { formatObservedSessionDurationLine } from './sessionEndObservedDuration.js';
-import { canUseSystemTts, mapLocaleToTtsLocale, speakSystemTts } from './systemTtsBridge.js';
+import { canOfferPracticeVoice, mapLocaleToTtsLocale, speakSystemTts } from './systemTtsBridge.js';
 import { isSystemTtsAnnouncementsEnabled } from './systemTtsPreference.js';
 
 /** @type {string} */
@@ -48,7 +48,7 @@ export function maybeSpeakPracticeAnnouncement({
   const id = String(cueId || body);
   if (id === lastCueId) return false;
   if (!isSystemTtsAnnouncementsEnabled(storage)) return false;
-  if (!canUseSystemTts({ widthPx, globalObj })) return false;
+  if (!canOfferPracticeVoice({ widthPx, globalObj })) return false;
   lastCueId = id;
   return speakSystemTts({
     text: body,

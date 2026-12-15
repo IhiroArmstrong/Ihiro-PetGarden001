@@ -9,6 +9,7 @@
 
 import { t, onLocaleChange } from '../locales/i18n.js';
 import { listHomeMemorabiliaPreview } from '../core/homeMemorabiliaPreview.js';
+import { isHomeLayoutV2Enabled } from './homeLayoutV2.js';
 
 const STYLE_ID = 'ft-home-memorabilia-slot-styles-v1';
 
@@ -38,9 +39,13 @@ export class HomeMemorabiliaSlotUI {
    */
   sync(show) {
     if (!this.slot) return;
-    this.slot.hidden = !show;
-    if (!show) return;
     const preview = listHomeMemorabiliaPreview();
+    const v2EmptyShell =
+      isHomeLayoutV2Enabled() &&
+      (!preview.latest || Number(preview.count) <= 0);
+    const effectiveShow = show && !v2EmptyShell;
+    this.slot.hidden = !effectiveShow;
+    if (!effectiveShow) return;
     if (this.thumbEl) {
       if (preview.latest?.badgeSrc) {
         this.thumbEl.hidden = false;

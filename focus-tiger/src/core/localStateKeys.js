@@ -20,6 +20,7 @@ export const FOCUS_TIGER_LOCAL_STORAGE_KEYS = Object.freeze([
   'focus-tiger.practice-days.v1',
   'focus-tiger.lotus-pond.v1',
   'focus-tiger.growth-journey-stage.v1',
+  'focus-tiger.growth-state.v1',
   'focus-tiger.health-shortcut-log-enabled.v1',
   'focus-tiger.milestone-glow.v1',
   'focus-tiger.ritual-completions.v1',
@@ -44,6 +45,7 @@ export const FOCUS_TIGER_LOCAL_STORAGE_KEYS = Object.freeze([
   'focus-tiger.work-end-invite-day.v1',
   'focus-tiger.evening-practice-facts-consent.v1',
   'focus-tiger.evening-practice-facts.v1',
+  'focus-tiger.in-app-notifications.v1',
   'focus-tiger.hints-seen.v1',
   'focus-tiger.hints-discovery-idle.v1',
   'focus-tiger.ambient-nudge.seen.v1',
@@ -51,11 +53,13 @@ export const FOCUS_TIGER_LOCAL_STORAGE_KEYS = Object.freeze([
   'focus-tiger.awaken-check-ins.v1',
   'focus-tiger.companion-channel-recent-ids.v1',
   'focus-tiger.contemplative-inquiry-ex1.v1',
+  'focus-tiger.daily-noticing.v1',
   'focus-tiger.invite-outcomes.v1',
   'focus-tiger.session-duration-offer.v1',
   'focus-tiger.pref-state-read.v1',
   'focus-tiger.co-practice-gift-art.v1',
   'focus-tiger.yin-adaptation.v1',
+  'focus-tiger.adaptive-next-practice.v1',
   'focus-tiger.focus-duration-manual-anchor.v1',
   'focus-tiger.session-cues.v1',
   'focus-tiger.system-tts-pref.v1',
@@ -70,6 +74,8 @@ export const FOCUS_TIGER_LOCAL_STORAGE_KEYS = Object.freeze([
   'focus-tiger.monetization-funnel.v1',
   'focus-tiger.monetization-funnel-opt-in.v1',
   'focus-tiger.newsletter-capture.v1',
+  'focus-tiger.newsletter-digest-seen.v1',
+  'focus-tiger.system-maint-seen.v1',
   'focus-tiger.open-ended-nudge.v1',
   'focus-tiger.sanctuary-entitlement.v1',
   'focus-tiger.entitlement-cache.v1',
@@ -111,6 +117,9 @@ export const FOCUS_TIGER_LOCAL_STORAGE_KEYS = Object.freeze([
   'focus-tiger.focus-duration-pref.v1',
   'focus-tiger.confide-observation.v1',
   'focus-tiger.confide-consent.v1',
+  'focus-tiger.growth-journal.v1',
+  'focus-tiger.growth-journal-consent.v1',
+  'focus-tiger.inner-mirror.v1',
   'focus-tiger.co-practice-research-week-ledger.v1',
   'focus-tiger.co-practice-research-consent.v1',
   'focus-tiger.co-practice-research-last-post.v1',
@@ -125,10 +134,19 @@ export const FOCUS_TIGER_LOCAL_STORAGE_KEYS = Object.freeze([
   'focus-tiger.seasonal-whisper.v1',
   'focus-tiger.desktop-checkout-pending.v1',
   'focus-tiger.ritual-recipe.v1',
-  'focus-tiger.ritual-recipe-analytics-opt-in.v1'
+  'focus-tiger.ritual-recipe-analytics-opt-in.v1',
+  'focus-tiger.home-layout-v2.v1',
+  'focus-tiger.home-v2-topbar-expanded.v1',
+  'focus-tiger.last-home-practice.v1'
 ]);
 
 /** sessionStorage：重置后首屏 toast（不写入 localStorage，避免被清空逻辑误伤）。 */
+export const HOME_LAYOUT_V2_STORAGE_KEY = 'focus-tiger.home-layout-v2.v1';
+export const HOME_V2_TOPBAR_EXPANDED_STORAGE_KEY =
+  'focus-tiger.home-v2-topbar-expanded.v1';
+export const LAST_HOME_PRACTICE_STORAGE_KEY =
+  'focus-tiger.last-home-practice.v1';
+
 export const DEV_RESET_TOAST_SESSION_KEY = 'focus-tiger.dev-reset-toast.v1';
 
 /** sessionStorage：DEV 重置后直接进入 idle 坐禅（测动画用）。 */

@@ -271,10 +271,10 @@ export const KB_LIVE_ENTRY_ROWS = Object.freeze([
     liveStatus: 'conditional',
     gate: Object.freeze({
       moduleRelPath: 'src/core/confide/confideUserVisibilityGate.js',
-      anchor: 'CONFIDE_USER_MOUNT_ENABLED = true',
+      anchor: 'resolveConfideProductMountEnabled · Electron on · Web off',
       queryParam: 'confide',
       queryOffValue: null,
-      note: 'First ship: English UI mount on; locale === ja hides menu, ear, shortcut, and panel'
+      note: 'PO 2026-12-12 FIX-CONFIDE: Electron first pack Thought Drop on; Web ?product=1 off; ?confide=1 corpus harness. locale === ja hides.'
     }),
     codeAnchors: Object.freeze([
       "proxy: 'confide'",
@@ -287,6 +287,23 @@ export const KB_LIVE_ENTRY_ROWS = Object.freeze([
       'src/locales/en.json'
     ]),
     catalogKbIds: Object.freeze(['KB-FUNC-0005', 'KB-FUNC-0010', 'KB-FUNC-0039'])
+  }),
+  Object.freeze({
+    id: 'kb-live-daily-noticing',
+    surface: 'menu',
+    proxy: 'daily-noticing',
+    labelKeys: Object.freeze(['DAILY_NOTICING_MENU_LABEL']),
+    menuPath: '⋯ → Practice → Daily noticing',
+    liveStatus: 'live',
+    codeAnchors: Object.freeze([
+      "proxy: 'daily-noticing'",
+      'DAILY_NOTICING_MENU_LABEL'
+    ]),
+    authoritativeSources: Object.freeze([
+      'src/core/idleChromeOrchestration.js',
+      'src/locales/slices/daily-noticing.json'
+    ]),
+    catalogKbIds: Object.freeze([])
   }),
   Object.freeze({
     id: 'kb-live-daily-quote',
@@ -307,7 +324,7 @@ export const KB_LIVE_ENTRY_ROWS = Object.freeze([
     surface: 'menu',
     proxy: 'contemplative-inquiry',
     labelKeys: Object.freeze(['CI_EX1_MENU_LABEL']),
-    menuPath: '⋯ → Inspiration → Sit with a question',
+    menuPath: '⋯ → Practice & moments → Sit with a question',
     liveStatus: 'live',
     codeAnchors: Object.freeze([
       "proxy: 'contemplative-inquiry'",
@@ -436,6 +453,24 @@ export const KB_LIVE_ENTRY_ROWS = Object.freeze([
     catalogKbIds: Object.freeze(['KB-FUNC-0033'])
   }),
   Object.freeze({
+    id: 'kb-live-notifications',
+    surface: 'menu',
+    proxy: 'notifications',
+    labelKeys: Object.freeze(['PREF_CENTER_NOTIFICATIONS_LABEL']),
+    menuPath: '⋯ → Preferences → Messages',
+    liveStatus: 'live',
+    codeAnchors: Object.freeze([
+      "proxy: 'notifications'",
+      'PREF_CENTER_NOTIFICATIONS_LABEL'
+    ]),
+    authoritativeSources: Object.freeze([
+      'src/core/idleChromeOrchestration.js',
+      'src/locales/slices/in-app-notifications.json'
+    ]),
+    catalogKbIds: Object.freeze([])
+  }),
+
+  Object.freeze({
     id: 'kb-live-work-end',
     surface: 'menu',
     proxy: 'work-end',
@@ -553,7 +588,11 @@ export const KB_LIVE_ENTRY_ROWS = Object.freeze([
     proxy: 'mindflow-nebula',
     labelKeys: Object.freeze(['MINDFLOW_NEBULA_MENU_LABEL']),
     menuPath: '⋯ → Preferences → Mindflow nebula',
-    liveStatus: 'live',
+    liveStatus: 'gated-default-off',
+    gate: Object.freeze({
+      moduleRelPath: 'src/core/mindflowNebula/mindflowNebulaStore.js',
+      anchor: 'MINDFLOW_NEBULA_CHROME_SUSPENDED = true'
+    }),
     codeAnchors: Object.freeze([
       "proxy: 'mindflow-nebula'",
       'MINDFLOW_NEBULA_MENU_LABEL',
@@ -681,11 +720,12 @@ export const KB_LIVE_ENTRY_ROWS = Object.freeze([
     surface: 'menu',
     proxy: 'account',
     labelKeys: Object.freeze([
+      'EMAIL_JOURNEY_MENU_SIGN_IN',
       'EMAIL_JOURNEY_MENU_LABEL',
       'ACCOUNT_MENU_PLACEHOLDER',
       'EMAIL_JOURNEY_MENU_STORE_OFF'
     ]),
-    menuPath: '⋯ → Preferences → Save or restore with email',
+    menuPath: '⋯ → Sign in',
     liveStatus: 'conditional',
     codeAnchors: Object.freeze([
       "proxy: 'account'",
@@ -719,6 +759,7 @@ export const KB_LIVE_ENTRY_ROWS = Object.freeze([
       'KB-EDU-0002',
       'KB-EDU-0003',
       'KB-EDU-0004',
+      'KB-EDU-0005',
       'KB-FUNC-0001',
       'KB-FUNC-0002',
       'KB-FUNC-0003',
@@ -816,18 +857,17 @@ export const KB_LIVE_ENTRY_ROWS = Object.freeze([
   Object.freeze({
     id: 'kb-live-membership',
     surface: 'menu',
-    proxy: 'membership',
     labelKeys: Object.freeze([
-      'MENU_SUBSCRIPTION_ROW',
-      'RITUAL_MENU_LOCK_A11Y'
+      'SUPPORT_MEMBERSHIP_CTA',
+      'MEMBERSHIP_CARD_BLURB'
     ]),
-    menuPath: '⋯ → Preferences → Subscription',
+    menuPath: 'Idle top-right Support FAB → Membership card',
     liveStatus: 'live',
     codeAnchors: Object.freeze([
-      "proxy: 'membership'",
-      'MENU_SUBSCRIPTION_ROW'
+      'yin-support-membership-cta',
+      'yin-support-membership-card'
     ]),
-    authoritativeSources: Object.freeze(['src/core/idleChromeOrchestration.js']),
+    authoritativeSources: Object.freeze(['src/ui/SupportYinModalUI.js']),
     catalogKbIds: Object.freeze(['KB-FUNC-0032'])
   }),
   Object.freeze({

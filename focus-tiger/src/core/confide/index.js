@@ -78,6 +78,8 @@ export {
 export { formatConfideProductKnowledgeHonestyReply } from './confideProductKnowledgeHonesty.js';
 export {
   CONFIDE_USER_MOUNT_ENABLED,
+  CONFIDE_WEB_USER_MOUNT_ENABLED,
+  resolveConfideProductMountEnabled,
   isConfideLocaleAllowed,
   isConfideUserVisible,
   isConfideDevHarness,

@@ -35,6 +35,15 @@ import {
   suspendYinAdaptationRule
 } from '../core/yinAdaptationStore.js';
 import {
+  addAuthorizedGrowthGoal,
+  clearGrowthStateDerivedOnAdaptationReset,
+  completeAuthorizedGrowthGoal,
+  grantGrowthGoalsConsent,
+  hasGrowthGoalsConsent,
+  readGrowthStatePersisted,
+  removeAuthorizedGrowthGoal
+} from '../core/growthState/growthStateStore.js';
+import {
   rejectStableFocusNotQuite,
   STABLE_FOCUS_NOTEBOOK_LINE_ID
 } from '../core/stablePrefsStore.js';
@@ -63,9 +72,29 @@ import {
   wideSecondaryDockPlacement
 } from '../core/wideSecondaryDockCss.js';
 import { Z } from './zIndexLayers.js';
+import {
+  applyWhereCardScrollTop,
+  captureWhereCardScrollPreservingUserHold,
+  heldWhereCardScrollTop,
+  noteWhereCardUserScroll,
+  rememberWhereCardScrollTop
+} from './homeV2WhereScrollHold.js';
 
 const STYLE_ID = 'growth-journey-detail-styles-v1';
 const FADE_MS = 220;
+
+const HOME_V2_WHERE_INLINE_ORDER = Object.freeze([
+  'notLevelEl',
+  'hereEl',
+  'trackHintEl',
+  'nextEl',
+  'lotusRow',
+  'lifetimeEl',
+  'rhythmEl',
+  'goalsEl',
+  'notebookEl',
+  'paperEl'
+]);
 
 export class GrowthJourneyDetailUI {
   /**
@@ -84,6 +113,16 @@ export class GrowthJourneyDetailUI {
   constructor(mountRoot, handlers = {}) {
     this.handlers = handlers;
     this._open = false;
+    /** @type {HTMLElement | null} */
+    this._v2WhereScrollHost = null;
+    /** @type {number} */
+    this._v2WhereScrollTopMemory = 0;
+    /** @type {((event: Event) => void) | null} */
+    this._v2WhereScrollListener = null;
+    /** @type {number} */
+    this._v2WhereScrollPinTop = 0;
+    /** @type {number} */
+    this._v2WhereScrollPinRaf = 0;
     /** @type {ReturnType<typeof setTimeout> | null} */
     this._hideTimer = null;
 
@@ -122,6 +161,10 @@ export class GrowthJourneyDetailUI {
     this.dot.className = 'growth-journey-detail__dot';
     this.dot.setAttribute('aria-hidden', 'true');
 
+    this.notLevelEl = document.createElement('p');
+    this.notLevelEl.className = 'growth-journey-detail__not-level';
+    this.notLevelEl.dataset.testid = 'growth-journey-detail-not-level';
+
     this.hereEl = document.createElement('p');
     this.hereEl.className = 'growth-journey-detail__here';
     this.hereEl.dataset.testid = 'growth-journey-detail-here';
@@ -149,6 +192,10 @@ export class GrowthJourneyDetailUI {
     this.rhythmEl.className = 'growth-journey-detail__rhythm';
     this.rhythmEl.dataset.testid = 'growth-journey-detail-rhythm';
 
+    this.goalsEl = document.createElement('section');
+    this.goalsEl.className = 'growth-journey-detail__goals';
+    this.goalsEl.dataset.testid = 'growth-state-goals';
+
     this.notebookEl = document.createElement('section');
     this.notebookEl.className = 'growth-journey-detail__notebook';
     this.notebookEl.dataset.testid = 'yin-adaptation-notebook';
@@ -174,12 +221,14 @@ export class GrowthJourneyDetailUI {
     this.root.append(
       this.titleEl,
       this.track,
+      this.notLevelEl,
       this.hereEl,
       this.trackHintEl,
       this.nextEl,
       this.lotusRow,
       this.lifetimeEl,
       this.rhythmEl,
+      this.goalsEl,
       this.notebookEl,
       this.paperEl,
       this.closeBtn
@@ -201,7 +250,7 @@ export class GrowthJourneyDetailUI {
     this._injectStyles();
     this._syncDock();
     this._unsubLocale = onLocaleChange(() => {
-      if (this._open) this._refresh();
+      if (this._open || this._v2WhereScrollHost) this._refresh();
     });
     this._refresh();
   }
@@ -218,10 +267,137 @@ export class GrowthJourneyDetailUI {
 
   /** Refresh detail copy when open (e.g. after settings panels save). */
   refreshIfOpen() {
-    if (this._open) this._refresh();
+    if (this._v2WhereScrollHost || this._open) this._refresh();
+  }
+
+  /** @param {HTMLElement | null} host */
+  _captureV2WhereScroll(host = this._v2WhereScrollHost) {
+    if (!host) return;
+    const top = captureWhereCardScrollPreservingUserHold(host);
+    this._v2WhereScrollTopMemory = top;
+    if (host.dataset) host.dataset.ftSavedScrollTop = String(top);
+  }
+
+  /** @param {HTMLElement | null} host */
+  _restoreV2WhereScroll(host = this._v2WhereScrollHost) {
+    if (!host) return;
+    const apply = () => {
+      const top = heldWhereCardScrollTop();
+      this._v2WhereScrollTopMemory = top;
+      this._v2WhereScrollPinTop = top;
+      applyWhereCardScrollTop(host, top);
+    };
+    apply();
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => {
+        apply();
+        requestAnimationFrame(apply);
+      });
+    }
+    if (heldWhereCardScrollTop() > 2) this._startV2WhereScrollPinLoop();
+  }
+
+  /** @param {HTMLElement} host */
+  _bindV2WhereScroll(host) {
+    if (this._v2WhereScrollHost && this._v2WhereScrollHost !== host) {
+      this._unbindV2WhereScroll();
+    }
+    this._v2WhereScrollHost = host;
+    if (this._v2WhereScrollListener) return;
+    this._v2WhereScrollListener = () => {
+      const top = noteWhereCardUserScroll(host.scrollTop);
+      this._v2WhereScrollTopMemory = top;
+      if (host.dataset) host.dataset.ftSavedScrollTop = String(top);
+      this._v2WhereScrollPinTop = top;
+      if (top > 2) this._startV2WhereScrollPinLoop();
+    };
+    host.addEventListener?.('scroll', this._v2WhereScrollListener, { passive: true });
+  }
+
+  _startV2WhereScrollPinLoop() {
+    if (this._v2WhereScrollPinRaf) return;
+    const tick = () => {
+      this._v2WhereScrollPinRaf = 0;
+      const host = this._v2WhereScrollHost;
+      const pin = rememberWhereCardScrollTop(this._v2WhereScrollPinTop);
+      if (!host || pin <= 2) return;
+      if (host.scrollTop !== pin) applyWhereCardScrollTop(host, pin);
+      this._v2WhereScrollPinRaf = requestAnimationFrame(tick);
+    };
+    this._v2WhereScrollPinRaf = requestAnimationFrame(tick);
+  }
+
+  _stopV2WhereScrollPinLoop() {
+    if (this._v2WhereScrollPinRaf && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(this._v2WhereScrollPinRaf);
+    }
+    this._v2WhereScrollPinRaf = 0;
+    this._v2WhereScrollPinTop = 0;
+  }
+
+  _unbindV2WhereScroll() {
+    this._stopV2WhereScrollPinLoop();
+    const host = this._v2WhereScrollHost;
+    if (host && this._v2WhereScrollListener) {
+      host.removeEventListener?.('scroll', this._v2WhereScrollListener);
+    }
+    this._v2WhereScrollListener = null;
+  }
+
+  /**
+   * Embed detail body (no title, track, or stage labels) into the v2 Where card.
+   * @param {HTMLElement} whereCardBody `.ft-home-v2-design-card__body`
+   */
+  mountIntoHomeV2Where(whereCardBody) {
+    if (!whereCardBody || typeof whereCardBody.querySelector !== 'function') return;
+    let scroll = whereCardBody.querySelector('.ft-home-v2-where-detail-scroll');
+    if (!scroll) {
+      scroll = document.createElement('div');
+      scroll.className = 'ft-home-v2-where-detail-scroll';
+      scroll.dataset.testid = 'ft-home-v2-where-detail-scroll';
+      whereCardBody.appendChild(scroll);
+    }
+    if (this._v2WhereScrollHost === scroll) {
+      this._bindV2WhereScroll(scroll);
+      return;
+    }
+    this._unmountHomeV2Where();
+    this._bindV2WhereScroll(scroll);
+    for (const key of HOME_V2_WHERE_INLINE_ORDER) {
+      const el = this[key];
+      if (el && el.parentElement !== scroll) scroll.appendChild(el);
+    }
+    this.track.hidden = true;
+    this.titleEl.hidden = true;
+    this._refresh();
+  }
+
+  _unmountHomeV2Where() {
+    this._unbindV2WhereScroll();
+    if (!this._v2WhereScrollHost) return;
+    const anchor = this.closeBtn;
+    for (const key of HOME_V2_WHERE_INLINE_ORDER) {
+      const el = this[key];
+      if (!el || el.parentElement === this.root) continue;
+      if (anchor && typeof this.root.insertBefore === 'function') {
+        this.root.insertBefore(el, anchor);
+      } else {
+        this.root.appendChild(el);
+      }
+    }
+    this.track.hidden = false;
+    this.titleEl.hidden = false;
+    this._v2WhereScrollHost = null;
   }
 
   open() {
+    if (typeof document !== 'undefined' && document.body?.classList?.contains?.('ft-home-layout-v2') && this._v2WhereScrollHost) {
+      this._stopV2WhereScrollPinLoop();
+      this._v2WhereScrollTopMemory = 0;
+      this._refresh();
+      this._v2WhereScrollHost.scrollTop = 0;
+      return;
+    }
     if (this._open) {
       this._refresh();
       return;
@@ -252,6 +428,8 @@ export class GrowthJourneyDetailUI {
   }
 
   _refresh() {
+    const v2Scroll = this._v2WhereScrollHost;
+    this._captureV2WhereScroll(v2Scroll);
     const practiceDates = this.handlers.getPracticeDates?.() ?? [];
     const model = growthJourneyDetailModel({
       eligibleMinutes: this.handlers.getEligibleMinutes?.() ?? 0,
@@ -262,6 +440,7 @@ export class GrowthJourneyDetailUI {
     });
     this.titleEl.textContent = t('GROWTH_JOURNEY_DETAIL_TITLE');
     this.closeBtn.textContent = t('GROWTH_JOURNEY_CLOSE');
+    this.notLevelEl.textContent = model.notALevel;
     this.hereEl.textContent = model.here;
     this.trackHintEl.textContent = t('GROWTH_JOURNEY_TRACK_HINT');
     this.nextEl.textContent = model.nextStep;
@@ -309,8 +488,125 @@ export class GrowthJourneyDetailUI {
       this.rhythmEl.appendChild(item);
     }
 
+    this._refreshGoals();
     this._refreshNotebook();
     this._refreshPaper(practiceDates);
+    this._restoreV2WhereScroll(v2Scroll);
+  }
+
+  _refreshGoals() {
+    this.goalsEl.replaceChildren();
+    const heading = document.createElement('p');
+    heading.className = 'growth-journey-detail__goals-title';
+    heading.textContent = t('GROWTH_STATE_GOALS_TITLE');
+    this.goalsEl.appendChild(heading);
+
+    const persisted = readGrowthStatePersisted();
+    const list = document.createElement('ul');
+    list.className = 'growth-journey-detail__goals-list';
+    list.dataset.testid = 'growth-state-goals-list';
+
+    if (!persisted.goals.length) {
+      const empty = document.createElement('p');
+      empty.className = 'growth-journey-detail__goals-empty';
+      empty.dataset.testid = 'growth-state-goals-empty';
+      empty.textContent = t('GROWTH_STATE_GOALS_EMPTY');
+      this.goalsEl.appendChild(empty);
+    } else {
+      for (const goal of persisted.goals) {
+        const item = document.createElement('li');
+        item.className = 'growth-journey-detail__goals-item';
+        item.dataset.goalId = goal.id;
+        if (goal.status === 'done') item.dataset.status = 'done';
+
+        const text = document.createElement('span');
+        text.className = 'growth-journey-detail__goals-text';
+        text.textContent = goal.text;
+        item.appendChild(text);
+
+        const actions = document.createElement('div');
+        actions.className = 'growth-journey-detail__goals-actions';
+
+        if (goal.status === 'active') {
+          const doneBtn = document.createElement('button');
+          doneBtn.type = 'button';
+          doneBtn.className = 'growth-journey-detail__goals-btn';
+          doneBtn.textContent = t('GROWTH_STATE_GOALS_DONE');
+          doneBtn.dataset.testid = `growth-state-goal-done-${goal.id}`;
+          doneBtn.addEventListener('click', () => {
+            completeAuthorizedGrowthGoal(goal.id);
+            this._refresh();
+          });
+          actions.appendChild(doneBtn);
+        } else {
+          const doneTag = document.createElement('span');
+          doneTag.className = 'growth-journey-detail__goals-done-tag';
+          doneTag.textContent = t('GROWTH_STATE_GOALS_STATUS_DONE');
+          actions.appendChild(doneTag);
+        }
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'growth-journey-detail__goals-btn';
+        removeBtn.textContent = t('GROWTH_STATE_GOALS_REMOVE');
+        removeBtn.dataset.testid = `growth-state-goal-remove-${goal.id}`;
+        removeBtn.addEventListener('click', () => {
+          removeAuthorizedGrowthGoal(goal.id);
+          this._refresh();
+        });
+        actions.appendChild(removeBtn);
+
+        item.append(actions);
+        list.appendChild(item);
+      }
+      this.goalsEl.appendChild(list);
+    }
+
+    const form = document.createElement('div');
+    form.className = 'growth-journey-detail__goals-form';
+    form.dataset.testid = 'growth-state-goals-form';
+
+    if (!hasGrowthGoalsConsent()) {
+      const consent = document.createElement('label');
+      consent.className = 'growth-journey-detail__goals-consent';
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.dataset.testid = 'growth-state-goals-consent';
+      const consentText = document.createElement('span');
+      consentText.textContent = t('GROWTH_STATE_GOALS_CONSENT');
+      consent.append(checkbox, consentText);
+      form.appendChild(consent);
+      this._goalsConsentBox = checkbox;
+    } else {
+      this._goalsConsentBox = null;
+    }
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'growth-journey-detail__goals-input';
+    input.dataset.testid = 'growth-state-goals-input';
+    input.placeholder = t('GROWTH_STATE_GOALS_INPUT_PLACEHOLDER');
+    input.maxLength = 120;
+
+    const addBtn = document.createElement('button');
+    addBtn.type = 'button';
+    addBtn.className = 'growth-journey-detail__goals-btn growth-journey-detail__goals-add';
+    addBtn.dataset.testid = 'growth-state-goals-add';
+    addBtn.textContent = t('GROWTH_STATE_GOALS_ADD');
+    addBtn.addEventListener('click', () => {
+      if (!hasGrowthGoalsConsent()) {
+        if (!this._goalsConsentBox?.checked) return;
+        grantGrowthGoalsConsent();
+      }
+      const result = addAuthorizedGrowthGoal(input.value);
+      if (!result.ok) return;
+      input.value = '';
+      this._refresh();
+    });
+
+    form.append(input, addBtn);
+    this.goalsEl.appendChild(form);
+    this.goalsEl.hidden = false;
   }
 
   _refreshNotebook() {
@@ -416,6 +712,7 @@ export class GrowthJourneyDetailUI {
         correct.dataset.testid = `yin-adaptation-correct-${line.id}`;
         correct.addEventListener('click', () => {
           suspendYinAdaptationRule(line.id);
+          clearGrowthStateDerivedOnAdaptationReset();
           this._refresh();
         });
         const forget = document.createElement('button');
@@ -425,6 +722,7 @@ export class GrowthJourneyDetailUI {
         forget.dataset.testid = `yin-adaptation-forget-${line.id}`;
         forget.addEventListener('click', () => {
           hideYinAdaptationNotebookLine(line.id);
+          clearGrowthStateDerivedOnAdaptationReset();
           this._refresh();
         });
         actions.append(correct, forget);
@@ -668,6 +966,7 @@ export class GrowthJourneyDetailUI {
       .growth-journey-detail__stage.is-last {
         transform: translateX(-100%);
       }
+      .growth-journey-detail__not-level,
       .growth-journey-detail__here,
       .growth-journey-detail__track-hint,
       .growth-journey-detail__next,
@@ -726,6 +1025,86 @@ export class GrowthJourneyDetailUI {
         font-size: 11px;
         line-height: 1.2;
         color: rgba(44, 31, 20, 0.62);
+      }
+      .growth-journey-detail__goals {
+        margin: 0 0 12px;
+        padding-top: 8px;
+        border-top: 1px solid rgba(44, 31, 20, 0.12);
+      }
+      .growth-journey-detail__goals-title {
+        margin: 0 0 8px;
+        font-size: 0.9rem;
+        font-weight: 600;
+      }
+      .growth-journey-detail__goals-empty {
+        margin: 0 0 10px;
+        font-size: 0.84rem;
+        line-height: 1.4;
+        opacity: 0.82;
+      }
+      .growth-journey-detail__goals-list {
+        margin: 0 0 10px;
+        padding: 0;
+        list-style: none;
+      }
+      .growth-journey-detail__goals-item {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
+        margin: 0 0 8px;
+        font-size: 0.86rem;
+        line-height: 1.35;
+      }
+      .growth-journey-detail__goals-item[data-status="done"] .growth-journey-detail__goals-text {
+        opacity: 0.68;
+        text-decoration: line-through;
+      }
+      .growth-journey-detail__goals-actions {
+        display: flex;
+        flex-shrink: 0;
+        flex-wrap: wrap;
+        gap: 4px 6px;
+        align-items: center;
+      }
+      .growth-journey-detail__goals-done-tag {
+        font-size: 0.72rem;
+        opacity: 0.7;
+      }
+      .growth-journey-detail__goals-form {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .growth-journey-detail__goals-consent {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        font-size: 0.78rem;
+        line-height: 1.35;
+        opacity: 0.88;
+        cursor: pointer;
+      }
+      .growth-journey-detail__goals-input {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: 1px solid rgba(44, 31, 20, 0.18);
+        font: inherit;
+        background: rgba(255, 255, 255, 0.35);
+      }
+      .growth-journey-detail__goals-btn {
+        font: inherit;
+        font-size: 0.78rem;
+        padding: 4px 8px;
+        border-radius: 8px;
+        border: 1px solid rgba(44, 31, 20, 0.2);
+        background: rgba(255, 255, 255, 0.45);
+        cursor: pointer;
+      }
+      .growth-journey-detail__goals-add {
+        align-self: flex-start;
       }
       .growth-journey-detail__paper {
         margin: 4px 0 12px;

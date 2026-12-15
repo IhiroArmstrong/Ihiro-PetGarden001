@@ -8,6 +8,8 @@ Authority: `focus-tiger/docs/task-briefs/task-samatia-user-facing-rename.md` · 
 
 DNS / SPF / DMARC paste: `samatia-dns-cutover.txt`. Store-listing drafts: `store-listing-en.txt` · `store-listing-ja.txt`. Japanese first screen: `ja.html`.
 
+**Brand logo (hands sage, transparent):** `brand/README.md` — SVG/PNG masters + 512/1024 square exports for store listings (`focus-tiger/docs/ASSET_INVENTORY.md` § Brand logo).
+
 ## Local preview
 
 Open `marketing-site/index.html` in Safari, or from the repository root:

@@ -1013,6 +1013,27 @@ export const KB_ROUTING_MATRIX_FIXTURES = Object.freeze([
     expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0004' }
   },
   {
+    id: 'kb-edu-0005-growth-journey-stages-en',
+    text: 'Growth Journey stages',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0005' }
+  },
+  {
+    id: 'kb-edu-0005-five-stages-en',
+    text: 'five stages of the Growth Journey',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0005' }
+  },
+  {
+    id: 'kb-edu-0005-stages-zh',
+    text: '成长旅程五个阶段',
+    dimensions: ['what'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0005' }
+  },
+  {
     id: 'honesty-observe-wing-zh',
     text: '观察翼是什么？',
     dimensions: ['what'],

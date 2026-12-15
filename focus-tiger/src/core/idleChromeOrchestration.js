@@ -24,6 +24,7 @@ import { isGuidedMeditationAvailable } from './guidedMeditationScriptCatalog.js'
 import { resolveUpdateChannel } from './desktopUpdaterChannel.js';
 import { practiceBackupCloudEnabled } from './practiceBackup/practiceBackupCloudEnabled.js';
 import { isEmailJourneyCloudUiAllowedForChannel } from './practiceBackup/emailJourneyRestoreStatus.js';
+import { maskEmailForAccount } from './practiceBackup/maskEmailForAccount.js';
 import { isHomeSanctuaryNavEnabled } from './homeSanctuaryNavEnabled.js';
 import {
   flattenPreferenceCenterEntries,
@@ -72,6 +73,8 @@ import {
  * @property {boolean} [windowLayoutAvailable] Electron companion-window / fullscreen-sit row
  * @property {boolean} [globalSitHotkeyAvailable] Electron global sit shortcut (T101)
  * @property {boolean} [inputRhythmAvailable] Electron Mac Focus rhythm preference row
+ * @property {boolean} [emailJourneyCloudUi] false hides Sign in (store / test)
+ * @property {string} [signedInEmail] bound practice-backup email; menu shows a mask
  */
 
 /**
@@ -86,6 +89,8 @@ import {
  * @property {'beige-cta'} [emphasis]
  * @property {string} [testId]
  * @property {string} [hoverTipKey] glass hover subtitle on menu row (wide ⋯ / narrow drawer)
+ * @property {string} [labelText] literal label (masked email); wins over labelKey
+ * @property {boolean} [pinToMenuTop] keep above groups / favorites (T93 D6 Sign in)
  */
 
 /** Menu / drawer row → onboarding hint id (mint dot on first visit). */
@@ -136,6 +141,7 @@ export const SECONDARY_PROXY_DISPATCH = Object.freeze({
     stage: 'companion',
     prelude: 'onClearCompanion'
   },
+  notifications: { handler: 'onNotifications', close: true, stage: 'notifications' },
   reminder: { handler: 'onReminder', close: true, stage: 'reminder' },
   'work-end': { handler: 'onWorkEnd', close: true, stage: 'workEnd' },
   language: { handler: 'onLanguage', close: false, stage: 'language' },
@@ -177,6 +183,7 @@ export const SECONDARY_PROXY_DISPATCH = Object.freeze({
   },
   'today-direction': { handler: 'onTodayDirection', close: true },
   'ground-exercise': { handler: 'onGroundExercise', close: true },
+  'micro-ritual': { handler: 'onMicroRitual', close: true },
   'guided-meditation': { handler: 'onGuidedMeditation', close: true },
   'five-moments': { handler: 'onFiveMoments', close: true },
   honesty: { handler: 'onHonesty', close: true },
@@ -184,6 +191,7 @@ export const SECONDARY_PROXY_DISPATCH = Object.freeze({
   'presence-signals': { handler: 'onPresenceSignals', close: true },
   'yin-coin': { handler: 'onYinCoin', close: true },
   confide: { handler: 'onConfide', close: true },
+  'daily-noticing': { handler: 'onDailyNoticing', close: true },
   'zen-cinema': { handler: 'onZenCinema', close: true },
   'daily-quote': { handler: 'onDailyQuote', close: true },
   'contemplative-inquiry': { handler: 'onContemplativeInquiry', close: true },
@@ -464,9 +472,40 @@ function isEmailJourneyMenuInteractive(visibility = {}) {
   return isEmailJourneyCloudUiAllowedForChannel(resolveUpdateChannel(env));
 }
 
+/**
+ * Top-of-menu Sign in / masked email. Hidden on invite-gate and store builds.
+ * @param {SecondaryEntryVisibility} visibility
+ * @returns {SecondaryChromeEntry | null}
+ */
+function buildEmailJourneyAccountMenuRow(visibility = {}) {
+  if (!isEmailJourneyMenuInteractive(visibility)) return null;
+  const email =
+    typeof visibility.signedInEmail === 'string'
+      ? visibility.signedInEmail.trim()
+      : '';
+  if (email) {
+    return {
+      proxy: 'account',
+      labelKey: 'EMAIL_JOURNEY_MENU_SIGN_IN',
+      labelText: maskEmailForAccount(email),
+      testId: 'idle-account-email-restore',
+      kind: 'action',
+      pinToMenuTop: true
+    };
+  }
+  return {
+    proxy: 'account',
+    labelKey: 'EMAIL_JOURNEY_MENU_SIGN_IN',
+    testId: 'idle-account-email-restore',
+    kind: 'action',
+    pinToMenuTop: true
+  };
+}
+
 /** Narrow park / stage body classes (single spelling). */
 export const NARROW_STAGE_CLASS = Object.freeze({
   companion: 'ft-narrow-stage-companion',
+  notifications: 'ft-narrow-stage-notifications',
   reminder: 'ft-narrow-stage-reminder',
   workEnd: 'ft-narrow-stage-work-end',
   sound: 'ft-narrow-stage-sound',
@@ -489,6 +528,7 @@ export const NARROW_STAGE_CLASS = Object.freeze({
 /** Wide park / stage body classes (single spelling). */
 export const WIDE_STAGE_CLASS = Object.freeze({
   companion: 'ft-wide-stage-companion',
+  notifications: 'ft-wide-stage-notifications',
   reminder: 'ft-wide-stage-reminder',
   workEnd: 'ft-wide-stage-work-end',
   sound: 'ft-wide-stage-sound',
@@ -727,18 +767,6 @@ export function resolveRoleVisibility(input) {
 }
 
 /**
- * Advanced RitualFlow scenes unlock with Membership ∪ Sanctuary Lifetime.
- * @param {SecondaryEntryVisibility} visibility
- * @returns {boolean}
- */
-function hasUnlockedAdvancedScenes(visibility) {
-  if (typeof visibility.scenesEntitled === 'boolean') {
-    return visibility.scenesEntitled;
-  }
-  return isEntitled('ritual.morning.access');
-}
-
-/**
  * Push a section heading only when the group has at least one row.
  *
  * @param {SecondaryChromeEntry[]} out
@@ -775,6 +803,9 @@ export function listSecondaryChromeEntries(surface, visibility) {
   /** @type {SecondaryChromeEntry[]} */
   const out = [];
 
+  const accountTop = buildEmailJourneyAccountMenuRow(visibility);
+  if (accountTop) out.push(attachSecondaryHandler(accountTop));
+
   // Breath practice is the home left ball — never list in drawer / ⋯.
   // Sound: ActionBar ♪ is primary; Preferences `sound` row is census escape hatch.
 
@@ -791,6 +822,10 @@ export function listSecondaryChromeEntries(surface, visibility) {
     typeof visibility.confideUserVisible === 'boolean'
       ? visibility.confideUserVisible
       : isConfideUserVisible();
+  const contemplativeInquiryVisible =
+    typeof visibility.contemplativeInquiryVisible === 'boolean'
+      ? visibility.contemplativeInquiryVisible
+      : isContemplativeInquiryMenuVisible();
 
   pushLabeledGroup(out, 'MENU_GROUP_PRACTICE', [
     isHomeSanctuaryNavEnabled()
@@ -811,6 +846,18 @@ export function listSecondaryChromeEntries(surface, visibility) {
           proxy: 'confide',
           labelKey: 'CONFIDE_MENU_LABEL'
         }
+      : null,
+    {
+      proxy: 'daily-noticing',
+      labelKey: 'DAILY_NOTICING_MENU_LABEL',
+      testId: 'idle-daily-noticing'
+    },
+    contemplativeInquiryVisible
+      ? {
+          proxy: 'contemplative-inquiry',
+          labelKey: 'CI_EX1_MENU_LABEL',
+          testId: 'idle-contemplative-inquiry'
+        }
       : null
   ]);
 
@@ -826,20 +873,8 @@ export function listSecondaryChromeEntries(surface, visibility) {
       : null
   ]);
 
-  const contemplativeInquiryVisible =
-    typeof visibility.contemplativeInquiryVisible === 'boolean'
-      ? visibility.contemplativeInquiryVisible
-      : isContemplativeInquiryMenuVisible();
-
   pushLabeledGroup(out, 'MENU_GROUP_INSPIRATION', [
     { proxy: 'daily-quote', labelKey: 'DAILY_ZEN_QUOTE_MENU_LABEL' },
-    contemplativeInquiryVisible
-      ? {
-          proxy: 'contemplative-inquiry',
-          labelKey: 'CI_EX1_MENU_LABEL',
-          testId: 'idle-contemplative-inquiry'
-        }
-      : null,
     {
       proxy: 'zen-cinema',
       labelKey: 'ZEN_CINEMA_MENU_LABEL',
@@ -872,46 +907,15 @@ export function listSecondaryChromeEntries(surface, visibility) {
     { proxy: 'community', labelKey: 'COMMUNITY_MENU_LABEL' }
   ]);
 
-  const accountRow = isEmailJourneyMenuInteractive(visibility)
-    ? {
-        proxy: 'account',
-        labelKey: 'EMAIL_JOURNEY_MENU_LABEL',
-        testId: 'idle-account-email-restore',
-        kind: 'action'
-      }
-    : {
-        proxy: 'account',
-        labelKey: isEmailJourneyCloudUiAllowedForChannel(
-          resolveUpdateChannel(
-            typeof process !== 'undefined' && process.env ? process.env : {}
-          )
-        )
-          ? 'ACCOUNT_MENU_PLACEHOLDER'
-          : 'EMAIL_JOURNEY_MENU_STORE_OFF',
-        interactive: false,
-        testId: isEmailJourneyCloudUiAllowedForChannel(
-          resolveUpdateChannel(
-            typeof process !== 'undefined' && process.env ? process.env : {}
-          )
-        )
-          ? 'idle-account-placeholder'
-          : 'idle-account-store-off',
-        kind: 'action'
-      };
-
   const prefEntries = flattenPreferenceCenterEntries(
     listPreferenceCenterSubgroups(visibility, {
-      shouldOfferLanguagePicker,
-      accountRow,
-      membershipTestId: hasUnlockedAdvancedScenes(visibility)
-        ? 'idle-membership-unlocked'
-        : 'idle-membership-cta'
+      shouldOfferLanguagePicker
     })
   );
   pushLabeledGroup(out, 'MENU_GROUP_PREFERENCES', prefEntries);
 
-  // Sanctuary / Tea / full Membership catalog stay on the top-right Support FAB.
-  // Preferences · Subscription opens the existing membership card (knife 1).
+  // Sanctuary / Tea / Membership catalog stay on the top-right Support FAB.
+  // Preferences must not list Subscription or approximate prices (11/27 row 25).
 
   // Advanced RitualFlow scenes (entitlement-gated; free Breath stays home left ball).
   out.push({

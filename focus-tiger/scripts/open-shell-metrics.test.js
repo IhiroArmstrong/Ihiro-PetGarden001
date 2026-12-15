@@ -12,7 +12,8 @@ import {
   formatOpenShellMetricsLine,
   recordOpenShellEvent,
   resetOpenShellMetricsForTests,
-  snapshotOpenShellMetrics
+  snapshotOpenShellMetrics,
+  useOpenShellReliabilityMode
 } from '../e2e/helpers/open-shell-metrics.js';
 import {
   emptyRetrySummary,
@@ -20,19 +21,25 @@ import {
   tallyPlaywrightAttempt
 } from '../e2e/helpers/open-shell-retry-reporter.js';
 
-test('CI unhealthy preview aborts goto (would previously still page.goto 40s)', () => {
+test('unreliable preview aborts goto when reliability mode is on', () => {
   assert.equal(
-    decideOpenShellAttempt({ isCi: true, previewHealthy: false }),
+    decideOpenShellAttempt({ useReliability: true, previewHealthy: false }),
     'abort_preview'
   );
   assert.equal(
-    decideOpenShellAttempt({ isCi: true, previewHealthy: true }),
+    decideOpenShellAttempt({ useReliability: true, previewHealthy: true }),
     'goto'
   );
   assert.equal(
-    decideOpenShellAttempt({ isCi: false, previewHealthy: false }),
+    decideOpenShellAttempt({ useReliability: false, previewHealthy: false }),
     'goto'
   );
+});
+
+test('useOpenShellReliabilityMode follows CI or FT_OPEN_SHELL_RELIABLE', () => {
+  assert.equal(useOpenShellReliabilityMode({}), false);
+  assert.equal(useOpenShellReliabilityMode({ CI: 'true' }), true);
+  assert.equal(useOpenShellReliabilityMode({ FT_OPEN_SHELL_RELIABLE: '1' }), true);
 });
 
 test('classifyOpenShellError prefers ftOpenStage then message buckets', () => {
