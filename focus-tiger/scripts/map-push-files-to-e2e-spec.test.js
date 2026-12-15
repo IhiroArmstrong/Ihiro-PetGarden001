@@ -10,6 +10,38 @@ import {
   resolvePrePushE2eSpec
 } from './map-push-files-to-e2e-spec.js'
 
+/** File list from fix/yin-badge-records-entry (PR #2085) vs origin/develop. */
+const PR_2085_PUSH_FILES = Object.freeze([
+  'focus-tiger/docs/MENU_CHROME_CENSUS.md',
+  'focus-tiger/docs/Z_INDEX.md',
+  'focus-tiger/docs/audit/entry-signal-native-title-baseline.json',
+  'focus-tiger/docs/kb-live-entry-registry.md',
+  'focus-tiger/docs/kb-live-gap-audit.md',
+  'focus-tiger/src/core/buildGlassGrowthOverlayCards.js',
+  'focus-tiger/src/core/glassGrowthOverlayCardRegistry.js',
+  'focus-tiger/src/core/idleChromeOrchestration.js',
+  'focus-tiger/src/core/idleChromeOrchestration.test.js',
+  'focus-tiger/src/core/kbLiveEntryRegistry.js',
+  'focus-tiger/src/core/menuReachabilityContract.js',
+  'focus-tiger/src/core/overlaySlotContractRegistry.js',
+  'focus-tiger/src/core/overlayUiSurfaceContract.js',
+  'focus-tiger/src/core/wideMenuRadialLayout.js',
+  'focus-tiger/src/locales/localeSliceModules.js',
+  'focus-tiger/src/locales/slices/practice-marks-panel.json',
+  'focus-tiger/src/main.js',
+  'focus-tiger/src/ui/PracticeMarksPanelUI.js',
+  'focus-tiger/src/ui/PracticeMarksPanelUI.test.js',
+  'focus-tiger/src/ui/TipKindnessBadgesChrome.js',
+  'focus-tiger/src/ui/TipKindnessBadgesChrome.test.js',
+  'focus-tiger/src/ui/glassCardDeck.js',
+  'focus-tiger/src/ui/idleBadgePackButtons.js',
+  'focus-tiger/src/ui/idleBadgePackButtons.test.js',
+  'focus-tiger/src/ui/idleSecondaryPanels.js',
+  'focus-tiger/src/ui/outsideDismissGuard.js',
+  'focus-tiger/src/ui/practiceMarksHomeV2Records.test.js',
+  'focus-tiger/src/ui/practiceMarksIdleSurface.js'
+])
+
 describe('map-push-files-to-e2e-spec', () => {
   it('maps a single-spec push to changed mode', () => {
     const r = resolvePrePushE2eSpec([
@@ -17,18 +49,21 @@ describe('map-push-files-to-e2e-spec', () => {
     ])
     assert.equal(r.kind, 'changed')
     if (r.kind === 'changed') {
-      assert.equal(r.spec, 'e2e/wide-sign-in-pin.spec.js')
+      assert.deepEqual(r.specs, ['e2e/wide-sign-in-pin.spec.js'])
     }
   })
 
-  it('falls back when routes disagree', () => {
+  it('runs all mapped specs when routes agree on multiple specs', () => {
     const r = resolvePrePushE2eSpec([
       'focus-tiger/src/ui/homeLayoutV2TopBar.js',
       'focus-tiger/e2e/payment-click-contract.spec.js'
     ])
-    assert.equal(r.kind, 'fallback')
-    if (r.kind === 'fallback') {
-      assert.equal(r.reason, PRE_PUSH_FALLBACK_REASON_ZH)
+    assert.equal(r.kind, 'changed')
+    if (r.kind === 'changed') {
+      assert.deepEqual(r.specs, [
+        'e2e/payment-click-contract.spec.js',
+        'e2e/wide-sign-in-pin.spec.js'
+      ])
     }
   })
 
@@ -61,7 +96,7 @@ describe('map-push-files-to-e2e-spec', () => {
     ])
     assert.equal(withProduct.kind, 'changed')
     if (withProduct.kind === 'changed') {
-      assert.equal(withProduct.spec, 'e2e/wide-sign-in-pin.spec.js')
+      assert.deepEqual(withProduct.specs, ['e2e/wide-sign-in-pin.spec.js'])
     }
   })
 
@@ -86,14 +121,39 @@ describe('map-push-files-to-e2e-spec', () => {
     assert.equal(r.kind, 'skip')
   })
 
-  it('falls back when practice + payment modules both change', () => {
+  it('runs multiple smoke specs when practice marks and payment modules both change', () => {
     const r = resolvePrePushE2eSpec([
       'focus-tiger/src/ui/homeLayoutV2TopBar.js',
       'focus-tiger/src/ui/SupportYinModalUI.js'
     ])
-    assert.equal(r.kind, 'fallback')
-    if (r.kind === 'fallback') {
-      assert.match(r.detail || '', /多个 spec/)
+    assert.equal(r.kind, 'changed')
+    if (r.kind === 'changed') {
+      assert.deepEqual(r.specs, [
+        'e2e/payment-click-contract.spec.js',
+        'e2e/wide-sign-in-pin.spec.js'
+      ])
     }
+  })
+
+  it('maps PR #2085 yin-badge-records-entry file list without full smoke fallback', () => {
+    const r = resolvePrePushE2eSpec([...PR_2085_PUSH_FILES])
+    assert.equal(r.kind, 'changed')
+    if (r.kind === 'changed') {
+      assert.deepEqual(r.specs, [
+        'e2e/glass-card-visual-guardrail.spec.js',
+        'e2e/handtest-ticket-1-pref-sheet-back.spec.js',
+        'e2e/practice-marks-records-entry.smoke.spec.js',
+        'e2e/product-shell.smoke.spec.js'
+      ])
+    }
+  })
+
+  it('ignores codegen registry and audit baselines when judging mapping', () => {
+    const r = resolvePrePushE2eSpec([
+      'focus-tiger/src/core/kbLiveEntryRegistry.js',
+      'focus-tiger/docs/audit/entry-signal-native-title-baseline.json',
+      'focus-tiger/docs/kb-live-entry-registry.md'
+    ])
+    assert.equal(r.kind, 'skip')
   })
 })

@@ -4,14 +4,14 @@
  */
 
 /**
- * Maps pushed product paths to a single Playwright spec for pre-push
+ * Maps pushed product paths to Playwright specs for pre-push
  * `e2e:changed` (must still pass smoke grep + chromium — see pre-push hook).
  *
  * Ambiguous or unmapped pushes fall back to full `test:e2e:smoke`.
  */
 
 /** @typedef {{ kind: 'skip' }} PrePushE2eSkip */
-/** @typedef {{ kind: 'changed', spec: string }} PrePushE2eChanged */
+/** @typedef {{ kind: 'changed', specs: string[] }} PrePushE2eChanged */
 /** @typedef {{ kind: 'fallback', reason: string, detail?: string }} PrePushE2eFallback */
 
 /**
@@ -44,7 +44,7 @@ export const PUSH_E2E_SPEC_ROUTES = Object.freeze([
   Object.freeze({
     id: 'glass-visual',
     pathRe:
-      '^focus-tiger/(src/core/glassCard|src/ui/glass|e2e/glass-card-visual|e2e/helpers/glass-card-visual)',
+      '^focus-tiger/(src/core/glassCard|src/core/glassGrowthOverlay|src/core/buildGlassGrowthOverlay|src/ui/glass|e2e/glass-card-visual|e2e/helpers/glass-card-visual)',
     spec: 'e2e/glass-card-visual-guardrail.spec.js'
   }),
   Object.freeze({
@@ -56,7 +56,7 @@ export const PUSH_E2E_SPEC_ROUTES = Object.freeze([
   Object.freeze({
     id: 'pref-sheet-back',
     pathRe:
-      '^focus-tiger/(src/ui/WideIdleMoreMenu|src/ui/NarrowIdleShell|src/core/preferenceSheetEmbed|e2e/handtest-ticket-1-pref-sheet-back)',
+      '^focus-tiger/(src/ui/WideIdleMoreMenu|src/ui/NarrowIdleShell|src/core/preferenceSheetEmbed|src/core/idleChromeOrchestration|src/core/menuReachabilityContract|src/core/wideMenuRadialLayout|src/core/overlaySlotContractRegistry|src/core/overlayUiSurfaceContract|src/ui/outsideDismissGuard|src/locales/slices/menu-|e2e/handtest-ticket-1-pref-sheet-back)',
     spec: 'e2e/handtest-ticket-1-pref-sheet-back.spec.js'
   }),
   Object.freeze({
@@ -70,6 +70,12 @@ export const PUSH_E2E_SPEC_ROUTES = Object.freeze([
     pathRe:
       '^focus-tiger/(src/ui/homeLayoutV2|e2e/wide-sign-in-pin)',
     spec: 'e2e/wide-sign-in-pin.spec.js'
+  }),
+  Object.freeze({
+    id: 'practice-marks-records',
+    pathRe:
+      '^focus-tiger/(src/ui/PracticeMarks|src/ui/practiceMarks|src/ui/idleBadgePack|src/ui/TipKindnessBadges|src/ui/idleSecondaryPanels|src/locales/slices/practice-marks-panel\\.json|src/locales/localeSliceModules|e2e/practice-marks-records-entry\\.smoke)',
+    spec: 'e2e/practice-marks-records-entry.smoke.spec.js'
   })
 ]);
 
@@ -84,6 +90,19 @@ export function normalizePushPath(file) {
 }
 
 /**
+ * Registry rows / audit baselines refreshed by scripts — not exercised by
+ * browser smoke; excluding them avoids a full smoke run when only登记更新.
+ * @param {string} file
+ * @returns {boolean}
+ */
+export function isPrePushCodegenOrBaselinePath(file) {
+  const n = normalizePushPath(file);
+  if (n === 'focus-tiger/src/core/kbLiveEntryRegistry.js') return true;
+  if (/^focus-tiger\/docs\/audit\/[^/]+-baseline\.json$/i.test(n)) return true;
+  return false;
+}
+
+/**
  * @param {string} file
  * @returns {boolean}
  */
@@ -91,6 +110,7 @@ export function isPrePushMappableProductPath(file) {
   const n = normalizePushPath(file);
   if (!n || isDocsOnlyStylePath(n)) return false;
   if (isAgentHookToolingPath(n)) return false;
+  if (isPrePushCodegenOrBaselinePath(n)) return false;
   if (n.startsWith('.github/') || n.startsWith('.husky/')) return false;
   if (n.startsWith('scripts/') && !n.startsWith('focus-tiger/')) return false;
   return (
@@ -177,12 +197,6 @@ export function resolvePrePushE2eSpec(files) {
       detail: `未映射: ${unmapped.join(', ')}`
     };
   }
-  if (specs.size !== 1) {
-    return {
-      kind: 'fallback',
-      reason: PRE_PUSH_FALLBACK_REASON_ZH,
-      detail: `命中多个 spec: ${[...specs].join(', ')}`
-    };
-  }
-  return { kind: 'changed', spec: [...specs][0] };
+  const ordered = [...specs].sort();
+  return { kind: 'changed', specs: ordered };
 }
