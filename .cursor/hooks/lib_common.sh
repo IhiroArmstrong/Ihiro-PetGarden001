@@ -38,6 +38,40 @@ state_dir_for() {
   echo "$d"
 }
 
+# Append-only local audit trail (no LLM tokens). Path under STATE_ROOT (gitignored).
+audit_log_path() {
+  echo "$STATE_ROOT/agent-audit.jsonl"
+}
+
+# Usage: audit_append_jsonl <event> <payload_json_object>
+audit_append_jsonl() {
+  local event="$1" payload="$2"
+  [ -z "$event" ] || [ -z "$payload" ] && return 0
+  local out
+  out=$(audit_log_path)
+  mkdir -p "$(dirname "$out")"
+  if ! command -v python3 >/dev/null 2>&1; then
+    return 0
+  fi
+  AUDIT_OUT="$out" AUDIT_EVENT="$event" AUDIT_PAYLOAD="$payload" python3 - <<'PY'
+import json, os, datetime
+
+out = os.environ["AUDIT_OUT"]
+event = os.environ["AUDIT_EVENT"]
+raw = os.environ.get("AUDIT_PAYLOAD", "{}")
+try:
+    row = json.loads(raw)
+    if not isinstance(row, dict):
+        row = {"raw": raw}
+except json.JSONDecodeError:
+    row = {"raw": raw}
+row["ts"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+row["event"] = event
+with open(out, "a", encoding="utf-8") as fh:
+    fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+PY
+}
+
 emit_allow() {
   echo '{"permission":"allow"}'
   exit 0

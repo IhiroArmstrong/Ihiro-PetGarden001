@@ -20,6 +20,10 @@
     ],
     "subagentStart": [
       {
+        "command": ".cursor/hooks/audit-subagent-start.sh",
+        "failClosed": false
+      },
+      {
         "command": ".cursor/hooks/deny-subagent-start.sh",
         "failClosed": true
       }
@@ -59,6 +63,11 @@
     ],
     "beforeShellExecution": [
       {
+        "command": ".cursor/hooks/audit-before-shell.sh",
+        "matcher": "test:e2e|playwright|npm run test|git\\s+(push|reset|merge|rebase)|gh\\s+(pr|workflow|run)",
+        "failClosed": false
+      },
+      {
         "command": ".cursor/hooks/shell_guard.sh",
         "failClosed": true
       },
@@ -91,6 +100,17 @@
     "afterShellExecution": [
       {
         "command": ".cursor/hooks/after_shell_merge_detect.sh",
+        "failClosed": false
+      },
+      {
+        "command": ".cursor/hooks/audit-after-shell.sh",
+        "matcher": "test:e2e|playwright|npm run test|git\\s+(push|reset|merge|rebase)|gh\\s+(pr|workflow|run)",
+        "failClosed": false
+      }
+    ],
+    "preCompact": [
+      {
+        "command": ".cursor/hooks/audit-pre-compact.sh",
         "failClosed": false
       }
     ],
