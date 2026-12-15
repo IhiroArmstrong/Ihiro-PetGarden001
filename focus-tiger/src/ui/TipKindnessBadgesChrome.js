@@ -13,14 +13,7 @@
 import { t, onLocaleChange } from '../locales/i18n.js';
 import { onEntitlementChange } from '../core/entitlement/entitlementGate.js';
 import { syncAndReadIdleBadgePack } from '../core/idlePracticeBadges.js';
-import {
-  getTipKindnessBadgeById,
-  tipKindnessBadgeSrc
-} from '../core/tipKindnessBadges.js';
-import {
-  getSanctuaryBadgeById,
-  sanctuaryBadgeSrc
-} from '../core/sanctuaryBadges.js';
+import { fillIdleBadgePackRow } from './idleBadgePackButtons.js';
 import { GLASS_BLUR_CSS, GLASS_FILL, GLASS_RADIUS } from './glassPanelStyles.js';
 import { pickNewestAwardedId } from '../core/badgeAwardMoment.js';
 import { Z } from './zIndexLayers.js';
@@ -135,45 +128,12 @@ export class TipKindnessBadgesChrome {
       this.root.dataset.badgeKind = 'practice';
     }
 
-    this.row.replaceChildren();
-    const renderedIds = [];
+    const renderedIds = fillIdleBadgePackRow(this.row, pack);
+    /** @type {Map<string, HTMLButtonElement>} */
     const buttons = new Map();
-    for (const id of pack.ids) {
-      const meta =
-        pack.kind === 'sanctuary'
-          ? getSanctuaryBadgeById(id)
-          : getTipKindnessBadgeById(id);
-      if (!meta) continue;
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'yin-tip-kindness-badges__btn';
-      btn.dataset.badgeId = id;
-      btn.dataset.testid = `yin-tip-badge-${id}`;
-      btn.title =
-        pack.kind === 'sanctuary'
-          ? t('SANCTUARY_BADGES_DOWNLOAD_ONE')
-          : t('TIP_BADGES_DOWNLOAD_ONE');
-      btn.setAttribute('aria-label', btn.title);
-
-      const img = document.createElement('img');
-      img.className = 'yin-tip-kindness-badges__img';
-      img.src =
-        pack.kind === 'sanctuary'
-          ? sanctuaryBadgeSrc(meta.file)
-          : tipKindnessBadgeSrc(meta.file);
-      img.alt = '';
-      img.decoding = 'async';
-      img.draggable = false;
-
-      btn.appendChild(img);
-      const file = meta.file;
-      const kind = pack.kind;
-      btn.addEventListener('click', () => {
-        this._download(file, kind);
-      });
-      this.row.appendChild(btn);
-      renderedIds.push(id);
-      buttons.set(id, btn);
+    for (const btn of this.row.querySelectorAll('button[data-badge-id]')) {
+      const id = btn.dataset.badgeId;
+      if (id) buttons.set(id, /** @type {HTMLButtonElement} */ (btn));
     }
 
     const show =
@@ -199,24 +159,6 @@ export class TipKindnessBadgesChrome {
       this._settledIds = new Set(renderedIds);
       this._pendingNewIds = [];
     }
-  }
-
-  /**
-   * @param {string} file
-   * @param {'sanctuary' | 'tip' | 'practice'} kind
-   */
-  _download(file, kind) {
-    const a = document.createElement('a');
-    a.href =
-      kind === 'sanctuary'
-        ? sanctuaryBadgeSrc(file)
-        : tipKindnessBadgeSrc(file);
-    a.download = file;
-    a.rel = 'noopener';
-    a.style.display = 'none';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
   }
 
   destroy() {

@@ -236,6 +236,25 @@ export const KB_LIVE_ENTRY_ROWS = Object.freeze([
     catalogKbIds: Object.freeze(['KB-FUNC-0013'])
   }),
   Object.freeze({
+    id: 'kb-live-practice-marks',
+    surface: 'menu',
+    proxy: 'practice-marks',
+    labelKeys: Object.freeze(['PRACTICE_MARKS_MENU_LABEL']),
+    menuPath: '⋯ → Records → Practice marks',
+    liveStatus: 'live',
+    codeAnchors: Object.freeze([
+      "proxy: 'practice-marks'",
+      'PRACTICE_MARKS_MENU_LABEL',
+      'syncAndReadIdleBadgePack'
+    ]),
+    authoritativeSources: Object.freeze([
+      'src/core/idleChromeOrchestration.js',
+      'src/ui/PracticeMarksPanelUI.js',
+      'src/locales/en.json'
+    ]),
+    catalogKbIds: Object.freeze(['KB-FUNC-0013'])
+  }),
+  Object.freeze({
     id: 'kb-live-yin-coin',
     surface: 'menu',
     proxy: 'yin-coin',

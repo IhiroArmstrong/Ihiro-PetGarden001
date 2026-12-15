@@ -178,6 +178,7 @@
 | **16** | `src/ui/PracticeStudyConsentPanelUI.js` | `.practice-study-consent-panel` Practice Study 同意卡（Preferences） |
 |  | 18 | Preferences · Practice Study consent glass card |
 | **16** | `src/ui/PresenceSignalsPanelUI.js` | `.presence-signals-panel` 在场信号面板（内含 z2 子层） |
+| **16** | `src/ui/PracticeMarksPanelUI.js` | `#practice-marks-panel` Records · 练习印记面板（宽 ⋯ / 窄抽屉；idle 徽章包） |
 | **16** | `src/ui/QuietTogetherPanelUI.js` | `.quiet-together-panel` Quiet Together 面板 |
 | **18** | `src/ui/ColdStartGoalCardUI.js` | `.cold-start-goal-card` 冷启动目标卡 |
 | **18 / 19** | `src/ui/YinPersonalMemoryUI.js` | `.yin-personal-memory` 阿寅私人记忆面板（18）；从 Thought Drop 点开时置顶为 `GLASS_CARD_FRONT`（19），仍低于 Support 遮罩 25 |

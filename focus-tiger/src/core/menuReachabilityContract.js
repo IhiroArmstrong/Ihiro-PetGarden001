@@ -69,6 +69,10 @@ export const MENU_REACHABILITY = Object.freeze({
     kind: 'open-panel',
     resultSelector: '#presence-signals-panel'
   }),
+  'practice-marks': Object.freeze({
+    kind: 'open-panel',
+    resultSelector: '#practice-marks-panel'
+  }),
   'yin-coin': Object.freeze({
     kind: 'open-panel',
     resultSelector: '#yin-coin-panel'
