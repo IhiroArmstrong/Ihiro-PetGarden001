@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Hard gate for destructive / highest-risk git & gh commands.
-# Split compound shells (&& || ; | newline); peel wrappers; any high-risk unit => ask.
+# Split compound shells (&& || ; | newline); peel wrappers; scan every git/gh in the segment.
+# Any high-risk unit => ask. ANSI-C $'...' is decoded before classification.
 # Normal git push, gh pr create, and read-only git merge-base may pass.
 # Force / delete / mirror push, merge, reset, clean, rebase, gh pr merge, repo delete => ask.
 # Wired from beforeShellExecution (Allowlist + Auto-review).
@@ -123,6 +124,69 @@ def extract_subs(text):
     return inners, "".join(outer)
 
 
+_ANSI_C = re.compile(r"\$'((?:\\.|[^'])*)'")
+
+
+def _ansi_unescape(inner):
+    out = []
+    i = 0
+    while i < len(inner):
+        if inner[i] != "\\" or i + 1 == len(inner):
+            out.append(inner[i])
+            i += 1
+            continue
+        n = inner[i + 1]
+        simple = {
+            "n": "\n",
+            "t": "\t",
+            "r": "\r",
+            "a": "\a",
+            "b": "\b",
+            "f": "\f",
+            "v": "\v",
+            "'": "'",
+            '"': '"',
+            "\\": "\\",
+            "?": "?",
+        }
+        if n in simple:
+            out.append(simple[n])
+            i += 2
+            continue
+        if n == "x":
+            hexpart = inner[i + 2 : i + 4]
+            if re.fullmatch(r"[0-9A-Fa-f]{2}", hexpart):
+                out.append(chr(int(hexpart, 16)))
+                i += 4
+                continue
+        if n in "01234567":
+            j = i + 1
+            octal = ""
+            while j < len(inner) and len(octal) < 3 and inner[j] in "01234567":
+                octal += inner[j]
+                j += 1
+            out.append(chr(int(octal, 8)))
+            i = j
+            continue
+        out.append(n)
+        i += 2
+    return "".join(out)
+
+
+def decode_ansi_c_quotes(text):
+    def repl(match):
+        decoded = _ansi_unescape(match.group(1))
+        return "'" + decoded.replace("'", "'\\''") + "'"
+
+    cur = text
+    for _ in range(8):
+        nxt = _ANSI_C.sub(repl, cur)
+        if nxt == cur:
+            return cur
+        cur = nxt
+    return cur
+
+
 def strip_outer_parens(s):
     s = s.strip()
     while s.startswith("("):
@@ -228,13 +292,6 @@ def git_verb_and_args(tokens):
     return tokens[i], tokens[i + 1 :]
 
 
-def gh_args(tokens):
-    tokens = skip_env_assignments(tokens)
-    if not tokens or base(tokens[0]) != "gh":
-        return []
-    return tokens[1:]
-
-
 def is_risky_git_push(args):
     i = 0
     positionals = []
@@ -268,8 +325,7 @@ def is_risky_git_push(args):
     return False
 
 
-def tokens_risk(tokens):
-    verb, args = git_verb_and_args(tokens)
+def risk_git(verb, args):
     if verb == "reset":
         return "git reset can discard local commits or staging. Confirm before running."
     if verb == "clean":
@@ -280,11 +336,12 @@ def tokens_risk(tokens):
         return None
     if verb == "merge":
         return "git merge can combine branches and create conflicts. Confirm before running."
-    if verb == "push":
-        if is_risky_git_push(args):
-            return "This git push can force, delete, or overwrite remote refs. Confirm before running."
-        return None
-    gh = gh_args(tokens)
+    if verb == "push" and is_risky_git_push(args):
+        return "This git push can force, delete, or overwrite remote refs. Confirm before running."
+    return None
+
+
+def risk_gh(gh):
     if len(gh) >= 2 and gh[0] == "pr" and gh[1] == "merge":
         return "gh pr merge merges a pull request on GitHub. Confirm before running."
     if len(gh) >= 2 and gh[0] == "repo" and gh[1] == "delete":
@@ -292,36 +349,56 @@ def tokens_risk(tokens):
     return None
 
 
+def tokens_risk(tokens):
+    """Any git/gh in the segment counts, not only the first word."""
+    for i, tok in enumerate(tokens):
+        name = base(tok)
+        if name == "git":
+            verb, args = git_verb_and_args(tokens[i:])
+            reason = risk_git(verb, args)
+            if reason:
+                return reason
+        elif name == "gh":
+            reason = risk_gh(tokens[i + 1 :])
+            if reason:
+                return reason
+    return None
+
+
 reasons = []
 
 
-def walk(text):
-    if not text or not text.strip():
+def walk(text, depth=0):
+    if not text or not text.strip() or depth > 16:
         return
+    text = decode_ansi_c_quotes(text)
     inners, blanked = extract_subs(text)
     for inner in inners:
-        walk(inner)
+        walk(inner, depth + 1)
     text = blanked.strip()
     if not text:
         return
     stripped = strip_outer_parens(text)
     if stripped != text:
-        walk(stripped)
+        walk(stripped, depth + 1)
         return
     segs = split_segments(text)
     if len(segs) > 1:
         for seg in segs:
-            walk(seg)
+            walk(seg, depth + 1)
         return
     seg = segs[0] if segs else text
     inner = strip_outer_parens(seg)
     if inner != seg:
-        walk(inner)
+        walk(inner, depth + 1)
         return
     kind, payload = peel_wrappers(tokenize(seg))
     if kind == "script":
-        walk(payload)
+        walk(payload, depth + 1)
         return
+    for tok in payload:
+        if re.search(r"[\s;|&\n]", tok):
+            walk(tok, depth + 1)
     reason = tokens_risk(payload)
     if reason:
         reasons.append(reason)

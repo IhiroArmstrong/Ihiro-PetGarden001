@@ -24,6 +24,7 @@ function classify(command) {
 describe('gate-destructive-shell compound and push shapes', () => {
   it('allows ordinary push, pr create, and merge-base', () => {
     assert.equal(classify('git push origin HEAD'), 'allow');
+    assert.equal(classify('git push -u origin HEAD'), 'allow');
     assert.equal(classify('git merge-base HEAD origin/develop'), 'allow');
     assert.equal(classify('gh pr create --fill'), 'allow');
   });
@@ -56,5 +57,18 @@ describe('gate-destructive-shell compound and push shapes', () => {
     assert.equal(classify('(git push --force origin HEAD)'), 'ask');
     assert.equal(classify('sudo git push --force origin HEAD'), 'ask');
     assert.equal(classify('echo $(git push --force origin HEAD)'), 'ask');
+  });
+
+  it('asks when a prefix or keyword hides a high-risk git/gh later in the segment', () => {
+    assert.equal(classify("eval 'git push --force origin HEAD'"), 'ask');
+    assert.equal(classify('nohup git push --force origin HEAD'), 'ask');
+    assert.equal(classify('timeout 10 git push --force origin HEAD'), 'ask');
+    assert.equal(classify('nice git push --force origin HEAD'), 'ask');
+    assert.equal(classify('xargs git push --force origin HEAD'), 'ask');
+    assert.equal(classify('{ git push --force origin HEAD; }'), 'ask');
+    assert.equal(classify('if true; then git push --force origin HEAD; fi'), 'ask');
+    assert.equal(classify("bash -c $'git push --force origin HEAD'"), 'ask');
+    assert.equal(classify('time git push --force origin HEAD'), 'ask');
+    assert.equal(classify('doas git push --force origin HEAD'), 'ask');
   });
 });
