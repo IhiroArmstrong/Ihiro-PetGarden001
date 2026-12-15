@@ -45,4 +45,16 @@ describe('gate-destructive-shell compound and push shapes', () => {
     assert.equal(classify('git push origin HEAD && git reset --hard'), 'ask');
     assert.equal(classify('gh pr create --fill && gh pr merge 1'), 'ask');
   });
+
+  it('asks when high-risk git/gh is wrapped in a shell or prefix', () => {
+    assert.equal(classify("bash -lc 'git push --force origin HEAD'"), 'ask');
+    assert.equal(classify("bash -c 'git push --force origin HEAD'"), 'ask');
+    assert.equal(classify("sh -c 'gh pr merge 1'"), 'ask');
+    assert.equal(classify('command git push --force origin HEAD'), 'ask');
+    assert.equal(classify('/usr/bin/git push --force origin HEAD'), 'ask');
+    assert.equal(classify('env git push --force origin HEAD'), 'ask');
+    assert.equal(classify('(git push --force origin HEAD)'), 'ask');
+    assert.equal(classify('sudo git push --force origin HEAD'), 'ask');
+    assert.equal(classify('echo $(git push --force origin HEAD)'), 'ask');
+  });
 });
