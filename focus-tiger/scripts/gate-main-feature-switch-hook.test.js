@@ -7,7 +7,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const repoRoot = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..');
@@ -112,5 +112,23 @@ describe('gate-main-feature-switch beforeShellExecution hook', () => {
       decision('git commit -m "do not git checkout feature/b in the primary repo"').permission,
       'allow'
     );
+  });
+
+  it('denies a primary checkout hidden inside the session-tail wrapper', () => {
+    const script = `
+import json, base64, sys
+inner = sys.argv[1]
+b64 = base64.b64encode(inner.encode()).decode()
+print("FT_AGENT_CONV_ID=%s FT_AGENT_TRACK_ROOT=%s /bin/bash %s %s" % (
+    json.dumps("cid"),
+    json.dumps("/tmp/session-tails"),
+    json.dumps("/repo/.cursor/hooks/track-and-run.sh"),
+    json.dumps(b64),
+))
+`;
+    const wrapped = execFileSync('python3', ['-c', script, 'git checkout feature/b'], {
+      encoding: 'utf8'
+    }).trim();
+    assert.equal(decision(wrapped).permission, 'deny');
   });
 });

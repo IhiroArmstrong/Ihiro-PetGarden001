@@ -5,7 +5,12 @@
   // "git push" is allowlisted for normal push; force push still requires approval via
   // gate-destructive-shell.sh (beforeShellExecution). Do not rely on autoRun.block_instructions
   // unless Run Mode is Auto-review.
+  // Every Agent shell is rewritten to start with FT_AGENT_CONV_ID=… track-and-run.sh <base64>.
+  // That prefix is allowlisted so Auto-review does not prompt on the wrapper. Security hooks
+  // unwrap the payload and still ask/deny on the inner command.
   "terminalAllowlist": [
+    "FT_AGENT_CONV_ID=",
+
     "cd",
     "echo",
     "ls",

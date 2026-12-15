@@ -73,27 +73,27 @@
       },
       {
         "command": ".cursor/hooks/gate-destructive-shell.sh",
-        "matcher": "git\\s+push\\b|git\\s+(?:reset|clean|rebase)\\b|git\\s+merge(?!-base)\\b|gh\\s+pr\\s+merge\\b|gh\\s+repo\\s+delete\\b",
+        "matcher": "git\\s+push\\b|git\\s+(?:reset|clean|rebase)\\b|git\\s+merge(?!-base)\\b|gh\\s+pr\\s+merge\\b|gh\\s+repo\\s+delete\\b|track-and-run\\.sh|FT_AGENT_CONV_ID=",
         "failClosed": true
       },
       {
         "command": ".cursor/hooks/gate-full-e2e-dispatch.sh",
-        "matcher": "gh\\s+workflow\\s+run\\b|gh\\s+run\\s+(?:watch|rerun)\\b|\\bsleep\\s+(?:[6-9]\\d|\\d{3,})\\b",
+        "matcher": "gh\\s+workflow\\s+run\\b|gh\\s+run\\s+(?:watch|rerun)\\b|\\bsleep\\s+(?:[6-9]\\d|\\d{3,})\\b|track-and-run\\.sh|FT_AGENT_CONV_ID=",
         "failClosed": true
       },
       {
         "command": ".cursor/hooks/gate-local-heavy-e2e.sh",
-        "matcher": "test:e2e|playwright\\s+test|npx\\s+playwright",
+        "matcher": "test:e2e|playwright\\s+test|npx\\s+playwright|track-and-run\\.sh|FT_AGENT_CONV_ID=",
         "failClosed": true
       },
       {
         "command": ".cursor/hooks/gate-main-feature-switch.sh",
-        "matcher": "\\bgit\\b[^\\n]*\\b(?:checkout|switch)\\b",
+        "matcher": "\\bgit\\b[^\\n]*\\b(?:checkout|switch)\\b|track-and-run\\.sh|FT_AGENT_CONV_ID=",
         "failClosed": true
       },
       {
         "command": ".cursor/hooks/gate-pr-scope.sh",
-        "matcher": "git\\s+commit\\b",
+        "matcher": "git\\s+commit\\b|track-and-run\\.sh|FT_AGENT_CONV_ID=",
         "failClosed": true
       }
     ],
