@@ -4,27 +4,35 @@
  */
 
 /**
- * Pre-push smoke slice for wide home Records → ⋯ Records group (no full menu walk).
+ * Pre-push smoke slice: wide ⋯ → Records group → Practice marks row opens panel.
  * Title prefix `practice-marks-records:` is wired in package.json test:e2e:smoke --grep.
  */
 
 import { test, expect } from '@playwright/test';
-import { openFreshProductShell } from './helpers/product-shell.js';
+import {
+  expandWideMoreMenuGroup,
+  openFreshProductShell,
+  openWideMoreMenuIfPresent
+} from './helpers/product-shell.js';
 
 test.use({ viewport: { width: 1280, height: 900 } });
 
-test('practice-marks-records: home Records opens MENU_GROUP_RECORDS list', async ({
+test('practice-marks-records: Records menu opens practice marks panel', async ({
   page
 }) => {
   await openFreshProductShell(page);
-  const memories = page.locator('#ft-home-zone-memories');
-  await expect(memories).toBeVisible({ timeout: 15_000 });
-  await page.locator('[data-testid=ft-home-preview-records]').click();
-  await expect(page.locator('#ft-wide-more-menu')).toBeVisible({
-    timeout: 5_000
-  });
+  const opened = await openWideMoreMenuIfPresent(page);
+  expect(opened, 'wide ⋯ must open').toBe(true);
+  await expandWideMoreMenuGroup(page, 'MENU_GROUP_RECORDS');
+  const menu = page.locator('#ft-wide-more-menu');
+  await expect(menu).toBeVisible({ timeout: 5_000 });
   await expect(
-    page.locator('.ft-wide-more__section-header[data-group="MENU_GROUP_RECORDS"]')
+    menu.locator('.ft-wide-more__section-header[data-group="MENU_GROUP_RECORDS"]')
   ).toBeVisible();
-  await expect(memories).toBeHidden();
+  const row = menu.locator('[data-proxy="practice-marks"]');
+  await expect(row).toBeVisible();
+  await row.click();
+  await expect(page.locator('[data-testid=practice-marks-panel]')).toBeVisible({
+    timeout: 8_000
+  });
 });
