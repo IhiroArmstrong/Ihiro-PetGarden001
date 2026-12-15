@@ -61,6 +61,8 @@
 | Help Center / 问卡 | [#933](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/933) | [#639](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/639) | `task-help-center-*` | `Relates to #933` |
 | 语音 / TTS | [#631](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/631) | [#635](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/635) | `task-system-tts-v1.md` | `Relates to #631` |
 | 心念流 T66 | [#793](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/793) | [#639](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/639) | `task-mindflow-nebula-v0.md` | `Relates to #793` |
+| 首页 v2 交付 | [#793](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/793) | [#1499](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/1499) · [#627](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/627) · [#645](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/645) | `HOME_LAYOUT.md` · `task-home-layout-*` · [`complete-feature-list-2026-12-15.md`](./complete-feature-list-2026-12-15.md) | 不占 **T118**；不新开 Epic；默认开 v2 见 #2054，删旧排法仍未做 |
+| 通知家族 T112–T117 | [#793](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/793) | [#631](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/631) · [#642](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/642) · [#644](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/issues/644) | `task-t112-*` · T113–T117 实现 PR | H-94 与收件箱；TTS/备份/官网耦合各 Epic |
 
 ## 人机共修 · 切片（2026-11-01 · 父 #1495）
 
