@@ -8,6 +8,11 @@
 set -euo pipefail
 
 input="$(cat)"
+HOOK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if ! input="$(printf '%s' "$input" | python3 "$HOOK_DIR/unwrap_tracked_json.py")"; then
+  python3 -c 'import json; print(json.dumps({"permission":"deny","user_message":"无法解开会话包装里的命令，已拦住。","agent_message":"gate-main-feature-switch: track-and-run payload did not decode"}, ensure_ascii=False))'
+  exit 0
+fi
 export FT_MAIN_SWITCH_STDIN="$input"
 
 python3 - <<'PY'

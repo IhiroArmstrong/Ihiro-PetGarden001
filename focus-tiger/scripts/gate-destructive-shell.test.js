@@ -5,7 +5,7 @@
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -70,5 +70,44 @@ describe('gate-destructive-shell compound and push shapes', () => {
     assert.equal(classify("bash -c $'git push --force origin HEAD'"), 'ask');
     assert.equal(classify('time git push --force origin HEAD'), 'ask');
     assert.equal(classify('doas git push --force origin HEAD'), 'ask');
+  });
+});
+
+function wrapTracked(inner) {
+  const script = `
+import json, base64, sys
+inner = sys.argv[1]
+b64 = base64.b64encode(inner.encode()).decode()
+print("FT_AGENT_CONV_ID=%s FT_AGENT_TRACK_ROOT=%s /bin/bash %s %s" % (
+    json.dumps("cid"),
+    json.dumps("/tmp/session-tails"),
+    json.dumps("/repo/.cursor/hooks/track-and-run.sh"),
+    json.dumps(b64),
+))
+`;
+  return execFileSync('python3', ['-c', script, inner], { encoding: 'utf8' }).trim();
+}
+
+describe('gate-destructive-shell track-and-run payload', () => {
+  it('judges the decoded command, not the session-tail wrapper', () => {
+    assert.equal(classify(wrapTracked('git push origin HEAD')), 'allow');
+    assert.equal(classify(wrapTracked('git push -u origin HEAD')), 'allow');
+    assert.equal(classify(wrapTracked('gh pr create --fill')), 'allow');
+    assert.equal(classify(wrapTracked('git merge-base HEAD origin/develop')), 'allow');
+    assert.equal(classify(wrapTracked('git push --force origin HEAD')), 'ask');
+    assert.equal(classify(wrapTracked('git push -uf origin HEAD')), 'ask');
+    assert.equal(classify(wrapTracked('git push origin +feature')), 'ask');
+    assert.equal(classify(wrapTracked('git push --delete origin feature')), 'ask');
+    assert.equal(
+      classify(wrapTracked('git merge-base HEAD origin/develop && git push --force origin HEAD')),
+      'ask'
+    );
+    assert.equal(classify(wrapTracked('gh pr create --fill && gh pr merge 1')), 'ask');
+  });
+
+  it('asks when the wrapper payload cannot be decoded', () => {
+    const broken =
+      'FT_AGENT_CONV_ID="cid" FT_AGENT_TRACK_ROOT="/tmp" /bin/bash "/repo/.cursor/hooks/track-and-run.sh" "!!!!"';
+    assert.equal(classify(broken), 'ask');
   });
 });

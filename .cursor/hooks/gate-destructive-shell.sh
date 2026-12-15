@@ -7,7 +7,12 @@
 # Wired from beforeShellExecution (Allowlist + Auto-review).
 set -euo pipefail
 
+HOOK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 input="$(cat)"
+if ! input="$(printf '%s' "$input" | python3 "$HOOK_DIR/unwrap_tracked_json.py")"; then
+  python3 -c 'import json; print(json.dumps({"permission":"ask","user_message":"Could not read the wrapped agent command. Confirm before running.","agent_message":"gate-destructive-shell: track-and-run payload did not decode"}))'
+  exit 0
+fi
 cmd="$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("command",""))' <<<"$input")"
 
 python3 - "$cmd" <<'PY'
