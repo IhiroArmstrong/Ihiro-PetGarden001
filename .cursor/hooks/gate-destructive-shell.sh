@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Hard gate for destructive / highest-risk git & gh commands.
-# Normal git push and gh pr create are allowlisted in permissions.json and pass through here.
-# Force push, merge, reset, clean, rebase, gh pr merge/delete still require explicit approval.
+# Split compound shells (&& || ; | newline); any high-risk segment => ask.
+# Normal git push, gh pr create, and read-only git merge-base may pass.
+# Force / delete / mirror push, merge, reset, clean, rebase, gh pr merge, repo delete => ask.
 # Wired from beforeShellExecution (Allowlist + Auto-review).
 set -euo pipefail
 
@@ -9,7 +10,7 @@ input="$(cat)"
 cmd="$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("command",""))' <<<"$input")"
 
 python3 - "$cmd" <<'PY'
-import json, re, sys
+import json, re, shlex, sys
 
 cmd = sys.argv[1]
 
@@ -35,56 +36,138 @@ def ask(user, agent):
     raise SystemExit(0)
 
 
-# Read-only; matcher uses merge(?!-base) but keep defense-in-depth.
-if re.search(r"\bgit\s+merge-base\b", cmd):
-    allow("gate-destructive-shell: read-only git merge-base")
+def split_segments(raw):
+    parts = re.split(r"\s*(?:&&|\|\||;|\n)+\s*", raw)
+    out = []
+    for part in parts:
+        for piece in re.split(r"(?<!\|)\|(?!\|)", part):
+            piece = piece.strip()
+            if piece:
+                out.append(piece)
+    return out
 
-if re.search(r"\bgit\s+push\b", cmd):
-    if re.search(r"(?:--force(?:-with-lease)?\b|-f\b)", cmd):
-        ask(
-            "Force git push can overwrite remote history. Confirm before running.",
-            "gate-destructive-shell: force push approval required: " + cmd[:240],
-        )
-    allow("gate-destructive-shell: non-force git push")
 
-if re.search(r"\bgh\s+pr\s+create\b", cmd):
-    allow("gate-destructive-shell: gh pr create")
+def tokenize(segment):
+    try:
+        return shlex.split(segment, posix=True)
+    except ValueError:
+        return segment.split()
 
-if re.search(r"\bgit\s+reset\b", cmd):
+
+def skip_env_assignments(tokens):
+    i = 0
+    while i < len(tokens) and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", tokens[i]):
+        i += 1
+    return tokens[i:]
+
+
+def git_verb_and_args(tokens):
+    """Return (verb, args) for `git [global opts] <verb> ...`, else (None, [])."""
+    tokens = skip_env_assignments(tokens)
+    if not tokens or tokens[0] != "git":
+        return None, []
+    i = 1
+    while i < len(tokens):
+        t = tokens[i]
+        if t in ("-C", "-c"):
+            i += 2
+            continue
+        if t.startswith("-"):
+            i += 1
+            continue
+        break
+    if i >= len(tokens):
+        return None, []
+    return tokens[i], tokens[i + 1 :]
+
+
+def gh_tokens(tokens):
+    tokens = skip_env_assignments(tokens)
+    if not tokens or tokens[0] != "gh":
+        return []
+    return tokens[1:]
+
+
+FORCE_LONG = (
+    "--force",
+    "--force-with-lease",
+    "--force-if-includes",
+    "--delete",
+    "--mirror",
+    "--prune",
+)
+
+
+def is_risky_git_push(args):
+    i = 0
+    positionals = []
+    while i < len(args):
+        a = args[i]
+        if a == "--":
+            positionals.extend(args[i + 1 :])
+            break
+        if a in FORCE_LONG or a.startswith("--force-with-lease=") or a.startswith(
+            "--force-if-includes="
+        ):
+            return True
+        if a.startswith("--"):
+            i += 1
+            continue
+        if a.startswith("-") and not a.startswith("--"):
+            letters = a[1:]
+            if "f" in letters or "d" in letters:
+                return True
+            i += 1
+            continue
+        positionals.append(a)
+        i += 1
+    for p in positionals:
+        if p.startswith("+") or p.startswith(":"):
+            return True
+        if ":" in p and p.split(":", 1)[0].startswith("+"):
+            return True
+    return False
+
+
+def segment_risk(segment):
+    tokens = tokenize(segment)
+    verb, args = git_verb_and_args(tokens)
+    if verb == "reset":
+        return "git reset can discard local commits or staging. Confirm before running."
+    if verb == "clean":
+        return "git clean can delete untracked files. Confirm before running."
+    if verb == "rebase":
+        return "git rebase rewrites history. Confirm before running."
+    if verb == "merge-base":
+        return None
+    if verb == "merge":
+        return "git merge can combine branches and create conflicts. Confirm before running."
+    if verb == "push":
+        if is_risky_git_push(args):
+            return "This git push can force, delete, or overwrite remote refs. Confirm before running."
+        return None
+
+    gh = gh_tokens(tokens)
+    if len(gh) >= 2 and gh[0] == "pr" and gh[1] == "merge":
+        return "gh pr merge merges a pull request on GitHub. Confirm before running."
+    if len(gh) >= 2 and gh[0] == "repo" and gh[1] == "delete":
+        return "gh repo delete removes a remote repository. Confirm before running."
+    if len(gh) >= 2 and gh[0] == "pr" and gh[1] == "create":
+        return None
+    return None
+
+
+reasons = []
+for seg in split_segments(cmd):
+    reason = segment_risk(seg)
+    if reason:
+        reasons.append(reason)
+
+if reasons:
     ask(
-        "git reset can discard local commits or staging. Confirm before running.",
-        "gate-destructive-shell: git reset approval required: " + cmd[:240],
+        reasons[0],
+        "gate-destructive-shell: approval required for: " + cmd[:240],
     )
 
-if re.search(r"\bgit\s+clean\b", cmd):
-    ask(
-        "git clean can delete untracked files. Confirm before running.",
-        "gate-destructive-shell: git clean approval required: " + cmd[:240],
-    )
-
-if re.search(r"\bgit\s+rebase\b", cmd):
-    ask(
-        "git rebase rewrites history. Confirm before running.",
-        "gate-destructive-shell: git rebase approval required: " + cmd[:240],
-    )
-
-if re.search(r"\bgit\s+merge\b", cmd):
-    ask(
-        "git merge can combine branches and create conflicts. Confirm before running.",
-        "gate-destructive-shell: git merge approval required: " + cmd[:240],
-    )
-
-if re.search(r"\bgh\s+pr\s+merge\b", cmd):
-    ask(
-        "gh pr merge merges a pull request on GitHub. Confirm before running.",
-        "gate-destructive-shell: gh pr merge approval required: " + cmd[:240],
-    )
-
-if re.search(r"\bgh\s+repo\s+delete\b", cmd):
-    ask(
-        "gh repo delete removes a remote repository. Confirm before running.",
-        "gate-destructive-shell: gh repo delete approval required: " + cmd[:240],
-    )
-
-allow("gate-destructive-shell: no high-risk pattern")
+allow("gate-destructive-shell: no high-risk segment")
 PY
