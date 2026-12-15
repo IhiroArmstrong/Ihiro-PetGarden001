@@ -42,7 +42,7 @@ export function resolveConfideReply({
   env
 } = {}) {
   if (!canSubmitConfideText(text)) return null;
-  const route = confideClassify(text, env);
+  const route = confideClassify(text, env, locale);
   if (!route) return null;
   if (route === CONFIDE_ROUTE.LANGUAGE_NOT_YET_OPEN) {
     return { route, line: buildJapaneseConfideNotYetOpenLine() };

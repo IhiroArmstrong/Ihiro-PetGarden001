@@ -10,11 +10,9 @@
  * 1. Safety copy review=ok (`isConfideSafetyCorpusOk`)
  * 2. Product mount by platform (`resolveConfideProductMountEnabled`) — Electron
  *    first pack on (PO 2026-12-12 · FIX-CONFIDE); Web `?product=1` off
- * 3. UI locale is not Japanese (`isConfideLocaleAllowed`) — first ship
- *    disables Confide chrome when the product language is 日本語
+ * 3. UI locale gate (`isConfideLocaleAllowed`) — all shipped locales including 日本語
  * 4. Chrome stage must be idle (no Arrival / Focusing / overlay disturb)
  * 5. `?confide=1` QA harness — may open panel without product mount, but
- *    still not when the UI locale is Japanese
  */
 
 import { isConfideSafetyCorpusOk } from './confideCorpus.js';
@@ -48,13 +46,14 @@ export function resolveConfideProductMountEnabled(opts = {}) {
 }
 
 /**
- * Japanese UI locale is out of first-ship Confide. Input-language T36
- * (kana → not-yet-open) remains a send-path backstop on English UI.
+ * Confide chrome is allowed for all product UI locales (PO 2026-12-15).
+ * T36 kana → not-yet-open remains a send-path backstop on non-ja UI only.
  * @param {string} [locale]
  * @returns {boolean}
  */
 export function isConfideLocaleAllowed(locale) {
-  return String(locale || '').toLowerCase() !== 'ja';
+  const code = String(locale || '').toLowerCase();
+  return code === 'en' || code === 'zh' || code === 'ja';
 }
 
 /**

@@ -91,6 +91,25 @@ test('T36: Chinese is not hard-blocked', () => {
   assert.equal(confideClassify('我好难过'), CONFIDE_ROUTE.SAD);
 });
 
+test('T36: Japanese UI locale skips not-yet-open on kana; uses normal classify', () => {
+  assert.notEqual(
+    confideClassify('こんにちは、今日は疲れた', undefined, 'ja'),
+    CONFIDE_ROUTE.LANGUAGE_NOT_YET_OPEN
+  );
+  assert.equal(
+    confideClassify('こんにちは、今日は疲れた', undefined, 'ja'),
+    CONFIDE_ROUTE.TIRED
+  );
+  const hit = resolveConfideReply({
+    text: 'こんにちは、今日は疲れた',
+    localDate: '2026-10-21',
+    locale: 'ja'
+  });
+  assert.ok(hit);
+  assert.notEqual(hit.route, CONFIDE_ROUTE.LANGUAGE_NOT_YET_OPEN);
+  assert.equal(hit.route, CONFIDE_ROUTE.TIRED);
+});
+
 test('T96: kana not-yet-open appends T92 help; explicit crisis stays safety-01', () => {
   const hit = resolveConfideReply({
     text: 'こんにちは、今日は疲れた',

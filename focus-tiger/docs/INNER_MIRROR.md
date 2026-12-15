@@ -1,6 +1,6 @@
 # Inner Mirror / 内在镜子 — 方向锁
 
-> **状态**：方向锁 · **Brief 两刀运行时已合 [#1919](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/1919) + [#1931](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/1931)**（留下按钮默认关；周回看代码在 develop、用户路径走更新通道）。PO 2026-11-26 晚间：**按里程碑**。**2026-12-08 安装包日期不因本锁移动。** 12/4 数据面未绿则首包不带「留下」按钮。  
+> **状态**：方向锁 · **Brief 两刀运行时已合 [#1919](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/1919) + [#1931](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/1931)**。PO **2026-12-15**：**留下**与**周回看**入口重新打开（`INNER_MIRROR_LEAVE_MOUNTED = true`；仅宽屏、非危机；仍须用户点「留下」才写入本机）。日语界面倾诉 / Thought Drop 同日打开（固定句路径；不恢复 Local AI 现场生成）。PO 2026-11-26 晚间里程碑与 12/8 安装包日期条款仍适用于历史首包叙事；当前 develop 以本段为准。  
 > **从属**：[`PRODUCT_POSITIONING.md`](./PRODUCT_POSITIONING.md) · [`PRINCIPLES.md`](./PRINCIPLES.md) · [`COMPANION_CONTRACT.md`](./COMPANION_CONTRACT.md)（C-01–C-11）· [`NOTICING_ONE_LINE.md`](./NOTICING_ONE_LINE.md)（第一层不改）· [`LOCAL_AI_SCENARIOS_V1.md`](./LOCAL_AI_SCENARIOS_V1.md)（Describe / Temporal Compare；Interpret ❌）· [`audit/first-package-open-gate-v2.md`](./audit/first-package-open-gate-v2.md)（觉察一句四闸；永不藏入口）  
 > **不是**：日记 App、心理诊断、进步打分、成长旅程圆点、Reflection Companion 上线、重开倾诉现场生成、阿寅记忆摘要的弱替代、与 T106 本机日记共用一键  
 > **治理代号**：**T109**（PO 2026-11-27 改号；#1919 提交标题仍写历史号 T105）· 排期槽位 **P1**。实现 Brief [`task-briefs/task-t105-inner-mirror-first-package.md`](./task-briefs/task-t105-inner-mirror-first-package.md) **已点头**（2026-11-26）· **两刀均已合 develop**。口令「按 T109 Brief 开工内在镜子」或「开工刀 2 周回看」= **不执行 / 勿再开同内容旁支**。月回看与勾 2/3 另 Brief。本文件仍不写新 `src/`。
@@ -13,7 +13,7 @@
 
 Thought Drop / 觉察一句已经能让人写下心里闪过的一句、被固定句接住。那是**第一层**：不是聊天、不存原文、不当日记。
 
-**Inner Mirror（内在镜子）是同一入口上默认关闭的第二层。** 只有用户明确点过「留下」，本机才保存那一句。攒过一段时间之后，用户**自己点开**，镜子用本地记录帮他看见自己前后说了什么——不贴标签、不替他解释自己是谁。
+**Inner Mirror（内在镜子）是同一入口上的第二层。** 只有用户明确点过「留下」，本机才保存那一句（PO 2026-12-15：宽屏非危机时显示留下与周回看入口）。攒过一段时间之后，用户**自己点开**，镜子用本地记录帮他看见自己前后说了什么——不贴标签、不替他解释自己是谁。
 
 用户说「我不完全这样认为」时，镜子改口并记住这次纠正，以后不得再搬出被否定的判断。关授权或点「忘掉」后，原文、替换句和由此派生的摘要一起真删，镜子当场空白。
 

@@ -44,9 +44,11 @@ export function isConfideJapaneseNotYetOpenEnabled(env) {
 /**
  * @param {string} text
  * @param {NodeJS.ProcessEnv | null | undefined} [env]
+ * @param {string} [uiLocale] product UI locale; ja UI skips T36 on kana input
  * @returns {boolean}
  */
-export function shouldApplyJapaneseConfideNotYetOpen(text, env) {
+export function shouldApplyJapaneseConfideNotYetOpen(text, env, uiLocale) {
+  if (String(uiLocale || '').toLowerCase() === 'ja') return false;
   return (
     isConfideJapaneseNotYetOpenEnabled(env) && looksLikeJapaneseConfideText(text)
   );

@@ -10,7 +10,7 @@
  *   empty → null (caller must disable send)
  *   → safety_redirect (priority)
  *   → aggression_toward_others (other-directed violence intent)
- *   → T36: Hiragana/Katakana → language_not_yet_open (after safety)
+ *   → T36: Hiragana/Katakana → language_not_yet_open (after safety; non-ja UI)
  *   → CR-52: confirmed product ask (operational ∧ object) → fallback
  *   → emotion buckets (explicit priority on multi-hit)
  *   → fallback
@@ -38,9 +38,10 @@ import {
 /**
  * @param {string} text
  * @param {NodeJS.ProcessEnv} [env]
+ * @param {string} [uiLocale] product UI locale (T36 applies only when not ja)
  * @returns {string | null} route id, or null when empty (do not classify)
  */
-export function confideClassify(text, env) {
+export function confideClassify(text, env, uiLocale) {
   const raw = typeof text === 'string' ? text : '';
   if (!raw.trim()) return null;
 
@@ -55,7 +56,7 @@ export function confideClassify(text, env) {
     return CONFIDE_ROUTE.AGGRESSION_TOWARD_OTHERS;
   }
 
-  if (shouldApplyJapaneseConfideNotYetOpen(raw, env)) {
+  if (shouldApplyJapaneseConfideNotYetOpen(raw, env, uiLocale)) {
     return CONFIDE_ROUTE.LANGUAGE_NOT_YET_OPEN;
   }
 
