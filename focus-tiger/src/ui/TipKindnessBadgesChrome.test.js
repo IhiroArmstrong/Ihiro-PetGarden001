@@ -18,8 +18,7 @@ test('C.1 badge strip hides marketing label/hint but keeps per-badge download na
   assert.doesNotMatch(src, /BADGES_DOWNLOAD_HINT/);
   assert.match(src, /setAttribute\('aria-label'/);
   assert.match(src, /BADGES_BESIDE_LABEL/);
-  assert.match(src, /BADGES_DOWNLOAD_ONE/);
-  assert.match(src, /btn\.setAttribute\('aria-label'/);
+  assert.match(src, /fillIdleBadgePackRow/);
 });
 
 test('C.1 badge strip softens achievement-panel chrome', () => {

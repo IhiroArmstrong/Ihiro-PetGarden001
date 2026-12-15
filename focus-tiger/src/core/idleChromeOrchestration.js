@@ -189,6 +189,7 @@ export const SECONDARY_PROXY_DISPATCH = Object.freeze({
   honesty: { handler: 'onHonesty', close: true },
   'journey-log': { handler: 'onJourneyLog', close: true },
   'presence-signals': { handler: 'onPresenceSignals', close: true },
+  'practice-marks': { handler: 'onPracticeMarks', close: true },
   'yin-coin': { handler: 'onYinCoin', close: true },
   confide: { handler: 'onConfide', close: true },
   'daily-noticing': { handler: 'onDailyNoticing', close: true },
@@ -864,6 +865,11 @@ export function listSecondaryChromeEntries(surface, visibility) {
   pushLabeledGroup(out, 'MENU_GROUP_RECORDS', [
     { proxy: 'journey-log', labelKey: 'JOURNEY_LOG_MENU_LABEL' },
     { proxy: 'presence-signals', labelKey: 'PRESENCE_SIGNALS_MENU_LABEL' },
+    {
+      proxy: 'practice-marks',
+      labelKey: 'PRACTICE_MARKS_MENU_LABEL',
+      testId: 'idle-practice-marks'
+    },
     yinCoinVisible
       ? {
           proxy: 'yin-coin',

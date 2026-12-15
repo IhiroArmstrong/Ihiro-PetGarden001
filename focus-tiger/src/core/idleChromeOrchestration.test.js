@@ -361,6 +361,7 @@ describe('listSecondaryChromeEntries', () => {
         'contemplative-inquiry',
         'journey-log',
         'presence-signals',
+        'practice-marks',
         'yin-coin',
         'daily-quote',
         'zen-cinema',
@@ -428,6 +429,7 @@ describe('listSecondaryChromeEntries', () => {
         'contemplative-inquiry',
         'journey-log',
         'presence-signals',
+        'practice-marks',
         'yin-coin',
         'daily-quote',
         'zen-cinema',
@@ -606,6 +608,7 @@ describe('listSecondaryChromeEntries', () => {
         'contemplative-inquiry',
         'journey-log',
         'presence-signals',
+        'practice-marks',
         'yin-coin',
         'daily-quote',
         'zen-cinema',
@@ -632,12 +635,16 @@ describe('listSecondaryChromeEntries', () => {
     );
   });
 
-  it('yin-coin sits immediately after presence-signals; flag-off hides the row', () => {
+  it('yin-coin sits immediately after practice-marks; flag-off hides the row', () => {
     const entries = listSecondaryChromeEntries('wide-more', allOn);
     const proxies = entries.filter((e) => e.proxy).map((e) => e.proxy);
     assert.equal(
-      proxies.indexOf('yin-coin'),
+      proxies.indexOf('practice-marks'),
       proxies.indexOf('presence-signals') + 1
+    );
+    assert.equal(
+      proxies.indexOf('yin-coin'),
+      proxies.indexOf('practice-marks') + 1
     );
     const hidden = listSecondaryChromeEntries('wide-more', {
       ...allOn,

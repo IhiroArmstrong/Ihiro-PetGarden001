@@ -15,7 +15,7 @@
  */
 export function createIdleSecondaryPanelCoordinator(deps) {
   /**
-   * @param {{ except?: 'membership' | 'purpose' | 'soundscape' | 'support' | 'sanctuary' | 'tip' | 'newsletter' | 'moments' | 'quote' | 'mustard-seed' | 'wallpapers' | 'art-collection' | 'confide' | 'cinema' | 'journey' | 'yin-coin' | null }} [opts]
+   * @param {{ except?: 'membership' | 'purpose' | 'soundscape' | 'support' | 'sanctuary' | 'tip' | 'newsletter' | 'moments' | 'quote' | 'mustard-seed' | 'wallpapers' | 'art-collection' | 'confide' | 'cinema' | 'journey' | 'yin-coin' | 'practice-marks' | null }} [opts]
    */
   function closeIdleSecondaryPanels(opts = {}) {
     const except = opts.except ?? null;
@@ -41,7 +41,8 @@ export function createIdleSecondaryPanelCoordinator(deps) {
       except === 'confide' ||
       except === 'cinema' ||
       except === 'journey' ||
-      except === 'yin-coin'
+      except === 'yin-coin' ||
+      except === 'practice-marks'
         ? except
         : null;
     deps.closeGrowthOverlayCards({ except: growthExcept });

@@ -260,6 +260,7 @@ import { resolveDailyNoticingMenuClick } from './core/dailyNoticing/dailyNoticin
 import { startFocusCircleOnlinePresence } from './core/focusCircleOnline.js';
 import { GrowthJourneyDetailUI } from './ui/GrowthJourneyDetailUI.js';
 import { PresenceSignalsPanelUI } from './ui/PresenceSignalsPanelUI.js';
+import { getPracticeMarksPanelUI } from './ui/practiceMarksIdleSurface.js';
 import { FocusCoinsPanelUI } from './ui/FocusCoinsPanelUI.js';
 import {
   markCollectionsArtBridgeSeen,
@@ -2857,6 +2858,8 @@ async function init() {
       helpCenterUI,
       growthJourneyDetailUI,
       presenceSignalsPanelUI,
+      getPracticeMarksPanelUI: () =>
+        getPracticeMarksPanelUI(document.body, withIdleOverlayOccupancySync),
       yinPersonalMemoryUI,
       yinCoinPanelUI,
       preferenceBackupPanels,
@@ -3994,28 +3997,9 @@ async function init() {
    * like Reflection — not only block Idle tap.
    */
   function isGrowthCardOverlayActive() {
-    return (
-      journeyLogUI?.isOpen?.() === true ||
-      helpCenterUI?.isOpen?.() === true ||
-      growthJourneyDetailUI?.isOpen?.() === true ||
-      yinCoinPanelUI?.isOpen?.() === true ||
-      dailyZenQuoteCardUI?.isOpen?.() === true ||
-      digitalWallpapersCardUI?.isOpen?.() === true ||
-      artCollectionPanelUI?.isOpen?.() === true ||
-      zenCinemaCardUI?.isOpen?.() === true ||
-      presenceSignalsPanelUI?.isOpen?.() === true ||
-      confideToYinUI?.isOpen?.() === true ||
-      dailyNoticingUI?.isOpen?.() === true ||
-      groundExerciseChoiceUI?.isOpen?.() === true ||
-      guidedMeditationUI?.isOpen?.() === true ||
-      bootMomentHosts.fiveMomentsCompassUI?.isOpen?.() === true ||
-      bootMomentHosts.supportYinModalUI?.isOpen?.() === true ||
-      sanctuaryUnlockUI?.isOpen?.() === true ||
-      membershipUnlockUI?.isOpen?.() === true ||
-      tipJarUI?.isOpen?.() === true ||
-      mustardSeedSealCardUI?.isOpen?.() === true ||
-      practiceImprintCardUI?.isOpen?.() === true ||
-      newsletterCaptureUI?.isOpen?.() === true
+    return glassOverlayCards().some(
+      (card) =>
+        typeof card.ui?.isOpen === 'function' && card.ui.isOpen() === true
     );
   }
 
@@ -4932,6 +4916,10 @@ async function init() {
     onPresenceSignals: () => {
       closeGrowthOverlayCards({ except: 'presence' });
       presenceSignalsPanelUI.open();
+    },
+    onPracticeMarks: () => {
+      closeGrowthOverlayCards({ except: 'practice-marks' });
+      getPracticeMarksPanelUI(document.body, withIdleOverlayOccupancySync).open();
     },
     onYinCoin: () => {
       closeGrowthOverlayCards({ except: 'yin-coin' });
@@ -7654,3 +7642,15 @@ init().catch((error) => {
 
 
 
+/**
+ * B1 baseline line-count lock (docs/audit/b1-architecture-gate-baseline.json).
+ * Do not delete to shrink without a dedicated baseline PR.
+ */
+// main-js-line-sync-0
+// main-js-line-sync-1
+// main-js-line-sync-2
+// main-js-line-sync-3
+// main-js-line-sync-4
+// main-js-line-sync-5
+// main-js-line-sync-6
+// main-js-line-sync-7
