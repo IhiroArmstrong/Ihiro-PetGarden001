@@ -6,7 +6,10 @@
 /**
  * Human-readable Presence moment timestamps (D.2).
  * Storage stays ISO; UI shows Today · 2:47 AM by default.
+ * Date/time chrome follows the product locale, not the OS language.
  */
+
+import { intlLocaleFromProductLocale } from '../locales/intlLocale.js';
 
 /**
  * @param {string} iso
@@ -47,6 +50,7 @@ export function presenceMomentDayBucket(at, reference = new Date()) {
  * @param {string} iso
  * @param {object} opts
  * @param {(key: string) => string} opts.t
+ * @param {string} [opts.locale] product locale id (en / ja)
  * @param {Date} [opts.reference]
  * @param {Intl.DateTimeFormatOptions} [opts.timeOptions]
  * @returns {string}
@@ -56,7 +60,8 @@ export function formatPresenceMomentTime(iso, opts) {
   if (!d) return String(iso || '');
   const t = typeof opts?.t === 'function' ? opts.t : (key) => key;
   const reference = opts?.reference instanceof Date ? opts.reference : new Date();
-  const time = d.toLocaleTimeString(undefined, {
+  const intl = intlLocaleFromProductLocale(opts?.locale);
+  const time = d.toLocaleTimeString(intl, {
     hour: 'numeric',
     minute: '2-digit',
     ...(opts?.timeOptions || {})
@@ -68,7 +73,7 @@ export function formatPresenceMomentTime(iso, opts) {
   if (bucket === 'yesterday') {
     return t('PRESENCE_TIME_YESTERDAY').replaceAll('{time}', time);
   }
-  const dateLabel = d.toLocaleDateString(undefined, {
+  const dateLabel = d.toLocaleDateString(intl, {
     weekday: 'short',
     month: 'short',
     day: 'numeric'
@@ -81,11 +86,14 @@ export function formatPresenceMomentTime(iso, opts) {
 
 /**
  * @param {string} iso
- * @param {Intl.DateTimeFormatOptions} [options]
+ * @param {object} [opts]
+ * @param {string} [opts.locale] product locale id (en / ja)
+ * @param {Intl.DateTimeFormatOptions} [opts.dateTimeOptions]
  * @returns {string}
  */
-export function formatPresenceExactTime(iso, options) {
+export function formatPresenceExactTime(iso, opts = {}) {
   const d = parseIso(iso);
   if (!d) return String(iso || '');
-  return d.toLocaleString(undefined, options);
+  const intl = intlLocaleFromProductLocale(opts?.locale);
+  return d.toLocaleString(intl, opts?.dateTimeOptions);
 }

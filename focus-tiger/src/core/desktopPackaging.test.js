@@ -98,6 +98,8 @@ describe('desktop packaging contract (Step B tray)', () => {
     assert.match(preload, /desktop:open-preferences/);
     assert.match(preload, /desktop:always-on-top-get/);
     assert.match(preload, /desktop:always-on-top-set/);
+    assert.match(preload, /desktop:product-locale-get/);
+    assert.match(preload, /desktop:product-locale-set/);
     assert.match(preload, /desktop:input-rhythm-get/);
     assert.match(preload, /desktop:input-rhythm-set/);
     assert.match(preload, /desktop:window-layout-get/);

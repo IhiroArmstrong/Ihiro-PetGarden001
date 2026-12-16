@@ -483,7 +483,7 @@ import {
   pickPresenceWhisperKey,
   selectPresenceEndConsumers
 } from './core/sessionPresenceConsumers.js';
-import { bindDesktopShellAttention, getDesktopShellBridge, isDesktopShellRuntime } from './core/desktopShell.js';
+import { bindDesktopShellAttention, getDesktopShellBridge, isDesktopShellRuntime, wireDesktopProductLocaleSync } from './core/desktopShell.js';
 import { attachDesktopShellDeepLinks } from './core/desktopShellDeepLinks.js';
 import { applyDesktopShellTypographyClass } from './core/desktopSystemTypography.js';
 import { bindElectronIdleContextMenu } from './core/electronIdleContextMenu.js';
@@ -801,9 +801,9 @@ async function init() {
   applyDesktopShellTypographyClass();
   // Locale before UI: restore ready preference (default en).
   bootLocaleFromPreference();
-  migrateColdStartGoalOptionsSeen(
-    typeof localStorage !== 'undefined' ? localStorage : null
-  );
+  // Electron tray / app menu locale (not OS).
+  wireDesktopProductLocaleSync({ getLocale, onLocaleChange });
+  migrateColdStartGoalOptionsSeen(typeof localStorage !== 'undefined' ? localStorage : null);
   // Taste overlay: do NOT fetch here — races `spritePlayer.preload()` and
   // Arrival/Honesty 1s CapCut (RB-20260820-L330). Kick after sprites + welcome/idle.
 
