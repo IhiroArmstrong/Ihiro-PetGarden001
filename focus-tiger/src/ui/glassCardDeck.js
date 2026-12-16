@@ -57,6 +57,13 @@ export const GLASS_CARD_ELEVATED_Z = Object.freeze(
 export const GLASS_CARD_INTERACTIVE =
   'button, a, input, textarea, select, label, summary, [role="button"], [role="checkbox"], [role="radio"], [contenteditable="true"]';
 
+/**
+ * Clickable chrome that must stay pointer across the whole control (incl. children).
+ * Text fields are listed separately so they keep the I-beam.
+ */
+export const GLASS_CARD_POINTER_CONTROLS =
+  'button, a, label, summary, select, [role="button"], [role="menuitem"], [role="option"], [role="tab"], [role="switch"], [role="checkbox"], [role="radio"]';
+
 /** Copyable lines keep the I-beam; empty chrome stays grab-to-drag. */
 export const GLASS_CARD_TEXT_SELECT =
   'p, h1, h2, h3, h4, h5, h6, li, dt, dd, blockquote, pre, code, small, time, figcaption, caption, th, td, legend, address, span';
@@ -80,23 +87,44 @@ export const GLASS_CARD_IDLE_MENU_IDS = Object.freeze(
 export const GLASS_CARD_DECK_STYLE = `
     [data-ft-glass-card="1"] { cursor: grab; }
     [data-ft-glass-card="1"]:active { cursor: grabbing; }
-    [data-ft-glass-card="1"] :is(${GLASS_CARD_TEXT_SELECT}):not(${GLASS_CARD_DRAG_TITLE}) {
+    /* Copyable prose only outside controls — never override button/menu/label hit areas. */
+    [data-ft-glass-card="1"] :is(${GLASS_CARD_TEXT_SELECT}):not(${GLASS_CARD_DRAG_TITLE}):not(:is(${GLASS_CARD_POINTER_CONTROLS})):not(:is(${GLASS_CARD_POINTER_CONTROLS}) *) {
       cursor: text;
       user-select: text;
       -webkit-user-select: text;
     }
-    [data-ft-glass-card="1"] :is(${GLASS_CARD_TEXT_SELECT}):not(${GLASS_CARD_DRAG_TITLE}):active {
+    [data-ft-glass-card="1"] :is(${GLASS_CARD_TEXT_SELECT}):not(${GLASS_CARD_DRAG_TITLE}):not(:is(${GLASS_CARD_POINTER_CONTROLS})):not(:is(${GLASS_CARD_POINTER_CONTROLS}) *):active {
       cursor: text;
     }
-    [data-ft-glass-card="1"] ${GLASS_CARD_DRAG_TITLE} {
+    /* Title grab only when the title is not inside a clickable control. */
+    [data-ft-glass-card="1"] :is(${GLASS_CARD_DRAG_TITLE}):not(:is(${GLASS_CARD_POINTER_CONTROLS})):not(:is(${GLASS_CARD_POINTER_CONTROLS}) *) {
       cursor: grab;
       user-select: none;
       -webkit-user-select: none;
     }
-    [data-ft-glass-card="1"] :is(button, a, label),
-    [data-ft-glass-card="1"] :is(button, a, label) * { cursor: pointer; }
-    [data-ft-glass-card="1"] :is(input, textarea),
-    [data-ft-glass-card="1"] :is(input, textarea) * { cursor: text; }
+    [data-ft-glass-card="1"] :is(${GLASS_CARD_POINTER_CONTROLS}),
+    [data-ft-glass-card="1"] :is(${GLASS_CARD_POINTER_CONTROLS}) * {
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    /* Checkbox / radio inside labels stay pointer (not the text-field I-beam). */
+    [data-ft-glass-card="1"] :is(input[type="checkbox"], input[type="radio"]) {
+      cursor: pointer;
+    }
+    /* Real text fields keep the I-beam. */
+    [data-ft-glass-card="1"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="reset"]), textarea),
+    [data-ft-glass-card="1"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="reset"]), textarea) * {
+      cursor: text;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    [data-ft-glass-card="1"] :is(${GLASS_CARD_POINTER_CONTROLS}):disabled,
+    [data-ft-glass-card="1"] :is(${GLASS_CARD_POINTER_CONTROLS})[aria-disabled="true"],
+    [data-ft-glass-card="1"] :is(${GLASS_CARD_POINTER_CONTROLS}):disabled *,
+    [data-ft-glass-card="1"] :is(${GLASS_CARD_POINTER_CONTROLS})[aria-disabled="true"] * {
+      cursor: not-allowed;
+    }
   `;
 
 /**
