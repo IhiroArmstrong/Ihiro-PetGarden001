@@ -168,20 +168,23 @@ export class AmbientSoundscapeUI {
     });
 
     this.panel = document.createElement('div');
+    this.panel.id = 'ambient-soundscape-panel';
     this.panel.className = 'ambient-soundscape__panel';
     this.panel.hidden = true;
+    this.panel.dataset.ftGlassCard = '1';
 
     this.titleEl = document.createElement('p');
     this.titleEl.className = 'ambient-soundscape__title';
+    this.titleEl.setAttribute('data-ft-glass-drag-chrome', '1');
 
     this.panelScroll = document.createElement('div');
     this.panelScroll.className = 'ambient-soundscape__panel-scroll';
 
     this.musicBlockTitle = document.createElement('p');
-    this.musicBlockTitle.className = 'ambient-soundscape__block-title';
+    this.musicBlockTitle.className = 'ambient-soundscape__block-label';
 
     this.sittingBellsBlockTitle = document.createElement('p');
-    this.sittingBellsBlockTitle.className = 'ambient-soundscape__block-title';
+    this.sittingBellsBlockTitle.className = 'ambient-soundscape__block-label';
 
     this.practiceCueDivider = document.createElement('hr');
     this.practiceCueDivider.className = 'ambient-soundscape__block-divider';
@@ -428,7 +431,7 @@ export class AmbientSoundscapeUI {
     this.voiceBlock = document.createElement('div');
     this.voiceBlock.className = 'ambient-soundscape__voice-block';
     this.voiceBlockTitle = document.createElement('p');
-    this.voiceBlockTitle.className = 'ambient-soundscape__block-title';
+    this.voiceBlockTitle.className = 'ambient-soundscape__block-label';
     this.voiceToggleLabel = document.createElement('label');
     this.voiceToggleLabel.className =
       'ambient-soundscape__awareness-card ambient-soundscape__voice-toggle';
@@ -493,7 +496,11 @@ export class AmbientSoundscapeUI {
       // Note chrome is inside root; ActionBar ♪ is outside — do not dismiss on
       // note pointerdown or click→mute / open races with a false close.
       if (this.root.contains(target)) return;
-      if (target.closest?.('#ft-narrow-mute-btn, .ambient-soundscape__mute')) {
+      if (
+        target.closest?.(
+          '#ft-narrow-mute-btn, .ambient-soundscape__mute, [data-testid="ft-home-v2-topbar-sound"]'
+        )
+      ) {
         return;
       }
       this._expanded = false;
@@ -749,10 +756,18 @@ export class AmbientSoundscapeUI {
   async _onNoteClick() {
     const ctrl = this.controller;
     if (ctrl.isAudiblePlaying()) {
-      // Playing + list already open → click means mute. Playing + list closed →
-      // open list so the user can change tracks without stopping audio.
+      // Playing + panel closed → mute (e.g. panel dismissed by outside click).
+      // Open track list from menu Sound / hover without stopping audio.
       if (!this.isPanelOpen()) {
-        this._openPanelOnly();
+        ctrl.mute();
+        this._expanded = false;
+        this._narrowForcedPanel = false;
+        document.body.classList.remove(
+          'ft-narrow-stage-sound',
+          'ft-wide-stage-sound'
+        );
+        this._renderPanel();
+        this.handlers.onToggleMusic?.();
         return;
       }
       ctrl.mute();
@@ -1509,7 +1524,7 @@ export class AmbientSoundscapeUI {
         scrollbar-width: thin;
         scrollbar-color: rgba(44, 31, 20, 0.22) transparent;
       }
-      .ambient-soundscape__block-title {
+      .ambient-soundscape__block-label {
         margin: 4px 0 2px;
         font-size: 11px;
         font-weight: 650;
@@ -1573,7 +1588,9 @@ export class AmbientSoundscapeUI {
       .ambient-soundscape__tracks {
         display: flex;
         flex-direction: column;
+        flex-shrink: 0;
         gap: 6px;
+        min-height: 72px;
         max-height: min(28vh, 160px);
         overflow-y: auto;
         scrollbar-width: thin;

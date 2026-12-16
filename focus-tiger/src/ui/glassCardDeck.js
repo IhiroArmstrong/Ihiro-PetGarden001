@@ -69,7 +69,8 @@ export const GLASS_CARD_DRAG_TITLE =
 export const GLASS_CARD_EXTRA_ELEMENT_IDS = Object.freeze([
   'ft-home-zone-memories',
   'ft-wide-more-menu',
-  'ft-wide-more-radial'
+  'ft-wide-more-radial',
+  'ambient-soundscape-panel'
 ]);
 
 /** Wide ⋯ navigation + group sheets — keep menu z above Support dim while dragging. */

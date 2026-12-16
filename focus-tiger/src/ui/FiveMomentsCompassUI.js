@@ -137,9 +137,6 @@ export class FiveMomentsCompassUI {
     this.recipeEditFocusRow = document.createElement('div');
     this.recipeEditFocusRow.className =
       'five-moments-compass__recipe-edit-row';
-    this.recipeEditSoundRow = document.createElement('div');
-    this.recipeEditSoundRow.className =
-      'five-moments-compass__recipe-edit-row';
     this.recipeEditMoments = document.createElement('div');
     this.recipeEditMoments.className =
       'five-moments-compass__recipe-edit-moments';
@@ -156,7 +153,6 @@ export class FiveMomentsCompassUI {
     this.recipeEditSection.append(
       this.recipeEditLegend,
       this.recipeEditFocusRow,
-      this.recipeEditSoundRow,
       this.recipeEditMoments,
       this.recipeEditResetAllBtn
     );
@@ -423,35 +419,6 @@ export class FiveMomentsCompassUI {
     });
     focusBtns.appendChild(openBtn);
     this.recipeEditFocusRow.append(focusLabel, focusBtns);
-
-    this.recipeEditSoundRow.innerHTML = '';
-    const soundLabel = document.createElement('span');
-    soundLabel.className = 'five-moments-compass__recipe-edit-row-label';
-    soundLabel.textContent = t('RITUAL_RECIPE_EDIT_SOUND');
-    const soundSelect = document.createElement('select');
-    soundSelect.className = 'five-moments-compass__recipe-edit-select';
-    soundSelect.dataset.testid = 'ritual-recipe-sound';
-    const prefOpt = document.createElement('option');
-    prefOpt.value = '';
-    prefOpt.textContent = t('RITUAL_RECIPE_EDIT_SOUND_USE_PREF');
-    soundSelect.appendChild(prefOpt);
-    const soundIds =
-      this.handlers.listSoundIds?.() ??
-      /** @type {readonly string[]} */ ([]);
-    for (const id of soundIds) {
-      const opt = document.createElement('option');
-      opt.value = id;
-      opt.textContent = id;
-      soundSelect.appendChild(opt);
-    }
-    soundSelect.value = recipe?.soundId ?? '';
-    soundSelect.addEventListener('change', () => {
-      const val = soundSelect.value;
-      this.handlers.onRecipeSoundSelect?.(val ? val : null);
-      this._refreshRecipeEdit();
-      this._refreshSittingTemplates();
-    });
-    this.recipeEditSoundRow.append(soundLabel, soundSelect);
 
     this.recipeEditMoments.innerHTML = '';
     const momentIds = ['arrive', 'focus', 'transition', 'reflect'];
