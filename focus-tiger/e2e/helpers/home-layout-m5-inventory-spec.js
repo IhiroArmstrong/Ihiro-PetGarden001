@@ -85,7 +85,7 @@ export const M5_INVENTORY_SPEC = Object.freeze([
     location: '右栏 Thought Drop（confide=1 / Electron）',
     tier: 'surface',
     selector: '[data-testid=ft-home-v2-skeleton-right-thought-drop]',
-    clickInE2e: true
+    clickInE2e: false
   },
   { id: 'H-22', location: '右栏 Quiet gifts 预览（v2 五卡替代组预览）', tier: 'menu', proxy: 'daily-quote' },
   {

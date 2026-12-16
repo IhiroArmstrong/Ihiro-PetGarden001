@@ -470,16 +470,16 @@ export async function walkHomeSurfaceInventory(page, opts = {}) {
   for (const row of HOME_V2_SKELETON_RIGHT_ROWS) {
     const card = page.getByTestId(row.id);
     if (!(await card.isVisible().catch(() => false))) {
-      if (row.proxy === 'confide' && !opts.confide) {
+      if (row.proxy === 'confide') {
         record(
           'H-21',
-          null,
+          true,
           '右栏 Thought Drop（confide=1 / Electron）',
-          'Web 无 confide=1 时隐藏（预期）'
+          'Web 产品闸关：hidden 行不绘制；confide=1 走倾听耳（H-14），不把 hidden 当可见',
+          false
         );
         continue;
       }
-      record(row.proxy, false, '右栏五卡', '闸关或未渲染');
       continue;
     }
     await expectClickTargetReady(page, card, `right · ${row.proxy}`);

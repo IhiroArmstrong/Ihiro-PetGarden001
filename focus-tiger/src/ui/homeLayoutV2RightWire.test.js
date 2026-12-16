@@ -19,6 +19,10 @@ test('guided meditation row hidden when catalog empty', () => {
   assert.equal(typeof isHomeLayoutV2RightRowVisible('guided-meditation'), 'boolean');
 });
 
+test('web product path hides confide right-rail row (harness does not unhide)', () => {
+  assert.equal(isHomeLayoutV2RightRowVisible('confide'), false);
+});
+
 test('design freeze skeleton hides ⋯ and wires right entry helper', () => {
   const src = readFileSync(new URL('./homeLayoutV2DesignFreezeSkeleton.js', import.meta.url), 'utf8');
   assert.match(src, /activateHomeLayoutV2RightEntry/);
