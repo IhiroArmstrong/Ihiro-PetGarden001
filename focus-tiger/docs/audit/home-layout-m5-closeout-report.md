@@ -1,7 +1,7 @@
 # Home layout M5 · 收尾清点报告
 
 > **旁支**：`feature/home-layout-m5-closeout` · PR [#2070](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2070)
-> **自动化**：[`e2e/home-layout-m5-closeout.spec.js`](../../e2e/home-layout-m5-closeout.spec.js)（Web 倾诉 `?confide=1`）
+> **自动化**：[`e2e/home-layout-m5-closeout.spec.js`](../../e2e/home-layout-m5-closeout.spec.js)（右栏 Thought Drop 默认 `?product=1`；`?confide=1` 另验倾听耳）
 
 ## 清点结果（H-01–H-94 逐条）
 
@@ -27,7 +27,7 @@
 | H-18 | 窄屏底栏静音 | 不适用 | 不适用 | 窄屏专测；本用例 1280 宽屏不点 |
 | H-19 | 窄屏底栏倾诉 | 不适用 | 不适用 | 窄屏专测；本用例 1280 宽屏不点 |
 | H-20 | 右栏容器 | 否 | 是 | M4 五卡列表 |
-| H-21 | 右栏 Thought Drop（confide=1 / Electron） | 是 | 是 | 右栏卡点开倾诉面 |
+| H-21 | 右栏 Thought Drop | 是 | 是 | 右栏卡点开倾诉面（Web 默认五卡之一） |
 | H-22 | 右栏 Quiet gifts 预览（v2 五卡替代组预览） | 否 | 是 | ⋯ proxy=daily-quote |
 | H-23 | 右栏 Records（v2 以 Practice log 卡代表） | 是 | 是 | 右栏卡可点 |
 | H-24 | 右栏 Practice 组（低频仍在 ⋯） | 否 | 是 | ⋯ proxy=ground-exercise |
@@ -103,7 +103,7 @@
 | H-94 | 顶栏展开 Notifications | 是 | 是 | inventory 主测已点 |## 未能自动化 / 须人工核对（禁止擅自改格子）
 
 - **H-42 左栏 Today 带字补登**：v2 CSS 隐藏 `#ft-home-v2-honesty-log`；补登走 ⋯ `honesty`（开放项·本刀不修布局）。
-- **H-43 / H-21 Thought Drop**：Web 以 `?confide=1` 右栏卡验收；勿写成首包缺倾诉；Electron 首包须能打开。
+- **H-43 / H-21 Thought Drop**：Web 默认 `?product=1` 右栏卡须可见可点；`?confide=1` 不替代右栏验收；Electron 首包须能打开。
 - **H-75–H-77 仪式**：menu integrity 子测已展开 `ritual.menu_group` 并断言三行可见；本 inventory 用例未点仪式行。
 - **H-10 / H-16–H-19**：窄屏专测（本 spec 1280 宽屏）。
 

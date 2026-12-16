@@ -16,6 +16,7 @@ import {
   activateHomeLayoutV2RightEntry,
   isHomeLayoutV2RightRowVisible
 } from './homeLayoutV2RightWire.js';
+import { syncHomeLayoutV2ThoughtDropOpen } from './homeLayoutV2ThoughtDropOpen.js';
 import { syncHomeLayoutV2TopBar } from './homeLayoutV2TopBar.js';
 import {
   HELP_CENTER_BESIDE_GLYPH,
@@ -1027,6 +1028,7 @@ function syncRightRail(right) {
     el.hidden = !isHomeLayoutV2RightRowVisible(row.proxy);
     host.appendChild(el);
   }
+  syncHomeLayoutV2ThoughtDropOpen();
 }
 
 /**

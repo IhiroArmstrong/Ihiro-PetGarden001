@@ -212,9 +212,9 @@ M3（`homeLayoutV2` 开时，顶栏）：每次打开都是收起，不记住。
 
 - 五张卡整张可点，走 `activateHomeLayoutV2RightEntry` → 菜单同源 handler，打开各功能原面板（不是只开 Practice/Records 组列表）。
 - 卡片右上 **⋯ 本刀不渲染**（推迟到自定义「换一种」）。
-- Thought Drop：Electron 首包按 `isConfideUserVisible` 显示；Web `?product=1` 不挂倾诉行（不是首包缺倾诉）。
+- Thought Drop：首页 v2 右栏五卡之一，**不**标 `hidden`；Web `?product=1` 默认可见可点并打开 Thought Drop 面板。菜单行与倾听耳仍跟 `isConfideUserVisible`（Web 默认不挂；`?confide=1` 仅.harness 耳）。
 - Guided meditation / Sit with a question：菜单闸关时不显示对应卡，不在迁移刀造功能。
 ## M5 收尾清点（2026-12-14）
 
-- **结论**：见 [`audit/home-layout-m5-closeout-report.md`](./audit/home-layout-m5-closeout-report.md)；自动化：`e2e/home-layout-m5-closeout.spec.js`（Web 倾诉用 `?confide=1`，**不**把 Thought Drop 缺席记为首包缺倾诉）。
+- **结论**：见 [`audit/home-layout-m5-closeout-report.md`](./audit/home-layout-m5-closeout-report.md)；自动化：`e2e/home-layout-m5-closeout.spec.js`（右栏 Thought Drop 默认 `?product=1` 须可见可点；`?confide=1` 额外验倾听耳）。
 

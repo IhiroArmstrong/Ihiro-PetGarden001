@@ -473,12 +473,11 @@ export async function walkHomeSurfaceInventory(page, opts = {}) {
       if (row.proxy === 'confide') {
         record(
           'H-21',
-          true,
-          '右栏 Thought Drop（confide=1 / Electron）',
-          'Web 产品闸关：hidden 行不绘制；confide=1 走倾听耳（H-14），不把 hidden 当可见',
+          false,
+          '右栏 Thought Drop',
+          '右栏五卡之一应可见可点',
           false
         );
-        continue;
       }
       continue;
     }
@@ -496,7 +495,7 @@ export async function walkHomeSurfaceInventory(page, opts = {}) {
       record(
         'H-21',
         true,
-        '右栏 Thought Drop（confide=1 / Electron）',
+        '右栏 Thought Drop',
         '右栏卡点开倾诉面',
         true
       );

@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  canOpenConfideFromHomeLayoutV2RightRail,
   canOpenConfidePanel,
   CONFIDE_USER_MOUNT_ENABLED,
   CONFIDE_WEB_USER_MOUNT_ENABLED,
@@ -13,6 +14,7 @@ import {
   isConfideDevHarness,
   isConfideLocaleAllowed,
   isConfideUserVisible,
+  isHomeLayoutV2ThoughtDropRightRowVisible,
   resolveConfideProductMountEnabled,
   shouldShowConfideEarChrome
 } from './confideUserVisibilityGate.js';
@@ -64,6 +66,18 @@ test('user-visible requires mountEnabled AND safety ok AND allowed locale', () =
       locale: 'ja'
     }),
     true
+  );
+});
+
+test('home v2 right-rail thought drop open bypasses web product mount', () => {
+  assert.equal(
+    canOpenConfideFromHomeLayoutV2RightRail({ locale: 'en', stage: 'idle' }),
+    true
+  );
+  assert.equal(isHomeLayoutV2ThoughtDropRightRowVisible({ locale: 'en' }), true);
+  assert.equal(
+    isConfideUserVisible({ isDesktopShell: false, locale: 'en' }),
+    false
   );
 });
 

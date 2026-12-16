@@ -9,7 +9,10 @@
  */
 
 import { t, getLocale, onLocaleChange, setLocale } from '../locales/i18n.js';
-import { isConfideLocaleAllowed } from '../core/confide/confideUserVisibilityGate.js';
+import {
+  canOpenConfideFromHomeLayoutV2RightRail,
+  isConfideLocaleAllowed
+} from '../core/confide/confideUserVisibilityGate.js';
 import { confidePanelDockPlacement } from '../core/confideDockPlacement.js';
 import { listPickerLocales } from '../locales/localePreference.js';
 import {
@@ -816,7 +819,23 @@ export class ConfideToYinUI {
     if (this._open) return;
     const blockedVariant =
       options.blockedVariant === 'entitlement' ? 'entitlement' : 'safety';
-    if (this.handlers.canOpen && !this.handlers.canOpen()) {
+    const fromHomeV2RightRail = options.fromHomeV2RightRail === true;
+    if (fromHomeV2RightRail) {
+      if (
+        !canOpenConfideFromHomeLayoutV2RightRail({
+          stage: 'idle',
+          locale: getLocale()
+        })
+      ) {
+        this.handlers.onOpenBlocked?.(blockedVariant);
+        return;
+      }
+      const mountEntitled = this.handlers.canOpenEntitled?.();
+      if (mountEntitled && this.handlers.canOpen && !this.handlers.canOpen()) {
+        this.handlers.onOpenBlocked?.(blockedVariant);
+        return;
+      }
+    } else if (this.handlers.canOpen && !this.handlers.canOpen()) {
       this.handlers.onOpenBlocked?.(blockedVariant);
       return;
     }

@@ -9,7 +9,8 @@
  * Gates (independent):
  * 1. Safety copy review=ok (`isConfideSafetyCorpusOk`)
  * 2. Product mount by platform (`resolveConfideProductMountEnabled`) — Electron
- *    first pack on (PO 2026-12-12 · FIX-CONFIDE); Web `?product=1` off
+ *    first pack on (PO 2026-12-12 · FIX-CONFIDE); Web `?product=1` menu/ear off.
+ *    Home v2 right-rail Thought Drop card uses `canOpenConfideFromHomeLayoutV2RightRail`.
  * 3. UI locale gate (`isConfideLocaleAllowed`) — all shipped locales including 日本語
  * 4. Chrome stage must be idle (no Arrival / Focusing / overlay disturb)
  * 5. `?confide=1` QA harness — may open panel without product mount, but
@@ -150,4 +151,39 @@ export function canOpenConfidePanel({
  */
 export function shouldShowConfideEarChrome(opts = {}) {
   return canOpenConfidePanel(opts);
+}
+
+/**
+ * Home v2 right-rail Thought Drop — visible and openable on Web `?product=1`
+ * without `?confide=1`. Does not change menu row / ear mount gates.
+ * @param {object} [opts]
+ * @param {string} [opts.stage]
+ * @param {() => boolean} [opts.safetyOk]
+ * @param {string} [opts.locale]
+ * @returns {boolean}
+ */
+export function canOpenConfideFromHomeLayoutV2RightRail({
+  stage = 'idle',
+  safetyOk = isConfideSafetyCorpusOk,
+  locale = getLocale()
+} = {}) {
+  if (!isConfideChromeStageAllowed(stage)) return false;
+  if (!isConfideLocaleAllowed(locale)) return false;
+  return safetyOk() === true;
+}
+
+/**
+ * Whether the Thought Drop row paints in home v2 right rail (not menu mount).
+ * @param {object} [opts]
+ * @param {() => boolean} [opts.safetyOk]
+ * @param {string} [opts.locale]
+ * @returns {boolean}
+ */
+export function isHomeLayoutV2ThoughtDropRightRowVisible({
+  safetyOk = isConfideSafetyCorpusOk,
+  locale = getLocale()
+} = {}) {
+  return (
+    isConfideLocaleAllowed(locale) === true && safetyOk() === true
+  );
 }
