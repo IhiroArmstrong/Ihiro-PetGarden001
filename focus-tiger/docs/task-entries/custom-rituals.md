@@ -8,3 +8,5 @@ updated: 2026-12-16
 自定义练习（My Practices）P0 只读审计。Brief [`task-custom-rituals-p0-audit.md`](../task-briefs/task-custom-rituals-p0-audit.md)。对照 [`custom-rituals-p0-audit.md`](../custom-rituals-p0-audit.md)。任务线 #628。与坐的配方分界见 [`RITUAL_RECIPE_A1_SPEC.md`](../RITUAL_RECIPE_A1_SPEC.md)。本刀只文档；P1 待 §I 点头。
 
 P1a 存储与校验已实现，待合并；界面、执行和计入尚未开始。
+
+P1b 菜单、列表、编辑器和箭头排序已实现，待合并；执行和计入尚未开始。

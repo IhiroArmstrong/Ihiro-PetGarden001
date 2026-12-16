@@ -1,0 +1,816 @@
+/**
+ * Focus Tiger™ is a product of Twinsology.
+ * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
+ */
+
+import { t, onLocaleChange, getLocale } from '../locales/i18n.js';
+import {
+  AMBIENT_TRACK_OFF,
+  AMBIENT_TRACKS
+} from '../audio/AmbientSoundscapeController.js';
+import {
+  createCustomRitual,
+  deleteCustomRitual,
+  readCustomRitualLibrary,
+  updateCustomRitual
+} from '../core/customRitual/customRitualStore.js';
+import { CUSTOM_RITUAL_REJECT } from '../core/customRitual/customRitualSchema.js';
+import {
+  buildUserCopyFromRitual,
+  customRitualLocaleFromUiLocale,
+  defaultStepForKind,
+  moveStepInList,
+  rejectReasonToMessageKey,
+  CUSTOM_RITUAL_EDITOR_MAX_STEPS,
+  CUSTOM_RITUAL_EDITOR_STEP_KINDS
+} from '../core/customRitual/customRitualsLibraryEditorLogic.js';
+import {
+  GLASS_BLUR_CSS,
+  GLASS_BORDER,
+  GLASS_FILL,
+  GLASS_RADIUS,
+  GLASS_SHADOW,
+  createGlassCard
+} from './glassPanelStyles.js';
+import { OVERLAY_OUTSIDE_DISMISS } from '../core/overlaySlotContractRegistry.js';
+import {
+  createOverlayBackdrop,
+  hideOverlayBackdrop,
+  showOverlayBackdrop
+} from './overlayBackdrop.js';
+import { Z } from './zIndexLayers.js';
+
+const STYLE_ID = 'custom-rituals-library-panel-styles-v1';
+const FADE_MS = 220;
+
+/**
+ * @typedef {'list' | 'editor'} CustomRitualsView
+ */
+
+export class CustomRitualsLibraryPanelUI {
+  /**
+   * @param {HTMLElement} mountRoot
+   * @param {object} [handlers]
+   * @param {Storage | null} [handlers.storage]
+   * @param {() => void} [handlers.onOpen]
+   * @param {() => void} [handlers.onClose]
+   */
+  constructor(mountRoot, handlers = {}) {
+    this.handlers = handlers;
+    this._storage =
+      handlers.storage ??
+      (typeof localStorage !== 'undefined' ? localStorage : null);
+    this._open = false;
+    /** @type {CustomRitualsView} */
+    this._view = 'list';
+    /** @type {string | null} */
+    this._editingId = null;
+    /** @type {import('../core/customRitual/customRitualSchema.js').CustomRitualStep[]} */
+    this._draftSteps = [];
+    this._pendingDelete = false;
+
+    this.backdrop = createOverlayBackdrop(mountRoot, {
+      testId: 'custom-rituals-library-backdrop',
+      zIndex: Z.PANEL,
+      outsideDismiss: OVERLAY_OUTSIDE_DISMISS.BLANK_CLOSES,
+      onDismiss: () => this.close()
+    });
+
+    this.root = createGlassCard({
+      id: 'custom-rituals-library-panel',
+      className: 'custom-rituals-library-panel',
+      deck: true
+    });
+    this.root.hidden = true;
+    this.root.dataset.testid = 'custom-rituals-library-panel';
+    this.root.setAttribute('role', 'dialog');
+    this.root.setAttribute('aria-modal', 'true');
+    this.root.setAttribute('aria-labelledby', 'custom-rituals-library-title');
+
+    this.titleEl = document.createElement('p');
+    this.titleEl.id = 'custom-rituals-library-title';
+    this.titleEl.className = 'custom-rituals-library-panel__title';
+
+    this.errorEl = document.createElement('p');
+    this.errorEl.className = 'custom-rituals-library-panel__error';
+    this.errorEl.hidden = true;
+    this.errorEl.dataset.testid = 'custom-rituals-library-error';
+
+    this.listView = document.createElement('div');
+    this.listView.className = 'custom-rituals-library-panel__list-view';
+    this.listView.dataset.testid = 'custom-rituals-library-list-view';
+
+    this.listEl = document.createElement('ul');
+    this.listEl.className = 'custom-rituals-library-panel__list';
+    this.listEl.dataset.testid = 'custom-rituals-library-list';
+
+    this.emptyEl = document.createElement('p');
+    this.emptyEl.className = 'custom-rituals-library-panel__empty';
+    this.emptyEl.dataset.testid = 'custom-rituals-library-empty';
+
+    this.newBtn = document.createElement('button');
+    this.newBtn.type = 'button';
+    this.newBtn.className = 'custom-rituals-library-panel__primary-btn';
+    this.newBtn.dataset.testid = 'custom-rituals-library-new';
+    this.newBtn.addEventListener('click', () => this._openNewEditor());
+
+    this.editorView = document.createElement('div');
+    this.editorView.className = 'custom-rituals-library-panel__editor-view';
+    this.editorView.dataset.testid = 'custom-rituals-library-editor-view';
+    this.editorView.hidden = true;
+
+    this.titleField = document.createElement('input');
+    this.titleField.type = 'text';
+    this.titleField.className = 'custom-rituals-library-panel__input';
+    this.titleField.maxLength = 40;
+    this.titleField.dataset.testid = 'custom-rituals-editor-title';
+
+    this.ambientSelect = document.createElement('select');
+    this.ambientSelect.className = 'custom-rituals-library-panel__select';
+    this.ambientSelect.dataset.testid = 'custom-rituals-editor-ambient';
+
+    this.stepsHeading = document.createElement('p');
+    this.stepsHeading.className = 'custom-rituals-library-panel__subheading';
+
+    this.stepsEl = document.createElement('div');
+    this.stepsEl.className = 'custom-rituals-library-panel__steps';
+    this.stepsEl.dataset.testid = 'custom-rituals-editor-steps';
+
+    this.addStepKindSelect = document.createElement('select');
+    this.addStepKindSelect.className = 'custom-rituals-library-panel__select';
+
+    this.addStepBtn = document.createElement('button');
+    this.addStepBtn.type = 'button';
+    this.addStepBtn.className = 'custom-rituals-library-panel__secondary-btn';
+    this.addStepBtn.dataset.testid = 'custom-rituals-editor-add-step';
+    this.addStepBtn.addEventListener('click', () => this._addStep());
+
+    this.deleteBar = document.createElement('div');
+    this.deleteBar.className = 'custom-rituals-library-panel__delete-bar';
+    this.deleteBar.hidden = true;
+    this.deleteBar.dataset.testid = 'custom-rituals-delete-confirm';
+
+    this.deleteConfirmText = document.createElement('p');
+    this.deleteConfirmText.className = 'custom-rituals-library-panel__delete-text';
+
+    this.deleteConfirmBtn = document.createElement('button');
+    this.deleteConfirmBtn.type = 'button';
+    this.deleteConfirmBtn.className = 'custom-rituals-library-panel__danger-btn';
+    this.deleteConfirmBtn.dataset.testid = 'custom-rituals-delete-confirm-btn';
+    this.deleteConfirmBtn.addEventListener('click', () => this._confirmDelete());
+
+    this.deleteCancelBtn = document.createElement('button');
+    this.deleteCancelBtn.type = 'button';
+    this.deleteCancelBtn.className = 'custom-rituals-library-panel__secondary-btn';
+    this.deleteCancelBtn.addEventListener('click', () => {
+      this._pendingDelete = false;
+      this.deleteBar.hidden = true;
+    });
+
+    this.deleteBtn = document.createElement('button');
+    this.deleteBtn.type = 'button';
+    this.deleteBtn.className = 'custom-rituals-library-panel__danger-btn';
+    this.deleteBtn.dataset.testid = 'custom-rituals-editor-delete';
+    this.deleteBtn.addEventListener('click', () => {
+      if (!this._editingId) return;
+      this._pendingDelete = true;
+      this.deleteBar.hidden = false;
+    });
+
+    this.backBtn = document.createElement('button');
+    this.backBtn.type = 'button';
+    this.backBtn.className = 'custom-rituals-library-panel__secondary-btn';
+    this.backBtn.dataset.testid = 'custom-rituals-editor-back';
+    this.backBtn.addEventListener('click', () => this._showList());
+
+    this.saveBtn = document.createElement('button');
+    this.saveBtn.type = 'button';
+    this.saveBtn.className = 'custom-rituals-library-panel__primary-btn';
+    this.saveBtn.dataset.testid = 'custom-rituals-editor-save';
+    this.saveBtn.addEventListener('click', () => this._saveEditor());
+
+    this.closeBtn = document.createElement('button');
+    this.closeBtn.type = 'button';
+    this.closeBtn.className = 'custom-rituals-library-panel__close';
+    this.closeBtn.dataset.testid = 'custom-rituals-library-close';
+    this.closeBtn.addEventListener('click', () => this.close());
+
+    this.deleteBar.append(
+      this.deleteConfirmText,
+      this.deleteConfirmBtn,
+      this.deleteCancelBtn
+    );
+
+    const addStepRow = document.createElement('div');
+    addStepRow.className = 'custom-rituals-library-panel__add-step-row';
+    addStepRow.append(this.addStepKindSelect, this.addStepBtn);
+
+    const editorActions = document.createElement('div');
+    editorActions.className = 'custom-rituals-library-panel__editor-actions';
+    editorActions.append(this.backBtn, this.saveBtn, this.deleteBtn);
+
+    this.editorView.append(
+      this.titleField,
+      this.ambientSelect,
+      this.stepsHeading,
+      this.stepsEl,
+      addStepRow,
+      this.deleteBar,
+      editorActions
+    );
+
+    this.listView.append(this.listEl, this.emptyEl, this.newBtn);
+
+    this.root.append(
+      this.titleEl,
+      this.errorEl,
+      this.listView,
+      this.editorView,
+      this.closeBtn
+    );
+    mountRoot.appendChild(this.root);
+
+    this._injectStyles();
+    this._unsubLocale = onLocaleChange(() => this._refreshTexts());
+    this._buildAmbientOptions();
+    this._buildAddStepKindOptions();
+    this._refreshTexts();
+  }
+
+  isOpen() {
+    return this._open;
+  }
+
+  open() {
+    if (this._open) return;
+    this._open = true;
+    this._showList();
+    showOverlayBackdrop(this.backdrop);
+    this.root.hidden = false;
+    this.root.getBoundingClientRect();
+    this.root.classList.add('is-visible');
+    this.handlers.onOpen?.();
+  }
+
+  close() {
+    if (!this._open) return;
+    this._open = false;
+    hideOverlayBackdrop(this.backdrop);
+    this.root.classList.remove('is-visible');
+    window.setTimeout(() => {
+      if (!this._open) this.root.hidden = true;
+    }, FADE_MS);
+    this.handlers.onClose?.();
+  }
+
+  _clearError() {
+    this.errorEl.hidden = true;
+    this.errorEl.textContent = '';
+  }
+
+  _showError(reason) {
+    const key = rejectReasonToMessageKey(reason) ?? 'CUSTOM_RITUALS_ERR_GENERIC';
+    this.errorEl.textContent = t(key);
+    this.errorEl.hidden = false;
+  }
+
+  _showList() {
+    this._view = 'list';
+    this._editingId = null;
+    this._draftSteps = [];
+    this._pendingDelete = false;
+    this.deleteBar.hidden = true;
+    this._clearError();
+    this.listView.hidden = false;
+    this.editorView.hidden = true;
+    this._renderList();
+  }
+
+  _openNewEditor() {
+    this._view = 'editor';
+    this._editingId = null;
+    this._draftSteps = [];
+    this._pendingDelete = false;
+    this.deleteBar.hidden = true;
+    this._clearError();
+    this.titleField.value = t('CUSTOM_RITUALS_NEW_DEFAULT_TITLE');
+    this.ambientSelect.value = AMBIENT_TRACK_OFF;
+    this.listView.hidden = true;
+    this.editorView.hidden = false;
+    this.deleteBtn.hidden = true;
+    this._renderStepsEditor();
+  }
+
+  /**
+   * @param {string} id
+   */
+  _openEditEditor(id) {
+    const library = readCustomRitualLibrary(this._storage);
+    const ritual = library.rituals.find((r) => r.id === id);
+    if (!ritual) return;
+    this._view = 'editor';
+    this._editingId = id;
+    this._draftSteps = ritual.steps.map((s) => ({ ...s }));
+    this._pendingDelete = false;
+    this.deleteBar.hidden = true;
+    this._clearError();
+    this.titleField.value = ritual.title;
+    this.ambientSelect.value = ritual.ambientSoundId ?? AMBIENT_TRACK_OFF;
+    this.listView.hidden = true;
+    this.editorView.hidden = false;
+    this.deleteBtn.hidden = ritual.origin === 'starter';
+    this._renderStepsEditor();
+  }
+
+  _renderList() {
+    const library = readCustomRitualLibrary(this._storage);
+    this.titleEl.textContent = t('CUSTOM_RITUALS_PANEL_TITLE');
+    this.listEl.replaceChildren();
+    for (const ritual of library.rituals) {
+      const li = document.createElement('li');
+      li.className = 'custom-rituals-library-panel__list-item';
+
+      const openBtn = document.createElement('button');
+      openBtn.type = 'button';
+      openBtn.className = 'custom-rituals-library-panel__list-btn';
+      openBtn.dataset.testid = `custom-rituals-list-item-${ritual.id}`;
+      const originLabel =
+        ritual.origin === 'starter'
+          ? t('CUSTOM_RITUALS_ORIGIN_STARTER')
+          : t('CUSTOM_RITUALS_ORIGIN_USER');
+      openBtn.textContent = `${ritual.title} · ${originLabel}`;
+      openBtn.addEventListener('click', () => {
+        if (ritual.origin === 'starter') return;
+        this._openEditEditor(ritual.id);
+      });
+
+      li.append(openBtn);
+
+      if (ritual.origin === 'starter') {
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'custom-rituals-library-panel__secondary-btn';
+        copyBtn.dataset.testid = `custom-rituals-copy-${ritual.id}`;
+        copyBtn.textContent = t('CUSTOM_RITUALS_COPY_AS_MINE');
+        copyBtn.addEventListener('click', () => this._copyStarter(ritual));
+        li.append(copyBtn);
+      }
+
+      this.listEl.append(li);
+    }
+    const hasItems = library.rituals.length > 0;
+    this.listEl.hidden = !hasItems;
+    this.emptyEl.hidden = hasItems;
+  }
+
+  /**
+   * @param {import('../core/customRitual/customRitualSchema.js').CustomRitual} starter
+   */
+  _copyStarter(starter) {
+    this._clearError();
+    const locale = customRitualLocaleFromUiLocale(getLocale());
+    const copyTitle = `${starter.title}${t('CUSTOM_RITUALS_COPY_TITLE_SUFFIX')}`;
+    const payload = buildUserCopyFromRitual(starter, copyTitle, locale);
+    const result = createCustomRitual(payload, this._storage);
+    if (!result.ok) {
+      this._showError(result.reason);
+      return;
+    }
+    this._renderList();
+  }
+
+  _saveEditor() {
+    this._clearError();
+    const title = this.titleField.value.trim();
+    const ambientRaw = this.ambientSelect.value;
+    const ambientSoundId =
+      ambientRaw === AMBIENT_TRACK_OFF || !ambientRaw ? null : ambientRaw;
+    const locale = customRitualLocaleFromUiLocale(getLocale());
+    const payload = {
+      title,
+      locale,
+      origin: 'user',
+      ambientSoundId,
+      steps: this._draftSteps
+    };
+    const result = this._editingId
+      ? updateCustomRitual(this._editingId, payload, this._storage)
+      : createCustomRitual(payload, this._storage);
+    if (!result.ok) {
+      this._showError(result.reason);
+      return;
+    }
+    this._showList();
+  }
+
+  _confirmDelete() {
+    if (!this._editingId) return;
+    const result = deleteCustomRitual(this._editingId, this._storage);
+    if (!result.ok) {
+      this._showError(result.reason);
+      return;
+    }
+    this._pendingDelete = false;
+    this._showList();
+  }
+
+  _addStep() {
+    if (this._draftSteps.length >= CUSTOM_RITUAL_EDITOR_MAX_STEPS) {
+      this._showError(CUSTOM_RITUAL_REJECT.TOO_MANY_STEPS);
+      return;
+    }
+    const kind = /** @type {import('../core/customRitual/customRitualSchema.js').CustomRitualStepKind} */ (
+      this.addStepKindSelect.value
+    );
+    this._draftSteps = [...this._draftSteps, defaultStepForKind(kind)];
+    this._clearError();
+    this._renderStepsEditor();
+  }
+
+  _renderStepsEditor() {
+    this.stepsHeading.textContent = t('CUSTOM_RITUALS_STEPS_HEADING');
+    this.stepsEl.replaceChildren();
+    this._draftSteps.forEach((step, index) => {
+      this.stepsEl.append(this._buildStepEditorRow(step, index));
+    });
+    const atMax = this._draftSteps.length >= CUSTOM_RITUAL_EDITOR_MAX_STEPS;
+    this.addStepBtn.disabled = atMax;
+    this.addStepKindSelect.disabled = atMax;
+  }
+
+  /**
+   * @param {import('../core/customRitual/customRitualSchema.js').CustomRitualStep} step
+   * @param {number} index
+   */
+  _buildStepEditorRow(step, index) {
+    const row = document.createElement('div');
+    row.className = 'custom-rituals-library-panel__step-row';
+    row.dataset.testid = `custom-rituals-step-${index}`;
+
+    const kindLabel = document.createElement('span');
+    kindLabel.className = 'custom-rituals-library-panel__step-kind';
+    kindLabel.textContent = this._stepKindLabel(step.kind);
+
+    const fields = document.createElement('div');
+    fields.className = 'custom-rituals-library-panel__step-fields';
+    fields.append(...this._stepFieldControls(step, index));
+
+    const moveUp = document.createElement('button');
+    moveUp.type = 'button';
+    moveUp.className = 'custom-rituals-library-panel__icon-btn';
+    moveUp.dataset.testid = `custom-rituals-step-up-${index}`;
+    moveUp.textContent = '↑';
+    moveUp.setAttribute('aria-label', t('CUSTOM_RITUALS_STEP_MOVE_UP'));
+    moveUp.disabled = index === 0;
+    moveUp.addEventListener('click', () => {
+      this._draftSteps = moveStepInList(this._draftSteps, index, -1);
+      this._renderStepsEditor();
+    });
+
+    const moveDown = document.createElement('button');
+    moveDown.type = 'button';
+    moveDown.className = 'custom-rituals-library-panel__icon-btn';
+    moveDown.dataset.testid = `custom-rituals-step-down-${index}`;
+    moveDown.textContent = '↓';
+    moveDown.setAttribute('aria-label', t('CUSTOM_RITUALS_STEP_MOVE_DOWN'));
+    moveDown.disabled = index === this._draftSteps.length - 1;
+    moveDown.addEventListener('click', () => {
+      this._draftSteps = moveStepInList(this._draftSteps, index, 1);
+      this._renderStepsEditor();
+    });
+
+    const moveCol = document.createElement('div');
+    moveCol.className = 'custom-rituals-library-panel__step-moves';
+    moveCol.append(moveUp, moveDown);
+
+    row.append(kindLabel, fields, moveCol);
+    return row;
+  }
+
+  /**
+   * @param {import('../core/customRitual/customRitualSchema.js').CustomRitualStepKind} kind
+   */
+  _stepKindLabel(kind) {
+    const key = `CUSTOM_RITUALS_STEP_KIND_${kind.toUpperCase()}`;
+    return t(key);
+  }
+
+  /**
+   * @param {import('../core/customRitual/customRitualSchema.js').CustomRitualStep} step
+   * @param {number} index
+   * @returns {HTMLElement[]}
+   */
+  _stepFieldControls(step, index) {
+    /** @type {HTMLElement[]} */
+    const nodes = [];
+    if (step.kind === 'breath') {
+      nodes.push(
+        this._numberField('inhale', step.inhaleSec, (v) => {
+          this._draftSteps[index] = { ...step, inhaleSec: v };
+        }),
+        this._numberField('hold', step.holdSec, (v) => {
+          this._draftSteps[index] = { ...step, holdSec: v };
+        }),
+        this._numberField('exhale', step.exhaleSec, (v) => {
+          this._draftSteps[index] = { ...step, exhaleSec: v };
+        }),
+        this._numberField('wait', step.waitSec, (v) => {
+          this._draftSteps[index] = { ...step, waitSec: v };
+        }),
+        this._numberField('rounds', step.rounds, (v) => {
+          this._draftSteps[index] = { ...step, rounds: v };
+        })
+      );
+    } else if (step.kind === 'silence') {
+      nodes.push(
+        this._numberField('durationSec', step.durationSec, (v) => {
+          this._draftSteps[index] = { ...step, durationSec: v };
+        })
+      );
+      const interval = step.intervalBellSec ?? 0;
+      nodes.push(
+        this._numberField('intervalBellSec', interval, (v) => {
+          const next = { ...step, durationSec: step.durationSec };
+          if (v > 0) next.intervalBellSec = v;
+          else delete next.intervalBellSec;
+          this._draftSteps[index] = next;
+        })
+      );
+    } else if (step.kind === 'bell') {
+      const sel = document.createElement('select');
+      sel.className = 'custom-rituals-library-panel__select';
+      for (const role of ['open', 'interval', 'close']) {
+        const opt = document.createElement('option');
+        opt.value = role;
+        opt.textContent = role;
+        opt.selected = step.role === role;
+        sel.append(opt);
+      }
+      sel.addEventListener('change', () => {
+        this._draftSteps[index] = {
+          kind: 'bell',
+          role: /** @type {'open' | 'interval' | 'close'} */ (sel.value)
+        };
+      });
+      nodes.push(sel);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.className = 'custom-rituals-library-panel__textarea';
+      ta.maxLength = 120;
+      ta.rows = 2;
+      ta.value = step.text;
+      ta.addEventListener('input', () => {
+        this._draftSteps[index] = { kind: 'prompt', text: ta.value };
+      });
+      nodes.push(ta);
+    }
+    return nodes;
+  }
+
+  /**
+   * @param {string} name
+   * @param {number} value
+   * @param {(n: number) => void} onChange
+   */
+  _numberField(name, value, onChange) {
+    const wrap = document.createElement('label');
+    wrap.className = 'custom-rituals-library-panel__num-field';
+    wrap.textContent = `${name}: `;
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.min = '0';
+    input.step = '1';
+    input.className = 'custom-rituals-library-panel__input custom-rituals-library-panel__input--num';
+    input.value = String(value);
+    input.addEventListener('change', () => {
+      const n = Math.floor(Number(input.value));
+      onChange(Number.isFinite(n) ? n : 0);
+    });
+    wrap.append(input);
+    return wrap;
+  }
+
+  _buildAmbientOptions() {
+    this.ambientSelect.replaceChildren();
+    const none = document.createElement('option');
+    none.value = AMBIENT_TRACK_OFF;
+    none.textContent = t('CUSTOM_RITUALS_AMBIENT_NONE');
+    this.ambientSelect.append(none);
+    for (const track of AMBIENT_TRACKS) {
+      const opt = document.createElement('option');
+      opt.value = track.id;
+      opt.textContent = t(track.labelKey);
+      this.ambientSelect.append(opt);
+    }
+  }
+
+  _buildAddStepKindOptions() {
+    this.addStepKindSelect.replaceChildren();
+    for (const kind of CUSTOM_RITUAL_EDITOR_STEP_KINDS) {
+      const opt = document.createElement('option');
+      opt.value = kind;
+      opt.textContent = this._stepKindLabel(kind);
+      this.addStepKindSelect.append(opt);
+    }
+  }
+
+  _refreshTexts() {
+    this.emptyEl.textContent = t('CUSTOM_RITUALS_PANEL_EMPTY');
+    this.newBtn.textContent = t('CUSTOM_RITUALS_NEW');
+    this.closeBtn.textContent = t('CUSTOM_RITUALS_CLOSE');
+    this.backBtn.textContent = t('CUSTOM_RITUALS_BACK');
+    this.saveBtn.textContent = t('CUSTOM_RITUALS_SAVE');
+    this.deleteBtn.textContent = t('CUSTOM_RITUALS_DELETE');
+    this.addStepBtn.textContent = t('CUSTOM_RITUALS_ADD_STEP');
+    this.deleteConfirmText.textContent = t('CUSTOM_RITUALS_DELETE_CONFIRM');
+    this.deleteConfirmBtn.textContent = t('CUSTOM_RITUALS_DELETE_CONFIRM_BTN');
+    this.deleteCancelBtn.textContent = t('CUSTOM_RITUALS_DELETE_CANCEL_BTN');
+    this.titleField.placeholder = t('CUSTOM_RITUALS_FIELD_TITLE');
+    this._buildAmbientOptions();
+    this._buildAddStepKindOptions();
+    if (this._open) {
+      if (this._view === 'list') this._renderList();
+      else this._renderStepsEditor();
+    }
+  }
+
+  destroy() {
+    this._unsubLocale?.();
+    this.backdrop.remove();
+    this.root.remove();
+  }
+
+  _injectStyles() {
+    if (document.getElementById(STYLE_ID)) return;
+    const style = document.createElement('style');
+    style.id = STYLE_ID;
+    style.textContent = `
+      .custom-rituals-library-panel {
+        position: fixed;
+        z-index: ${Z.PANEL + 1};
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        width: min(420px, calc(100vw - 40px));
+        max-height: min(88vh, 640px);
+        overflow: auto;
+        padding: 20px 18px 16px;
+        border-radius: ${GLASS_RADIUS};
+        border: ${GLASS_BORDER};
+        background: ${GLASS_FILL};
+        ${GLASS_BLUR_CSS};
+        box-shadow: ${GLASS_SHADOW};
+        color: #4a3426;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity ${FADE_MS}ms ease;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .custom-rituals-library-panel.is-visible {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .custom-rituals-library-panel__title {
+        margin: 0;
+        font-size: 1.05rem;
+        font-weight: 600;
+      }
+      .custom-rituals-library-panel__error {
+        margin: 0;
+        color: #8b2e2e;
+        font-size: 0.9rem;
+      }
+      .custom-rituals-library-panel__list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .custom-rituals-library-panel__list-item {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      .custom-rituals-library-panel__list-btn {
+        flex: 1 1 auto;
+        text-align: left;
+        appearance: none;
+        border: 1px solid rgba(74, 52, 38, 0.18);
+        border-radius: 10px;
+        padding: 10px 12px;
+        background: rgba(255, 255, 255, 0.35);
+        cursor: pointer;
+        font: inherit;
+      }
+      .custom-rituals-library-panel__empty {
+        margin: 0;
+        opacity: 0.85;
+        font-size: 0.95rem;
+      }
+      .custom-rituals-library-panel__primary-btn,
+      .custom-rituals-library-panel__secondary-btn,
+      .custom-rituals-library-panel__danger-btn,
+      .custom-rituals-library-panel__close {
+        appearance: none;
+        font: inherit;
+        cursor: pointer;
+        border-radius: 10px;
+        padding: 8px 14px;
+        border: 1px solid rgba(74, 52, 38, 0.22);
+      }
+      .custom-rituals-library-panel__primary-btn {
+        background: rgba(74, 52, 38, 0.12);
+        font-weight: 600;
+      }
+      .custom-rituals-library-panel__secondary-btn {
+        background: rgba(255, 255, 255, 0.4);
+      }
+      .custom-rituals-library-panel__danger-btn {
+        background: rgba(139, 46, 46, 0.12);
+        border-color: rgba(139, 46, 46, 0.35);
+        color: #6b1f1f;
+      }
+      .custom-rituals-library-panel__close {
+        align-self: flex-end;
+        background: transparent;
+      }
+      .custom-rituals-library-panel__input,
+      .custom-rituals-library-panel__select,
+      .custom-rituals-library-panel__textarea {
+        width: 100%;
+        box-sizing: border-box;
+        font: inherit;
+        border-radius: 8px;
+        border: 1px solid rgba(74, 52, 38, 0.2);
+        padding: 8px 10px;
+        background: rgba(255, 255, 255, 0.55);
+      }
+      .custom-rituals-library-panel__input--num {
+        width: 4.5rem;
+      }
+      .custom-rituals-library-panel__subheading {
+        margin: 8px 0 0;
+        font-weight: 600;
+        font-size: 0.95rem;
+      }
+      .custom-rituals-library-panel__step-row {
+        display: grid;
+        grid-template-columns: minmax(4rem, auto) 1fr auto;
+        gap: 8px;
+        align-items: start;
+        padding: 8px 0;
+        border-bottom: 1px solid rgba(74, 52, 38, 0.1);
+      }
+      .custom-rituals-library-panel__step-kind {
+        font-weight: 600;
+        font-size: 0.85rem;
+      }
+      .custom-rituals-library-panel__step-fields {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+      }
+      .custom-rituals-library-panel__num-field {
+        font-size: 0.8rem;
+      }
+      .custom-rituals-library-panel__icon-btn {
+        appearance: none;
+        border: 1px solid rgba(74, 52, 38, 0.2);
+        background: rgba(255, 255, 255, 0.45);
+        border-radius: 8px;
+        padding: 4px 8px;
+        cursor: pointer;
+        font: inherit;
+      }
+      .custom-rituals-library-panel__icon-btn:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+      .custom-rituals-library-panel__step-moves {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .custom-rituals-library-panel__editor-actions,
+      .custom-rituals-library-panel__add-step-row,
+      .custom-rituals-library-panel__delete-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      .custom-rituals-library-panel__delete-text {
+        margin: 0;
+        flex: 1 1 100%;
+        font-size: 0.9rem;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+}
