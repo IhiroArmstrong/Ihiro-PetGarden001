@@ -3,6 +3,11 @@
 source "$(dirname "${BASH_SOURCE[0]}")/lib_common.sh"
 
 INPUT=$(read_stdin_json)
+if ! INPUT="$(printf '%s' "$INPUT" | python3 "$HOOK_DIR/unwrap_tracked_json.py")"; then
+  emit_deny \
+    "无法解开会话包装里的命令，已拦截。" \
+    "shell_guard: track-and-run payload did not decode"
+fi
 COMMAND=$(field "$INPUT" '.command' '')
 
 PATTERN=$(cfg destructive_shell_pattern 'rm -rf|git reset --hard|git clean -fd')

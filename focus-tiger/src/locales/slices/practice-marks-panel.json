@@ -1,0 +1,17 @@
+{
+  "en": {
+    "PRACTICE_MARKS_MENU_LABEL": "Practice marks",
+    "PRACTICE_MARKS_PANEL_EMPTY": "No marks yet. They appear as your practice grows.",
+    "PRACTICE_MARKS_PANEL_CLOSE": "Close"
+  },
+  "zh": {
+    "PRACTICE_MARKS_MENU_LABEL": "练习印记",
+    "PRACTICE_MARKS_PANEL_EMPTY": "还没有印记。随着练习积累，会在这里出现。",
+    "PRACTICE_MARKS_PANEL_CLOSE": "关闭"
+  },
+  "ja": {
+    "PRACTICE_MARKS_MENU_LABEL": "稽古のしるし",
+    "PRACTICE_MARKS_PANEL_EMPTY": "まだしるしはありません。稽古が深まるとここに現れます。",
+    "PRACTICE_MARKS_PANEL_CLOSE": "閉じる"
+  }
+}

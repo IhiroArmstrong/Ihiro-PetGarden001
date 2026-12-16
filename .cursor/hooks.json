@@ -20,6 +20,10 @@
     ],
     "subagentStart": [
       {
+        "command": ".cursor/hooks/audit-subagent-start.sh",
+        "failClosed": false
+      },
+      {
         "command": ".cursor/hooks/deny-subagent-start.sh",
         "failClosed": true
       }
@@ -59,38 +63,54 @@
     ],
     "beforeShellExecution": [
       {
+        "command": ".cursor/hooks/audit-before-shell.sh",
+        "matcher": "test:e2e|playwright|npm run test|git\\s+(push|reset|merge|rebase)|gh\\s+(pr|workflow|run)",
+        "failClosed": false
+      },
+      {
         "command": ".cursor/hooks/shell_guard.sh",
         "failClosed": true
       },
       {
         "command": ".cursor/hooks/gate-destructive-shell.sh",
-        "matcher": "git\\s+(push|reset|clean|rebase|merge)\\b|gh\\s+pr\\s+merge\\b|gh\\s+repo\\s+delete\\b",
+        "matcher": "git\\s+push\\b|git\\s+(?:reset|clean|rebase)\\b|git\\s+merge(?!-base)\\b|gh\\s+pr\\s+merge\\b|gh\\s+repo\\s+delete\\b|track-and-run\\.sh|FT_AGENT_CONV_ID=",
         "failClosed": true
       },
       {
         "command": ".cursor/hooks/gate-full-e2e-dispatch.sh",
-        "matcher": "gh\\s+workflow\\s+run\\b|gh\\s+run\\s+(?:watch|rerun)\\b|\\bsleep\\s+(?:[6-9]\\d|\\d{3,})\\b",
+        "matcher": "gh\\s+workflow\\s+run\\b|gh\\s+run\\s+(?:watch|rerun)\\b|\\bsleep\\s+(?:[6-9]\\d|\\d{3,})\\b|track-and-run\\.sh|FT_AGENT_CONV_ID=",
         "failClosed": true
       },
       {
         "command": ".cursor/hooks/gate-local-heavy-e2e.sh",
-        "matcher": "test:e2e|playwright\\s+test|npx\\s+playwright",
+        "matcher": "test:e2e|playwright\\s+test|npx\\s+playwright|track-and-run\\.sh|FT_AGENT_CONV_ID=",
         "failClosed": true
       },
       {
         "command": ".cursor/hooks/gate-main-feature-switch.sh",
-        "matcher": "\\bgit\\b[^\\n]*\\b(?:checkout|switch)\\b",
+        "matcher": "\\bgit\\b[^\\n]*\\b(?:checkout|switch)\\b|track-and-run\\.sh|FT_AGENT_CONV_ID=",
         "failClosed": true
       },
       {
         "command": ".cursor/hooks/gate-pr-scope.sh",
-        "matcher": "git\\s+commit\\b",
+        "matcher": "git\\s+commit\\b|track-and-run\\.sh|FT_AGENT_CONV_ID=",
         "failClosed": true
       }
     ],
     "afterShellExecution": [
       {
         "command": ".cursor/hooks/after_shell_merge_detect.sh",
+        "failClosed": false
+      },
+      {
+        "command": ".cursor/hooks/audit-after-shell.sh",
+        "matcher": "test:e2e|playwright|npm run test|git\\s+(push|reset|merge|rebase)|gh\\s+(pr|workflow|run)",
+        "failClosed": false
+      }
+    ],
+    "preCompact": [
+      {
+        "command": ".cursor/hooks/audit-pre-compact.sh",
         "failClosed": false
       }
     ],

@@ -101,6 +101,11 @@ export function buildGlassGrowthOverlayCards(d) {
       close: () => d.presenceSignalsPanelUI.close()
     },
     {
+      id: 'practice-marks',
+      ui: d.getPracticeMarksPanelUI(),
+      close: () => d.getPracticeMarksPanelUI().close()
+    },
+    {
       id: 'yin-memory',
       ui: d.yinPersonalMemoryUI,
       close: () => d.yinPersonalMemoryUI.close()

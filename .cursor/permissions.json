@@ -1,35 +1,50 @@
 {
   // Repo terminal allowlist for Cursor Agent (Allowlist / Auto-review).
-  // Prefix match: never put bare "git" or "gh" here — that would auto-allow push/merge/delete.
+  // Prefix match: never put bare "git" or "gh" here — that would auto-allow merge/delete/etc.
   // This key fully replaces the in-app terminal allowlist for this workspace.
-  // Destructive git/gh: omitted here + hard-gated by .cursor/hooks/gate-destructive-shell.sh
-  // (beforeShellExecution). Do not rely on autoRun.block_instructions unless Run Mode is Auto-review.
+  // "git push" is allowlisted for normal push; force push still requires approval via
+  // gate-destructive-shell.sh (beforeShellExecution). Do not rely on autoRun.block_instructions
+  // unless Run Mode is Auto-review.
+  // Every Agent shell is rewritten to start with FT_AGENT_CONV_ID=… track-and-run.sh <base64>.
+  // That prefix is allowlisted so Auto-review does not prompt on the wrapper. Security hooks
+  // unwrap the payload and still ask/deny on the inner command.
   "terminalAllowlist": [
+    "FT_AGENT_CONV_ID=",
+
     "cd",
     "echo",
+    "ls",
+    "node",
+    "pwd",
+    "python3",
+    "rg",
 
-    "git status",
-    "git diff",
-    "git log",
-    "git show",
-    "git rev-parse",
-    "git branch",
     "git add",
+    "git branch",
     "git commit",
+    "git diff",
+    "git fetch",
+    "git log",
+    "git push",
+    "git rev-parse",
+    "git show",
+    "git status",
     "git stash list",
+    "git worktree",
 
-    "gh pr view",
-    "gh pr list",
-    "gh pr checks",
-    "gh pr status",
+    "gh api",
     "gh issue list",
     "gh issue view",
+    "gh pr checks",
+    "gh pr create",
+    "gh pr list",
+    "gh pr status",
+    "gh pr view",
     "gh run list",
     "gh run view",
-    "gh api",
 
+    "npm install",
     "npm run",
-    "npm test",
-    "npm install"
+    "npm test"
   ]
 }
