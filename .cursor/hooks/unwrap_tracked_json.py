@@ -2,7 +2,8 @@
 """Rewrite hook stdin JSON so `command` is the inner track-and-run payload.
 
 Agent shells are wrapped as:
-  FT_AGENT_CONV_ID=… FT_AGENT_TRACK_ROOT=… /bin/bash …/track-and-run.sh <base64>
+  FT_AGENT_CONV_ID=… FT_AGENT_TRACK_ROOT=… python3 …/track-and-run-launcher.py <base64>
+  (legacy: … /bin/bash …/track-and-run.sh <base64>)
 Security hooks must judge the decoded command. A wrapper that cannot be
 decoded exits 3 so the caller can fail closed.
 """
@@ -16,15 +17,24 @@ class UnwrapError(Exception):
     pass
 
 
+_WRAPPER_SUFFIXES = ("track-and-run-launcher.py", "track-and-run.sh")
+
+
+def _is_tracked_wrapper(cmd: str) -> bool:
+    if "FT_AGENT_CONV_ID=" not in cmd:
+        return False
+    return any(suffix in cmd for suffix in _WRAPPER_SUFFIXES)
+
+
 def _unwrap_once(cmd):
-    if "FT_AGENT_CONV_ID=" not in cmd or "track-and-run.sh" not in cmd:
+    if not _is_tracked_wrapper(cmd):
         return cmd
     try:
         tokens = shlex.split(cmd, posix=True)
     except ValueError as exc:
         raise UnwrapError("track-and-run wrapper could not be parsed") from exc
     for i, tok in enumerate(tokens):
-        if tok.endswith("track-and-run.sh") and i + 1 < len(tokens):
+        if any(tok.endswith(suffix) for suffix in _WRAPPER_SUFFIXES) and i + 1 < len(tokens):
             try:
                 inner = base64.b64decode(tokens[i + 1], validate=True).decode()
             except Exception as exc:
@@ -39,7 +49,7 @@ def unwrap_command(cmd):
     seen = 0
     if not cmd.lstrip().startswith("FT_AGENT_CONV_ID="):
         return cmd
-    while "FT_AGENT_CONV_ID=" in cmd and "track-and-run.sh" in cmd:
+    while _is_tracked_wrapper(cmd):
         cmd = _unwrap_once(cmd)
         seen += 1
         if seen > 4:

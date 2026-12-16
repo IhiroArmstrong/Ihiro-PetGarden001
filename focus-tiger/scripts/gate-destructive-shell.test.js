@@ -78,10 +78,10 @@ function wrapTracked(inner) {
 import json, base64, sys
 inner = sys.argv[1]
 b64 = base64.b64encode(inner.encode()).decode()
-print("FT_AGENT_CONV_ID=%s FT_AGENT_TRACK_ROOT=%s /bin/bash %s %s" % (
+print("FT_AGENT_CONV_ID=%s FT_AGENT_TRACK_ROOT=%s python3 %s %s" % (
     json.dumps("cid"),
     json.dumps("/tmp/session-tails"),
-    json.dumps("/repo/.cursor/hooks/track-and-run.sh"),
+    json.dumps("/repo/.cursor/hooks/track-and-run-launcher.py"),
     json.dumps(b64),
 ))
 `;
@@ -107,7 +107,27 @@ describe('gate-destructive-shell track-and-run payload', () => {
 
   it('asks when the wrapper payload cannot be decoded', () => {
     const broken =
-      'FT_AGENT_CONV_ID="cid" FT_AGENT_TRACK_ROOT="/tmp" /bin/bash "/repo/.cursor/hooks/track-and-run.sh" "!!!!"';
+      'FT_AGENT_CONV_ID="cid" FT_AGENT_TRACK_ROOT="/tmp" python3 "/repo/.cursor/hooks/track-and-run-launcher.py" "!!!!"';
     assert.equal(classify(broken), 'ask');
+  });
+
+  it('still unwraps the legacy bash track-and-run wrapper', () => {
+    const legacyScript = `
+import json, base64, sys
+inner = sys.argv[1]
+b64 = base64.b64encode(inner.encode()).decode()
+print("FT_AGENT_CONV_ID=%s FT_AGENT_TRACK_ROOT=%s /bin/bash %s %s" % (
+    json.dumps("cid"),
+    json.dumps("/tmp/session-tails"),
+    json.dumps("/repo/.cursor/hooks/track-and-run.sh"),
+    json.dumps(b64),
+))
+`;
+    const wrapped = execFileSync(
+      'python3',
+      ['-c', legacyScript, 'git push --force origin HEAD'],
+      { encoding: 'utf8' }
+    ).trim();
+    assert.equal(classify(wrapped), 'ask');
   });
 });
