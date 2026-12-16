@@ -35,6 +35,7 @@ import {
   isEmailJourneyAddressValid
 } from '../core/practiceBackup/emailJourneyRestoreStatus.js';
 import { maskEmailForAccount } from '../core/practiceBackup/maskEmailForAccount.js';
+import { notifyPracticeAccountChanged } from './homeLayoutV2TopBar.js';
 
 const STYLE_ID = 'email-journey-restore-panel-ui-v1';
 const FADE_MS = 220;
@@ -55,6 +56,8 @@ export class EmailJourneyRestorePanelUI {
     this._open = false;
     this._busy = false;
     this._step = 'email';
+    /** @type {boolean} show code field on Account only while Delete cloud copy waits for a fresh OTP */
+    this._awaitingDeleteCode = false;
 
     this.root = createGlassCard({
       id: 'email-journey-restore-panel',
@@ -261,7 +264,11 @@ export class EmailJourneyRestorePanelUI {
     this.privacyEl.hidden = true;
     this.emailInput.hidden = accountStep;
     this.emailInput.readOnly = codeStep;
-    this.codeInput.hidden = emailStep;
+    const showCode = codeStep || (accountStep && this._awaitingDeleteCode);
+    this.codeInput.hidden = !showCode;
+    if (accountStep && !this._awaitingDeleteCode) {
+      this.codeInput.value = '';
+    }
     this.footConsentEl.hidden = !emailStep;
     this.sendCodeBtn.hidden = !emailStep;
     this.changeEmailBtn.hidden = !codeStep;
@@ -307,6 +314,7 @@ export class EmailJourneyRestorePanelUI {
   _onChangeEmail() {
     if (this._busy) return;
     this._step = 'email';
+    this._awaitingDeleteCode = false;
     this.codeInput.value = '';
     this.emailInput.readOnly = false;
     this._refreshBound();
@@ -379,6 +387,8 @@ export class EmailJourneyRestorePanelUI {
         return;
       }
       await flushPracticeBackupUpload({ storage: this._storage, force: true });
+      this._awaitingDeleteCode = false;
+      this.codeInput.value = '';
       this._setFormStatus(
         pulled.merged
           ? 'EMAIL_JOURNEY_STATUS_MERGED'
@@ -386,6 +396,7 @@ export class EmailJourneyRestorePanelUI {
         'ok'
       );
       this._refreshBound();
+      notifyPracticeAccountChanged();
     } catch (err) {
       this._setFormStatus(emailJourneyStatusKeyForError(err), 'error');
     } finally {
@@ -397,10 +408,12 @@ export class EmailJourneyRestorePanelUI {
     if (this._busy) return;
     clearPracticeBackupOptIn(this._storage);
     this._step = 'email';
+    this._awaitingDeleteCode = false;
     this.codeInput.value = '';
     this.emailInput.readOnly = false;
     this._refreshBound();
     this._setFormStatus('EMAIL_JOURNEY_STATUS_SIGNED_OUT', 'ok');
+    notifyPracticeAccountChanged();
   }
 
   async _onDeleteCloud() {
@@ -415,6 +428,8 @@ export class EmailJourneyRestorePanelUI {
           readPracticeBackupOptIn(this._storage).email ||
           '';
         await requestPracticeBackupOtp(email);
+        this._awaitingDeleteCode = true;
+        this._refreshBound();
         this._setFormStatus('EMAIL_JOURNEY_STATUS_SENT', 'ok');
       } catch (err) {
         this._setFormStatus(emailJourneyStatusKeyForError(err), 'error');
@@ -432,8 +447,11 @@ export class EmailJourneyRestorePanelUI {
       if (!result.ok) throw Object.assign(new Error(result.reason || 'fail'), {
         reason: result.reason
       });
+      this._awaitingDeleteCode = false;
+      this.codeInput.value = '';
       this._setFormStatus('EMAIL_JOURNEY_STATUS_DELETED', 'ok');
       this._refreshBound();
+      notifyPracticeAccountChanged();
     } catch (err) {
       this._setFormStatus(emailJourneyStatusKeyForError(err), 'error');
     } finally {

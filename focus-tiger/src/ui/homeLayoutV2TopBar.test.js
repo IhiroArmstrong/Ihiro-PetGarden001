@@ -71,7 +71,17 @@ describe('home layout v2 top bar source', () => {
     assert.doesNotMatch(src, /appendChild\(soundBtn\)/);
   });
 
-  it('shows the unread dot on the toggle only while collapsed', () => {
+  it('repaints Sign in on same-tab practice account changes', () => {
+    assert.match(src, /PRACTICE_ACCOUNT_CHANGED_EVENT/);
+    assert.match(src, /focus-tiger:practice-account-changed/);
+    assert.match(src, /export function notifyPracticeAccountChanged/);
+    assert.match(
+      src,
+      /addEventListener\?\.\(PRACTICE_ACCOUNT_CHANGED_EVENT,/
+    );
+  });
+
+    it('shows the unread dot on the toggle only while collapsed', () => {
     assert.match(
       src,
       /:not\(\.ft-home-v2-topbar-expanded\) \.ft-home-v2-topbar__toggle\.is-unread::after/
