@@ -36,12 +36,7 @@ schedulePracticeBackupUpload({ storage });
 
 ## 修复
 
-`commitPendingJourneyDraft` 改为与 Idle flush 相同的短路径：
-
-- `debounceMs: PRACTICE_BACKUP_IDLE_FLUSH_MS`（约 2.5s）
-- `forceSoon: true`
-
-最小改动，只动 `focus-tiger/src/main.js` 这一处调度。
+`commitPendingJourneyDraft` 调用 `schedulePracticeBackupUploadAfterJourneyCommit`（`practiceBackupSync.js`），与 Idle flush 相同短路径：约 2.5s debounce + `forceSoon`。`main.js` 只保留一行调用（B1 行数闸）。
 
 ## 本地验证
 

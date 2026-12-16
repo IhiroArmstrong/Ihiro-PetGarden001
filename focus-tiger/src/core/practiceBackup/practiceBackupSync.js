@@ -235,6 +235,15 @@ export function schedulePracticeBackupUpload(opts = {}) {
   }, debounceMs);
 }
 
+/** Journey commit while already Idle: idle debounce + forceSoon (not 10min default). */
+export function schedulePracticeBackupUploadAfterJourneyCommit(storage) {
+  schedulePracticeBackupUpload({
+    storage,
+    debounceMs: PRACTICE_BACKUP_IDLE_FLUSH_MS,
+    forceSoon: true
+  });
+}
+
 /**
  * @param {object} [opts]
  * @param {Storage | null} [opts.storage]
