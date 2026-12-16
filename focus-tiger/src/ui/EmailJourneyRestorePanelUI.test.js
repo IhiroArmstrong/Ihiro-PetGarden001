@@ -45,3 +45,20 @@ test('hidden step inputs stay off-screen (display:block must not beat [hidden])'
     /\.email-journey-restore-panel__input\[hidden\][\s\S]*?display:\s*none/
   );
 });
+
+test('Account step hides and clears OTP; same-tab top bar refresh; delete can re-show code', () => {
+  assert.match(src, /notifyPracticeAccountChanged/);
+  assert.match(src, /_awaitingDeleteCode/);
+  assert.match(src, /const showCode = codeStep \|\| \(accountStep && this\._awaitingDeleteCode\)/);
+  assert.match(src, /this\.codeInput\.hidden = !showCode/);
+  assert.match(
+    src,
+    /if \(accountStep && !this\._awaitingDeleteCode\)[\s\S]*?this\.codeInput\.value = ''/
+  );
+  // Login leftover must not be kept for Delete cloud copy; empty code still requests a fresh OTP.
+  assert.match(src, /async _onDeleteCloud\(\)[\s\S]*?const code = this\.codeInput\.value\.trim\(\)/);
+  assert.match(
+    src,
+    /await requestPracticeBackupOtp\(email\);[\s\S]*?this\._awaitingDeleteCode = true/
+  );
+});
