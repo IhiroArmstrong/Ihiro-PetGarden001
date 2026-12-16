@@ -42,7 +42,18 @@
     "CUSTOM_RITUALS_FIELD_INTERVAL_BELL": "Interval bell (sec)",
     "CUSTOM_RITUALS_BELL_ROLE_OPEN": "Opening bell",
     "CUSTOM_RITUALS_BELL_ROLE_INTERVAL": "Interval bell",
-    "CUSTOM_RITUALS_BELL_ROLE_CLOSE": "Closing bell"
+    "CUSTOM_RITUALS_BELL_ROLE_CLOSE": "Closing bell",
+    "CUSTOM_RITUALS_START": "Begin practice",
+    "CUSTOM_RITUALS_PLAYBACK_LEAVE": "Leave",
+    "CUSTOM_RITUALS_PLAYBACK_CONTINUE": "Continue",
+    "CUSTOM_RITUALS_PLAYBACK_STEP_INDEX": "Step {n} of {total} · {kind}",
+    "CUSTOM_RITUALS_PLAYBACK_PHASE_INHALE": "Inhale · round {round}/{rounds} · {sec}s",
+    "CUSTOM_RITUALS_PLAYBACK_PHASE_HOLD": "Hold · round {round}/{rounds} · {sec}s",
+    "CUSTOM_RITUALS_PLAYBACK_PHASE_EXHALE": "Exhale · round {round}/{rounds} · {sec}s",
+    "CUSTOM_RITUALS_PLAYBACK_PHASE_WAIT": "Wait · round {round}/{rounds} · {sec}s",
+    "CUSTOM_RITUALS_PLAYBACK_SILENCE": "Silence · {sec}s",
+    "CUSTOM_RITUALS_ERR_UNSAVED_START": "Save this practice before starting.",
+    "CUSTOM_RITUALS_ERR_EMPTY_STEPS": "Add at least one step before starting."
   },
   "zh": {
     "MY_PRACTICES_MENU_LABEL": "我的练习",
@@ -87,7 +98,18 @@
     "CUSTOM_RITUALS_FIELD_INTERVAL_BELL": "间隔钟（秒）",
     "CUSTOM_RITUALS_BELL_ROLE_OPEN": "开场钟",
     "CUSTOM_RITUALS_BELL_ROLE_INTERVAL": "间隔钟",
-    "CUSTOM_RITUALS_BELL_ROLE_CLOSE": "收场钟"
+    "CUSTOM_RITUALS_BELL_ROLE_CLOSE": "收场钟",
+    "CUSTOM_RITUALS_START": "开始练",
+    "CUSTOM_RITUALS_PLAYBACK_LEAVE": "离开",
+    "CUSTOM_RITUALS_PLAYBACK_CONTINUE": "继续",
+    "CUSTOM_RITUALS_PLAYBACK_STEP_INDEX": "第 {n} 步 / 共 {total} 步 · {kind}",
+    "CUSTOM_RITUALS_PLAYBACK_PHASE_INHALE": "吸气 · 第 {round}/{rounds} 轮 · {sec} 秒",
+    "CUSTOM_RITUALS_PLAYBACK_PHASE_HOLD": "屏息 · 第 {round}/{rounds} 轮 · {sec} 秒",
+    "CUSTOM_RITUALS_PLAYBACK_PHASE_EXHALE": "呼气 · 第 {round}/{rounds} 轮 · {sec} 秒",
+    "CUSTOM_RITUALS_PLAYBACK_PHASE_WAIT": "等待 · 第 {round}/{rounds} 轮 · {sec} 秒",
+    "CUSTOM_RITUALS_PLAYBACK_SILENCE": "静默 · {sec} 秒",
+    "CUSTOM_RITUALS_ERR_UNSAVED_START": "请先保存再开始练。",
+    "CUSTOM_RITUALS_ERR_EMPTY_STEPS": "至少添加一步才能开始练。"
   },
   "ja": {
     "MY_PRACTICES_MENU_LABEL": "マイ稽古",
@@ -132,6 +154,17 @@
     "CUSTOM_RITUALS_FIELD_INTERVAL_BELL": "間隔の鐘（秒）",
     "CUSTOM_RITUALS_BELL_ROLE_OPEN": "始まりの鐘",
     "CUSTOM_RITUALS_BELL_ROLE_INTERVAL": "間隔の鐘",
-    "CUSTOM_RITUALS_BELL_ROLE_CLOSE": "終わりの鐘"
+    "CUSTOM_RITUALS_BELL_ROLE_CLOSE": "終わりの鐘",
+    "CUSTOM_RITUALS_START": "稽古を始める",
+    "CUSTOM_RITUALS_PLAYBACK_LEAVE": "離れる",
+    "CUSTOM_RITUALS_PLAYBACK_CONTINUE": "続ける",
+    "CUSTOM_RITUALS_PLAYBACK_STEP_INDEX": "ステップ {n} / {total} · {kind}",
+    "CUSTOM_RITUALS_PLAYBACK_PHASE_INHALE": "吸気 · {round}/{rounds} 回目 · {sec}秒",
+    "CUSTOM_RITUALS_PLAYBACK_PHASE_HOLD": "止め · {round}/{rounds} 回目 · {sec}秒",
+    "CUSTOM_RITUALS_PLAYBACK_PHASE_EXHALE": "呼気 · {round}/{rounds} 回目 · {sec}秒",
+    "CUSTOM_RITUALS_PLAYBACK_PHASE_WAIT": "待ち · {round}/{rounds} 回目 · {sec}秒",
+    "CUSTOM_RITUALS_PLAYBACK_SILENCE": "静寂 · {sec}秒",
+    "CUSTOM_RITUALS_ERR_UNSAVED_START": "始める前に保存してください。",
+    "CUSTOM_RITUALS_ERR_EMPTY_STEPS": "始めるにはステップを1つ以上追加してください。"
   }
 }

@@ -1,0 +1,190 @@
+/**
+ * Focus Tiger™ is a product of Twinsology.
+ * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
+ */
+
+import { AMBIENT_TRACK_OFF } from '../../audio/AmbientSoundscapeController.js';
+import { canPlayAmbientTrack } from '../../audio/ambientEntitlement.js';
+import {
+  createCustomRitualPlayback,
+  evaluateCustomRitualStart
+} from './customRitualPlayback.js';
+
+const TICK_MS = 250;
+
+/**
+ * @returns {import('../../audio/AmbientSoundscapeController.js').AmbientSoundscapeController | null}
+ */
+function resolveAmbientHost() {
+  if (typeof window === 'undefined') return null;
+  return (
+    window.__ftAmbientSoundscape ||
+    window.__ambientSoundscape ||
+    null
+  );
+}
+
+/**
+ * @returns {import('../../audio/SessionCueController.js').SessionCueController | null}
+ */
+function resolveCueHost() {
+  if (typeof window === 'undefined') return null;
+  return window.__ftSessionCues || window.__sessionCues || null;
+}
+
+/**
+ * Whole-session ambient: play only when the ritual names a track.
+ * Missing / unplayable ids degrade to silence (no crash, no default fill-in).
+ * @param {string | null} ambientSoundId
+ */
+async function startAmbient(ambientSoundId) {
+  if (!ambientSoundId || ambientSoundId === AMBIENT_TRACK_OFF) return;
+  const ambient = resolveAmbientHost();
+  if (!ambient?.playTrackEphemeral) return;
+  try {
+    if (
+      !canPlayAmbientTrack(ambientSoundId, {
+        storage: ambient._storage
+      })
+    ) {
+      return;
+    }
+    await ambient.playTrackEphemeral(ambientSoundId);
+  } catch {
+    // missing buffer / entitlement → silent
+  }
+}
+
+function stopAmbient() {
+  const ambient = resolveAmbientHost();
+  try {
+    ambient?.stopPlaybackEphemeral?.();
+  } catch {
+    // ignore
+  }
+}
+
+/**
+ * @param {'open' | 'interval' | 'close'} role
+ */
+function playBell(role) {
+  const cues = resolveCueHost();
+  const ambient = resolveAmbientHost();
+  if (!cues) return;
+  try {
+    if (role === 'open') cues.playStart?.({ ambient });
+    else if (role === 'close') cues.playEnd?.({ ambient });
+    else cues.playInterval?.({ ambient });
+  } catch {
+    // missing sample → silent
+  }
+}
+
+function applySittingChrome(active) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.__companionModePicker?.setMicroRitualActive?.(active);
+    window.__companionModePicker?.setIdleChromeVisible?.(!active);
+    if (active) window.__companionModePicker?.hide?.();
+  } catch {
+    // chrome optional
+  }
+  const sit = document.getElementById?.('focus-button');
+  if (sit && 'disabled' in sit) {
+    sit.disabled = active;
+  }
+}
+
+/**
+ * @param {{
+ *   hud: {
+ *     show: (view: object) => void,
+ *     hide: () => void,
+ *     isOpen: () => boolean
+ *   },
+ *   onFinished?: () => void
+ * }} deps
+ */
+export function createCustomRitualPlaybackController(deps) {
+  /** @type {ReturnType<typeof createCustomRitualPlayback> | null} */
+  let session = null;
+  /** @type {ReturnType<typeof setInterval> | null} */
+  let timer = null;
+  let ritualId = null;
+
+  function clearTimer() {
+    if (timer != null) {
+      clearInterval(timer);
+      timer = null;
+    }
+  }
+
+  function finishSession() {
+    clearTimer();
+    stopAmbient();
+    applySittingChrome(false);
+    session = null;
+    ritualId = null;
+    deps.hud.hide();
+    deps.onFinished?.();
+  }
+
+  function paint(view) {
+    deps.hud.show(view);
+  }
+
+  return {
+    isOpen() {
+      return Boolean(session) && deps.hud.isOpen();
+    },
+    /**
+     * @param {import('./customRitualSchema.js').CustomRitual} ritual
+     * @param {{ draft?: boolean }} [opts]
+     * @returns {{ ok: true } | { ok: false, reason: string }}
+     */
+    start(ritual, opts = {}) {
+      const gate = evaluateCustomRitualStart(ritual, opts);
+      if (!gate.ok) return gate;
+      if (session) {
+        session.leave();
+        clearTimer();
+        stopAmbient();
+      }
+      ritualId = ritual.id;
+      applySittingChrome(true);
+      session = createCustomRitualPlayback(ritual, {
+        onBell: playBell,
+        onAdvance: paint,
+        onComplete: (view) => {
+          paint(view);
+          finishSession();
+        },
+        onLeave: () => {
+          finishSession();
+        }
+      });
+      void startAmbient(ritual.ambientSoundId);
+      const view = session.start();
+      paint(view);
+      clearTimer();
+      timer = setInterval(() => {
+        if (!session) return;
+        session.tick();
+      }, TICK_MS);
+      return { ok: true };
+    },
+    continuePrompt() {
+      session?.continuePrompt();
+    },
+    leave() {
+      if (!session) {
+        finishSession();
+        return;
+      }
+      session.leave();
+    },
+    getRitualId() {
+      return ritualId;
+    }
+  };
+}
