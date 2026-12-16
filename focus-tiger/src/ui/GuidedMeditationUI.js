@@ -613,6 +613,13 @@ export class GuidedMeditationUI {
         flex-direction: column;
         gap: 10px;
       }
+      /* 5173 D #7: display:flex above beats the UA [hidden] rule, so the
+         lesson list stayed painted over the prestart prompt / player. */
+      .guided-meditation__list[hidden],
+      .guided-meditation__prestart[hidden],
+      .guided-meditation__player[hidden] {
+        display: none !important;
+      }
       .guided-meditation__prestart-prompt {
         margin: 0 0 10px;
         font-size: 0.95rem;

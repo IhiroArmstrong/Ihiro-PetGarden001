@@ -3171,6 +3171,11 @@ export class ConfideToYinUI {
         gap: 8px;
         flex-wrap: wrap;
       }
+      /* 5173 D #9: display:flex beat [hidden], so Thought Drop Keep / Not now
+         stayed visible after the choice hid this row. */
+      .confide-to-yin__memory-consent-actions[hidden] {
+        display: none !important;
+      }
       .confide-to-yin__chat-consent {
         margin: 0 0 14px;
         padding: 12px 0 0;
