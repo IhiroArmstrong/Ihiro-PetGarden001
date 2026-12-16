@@ -143,7 +143,8 @@ test('recipe_session_started stays gated when analytics opt-in is off', () => {
 test('main sit path reads recipe and still writes duration pref, not recipe, on chip', () => {
   assert.match(mainSrc, /resolveSittingSessionPlan/);
   assert.match(mainSrc, /readRitualRecipe/);
-  assert.match(mainSrc, /startSittingMusic\(\{\s*recipeSoundId: sittingPlan\.soundId/);
+  assert.match(mainSrc, /startSittingMusic\(\)/);
+  assert.doesNotMatch(mainSrc, /recipeSoundId:\s*sittingPlan\.soundId/);
   assert.match(mainSrc, /savePreferredFocusDurationMinutes\(minutes\)/);
   assert.equal(/onDurationSelected:[\s\S]*?writeRitualRecipe/.test(mainSrc), false);
 });

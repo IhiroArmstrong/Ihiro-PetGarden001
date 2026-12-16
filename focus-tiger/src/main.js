@@ -6023,9 +6023,7 @@ async function init() {
     awakenOrchestrator.startSession(companionMode);
     bootAmbientHints.ambientSoundscape.startSession();
     ambientSoundscapeUI.setSessionActive(true);
-    void bootAmbientHints.ambientSoundscape.startSittingMusic({
-      recipeSoundId: sittingPlan.soundId
-    }).then(() => {
+    void bootAmbientHints.ambientSoundscape.startSittingMusic().then(() => {
       ambientSoundscapeUI.renderAfterAudition?.();
       idleChrome.syncMuteVisual({
         musicOn: ambientSoundscapeUI.wantsMusicOn()

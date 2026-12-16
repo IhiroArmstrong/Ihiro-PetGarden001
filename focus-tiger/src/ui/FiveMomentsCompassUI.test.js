@@ -17,3 +17,8 @@ test('Compass moment chips and card buttons have :active press (Z Reflect)', () 
   assert.match(src, /\.five-moments-compass__btn:active/);
   assert.match(src, /\.five-moments-compass__sitting-template:active/);
 });
+
+test('Tune my sitting omits Session sound (5173 #10–13)', () => {
+  assert.doesNotMatch(src, /ritual-recipe-sound/);
+  assert.doesNotMatch(src, /recipeEditSoundRow/);
+});

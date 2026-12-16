@@ -599,12 +599,12 @@ test('startSittingMusic recipeSoundId null matches preferred-Off default path', 
   assert.equal(storage.getItem(AMBIENT_PREF_STORAGE_KEY), prefBefore);
 });
 
-test('startSittingMusic recipeSoundId plays that track without writing ambient-pref', async () => {
+test('startSittingMusic ignores legacy recipe soundId and uses ambient preference', async () => {
   const audio = createMockAudio();
   const storage = createMapStorage();
   storage.setItem(
     AMBIENT_PREF_STORAGE_KEY,
-    JSON.stringify({ enabled: false, trackId: AMBIENT_TRACK_OFF })
+    JSON.stringify({ enabled: true, trackId: 'dreamland' })
   );
   const ctrl = new AmbientSoundscapeController({
     audio,
@@ -613,7 +613,7 @@ test('startSittingMusic recipeSoundId plays that track without writing ambient-p
   });
   const prefBefore = storage.getItem(AMBIENT_PREF_STORAGE_KEY);
   ctrl.startSession();
-  await ctrl.startSittingMusic({ recipeSoundId: 'dreamland' });
+  await ctrl.startSittingMusic();
   assert.equal(ctrl.getTrackId(), 'dreamland');
   assert.equal(storage.getItem(AMBIENT_PREF_STORAGE_KEY), prefBefore);
 });

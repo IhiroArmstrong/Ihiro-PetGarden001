@@ -14,7 +14,8 @@ describe('outsideDismissGuard soundscape (11/27 row 3)', () => {
         if (
           sel === '#ambient-soundscape' ||
           sel === '.ambient-soundscape__mute' ||
-          sel === '#ft-narrow-mute-btn'
+          sel === '#ft-narrow-mute-btn' ||
+          sel === '[data-testid="ft-home-v2-topbar-sound"]'
         ) {
           return note;
         }

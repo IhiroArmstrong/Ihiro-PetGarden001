@@ -62,5 +62,6 @@ export function shouldIgnoreOutsideDismissTarget(target) {
   if (el.closest('#ambient-soundscape')) return true;
   if (el.closest('.ambient-soundscape__mute')) return true;
   if (el.closest('#ft-narrow-mute-btn')) return true;
+  if (el.closest('[data-testid="ft-home-v2-topbar-sound"]')) return true;
   return false;
 }
