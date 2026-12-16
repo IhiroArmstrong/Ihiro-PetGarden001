@@ -38,10 +38,13 @@ describe('lotusPondMath thresholds', () => {
   it('later blooms use the longer step through the ring cap', () => {
     assert.equal(thresholdMinutesForBloom(6), 170);
     assert.equal(thresholdMinutesForBloom(12), 440);
-    assert.equal(thresholdMinutesForBloom(13), 440);
+    assert.equal(thresholdMinutesForBloom(13), 485);
+    assert.equal(thresholdMinutesForBloom(14), 530);
+    assert.equal(thresholdMinutesForBloom(15), 575);
+    assert.equal(thresholdMinutesForBloom(16), 575);
   });
 
-  it('visible count caps at 12 even when minutes keep growing', () => {
+  it('visible count caps at 15 even when minutes keep growing', () => {
     assert.equal(bloomCountForMinutes(0), 0);
     assert.equal(bloomCountForMinutes(24), 0);
     assert.equal(bloomCountForMinutes(25), 1);
@@ -49,14 +52,20 @@ describe('lotusPondMath thresholds', () => {
     assert.equal(bloomCountForMinutes(50), 2);
     assert.equal(bloomCountForMinutes(439), 11);
     assert.equal(bloomCountForMinutes(440), 12);
-    assert.equal(bloomCountForMinutes(10_000), 12);
+    assert.equal(bloomCountForMinutes(484), 12);
+    assert.equal(bloomCountForMinutes(485), 13);
+    assert.equal(bloomCountForMinutes(530), 14);
+    assert.equal(bloomCountForMinutes(574), 14);
+    assert.equal(bloomCountForMinutes(575), 15);
+    assert.equal(bloomCountForMinutes(10_000), 15);
   });
 
   it('newBloomIndices is the 0-based half-open range, capped', () => {
     assert.deepEqual(newBloomIndices(0, 1), [0]);
     assert.deepEqual(newBloomIndices(11, 12), [11]);
-    assert.deepEqual(newBloomIndices(12, 12), []);
-    assert.deepEqual(newBloomIndices(12, 20), []);
+    assert.deepEqual(newBloomIndices(12, 15), [12, 13, 14]);
+    assert.deepEqual(newBloomIndices(15, 15), []);
+    assert.deepEqual(newBloomIndices(15, 20), []);
     assert.deepEqual(newBloomIndices(9, 12), [9, 10, 11]);
   });
 });
@@ -69,16 +78,18 @@ describe('lotusPondMath QA seed minutes', () => {
     assert.equal(bloomCountForMinutes(49), 1);
     assert.equal(minutesToSeedQaBloomCount(11), 439);
     assert.equal(bloomCountForMinutes(439), 11);
+    assert.equal(minutesToSeedQaBloomCount(12), 484);
+    assert.equal(bloomCountForMinutes(minutesToSeedQaBloomCount(12)), 12);
     assert.equal(
-      minutesToSeedQaBloomCount(12),
+      minutesToSeedQaBloomCount(15),
       thresholdMinutesForBloom(LOTUS_POND_RING_CAPACITY)
     );
-    assert.equal(bloomCountForMinutes(minutesToSeedQaBloomCount(12)), 12);
+    assert.equal(bloomCountForMinutes(minutesToSeedQaBloomCount(15)), 15);
   });
 
   it('keeps first-bloom / ring constants as the documented initial values', () => {
     assert.equal(LOTUS_POND_FIRST_BLOOM_MINUTES, 25);
-    assert.equal(LOTUS_POND_RING_CAPACITY, 12);
+    assert.equal(LOTUS_POND_RING_CAPACITY, 15);
   });
 });
 
@@ -144,11 +155,13 @@ describe('lotusPondMath spiral slots', () => {
     }
   });
 
-  it('fourth bloom (index 3) sits in the right gap, not bottom center', () => {
+  // Retired Idle spiral (blooms now live in the Where you are row). With cap 15 the
+  // 12-angle table no longer applies, so equal spacing puts index 3 at leftPct 67.
+  it('fourth bloom (index 3) sits on the right, not bottom center', () => {
     const slot = spiralSlotForBloomIndex(3);
     const { originLeftPct } = LOTUS_POND_SPIRAL;
     assert.ok(
-      slot.leftPct > originLeftPct + 20,
+      slot.leftPct > originLeftPct + 14,
       `fourth bloom should be on the right (leftPct=${slot.leftPct})`
     );
     assert.ok(

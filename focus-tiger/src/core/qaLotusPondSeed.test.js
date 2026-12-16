@@ -30,7 +30,8 @@ describe('qaLotusPondSeed', () => {
     assert.equal(parseQaLotusBlooms('?qaLotusBlooms=0'), 0);
     assert.equal(parseQaLotusBlooms('?qaLotusBlooms=11'), 11);
     assert.equal(parseQaLotusBlooms('?qaLotusBlooms=11.9'), 11);
-    assert.equal(parseQaLotusBlooms('?qaLotusBlooms=99'), 12);
+    assert.equal(parseQaLotusBlooms('?qaLotusBlooms=15'), 15);
+    assert.equal(parseQaLotusBlooms('?qaLotusBlooms=99'), 15);
   });
 
   it('writes lifetime minutes so N blooms show and N+1 can birth', () => {

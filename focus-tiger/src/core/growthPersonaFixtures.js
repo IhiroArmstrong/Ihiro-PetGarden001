@@ -89,7 +89,7 @@ export const GARDEN_PERSONA_FIXTURES = Object.freeze([
     expectations: Object.freeze({
       score: 4,
       mustardUnlocked: false,
-      visibleBloomCount: 12,
+      visibleBloomCount: 15,
       freeBadgeCount: 2
     })
   }),
@@ -105,7 +105,7 @@ export const GARDEN_PERSONA_FIXTURES = Object.freeze([
     expectations: Object.freeze({
       score: 4,
       mustardUnlocked: false,
-      visibleBloomCount: 12,
+      visibleBloomCount: 15,
       freeBadgeCount: 2
     })
   }),
@@ -121,14 +121,14 @@ export const GARDEN_PERSONA_FIXTURES = Object.freeze([
     expectations: Object.freeze({
       score: 24,
       mustardUnlocked: true,
-      visibleBloomCount: 12,
+      visibleBloomCount: 15,
       freeBadgeCount: 9
     })
   }),
   Object.freeze({
     id: 'rolling-veteran',
     label: '断续型老用户',
-    intent: '窗口内 30 天 + 高终身分钟 — 分钟不倒退，池满 12 朵封顶',
+    intent: '窗口内 30 天 + 高终身分钟 — 分钟不倒退，池满 15 朵封顶',
     seed: Object.freeze({
       practiceDayCount: 30,
       lifetimeMinutes: 5000,
@@ -137,7 +137,7 @@ export const GARDEN_PERSONA_FIXTURES = Object.freeze([
     expectations: Object.freeze({
       score: 113,
       mustardUnlocked: true,
-      visibleBloomCount: 12,
+      visibleBloomCount: 15,
       freeBadgeCount: 9
     })
   }),

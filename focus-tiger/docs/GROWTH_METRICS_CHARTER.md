@@ -71,10 +71,10 @@ Before changing any growth formula or adding a cumulative consumer:
 | id | label | intent | score | mustard | blooms | badges |
 |---|---|---|---:|---|---:|---:|
 | `steady-light` | 坚持型轻练习者 | 每天 Honesty 5 分钟 ×21 天 — 应能开芥子印（奖励常回来） | 22 | yes | 4 | 8 |
-| `single-binge` | 单次爆肝型 | 一天坐 10 小时 — 不应单日接近芥子 unlock 线（防 binge 刷分） | 4 | no | 12 | 2 |
-| `single-binge-extreme` | 极端单次爆肝型 | 一天 24 小时不间断 — 封顶后不得越过芥子 unlock 线 | 4 | no | 12 | 2 |
-| `deep-weekly` | 深度冥想型 | 12 个练习日 × 每次 60 分钟 — 莲花开得快，score 也达标 | 24 | yes | 12 | 9 |
-| `rolling-veteran` | 断续型老用户 | 窗口内 30 天 + 高终身分钟 — 分钟不倒退，池满 12 朵封顶 | 113 | yes | 12 | 9 |
+| `single-binge` | 单次爆肝型 | 一天坐 10 小时 — 不应单日接近芥子 unlock 线（防 binge 刷分） | 4 | no | 15 | 2 |
+| `single-binge-extreme` | 极端单次爆肝型 | 一天 24 小时不间断 — 封顶后不得越过芥子 unlock 线 | 4 | no | 15 | 2 |
+| `deep-weekly` | 深度冥想型 | 12 个练习日 × 每次 60 分钟 — 莲花开得快，score 也达标 | 24 | yes | 15 | 9 |
+| `rolling-veteran` | 断续型老用户 | 窗口内 30 天 + 高终身分钟 — 分钟不倒退，池满 15 朵封顶 | 113 | yes | 15 | 9 |
 | `qa-mustard-shortcut` | QA · 芥子印正确播种 | qaSeedStreak=21（只写 practice-days）→ score=21，可测纪念印 | 21 | yes | 0 | 8 |
 | `qa-seed-streak-15-legacy` | QA · 旧文档陷阱（Batch 2 后失效） | qaSeedStreak=15 不写 lotus — score=15，不得再当芥子印捷径 | 15 | no | 0 | 6 |
 | `milestone-streak-7` | 连续 7 天 · MilestoneGlow | 6 个连续练习日 + 今日达标 → streak-7 节点可 claim | 8 | no | 5 | 3 |
