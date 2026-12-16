@@ -469,6 +469,13 @@ export class FocusCoinsPanelUI {
     this.root.style.removeProperty('overflow');
     this.root.style.removeProperty('position');
     this.root.style.removeProperty('z-index');
+    // 5173 D #8: idle suppression leaves pointer-events:none !important, and
+    // glass-card drag leaves right/bottom:auto; clear them so a reopened
+    // panel returns to its stylesheet (right-side) place and takes clicks.
+    this.root.style.removeProperty('pointer-events');
+    this.root.style.removeProperty('right');
+    this.root.style.removeProperty('bottom');
+    this.root.style.removeProperty('inset');
     this.root.style.removeProperty('backdrop-filter');
     this.root.style.removeProperty('-webkit-backdrop-filter');
     this.root.querySelectorAll('img').forEach((img) => {
@@ -1273,6 +1280,11 @@ export class FocusCoinsPanelUI {
       }
       .yin-coin-panel__thumb-img--pending {
         filter: brightness(0.42) saturate(0.65);
+      }
+      /* 5173 D #8: the detail layer is display:flex, which beat [hidden]
+         and covered the title and list on first open. */
+      .yin-coin-panel__detail[hidden] {
+        display: none !important;
       }
       .yin-coin-panel__detail {
         position: absolute;
