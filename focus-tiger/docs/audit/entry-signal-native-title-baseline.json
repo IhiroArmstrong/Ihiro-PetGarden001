@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-15",
+  "updated": "2026-12-16",
   "note": "Purpose native title assignments grandfathered until L5 migration.",
   "titleViolations": [
     "src/core/idleChromeOrchestration.js:396:btn.title = translate('ritual.menu_locked');",

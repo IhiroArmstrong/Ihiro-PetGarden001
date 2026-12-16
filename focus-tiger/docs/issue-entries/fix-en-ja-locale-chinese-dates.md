@@ -13,7 +13,7 @@ updated: 2026-12-16
 - `intlLocaleFromProductLocale`：en→en-US，ja→ja-JP（对齐 practiceBackupWhereCopy / formatQuietLineFooterDate）。
 - `presenceHumanTime.js` + `PresenceSignalsPanelUI`：行日期与展开精确时间传入产品 `getLocale()`。单测锁英文无「周/周五」汉字；日语不用「周五」。
 - Art Collection 拥有日期：当前 develop 上已无 `navigator.language` / `formatYinArtOwnedDate`；选中作品卡脚走 `formatQuietLineFooterDate(…, getLocale())`。本刀未再改 Art 面板。
-- 托盘 / Mac 应用菜单里产品自写项：`productLocalePolicy` 存 userData；renderer 开机与 `onLocaleChange` 调 `desktopShell.setProductLocale`；不再用 OS 中文。系统 role（About / Quit / Edit）仍跟 OS——Electron 限制，回报注明。
+- 托盘 / Mac 应用菜单里产品自写项：`productLocalePolicy` 存 userData；`desktopProductLocaleSync.js` 在开机与 `onLocaleChange` 调 `desktopShell.setProductLocale`；不再用 OS 中文。系统 role（About / Quit / Edit）仍跟 OS——Electron 限制，回报注明。
 
 ## 不要改（已遵守）
 

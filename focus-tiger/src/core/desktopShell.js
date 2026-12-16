@@ -109,3 +109,5 @@ export function bindDesktopShellAttention(signals, shell = getDesktopShellBridge
   }
   return typeof unsub === 'function' ? unsub : () => {};
 }
+
+export { wireDesktopProductLocaleSync } from './desktopProductLocaleSync.js';

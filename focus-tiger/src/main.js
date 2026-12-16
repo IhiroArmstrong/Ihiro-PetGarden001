@@ -483,7 +483,7 @@ import {
   pickPresenceWhisperKey,
   selectPresenceEndConsumers
 } from './core/sessionPresenceConsumers.js';
-import { bindDesktopShellAttention, getDesktopShellBridge, isDesktopShellRuntime } from './core/desktopShell.js';
+import { bindDesktopShellAttention, getDesktopShellBridge, isDesktopShellRuntime, wireDesktopProductLocaleSync } from './core/desktopShell.js';
 import { attachDesktopShellDeepLinks } from './core/desktopShellDeepLinks.js';
 import { applyDesktopShellTypographyClass } from './core/desktopSystemTypography.js';
 import { bindElectronIdleContextMenu } from './core/electronIdleContextMenu.js';
@@ -799,27 +799,11 @@ function showDevLabToast(message, durationMs = 8000) {
 async function init() {
   ensureOverlayEscapeListener();
   applyDesktopShellTypographyClass();
-  /** Keep Electron tray / Mac app menu on the product locale (not OS). */
-  function syncDesktopProductLocale(locale = getLocale()) {
-    try {
-      const shell = typeof window !== 'undefined' ? window.desktopShell : null;
-      if (shell && typeof shell.setProductLocale === 'function') {
-        void shell.setProductLocale(locale);
-      }
-    } catch {
-      /* web / missing bridge */
-    }
-  }
-
   // Locale before UI: restore ready preference (default en).
   bootLocaleFromPreference();
-  syncDesktopProductLocale(getLocale());
-  onLocaleChange((locale) => {
-    syncDesktopProductLocale(locale);
-  });
-  migrateColdStartGoalOptionsSeen(
-    typeof localStorage !== 'undefined' ? localStorage : null
-  );
+  // Electron tray / app menu locale (not OS).
+  wireDesktopProductLocaleSync({ getLocale, onLocaleChange });
+  migrateColdStartGoalOptionsSeen(typeof localStorage !== 'undefined' ? localStorage : null);
   // Taste overlay: do NOT fetch here — races `spritePlayer.preload()` and
   // Arrival/Honesty 1s CapCut (RB-20260820-L330). Kick after sprites + welcome/idle.
 
