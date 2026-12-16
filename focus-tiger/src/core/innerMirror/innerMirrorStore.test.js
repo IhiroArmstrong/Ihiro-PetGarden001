@@ -62,18 +62,9 @@ describe('innerMirror store', () => {
     assert.match(ui, /inner-mirror-weekly-open/);
   });
 
-  it('hides Leave when the freeze switch is off', () => {
+  it('shows Leave on wide non-crisis desktop when mounted; hides narrow or crisis', () => {
     assert.equal(
       shouldShowInnerMirrorLeave({
-        locale: 'en',
-        widthPx: 1200,
-        crisis: false
-      }),
-      false
-    );
-    assert.equal(
-      shouldShowInnerMirrorLeave({
-        mountEnabled: true,
         locale: 'en',
         widthPx: 1200,
         crisis: false
@@ -82,17 +73,34 @@ describe('innerMirror store', () => {
     );
     assert.equal(
       shouldShowInnerMirrorLeave({
-        mountEnabled: true,
-        locale: 'ja',
-        widthPx: 1200
+        mountEnabled: false,
+        locale: 'en',
+        widthPx: 1200,
+        crisis: false
       }),
       false
     );
     assert.equal(
       shouldShowInnerMirrorLeave({
-        mountEnabled: true,
+        locale: 'ja',
+        widthPx: 1200,
+        crisis: false
+      }),
+      true
+    );
+    assert.equal(
+      shouldShowInnerMirrorLeave({
         locale: 'en',
-        widthPx: 375
+        widthPx: 375,
+        crisis: false
+      }),
+      false
+    );
+    assert.equal(
+      shouldShowInnerMirrorLeave({
+        locale: 'en',
+        widthPx: 1200,
+        crisis: true
       }),
       false
     );

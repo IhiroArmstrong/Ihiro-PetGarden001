@@ -26,13 +26,13 @@ test('safety copy is human-ok; web product mount off; Electron mount on by runti
   assert.equal(resolveConfideProductMountEnabled({ isDesktopShell: true }), true);
   assert.equal(isConfideLocaleAllowed('en'), true);
   assert.equal(isConfideLocaleAllowed('zh'), true);
-  assert.equal(isConfideLocaleAllowed('ja'), false);
+  assert.equal(isConfideLocaleAllowed('ja'), true);
   assert.equal(isConfideUserVisible({ locale: 'en', isDesktopShell: false }), false);
   assert.equal(isConfideUserVisible({ locale: 'en', isDesktopShell: true }), true);
-  assert.equal(isConfideUserVisible({ locale: 'ja', isDesktopShell: true }), false);
+  assert.equal(isConfideUserVisible({ locale: 'ja', isDesktopShell: true }), true);
 });
 
-test('user-visible requires mountEnabled AND safety ok AND non-ja locale', () => {
+test('user-visible requires mountEnabled AND safety ok AND allowed locale', () => {
   assert.equal(
     isConfideUserVisible({
       safetyOk: () => true,
@@ -63,7 +63,7 @@ test('user-visible requires mountEnabled AND safety ok AND non-ja locale', () =>
       mountEnabled: true,
       locale: 'ja'
     }),
-    false
+    true
   );
 });
 
@@ -85,7 +85,7 @@ test('chrome stage: only idle allowed', () => {
   assert.equal(isConfideChromeStageAllowed('bridge'), false);
 });
 
-test('canOpenConfidePanel: web blocks without harness; Electron opens; Japanese never', () => {
+test('canOpenConfidePanel: web blocks without harness; Electron opens for en and ja', () => {
   assert.equal(
     canOpenConfidePanel({
       search: '',
@@ -111,7 +111,7 @@ test('canOpenConfidePanel: web blocks without harness; Electron opens; Japanese 
       locale: 'ja',
       isDesktopShell: true
     }),
-    false
+    true
   );
   assert.equal(
     canOpenConfidePanel({
@@ -121,7 +121,7 @@ test('canOpenConfidePanel: web blocks without harness; Electron opens; Japanese 
       qaHarnessAllowed: true,
       isDesktopShell: false
     }),
-    false
+    true
   );
   assert.equal(
     canOpenConfidePanel({
@@ -218,7 +218,7 @@ test('ear chrome visibility matches canOpen (no dead click)', () => {
       locale: 'ja',
       isDesktopShell: true
     }),
-    false
+    true
   );
   assert.equal(
     shouldShowConfideEarChrome({

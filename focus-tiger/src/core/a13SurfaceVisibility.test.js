@@ -26,7 +26,13 @@ describe('shouldAssertA13SurfaceVisible', () => {
       }),
       true
     )
-    assert.equal(shouldAssertA13SurfaceVisible(confide, { locale: 'ja' }), false)
+    assert.equal(
+      shouldAssertA13SurfaceVisible(confide, {
+        locale: 'ja',
+        isDesktopShell: true
+      }),
+      true
+    )
   })
 
   it('does not require the card when mount is off and harness is absent', () => {
@@ -63,7 +69,7 @@ describe('shouldAssertA13SurfaceVisible', () => {
         mountEnabled: true,
         locale: 'ja'
       }),
-      false
+      true
     )
   })
 

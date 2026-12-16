@@ -4,13 +4,12 @@
  */
 
 import { CONFIDE_NARROW_MAX_PX } from '../confideDockPlacement.js';
-import { isConfideLocaleAllowed } from '../confide/confideUserVisibilityGate.js';
 
 /**
  * Freeze switch for the Leave button. 12/4 red or freeze-week red → keep false.
  * Flip only after data-plane tests are green.
  */
-export const INNER_MIRROR_LEAVE_MOUNTED = false;
+export const INNER_MIRROR_LEAVE_MOUNTED = true;
 
 export const INNER_MIRROR_LEAVE_ENV = 'FT_INNER_MIRROR_LEAVE';
 
@@ -32,7 +31,7 @@ export function isInnerMirrorLeaveMounted(opts = {}) {
 }
 
 /**
- * Leave chrome: mounted + wide desktop + non-ja + not crisis.
+ * Leave chrome: mounted + wide desktop + not crisis.
  * @param {{
  *   mountEnabled?: boolean,
  *   locale?: string,
@@ -43,7 +42,6 @@ export function isInnerMirrorLeaveMounted(opts = {}) {
 export function shouldShowInnerMirrorLeave(opts = {}) {
   if (opts.crisis === true) return false;
   if (!isInnerMirrorLeaveMounted(opts)) return false;
-  if (!isConfideLocaleAllowed(opts.locale)) return false;
   const width = Number(opts.widthPx);
   if (!Number.isFinite(width) || width <= CONFIDE_NARROW_MAX_PX) return false;
   return true;
