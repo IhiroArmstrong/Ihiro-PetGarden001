@@ -4327,7 +4327,14 @@ async function init() {
       insightSpark: hasOpenedInsightSparkToday({ storage })
     });
     pendingJourneyDraft = null;
-    schedulePracticeBackupUpload({ storage });
+    // Session end often lands while already Idle (micro-ritual never left Idle;
+    // timed Sit set Idle before Reflection). Default 10min debounce would replace
+    // any Idle/busy forceSoon retry and leave put pending past a 1min wait.
+    schedulePracticeBackupUpload({
+      storage,
+      debounceMs: PRACTICE_BACKUP_IDLE_FLUSH_MS,
+      forceSoon: true
+    });
   }
 
   const sessionEndFlowCancelPending = sessionEndFlow.cancelPending.bind(
