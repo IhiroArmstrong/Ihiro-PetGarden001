@@ -78,7 +78,7 @@ async function expectRegionsClearOfSpriteStage(page, regionIds) {
 
 test.describe('home layout v2 Phase 1d sprite yield + Support', () => {
   test('v2 off: legacy shell unchanged (no v2 body class)', async ({ page }) => {
-    await openFreshProductShell(page);
+    await openFreshProductShell(page, { query: { homeLayout: 'off' } });
     await dismissColdStartOverlay(page);
     await expect(page.locator('body')).not.toHaveClass(/ft-home-layout-v2/);
   });
