@@ -124,6 +124,12 @@
 | **P1** · **T107** | 按体验选下一练 | **已合 develop** · #1988 | 允许更积极。人工验收并入下次批量。口令「按 T107 Brief 开工」**不执行**。见 [`task-t107-adaptive-next-practice.md`](./task-briefs/task-t107-adaptive-next-practice.md) |
 | **P1** · **T108** | 统一成长状态 + 授权目标 | **已合 develop** · #1909 | Brief 书面点头已有（PO 2026-11-27）。人工验收仍待勾（#1909 测试计划 Manual 项未勾）。勿重开实现。见 [`task-t108-growth-state-and-goals.md`](./task-briefs/task-t108-growth-state-and-goals.md) |
 | **可选** · **T111** | 冒烟每文件新开 Chromium | **排队中** · Brief 已锁 · **12/8 前不执行** | 人话：每个冒烟文件换一条新浏览器。证据 [`smoke-same-process-chromium-hang.md`](./audit/findings/2026-12-06/smoke-same-process-chromium-hang.md)。**不是** #1986 重试。见 [`task-t111-smoke-per-file-chromium.md`](./task-briefs/task-t111-smoke-per-file-chromium.md) |
+| **P2** · **T112** | 站内通知中心 Brief | **排队中** · #2007 Brief 已合 · **未点验** | 人话：通知中心与 H-94 口径 SSOT。≠已验。实现走 T113 |
+| **P2** · **T113** | 收件箱、事件接线、发版入站 | **已合 develop** · #2010 · #2013 · #2014 · **已进版本待点验** | 人话：站内收件箱与发版消息。**≠已验** |
+| **P2** · **T114** | Newsletter digest 云端 + 站内拉取 | **已合 develop** · #2017 · **已进版本待点验** | 人话：通讯摘要双写。**≠已验** |
+| **P2** · **T115** | 站内消息跨设备云同步 | **已合 develop** · #2018 · **已进版本待点验** | 人话：收件箱跨设备。**≠已验** |
+| **P2** · **T116** | 系统维护消息 Brief | **排队中** · #2023 Brief 已合 · **未点验** | 人话：维护类通知口径。**≠已验** |
+| **P2** · **T117** | 系统维护消息发布与收件箱置顶 | **已合 develop** · #2031 · **已进版本待点验** | 人话：维护消息发布 API。**≠已验** |
 | **未排期** · **中档关怀** | 倾诉中档轻句 | **搁置** | 不进 T94 四刀。无新 T 号。CR-46 Brief 仍在，不开工 |
 
 ### T46 不执行的路线（登记，不开工）

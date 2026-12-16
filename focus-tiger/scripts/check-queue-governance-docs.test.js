@@ -353,4 +353,27 @@ it('allows T105-T108 growth-engine shards with glossary', () => {
       null
     );
   });
+
+  it('allows T112–T117 epic pulse 2026-12-15 shards with glossary', () => {
+    assert.equal(
+      queueGovernanceHotspotError([
+        'focus-tiger/docs/GLOSSARY.md',
+        'focus-tiger/docs/SCHEDULING_GLOSSARY.md',
+        'focus-tiger/docs/GLOSSARY_CHANGELOG.md',
+        'focus-tiger/docs/SCHEDULING_CHANGELOG.md',
+        'focus-tiger/docs/issue-entries/docs-epic-pulse-2026-12-15.md',
+        'focus-tiger/docs/EPIC_COVERAGE_AUDIT.md',
+        'focus-tiger/docs/planning/complete-feature-list-2026-12-15.md',
+        'focus-tiger/docs/planning/task-lines-issue-map.md',
+        'focus-tiger/docs/HOME_LAYOUT.md',
+        'focus-tiger/docs/task-briefs/task-home-layout-phase2.md',
+        'focus-tiger/docs/task-briefs/task-t112-notifications-brief.md',
+        'focus-tiger/docs/task-briefs/task-t116-system-maint-brief.md',
+        'focus-tiger/docs/queue-governance-readme.md',
+        'focus-tiger/scripts/check-queue-governance-docs.js',
+        'focus-tiger/scripts/check-queue-governance-docs.test.js'
+      ]),
+      null
+    );
+  });
 });

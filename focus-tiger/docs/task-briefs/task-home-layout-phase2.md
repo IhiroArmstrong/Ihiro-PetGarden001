@@ -1,7 +1,7 @@
 # Task Brief：首页重设计 · Phase 2（左栏聚合 · 底旅程条 · 纪念物 · 收藏条）· v1
 
 > **版本**：v1  
-> **状态**：待开工（纯实现刀；本文件为文档刀产出）  
+> **状态**：已合 [#2036](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2036) · 已进版本待点验（2026-12-09 合入 develop；≠ PO 已点验）  
 > **类型**：运行时代码（`homeLayoutV2` **仍默认关**）  
 > **分支**：`feature/home-layout-v2-2`（从**最新 `origin/develop`** 切出；须含已合 [#2033](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2033) Phase 1d）  
 > **前置**：[HOME_LAYOUT.md](../HOME_LAYOUT.md)（左栏数字 · 成长旅程 · Phase 1–3 切片）· [HOME_INVENTORY.md](../HOME_INVENTORY.md)（H-01–H-03、H-25、H-78）· [practice-aggregate-registry.md](../practice-aggregate-registry.md) · [GROWTH_JOURNEY.md](../GROWTH_JOURNEY.md) · [task-home-layout-phase1a.md](./task-home-layout-phase1a.md) · [task-home-layout-phase1b.md](./task-home-layout-phase1b.md) · [task-home-layout-phase1c.md](./task-home-layout-phase1c.md) · [task-home-layout-phase1d.md](./task-home-layout-phase1d.md)（§1 边界 + §5 交接）  

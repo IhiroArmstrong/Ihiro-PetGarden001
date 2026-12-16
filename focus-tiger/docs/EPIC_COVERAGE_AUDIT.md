@@ -14,6 +14,16 @@
 
 **2026-11-01 同步（PO 五条新 Epic）**：GitHub `type:epic` → **31** 条；新增 #1495 人机共修 · #1496 数字资产策略 · #1497 产品研究 · #1498 越来越懂你 · #1499 进展可视化；子切片 #1500–#1521。对照表 `task-lines-issue-map.md` 已更新；**废止**「T54 非产品 Epic 篮子」临时口径。
 
+## 2026-12-15 增补（Epic 脉搏 · 完整功能点清单入库 · 不关单）
+
+对照分支 `develop`（完整清单基准 `41c74b0c`；脉搏撰写时尖端 `cf4c0317`，其间仅 [#2075](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2075) 改 `SCENARIO_TESTS.md` 核对日期一行，功能点不变）。目录仍为 **31** 条开放 `type:epic`，与 `task-lines-issue-map.md` 一一对应；**不**新开第 32 条 Epic。
+
+自 2026-12-02 至 `41c74b0c` 合入 develop 的 PR：**119** 条。正文带规范 `Closes` / `Relates to` 任务线、本拍点名的 **10** 条：#2051、#2031、#2023、#2014、#2013、#2010、#2007、#1987、#1977、#1958。[#2070](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2070) 与 [#2039](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2039) 正文写明不写 `Closes`，不计规范挂线。[#2017](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2017) / [#2018](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2018) 仅在标题含 T114/T115，正文未挂 Epic，亦不计规范挂线。
+
+**完整清单 SSOT**：[`planning/complete-feature-list-2026-12-15.md`](./planning/complete-feature-list-2026-12-15.md)。**脉搏旁路**：[`issue-entries/docs-epic-pulse-2026-12-15.md`](./issue-entries/docs-epic-pulse-2026-12-15.md)（含 **T112–T117** 登记摘要、**2026-12 首包手测** 切片与分挂 Epic #793 / #632 / #1499 / #639；**不**写入 #793 Issue 正文）。**5173 批量** 记录见 #2077 旁路，与本片不是同一文件。GLOSSARY / SCHEDULING 本拍补 **T112–T117**（**不**登记 T118；首页 v2 仍主挂 #793）。Phase 2 代码 [#2036](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2036) 已合；`HOME_LAYOUT.md` 切片表第 2 行与 Phase 2 Brief 文首对齐为「已合 #2036 · 已进版本待点验」。已进版本 ≠ 已验。
+
+---
+
 ## 2026-12-02 增补（Epic 脉搏 · 不重扫 600+ PR · 不关单）
 
 对照分支 `develop`（尖端 `8ab95d61`，#1944）。目录仍为 **31** 条开放 `type:epic`，与 `task-lines-issue-map.md` 一一对应；没有多出来的开放 Epic，也没有表内 Epic 已关闭。
