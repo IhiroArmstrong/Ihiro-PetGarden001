@@ -42,7 +42,7 @@ describe('LotusPondRuntime birth queue', () => {
 
   it('queues nothing past the visual cap', () => {
     const store = new LotusPondStore({ storage: createStorage() });
-    store.replaceLifetimeMinutes(440);
+    store.replaceLifetimeMinutes(575);
     const planted = [];
     const runtime = new LotusPondRuntime({
       store,
@@ -58,7 +58,7 @@ describe('LotusPondRuntime birth queue', () => {
     runtime.notePracticeMinutes(25);
     runtime.releaseBirths();
     assert.deepEqual(planted, []);
-    assert.equal(store.getLifetimeMinutes(), 465);
+    assert.equal(store.getLifetimeMinutes(), 600);
   });
 
   it('pond chrome/runtime never borrow Yin lotus sequence frames', () => {

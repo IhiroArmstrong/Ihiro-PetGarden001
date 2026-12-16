@@ -121,7 +121,7 @@ describe("growthMetricsConfigKv", () => {
 			lotusEarlyStepMinutes: 25,
 			lotusEarlyBloomLast: 5,
 			lotusLaterStepMinutes: 45,
-			lotusRingCapacity: 12,
+			lotusRingCapacity: 15,
 		});
 	});
 });

@@ -31,7 +31,7 @@ test('parseGrowthMetricsConfigOverlay accepts schema 1 and rejects schema 2', ()
     lotusEarlyStepMinutes: 25,
     lotusEarlyBloomLast: 5,
     lotusLaterStepMinutes: 45,
-    lotusRingCapacity: 12
+    lotusRingCapacity: 15
   });
   assert.equal(parseGrowthMetricsConfigOverlay({ schemaVersion: 2, dailyScoreCapMinutes: 240 }), null);
   assert.equal(parseGrowthMetricsConfigOverlay({ schemaVersion: 1, dailyScoreCapMinutes: 59 }), null);
@@ -54,7 +54,7 @@ test('getDailyScoreCapMinutes uses overlay when set', () => {
     lotusEarlyStepMinutes: 25,
     lotusEarlyBloomLast: 5,
     lotusLaterStepMinutes: 45,
-    lotusRingCapacity: 12
+    lotusRingCapacity: 15
   });
   assert.equal(getDailyScoreCapMinutes(), 240);
 });

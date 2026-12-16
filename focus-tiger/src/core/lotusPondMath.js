@@ -18,6 +18,9 @@ import {
  * Both first-bloom minutes and ring capacity are tunable constants;
  * do not hard-code the spiral / store around a frozen 25 / 12.
  *
+ * 2026-12-16 (5173 batch P #39): cap raised 12 → 15 so the three-row,
+ * five-per-row Where you are layout can fill all 15 blooms. Step rules unchanged.
+ *
  * Honest cap: bloom count never exceeds RING_CAPACITY (no crowding, no
  * shrinking). Extra minutes still accrue. Crystallized gold ring = Slice B.
  */
@@ -25,7 +28,7 @@ import {
 /** First bloom aligns with 一炷香 / default sit length. */
 export const LOTUS_POND_FIRST_BLOOM_MINUTES = 25;
 /** Approximate flowers in the first spiral ring. */
-export const LOTUS_POND_RING_CAPACITY = 12;
+export const LOTUS_POND_RING_CAPACITY = 15;
 /** Step between blooms 2…EARLY_BLOOM_LAST. */
 export const LOTUS_POND_EARLY_STEP_MINUTES = 25;
 /** Last bloom that still uses the early (incense-sized) step. */
@@ -108,7 +111,7 @@ export function spiralForViewportWidth(widthPx) {
 /**
  * Minutes needed to earn bloom `n` (1-based). `n < 1` → 0.
  * Values above the ring cap still return the cap threshold (Slice A has
- * no 13th flower).
+ * no bloom past the cap).
  * @param {number} n
  * @returns {number}
  */
