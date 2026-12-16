@@ -119,10 +119,10 @@ describe('gate-main-feature-switch beforeShellExecution hook', () => {
 import json, base64, sys
 inner = sys.argv[1]
 b64 = base64.b64encode(inner.encode()).decode()
-print("FT_AGENT_CONV_ID=%s FT_AGENT_TRACK_ROOT=%s /bin/bash %s %s" % (
+print("FT_AGENT_CONV_ID=%s FT_AGENT_TRACK_ROOT=%s python3 %s %s" % (
     json.dumps("cid"),
     json.dumps("/tmp/session-tails"),
-    json.dumps("/repo/.cursor/hooks/track-and-run.sh"),
+    json.dumps("/repo/.cursor/hooks/track-and-run-launcher.py"),
     json.dumps(b64),
 ))
 `;

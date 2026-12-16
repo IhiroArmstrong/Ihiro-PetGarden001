@@ -64,18 +64,18 @@ if not isinstance(ti, dict):
 cmd = ti.get("command") or data.get("command") or ""
 if not isinstance(cmd, str) or not cmd.strip():
     allow()
-if "track-and-run.sh" in cmd:
+if "track-and-run-launcher.py" in cmd or "track-and-run.sh" in cmd:
     allow()
 
 cid = data.get("conversation_id") or data.get("conversationId") or data.get("session_id") or ""
 cid = re.sub(r"[^A-Za-z0-9_.-]", "_", str(cid)) or "unknown"
 root = os.path.join(hook_dir, "state", "session-tails")
-script = os.path.join(hook_dir, "track-and-run.sh")
+launcher = os.path.join(hook_dir, "track-and-run-launcher.py")
 b64 = base64.b64encode(cmd.encode()).decode()
-wrapped = "FT_AGENT_CONV_ID=%s FT_AGENT_TRACK_ROOT=%s /bin/bash %s %s" % (
+wrapped = "FT_AGENT_CONV_ID=%s FT_AGENT_TRACK_ROOT=%s python3 %s %s" % (
     json.dumps(cid),
     json.dumps(root),
-    json.dumps(script),
+    json.dumps(launcher),
     json.dumps(b64),
 )
 
