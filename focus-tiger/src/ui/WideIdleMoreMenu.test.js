@@ -242,6 +242,25 @@ describe('wide more menu click reception', () => {
     assert.doesNotMatch(src, /layoutWideMenuRadialIcons/);
   });
 
+  it('5173-21: menu rows use home v2 right-rail card chrome (wide only)', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const src = readFileSync(join(here, 'WideIdleMoreMenu.js'), 'utf8');
+    assert.match(src, /\.ft-wide-more__item \{[\s\S]*border-radius:\s*18px/);
+    assert.match(
+      src,
+      /\.ft-wide-more__item \{[\s\S]*background:\s*rgba\(255,\s*252,\s*245,\s*0\.96\)/
+    );
+    assert.match(
+      src,
+      /\.ft-pref-card \{[\s\S]*background:\s*transparent/
+    );
+    assert.match(src, /\.ft-wide-more__section-items \{[\s\S]*gap:\s*8px/);
+    assert.match(
+      src,
+      /\.ft-pref-card__items > li\.ft-secondary-menu-row[\s\S]*border-radius:\s*18px/
+    );
+  });
+
   it('Begin Practice proxies Sit and hides with the Sit ball', () => {
     const here = dirname(fileURLToPath(import.meta.url));
     const src = readFileSync(join(here, 'WideIdleMoreMenu.js'), 'utf8');

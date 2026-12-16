@@ -76,7 +76,7 @@ import {
   shouldEmbedPreferenceInSheet
 } from '../core/preferenceSheetEmbed.js';
 
-const STYLE_ID = 'ft-wide-idle-more-styles-v14';
+const STYLE_ID = 'ft-wide-idle-more-styles-v15';
 const DEFAULT_EXPANDED_MENU_GROUP = 'MENU_GROUP_PRACTICE';
 const DEFAULT_EXPANDED_MENU_GROUPS = [
   DEFAULT_EXPANDED_MENU_GROUP,
@@ -2038,14 +2038,17 @@ export class WideIdleMoreMenu {
       .ft-pref-card {
         list-style: none;
         margin: 0;
-        padding: 6px 0 2px;
-        border-radius: 14px;
-        background: rgba(255, 252, 245, 0.72);
-        border: 1px solid rgba(139, 115, 85, 0.16);
+        padding: 0;
+        border-radius: 0;
+        background: transparent;
+        border: none;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
       }
       .ft-pref-card__label {
         margin: 0;
-        padding: 8px 16px 4px;
+        padding: 8px 4px 2px;
         font-size: 11px;
         font-weight: 700;
         letter-spacing: 0.08em;
@@ -2055,7 +2058,10 @@ export class WideIdleMoreMenu {
       .ft-pref-card__items {
         list-style: none;
         margin: 0;
-        padding: 0 4px 4px;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
       }
       .ft-pref-row {
         position: relative;
@@ -2063,8 +2069,8 @@ export class WideIdleMoreMenu {
         display: flex !important;
         align-items: center;
         gap: 12px;
-        min-height: 64px;
-        padding: 10px 14px 10px 12px !important;
+        min-height: 0;
+        padding: 10px 12px !important;
         text-align: left;
       }
       .ft-pref-row__icon {
@@ -2081,14 +2087,14 @@ export class WideIdleMoreMenu {
         gap: 2px;
       }
       .ft-pref-row__title {
-        font-size: 15px;
-        font-weight: 600;
+        font-size: 0.88rem;
+        font-weight: 650;
         color: rgba(74, 58, 40, 0.94);
       }
       .ft-pref-row__hint {
-        font-size: 12px;
+        font-size: 0.72rem;
         font-weight: 400;
-        color: rgba(92, 67, 48, 0.58);
+        color: rgba(74, 58, 40, 0.66);
       }
       .ft-pref-row__trail {
         flex: 0 0 auto;
@@ -2153,7 +2159,10 @@ export class WideIdleMoreMenu {
       .ft-wide-more__section-items {
         list-style: none;
         margin: 0;
-        padding: 0 0 4px;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
       }
       .ft-wide-more__section-items[hidden] {
         display: none !important;
@@ -2164,16 +2173,33 @@ export class WideIdleMoreMenu {
         width: 100%;
         box-sizing: border-box;
         text-align: left;
-        padding: 10px 28px 10px 12px;
-        border-radius: 10px;
-        border: 1px solid transparent;
-        background: transparent;
-        color: var(--color-ink, #2c1f14);
-        font-size: 13px;
-        font-weight: 500;
+        padding: 10px 12px;
+        border-radius: 18px;
+        border: 1px solid rgba(139, 115, 85, 0.12);
+        background: rgba(255, 252, 245, 0.96);
+        color: rgba(74, 58, 40, 0.94);
+        font-size: 0.88rem;
+        font-weight: 650;
         line-height: 1.35;
         cursor: pointer;
-        transition: transform 120ms ease;
+        transition: transform 120ms ease, background 160ms ease;
+      }
+      .ft-wide-more__section-items > li.ft-secondary-menu-row,
+      .ft-pref-card__items > li.ft-secondary-menu-row {
+        align-items: center;
+        border-radius: 18px;
+        border: 1px solid rgba(139, 115, 85, 0.12);
+        background: rgba(255, 252, 245, 0.96);
+        padding-right: 2px;
+        overflow: hidden;
+        box-sizing: border-box;
+      }
+      .ft-wide-more__section-items > li.ft-secondary-menu-row > .ft-wide-more__item,
+      .ft-pref-card__items > li.ft-secondary-menu-row > .ft-wide-more__item {
+        background: transparent;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
       }
       .ft-wide-more__item:active:not(:disabled) {
         transform: translateY(1px) scale(0.98);
@@ -2192,19 +2218,25 @@ export class WideIdleMoreMenu {
         opacity: 0.7;
       }
       .ft-wide-more__item:hover {
-        background: rgba(255, 246, 230, 0.9);
-        border-color: rgba(139, 115, 85, 0.18);
+        background: rgba(255, 246, 230, 0.92);
+      }
+      .ft-wide-more__section-items > li.ft-secondary-menu-row:hover,
+      .ft-pref-card__items > li.ft-secondary-menu-row:hover {
+        background: rgba(255, 246, 230, 0.92);
+      }
+      .ft-wide-more__section-items > li.ft-secondary-menu-row:hover > .ft-wide-more__item,
+      .ft-pref-card__items > li.ft-secondary-menu-row:hover > .ft-wide-more__item {
+        background: transparent;
       }
       .ft-wide-more__item:disabled:hover {
-        background: transparent;
-        border-color: transparent;
+        background: rgba(255, 252, 245, 0.96);
       }
       .ft-wide-more__item.is-beige-cta {
         text-align: center;
-        padding-right: 12px;
         font-weight: 700;
         white-space: normal;
         border: 1px solid rgba(139, 115, 85, 0.36);
+        border-radius: 18px;
         color: var(--color-ink, #2c1f14);
         background: linear-gradient(
           180deg,
