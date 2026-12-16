@@ -124,6 +124,12 @@ export const LOCAL_BACKUP_NAMED_EXCLUDE_ROWS = Object.freeze([
     note: 'Recipe analytics consent is independent of practice backup'
   },
   {
+    key: 'focus-tiger.custom-rituals.v1',
+    tier: 'exclude-product',
+    note:
+      'Custom rituals library (P1a); practice backup export deferred to P1e — reset whitelist only'
+  },
+  {
     key: 'focus-tiger.co-practice-research-week-ledger.v1',
     tier: 'exclude-product',
     note: 'T81 week ledger is device research state; not practice memory; do not copy study weeks across devices'
