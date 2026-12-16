@@ -281,6 +281,7 @@ export const OVERLAY_UI_SURFACE = Object.freeze([
   glassCard('ZenCinemaCardUI.js'),
   glassCard('NewsletterCaptureUI.js'),
   glassCard('PresenceSignalsPanelUI.js'),
+  glassCard('PracticeMarksPanelUI.js'),
   glassCard('LanguagePreferenceUI.js'),
   glassCard('SupportYinModalUI.js'),
   glassCard('TipJarUI.js'),

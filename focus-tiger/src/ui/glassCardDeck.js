@@ -37,6 +37,7 @@ export const GLASS_CARD_ELEMENT_IDS = Object.freeze({
   'help-center': 'help-center',
   'growth-journey': 'growth-journey-detail',
   presence: 'presence-signals-panel',
+  'practice-marks': 'practice-marks-panel',
   'yin-coin': 'yin-coin-panel',
   'local-backup': 'local-practice-data-panel',
   'co-practice-contract': 'co-practice-contract-panel',

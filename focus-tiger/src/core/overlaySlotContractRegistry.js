@@ -65,6 +65,7 @@ export const OVERLAY_SOURCES = Object.freeze({
   ZEN_CINEMA: 'zen-cinema',
   NEWSLETTER: 'newsletter',
   PRESENCE_SIGNALS: 'presence-signals',
+  PRACTICE_MARKS: 'practice-marks',
   FOCUS_CIRCLE_WITNESS_LEAVE: 'focus-circle-witness-leave',
   FOCUS_CIRCLE_WITNESS_RESPOND: 'focus-circle-witness-respond',
   LANGUAGE_PREF: 'language-pref',
@@ -449,6 +450,17 @@ export const OVERLAY_SOURCE_CONTRACTS = Object.freeze([
     snapshotField: 'presenceOpen'
   }),
   contract({
+    id: OVERLAY_SOURCES.PRACTICE_MARKS,
+    kind: OVERLAY_SLOT_KIND.GROWTH_CARD,
+    tier: 12,
+    readers: 'Records · Practice marks panel (idle badge pack)',
+    blocksIdleYinTap: true,
+    blocksEnterSleep: true,
+    outsideDismiss: OVERLAY_OUTSIDE_DISMISS.BLANK_CLOSES,
+    dismissRoot: '#practice-marks-panel',
+    snapshotField: 'practiceMarksOpen'
+  }),
+  contract({
     id: OVERLAY_SOURCES.LANGUAGE_PREF,
     kind: OVERLAY_SLOT_KIND.GROWTH_CARD,
     tier: 13,
@@ -754,6 +766,7 @@ export const OVERLAY_UI_FILE_SOURCES = Object.freeze({
   'ZenCinemaCardUI.js': [OVERLAY_SOURCES.ZEN_CINEMA],
   'NewsletterCaptureUI.js': [OVERLAY_SOURCES.NEWSLETTER],
   'PresenceSignalsPanelUI.js': [OVERLAY_SOURCES.PRESENCE_SIGNALS],
+  'PracticeMarksPanelUI.js': [OVERLAY_SOURCES.PRACTICE_MARKS],
   'LanguagePreferenceUI.js': [OVERLAY_SOURCES.LANGUAGE_PREF],
   'SupportYinModalUI.js': [OVERLAY_SOURCES.SUPPORT_MODAL],
   'TipJarUI.js': [OVERLAY_SOURCES.TIP_JAR],
