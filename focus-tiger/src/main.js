@@ -799,8 +799,24 @@ function showDevLabToast(message, durationMs = 8000) {
 async function init() {
   ensureOverlayEscapeListener();
   applyDesktopShellTypographyClass();
+  /** Keep Electron tray / Mac app menu on the product locale (not OS). */
+  function syncDesktopProductLocale(locale = getLocale()) {
+    try {
+      const shell = typeof window !== 'undefined' ? window.desktopShell : null;
+      if (shell && typeof shell.setProductLocale === 'function') {
+        void shell.setProductLocale(locale);
+      }
+    } catch {
+      /* web / missing bridge */
+    }
+  }
+
   // Locale before UI: restore ready preference (default en).
   bootLocaleFromPreference();
+  syncDesktopProductLocale(getLocale());
+  onLocaleChange((locale) => {
+    syncDesktopProductLocale(locale);
+  });
   migrateColdStartGoalOptionsSeen(
     typeof localStorage !== 'undefined' ? localStorage : null
   );

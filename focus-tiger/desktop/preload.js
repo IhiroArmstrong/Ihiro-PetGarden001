@@ -70,6 +70,9 @@ const desktopShell = {
   getAlwaysOnTop: () => ipcRenderer.invoke('desktop:always-on-top-get'),
   setAlwaysOnTop: (enabled) =>
     ipcRenderer.invoke('desktop:always-on-top-set', Boolean(enabled)),
+  getProductLocale: () => ipcRenderer.invoke('desktop:product-locale-get'),
+  setProductLocale: (locale) =>
+    ipcRenderer.invoke('desktop:product-locale-set', locale),
   getInputRhythm: () => ipcRenderer.invoke('desktop:input-rhythm-get'),
   setInputRhythmEnabled: (enabled) =>
     ipcRenderer.invoke('desktop:input-rhythm-set', Boolean(enabled)),

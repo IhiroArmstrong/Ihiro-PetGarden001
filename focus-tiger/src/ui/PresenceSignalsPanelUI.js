@@ -8,7 +8,7 @@
  * Sanctuary glass card, human time, overflow Remove; storage / consent unchanged.
  */
 
-import { t, onLocaleChange } from '../locales/i18n.js';
+import { t, onLocaleChange, getLocale } from '../locales/i18n.js';
 import { listPresencePanelRows } from '../core/presencePanelRows.js';
 import {
   deleteLegacyReflectionSession,
@@ -260,14 +260,14 @@ export class PresenceSignalsPanelUI {
           ? 'PRESENCE_SIGNALS_PANEL_KIND_REFLECTION'
           : 'PRESENCE_SIGNALS_PANEL_KIND_OBSERVATION';
       const kindLabel = t(kindKey);
-      const humanTime = formatPresenceMomentTime(row.sortAt, { t });
+      const humanTime = formatPresenceMomentTime(row.sortAt, { t, locale: getLocale() });
       metaBtn.innerHTML = `<span class="presence-signals-panel__kind">${kindLabel}</span><span class="presence-signals-panel__when">${humanTime}</span>`;
       const expanded = this._expandedRowKey === rowKey;
       if (expanded) {
         const exact = document.createElement('span');
         exact.className = 'presence-signals-panel__exact';
         exact.dataset.testid = 'presence-signals-panel-exact-time';
-        exact.textContent = formatPresenceExactTime(row.sortAt);
+        exact.textContent = formatPresenceExactTime(row.sortAt, { locale: getLocale() });
         metaBtn.append(exact);
         li.classList.add('is-expanded');
       }

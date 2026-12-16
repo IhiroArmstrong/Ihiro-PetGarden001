@@ -52,6 +52,11 @@ import {
   loadAlwaysOnTopPrefs,
   saveAlwaysOnTopPrefs
 } from './alwaysOnTop/alwaysOnTopPolicy.js';
+import {
+  loadProductLocalePrefs,
+  resolveTrayMenuLocale,
+  saveProductLocalePrefs
+} from './productLocalePolicy.js';
 import { createInputRhythmSensorBridge } from './inputRhythm/sensorBridge.js';
 import {
   companionBoundsForWorkArea,
@@ -106,6 +111,8 @@ let tray = null;
 /** @type {ReturnType<typeof createFloatingMarkerRuntime> | null} */
 let floatingMarkerRuntime = null;
 let alwaysOnTopEnabled = false;
+  /** @type {'en' | 'ja'} */
+  let productLocaleId = 'en';
 /** @type {ReturnType<typeof createInputRhythmSensorBridge> | null} */
 let inputRhythmBridge = null;
 /** @type {ReturnType<typeof loadWindowLayoutPrefs>} */
@@ -426,7 +433,7 @@ function openPreferencesFromMenu() {
 
 function installMacApplicationMenu() {
   if (process.platform !== 'darwin') return;
-  const labels = trayMenuLabels(app.getLocale());
+  const labels = trayMenuLabels(resolveTrayMenuLocale({ productLocale: productLocaleId, appLocale: app.getLocale() }));
 
   const template = [
     {
@@ -556,7 +563,7 @@ function applyWindowLayoutAction(action) {
 
 function applyTrayMenu() {
   if (!tray) return;
-  const labels = trayMenuLabels(app.getLocale());
+  const labels = trayMenuLabels(resolveTrayMenuLocale({ productLocale: productLocaleId, appLocale: app.getLocale() }));
   const prefs = floatingMarkerRuntime?.prefs?.() ?? {
     show: false,
     hideInFullScreen: true
@@ -758,6 +765,14 @@ if (gotSingleInstanceLock) {
   ipcMain.handle('desktop:always-on-top-set', (_event, enabled) =>
     persistAlwaysOnTop(enabled)
   );
+  ipcMain.handle('desktop:product-locale-get', () => productLocaleId);
+  ipcMain.handle('desktop:product-locale-set', (_event, locale) => {
+    const saved = saveProductLocalePrefs(app.getPath('userData'), { locale });
+    productLocaleId = saved.locale;
+    applyTrayMenu();
+    installMacApplicationMenu();
+    return productLocaleId;
+  });
   ipcMain.handle('desktop:input-rhythm-get', () =>
     inputRhythmBridge?.snapshot() || { available: false, enabled: false }
   );
@@ -890,6 +905,7 @@ if (gotSingleInstanceLock) {
   });
 
   alwaysOnTopEnabled = loadAlwaysOnTopPrefs(app.getPath('userData')).enabled;
+  productLocaleId = loadProductLocalePrefs(app.getPath('userData'));
   windowLayoutPrefs = loadWindowLayoutPrefs(app.getPath('userData'));
   inputRhythmBridge = createInputRhythmSensorBridge({
     userDataDir: app.getPath('userData')
