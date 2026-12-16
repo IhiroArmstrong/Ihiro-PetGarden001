@@ -46,14 +46,20 @@ describe('LotusPondStore', () => {
     assert.equal(store.getVisibleBloomCount(), 1);
   });
 
-  it('keeps accruing past the visual cap without a 13th flower', () => {
+  it('earns blooms 13–15 past the old 12 cap, then keeps accruing past 15', () => {
     const store = new LotusPondStore({ storage: createStorage() });
     store.replaceLifetimeMinutes(440);
     assert.equal(store.getVisibleBloomCount(), 12);
     const extra = store.addMinutes(80);
     assert.equal(extra.nextMinutes, 520);
-    assert.equal(extra.nextBloomCount, 12);
-    assert.deepEqual(extra.newBloomIndices, []);
+    assert.equal(extra.nextBloomCount, 13);
+    assert.deepEqual(extra.newBloomIndices, [12]);
+    store.replaceLifetimeMinutes(575);
+    assert.equal(store.getVisibleBloomCount(), 15);
+    const past = store.addMinutes(80);
+    assert.equal(past.nextMinutes, 655);
+    assert.equal(past.nextBloomCount, 15);
+    assert.deepEqual(past.newBloomIndices, []);
   });
 
   it('reads a QA-written payload on construct', () => {

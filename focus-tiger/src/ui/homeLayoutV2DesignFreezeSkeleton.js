@@ -685,8 +685,9 @@ function injectDesignFreezeStyles() {
       width: 0;
       height: 0;
     }
+    /* Beat class display:flex so HTML hidden is real (not painted). */
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-right-row[hidden] {
-      display: flex !important;
+      display: none !important;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop #session-start-dock,
     body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-tablet #session-start-dock {

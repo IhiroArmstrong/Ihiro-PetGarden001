@@ -107,6 +107,17 @@ describe('homeLayoutV2DesignFreezeSkeleton', () => {
     assert.match(skeletonSrc, /\.ft-home-v2-right-row[\s\S]*border-radius:\s*18px/);
   });
 
+  it('does not paint gated right rows that carry [hidden]', () => {
+    assert.match(
+      skeletonSrc,
+      /\.ft-home-v2-right-row\[hidden\][\s\S]{0,80}display:\s*none\s*!important/
+    );
+    assert.doesNotMatch(
+      skeletonSrc,
+      /\.ft-home-v2-right-row\[hidden\][\s\S]{0,80}display:\s*flex\s*!important/
+    );
+  });
+
   it('is wired from applyHomeLayoutV2Chrome and phase2 sync', () => {
     assert.match(v2Src, /syncHomeLayoutV2DesignFreezeSkeleton/);
     assert.match(phase2Src, /syncHomeLayoutV2DesignFreezeSkeleton/);

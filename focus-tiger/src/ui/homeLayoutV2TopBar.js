@@ -28,6 +28,16 @@ export const HOME_V2_TOPBAR_BELOW_GAP_PX = 8;
 /** Body class while H-94 Messages panel is open (lifts `#ui-overlay` above v2 side columns). */
 export const HOME_V2_INBOX_OPEN_BODY_CLASS = 'ft-home-v2-inbox-open';
 
+/** Same-tab account bind/unbind — storage events do not fire in the writing tab. */
+export const PRACTICE_ACCOUNT_CHANGED_EVENT =
+  'focus-tiger:practice-account-changed';
+
+/** Tell the top bar to re-paint Sign in / avatar after login or sign-out on this page. */
+export function notifyPracticeAccountChanged() {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent?.(new CustomEvent(PRACTICE_ACCOUNT_CHANGED_EVENT));
+}
+
 const GLOBE_ICON = `<svg class="ft-home-v2-topbar__globe" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3 12h18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M12 3c2.4 2.8 3.6 5.7 3.6 9s-1.2 6.2-3.6 9c-2.4-2.8-3.6-5.7-3.6-9S9.6 5.8 12 3z" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>`;
 
 const GEAR_ICON = `<svg class="ft-home-v2-topbar__gear" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.2 7.2 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.22-1.14.53-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94L2.83 15.1a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.6.22l2.39-.96c.49.41 1.04.72 1.63.94l.36 2.54c.05.24.26.42.5.42h3.84c.24 0 .45-.18.5-.42l.36-2.54c.59-.22 1.14-.53 1.63-.94l2.39.96c.22.09.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>`;
@@ -761,6 +771,7 @@ function bindAccountRefresh() {
   accountRefreshBound = true;
   window.addEventListener?.('focus', () => paintTopBarLabels());
   window.addEventListener?.('storage', () => paintTopBarLabels());
+  window.addEventListener?.(PRACTICE_ACCOUNT_CHANGED_EVENT, () => paintTopBarLabels());
 }
 
 /**

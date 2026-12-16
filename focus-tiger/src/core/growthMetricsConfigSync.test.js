@@ -33,7 +33,7 @@ const freezePayload = {
   lotusEarlyStepMinutes: 25,
   lotusEarlyBloomLast: 5,
   lotusLaterStepMinutes: 45,
-  lotusRingCapacity: 12
+  lotusRingCapacity: 15
 };
 
 test('isGrowthMetricsFetchEnabled respects query flag and cloud base', () => {
@@ -69,7 +69,7 @@ test('prefetchGrowthMetricsConfig retains overlay when cap differs from freeze',
     lotusEarlyStepMinutes: 25,
     lotusEarlyBloomLast: 5,
     lotusLaterStepMinutes: 45,
-    lotusRingCapacity: 12
+    lotusRingCapacity: 15
   });
 });
 

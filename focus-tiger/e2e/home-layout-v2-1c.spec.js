@@ -7,9 +7,9 @@ import { test, expect } from '@playwright/test';
 import { dismissColdStartOverlay } from './helpers/cold-start-overlay.js';
 import { openFreshProductShell } from './helpers/product-shell.js';
 
-/** Rows the product marks shown (hidden attr); not Playwright :visible — v2 CSS keeps [hidden] rows painted. */
-const RIGHT_SHOWN_ROW =
-  '#ft-home-v2-right button.ft-home-v2-right-row:not([hidden])';
+/** Playwright painted rows — not HTML [hidden] (gated rows must not paint). */
+const RIGHT_VISIBLE_ROW =
+  '#ft-home-v2-right button.ft-home-v2-right-row:visible';
 
 test.describe('home layout v2 Phase 1c right rail', () => {
   test.use({ viewport: { width: 1100, height: 760 } });
@@ -21,7 +21,7 @@ test.describe('home layout v2 Phase 1c right rail', () => {
     await expect(page.getByTestId('ft-home-preview-quiet-together')).toBeHidden();
   });
 
-  test('v2 on, confide off: first companion row opens quiet together panel', async ({
+  test('v2 on, default: sit with yin visible and clickable; thought drop not painted', async ({
     page
   }) => {
     await openFreshProductShell(page);
@@ -37,12 +37,18 @@ test.describe('home layout v2 Phase 1c right rail', () => {
     const sitYin = page.getByTestId('ft-home-v2-skeleton-right-sit-yin');
     const thoughtDrop = page.getByTestId('ft-home-v2-skeleton-right-thought-drop');
     await expect(sitYin).toBeVisible({ timeout: 10_000 });
-    await expect(thoughtDrop).toHaveAttribute('hidden', '');
+    await expect(thoughtDrop).toBeHidden();
+    await expect(page.locator('#confide-ear-chrome')).toBeHidden();
 
-    await expect(page.locator(RIGHT_SHOWN_ROW).first()).toHaveAttribute(
+    await expect(page.locator(RIGHT_VISIBLE_ROW).first()).toHaveAttribute(
       'data-testid',
       'ft-home-v2-skeleton-right-sit-yin'
     );
+    await expect(
+      page.locator(
+        `${RIGHT_VISIBLE_ROW}[data-testid="ft-home-v2-skeleton-right-thought-drop"]`
+      )
+    ).toHaveCount(0);
 
     await sitYin.click();
     await expect(page.getByTestId('quiet-together-panel')).toBeVisible({
@@ -50,7 +56,7 @@ test.describe('home layout v2 Phase 1c right rail', () => {
     });
   });
 
-  test('v2 on, confide=1: harness confide ear on; sit with yin leads right list (web)', async ({
+  test('v2 on, confide=1: ear visible; thought drop still not painted; sit with yin clickable', async ({
     page
   }) => {
     await openFreshProductShell(page, { query: { confide: '1' } });
@@ -69,19 +75,24 @@ test.describe('home layout v2 Phase 1c right rail', () => {
     const sitYin = page.getByTestId('ft-home-v2-skeleton-right-sit-yin');
     const thoughtDrop = page.getByTestId('ft-home-v2-skeleton-right-thought-drop');
     await expect(sitYin).toBeVisible({ timeout: 10_000 });
-    // Web product mount: Thought Drop row uses isConfideUserVisible (harness does not unhide the row).
-    await expect(thoughtDrop).toHaveAttribute('hidden', '');
+    // Web product mount: harness may open Confide via ear, not by painting the gated row.
+    await expect(thoughtDrop).toBeHidden();
 
-    const shown = page.locator(RIGHT_SHOWN_ROW);
+    const shown = page.locator(RIGHT_VISIBLE_ROW);
     await expect(shown.first()).toHaveAttribute(
       'data-testid',
       'ft-home-v2-skeleton-right-sit-yin'
     );
     await expect(
       page.locator(
-        `${RIGHT_SHOWN_ROW}[data-testid="ft-home-v2-skeleton-right-thought-drop"]`
+        `${RIGHT_VISIBLE_ROW}[data-testid="ft-home-v2-skeleton-right-thought-drop"]`
       )
     ).toHaveCount(0);
+
+    await sitYin.click();
+    await expect(page.getByTestId('quiet-together-panel')).toBeVisible({
+      timeout: 8_000
+    });
   });
 
   test('v2 tablet: quiet-together preview visible in list', async ({ page }) => {
@@ -97,5 +108,6 @@ test.describe('home layout v2 Phase 1c right rail', () => {
     await expect(page.getByTestId('ft-home-v2-skeleton-right-sit-yin')).toBeVisible({
       timeout: 10_000
     });
+    await expect(page.getByTestId('ft-home-v2-skeleton-right-thought-drop')).toBeHidden();
   });
 });

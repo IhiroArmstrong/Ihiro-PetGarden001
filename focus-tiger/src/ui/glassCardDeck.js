@@ -153,6 +153,78 @@ export function glassCardAllowsDrag(target, card) {
   return true;
 }
 
+
+/**
+ * True when `el` can scroll and the pointer sits on its scrollbar gutter.
+ * Duck-typed so unit tests can run without a DOM global.
+ * @param {PointerEvent | MouseEvent} event
+ * @param {{ getBoundingClientRect?: Function, clientWidth?: number, clientHeight?: number, scrollWidth?: number, scrollHeight?: number }} el
+ */
+function glassCardPointerInScrollGutter(event, el) {
+  if (!el || typeof el.getBoundingClientRect !== 'function') return false;
+  if (typeof el.clientWidth !== 'number' || typeof el.clientHeight !== 'number') return false;
+  const rect = el.getBoundingClientRect();
+  let borderLeft = 0;
+  let borderTop = 0;
+  if (typeof getComputedStyle === 'function' && typeof Element === 'function' && el instanceof Element) {
+    const style = getComputedStyle(el);
+    borderLeft = Number.parseFloat(style.borderLeftWidth) || 0;
+    borderTop = Number.parseFloat(style.borderTopWidth) || 0;
+  }
+  const scrollHeight = Number(el.scrollHeight) || 0;
+  const scrollWidth = Number(el.scrollWidth) || 0;
+  if (
+    scrollHeight > el.clientHeight &&
+    event.clientX >= rect.left + borderLeft + el.clientWidth
+  ) {
+    return true;
+  }
+  if (
+    scrollWidth > el.clientWidth &&
+    event.clientY >= rect.top + borderTop + el.clientHeight
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Scrollbar presses must not start a card drag (and must not steal the scroll).
+ * Walks from the event target up through the card, including nested scrollers.
+ * @param {PointerEvent | MouseEvent | null | undefined} event
+ * @param {{ parentElement?: object | null } | null | undefined} card
+ */
+export function glassCardPointerOnScrollbar(event, card) {
+  if (!event || !card) return false;
+  let el =
+    event.target && typeof event.target === 'object' ? event.target : null;
+  while (el) {
+    if (glassCardPointerInScrollGutter(event, el)) return true;
+    if (el === card) break;
+    el = el.parentElement || null;
+  }
+  return false;
+}
+
+/**
+ * Drop centering `transform` without playing the open/close transition.
+ * Leaves stylesheet transitions intact after the snap (open/close still fade).
+ * @param {HTMLElement} card
+ * @param {() => void} apply
+ */
+export function glassCardSnapDragOrigin(card, apply) {
+  const prev = card.style.transition;
+  card.style.transition = 'none';
+  apply();
+  // Flush so restoring transition does not animate the snap.
+  void card.offsetWidth;
+  if (prev) {
+    card.style.transition = prev;
+  } else {
+    card.style.removeProperty('transition');
+  }
+}
+
 /** Support modal is z 26 above its dim (z 25). The 18/19 deck must not pull it under. */
 export const GLASS_CARD_KEEP_STYLESHEET_Z = Object.freeze(
   new Set(['yin-support-modal'])
@@ -272,13 +344,17 @@ export function installGlassCardDeck(doc = document) {
     const card = target?.closest?.('[data-ft-glass-card="1"]');
     if (!(card instanceof HTMLElement)) return;
     if (!glassCardAllowsDrag(target, card)) return;
+    // Scrollbar gutter is chrome of a scroller, not empty drag chrome.
+    if (glassCardPointerOnScrollbar(event, card)) return;
     const rect = card.getBoundingClientRect();
-    card.style.left = `${rect.left}px`;
-    card.style.top = `${rect.top}px`;
-    card.style.right = 'auto';
-    card.style.bottom = 'auto';
-    card.style.transform = 'none';
-    card.style.margin = '0';
+    glassCardSnapDragOrigin(card, () => {
+      card.style.left = `${rect.left}px`;
+      card.style.top = `${rect.top}px`;
+      card.style.right = 'auto';
+      card.style.bottom = 'auto';
+      card.style.transform = 'none';
+      card.style.margin = '0';
+    });
     if (GLASS_CARD_IDLE_MENU_IDS.has(card.id)) {
       card.dataset.ftUserDragged = '1';
       card.style.zIndex = String(Z.SUPPORT_MODAL + 1);

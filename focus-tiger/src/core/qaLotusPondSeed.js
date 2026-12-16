@@ -10,7 +10,7 @@
  * Canonical:
  *   ?product=1&sessionMinutes=1&qaLotusBlooms=11
  * Seeds lifetime minutes so 11 flowers are visible and a 1-minute sit
- * can birth the 12th. `qaLotusBlooms=12` fills the ring (no further birth).
+ * can birth the 12th. `qaLotusBlooms=15` fills the ring (no further birth).
  */
 
 import { LOTUS_POND_STORAGE_KEY } from './LotusPondStore.js';
@@ -30,7 +30,7 @@ function paramsFromSearch(search = '') {
 
 /**
  * @param {string} [search]
- * @returns {number | null} visible bloom count to seed (0–12)
+ * @returns {number | null} visible bloom count to seed (0–15)
  */
 export function parseQaLotusBlooms(search = '') {
   const raw = paramsFromSearch(search).get('qaLotusBlooms');
