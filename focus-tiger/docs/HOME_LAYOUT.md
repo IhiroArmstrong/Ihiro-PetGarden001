@@ -180,7 +180,7 @@ H-79 到 H-93 的先后不因 DOM 为了三列而重排。布局可以改视觉�
 | 顶栏展开组 | 每次 Idle 打开为收起；展开后从左到右：My favorites、Language、Support Yin、Notifications | H-11 H-13 H-78 H-94 |
 | 左栏三卡 | Calm（H-01 HUD）、Today（聚合 + H-42 补登行）、Where（周格 + 成长句 + 帮助/指南针） | H-02 H-03 |
 | 中央 | 问候 H-04、Begin Practice H-05、垫呼吸框下主操作 | H-26 仍在阿寅 |
-| 右栏五入口 | M4：quiet-together / confide（闸）/ guided-meditation（闸）/ contemplative-inquiry（闸）/ journey-log — 整卡 `activateHomeLayoutV2RightEntry` | 详见 [`HOME_INVENTORY.md`](./HOME_INVENTORY.md) M4 节 |
+| 右栏五入口 | M4：quiet-together / Thought Drop（右栏常显·开面板走 `openThoughtDropFromHomeV2RightRail`）/ guided-meditation（闸）/ contemplative-inquiry（闸）/ journey-log — 整卡 `activateHomeLayoutV2RightEntry` | 详见 [`HOME_INVENTORY.md`](./HOME_INVENTORY.md) M4 节 |
 | 底条 | `ft-home-v2-journey-strip` 与左栏共用 H-03 旅程 | 禁止第二根账 |
 
 桌面 ≥900 为三列（`ft-home-v2-desktop`）；480–899 为平板档（右栏下移为列表）；≤479 走窄壳 + 抓手 H-10。

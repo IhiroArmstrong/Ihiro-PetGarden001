@@ -4,7 +4,7 @@
  */
 
 import { getHomeLayoutV2Phase2IdleStores } from '../core/homeLayoutV2Phase2Stores.js';
-import { isConfideUserVisible } from '../core/confide/confideUserVisibilityGate.js';
+import { isHomeLayoutV2ThoughtDropRightRowVisible } from '../core/confide/confideUserVisibilityGate.js';
 import { isContemplativeInquiryMenuVisible } from '../core/contemplativeInquiryMemory.js';
 import { isGuidedMeditationAvailable } from '../core/guidedMeditationScriptCatalog.js';
 import { isQuietTogetherEnabled } from '../core/quietTogetherPreference.js';
@@ -19,7 +19,7 @@ export const HOME_V2_RIGHT_M4_NO_MORE_MENU = true;
 export function isHomeLayoutV2RightRowVisible(proxy) {
   switch (proxy) {
     case 'confide':
-      return isConfideUserVisible();
+      return isHomeLayoutV2ThoughtDropRightRowVisible();
     case 'guided-meditation':
       return isGuidedMeditationAvailable();
     case 'contemplative-inquiry':
@@ -50,7 +50,21 @@ export function dismissOrphanWideMoreBackdrop() {
  */
 export function activateHomeLayoutV2RightEntry(proxy) {
   dismissOrphanWideMoreBackdrop();
-  const wide = getHomeLayoutV2Phase2IdleStores()?.wide;
+  const stores = getHomeLayoutV2Phase2IdleStores();
+  if (proxy === 'confide') {
+    const openThoughtDrop = stores?.openThoughtDropFromHomeV2RightRail;
+    if (typeof openThoughtDrop === 'function') {
+      openThoughtDrop();
+      return;
+    }
+    const confideUi =
+      typeof globalThis !== 'undefined' ? globalThis.__confideToYin : null;
+    if (confideUi && typeof confideUi.open === 'function') {
+      confideUi.open({ fromHomeV2RightRail: true });
+      return;
+    }
+  }
+  const wide = stores?.wide;
   if (!wide?.proxyMenuItem) return;
   wide.proxyMenuItem(proxy);
 }

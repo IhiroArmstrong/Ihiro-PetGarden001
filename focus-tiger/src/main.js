@@ -260,7 +260,10 @@ import { resolveDailyNoticingMenuClick } from './core/dailyNoticing/dailyNoticin
 import { startFocusCircleOnlinePresence } from './core/focusCircleOnline.js';
 import { GrowthJourneyDetailUI } from './ui/GrowthJourneyDetailUI.js';
 import { PresenceSignalsPanelUI } from './ui/PresenceSignalsPanelUI.js';
-import { getPracticeMarksPanelUI } from './ui/practiceMarksIdleSurface.js';
+import {
+  deckCustomRitualsLibraryPanelUI, deckPracticeMarksPanelUI,
+  idleGrowthPanelMenuHandlerMap, registerIdleGrowthPanelMenuUi
+} from './ui/idleGrowthPanelMenuUi.js';
 import { FocusCoinsPanelUI } from './ui/FocusCoinsPanelUI.js';
 import {
   markCollectionsArtBridgeSeen,
@@ -2708,7 +2711,7 @@ async function init() {
   const confideToYinUI = new ConfideToYinUI(
     document.body,
     withIdleOverlayOccupancySync({
-    canOpen: canOpenConfideNow,
+    canOpen: canOpenConfideNow, canOpenEntitled: canOpenConfideEntitled,
     // Plan A dead-end guard: must toast when canOpen rejects (default safety / T92).
     onOpenBlocked: (blockedVariant) => {
       showConfideOpenBlockedToast({
@@ -2858,8 +2861,8 @@ async function init() {
       helpCenterUI,
       growthJourneyDetailUI,
       presenceSignalsPanelUI,
-      getPracticeMarksPanelUI: () =>
-        getPracticeMarksPanelUI(document.body, withIdleOverlayOccupancySync),
+      getPracticeMarksPanelUI: deckPracticeMarksPanelUI,
+      getCustomRitualsLibraryPanelUI: deckCustomRitualsLibraryPanelUI,
       yinPersonalMemoryUI,
       yinCoinPanelUI,
       preferenceBackupPanels,
@@ -4917,10 +4920,7 @@ async function init() {
       closeGrowthOverlayCards({ except: 'presence' });
       presenceSignalsPanelUI.open();
     },
-    onPracticeMarks: () => {
-      closeGrowthOverlayCards({ except: 'practice-marks' });
-      getPracticeMarksPanelUI(document.body, withIdleOverlayOccupancySync).open();
-    },
+    ...idleGrowthPanelMenuHandlerMap({ mountRoot: document.body, withIdleOverlayOccupancySync, closeGrowthOverlayCards }),
     onYinCoin: () => {
       closeGrowthOverlayCards({ except: 'yin-coin' });
       yinCoinPanelUI?.open();

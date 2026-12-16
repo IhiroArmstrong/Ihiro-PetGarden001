@@ -66,6 +66,7 @@ export const OVERLAY_SOURCES = Object.freeze({
   NEWSLETTER: 'newsletter',
   PRESENCE_SIGNALS: 'presence-signals',
   PRACTICE_MARKS: 'practice-marks',
+  MY_PRACTICES_LIBRARY: 'my-practices-library',
   FOCUS_CIRCLE_WITNESS_LEAVE: 'focus-circle-witness-leave',
   FOCUS_CIRCLE_WITNESS_RESPOND: 'focus-circle-witness-respond',
   LANGUAGE_PREF: 'language-pref',
@@ -461,6 +462,17 @@ export const OVERLAY_SOURCE_CONTRACTS = Object.freeze([
     snapshotField: 'practiceMarksOpen'
   }),
   contract({
+    id: OVERLAY_SOURCES.MY_PRACTICES_LIBRARY,
+    kind: OVERLAY_SLOT_KIND.GROWTH_CARD,
+    tier: 12,
+    readers: 'Practice · My Practices library / editor panel',
+    blocksIdleYinTap: true,
+    blocksEnterSleep: true,
+    outsideDismiss: OVERLAY_OUTSIDE_DISMISS.BLANK_CLOSES,
+    dismissRoot: '#custom-rituals-library-panel',
+    snapshotField: 'customRitualsLibraryOpen'
+  }),
+  contract({
     id: OVERLAY_SOURCES.LANGUAGE_PREF,
     kind: OVERLAY_SLOT_KIND.GROWTH_CARD,
     tier: 13,
@@ -767,6 +779,7 @@ export const OVERLAY_UI_FILE_SOURCES = Object.freeze({
   'NewsletterCaptureUI.js': [OVERLAY_SOURCES.NEWSLETTER],
   'PresenceSignalsPanelUI.js': [OVERLAY_SOURCES.PRESENCE_SIGNALS],
   'PracticeMarksPanelUI.js': [OVERLAY_SOURCES.PRACTICE_MARKS],
+  'CustomRitualsLibraryPanelUI.js': [OVERLAY_SOURCES.MY_PRACTICES_LIBRARY],
   'LanguagePreferenceUI.js': [OVERLAY_SOURCES.LANGUAGE_PREF],
   'SupportYinModalUI.js': [OVERLAY_SOURCES.SUPPORT_MODAL],
   'TipJarUI.js': [OVERLAY_SOURCES.TIP_JAR],

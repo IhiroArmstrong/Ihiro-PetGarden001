@@ -236,6 +236,20 @@ export const KB_LIVE_ENTRY_ROWS = Object.freeze([
     catalogKbIds: Object.freeze(['KB-FUNC-0013'])
   }),
   Object.freeze({
+    id: 'kb-live-my-practices',
+    surface: 'menu',
+    proxy: 'my-practices',
+    labelKeys: Object.freeze(['MY_PRACTICES_MENU_LABEL']),
+    menuPath: '⋯ Practice · My Practices / 我的练习',
+    liveStatus: 'live',
+    codeAnchors: Object.freeze(['idle-my-practices', 'custom-rituals-library-panel']),
+    authoritativeSources: Object.freeze([
+      'src/core/idleChromeOrchestration.js',
+      'src/ui/CustomRitualsLibraryPanelUI.js',
+      'src/locales/slices/custom-rituals-library.json'
+    ])
+  }),
+  Object.freeze({
     id: 'kb-live-practice-marks',
     surface: 'menu',
     proxy: 'practice-marks',
