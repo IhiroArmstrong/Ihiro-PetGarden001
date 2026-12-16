@@ -276,9 +276,12 @@ export async function main({
     }
     if (!smoke) {
       log.error(
-        `pre-push: mapped push → ${resolution.spec} (test:e2e:changed + chromium + smoke grep)…`
+        `pre-push: mapped push → ${resolution.specs.join(', ')} (test:e2e:changed + chromium + smoke grep)…`
       )
-      smoke = runMappedChanged(resolution.spec, grepPattern, { cwd, env })
+      for (const spec of resolution.specs) {
+        smoke = runMappedChanged(spec, grepPattern, { cwd, env })
+        if (!smoke.ok) break
+      }
     }
   } else {
     if (unknownFileList) {
