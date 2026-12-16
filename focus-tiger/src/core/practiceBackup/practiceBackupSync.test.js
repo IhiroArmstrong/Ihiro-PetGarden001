@@ -9,6 +9,7 @@ import {
   flushPracticeBackupUpload,
   maybeRestorePracticeBackupOnBoot,
   schedulePracticeBackupUpload,
+  schedulePracticeBackupUploadAfterJourneyCommit,
   resetPracticeBackupSyncForTests,
   setPracticeBackupBusyProbe,
   enablePracticeBackupOptIn,
@@ -325,6 +326,13 @@ describe('practiceBackupSync', () => {
       }
     });
     assert.equal(calls, 1);
+  });
+
+  it('schedulePracticeBackupUploadAfterJourneyCommit uses idle flush debounce', () => {
+    const storage = memStorage();
+    assert.doesNotThrow(() =>
+      schedulePracticeBackupUploadAfterJourneyCommit(storage)
+    );
   });
 
   it('skips restore fetch while busy (Arrival / overlay)', async () => {

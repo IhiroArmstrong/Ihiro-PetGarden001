@@ -309,7 +309,7 @@ import {
   hasOpenedInsightSparkToday
 } from './core/dailyZenQuote.js';
 import {
-  schedulePracticeBackupUpload,
+  schedulePracticeBackupUpload, schedulePracticeBackupUploadAfterJourneyCommit,
   flushPracticeBackupUpload,
   maybeRestorePracticeBackupOnBoot,
   setPracticeBackupBusyProbe,
@@ -4327,7 +4327,7 @@ async function init() {
       insightSpark: hasOpenedInsightSparkToday({ storage })
     });
     pendingJourneyDraft = null;
-    schedulePracticeBackupUpload({ storage });
+    schedulePracticeBackupUploadAfterJourneyCommit(storage);
   }
 
   const sessionEndFlowCancelPending = sessionEndFlow.cancelPending.bind(
