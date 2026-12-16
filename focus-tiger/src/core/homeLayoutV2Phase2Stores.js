@@ -23,7 +23,8 @@ import { resolvePracticeAggregate } from './practiceAggregate.js';
  *     beforeActivate?: () => void,
  *     onPurposeHelp?: () => void,
  *     onHelpCenter?: () => void
- *   }
+ *   },
+ *   openThoughtDropFromHomeV2RightRail?: () => void
  * }} HomeLayoutV2Phase2IdleStores
  */
 

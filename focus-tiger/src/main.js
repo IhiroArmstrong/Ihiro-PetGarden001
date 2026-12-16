@@ -2708,7 +2708,7 @@ async function init() {
   const confideToYinUI = new ConfideToYinUI(
     document.body,
     withIdleOverlayOccupancySync({
-    canOpen: canOpenConfideNow,
+    canOpen: canOpenConfideNow, canOpenEntitled: canOpenConfideEntitled,
     // Plan A dead-end guard: must toast when canOpen rejects (default safety / T92).
     onOpenBlocked: (blockedVariant) => {
       showConfideOpenBlockedToast({
