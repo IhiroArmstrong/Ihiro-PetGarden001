@@ -76,7 +76,7 @@ import {
   shouldEmbedPreferenceInSheet
 } from '../core/preferenceSheetEmbed.js';
 
-const STYLE_ID = 'ft-wide-idle-more-styles-v15';
+const STYLE_ID = 'ft-wide-idle-more-styles-v16';
 const DEFAULT_EXPANDED_MENU_GROUP = 'MENU_GROUP_PRACTICE';
 const DEFAULT_EXPANDED_MENU_GROUPS = [
   DEFAULT_EXPANDED_MENU_GROUP,
@@ -2035,7 +2035,7 @@ export class WideIdleMoreMenu {
       .ft-wide-more__list::-webkit-scrollbar-track {
         background: transparent;
       }
-      .ft-pref-card {
+      .ft-wide-more__menu .ft-pref-card {
         list-style: none;
         margin: 0;
         padding: 0;
@@ -2046,7 +2046,7 @@ export class WideIdleMoreMenu {
         flex-direction: column;
         gap: 8px;
       }
-      .ft-pref-card__label {
+      .ft-wide-more__menu .ft-pref-card__label {
         margin: 0;
         padding: 8px 4px 2px;
         font-size: 11px;
@@ -2055,7 +2055,7 @@ export class WideIdleMoreMenu {
         text-transform: uppercase;
         color: rgba(92, 67, 48, 0.55);
       }
-      .ft-pref-card__items {
+      .ft-wide-more__menu .ft-pref-card__items {
         list-style: none;
         margin: 0;
         padding: 0;
@@ -2063,7 +2063,7 @@ export class WideIdleMoreMenu {
         flex-direction: column;
         gap: 8px;
       }
-      .ft-pref-row {
+      .ft-wide-more__menu .ft-pref-row {
         position: relative;
         overflow: visible;
         display: flex !important;
@@ -2073,30 +2073,30 @@ export class WideIdleMoreMenu {
         padding: 10px 12px !important;
         text-align: left;
       }
-      .ft-pref-row__icon {
+      .ft-wide-more__menu .ft-pref-row__icon {
         flex: 0 0 22px;
         color: rgba(92, 67, 48, 0.55);
         font-size: 15px;
         text-align: center;
       }
-      .ft-pref-row__copy {
+      .ft-wide-more__menu .ft-pref-row__copy {
         flex: 1 1 auto;
         min-width: 0;
         display: flex;
         flex-direction: column;
         gap: 2px;
       }
-      .ft-pref-row__title {
+      .ft-wide-more__menu .ft-pref-row__title {
         font-size: 0.88rem;
         font-weight: 650;
         color: rgba(74, 58, 40, 0.94);
       }
-      .ft-pref-row__hint {
+      .ft-wide-more__menu .ft-pref-row__hint {
         font-size: 0.72rem;
         font-weight: 400;
         color: rgba(74, 58, 40, 0.66);
       }
-      .ft-pref-row__trail {
+      .ft-wide-more__menu .ft-pref-row__trail {
         flex: 0 0 auto;
         display: flex;
         align-items: center;
@@ -2104,19 +2104,19 @@ export class WideIdleMoreMenu {
         color: rgba(92, 67, 48, 0.5);
         font-size: 13px;
       }
-      .ft-pref-row__chevron {
+      .ft-wide-more__menu .ft-pref-row__chevron {
         font-size: 18px;
         line-height: 1;
         opacity: 0.55;
       }
-      .ft-pref-row__switch {
+      .ft-wide-more__menu .ft-pref-row__switch {
         width: 40px;
         height: 24px;
         border-radius: 999px;
         background: rgba(139, 115, 85, 0.22);
         position: relative;
       }
-      .ft-pref-row__switch::after {
+      .ft-wide-more__menu .ft-pref-row__switch::after {
         content: '';
         position: absolute;
         top: 3px;
@@ -2128,10 +2128,10 @@ export class WideIdleMoreMenu {
         box-shadow: 0 1px 4px rgba(44, 31, 20, 0.16);
         transition: transform 160ms ease;
       }
-      .ft-pref-row__switch[data-on="1"] {
+      .ft-wide-more__menu .ft-pref-row__switch[data-on="1"] {
         background: #7d9a6a;
       }
-      .ft-pref-row__switch[data-on="1"]::after {
+      .ft-wide-more__menu .ft-pref-row__switch[data-on="1"]::after {
         transform: translateX(16px);
       }
       .ft-wide-more__section {
@@ -2185,7 +2185,7 @@ export class WideIdleMoreMenu {
         transition: transform 120ms ease, background 160ms ease;
       }
       .ft-wide-more__section-items > li.ft-secondary-menu-row,
-      .ft-pref-card__items > li.ft-secondary-menu-row {
+      .ft-wide-more__menu .ft-pref-card__items > li.ft-secondary-menu-row {
         align-items: center;
         border-radius: 18px;
         border: 1px solid rgba(139, 115, 85, 0.12);
@@ -2195,7 +2195,7 @@ export class WideIdleMoreMenu {
         box-sizing: border-box;
       }
       .ft-wide-more__section-items > li.ft-secondary-menu-row > .ft-wide-more__item,
-      .ft-pref-card__items > li.ft-secondary-menu-row > .ft-wide-more__item {
+      .ft-wide-more__menu .ft-pref-card__items > li.ft-secondary-menu-row > .ft-wide-more__item {
         background: transparent;
         border: none;
         border-radius: 0;
@@ -2221,11 +2221,11 @@ export class WideIdleMoreMenu {
         background: rgba(255, 246, 230, 0.92);
       }
       .ft-wide-more__section-items > li.ft-secondary-menu-row:hover,
-      .ft-pref-card__items > li.ft-secondary-menu-row:hover {
+      .ft-wide-more__menu .ft-pref-card__items > li.ft-secondary-menu-row:hover {
         background: rgba(255, 246, 230, 0.92);
       }
       .ft-wide-more__section-items > li.ft-secondary-menu-row:hover > .ft-wide-more__item,
-      .ft-pref-card__items > li.ft-secondary-menu-row:hover > .ft-wide-more__item {
+      .ft-wide-more__menu .ft-pref-card__items > li.ft-secondary-menu-row:hover > .ft-wide-more__item {
         background: transparent;
       }
       .ft-wide-more__item:disabled:hover {

@@ -252,13 +252,25 @@ describe('wide more menu click reception', () => {
     );
     assert.match(
       src,
-      /\.ft-pref-card \{[\s\S]*background:\s*transparent/
+      /\.ft-wide-more__menu \.ft-pref-card \{[\s\S]*background:\s*transparent/
     );
+    assert.match(
+      src,
+      /\.ft-wide-more__menu \.ft-pref-card__items \{[\s\S]*gap:\s*8px/
+    );
+    assert.match(src, /\.ft-wide-more__menu \.ft-pref-row \{/);
+    assert.match(src, /\.ft-wide-more__menu \.ft-pref-row__title \{/);
+    assert.match(src, /\.ft-wide-more__menu \.ft-pref-row__hint \{/);
     assert.match(src, /\.ft-wide-more__section-items \{[\s\S]*gap:\s*8px/);
     assert.match(
       src,
-      /\.ft-pref-card__items > li\.ft-secondary-menu-row[\s\S]*border-radius:\s*18px/
+      /\.ft-wide-more__menu \.ft-pref-card__items > li\.ft-secondary-menu-row[\s\S]*border-radius:\s*18px/
     );
+    assert.doesNotMatch(src, /\n\s+\.ft-pref-card \{/);
+    assert.doesNotMatch(src, /\n\s+\.ft-pref-card__label \{/);
+    assert.doesNotMatch(src, /\n\s+\.ft-pref-card__items \{/);
+    assert.doesNotMatch(src, /\n\s+\.ft-pref-row \{/);
+    assert.doesNotMatch(src, /\n\s+\.ft-pref-card__items > li\.ft-secondary-menu-row/);
   });
 
   it('Begin Practice proxies Sit and hides with the Sit ball', () => {
