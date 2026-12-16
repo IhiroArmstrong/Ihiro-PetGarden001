@@ -17,6 +17,7 @@ import {
   GLASS_CARD_EXTRA_ELEMENT_IDS,
   GLASS_CARD_IDLE_MENU_IDS,
   GLASS_CARD_INTERACTIVE,
+  GLASS_CARD_POINTER_CONTROLS,
   GLASS_CARD_KEEP_STYLESHEET_Z,
   GLASS_CARD_STAGE_Z,
   GLASS_CARD_TEXT_SELECT
@@ -151,6 +152,31 @@ test('buttons stay pointer-hit and Support still does not drag', () => {
   assert.equal(glassCardAllowsTextSelect(fakePointerTarget({ interactive: true, text: true })), false);
   assert.equal(glassCardAllowsDrag(fakePointerTarget(), { id: 'yin-support-modal' }), false);
   assert.match(GLASS_CARD_DECK_STYLE, /cursor:\s*pointer/);
+});
+
+test('interactive descendants keep pointer — copyable text rule must not win alone', () => {
+  assert.match(GLASS_CARD_POINTER_CONTROLS, /role="menuitem"/);
+  assert.match(GLASS_CARD_DECK_STYLE, /role="menuitem"/);
+  // Text-select selectors exclude pointer controls and their descendants.
+  assert.ok(
+    GLASS_CARD_DECK_STYLE.includes(
+      ':not(:is(button, a, label, summary, select, [role="button"], [role="menuitem"], [role="option"], [role="tab"], [role="switch"], [role="checkbox"], [role="radio"])):not(:is(button, a, label, summary, select, [role="button"], [role="menuitem"], [role="option"], [role="tab"], [role="switch"], [role="checkbox"], [role="radio"]) *)'
+    ),
+    'text/title rules must exclude pointer controls'
+  );
+  // Pointer covers the control and every descendant.
+  assert.match(
+    GLASS_CARD_DECK_STYLE,
+    /\[data-ft-glass-card="1"\] :is\(button, a, label[\s\S]*?\) \* \{\s*cursor:\s*pointer/
+  );
+  // Title grab wrapped in :is(...) so comma list stays under the card + exclusions.
+  assert.ok(
+    GLASS_CARD_DECK_STYLE.includes(
+      ':is([data-ft-glass-drag-chrome], [class*="__title"], [class*="__heading"]):not(:is(button'
+    )
+  );
+  assert.match(GLASS_CARD_DECK_STYLE, /input\[type="checkbox"\]/);
+  assert.match(GLASS_CARD_DECK_STYLE, /cursor:\s*not-allowed/);
 });
 
 test('pointer on a vertical scrollbar gutter is detected', () => {
