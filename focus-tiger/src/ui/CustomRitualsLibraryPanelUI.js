@@ -496,6 +496,23 @@ export class CustomRitualsLibraryPanelUI {
   }
 
   /**
+   * @param {string} name
+   */
+  _stepFieldLabelKey(name) {
+    const keys = {
+      inhale: 'CUSTOM_RITUALS_FIELD_INHALE',
+      hold: 'CUSTOM_RITUALS_FIELD_HOLD',
+      exhale: 'CUSTOM_RITUALS_FIELD_EXHALE',
+      wait: 'CUSTOM_RITUALS_FIELD_WAIT',
+      rounds: 'CUSTOM_RITUALS_FIELD_ROUNDS',
+      durationSec: 'CUSTOM_RITUALS_FIELD_DURATION',
+      intervalBellSec: 'CUSTOM_RITUALS_FIELD_INTERVAL_BELL'
+    };
+    return keys[name] ?? 'CUSTOM_RITUALS_FIELD_TITLE';
+  }
+
+
+  /**
    * @param {import('../core/customRitual/customRitualSchema.js').CustomRitualStep} step
    * @param {number} index
    * @returns {HTMLElement[]}
@@ -542,7 +559,7 @@ export class CustomRitualsLibraryPanelUI {
       for (const role of ['open', 'interval', 'close']) {
         const opt = document.createElement('option');
         opt.value = role;
-        opt.textContent = role;
+        opt.textContent = t(`CUSTOM_RITUALS_BELL_ROLE_${role.toUpperCase()}`);
         opt.selected = step.role === role;
         sel.append(opt);
       }
@@ -575,7 +592,7 @@ export class CustomRitualsLibraryPanelUI {
   _numberField(name, value, onChange) {
     const wrap = document.createElement('label');
     wrap.className = 'custom-rituals-library-panel__num-field';
-    wrap.textContent = `${name}: `;
+    wrap.textContent = `${t(this._stepFieldLabelKey(name))}: `;
     const input = document.createElement('input');
     input.type = 'number';
     input.min = '0';
@@ -804,6 +821,9 @@ export class CustomRitualsLibraryPanelUI {
         flex-wrap: wrap;
         gap: 8px;
         align-items: center;
+      }
+      .custom-rituals-library-panel__delete-bar[hidden] {
+        display: none !important;
       }
       .custom-rituals-library-panel__delete-text {
         margin: 0;

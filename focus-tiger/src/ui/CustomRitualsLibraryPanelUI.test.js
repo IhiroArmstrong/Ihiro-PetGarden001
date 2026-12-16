@@ -27,6 +27,18 @@ test('custom rituals panel uses store CRUD and arrow reorder hooks', () => {
   assert.doesNotMatch(src, /playTrack|onPracticeDay|RitualFlow/);
 });
 
+test('delete confirm bar stays hidden until delete is pressed', () => {
+  assert.match(src, /custom-rituals-library-panel__delete-bar\[hidden\]/);
+  assert.match(src, /display: none !important/);
+});
+
+test('step field labels use locale keys not raw property names', () => {
+  assert.match(src, /CUSTOM_RITUALS_FIELD_INHALE/);
+  assert.match(src, /CUSTOM_RITUALS_FIELD_DURATION/);
+  assert.match(src, /CUSTOM_RITUALS_BELL_ROLE_/);
+  assert.doesNotMatch(src, /wrap\.textContent = `\$\{name\}: /);
+});
+
 test('ambient sound is a top-level select not a step kind', () => {
   assert.match(src, /custom-rituals-editor-ambient/);
   assert.doesNotMatch(src, /kind:\s*'ambient'/);
