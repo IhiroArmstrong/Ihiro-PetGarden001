@@ -1,0 +1,45 @@
+/**
+ * Focus Tiger™ is a product of Twinsology.
+ * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const src = readFileSync(join(here, 'CustomRitualsLibraryPanelUI.js'), 'utf8');
+
+test('custom rituals panel uses store CRUD and arrow reorder hooks', () => {
+  assert.match(src, /readCustomRitualLibrary/);
+  assert.match(src, /createCustomRitual/);
+  assert.match(src, /updateCustomRitual/);
+  assert.match(src, /deleteCustomRitual/);
+  assert.match(src, /moveStepInList/);
+  assert.match(src, /custom-rituals-step-up-/);
+  assert.match(src, /custom-rituals-step-down-/);
+  assert.match(src, /custom-rituals-delete-confirm/);
+  assert.match(src, /rejectReasonToMessageKey/);
+  assert.match(src, /CUSTOM_RITUAL_REJECT\.TOO_MANY_STEPS/);
+  assert.match(src, /CUSTOM_RITUAL_EDITOR_MAX_STEPS/);
+  assert.doesNotMatch(src, /playTrack|onPracticeDay|RitualFlow/);
+});
+
+test('delete confirm bar stays hidden until delete is pressed', () => {
+  assert.match(src, /custom-rituals-library-panel__delete-bar\[hidden\]/);
+  assert.match(src, /display: none !important/);
+});
+
+test('step field labels use locale keys not raw property names', () => {
+  assert.match(src, /CUSTOM_RITUALS_FIELD_INHALE/);
+  assert.match(src, /CUSTOM_RITUALS_FIELD_DURATION/);
+  assert.match(src, /CUSTOM_RITUALS_BELL_ROLE_/);
+  assert.doesNotMatch(src, /wrap\.textContent = `\$\{name\}: /);
+});
+
+test('ambient sound is a top-level select not a step kind', () => {
+  assert.match(src, /custom-rituals-editor-ambient/);
+  assert.doesNotMatch(src, /kind:\s*'ambient'/);
+});

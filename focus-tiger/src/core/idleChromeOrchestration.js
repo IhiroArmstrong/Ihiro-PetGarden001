@@ -190,6 +190,7 @@ export const SECONDARY_PROXY_DISPATCH = Object.freeze({
   'journey-log': { handler: 'onJourneyLog', close: true },
   'presence-signals': { handler: 'onPresenceSignals', close: true },
   'practice-marks': { handler: 'onPracticeMarks', close: true },
+  'my-practices': { handler: 'onMyPractices', close: true },
   'yin-coin': { handler: 'onYinCoin', close: true },
   confide: { handler: 'onConfide', close: true },
   'daily-noticing': { handler: 'onDailyNoticing', close: true },
@@ -859,7 +860,12 @@ export function listSecondaryChromeEntries(surface, visibility) {
           labelKey: 'CI_EX1_MENU_LABEL',
           testId: 'idle-contemplative-inquiry'
         }
-      : null
+      : null,
+    {
+      proxy: 'my-practices',
+      labelKey: 'MY_PRACTICES_MENU_LABEL',
+      testId: 'idle-my-practices'
+    }
   ]);
 
   pushLabeledGroup(out, 'MENU_GROUP_RECORDS', [
