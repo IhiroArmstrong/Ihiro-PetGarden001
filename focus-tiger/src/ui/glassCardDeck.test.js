@@ -10,6 +10,8 @@ import {
   glassCardAllowsTextSelect,
   glassCardIdsToClose,
   glassCardInlineZIndex,
+  glassCardPointerOnScrollbar,
+  glassCardSnapDragOrigin,
   GLASS_CARD_DECK_STYLE,
   GLASS_CARD_DRAG_TITLE,
   GLASS_CARD_EXTRA_ELEMENT_IDS,
@@ -149,4 +151,66 @@ test('buttons stay pointer-hit and Support still does not drag', () => {
   assert.equal(glassCardAllowsTextSelect(fakePointerTarget({ interactive: true, text: true })), false);
   assert.equal(glassCardAllowsDrag(fakePointerTarget(), { id: 'yin-support-modal' }), false);
   assert.match(GLASS_CARD_DECK_STYLE, /cursor:\s*pointer/);
+});
+
+test('pointer on a vertical scrollbar gutter is detected', () => {
+  const card = {
+    parentElement: null,
+    getBoundingClientRect: () => ({ left: 100, top: 40, width: 320, height: 400 }),
+    clientWidth: 304,
+    clientHeight: 400,
+    scrollWidth: 304,
+    scrollHeight: 900,
+    offsetWidth: 320
+  };
+  const event = { target: card, clientX: 100 + 304 + 2, clientY: 100 };
+  assert.equal(glassCardPointerOnScrollbar(event, card), true);
+  assert.equal(
+    glassCardPointerOnScrollbar({ target: card, clientX: 100 + 10, clientY: 100 }, card),
+    false
+  );
+});
+
+test('nested scroll container scrollbar is detected inside the card', () => {
+  const card = {
+    parentElement: null,
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 500 }),
+    clientWidth: 400,
+    clientHeight: 500,
+    scrollWidth: 400,
+    scrollHeight: 500,
+    offsetWidth: 400
+  };
+  const scroller = {
+    parentElement: card,
+    getBoundingClientRect: () => ({ left: 20, top: 60, width: 360, height: 400 }),
+    clientWidth: 344,
+    clientHeight: 400,
+    scrollWidth: 344,
+    scrollHeight: 1200,
+    offsetWidth: 360
+  };
+  const event = { target: scroller, clientX: 20 + 344 + 4, clientY: 120 };
+  assert.equal(glassCardPointerOnScrollbar(event, card), true);
+});
+
+test('drag origin snap disables transition while clearing transform', () => {
+  const calls = [];
+  const card = {
+    style: {
+      transition: '',
+      removeProperty(name) {
+        calls.push(['remove', name]);
+        if (name === 'transition') this.transition = '';
+      }
+    },
+    offsetWidth: 1
+  };
+  glassCardSnapDragOrigin(card, () => {
+    calls.push(['apply', card.style.transition]);
+    card.style.transform = 'none';
+  });
+  assert.deepEqual(calls[0], ['apply', 'none']);
+  assert.ok(calls.some((c) => c[0] === 'remove' && c[1] === 'transition'));
+  assert.equal(card.style.transform, 'none');
 });
