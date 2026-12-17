@@ -882,6 +882,20 @@ export class HelpCenterUI {
         font-weight: 600;
         text-align: center;
       }
+      /* Wave 5-D: the back button is [hidden] on the index view, so auto
+         placement would drop title/Close into columns 1/2 and leave Close
+         beside the title. Pin each item to its column explicitly. */
+      .help-center__back {
+        grid-column: 1;
+      }
+      .help-center__title {
+        grid-column: 2;
+        min-width: 0;
+      }
+      .help-center__close {
+        grid-column: 3;
+        justify-self: end;
+      }
       .help-center__back,
       .help-center__close {
         border: none;
@@ -918,12 +932,10 @@ export class HelpCenterUI {
       }
       .help-center__situation-row {
         display: flex;
-        flex-wrap: nowrap;
+        flex-wrap: wrap;
         gap: 8px;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
+        overflow-x: visible;
         padding-bottom: 2px;
-        scrollbar-width: thin;
       }
       .help-center__situation-chip {
         flex: 0 0 auto;
@@ -936,7 +948,9 @@ export class HelpCenterUI {
         line-height: 1.25;
         cursor: pointer;
         color: inherit;
-        white-space: nowrap;
+        white-space: normal;
+        max-width: 100%;
+        text-align: left;
       }
       .help-center__situation-chip:hover {
         background: ${GLASS_FILL_STRONG};
