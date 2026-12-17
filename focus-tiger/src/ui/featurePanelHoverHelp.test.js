@@ -33,6 +33,16 @@ import {
   mountCoPracticeContractPanelHoverHelp,
   registerCoPracticeContractPanelHoverHelpOpen
 } from './coPracticeContractPanelHoverHelp.js';
+import {
+  EMAIL_JOURNEY_RESTORE_PANEL_HELP_ARTICLE_ID,
+  mountEmailJourneyRestorePanelHoverHelp,
+  registerEmailJourneyRestorePanelHoverHelpOpen
+} from './emailJourneyRestorePanelHoverHelp.js';
+import {
+  CUSTOM_RITUALS_LIBRARY_PANEL_HELP_ARTICLE_ID,
+  mountCustomRitualsLibraryPanelHoverHelp,
+  registerCustomRitualsLibraryPanelHoverHelpOpen
+} from './customRitualsLibraryPanelHoverHelp.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = readFileSync(join(here, 'featurePanelHoverHelp.js'), 'utf8');
@@ -407,6 +417,11 @@ test('homeLayoutV2LeftWire closes quiet together and focus circle before help', 
   assert.match(wireSrc, /__narrowIdleShell\?\.closeSheet/);
   assert.match(wireSrc, /__coPracticeContractPanel\?\.closePanel/);
   assert.match(wireSrc, /wireHonestyAndCoPracticePanelHoverHelpRemounts/);
+  assert.match(wireSrc, /registerEmailJourneyRestorePanelHoverHelpOpen/);
+  assert.match(wireSrc, /__emailJourneyRestorePanel\?\.closePanel/);
+  assert.match(wireSrc, /registerCustomRitualsLibraryPanelHoverHelpOpen/);
+  assert.match(wireSrc, /deckCustomRitualsLibraryPanelUI/);
+  assert.match(wireSrc, /wireAccountAndMyPracticesPanelHoverHelpRemounts/);
 });
 
 test('honesty check-in hover help mounts only on duration phase', () => {
@@ -510,6 +525,114 @@ test('co-practice contract hover help invokes registered open handler', () => {
     assert.deepEqual(opened, [CO_PRACTICE_CONTRACT_PANEL_HELP_ARTICLE_ID]);
   } finally {
     registerCoPracticeContractPanelHoverHelpOpen(null);
+    globalThis.document = previous;
+  }
+});
+
+test('email journey restore panel title hover help remounts once', () => {
+  const previous = globalThis.document;
+  const { document, host, title } = makeOverlayPanelDom({
+    hostId: 'email-journey-restore-panel',
+    titleId: 'email-journey-restore-panel-title',
+    titleClass: 'email-journey-restore-panel__title'
+  });
+  globalThis.document = document;
+  registerEmailJourneyRestorePanelHoverHelpOpen(() => {});
+  try {
+    for (let i = 0; i < 8; i += 1) {
+      mountEmailJourneyRestorePanelHoverHelp({ root: host }, document);
+    }
+    const rows = host.querySelectorAll(`.${FEATURE_PANEL_HOVER_HELP_TITLE_ROW_CLASS}`);
+    const buttons = host.querySelectorAll(
+      '[data-testid=panel-hover-help-email-journey-restore-panel]'
+    );
+    assert.equal(rows.length, 1);
+    assert.equal(buttons.length, 1);
+    assert.equal(
+      buttons[0].dataset.articleId,
+      EMAIL_JOURNEY_RESTORE_PANEL_HELP_ARTICLE_ID
+    );
+    assert.equal(title.parentElement, rows[0]);
+  } finally {
+    registerEmailJourneyRestorePanelHoverHelpOpen(null);
+    globalThis.document = previous;
+  }
+});
+
+test('email journey restore hover help invokes registered open handler', () => {
+  const previous = globalThis.document;
+  const { document, host } = makeOverlayPanelDom({
+    hostId: 'email-journey-restore-panel',
+    titleId: 'email-journey-restore-panel-title',
+    titleClass: 'email-journey-restore-panel__title'
+  });
+  globalThis.document = document;
+  const opened = [];
+  registerEmailJourneyRestorePanelHoverHelpOpen((id) => opened.push(id));
+  try {
+    mountEmailJourneyRestorePanelHoverHelp({ root: host }, document);
+    const btn = host.querySelector(
+      '[data-testid=panel-hover-help-email-journey-restore-panel]'
+    );
+    assert.ok(btn);
+    btn.click?.();
+    assert.deepEqual(opened, [EMAIL_JOURNEY_RESTORE_PANEL_HELP_ARTICLE_ID]);
+  } finally {
+    registerEmailJourneyRestorePanelHoverHelpOpen(null);
+    globalThis.document = previous;
+  }
+});
+
+test('custom rituals library panel title hover help remounts once', () => {
+  const previous = globalThis.document;
+  const { document, host, title } = makeOverlayPanelDom({
+    hostId: 'custom-rituals-library-panel',
+    titleId: 'custom-rituals-library-panel-title',
+    titleClass: 'custom-rituals-library-panel__title'
+  });
+  globalThis.document = document;
+  registerCustomRitualsLibraryPanelHoverHelpOpen(() => {});
+  try {
+    for (let i = 0; i < 8; i += 1) {
+      mountCustomRitualsLibraryPanelHoverHelp({ root: host }, document);
+    }
+    const rows = host.querySelectorAll(`.${FEATURE_PANEL_HOVER_HELP_TITLE_ROW_CLASS}`);
+    const buttons = host.querySelectorAll(
+      '[data-testid=panel-hover-help-custom-rituals-library-panel]'
+    );
+    assert.equal(rows.length, 1);
+    assert.equal(buttons.length, 1);
+    assert.equal(
+      buttons[0].dataset.articleId,
+      CUSTOM_RITUALS_LIBRARY_PANEL_HELP_ARTICLE_ID
+    );
+    assert.equal(title.parentElement, rows[0]);
+  } finally {
+    registerCustomRitualsLibraryPanelHoverHelpOpen(null);
+    globalThis.document = previous;
+  }
+});
+
+test('custom rituals library hover help invokes registered open handler', () => {
+  const previous = globalThis.document;
+  const { document, host } = makeOverlayPanelDom({
+    hostId: 'custom-rituals-library-panel',
+    titleId: 'custom-rituals-library-panel-title',
+    titleClass: 'custom-rituals-library-panel__title'
+  });
+  globalThis.document = document;
+  const opened = [];
+  registerCustomRitualsLibraryPanelHoverHelpOpen((id) => opened.push(id));
+  try {
+    mountCustomRitualsLibraryPanelHoverHelp({ root: host }, document);
+    const btn = host.querySelector(
+      '[data-testid=panel-hover-help-custom-rituals-library-panel]'
+    );
+    assert.ok(btn);
+    btn.click?.();
+    assert.deepEqual(opened, [CUSTOM_RITUALS_LIBRARY_PANEL_HELP_ARTICLE_ID]);
+  } finally {
+    registerCustomRitualsLibraryPanelHoverHelpOpen(null);
     globalThis.document = previous;
   }
 });

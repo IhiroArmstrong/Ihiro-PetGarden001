@@ -1137,6 +1137,48 @@ export const KB_ROUTING_MATRIX_FIXTURES = Object.freeze([
     dimensions: ['how', 'en'],
     lock: 'must-hit',
     expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0054' }
+  },
+  {
+    id: 'kb-0055-email-sign-in-en',
+    text: 'Where is Sign in on the home screen for email cloud backup?',
+    dimensions: ['where', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0055' }
+  },
+  {
+    id: 'kb-0055-email-sign-in-zh',
+    text: '首页顶栏用邮箱登录练习天数在哪',
+    dimensions: ['where'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0055' }
+  },
+  {
+    id: 'kb-0055-email-sign-in-how-en',
+    text: 'How do I sign in with email to save practice days to the cloud?',
+    dimensions: ['how', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0055' }
+  },
+  {
+    id: 'kb-0056-my-practices-en',
+    text: 'Where is My Practices in Practice and moments?',
+    dimensions: ['where', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0056' }
+  },
+  {
+    id: 'kb-0056-my-practices-zh',
+    text: '我的练习里起步模板 Morning arrive 是什么',
+    dimensions: ['what'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0056' }
+  },
+  {
+    id: 'kb-0056-my-practices-how-en',
+    text: 'How do I create or edit a custom practice in My Practices?',
+    dimensions: ['how', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0056' }
   }
 ]);
 

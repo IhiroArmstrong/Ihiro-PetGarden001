@@ -44,6 +44,15 @@ import {
   mountCoPracticeContractPanelHoverHelp,
   registerCoPracticeContractPanelHoverHelpOpen
 } from './coPracticeContractPanelHoverHelp.js';
+import {
+  mountEmailJourneyRestorePanelHoverHelp,
+  registerEmailJourneyRestorePanelHoverHelpOpen
+} from './emailJourneyRestorePanelHoverHelp.js';
+import {
+  mountCustomRitualsLibraryPanelHoverHelp,
+  registerCustomRitualsLibraryPanelHoverHelpOpen
+} from './customRitualsLibraryPanelHoverHelp.js';
+import { deckCustomRitualsLibraryPanelUI } from './idleGrowthPanelMenuUi.js';
 
 /**
  * Remount title-bar ? on each open / in-panel refresh (no import cycles via panel modules).
@@ -93,6 +102,71 @@ function wireHonestyAndCoPracticePanelHoverHelpRemounts() {
 /**
  * Remount title-bar ? on each open / in-panel refresh (no import cycles via panel modules).
  */
+function wireAccountAndMyPracticesPanelHoverHelpRemounts() {
+  const emailPanel = globalThis.window?.__emailJourneyRestorePanel;
+  if (emailPanel && !emailPanel.__ftPanelHoverHelpPatched) {
+    emailPanel.__ftPanelHoverHelpPatched = true;
+    const openEmail = emailPanel.openPanel.bind(emailPanel);
+    emailPanel.openPanel = () => {
+      openEmail();
+      mountEmailJourneyRestorePanelHoverHelp(emailPanel);
+    };
+    const refreshBound = emailPanel._refreshBound.bind(emailPanel);
+    emailPanel._refreshBound = () => {
+      refreshBound();
+      if (emailPanel.isOpen?.()) {
+        mountEmailJourneyRestorePanelHoverHelp(emailPanel);
+      }
+    };
+    const refreshEmailTexts = emailPanel._refreshTexts.bind(emailPanel);
+    emailPanel._refreshTexts = () => {
+      refreshEmailTexts();
+      if (emailPanel.isOpen?.()) {
+        mountEmailJourneyRestorePanelHoverHelp(emailPanel);
+      }
+    };
+  }
+  const ritualsPanel = deckCustomRitualsLibraryPanelUI();
+  if (ritualsPanel && !ritualsPanel.__ftPanelHoverHelpPatched) {
+    ritualsPanel.__ftPanelHoverHelpPatched = true;
+    const remountRitualsHelp = () => {
+      if (ritualsPanel.isOpen?.()) {
+        mountCustomRitualsLibraryPanelHoverHelp(ritualsPanel);
+      }
+    };
+    const openRituals = ritualsPanel.open.bind(ritualsPanel);
+    ritualsPanel.open = () => {
+      openRituals();
+      mountCustomRitualsLibraryPanelHoverHelp(ritualsPanel);
+    };
+    const renderList = ritualsPanel._renderList.bind(ritualsPanel);
+    ritualsPanel._renderList = () => {
+      renderList();
+      remountRitualsHelp();
+    };
+    const showList = ritualsPanel._showList.bind(ritualsPanel);
+    ritualsPanel._showList = () => {
+      showList();
+      remountRitualsHelp();
+    };
+    const openNewEditor = ritualsPanel._openNewEditor.bind(ritualsPanel);
+    ritualsPanel._openNewEditor = () => {
+      openNewEditor();
+      remountRitualsHelp();
+    };
+    const openEditEditor = ritualsPanel._openEditEditor.bind(ritualsPanel);
+    ritualsPanel._openEditEditor = (id) => {
+      openEditEditor(id);
+      remountRitualsHelp();
+    };
+    const refreshRitualsTexts = ritualsPanel._refreshTexts.bind(ritualsPanel);
+    ritualsPanel._refreshTexts = () => {
+      refreshRitualsTexts();
+      remountRitualsHelp();
+    };
+  }
+}
+
 function wireNotAlonePanelHoverHelpRemounts() {
   const quietPanel = globalThis.window?.__quietTogetherPanel;
   if (quietPanel && !quietPanel.__ftPanelHoverHelpPatched) {
@@ -222,7 +296,18 @@ export function wireHomeLayoutV2LeftColumnIntegrations(deps) {
     globalThis.window?.__coPracticeContractPanel?.closePanel?.();
     openHelpArticleAboveOverlays(articleId);
   });
+  registerEmailJourneyRestorePanelHoverHelpOpen((articleId) => {
+    globalThis.window?.__emailJourneyRestorePanel?.closePanel?.();
+    globalThis.window?.__wideIdleMoreMenu?.closeMenu?.();
+    globalThis.window?.__narrowIdleShell?.closeSheet?.();
+    openHelpArticleAboveOverlays(articleId);
+  });
+  registerCustomRitualsLibraryPanelHoverHelpOpen((articleId) => {
+    deckCustomRitualsLibraryPanelUI()?.close?.();
+    openHelpArticleAboveOverlays(articleId);
+  });
   wireHonestyAndCoPracticePanelHoverHelpRemounts();
+  wireAccountAndMyPracticesPanelHoverHelpRemounts();
   wireNotAlonePanelHoverHelpRemounts();
   registerHomeLayoutV2WhereControls({
     beforeActivate() {

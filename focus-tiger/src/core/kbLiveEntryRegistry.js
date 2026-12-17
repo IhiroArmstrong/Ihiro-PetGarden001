@@ -240,14 +240,15 @@ export const KB_LIVE_ENTRY_ROWS = Object.freeze([
     surface: 'menu',
     proxy: 'my-practices',
     labelKeys: Object.freeze(['MY_PRACTICES_MENU_LABEL']),
-    menuPath: '⋯ Practice · My Practices / 我的练习',
+    menuPath: '⋯ → Practice & moments → My Practices',
     liveStatus: 'live',
     codeAnchors: Object.freeze(['idle-my-practices', 'custom-rituals-library-panel']),
     authoritativeSources: Object.freeze([
       'src/core/idleChromeOrchestration.js',
       'src/ui/CustomRitualsLibraryPanelUI.js',
       'src/locales/slices/custom-rituals-library.json'
-    ])
+    ]),
+    catalogKbIds: Object.freeze(['KB-FUNC-0056'])
   }),
   Object.freeze({
     id: 'kb-live-practice-marks',
@@ -758,16 +759,19 @@ export const KB_LIVE_ENTRY_ROWS = Object.freeze([
       'ACCOUNT_MENU_PLACEHOLDER',
       'EMAIL_JOURNEY_MENU_STORE_OFF'
     ]),
-    menuPath: '⋯ → Sign in',
+    menuPath: 'Home v2 top bar → Sign in / 登录',
     liveStatus: 'conditional',
     codeAnchors: Object.freeze([
       "proxy: 'account'",
-      'idle-account-email-restore'
+      'idle-account-email-restore',
+      'homeLayoutV2TopBar'
     ]),
     authoritativeSources: Object.freeze([
-      'src/core/idleChromeOrchestration.js'
+      'src/core/idleChromeOrchestration.js',
+      'src/ui/homeLayoutV2TopBar.js',
+      'src/ui/EmailJourneyRestorePanelUI.js'
     ]),
-    catalogKbIds: Object.freeze([])
+    catalogKbIds: Object.freeze(['KB-FUNC-0055'])
   }),
   Object.freeze({
     id: 'kb-live-help-center',
@@ -1046,6 +1050,47 @@ export const KB_LIVE_ENTRY_ROWS = Object.freeze([
       'src/ui/featurePanelHoverHelp.js'
     ]),
     catalogKbIds: Object.freeze(['KB-FUNC-0054'])
+  }),
+  Object.freeze({
+    id: 'kb-live-email-journey-restore-panel',
+    surface: 'hud',
+    labelKeys: Object.freeze([
+      'EMAIL_JOURNEY_PANEL_TITLE',
+      'EMAIL_JOURNEY_ACCOUNT_TITLE'
+    ]),
+    menuPath: 'Home v2 top bar → Sign in → email journey panel',
+    liveStatus: 'conditional',
+    codeAnchors: Object.freeze([
+      'email-journey-restore-panel',
+      'panel-hover-help-email-journey-restore-panel',
+      'email-journey-restore-panel__title'
+    ]),
+    authoritativeSources: Object.freeze([
+      'src/ui/EmailJourneyRestorePanelUI.js',
+      'src/ui/emailJourneyRestorePanelHoverHelp.js',
+      'src/ui/featurePanelHoverHelp.js',
+      'src/ui/homeLayoutV2LeftWire.js'
+    ]),
+    catalogKbIds: Object.freeze(['KB-FUNC-0055'])
+  }),
+  Object.freeze({
+    id: 'kb-live-my-practices-panel',
+    surface: 'hud',
+    labelKeys: Object.freeze(['CUSTOM_RITUALS_PANEL_TITLE']),
+    menuPath: '⋯ → Practice & moments → My Practices (panel)',
+    liveStatus: 'live',
+    codeAnchors: Object.freeze([
+      'custom-rituals-library-panel',
+      'panel-hover-help-custom-rituals-library-panel',
+      'custom-rituals-library-panel__title'
+    ]),
+    authoritativeSources: Object.freeze([
+      'src/ui/CustomRitualsLibraryPanelUI.js',
+      'src/ui/customRitualsLibraryPanelHoverHelp.js',
+      'src/ui/featurePanelHoverHelp.js',
+      'src/ui/homeLayoutV2LeftWire.js'
+    ]),
+    catalogKbIds: Object.freeze(['KB-FUNC-0056'])
   })
 ]);
 
