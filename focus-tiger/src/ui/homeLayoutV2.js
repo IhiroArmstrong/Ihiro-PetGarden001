@@ -289,6 +289,13 @@ function injectStyles() {
     }
     /* Overlay dim stays z17 (Z.OVERLAY_DIM). Do not raise #sprite-overlay (z3).
        Docked Help Center must not frost the midline companion. */
+    /* 5173 #4: legacy left-side Confide ear duplicates the right-rail Thought Drop. */
+    body.ft-home-layout-v2 #confide-ear-chrome {
+      display: none !important;
+    }
+    body.ft-home-layout-v2 #ft-narrow-confide-btn {
+      display: none !important;
+    }
     body.ft-home-layout-v2 #help-center-backdrop {
       background: transparent !important;
       backdrop-filter: none !important;

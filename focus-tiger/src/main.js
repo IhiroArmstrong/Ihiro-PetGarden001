@@ -4210,7 +4210,7 @@ async function init() {
       sessionState: stateManager.state,
       overlayBusy: isIdleYinTapOverlayBusy(),
       flowerWelcomeVisible: flowerBlowWelcomeBubble?.isOpen?.() === true,
-      armed: idleYinTapAnchor.isArmed()
+      armed: idleYinTapAnchor.isArmed(), firstCardPending: productChrome && shouldOfferColdStartGoalCard(storage)
     });
     idleYinTapAnchor.setHintVisible(show);
   }
