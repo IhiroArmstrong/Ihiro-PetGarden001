@@ -20,11 +20,8 @@ import { routeDailyNoticingAnswer } from '../core/dailyNoticing/dailyNoticingAns
 import { rememberLocalSentence } from '../core/localSentence/localSentencePolicy.js';
 import { pushOverlayEscapeLayer } from '../core/overlayEscapeStack.js';
 import {
-  GLASS_BLUR_CSS,
   GLASS_BORDER,
-  GLASS_FILL_STRONG,
-  GLASS_RADIUS,
-  GLASS_SHADOW,
+  GLASS_FILL,
   createGlassCard
 } from './glassPanelStyles.js';
 import {
@@ -35,7 +32,7 @@ import {
 } from './overlayBackdrop.js';
 import { Z } from './zIndexLayers.js';
 
-const STYLE_ID = 'daily-noticing-card-styles-v1';
+const STYLE_ID = 'daily-noticing-card-styles-v2';
 const ROOT_ID = 'daily-noticing-card';
 const FADE_MS = OVERLAY_BACKDROP_FADE_MS;
 
@@ -292,25 +289,57 @@ export class DailyNoticingUI {
     const style = document.createElement('style');
     style.id = STYLE_ID;
     style.textContent = `
-      .daily-noticing-card { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 16vh);
+      /* I-22: one glass surface (createGlassCard), no nested actions card; soft focus-visible. */
+      .daily-noticing-card {
+        position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 16vh);
         transform: translateX(-50%) translateY(12px); width: min(92vw, 380px); z-index: ${Z.GLASS_CARD};
-        opacity: 0; pointer-events: none; transition: opacity ${FADE_MS}ms ease, transform ${FADE_MS}ms ease; }
+        box-sizing: border-box; padding: 16px 16px 14px;
+        background: ${GLASS_FILL};
+        opacity: 0; pointer-events: none;
+        transition: opacity ${FADE_MS}ms ease, transform ${FADE_MS}ms ease;
+      }
       .daily-noticing-card.is-visible { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0); }
       .daily-noticing-card__title { margin: 0 0 10px; text-align: center; font-size: 1.05rem; font-weight: 600; }
       .daily-noticing-card__prompt, .daily-noticing-card__copy { margin: 0 0 12px; font-size: 1rem; line-height: 1.45; }
-      .daily-noticing-card__input { width: 100%; box-sizing: border-box; border-radius: 10px; border: ${GLASS_BORDER};
-        padding: 10px 12px; font: inherit; resize: vertical; background: rgba(255, 252, 245, 0.94); }
-      .daily-noticing-card__actions { display: flex; flex-direction: column; gap: 8px; padding: 14px;
-        border-radius: ${GLASS_RADIUS}; background: ${GLASS_FILL_STRONG}; border: ${GLASS_BORDER};
-        box-shadow: ${GLASS_SHADOW}; backdrop-filter: ${GLASS_BLUR_CSS}; }
-      .daily-noticing-card__btn { width: 100%; min-height: 46px; border: none; border-radius: 12px; font-size: 1rem; cursor: pointer; }
+      .daily-noticing-card__input {
+        width: 100%; box-sizing: border-box; border-radius: 10px; border: ${GLASS_BORDER};
+        padding: 10px 12px; font: inherit; resize: vertical; background: rgba(255, 252, 245, 0.94);
+        outline: none;
+      }
+      .daily-noticing-card__actions {
+        display: flex; flex-direction: column; gap: 8px; margin-top: 4px; padding: 0;
+        background: transparent; border: none; box-shadow: none;
+      }
+      .daily-noticing-card__btn {
+        width: 100%; min-height: 46px; border: 1px solid rgba(44, 31, 20, 0.14);
+        border-radius: 12px; font-size: 1rem; cursor: pointer; outline: none;
+      }
       .daily-noticing-card__btn:active { transform: scale(0.98); }
       .daily-noticing-card__btn--primary { background: rgba(255, 252, 245, 0.96); }
       .daily-noticing-card__btn--secondary { background: rgba(240, 234, 224, 0.9); }
-      .daily-noticing-card__btn--ghost { background: transparent; color: var(--ft-text-muted, #6b5f52); }
-      .daily-noticing-card__link { background: transparent; border: none; text-decoration: underline; cursor: pointer; min-height: 40px; }
-      .daily-noticing-card__help-panel { margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-size: 0.92rem;
-        line-height: 1.4; background: rgba(255, 252, 245, 0.92); border: ${GLASS_BORDER}; }
+      .daily-noticing-card__btn--ghost {
+        background: transparent; color: var(--ft-text-muted, #6b5f52); border-color: transparent;
+      }
+      .daily-noticing-card__link {
+        background: transparent; border: none; text-decoration: underline; cursor: pointer;
+        min-height: 40px; outline: none;
+      }
+      .daily-noticing-card__btn:focus-visible,
+      .daily-noticing-card__link:focus-visible,
+      .daily-noticing-card__input:focus-visible {
+        outline: 2px solid #5c7a6c;
+        outline-offset: 2px;
+      }
+      .daily-noticing-card__help-panel {
+        margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-size: 0.92rem;
+        line-height: 1.4; background: rgba(255, 252, 245, 0.72); border: ${GLASS_BORDER};
+      }
+      @media (max-width: 479px) {
+        .daily-noticing-card {
+          width: min(94vw, 380px); padding: 14px 14px 12px;
+          bottom: calc(env(safe-area-inset-bottom, 0px) + 12vh);
+        }
+      }
     `;
     document.head.appendChild(style);
   }

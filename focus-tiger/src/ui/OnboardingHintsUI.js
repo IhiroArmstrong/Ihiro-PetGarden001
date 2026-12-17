@@ -58,6 +58,7 @@ import {
   PRIVACY_SHEET_CLOUD_KEY,
   resolvePrivacySheetCloudBodyKey
 } from './privacyNoticeCopy.js';
+import { stepPrivacyJournalClearConfirm } from './privacyJournalClearConfirm.js';
 import {
   isMonetizationFunnelOptInEnabled,
   setMonetizationFunnelOptIn
@@ -2488,16 +2489,43 @@ export class OnboardingHintsUI {
         journalClear.className = 'onboarding-privacy-sheet__back';
         journalClear.dataset.testid = 'privacy-growth-journal-clear';
         journalClear.addEventListener('click', () => {
-          this._onPrivacyGrowthJournalClear();
+          void this._requestPrivacyGrowthJournalClear();
         });
+        const journalConfirmBar = document.createElement('div');
+        journalConfirmBar.className = 'onboarding-privacy-sheet__journal-confirm';
+        journalConfirmBar.dataset.testid = 'privacy-growth-journal-clear-confirm-bar';
+        journalConfirmBar.hidden = true;
+        const journalConfirmText = document.createElement('p');
+        journalConfirmText.className = 'onboarding-privacy-sheet__p';
+        journalConfirmText.dataset.testid = 'privacy-growth-journal-clear-confirm-text';
+        const journalConfirmBtn = document.createElement('button');
+        journalConfirmBtn.type = 'button';
+        journalConfirmBtn.className = 'onboarding-privacy-sheet__back';
+        journalConfirmBtn.dataset.testid = 'privacy-growth-journal-clear-confirm';
+        journalConfirmBtn.addEventListener('click', () => {
+          void this._confirmPrivacyGrowthJournalClear();
+        });
+        const journalCancelBtn = document.createElement('button');
+        journalCancelBtn.type = 'button';
+        journalCancelBtn.className = 'onboarding-privacy-sheet__back';
+        journalCancelBtn.dataset.testid = 'privacy-growth-journal-clear-cancel';
+        journalCancelBtn.addEventListener('click', () => {
+          void this._cancelPrivacyGrowthJournalClear();
+        });
+        journalConfirmBar.append(journalConfirmText, journalConfirmBtn, journalCancelBtn);
         const journalStatus = document.createElement('p');
         journalStatus.className = 'onboarding-privacy-sheet__p';
         journalStatus.dataset.testid = 'privacy-growth-journal-clear-status';
         journalStatus.setAttribute('aria-live', 'polite');
         journalStatus.hidden = true;
-        body.append(journalClear, journalStatus);
+        body.append(journalClear, journalConfirmBar, journalStatus);
         this._privacyJournalClearEl = journalClear;
+        this._privacyJournalConfirmBarEl = journalConfirmBar;
+        this._privacyJournalConfirmTextEl = journalConfirmText;
+        this._privacyJournalConfirmBtnEl = journalConfirmBtn;
+        this._privacyJournalCancelBtnEl = journalCancelBtn;
         this._privacyJournalClearStatusEl = journalStatus;
+        this._privacyJournalClearPending = false;
       }
     }
 
@@ -2733,14 +2761,57 @@ export class OnboardingHintsUI {
     }
   }
 
-  async _onPrivacyGrowthJournalClear() {
+  _syncPrivacyJournalClearConfirmUi() {
+    const pending = this._privacyJournalClearPending === true;
+    if (this._privacyJournalClearEl) {
+      this._privacyJournalClearEl.hidden = pending;
+      this._privacyJournalClearEl.disabled = false;
+    }
+    if (this._privacyJournalConfirmBarEl) {
+      this._privacyJournalConfirmBarEl.hidden = !pending;
+    }
+  }
+
+  async _requestPrivacyGrowthJournalClear() {
     if (!this._privacyJournalClearEl) return;
-    this._privacyJournalClearEl.disabled = true;
+    const next = await stepPrivacyJournalClearConfirm('request', {
+      pending: this._privacyJournalClearPending === true
+    });
+    this._privacyJournalClearPending = next.pending;
+    if (this._privacyJournalClearStatusEl) {
+      this._privacyJournalClearStatusEl.hidden = true;
+      this._privacyJournalClearStatusEl.textContent = '';
+    }
+    this._refreshPrivacySheetCopy();
+    this._syncPrivacyJournalClearConfirmUi();
+  }
+
+  async _cancelPrivacyGrowthJournalClear() {
+    const next = await stepPrivacyJournalClearConfirm('cancel', {
+      pending: this._privacyJournalClearPending === true
+    });
+    this._privacyJournalClearPending = next.pending;
+    this._syncPrivacyJournalClearConfirmUi();
+  }
+
+  async _confirmPrivacyGrowthJournalClear() {
+    if (!this._privacyJournalConfirmBtnEl) return;
+    this._privacyJournalConfirmBtnEl.disabled = true;
+    if (this._privacyJournalCancelBtnEl) this._privacyJournalCancelBtnEl.disabled = true;
     try {
-      const { clearGrowthJournalEntries } = await import(
-        '../core/growthJournal/growthJournalStore.js'
+      await stepPrivacyJournalClearConfirm(
+        'confirm',
+        { pending: this._privacyJournalClearPending === true },
+        {
+          clearEntries: async () => {
+            const { clearGrowthJournalEntries } = await import(
+              '../core/growthJournal/growthJournalStore.js'
+            );
+            clearGrowthJournalEntries(globalThis.localStorage);
+          }
+        }
       );
-      clearGrowthJournalEntries(globalThis.localStorage);
+      this._privacyJournalClearPending = false;
       if (this._privacyJournalClearStatusEl) {
         this._privacyJournalClearStatusEl.hidden = false;
         this._privacyJournalClearStatusEl.textContent = t(
@@ -2748,6 +2819,7 @@ export class OnboardingHintsUI {
         );
       }
     } catch {
+      this._privacyJournalClearPending = false;
       if (this._privacyJournalClearStatusEl) {
         this._privacyJournalClearStatusEl.hidden = false;
         this._privacyJournalClearStatusEl.textContent = t(
@@ -2755,7 +2827,9 @@ export class OnboardingHintsUI {
         );
       }
     }
-    this._privacyJournalClearEl.disabled = false;
+    if (this._privacyJournalConfirmBtnEl) this._privacyJournalConfirmBtnEl.disabled = false;
+    if (this._privacyJournalCancelBtnEl) this._privacyJournalCancelBtnEl.disabled = false;
+    this._syncPrivacyJournalClearConfirmUi();
   }
 
   _refreshPrivacySheetCopy() {
@@ -2776,6 +2850,22 @@ export class OnboardingHintsUI {
       this._privacyJournalClearEl.textContent = t('PRIVACY_SHEET_JOURNAL_CLEAR');
       this._privacyJournalClearEl.disabled = false;
     }
+    if (this._privacyJournalConfirmTextEl) {
+      this._privacyJournalConfirmTextEl.textContent = t(
+        'PRIVACY_SHEET_JOURNAL_CLEAR_CONFIRM'
+      );
+    }
+    if (this._privacyJournalConfirmBtnEl) {
+      this._privacyJournalConfirmBtnEl.textContent = t(
+        'PRIVACY_SHEET_JOURNAL_CLEAR_CONFIRM_BTN'
+      );
+    }
+    if (this._privacyJournalCancelBtnEl) {
+      this._privacyJournalCancelBtnEl.textContent = t(
+        'PRIVACY_SHEET_JOURNAL_CLEAR_CANCEL_BTN'
+      );
+    }
+    this._syncPrivacyJournalClearConfirmUi?.();
     if (this._privacyWellnessNoteEl) {
       this._privacyWellnessNoteEl.textContent = t('PRIVACY_SHEET_WELLNESS_NOTE');
     }

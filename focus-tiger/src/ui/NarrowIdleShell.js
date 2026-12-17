@@ -57,6 +57,7 @@ import {
 } from './homeChromeClearance.js';
 import { attachGlassHoverTip } from './ft-glass-hover-tip.js';
 import { pushOverlayEscapeLayer } from '../core/overlayEscapeStack.js';
+import { releaseFocusBeforeAriaHide } from './releaseFocusBeforeAriaHide.js';
 import { Z } from './zIndexLayers.js';
 import {
   HELP_CENTER_BESIDE_GLYPH,
@@ -392,6 +393,16 @@ export class NarrowIdleShell {
   /**
    * @returns {void}
    */
+  /**
+   * Before aria-hidden=true, move focus out of the drawer to avoid a11y warnings.
+   * @returns {void}
+   */
+  _releaseDrawerFocusBeforeHide() {
+    releaseFocusBeforeAriaHide(this.sheet, {
+      trigger: this.grabber
+    });
+  }
+
   closeSheet() {
     // Idempotent: wide viewport _syncMode calls closeSheet whenever !narrow;
     // re-firing onSheetChange → syncOnboardingAutoHints on every chrome resync
@@ -405,6 +416,7 @@ export class NarrowIdleShell {
     this._popEscapeLayer?.();
     this._popEscapeLayer = null;
     this.shell?.classList.remove('is-sheet-open');
+    this._releaseDrawerFocusBeforeHide();
     this.sheet?.setAttribute('aria-hidden', 'true');
     this.backdrop?.setAttribute('hidden', '');
     this.handlers.onSheetChange?.(false);
