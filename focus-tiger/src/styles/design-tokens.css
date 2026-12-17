@@ -82,6 +82,10 @@ html.ft-desktop-shell body {
   font-family: var(--font-family);
 }
 
+/* Japanese stack (Noto Sans JP, no PingFang SC / Noto Sans SC) lives in
+ * styles/ja-typography.css under html[lang="ja"] / html.ft-desktop-shell[lang="ja"]
+ * so it beats this desktop-shell override. Document lang is synced from i18n. */
+
 /* T48 · late-night scene dim (not a dark theme) */
 :root {
   --ft-night-scene-brightness: 0.9;

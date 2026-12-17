@@ -1247,7 +1247,7 @@ export class AmbientSoundscapeUI {
         inset: 0;
         z-index: ${Z.AMBIENT};
         pointer-events: none;
-        font-family: 'Noto Sans SC', system-ui, sans-serif;
+        font-family: var(--font-family, system-ui, sans-serif);
       }
       .ambient-soundscape__mute {
         position: fixed;
