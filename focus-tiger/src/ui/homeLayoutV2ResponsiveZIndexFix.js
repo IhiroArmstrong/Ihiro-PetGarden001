@@ -257,6 +257,21 @@ export function homeLayoutV2ResponsiveZIndexCss() {
     body.ft-home-layout-v2 #tiger-reflection-moment {
       z-index: ${Z.GLASS_CARD_FRONT} !important;
     }
+    /* Wide Reflection: #tiger-reflection-moment lives in #ui-overlay (z10), a
+       stacking context below #session-start-dock (z16). While Reflection is
+       mounted, lift the overlay above the dock so the card paints over home
+       chrome, and make the wide home CTA nav (greeting + Begin Practice)
+       unpainted even if its [hidden] is overridden by v2 display rules. */
+    body.ft-home-layout-v2:has(#tiger-reflection-moment) #ui-overlay {
+      z-index: ${Z.GLASS_CARD_FRONT} !important;
+    }
+    body.ft-home-layout-v2:has(#tiger-reflection-moment) #ft-wide-home-ctas,
+    body.ft-home-layout-v2:has(#tiger-reflection-moment) #ft-wide-home-ctas #ft-home-begin-practice,
+    body.ft-home-layout-v2:has(#tiger-reflection-moment) #ft-wide-home-ctas #ft-home-idle-greeting {
+      visibility: hidden !important;
+      pointer-events: none !important;
+      opacity: 0 !important;
+    }
     body.ft-home-layout-v2 .confide-to-yin {
       max-height: calc(100dvh - 48px) !important;
       overflow-x: hidden !important;
