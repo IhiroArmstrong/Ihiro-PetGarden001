@@ -1116,6 +1116,27 @@ export const KB_ROUTING_MATRIX_FIXTURES = Object.freeze([
     dimensions: ['bare'],
     lock: 'must-miss',
     expect: { dataSource: 'generate', catalogId: null }
+  },
+  {
+    id: 'kb-0054-yin-speak-zh',
+    text: '阿寅可能在哪里开口',
+    dimensions: ['where'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0054' }
+  },
+  {
+    id: 'kb-0054-yin-speak-en',
+    text: 'Where is How Yin may speak in Preferences?',
+    dimensions: ['where', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0054' }
+  },
+  {
+    id: 'kb-0054-yin-speak-how-en',
+    text: 'How do I open How Yin may speak to review invitation settings?',
+    dimensions: ['how', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0054' }
   }
 ]);
 

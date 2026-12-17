@@ -53,7 +53,7 @@
     "HELP_CENTER_ARTICLE_KB_FUNC_0019_TITLE": "The 5 Moments",
     "HELP_CENTER_ARTICLE_KB_FUNC_0019_BODY": "Open More (⋯) or the drawer → Practice → The 5 Moments.\n\nOn a wide screen you can also tap the right orb — Five moments with Yin.\n\nThe compass shows Arrive → Focus → Recover → Transition → Reflect.\n\nTap a moment to jump to that surface — for example Reflect opens Journey log.\n\nYin only points; this is not a second timer.",
     "HELP_CENTER_ARTICLE_KB_FUNC_0020_TITLE": "Honesty Check-in",
-    "HELP_CENTER_ARTICLE_KB_FUNC_0020_BODY": "More (⋯) or the drawer → Practice → Honesty Check-in (below The 5 Moments). Optional honest logging of quiet time elsewhere.",
+    "HELP_CENTER_ARTICLE_KB_FUNC_0020_BODY": "Open More (⋯) or the drawer → Practice & moments → Honesty Check-in.\n\nUse this when you already had quiet time somewhere else and want to log it honestly on this device — Sit with Yin still works without it.\n\nPick 10 minutes, 20 minutes, or 30 minutes or more. Yin walks you through about ten seconds of syncing breath, then records the session.\n\nIt counts toward today’s practice day and the seven-dot ring on the left Calm card. The first honest check-in on a calendar day may earn Focus Coins; later check-ins that day can still be logged without earning coins again.\n\nAfter recording, Yin may quietly ask if you want to sit now too — you can ignore it. There is no daily limit and missing days does not take anything away.\n\nEverything stays on this device (included in local backup). The panel does not open while you are focusing or celebrating.",
     "HELP_CENTER_ARTICLE_KB_FUNC_0021_TITLE": "A Quiet Line",
     "HELP_CENTER_ARTICLE_KB_FUNC_0021_BODY": "Open More (⋯) or the drawer → Inspiration → A Quiet Line.\n\nOne quiet line is chosen locally for today and stays the same until tomorrow.\n\nTap Save image to keep a postcard on your device — no account needed.\n\nYin only points; open the card to read today's words.",
     "HELP_CENTER_ARTICLE_KB_FUNC_0022_TITLE": "Mindful Theater",
@@ -148,7 +148,9 @@
     "HELP_CENTER_ARTICLE_KB_FUNC_0052_TITLE": "What the Today card shows",
     "HELP_CENTER_ARTICLE_KB_FUNC_0052_BODY": "On the home screen, the Today card in the left column shows two quiet numbers for this calendar day and recent practice rhythm — not your whole lifetime story.\n\nToday's minutes counts how long you have practiced today on this device. If you are in the middle of a Sit, that running sit is included in the number you see, the same way the top shared-sitting bar works.\n\nPractice days counts how many separate calendar days you have practiced within the rolling window kept on device — at most the last ninety days of practice-day records. It is not a lifetime day count.\n\nWhere you are shows your cumulative minutes across all time (and related journey copy). That total is separate from Today's minutes, which resets each local day.",
     "HELP_CENTER_ARTICLE_KB_FUNC_0053_TITLE": "Calm card and the seven-dot ring",
-    "HELP_CENTER_ARTICLE_KB_FUNC_0053_BODY": "Calm card on the home left column: the seven-dot ring shows min(7, your latest consecutive practice days), counting backward from today (from yesterday if today is still quiet). One dot per calendar day; timer completion and honest check-in both count; all seven lit adds a soft golden glow. Stored on device only (up to ninety practice-day records). The status word follows your phase (Calm / Focusing / Celebrating / Asleep); elapsed time for this stretch appears below and may hide during official Focusing per settings."
+    "HELP_CENTER_ARTICLE_KB_FUNC_0053_BODY": "Calm card on the home left column: the seven-dot ring shows min(7, your latest consecutive practice days), counting backward from today (from yesterday if today is still quiet). One dot per calendar day; timer completion and honest check-in both count; all seven lit adds a soft golden glow. Stored on device only (up to ninety practice-day records). The status word follows your phase (Calm / Focusing / Celebrating / Asleep); elapsed time for this stretch appears below and may hide during official Focusing per settings.",
+    "HELP_CENTER_ARTICLE_KB_FUNC_0054_TITLE": "How Yin may speak",
+    "HELP_CENTER_ARTICLE_KB_FUNC_0054_BODY": "Open More (⋯) or the drawer → Preferences → 01 · Your Experience → How Yin may speak.\n\nThis page is not voice style or how Yin sounds — it is a clear list of places Yin may offer a quiet reminder, with current status and shortcuts to change each setting.\n\n1. Pause invites during focus — read-only here: shows whether invites are on or paused until a date.\n2. Daily sit reminder and work-end wrap-up — see the current time or off state; tap Change to open reminder settings.\n3. Optional research counts — see whether sharing is on; tap Open Privacy to manage. This is research consent, not the same as other privacy or share toggles elsewhere.\n4. Let Yin go a little quieter — on by default: after you often ignore or decline a kind of invite, Yin may pause that kind for a few days and sometimes suggest a shorter sit.\n5. Usual Focus length — based on recent sessions on this device; hidden while adaptation above is off.\n6. Note sits that end very late at night — off by default; turning on needs a second confirmation. Only the date and end time of timed sits finishing in the small hours are kept here — not uploaded, and you can clear recorded nights anytime.\n\nAll preferences and records on this page stay on this device only."
   },
   "zh": {
     "HELP_CENTER_MENU_LABEL": "帮助中心",
@@ -204,7 +206,7 @@
     "HELP_CENTER_ARTICLE_KB_FUNC_0019_TITLE": "五个时刻",
     "HELP_CENTER_ARTICLE_KB_FUNC_0019_BODY": "菜单练习 → 五个时刻；宽屏也可点右球。罗盘可跳到各时刻，例如反思开旅程留痕。",
     "HELP_CENTER_ARTICLE_KB_FUNC_0020_TITLE": "诚实补登",
-    "HELP_CENTER_ARTICLE_KB_FUNC_0020_BODY": "菜单练习里的诚实补登，可选。",
+    "HELP_CENTER_ARTICLE_KB_FUNC_0020_BODY": "打开右上角 ⋯ → 练习与时刻 → 诚实补登。\n\n适合你在别处已经安静过一段时间、想在本机诚实记一笔时用——不补登也可以正常同坐。\n\n可选 10 分钟、20 分钟、30 分钟以上；选完后会陪你做大约十秒的同步呼吸，再记下这次练习。\n\n会计入今日练习日，也会点亮首页左栏「平静」卡片上的七点圆点。每个日历日第一次诚实补登可能获得专注币；同一天后来的补登仍可记录，但不会重复发币。\n\n记完后阿寅可能会轻声问要不要顺便现在坐一会儿——完全可以忽略。没有每天次数上限，漏记也不会扣任何东西。\n\n只存在本机（会随本地备份带走）。正在专注或庆祝时不会打开这个面板。",
     "HELP_CENTER_ARTICLE_KB_FUNC_0021_TITLE": "一句静语",
     "HELP_CENTER_ARTICLE_KB_FUNC_0021_BODY": "菜单灵感 → 一句静语；今日一句本机选取，可保存图片。",
     "HELP_CENTER_ARTICLE_KB_FUNC_0022_TITLE": "禅意影院",
@@ -299,7 +301,9 @@
     "HELP_CENTER_ARTICLE_KB_FUNC_0052_TITLE": "「今天」卡片在说什么",
     "HELP_CENTER_ARTICLE_KB_FUNC_0052_BODY": "首页左栏的「今天」卡片，是两个和本日历日、最近练习节奏有关的数，不是一辈子的总账。\n\n今日分钟：今天在本机练习了多久。如果你正在同坐，进行中的这一坐也会算进去，和左上共享同坐条的逻辑一致。\n\n练习 N 天：在最近一段本机保留的练习日记录里，你有多少个不同的日历日练过——最多统计近 90 天，不是终身天数。\n\n「你在哪里」里的累计分钟，是把历次练习加总后的终身数（以及旅程相关文案）。它和今日分钟是两回事：今日分钟每到本地新的一天会重新算起。",
     "HELP_CENTER_ARTICLE_KB_FUNC_0053_TITLE": "「平静」卡片与近次圆点",
-    "HELP_CENTER_ARTICLE_KB_FUNC_0053_BODY": "首页左栏「平静」卡片接的是现网 HUD：左侧柔光环、中间状态词与本次计时、右侧七粒近次练习圆点。\n\n七粒近次圆点\n• 一共 7 个点。点亮数 = min(7, 最近连续练习天数)，从今天往回数；若今天尚未练习，则从昨天起算。\n• 中间断一天，连续天数会重新起算，所以亮点反映的是最近连续练习日，不是「近 7 天里累计练过几天」。\n• 同一日历日无论练几次只亮 1 点；计时完成与诚实补登都会记入。\n• 7 点全亮时会有柔和金色呼吸光。\n• 仅存本机 localStorage（练习日记录最多保留 90 天）。\n\n状态词与计时\n• 状态词随阶段在「沉静 / 专注中 / 庆祝 / 沉睡」间切换。\n• 下方显示本次经过时间；正式专注画面中可按设置隐藏读数，减轻紧迫感。"
+    "HELP_CENTER_ARTICLE_KB_FUNC_0053_BODY": "首页左栏「平静」卡片接的是现网 HUD：左侧柔光环、中间状态词与本次计时、右侧七粒近次练习圆点。\n\n七粒近次圆点\n• 一共 7 个点。点亮数 = min(7, 最近连续练习天数)，从今天往回数；若今天尚未练习，则从昨天起算。\n• 中间断一天，连续天数会重新起算，所以亮点反映的是最近连续练习日，不是「近 7 天里累计练过几天」。\n• 同一日历日无论练几次只亮 1 点；计时完成与诚实补登都会记入。\n• 7 点全亮时会有柔和金色呼吸光。\n• 仅存本机（练习日记录最多保留 90 天）。\n\n状态词与计时\n• 状态词随阶段在「沉静 / 专注中 / 庆祝 / 沉睡」间切换。\n• 下方显示本次经过时间；正式专注画面中可按设置隐藏读数，减轻紧迫感。",
+    "HELP_CENTER_ARTICLE_KB_FUNC_0054_TITLE": "阿寅可能在哪里开口",
+    "HELP_CENTER_ARTICLE_KB_FUNC_0054_BODY": "打开 ⋯ → 设置（偏好）→ 01 · 你的体验 → 阿寅可能在哪里开口。\n\n这不是语音或语气设置，而是「阿寅在哪些地方可能轻声提醒你」的透明清单与开关汇总。\n\n1. 专注时暂停邀请：此处只读，显示当前是否开启，或暂静至某日。\n2. 每日静坐提醒与下班收尾提醒：查看当前时间或关闭状态，点「更改」跳转到提醒设置。\n3. 可选研究计数：查看开关状态，点「打开隐私」管理——这是研究同意项，不要与别的分享开关混为一谈。\n4. 「让阿寅更安静一点」：默认开启；多次忽略或关闭某类邀请后，会暂停这类邀请几天，并可能建议更短的静坐时长。\n5. 常见专注时长：根据近期本机记录显示；关闭上面的适应时会隐藏。\n6. 「记录很晚才结束的静坐」：默认关闭，开启前需二次确认；只在本机记录凌晨结束专注的日期与结束时间，不上传云端，可随时清除已记录的夜晚。\n\n全部偏好与记录仅保存在本机。"
   },
   "ja": {
     "HELP_CENTER_MENU_LABEL": "ヘルプセンター",
@@ -355,7 +359,7 @@
     "HELP_CENTER_ARTICLE_KB_FUNC_0019_TITLE": "五つの時間",
     "HELP_CENTER_ARTICLE_KB_FUNC_0019_BODY": "⋯ →「五つの時間」。右オーブからも。",
     "HELP_CENTER_ARTICLE_KB_FUNC_0020_TITLE": "「正直チェックイン」",
-    "HELP_CENTER_ARTICLE_KB_FUNC_0020_BODY": "⋯ → 練習 →「正直チェックイン」。",
+    "HELP_CENTER_ARTICLE_KB_FUNC_0020_BODY": "⋯ → 練習と時間 →「正直チェックイン」。\n\n別の場所ですでに静かな時間を過ごしたあと、この端末に正直に記すときに使います。記さなくても同坐はできます。\n\n10 分・20 分・30 分以上から選び、約十秒の呼吸に合わせたあと記録します。\n\n今日の練習日と、ホーム左の「静けさ」カードの七点リングに数えられます。暦日ごとに最初の正直チェックインでフォーカスコインがもらえることがあります。同じ日のあとからのチェックインも記録できますが、コインは繰り返し付きません。\n\n記録後、いま少し座るかをやわらかく聞くことがあります。無視してかまいません。回数制限はなく、漏れても何かが減ることはありません。\n\n端末内のみ（ローカルバックアップに含まれます）。フォーカス中やお祝い中は開きません。",
     "HELP_CENTER_ARTICLE_KB_FUNC_0021_TITLE": "今日のひとこと",
     "HELP_CENTER_ARTICLE_KB_FUNC_0021_BODY": "⋯ → インスピレーション → 今日のひとこと。端末に画像を保存できます。",
     "HELP_CENTER_ARTICLE_KB_FUNC_0022_TITLE": "禅シネマ",
@@ -450,6 +454,8 @@
     "HELP_CENTER_ARTICLE_KB_FUNC_0052_TITLE": "「今日」カードの数字の意味",
     "HELP_CENTER_ARTICLE_KB_FUNC_0052_BODY": "ホーム左列の「今日」カードは、その暦日と最近の練習リズムのための二つの数字です。生涯の総計ではありません。\n\n今日の分数は、この端末で今日練習した時間です。同坐の最中なら、進行中の坐りも含まれます。左上の共有バーと同じ考え方です。\n\n練習日数は、端末に残している練習日記録のうち、別々の暦日がいくつあるかを数えます。最大で直近九十日分であり、生涯の日数ではありません。\n\n「いまどこか」の累計分数は、これまでの練習を合計した生涯の分数です（旅の文言も含みます）。今日の分数とは別物で、今日の分数はローカルの一日ごとにリセットされます。",
     "HELP_CENTER_ARTICLE_KB_FUNC_0053_TITLE": "「静けさ」カードと七つの点",
-    "HELP_CENTER_ARTICLE_KB_FUNC_0053_BODY": "ホーム左列の「静けさ」カードは live HUD です。柔らかいリング、状態語と今回の経過時間、右の七つの練習点があります。\n\n七つの近次点\n• 点は七つ。点灯数 = min(7, 直近の連続練習日数)。今日からさかのぼります。今日まだ練習していなければ昨日から数えます。\n• 一日空くと連続は切れ、点は「直近の連続練習日」を示します。過去七日に一度でもあった日数ではありません。\n• 一暦日に何度練習しても点は一つ。タイマー完了と正直チェックインの両方が数えられます。\n• 七点とも灯ると、やわらかな金色の呼吸光が付きます。\n• 端末の localStorage のみ（練習日記録は最大九十日）。\n\n状態語とタイマー\n• 状態語は段階に応じて Calm / Focusing / Celebrating / Asleep と変わります。\n• 下に今回の経過時間。正式な Focusing 中は設定で桁を隠せます。"
+    "HELP_CENTER_ARTICLE_KB_FUNC_0053_BODY": "ホーム左列の「静けさ」カードは live HUD です。柔らかいリング、状態語と今回の経過時間、右の七つの練習点があります。\n\n七つの近次点\n• 点は七つ。点灯数 = min(7, 直近の連続練習日数)。今日からさかのぼります。今日まだ練習していなければ昨日から数えます。\n• 一日空くと連続は切れ、点は「直近の連続練習日」を示します。過去七日に一度でもあった日数ではありません。\n• 一暦日に何度練習しても点は一つ。タイマー完了と正直チェックインの両方が数えられます。\n• 七点とも灯ると、やわらかな金色の呼吸光が付きます。\n• 端末内のみ（練習日記録は最大九十日）。\n\n状態語とタイマー\n• 状態語は段階に応じて Calm / Focusing / Celebrating / Asleep と変わります。\n• 下に今回の経過時間。正式な Focusing 中は設定で桁を隠せます。",
+    "HELP_CENTER_ARTICLE_KB_FUNC_0054_TITLE": "阿寅が声をかけるかもしれない場所",
+    "HELP_CENTER_ARTICLE_KB_FUNC_0054_BODY": "⋯ → 設定（環境設定）→ 01 · 体験 → 阿寅が声をかけるかもしれない場所。\n\n声の種類や話し方の設定ではありません。阿寅がどこでやわらかく促すかの一覧と、今の状態・切り替えへの入口です。\n\n1. フォーカス中の「少し休む」招待：ここでは読み取りのみ。オンか、いつまで静かにするかが分かります。\n2. 毎日の座りリマインダーと仕事終わりの声かけ：時刻またはオフを確認し、「変更」でリマインダー設定へ。\n3. 任意の研究カウント：状態を確認し、「プライバシーを開く」で管理。研究への同意であり、別の共有スイッチとは別物です。\n4. 「阿寅をもう少し静かに」：初期オン。同じ招待を何度も無視・拒否すると、その種類を数日止め、短い座りを勧めることがあります。\n5. よく使うフォーカス時間：この端末の最近の記録から表示。上の適応をオフにすると非表示。\n6. 「とても遅く終わった座りを記録」：初期オフ。オンは二段階確認。深夜に終わったタイマー座りの日付と終了時刻だけを端末に残し、アップロードしません。記録した夜はいつでも消せます。\n\nこのページの設定と記録はすべて端末内のみです。"
   }
 }

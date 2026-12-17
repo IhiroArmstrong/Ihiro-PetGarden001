@@ -189,7 +189,7 @@ export const KB_LIVE_ENTRY_ROWS = Object.freeze([
     surface: 'menu',
     proxy: 'honesty',
     labelKeys: Object.freeze(['HONESTY_IDLE_ENTRY']),
-    menuPath: '⋯ → Practice → Honest check-in',
+    menuPath: '⋯ → Practice & moments → Honesty Check-in',
     liveStatus: 'live',
     codeAnchors: Object.freeze([
       "proxy: 'honesty'",
@@ -670,7 +670,7 @@ export const KB_LIVE_ENTRY_ROWS = Object.freeze([
       'src/core/idleChromeOrchestration.js',
       'src/ui/CoPracticeContractPanelUI.js'
     ]),
-    catalogKbIds: Object.freeze([])
+    catalogKbIds: Object.freeze(['KB-FUNC-0054'])
   }),
   Object.freeze({
     id: 'kb-live-health-shortcut-log',
@@ -1009,6 +1009,43 @@ export const KB_LIVE_ENTRY_ROWS = Object.freeze([
       'src/core/focusCircleMembership.js'
     ]),
     catalogKbIds: Object.freeze(['KB-FUNC-0028'])
+  }),
+  Object.freeze({
+    id: 'kb-live-honesty-check-in-panel',
+    surface: 'hud',
+    labelKeys: Object.freeze(['HONESTY_FEATURE_TITLE', 'HONESTY_DURATION_TITLE']),
+    menuPath: '⋯ → Practice & moments → Honesty Check-in (duration step)',
+    liveStatus: 'live',
+    codeAnchors: Object.freeze([
+      'honesty-check-in',
+      'panel-hover-help-honesty-check-in',
+      'honesty-check-in__title'
+    ]),
+    authoritativeSources: Object.freeze([
+      'src/ui/HonestyCheckInUI.js',
+      'src/ui/honestyCheckInPanelHoverHelp.js',
+      'src/ui/featurePanelHoverHelp.js',
+      'src/core/HonestyCheckInController.js'
+    ]),
+    catalogKbIds: Object.freeze(['KB-FUNC-0020'])
+  }),
+  Object.freeze({
+    id: 'kb-live-co-practice-contract-panel',
+    surface: 'hud',
+    labelKeys: Object.freeze(['CO_PRACTICE_CONTRACT_MENU_LABEL']),
+    menuPath: '⋯ → Preferences → 01 · Your Experience → How Yin may speak (panel)',
+    liveStatus: 'live',
+    codeAnchors: Object.freeze([
+      'co-practice-contract-panel',
+      'panel-hover-help-co-practice-contract-panel'
+    ]),
+    authoritativeSources: Object.freeze([
+      'src/ui/CoPracticeContractPanelUI.js',
+      'src/ui/coPracticeContractPanelHoverHelp.js',
+      'src/ui/coPracticeContractMount.js',
+      'src/ui/featurePanelHoverHelp.js'
+    ]),
+    catalogKbIds: Object.freeze(['KB-FUNC-0054'])
   })
 ]);
 

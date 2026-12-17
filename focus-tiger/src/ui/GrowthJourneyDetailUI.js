@@ -445,6 +445,15 @@ export class GrowthJourneyDetailUI {
     this.trackHintEl.textContent = t('GROWTH_JOURNEY_TRACK_HINT');
     this.nextEl.textContent = model.nextStep;
     this.nextEl.hidden = model.nextStep === '';
+    // K-27: when embedded in v2 Where, hide inner next if it duplicates the top copy.
+    if (this._v2WhereScrollHost && !this.nextEl.hidden) {
+      const topCopy = document.querySelector?.('.ft-home-v2-where-copy');
+      const topText = (topCopy?.textContent || '').trim();
+      const nextText = (this.nextEl.textContent || '').trim();
+      if (topText && nextText && topText === nextText) {
+        this.nextEl.hidden = true;
+      }
+    }
     this.lifetimeEl.textContent = model.lifetimeText;
     this.dot.style.left = `${model.position * 100}%`;
 
@@ -781,6 +790,14 @@ export class GrowthJourneyDetailUI {
       return;
     }
 
+    if (this._v2WhereScrollHost) {
+      const paperTitle = document.createElement('p');
+      paperTitle.className = 'growth-journey-detail__paper-title';
+      paperTitle.dataset.testid = 'practice-paper-section-title';
+      paperTitle.textContent = t('PRACTICE_PAPER_TITLE');
+      this.paperEl.appendChild(paperTitle);
+    }
+
     const sentence = getPracticePaperSentence(practiceDates, today);
     const rhythm = document.createElement('p');
     rhythm.className = 'growth-journey-detail__paper-rhythm';
@@ -1052,6 +1069,12 @@ export class GrowthJourneyDetailUI {
         margin: 0 0 8px;
         font-size: 0.9rem;
         font-weight: 600;
+      }
+      .growth-journey-detail__paper-title {
+        margin: 0 0 8px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: rgba(44, 31, 20, 0.9);
       }
       .growth-journey-detail__goals-empty {
         margin: 0 0 10px;
