@@ -13,6 +13,16 @@ import {
   FEATURE_PANEL_HOVER_HELP_TITLE_ROW_CLASS,
   mountFeaturePanelHoverHelp
 } from './featurePanelHoverHelp.js';
+import {
+  FOCUS_CIRCLE_PANEL_HELP_ARTICLE_ID,
+  mountFocusCirclePanelHoverHelp,
+  registerFocusCirclePanelHoverHelpOpen
+} from './focusCirclePanelHoverHelp.js';
+import {
+  QUIET_TOGETHER_PANEL_HELP_ARTICLE_ID,
+  mountQuietTogetherPanelHoverHelp,
+  registerQuietTogetherPanelHoverHelpOpen
+} from './quietTogetherPanelHoverHelp.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = readFileSync(join(here, 'featurePanelHoverHelp.js'), 'utf8');
@@ -73,7 +83,14 @@ function makeTodayCardDom() {
         if (name === 'aria-hidden') node.ariaHidden = value;
         if (name === 'aria-label') node.ariaLabel = value;
       },
-      addEventListener() {},
+      _listeners: {},
+      addEventListener(type, fn) {
+        if (!node._listeners[type]) node._listeners[type] = [];
+        node._listeners[type].push(fn);
+      },
+      click() {
+        for (const fn of node._listeners.click || []) fn({ preventDefault() {}, stopPropagation() {} });
+      },
       appendChild(child) {
         if (child.parentElement?.removeChild) child.parentElement.removeChild(child);
         child.parentElement = node;
@@ -285,6 +302,94 @@ test('corner placement remount keeps a single question mark', () => {
   } finally {
     globalThis.document = previous;
   }
+});
+
+test('quiet together panel hover help remounts to a single question mark', () => {
+  const previous = globalThis.document;
+  const { document, host, title } = makeOverlayPanelDom({
+    hostId: 'quiet-together-panel',
+    titleId: 'quiet-together-panel-title',
+    titleClass: 'quiet-together-panel__title'
+  });
+  globalThis.document = document;
+  const opened = [];
+  registerQuietTogetherPanelHoverHelpOpen((id) => opened.push(id));
+  const panel = { root: host, titleEl: title };
+  try {
+    for (let i = 0; i < 8; i += 1) {
+      mountQuietTogetherPanelHoverHelp(panel, document);
+    }
+    const rows = host.querySelectorAll(`.${FEATURE_PANEL_HOVER_HELP_TITLE_ROW_CLASS}`);
+    const buttons = host.querySelectorAll(
+      '[data-testid=panel-hover-help-quiet-together-panel]'
+    );
+    assert.equal(rows.length, 1);
+    assert.equal(buttons.length, 1);
+    assert.equal(buttons[0].dataset.articleId, QUIET_TOGETHER_PANEL_HELP_ARTICLE_ID);
+  } finally {
+    registerQuietTogetherPanelHoverHelpOpen(null);
+    globalThis.document = previous;
+  }
+});
+
+test('focus circle panel hover help remounts to a single question mark', () => {
+  const previous = globalThis.document;
+  const { document, host, title } = makeOverlayPanelDom({
+    hostId: 'focus-circle-panel',
+    titleId: 'focus-circle-panel-title',
+    titleClass: 'focus-circle-panel__title'
+  });
+  globalThis.document = document;
+  registerFocusCirclePanelHoverHelpOpen(() => {});
+  const panel = { root: host, titleEl: title };
+  try {
+    for (let i = 0; i < 8; i += 1) {
+      mountFocusCirclePanelHoverHelp(panel, document);
+    }
+    const rows = host.querySelectorAll(`.${FEATURE_PANEL_HOVER_HELP_TITLE_ROW_CLASS}`);
+    const buttons = host.querySelectorAll(
+      '[data-testid=panel-hover-help-focus-circle-panel]'
+    );
+    assert.equal(rows.length, 1);
+    assert.equal(buttons.length, 1);
+    assert.equal(buttons[0].dataset.articleId, FOCUS_CIRCLE_PANEL_HELP_ARTICLE_ID);
+  } finally {
+    registerFocusCirclePanelHoverHelpOpen(null);
+    globalThis.document = previous;
+  }
+});
+
+test('quiet together panel hover help invokes registered open handler', () => {
+  const previous = globalThis.document;
+  const { document, host, title } = makeOverlayPanelDom({
+    hostId: 'quiet-together-panel',
+    titleId: 'quiet-together-panel-title',
+    titleClass: 'quiet-together-panel__title'
+  });
+  globalThis.document = document;
+  const opened = [];
+  registerQuietTogetherPanelHoverHelpOpen((id) => opened.push(id));
+  try {
+    mountQuietTogetherPanelHoverHelp({ root: host, titleEl: title }, document);
+    const btn = host.querySelector(
+      '[data-testid=panel-hover-help-quiet-together-panel]'
+    );
+    assert.ok(btn);
+    btn.click?.();
+    assert.deepEqual(opened, [QUIET_TOGETHER_PANEL_HELP_ARTICLE_ID]);
+  } finally {
+    registerQuietTogetherPanelHoverHelpOpen(null);
+    globalThis.document = previous;
+  }
+});
+
+test('homeLayoutV2LeftWire closes quiet together and focus circle before help', () => {
+  const wireSrc = readFileSync(join(here, 'homeLayoutV2LeftWire.js'), 'utf8');
+  assert.match(wireSrc, /registerQuietTogetherPanelHoverHelpOpen/);
+  assert.match(wireSrc, /__quietTogetherPanel\?\.closePanel/);
+  assert.match(wireSrc, /registerFocusCirclePanelHoverHelpOpen/);
+  assert.match(wireSrc, /__focusCirclePanel\?\.closePanel/);
+  assert.match(wireSrc, /wireNotAlonePanelHoverHelpRemounts/);
 });
 
 test('remounting panel hover help does not nest title rows or extra question marks', () => {

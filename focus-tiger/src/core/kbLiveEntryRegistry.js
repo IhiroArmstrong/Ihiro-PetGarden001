@@ -968,6 +968,46 @@ export const KB_LIVE_ENTRY_ROWS = Object.freeze([
       'src/core/FocusSession.js'
     ]),
     catalogKbIds: Object.freeze(['KB-FUNC-0008'])
+  }),
+  Object.freeze({
+    id: 'kb-live-quiet-together-panel',
+    surface: 'hud',
+    labelKeys: Object.freeze(['QUIET_TOGETHER_PANEL_TITLE']),
+    menuPath: '⋯ → You are not alone → Quiet together panel',
+    liveStatus: 'live',
+    codeAnchors: Object.freeze([
+      'quiet-together-panel',
+      'panel-hover-help-quiet-together-panel',
+      'quiet-together-panel__title'
+    ]),
+    authoritativeSources: Object.freeze([
+      'src/ui/QuietTogetherPanelUI.js',
+      'src/ui/quietTogetherPanelHoverHelp.js',
+      'src/ui/featurePanelHoverHelp.js',
+      'src/core/quietTogetherPresence.js',
+      'src/core/quietTogetherPreference.js'
+    ]),
+    catalogKbIds: Object.freeze(['KB-FUNC-0027'])
+  }),
+  Object.freeze({
+    id: 'kb-live-focus-circle-panel',
+    surface: 'hud',
+    labelKeys: Object.freeze(['FOCUS_CIRCLE_PANEL_TITLE']),
+    menuPath: '⋯ → You are not alone → My circle panel',
+    liveStatus: 'live',
+    codeAnchors: Object.freeze([
+      'focus-circle-panel',
+      'panel-hover-help-focus-circle-panel',
+      'focus-circle-panel__title'
+    ]),
+    authoritativeSources: Object.freeze([
+      'src/ui/FocusCirclePanelUI.js',
+      'src/ui/focusCirclePanelHoverHelp.js',
+      'src/ui/featurePanelHoverHelp.js',
+      'src/ui/FocusCircleControlsUI.js',
+      'src/core/focusCircleMembership.js'
+    ]),
+    catalogKbIds: Object.freeze(['KB-FUNC-0028'])
   })
 ]);
 

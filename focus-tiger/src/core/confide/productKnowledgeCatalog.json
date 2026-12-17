@@ -593,7 +593,7 @@
     },
     {
       "id": "KB-FUNC-0027",
-      "shortAnswerEn": "Open More (⋯) or the drawer → You are not alone → Quiet together worldwide. While you sit, a shared lantern count can show how many people are quietly with Yin — anonymous, no chat, no account. It is on by default; you can turn it off anytime in Privacy. Sitting with Yin still works either way. Yin only points here and does not read presence numbers aloud.",
+      "shortAnswerEn": "Open More (⋯) at the top → You are not alone → Quiet together worldwide. When others are sitting too, up to eight lanterns at the lower-left of the home screen can show an anonymous worldwide count — no chat, no account, no names. If nobody is online or the service is unavailable, the screen stays honest and does not invent numbers. You are counted automatically when you start sitting (including timed sits and ritual breath that leads into sitting), using only a random temporary session id — not your email, nickname, or account. You stop when you stand up, end the sit, or leave the page. It is on by default; turn it off anytime with the switch inside the Quiet together panel — when off, you are not counted and others' lanterns are hidden. Sitting with Yin still works either way. Yin only points here and does not read presence numbers aloud.",
       "keywords": [
         "Quiet together",
         "全球同坐",
@@ -613,7 +613,7 @@
     },
     {
       "id": "KB-FUNC-0028",
-      "shortAnswerEn": "Open More (⋯) or the drawer → You are not alone → My circle. Up to eight people can share a quiet circle — invite someone with a six-character code outside the app. No chat, no account, and no names in this first version. It is optional; Sit with Yin works without it. Yin only points here and does not read circle codes aloud.",
+      "shortAnswerEn": "Open More (⋯) at the top → You are not alone → My circle. Unlike Quiet together worldwide (anonymous lanterns for everyone), My circle is a small group of up to eight people — join with a six-character invite code shared outside the app. No chat room. You can only be in one circle at a time; creating or joining a new circle leaves the previous one. Members may set an optional nickname and badge; others can hide nicknames on their own device. Lanterns above the home screen can show who sat in the circle today; after at least one minute of sitting you may be invited to leave a voluntary peer trace in the panel (kept about twenty-four hours). A switch controls whether your today visit is shared by default. Beside seat lets you issue a short code for one person to sit beside you. It is optional; Sit with Yin works without it. Yin only points here and does not read circle codes aloud.",
       "keywords": [
         "Focus Circle",
         "我的小圈",

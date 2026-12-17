@@ -115,7 +115,9 @@ export const KB_CANONICAL_LIVE_APPROVED_MAP = Object.freeze({
   'kb-live-art-collection': Object.freeze(['KB-FUNC-0050']),
   'kb-live-home-v2-today-card': Object.freeze(['KB-FUNC-0052']),
   'kb-live-home-v2-calm-card': Object.freeze(['KB-FUNC-0053']),
-  'kb-live-companion-mode-panel': Object.freeze(['KB-FUNC-0008'])
+  'kb-live-companion-mode-panel': Object.freeze(['KB-FUNC-0008']),
+  'kb-live-quiet-together-panel': Object.freeze(['KB-FUNC-0027']),
+  'kb-live-focus-circle-panel': Object.freeze(['KB-FUNC-0028'])
 });
 
 /** Approved catalog rows with no dedicated live surface (behavior / platform / concept facts). */
