@@ -761,6 +761,40 @@
   检索关键词: [Growth Journey stages, five stages of the Growth Journey, 成长旅程五个阶段, Begin Notice Practice Steady Integrated, Where you are stages]
 ```
 
+#### KB-EDU-0006（Where you are 累计指标侧重点区别 · catalog 已入库）
+
+```yaml
+- id: KB-EDU-0006
+  所属库: 陪伴可检索
+  一级分类: 心理练习
+  二级分类: 科普概念
+  内容类型: 科普概念
+  标题: Where you are 里周小方块、五阶段、莲花、Practice marks 分别看什么
+  适用场景: 用户分不清首页「你在哪里」详情里几种累计的区别；需要温和对比，不解释具体算法或门槛数字
+  内容正文: |
+    短答（en）：见 `productKnowledgeCatalog.json` · `shortAnswerEn`（四段侧重点对比，无公式/门槛）。
+    中文用户正文：Help Center · Practice ·「你在哪里里几种累计分别看什么」`HELP_CENTER_ARTICLE_KB_EDU_0006_BODY`（`help-center.json` · zh）。
+    日文用户正文（首发正式）：Help Center · Practice ·「今の居場所の指標の違い」`HELP_CENTER_ARTICLE_KB_EDU_0006_BODY`（`help-center.json` · ja）。
+    莲花篇数更正：HELP-LOTUS-BLOOMS 与 catalog 同步为最多十五朵（非十二）；入口改为首页 Where you are 卡片。
+  禁止事项核查:
+    具体步骤指令: 否
+    治疗类表述: 否
+    具体数字: 否（不写阶段门槛、莲花步长、徽章解锁条件）
+    具体疾病或症状名称: 否
+    针对你的行动指令: 否（仅指路 Records → Practice marks）
+    照搬信源: 否
+  信源类型: PO Brief（Where you are 指标区别）· 现网 Growth Journey / 莲花 / Practice marks 行为
+  来源: PO Brief 2026-12-17
+  审核状态: 已通过
+  审核人: PO
+  审核人角色: 产品/内容团队
+  风险标记: 否
+  yin_may_retrieve: 是
+  适用产品版本: 现网 Home v2 · Where you are
+  更新时间: 2026-12-17
+  检索关键词: [Where you are metrics difference, weekly squares vs lotus, 你在哪里几种累计区别, 今の居場所 指標の違い]
+```
+
 ### 4.8 batch-2 Step 4（Rituals 三场景 · 已通过 · catalog 已入库）
 
 > **Status**: **PO 2026-09-26 书面放行** · **已进** `productKnowledgeCatalog.json` · registry `kb-live-ritual-morning` / `kb-live-ritual-emotional-reset` / `kb-live-ritual-work-transition` 链 **0024–0026** · 闸门 **28 条**。

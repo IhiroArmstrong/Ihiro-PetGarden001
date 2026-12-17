@@ -894,17 +894,37 @@
       "helpCenterVisible": true,
       "helpSectionId": "practice",
       "helpCenterOrder": 44,
-      "shortAnswerEn": "Lotus blooms are quiet traces of time you have sat. They are not ranks, scores, or a character evolution track.\n\nOpen Where you are from the home journey line. Up to twelve blooms sit in a row between the next-step sentence and your lifetime minutes. The home seat no longer draws flowers in front of Yin.",
+      "shortAnswerEn": "Lotus blooms are quiet traces of time you have sat. They are not ranks, scores, or a character evolution track.\n\nTap the Where you are card on the home screen. Up to fifteen blooms appear between the next-step sentence and your lifetime minutes. The home seat no longer draws flowers in front of Yin.",
       "keywords": [
         "What the lotus blooms mean"
       ]
+    },
+    {
+      "id": "KB-EDU-0006",
+      "factKeyEn": "How do the Where you are metrics differ — weekly squares, five journey stages, lotus blooms, and practice marks?",
+      "askRoleShapes": [
+        "what-is"
+      ],
+      "shortAnswerEn": "On the home screen, Where you are brings several gentle counters together. They answer different questions — none of them is a grade or a competition.\n\nThis week's squares — A small heatmap of which days you sat or breathed this week. It is about rhythm right now, not lifetime totals.\n\nFive journey stages — A long-term map of how your practice is settling in (Begin through Integrated). It reflects habit and presence over time, not minutes in a single session.\n\nLotus blooms — Quiet marks of cumulative sitting time you have already given yourself. They are memory of practice, not ranks or character levels.\n\nPractice marks (tiger badges) — Collectible keepsakes that can reflect practice days, time spent, and how you have supported Yin. Open them from Where you are or More (⋯) → Records → Practice marks. Tap a mark to save its picture.",
+      "keywords": [
+        "Where you are metrics difference",
+        "weekly squares vs lotus",
+        "Growth Journey stages vs practice marks",
+        "你在哪里几种累计区别",
+        "周小方块 五阶段 莲花 徽章",
+        "今の居場所 指標の違い"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "practice",
+      "helpCenterOrder": 45
     },
     {
       "id": "HELP-BUY-COLLECTIONS",
       "yinMayRetrieve": false,
       "helpCenterVisible": true,
       "helpSectionId": "data",
-      "helpCenterOrder": 45,
+      "helpCenterOrder": 46,
       "shortAnswerEn": "There are two shelves.\n\nYin's Collections (fan Collection, or More → Yin's Collections) uses focus coins you earn by sitting. Those pieces cannot be bought with money.\n\nYin's Art Collection (More → Yin's Art Collection) is a separate paid art shelf. Choose a set, leave an email, and check out if you want the prints.",
       "keywords": [
         "Buying Yin's Collections"
@@ -915,7 +935,7 @@
       "yinMayRetrieve": false,
       "helpCenterVisible": true,
       "helpSectionId": "data",
-      "helpCenterOrder": 46,
+      "helpCenterOrder": 47,
       "shortAnswerEn": "A badge may look like a Focus Coin, but it is a keepsake. You cannot spend a badge in Yin's Collections.\n\nFocus coins are earned by sitting or breathing, and you spend those under Yin's Collections. If you already have a badge, tap it in the badge frame to download the picture.",
       "keywords": [
         "Badges are not focus coins"
@@ -926,7 +946,7 @@
       "yinMayRetrieve": false,
       "helpCenterVisible": true,
       "helpSectionId": "start",
-      "helpCenterOrder": 47,
+      "helpCenterOrder": 48,
       "shortAnswerEn": "Samatia runs in Safari on iPhone and iPad. There is no App Store or TestFlight app in this release — open the website in Safari. You can add it to your Home Screen for a full-screen shortcut.\n\nPractice data stays on that device. The desktop app and another browser on the same account do not share the same local store.\n\nA native iOS app is planned for a later phase after we validate paid conversion and retention on Mac — not permanently shelved. This release stays Safari-only; we will update this article when timing is set.",
       "keywords": [
         "Safari on iPhone",
@@ -941,7 +961,7 @@
       "yinMayRetrieve": false,
       "helpCenterVisible": true,
       "helpSectionId": "data",
-      "helpCenterOrder": 48,
+      "helpCenterOrder": 49,
       "shortAnswerEn": "Samatia does not use Apple's system health SDK and does not read Apple Health. Journey Log on this device is separate local history — not Health data.\n\nIf you turn on the optional preference, a Log to Health button after a sit can open your Shortcuts app to run your installed mindful-minutes shortcut (you set it up once; permissions are between you and Apple, not a Samatia sign-in).\n\nSupported path: iPhone or iPad, page opened in Safari — not WeChat or other in-app browsers. Mac has no Health app; the desktop app does not promise this button. The preference is off until you enable it.",
       "keywords": [
         "Apple Health",
@@ -955,7 +975,7 @@
       "yinMayRetrieve": false,
       "helpCenterVisible": true,
       "helpSectionId": "learn",
-      "helpCenterOrder": 49,
+      "helpCenterOrder": 50,
       "shortAnswerEn": "Open More (⋯) or the drawer → Practice & moments → Sit with a question.\n\nIt is an optional awareness sit with a classic koan. It is not a religious practice and not therapy. You can skip it or leave anytime.\n\nYin only points here and does not read the question or steps aloud.",
       "keywords": [
         "Sit with a question",
@@ -969,7 +989,7 @@
       "yinMayRetrieve": false,
       "helpCenterVisible": true,
       "helpSectionId": "start",
-      "helpCenterOrder": 50,
+      "helpCenterOrder": 51,
       "shortAnswerEn": "Open More (⋯) or the drawer → Preferences → Presence Field.\n\nYou can show a sit-together glow while focusing. It is an atmosphere of sitting together — not a focus score, not mind-reading, and not therapy.\n\nIt stays off until you turn it on.",
       "keywords": [
         "Presence Field",
@@ -983,7 +1003,7 @@
       "yinMayRetrieve": false,
       "helpCenterVisible": true,
       "helpSectionId": "data",
-      "helpCenterOrder": 50,
+      "helpCenterOrder": 51,
       "shortAnswerEn": "Open More (⋯) or the drawer → Preferences → Wrap-up time.\n\nYou can choose a time for a gentle check-in at the end of your day — not a sleep coach.\n\nOff until you turn it on. Yin only points here.",
       "keywords": [
         "Wrap-up time",
@@ -997,7 +1017,7 @@
       "yinMayRetrieve": false,
       "helpCenterVisible": true,
       "helpSectionId": "start",
-      "helpCenterOrder": 51,
+      "helpCenterOrder": 52,
       "shortAnswerEn": "Open More (⋯) or the drawer → Preferences → Keep in front (Mac or Windows desktop app only).\n\nThe companion window can stay above other apps. Off by default.\n\nSafari and the website never pin themselves. Yin only points here.",
       "keywords": [
         "Keep in front",
@@ -1011,7 +1031,7 @@
       "yinMayRetrieve": false,
       "helpCenterVisible": true,
       "helpSectionId": "start",
-      "helpCenterOrder": 52,
+      "helpCenterOrder": 53,
       "shortAnswerEn": "Open More (⋯) or the drawer → Preferences → Window (desktop app only).\n\nChoose a regular window, a modest companion window beside your work, or system fullscreen.\n\nYin only points here.",
       "keywords": [
         "Window layout",
@@ -1025,7 +1045,7 @@
       "yinMayRetrieve": false,
       "helpCenterVisible": true,
       "helpSectionId": "start",
-      "helpCenterOrder": 53,
+      "helpCenterOrder": 54,
       "shortAnswerEn": "Open More (⋯) or the drawer → Preferences → Focus rhythm (Mac desktop app only).\n\nOff by default. When on, this Mac may notice typing cadence and backspaces — not your words, window titles, or a score.\n\nSafari and the website never listen. Yin only points here.",
       "keywords": [
         "Focus rhythm",
@@ -1038,7 +1058,7 @@
       "yinMayRetrieve": false,
       "helpCenterVisible": true,
       "helpSectionId": "data",
-      "helpCenterOrder": 54,
+      "helpCenterOrder": 55,
       "shortAnswerEn": "Open More (⋯) or the drawer → Preferences → Log to Health (Shortcuts).\n\nOff by default. After a sit, a button can open Shortcuts to run your mindful-minutes recipe on iPhone or iPad in Safari — not a HealthKit read.\n\nThe Mac desktop app does not promise this button. Yin only points here.",
       "keywords": [
         "Log to Health",
@@ -1052,7 +1072,7 @@
       "yinMayRetrieve": false,
       "helpCenterVisible": true,
       "helpSectionId": "data",
-      "helpCenterOrder": 55,
+      "helpCenterOrder": 56,
       "shortAnswerEn": "Open More (⋯) or the drawer → Preferences → Stay in touch.\n\nOptional email for known-error fixes and release notes — not a sales list. Unsubscribe anytime.\n\nYin only points here.",
       "keywords": [
         "Stay in touch",
@@ -1066,7 +1086,7 @@
       "yinMayRetrieve": false,
       "helpCenterVisible": true,
       "helpSectionId": "practice",
-      "helpCenterOrder": 56,
+      "helpCenterOrder": 57,
       "shortAnswerEn": "Open More (⋯) or the drawer → Inspiration → Yin's Art Collection.\n\nVessel-inspired drawings you can buy or save. Purchase needs an email; records can be restored on another device with that email.\n\nYin only points here and does not read prices aloud.",
       "keywords": [
         "Yin's Art Collection",
@@ -1080,7 +1100,7 @@
       "yinMayRetrieve": false,
       "helpCenterVisible": true,
       "helpSectionId": "start",
-      "helpCenterOrder": 57,
+      "helpCenterOrder": 58,
       "shortAnswerEn": "Open More (⋯) or the drawer → Preferences → Sit shortcut (Mac desktop app only).\n\nDefault is Control-Command-Shift-S. You can change it. Do not use Control-Option (VoiceOver) or Control-Shift-Y (speak to Yin).\n\nAfter you Quit, the system swallows the keys. Yin only points here.",
       "keywords": [
         "Sit shortcut",
