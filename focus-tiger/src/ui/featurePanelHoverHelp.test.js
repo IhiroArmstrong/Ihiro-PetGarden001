@@ -162,12 +162,100 @@ test('panel hover help hides with opacity, not display none', () => {
   assert.match(src, /pointer-events: none/);
   assert.doesNotMatch(src, /display:\s*none/);
   assert.match(src, /:hover.*opacity: 1/s);
-  assert.match(src, /:focus-within.*opacity: 1/s);
+  assert.match(src, /:focus-visible[\s\S]*opacity: 1/);
+});
+
+test('panel hover help does not reveal from host :focus-within', () => {
+  assert.doesNotMatch(
+    src,
+    /FEATURE_PANEL_HOVER_HELP_HOST_CLASS\}:focus-within/
+  );
+  assert.match(
+    src,
+    /FEATURE_PANEL_HOVER_HELP_HOST_CLASS\}:hover \.\$\{FEATURE_PANEL_HOVER_HELP_BTN_CLASS\}/
+  );
+  assert.match(
+    src,
+    /FEATURE_PANEL_HOVER_HELP_BTN_CLASS\}:focus-visible/
+  );
 });
 
 test('panel hover help uses a distinct class from onboarding-hint-help', () => {
   assert.match(src, /ft-feature-panel-hover-help/);
   assert.doesNotMatch(src, /className = 'onboarding-hint-help/);
+});
+
+function makeOverlayPanelDom({ hostId, titleId, titleClass }) {
+  const { document, host, title } = makeTodayCardDom();
+  host.id = hostId;
+  host.className = 'overlay-panel';
+  title.id = titleId;
+  title.className = titleClass;
+  return { document, host, title };
+}
+
+test('remounting with custom titleEl keeps a single title row and question mark', () => {
+  const previous = globalThis.document;
+  const { document, host, title } = makeOverlayPanelDom({
+    hostId: 'yin-coin-panel',
+    titleId: 'yin-coin-panel-title',
+    titleClass: 'yin-coin-panel__title'
+  });
+  globalThis.document = document;
+  try {
+    const opts = {
+      host,
+      titleEl: title,
+      articleId: 'KB-FUNC-0018',
+      onOpenArticle() {},
+      testId: 'panel-hover-help-yin-collections',
+      doc: document
+    };
+    for (let i = 0; i < 8; i += 1) {
+      mountFeaturePanelHoverHelp(opts);
+    }
+    const rows = host.querySelectorAll(`.${FEATURE_PANEL_HOVER_HELP_TITLE_ROW_CLASS}`);
+    const buttons = host.querySelectorAll(
+      '[data-testid=panel-hover-help-yin-collections]'
+    );
+    assert.equal(rows.length, 1);
+    assert.equal(buttons.length, 1);
+    assert.equal(title.parentElement, rows[0]);
+  } finally {
+    globalThis.document = previous;
+  }
+});
+
+test('remounting with custom titleSelector keeps a single title row and question mark', () => {
+  const previous = globalThis.document;
+  const { document, host, title } = makeOverlayPanelDom({
+    hostId: 'practice-marks-panel',
+    titleId: 'practice-marks-panel-title',
+    titleClass: 'practice-marks-panel__title'
+  });
+  globalThis.document = document;
+  try {
+    const opts = {
+      host,
+      titleSelector: '.practice-marks-panel__title',
+      articleId: 'HELP-BADGE-NOT-COIN',
+      onOpenArticle() {},
+      testId: 'panel-hover-help-practice-marks',
+      doc: document
+    };
+    for (let i = 0; i < 8; i += 1) {
+      mountFeaturePanelHoverHelp(opts);
+    }
+    const rows = host.querySelectorAll(`.${FEATURE_PANEL_HOVER_HELP_TITLE_ROW_CLASS}`);
+    const buttons = host.querySelectorAll(
+      '[data-testid=panel-hover-help-practice-marks]'
+    );
+    assert.equal(rows.length, 1);
+    assert.equal(buttons.length, 1);
+    assert.equal(title.parentElement, rows[0]);
+  } finally {
+    globalThis.document = previous;
+  }
 });
 
 test('remounting panel hover help does not nest title rows or extra question marks', () => {
