@@ -34,6 +34,10 @@ import {
 } from '../core/icsReminderExport.js';
 import { RETENTION_EVENTS, trackRetentionEvent } from '../core/RetentionTelemetry.js';
 import { wideSecondaryDockCss } from '../core/wideSecondaryDockCss.js';
+import {
+  adoptPreferencePanelIntoSheet,
+  queryPreferenceSheetPanel
+} from '../core/preferenceSheetEmbed.js';
 import { attachGlassHoverTip } from './ft-glass-hover-tip.js';
 import { shouldIgnoreOutsideDismissTarget } from './outsideDismissGuard.js';
 import {
@@ -340,6 +344,20 @@ export class ReminderPreferenceUI {
     };
     document.addEventListener('pointerdown', this._onDocPointer, true);
     this.panel.addEventListener('ft-pref-embed-close', () => this.closePanel());
+    // 375 Sit options: the drawer enters the reminder subpage synchronously but
+    // opens + adopts this panel in a requestAnimationFrame callback. If that
+    // frame has not run when the subpage paints, the slot stays empty (blank
+    // page). After a click on the narrow "reminder" row, make sure the panel is
+    // open and adopted using timers (not animation frames).
+    this._onNarrowReminderRowClick = (event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      if (target.closest('.ft-menu-favorite-btn')) return;
+      const row = target.closest('#ft-narrow-options-drawer [data-proxy="reminder"]');
+      if (!row) return;
+      this._scheduleNarrowReminderSheetEnsure();
+    };
+    document.addEventListener('click', this._onNarrowReminderRowClick, false);
 
     this._offDockResize = installPreferencePanelDockListener(this.panel, () =>
       syncPreferencePanelDock(this.panel)
@@ -384,8 +402,37 @@ export class ReminderPreferenceUI {
     this.handlers.onClose?.();
   }
 
+  _scheduleNarrowReminderSheetEnsure() {
+    for (const delay of [0, 120, 400]) {
+      window.setTimeout(() => this._ensureNarrowReminderSheetPanel(), delay);
+    }
+  }
+
+  /**
+   * If the narrow Sit options reminder subpage is showing but this panel was
+   * never opened / adopted into its slot, do it here.
+   * @returns {void}
+   */
+  _ensureNarrowReminderSheetPanel() {
+    if (typeof document === 'undefined') return;
+    if (!document.body.classList.contains('ft-pref-sheet-embed')) return;
+    const drawer = document.getElementById('ft-narrow-options-drawer');
+    const slot = drawer?.querySelector('[data-testid="ft-pref-sheet-page"]');
+    if (!slot || slot.hidden) return;
+    // Another preference panel already occupies the subpage: not ours.
+    if (slot.children.length > 0 && !slot.contains(this.panel)) return;
+    const adopted = slot.contains(this.panel);
+    if (adopted && this._expanded && !this.panel.hidden) return;
+    if (!this._expanded || this.panel.hidden) this.openPanel();
+    if (!slot.contains(this.panel)) {
+      const panel = queryPreferenceSheetPanel('reminder') || this.panel;
+      adoptPreferencePanelIntoSheet(panel, slot);
+    }
+  }
+
   dispose() {
     document.removeEventListener('pointerdown', this._onDocPointer, true);
+    document.removeEventListener('click', this._onNarrowReminderRowClick, false);
     this._offDockResize?.();
     window.clearTimeout(this._savedFlashTimer);
     this._unsubLocale();
