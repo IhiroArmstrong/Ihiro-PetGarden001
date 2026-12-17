@@ -218,6 +218,17 @@ function injectDesignFreezeStyles() {
       -webkit-overflow-scrolling: touch;
       padding-bottom: 6px;
     }
+    /* Wide 1280x800: the consent line "Save goals on this device only (not uploaded)"
+       wrapped to two lines and its second line was clipped by the Where scroll viewport.
+       Reclaim the spare gap under the card title (28px -> 8px) so the full consent label
+       fits on the first screen, and keep bottom breathing room when scrolled to the end. */
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop #${HOME_V2_SKELETON_LEFT_WHERE_ID} .ft-home-v2-design-card__body {
+      padding-top: 8px;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop #${HOME_V2_SKELETON_LEFT_WHERE_ID} .ft-home-v2-where-detail-scroll {
+      padding-bottom: 12px;
+      scroll-padding-bottom: 12px;
+    }
     body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_SKELETON_LEFT_CALM_ID} .ft-home-v2-design-card__title {
       display: none;
     }
