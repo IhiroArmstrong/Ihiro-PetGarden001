@@ -43,3 +43,19 @@ test('ambient sound is a top-level select not a step kind', () => {
   assert.match(src, /custom-rituals-editor-ambient/);
   assert.doesNotMatch(src, /kind:\s*'ambient'/);
 });
+
+test('panel seeds slim starters and copy-as-mine without editing RitualFlow', () => {
+  assert.match(src, /ensureCustomRitualStarters/);
+  assert.match(src, /CUSTOM_RITUALS_COPY_AS_MINE/);
+  assert.match(src, /CUSTOM_RITUALS_ORIGIN_STARTER/);
+  assert.doesNotMatch(src, /RITUAL_CATALOG/);
+});
+
+test('starter titles are read-only and list rows stack title then actions', () => {
+  assert.match(src, /custom-rituals-library-panel__list-title/);
+  assert.match(src, /custom-rituals-library-panel__list-actions/);
+  assert.match(src, /flex-direction: column/);
+  assert.match(src, /createElement\(isStarter \? 'div' : 'button'\)/);
+  assert.doesNotMatch(src, /if \(ritual\.origin === 'starter'\) return;/);
+  assert.match(src, /custom-rituals-list-item-\$\{ritual\.id\}/);
+});
