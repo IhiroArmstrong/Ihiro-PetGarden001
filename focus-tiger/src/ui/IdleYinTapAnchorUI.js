@@ -168,6 +168,16 @@ export class IdleYinTapAnchorUI {
         border-radius: 20px;
         box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.04);
       }
+      /*
+       * Messages (in-app notification center) is a translucent glass card.
+       * The idle hint bubble is centred on Yin and reaches past the card's
+       * left edge, so it both pokes out and shows through the card.
+       * Hide only the bubble while Messages is open; it returns on close.
+       */
+      body:has(#in-app-notification-center-panel.is-open:not([hidden]))
+        .idle-yin-tap-anchor__hint {
+        display: none !important;
+      }
       @media (max-width: 479px) {
         .idle-yin-tap-anchor__hit {
           width: min(156px, 46vw);
