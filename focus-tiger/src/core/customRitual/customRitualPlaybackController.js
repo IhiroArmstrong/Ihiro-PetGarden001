@@ -5,6 +5,8 @@
 
 import { AMBIENT_TRACK_OFF } from '../../audio/AmbientSoundscapeController.js';
 import { canPlayAmbientTrack } from '../../audio/ambientEntitlement.js';
+import { isUserAmbientTrackId } from '../../audio/UserAmbientLibrary.js';
+import { resolveCustomRitualAmbientForPlay } from './customRitualBackup.js';
 import { applyCustomRitualCompletion } from './customRitualCompletion.js';
 import {
   createCustomRitualPlayback,
@@ -43,6 +45,16 @@ async function startAmbient(ambientSoundId) {
   const ambient = resolveAmbientHost();
   if (!ambient?.playTrackEphemeral) return;
   try {
+    let knownUserIds = null;
+    if (typeof ambient.listKnownUserTrackIds === 'function') {
+      knownUserIds = await ambient.listKnownUserTrackIds();
+    }
+    if (Array.isArray(knownUserIds) && isUserAmbientTrackId(ambientSoundId)) {
+      const resolved = resolveCustomRitualAmbientForPlay(ambientSoundId, {
+        userTrackIds: knownUserIds
+      });
+      if (resolved.muted || !resolved.playId) return;
+    }
     if (
       !canPlayAmbientTrack(ambientSoundId, {
         storage: ambient._storage
@@ -52,7 +64,7 @@ async function startAmbient(ambientSoundId) {
     }
     await ambient.playTrackEphemeral(ambientSoundId);
   } catch {
-    // missing buffer / entitlement → silent
+    // missing buffer / entitlement / missing user-* file → silent
   }
 }
 

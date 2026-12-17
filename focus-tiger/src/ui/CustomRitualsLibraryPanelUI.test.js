@@ -43,3 +43,10 @@ test('ambient sound is a top-level select not a step kind', () => {
   assert.match(src, /custom-rituals-editor-ambient/);
   assert.doesNotMatch(src, /kind:\s*'ambient'/);
 });
+
+test('panel seeds slim starters and copy-as-mine without editing RitualFlow', () => {
+  assert.match(src, /ensureCustomRitualStarters/);
+  assert.match(src, /CUSTOM_RITUALS_COPY_AS_MINE/);
+  assert.match(src, /CUSTOM_RITUALS_ORIGIN_STARTER/);
+  assert.doesNotMatch(src, /RITUAL_CATALOG/);
+});

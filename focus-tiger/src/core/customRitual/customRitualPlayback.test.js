@@ -232,6 +232,15 @@ test('playback hides the idle start dock and restores it after leave', () => {
   }
 });
 
+test('playback controller mutes missing user ambient without throwing', () => {
+  const controller = readFileSync(
+    join(here, 'customRitualPlaybackController.js'),
+    'utf8'
+  );
+  assert.match(controller, /resolveCustomRitualAmbientForPlay/);
+  assert.match(controller, /missing user-\* file/);
+});
+
 test('sequencer does not write practice aggregate or ritual-recipe storage', () => {
   const src = readFileSync(join(here, 'customRitualPlayback.js'), 'utf8');
   assert.doesNotMatch(src, /practiceAggregate/);

@@ -11,10 +11,12 @@ import {
 import {
   createCustomRitual,
   deleteCustomRitual,
+  lastCustomRitualLoadWarnings,
   readCustomRitualLibrary,
   updateCustomRitual
 } from '../core/customRitual/customRitualStore.js';
 import { CUSTOM_RITUAL_REJECT } from '../core/customRitual/customRitualSchema.js';
+import { ensureCustomRitualStarters } from '../core/customRitual/customRitualStarters.js';
 import {
   buildUserCopyFromRitual,
   customRitualLocaleFromUiLocale,
@@ -244,6 +246,7 @@ export class CustomRitualsLibraryPanelUI {
   open() {
     if (this._open) return;
     this._open = true;
+    this._ensureStarters();
     this._showList();
     showOverlayBackdrop(this.backdrop);
     this.root.hidden = false;
@@ -274,7 +277,16 @@ export class CustomRitualsLibraryPanelUI {
     this.errorEl.hidden = false;
   }
 
+  _ensureStarters() {
+    ensureCustomRitualStarters(
+      this._storage,
+      (key) => t(key),
+      customRitualLocaleFromUiLocale(getLocale())
+    );
+  }
+
   _showList() {
+    this._ensureStarters();
     this._view = 'list';
     this._editingId = null;
     this._draftSteps = [];
@@ -361,6 +373,16 @@ export class CustomRitualsLibraryPanelUI {
     const hasItems = library.rituals.length > 0;
     this.listEl.hidden = !hasItems;
     this.emptyEl.hidden = hasItems;
+    const dropped = lastCustomRitualLoadWarnings.some(
+      (w) =>
+        w.includes('dropped_unknown') ||
+        w.includes('dropped_ambient') ||
+        w.includes('dropped_invalid')
+    );
+    if (dropped) {
+      this.errorEl.textContent = t('CUSTOM_RITUALS_COMPAT_HINT');
+      this.errorEl.hidden = false;
+    }
   }
 
   /**
@@ -646,6 +668,7 @@ export class CustomRitualsLibraryPanelUI {
     this._buildAmbientOptions();
     this._buildAddStepKindOptions();
     if (this._open) {
+      this._ensureStarters();
       if (this._view === 'list') this._renderList();
       else this._renderStepsEditor();
     }
