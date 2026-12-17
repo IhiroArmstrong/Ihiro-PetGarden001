@@ -38,6 +38,34 @@ const CHOICES = Object.freeze([
   { route: RESET_ROUTES.LOOK, labelKey: 'GROUND_EXERCISE_LOOK_LABEL', emoji: '👀' }
 ]);
 
+/**
+ * 375 phone home v2: #ground-exercise-choice lives inside #ui-overlay (z10),
+ * below the v2 left column (CLUSTER 12), narrow home CTAs (DOCK 16), and narrow
+ * idle shell (NARROW_SHELL 30). Lift #ui-overlay to JOURNEY_LOG_DIM (31) —
+ * above home chrome and below the phone top bar (NARROW_STAGE 32) — only while
+ * the panel is open, and clamp height within the safe phone viewport.
+ */
+export function groundExerciseChoiceNarrowLayerCss() {
+  return `
+      .ground-exercise-choice[hidden] {
+        display: none !important;
+      }
+      @media (max-width: 479px) {
+        body.ft-home-layout-v2.ft-home-v2-phone:has(#ground-exercise-choice:not([hidden])) #ui-overlay {
+          z-index: ${Z.JOURNEY_LOG_DIM};
+        }
+        body.ft-home-layout-v2.ft-home-v2-phone #ground-exercise-choice {
+          bottom: calc(env(safe-area-inset-bottom, 0px) + 16vh);
+          max-height: calc(
+            100dvh - env(safe-area-inset-top, 0px) - var(--ft-v2-topbar-height, 48px) -
+              var(--ft-v2-topbar-gap, 8px) - env(safe-area-inset-bottom, 0px) - 24px
+          );
+          overflow-y: auto;
+        }
+      }
+  `;
+}
+
 export class GroundExerciseChoiceUI {
   /**
    * @param {HTMLElement} mountRoot
@@ -233,6 +261,7 @@ export class GroundExerciseChoiceUI {
         font-size: 1.2rem;
         line-height: 1;
       }
+      ${groundExerciseChoiceNarrowLayerCss()}
     `;
     document.head.appendChild(style);
   }
