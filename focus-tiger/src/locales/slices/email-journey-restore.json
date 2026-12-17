@@ -5,7 +5,7 @@
     "EMAIL_JOURNEY_MENU_STORE_OFF": "Email restore not on this store",
     "EMAIL_JOURNEY_PANEL_TITLE": "Sign in with email",
     "EMAIL_JOURNEY_ACCOUNT_TITLE": "Account",
-    "EMAIL_JOURNEY_PANEL_BLURB": "Optional. Use this to bring practice days back on another computer or browser. Thought Drop words stay on this device.",
+    "EMAIL_JOURNEY_PANEL_BLURB": "Optional sign-in lets you bring practice-day counts back on another computer or browser. It does not replace what already lives on this device.",
     "EMAIL_JOURNEY_FOOT_CONSENT": "Sending a code means you agree to save practice-day snapshots to this email. They are stored as readable records, not encrypted.",
     "EMAIL_JOURNEY_CONTINUE": "Continue",
     "EMAIL_JOURNEY_CHANGE_EMAIL": "Use a different email",
@@ -35,7 +35,10 @@
     "EMAIL_JOURNEY_SIT_PROMPT": "Want a way back if this device forgets?",
     "EMAIL_JOURNEY_NOT_NOW": "Not now",
     "EMAIL_JOURNEY_EMPTY_RESTORE": "Restore from email",
-    "PRIVACY_SHEET_CLOUD_GATE_ON": "Optional email save stores practice-day snapshots in the cloud as readable records, not encrypted. You can sign out on this device or delete the cloud copy. Thought Drop words stay on this device. Purchases use their own restore cards. Local export/import on this sheet still works without email."
+    "PRIVACY_SHEET_CLOUD_GATE_ON": "Optional email save stores practice-day snapshots in the cloud as readable records, not encrypted. You can sign out on this device or delete the cloud copy. Thought Drop words stay on this device. Purchases use their own restore cards. Local export/import on this sheet still works without email.",
+    "EMAIL_JOURNEY_DEVICE_VS_BACKUP": "On this device: habits, Thought Drop words, and local notes stay here unless you export them. Backup (email save): only practice-day snapshots go with your email so you can restore days elsewhere.",
+    "EMAIL_JOURNEY_ACCOUNT_BLURB": "You are signed in on this device. Backup keeps practice-day snapshots with your email. Sign out below only forgets the link on this device — the cloud copy stays until you delete it.",
+    "EMAIL_JOURNEY_SIGN_OUT_HINT": "Sign out on this device clears the email link here. Local practice history stays. Use Delete cloud copy if you also want the remote snapshots removed."
   },
   "zh": {
     "EMAIL_JOURNEY_MENU_LABEL": "用邮箱保存或找回",
@@ -43,7 +46,7 @@
     "EMAIL_JOURNEY_MENU_STORE_OFF": "此商店版本不提供邮箱找回",
     "EMAIL_JOURNEY_PANEL_TITLE": "用邮箱登录",
     "EMAIL_JOURNEY_ACCOUNT_TITLE": "账号",
-    "EMAIL_JOURNEY_PANEL_BLURB": "可选。用来在另一台电脑或浏览器找回练习天数。觉察一句的原文仍留在本机。",
+    "EMAIL_JOURNEY_PANEL_BLURB": "可选登录：方便在另一台电脑或浏览器找回练习天数。不会取代本机已有的内容。",
     "EMAIL_JOURNEY_FOOT_CONSENT": "发送验证码即表示你同意把练习天数快照存到这个邮箱。按可读记录存放，目前不加密。",
     "EMAIL_JOURNEY_CONTINUE": "继续",
     "EMAIL_JOURNEY_CHANGE_EMAIL": "换一个邮箱",
@@ -73,7 +76,10 @@
     "EMAIL_JOURNEY_SIT_PROMPT": "如果这台设备忘了，要留一条回来的路吗？",
     "EMAIL_JOURNEY_NOT_NOW": "先不用",
     "EMAIL_JOURNEY_EMPTY_RESTORE": "从邮箱恢复",
-    "PRIVACY_SHEET_CLOUD_GATE_ON": "可选的邮箱保存会把练习天数快照以可读记录存到云端，目前不加密。你可以在此登出，或删除云端副本。觉察一句的原文仍留在本机。购买恢复仍走原来的卡片。本页的本地导出/导入不需要邮箱也能用。"
+    "PRIVACY_SHEET_CLOUD_GATE_ON": "可选的邮箱保存会把练习天数快照以可读记录存到云端，目前不加密。你可以在此登出，或删除云端副本。觉察一句的原文仍留在本机。购买恢复仍走原来的卡片。本页的本地导出/导入不需要邮箱也能用。",
+    "EMAIL_JOURNEY_DEVICE_VS_BACKUP": "本机：习惯打卡、觉察一句原文与本地笔记仍留在这里（除非你自行导出）。备份（邮箱保存）：只把练习天数快照存到邮箱，方便换设备找回天数。",
+    "EMAIL_JOURNEY_ACCOUNT_BLURB": "此设备已登录。备份会把练习天数快照保存在你的邮箱。下方「在此设备退出」只解除本机关联——云端副本仍在，除非你删除云端副本。",
+    "EMAIL_JOURNEY_SIGN_OUT_HINT": "「在此设备退出」只清除本机与邮箱的关联，本机练习记录仍在。若也要去掉云端快照，请用「删除云端副本」。"
   },
   "ja": {
     "EMAIL_JOURNEY_MENU_LABEL": "メールで保存・復元",
@@ -81,7 +87,7 @@
     "EMAIL_JOURNEY_MENU_STORE_OFF": "このストア版ではメール復元はありません",
     "EMAIL_JOURNEY_PANEL_TITLE": "メールでサインイン",
     "EMAIL_JOURNEY_ACCOUNT_TITLE": "アカウント",
-    "EMAIL_JOURNEY_PANEL_BLURB": "任意です。別のパソコンやブラウザに練習日を戻すためのものです。寅と話すの原文はこの端末に残ります。",
+    "EMAIL_JOURNEY_PANEL_BLURB": "任意のサインインです。別のパソコンやブラウザで練習日数を取り戻すためのものです。この端末にある内容の代わりにはなりません。",
     "EMAIL_JOURNEY_FOOT_CONSENT": "コードを送ると、練習日の控えをこのメールに保存することに同意したことになります。読める記録として保存し、暗号化しません。",
     "EMAIL_JOURNEY_CONTINUE": "続ける",
     "EMAIL_JOURNEY_CHANGE_EMAIL": "別のメールにする",
@@ -111,6 +117,9 @@
     "EMAIL_JOURNEY_SIT_PROMPT": "この端末が忘れても戻れるようにしますか？",
     "EMAIL_JOURNEY_NOT_NOW": "今はしない",
     "EMAIL_JOURNEY_EMPTY_RESTORE": "メールから戻す",
-    "PRIVACY_SHEET_CLOUD_GATE_ON": "任意のメール保存は、練習日の控えを読める記録としてクラウドに置き、今は暗号化しません。ここでサインアウトするか、クラウド控えを削除できます。寅と話すの原文はこの端末に残ります。購入の復元は従来のカードのままです。本画面のローカルエクスポート/インポートはメールなしでも使えます。"
+    "PRIVACY_SHEET_CLOUD_GATE_ON": "任意のメール保存は、練習日の控えを読める記録としてクラウドに置き、今は暗号化しません。ここでサインアウトするか、クラウド控えを削除できます。寅と話すの原文はこの端末に残ります。購入の復元は従来のカードのままです。本画面のローカルエクスポート/インポートはメールなしでも使えます。",
+    "EMAIL_JOURNEY_DEVICE_VS_BACKUP": "この端末：習慣チェックイン、Thought Drop の本文、ローカルメモはここに残ります（エクスポートしない限り）。バックアップ（メール保存）：練習日数のスナップショットだけがメールに付き、別端末で日数を戻せます。",
+    "EMAIL_JOURNEY_ACCOUNT_BLURB": "この端末でサインイン中です。バックアップは練習日数のスナップショットをメールに保ちます。下の「この端末でサインアウト」は端末側の結びつきだけを外します——クラウド副本は削除するまで残ります。",
+    "EMAIL_JOURNEY_SIGN_OUT_HINT": "「この端末でサインアウト」はメールとの結びつきだけを外します。端末内の練習履歴は残ります。クラウド側も消すときは「クラウド副本を削除」を使います。"
   }
 }

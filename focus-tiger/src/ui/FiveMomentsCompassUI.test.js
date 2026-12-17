@@ -22,3 +22,20 @@ test('Tune my sitting omits Session sound (5173 #10–13)', () => {
   assert.doesNotMatch(src, /ritual-recipe-sound/);
   assert.doesNotMatch(src, /recipeEditSoundRow/);
 });
+
+test('J-24 prompt dropdown uses plain-language labels, not raw ids', () => {
+  assert.match(src, /promptLabelKeyForId/);
+  assert.match(src, /opt\.textContent = labelKey \? t\(labelKey\) : pid/);
+  assert.doesNotMatch(
+    src,
+    /opt\.value = pid;\s*opt\.textContent = pid/
+  );
+});
+
+test('J-25 sitting companion settings show gentle hints', () => {
+  assert.match(src, /RITUAL_SITTING_STYLE_HINT/);
+  assert.match(src, /RITUAL_RECIPE_EDIT_HINT/);
+  assert.match(src, /five-moments-sitting-templates-hint/);
+  assert.match(src, /ritual-recipe-edit-hint/);
+  assert.match(src, /overflow-wrap: anywhere/);
+});
