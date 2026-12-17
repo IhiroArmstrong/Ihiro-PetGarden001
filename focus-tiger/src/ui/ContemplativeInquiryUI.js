@@ -53,6 +53,9 @@ export class ContemplativeInquiryUI {
    * @param {() => void} [handlers.onAcknowledge]
    * @param {() => void} [handlers.onLand]
    * @param {() => void} [handlers.onRequestConfide]
+   * @param {() => Promise<boolean> | boolean} [handlers.onSitStart]
+   * @param {() => void} [handlers.onSitEnd]
+   * @param {() => Promise<boolean> | boolean} [handlers.onToggleSitMusic]
    * @param {Storage | null} [handlers.storage]
    * @param {number} [handlers.sitMs]
    */
@@ -69,6 +72,12 @@ export class ContemplativeInquiryUI {
     this._sitStartedAt = 0;
     /** @type {ReturnType<typeof setInterval> | null} */
     this._sitTimer = null;
+    /** Session music lifecycle active (sit step). */
+    this._sitMusicSession = false;
+    /** Visual/ARIA pressed state for in-sit music toggle. */
+    this._sitMusicOn = false;
+    /** @type {HTMLButtonElement | null} */
+    this._sitMusicBtn = null;
     /** @type {(() => void) | null} */
     this._popEscapeLayer = null;
 
@@ -173,6 +182,7 @@ export class ContemplativeInquiryUI {
 
   close() {
     if (!this._open) return;
+    this._leaveSitMusic();
     this._clearSitTimer();
     this._open = false;
     this._step = 'firewall';
@@ -203,6 +213,7 @@ export class ContemplativeInquiryUI {
   }
 
   _goLanding(exitKind = '') {
+    this._leaveSitMusic();
     this._clearSitTimer();
     this._exitKind = exitKind;
     incrementContemplativeInquiryVisit(this._storage);
@@ -214,6 +225,8 @@ export class ContemplativeInquiryUI {
     this._step = 'sit';
     this._clearSitTimer();
     this._sitStartedAt = Date.now();
+    this._sitMusicSession = true;
+    this._sitMusicOn = false;
     this._sitTimer = window.setInterval(() => {
       if (!this.isSitting()) return;
       if (Date.now() - this._sitStartedAt >= this._sitMs) {
@@ -224,9 +237,15 @@ export class ContemplativeInquiryUI {
     }, 1000);
     this._renderStep();
     this._syncSitSurface();
+    void Promise.resolve(this.handlers.onSitStart?.()).then((started) => {
+      if (!this._sitMusicSession) return;
+      this._sitMusicOn = Boolean(started);
+      this._refreshSitMusicBtn();
+    });
   }
 
   _goAfter() {
+    this._leaveSitMusic();
     this._clearSitTimer();
     this._step = 'after';
     this._renderStep();
@@ -376,11 +395,15 @@ export class ContemplativeInquiryUI {
       clock.setAttribute('aria-hidden', 'true');
       this.bodyEl.appendChild(clock);
       this._renderSitClock();
-      this.actions.append(
+      const sitRow = document.createElement('div');
+      sitRow.className = 'contemplative-inquiry-card__sit-actions';
+      sitRow.append(
         this._btn(t('CI_EX1_END_EARLY'), 'contemplative-inquiry-end-early', () => {
           this._goLanding('');
-        }, 'ghost')
+        }, 'ghost'),
+        this._buildSitMusicBtn()
       );
+      this.actions.append(sitRow);
       this._syncSitSurface();
       return;
     }
@@ -435,6 +458,51 @@ export class ContemplativeInquiryUI {
         })
       );
     }
+  }
+
+  _leaveSitMusic() {
+    if (!this._sitMusicSession) return;
+    this._sitMusicSession = false;
+    this._sitMusicOn = false;
+    this._sitMusicBtn = null;
+    this.handlers.onSitEnd?.();
+  }
+
+  _buildSitMusicBtn() {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className =
+      'contemplative-inquiry-card__btn contemplative-inquiry-card__music-toggle';
+    btn.dataset.testid = 'contemplative-inquiry-sit-music';
+    btn.textContent = '♪';
+    btn.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      void this._onSitMusicToggle();
+    });
+    this._sitMusicBtn = btn;
+    this._refreshSitMusicBtn();
+    return btn;
+  }
+
+  async _onSitMusicToggle() {
+    if (!this._sitMusicSession) return;
+    const next = await this.handlers.onToggleSitMusic?.();
+    this._sitMusicOn = Boolean(next);
+    this._refreshSitMusicBtn();
+  }
+
+  _refreshSitMusicBtn() {
+    const btn = this._sitMusicBtn;
+    if (!btn) return;
+    const on = Boolean(this._sitMusicOn);
+    btn.classList.toggle('is-on', on);
+    btn.classList.toggle('is-off', !on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.setAttribute(
+      'aria-label',
+      on ? t('CI_EX1_MUSIC_ON_ARIA') : t('CI_EX1_MUSIC_OFF_ARIA')
+    );
   }
 
   _injectStyles() {
@@ -537,6 +605,30 @@ export class ContemplativeInquiryUI {
       }
       .contemplative-inquiry-card__btn:active {
         transform: translateY(1px);
+      }
+      .contemplative-inquiry-card__sit-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+      }
+      .contemplative-inquiry-card__music-toggle {
+        min-width: 44px;
+        padding-left: 12px;
+        padding-right: 12px;
+        font-size: 1rem;
+        line-height: 1;
+      }
+      .contemplative-inquiry-card__music-toggle.is-on {
+        background: rgba(196, 165, 116, 0.28);
+        border-color: rgba(196, 165, 116, 0.7);
+        color: #2f2418;
+      }
+      .contemplative-inquiry-card__music-toggle.is-off {
+        opacity: 0.62;
+        background: transparent;
       }
     `;
     document.head.appendChild(style);

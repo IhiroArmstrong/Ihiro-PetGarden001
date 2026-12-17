@@ -2312,12 +2312,8 @@ async function init() {
     onClose: () => syncIdleYinTap(),
     onPracticeStart: () => {
       void (async () => {
-        const preferred = bootAmbientHints.ambientSoundscape.getPreferredTrackId();
-        const trackId =
-          preferred === AMBIENT_TRACK_OFF
-            ? DEFAULT_AMBIENT_TRACK_ID
-            : preferred;
-        await bootAmbientHints.ambientSoundscape.playTrackEphemeral(trackId);
+        // M-35: respect ambient-pref.v1.enabled master switch (no Off→default force-play).
+        await bootAmbientHints.ambientSoundscape.startPracticeAmbientEphemeral();
       })();
     },
     onPracticeEnd: () => {
@@ -2778,6 +2774,18 @@ async function init() {
       onRequestConfide: () => {
         closeGrowthOverlayCards({ except: 'confide' });
         confideToYinUI.open({ blockedVariant: 'entitlement' });
+      },
+      onSitStart: async () => {
+        // M-35 Sit with a question auto-start respects master switch.
+        return bootAmbientHints.ambientSoundscape.startPracticeAmbientEphemeral();
+      },
+      onSitEnd: () => {
+        bootAmbientHints.ambientSoundscape.stopPlaybackEphemeral();
+      },
+
+      onToggleSitMusic: async () => {
+        // Session-only ♪; never mutates ambient-pref.enabled.
+        return bootAmbientHints.ambientSoundscape.toggleSessionAmbientEphemeral();
       }
     })
   );
@@ -3724,12 +3732,8 @@ async function init() {
       bootAmbientHints.sessionCues.startIntervalSession();
       // Ephemeral ambient: do NOT startSession / presence (Focus-bound path).
       void (async () => {
-        const preferred = bootAmbientHints.ambientSoundscape.getPreferredTrackId();
-        const trackId =
-          preferred === AMBIENT_TRACK_OFF
-            ? DEFAULT_AMBIENT_TRACK_ID
-            : preferred;
-        await bootAmbientHints.ambientSoundscape.playTrackEphemeral(trackId);
+        // M-35: respect ambient-pref.v1.enabled master switch (no Off→default force-play).
+        await bootAmbientHints.ambientSoundscape.startPracticeAmbientEphemeral();
       })();
       resyncSessionChrome();
       // startBreath already set phase=breath — sync tips only after isOpen()
@@ -3761,12 +3765,8 @@ async function init() {
         freezeUntilCrossFadeEnds: true
       });
       void (async () => {
-        const preferred = bootAmbientHints.ambientSoundscape.getPreferredTrackId();
-        const trackId =
-          preferred === AMBIENT_TRACK_OFF
-            ? DEFAULT_AMBIENT_TRACK_ID
-            : preferred;
-        await bootAmbientHints.ambientSoundscape.playTrackEphemeral(trackId);
+        // M-35: respect ambient-pref.v1.enabled master switch (no Off→default force-play).
+        await bootAmbientHints.ambientSoundscape.startPracticeAmbientEphemeral();
       })();
       resyncSessionChrome();
       syncOnboardingAutoHints();

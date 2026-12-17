@@ -9,8 +9,10 @@
  *
  * 产品口径：
  * - **Idle / 冷启动仍 opt-in**（2026-07-25）：须点音符 / Sound 才出声；偏好默认 `enabled: false`。
- * - **开坐即播**（2026-08-15）：Focusing 与 Breath practice 开始时自动播 preferred（Off → 默认曲）；
- *   **Rise / 达标 / Leave 停播**；不把「开」写入 localStorage，冷启动仍静音。
+ * - **背景音乐总开关**（2026-12-17 · M-35）：`ambient-pref.v1.enabled` 默认关闭；Focus / Breath /
+ *   Ground·Recover / Sit with a question 开坐是否自动播严格尊重该开关 + 非 Off 曲目。
+ *   撤销 2026-08-15「开坐即播」强制逻辑（Off → 默认曲 / 无视 enabled）。
+ *   **Rise / 达标 / Leave / 练习结束停播**；不把会话内临时 ♪ 写入 localStorage。
  * presence 累计随 Focusing 会话清零。
  */
 
@@ -371,21 +373,97 @@ export class AmbientSoundscapeController {
   }
 
   /**
-   * Focusing 开坐：播 preferred；若为 Off 则默认曲。
-   * `persist: false` —— 不把 enabled:true 写入 ambient-pref（Idle 冷启动仍静音）。
-   * Ignores recipe / template `soundId` — ambient note preference only.
-   * @returns {Promise<void>}
+   * Persisted master switch (`ambient-pref.v1.enabled`).
+   * Independent of in-memory `_wantEnabled` (cleared by endSession without persist).
+   * @returns {boolean}
    */
-  async startSittingMusic() {
+  isStoredPrefEnabled() {
+    try {
+      const raw = JSON.parse(
+        this._storage?.getItem?.(AMBIENT_PREF_STORAGE_KEY) || 'null'
+      );
+      return normalizeAmbientPref(raw).enabled === true;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Resolve a playable practice track from preferred ambient note.
+   * @param {{ allowDefaultFallback?: boolean }} [opts]
+   * @returns {string | null} null when preferred is Off and fallback not allowed
+   */
+  resolvePracticeAmbientTrackId({ allowDefaultFallback = false } = {}) {
     const preferred = this.getPreferredTrackId();
-    const playId =
-      preferred === AMBIENT_TRACK_OFF
-        ? DEFAULT_AMBIENT_TRACK_ID
-        : resolvePlayableAmbientTrackId(preferred, {
-            storage: this._storage,
-            builtInTracks: AMBIENT_TRACKS
-          });
+    if (preferred === AMBIENT_TRACK_OFF) {
+      return allowDefaultFallback ? DEFAULT_AMBIENT_TRACK_ID : null;
+    }
+    return resolvePlayableAmbientTrackId(preferred, {
+      storage: this._storage,
+      builtInTracks: AMBIENT_TRACKS
+    });
+  }
+
+  /**
+   * Focusing 开坐：仅当持久化总开关开启且 preferred 非 Off 时自动播。
+   * `persist: false` —— 不改写 ambient-pref（会话停播不改总开关）。
+   * Ignores recipe / template `soundId` — ambient note preference only.
+   * @returns {Promise<boolean>} whether playback was started
+   */
+  async startSittingMusic({ force = false } = {}) {
+    // Guided Meditation explicit "with music" uses force:true so the master
+    // switch still defaults off for Focus/Breath/Recover/Sit-with-a-question.
+    if (!force && !this.isStoredPrefEnabled()) return false;
+    const playId = this.resolvePracticeAmbientTrackId({
+      allowDefaultFallback: Boolean(force)
+    });
+    if (!playId) return false;
     await this.setTrack(playId, { persist: false });
+    return true;
+  }
+
+  /**
+   * Breath / Ground·Recover / Sit-with-a-question auto-start (ephemeral).
+   * Respects master switch + non-Off preferred. Never mutates ambient-pref.
+   * @returns {Promise<boolean>} whether playback was started
+   */
+  async startPracticeAmbientEphemeral() {
+    if (!this.isStoredPrefEnabled()) return false;
+    const playId = this.resolvePracticeAmbientTrackId({
+      allowDefaultFallback: false
+    });
+    if (!playId) return false;
+    await this.playTrackEphemeral(playId);
+    return true;
+  }
+
+  /**
+   * Sit-with-a-question in-session music toggle. Session-only; never mutates
+   * `ambient-pref.v1.enabled`. When turning on with preferred Off / no track,
+   * falls back to the default built-in preset for this sit only.
+   * @returns {Promise<boolean>} whether audible after the toggle
+   */
+  async toggleSessionAmbientEphemeral() {
+    if (this.isAudiblePlaying()) {
+      this.stopPlaybackEphemeral();
+      return false;
+    }
+    const playId = this.resolvePracticeAmbientTrackId({
+      allowDefaultFallback: true
+    });
+    if (!playId) return false;
+    const prefBefore = this._storage?.getItem?.(AMBIENT_PREF_STORAGE_KEY) ?? null;
+    await this.playTrackEphemeral(playId);
+    const prefAfter = this._storage?.getItem?.(AMBIENT_PREF_STORAGE_KEY) ?? null;
+    if (prefBefore !== prefAfter) {
+      try {
+        if (prefBefore == null) this._storage?.removeItem?.(AMBIENT_PREF_STORAGE_KEY);
+        else this._storage?.setItem?.(AMBIENT_PREF_STORAGE_KEY, prefBefore);
+      } catch {
+        /* ignore */
+      }
+    }
+    return this.isAudiblePlaying();
   }
 
   /**

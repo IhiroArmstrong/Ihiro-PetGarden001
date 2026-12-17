@@ -33,6 +33,11 @@ test('ContemplativeInquiryUI sit step uses sitting picture, not a visible countd
   );
   assert.match(src, /contemplative-inquiry-card-styles-v2/);
   assert.doesNotMatch(src, /startSittingMusic/);
+  assert.match(src, /contemplative-inquiry-sit-music/);
+  assert.match(src, /contemplative-inquiry-card__sit-actions/);
+  assert.match(src, /onToggleSitMusic/);
+  assert.match(src, /onSitStart/);
+  assert.match(src, /onSitEnd/);
 });
 
 test('main HUD hides sitting-picture digits during T79 sit', () => {
@@ -60,4 +65,11 @@ test('ContemplativeInquiryUI early end still lands; fourth option is Exit B', ()
   assert.match(src, /contemplative-inquiry-need-support/);
   assert.match(src, /support-bridge/);
   assert.match(src, /onLand/);
+});
+
+test('main wires Sit with a question session music handlers', () => {
+  const mainSrc = readFileSync(join(here, '../main.js'), 'utf8');
+  assert.match(mainSrc, /onSitStart:[\s\S]*?startPracticeAmbientEphemeral/);
+  assert.match(mainSrc, /onSitEnd:[\s\S]*?stopPlaybackEphemeral/);
+  assert.match(mainSrc, /onToggleSitMusic:[\s\S]*?toggleSessionAmbientEphemeral/);
 });
