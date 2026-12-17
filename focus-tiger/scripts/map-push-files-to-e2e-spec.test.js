@@ -7,6 +7,7 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   PRE_PUSH_FALLBACK_REASON_ZH,
+  isPrePushNonRuntimeDocsPath,
   resolvePrePushE2eSpec
 } from './map-push-files-to-e2e-spec.js'
 
@@ -72,6 +73,7 @@ describe('map-push-files-to-e2e-spec', () => {
     assert.equal(r.kind, 'fallback')
     if (r.kind === 'fallback') {
       assert.match(r.detail || '', /未映射/)
+      assert.deepEqual(r.unmapped, ['focus-tiger/src/core/unknown-module.js'])
     }
   })
 
@@ -155,6 +157,32 @@ describe('map-push-files-to-e2e-spec', () => {
       'focus-tiger/docs/kb-live-entry-registry.md'
     ])
     assert.equal(r.kind, 'skip')
+  })
+
+  it('treats docs screenshots and delivery/drafts/audit assets as non-runtime', () => {
+    assert.equal(
+      isPrePushNonRuntimeDocsPath('focus-tiger/docs/delivery/x.png'),
+      true
+    )
+    assert.equal(
+      isPrePushNonRuntimeDocsPath('focus-tiger/docs/drafts/note.md'),
+      true
+    )
+    assert.equal(resolvePrePushE2eSpec([
+      'focus-tiger/docs/audit/foo.json',
+      'focus-tiger/docs/delivery/screen.png'
+    ]).kind, 'skip')
+  })
+
+  it('maps product when mixed with non-runtime docs assets', () => {
+    const r = resolvePrePushE2eSpec([
+      'focus-tiger/docs/drafts/capture.webp',
+      'focus-tiger/src/main.js'
+    ])
+    assert.equal(r.kind, 'changed')
+    if (r.kind === 'changed') {
+      assert.deepEqual(r.specs, ['e2e/product-shell.smoke.spec.js'])
+    }
   })
 
   it('ignores package.json smoke manifest when other paths map', () => {

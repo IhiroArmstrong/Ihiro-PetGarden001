@@ -521,6 +521,11 @@ export class CompanionModePicker {
         box-sizing: border-box;
         padding-inline: 4px;
       }
+      /* display:flex above beats the UA [hidden] rule; keep hide real. */
+      .session-start-dock[hidden] {
+        display: none !important;
+        pointer-events: none !important;
+      }
       .session-start-dock > * {
         pointer-events: auto;
       }
