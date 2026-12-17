@@ -77,6 +77,13 @@ export function ensureFeaturePanelHoverHelpStyles(doc = document) {
     .${FEATURE_PANEL_HOVER_HELP_BTN_CLASS}:active {
       transform: scale(0.96);
     }
+    /* Touch / no-hover pointers cannot hover: keep the title-bar ? visible and tappable. */
+    @media (hover: none) {
+      .${FEATURE_PANEL_HOVER_HELP_BTN_CLASS} {
+        opacity: 1;
+        pointer-events: auto;
+      }
+    }
     .${FEATURE_PANEL_HOVER_HELP_CORNER_HOST_CLASS} {
       position: relative;
     }
