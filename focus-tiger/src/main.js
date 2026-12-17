@@ -7,9 +7,6 @@
 // THREE.PerspectiveCamera() / THREE.WebGLRenderer() 等底层对象——
 // 这些必须封装在 core/Renderer.js 和 core/Scene.js 里，main.js 只负责调用。
 
-// Scheme A · self-hosted Noto Sans JP + html[lang=ja] stack (before UI mounts).
-import './styles/ja-typography.css';
-
 import * as THREE from 'three';
 import { createRenderer, setupSceneEnvironment } from './core/Renderer.js';
 import { createScene } from './core/Scene.js';

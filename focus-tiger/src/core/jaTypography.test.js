@@ -45,9 +45,9 @@ describe('jaTypography (scheme A)', () => {
     assert.match(css, /['"]tnum['"]/);
   });
 
-  it('main.js imports ja-typography.css for Vite/Electron bundling', () => {
-    const main = readFileSync(join(repoRoot, 'src/main.js'), 'utf8');
-    assert.match(main, /ja-typography\.css/);
+  it('index.html links ja-typography.css for Vite/Electron bundling', () => {
+    const html = readFileSync(join(repoRoot, 'index.html'), 'utf8');
+    assert.match(html, /ja-typography\.css/);
   });
 
   it('package.json depends on @fontsource/noto-sans-jp', () => {
