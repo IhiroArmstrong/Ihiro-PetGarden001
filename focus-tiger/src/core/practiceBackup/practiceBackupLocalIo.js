@@ -23,6 +23,7 @@ import {
   PRACTICE_BACKUP_V7_STORE_KEYS,
   PRACTICE_BACKUP_V9_STORE_KEYS,
   PRACTICE_BACKUP_V10_STORE_KEYS,
+  PRACTICE_BACKUP_V11_STORE_KEYS,
   practiceBackupStoreKeysForSchemaVersion,
   stringifyPracticeBackupStorageValue,
   parsePracticeBackupStorageRaw,
@@ -449,6 +450,30 @@ export function migratePracticeSnapshot(snapshot, fromVersion, toVersion) {
       }
     };
   }
+  if (fromVersion === 10 && toVersion === 11) {
+    if (!snapshot || typeof snapshot !== 'object') {
+      return { ok: false, reason: 'not_object' };
+    }
+    const o = /** @type {Record<string, unknown>} */ (snapshot);
+    const storesIn =
+      o.stores && typeof o.stores === 'object' && !Array.isArray(o.stores)
+        ? /** @type {Record<string, unknown>} */ (o.stores)
+        : {};
+    /** @type {Record<string, unknown | null>} */
+    const stores = {};
+    for (const key of PRACTICE_BACKUP_V11_STORE_KEYS) {
+      stores[key] = key in storesIn ? storesIn[key] ?? null : null;
+    }
+    return {
+      ok: true,
+      snapshot: {
+        schemaVersion: 11,
+        savedAt: typeof o.savedAt === 'string' ? o.savedAt : new Date().toISOString(),
+        stores,
+        companionFiles: o.companionFiles ?? null
+      }
+    };
+  }
   return { ok: false, reason: `no_migration_${fromVersion}_to_${toVersion}` };
 }
 
@@ -496,6 +521,10 @@ export function countPracticeStoreEntries(storeKey, val) {
     case 'focus-tiger.ritual-completions.v1': {
       const entries = /** @type {{ entries?: unknown }} */ (val).entries;
       return Array.isArray(entries) ? entries.length : 0;
+    }
+    case 'focus-tiger.custom-rituals.v1': {
+      const rituals = /** @type {{ rituals?: unknown }} */ (val).rituals;
+      return Array.isArray(rituals) ? rituals.length : 0;
     }
     case 'focus-tiger.mustard-seed-seal.v1':
       return /** @type {{ revealed?: unknown }} */ (val).revealed === true ? 1 : 0;

@@ -3277,7 +3277,7 @@ export class OnboardingHintsUI {
         border: ${GLASS_BORDER};
         border-radius: ${GLASS_RADIUS};
         box-shadow: ${GLASS_SHADOW};
-        font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Songti SC", "Noto Serif SC", Georgia, serif;
+        font-family: var(--font-family, "Nunito", "Noto Sans SC", system-ui, sans-serif);
         pointer-events: auto;
       }
       .onboarding-app-purpose[hidden] {

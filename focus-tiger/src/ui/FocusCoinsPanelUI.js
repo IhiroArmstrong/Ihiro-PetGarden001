@@ -53,6 +53,7 @@ import {
 import { Z } from './zIndexLayers.js';
 import { shouldIgnoreOutsideDismissTarget } from './outsideDismissGuard.js';
 import { isHomeLayoutV2Enabled } from './homeLayoutV2.js';
+import { mountYinCoinPanelHoverHelp } from './yinCoinPanelHoverHelp.js';
 
 const STYLE_ID = 'yin-coin-panel-styles-v10';
 const FADE_MS = OVERLAY_BACKDROP_FADE_MS;
@@ -488,6 +489,7 @@ export class FocusCoinsPanelUI {
     this._presentArtBridge();
     this.closeBtn.focus({ preventScroll: true });
     this.handlers.onOpen?.();
+    mountYinCoinPanelHoverHelp();
   }
 
   close() {

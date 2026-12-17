@@ -53,7 +53,17 @@
     "CUSTOM_RITUALS_PLAYBACK_PHASE_WAIT": "Wait · round {round}/{rounds} · {sec}s",
     "CUSTOM_RITUALS_PLAYBACK_SILENCE": "Silence · {sec}s",
     "CUSTOM_RITUALS_ERR_UNSAVED_START": "Save this practice before starting.",
-    "CUSTOM_RITUALS_ERR_EMPTY_STEPS": "Add at least one step before starting."
+    "CUSTOM_RITUALS_ERR_EMPTY_STEPS": "Add at least one step before starting.",
+    "CUSTOM_RITUALS_COMPAT_HINT": "Some unknown steps or fields were skipped so this library could still open.",
+    "CUSTOM_RITUALS_STARTER_MORNING_TITLE": "Morning arrive",
+    "CUSTOM_RITUALS_STARTER_MORNING_WELCOME": "Good morning. Before the world enters, meet yourself first.",
+    "CUSTOM_RITUALS_STARTER_MORNING_END": "You're here. That's enough to begin.",
+    "CUSTOM_RITUALS_STARTER_EMOTIONAL_RESET_TITLE": "Emotional reset",
+    "CUSTOM_RITUALS_STARTER_EMOTIONAL_RESET_WELCOME": "Something feels heavy today. Stay with the breath.",
+    "CUSTOM_RITUALS_STARTER_EMOTIONAL_RESET_END": "You can return whenever you need.",
+    "CUSTOM_RITUALS_STARTER_WORK_TRANSITION_TITLE": "Work transition",
+    "CUSTOM_RITUALS_STARTER_WORK_TRANSITION_WELCOME": "Work is complete. You can return to yourself now.",
+    "CUSTOM_RITUALS_STARTER_WORK_TRANSITION_END": "Welcome back to yourself."
   },
   "zh": {
     "MY_PRACTICES_MENU_LABEL": "我的练习",
@@ -109,7 +119,17 @@
     "CUSTOM_RITUALS_PLAYBACK_PHASE_WAIT": "等待 · 第 {round}/{rounds} 轮 · {sec} 秒",
     "CUSTOM_RITUALS_PLAYBACK_SILENCE": "静默 · {sec} 秒",
     "CUSTOM_RITUALS_ERR_UNSAVED_START": "请先保存再开始练。",
-    "CUSTOM_RITUALS_ERR_EMPTY_STEPS": "至少添加一步才能开始练。"
+    "CUSTOM_RITUALS_ERR_EMPTY_STEPS": "至少添加一步才能开始练。",
+    "CUSTOM_RITUALS_COMPAT_HINT": "有未知步骤或字段已跳过，练习库仍可打开。",
+    "CUSTOM_RITUALS_STARTER_MORNING_TITLE": "晨间到场",
+    "CUSTOM_RITUALS_STARTER_MORNING_WELCOME": "早上好。在世界进来之前，先遇见自己。",
+    "CUSTOM_RITUALS_STARTER_MORNING_END": "你在这里。这样就够开始。",
+    "CUSTOM_RITUALS_STARTER_EMOTIONAL_RESET_TITLE": "情绪复位",
+    "CUSTOM_RITUALS_STARTER_EMOTIONAL_RESET_WELCOME": "今天有些沉重。先跟着呼吸待一会儿。",
+    "CUSTOM_RITUALS_STARTER_EMOTIONAL_RESET_END": "需要时，随时回来。",
+    "CUSTOM_RITUALS_STARTER_WORK_TRANSITION_TITLE": "工作过渡",
+    "CUSTOM_RITUALS_STARTER_WORK_TRANSITION_WELCOME": "工作告一段落。你可以回到自己了。",
+    "CUSTOM_RITUALS_STARTER_WORK_TRANSITION_END": "欢迎回到自己。"
   },
   "ja": {
     "MY_PRACTICES_MENU_LABEL": "マイ稽古",
@@ -165,6 +185,16 @@
     "CUSTOM_RITUALS_PLAYBACK_PHASE_WAIT": "待ち · {round}/{rounds} 回目 · {sec}秒",
     "CUSTOM_RITUALS_PLAYBACK_SILENCE": "静寂 · {sec}秒",
     "CUSTOM_RITUALS_ERR_UNSAVED_START": "始める前に保存してください。",
-    "CUSTOM_RITUALS_ERR_EMPTY_STEPS": "始めるにはステップを1つ以上追加してください。"
+    "CUSTOM_RITUALS_ERR_EMPTY_STEPS": "始めるにはステップを1つ以上追加してください。",
+    "CUSTOM_RITUALS_COMPAT_HINT": "未知のステップや項目は飛ばして、ライブラリを開きました。",
+    "CUSTOM_RITUALS_STARTER_MORNING_TITLE": "朝の到着",
+    "CUSTOM_RITUALS_STARTER_MORNING_WELCOME": "おはよう。世界が入ってくる前に、まず自分に会いましょう。",
+    "CUSTOM_RITUALS_STARTER_MORNING_END": "ここにいる。はじめるには、それで十分です。",
+    "CUSTOM_RITUALS_STARTER_EMOTIONAL_RESET_TITLE": "こころのリセット",
+    "CUSTOM_RITUALS_STARTER_EMOTIONAL_RESET_WELCOME": "今日は少し重い。呼吸と一緒にいましょう。",
+    "CUSTOM_RITUALS_STARTER_EMOTIONAL_RESET_END": "必要なときは、いつでも戻ってこられます。",
+    "CUSTOM_RITUALS_STARTER_WORK_TRANSITION_TITLE": "仕事からの切り替え",
+    "CUSTOM_RITUALS_STARTER_WORK_TRANSITION_WELCOME": "仕事は一段落。自分のところへ戻っていい。",
+    "CUSTOM_RITUALS_STARTER_WORK_TRANSITION_END": "自分のところへ、ようこそ。"
   }
 }

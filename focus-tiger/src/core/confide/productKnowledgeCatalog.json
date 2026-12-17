@@ -123,7 +123,7 @@
     },
     {
       "id": "KB-FUNC-0008",
-      "shortAnswerEn": "After you tap Sit with Yin, How Shall We Sit? may appear. Open More (⋯) or the drawer → Practice → How Shall We Sit? if you need it again. Pick Here & Now, Offline Space, or Flow State, then tap Begin.",
+      "shortAnswerEn": "How Shall We Sit? appears after Sit with Yin or from More (⋯) → Practice. Here & Now (stay): Arrival ritual, leave reminders on, 1 focus coin per 5 completed minutes. Flow State (acrossTools): Arrival, leave reminders suppressed; one soft check-in after 30 minutes without keyboard or pointer; 1 coin per 10 minutes. Offline Space (stepAway): skips Arrival and starts timing immediately; leave reminders suppressed; 1 coin per 10 minutes. Choice is stored on device (default Here & Now). Honest check-in ignores mode: half speed, up to 30 minutes counted, 3 coins per day max.",
       "keywords": [
         "怎么陪",
         "How shall we sit",
@@ -136,7 +136,13 @@
         "how shall we sit",
         "Here and Now",
         "三种陪法",
-        "companion mode where"
+        "companion mode where",
+        "stay",
+        "acrossTools",
+        "stepAway",
+        "Arrival",
+        "leave reminder",
+        "30 minutes idle"
       ],
       "yinMayRetrieve": true,
       "helpCenterVisible": true,
@@ -312,7 +318,7 @@
     },
     {
       "id": "KB-FUNC-0018",
-      "shortAnswerEn": "Sit or breathe with Yin to earn more focus coins — longer, more consistent practice earns more. There is a quiet daily pause so you need not binge. Look under Yin's Collections.",
+      "shortAnswerEn": "Earn focus coins by completing a sit or breath practice with Yin — not with cash. Stay with Yin earns 1 coin per 5 focused minutes; Across tools or Step away earns 1 per 10. Honest check-in after a break uses half speed (up to 30 minutes, once per day). Gentle daily ceilings keep the pace quiet. Spend coins only in Yin's Collections.",
       "keywords": [
         "寅币",
         "Focus Coins",
@@ -916,7 +922,7 @@
       "helpCenterVisible": true,
       "helpSectionId": "data",
       "helpCenterOrder": 46,
-      "shortAnswerEn": "A badge may look like a Focus Coin, but it is a keepsake. You cannot spend a badge in Yin's Collections.\n\nFocus coins are earned by sitting or breathing, and you spend those under Yin's Collections. If you already have a badge, tap it in the badge frame to download the picture.",
+      "shortAnswerEn": "Three kinds of keepsakes\n\nBadges — small pictures beside Yin when you meet practice milestones (Tea, Sanctuary, or free practice tracks). They celebrate your path; tap a badge in the frame to download the image. You cannot spend a badge in Yin's Collections.\n\nPractice marks — the same badge family in the Practice marks panel (Records on the home screen). They track kindness, Sanctuary, or general practice progress. Keepsakes only.\n\nFocus coins (寅币) — earned by sitting or breathing (see Earning focus coins). Spend them only inside Yin's Collections.\n\nPractice score (behind some badges and seals, not shown as a coin): practice days you logged plus 1 point per full hour of score-eligible focus minutes. Lotus-linked minutes count up to 180 per calendar day toward score; lotus blooms still grow without that cap.",
       "keywords": [
         "Badges are not focus coins"
       ]
@@ -1105,6 +1111,24 @@
         "今天卡片",
         "今日分钟",
         "练习天数"
+      ]
+    },
+    {
+      "id": "KB-FUNC-0053",
+      "yinMayRetrieve": false,
+      "helpCenterVisible": true,
+      "helpSectionId": "practice",
+      "helpCenterOrder": 59,
+      "shortAnswerEn": "Calm card on the home left column: the seven-dot ring shows min(7, your latest consecutive practice days), counting backward from today (from yesterday if today is still quiet). One dot per calendar day; timer completion and honest check-in both count; all seven lit adds a soft golden glow. Stored on device only (up to ninety practice-day records). The status word follows your phase (Calm / Focusing / Celebrating / Asleep); elapsed time for this stretch appears below and may hide during official Focusing per settings.",
+      "keywords": [
+        "Calm card",
+        "seven dot ring",
+        "practice streak ring",
+        "focus hud streak",
+        "home v2 calm",
+        "近次圆点",
+        "练习圆点",
+        "平静卡片"
       ]
     }
   ]

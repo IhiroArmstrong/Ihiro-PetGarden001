@@ -723,6 +723,23 @@ export class AmbientSoundscapeController {
   }
 
   /**
+   * Known user-* ids currently in the local library (IndexedDB / test backend).
+   * Missing files are omitted; never throws.
+   * @returns {Promise<string[]>}
+   */
+  async listKnownUserTrackIds() {
+    try {
+      const meta = await this._userLibrary?.listMeta?.();
+      if (!Array.isArray(meta)) return [];
+      return meta
+        .map((row) => row?.id)
+        .filter((id) => isUserAmbientTrackId(id));
+    } catch {
+      return [];
+    }
+  }
+
+  /**
    * 临时开播（MicroRitual 等）：底层仍走 setTrack，但恢复 preferred / wantEnabled /
    * remember / resume 内存态，且不写 localStorage。不触碰 startSession / endSession /
    * presence 累计（_sessionActive / _playedAccumulated）。
