@@ -17,7 +17,7 @@ updated: 2026-12-17
 - `html[lang="ja"]` / `html.ft-desktop-shell[lang="ja"]` 覆盖 `--font-family` 为 `Noto Sans JP, Hiragino Sans, Hiragino Kaku Gothic ProN, Yu Gothic, Meiryo, sans-serif`（无中文字体）。
 - `syncDocumentDocumentElementLang`：`bootLocaleFromPreference` / `setLocale` 同步 `document.documentElement.lang`（`en` / `ja` 等与 localeRegistry 一致）。
 - 日语态 `font-feature-settings: "palt"`；`#focus-hud` 与 `tabular-nums` 处改用 `tnum`。
-- 产品 UI 硬编码 `Noto Sans SC` 改为 `var(--font-family, …)`（Onboarding 等衬线装饰字族保留为例外）。
+- 产品 UI 硬编码 `Noto Sans SC` 改为 `var(--font-family, …)`（含 VoiceCommandChrome；Onboarding / daily-wisdom / breath-pacer 等衬线装饰字族保留为例外）。
 
 ## 不要改（已遵守）
 
