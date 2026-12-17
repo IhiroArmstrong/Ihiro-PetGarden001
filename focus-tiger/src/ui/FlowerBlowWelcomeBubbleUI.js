@@ -112,6 +112,20 @@ export class FlowerBlowWelcomeBubbleUI {
         }
       }
     `;
+    /*
+     * 5173 narrow v2: on phone the v2 left column (`#ft-home-v2-left`, body,
+     * z12) paints over `#ui-overlay` (z10), hiding most of the bubble. While
+     * the bubble is mounted, lift `#ui-overlay` to the panel tier (15) — above
+     * the v2 columns (12), still below body-level landscape hint / docks (16)
+     * and every modal / backdrop (16+). `:has()` stops matching as soon as the
+     * bubble leaves the DOM, so the overlay returns to z10 by itself. Same
+     * approach as the Messages panel and the narrow reflection card.
+     */
+    style.textContent += `
+      body.ft-home-layout-v2:has(#${ROOT_ID}) #ui-overlay {
+        z-index: ${Z.PANEL};
+      }
+    `;
     document.head.appendChild(style);
   }
 

@@ -120,7 +120,11 @@ export const KB_CANONICAL_LIVE_APPROVED_MAP = Object.freeze({
   'kb-live-focus-circle-panel': Object.freeze(['KB-FUNC-0028']),
   'kb-live-honesty-check-in-panel': Object.freeze(['KB-FUNC-0020']),
   'kb-live-co-practice-contract-panel': Object.freeze(['KB-FUNC-0054']),
-  'kb-live-co-practice-contract': Object.freeze(['KB-FUNC-0054'])
+  'kb-live-co-practice-contract': Object.freeze(['KB-FUNC-0054']),
+  'kb-live-account': Object.freeze(['KB-FUNC-0055']),
+  'kb-live-email-journey-restore-panel': Object.freeze(['KB-FUNC-0055']),
+  'kb-live-my-practices': Object.freeze(['KB-FUNC-0056']),
+  'kb-live-my-practices-panel': Object.freeze(['KB-FUNC-0056'])
 });
 
 /** Approved catalog rows with no dedicated live surface (behavior / platform / concept facts). */

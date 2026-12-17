@@ -32,6 +32,23 @@ import { resolvePracticeAggregate } from './practiceAggregate.js';
 /** @type {HomeLayoutV2Phase2IdleStores | null} */
 let phase2IdleStores = null;
 
+/** @type {{ openSheetToPreferencesGroup?: () => void } | null} */
+let narrowIdleShell = null;
+
+/**
+ * Narrow Sit options drawer adapter, so the v2 top-bar gear can reach
+ * Preferences on phone widths (the wide ⋯ menu refuses to open there).
+ * @param {{ openSheetToPreferencesGroup?: () => void } | null} shell
+ */
+export function registerHomeLayoutV2NarrowIdleShell(shell) {
+  narrowIdleShell = shell ?? null;
+}
+
+/** @returns {{ openSheetToPreferencesGroup?: () => void } | null} */
+export function getHomeLayoutV2NarrowIdleShell() {
+  return narrowIdleShell;
+}
+
 /**
  * @param {HomeLayoutV2Phase2IdleStores} deps
  */

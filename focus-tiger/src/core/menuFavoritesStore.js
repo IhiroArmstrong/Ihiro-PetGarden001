@@ -128,6 +128,23 @@ function getDefaultStorage() {
  * @param {Storage | null | undefined} [storage]
  * @returns {import('./idleChromeOrchestration.js').SecondaryChromeEntry[]}
  */
+
+/**
+ * Root ⋯ menu keeps My Favorites + dedupe.
+ * Standalone Preferences (radialListOnly Preferences) must keep favorited
+ * rows in their original Preferences groups and hide My Favorites.
+ * Standalone My Favorites sheet still injects.
+ *
+ * @param {{ radialListOnly?: boolean, activeListGroup?: string | null }} [opts]
+ * @returns {boolean}
+ */
+export function shouldInjectMenuFavoritesForList(opts = {}) {
+  const radialListOnly = Boolean(opts?.radialListOnly);
+  if (!radialListOnly) return true;
+  const activeListGroup = opts?.activeListGroup || '';
+  return activeListGroup === 'MENU_GROUP_MY_FAVORITES';
+}
+
 export function injectMenuFavoritesSection(entries, storage) {
   const { itemIds } = readMenuFavoritesState(storage);
   if (!itemIds.length) return entries;

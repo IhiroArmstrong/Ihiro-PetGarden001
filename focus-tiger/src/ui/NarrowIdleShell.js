@@ -25,6 +25,7 @@ import {
   writeAlwaysOnTopEnabled
 } from '../core/alwaysOnTopBridge.js';
 import { isHomeLayoutV2Enabled } from './homeLayoutV2.js';
+import { registerHomeLayoutV2NarrowIdleShell } from '../core/homeLayoutV2Phase2Stores.js';
 import {
   paintSecondaryChromeMenuRow,
   signedInPracticeEmailFromStorage
@@ -163,6 +164,7 @@ export class NarrowIdleShell {
     /** @type {boolean} */
     this._grabberEdgeRevealed = false;
 
+    registerHomeLayoutV2NarrowIdleShell(this);
     this._injectStyles();
     this._build();
     this._bind();
@@ -367,8 +369,20 @@ export class NarrowIdleShell {
   }
 
   /**
+   * v2 top-bar gear on phone widths: open the Sit options drawer and bring the
+   * Preferences group into view (narrow counterpart of the wide Preferences catalog).
    * @returns {void}
    */
+  openSheetToPreferencesGroup() {
+    this.openSheet();
+    if (!this._sheetOpen) return;
+    const group = this.sheet?.querySelector?.(
+      '.ft-narrow-sheet__group[data-group="MENU_GROUP_PREFERENCES"]'
+    );
+    const target = group?.closest?.('li') || group;
+    target?.scrollIntoView?.({ block: 'start' });
+  }
+
   openSheet() {
     if (!this._isNarrow()) return;
     if (this._idle) {
@@ -1201,12 +1215,10 @@ export class NarrowIdleShell {
         ) {
           const groupCard = document.createElement('li');
           groupCard.className = 'ft-pref-card';
-          const groupHead = document.createElement('p');
-          groupHead.className = 'ft-pref-card__label';
-          groupHead.textContent = t(currentGroupKey);
+          // Do not repeat the section title — ft-narrow-sheet__group already shows it.
           groupCardItems = document.createElement('ul');
           groupCardItems.className = 'ft-pref-card__items';
-          groupCard.append(groupHead, groupCardItems);
+          groupCard.append(groupCardItems);
           this.listEl.appendChild(groupCard);
         }
         continue;
@@ -1806,6 +1818,18 @@ export class NarrowIdleShell {
         justify-content: space-between;
         gap: 12px;
         margin-bottom: 10px;
+        /* Sticky title bar: stays at the top of the scrolling drawer so
+           "Sit options" / subpage back + close stay visible and clickable. */
+        position: sticky;
+        top: -8px;
+        z-index: ${Z.SCENE};
+        margin-left: -14px;
+        margin-right: -14px;
+        padding: 6px 14px 8px;
+        background: rgba(255, 252, 245, 0.97);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-bottom: 1px solid rgba(139, 115, 85, 0.1);
       }
       .ft-narrow-sheet__title {
         margin: 0;

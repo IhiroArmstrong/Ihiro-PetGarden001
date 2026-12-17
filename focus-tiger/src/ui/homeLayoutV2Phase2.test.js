@@ -45,7 +45,8 @@ describe('homeLayoutV2Phase2 wiring', () => {
     assert.match(topBarSrc, /onSound: \(\) => wide\.proxyMenuItem\('sound'\)/);
     assert.match(topBarSrc, /onSettings: \(\) => wide\.openPreferencesCatalog\(\)/);
     assert.match(topBarSrc, /wide\.proxyMenuItem\('account'\)/);
-    assert.match(topBarSrc, /onNotifications: \(\) => wide\.proxyMenuItem\('notifications'\)/);
+    assert.match(topBarSrc, /getInAppNotificationCenterPanelRef/);
+    assert.match(topBarSrc, /wide\.proxyMenuItem\('notifications'\)/);
   });
 
   it('does not stamp phase2 chrome when v2 switch is off', () => {

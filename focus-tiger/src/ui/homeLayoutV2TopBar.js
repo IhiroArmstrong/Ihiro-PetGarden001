@@ -12,8 +12,12 @@
 
 import { t, onLocaleChange } from '../locales/i18n.js';
 import { Z } from './zIndexLayers.js';
+import { getInAppNotificationCenterPanelRef } from '../core/inAppNotificationPanelRef.js';
 import { isHomeLayoutV2Enabled } from './homeLayoutV2Switch.js';
-import { getHomeLayoutV2Phase2IdleStores } from '../core/homeLayoutV2Phase2Stores.js';
+import {
+  getHomeLayoutV2NarrowIdleShell,
+  getHomeLayoutV2Phase2IdleStores
+} from '../core/homeLayoutV2Phase2Stores.js';
 import { signedInPracticeEmailFromStorage } from './secondaryMenuRowRender.js';
 import { maskEmailForAccount } from '../core/practiceBackup/maskEmailForAccount.js';
 import { activateHomeLayoutV2WhereControl } from './homeLayoutV2LeftWire.js';
@@ -108,7 +112,19 @@ export function installHomeLayoutV2TopBarEntryHandlers() {
     onSettings: () => wide.openPreferencesCatalog(),
     onSound: () => wide.proxyMenuItem('sound'),
     onFavorites: () => wide.openMenuGroup('MENU_GROUP_MY_FAVORITES'),
-    onNotifications: () => wide.proxyMenuItem('notifications')
+    onNotifications: () => {
+      // Prefer the inbox panel directly. Wide proxy is a no-op when wide chrome
+      // is suppressed on narrow, which made the top-bar bell look dead.
+      document.getElementById('ft-narrow-options-drawer')
+        ?.querySelector?.('[data-role="close"]')
+        ?.click?.();
+      const panel = getInAppNotificationCenterPanelRef();
+      if (panel && typeof panel.open === 'function') {
+        panel.open();
+        return;
+      }
+      wide.proxyMenuItem('notifications');
+    }
   });
   topBarEntryHandlersInstalled = true;
 }
@@ -138,8 +154,22 @@ function openLanguage() {
   else wideStores()?.handlers?.onLanguage?.();
 }
 
+/** Phone widths use the narrow Sit options drawer; the wide ⋯ menu will not open. */
+const NARROW_SETTINGS_MAX_WIDTH_PX = 479;
+
+function openNarrowPreferencesGroup() {
+  if (typeof window === 'undefined') return false;
+  if (!Number.isFinite(window.innerWidth)) return false;
+  if (window.innerWidth > NARROW_SETTINGS_MAX_WIDTH_PX) return false;
+  const narrow = getHomeLayoutV2NarrowIdleShell();
+  if (typeof narrow?.openSheetToPreferencesGroup !== 'function') return false;
+  narrow.openSheetToPreferencesGroup();
+  return true;
+}
+
 function openSettings() {
   dismissOrphanWideMoreBackdrop();
+  if (openNarrowPreferencesGroup()) return;
   if (onSettings) onSettings();
   else wideStores()?.openPreferencesCatalog?.();
 }
@@ -167,8 +197,19 @@ function openSignIn() {
 
 function openNotifications() {
   dismissOrphanWideMoreBackdrop();
-  if (onNotifications) onNotifications();
-  else wideStores()?.proxyMenuItem?.('notifications');
+  document.getElementById('ft-narrow-options-drawer')
+    ?.querySelector?.('[data-role="close"]')
+    ?.click?.();
+  if (onNotifications) {
+    onNotifications();
+    return;
+  }
+  const panel = getInAppNotificationCenterPanelRef();
+  if (panel && typeof panel.open === 'function') {
+    panel.open();
+    return;
+  }
+  wideStores()?.proxyMenuItem?.('notifications');
 }
 
 /**
@@ -289,6 +330,22 @@ function ensureTopBarStyles() {
       background: #d23b3b;
       box-shadow: 0 0 0 1.5px rgba(255, 252, 245, 0.95);
       pointer-events: none;
+    }
+    body.ft-home-layout-v2 #ft-home-v2-topbar-notifications.is-unread::after,
+    body.ft-home-layout-v2 #ft-home-v2-topbar-notif-slot .ft-in-app-notifications-btn.is-unread:not(:has(.ft-in-app-notifications-dot))::after {
+      content: '';
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #d23b3b;
+      box-shadow: 0 0 0 1.5px rgba(255, 252, 245, 0.95);
+      pointer-events: none;
+    }
+    body.ft-home-layout-v2 #ft-home-v2-topbar-notifications {
+      position: relative;
     }
     body.ft-home-layout-v2 .ft-home-v2-topbar__group {
       display: inline-flex;
@@ -724,6 +781,10 @@ function syncUnreadDot() {
       : null;
   const on = Boolean(notif?.querySelector?.('.ft-in-app-notifications-dot'));
   toggle?.classList?.toggle?.('is-unread', on);
+  // Expanded top-bar bell (real btn or fallback) must carry the red unread dot too.
+  const fallback = document.getElementById('ft-home-v2-topbar-notifications');
+  fallback?.classList?.toggle?.('is-unread', on);
+  notif?.classList?.toggle?.('is-unread', on);
 }
 
 function watchLateChrome() {
@@ -786,7 +847,13 @@ function reparentChromeIntoTopBar() {
   if (notifSlot && notifBtn && notifBtn.parentElement !== notifSlot) {
     notifSlot.appendChild(notifBtn);
   }
-  if (notifFallback) notifFallback.hidden = Boolean(notifBtn?.isConnected);
+  if (notifFallback) {
+    // Keep fallback clickable when the real btn is connected but CSS-hidden
+    // (collapsed top bar / narrow media). Otherwise the slot has no target.
+    const btnInSlot = Boolean(notifBtn?.isConnected && notifBtn.parentElement === notifSlot);
+    // Module `expanded` mirrors body.ft-home-v2-topbar-expanded (setExpanded); stub DOMs may lack classList.contains.
+    notifFallback.hidden = btnInSlot && expanded;
+  }
 
   const menuSlot = document.getElementById('ft-home-v2-topbar-menu-slot');
   const moreWrap = document.getElementById('ft-wide-more');

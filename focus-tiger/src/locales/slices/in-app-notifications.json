@@ -21,7 +21,20 @@
     "IN_APP_NOTIF_BODY_DAILY_DIGEST": "A few quiet updates were saved for today—open the list when you like.",
     "PREF_CENTER_HINT_NOTIFICATIONS": "In-app messages and quiet milestones",
     "PREF_CENTER_NOTIFICATIONS_LABEL": "Messages",
-    "IN_APP_NOTIF_BODY_BACKUP_INBOX_SYNC": "Messages from your other devices were quietly merged into this list."
+    "IN_APP_NOTIF_BODY_BACKUP_INBOX_SYNC": "Messages from your other devices were quietly merged into this list.",
+    "IN_APP_NOTIF_KIND_GROWTH_STAGE": "Growth stage",
+    "IN_APP_NOTIF_KIND_LOTUS_BLOOM": "Lotus bloom",
+    "IN_APP_NOTIF_KIND_JOURNEY_MEMORY": "Journey memory",
+    "IN_APP_NOTIF_KIND_BREATH_MICRO": "Breath ritual",
+    "IN_APP_NOTIF_KIND_GUIDED_MED_NEW": "Guided meditation",
+    "IN_APP_NOTIF_KIND_INNER_MIRROR": "Inner mirror",
+    "IN_APP_NOTIF_KIND_SEAL_UNLOCK": "Seal unlock",
+    "IN_APP_NOTIF_KIND_PRODUCT_RELEASE": "Product update",
+    "IN_APP_NOTIF_KIND_SYSTEM_MAINT": "System note",
+    "IN_APP_NOTIF_KIND_NEWSLETTER_DIGEST": "Newsletter",
+    "IN_APP_NOTIF_KIND_EMAIL_RESTORE": "Email restore",
+    "IN_APP_NOTIF_KIND_BACKUP_INBOX_SYNC": "Backup sync",
+    "IN_APP_NOTIF_KIND_DAILY_DIGEST": "Daily digest"
   },
   "zh": {
     "IN_APP_NOTIF_ENTRY_LABEL": "消息",
@@ -45,7 +58,20 @@
     "IN_APP_NOTIF_BODY_DAILY_DIGEST": "今天有几条安静的消息已收进列表——方便时再打开就好。",
     "PREF_CENTER_HINT_NOTIFICATIONS": "站内消息与克制的里程碑",
     "PREF_CENTER_NOTIFICATIONS_LABEL": "消息",
-    "IN_APP_NOTIF_BODY_BACKUP_INBOX_SYNC": "你在其他设备上的消息已并入这份列表。"
+    "IN_APP_NOTIF_BODY_BACKUP_INBOX_SYNC": "你在其他设备上的消息已并入这份列表。",
+    "IN_APP_NOTIF_KIND_GROWTH_STAGE": "成长阶段",
+    "IN_APP_NOTIF_KIND_LOTUS_BLOOM": "莲花",
+    "IN_APP_NOTIF_KIND_JOURNEY_MEMORY": "旅程记忆",
+    "IN_APP_NOTIF_KIND_BREATH_MICRO": "呼吸仪式",
+    "IN_APP_NOTIF_KIND_GUIDED_MED_NEW": "引导冥想",
+    "IN_APP_NOTIF_KIND_INNER_MIRROR": "内在镜",
+    "IN_APP_NOTIF_KIND_SEAL_UNLOCK": "印记揭开",
+    "IN_APP_NOTIF_KIND_PRODUCT_RELEASE": "产品更新",
+    "IN_APP_NOTIF_KIND_SYSTEM_MAINT": "系统说明",
+    "IN_APP_NOTIF_KIND_NEWSLETTER_DIGEST": "通讯摘要",
+    "IN_APP_NOTIF_KIND_EMAIL_RESTORE": "邮箱恢复",
+    "IN_APP_NOTIF_KIND_BACKUP_INBOX_SYNC": "备份同步",
+    "IN_APP_NOTIF_KIND_DAILY_DIGEST": "每日摘要"
   },
   "ja": {
     "IN_APP_NOTIF_ENTRY_LABEL": "メッセージ",
@@ -69,6 +95,19 @@
     "IN_APP_NOTIF_BODY_DAILY_DIGEST": "今日はいくつかの静かなお知らせを一覧に残しました。好きなときに開いてください。",
     "PREF_CENTER_HINT_NOTIFICATIONS": "アプリ内メッセージと控えめな節目",
     "PREF_CENTER_NOTIFICATIONS_LABEL": "メッセージ",
-    "IN_APP_NOTIF_BODY_BACKUP_INBOX_SYNC": "ほかの端末にあったメッセージを、この一覧に静かに取り込みました。"
+    "IN_APP_NOTIF_BODY_BACKUP_INBOX_SYNC": "ほかの端末にあったメッセージを、この一覧に静かに取り込みました。",
+    "IN_APP_NOTIF_KIND_GROWTH_STAGE": "成長の段階",
+    "IN_APP_NOTIF_KIND_LOTUS_BLOOM": "蓮の花",
+    "IN_APP_NOTIF_KIND_JOURNEY_MEMORY": "旅の記憶",
+    "IN_APP_NOTIF_KIND_BREATH_MICRO": "呼吸のひととき",
+    "IN_APP_NOTIF_KIND_GUIDED_MED_NEW": "ガイド瞑想",
+    "IN_APP_NOTIF_KIND_INNER_MIRROR": "内なる鏡",
+    "IN_APP_NOTIF_KIND_SEAL_UNLOCK": "印の解放",
+    "IN_APP_NOTIF_KIND_PRODUCT_RELEASE": "プロダクト更新",
+    "IN_APP_NOTIF_KIND_SYSTEM_MAINT": "システムからのお知らせ",
+    "IN_APP_NOTIF_KIND_NEWSLETTER_DIGEST": "ニュースレター",
+    "IN_APP_NOTIF_KIND_EMAIL_RESTORE": "メール復元",
+    "IN_APP_NOTIF_KIND_BACKUP_INBOX_SYNC": "バックアップ同期",
+    "IN_APP_NOTIF_KIND_DAILY_DIGEST": "本日のまとめ"
   }
 }

@@ -16,6 +16,7 @@ import {
   isMenuFavorite,
   resolveMenuFavoriteEntries,
   injectMenuFavoritesSection,
+  shouldInjectMenuFavoritesForList,
   shouldSkipRadialDuplicateGroupHeader
 } from './menuFavoritesStore.js';
 
@@ -184,6 +185,29 @@ describe('shouldSkipRadialDuplicateGroupHeader', () => {
         favoritesSectionPresent: false
       }),
       true
+    );
+  });
+});
+
+describe('shouldInjectMenuFavoritesForList (M-34)', () => {
+  it('injects on root menu and My Favorites sheet; skips standalone Preferences', () => {
+    assert.equal(
+      shouldInjectMenuFavoritesForList({ radialListOnly: false, activeListGroup: null }),
+      true
+    );
+    assert.equal(
+      shouldInjectMenuFavoritesForList({
+        radialListOnly: true,
+        activeListGroup: 'MENU_GROUP_MY_FAVORITES'
+      }),
+      true
+    );
+    assert.equal(
+      shouldInjectMenuFavoritesForList({
+        radialListOnly: true,
+        activeListGroup: 'MENU_GROUP_PREFERENCES'
+      }),
+      false
     );
   });
 });

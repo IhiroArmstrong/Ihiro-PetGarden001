@@ -16,6 +16,8 @@ import {
 } from '../core/landscapeSuggestGate.js';
 import { Z } from './zIndexLayers.js';
 
+const WELCOME_BUBBLE_ID = 'flower-blow-welcome-bubble';
+
 export class LandscapeSuggestUI {
   /**
    * @param {HTMLElement} mountRoot
@@ -49,30 +51,93 @@ export class LandscapeSuggestUI {
     this._unsub = onLocaleChange(() => this._refreshCopy());
     this._injectStyles();
     this._refreshCopy();
+    /** Last media passed to sync(); null until the first sync. */
+    this._media = null;
+    this._welcomeObserver = null;
+    this._startWelcomeBubbleWatch();
+  }
+
+  /**
+   * 375 cold start: the flower-blow welcome bubble and this hint both sit near
+   * the top, so the hint is deferred while `#flower-blow-welcome-bubble` is on
+   * screen and shown once the bubble is removed (after its fade) or hidden.
+   * Watches the DOM so mount order does not matter and `main.js` stays untouched.
+   */
+  _startWelcomeBubbleWatch() {
+    if (typeof MutationObserver !== 'function' || typeof document === 'undefined') {
+      return;
+    }
+    const target = document.body || document.documentElement;
+    if (!target) return;
+    this._welcomeObserver = new MutationObserver(() => this._applyVisibility());
+    this._welcomeObserver.observe(target, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['hidden', 'style', 'aria-hidden', 'id']
+    });
+  }
+
+  /** @returns {boolean} */
+  _isWelcomeBubblePresent() {
+    if (typeof document === 'undefined' || typeof document.getElementById !== 'function') {
+      return false;
+    }
+    const bubble = document.getElementById(WELCOME_BUBBLE_ID);
+    if (!bubble || bubble.isConnected === false) return false;
+    if (bubble.hidden === true) return false;
+    if (bubble.getAttribute?.('aria-hidden') === 'true') return false;
+    const style = bubble.style;
+    if (style && (style.display === 'none' || style.visibility === 'hidden')) {
+      return false;
+    }
+    return true;
+  }
+
+  _applyVisibility() {
+    if (!this._media) return;
+    const eligible = shouldShowLandscapeSuggest({
+      narrow: this._media.narrow,
+      portrait: this._media.portrait,
+      dismissed: readLandscapeSuggestDismissed(this._storage)
+    });
+    const show = eligible && !this._isWelcomeBubblePresent();
+    if (this.root.hidden !== !show) this.root.hidden = !show;
+    const aria = show ? 'false' : 'true';
+    if (this.root.getAttribute?.('aria-hidden') !== aria) {
+      this.root.setAttribute('aria-hidden', aria);
+    }
+    if (show) this._refreshCopy();
   }
 
   /**
    * @param {{ narrow: boolean, portrait: boolean }} media
    */
   sync(media) {
-    const show = shouldShowLandscapeSuggest({
-      narrow: media.narrow,
-      portrait: media.portrait,
-      dismissed: readLandscapeSuggestDismissed(this._storage)
-    });
-    this.root.hidden = !show;
-    this.root.setAttribute('aria-hidden', show ? 'false' : 'true');
-    if (show) this._refreshCopy();
+    this._media = {
+      narrow: media.narrow === true,
+      portrait: media.portrait === true
+    };
+    this._applyVisibility();
   }
 
   destroy() {
+    this._welcomeObserver?.disconnect();
+    this._welcomeObserver = null;
     this._unsub?.();
     this.root.remove();
   }
 
   _refreshCopy() {
-    this.body.textContent = t('HINT_LANDSCAPE_SUGGEST_BODY');
-    this.dismissBtn.textContent = t('HINT_LANDSCAPE_SUGGEST_DISMISS');
+    // Assign only on change: rewriting identical text replaces the text nodes,
+    // which is a childList mutation that would re-trigger the welcome-bubble
+    // observer and spin forever.
+    const body = t('HINT_LANDSCAPE_SUGGEST_BODY');
+    const dismiss = t('HINT_LANDSCAPE_SUGGEST_DISMISS');
+    if (this.body.textContent !== body) this.body.textContent = body;
+    if (this.dismissBtn.textContent !== dismiss) {
+      this.dismissBtn.textContent = dismiss;
+    }
   }
 
   _injectStyles() {

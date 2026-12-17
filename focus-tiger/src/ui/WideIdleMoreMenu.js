@@ -63,6 +63,7 @@ import {
 import { attachSecondaryMenuFavoriteHeart } from './secondaryMenuFavoriteHeart.js';
 import {
   injectMenuFavoritesSection,
+  shouldInjectMenuFavoritesForList,
   shouldSkipRadialDuplicateGroupHeader
 } from '../core/menuFavoritesStore.js';
 import { pickHomeIdleGreetingKey } from '../core/homeIdleGreeting.js';
@@ -201,6 +202,8 @@ export class WideIdleMoreMenu {
     /** @type {(() => void) | null} */
     this._popEscapeLayer = null;
     this._expandedGroups = new Set(DEFAULT_EXPANDED_MENU_GROUPS);
+    /** @type {Set<string> | null} session memory for flat ⋯ accordion (M-33) */
+    this._rememberedFlatExpandedGroups = null;
     /** @type {boolean} */
     this._menuFlat = false;
     /** @type {string | null} */
@@ -305,7 +308,16 @@ export class WideIdleMoreMenu {
     this._activeListGroup = null;
     this._radialFocusIdx = 0;
     if (this._menuFlat) {
-      this._expandedGroups = new Set(DEFAULT_EXPANDED_MENU_GROUPS);
+      // M-33: remember accordion expansion within the session for full flat ⋯.
+      // Home-rail / Preferences-only sheets set _expandedGroups after openMenu.
+      if (!this._rememberedFlatExpandedGroups) {
+        this._rememberedFlatExpandedGroups = new Set(
+          DEFAULT_EXPANDED_MENU_GROUPS
+        );
+      }
+      if (!this._homeRailListOnly) {
+        this._expandedGroups = new Set(this._rememberedFlatExpandedGroups);
+      }
     } else {
       this._expandedGroups = new Set();
     }
@@ -1368,12 +1380,16 @@ export class WideIdleMoreMenu {
     });
     const storage =
       typeof localStorage !== 'undefined' ? localStorage : null;
-    const entriesWithFavorites = injectMenuFavoritesSection(entries, storage);
-
     this.listEl.innerHTML = '';
     const radialListOnly =
       Boolean(this._activeListGroup) &&
       (!this._menuFlat || this._homeRailListOnly);
+    const entriesWithFavorites = shouldInjectMenuFavoritesForList({
+      radialListOnly,
+      activeListGroup: this._activeListGroup
+    })
+      ? injectMenuFavoritesSection(entries, storage)
+      : entries;
     if (this.sheetTitle) {
       this.sheetTitle.textContent = radialListOnly
         ? t(this._activeListGroup)
@@ -1415,8 +1431,9 @@ export class WideIdleMoreMenu {
       if (item.kind === 'group-label') {
         if (radialListOnly) {
           const showGroup =
-            item.labelKey === 'MENU_GROUP_MY_FAVORITES' ||
-            item.labelKey === this._activeListGroup ||
+            (item.labelKey === 'MENU_GROUP_MY_FAVORITES'
+              ? this._activeListGroup === 'MENU_GROUP_MY_FAVORITES'
+              : item.labelKey === this._activeListGroup) ||
             (item.labelKey === 'ritual.menu_group' &&
               this._activeListGroup === 'MENU_GROUP_PRACTICE');
           if (!showGroup) {
@@ -1459,6 +1476,9 @@ export class WideIdleMoreMenu {
               this._expandedGroups.delete(item.labelKey);
             } else {
               this._expandedGroups.add(item.labelKey);
+            }
+            if (this._menuFlat && !this._homeRailListOnly) {
+              this._rememberedFlatExpandedGroups = new Set(this._expandedGroups);
             }
             this._refreshItems();
           });

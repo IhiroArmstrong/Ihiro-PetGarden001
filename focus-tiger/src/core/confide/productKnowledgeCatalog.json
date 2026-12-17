@@ -1179,6 +1179,62 @@
         "usual focus length",
         "where yin may speak"
       ]
+    },
+    {
+      "id": "KB-FUNC-0055",
+      "factKeyEn": [
+        "How do I sign in with email to save or restore practice days?",
+        "Where is Sign in on the home screen for email cloud backup?"
+      ],
+      "askRoleShapes": [
+        "where",
+        "how"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "data",
+      "helpCenterOrder": 61,
+      "shortAnswerEn": "On the home top bar, tap Sign in (after login you see your email initial). Hidden on Setapp or Mac App Store builds, or when the cloud backup switch is off.\n\nOptional: bring practice-day records to another computer or browser. Thought Drop words (not open to guests in this release) and everything else stay on this device only.\n\nEnter email → Continue to send a code (sending means you agree to store practice-day snapshots under that email as readable records, not encrypted) → enter the code to verify (you can switch email) → when signed in, see a masked email, save status with retry if needed, sign out on this device, or delete the cloud copy with a second code.\n\nYin only points here.",
+      "keywords": [
+        "Sign in with email",
+        "Sign in on the home screen",
+        "home top bar Sign in",
+        "email cloud backup",
+        "用邮箱登录",
+        "首页顶栏登录",
+        "メールでサインイン",
+        "email journey restore",
+        "practice days cloud",
+        "email backup",
+        "verify code",
+        "delete cloud copy"
+      ]
+    },
+    {
+      "id": "KB-FUNC-0056",
+      "factKeyEn": [
+        "Where is My Practices in the menu?",
+        "How do I create or edit a custom practice?"
+      ],
+      "askRoleShapes": [
+        "where",
+        "how"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "practice",
+      "helpCenterOrder": 62,
+      "shortAnswerEn": "Open More (⋯) → Practice & moments → My Practices.\n\nList: three starter templates (Morning arrive, Emotional reset, Work transition). Each has Begin practice; starters can Copy as my practice. Tap your own practice title to edit. New practice at the bottom.\n\nEditor: title 1–40 characters, ambient sound for the whole session, step list (Breath / Silence / Bell / Prompt) with move up/down and add step — up to 12 steps per practice and 50 practices in the library. Save, Begin practice, or delete your own practice with confirmation (cannot undo; starters cannot be deleted).\n\nBegin practice opens the sit playback page (Leave / Continue). When it ends, you return to the My Practices list.\n\nYin only points here.",
+      "keywords": [
+        "My Practices",
+        "我的练习",
+        "マイ稽古",
+        "custom rituals library",
+        "Morning arrive",
+        "Emotional reset",
+        "Work transition",
+        "custom practice editor"
+      ]
     }
   ]
 }
