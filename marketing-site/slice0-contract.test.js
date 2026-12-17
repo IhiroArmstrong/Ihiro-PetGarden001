@@ -148,6 +148,39 @@ describe('marketing-site Slice 1 contract', () => {
   });
 });
 
+describe('marketing-site Why Samatia pillars', () => {
+  it('places seven-pillar section after hero and before Inside the practice (EN)', () => {
+    const heroEnd = html.indexOf('</header>');
+    const whyStart = html.indexOf('id="why-samatia"');
+    const companionStart = html.indexOf('id="companion"');
+    assert.ok(heroEnd > 0 && whyStart > heroEnd && companionStart > whyStart);
+    assert.match(html, /Why Samatia\?/);
+    assert.match(html, /Seven quiet reasons people make room for Samatia/);
+    const cards = html.match(/class="why-samatia-card/g) ?? [];
+    assert.equal(cards.length, 7);
+  });
+
+  it('mirrors seven pillars in Japanese without English fallback copy', () => {
+    const heroEnd = jaHtml.indexOf('</header>');
+    const whyStart = jaHtml.indexOf('id="why-samatia"');
+    const journeyStart = jaHtml.indexOf('id="growth-journey"');
+    assert.ok(heroEnd > 0 && whyStart > heroEnd && journeyStart > whyStart);
+    assert.match(jaHtml, /なぜ、Samatia なのか/);
+    assert.match(jaHtml, /机のそばに Samatia を置く、七つの静かな理由/);
+    const cards = jaHtml.match(/class="why-samatia-card/g) ?? [];
+    assert.equal(cards.length, 7);
+    assert.doesNotMatch(
+      jaHtml.match(/id="why-samatia"[\s\S]*?id="growth-journey"/)?.[0] ?? '',
+      /Seven quiet reasons/
+    );
+  });
+
+  it('styles the pillar grid without breaking product wash tokens', () => {
+    assert.match(css, /\.why-samatia-grid/);
+    assert.match(css, /--color-bg: #e8e6e1/);
+  });
+});
+
 describe('marketing-site Slice 2 contract', () => {
   it('uses the same Slack shared invite as communityLink.js', () => {
     assert.ok(sharedInviteUrl, 'communityLink.js must export COMMUNITY_SLACK_INVITE_URL');

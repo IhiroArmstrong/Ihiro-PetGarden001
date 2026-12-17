@@ -244,6 +244,93 @@ h1 {
   color: var(--color-accent);
 }
 
+.why-samatia {
+  width: 100%;
+  margin-top: clamp(3rem, 10vw, 5rem);
+  padding-top: 0.5rem;
+  scroll-margin-top: 1.5rem;
+  text-align: center;
+}
+
+.why-samatia-heading {
+  margin: 0 0 0.75rem;
+  font-size: clamp(1.15rem, 3.5vw, 1.35rem);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+
+html[lang="ja"] .why-samatia-heading {
+  text-transform: none;
+  letter-spacing: 0.02em;
+}
+
+.why-samatia-lead {
+  margin: 0 auto 1.5rem;
+  max-width: 32rem;
+  line-height: 1.55;
+  font-size: 0.98rem;
+  color: var(--color-ink-muted);
+}
+
+.why-samatia-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  display: grid;
+  gap: 1.15rem;
+  grid-template-columns: 1fr;
+}
+
+.why-samatia-card {
+  margin: 0;
+  padding: 1.15rem 1.2rem 1.25rem;
+  text-align: left;
+  border-radius: 0.85rem;
+  background: rgba(255, 250, 244, 0.55);
+  box-shadow: 0 8px 22px rgba(44, 31, 20, 0.07);
+  border: 1px solid rgba(181, 98, 58, 0.12);
+}
+
+.why-samatia-num {
+  margin: 0 0 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  color: var(--color-accent);
+}
+
+.why-samatia-card h3 {
+  margin: 0 0 0.45rem;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--color-ink);
+}
+
+.why-samatia-card p:last-child {
+  margin: 0;
+  line-height: 1.55;
+  font-size: 0.92rem;
+  color: var(--color-ink-muted);
+}
+
+@media (min-width: 600px) {
+  .why-samatia-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+    max-width: 100%;
+  }
+
+  .why-samatia-card--span {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: min(100%, 22rem);
+  }
+}
+
 .showcase {
   width: 100%;
   margin-top: clamp(3rem, 10vw, 5rem);
