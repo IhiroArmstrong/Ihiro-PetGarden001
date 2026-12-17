@@ -164,6 +164,22 @@ export class LandscapeSuggestUI {
         box-shadow: 0 6px 18px rgba(44, 31, 20, 0.12);
       }
       .ft-landscape-suggest[hidden] { display: none; }
+      /*
+       * Yield to open function panels / drawers. The hint is a body-level
+       * fixed layer (z 16); panels mounted inside #ui-overlay (z 10, or 15
+       * while Messages is open) can never paint above it, so on 375 the hint
+       * floated over the Messages header and "Mark all read". While any such
+       * surface is open the hint steps aside (visibility only — the JS-owned
+       * hidden attribute, Got it persistence and the welcome-bubble defer are
+       * untouched) and comes back when the surface closes.
+       */
+      body:has(#in-app-notification-center-panel.is-open) .ft-landscape-suggest,
+      body:has(.ft-narrow-idle-shell.is-sheet-open) .ft-landscape-suggest,
+      body:has(.ft-overlay-backdrop.is-visible:not([hidden])) .ft-landscape-suggest,
+      body:has([aria-modal="true"]:not([hidden]):not([aria-hidden="true"])) .ft-landscape-suggest {
+        visibility: hidden;
+        pointer-events: none;
+      }
       .ft-landscape-suggest__body {
         margin: 0;
         font-size: 13px;
