@@ -11,6 +11,7 @@
  *        docs/task-briefs/task-help-center-operating-commands.md
  *        docs/task-briefs/task-help-center-ask-answer-tts.md
  *        docs/task-briefs/task-wide-secondary-dock.md
+ *        docs/task-briefs/task-why-samatia-story-and-7-guides.md §5.3
  */
 
 import { getLocale, setLocale, t, onLocaleChange } from '../locales/i18n.js';
@@ -20,6 +21,10 @@ import {
   findHelpCenterArticle,
   listHelpCenterArticlesForSection
 } from '../core/helpCenterCatalog.js';
+import {
+  HELP_CENTER_SITUATION_CHIPS,
+  HELP_CENTER_SITUATION_NAV_HEADING_KEY
+} from '../core/helpCenterSituationNavigator.js';
 import {
   resolveHelpCenterAskSubmitPolicy,
   searchHelpCenterAskCards
@@ -207,6 +212,20 @@ export class HelpCenterUI {
       this.askResultsEl
     );
 
+    this.situationSection = document.createElement('section');
+    this.situationSection.className = 'help-center__situation';
+    this.situationSection.dataset.testid = 'help-center-situation-nav';
+
+    this.situationLabelEl = document.createElement('p');
+    this.situationLabelEl.className = 'help-center__situation-label';
+    this.situationLabelEl.dataset.testid = 'help-center-situation-nav-label';
+
+    this.situationRowEl = document.createElement('div');
+    this.situationRowEl.className = 'help-center__situation-row';
+    this.situationRowEl.dataset.testid = 'help-center-situation-nav-row';
+
+    this.situationSection.append(this.situationLabelEl, this.situationRowEl);
+
     this._voiceInputChrome = new VoiceInputChrome({
       textarea: this.askInput,
       mountParent: this.askSection,
@@ -252,6 +271,7 @@ export class HelpCenterUI {
     this.root.append(
       this.header,
       this.askSection,
+      this.situationSection,
       this.introEl,
       this.indexEl,
       this.articleEl,
@@ -348,6 +368,7 @@ export class HelpCenterUI {
     this._activeArticleId = null;
     this.backBtn.hidden = true;
     this.askSection.hidden = false;
+    this.situationSection.hidden = false;
     this.indexEl.hidden = false;
     this.articleEl.hidden = true;
     this.confideNoteEl.hidden = false;
@@ -364,6 +385,7 @@ export class HelpCenterUI {
     this._activeArticleId = articleId;
     this.backBtn.hidden = false;
     this.askSection.hidden = true;
+    this.situationSection.hidden = true;
     this.indexEl.hidden = true;
     this.articleEl.hidden = false;
     this.confideNoteEl.hidden = true;
@@ -715,6 +737,20 @@ export class HelpCenterUI {
     this.askResultsEl.append(heading, list);
   }
 
+  _renderSituationNavigator() {
+    this.situationLabelEl.textContent = t(HELP_CENTER_SITUATION_NAV_HEADING_KEY);
+    this.situationRowEl.replaceChildren();
+    for (const chip of HELP_CENTER_SITUATION_CHIPS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'help-center__situation-chip';
+      btn.dataset.testid = `help-center-situation-chip-${chip.articleId}`;
+      btn.textContent = t(chip.labelKey);
+      btn.addEventListener('click', () => this._openArticle(chip.articleId));
+      this.situationRowEl.append(btn);
+    }
+  }
+
   /**
    * Electron wide System TTS: speak the closest ask-card answer (or empty/T92
    * line). Voice announcements preference does not gate this path — same
@@ -772,6 +808,7 @@ export class HelpCenterUI {
     this.introEl.textContent = t('HELP_CENTER_INTRO');
     this.confideNoteEl.textContent = t('HELP_CENTER_CONFIDE_NOTE');
     this._renderAskResults();
+    this._renderSituationNavigator();
 
     this.indexEl.replaceChildren();
     for (const section of HELP_CENTER_SECTIONS) {
@@ -864,9 +901,48 @@ export class HelpCenterUI {
         transform: scale(0.98);
       }
       .help-center__ask {
+        margin: 0 0 10px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid rgba(42, 37, 32, 0.12);
+      }
+      .help-center__situation {
         margin: 0 0 14px;
         padding-bottom: 12px;
         border-bottom: 1px solid rgba(42, 37, 32, 0.12);
+      }
+      .help-center__situation-label {
+        margin: 0 0 8px;
+        font-size: 0.82rem;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+      }
+      .help-center__situation-row {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 8px;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 2px;
+        scrollbar-width: thin;
+      }
+      .help-center__situation-chip {
+        flex: 0 0 auto;
+        border: 1px solid rgba(42, 37, 32, 0.16);
+        border-radius: 999px;
+        background: rgba(255, 252, 245, 0.88);
+        padding: 7px 11px;
+        font: inherit;
+        font-size: 0.8rem;
+        line-height: 1.25;
+        cursor: pointer;
+        color: inherit;
+        white-space: nowrap;
+      }
+      .help-center__situation-chip:hover {
+        background: ${GLASS_FILL_STRONG};
+      }
+      .help-center__situation-chip:active {
+        transform: scale(0.98);
       }
       .help-center__ask-label {
         margin: 0 0 8px;

@@ -80,6 +80,19 @@ test('HelpCenterUI speaks the closest ask-card answer after search', () => {
   assert.doesNotMatch(src, /_openArticle\(article\.id, \{ speak: true \}\)/);
 });
 
+test('HelpCenterUI mounts seven situation navigator chips below Ask', () => {
+  assert.match(src, /help-center-situation-nav/);
+  assert.match(src, /help-center__situation-chip/);
+  assert.match(src, /helpCenterSituationNavigator/);
+  assert.match(src, /this\.situationSection/);
+  const showIndexAt = src.indexOf('  _showIndex() {');
+  const showIndexFn = src.slice(showIndexAt, src.indexOf('  _openArticle(', showIndexAt));
+  assert.match(showIndexFn, /this\.situationSection\.hidden = false/);
+  const openArticleAt = src.indexOf('  _openArticle(articleId, { speak = false } = {})');
+  const openArticleFn = src.slice(openArticleAt, src.indexOf('  _syncAskStatus()', openArticleAt));
+  assert.match(openArticleFn, /this\.situationSection\.hidden = true/);
+});
+
 test('HelpCenterUI ask submit opens the first article body, not speech-only', () => {
   const submitAt = src.indexOf('  async _submitAsk() {');
   assert.ok(submitAt >= 0);
