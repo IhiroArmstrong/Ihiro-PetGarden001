@@ -89,6 +89,8 @@ function applySittingChrome(active) {
   } catch {
     // chrome optional
   }
+  const dock = document.getElementById?.('session-start-dock');
+  if (dock) dock.hidden = Boolean(active);
   const sit = document.getElementById?.('focus-button');
   if (sit && 'disabled' in sit) {
     sit.disabled = active;

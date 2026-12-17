@@ -24,7 +24,8 @@ const PANEL_CSS = [
   'backdrop-filter:blur(16px)',
   'box-shadow:0 8px 28px rgba(80,56,28,.12)',
   'color:var(--text-primary, #2c1f14)',
-  'pointer-events:auto'
+  'pointer-events:auto',
+  'z-index:var(--z-glass-card)'
 ].join(';');
 
 const QUIET_BTN_CSS = [

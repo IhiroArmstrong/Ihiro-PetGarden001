@@ -15,6 +15,7 @@ import {
   evaluateCustomRitualStart,
   expandBreathPhases
 } from './customRitualPlayback.js';
+import { createCustomRitualPlaybackController } from './customRitualPlaybackController.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -160,6 +161,75 @@ test('leave early cannot resume from the middle', () => {
   assert.equal(after.leftEarly, true);
   assert.equal(after.completed, false);
   assert.equal(after.kind, 'breath');
+});
+
+test('playback hides the idle start dock and restores it after leave', () => {
+  const previousWindow = globalThis.window;
+  const previousDocument = globalThis.document;
+  const dock = { hidden: false };
+  const sit = { disabled: false };
+  const chromeCalls = [];
+  globalThis.window = {
+    __companionModePicker: {
+      setMicroRitualActive(active) {
+        chromeCalls.push(['micro', Boolean(active)]);
+      },
+      setIdleChromeVisible(visible) {
+        chromeCalls.push(['idle', Boolean(visible)]);
+      },
+      hide() {
+        chromeCalls.push(['hide']);
+      }
+    }
+  };
+  globalThis.document = {
+    getElementById(id) {
+      if (id === 'session-start-dock') return dock;
+      if (id === 'focus-button') return sit;
+      return null;
+    }
+  };
+  try {
+    const hud = {
+      open: false,
+      show(view) {
+        this.open = !view?.completed && !view?.leftEarly;
+      },
+      hide() {
+        this.open = false;
+      },
+      isOpen() {
+        return this.open;
+      }
+    };
+    const controller = createCustomRitualPlaybackController({ hud });
+    try {
+      const started = controller.start({
+        id: 'crt_play_dock',
+        steps: [{ kind: 'prompt', text: 'Stay with this.' }]
+      });
+      assert.equal(started.ok, true);
+      assert.equal(dock.hidden, true);
+      assert.equal(sit.disabled, true);
+      assert.deepEqual(chromeCalls, [
+        ['micro', true],
+        ['idle', false],
+        ['hide']
+      ]);
+      controller.leave();
+      assert.equal(dock.hidden, false);
+      assert.equal(sit.disabled, false);
+      assert.equal(
+        chromeCalls.some((call) => call[0] === 'micro' && call[1] === false),
+        true
+      );
+    } finally {
+      controller.leave();
+    }
+  } finally {
+    globalThis.window = previousWindow;
+    globalThis.document = previousDocument;
+  }
 });
 
 test('P1c playback does not write practice aggregate or ritual-recipe storage', () => {

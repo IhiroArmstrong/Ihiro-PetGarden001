@@ -20,3 +20,14 @@ describe('CompanionModePicker arrival handoff', () => {
     );
   });
 });
+
+describe('CompanionModePicker hidden dock', () => {
+  it('lets [hidden] beat display:flex so the idle start dock is not painted', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const src = readFileSync(join(here, 'CompanionModePicker.js'), 'utf8');
+    assert.match(
+      src,
+      /\.session-start-dock\[hidden\][\s\S]{0,80}display:\s*none\s*!important/
+    );
+  });
+});

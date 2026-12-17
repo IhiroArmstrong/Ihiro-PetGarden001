@@ -55,6 +55,14 @@ describe('homeLayoutV2DesignFreezeSkeleton', () => {
       /HOME_V2_CENTER_INSET_X_RATIO = 0\.032[\s\S]*HOME_V2_CENTER_INNER_BOTTOM_RATIO = 0\.794/
     );
     assert.match(skeletonSrc, /\.ft-home-v2-center-stage__dock[\s\S]*background: transparent/);
+    assert.match(
+      skeletonSrc,
+      /#session-start-dock\[hidden\][\s\S]*#ft-home-begin-practice[\s\S]*display:\s*none\s*!important/
+    );
+    assert.match(
+      skeletonSrc,
+      /#session-start-dock\[hidden\][\s\S]*#ft-home-idle-greeting[\s\S]*display:\s*none\s*!important/
+    );
     assert.doesNotMatch(skeletonSrc, /#sprite-stage::after/);
     assert.doesNotMatch(skeletonSrc, /HOME_V2_CUSHION_BASE_MASK_HEIGHT_RATIO/);
   });

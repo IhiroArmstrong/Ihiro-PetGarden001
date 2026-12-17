@@ -19,3 +19,8 @@ test('playback HUD reuses sitting-shell dock and leave control', () => {
   assert.doesNotMatch(src, /OVERLAY_SOURCES/);
   assert.doesNotMatch(src, /onPracticeDay/);
 });
+
+test('playback HUD uses glass-card z-index token above the idle dock', () => {
+  assert.match(src, /z-index:\s*var\(--z-glass-card\)/);
+  assert.doesNotMatch(src, /z-index:\s*18/);
+});
