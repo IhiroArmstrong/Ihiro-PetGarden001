@@ -84,6 +84,11 @@ export function buildGlassGrowthOverlayCards(d) {
       close: () => d.bootMomentHosts.fiveMomentsCompassUI.close()
     },
     {
+      id: 'why-samatia-deck',
+      ui: d.whySamatiaDeckUI,
+      close: () => d.whySamatiaDeckUI?.close()
+    },
+    {
       id: 'cold-start-goal',
       ui: d.coldStartGoalCardUI,
       close: () => d.coldStartGoalCardUI.close()

@@ -1,0 +1,46 @@
+/**
+ * Focus Tiger™ is a product of Twinsology.
+ * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
+ */
+
+import { dispatchWhySamatiaDeckLiveCta } from '../core/whySamatiaDeckColdStartHandlers.js';
+import { WhySamatiaDeckUI } from './WhySamatiaDeckUI.js';
+
+/**
+ * @param {HTMLElement} mountRoot
+ * @param {object} deps
+ * @returns {WhySamatiaDeckUI}
+ */
+export function bootstrapWhySamatiaDeckUI(mountRoot, deps) {
+  return new WhySamatiaDeckUI(
+    mountRoot,
+    deps.withIdleOverlayOccupancySync({
+      isConfideCtaEnabled: () => deps.canOpenConfideNow(),
+      onLiveCta: (ctaId) => {
+        deps.closeGrowthOverlayCards();
+        dispatchWhySamatiaDeckLiveCta(ctaId, {
+          beginDirectSit: deps.beginDirectSit,
+          beginMicroRitualMinutes: deps.beginMicroRitualMinutes,
+          openContemplativeInquiry: () => {
+            deps.closeGrowthOverlayCards({ except: 'contemplative-inquiry' });
+            deps.contemplativeInquiryUI?.open();
+          },
+          openConfide: () => {
+            deps.closeGrowthOverlayCards({ except: 'confide' });
+            if (!deps.canOpenConfideNow()) {
+              deps.confideToYinUI.open({ blockedVariant: 'entitlement' });
+              return;
+            }
+            deps.confideToYinUI.open();
+          }
+        });
+      },
+      onGoalChoice: (choice) => deps.handleColdStartGoalSelect(choice),
+      onBrowse: () => deps.playBrowseLookAround(),
+      onOpen: () => {
+        deps.ensureIdleBaselineAfterWelcome();
+        deps.syncInAppReminderBanner();
+      }
+    })
+  );
+}

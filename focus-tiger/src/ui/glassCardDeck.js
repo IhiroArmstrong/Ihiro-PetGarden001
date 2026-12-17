@@ -32,6 +32,7 @@ export const GLASS_CARD_ELEMENT_IDS = Object.freeze({
   'ground-exercise': 'ground-exercise-choice',
   'guided-meditation': 'guided-meditation',
   moments: 'five-moments-compass',
+  'why-samatia-deck': 'why-samatia-deck-card',
   'cold-start-goal': 'cold-start-goal-card',
   journey: 'journey-log',
   'help-center': 'help-center',
