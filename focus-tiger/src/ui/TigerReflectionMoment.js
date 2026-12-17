@@ -339,6 +339,14 @@ export class TigerReflectionMoment {
   _buildDom() {
     this.root = document.createElement('div');
     this.root.id = 'tiger-reflection-moment';
+    const homeV2 =
+      typeof document !== 'undefined' &&
+      document.body?.classList?.contains?.('ft-home-layout-v2');
+    // F-17: on homepage v2, dock lower/compact so Yin's post-Rise stretch stays visible.
+    const maxHeight = homeV2
+      ? 'min(36vh, calc(100dvh - 300px))'
+      : 'min(72vh, calc(100dvh - 140px))';
+    const padding = homeV2 ? '12px 16px 16px' : '14px 18px 20px';
     this.root.style.cssText = [
       'position:absolute',
       'left:50%',
@@ -347,7 +355,7 @@ export class TigerReflectionMoment {
       // Leave room for left heatmap/? and right language globe (not 48px).
       'width:min(460px,calc(100vw - 176px))',
       'transform:translate(-50%, 12px)',
-      'padding:14px 18px 20px',
+      `padding:${padding}`,
       GLASS_BORDER,
       `border-radius:${GLASS_RADIUS}`,
       `background:${GLASS_FILL}`,
@@ -358,10 +366,13 @@ export class TigerReflectionMoment {
       'opacity:0',
       'pointer-events:auto',
       // Long classical wisdom + 375: card can scroll; does not block Skip/Continue.
-      'max-height:min(72vh, calc(100dvh - 140px))',
+      `max-height:${maxHeight}`,
       'overflow-y:auto',
       '-webkit-overflow-scrolling:touch'
     ].join(';');
+    if (homeV2) {
+      this.root.dataset.homeV2Dock = 'lower';
+    }
 
     this.skipAllBtn = document.createElement('button');
     this.skipAllBtn.type = 'button';
