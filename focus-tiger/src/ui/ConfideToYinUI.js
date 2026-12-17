@@ -3100,8 +3100,10 @@ export class ConfideToYinUI {
         bottom: max(96px, env(safe-area-inset-bottom, 0px) + 72px);
         z-index: ${Z.GLASS_CARD};
         width: min(360px, calc(100vw - 40px));
-        max-height: min(70vh, 520px);
+        max-height: min(82vh, 640px);
         overflow: auto;
+        display: flex;
+        flex-direction: column;
         transform: translate(-50%, 10px);
         padding: 16px 16px 14px;
         box-sizing: border-box;
@@ -3202,7 +3204,13 @@ export class ConfideToYinUI {
         background: transparent;
         border: none;
         border-top: 1px solid rgba(122, 83, 64, 0.12);
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        flex: 1 1 auto;
+        overflow: auto;
       }
+
       .confide-to-yin__chat-consent-title {
         margin: 0 0 6px;
         font-size: 0.95rem;
@@ -3272,6 +3280,11 @@ export class ConfideToYinUI {
         gap: 8px;
         flex-wrap: wrap;
         margin-top: 6px;
+        flex: 0 0 auto;
+        position: sticky;
+        bottom: 0;
+        padding-top: 8px;
+        background: linear-gradient(180deg, rgba(255,252,245,0) 0%, rgba(255,252,245,0.92) 35%);
       }
       .confide-to-yin__memory-list-link {
         appearance: none;

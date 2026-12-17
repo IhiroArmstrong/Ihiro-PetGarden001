@@ -13,6 +13,7 @@ import { t, onLocaleChange } from '../locales/i18n.js';
 import { syncHomeLayoutV2DesignFreezeSkeleton } from './homeLayoutV2DesignFreezeSkeleton.js';
 import { mountHomeV2TodayPanelHoverHelp } from './homeLayoutV2TodayPanelHelp.js';
 import { suppressHomeLayoutV2IdleDockChrome } from './homeLayoutV2IdleDockSuppress.js';
+import { injectHomeLayoutV2ResponsiveZIndexFix } from './homeLayoutV2ResponsiveZIndexFix.js';
 import {
   HOME_LAYOUT_V2_QUERY_ON,
   HOME_LAYOUT_V2_QUERY_PARAM,
@@ -620,6 +621,10 @@ export function applyHomeLayoutV2Chrome(options = {}) {
   syncHomeLayoutV2DesignFreezeSkeleton(enabled);
   if (enabled) mountHomeV2TodayPanelHoverHelp();
   if (enabled) suppressHomeLayoutV2IdleDockChrome();
+  if (enabled) injectHomeLayoutV2ResponsiveZIndexFix();
+  else if (typeof document !== 'undefined') {
+    document.getElementById('ft-home-v2-responsive-zindex-r41-styles')?.remove();
+  }
 
   return { enabled, band };
 }

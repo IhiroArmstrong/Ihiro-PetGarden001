@@ -260,15 +260,21 @@ function injectDesignFreezeStyles() {
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-center-stage__face {
       flex: 1 1 auto;
       min-height: 0;
-      background: transparent;
-    }
-    body.${HOME_V2_SKELETON_BODY_CLASS} #sprite-stage {
       background: ${HOME_V2_CENTER_FACE_BG};
       border-radius: 20px;
       border: 1px solid rgba(139, 115, 85, 0.22);
       box-shadow:
         inset 0 1px 0 rgba(255, 252, 245, 0.5),
         0 6px 16px rgba(44, 31, 20, 0.05);
+      overflow: hidden;
+      box-sizing: border-box;
+    }
+    /* Face frame on .ft-home-v2-center-stage__face (responsive fix #14). */
+    body.${HOME_V2_SKELETON_BODY_CLASS} #sprite-stage {
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      border-radius: 0;
       box-sizing: border-box;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-center-stage__dock {
@@ -690,9 +696,10 @@ function injectDesignFreezeStyles() {
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-right-row[hidden] {
       display: none !important;
     }
+    /* Centering restored in homeLayoutV2ResponsiveZIndexFix (#15). */
     body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop #session-start-dock,
     body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-tablet #session-start-dock {
-      transform: none !important;
+      /* keep translateX(-50%) — do not force transform:none */
     }
     /* v2 id rules use display:!important; [hidden] on dock must still unpaint Begin Practice. */
     body.${HOME_V2_SKELETON_BODY_CLASS} #session-start-dock[hidden],
