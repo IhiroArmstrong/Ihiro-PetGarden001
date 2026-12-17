@@ -27,3 +27,13 @@ updated: 2026-12-17
 
 - 相关单测、`docs:check`、`build`、`audit:entry-signal-lint`
 - 模拟点击：`http://127.0.0.1:5182/?product=1` @ 1280 / 900 / 768 / 375
+
+## 二次视觉回归（交付前必修）
+
+目检 `/workspace/retest-home-v2-responsive/` 后补修：
+
+1. **WHERE YOU ARE 顶半截断**：WHERE 卡 `overflow:hidden` + 标题 flex-shrink 把 h2 压到 ~3px；改为 title/title-row `flex:0 0 auto`、`overflow:visible`、`padding-right:96px`；768 缩小 where-head 按钮避免压标题。
+2. **暖色 face 框半截**：绝对定位对齐 sprite 几何（`0.032 / 0.794`），dock 区不再与 face 对半 flex；Arrival #14 仍只缩放 `#sprite-stage`。
+3. **Thought Drop 同意卡**：`display:flex` 击败 `[hidden]` → `:not([hidden])` + `[hidden]{display:none!important}`；同意门打开时隐藏 secondary/actions/memory；根卡 `max-height: calc(100dvh - 48px)` 可滚。
+4. **375 竖向重叠**：greeting / Begin / 三圆 CTA / journey 改为固定 bottom 分层，face 缩进 Where 下方。
+5. **实拍 F-15 / F-134**：verify 先 dismiss 冷启动，再 Begin Practice→3/5 min 进真实 dock；375 真正打开 Privacy（非 Support）并拍 Back。

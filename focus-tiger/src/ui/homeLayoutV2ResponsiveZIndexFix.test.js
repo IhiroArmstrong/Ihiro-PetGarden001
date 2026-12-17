@@ -26,7 +26,10 @@ describe('homeLayoutV2ResponsiveZIndexFix', () => {
     assert.match(css, /ft-home-v2-center-stage__face/);
     assert.match(css, /onboarding-privacy-sheet/);
     assert.match(css, /tiger-reflection-moment/);
-    assert.match(css, /confide-to-yin__chat-consent-actions/);
+    assert.match(css, /confide-to-yin__chat-consent\[hidden\]/);
+    assert.match(css, /flex: 0 0 auto !important/);
+    assert.match(css, /0\.794/);
+    assert.match(css, /padding-right: 96px/);
   });
 
   it('is wired from applyHomeLayoutV2Chrome without touching main.js', () => {
