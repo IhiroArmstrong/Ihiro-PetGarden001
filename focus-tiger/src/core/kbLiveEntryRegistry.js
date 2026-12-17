@@ -930,6 +930,44 @@ export const KB_LIVE_ENTRY_ROWS = Object.freeze([
       'src/core/practiceAggregate.js'
     ]),
     catalogKbIds: Object.freeze(['KB-FUNC-0052'])
+  }),
+  Object.freeze({
+    id: 'kb-live-home-v2-calm-card',
+    surface: 'hud',
+    labelKeys: Object.freeze(['HOME_V2_CARD_CALM']),
+    menuPath: 'Home v2 left column · Calm card',
+    liveStatus: 'live',
+    codeAnchors: Object.freeze([
+      'ft-home-v2-skeleton-left-calm',
+      'panel-hover-help-calm-card',
+      'focus-hud-streak'
+    ]),
+    authoritativeSources: Object.freeze([
+      'src/ui/homeLayoutV2CalmPanelHelp.js',
+      'src/ui/featurePanelHoverHelp.js',
+      'src/ui/FocusHUD.js',
+      'src/core/PracticeDaysStore.js'
+    ]),
+    catalogKbIds: Object.freeze(['KB-FUNC-0053'])
+  }),
+  Object.freeze({
+    id: 'kb-live-companion-mode-panel',
+    surface: 'hud',
+    labelKeys: Object.freeze(['COMPANION_MODE_TITLE']),
+    menuPath: 'Home · How shall we sit panel',
+    liveStatus: 'live',
+    codeAnchors: Object.freeze([
+      'session-start-dock',
+      'panel-hover-help-companion-mode',
+      'session-start-dock-panel-title'
+    ]),
+    authoritativeSources: Object.freeze([
+      'src/ui/companionModePanelHelpIds.js',
+      'src/ui/companionModePanelHoverHelp.js',
+      'src/ui/CompanionModePicker.js',
+      'src/core/FocusSession.js'
+    ]),
+    catalogKbIds: Object.freeze(['KB-FUNC-0008'])
   })
 ]);
 

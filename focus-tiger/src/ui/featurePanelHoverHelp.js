@@ -9,11 +9,16 @@
  */
 
 import { t } from '../locales/i18n.js';
+import { Z } from './zIndexLayers.js';
 
 export const FEATURE_PANEL_HOVER_HELP_STYLE_ID = 'ft-feature-panel-hover-help-styles-v1';
 export const FEATURE_PANEL_HOVER_HELP_HOST_CLASS = 'ft-feature-panel-hover-help-host';
 export const FEATURE_PANEL_HOVER_HELP_BTN_CLASS = 'ft-feature-panel-hover-help';
 export const FEATURE_PANEL_HOVER_HELP_TITLE_ROW_CLASS = 'ft-home-v2-design-card__title-row';
+export const FEATURE_PANEL_HOVER_HELP_CORNER_HOST_CLASS =
+  'ft-feature-panel-hover-help-host--corner';
+export const FEATURE_PANEL_HOVER_HELP_CORNER_CLEAR_STREAK_CLASS =
+  'ft-feature-panel-hover-help-host--corner-clear-streak';
 
 export const FEATURE_PANEL_HOVER_HELP_DEFAULT_TITLE_SELECTOR =
   '.ft-home-v2-design-card__title';
@@ -71,6 +76,19 @@ export function ensureFeaturePanelHoverHelpStyles(doc = document) {
     }
     .${FEATURE_PANEL_HOVER_HELP_BTN_CLASS}:active {
       transform: scale(0.96);
+    }
+    .${FEATURE_PANEL_HOVER_HELP_CORNER_HOST_CLASS} {
+      position: relative;
+    }
+    .${FEATURE_PANEL_HOVER_HELP_CORNER_HOST_CLASS} .${FEATURE_PANEL_HOVER_HELP_BTN_CLASS} {
+      position: absolute;
+      top: 6px;
+      right: 8px;
+      flex: none;
+      z-index: ${Z.LOCAL};
+    }
+    .${FEATURE_PANEL_HOVER_HELP_CORNER_HOST_CLASS}.${FEATURE_PANEL_HOVER_HELP_CORNER_CLEAR_STREAK_CLASS} .${FEATURE_PANEL_HOVER_HELP_BTN_CLASS} {
+      right: 56px;
     }
   `;
   doc.head.appendChild(style);
@@ -137,6 +155,8 @@ function removeExtraHoverHelpButtons(host, keepBtn) {
  *   titleSelector?: string,
  *   testId?: string,
  *   ariaLabel?: string,
+ *   placement?: 'title' | 'corner',
+ *   cornerClearStreak?: boolean,
  *   doc?: Document
  * }} opts
  * @returns {HTMLButtonElement | null}
@@ -149,11 +169,52 @@ export function mountFeaturePanelHoverHelp({
   titleSelector = FEATURE_PANEL_HOVER_HELP_DEFAULT_TITLE_SELECTOR,
   testId,
   ariaLabel,
+  placement = 'title',
+  cornerClearStreak = false,
   doc = document
 }) {
   if (!host || typeof onOpenArticle !== 'function') return null;
   ensureFeaturePanelHoverHelpStyles(doc);
   host.classList.add(FEATURE_PANEL_HOVER_HELP_HOST_CLASS);
+
+  if (placement === 'corner') {
+    host.classList.add(FEATURE_PANEL_HOVER_HELP_CORNER_HOST_CLASS);
+    if (cornerClearStreak) {
+      host.classList.add(FEATURE_PANEL_HOVER_HELP_CORNER_CLEAR_STREAK_CLASS);
+    }
+    const anchorId = testId || `panel-hover-help-${host.id || 'panel'}`;
+    let btn =
+      host.querySelector?.(`.${FEATURE_PANEL_HOVER_HELP_BTN_CLASS}`) ||
+      host.querySelector?.(`[data-testid="${anchorId}"]`);
+    if (!btn) {
+      btn = doc.createElement('button');
+      btn.type = 'button';
+      btn.className = FEATURE_PANEL_HOVER_HELP_BTN_CLASS;
+      const mark = doc.createElement('span');
+      mark.className = `${FEATURE_PANEL_HOVER_HELP_BTN_CLASS}__mark`;
+      mark.setAttribute('aria-hidden', 'true');
+      mark.textContent = '?';
+      btn.appendChild(mark);
+      host.appendChild(btn);
+    }
+    removeExtraHoverHelpButtons(host, btn);
+    btn.dataset.articleId = articleId;
+    btn.dataset.testid = anchorId;
+    btn.setAttribute(
+      'aria-label',
+      ariaLabel || t('HELP_CENTER_PANEL_TOPIC_HELP_ARIA')
+    );
+    if (!btn.dataset.ftPanelHoverHelpBound) {
+      btn.dataset.ftPanelHoverHelpBound = '1';
+      btn.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const id = btn.dataset.articleId || articleId;
+        onOpenArticle(id);
+      });
+    }
+    return btn;
+  }
 
   const title =
     titleEl ||

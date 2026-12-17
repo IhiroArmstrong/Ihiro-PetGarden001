@@ -12,6 +12,7 @@
 import { t, onLocaleChange } from '../locales/i18n.js';
 import { syncHomeLayoutV2DesignFreezeSkeleton } from './homeLayoutV2DesignFreezeSkeleton.js';
 import { mountHomeV2TodayPanelHoverHelp } from './homeLayoutV2TodayPanelHelp.js';
+import { mountHomeV2CalmPanelHoverHelp } from './homeLayoutV2CalmPanelHelp.js';
 import { suppressHomeLayoutV2IdleDockChrome } from './homeLayoutV2IdleDockSuppress.js';
 import {
   HOME_LAYOUT_V2_QUERY_ON,
@@ -618,7 +619,10 @@ export function applyHomeLayoutV2Chrome(options = {}) {
   }
 
   syncHomeLayoutV2DesignFreezeSkeleton(enabled);
-  if (enabled) mountHomeV2TodayPanelHoverHelp();
+  if (enabled) {
+    mountHomeV2TodayPanelHoverHelp();
+    mountHomeV2CalmPanelHoverHelp();
+  }
   if (enabled) suppressHomeLayoutV2IdleDockChrome();
 
   return { enabled, band };
