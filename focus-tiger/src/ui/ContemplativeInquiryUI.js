@@ -35,7 +35,7 @@ import {
 } from './overlayBackdrop.js';
 import { Z } from './zIndexLayers.js';
 
-const STYLE_ID = 'contemplative-inquiry-card-styles-v2';
+const STYLE_ID = 'contemplative-inquiry-card-styles-v3';
 const ROOT_ID = 'contemplative-inquiry-card';
 const FADE_MS = OVERLAY_BACKDROP_FADE_MS;
 
@@ -116,6 +116,22 @@ export class ContemplativeInquiryUI {
     const sitting = this._step === 'sit';
     this.root.classList.toggle('is-sitting-picture', sitting);
     this.root.dataset.sittingPicture = sitting ? '1' : '0';
+    // createGlassCard writes inline surface styles that beat stylesheet rules.
+    // Clear or restore them so .is-sitting-picture actually covers (I-23).
+    if (sitting) {
+      this.root.style.background = 'transparent';
+      this.root.style.border = 'none';
+      this.root.style.boxShadow = 'none';
+      this.root.style.backdropFilter = 'none';
+      this.root.style.setProperty('-webkit-backdrop-filter', 'none');
+    } else {
+      this.root.style.background = GLASS_FILL;
+      this.root.style.border = GLASS_BORDER;
+      this.root.style.borderRadius = GLASS_RADIUS;
+      this.root.style.boxShadow = GLASS_SHADOW;
+      this.root.style.backdropFilter = 'blur(8px)';
+      this.root.style.setProperty('-webkit-backdrop-filter', 'blur(8px)');
+    }
     if (!this._open) return;
     if (sitting) hideOverlayBackdrop(this.backdrop, { fadeMs: 0 });
     else showOverlayBackdrop(this.backdrop);
@@ -439,6 +455,7 @@ export class ContemplativeInquiryUI {
 
   _injectStyles() {
     document.getElementById('contemplative-inquiry-card-styles-v1')?.remove();
+    document.getElementById('contemplative-inquiry-card-styles-v2')?.remove();
     if (document.getElementById(STYLE_ID)) return;
     const style = document.createElement('style');
     style.id = STYLE_ID;
@@ -487,9 +504,22 @@ export class ContemplativeInquiryUI {
         display: none;
       }
       .contemplative-inquiry-card.is-sitting-picture .contemplative-inquiry-card__question-line {
-        margin: 0 0 10px;
+        margin: 0 auto 12px;
+        padding: 12px 16px;
+        max-width: min(360px, calc(100vw - 40px));
+        box-sizing: border-box;
         text-align: center;
         pointer-events: none;
+        color: #2c1f14;
+        background: ${GLASS_FILL};
+        border: ${GLASS_BORDER};
+        border-radius: ${GLASS_RADIUS};
+        box-shadow: ${GLASS_SHADOW};
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        white-space: pre-wrap;
+        line-height: 1.5;
+        font-size: 0.92rem;
       }
       .contemplative-inquiry-card.is-sitting-picture .contemplative-inquiry-card__actions {
         pointer-events: auto;

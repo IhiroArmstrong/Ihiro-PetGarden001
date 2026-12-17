@@ -31,7 +31,9 @@ test('ContemplativeInquiryUI sit step uses sitting picture, not a visible countd
     src,
     /_step === 'sit'[\s\S]*contemplative-inquiry-question[\s\S]*contemplative-inquiry-clock/
   );
-  assert.match(src, /contemplative-inquiry-card-styles-v2/);
+  assert.match(src, /contemplative-inquiry-card-styles-v3/);
+  assert.match(src, /backdropFilter = 'none'/);
+  assert.match(src, /background = GLASS_FILL/);
   assert.doesNotMatch(src, /startSittingMusic/);
 });
 
@@ -60,4 +62,13 @@ test('ContemplativeInquiryUI early end still lands; fourth option is Exit B', ()
   assert.match(src, /contemplative-inquiry-need-support/);
   assert.match(src, /support-bridge/);
   assert.match(src, /onLand/);
+});
+
+test('I-23 sitting picture clears inline glass and styles question as standard box', () => {
+  assert.match(src, /is-sitting-picture/);
+  assert.match(src, /this\.root\.style\.background = 'transparent'/);
+  assert.match(src, /this\.root\.style\.backdropFilter = 'none'/);
+  assert.match(src, /contemplative-inquiry-card__question-line/);
+  assert.match(src, /background: \$\{GLASS_FILL\}/);
+  assert.match(src, /border-radius: \$\{GLASS_RADIUS\}/);
 });

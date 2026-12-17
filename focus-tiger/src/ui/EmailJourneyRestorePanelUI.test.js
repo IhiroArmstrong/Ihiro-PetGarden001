@@ -62,3 +62,20 @@ test('Account step hides and clears OTP; same-tab top bar refresh; delete can re
     /await requestPracticeBackupOtp\(email\);[\s\S]*?this\._awaitingDeleteCode = true/
   );
 });
+
+test('J-26 account panel explains sign-in, device vs backup, and sign out', () => {
+  assert.match(src, /EMAIL_JOURNEY_DEVICE_VS_BACKUP/);
+  assert.match(src, /EMAIL_JOURNEY_ACCOUNT_BLURB/);
+  assert.match(src, /EMAIL_JOURNEY_SIGN_OUT_HINT/);
+  assert.match(src, /email-journey-restore-device-vs-backup/);
+  assert.match(src, /email-journey-restore-account-blurb/);
+  assert.match(src, /email-journey-restore-sign-out-hint/);
+});
+
+test('J-26 does not disturb #2094 OTP cleanup on account step', () => {
+  assert.match(
+    src,
+    /if \(accountStep && !this\._awaitingDeleteCode\)[\s\S]*?this\.codeInput\.value = ''/
+  );
+  assert.match(src, /_awaitingDeleteCode/);
+});
