@@ -38,3 +38,26 @@ test('375 phone lifts #ui-overlay above the v2 left column while the sit-complet
   assert.doesNotMatch(src, /ft-home-v2-desktop[^{]*#ui-overlay/);
   assert.doesNotMatch(src, /ft-home-v2-tablet[^{]*#ui-overlay/);
 });
+
+test('1280 wide v2 pushes the sit-complete prompt below the top bar', () => {
+  const D = String.fromCharCode(36);
+  const desktopSel =
+    'body.ft-home-layout-v2.ft-home-v2-desktop #' + D + '{ROOT_ID},';
+  const tabletSel =
+    'body.ft-home-layout-v2.ft-home-v2-tablet #' + D + '{ROOT_ID} {';
+  const start = src.indexOf(desktopSel);
+  assert.ok(start >= 0, 'desktop top-bar clearance selector missing');
+  const tablet = src.indexOf(tabletSel, start);
+  assert.ok(tablet > start, 'tablet top-bar clearance selector missing');
+  const end = src.indexOf('}', src.indexOf('!important', tablet));
+  const block = src.slice(start, end);
+  assert.match(block, /--ft-v2-topbar-height, 48px/);
+  assert.match(block, /--ft-v2-topbar-gap, 8px/);
+  // Inline top from homeClearanceTopCss() must be overridden.
+  assert.match(block, /!important/);
+  // Phone keeps the narrow clearance it already had.
+  assert.ok(
+    !src.includes('ft-home-v2-phone #' + D + '{ROOT_ID}'),
+    'phone prompt top must stay unchanged'
+  );
+});

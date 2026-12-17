@@ -5,7 +5,7 @@ status: 跟进中
 updated: 2026-12-18
 ---
 
-# fix/375-recovery-prompt-zindex · 375 窄屏坐完提示卡被左栏 Calm / TODAY 压住
+# fix/375-recovery-prompt-zindex · 坐完提示卡在 375 被左栏 Calm / TODAY 压住、在 1280 被顶栏盖住标题
 
 基线 `origin/develop` = `8e921635`（派单时写的 `5835bb6b` 之后只多了 docs 提交 `7ef69546`、`8e921635`）。不改 `ISSUE_LEDGER.md`。未 push、未开 PR、未合。状态 `跟进中`，不标已验，待 Armstrong 人工确认。
 
@@ -70,3 +70,38 @@ updated: 2026-12-18
 2. **体验**：375 提示内容完整可读，按钮好点，关闭干净。1280 用户看不到提示文案，只看到两个按钮，不知道这两个按钮在问什么，体验不好。
 3. **宽窄屏 UI 排版**：375 提示卡居中、圆角、间距正常，没有裁切或错位，盖在 Calm / TODAY 上方层次清楚。1280 排版位置与修复前一致，但文案被顶栏遮住属于明显的遮挡问题。
 4. **总体**：375 这一项可以接受。1280 的文案遮挡建议另开一刀处理，或由 Armstrong 判断是否纳入。模拟测试不等于账本人工验收，待 Armstrong 人工确认。
+
+## 追加：1280 宽屏 v2 提示卡标题被顶栏盖住（同一分支第二个提交）
+
+### 现象
+
+上一提交修好 375 后，在 1280×800 看到提示卡 `top` 约 12px，落在约 48px 高的宽屏 v2 顶栏下面；顶栏在 body 上 z 14，高于 `#ui-overlay` z 10，所以「Want a way back if this device forgets?」这行标题被顶栏盖住，只露出下面两个按钮（`03-wide-recovery-prompt-open.png`）。
+
+### 修复
+
+- 仍只改 `src/ui/EmailJourneySitCompletePromptUI.js`，参照 flower-blow 欢迎气泡的顶栏避让偏移，给 desktop / tablet 档加：
+  `body.ft-home-layout-v2.ft-home-v2-desktop #email-journey-sit-complete-prompt, body.ft-home-layout-v2.ft-home-v2-tablet #email-journey-sit-complete-prompt { top: max(max(12px, calc(env(safe-area-inset-top, 0px) + 10px)), calc(env(safe-area-inset-top, 0px) + var(--ft-v2-topbar-height, 48px) + var(--ft-v2-topbar-gap, 8px))) !important; }`
+- `!important` 用来盖过 `tryShow()` 写的 inline `top`。手机档不加这条，375 保持原有窄屏 clearance。
+- 没有改四个 Wave 1/2 热点文件，也没有改 z-index。
+
+### 门禁
+
+- `node --test src/ui/EmailJourneySitCompletePromptUI.test.js src/core/practiceBackup/emailJourneySitCompletePrompt.test.js src/ui/FlowerBlowWelcomeBubbleUI.test.js`：7 项全部通过（新增 1280 回归用例：desktop / tablet 选择器存在、使用顶栏高度 48px + 间距 8px、带 `!important`、手机档没有改 top 的规则）。
+- `check:z-index`、`check:z-index-literals`、`audit:entry-signal-lint`、`docs:check`：OK。
+- `npm run build`：通过。测完已删 `focus-tiger/dist`。
+
+### 模拟鼠标点击复核（`http://127.0.0.1:5187/?product=1`，端口已停）
+
+- `05-wide-recovery-prompt-after-fix.png`：1280 提示卡整体在顶栏下方，标题和两个按钮完整可见，卡片底边在小老虎耳朵上方，没有挡住小老虎。提示卡 rect 顶部 y=64。标题左 / 中 / 右、两个按钮中心与左右端、卡片顶边与底边及 7×5 网格取样点 `elementFromPoint` 全部命中提示卡，0 个被盖。
+- `06-wide-recovery-prompt-after-click-fix.png`：1280 真实鼠标点 `Not now`，提示卡关闭，localStorage 写入 `{"dismissed":true}`。
+- `07-narrow-recovery-prompt-recheck.png`：375 复核，提示卡 rect 仍为顶部 y=66，`#ui-overlay` 为 15，取样点 0 个被盖，全文和按钮完整显示在 Calm / TODAY 之上。
+- `08-narrow-recovery-prompt-recheck-after-click.png`：375 点 `Not now` 后提示卡关闭，写入 dismissed，`#ui-overlay` 回到 10。
+- 说明：本轮第一次 1280 截图（02:09）里提示卡没有画出来，但 DOM 显示它已挂载、样式正常，点击 `Not now` 也能关闭；之后重跑并在截图前多等 0.5 秒，提示卡正常画出（即 `05`）。判断是截图时机问题，不是样式问题。
+- 两档均无实验室调试面板；console error 0，pageerror 0。
+
+### 更新后的 4 个维度结论
+
+1. **Bug**：375 被 Calm / TODAY 压住的问题已修好；1280 标题被顶栏盖住的问题也已修好。两端提示卡的标题和两个按钮都完整可见，`Not now` 都能一次点中并关闭。
+2. **体验**：两端都能读到完整提示并直接选择，关闭干净。
+3. **宽窄屏 UI 排版**：375 居中、圆角正常，没有裁切错位；1280 提示卡位于顶栏下方、小老虎头顶上方，居中，没有压住小老虎或两侧卡片。375 关闭后 Calm 与 TODAY 之间仍露出一点「Try touching or tapping…」提示，这是原有的 Idle 提示，与本刀无关。
+4. **总体**：375 与 1280 两端目前效果都可以接受。模拟测试不等于账本人工验收，待 Armstrong 人工确认。

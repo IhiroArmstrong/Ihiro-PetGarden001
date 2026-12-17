@@ -219,6 +219,23 @@ export class EmailJourneySitCompletePromptUI {
       body.ft-home-layout-v2.ft-home-v2-phone:has(#${ROOT_ID}) #ui-overlay {
         z-index: ${Z.PANEL};
       }
+      /*
+       * 1280 wide v2: the v2 top bar (body, z14) covers #ui-overlay (z10), and
+       * the inline top from homeClearanceTopCss() (~12px wide) puts this prompt
+       * under the ~48px bar, hiding its title line. Push it below the bar on
+       * desktop / tablet (same offset as the flower-blow welcome bubble).
+       * !important beats the inline top. Phone keeps its narrow clearance.
+       */
+      body.ft-home-layout-v2.ft-home-v2-desktop #${ROOT_ID},
+      body.ft-home-layout-v2.ft-home-v2-tablet #${ROOT_ID} {
+        top: max(
+          max(12px, calc(env(safe-area-inset-top, 0px) + 10px)),
+          calc(
+            env(safe-area-inset-top, 0px) + var(--ft-v2-topbar-height, 48px) +
+              var(--ft-v2-topbar-gap, 8px)
+          )
+        ) !important;
+      }
     `;
     document.head.appendChild(style);
   }
