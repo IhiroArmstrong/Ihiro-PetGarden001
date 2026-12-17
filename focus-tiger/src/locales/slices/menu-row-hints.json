@@ -22,7 +22,8 @@
     "MENU_ROW_HINT_COMMUNITY": "News and ways to stay close",
     "MENU_ROW_HINT_RITUAL_MORNING": "Advanced morning ritual scene",
     "MENU_ROW_HINT_RITUAL_EMOTIONAL": "Scene for emotional reset",
-    "MENU_ROW_HINT_RITUAL_WORK": "Scene for work transitions"
+    "MENU_ROW_HINT_RITUAL_WORK": "Scene for work transitions",
+    "MENU_ROW_HINT_PRACTICE_MARKS": "Earned marks and badges"
   },
   "zh": {
     "MENU_ROW_HINT_SANCTUARY_NAV": "回到栖居花园",
@@ -47,7 +48,8 @@
     "MENU_ROW_HINT_COMMUNITY": "近况与保持联系的方式",
     "MENU_ROW_HINT_RITUAL_MORNING": "进阶晨间仪式场景",
     "MENU_ROW_HINT_RITUAL_EMOTIONAL": "情绪重置场景",
-    "MENU_ROW_HINT_RITUAL_WORK": "工作转换场景"
+    "MENU_ROW_HINT_RITUAL_WORK": "工作转换场景",
+    "MENU_ROW_HINT_PRACTICE_MARKS": "已获得的练习徽章"
   },
   "ja": {
     "MENU_ROW_HINT_SANCTUARY_NAV": "サンクチュアリの庭へ",
@@ -72,6 +74,7 @@
     "MENU_ROW_HINT_COMMUNITY": "お知らせとつながり方",
     "MENU_ROW_HINT_RITUAL_MORNING": "上級の朝の儀式シーン",
     "MENU_ROW_HINT_RITUAL_EMOTIONAL": "感情の切り替えシーン",
-    "MENU_ROW_HINT_RITUAL_WORK": "仕事の切り替えシーン"
+    "MENU_ROW_HINT_RITUAL_WORK": "仕事の切り替えシーン",
+    "MENU_ROW_HINT_PRACTICE_MARKS": "獲得したしるしとバッジ"
   }
 }
