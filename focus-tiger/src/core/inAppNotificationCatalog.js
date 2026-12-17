@@ -77,6 +77,15 @@ export function isInAppNotificationEventAllowed(eventId) {
  * @param {ReadonlySet<string>} [muted]
  * @returns {boolean}
  */
+/**
+ * Prefs / Quiet-these-kinds label key for an event id.
+ * @param {string} eventId
+ * @returns {string}
+ */
+export function inAppNotificationKindLabelKey(eventId) {
+  return `IN_APP_NOTIF_KIND_${String(eventId || '').replace(/-/g, '_')}`;
+}
+
 export function isInAppNotificationDeliveryEnabled(eventId, muted) {
   if (!isInAppNotificationEventAllowed(eventId)) return false;
   if (!IN_APP_NOTIFICATION_DEFAULT_ON.has(eventId) && eventId !== 'DAILY-DIGEST') {

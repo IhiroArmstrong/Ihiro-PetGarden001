@@ -19,6 +19,25 @@ const ROOT_ID = 'awaken-check-in';
 const STYLE_ID = 'awaken-check-in-styles-v1';
 const FADE_MS = 380;
 
+/**
+ * Mount end-of-session chrome just after Reflection's Q&A footer so it stays
+ * above calm/wisdom tails (and visible without scrolling the card).
+ * @param {HTMLElement} root
+ * @returns {boolean}
+ */
+function mountIntoReflectionAfterFooter(root) {
+  const reflection = document.getElementById('tiger-reflection-moment');
+  if (!reflection) return false;
+  const continueBtn = reflection.querySelector('[data-testid="reflection-continue"]');
+  const footer = continueBtn?.parentElement?.parentElement;
+  if (footer && footer.parentElement === reflection) {
+    footer.after(root);
+  } else {
+    reflection.appendChild(root);
+  }
+  return true;
+}
+
 export class AwakenCheckInUI {
   /**
    * @param {HTMLElement} overlayContainer
@@ -63,11 +82,13 @@ export class AwakenCheckInUI {
     if (!sessionId) return false;
     if (this._visible) this.hide({ immediate: true });
 
+    /** @type {HTMLElement | null} */
     let parent = this.overlayContainer;
+    let endMountPending = false;
     if (phase === 'end') {
-      const reflection = document.getElementById('tiger-reflection-moment');
-      if (!reflection) return false;
-      parent = reflection;
+      if (!document.getElementById('tiger-reflection-moment')) return false;
+      parent = null;
+      endMountPending = true;
     } else if (!this.handlers.requestMidSlot?.()) {
       return false;
     }
@@ -133,7 +154,11 @@ export class AwakenCheckInUI {
       root.style.top = homeClearanceTopCss();
     }
 
-    parent.appendChild(root);
+    if (endMountPending) {
+      if (!mountIntoReflectionAfterFooter(root)) return false;
+    } else {
+      parent.appendChild(root);
+    }
     this.root = root;
     this._visible = true;
     this._phase = phase;

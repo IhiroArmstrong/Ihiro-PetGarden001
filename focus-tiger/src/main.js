@@ -4680,8 +4680,8 @@ async function init() {
     // 关掉 Rise/Sound 等会话中提示，只留 Reflection（锚在面板上方）
     bootAmbientHints.onboardingHints?.syncVisibleAutos(['reflection']);
     requestAnimationFrame(() => {
-      bootAmbientHints.onboardingHints?.repositionAll();
       tryShowAwakenEndCheckIn();
+      bootAmbientHints.onboardingHints?.repositionAll();
     });
     maybeOfferMomentWhisper(
       pickPresenceWhisperKey(sessionPresenceCollector.takePendingLabel()),

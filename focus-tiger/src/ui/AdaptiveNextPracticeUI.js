@@ -36,6 +36,25 @@ const ROOT_ID = 'adaptive-next-practice';
 const STYLE_ID = 'adaptive-next-practice-styles-v1';
 const FADE_MS = 280;
 
+/**
+ * Mount end-of-session chrome just after Reflection's Q&A footer so it stays
+ * above calm/wisdom tails (and visible without scrolling the card).
+ * @param {HTMLElement} root
+ * @returns {boolean}
+ */
+function mountIntoReflectionAfterFooter(root) {
+  const reflection = document.getElementById('tiger-reflection-moment');
+  if (!reflection) return false;
+  const continueBtn = reflection.querySelector('[data-testid="reflection-continue"]');
+  const footer = continueBtn?.parentElement?.parentElement;
+  if (footer && footer.parentElement === reflection) {
+    footer.after(root);
+  } else {
+    reflection.appendChild(root);
+  }
+  return true;
+}
+
 export class AdaptiveNextPracticeUI {
   /**
    * @param {HTMLElement} overlayContainer
@@ -134,8 +153,7 @@ export class AdaptiveNextPracticeUI {
    * @param {string | null} label
    */
   _show(offer, label) {
-    const reflection = document.getElementById('tiger-reflection-moment');
-    if (!reflection) return false;
+    if (!document.getElementById('tiger-reflection-moment')) return false;
 
     const root = document.createElement('div');
     root.id = ROOT_ID;
@@ -183,7 +201,7 @@ export class AdaptiveNextPracticeUI {
     actions.appendChild(skip);
     root.appendChild(actions);
 
-    reflection.appendChild(root);
+    if (!mountIntoReflectionAfterFooter(root)) return false;
     this.root = root;
     this._visible = true;
     this._offer = offer;

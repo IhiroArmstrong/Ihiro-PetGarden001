@@ -71,10 +71,18 @@ export class InAppNotificationEntryChrome {
 
   _paintLabels() {
     const label = t('IN_APP_NOTIF_ENTRY_LABEL');
-    this.wideBtn.textContent = label;
-    this.wideBtn.setAttribute('aria-label', label);
-    this.narrowRow.textContent = label;
-    this.narrowRow.setAttribute('aria-label', label);
+    for (const btn of [this.wideBtn, this.narrowRow]) {
+      let text = btn.querySelector(':scope > .ft-in-app-notifications-label');
+      if (!text) {
+        text = document.createElement('span');
+        text.className = 'ft-in-app-notifications-label';
+        btn.insertBefore(text, btn.firstChild);
+      }
+      text.textContent = label;
+      btn.setAttribute('aria-label', label);
+    }
+    // textContent used to wipe the unread dot child — re-apply after label paint.
+    this.setUnreadDot(this._dot);
   }
 
   _injectStyles() {
