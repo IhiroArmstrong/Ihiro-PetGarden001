@@ -570,6 +570,30 @@ function ensureTopBarStyles() {
         margin-top: 8px;
         margin-bottom: 8px;
       }
+      /*
+       * Narrow: the wide ⋯ menu button is hidden, but its slot still reserved
+       * 32px + gap, pushing the collapsed cluster left over "Samatia".
+       * Drop the slot while the ⋯ button is hidden so the full brand shows.
+       */
+      body.ft-home-layout-v2 #ft-home-v2-topbar-menu-slot:not(:has(#ft-wide-more-btn:not([hidden]))) {
+        display: none;
+      }
+      /*
+       * Narrow expanded: with that slot gone, toggle + persist chips fit on
+       * row 1 again; keep them there instead of wrapping onto the expand row
+       * (which covered Language / Support Yin and the Settings gear).
+       */
+      body.ft-home-layout-v2.ft-home-v2-topbar-expanded #${HOME_V2_TOPBAR_ID} .ft-home-v2-topbar__tools {
+        flex-wrap: nowrap;
+      }
+      /* Keep the expand row (incl. Messages bell) on one line at 375. */
+      body.ft-home-layout-v2.ft-home-v2-topbar-expanded #${HOME_V2_TOPBAR_ID} .ft-home-v2-topbar__group--expand {
+        gap: 3px;
+      }
+      body.ft-home-layout-v2.ft-home-v2-topbar-expanded #${HOME_V2_TOPBAR_ID} .ft-home-v2-topbar__group--expand .ft-home-v2-topbar__chip {
+        padding-left: 8px;
+        padding-right: 8px;
+      }
       /* Support panel starts at ~40px; keep its title below the two-row expanded bar. */
       body.ft-home-layout-v2.ft-home-v2-topbar-expanded #yin-support-modal {
         padding-top: calc(var(--ft-v2-topbar-height) + 40px) !important;
