@@ -281,6 +281,80 @@ export function homeLayoutV2ResponsiveZIndexCss() {
     body.ft-home-layout-v2 .confide-to-yin__memory-consent[hidden] {
       display: none !important;
     }
+    /* —— FIX-12: 375 narrow home CTA layout (trailing block, phone band only) ——
+       1) The 3 quick balls lay icon + caption in a row inside a fixed 72/83px box,
+          so captions get squeezed into slivers and spill over neighbour circles.
+          Stack icon above a centred caption in an even 3-column grid.
+       2) The fixed "Whenever you are ready." greeting (bottom 240px) lands inside
+          the tiger stage card on the cushion. Shift Yin + cushion up so the
+          greeting sits on the light background below the cushion. */
+    @media (max-width: 479px) {
+    /* #sprite-stage lives in #sprite-overlay (fixed, zoom 1.28) with inset 0 on
+       narrow; the cushion bottom paints at ≈575px, over the greeting at 554–572px.
+       Shift Yin + cushion up (22 CSS px × 1.28 ≈ 28px) so the cushion ends above
+       the greeting; the stage card (bottom ≈574px) stays unchanged. */
+    body.ft-home-layout-v2.ft-home-v2-phone.ft-narrow-shell #sprite-stage {
+      transform: translateY(-22px) !important;
+    }
+    body.ft-home-layout-v2.ft-home-v2-phone #ft-narrow-home-idle-greeting {
+      left: 16px !important;
+      right: 16px !important;
+      width: auto !important;
+      max-width: none !important;
+      margin-left: auto !important;
+      margin-right: auto !important;
+    }
+    body.ft-home-layout-v2.ft-home-v2-phone #ft-narrow-home-ctas .ft-narrow-home-ctas__row {
+      display: grid !important;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      align-items: start !important;
+      justify-items: center !important;
+      column-gap: 6px !important;
+    }
+    body.ft-home-layout-v2.ft-home-v2-phone
+      #ft-narrow-home-ctas
+      .ft-narrow-home-ctas__row
+      > .ft-narrow-home-ctas__btn.is-asset:not([hidden]),
+    body.ft-home-layout-v2.ft-home-v2-phone
+      #ft-narrow-home-ctas
+      .ft-narrow-home-ctas__row
+      > #ft-narrow-home-sit.ft-narrow-home-ctas__btn.is-asset:not([hidden]) {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: flex-start !important;
+      gap: 4px !important;
+      width: 100% !important;
+      max-width: 112px !important;
+      height: auto !important;
+      min-height: 0 !important;
+      line-height: 1.15 !important;
+      overflow: visible !important;
+    }
+    body.ft-home-layout-v2.ft-home-v2-phone
+      #ft-narrow-home-ctas
+      .ft-narrow-home-ctas__row
+      > .ft-narrow-home-ctas__btn.is-asset
+      > .ft-narrow-home-ctas__img {
+      flex: 0 0 auto !important;
+      width: 56px !important;
+      height: 56px !important;
+    }
+    body.ft-home-layout-v2.ft-home-v2-phone
+      #ft-narrow-home-ctas
+      .ft-narrow-home-ctas__row
+      > .ft-narrow-home-ctas__btn.is-asset
+      > .ft-home-cta-caption {
+      display: block !important;
+      margin-top: 0 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      text-align: center !important;
+      white-space: normal !important;
+      overflow-wrap: anywhere;
+      line-height: 1.2 !important;
+    }
+    }
 `;
 }
 
