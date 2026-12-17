@@ -30,6 +30,7 @@ export const GLASS_GROWTH_OVERLAY_CARD_IDS = Object.freeze([
   'ground-exercise',
   'guided-meditation',
   'moments',
+  'why-samatia-deck',
   'cold-start-goal',
   'journey',
   'help-center',

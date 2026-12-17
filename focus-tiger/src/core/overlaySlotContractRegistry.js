@@ -238,7 +238,7 @@ export const OVERLAY_SOURCE_CONTRACTS = Object.freeze([
     blocksIdleYinTap: true,
     blocksEnterSleep: true,
     outsideDismiss: OVERLAY_OUTSIDE_DISMISS.BLANK_CLOSES,
-    dismissRoot: '#cold-start-goal-card',
+    dismissRoot: '#why-samatia-deck-card',
     snapshotField: 'coldStartGoalOpen'
   }),
   contract({
@@ -755,7 +755,8 @@ export const OVERLAY_UI_POINTER_HIT_TEST_REQUIRED = Object.freeze([
   'GroundExerciseChoiceUI.js',
   'FocusCircleWitnessLeaveUI.js',
   'OnboardingHintsUI.js',
-  'ColdStartGoalCardUI.js'
+  'ColdStartGoalCardUI.js',
+  'WhySamatiaDeckUI.js'
 ]);
 
 export const OVERLAY_UI_FILE_SOURCES = Object.freeze({
@@ -770,6 +771,7 @@ export const OVERLAY_UI_FILE_SOURCES = Object.freeze({
   'FocusDurationPickerUI.js': [OVERLAY_SOURCES.FOCUS_DURATION_PICKER],
   'CompanionModePicker.js': [OVERLAY_SOURCES.COMPANION_PICKER],
   'ColdStartGoalCardUI.js': [OVERLAY_SOURCES.COLD_START_GOAL],
+  'WhySamatiaDeckUI.js': [OVERLAY_SOURCES.COLD_START_GOAL],
   'FiveMomentsCompassUI.js': [OVERLAY_SOURCES.GROWTH_COMPASS],
   'GroundExerciseChoiceUI.js': [OVERLAY_SOURCES.GROUND_EXERCISE_CHOICE],
   'GuidedMeditationUI.js': [OVERLAY_SOURCES.GUIDED_MEDITATION],

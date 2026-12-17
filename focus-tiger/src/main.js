@@ -244,6 +244,8 @@ import {
 } from './core/guidedMeditationBusyYield.js';
 import { isGuidedMeditationAvailable } from './core/guidedMeditationScriptCatalog.js';
 import { ColdStartGoalCardUI } from './ui/ColdStartGoalCardUI.js';
+import { createColdStartGoalSessionRuntime } from './core/coldStartGoalSessionRuntime.js';
+import { bootstrapWhySamatiaDeckUI } from './ui/whySamatiaDeckBootstrap.js';
 import { CoPracticeContinueSlotChrome } from './ui/CoPracticeContinueSlotChrome.js';
 import { HomeSanctuaryNavFanUI } from './ui/HomeSanctuaryNavFanUI.js';
 import { JourneyLogUI } from './ui/JourneyLogUI.js';
@@ -2790,6 +2792,8 @@ async function init() {
     })
   );
   window.__contemplativeInquiryCard = contemplativeInquiryUI;
+  /** @type {import('./ui/WhySamatiaDeckUI.js').WhySamatiaDeckUI | null} */
+  let whySamatiaDeckUI = null;
   confideToYinUI.bindDesktopCompanion(getDesktopCompanionBridge());
   if (isDesktopShellRuntime()) {
     bindDesktopCompanionShellUnload(
@@ -2865,6 +2869,7 @@ async function init() {
       groundExerciseChoiceUI,
       guidedMeditationUI,
       coldStartGoalCardUI,
+      whySamatiaDeckUI,
       journeyLogUI,
       helpCenterUI,
       growthJourneyDetailUI,
@@ -2974,6 +2979,31 @@ async function init() {
     mindfulToast.show(t('COLD_START_DIRECT_SIT_HINT'), { visibleMs: 6400 });
   }
 
+  const coldStartGoalSession = createColdStartGoalSessionRuntime({
+    reflectionMoment,
+    bootHonestyCompanion,
+    focusDurationPicker,
+    honestyBridge,
+    mindfulToast,
+    t,
+    closeGrowthOverlayCards,
+    sessionEndFlow,
+    setPendingFocusDurationMode: (mode) => {
+      pendingFocusDurationMode = mode;
+    },
+    focusSession,
+    setFocusStableAwaitingVoteExplicit,
+    localStorage: typeof localStorage !== 'undefined' ? localStorage : null,
+    sessionStorage:
+      typeof sessionStorage !== 'undefined' ? sessionStorage : null,
+    bootSessionChrome,
+    beginFocusWithMode,
+    resyncSessionChrome,
+    syncOnboardingAutoHints,
+    bootAmbientHints,
+    beginMicroRitualChrome
+  });
+
   function handleColdStartGoalSelect(choice) {
     const action = resolveColdStartGoalAction(choice);
     if (choice !== 'browse') {
@@ -2984,70 +3014,36 @@ async function init() {
     }
     if (!action || action.type === 'browse') return;
     if (action.type === 'direct-sit') {
-      if (
-        reflectionMoment?.isOpen?.() ||
-        bootHonestyCompanion.microRitualUI?.isOpen?.() ||
-        focusDurationPicker?.isOpen?.() ||
-        honestyBridge?.isVisible?.() ||
-        bootHonestyCompanion.arrivalPractice?.isOpen?.()
-      ) {
-        mindfulToast.show(t('COMPANION_SELECT_BLOCKED'));
-        return;
-      }
-      closeGrowthOverlayCards();
-      sessionEndFlow.cancelPending();
-      honestyBridge?.hide();
-      bootHonestyCompanion.honestyCheckInUI.hide();
-      bootHonestyCompanion.companionModePicker.hide();
-      focusDurationPicker?.hide();
-      pendingFocusDurationMode = null;
-      bootHonestyCompanion.companionModePicker.commitStoredMode(action.mode);
-      focusSession.setTargetMinutes(action.minutes);
-      setFocusStableAwaitingVoteExplicit(
-        true,
-        typeof localStorage !== 'undefined' ? localStorage : null
-      );
-      bootSessionChrome.syncArrivalGateReady(true);
-      markColdStartDirectSitPending(
-        typeof sessionStorage !== 'undefined' ? sessionStorage : null
-      );
-      beginFocusWithMode(action.mode);
-      resyncSessionChrome();
-      syncOnboardingAutoHints();
+      coldStartGoalSession.beginDirectSit(action.mode, action.minutes);
       return;
     }
     if (action.type === 'micro-ritual') {
-      if (
-        reflectionMoment?.isOpen?.() ||
-        bootHonestyCompanion.microRitualUI?.isOpen?.() ||
-        focusDurationPicker?.isOpen?.() ||
-        honestyBridge?.isVisible?.()
-      ) {
-        return;
-      }
-      if (bootHonestyCompanion.arrivalPractice?.isOpen?.()) {
-        bootHonestyCompanion.arrivalPractice.hide();
-        bootSessionChrome.pendingAutoStartMode = null;
-        bootSessionChrome.arrivalChoseThisRun = false;
-        bootSessionChrome.suppressCompanionOpenAfterNod = false;
-        bootAmbientHints.pendingChoose = null;
-        bootSessionChrome.postChooseChrome.pending = false;
-        bootSessionChrome.syncArrivalGateReady(false);
-      }
-      sessionEndFlow.cancelPending();
-      honestyBridge?.hide();
-      bootHonestyCompanion.honestyCheckInUI.hide();
-      bootHonestyCompanion.companionModePicker.hide();
-      focusDurationPicker?.hide();
-      pendingFocusDurationMode = null;
-      bootAmbientHints.onboardingHints?.markSeen('quick-start');
-      bootAmbientHints.onboardingHints?.markSeen('micro-ritual');
-      beginMicroRitualChrome();
-      bootHonestyCompanion.microRitualUI.selectDurationAndStart(action.minutes);
-      resyncSessionChrome();
-      syncOnboardingAutoHints();
+      coldStartGoalSession.beginMicroRitualMinutes(action.minutes);
     }
   }
+
+  whySamatiaDeckUI = bootstrapWhySamatiaDeckUI(document.body, {
+    withIdleOverlayOccupancySync,
+    canOpenConfideNow,
+    closeGrowthOverlayCards,
+    beginDirectSit: coldStartGoalSession.beginDirectSit.bind(coldStartGoalSession),
+    beginMicroRitualMinutes:
+      coldStartGoalSession.beginMicroRitualMinutes.bind(coldStartGoalSession),
+    contemplativeInquiryUI,
+    confideToYinUI,
+    handleColdStartGoalSelect,
+    playBrowseLookAround,
+    ensureIdleBaselineAfterWelcome,
+    syncInAppReminderBanner
+  });
+  window.__whySamatiaDeck = whySamatiaDeckUI;
+  // Cold-start Why Samatia deck: automatic first-run only (Brief task-why-samatia-story-and-7-guides).
+  // Manual「重新选择今日方向」仍走 coldStartGoalCardUI.open({ manual: true })。
+  // P5 四选一与 resolveColdStartGoalAction 同源；deck 与 coldStartGoalOpen 仲裁共用 COLD_START_GOAL。
+  // Skip / 活 CTA / P5 选择均写 markColdStartGoalSeen（与旧首卡门闩一致）。
+  // 实现细节见 WhySamatiaDeckUI.js 与 whySamatiaDeckBootstrap.js。
+  // Depends on merged docs Brief PR #2151。
+  // （main.js 行数须与 b1 基线一致：只抽到 core/ui，不在此文件堆逻辑。）
 
   /**
    * Compass chips jump to existing Arrive / Focus / Recover / Transition / Reflect
@@ -4047,7 +4043,9 @@ async function init() {
       groundExerciseChoiceOpen:
         window.__groundExerciseChoice?.isOpen?.() === true,
       guidedMeditationOpen: window.__guidedMeditation?.isOpen?.() === true, customRitualsLibraryOpen: window.__customRitualsLibraryPanel?.isOpen?.() === true, customRitualOpen: window.__customRitualPlayback?.isOpen?.() === true,
-      coldStartGoalOpen: window.__coldStartGoalCard?.isOpen?.() === true,
+      coldStartGoalOpen:
+        window.__whySamatiaDeck?.isOpen?.() === true ||
+        window.__coldStartGoalCard?.isOpen?.() === true,
       mustardSeedOpen: window.__mustardSeedCard?.isOpen?.() === true,
       giftArtOpen: coPracticeGiftArtCardUI.isOpen() === true,
       tipJarOpen: window.__tipJar?.isOpen?.() === true,
@@ -6972,8 +6970,8 @@ async function init() {
     if (!allowed) {
       return false;
     }
-    closeGrowthOverlayCards({ except: 'cold-start-goal' });
-    coldStartGoalCardUI.open();
+    closeGrowthOverlayCards({ except: 'why-samatia-deck' });
+    whySamatiaDeckUI?.open();
     return true;
   }
 
@@ -6985,6 +6983,7 @@ async function init() {
       typeof localStorage !== 'undefined' ? localStorage : null;
     if (!shouldOfferFiveMomentsCompassFirstCard(storage)) return;
     if (bootAmbientHints.onboardingHints?.isWellnessFirstCardOpen?.()) return;
+    if (whySamatiaDeckUI?.isOpen?.()) return;
     if (coldStartGoalCardUI?.isOpen?.()) return;
     if (
       !wellnessFirstConsumedThisPage &&
@@ -7652,3 +7651,4 @@ init().catch((error) => {
 // main-js-line-sync-5
 // main-js-line-sync-6
 // main-js-line-sync-7
+// main-js-line-sync-8

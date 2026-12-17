@@ -134,6 +134,7 @@ export const OVERLAY_UI_SURFACE = Object.freeze([
   glassCard('FocusDurationPickerUI.js'),
   glassCard('CompanionModePicker.js'),
   glassCard('ColdStartGoalCardUI.js'),
+  glassCard('WhySamatiaDeckUI.js'),
   glassCard('FiveMomentsCompassUI.js'),
   glassCard('GroundExerciseChoiceUI.js'),
   surface({
