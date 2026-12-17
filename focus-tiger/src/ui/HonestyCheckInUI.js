@@ -56,6 +56,50 @@ const PANEL_CSS = [
   `z-index:${Z.PANEL}`
 ].join(';');
 
+export const HONESTY_NARROW_LAYER_STYLE_ID = 'honesty-check-in-narrow-layer-styles';
+export const HONESTY_BACKDROP_ID = 'honesty-check-in-backdrop';
+
+/**
+ * 375 phone home v2: the v2 left column (`#ft-home-v2-left`, body, z12) paints
+ * over `#ui-overlay` (z10), covering the top of the Honesty panel (feature
+ * label / panel top edge) and leaving the narrow home quick buttons exposed
+ * underneath. While the panel is mounted on phone, lift `#ui-overlay` to the
+ * journey-log dim tier (31) — above the left column (12) and the narrow idle shell (30) that hosts the home docks
+ * (16) — and show a full-viewport backdrop just below the panel. `:has()`
+ * stops matching once the panel leaves the DOM, so the overlay returns to z10.
+ * Same approach as the FlowerBlow welcome bubble (panel tier) — kept in this
+ * component so shared home v2 stylesheets stay untouched.
+ */
+export function honestyNarrowLayerCss() {
+  return `
+    #${HONESTY_BACKDROP_ID} {
+      display: none;
+    }
+    @media (max-width: 479px) {
+      body.ft-home-layout-v2.ft-home-v2-phone:has(#honesty-check-in) #ui-overlay {
+        z-index: ${Z.JOURNEY_LOG_DIM};
+      }
+      body.ft-home-layout-v2.ft-home-v2-phone #${HONESTY_BACKDROP_ID} {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: ${Z.WITNESS};
+        pointer-events: auto;
+        background: rgba(44, 31, 20, 0.18);
+      }
+    }
+  `;
+}
+
+function ensureHonestyNarrowLayerStyles() {
+  if (typeof document === 'undefined') return;
+  if (document.getElementById(HONESTY_NARROW_LAYER_STYLE_ID)) return;
+  const style = document.createElement('style');
+  style.id = HONESTY_NARROW_LAYER_STYLE_ID;
+  style.textContent = honestyNarrowLayerCss();
+  document.head.appendChild(style);
+}
+
 const CHOICE_BTN_CSS = [
   'appearance:none',
   '-webkit-appearance:none',
@@ -87,6 +131,7 @@ export class HonestyCheckInUI {
     this.container = container;
     this.handlers = handlers;
     this.root = null;
+    this.backdrop = null;
     this.idleEntryBtn = null;
     this.phase = 'hidden';
     this._breathTimer = null;
@@ -252,10 +297,21 @@ export class HonestyCheckInUI {
 
   _ensureRoot() {
     if (this.root) return;
+    ensureHonestyNarrowLayerStyles();
+    this._ensureBackdrop();
     this.root = document.createElement('div');
     this.root.id = 'honesty-check-in';
     this.root.style.cssText = PANEL_CSS;
     this.container.appendChild(this.root);
+  }
+
+  _ensureBackdrop() {
+    if (this.backdrop?.isConnected) return;
+    const backdrop = document.createElement('div');
+    backdrop.id = HONESTY_BACKDROP_ID;
+    backdrop.setAttribute('aria-hidden', 'true');
+    this.container.appendChild(backdrop);
+    this.backdrop = backdrop;
   }
 
   _fadeIn() {
@@ -268,6 +324,8 @@ export class HonestyCheckInUI {
   _teardown() {
     this.root?.remove();
     this.root = null;
+    this.backdrop?.remove();
+    this.backdrop = null;
   }
 
   _refreshTexts() {
