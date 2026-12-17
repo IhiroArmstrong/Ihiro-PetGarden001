@@ -5,7 +5,7 @@
 
 /**
  * Home v2 feature-panel hover help (distinct from #onboarding-hint-help).
- * Opacity-only hide keeps title layout stable; host :hover / :focus-within reveals.
+ * Opacity-only hide keeps title layout stable; host :hover or the ? :focus-visible reveals.
  */
 
 import { t } from '../locales/i18n.js';
@@ -62,7 +62,7 @@ export function ensureFeaturePanelHoverHelpStyles(doc = document) {
       text-align: center;
     }
     .${FEATURE_PANEL_HOVER_HELP_HOST_CLASS}:hover .${FEATURE_PANEL_HOVER_HELP_BTN_CLASS},
-    .${FEATURE_PANEL_HOVER_HELP_HOST_CLASS}:focus-within .${FEATURE_PANEL_HOVER_HELP_BTN_CLASS} {
+    .${FEATURE_PANEL_HOVER_HELP_BTN_CLASS}:focus-visible {
       opacity: 1;
       pointer-events: auto;
     }

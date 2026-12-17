@@ -162,7 +162,22 @@ test('panel hover help hides with opacity, not display none', () => {
   assert.match(src, /pointer-events: none/);
   assert.doesNotMatch(src, /display:\s*none/);
   assert.match(src, /:hover.*opacity: 1/s);
-  assert.match(src, /:focus-within.*opacity: 1/s);
+  assert.match(src, /:focus-visible[\s\S]*opacity: 1/);
+});
+
+test('panel hover help does not reveal from host :focus-within', () => {
+  assert.doesNotMatch(
+    src,
+    /FEATURE_PANEL_HOVER_HELP_HOST_CLASS\}:focus-within/
+  );
+  assert.match(
+    src,
+    /FEATURE_PANEL_HOVER_HELP_HOST_CLASS\}:hover \.\$\{FEATURE_PANEL_HOVER_HELP_BTN_CLASS\}/
+  );
+  assert.match(
+    src,
+    /FEATURE_PANEL_HOVER_HELP_BTN_CLASS\}:focus-visible/
+  );
 });
 
 test('panel hover help uses a distinct class from onboarding-hint-help', () => {
