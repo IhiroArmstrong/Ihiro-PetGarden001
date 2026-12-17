@@ -30,16 +30,18 @@ const MD_PATH = join(ROOT, 'docs/kb-live-gap-audit.md');
 const BEGIN = '<!-- kb-live-gap-audit:begin -->';
 
 /**
- * The snapshot line carries the runner's calendar date. Counts and rows are the
- * contract; a date-only change must not fail CI.
+ * Snapshot line comparison ignores optional legacy calendar dates. Counts and
+ * table rows are the contract.
  * @param {string} text
  * @returns {string}
  */
 export function normalizeKbLiveGapSnapshotDate(text) {
-  return text.replace(
-    /\*\*Snapshot\*\*: \d{4}-\d{2}-\d{2}/g,
-    '**Snapshot**: date'
-  );
+  return text
+    .replace(
+      /\*\*Snapshot\*\*: \d{4}-\d{2}-\d{2} · /g,
+      '**Snapshot**: '
+    )
+    .replace(/\*\*Snapshot\*\*: \d{4}-\d{2}-\d{2}/g, '**Snapshot**:');
 }
 
 /**
@@ -270,7 +272,7 @@ export function renderKbLiveGapAuditMarkdownBlock(report) {
     '',
     '> **机器块 · 勿手改**。真源：`scripts/audit-kb-live-gap.js` + `kbLiveEntryRegistry.js` + `productKnowledgeCatalog.json`。刷新：`npm run audit:kb-live-gap -- --write`。',
     '',
-    `**Snapshot**: ${report.generatedAt} · ${report.liveRowCount} live rows · ${report.approvedCatalogCount} approved catalog ids`,
+    `**Snapshot**: ${report.liveRowCount} live rows · ${report.approvedCatalogCount} approved catalog ids`,
     '',
     '### Summary counts',
     '',
@@ -408,8 +410,11 @@ export function runKbLiveGapAudit({ write = false } = {}) {
 
   if (write) {
     const md = readFileSync(MD_PATH, 'utf8');
-    writeFileSync(MD_PATH, replaceKbLiveGapAuditBlock(md, report), 'utf8');
-    console.log('[audit:kb-live-gap] wrote machine block to docs/kb-live-gap-audit.md');
+    const next = replaceKbLiveGapAuditBlock(md, report);
+    if (next !== md) {
+      writeFileSync(MD_PATH, next, 'utf8');
+      console.log('[audit:kb-live-gap] wrote machine block to docs/kb-live-gap-audit.md');
+    }
   } else if (!existsSync(MD_PATH)) {
     console.error('[audit:kb-live-gap] docs/kb-live-gap-audit.md missing');
     ok = false;
