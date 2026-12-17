@@ -473,6 +473,7 @@ export class OnboardingHintsUI {
    * @param {() => void} [options.onPurposeClose]
    * @param {() => void} [options.onTodayDirection]
    * @param {() => void} [options.onHelpCenter]
+   * @param {() => void} [options.onWhySamatia]
    * @param {Storage | null} [options.storage]
    */
   constructor(
@@ -487,6 +488,7 @@ export class OnboardingHintsUI {
       onHelpCenter = null,
       onHelpCenterChrome = null,
       onHelpCenterClose = null,
+      onWhySamatia = null,
       storage = null
     } = {}
   ) {
@@ -499,6 +501,7 @@ export class OnboardingHintsUI {
     this.onHelpCenter = onHelpCenter;
     this.onHelpCenterChrome = onHelpCenterChrome;
     this.onHelpCenterClose = onHelpCenterClose;
+    this.onWhySamatia = onWhySamatia;
     if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
       window.addEventListener('ft:open-privacy-sheet', this._onOpenPrivacySheetEvent);
     }
@@ -2118,6 +2121,17 @@ export class OnboardingHintsUI {
       this._openHelpCenterFromPurpose();
     });
 
+    const whySamatia = document.createElement('button');
+    whySamatia.type = 'button';
+    whySamatia.className =
+      'onboarding-app-purpose__row onboarding-app-purpose__why-samatia';
+    whySamatia.dataset.testid = 'onboarding-purpose-why-samatia';
+    whySamatia.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      this._openWhySamatiaFromPurpose();
+    });
+
     const actions = document.createElement('div');
     actions.className = 'onboarding-app-purpose__actions';
 
@@ -2158,7 +2172,7 @@ export class OnboardingHintsUI {
 
     colophon.append(colophonMark, colophonByline, colophonCopy);
 
-    links.append(helpCenter, wellness, privacy, todayDirection);
+    links.append(helpCenter, whySamatia, wellness, privacy, todayDirection);
     actions.append(dismiss);
     card.append(brand, desktopRam, voiceAccess, webAccess, links, colophon, actions);
     this.mountRoot.appendChild(card);
@@ -2179,6 +2193,7 @@ export class OnboardingHintsUI {
     this._purposeWebAccessBodyEl = webAccessBody;
     this._purposeTodayDirectionEl = todayDirection;
     this._purposeHelpCenterEl = helpCenter;
+    this._purposeWhySamatiaEl = whySamatia;
     this._purposePrivacyEl = privacy;
     this._purposeDismissEl = dismiss;
     this._purposeColophonMarkEl = colophonMark;
@@ -2274,6 +2289,19 @@ export class OnboardingHintsUI {
         this._purposeHelpCenterEl.setAttribute(
           'aria-label',
           t('HINT_APP_PURPOSE_HELP_CENTER_LINK_ARIA')
+        );
+      }
+    }
+    if (this._purposeWhySamatiaEl) {
+      const showWhySamatia = typeof this.onWhySamatia === 'function';
+      this._purposeWhySamatiaEl.hidden = !showWhySamatia;
+      if (showWhySamatia) {
+        this._purposeWhySamatiaEl.textContent = t(
+          'HINT_APP_PURPOSE_WHY_SAMATIA_LINK'
+        );
+        this._purposeWhySamatiaEl.setAttribute(
+          'aria-label',
+          t('HINT_APP_PURPOSE_WHY_SAMATIA_LINK_ARIA')
         );
       }
     }
@@ -2945,6 +2973,14 @@ export class OnboardingHintsUI {
     this._hidePurposeCard();
     window.requestAnimationFrame(() => {
       this.onHelpCenter?.();
+    });
+  }
+
+  _openWhySamatiaFromPurpose() {
+    if (typeof this.onWhySamatia !== 'function') return;
+    this._hidePurposeCard();
+    window.requestAnimationFrame(() => {
+      this.onWhySamatia?.();
     });
   }
 

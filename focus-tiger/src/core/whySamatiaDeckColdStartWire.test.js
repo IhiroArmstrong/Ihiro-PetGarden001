@@ -18,6 +18,7 @@ test('first-run cold start opens Why Samatia deck instead of standalone goal car
   assert.match(mainSrc, /function maybeOfferColdStartGoalCard\(\)/);
   assert.match(mainSrc, /closeGrowthOverlayCards\(\{ except: 'why-samatia-deck' \}\)/);
   assert.match(mainSrc, /whySamatiaDeckUI\?\.open\(\)/);
+  assert.match(mainSrc, /whySamatiaDeckUI\.open\(\{\s*manual:\s*true\s*\}\)/);
   const offerBlock = mainSrc.slice(
     mainSrc.indexOf('function maybeOfferColdStartGoalCard'),
     mainSrc.indexOf('function maybeOfferFiveMomentsCompassFirstCard')

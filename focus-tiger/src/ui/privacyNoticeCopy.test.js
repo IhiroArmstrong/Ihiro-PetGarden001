@@ -244,7 +244,7 @@ describe('privacyNoticeCopy', () => {
     );
     assert.match(
       purpose,
-      /links\.append\(helpCenter, wellness, privacy, todayDirection\)/
+      /links\.append\(helpCenter, whySamatia, wellness, privacy, todayDirection\)/
     );
     assert.match(purpose, /onboarding-app-purpose__links/);
     assert.match(purpose, /onboarding-app-purpose__row::after/);

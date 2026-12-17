@@ -87,6 +87,8 @@ export class WhySamatiaDeckUI {
       handlers.sessionStorage ??
       (typeof sessionStorage !== 'undefined' ? sessionStorage : null);
     this._open = false;
+    /** @type {boolean} Manual reopen (e.g. ? purpose card) — must not rewrite cold-start seen. */
+    this._manual = false;
     this._page = 0;
     this._pointerStartX = null;
 
@@ -220,7 +222,11 @@ export class WhySamatiaDeckUI {
     return this._page;
   }
 
-  open() {
+  /**
+   * @param {{ manual?: boolean }} [options]
+   */
+  open(options = {}) {
+    this._manual = Boolean(options.manual);
     if (this._open) {
       this._refreshTexts();
       return;
@@ -239,6 +245,7 @@ export class WhySamatiaDeckUI {
   close() {
     if (!this._open) return;
     this._open = false;
+    this._manual = false;
     hideOverlayBackdrop(this.backdrop);
     this.root.classList.remove('is-visible');
     window.setTimeout(() => {
@@ -255,9 +262,17 @@ export class WhySamatiaDeckUI {
   }
 
   _handleSkip() {
-    markColdStartGoalSeen(this._storage);
+    if (!this._manual) {
+      markColdStartGoalSeen(this._storage);
+    }
     this.close();
     this.handlers.onSkip?.();
+  }
+
+  _markColdStartSeenIfAuto() {
+    if (!this._manual) {
+      markColdStartGoalSeen(this._storage);
+    }
   }
 
   _setPage(index) {
@@ -333,13 +348,18 @@ export class WhySamatiaDeckUI {
       const enabled = this.handlers.isConfideCtaEnabled?.() !== false;
       if (!enabled) return;
     }
-    markColdStartGoalSeen(this._storage);
+    this._markColdStartSeenIfAuto();
     this.close();
     this.handlers.onLiveCta?.(ctaId);
   }
 
   _handleGoalChoice(choice) {
-    markColdStartGoalSeen(this._storage);
+    const manual = this._manual;
+    if (manual && choice === 'browse') {
+      this.close();
+      return;
+    }
+    this._markColdStartSeenIfAuto();
     setColdStartGoalSessionChoice(this._sessionStorage, choice);
     if (choice === 'browse') {
       this.handlers.onBrowse?.();

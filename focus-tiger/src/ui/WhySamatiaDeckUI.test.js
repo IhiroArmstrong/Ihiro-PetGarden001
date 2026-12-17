@@ -24,6 +24,13 @@ describe('WhySamatiaDeckUI', () => {
     assert.match(src, /why-samatia-deck-skip/);
   });
 
+  it('supports manual reopen without rewriting cold-start seen', () => {
+    assert.match(src, /open\(options = \{\}\)/);
+    assert.match(src, /this\._manual = Boolean\(options\.manual\)/);
+    assert.match(src, /_markColdStartSeenIfAuto/);
+    assert.match(src, /if \(!this\._manual\)/);
+  });
+
   it('supports pagination via dots, keyboard, wheel, and swipe', () => {
     assert.match(src, /ArrowRight/);
     assert.match(src, /why-samatia-deck-dot-/);

@@ -3044,7 +3044,6 @@ async function init() {
   // 实现细节见 WhySamatiaDeckUI.js 与 whySamatiaDeckBootstrap.js。
   // Depends on merged docs Brief PR #2151。
   // （main.js 行数须与 b1 基线一致：只抽到 core/ui，不在此文件堆逻辑。）
-
   /**
    * Compass chips jump to existing Arrive / Focus / Recover / Transition / Reflect
    * surfaces (locked rituals open the existing membership card).
@@ -5210,6 +5209,7 @@ async function init() {
     onHelpCenterClose: () => {
       helpCenterUI.close();
     },
+    onWhySamatia: () => { closeGrowthOverlayCards({ except: 'why-samatia-deck' }); whySamatiaDeckUI.open({ manual: true }); },
     onWellnessFirstDismiss: () => {
       scheduleFirstCardOffers();
     }
