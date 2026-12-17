@@ -1,0 +1,20 @@
+{
+  "en": {
+    "ARRIVAL_CHOOSE_BACK_TO_OPTIONS": "Back to options",
+    "RESET_GROUND_NEXT": "Next",
+    "RESET_GROUND_DONE": "Done",
+    "SEASONAL_WHISPER_DISMISS_ARIA": "Dismiss seasonal note"
+  },
+  "zh": {
+    "ARRIVAL_CHOOSE_BACK_TO_OPTIONS": "返回选项",
+    "RESET_GROUND_NEXT": "下一步",
+    "RESET_GROUND_DONE": "完成",
+    "SEASONAL_WHISPER_DISMISS_ARIA": "关闭节日短句"
+  },
+  "ja": {
+    "ARRIVAL_CHOOSE_BACK_TO_OPTIONS": "選択肢に戻る",
+    "RESET_GROUND_NEXT": "次へ",
+    "RESET_GROUND_DONE": "完了",
+    "SEASONAL_WHISPER_DISMISS_ARIA": "季節の一言を閉じる"
+  }
+}

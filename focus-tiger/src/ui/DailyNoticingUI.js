@@ -33,6 +33,7 @@ import {
   hideOverlayBackdrop,
   showOverlayBackdrop
 } from './overlayBackdrop.js';
+import { VoiceInputChrome } from './VoiceInputChrome.js';
 import { Z } from './zIndexLayers.js';
 
 const STYLE_ID = 'daily-noticing-card-styles-v1';
@@ -54,6 +55,8 @@ export class DailyNoticingUI {
     this._crisisLineText = '';
     this._helpOpen = false;
     this._popEscapeLayer = null;
+    /** @type {VoiceInputChrome | null} */
+    this._voiceInputChrome = null;
 
     this.backdrop = createOverlayBackdrop(mountRoot, {
       id: 'daily-noticing-backdrop',
@@ -140,6 +143,8 @@ export class DailyNoticingUI {
     this._open = false;
     this._popEscapeLayer?.();
     this._popEscapeLayer = null;
+    this._voiceInputChrome?.destroy();
+    this._voiceInputChrome = null;
     hideOverlayBackdrop(this.backdrop);
     this.root.classList.remove('is-visible');
     window.setTimeout(() => {
@@ -176,6 +181,8 @@ export class DailyNoticingUI {
   }
 
   _renderStep() {
+    this._voiceInputChrome?.destroy();
+    this._voiceInputChrome = null;
     this.titleEl.textContent = t('DAILY_NOTICING_CARD_TITLE');
     this.bodyEl.replaceChildren();
     this.actions.replaceChildren();
@@ -237,6 +244,12 @@ export class DailyNoticingUI {
     input.setAttribute('aria-label', t('DAILY_NOTICING_INPUT_LABEL'));
     input.placeholder = t('DAILY_NOTICING_INPUT_PLACEHOLDER');
     this.bodyEl.appendChild(input);
+    // M-30: same VoiceInputChrome mic as Arrival / Confide / Help / Reflection.
+    this._voiceInputChrome = new VoiceInputChrome({
+      textarea: input,
+      mountParent: this.bodyEl,
+      testIdPrefix: 'daily-noticing-voice-input'
+    });
 
     this.actions.appendChild(
       this._btn('DAILY_NOTICING_CONTINUE', 'daily-noticing-continue', 'primary', () => {
