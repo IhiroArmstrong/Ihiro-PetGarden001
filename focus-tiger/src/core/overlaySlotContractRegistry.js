@@ -21,6 +21,7 @@ export const OVERLAY_SOURCES = Object.freeze({
   HONESTY_BRIDGE: 'honesty-bridge',
   HONESTY_PROMPT: 'honesty-prompt',
   MICRO_RITUAL: 'micro-ritual',
+  CUSTOM_RITUAL: 'custom-ritual',
   RITUAL_FLOW: 'ritual-flow',
   FOCUS_DURATION_PICKER: 'focus-duration-picker',
   COMPANION_PICKER: 'companion-picker',
@@ -169,6 +170,16 @@ export const OVERLAY_SOURCE_CONTRACTS = Object.freeze([
     blocksIdleYinTap: true,
     blocksEnterSleep: true,
     snapshotField: 'microRitualOpen'
+  }),
+  contract({
+    id: OVERLAY_SOURCES.CUSTOM_RITUAL,
+    kind: OVERLAY_SLOT_KIND.VISUAL_PRIMARY,
+    tier: 4,
+    readers:
+      'custom ritual playback HUD; overlayBusy aligns MicroRitual / Guided Meditation',
+    blocksIdleYinTap: true,
+    blocksEnterSleep: true,
+    snapshotField: 'customRitualOpen'
   }),
   contract({
     id: OVERLAY_SOURCES.HONESTY_PANEL,
@@ -779,7 +790,10 @@ export const OVERLAY_UI_FILE_SOURCES = Object.freeze({
   'NewsletterCaptureUI.js': [OVERLAY_SOURCES.NEWSLETTER],
   'PresenceSignalsPanelUI.js': [OVERLAY_SOURCES.PRESENCE_SIGNALS],
   'PracticeMarksPanelUI.js': [OVERLAY_SOURCES.PRACTICE_MARKS],
-  'CustomRitualsLibraryPanelUI.js': [OVERLAY_SOURCES.MY_PRACTICES_LIBRARY],
+  'CustomRitualsLibraryPanelUI.js': [
+    OVERLAY_SOURCES.MY_PRACTICES_LIBRARY,
+    OVERLAY_SOURCES.CUSTOM_RITUAL
+  ],
   'LanguagePreferenceUI.js': [OVERLAY_SOURCES.LANGUAGE_PREF],
   'SupportYinModalUI.js': [OVERLAY_SOURCES.SUPPORT_MODAL],
   'TipJarUI.js': [OVERLAY_SOURCES.TIP_JAR],

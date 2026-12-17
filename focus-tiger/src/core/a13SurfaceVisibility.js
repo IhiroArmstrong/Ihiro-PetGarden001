@@ -6,6 +6,8 @@
 /**
  * A13 glass-card e2e: assert visibility from product gates, not a hard-coded
  * “this card must exist” list.
+ * Custom ritual overlays are not A13 rows; occupancy stays on
+ * overlaySlotContractRegistry (`MY_PRACTICES_LIBRARY` / `CUSTOM_RITUAL`).
  */
 
 import {

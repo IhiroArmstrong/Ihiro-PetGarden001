@@ -4,9 +4,9 @@
  */
 
 /**
- * Sitting-shell HUD for custom ritual P1c (same dock as RitualFlow / MicroRitual).
- * CSS inlined so this file does not import src/ui (core→ui gate) and does not
- * register a new overlay source (P1f).
+ * Sitting-shell HUD for custom ritual (same dock as RitualFlow / MicroRitual).
+ * CSS inlined so this file does not import src/ui (core→ui gate).
+ * Occupancy: `OVERLAY_SOURCES.CUSTOM_RITUAL` / snapshot `customRitualOpen`.
  */
 
 import { t, onLocaleChange } from '../../locales/i18n.js';

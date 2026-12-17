@@ -837,6 +837,56 @@ describe('email journey sit prompt · T93 D4', () => {
   });
 });
 
+describe('custom ritual overlay occupancy (P1f)', () => {
+  it('library and playback snapshot fields default false', () => {
+    const s = buildOverlaySnapshot();
+    assert.equal(s.customRitualsLibraryOpen, false);
+    assert.equal(s.customRitualOpen, false);
+  });
+
+  it('customRitualOpen sets overlayBusy like MicroRitual / Guided Meditation', () => {
+    const snapshot = buildOverlaySnapshot({ customRitualOpen: true });
+    assert.equal(deriveSceneAnimOverlayBusy(snapshot), true);
+    assert.equal(deriveIdleYinTapOverlayBusy(snapshot), true);
+    assert.equal(deriveFocusingSoftCardBusy(snapshot), true);
+    assert.equal(deriveReminderBusySessionTarget(snapshot), true);
+    assert.equal(deriveTeaBubbleBusyTarget(snapshot), true);
+  });
+
+  it('customRitualsLibraryOpen sets overlayBusy and occupies growth card', () => {
+    const snapshot = buildOverlaySnapshot({ customRitualsLibraryOpen: true });
+    assert.equal(deriveSceneAnimOverlayBusy(snapshot), true);
+    assert.equal(deriveIdleYinTapOverlayBusy(snapshot), true);
+    const awareness = requestOverlaySlot({
+      source: OVERLAY_SOURCES.FOCUS_AWARENESS,
+      kind: OVERLAY_SLOT_KIND.VISUAL_SECONDARY,
+      intent: 'show',
+      snapshot
+    });
+    assert.equal(awareness.canShow, false);
+    const recover = requestOverlaySlot({
+      source: OVERLAY_SOURCES.RECOVER_RESET_PRACTICE,
+      kind: OVERLAY_SLOT_KIND.VISUAL_SECONDARY,
+      intent: 'show',
+      snapshot
+    });
+    assert.equal(recover.canShow, false);
+    assert.ok(recover.mustYieldTo.includes(OVERLAY_SOURCES.MY_PRACTICES_LIBRARY));
+  });
+
+  it('custom ritual playback yields competing visual-primary show', () => {
+    const snapshot = buildOverlaySnapshot({ customRitualOpen: true });
+    const d = requestOverlaySlot({
+      source: OVERLAY_SOURCES.GROWTH_COMPASS,
+      kind: OVERLAY_SLOT_KIND.GROWTH_CARD,
+      intent: 'show',
+      snapshot
+    });
+    assert.equal(d.canShow, false);
+    assert.ok(d.mustYieldTo.includes(OVERLAY_SOURCES.CUSTOM_RITUAL));
+  });
+});
+
 describe('honesty phase helpers alignment', () => {
   it('isHonestyPhaseBusy excludes prompt', () => {
     assert.equal(isHonestyPhaseBusy('prompt'), false);
