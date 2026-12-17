@@ -5,6 +5,7 @@
 
 import { AMBIENT_TRACK_OFF } from '../../audio/AmbientSoundscapeController.js';
 import { canPlayAmbientTrack } from '../../audio/ambientEntitlement.js';
+import { applyCustomRitualCompletion } from './customRitualCompletion.js';
 import {
   createCustomRitualPlayback,
   evaluateCustomRitualStart
@@ -104,7 +105,13 @@ function applySittingChrome(active) {
  *     hide: () => void,
  *     isOpen: () => boolean
  *   },
- *   onFinished?: () => void
+ *   onFinished?: () => void,
+ *   onPracticeDay?: (payload: { durationMinutes: number, sourceId: string }) => void,
+ *   dailyCompletionStore?: object | null,
+ *   practiceDaysStore?: object | null,
+ *   lotusPondStore?: object | null,
+ *   storage?: Storage | null,
+ *   now?: () => Date
  * }} deps
  */
 export function createCustomRitualPlaybackController(deps) {
@@ -159,6 +166,16 @@ export function createCustomRitualPlaybackController(deps) {
         onAdvance: paint,
         onComplete: (view) => {
           paint(view);
+          applyCustomRitualCompletion({
+            view,
+            ritual,
+            onPracticeDay: deps.onPracticeDay,
+            dailyCompletionStore: deps.dailyCompletionStore,
+            practiceDaysStore: deps.practiceDaysStore,
+            lotusPondStore: deps.lotusPondStore,
+            storage: deps.storage,
+            now: deps.now
+          });
           finishSession();
         },
         onLeave: () => {

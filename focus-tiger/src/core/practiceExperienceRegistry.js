@@ -132,6 +132,19 @@ const PRACTICE_EXPERIENCE_ROWS = Object.freeze([
     ceremonySaveArtifactId: null
   }),
   Object.freeze({
+    practiceKindId: 'custom-ritual',
+    baselineWriteSourceId: 'custom-ritual',
+    endVoiceMode: 'practice-announcement',
+    endVoiceLocaleKey: 'system_tts.focus_end',
+    endVoiceLocaleSource: 'fixed',
+    endVoiceWiringRelativePath: 'core/customRitual/customRitualCompletion.js',
+    endVoiceWiringMarkers: Object.freeze([
+      'onPracticeDay',
+      "sourceId: 'custom-ritual'"
+    ]),
+    ceremonySaveArtifactId: null
+  }),
+  Object.freeze({
     practiceKindId: 'recover-reset',
     baselineWriteSourceId: null,
     endVoiceMode: 'multi-step-ui',
