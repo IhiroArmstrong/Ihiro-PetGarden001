@@ -7,7 +7,6 @@ import { getHomeLayoutV2Phase2IdleStores } from '../core/homeLayoutV2Phase2Store
 import { isHomeLayoutV2ThoughtDropRightRowVisible } from '../core/confide/confideUserVisibilityGate.js';
 import { isContemplativeInquiryMenuVisible } from '../core/contemplativeInquiryMemory.js';
 import { isGuidedMeditationAvailable } from '../core/guidedMeditationScriptCatalog.js';
-import { isQuietTogetherEnabled } from '../core/quietTogetherPreference.js';
 
 /** M4: five right-rail entries open real panels (not menu-group previews). */
 export const HOME_V2_RIGHT_M4_NO_MORE_MENU = true;
@@ -25,7 +24,9 @@ export function isHomeLayoutV2RightRowVisible(proxy) {
     case 'contemplative-inquiry':
       return isContemplativeInquiryMenuVisible();
     case 'quiet-together':
-      return isQuietTogetherEnabled();
+      // 5173 #2123 follow-up: Sit with Yin opens Arrival (btn-focus), not Quiet Together.
+      // Keep the row visible even when Quiet Together is disabled.
+      return true;
     default:
       return true;
   }
