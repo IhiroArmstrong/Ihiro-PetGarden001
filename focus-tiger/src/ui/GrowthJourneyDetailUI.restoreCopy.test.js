@@ -30,4 +30,11 @@ describe('Where you are restore copy wiring', () => {
     assert.doesNotMatch(src, /if \(top > 0\) \{\s*this\._v2WhereScrollTopMemory/);
     assert.doesNotMatch(src, /_v2WhereScrollHost\.scrollIntoView/);
   });
+
+  it('K-28 Add goal shows consent hint when local-only is unchecked', () => {
+    assert.match(src, /GROWTH_STATE_GOALS_CONSENT_HINT/);
+    assert.match(src, /growth-state-goals-consent-hint/);
+    assert.match(src, /consentHint\.hidden = false/);
+  });
 });
+

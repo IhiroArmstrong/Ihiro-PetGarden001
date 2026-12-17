@@ -12,6 +12,8 @@ import { shouldHandleStandaloneMemorySuppress } from '../yinPersonalMemory/yinPe
 import { confideClassify } from './confideClassify.js';
 import { shouldHandleConfideBoundary } from './confideBoundaryRespect.js';
 import { shouldHandleConfideCompanionGreeting } from './confideCompanionGreeting.js';
+import { shouldHandleConfideYinIdentity } from './confideYinIdentity.js';
+import { shouldHandleConfideMenuLocation } from './confideMenuLocationAsk.js';
 import { shouldHandleConfideCompanionPresence } from './confideCompanionPresence.js';
 import { shouldHandleConfideReflectiveHonesty } from './confideReflectiveHonesty.js';
 import { shouldAnswerWithMemoryList } from './confideMemoryList.js';
@@ -70,6 +72,12 @@ export function resolveConfideMetaQueryBucket(text, route = confideClassify(text
   }
   if (shouldHandleConfideReflectiveHonesty({ route, text })) {
     return 'reflective_honesty';
+  }
+  if (shouldHandleConfideYinIdentity({ route, text })) {
+    return 'yin_identity';
+  }
+  if (shouldHandleConfideMenuLocation({ route, text })) {
+    return 'menu_location';
   }
   if (shouldHandleConfideCompanionGreeting({ route, text })) {
     return 'companion_greeting';

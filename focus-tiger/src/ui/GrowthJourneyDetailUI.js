@@ -593,18 +593,35 @@ export class GrowthJourneyDetailUI {
     addBtn.className = 'growth-journey-detail__goals-btn growth-journey-detail__goals-add';
     addBtn.dataset.testid = 'growth-state-goals-add';
     addBtn.textContent = t('GROWTH_STATE_GOALS_ADD');
+    const consentHint = document.createElement('p');
+    consentHint.className = 'growth-journey-detail__goals-consent-hint';
+    consentHint.dataset.testid = 'growth-state-goals-consent-hint';
+    consentHint.hidden = true;
+    consentHint.textContent = t('GROWTH_STATE_GOALS_CONSENT_HINT');
+
+    const clearConsentHint = () => {
+      consentHint.hidden = true;
+    };
+    this._goalsConsentBox?.addEventListener('change', () => {
+      if (this._goalsConsentBox?.checked) clearConsentHint();
+    });
+
     addBtn.addEventListener('click', () => {
       if (!hasGrowthGoalsConsent()) {
-        if (!this._goalsConsentBox?.checked) return;
+        if (!this._goalsConsentBox?.checked) {
+          consentHint.hidden = false;
+          return;
+        }
         grantGrowthGoalsConsent();
       }
+      clearConsentHint();
       const result = addAuthorizedGrowthGoal(input.value);
       if (!result.ok) return;
       input.value = '';
       this._refresh();
     });
 
-    form.append(input, addBtn);
+    form.append(input, addBtn, consentHint);
     this.goalsEl.appendChild(form);
     this.goalsEl.hidden = false;
   }
@@ -1105,6 +1122,15 @@ export class GrowthJourneyDetailUI {
       }
       .growth-journey-detail__goals-add {
         align-self: flex-start;
+      }
+      .growth-journey-detail__goals-consent-hint {
+        margin: 0;
+        font-size: 0.78rem;
+        line-height: 1.35;
+        color: rgba(122, 78, 42, 0.92);
+      }
+      .growth-journey-detail__goals-consent-hint[hidden] {
+        display: none !important;
       }
       .growth-journey-detail__paper {
         margin: 4px 0 12px;

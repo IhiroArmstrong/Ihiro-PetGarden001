@@ -30,3 +30,10 @@ test('contract body avoids duplicate title and uses glass inline actions', () =>
   assert.match(mountSrc, /ft-pref-inline-action/);
   assert.match(mountSrc, /GLASS_BORDER/);
 });
+
+test('F-125 contract rows stack copy above status (no side squeeze)', () => {
+  assert.match(mountSrc, /\.co-practice-contract__row \{[\s\S]*?flex-direction:\s*column/);
+  assert.match(mountSrc, /\.co-practice-contract__status \{[\s\S]*?overflow-wrap:\s*anywhere/);
+  assert.match(eveningSrc, /resolveEveningStorage\(handlers\)/);
+  assert.match(mountSrc, /globalThis\.localStorage/);
+});

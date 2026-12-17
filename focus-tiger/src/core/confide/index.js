@@ -69,6 +69,18 @@ export {
   shouldHandleConfideCompanionGreeting
 } from './confideCompanionGreeting.js';
 export {
+  CONFIDE_YIN_IDENTITY_REPLY_KEY,
+  formatConfideYinIdentityReply,
+  isConfideYinIdentityAsk,
+  shouldHandleConfideYinIdentity
+} from './confideYinIdentity.js';
+export {
+  CONFIDE_MENU_LOCATION_REPLY_KEY,
+  formatConfideMenuLocationReply,
+  isConfideMenuLocationAsk,
+  shouldHandleConfideMenuLocation
+} from './confideMenuLocationAsk.js';
+export {
   isConfideKbRetrievalEnabled,
   mayTryConfideProductKnowledge,
   probeProductKnowledgeCatalog,
