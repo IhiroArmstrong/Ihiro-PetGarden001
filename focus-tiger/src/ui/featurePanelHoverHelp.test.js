@@ -665,3 +665,27 @@ test('remounting panel hover help does not nest title rows or extra question mar
     globalThis.document = previous;
   }
 });
+test('touch (hover: none) keeps panel title-bar ? visible and tappable', () => {
+  const block = src.match(/@media \(hover: none\) \{([\s\S]*?)\n    \}/);
+  assert.ok(block, 'expected an @media (hover: none) rule');
+  assert.match(block[1], /FEATURE_PANEL_HOVER_HELP_BTN_CLASS\} \{/);
+  assert.match(block[1], /opacity: 1/);
+  assert.match(block[1], /pointer-events: auto/);
+  // The touch rule comes after the default hidden rule.
+  assert.ok(src.indexOf('pointer-events: none') < src.indexOf('@media (hover: none)'));
+});
+
+test('desktop (hover) keeps default hidden ? revealed by host hover or ? focus-visible', () => {
+  const before = src.slice(0, src.indexOf('@media (hover: none)'));
+  assert.match(before, /opacity: 0/);
+  assert.match(before, /pointer-events: none/);
+  assert.match(
+    before,
+    /FEATURE_PANEL_HOVER_HELP_HOST_CLASS\}:hover \.\$\{FEATURE_PANEL_HOVER_HELP_BTN_CLASS\}/
+  );
+  assert.match(before, /FEATURE_PANEL_HOVER_HELP_BTN_CLASS\}:focus-visible/);
+  // No unconditional always-visible rule outside the touch media query.
+  const outside = src.replace(/@media \(hover: none\) \{[\s\S]*?\n    \}/, '');
+  const visibleDecls = outside.match(/opacity: 1/g) || [];
+  assert.equal(visibleDecls.length, 1);
+});
