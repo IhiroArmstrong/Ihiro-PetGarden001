@@ -926,6 +926,124 @@
       "helpCenterOrder": 45
     },
     {
+      "id": "KB-EDU-0007",
+      "shortAnswerEn": "When many tabs, messages, and tasks pull at once, one quiet stretch of focus can still be enough. Tap Sit with Yin on the home seat, pick a duration that feels honest today (Focus sittings start at 10 minutes), and stay with one object. This is everyday attention practice, not a medical treatment. Yin points to Sit with Yin (KB-FUNC-0001); Yin does not coach steps here.",
+      "keywords": [
+        "quiet desk",
+        "one quiet stretch of focus",
+        "everything calls at once",
+        "数字极简专注",
+        "静かな机",
+        "いまひとつの時間",
+        "先坐下有用吗",
+        "怎么选一段专注"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "start",
+      "helpCenterOrder": -7
+    },
+    {
+      "id": "KB-EDU-0008",
+      "shortAnswerEn": "Between two demanding blocks of work, a one-minute breath is still practice — it resets the body before the next ask. On Idle, tap the left orb for Breath practice and choose a short length (1 minute is fine). It is a pause, not avoiding work. Yin points to Breath practice (KB-FUNC-0011); Yin does not guide breathing here.",
+      "keywords": [
+        "between tasks",
+        "short reset between tasks",
+        "1 minute breath",
+        "工作节奏复位",
+        "つぎのあいだ",
+        "任务之间呼吸",
+        "两件事情中间"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "start",
+      "helpCenterOrder": -6
+    },
+    {
+      "id": "KB-EDU-0009",
+      "shortAnswerEn": "You can sit with one honest question without racing to an answer — meeting it kindly is enough. Open More (⋯) or the drawer → Practice & moments → Sit with a question. It is optional secular inquiry, not a faith practice and not therapy. Yin points to KB-FUNC-0040; Yin does not read the question aloud.",
+      "keywords": [
+        "sit with one honest question",
+        "one question sit",
+        "深度世俗静观",
+        "ひとつの問い",
+        "不为解题坐着",
+        "带着一个问题坐"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "start",
+      "helpCenterOrder": -5
+    },
+    {
+      "id": "KB-EDU-0010",
+      "shortAnswerEn": "When a feeling needs a quiet place, you can share one true line with Yin on this device — private by design on desktop. Open More (⋯) or the drawer → Practice → Thought Drop, or use the listening-ear shortcut on a wide screen when it appears. If on-device listening is still preparing, the app says so honestly instead of pretending. Yin points to KB-FUNC-0010; Yin does not turn this page into a long script.",
+      "keywords": [
+        "tell Yin one line",
+        "quiet to put a feeling",
+        "情绪安顿",
+        "阿寅に一言",
+        "本机倾诉",
+        "只想说一句真的"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "start",
+      "helpCenterOrder": -4
+    },
+    {
+      "id": "KB-EDU-0011",
+      "shortAnswerEn": "Missed days are not failure here. Samatia does not run a streak you must protect — your trail simply waits. Weekly squares and lotus blooms remember time kindly; they are not ranks. When you return, you begin again without shame. Yin explains the idea only; for Where you are details see KB-EDU-0006.",
+      "keywords": [
+        "no streak pressure",
+        "tired of streak",
+        "几天没来算失败吗",
+        "約束はない",
+        "无打卡羞耻",
+        "反连胜",
+        "missed days"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "start",
+      "helpCenterOrder": -3
+    },
+    {
+      "id": "KB-EDU-0012",
+      "shortAnswerEn": "If you want a calm first day, follow what the home seat already offers — no extra homework. How would you like to begin? maps to four gentle paths: mindfulness → Sit with Yin; breath → a short left-orb breath; study-work → a focused stretch for desk work; browse → stay on Idle and explore menus at your pace. Yin points to KB-FUNC-0001 and KB-FUNC-0011; Yin does not add a second onboarding layer here.",
+      "keywords": [
+        "new and simple calm",
+        "how would you like to begin",
+        "四选一",
+        "きょうの始め方",
+        "零负担上手",
+        "今天怎么开始",
+        "cold start four choices"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "start",
+      "helpCenterOrder": -2
+    },
+    {
+      "id": "KB-EDU-0013",
+      "shortAnswerEn": "Samatia is built so ordinary practice can stay on your device — journey notes, sits, and most words are local first. Optional Sign in on the home top bar can copy practice-day snapshots to the cloud if you turn that on; it does not upload everything. Support Yin (tea or membership) keeps the app sustainable without selling your story. Yin points to KB-FUNC-0055 and Help Center data topics; Yin does not promise encrypted clinical records here.",
+      "keywords": [
+        "practice stays on device",
+        "local privacy",
+        "本机隐私",
+        "端末に残す",
+        "可持续支持",
+        "为什么是这个 App",
+        "Why Samatia privacy"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "start",
+      "helpCenterOrder": -1
+    },
+    {
       "id": "HELP-BUY-COLLECTIONS",
       "yinMayRetrieve": false,
       "helpCenterVisible": true,
