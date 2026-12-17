@@ -24,7 +24,7 @@ This table answers: **which product surfaces are live in code right now**, which
 
 > **机器块 · 勿手改**。真源：`src/core/kbLiveEntryRegistry.js`。刷新：`npm run audit:kb-live-entries -- --write`。
 
-**Row count**: 67 (57 menu/ritual · 4 home-ball · 6 hud)
+**Row count**: 69 (57 menu/ritual · 4 home-ball · 8 hud)
 
 | id | surface | proxy | liveStatus | menuPath | labelKeys | catalogKbIds |
 |---|---|---|---|---|---|---|
@@ -36,7 +36,7 @@ This table answers: **which product surfaces are live in code right now**, which
 | `kb-live-ground` | menu | `ground-exercise` | live | ⋯ → Practice → Ground exercise | `GROUND_EXERCISE_MENU_LABEL` | `KB-FUNC-0002` |
 | `kb-live-guided-meditation` | menu | `guided-meditation` | live | ⋯ → Practice → Guided meditation | `GUIDED_MEDITATION_MENU_LABEL` | `KB-EDU-0003` |
 | `kb-live-five-moments` | menu | `five-moments` | live | ⋯ → Practice → Five Moments | `FIVE_MOMENTS_MENU_LABEL` | `KB-FUNC-0019` |
-| `kb-live-honesty` | menu | `honesty` | live | ⋯ → Practice → Honest check-in | `HONESTY_IDLE_ENTRY` | `KB-FUNC-0020` |
+| `kb-live-honesty` | menu | `honesty` | live | ⋯ → Practice & moments → Honesty Check-in | `HONESTY_IDLE_ENTRY` | `KB-FUNC-0020` |
 | `kb-live-journey-log` | menu | `journey-log` | live | ⋯ → Practice → Journey log | `JOURNEY_LOG_MENU_LABEL` | `KB-FUNC-0012` |
 | `kb-live-presence-signals` | menu | `presence-signals` | live | ⋯ → Practice → Presence signals | `PRESENCE_SIGNALS_MENU_LABEL` | `KB-FUNC-0013` |
 | `kb-live-my-practices` | menu | `my-practices` | live | ⋯ Practice · My Practices / 我的练习 | `MY_PRACTICES_MENU_LABEL` | — |
@@ -63,13 +63,13 @@ This table answers: **which product surfaces are live in code right now**, which
 | `kb-live-input-rhythm` | menu | `input-rhythm` | conditional | ⋯ → Preferences → Focus rhythm (Electron) | `INPUT_RHYTHM_MENU_LABEL` | `KB-FUNC-0047` |
 | `kb-live-mindflow-nebula` | menu | `mindflow-nebula` | gated-default-off | ⋯ → Preferences → Mindflow nebula | `MINDFLOW_NEBULA_MENU_LABEL` | — |
 | `kb-live-presence-field` | menu | `presence-field` | live | ⋯ → Preferences → Presence Field | `PRESENCE_FIELD_MENU_LABEL` | `KB-FUNC-0041` |
-| `kb-live-co-practice-contract` | menu | `co-practice-contract` | live | ⋯ → Preferences → How Yin may speak | `CO_PRACTICE_CONTRACT_MENU_LABEL` |  |
+| `kb-live-co-practice-contract` | menu | `co-practice-contract` | live | ⋯ → Preferences → How Yin may speak | `CO_PRACTICE_CONTRACT_MENU_LABEL` | `KB-FUNC-0054` |
 | `kb-live-health-shortcut-log` | menu | `health-shortcut-log` | live | ⋯ → Preferences → Log to Health (Shortcuts) | `HEALTH_SHORTCUT_MENU_LABEL` | `KB-FUNC-0048` |
 | `kb-live-today-direction` | menu | `today-direction` | live | ⋯ → Preferences → Choose today's direction again | `TODAY_DIRECTION_MENU_LABEL` | `KB-FUNC-0029` |
 | `kb-live-sanctuary-nav` | menu | `sanctuary-nav` | gated-default-off | ⋯ → Practice → Navigate sanctuary (wide home compass ball shortcut) | `SANCTUARY_NAV_MENU_LABEL` | `KB-FUNC-0030` |
 | `kb-live-newsletter` | menu | `newsletter` | live | ⋯ → Preferences → Stay in touch | `NEWSLETTER_MENU_LABEL` `NEWSLETTER_MENU_CONFIRMED` | `KB-FUNC-0049` |
 | `kb-live-account` | menu | `account` | conditional | ⋯ → Sign in | `EMAIL_JOURNEY_MENU_SIGN_IN` `EMAIL_JOURNEY_MENU_LABEL` `ACCOUNT_MENU_PLACEHOLDER` `EMAIL_JOURNEY_MENU_STORE_OFF` |  |
-| `kb-live-help-center` | menu | `help-center` | live | ⋯ → Preferences → Help Center | `HELP_CENTER_MENU_LABEL` | `KB-EDU-0001` `KB-EDU-0002` `KB-EDU-0003` `KB-EDU-0004` `KB-EDU-0005` `KB-FUNC-0001` `KB-FUNC-0002` `KB-FUNC-0003` `KB-FUNC-0004` `KB-FUNC-0005` `KB-FUNC-0006` `KB-FUNC-0007` `KB-FUNC-0008` `KB-FUNC-0010` `KB-FUNC-0011` `KB-FUNC-0012` `KB-FUNC-0013` `KB-FUNC-0014` `KB-FUNC-0015` `KB-FUNC-0016` `KB-FUNC-0017` `KB-FUNC-0018` `KB-FUNC-0019` `KB-FUNC-0020` `KB-FUNC-0021` `KB-FUNC-0022` `KB-FUNC-0023` `KB-FUNC-0024` `KB-FUNC-0025` `KB-FUNC-0026` `KB-FUNC-0027` `KB-FUNC-0028` `KB-FUNC-0029` `KB-FUNC-0030` `KB-FUNC-0031` `KB-FUNC-0032` `KB-FUNC-0033` `KB-FUNC-0034` `KB-FUNC-0035` `KB-FUNC-0036` `KB-FUNC-0037` `KB-FUNC-0038` `KB-FUNC-0039` `KB-FUNC-0040` `KB-FUNC-0041` |
+| `kb-live-help-center` | menu | `help-center` | live | ⋯ → Preferences → Help Center | `HELP_CENTER_MENU_LABEL` | `KB-EDU-0001` `KB-EDU-0002` `KB-EDU-0003` `KB-EDU-0004` `KB-EDU-0005` `KB-EDU-0006` `KB-FUNC-0001` `KB-FUNC-0002` `KB-FUNC-0003` `KB-FUNC-0004` `KB-FUNC-0005` `KB-FUNC-0006` `KB-FUNC-0007` `KB-FUNC-0008` `KB-FUNC-0010` `KB-FUNC-0011` `KB-FUNC-0012` `KB-FUNC-0013` `KB-FUNC-0014` `KB-FUNC-0015` `KB-FUNC-0016` `KB-FUNC-0017` `KB-FUNC-0018` `KB-FUNC-0019` `KB-FUNC-0020` `KB-FUNC-0021` `KB-FUNC-0022` `KB-FUNC-0023` `KB-FUNC-0024` `KB-FUNC-0025` `KB-FUNC-0026` `KB-FUNC-0027` `KB-FUNC-0028` `KB-FUNC-0029` `KB-FUNC-0030` `KB-FUNC-0031` `KB-FUNC-0032` `KB-FUNC-0033` `KB-FUNC-0034` `KB-FUNC-0035` `KB-FUNC-0036` `KB-FUNC-0037` `KB-FUNC-0038` `KB-FUNC-0039` `KB-FUNC-0040` `KB-FUNC-0041` |
 | `kb-live-local-backup` | menu | `local-backup` | live | ⋯ → Preferences → Backup & restore | `LOCAL_BACKUP_MENU_LABEL` | `KB-FUNC-0003` `KB-FUNC-0015` |
 | `kb-live-practice-study` | menu | `practice-study` | live | ⋯ → Preferences → Practice Study | `PRACTICE_STUDY_MENU_LABEL` |  |
 | `kb-live-community` | menu | `community` | live | ⋯ → You are not alone → Community | `COMMUNITY_MENU_LABEL` | `KB-FUNC-0031` |
@@ -80,6 +80,8 @@ This table answers: **which product surfaces are live in code right now**, which
 | `kb-live-companion-mode-panel` | hud | — | live | Home · How shall we sit panel | `COMPANION_MODE_TITLE` | `KB-FUNC-0008` |
 | `kb-live-quiet-together-panel` | hud | — | live | ⋯ → You are not alone → Quiet together panel | `QUIET_TOGETHER_PANEL_TITLE` | `KB-FUNC-0027` |
 | `kb-live-focus-circle-panel` | hud | — | live | ⋯ → You are not alone → My circle panel | `FOCUS_CIRCLE_PANEL_TITLE` | `KB-FUNC-0028` |
+| `kb-live-honesty-check-in-panel` | hud | — | live | ⋯ → Practice & moments → Honesty Check-in (duration step) | `HONESTY_FEATURE_TITLE` `HONESTY_DURATION_TITLE` | `KB-FUNC-0020` |
+| `kb-live-co-practice-contract-panel` | hud | — | live | ⋯ → Preferences → 01 · Your Experience → How Yin may speak (panel) | `CO_PRACTICE_CONTRACT_MENU_LABEL` | `KB-FUNC-0054` |
 | `kb-live-archive-seal-ca-01-old-pond` | menu | `contemplative-archive-seal:ca-01-old-pond` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-01) | `CONTEMPLATIVE_ARCHIVE_CA01_MENU_LABEL` |  |
 | `kb-live-archive-seal-ca-02-cherry-blossoms` | menu | `contemplative-archive-seal:ca-02-cherry-blossoms` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-02) | `CONTEMPLATIVE_ARCHIVE_CA02_MENU_LABEL` |  |
 | `kb-live-archive-seal-ca-03-morning-field` | menu | `contemplative-archive-seal:ca-03-morning-field` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-03) | `CONTEMPLATIVE_ARCHIVE_CA03_MENU_LABEL` |  |

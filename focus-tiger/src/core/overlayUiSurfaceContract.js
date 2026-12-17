@@ -282,7 +282,29 @@ export const OVERLAY_UI_SURFACE = Object.freeze([
   glassCard('NewsletterCaptureUI.js'),
   glassCard('PresenceSignalsPanelUI.js'),
   glassCard('PracticeMarksPanelUI.js'),
-  glassCard('CustomRitualsLibraryPanelUI.js'),
+  surface({
+    file: 'CustomRitualsLibraryPanelUI.js',
+    slotRequest: deriveSlot(),
+    zIndexFloor: overlayStack(),
+    mount: 'ui-overlay',
+    mutationFeedback: MUTATION_GAP,
+    e2eOverlap: {
+      mode: 'spec',
+      path: 'e2e/custom-rituals.spec.js',
+      tokens: Object.freeze([
+        'custom-rituals-library-panel',
+        'custom-ritual-playback',
+        '/?product=1'
+      ])
+    },
+    trackerCoverage: Object.freeze({
+      mode: 'token',
+      files: Object.freeze([
+        'docs/tracker-entries/feat-custom-rituals-p1f-overlay-e2e.md'
+      ]),
+      tokens: Object.freeze(['待人工测试'])
+    })
+  }),
   glassCard('LanguagePreferenceUI.js'),
   glassCard('SupportYinModalUI.js'),
   glassCard('TipJarUI.js'),

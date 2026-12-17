@@ -439,6 +439,7 @@ export function syncHomeLayoutV2Phase2(opts) {
   if (v2 && prevSyncOpts && isSameHomeV2Phase2SyncOpts(prevSyncOpts, nextSyncOpts)) {
     captureHomeV2WhereScrollEl(queryHomeV2WhereScrollEl());
     restoreHomeV2WhereScrollEl(queryHomeV2WhereScrollEl());
+    if (showChrome) syncHomeLayoutV2WeekDots(document);
     return;
   }
   lastSyncOpts = nextSyncOpts;
@@ -451,6 +452,7 @@ export function syncHomeLayoutV2Phase2(opts) {
     const leftFast = document.getElementById(HOME_LAYOUT_V2_REGION_IDS.left);
     syncLeftAggregate(leftFast, showToday, opts.aggregate, liveSessionMinutes);
     restoreHomeV2WhereScrollEl(queryHomeV2WhereScrollEl());
+    if (showChrome) syncHomeLayoutV2WeekDots(document);
     return;
   }
   const homeCtasVisible =
@@ -599,6 +601,10 @@ export function syncHomeLayoutV2Phase2AfterHeatmap(heatmap, frame) {
   ].join('~');
   if (frameKey === lastHeatmapPhase2FrameKey) {
     restoreHomeV2WhereScrollEl(queryHomeV2WhereScrollEl());
+    // Weekday labels can land after the frame key settled; mirroring is idempotent.
+    if (isHomeLayoutV2Enabled() && frame.chromeVisible) {
+      syncHomeLayoutV2WeekDots(document);
+    }
     return;
   }
   lastHeatmapPhase2FrameKey = frameKey;

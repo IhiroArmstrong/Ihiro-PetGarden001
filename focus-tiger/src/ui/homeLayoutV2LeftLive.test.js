@@ -350,9 +350,10 @@ describe('Left column original UI chrome', () => {
   });
 
   it('keeps the lotus row off the sitting-minutes hint line', () => {
+    // K-27: track-hint is hidden in v2 Where (progress line already hidden).
     assert.match(
       skeletonSrc,
-      /ft-home-v2-skeleton-left-where[\s\S]*growth-journey-detail__track-hint[\s\S]*width: 100%/
+      /ft-home-v2-skeleton-left-where[\s\S]*growth-journey-detail__track-hint[\s\S]*display: none !important/
     );
     assert.match(
       skeletonSrc,

@@ -36,6 +36,59 @@ import {
   mountFocusCirclePanelHoverHelp,
   registerFocusCirclePanelHoverHelpOpen
 } from './focusCirclePanelHoverHelp.js';
+import {
+  mountHonestyCheckInPanelHoverHelp,
+  registerHonestyCheckInPanelHoverHelpOpen
+} from './honestyCheckInPanelHoverHelp.js';
+import {
+  mountCoPracticeContractPanelHoverHelp,
+  registerCoPracticeContractPanelHoverHelpOpen
+} from './coPracticeContractPanelHoverHelp.js';
+
+/**
+ * Remount title-bar ? on each open / in-panel refresh (no import cycles via panel modules).
+ */
+function wireHonestyAndCoPracticePanelHoverHelpRemounts() {
+  const honestyUi = globalThis.window?.__honestyCheckInUI;
+  if (honestyUi && !honestyUi.__ftPanelHoverHelpPatched) {
+    honestyUi.__ftPanelHoverHelpPatched = true;
+    const showDuration = honestyUi.showDurationChoices.bind(honestyUi);
+    honestyUi.showDurationChoices = () => {
+      showDuration();
+      mountHonestyCheckInPanelHoverHelp(honestyUi);
+    };
+    const refreshHonesty = honestyUi._refreshTexts.bind(honestyUi);
+    honestyUi._refreshTexts = () => {
+      refreshHonesty();
+      if (honestyUi.phase === 'duration') {
+        mountHonestyCheckInPanelHoverHelp(honestyUi);
+      }
+    };
+  }
+  const contractPanel = globalThis.window?.__coPracticeContractPanel;
+  if (contractPanel && !contractPanel.__ftPanelHoverHelpPatched) {
+    contractPanel.__ftPanelHoverHelpPatched = true;
+    const openContract = contractPanel.openPanel.bind(contractPanel);
+    contractPanel.openPanel = () => {
+      openContract();
+      mountCoPracticeContractPanelHoverHelp(contractPanel);
+    };
+    const refreshContract = contractPanel._refreshTexts.bind(contractPanel);
+    contractPanel._refreshTexts = () => {
+      refreshContract();
+      if (contractPanel.isOpen?.()) {
+        mountCoPracticeContractPanelHoverHelp(contractPanel);
+      }
+    };
+    const renderBody = contractPanel._renderBody.bind(contractPanel);
+    contractPanel._renderBody = () => {
+      renderBody();
+      if (contractPanel.isOpen?.()) {
+        mountCoPracticeContractPanelHoverHelp(contractPanel);
+      }
+    };
+  }
+}
 
 /**
  * Remount title-bar ? on each open / in-panel refresh (no import cycles via panel modules).
@@ -159,6 +212,17 @@ export function wireHomeLayoutV2LeftColumnIntegrations(deps) {
     globalThis.window?.__focusCirclePanel?.closePanel?.();
     openHelpArticleAboveOverlays(articleId);
   });
+  registerHonestyCheckInPanelHoverHelpOpen((articleId) => {
+    globalThis.window?.__honestyCheckInUI?.hide?.();
+    openHelpArticleAboveOverlays(articleId);
+  });
+  registerCoPracticeContractPanelHoverHelpOpen((articleId) => {
+    globalThis.window?.__wideIdleMoreMenu?.closeMenu?.();
+    globalThis.window?.__narrowIdleShell?.closeSheet?.();
+    globalThis.window?.__coPracticeContractPanel?.closePanel?.();
+    openHelpArticleAboveOverlays(articleId);
+  });
+  wireHonestyAndCoPracticePanelHoverHelpRemounts();
   wireNotAlonePanelHoverHelpRemounts();
   registerHomeLayoutV2WhereControls({
     beforeActivate() {

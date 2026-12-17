@@ -14,6 +14,7 @@ import {
   markFiveMomentsCompassSeen
 } from '../core/fiveMomentsCompassGate.js';
 import { SELECTABLE_OFFICIAL_SITTING_TEMPLATE_IDS } from '../core/ritualRecipe/officialSittingTemplateSelection.js';
+import { promptLabelKeyForId } from '../core/ritualRecipe/ritualRecipePromptLabels.js';
 import { OVERLAY_OUTSIDE_DISMISS } from '../core/overlaySlotContractRegistry.js';
 import {
   GLASS_BLUR_CSS,
@@ -32,7 +33,7 @@ import {
 } from './overlayBackdrop.js';
 import { Z } from './zIndexLayers.js';
 
-const STYLE_ID = 'five-moments-compass-styles-v5';
+const STYLE_ID = 'five-moments-compass-styles-v6';
 const FADE_MS = OVERLAY_BACKDROP_FADE_MS;
 
 const FOCUS_MINUTE_CHIPS = Object.freeze([10, 15, 25, 45]);
@@ -123,8 +124,14 @@ export class FiveMomentsCompassUI {
     this.sittingTemplatesList.className =
       'five-moments-compass__sitting-templates-list';
     this.sittingTemplatesList.setAttribute('role', 'listbox');
+    this.sittingTemplatesHint = document.createElement('p');
+    this.sittingTemplatesHint.className =
+      'five-moments-compass__sitting-templates-hint';
+    this.sittingTemplatesHint.dataset.testid =
+      'five-moments-sitting-templates-hint';
     this.sittingTemplatesSection.append(
       this.sittingTemplatesLegend,
+      this.sittingTemplatesHint,
       this.sittingTemplatesList
     );
 
@@ -150,8 +157,12 @@ export class FiveMomentsCompassUI {
       this._refreshRecipeEdit();
       this._refreshSittingTemplates();
     });
+    this.recipeEditHint = document.createElement('p');
+    this.recipeEditHint.className = 'five-moments-compass__recipe-edit-hint';
+    this.recipeEditHint.dataset.testid = 'ritual-recipe-edit-hint';
     this.recipeEditSection.append(
       this.recipeEditLegend,
+      this.recipeEditHint,
       this.recipeEditFocusRow,
       this.recipeEditMoments,
       this.recipeEditResetAllBtn
@@ -331,6 +342,7 @@ export class FiveMomentsCompassUI {
     if (!canSelect) return;
 
     this.sittingTemplatesLegend.textContent = t('RITUAL_SITTING_STYLE_LABEL');
+    this.sittingTemplatesHint.textContent = t('RITUAL_SITTING_STYLE_HINT');
     const activeId = this.handlers.getActiveSittingTemplateId?.() ?? null;
     this.sittingTemplatesList.innerHTML = '';
 
@@ -373,6 +385,7 @@ export class FiveMomentsCompassUI {
     if (!canEdit) return;
 
     this.recipeEditLegend.textContent = t('RITUAL_RECIPE_EDIT_LABEL');
+    this.recipeEditHint.textContent = t('RITUAL_RECIPE_EDIT_HINT');
     this.recipeEditResetAllBtn.textContent = t('RITUAL_RECIPE_EDIT_RESET_ALL');
 
     const recipe = this.handlers.getRitualRecipe?.();
@@ -441,7 +454,8 @@ export class FiveMomentsCompassUI {
       for (const pid of promptIds) {
         const opt = document.createElement('option');
         opt.value = pid;
-        opt.textContent = pid;
+        const labelKey = promptLabelKeyForId(pid);
+        opt.textContent = labelKey ? t(labelKey) : pid;
         select.appendChild(opt);
       }
       const current =
@@ -473,6 +487,7 @@ export class FiveMomentsCompassUI {
   _injectStyles() {
     if (document.getElementById(STYLE_ID)) return;
     document.getElementById('five-moments-compass-styles-v1')?.remove();
+    document.getElementById('five-moments-compass-styles-v5')?.remove();
     document.getElementById('five-moments-compass-styles-v2')?.remove();
     const style = document.createElement('style');
     style.id = STYLE_ID;
@@ -561,10 +576,18 @@ export class FiveMomentsCompassUI {
         display: none !important;
       }
       .five-moments-compass__sitting-templates-label {
-        margin: 0 0 8px;
+        margin: 0 0 4px;
         font-size: 0.82rem;
         font-weight: 600;
         opacity: 0.9;
+      }
+      .five-moments-compass__sitting-templates-hint {
+        margin: 0 0 8px;
+        font-size: 0.74rem;
+        line-height: 1.45;
+        opacity: 0.78;
+        white-space: normal;
+        overflow-wrap: anywhere;
       }
       .five-moments-compass__sitting-templates-list {
         display: flex;
@@ -601,10 +624,18 @@ export class FiveMomentsCompassUI {
         display: none !important;
       }
       .five-moments-compass__recipe-edit-label {
-        margin: 12px 0 10px;
+        margin: 12px 0 4px;
         font-size: 0.82rem;
         font-weight: 600;
         opacity: 0.9;
+      }
+      .five-moments-compass__recipe-edit-hint {
+        margin: 0 0 10px;
+        font-size: 0.74rem;
+        line-height: 1.45;
+        opacity: 0.78;
+        white-space: normal;
+        overflow-wrap: anywhere;
       }
       .five-moments-compass__recipe-edit-row {
         display: flex;

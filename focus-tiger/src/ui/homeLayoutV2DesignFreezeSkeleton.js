@@ -255,15 +255,21 @@ function injectDesignFreezeStyles() {
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-center-stage__face {
       flex: 1 1 auto;
       min-height: 0;
-      background: transparent;
-    }
-    body.${HOME_V2_SKELETON_BODY_CLASS} #sprite-stage {
       background: ${HOME_V2_CENTER_FACE_BG};
       border-radius: 20px;
       border: 1px solid rgba(139, 115, 85, 0.22);
       box-shadow:
         inset 0 1px 0 rgba(255, 252, 245, 0.5),
         0 6px 16px rgba(44, 31, 20, 0.05);
+      overflow: hidden;
+      box-sizing: border-box;
+    }
+    /* Face frame on .ft-home-v2-center-stage__face (responsive fix #14). */
+    body.${HOME_V2_SKELETON_BODY_CLASS} #sprite-stage {
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      border-radius: 0;
       box-sizing: border-box;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-center-stage__dock {
@@ -404,9 +410,6 @@ function injectDesignFreezeStyles() {
       .growth-journey-detail__here,
     body.${HOME_V2_SKELETON_BODY_CLASS}
       #ft-home-v2-skeleton-left-where
-      .growth-journey-detail__track-hint,
-    body.${HOME_V2_SKELETON_BODY_CLASS}
-      #ft-home-v2-skeleton-left-where
       .growth-journey-detail__next,
     body.${HOME_V2_SKELETON_BODY_CLASS}
       #ft-home-v2-skeleton-left-where
@@ -418,6 +421,47 @@ function injectDesignFreezeStyles() {
       float: none;
       margin: 0;
       padding: 0;
+    }
+    /* K-27: progress track is hidden in v2 Where embed; hide orphan track-hint too. */
+    body.${HOME_V2_SKELETON_BODY_CLASS}
+      #ft-home-v2-skeleton-left-where
+      .growth-journey-detail__track-hint {
+      display: none !important;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS}
+      #ft-home-v2-skeleton-left-where
+      .growth-journey-detail__next[hidden] {
+      display: none !important;
+    }
+    /* K-27: clearer section hierarchy for goals / notebook / practice paper. */
+    body.${HOME_V2_SKELETON_BODY_CLASS}
+      #ft-home-v2-skeleton-left-where
+      .growth-journey-detail__goals,
+    body.${HOME_V2_SKELETON_BODY_CLASS}
+      #ft-home-v2-skeleton-left-where
+      .growth-journey-detail__notebook,
+    body.${HOME_V2_SKELETON_BODY_CLASS}
+      #ft-home-v2-skeleton-left-where
+      .growth-journey-detail__paper {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(44, 31, 20, 0.16);
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS}
+      #ft-home-v2-skeleton-left-where
+      .growth-journey-detail__goals-title,
+    body.${HOME_V2_SKELETON_BODY_CLASS}
+      #ft-home-v2-skeleton-left-where
+      .growth-journey-detail__notebook-title,
+    body.${HOME_V2_SKELETON_BODY_CLASS}
+      #ft-home-v2-skeleton-left-where
+      .growth-journey-detail__paper-title {
+      margin: 0 0 8px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      line-height: 1.35;
+      color: rgba(44, 31, 20, 0.9);
+      letter-spacing: 0.01em;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS}
       #ft-home-v2-skeleton-left-where
@@ -623,13 +667,27 @@ function injectDesignFreezeStyles() {
       width: 0;
       height: 0;
     }
+    /* F-17: while Rise reflection is mounted, hide idle greeting + Begin Practice
+       so they do not bleed through the semi-transparent reflection card. */
+    body.${HOME_V2_SKELETON_BODY_CLASS}:has(#tiger-reflection-moment) #ft-wide-home-ctas,
+    body.${HOME_V2_SKELETON_BODY_CLASS}:has(#tiger-reflection-moment) #ft-home-idle-greeting,
+    body.${HOME_V2_SKELETON_BODY_CLASS}:has(#tiger-reflection-moment) #ft-home-begin-practice,
+    body.${HOME_V2_BODY_CLASS}:has(#tiger-reflection-moment) #ft-wide-home-ctas,
+    body.${HOME_V2_BODY_CLASS}:has(#tiger-reflection-moment) #ft-home-idle-greeting,
+    body.${HOME_V2_BODY_CLASS}:has(#tiger-reflection-moment) #ft-home-begin-practice {
+      display: none !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+      opacity: 0 !important;
+    }
     /* Beat class display:flex so HTML hidden is real (not painted). */
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-right-row[hidden] {
       display: none !important;
     }
+    /* Centering restored in homeLayoutV2ResponsiveZIndexFix (#15). */
     body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop #session-start-dock,
     body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-tablet #session-start-dock {
-      transform: none !important;
+      /* keep translateX(-50%) — do not force transform:none */
     }
     /* v2 id rules use display:!important; [hidden] on dock must still unpaint Begin Practice. */
     body.${HOME_V2_SKELETON_BODY_CLASS} #session-start-dock[hidden],

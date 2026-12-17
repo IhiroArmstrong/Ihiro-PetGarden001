@@ -59,9 +59,21 @@ function showTipForLi(li, text, doc) {
   tip.hidden = false;
   const rect = li.getBoundingClientRect();
   const margin = 8;
-  tip.style.left = `${Math.max(margin, rect.left + rect.width / 2)}px`;
+  // Measure after paint so translate(-50%) does not clip off the left edge on 375.
+  tip.style.left = '0px';
   tip.style.top = `${Math.max(margin, rect.top - margin)}px`;
   tip.style.transform = 'translate(-50%, -100%)';
+  const tipWidth = tip.getBoundingClientRect?.().width || tip.offsetWidth || 0;
+  const centerX = rect.left + rect.width / 2;
+  const half = Math.max(tipWidth / 2, 0);
+  const minCenter = margin + half;
+  const maxCenter =
+    (typeof window !== 'undefined' ? window.innerWidth : 375) - margin - half;
+  const clampedCenter = Math.min(
+    Math.max(centerX, minCenter),
+    Math.max(minCenter, maxCenter)
+  );
+  tip.style.left = `${clampedCenter}px`;
 }
 
 /**

@@ -284,6 +284,8 @@ UI：Idle 常驻 `#weekly-practice-heatmap`（亮 = `null \|\| >0`）；非 Idle
 |---|---|---|---|
 | `languageOpen` | 是（语言面板开着挡摸头 / 进睡 / 多数场景动画） | **切语问候不得被面板自己挡住**：问候路径须把 `languageOpen` 视为 false（面板即切换入口） | `main.js` `overlayBusyForLocaleGreeting`；`ritualFlowHudWiring.test.js` |
 | `contemplativeInquiryOpen` | 是（T79 练习卡开着挡摸头 / 进睡） | **无例外**。切语问候仍走现网 `overlayBusyForLocaleGreeting`（本卡不改 languageOpen） | `ContemplativeInquiryUI.js`；`overlaySlotContractRegistry.js` CONTEMPLATIVE_INQUIRY |
+| `customRitualsLibraryOpen` | 是（我的练习库 / 编辑器开着挡摸头 / 进睡） | **无例外**。Support FAB / 菜单逃生舱仍可点；不进付款路径 | `CustomRitualsLibraryPanelUI.js`；`OVERLAY_SOURCES.MY_PRACTICES_LIBRARY` |
+| `customRitualOpen` | 是（自定义练习按步播放 HUD 开着挡摸头 / 进睡；对齐 MicroRitual / Guided Meditation） | **无例外**。播放 HUD 用既有玻璃卡层 18，不得 inline 压过 Support 25/26 | `customRitualPlaybackHud.js`；`OVERLAY_SOURCES.CUSTOM_RITUAL` |
 | 其它 `OVERLAY_SOURCE_CONTRACTS` 行 | 按 `readers` / `deriveSceneAnimOverlayBusy` | 无则写「无例外」；新增源时必须填本列 | `overlaySlotContractRegistry.js` |
 
 新增会被算进 `overlayBusy` 的面板时：先补本表一行（含「无例外」或点名不得误伤的交互），再接线。禁止只测「面板能打开」。
@@ -298,6 +300,7 @@ UI：Idle 常驻 `#weekly-practice-heatmap`（亮 = `null \|\| >0`）；非 Idle
 | 进阶仪式 `RitualFlowUI`（Morning / Emotional Reset / Work Transition） | `isBreathing()` | `getElapsedSeconds()` / `getProgress()` | `ritualBreathing` → `overlayBreathing` |
 | 正式 Focus 会话 | `FocusSession` focusing | 会话 elapsed / target | 非 overlay 路径（既有 HUD） |
 | T79 带着问题坐一会儿 | `ContemplativeInquiryUI.isSitting()`（仅非 Focusing，避免叠两套计时） | `getElapsedSeconds()` / `getProgress()` / 5 分钟墙钟 | `inquirySitting` → `overlayBreathing`；HUD `liveClockOverlay: false` 走 T45 静坐画面（藏跳动数字）；`countLiveSessionMinutes: false` 日进度条不计入；**不**写入练习日 / Focus 芯片 |
+| 自定义练习按步播放 | 播放 HUD 自带 breath / silence 步内秒数 | 不驱动左上角 Focusing 走动 | **本刀不接** `overlayBreathing`（对齐 Guided Meditation 课内计时）；overlayBusy 仍走 `customRitualOpen` |
 
 契约锁（源码字符串）：`ritualFlowHudWiring.test.js`。新 breath 流程不得只测面板内圆环，须写明左上角 Focusing + elapsed 仍推进。正式 Focus 会话（T45）**视觉藏** `#hud-time`（**SB-22**），DOM 仍写秒数；微仪式 / RitualFlow overlay 墙钟不套坐图画藏数字。
 

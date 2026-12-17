@@ -1,0 +1,284 @@
+/**
+ * Focus Tiger™ is a product of Twinsology.
+ * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
+ */
+
+/**
+ * Home v2 responsive / z-index / R-41 follow-up overrides.
+ * Kept as a dedicated stylesheet so `main.js` stays line-stable.
+ * Covers: 375 phone collapse, 768 Presence overlap (R-41), Begin Practice wrap,
+ * modal/dock stacking (F-134 / F-139), Thought Drop consent clip, Arrival frame (#14),
+ * session-start-dock centering vs right rail (#15).
+ */
+
+import { Z } from './zIndexLayers.js';
+
+export const HOME_V2_RESPONSIVE_ZINDEX_STYLE_ID =
+  'ft-home-v2-responsive-zindex-r41-styles';
+
+/**
+ * @returns {string}
+ */
+export function homeLayoutV2ResponsiveZIndexCss() {
+  return `    /* —— Phone band —— */
+    body.ft-home-layout-v2.ft-home-v2-phone {
+      --ft-v2-side: 0px;
+      --ft-v2-pad: 12px;
+      --ft-v2-top: calc(var(--ft-v2-topbar-height, 48px) + 8px);
+      --ft-v2-bottom: calc(156px + env(safe-area-inset-bottom, 0px));
+      --ft-v2-center-dock: 88px;
+      --ft-v2-center-edge: 12px;
+      --ft-v2-center-w: calc(100vw - 24px);
+      --ft-v2-center-stage-h: calc(100vh - var(--ft-v2-top) - var(--ft-v2-bottom));
+    }
+    body.ft-home-layout-v2.ft-home-v2-phone #ft-home-v2-left {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      top: calc(var(--ft-v2-top) + 44px);
+      width: auto;
+      max-height: min(28vh, 210px);
+      overflow: auto;
+      z-index: ${Z.CLUSTER};
+      gap: 8px;
+    }
+    body.ft-home-layout-v2.ft-home-v2-phone #ft-home-v2-skeleton-left-where {
+      flex: 1 1 auto;
+      min-height: 96px;
+    }
+    body.ft-home-layout-v2.ft-home-v2-phone
+      #ft-home-v2-skeleton-left-where
+      .ft-home-v2-design-card__body {
+      min-height: 56px;
+      flex: 1 1 auto;
+      overflow-y: auto;
+    }
+    body.ft-home-layout-v2.ft-home-v2-phone #ft-home-v2-right {
+      display: none !important;
+      pointer-events: none !important;
+      visibility: hidden !important;
+    }
+    body.ft-home-layout-v2.ft-home-v2-phone #ft-home-v2-center-stage {
+      position: fixed !important;
+      left: 16px !important;
+      right: 16px !important;
+      top: calc(var(--ft-v2-top) + min(26vh, 190px) + 48px) !important;
+      bottom: calc(var(--ft-v2-bottom) + 130px) !important;
+      width: auto !important;
+      height: auto !important;
+      z-index: ${Z.LOCAL} !important;
+      overflow: hidden !important;
+    }
+    body.ft-home-layout-v2.ft-home-v2-phone #sprite-stage {
+      top: calc(var(--ft-v2-top) + min(26vh, 190px) + 56px) !important;
+      left: 36px !important;
+      right: 36px !important;
+      bottom: calc(var(--ft-v2-bottom) + 170px) !important;
+      width: auto !important;
+      height: auto !important;
+      max-height: min(24vh, 180px) !important;
+      min-width: 110px !important;
+      min-height: 110px !important;
+    }
+    body.ft-home-layout-v2.ft-home-v2-phone .ft-home-v2-center-stage__face {
+      position: absolute !important;
+      inset: 8px !important;
+      flex: none !important;
+      height: auto !important;
+    }
+    body.ft-home-layout-v2.ft-home-v2-phone #ft-narrow-home-ctas {
+      bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+      z-index: ${Z.DOCK} !important;
+    }
+    body.ft-home-layout-v2.ft-home-v2-phone #ft-narrow-home-begin-practice {
+      position: fixed !important;
+      left: 50% !important;
+      transform: translateX(-50%) !important;
+      bottom: calc(188px + env(safe-area-inset-bottom, 0px)) !important;
+      z-index: ${Z.DOCK} !important;
+      white-space: nowrap !important;
+    }
+    body.ft-home-layout-v2.ft-home-v2-phone #ft-narrow-home-idle-greeting {
+      position: fixed !important;
+      left: 12px !important;
+      right: 12px !important;
+      bottom: calc(240px + env(safe-area-inset-bottom, 0px)) !important;
+      text-align: center !important;
+      z-index: ${Z.DOCK} !important;
+    }
+    body.ft-home-layout-v2.ft-home-v2-phone #ft-home-v2-journey:not([hidden]) {
+      bottom: max(8px, env(safe-area-inset-bottom, 0px)) !important;
+      z-index: ${Z.CLUSTER} !important;
+      max-height: 72px !important;
+    }
+    body.ft-home-layout-v2.ft-home-v2-phone #ft-home-v2-skeleton-topbar,
+    body.ft-home-layout-v2.ft-home-v2-phone [data-testid='ft-home-v2-topbar-expand-group'],
+    body.ft-home-layout-v2.ft-home-v2-phone [data-testid='ft-home-v2-topbar-toggle'] {
+      position: relative;
+      z-index: ${Z.NARROW_STAGE} !important;
+      pointer-events: auto !important;
+    }
+    body.ft-home-layout-v2.ft-home-v2-phone .ft-narrow-action-bar {
+      z-index: ${Z.DRAWER_ABOVE_SHEET} !important;
+    }
+    body.ft-home-layout-v2.ft-home-v2-phone .ft-narrow-action-bar__center {
+      pointer-events: none !important;
+    }
+    body.ft-home-layout-v2.ft-home-v2-desktop .quiet-together-lanterns,
+    body.ft-home-layout-v2.ft-home-v2-tablet .quiet-together-lanterns {
+      left: 50% !important;
+      right: auto !important;
+      transform: translateX(-50%) !important;
+      bottom: calc(var(--ft-v2-bottom, 88px) + 108px) !important;
+      top: auto !important;
+      align-items: center !important;
+      max-width: min(260px, calc(var(--ft-v2-center-w, 40vw) - 16px)) !important;
+      z-index: ${Z.FX} !important;
+    }
+    body.ft-home-layout-v2.ft-home-v2-phone .quiet-together-lanterns {
+      left: 50% !important;
+      transform: translateX(-50%) !important;
+      bottom: calc(var(--ft-v2-bottom, 156px) + 8px) !important;
+      max-width: min(240px, 70vw) !important;
+      z-index: ${Z.FX} !important;
+    }
+    body.ft-home-v2-design-freeze #ft-home-begin-practice {
+      white-space: nowrap !important;
+      width: max(148px, calc(var(--ft-v2-center-w, 320px) * 0.359)) !important;
+      min-width: 148px !important;
+      padding: 0 18px !important;
+    }
+    body.ft-home-v2-design-freeze #ft-home-v2-skeleton-left-where {
+      overflow: visible !important;
+    }
+    body.ft-home-v2-design-freeze #ft-home-v2-skeleton-left-where .ft-home-v2-design-card__title-row,
+    body.ft-home-v2-design-freeze #ft-home-v2-skeleton-left-today .ft-home-v2-design-card__title-row {
+      flex: 0 0 auto !important;
+      min-height: 1.4em !important;
+      min-width: 0;
+      width: 100%;
+      align-items: flex-start !important;
+      overflow: visible !important;
+    }
+    body.ft-home-v2-design-freeze #ft-home-v2-skeleton-left-where .ft-home-v2-design-card__title {
+      flex: 0 0 auto !important;
+      overflow: visible !important;
+      line-height: 1.4 !important;
+      padding-top: 2px;
+      padding-right: 96px;
+      box-sizing: border-box;
+      max-width: 100%;
+      white-space: normal;
+      word-break: break-word;
+      min-height: 1.4em !important;
+    }
+    body.ft-home-v2-design-freeze #ft-home-v2-skeleton-left-today .ft-home-v2-design-card__title {
+      flex: 0 0 auto !important;
+      overflow: visible !important;
+      line-height: 1.4 !important;
+      min-height: 1.4em !important;
+    }
+    body.ft-home-v2-design-freeze.ft-home-v2-tablet #ft-home-v2-skeleton-left-where .ft-home-v2-design-card__title {
+      font-size: 0.64rem !important;
+      letter-spacing: 0.04em !important;
+      padding-right: 96px;
+    }
+    body.ft-home-v2-design-freeze.ft-home-v2-tablet #ft-home-v2-skeleton-left-where .ft-home-v2-where-head {
+      top: 8px;
+      right: 10px;
+      gap: 4px;
+      max-width: 48%;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    body.ft-home-v2-design-freeze.ft-home-v2-tablet #ft-home-v2-skeleton-left-where .ft-home-v2-where-help,
+    body.ft-home-v2-design-freeze.ft-home-v2-tablet #ft-home-v2-skeleton-left-where .ft-home-v2-where-compass {
+      width: 34px;
+      height: 34px;
+      font-size: 14px;
+    }
+    body.ft-home-v2-design-freeze.ft-home-v2-desktop .ft-home-v2-center-stage__face,
+    body.ft-home-v2-design-freeze.ft-home-v2-tablet .ft-home-v2-center-stage__face {
+      position: absolute !important;
+      flex: none !important;
+      top: calc(var(--ft-v2-center-w) * 0.032) !important;
+      left: calc(var(--ft-v2-center-w) * 0.032) !important;
+      right: calc(var(--ft-v2-center-w) * 0.032) !important;
+      height: calc(
+        var(--ft-v2-center-stage-h) * 0.794 - var(--ft-v2-center-w) * 0.032
+      ) !important;
+      min-height: 0 !important;
+      box-sizing: border-box !important;
+    }
+    body.ft-home-v2-design-freeze.ft-home-v2-desktop .ft-home-v2-center-stage__dock,
+    body.ft-home-v2-design-freeze.ft-home-v2-tablet .ft-home-v2-center-stage__dock {
+      flex: 0 0 0 !important;
+      min-height: 0 !important;
+      height: 0 !important;
+      overflow: hidden !important;
+    }
+    body.ft-home-v2-design-freeze #sprite-stage {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      border-radius: 0 !important;
+    }
+    body.ft-home-v2-design-freeze.ft-home-v2-desktop #session-start-dock,
+    body.ft-home-v2-design-freeze.ft-home-v2-tablet #session-start-dock {
+      left: calc(
+        var(--ft-v2-center-edge) +
+          (var(--ft-v2-center-w) - min(400px, calc(var(--ft-v2-center-w) - 24px))) / 2
+      ) !important;
+      right: auto !important;
+      transform: none !important;
+      width: min(400px, calc(var(--ft-v2-center-w, 50vw) - 24px)) !important;
+      max-width: calc(var(--ft-v2-center-w, 50vw) - 16px) !important;
+      z-index: ${Z.DOCK} !important;
+    }
+    body:has(#onboarding-privacy-sheet:not([hidden])) #ft-narrow-home-ctas,
+    body:has(#onboarding-privacy-sheet:not([hidden])) #ft-narrow-home-begin-practice,
+    body:has(#onboarding-privacy-sheet:not([hidden])) #ft-narrow-home-idle-greeting,
+    body:has(#onboarding-privacy-sheet:not([hidden])) #ft-home-begin-practice,
+    body:has(#onboarding-privacy-sheet:not([hidden])) #ft-home-idle-greeting,
+    body:has(#tiger-reflection-moment:not([hidden])) #ft-narrow-home-ctas,
+    body:has(#tiger-reflection-moment:not([hidden])) #ft-narrow-home-begin-practice,
+    body:has(#tiger-reflection-moment:not([hidden])) #ft-narrow-home-idle-greeting,
+    body:has(#tiger-reflection-moment:not([hidden])) #ft-home-begin-practice,
+    body:has(#tiger-reflection-moment:not([hidden])) #ft-home-idle-greeting,
+    body:has(#tiger-reflection-moment.is-visible) #ft-home-begin-practice,
+    body:has(#tiger-reflection-moment.is-visible) #ft-home-idle-greeting {
+      visibility: hidden !important;
+      pointer-events: none !important;
+      opacity: 0 !important;
+    }
+    body.ft-home-layout-v2 #onboarding-privacy-sheet {
+      z-index: ${Z.NARROW_STAGE} !important;
+    }
+    body.ft-home-layout-v2 #tiger-reflection-moment {
+      z-index: ${Z.GLASS_CARD_FRONT} !important;
+    }
+    body.ft-home-layout-v2 .confide-to-yin {
+      max-height: calc(100dvh - 48px) !important;
+      overflow-x: hidden !important;
+      overflow-y: auto !important;
+    }
+    body.ft-home-layout-v2 .confide-to-yin__chat-consent[hidden],
+    body.ft-home-layout-v2 .confide-to-yin__memory-consent[hidden] {
+      display: none !important;
+    }
+`;
+}
+
+/**
+ * @returns {void}
+ */
+export function injectHomeLayoutV2ResponsiveZIndexFix() {
+  if (typeof document === 'undefined') return;
+  let style = document.getElementById(HOME_V2_RESPONSIVE_ZINDEX_STYLE_ID);
+  if (!style) {
+    style = document.createElement('style');
+    style.id = HOME_V2_RESPONSIVE_ZINDEX_STYLE_ID;
+    document.head.appendChild(style);
+  }
+  style.textContent = homeLayoutV2ResponsiveZIndexCss();
+}

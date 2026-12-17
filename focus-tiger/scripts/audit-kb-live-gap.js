@@ -117,7 +117,10 @@ export const KB_CANONICAL_LIVE_APPROVED_MAP = Object.freeze({
   'kb-live-home-v2-calm-card': Object.freeze(['KB-FUNC-0053']),
   'kb-live-companion-mode-panel': Object.freeze(['KB-FUNC-0008']),
   'kb-live-quiet-together-panel': Object.freeze(['KB-FUNC-0027']),
-  'kb-live-focus-circle-panel': Object.freeze(['KB-FUNC-0028'])
+  'kb-live-focus-circle-panel': Object.freeze(['KB-FUNC-0028']),
+  'kb-live-honesty-check-in-panel': Object.freeze(['KB-FUNC-0020']),
+  'kb-live-co-practice-contract-panel': Object.freeze(['KB-FUNC-0054']),
+  'kb-live-co-practice-contract': Object.freeze(['KB-FUNC-0054'])
 });
 
 /** Approved catalog rows with no dedicated live surface (behavior / platform / concept facts). */
@@ -131,6 +134,7 @@ export const KB_CROSS_CUTTING_APPROVED_IDS = Object.freeze([
   'KB-EDU-0003',
   'KB-EDU-0004',
   'KB-EDU-0005',
+  'KB-EDU-0006',
   'KB-FUNC-0035',
   'KB-FUNC-0036',
   'KB-FUNC-0038',
