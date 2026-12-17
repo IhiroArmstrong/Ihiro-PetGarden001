@@ -179,6 +179,24 @@ export function appendGrowthJournalEntry(storage, entry) {
  * @param {unknown} storage
  * @returns {GrowthJournalState}
  */
+/**
+ * Read-only Daily noticing diary rows (source === 'diary'), newest first.
+ * Does not change save policy or storage key.
+ * @param {unknown} [storage]
+ * @returns {GrowthJournalEntry[]}
+ */
+export function listLocalDiaryEntries(storage) {
+  const entries = readGrowthJournalState(storage).entries.filter(
+    (row) => row.source === 'diary'
+  );
+  return entries
+    .slice()
+    .sort((a, b) => {
+      if (a.at === b.at) return 0;
+      return a.at < b.at ? 1 : -1;
+    });
+}
+
 export function clearGrowthJournalEntries(storage) {
   const empty = { entries: [] };
   const store = resolveStorage(storage);

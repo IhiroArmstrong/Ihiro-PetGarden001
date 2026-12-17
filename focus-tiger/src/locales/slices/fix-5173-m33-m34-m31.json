@@ -1,0 +1,14 @@
+{
+  "en": {
+    "DAILY_NOTICING_NOTES_TITLE": "Daily noticing notes",
+    "DAILY_NOTICING_NOTES_EMPTY": "No Daily noticing notes yet. They stay on this device."
+  },
+  "zh": {
+    "DAILY_NOTICING_NOTES_TITLE": "每日觉察记录",
+    "DAILY_NOTICING_NOTES_EMPTY": "还没有每日觉察记录。它们只会留在这台设备上。"
+  },
+  "ja": {
+    "DAILY_NOTICING_NOTES_TITLE": "日々の気づきメモ",
+    "DAILY_NOTICING_NOTES_EMPTY": "まだ日々の気づきメモはありません。この端末にだけ残ります。"
+  }
+}

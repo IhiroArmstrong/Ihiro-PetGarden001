@@ -17,6 +17,7 @@ import {
   appendGrowthJournalEntry,
   clearGrowthJournalEntries,
   considerGrowthJournalAfterSend,
+  listLocalDiaryEntries,
   readGrowthJournalConsent,
   readGrowthJournalState,
   shouldWriteGrowthJournal,
@@ -132,5 +133,32 @@ describe('T106 growth journal', () => {
     const ui = readFileSync(join(here, '../../ui/ConfideToYinUI.js'), 'utf8');
     assert.match(ui, /rememberLocalSentence/);
     assert.match(ui, /confide-growth-journal-keep/);
+  });
+});
+
+describe('listLocalDiaryEntries (M-31)', () => {
+  it('filters diary source and sorts newest first without mutating save policy', () => {
+    const storage = memoryStorage();
+    appendGrowthJournalEntry(storage, {
+      text: 'a',
+      source: 'diary',
+      at: '2026-12-01T00:00:00.000Z'
+    });
+    appendGrowthJournalEntry(storage, {
+      text: 'b',
+      source: 'thought-drop',
+      at: '2026-12-02T00:00:00.000Z'
+    });
+    appendGrowthJournalEntry(storage, {
+      text: 'c',
+      source: 'diary',
+      at: '2026-12-03T00:00:00.000Z'
+    });
+    const rows = listLocalDiaryEntries(storage);
+    assert.deepEqual(
+      rows.map((r) => r.text),
+      ['c', 'a']
+    );
+    assert.equal(readGrowthJournalState(storage).entries.length, 3);
   });
 });
