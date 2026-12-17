@@ -11,6 +11,7 @@ import {
   SKIP_ENV_SMOKE,
   PRE_PUSH_E2E_MODE_ENV,
   EMPTY_PUSH_FILES_REASON_ZH,
+  EMPTY_PUSH_FILES_STARTUP_REASON_ZH,
   PRE_PUSH_RESOLVE_SKIP_REASON_ZH,
   isDocsOnlyPath,
   shouldSkipStartupSmoke,
@@ -287,27 +288,33 @@ describe('pre-push startup smoke (A5 / R4)', () => {
     assert.equal(code, 1)
   })
 
-  it('runs full smoke when stdin is empty (unknown file list)', async () => {
-    let ran = false
+  it('runs startup fallback when stdin is empty in changed mode', async () => {
+    /** @type {string[]} */
+    const mappedSpecs = []
     const logs = []
     const code = await main({
-      env: {},
+      env: { [PRE_PUSH_E2E_MODE_ENV]: 'changed' },
       readInput: async () => '',
       ensurePreviewPort: passPort,
       acquireE2eLock: noOpLock,
-      runSmoke: () => {
-        ran = true
+      runMappedChanged: (spec) => {
+        mappedSpecs.push(spec)
         return { ok: true, status: 0 }
+      },
+      runSmoke: () => {
+        throw new Error('full smoke must not run when stdin is empty in changed mode')
       },
       log: { error: (m) => logs.push(m) }
     })
     assert.equal(code, 0)
-    assert.equal(ran, true)
-    assert.match(logs.join('\n'), new RegExp(EMPTY_PUSH_FILES_REASON_ZH))
+    assert.deepEqual(mappedSpecs, [PRE_PUSH_STARTUP_FALLBACK_SPEC])
+    assert.match(logs.join('\n'), new RegExp(EMPTY_PUSH_FILES_STARTUP_REASON_ZH))
+    assert.match(logs.join('\n'), new RegExp(PRE_PUSH_STARTUP_FALLBACK_NOTE_ZH))
   })
 
-  it('runs full smoke when collectPushedFiles returns an empty list', async () => {
-    let ran = false
+  it('runs startup fallback when collectPushedFiles returns an empty list in changed mode', async () => {
+    /** @type {string[]} */
+    const mappedSpecs = []
     const logs = []
     const code = await main({
       env: {},
@@ -315,9 +322,35 @@ describe('pre-push startup smoke (A5 / R4)', () => {
       runGit: () => ({ ok: true, stdout: '' }),
       ensurePreviewPort: passPort,
       acquireE2eLock: noOpLock,
+      runMappedChanged: (spec) => {
+        mappedSpecs.push(spec)
+        return { ok: true, status: 0 }
+      },
+      runSmoke: () => {
+        throw new Error('full smoke must not run on empty file list in changed mode')
+      },
+      log: { error: (m) => logs.push(m) }
+    })
+    assert.equal(code, 0)
+    assert.deepEqual(mappedSpecs, [PRE_PUSH_STARTUP_FALLBACK_SPEC])
+    assert.match(logs.join('\n'), new RegExp(EMPTY_PUSH_FILES_STARTUP_REASON_ZH))
+    assert.match(logs.join('\n'), new RegExp(PRE_PUSH_STARTUP_FALLBACK_NOTE_ZH))
+  })
+
+  it('runs full smoke when stdin is empty in explicit smoke mode', async () => {
+    let ran = false
+    const logs = []
+    const code = await main({
+      env: { [PRE_PUSH_E2E_MODE_ENV]: 'smoke' },
+      readInput: async () => '',
+      ensurePreviewPort: passPort,
+      acquireE2eLock: noOpLock,
       runSmoke: () => {
         ran = true
         return { ok: true, status: 0 }
+      },
+      runMappedChanged: () => {
+        throw new Error('mapped changed must not run in explicit smoke mode')
       },
       log: { error: (m) => logs.push(m) }
     })
