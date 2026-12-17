@@ -6,7 +6,8 @@
 /**
  * Read-only practice aggregate — SSOT for cumulative unlock / reporting reads.
  *
- * **Write side** stays on `main.js` `onPracticeDay` + `completeMicroRitual`.
+ * **Write side** stays on `main.js` `onPracticeDay` + `completeMicroRitual`
+ * + custom-ritual `applyCustomRitualCompletion`.
  * **Read side** should migrate here instead of picking Journey / practice-days /
  * lotus independently (see `docs/practice-aggregate-registry.md`).
  *
@@ -32,7 +33,8 @@ export const PRACTICE_BASELINE_SOURCE_IDS = Object.freeze([
   'sit-timed',
   'honesty-checkin',
   'breath-micro-ritual',
-  'guided-meditation'
+  'guided-meditation',
+  'custom-ritual'
 ]);
 
 /**

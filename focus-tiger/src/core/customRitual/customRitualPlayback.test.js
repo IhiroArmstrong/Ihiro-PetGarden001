@@ -232,16 +232,20 @@ test('playback hides the idle start dock and restores it after leave', () => {
   }
 });
 
-test('P1c playback does not write practice aggregate or ritual-recipe storage', () => {
+test('sequencer does not write practice aggregate or ritual-recipe storage', () => {
   const src = readFileSync(join(here, 'customRitualPlayback.js'), 'utf8');
+  assert.doesNotMatch(src, /practiceAggregate/);
+  assert.doesNotMatch(src, /onPracticeDay/);
+  assert.doesNotMatch(src, /ritual-recipe\.v1/);
+  assert.doesNotMatch(src, /completeMicroRitual/);
+});
+
+test('controller completes through shared custom-ritual write hook', () => {
   const controller = readFileSync(
     join(here, 'customRitualPlaybackController.js'),
     'utf8'
   );
-  for (const text of [src, controller]) {
-    assert.doesNotMatch(text, /practiceAggregate/);
-    assert.doesNotMatch(text, /onPracticeDay/);
-    assert.doesNotMatch(text, /ritual-recipe\.v1/);
-    assert.doesNotMatch(text, /completeMicroRitual/);
-  }
+  assert.match(controller, /applyCustomRitualCompletion/);
+  assert.doesNotMatch(controller, /ritual-recipe\.v1/);
+  assert.doesNotMatch(controller, /completeMicroRitual/);
 });

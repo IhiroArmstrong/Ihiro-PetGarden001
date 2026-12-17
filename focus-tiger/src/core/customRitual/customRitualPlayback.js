@@ -5,7 +5,7 @@
 
 /**
  * P1c sequencer: run a saved custom ritual in order.
- * Does not write practice aggregate, minutes, or overlay sources.
+ * Completion writes live in customRitualCompletion.js (P1d); this file does not.
  */
 
 export const CUSTOM_RITUAL_START_REJECT = Object.freeze({

@@ -34,6 +34,22 @@ export function getCustomRitualsLibraryPanelUI(
       hud,
       onFinished: () => {
         customRitualsLibraryPanelUI?.open();
+      },
+      get dailyCompletionStore() {
+        return globalThis.window?.__dailyCompletionStore;
+      },
+      get practiceDaysStore() {
+        return globalThis.window?.__practiceDaysStore;
+      },
+      get lotusPondStore() {
+        return globalThis.window?.__lotusPondStore;
+      },
+      get storage() {
+        try {
+          return globalThis.localStorage ?? null;
+        } catch {
+          return null;
+        }
       }
     });
     customRitualsLibraryPanelUI = new CustomRitualsLibraryPanelWithPlayback(

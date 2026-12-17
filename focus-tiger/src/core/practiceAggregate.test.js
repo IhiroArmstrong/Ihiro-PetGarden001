@@ -38,7 +38,8 @@ describe('practiceAggregate', () => {
       'sit-timed',
       'honesty-checkin',
       'breath-micro-ritual',
-      'guided-meditation'
+      'guided-meditation',
+      'custom-ritual'
     ]);
   });
 
