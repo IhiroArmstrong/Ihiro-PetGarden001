@@ -23,6 +23,16 @@ import {
   mountQuietTogetherPanelHoverHelp,
   registerQuietTogetherPanelHoverHelpOpen
 } from './quietTogetherPanelHoverHelp.js';
+import {
+  HONESTY_CHECK_IN_PANEL_HELP_ARTICLE_ID,
+  mountHonestyCheckInPanelHoverHelp,
+  registerHonestyCheckInPanelHoverHelpOpen
+} from './honestyCheckInPanelHoverHelp.js';
+import {
+  CO_PRACTICE_CONTRACT_PANEL_HELP_ARTICLE_ID,
+  mountCoPracticeContractPanelHoverHelp,
+  registerCoPracticeContractPanelHoverHelpOpen
+} from './coPracticeContractPanelHoverHelp.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = readFileSync(join(here, 'featurePanelHoverHelp.js'), 'utf8');
@@ -390,6 +400,118 @@ test('homeLayoutV2LeftWire closes quiet together and focus circle before help', 
   assert.match(wireSrc, /registerFocusCirclePanelHoverHelpOpen/);
   assert.match(wireSrc, /__focusCirclePanel\?\.closePanel/);
   assert.match(wireSrc, /wireNotAlonePanelHoverHelpRemounts/);
+  assert.match(wireSrc, /registerHonestyCheckInPanelHoverHelpOpen/);
+  assert.match(wireSrc, /__honestyCheckInUI\?\.hide/);
+  assert.match(wireSrc, /registerCoPracticeContractPanelHoverHelpOpen/);
+  assert.match(wireSrc, /__wideIdleMoreMenu\?\.closeMenu/);
+  assert.match(wireSrc, /__narrowIdleShell\?\.closeSheet/);
+  assert.match(wireSrc, /__coPracticeContractPanel\?\.closePanel/);
+  assert.match(wireSrc, /wireHonestyAndCoPracticePanelHoverHelpRemounts/);
+});
+
+test('honesty check-in hover help mounts only on duration phase', () => {
+  const previous = globalThis.document;
+  const { document, host } = makeOverlayPanelDom({
+    hostId: 'honesty-check-in',
+    titleId: 'honesty-title',
+    titleClass: 'honesty-check-in__title'
+  });
+  globalThis.document = document;
+  registerHonestyCheckInPanelHoverHelpOpen(() => {});
+  const ui = { root: host, phase: 'breath' };
+  try {
+    assert.equal(mountHonestyCheckInPanelHoverHelp(ui, document), null);
+    ui.phase = 'duration';
+    mountHonestyCheckInPanelHoverHelp(ui, document);
+    mountHonestyCheckInPanelHoverHelp(ui, document);
+    const buttons = host.querySelectorAll(
+      '[data-testid=panel-hover-help-honesty-check-in]'
+    );
+    assert.equal(buttons.length, 1);
+    assert.equal(buttons[0].dataset.articleId, HONESTY_CHECK_IN_PANEL_HELP_ARTICLE_ID);
+  } finally {
+    registerHonestyCheckInPanelHoverHelpOpen(null);
+    globalThis.document = previous;
+  }
+});
+
+test('honesty check-in hover help invokes registered open handler', () => {
+  const previous = globalThis.document;
+  const { document, host, title } = makeOverlayPanelDom({
+    hostId: 'honesty-check-in',
+    titleId: 'honesty-title',
+    titleClass: 'honesty-check-in__title'
+  });
+  globalThis.document = document;
+  const opened = [];
+  registerHonestyCheckInPanelHoverHelpOpen((id) => opened.push(id));
+  try {
+    mountHonestyCheckInPanelHoverHelp(
+      { root: host, phase: 'duration', titleEl: title },
+      document
+    );
+    const btn = host.querySelector(
+      '[data-testid=panel-hover-help-honesty-check-in]'
+    );
+    assert.ok(btn);
+    btn.click?.();
+    assert.deepEqual(opened, [HONESTY_CHECK_IN_PANEL_HELP_ARTICLE_ID]);
+  } finally {
+    registerHonestyCheckInPanelHoverHelpOpen(null);
+    globalThis.document = previous;
+  }
+});
+
+test('co-practice contract panel corner hover help remounts once', () => {
+  const previous = globalThis.document;
+  const { document, host } = makeOverlayPanelDom({
+    hostId: 'co-practice-contract-panel',
+    titleId: 'co-practice-contract-panel-title',
+    titleClass: 'co-practice-contract-panel__title'
+  });
+  globalThis.document = document;
+  registerCoPracticeContractPanelHoverHelpOpen(() => {});
+  const panel = { root: host };
+  try {
+    for (let i = 0; i < 8; i += 1) {
+      mountCoPracticeContractPanelHoverHelp(panel, document);
+    }
+    const buttons = host.querySelectorAll(
+      '[data-testid=panel-hover-help-co-practice-contract-panel]'
+    );
+    assert.equal(buttons.length, 1);
+    assert.equal(
+      buttons[0].dataset.articleId,
+      CO_PRACTICE_CONTRACT_PANEL_HELP_ARTICLE_ID
+    );
+  } finally {
+    registerCoPracticeContractPanelHoverHelpOpen(null);
+    globalThis.document = previous;
+  }
+});
+
+test('co-practice contract hover help invokes registered open handler', () => {
+  const previous = globalThis.document;
+  const { document, host } = makeOverlayPanelDom({
+    hostId: 'co-practice-contract-panel',
+    titleId: 'co-practice-contract-panel-title',
+    titleClass: 'co-practice-contract-panel__title'
+  });
+  globalThis.document = document;
+  const opened = [];
+  registerCoPracticeContractPanelHoverHelpOpen((id) => opened.push(id));
+  try {
+    mountCoPracticeContractPanelHoverHelp({ root: host }, document);
+    const btn = host.querySelector(
+      '[data-testid=panel-hover-help-co-practice-contract-panel]'
+    );
+    assert.ok(btn);
+    btn.click?.();
+    assert.deepEqual(opened, [CO_PRACTICE_CONTRACT_PANEL_HELP_ARTICLE_ID]);
+  } finally {
+    registerCoPracticeContractPanelHoverHelpOpen(null);
+    globalThis.document = previous;
+  }
 });
 
 test('remounting panel hover help does not nest title rows or extra question marks', () => {
