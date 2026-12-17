@@ -430,6 +430,69 @@ function ensureTopBarStyles() {
     body.ft-home-layout-v2 #ft-wide-more-menu [data-testid="idle-account-email-restore"] {
       display: none !important;
     }
+    /*
+     * Phone band: the narrow idle shell (z NARROW_SHELL) paints over the v2 top bar,
+     * so the expand toggle could not be reached. Lift the bar above that shell.
+     */
+    body.ft-home-layout-v2.ft-home-v2-phone #${HOME_V2_TOPBAR_ID} {
+      z-index: ${Z.NARROW_STAGE};
+    }
+    body.ft-home-layout-v2.ft-home-v2-phone #${HOME_V2_TOPBAR_ID} .ft-home-v2-topbar__brand,
+    body.ft-home-layout-v2.ft-home-v2-phone #${HOME_V2_TOPBAR_ID} .ft-home-v2-topbar__tools,
+    body.ft-home-layout-v2.ft-home-v2-phone #${HOME_V2_TOPBAR_ID} button {
+      pointer-events: auto;
+    }
+    /*
+     * Narrow expanded top bar: the expand group grows left past the brand and
+     * covers "Samatia". Keep brand + toggle + persist chips on row 1 and move
+     * the expanded chips to their own row 2, so nothing overlaps.
+     */
+    @media (max-width: 560px) {
+      body.ft-home-layout-v2.ft-home-v2-topbar-expanded #${HOME_V2_TOPBAR_ID} {
+        height: auto;
+        max-height: none;
+        min-height: calc(var(--ft-v2-topbar-height) + 40px);
+        align-items: flex-start;
+        flex-wrap: nowrap;
+        padding-bottom: 8px;
+      }
+      body.ft-home-layout-v2.ft-home-v2-topbar-expanded #${HOME_V2_TOPBAR_ID} .ft-home-v2-topbar__brand {
+        height: var(--ft-v2-topbar-height);
+      }
+      body.ft-home-layout-v2.ft-home-v2-topbar-expanded #${HOME_V2_TOPBAR_ID} .ft-home-v2-topbar__tools {
+        position: static;
+        display: flex;
+        flex: 1 1 0;
+        min-width: 0;
+        height: auto;
+        margin-left: auto;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        align-items: center;
+        row-gap: 6px;
+      }
+      body.ft-home-layout-v2.ft-home-v2-topbar-expanded #${HOME_V2_TOPBAR_ID} .ft-home-v2-topbar__group--expand {
+        position: absolute;
+        left: max(12px, env(safe-area-inset-left, 0px));
+        right: max(12px, env(safe-area-inset-right, 0px));
+        top: var(--ft-v2-topbar-height);
+        width: auto;
+        order: 10;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        row-gap: 6px;
+        margin-top: 0;
+      }
+      body.ft-home-layout-v2.ft-home-v2-topbar-expanded #${HOME_V2_TOPBAR_ID} .ft-home-v2-topbar__toggle,
+      body.ft-home-layout-v2.ft-home-v2-topbar-expanded #${HOME_V2_TOPBAR_ID} .ft-home-v2-topbar__group--persist {
+        margin-top: 8px;
+        margin-bottom: 8px;
+      }
+      /* Support panel starts at ~40px; keep its title below the two-row expanded bar. */
+      body.ft-home-layout-v2.ft-home-v2-topbar-expanded #yin-support-modal {
+        padding-top: calc(var(--ft-v2-topbar-height) + 40px) !important;
+      }
+    }
   `;
   document.head.appendChild(style);
 }
