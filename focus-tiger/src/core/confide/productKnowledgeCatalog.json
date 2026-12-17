@@ -1088,6 +1088,24 @@
         "坐のショートカット",
         "global sit hotkey"
       ]
+    },
+    {
+      "id": "KB-FUNC-0052",
+      "yinMayRetrieve": false,
+      "helpCenterVisible": true,
+      "helpSectionId": "data",
+      "helpCenterOrder": 58,
+      "shortAnswerEn": "On the home screen, the Today card in the left column shows two quiet numbers for this calendar day and recent practice rhythm — not your whole lifetime story.\n\nToday's minutes counts how long you have practiced today on this device. If you are in the middle of a Sit, that running sit is included in the number you see, the same way the top shared-sitting bar works.\n\nPractice days counts how many separate calendar days you have practiced within the rolling window kept on device — at most the last ninety days of practice-day records. It is not a lifetime day count.\n\nWhere you are shows your cumulative minutes across all time (and related journey copy). That total is separate from Today's minutes, which resets each local day.",
+      "keywords": [
+        "Today card home",
+        "today minutes",
+        "practice days",
+        "ninety day window",
+        "home v2 today",
+        "今天卡片",
+        "今日分钟",
+        "练习天数"
+      ]
     }
   ]
 }

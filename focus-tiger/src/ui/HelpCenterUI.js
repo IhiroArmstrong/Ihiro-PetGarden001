@@ -318,6 +318,19 @@ export class HelpCenterUI {
     this.handlers.onOpen?.();
   }
 
+  /**
+   * Open Help Center directly on a catalog article (panel hover help, deep links).
+   * @param {string} articleId
+   * @param {{ speak?: boolean }} [opts]
+   */
+  openArticle(articleId, { speak = false } = {}) {
+    if (!findHelpCenterArticle(articleId)) return;
+    if (!this._open) {
+      this.open();
+    }
+    this._openArticle(articleId, { speak });
+  }
+
   close() {
     if (!this._open) return;
     this._cancelOperatingListen('cancel');
