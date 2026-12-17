@@ -20,7 +20,6 @@ import { extraPrePushNpmScripts } from './pr-smoke-path-routes.js'
 import { readE2eSmokeGrepFromPackage } from './e2e-smoke-grep.js'
 import {
   isAgentHookToolingPath,
-  PRE_PUSH_FALLBACK_REASON_ZH,
   PRE_PUSH_STARTUP_FALLBACK_NOTE_ZH,
   PRE_PUSH_STARTUP_FALLBACK_SPEC,
   resolvePrePushE2eSpec
@@ -35,7 +34,11 @@ export const PRE_PUSH_RESOLVE_SKIP_REASON_ZH =
   '无非浏览器冒烟映射的产品路径，跳过 required browser smoke'
 
 export const PRE_PUSH_E2E_MODE_ENV = 'FT_PRE_PUSH_E2E_MODE'
+/** Explicit `FT_PRE_PUSH_E2E_MODE=smoke` still runs the full suite. */
 export const EMPTY_PUSH_FILES_REASON_ZH = '未能收集到 push 文件，按全量处理'
+/** Default `changed` mode: Cursor bundle pushes often have empty stdin. */
+export const EMPTY_PUSH_FILES_STARTUP_REASON_ZH =
+  '未能收集到 push 文件，本机改跑启动冒烟'
 
 export const ZERO_SHA = '0'.repeat(40)
 /** @deprecated alias kept so existing skip docs still work */
@@ -304,12 +307,21 @@ export async function main({
           if (!smoke.ok) break
         }
       }
-    } else if (mode === 'changed' && resolution?.kind === 'fallback') {
-      const unmappedList =
-        resolution.unmapped?.length > 0
-          ? resolution.unmapped
-          : (resolution.detail || '').replace(/^未映射:\s*/, '').split(/,\s*/)
-      log.error(`pre-push: 未映射文件: ${unmappedList.filter(Boolean).join(', ')}`)
+    } else if (
+      mode === 'changed' &&
+      (resolution?.kind === 'fallback' || unknownFileList)
+    ) {
+      if (unknownFileList) {
+        log.error(`pre-push: ${EMPTY_PUSH_FILES_STARTUP_REASON_ZH}`)
+      } else {
+        const unmappedList =
+          resolution.unmapped?.length > 0
+            ? resolution.unmapped
+            : (resolution.detail || '').replace(/^未映射:\s*/, '').split(/,\s*/)
+        log.error(
+          `pre-push: 未映射文件: ${unmappedList.filter(Boolean).join(', ')}`
+        )
+      }
       log.error(`pre-push: ${PRE_PUSH_STARTUP_FALLBACK_NOTE_ZH}`)
       let grepPattern
       try {

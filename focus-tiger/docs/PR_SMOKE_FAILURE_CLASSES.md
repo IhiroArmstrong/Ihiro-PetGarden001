@@ -71,7 +71,7 @@
 
 | 条 | 机制 | 仍靠自觉的部分 |
 |---|---|---|
-| 推送前必跑浏览器冒烟 | husky `pre-push` → `npm run test:e2e:smoke`；文档-only 跳过。只改 `.cursor/hooks` 与钩子单测（含这条对照表自己）也跳过，不因「未映射」改跑全量。产品源码仍在时照旧映射或全量。判定：`scripts/map-push-files-to-e2e-spec.js` 的 `isAgentHookToolingPath` | `FT_SKIP_PRE_PUSH_SMOKE=1` 可绕过，须在 PR 写明 |
+| 推送前必跑浏览器冒烟 | husky `pre-push` 默认 `changed`：能映射则 `test:e2e:changed` 单 spec；未映射产品源码或拿不到文件列表则只跑 `e2e/product-shell.smoke.spec.js` 启动冒烟（完整套件交 CI `test:pr-smoke`）。文档-only / 钩子工具 / 非运行期 docs 跳过。显式 `FT_PRE_PUSH_E2E_MODE=smoke` 才跑全量 `test:e2e:smoke`。判定：`scripts/map-push-files-to-e2e-spec.js` | `FT_SKIP_PRE_PUSH_SMOKE=1` 可绕过，须在 PR 写明 |
 | 改菜单再跑菜单走完 | **已废止（必过关）**。菜单走完只在 nightly / 合入 develop 后。路径表 [`scripts/menu-reachability-trigger-paths.js`](../scripts/menu-reachability-trigger-paths.js) 仅标明菜单核心文件。其它路径加跑仍看 [`scripts/pr-smoke-path-routes.js`](../scripts/pr-smoke-path-routes.js)（玻璃护栏在默认 smoke 内） | 本地仍可用 `test:e2e:changed` 单跑 |
 | 入口 `main.js` 不加行 | `pre-commit` 先跑 `audit:b1-architecture-gate`；超 cap 拒绝并提示抽到 `src/core/` / `src/ui/` | 抬上限须单独基线 PR + PO 点头 |
 | 禁止功能 PR 改行数基线 | [`.github/CODEOWNERS`](../../.github/CODEOWNERS) 钉死 `b1-architecture-gate-baseline.json` | GitHub 须开启 CODEOWNERS 审查 |
