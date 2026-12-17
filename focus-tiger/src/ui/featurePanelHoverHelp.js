@@ -13,6 +13,7 @@ import { t } from '../locales/i18n.js';
 export const FEATURE_PANEL_HOVER_HELP_STYLE_ID = 'ft-feature-panel-hover-help-styles-v1';
 export const FEATURE_PANEL_HOVER_HELP_HOST_CLASS = 'ft-feature-panel-hover-help-host';
 export const FEATURE_PANEL_HOVER_HELP_BTN_CLASS = 'ft-feature-panel-hover-help';
+export const FEATURE_PANEL_HOVER_HELP_TITLE_ROW_CLASS = 'ft-home-v2-design-card__title-row';
 
 /**
  * @returns {void}
@@ -23,13 +24,13 @@ export function ensureFeaturePanelHoverHelpStyles(doc = document) {
   const style = doc.createElement('style');
   style.id = FEATURE_PANEL_HOVER_HELP_STYLE_ID;
   style.textContent = `
-    .${FEATURE_PANEL_HOVER_HELP_HOST_CLASS} .ft-home-v2-design-card__title-row {
+    .${FEATURE_PANEL_HOVER_HELP_HOST_CLASS} .${FEATURE_PANEL_HOVER_HELP_TITLE_ROW_CLASS} {
       display: flex;
       align-items: center;
       gap: 6px;
       margin: 0 0 8px;
     }
-    .${FEATURE_PANEL_HOVER_HELP_HOST_CLASS} .ft-home-v2-design-card__title-row .ft-home-v2-design-card__title {
+    .${FEATURE_PANEL_HOVER_HELP_HOST_CLASS} .${FEATURE_PANEL_HOVER_HELP_TITLE_ROW_CLASS} .ft-home-v2-design-card__title {
       margin: 0;
       flex: 1 1 auto;
       min-width: 0;
@@ -76,15 +77,51 @@ export function ensureFeaturePanelHoverHelpStyles(doc = document) {
  * @returns {HTMLElement}
  */
 function ensureTitleRow(titleEl) {
+  const closestRow = titleEl.closest?.(`.${FEATURE_PANEL_HOVER_HELP_TITLE_ROW_CLASS}`);
+  if (closestRow) return closestRow;
   const slot = titleEl.parentElement;
   if (!slot) return titleEl;
-  const existing = slot.querySelector?.('.ft-home-v2-design-card__title-row');
-  if (existing?.contains?.(titleEl)) return existing;
+  if (slot.classList?.contains?.(FEATURE_PANEL_HOVER_HELP_TITLE_ROW_CLASS)) {
+    return slot;
+  }
+  const nested = slot.querySelector?.(`.${FEATURE_PANEL_HOVER_HELP_TITLE_ROW_CLASS}`);
+  if (nested?.contains?.(titleEl)) return nested;
   const row = document.createElement('div');
-  row.className = 'ft-home-v2-design-card__title-row';
-  titleEl.parentElement?.insertBefore(row, titleEl);
+  row.className = FEATURE_PANEL_HOVER_HELP_TITLE_ROW_CLASS;
+  slot.insertBefore(row, titleEl);
   row.appendChild(titleEl);
   return row;
+}
+
+/**
+ * @param {HTMLElement} host
+ * @param {HTMLElement} keepRow
+ */
+function unwrapExtraTitleRows(host, keepRow) {
+  const rows = [
+    ...(host.querySelectorAll?.(`.${FEATURE_PANEL_HOVER_HELP_TITLE_ROW_CLASS}`) ?? [])
+  ];
+  for (const row of rows) {
+    if (row === keepRow) continue;
+    const parent = row.parentElement;
+    if (!parent) continue;
+    while (row.firstChild) parent.insertBefore(row.firstChild, row);
+    row.remove?.();
+  }
+}
+
+/**
+ * @param {HTMLElement} host
+ * @param {HTMLElement} keepBtn
+ */
+function removeExtraHoverHelpButtons(host, keepBtn) {
+  const extras = [
+    ...(host.querySelectorAll?.(`.${FEATURE_PANEL_HOVER_HELP_BTN_CLASS}`) ?? [])
+  ];
+  for (const extra of extras) {
+    if (extra === keepBtn) continue;
+    extra.remove?.();
+  }
 }
 
 /**
@@ -114,8 +151,11 @@ export function mountFeaturePanelHoverHelp({
   if (!title) return null;
 
   const row = ensureTitleRow(title);
+  unwrapExtraTitleRows(host, row);
   const anchorId = testId || `panel-hover-help-${host.id || 'panel'}`;
-  let btn = row.querySelector?.(`.${FEATURE_PANEL_HOVER_HELP_BTN_CLASS}`);
+  let btn =
+    row.querySelector?.(`.${FEATURE_PANEL_HOVER_HELP_BTN_CLASS}`) ||
+    host.querySelector?.(`.${FEATURE_PANEL_HOVER_HELP_BTN_CLASS}`);
   if (!btn) {
     btn = doc.createElement('button');
     btn.type = 'button';
@@ -128,7 +168,10 @@ export function mountFeaturePanelHoverHelp({
     mark.textContent = '?';
     btn.appendChild(mark);
     row.appendChild(btn);
+  } else if (btn.parentElement !== row) {
+    row.appendChild(btn);
   }
+  removeExtraHoverHelpButtons(host, btn);
   btn.dataset.articleId = articleId;
   btn.dataset.testid = anchorId;
   btn.setAttribute(
