@@ -45,6 +45,16 @@ describe('fix/5173-f17-k27-home-v2', () => {
     assert.match(tigerSrc, /min\(72vh, calc\(100dvh - 140px\)\)/);
   });
 
+  it('F-17: narrow v2 reflection card is not squeezed by the 176px side inset', () => {
+    assert.match(tigerSrc, /narrowV2[\s\S]*max-width: 479px/);
+    assert.match(tigerSrc, /width:min\(460px,calc\(100vw - 32px\)\)/);
+    assert.match(tigerSrc, /width:min\(460px,calc\(100vw - 176px\)\)/);
+    assert.match(tigerSrc, /min\(52vh, calc\(100dvh - 330px\)\)/);
+    assert.match(tigerSrc, /max\(96px, calc\(88px \+ env\(safe-area-inset-bottom, 0px\)\)\)/);
+    assert.match(tigerSrc, /_liftOverlayForNarrowV2/);
+    assert.match(tigerSrc, /_restoreOverlayAfterNarrowV2\(\)/);
+  });
+
   it('K-27: v2 Where hides track-hint and strengthens section hierarchy', () => {
     assert.match(
       skeletonSrc,

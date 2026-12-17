@@ -342,18 +342,36 @@ export class TigerReflectionMoment {
     const homeV2 =
       typeof document !== 'undefined' &&
       document.body?.classList?.contains?.('ft-home-layout-v2');
+    // F-17: narrow v2 has no side heatmap/globe beside the stage; the 176px inset
+    // squeezed the card to ~199px and the compact cap cut the quote mid-line.
+    const narrowV2 =
+      homeV2 &&
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(max-width: 479px)').matches;
     // F-17: on homepage v2, dock lower/compact so Yin's post-Rise stretch stays visible.
-    const maxHeight = homeV2
-      ? 'min(36vh, calc(100dvh - 300px))'
-      : 'min(72vh, calc(100dvh - 140px))';
+    // Narrow v2: keep the end check-in ("Right now, which feels closer?") fully
+    // visible instead of cutting its chips; the card is also dropped lower below.
+    const maxHeight = narrowV2
+      ? 'min(52vh, calc(100dvh - 330px))'
+      : homeV2
+        ? 'min(36vh, calc(100dvh - 300px))'
+        : 'min(72vh, calc(100dvh - 140px))';
+    // Narrow v2 after Rise: greeting / Begin Practice are hidden, so the card can
+    // sit lower than the idle clearance and start below the left column cards.
+    const bottom = narrowV2
+      ? 'max(96px, calc(88px + env(safe-area-inset-bottom, 0px)))'
+      : homeClearanceBottomCss();
     const padding = homeV2 ? '12px 16px 16px' : '14px 18px 20px';
     this.root.style.cssText = [
       'position:absolute',
       'left:50%',
-      `bottom:${homeClearanceBottomCss()}`,
+      `bottom:${bottom}`,
       `z-index:${Z.PANEL}`,
       // Leave room for left heatmap/? and right language globe (not 48px).
-      'width:min(460px,calc(100vw - 176px))',
+      narrowV2
+        ? 'width:min(460px,calc(100vw - 32px))'
+        : 'width:min(460px,calc(100vw - 176px))',
       'transform:translate(-50%, 12px)',
       `padding:${padding}`,
       GLASS_BORDER,
@@ -372,6 +390,14 @@ export class TigerReflectionMoment {
     ].join(';');
     if (homeV2) {
       this.root.dataset.homeV2Dock = 'lower';
+    }
+    if (narrowV2) {
+      this.root.dataset.homeV2NarrowDock = 'lower';
+      // NarrowIdleShell pins #tiger-reflection-moment bottom with !important
+      // (idle Sit clearance); after Rise that chrome is hidden, so drop the card
+      // lower with an inline !important to clear the left column cards.
+      this.root.style.setProperty('bottom', bottom, 'important');
+      this._liftOverlayForNarrowV2();
     }
 
     this.skipAllBtn = document.createElement('button');
@@ -1007,7 +1033,30 @@ export class TigerReflectionMoment {
     }
   }
 
+  /**
+   * F-17 narrow v2: the left/right columns sit on body at z12 while #ui-overlay is
+   * z10, so the WHERE YOU ARE card painted over the reflection title. Lift the
+   * overlay to the panel tier while the reflection is mounted (same approach as
+   * the Messages panel), and restore it on teardown.
+   */
+  _liftOverlayForNarrowV2() {
+    const overlay =
+      typeof document !== 'undefined' ? document.getElementById('ui-overlay') : null;
+    if (!overlay || this._narrowOverlayPrevZ !== undefined) return;
+    this._narrowOverlayPrevZ = overlay.style.zIndex;
+    overlay.style.zIndex = String(Z.PANEL);
+  }
+
+  _restoreOverlayAfterNarrowV2() {
+    if (this._narrowOverlayPrevZ === undefined) return;
+    const overlay =
+      typeof document !== 'undefined' ? document.getElementById('ui-overlay') : null;
+    if (overlay) overlay.style.zIndex = this._narrowOverlayPrevZ;
+    this._narrowOverlayPrevZ = undefined;
+  }
+
   _teardownDom() {
+    this._restoreOverlayAfterNarrowV2();
     this._popEscapeLayer?.();
     this._popEscapeLayer = null;
     this._voiceInputChrome?.destroy();

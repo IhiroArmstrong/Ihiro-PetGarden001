@@ -61,3 +61,30 @@ updated: 2026-12-17
 - `/workspace/retest-5173-f17-k27/375x812-f17-reflection.png`
 - `/workspace/retest-5173-f17-k27/375x812-after-reflection-dismiss.png`
 - `/workspace/retest-5173-f17-k27/report.json`
+
+## 复核补刀（2026-12-17 晚，父代理核图后）
+
+首轮 1280 反思截图被冷启动卡「What would you like to do today?」遮住，关闭后截图被「Five moments with Yin」遮住；375 反思卡被 `calc(100vw - 176px)` 挤到约 199px 宽，引言「Progress is rarely a…」被截断。复核后在 `TigerReflectionMoment.js` 仅改窄屏 v2（≤479px）：
+
+- 窄屏 v2 卡片宽度改为 `min(460px, calc(100vw - 32px))`（实测约 343px）。
+- 窄屏 v2 `max-height` 改为 `min(52vh, calc(100dvh - 330px))`；底部改为 `max(96px, …)`，并以 inline `!important` 覆盖 `NarrowIdleShell` 对 `#tiger-reflection-moment` 的闲置底部 `!important` 固定（Rise 后该闲置 chrome 已隐藏）。
+- 窄屏 v2 反思挂载期间把 `#ui-overlay` 从 z10 提到 `Z.PANEL`（15），高于左右栏 z12（与 Messages 面板同一做法），关闭时恢复原 inline 值。
+- 1280 桌面停靠不变（宽 460、top≈416、bottom 665、max-height 288）。
+
+复截前先等冷启动卡出现并点 Just looking；反思关闭后若出现 Five moments 则点 Got it。最终一趟截图（后缀 final3）已复制到下列规范文件名。
+
+### 最终测量（final3）
+
+| 视口 | 反思卡 | 裁切 | 遮挡 |
+|---|---|---|---|
+| 1280×800 | x410 y416 w460 h249，bottom 665 | scrollH=clientH=249，无被裁子元素 | 无冷启动 / Five moments；greeting、Begin Practice `display:none` |
+| 375×812 | x16 y467 w343 h249，bottom 716，bottom 计算值 96px | scrollH=clientH=249，无被裁子元素 | 左栏底约 344，卡片顶 467，间距约 123px；`#ui-overlay` z=15 |
+
+### 复核后 4 维度结论
+
+| 维度 | 1280×800 | 375×812 |
+|---|---|---|
+| **Bug** | 未发现：无引导弹窗遮挡；反思期间问候语与 Begin Practice 隐藏；关闭后恢复（`1280x800-after-reflection-dismiss.png`）。 | 未发现反思卡本身的裁切：引言整句可见，标题、输入框、Skip / Continue 完整。 |
+| **体验** | Rise→反思→关闭顺畅；阿寅脸和上半身、茶杯可见，卡片只压在下半身/坐垫附近。 | 卡片下移后不再与 WHERE YOU ARE 卡片叠在一起，阅读顺序清楚。 |
+| **UI 排版** | 卡片靠下、内容完整、无透字，排版干净。 | 卡片宽约 343px，底部贴近底部进度条上方，未压住进度条文字。关闭反思后的 375 闲置页仍有右栏预览条（含 Five moments with Yin）与 Begin Practice / 底部图标叠压，属既有窄屏布局问题，本刀未扩修。 |
+| **是否可接受** | **可接受**（本刀范围内，仍待 Armstrong 人工确认）。 | **反思卡本身可接受**；关闭后的 375 闲置叠压另案，不作为本刀通过依据。 |
