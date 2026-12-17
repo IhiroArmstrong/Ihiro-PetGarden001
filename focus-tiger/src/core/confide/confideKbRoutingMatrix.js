@@ -1034,6 +1034,27 @@ export const KB_ROUTING_MATRIX_FIXTURES = Object.freeze([
     expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0005' }
   },
   {
+    id: 'kb-edu-0006-where-metrics-en',
+    text: 'Where you are metrics difference',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0006' }
+  },
+  {
+    id: 'kb-edu-0006-weekly-vs-lotus-en',
+    text: 'weekly squares vs lotus blooms',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0006' }
+  },
+  {
+    id: 'kb-edu-0006-metrics-zh',
+    text: '你在哪里几种累计区别',
+    dimensions: ['what'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0006' }
+  },
+  {
     id: 'honesty-observe-wing-zh',
     text: '观察翼是什么？',
     dimensions: ['what'],

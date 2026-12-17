@@ -78,6 +78,18 @@ export class EmailJourneyRestorePanelUI {
     this.privacyEl = document.createElement('p');
     this.privacyEl.className = 'email-journey-restore-panel__privacy';
 
+    this.deviceVsBackupEl = document.createElement('p');
+    this.deviceVsBackupEl.className = 'email-journey-restore-panel__device-vs-backup';
+    this.deviceVsBackupEl.dataset.testid = 'email-journey-restore-device-vs-backup';
+
+    this.accountBlurbEl = document.createElement('p');
+    this.accountBlurbEl.className = 'email-journey-restore-panel__account-blurb';
+    this.accountBlurbEl.dataset.testid = 'email-journey-restore-account-blurb';
+
+    this.signOutHintEl = document.createElement('p');
+    this.signOutHintEl.className = 'email-journey-restore-panel__sign-out-hint';
+    this.signOutHintEl.dataset.testid = 'email-journey-restore-sign-out-hint';
+
     this.boundEl = document.createElement('p');
     this.boundEl.className = 'email-journey-restore-panel__bound';
     this.boundEl.hidden = true;
@@ -167,12 +179,15 @@ export class EmailJourneyRestorePanelUI {
     this.root.append(
       this.titleEl,
       this.blurbEl,
+      this.deviceVsBackupEl,
+      this.accountBlurbEl,
       this.privacyEl,
       this.boundEl,
       this.emailInput,
       this.codeInput,
       this.statusEl,
       this.actions,
+      this.signOutHintEl,
       this.footConsentEl,
       this.closeBtn
     );
@@ -229,6 +244,9 @@ export class EmailJourneyRestorePanelUI {
 
   _refreshTexts() {
     this.blurbEl.textContent = t('EMAIL_JOURNEY_PANEL_BLURB');
+    this.deviceVsBackupEl.textContent = t('EMAIL_JOURNEY_DEVICE_VS_BACKUP');
+    this.accountBlurbEl.textContent = t('EMAIL_JOURNEY_ACCOUNT_BLURB');
+    this.signOutHintEl.textContent = t('EMAIL_JOURNEY_SIGN_OUT_HINT');
     this.privacyEl.textContent = t('EMAIL_JOURNEY_PRIVACY');
     this.emailInput.placeholder = t('EMAIL_JOURNEY_EMAIL');
     this.codeInput.placeholder = t('EMAIL_JOURNEY_CODE');
@@ -261,6 +279,9 @@ export class EmailJourneyRestorePanelUI {
       ? t('EMAIL_JOURNEY_ACCOUNT_TITLE')
       : t('EMAIL_JOURNEY_PANEL_TITLE');
     this.blurbEl.hidden = accountStep;
+    this.deviceVsBackupEl.hidden = accountStep;
+    this.accountBlurbEl.hidden = !accountStep;
+    this.signOutHintEl.hidden = !accountStep;
     this.privacyEl.hidden = true;
     this.emailInput.hidden = accountStep;
     this.emailInput.readOnly = codeStep;
@@ -489,6 +510,9 @@ export class EmailJourneyRestorePanelUI {
         font-size: 15px;
       }
       .email-journey-restore-panel__blurb,
+      .email-journey-restore-panel__device-vs-backup,
+      .email-journey-restore-panel__account-blurb,
+      .email-journey-restore-panel__sign-out-hint,
       .email-journey-restore-panel__privacy,
       .email-journey-restore-panel__bound,
       .email-journey-restore-panel__status {
