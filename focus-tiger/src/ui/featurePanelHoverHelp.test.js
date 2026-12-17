@@ -1,0 +1,200 @@
+/**
+ * Focus Tiger™ is a product of Twinsology.
+ * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
+ */
+
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+  FEATURE_PANEL_HOVER_HELP_BTN_CLASS,
+  FEATURE_PANEL_HOVER_HELP_TITLE_ROW_CLASS,
+  mountFeaturePanelHoverHelp
+} from './featurePanelHoverHelp.js';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const src = readFileSync(join(here, 'featurePanelHoverHelp.js'), 'utf8');
+
+/**
+ * Minimal DOM so remount can exercise closest / classList.contains.
+ * @returns {{ document: Document, host: HTMLElement, title: HTMLElement }}
+ */
+function makeTodayCardDom() {
+  const byId = new Map();
+
+  function matches(node, sel) {
+    if (sel.startsWith('.')) {
+      return String(node.className || '')
+        .split(/\s+/)
+        .includes(sel.slice(1));
+    }
+    const testId = sel.match(/^\[data-testid=([^\]]+)\]$/);
+    if (testId) return node.dataset?.testid === testId[1];
+    return false;
+  }
+
+  function walkAll(root, sel, acc) {
+    for (const child of root.children || []) {
+      if (matches(child, sel)) acc.push(child);
+      walkAll(child, sel, acc);
+    }
+    return acc;
+  }
+
+  function createElement(tag) {
+    /** @type {any} */
+    const node = {
+      tagName: String(tag).toUpperCase(),
+      className: '',
+      type: '',
+      textContent: '',
+      dataset: {},
+      children: [],
+      parentElement: null,
+      classList: {
+        add(token) {
+          const next = new Set(
+            String(node.className || '')
+              .split(/\s+/)
+              .filter(Boolean)
+          );
+          next.add(token);
+          node.className = [...next].join(' ');
+        },
+        contains(token) {
+          return String(node.className || '')
+            .split(/\s+/)
+            .includes(token);
+        }
+      },
+      setAttribute(name, value) {
+        if (name === 'aria-hidden') node.ariaHidden = value;
+        if (name === 'aria-label') node.ariaLabel = value;
+      },
+      addEventListener() {},
+      appendChild(child) {
+        if (child.parentElement?.removeChild) child.parentElement.removeChild(child);
+        child.parentElement = node;
+        node.children.push(child);
+        return child;
+      },
+      insertBefore(child, ref) {
+        if (child.parentElement?.removeChild) child.parentElement.removeChild(child);
+        child.parentElement = node;
+        const idx = node.children.indexOf(ref);
+        if (idx >= 0) node.children.splice(idx, 0, child);
+        else node.children.push(child);
+        return child;
+      },
+      removeChild(child) {
+        const idx = node.children.indexOf(child);
+        if (idx >= 0) node.children.splice(idx, 1);
+        child.parentElement = null;
+        return child;
+      },
+      remove() {
+        node.parentElement?.removeChild?.(node);
+      },
+      contains(other) {
+        if (other === node) return true;
+        return node.children.some((c) => c.contains?.(other));
+      },
+      closest(sel) {
+        let cur = node;
+        while (cur) {
+          if (matches(cur, sel)) return cur;
+          cur = cur.parentElement;
+        }
+        return null;
+      },
+      querySelector(sel) {
+        return walkAll(node, sel, [])[0] ?? null;
+      },
+      querySelectorAll(sel) {
+        return walkAll(node, sel, []);
+      }
+    };
+    Object.defineProperty(node, 'firstChild', {
+      get() {
+        return node.children[0] ?? null;
+      }
+    });
+    Object.defineProperty(node, 'id', {
+      get() {
+        return node._id || '';
+      },
+      set(value) {
+        if (node._id) byId.delete(node._id);
+        node._id = value;
+        if (value) byId.set(value, node);
+      }
+    });
+    node._id = '';
+    return node;
+  }
+
+  const head = createElement('head');
+  const document = {
+    head,
+    createElement,
+    getElementById(id) {
+      return byId.get(id) ?? null;
+    }
+  };
+
+  const host = createElement('section');
+  host.id = 'ft-home-v2-skeleton-left-today';
+  host.className = 'ft-home-v2-design-card';
+  const title = createElement('h2');
+  title.className = 'ft-home-v2-design-card__title';
+  title.textContent = 'Today';
+  const body = createElement('div');
+  body.className = 'ft-home-v2-design-card__body';
+  host.appendChild(title);
+  host.appendChild(body);
+  return { document, host, title };
+}
+
+test('panel hover help hides with opacity, not display none', () => {
+  assert.match(src, /opacity: 0/);
+  assert.match(src, /pointer-events: none/);
+  assert.doesNotMatch(src, /display:\s*none/);
+  assert.match(src, /:hover.*opacity: 1/s);
+  assert.match(src, /:focus-within.*opacity: 1/s);
+});
+
+test('panel hover help uses a distinct class from onboarding-hint-help', () => {
+  assert.match(src, /ft-feature-panel-hover-help/);
+  assert.doesNotMatch(src, /className = 'onboarding-hint-help/);
+});
+
+test('remounting panel hover help does not nest title rows or extra question marks', () => {
+  const previous = globalThis.document;
+  const { document, host, title } = makeTodayCardDom();
+  globalThis.document = document;
+  try {
+    const opts = {
+      host,
+      articleId: 'KB-FUNC-0052',
+      onOpenArticle() {},
+      testId: 'panel-hover-help-home-v2-today',
+      ariaLabel: 'Open help about the Today card',
+      doc: document
+    };
+    for (let i = 0; i < 8; i += 1) {
+      mountFeaturePanelHoverHelp(opts);
+    }
+    const rows = host.querySelectorAll(`.${FEATURE_PANEL_HOVER_HELP_TITLE_ROW_CLASS}`);
+    const buttons = host.querySelectorAll('[data-testid=panel-hover-help-home-v2-today]');
+    const classButtons = host.querySelectorAll(`.${FEATURE_PANEL_HOVER_HELP_BTN_CLASS}`);
+    assert.equal(rows.length, 1);
+    assert.equal(buttons.length, 1);
+    assert.equal(classButtons.length, 1);
+    assert.equal(title.parentElement, rows[0]);
+    assert.equal(buttons[0].parentElement, rows[0]);
+  } finally {
+    globalThis.document = previous;
+  }
+});

@@ -39,6 +39,15 @@ test('HelpCenterUI mounts T34 operating confirm anchors', () => {
   assert.match(src, /runYinVoiceCommand/);
 });
 
+test('HelpCenterUI exposes openArticle for direct article navigation', () => {
+  const fnAt = src.indexOf('  openArticle(articleId');
+  assert.ok(fnAt >= 0);
+  const fnBody = src.slice(fnAt, src.indexOf('  close() {', fnAt));
+  assert.match(fnBody, /findHelpCenterArticle\(articleId\)/);
+  assert.match(fnBody, /this\._openArticle\(articleId/);
+  assert.match(fnBody, /if \(!this\._open\) \{\s+this\.open\(\);/s);
+});
+
 test('HelpCenterUI chrome re-open keeps the current view', () => {
   const openAt = src.indexOf('  open({ resume = false } = {})');
   assert.ok(openAt >= 0);
