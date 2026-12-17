@@ -258,6 +258,35 @@ test('remounting with custom titleSelector keeps a single title row and question
   }
 });
 
+test('corner placement remount keeps a single question mark', () => {
+  const previous = globalThis.document;
+  const { document, host } = makeTodayCardDom();
+  host.id = 'ft-home-v2-skeleton-left-calm';
+  globalThis.document = document;
+  try {
+    const opts = {
+      host,
+      articleId: 'KB-FUNC-0053',
+      onOpenArticle() {},
+      placement: 'corner',
+      cornerClearStreak: true,
+      testId: 'panel-hover-help-calm-card',
+      doc: document
+    };
+    for (let i = 0; i < 8; i += 1) {
+      mountFeaturePanelHoverHelp(opts);
+    }
+    const buttons = host.querySelectorAll(
+      '[data-testid=panel-hover-help-calm-card]'
+    );
+    assert.equal(buttons.length, 1);
+    assert.match(src, /FEATURE_PANEL_HOVER_HELP_CORNER_HOST_CLASS/);
+    assert.match(src, /cornerClearStreak/);
+  } finally {
+    globalThis.document = previous;
+  }
+});
+
 test('remounting panel hover help does not nest title rows or extra question marks', () => {
   const previous = globalThis.document;
   const { document, host, title } = makeTodayCardDom();

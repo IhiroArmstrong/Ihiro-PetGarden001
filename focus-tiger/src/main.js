@@ -5217,7 +5217,7 @@ async function init() {
     }
   }, { HintsUI: OnboardingHintsUI });
   onboardingHintHost.hints = bootAmbientHints.onboardingHints;
-  wireHomeLayoutV2LeftColumnIntegrations({ growthJourneyDetailUI, helpCenterUI, getOnboardingHints: () => bootAmbientHints.onboardingHints, openHelpCenterFromChrome, getYinCoinPanelUI: () => yinCoinPanelUI, deckPracticeMarksPanelUI, closeGrowthOverlayCards });
+  wireHomeLayoutV2LeftColumnIntegrations({ growthJourneyDetailUI, helpCenterUI, getOnboardingHints: () => bootAmbientHints.onboardingHints, openHelpCenterFromChrome, getYinCoinPanelUI: () => yinCoinPanelUI, deckPracticeMarksPanelUI, closeGrowthOverlayCards, companionModePicker: bootHonestyCompanion.companionModePicker });
   const { closeIdleSecondaryPanels } = createIdleSecondaryPanelCoordinator({
     membershipUnlockUI,
     getOnboardingHints: () => onboardingHintHost.hints,

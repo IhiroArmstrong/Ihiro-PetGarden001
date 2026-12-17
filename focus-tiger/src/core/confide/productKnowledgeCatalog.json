@@ -123,7 +123,7 @@
     },
     {
       "id": "KB-FUNC-0008",
-      "shortAnswerEn": "After you tap Sit with Yin, How Shall We Sit? may appear. Open More (⋯) or the drawer → Practice → How Shall We Sit? if you need it again. Pick Here & Now, Offline Space, or Flow State, then tap Begin.",
+      "shortAnswerEn": "How Shall We Sit? appears after Sit with Yin or from More (⋯) → Practice. Here & Now (stay): Arrival ritual, leave reminders on, 1 focus coin per 5 completed minutes. Flow State (acrossTools): Arrival, leave reminders suppressed; one soft check-in after 30 minutes without keyboard or pointer; 1 coin per 10 minutes. Offline Space (stepAway): skips Arrival and starts timing immediately; leave reminders suppressed; 1 coin per 10 minutes. Choice is stored on device (default Here & Now). Honest check-in ignores mode: half speed, up to 30 minutes counted, 3 coins per day max.",
       "keywords": [
         "怎么陪",
         "How shall we sit",
@@ -136,7 +136,13 @@
         "how shall we sit",
         "Here and Now",
         "三种陪法",
-        "companion mode where"
+        "companion mode where",
+        "stay",
+        "acrossTools",
+        "stepAway",
+        "Arrival",
+        "leave reminder",
+        "30 minutes idle"
       ],
       "yinMayRetrieve": true,
       "helpCenterVisible": true,
@@ -1105,6 +1111,24 @@
         "今天卡片",
         "今日分钟",
         "练习天数"
+      ]
+    },
+    {
+      "id": "KB-FUNC-0053",
+      "yinMayRetrieve": false,
+      "helpCenterVisible": true,
+      "helpSectionId": "practice",
+      "helpCenterOrder": 59,
+      "shortAnswerEn": "Calm card on the home left column: the seven-dot ring shows min(7, your latest consecutive practice days), counting backward from today (from yesterday if today is still quiet). One dot per calendar day; timer completion and honest check-in both count; all seven lit adds a soft golden glow. Stored on device only (up to ninety practice-day records). The status word follows your phase (Calm / Focusing / Celebrating / Asleep); elapsed time for this stretch appears below and may hide during official Focusing per settings.",
+      "keywords": [
+        "Calm card",
+        "seven dot ring",
+        "practice streak ring",
+        "focus hud streak",
+        "home v2 calm",
+        "近次圆点",
+        "练习圆点",
+        "平静卡片"
       ]
     }
   ]

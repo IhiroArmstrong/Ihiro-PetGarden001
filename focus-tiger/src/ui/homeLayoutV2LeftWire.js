@@ -13,6 +13,14 @@ import {
   registerHomeV2TodayPanelHelpOpen
 } from './homeLayoutV2TodayPanelHelp.js';
 import {
+  mountHomeV2CalmPanelHoverHelp,
+  registerHomeV2CalmPanelHelpOpen
+} from './homeLayoutV2CalmPanelHelp.js';
+import {
+  mountCompanionModePanelHoverHelp,
+  registerCompanionModePanelHoverHelpOpen
+} from './companionModePanelHoverHelp.js';
+import {
   mountYinCoinPanelHoverHelp,
   registerYinCoinPanelHoverHelpOpen
 } from './yinCoinPanelHoverHelp.js';
@@ -61,6 +69,7 @@ export function activateHomeLayoutV2WhereControl(targetId, doc = document) {
  *   getYinCoinPanelUI?: () => { close?: () => void } | null,
  *   deckPracticeMarksPanelUI?: () => { close?: () => void },
  *   closeGrowthOverlayCards?: (opts?: { except?: string | null }) => void,
+ *   companionModePicker?: import('./CompanionModePicker.js').CompanionModePicker | null,
  * }} deps
  */
 export function wireHomeLayoutV2LeftColumnIntegrations(deps) {
@@ -82,6 +91,19 @@ export function wireHomeLayoutV2LeftColumnIntegrations(deps) {
   };
   registerHomeV2TodayPanelHelpOpen(openHelpArticleAboveOverlays);
   mountHomeV2TodayPanelHoverHelp();
+  registerHomeV2CalmPanelHelpOpen(openHelpArticleAboveOverlays);
+  mountHomeV2CalmPanelHoverHelp();
+  registerCompanionModePanelHoverHelpOpen((articleId) => {
+    deps.companionModePicker?.hide?.();
+    openHelpArticleAboveOverlays(articleId);
+  });
+  if (deps.companionModePicker) {
+    const remountCompanionHelp = () => {
+      mountCompanionModePanelHoverHelp(deps.companionModePicker);
+    };
+    deps.companionModePicker.setPanelRenderedListener(remountCompanionHelp);
+    remountCompanionHelp();
+  }
   registerYinCoinPanelHoverHelpOpen(openHelpArticleAboveOverlays);
   mountYinCoinPanelHoverHelp();
   registerPracticeMarksPanelHoverHelpOpen(openHelpArticleAboveOverlays);
