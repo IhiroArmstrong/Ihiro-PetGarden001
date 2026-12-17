@@ -48,6 +48,7 @@ import {
   NOTIFICATION_BADGE_TAG
 } from '../../ui-kit/components/notification-badge.js';
 import { resolvePurposeCardAwayFromTips } from './purposeCardTipLayout.js';
+import { avoidLandscapeSuggestForStreakHint } from './focusHudStreakHintLandscapeAvoid.js';
 import { isHomeLayoutV2Enabled } from './homeLayoutV2Switch.js';
 import {
   PRIVACY_SHEET_INTRO_KEY,
@@ -95,7 +96,6 @@ import {
 } from './helpOverlayOutsideDismiss.js';
 import { pushOverlayEscapeLayer } from '../core/overlayEscapeStack.js';
 import { Z } from './zIndexLayers.js';
-
 import {
   HELP_CENTER_BESIDE_GLYPH,
   HELP_CENTER_BESIDE_GLYPH_PX
@@ -1973,6 +1973,30 @@ export class OnboardingHintsUI {
 
     left = Math.max(12, Math.min(left, vw - br.width - 12));
     top = Math.max(12, Math.min(top, vh - br.height - 12));
+
+    // 375 narrow: the streak (practice-week) explanation must not cover the
+    // landscape suggestion card — drop it just below that card when they overlap.
+    if (hintId === 'focus-hud-streak') {
+      const landscape = document.getElementById('ft-landscape-suggest');
+      const landscapeVisible =
+        landscape &&
+        !landscape.hidden &&
+        landscape.getAttribute('aria-hidden') !== 'true' &&
+        getComputedStyle(landscape).visibility !== 'hidden';
+      const moved = avoidLandscapeSuggestForStreakHint({
+        hintId,
+        left,
+        top,
+        width: br.width,
+        height: br.height,
+        landscape: landscapeVisible ? landscape.getBoundingClientRect() : null,
+        viewportHeight: vh
+      });
+      if (moved) {
+        top = moved.top;
+        tip = moved.tip;
+      }
+    }
 
     bubble.tip = /** @type {'top'|'bottom'|'left'|'right'} */ (tip);
 
