@@ -72,7 +72,7 @@ test('help center article count matches helpCenterVisible rows', () => {
   const recon = reconcileHelpCenterArticleCount();
   assert.equal(recon.delta, 0);
   assert.equal(recon.articleCount, recon.helpVisibleCount);
-  assert.equal(recon.articleCount, 62);
+  assert.equal(recon.articleCount, 64);
 });
 
 test('help center includes breath inventory article KB-FUNC-0006', () => {
@@ -133,5 +133,7 @@ test('help-only English bodies match catalog; every visible row has a locale bod
   assert.ok(findHelpCenterArticle('KB-FUNC-0052'));
   assert.ok(findHelpCenterArticle('KB-FUNC-0053'));
   assert.ok(findHelpCenterArticle('KB-FUNC-0054'));
+  assert.ok(findHelpCenterArticle('KB-FUNC-0055'));
+  assert.ok(findHelpCenterArticle('KB-FUNC-0056'));
   assert.ok(listHelpCenterArticlesForSection('start').map((row) => row.id).includes('HELP-DEVICES-SAFARI'));
 });

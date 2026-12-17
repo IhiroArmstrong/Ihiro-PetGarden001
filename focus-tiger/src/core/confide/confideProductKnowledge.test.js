@@ -30,9 +30,9 @@ const readyOpen = {
 };
 
 describe('confide product knowledge retrieval', () => {
-  it('indexes exactly 43 approved entries (excludes 0006 breath inventory and 0009 cloud backup)', () => {
+  it('indexes exactly 45 approved entries (excludes 0006 breath inventory and 0009 cloud backup)', () => {
     const ids = listRetrievableProductKnowledgeEntries().map((row) => row.id);
-    assert.equal(ids.length, 43);
+    assert.equal(ids.length, 45);
     assert.equal(ids.includes('KB-FUNC-0006'), false);
     assert.equal(ids.includes('KB-FUNC-0009'), false);
     assert.equal(ids.includes('KB-FUNC-0001'), true);
@@ -41,6 +41,8 @@ describe('confide product knowledge retrieval', () => {
     assert.equal(ids.includes('KB-FUNC-0019'), true);
     assert.equal(ids.includes('KB-FUNC-0020'), true);
     assert.equal(ids.includes('KB-FUNC-0054'), true);
+    assert.equal(ids.includes('KB-FUNC-0055'), true);
+    assert.equal(ids.includes('KB-FUNC-0056'), true);
     assert.equal(ids.includes('KB-FUNC-0021'), true);
     assert.equal(ids.includes('KB-FUNC-0022'), true);
     assert.equal(ids.includes('KB-FUNC-0023'), true);
