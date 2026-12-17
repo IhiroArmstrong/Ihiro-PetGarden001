@@ -15,6 +15,33 @@ import {
 } from '../core/eveningPracticeFacts.js';
 
 /**
+ * A usable Storage, or null. Guards against callers handing back a non-Storage
+ * value (5173 F-125: Turn on silently did nothing because storage was undefined).
+ * @param {{ getStorage?: () => Storage | null }} handlers
+ * @returns {Storage | null}
+ */
+function resolveEveningStorage(handlers) {
+  let candidate = null;
+  try {
+    candidate = handlers.getStorage?.() ?? null;
+  } catch {
+    candidate = null;
+  }
+  if (
+    candidate &&
+    typeof candidate.getItem === 'function' &&
+    typeof candidate.setItem === 'function'
+  ) {
+    return candidate;
+  }
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * @param {HTMLElement} host
  * @param {{
  *   getStorage?: () => Storage | null,
@@ -22,7 +49,7 @@ import {
  * }} [handlers]
  */
 export function mountEveningPracticeFactsControls(host, handlers = {}) {
-  const storage = handlers.getStorage?.() ?? null;
+  const storage = resolveEveningStorage(handlers);
   const consent = readEveningFactsConsent(storage);
   host.replaceChildren();
 
@@ -54,20 +81,24 @@ export function mountEveningPracticeFactsControls(host, handlers = {}) {
   confirmBtn.textContent = t('PRACTICE_PAPER_EVENING_CONFIRM');
   confirmBtn.hidden = true;
   confirmBtn.addEventListener('click', () => {
-    if (!setEveningPracticeFactsConsent(storage, true)) return;
+    const store = resolveEveningStorage(handlers) ?? storage;
+    if (!setEveningPracticeFactsConsent(store, true)) return;
+    confirmBtn.hidden = true;
     handlers.onChanged?.();
   });
   wrap.appendChild(confirmBtn);
 
   input.addEventListener('change', () => {
-    if (input.checked && !consent.enabled) {
+    const live = readEveningFactsConsent(resolveEveningStorage(handlers) ?? storage);
+    if (input.checked && !live.enabled) {
       input.checked = false;
       confirmBtn.hidden = false;
       confirmBtn.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       return;
     }
-    if (!input.checked && consent.enabled) {
-      if (!setEveningPracticeFactsConsent(storage, false)) {
+    if (!input.checked && live.enabled) {
+      const store = resolveEveningStorage(handlers) ?? storage;
+      if (!setEveningPracticeFactsConsent(store, false)) {
         input.checked = true;
         return;
       }

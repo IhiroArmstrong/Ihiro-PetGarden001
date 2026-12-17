@@ -45,10 +45,17 @@ async function expectLegacyHelpChromeNotPinnedToBody(page) {
   expect(state.centerFixed).toBe(false);
 }
 
+async function expandTopBar(page) {
+  const toggle = page.locator('[data-testid=ft-home-v2-topbar-toggle]');
+  await expect(toggle).toBeVisible({ timeout: 12_000 });
+  await toggle.click();
+  await expect(page.locator('body')).toHaveClass(/ft-home-v2-topbar-expanded/);
+}
+
 test.describe('home layout v2 Help Center chrome pin', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test('v2: Where compass opens Help Center without floating legacy ? / compass', async ({
+  test('v2: top bar compass opens Help Center without floating legacy ? / compass', async ({
     page
   }) => {
     await openFreshProductShell(page, {
@@ -58,9 +65,11 @@ test.describe('home layout v2 Help Center chrome pin', () => {
     await expect(page.locator('body')).toHaveClass(/ft-home-layout-v2/, {
       timeout: 15_000
     });
+    await expect(page.locator('.ft-home-v2-where-compass')).toHaveCount(0);
+    await expandTopBar(page);
 
-    const compass = page.locator('.ft-home-v2-where-compass');
-    await expect(compass).toBeVisible({ timeout: 12_000 });
+    const compass = page.locator('[data-testid=ft-home-v2-topbar-help-center]');
+    await expect(compass).toBeVisible({ timeout: 8_000 });
     await compass.click();
     await expect(helpCenter(page)).toBeVisible({ timeout: 8_000 });
     await expectLegacyHelpChromeNotPinnedToBody(page);
@@ -105,7 +114,7 @@ test.describe('home layout v2 Help Center chrome pin', () => {
     });
   });
 
-  test('v2: Where ? opens purpose without floating legacy chrome', async ({
+  test('v2: top bar ? opens purpose without floating legacy chrome', async ({
     page
   }) => {
     await openFreshProductShell(page, {
@@ -115,14 +124,61 @@ test.describe('home layout v2 Help Center chrome pin', () => {
     await expect(page.locator('body')).toHaveClass(/ft-home-layout-v2/, {
       timeout: 15_000
     });
+    await expect(page.locator('.ft-home-v2-where-help')).toHaveCount(0);
 
-    const help = page.locator('.ft-home-v2-where-help');
+    const help = page.locator('[data-testid=ft-home-v2-topbar-hint-help]');
     await expect(help).toBeVisible({ timeout: 12_000 });
     await help.click();
     await expect(purposeCard(page)).toBeVisible({ timeout: 8_000 });
     await expectLegacyHelpChromeNotPinnedToBody(page);
     await page.screenshot({
       path: `${AUDIT}/home-layout-left-purpose-from-where-v2-1280x800.png`,
+      fullPage: true
+    });
+  });
+
+  test('v2 narrow 375: top bar help and narrow action bar do not overlap', async ({
+    page
+  }) => {
+    await page.setViewportSize({ width: 375, height: 700 });
+    await openFreshProductShell(page, {
+      path: '/?product=1&homeLayout=v2&flowerWelcome=0'
+    });
+    await dismissColdStartOverlay(page);
+    await expect(page.locator('body')).toHaveClass(/ft-home-layout-v2/, {
+      timeout: 15_000
+    });
+
+    const layout = await page.evaluate(() => {
+      const hint = document.querySelector('[data-testid="ft-home-v2-topbar-hint-help"]');
+      const narrowHelp = document.getElementById('ft-narrow-help-btn');
+      const narrowCenter = document.getElementById('ft-narrow-help-center-btn');
+      const rects = (el) => {
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return { top: r.top, bottom: r.bottom, left: r.left, right: r.right };
+      };
+      const overlaps = (a, b) => {
+        if (!a || !b) return false;
+        return !(
+          a.right <= b.left ||
+          a.left >= b.right ||
+          a.bottom <= b.top ||
+          a.top >= b.bottom
+        );
+      };
+      const hr = rects(hint);
+      const nr = rects(narrowHelp);
+      const cr = rects(narrowCenter);
+      return {
+        hintVisible: hr && hr.bottom > 0 && hr.right > 0,
+        narrowOverlap: overlaps(hr, nr) || overlaps(hr, cr)
+      };
+    });
+    expect(layout.narrowOverlap).toBe(false);
+
+    await page.screenshot({
+      path: `${AUDIT}/home-layout-v2-topbar-help-375x700.png`,
       fullPage: true
     });
   });

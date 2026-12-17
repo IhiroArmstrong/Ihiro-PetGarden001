@@ -25,6 +25,7 @@ import {
 } from './homeLayoutV2Switch.js';
 import { syncHomeLayoutV2DesignFreezeSkeleton } from './homeLayoutV2DesignFreezeSkeleton.js';
 import { mountHomeV2TodayPanelHoverHelp } from './homeLayoutV2TodayPanelHelp.js';
+import { mountHomeV2CalmPanelHoverHelp } from './homeLayoutV2CalmPanelHelp.js';
 import { installHomeLayoutV2TopBarEntryHandlers } from './homeLayoutV2TopBar.js';
 import { HOME_V2_SKELETON_LEFT_TODAY_ID } from './homeLayoutV2DesignFreezeSkeleton.js';
 import { homeLayoutV2JourneyStageTipStyles } from './homeLayoutV2JourneyStageTips.js';
@@ -438,6 +439,7 @@ export function syncHomeLayoutV2Phase2(opts) {
   if (v2 && prevSyncOpts && isSameHomeV2Phase2SyncOpts(prevSyncOpts, nextSyncOpts)) {
     captureHomeV2WhereScrollEl(queryHomeV2WhereScrollEl());
     restoreHomeV2WhereScrollEl(queryHomeV2WhereScrollEl());
+    if (showChrome) syncHomeLayoutV2WeekDots(document);
     return;
   }
   lastSyncOpts = nextSyncOpts;
@@ -450,6 +452,7 @@ export function syncHomeLayoutV2Phase2(opts) {
     const leftFast = document.getElementById(HOME_LAYOUT_V2_REGION_IDS.left);
     syncLeftAggregate(leftFast, showToday, opts.aggregate, liveSessionMinutes);
     restoreHomeV2WhereScrollEl(queryHomeV2WhereScrollEl());
+    if (showChrome) syncHomeLayoutV2WeekDots(document);
     return;
   }
   const homeCtasVisible =
@@ -484,7 +487,10 @@ export function syncHomeLayoutV2Phase2(opts) {
   syncBottomJourney(showChrome, journeyModel);
   syncFavoritesShortcut(showChrome, homeCtasVisible);
   syncHomeLayoutV2DesignFreezeSkeleton(v2);
-  if (v2) mountHomeV2TodayPanelHoverHelp();
+  if (v2) {
+    mountHomeV2TodayPanelHoverHelp();
+    mountHomeV2CalmPanelHoverHelp();
+  }
   if (showChrome && journeyModel) {
     paintHomeLayoutV2JourneySurfaces(journeyModel, document, t);
     syncHomeLayoutV2CalmFace(document);
@@ -595,6 +601,10 @@ export function syncHomeLayoutV2Phase2AfterHeatmap(heatmap, frame) {
   ].join('~');
   if (frameKey === lastHeatmapPhase2FrameKey) {
     restoreHomeV2WhereScrollEl(queryHomeV2WhereScrollEl());
+    // Weekday labels can land after the frame key settled; mirroring is idempotent.
+    if (isHomeLayoutV2Enabled() && frame.chromeVisible) {
+      syncHomeLayoutV2WeekDots(document);
+    }
     return;
   }
   lastHeatmapPhase2FrameKey = frameKey;

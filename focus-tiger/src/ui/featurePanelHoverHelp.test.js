@@ -13,6 +13,16 @@ import {
   FEATURE_PANEL_HOVER_HELP_TITLE_ROW_CLASS,
   mountFeaturePanelHoverHelp
 } from './featurePanelHoverHelp.js';
+import {
+  FOCUS_CIRCLE_PANEL_HELP_ARTICLE_ID,
+  mountFocusCirclePanelHoverHelp,
+  registerFocusCirclePanelHoverHelpOpen
+} from './focusCirclePanelHoverHelp.js';
+import {
+  QUIET_TOGETHER_PANEL_HELP_ARTICLE_ID,
+  mountQuietTogetherPanelHoverHelp,
+  registerQuietTogetherPanelHoverHelpOpen
+} from './quietTogetherPanelHoverHelp.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = readFileSync(join(here, 'featurePanelHoverHelp.js'), 'utf8');
@@ -73,7 +83,14 @@ function makeTodayCardDom() {
         if (name === 'aria-hidden') node.ariaHidden = value;
         if (name === 'aria-label') node.ariaLabel = value;
       },
-      addEventListener() {},
+      _listeners: {},
+      addEventListener(type, fn) {
+        if (!node._listeners[type]) node._listeners[type] = [];
+        node._listeners[type].push(fn);
+      },
+      click() {
+        for (const fn of node._listeners.click || []) fn({ preventDefault() {}, stopPropagation() {} });
+      },
       appendChild(child) {
         if (child.parentElement?.removeChild) child.parentElement.removeChild(child);
         child.parentElement = node;
@@ -162,12 +179,217 @@ test('panel hover help hides with opacity, not display none', () => {
   assert.match(src, /pointer-events: none/);
   assert.doesNotMatch(src, /display:\s*none/);
   assert.match(src, /:hover.*opacity: 1/s);
-  assert.match(src, /:focus-within.*opacity: 1/s);
+  assert.match(src, /:focus-visible[\s\S]*opacity: 1/);
+});
+
+test('panel hover help does not reveal from host :focus-within', () => {
+  assert.doesNotMatch(
+    src,
+    /FEATURE_PANEL_HOVER_HELP_HOST_CLASS\}:focus-within/
+  );
+  assert.match(
+    src,
+    /FEATURE_PANEL_HOVER_HELP_HOST_CLASS\}:hover \.\$\{FEATURE_PANEL_HOVER_HELP_BTN_CLASS\}/
+  );
+  assert.match(
+    src,
+    /FEATURE_PANEL_HOVER_HELP_BTN_CLASS\}:focus-visible/
+  );
 });
 
 test('panel hover help uses a distinct class from onboarding-hint-help', () => {
   assert.match(src, /ft-feature-panel-hover-help/);
   assert.doesNotMatch(src, /className = 'onboarding-hint-help/);
+});
+
+function makeOverlayPanelDom({ hostId, titleId, titleClass }) {
+  const { document, host, title } = makeTodayCardDom();
+  host.id = hostId;
+  host.className = 'overlay-panel';
+  title.id = titleId;
+  title.className = titleClass;
+  return { document, host, title };
+}
+
+test('remounting with custom titleEl keeps a single title row and question mark', () => {
+  const previous = globalThis.document;
+  const { document, host, title } = makeOverlayPanelDom({
+    hostId: 'yin-coin-panel',
+    titleId: 'yin-coin-panel-title',
+    titleClass: 'yin-coin-panel__title'
+  });
+  globalThis.document = document;
+  try {
+    const opts = {
+      host,
+      titleEl: title,
+      articleId: 'KB-FUNC-0018',
+      onOpenArticle() {},
+      testId: 'panel-hover-help-yin-collections',
+      doc: document
+    };
+    for (let i = 0; i < 8; i += 1) {
+      mountFeaturePanelHoverHelp(opts);
+    }
+    const rows = host.querySelectorAll(`.${FEATURE_PANEL_HOVER_HELP_TITLE_ROW_CLASS}`);
+    const buttons = host.querySelectorAll(
+      '[data-testid=panel-hover-help-yin-collections]'
+    );
+    assert.equal(rows.length, 1);
+    assert.equal(buttons.length, 1);
+    assert.equal(title.parentElement, rows[0]);
+  } finally {
+    globalThis.document = previous;
+  }
+});
+
+test('remounting with custom titleSelector keeps a single title row and question mark', () => {
+  const previous = globalThis.document;
+  const { document, host, title } = makeOverlayPanelDom({
+    hostId: 'practice-marks-panel',
+    titleId: 'practice-marks-panel-title',
+    titleClass: 'practice-marks-panel__title'
+  });
+  globalThis.document = document;
+  try {
+    const opts = {
+      host,
+      titleSelector: '.practice-marks-panel__title',
+      articleId: 'HELP-BADGE-NOT-COIN',
+      onOpenArticle() {},
+      testId: 'panel-hover-help-practice-marks',
+      doc: document
+    };
+    for (let i = 0; i < 8; i += 1) {
+      mountFeaturePanelHoverHelp(opts);
+    }
+    const rows = host.querySelectorAll(`.${FEATURE_PANEL_HOVER_HELP_TITLE_ROW_CLASS}`);
+    const buttons = host.querySelectorAll(
+      '[data-testid=panel-hover-help-practice-marks]'
+    );
+    assert.equal(rows.length, 1);
+    assert.equal(buttons.length, 1);
+    assert.equal(title.parentElement, rows[0]);
+  } finally {
+    globalThis.document = previous;
+  }
+});
+
+test('corner placement remount keeps a single question mark', () => {
+  const previous = globalThis.document;
+  const { document, host } = makeTodayCardDom();
+  host.id = 'ft-home-v2-skeleton-left-calm';
+  globalThis.document = document;
+  try {
+    const opts = {
+      host,
+      articleId: 'KB-FUNC-0053',
+      onOpenArticle() {},
+      placement: 'corner',
+      cornerClearStreak: true,
+      testId: 'panel-hover-help-calm-card',
+      doc: document
+    };
+    for (let i = 0; i < 8; i += 1) {
+      mountFeaturePanelHoverHelp(opts);
+    }
+    const buttons = host.querySelectorAll(
+      '[data-testid=panel-hover-help-calm-card]'
+    );
+    assert.equal(buttons.length, 1);
+    assert.match(src, /FEATURE_PANEL_HOVER_HELP_CORNER_HOST_CLASS/);
+    assert.match(src, /cornerClearStreak/);
+  } finally {
+    globalThis.document = previous;
+  }
+});
+
+test('quiet together panel hover help remounts to a single question mark', () => {
+  const previous = globalThis.document;
+  const { document, host, title } = makeOverlayPanelDom({
+    hostId: 'quiet-together-panel',
+    titleId: 'quiet-together-panel-title',
+    titleClass: 'quiet-together-panel__title'
+  });
+  globalThis.document = document;
+  const opened = [];
+  registerQuietTogetherPanelHoverHelpOpen((id) => opened.push(id));
+  const panel = { root: host, titleEl: title };
+  try {
+    for (let i = 0; i < 8; i += 1) {
+      mountQuietTogetherPanelHoverHelp(panel, document);
+    }
+    const rows = host.querySelectorAll(`.${FEATURE_PANEL_HOVER_HELP_TITLE_ROW_CLASS}`);
+    const buttons = host.querySelectorAll(
+      '[data-testid=panel-hover-help-quiet-together-panel]'
+    );
+    assert.equal(rows.length, 1);
+    assert.equal(buttons.length, 1);
+    assert.equal(buttons[0].dataset.articleId, QUIET_TOGETHER_PANEL_HELP_ARTICLE_ID);
+  } finally {
+    registerQuietTogetherPanelHoverHelpOpen(null);
+    globalThis.document = previous;
+  }
+});
+
+test('focus circle panel hover help remounts to a single question mark', () => {
+  const previous = globalThis.document;
+  const { document, host, title } = makeOverlayPanelDom({
+    hostId: 'focus-circle-panel',
+    titleId: 'focus-circle-panel-title',
+    titleClass: 'focus-circle-panel__title'
+  });
+  globalThis.document = document;
+  registerFocusCirclePanelHoverHelpOpen(() => {});
+  const panel = { root: host, titleEl: title };
+  try {
+    for (let i = 0; i < 8; i += 1) {
+      mountFocusCirclePanelHoverHelp(panel, document);
+    }
+    const rows = host.querySelectorAll(`.${FEATURE_PANEL_HOVER_HELP_TITLE_ROW_CLASS}`);
+    const buttons = host.querySelectorAll(
+      '[data-testid=panel-hover-help-focus-circle-panel]'
+    );
+    assert.equal(rows.length, 1);
+    assert.equal(buttons.length, 1);
+    assert.equal(buttons[0].dataset.articleId, FOCUS_CIRCLE_PANEL_HELP_ARTICLE_ID);
+  } finally {
+    registerFocusCirclePanelHoverHelpOpen(null);
+    globalThis.document = previous;
+  }
+});
+
+test('quiet together panel hover help invokes registered open handler', () => {
+  const previous = globalThis.document;
+  const { document, host, title } = makeOverlayPanelDom({
+    hostId: 'quiet-together-panel',
+    titleId: 'quiet-together-panel-title',
+    titleClass: 'quiet-together-panel__title'
+  });
+  globalThis.document = document;
+  const opened = [];
+  registerQuietTogetherPanelHoverHelpOpen((id) => opened.push(id));
+  try {
+    mountQuietTogetherPanelHoverHelp({ root: host, titleEl: title }, document);
+    const btn = host.querySelector(
+      '[data-testid=panel-hover-help-quiet-together-panel]'
+    );
+    assert.ok(btn);
+    btn.click?.();
+    assert.deepEqual(opened, [QUIET_TOGETHER_PANEL_HELP_ARTICLE_ID]);
+  } finally {
+    registerQuietTogetherPanelHoverHelpOpen(null);
+    globalThis.document = previous;
+  }
+});
+
+test('homeLayoutV2LeftWire closes quiet together and focus circle before help', () => {
+  const wireSrc = readFileSync(join(here, 'homeLayoutV2LeftWire.js'), 'utf8');
+  assert.match(wireSrc, /registerQuietTogetherPanelHoverHelpOpen/);
+  assert.match(wireSrc, /__quietTogetherPanel\?\.closePanel/);
+  assert.match(wireSrc, /registerFocusCirclePanelHoverHelpOpen/);
+  assert.match(wireSrc, /__focusCirclePanel\?\.closePanel/);
+  assert.match(wireSrc, /wireNotAlonePanelHoverHelpRemounts/);
 });
 
 test('remounting panel hover help does not nest title rows or extra question marks', () => {

@@ -12,7 +12,9 @@
 import { t, onLocaleChange } from '../locales/i18n.js';
 import { syncHomeLayoutV2DesignFreezeSkeleton } from './homeLayoutV2DesignFreezeSkeleton.js';
 import { mountHomeV2TodayPanelHoverHelp } from './homeLayoutV2TodayPanelHelp.js';
+import { mountHomeV2CalmPanelHoverHelp } from './homeLayoutV2CalmPanelHelp.js';
 import { suppressHomeLayoutV2IdleDockChrome } from './homeLayoutV2IdleDockSuppress.js';
+import { injectHomeLayoutV2ResponsiveZIndexFix } from './homeLayoutV2ResponsiveZIndexFix.js';
 import {
   HOME_LAYOUT_V2_QUERY_ON,
   HOME_LAYOUT_V2_QUERY_PARAM,
@@ -289,6 +291,13 @@ function injectStyles() {
     }
     /* Overlay dim stays z17 (Z.OVERLAY_DIM). Do not raise #sprite-overlay (z3).
        Docked Help Center must not frost the midline companion. */
+    /* 5173 #4: legacy left-side Confide ear duplicates the right-rail Thought Drop. */
+    body.ft-home-layout-v2 #confide-ear-chrome {
+      display: none !important;
+    }
+    body.ft-home-layout-v2 #ft-narrow-confide-btn {
+      display: none !important;
+    }
     body.ft-home-layout-v2 #help-center-backdrop {
       background: transparent !important;
       backdrop-filter: none !important;
@@ -618,8 +627,15 @@ export function applyHomeLayoutV2Chrome(options = {}) {
   }
 
   syncHomeLayoutV2DesignFreezeSkeleton(enabled);
-  if (enabled) mountHomeV2TodayPanelHoverHelp();
+  if (enabled) {
+    mountHomeV2TodayPanelHoverHelp();
+    mountHomeV2CalmPanelHoverHelp();
+  }
   if (enabled) suppressHomeLayoutV2IdleDockChrome();
+  if (enabled) injectHomeLayoutV2ResponsiveZIndexFix();
+  else if (typeof document !== 'undefined') {
+    document.getElementById('ft-home-v2-responsive-zindex-r41-styles')?.remove();
+  }
 
   return { enabled, band };
 }

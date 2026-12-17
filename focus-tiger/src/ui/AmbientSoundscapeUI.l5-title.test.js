@@ -29,4 +29,12 @@ describe('AmbientSoundscapeUI L5 volume tips', () => {
       /if \(!this\._sessionActive && !this\._narrowForcedPanel\)/
     );
   });
+
+  it('E-12 sound panel is fixed-position with title drag chrome', () => {
+    const src = readFileSync(join(here, 'AmbientSoundscapeUI.js'), 'utf8');
+    assert.match(src, /data-ft-glass-drag-chrome/);
+    assert.match(src, /\.ambient-soundscape__panel[\s\S]*?position:\s*fixed/);
+    assert.match(src, /_resetSoundPanelDragStyles/);
+  });
 });
+

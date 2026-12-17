@@ -10,6 +10,9 @@
     "PRIVACY_SHEET_SEC_JOURNAL_TITLE": "On-device growth journal",
     "PRIVACY_SHEET_GROWTH_JOURNAL": "Diary lines, lines you jot down, and confide lines are saved on this device by default. They are unencrypted, and you can delete them here. A backup file on this device includes them. Cloud snapshots do not. Crisis sessions are not written.",
     "PRIVACY_SHEET_JOURNAL_CLEAR": "Delete on-device journal",
+    "PRIVACY_SHEET_JOURNAL_CLEAR_CONFIRM": "Delete all saved Thoughts & Notes on this device? This cannot be undone.",
+    "PRIVACY_SHEET_JOURNAL_CLEAR_CONFIRM_BTN": "Confirm",
+    "PRIVACY_SHEET_JOURNAL_CLEAR_CANCEL_BTN": "Cancel",
     "PRIVACY_SHEET_JOURNAL_CLEARED": "Journal deleted on this device.",
     "PRIVACY_SHEET_JOURNAL_CLEAR_ERROR": "Could not delete the journal. You can try again."
   },
@@ -24,6 +27,9 @@
     "PRIVACY_SHEET_SEC_JOURNAL_TITLE": "本机成长日记",
     "PRIVACY_SHEET_GROWTH_JOURNAL": "日记、随手记下的句子和倾诉，默认只留在本机。未加密，可在此删除。本机备份文件会带上这些句子，云快照不会。危机场次不会写入。",
     "PRIVACY_SHEET_JOURNAL_CLEAR": "删除本机日记",
+    "PRIVACY_SHEET_JOURNAL_CLEAR_CONFIRM": "确定删除本机保存的全部想法与笔记？此操作无法撤销。",
+    "PRIVACY_SHEET_JOURNAL_CLEAR_CONFIRM_BTN": "确认",
+    "PRIVACY_SHEET_JOURNAL_CLEAR_CANCEL_BTN": "取消",
     "PRIVACY_SHEET_JOURNAL_CLEARED": "本机日记已删除。",
     "PRIVACY_SHEET_JOURNAL_CLEAR_ERROR": "没能删除日记。可以再试一次。"
   },
@@ -38,6 +44,9 @@
     "PRIVACY_SHEET_SEC_JOURNAL_TITLE": "端末内の成長日記",
     "PRIVACY_SHEET_GROWTH_JOURNAL": "日記、書き留めた文、打ち明けの原文は、既定でこの端末だけに保存されます。暗号化されず、ここで削除できます。この端末のバックアップファイルには入り、クラウドの控えには入りません。危機の回は書きません。",
     "PRIVACY_SHEET_JOURNAL_CLEAR": "端末内の日記を削除",
+    "PRIVACY_SHEET_JOURNAL_CLEAR_CONFIRM": "この端末に保存した考えとメモをすべて削除しますか？元に戻せません。",
+    "PRIVACY_SHEET_JOURNAL_CLEAR_CONFIRM_BTN": "確認",
+    "PRIVACY_SHEET_JOURNAL_CLEAR_CANCEL_BTN": "キャンセル",
     "PRIVACY_SHEET_JOURNAL_CLEARED": "この端末の日記を削除しました。",
     "PRIVACY_SHEET_JOURNAL_CLEAR_ERROR": "日記を削除できませんでした。もう一度試せます。"
   }

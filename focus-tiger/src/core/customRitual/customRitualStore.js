@@ -18,6 +18,9 @@ import {
 
 export const CUSTOM_RITUAL_STORAGE_KEY = 'focus-tiger.custom-rituals.v1';
 
+/** Last load/import warnings (unknown kind/fields dropped). */
+export let lastCustomRitualLoadWarnings = [];
+
 /**
  * @param {unknown} storage
  * @returns {Storage | null}
@@ -39,15 +42,23 @@ function resolveStorage(storage) {
  */
 export function readCustomRitualLibrary(storage) {
   const store = resolveStorage(storage);
-  if (!store) return createEmptyCustomRitualLibrary();
+  if (!store) {
+    lastCustomRitualLoadWarnings = [];
+    return createEmptyCustomRitualLibrary();
+  }
   try {
     const raw = store.getItem(CUSTOM_RITUAL_STORAGE_KEY);
-    if (!raw) return createEmptyCustomRitualLibrary();
+    if (!raw) {
+      lastCustomRitualLoadWarnings = [];
+      return createEmptyCustomRitualLibrary();
+    }
     const parsed = JSON.parse(raw);
     const result = migrateAndNormalizeLibrary(parsed);
+    lastCustomRitualLoadWarnings = result.warnings ?? [];
     if (!result.library) return createEmptyCustomRitualLibrary();
     return result.library;
   } catch {
+    lastCustomRitualLoadWarnings = ['parse'];
     return createEmptyCustomRitualLibrary();
   }
 }
