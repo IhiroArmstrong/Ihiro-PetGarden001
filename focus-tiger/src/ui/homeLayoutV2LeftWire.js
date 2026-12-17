@@ -28,6 +28,48 @@ import {
   mountPracticeMarksPanelHoverHelp,
   registerPracticeMarksPanelHoverHelpOpen
 } from './practiceMarksPanelHoverHelp.js';
+import {
+  mountQuietTogetherPanelHoverHelp,
+  registerQuietTogetherPanelHoverHelpOpen
+} from './quietTogetherPanelHoverHelp.js';
+import {
+  mountFocusCirclePanelHoverHelp,
+  registerFocusCirclePanelHoverHelpOpen
+} from './focusCirclePanelHoverHelp.js';
+
+/**
+ * Remount title-bar ? on each open / in-panel refresh (no import cycles via panel modules).
+ */
+function wireNotAlonePanelHoverHelpRemounts() {
+  const quietPanel = globalThis.window?.__quietTogetherPanel;
+  if (quietPanel && !quietPanel.__ftPanelHoverHelpPatched) {
+    quietPanel.__ftPanelHoverHelpPatched = true;
+    const openQuiet = quietPanel.openPanel.bind(quietPanel);
+    quietPanel.openPanel = () => {
+      openQuiet();
+      mountQuietTogetherPanelHoverHelp(quietPanel);
+    };
+    const refreshQuiet = quietPanel._refreshTexts.bind(quietPanel);
+    quietPanel._refreshTexts = () => {
+      refreshQuiet();
+      if (quietPanel.isOpen?.()) mountQuietTogetherPanelHoverHelp(quietPanel);
+    };
+  }
+  const circlePanel = globalThis.window?.__focusCirclePanel;
+  if (circlePanel && !circlePanel.__ftPanelHoverHelpPatched) {
+    circlePanel.__ftPanelHoverHelpPatched = true;
+    const openCircle = circlePanel.openPanel.bind(circlePanel);
+    circlePanel.openPanel = () => {
+      openCircle();
+      mountFocusCirclePanelHoverHelp(circlePanel);
+    };
+    const refreshCircle = circlePanel._refreshTexts.bind(circlePanel);
+    circlePanel._refreshTexts = () => {
+      refreshCircle();
+      if (circlePanel.isOpen?.()) mountFocusCirclePanelHoverHelp(circlePanel);
+    };
+  }
+}
 
 /**
  * @param {string} targetId
@@ -109,6 +151,15 @@ export function wireHomeLayoutV2LeftColumnIntegrations(deps) {
   registerPracticeMarksPanelHoverHelpOpen(openHelpArticleAboveOverlays);
   deps.deckPracticeMarksPanelUI?.();
   mountPracticeMarksPanelHoverHelp();
+  registerQuietTogetherPanelHoverHelpOpen((articleId) => {
+    globalThis.window?.__quietTogetherPanel?.closePanel?.();
+    openHelpArticleAboveOverlays(articleId);
+  });
+  registerFocusCirclePanelHoverHelpOpen((articleId) => {
+    globalThis.window?.__focusCirclePanel?.closePanel?.();
+    openHelpArticleAboveOverlays(articleId);
+  });
+  wireNotAlonePanelHoverHelpRemounts();
   registerHomeLayoutV2WhereControls({
     beforeActivate() {
       deps.helpCenterUI.close();
