@@ -93,6 +93,30 @@ test('H6 narrow Idle greeting and Begin Practice sit above the three balls', () 
   assert.match(src, /pointer-events: none/);
 });
 
+test('5173-21: narrow Sit options rows are per-row cards under .ft-narrow-sheet', () => {
+  assert.match(
+    src,
+    /\.ft-narrow-sheet \.ft-pref-card \{[\s\S]*background:\s*transparent/
+  );
+  assert.match(src, /\.ft-narrow-sheet \.ft-pref-card \{[\s\S]*border:\s*none/);
+  assert.match(
+    src,
+    /\.ft-narrow-sheet \.ft-pref-card__items \{[\s\S]*gap:\s*8px/
+  );
+  assert.match(
+    src,
+    /\.ft-narrow-sheet \.ft-pref-card__items > li\.ft-secondary-menu-row[\s\S]*background:\s*rgba\(255,\s*252,\s*245,\s*0\.96\)/
+  );
+  assert.match(
+    src,
+    /\.ft-narrow-sheet \.ft-pref-card__items > li\.ft-secondary-menu-row[\s\S]*border:\s*1px solid rgba\(139,\s*115,\s*85,\s*0\.12\)/
+  );
+  assert.match(
+    src,
+    /\.ft-narrow-sheet \.ft-pref-card__items > li\.ft-secondary-menu-row[\s\S]*border-radius:\s*18px/
+  );
+});
+
 test('openSheet dismisses idle visual-primary overlays before opening drawer', () => {
   assert.match(src, /_dismissIdleVisualPrimaryOverlays/);
   assert.match(

@@ -8,6 +8,10 @@ import {
   registerHomeLayoutV2GrowthJourneyDetailUI,
   registerHomeLayoutV2WhereControls
 } from '../core/homeLayoutV2Phase2Stores.js';
+import {
+  mountHomeV2TodayPanelHoverHelp,
+  registerHomeV2TodayPanelHelpOpen
+} from './homeLayoutV2TodayPanelHelp.js';
 
 /**
  * @param {string} targetId
@@ -45,11 +49,21 @@ export function activateHomeLayoutV2WhereControl(targetId, doc = document) {
  *     onHelpCenterClose?: () => void,
  *     openPurposeOnly?: (o?: object) => void
  *   } | null | undefined,
- *   openHelpCenterFromChrome: () => void
+ *   openHelpCenterFromChrome: () => void,
  * }} deps
  */
 export function wireHomeLayoutV2LeftColumnIntegrations(deps) {
   registerHomeLayoutV2GrowthJourneyDetailUI(deps.growthJourneyDetailUI);
+  registerHomeV2TodayPanelHelpOpen((articleId) => {
+    const stores = getHomeLayoutV2Phase2IdleStores();
+    deps.getOnboardingHints()?.onHelpCenterClose?.();
+    if (typeof window !== 'undefined') {
+      window.__onboardingHints?._hidePurposeCard?.();
+    }
+    stores?.closeGrowthOverlayCards?.({ except: 'help-center' });
+    deps.helpCenterUI.openArticle(articleId);
+  });
+  mountHomeV2TodayPanelHoverHelp();
   registerHomeLayoutV2WhereControls({
     beforeActivate() {
       deps.helpCenterUI.close();

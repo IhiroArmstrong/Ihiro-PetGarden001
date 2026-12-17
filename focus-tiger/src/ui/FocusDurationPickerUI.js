@@ -46,7 +46,7 @@ const PANEL_CSS = [
   `box-shadow:${GLASS_SHADOW}`,
   `backdrop-filter:${GLASS_BLUR_CSS}`,
   `-webkit-backdrop-filter:${GLASS_BLUR_CSS}`,
-  "font-family:'Noto Sans SC',system-ui,sans-serif"
+  "font-family:var(--font-family,system-ui,sans-serif)"
 ].join(';');
 
 const CHIP_CSS = [
@@ -57,7 +57,7 @@ const CHIP_CSS = [
   'min-width:4.5rem',
   'background:rgba(255,252,247,.92)',
   'color:#4a3728',
-  'font:560 14px/1.2 "Noto Sans SC",system-ui,sans-serif',
+  'font:560 14px/1.2 var(--font-family,system-ui,sans-serif)',
   'cursor:pointer',
   'box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 2px 6px rgba(44,31,20,.08)'
 ].join(';');
@@ -67,7 +67,7 @@ const QUIET_BTN_CSS = [
   'border:0',
   'background:transparent',
   'color:#8b7355',
-  'font:500 13px/1.4 "Noto Sans SC",system-ui,sans-serif',
+  'font:500 13px/1.4 var(--font-family,system-ui,sans-serif)',
   'cursor:pointer',
   'padding:6px 10px'
 ].join(';');

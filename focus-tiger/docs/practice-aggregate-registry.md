@@ -36,6 +36,8 @@ Sources that **should** feed cumulative practice metrics (via the shared write h
 | `sit-timed` | Sit with Yin (timed, target reached) | ✅ | Also Journey after Reflection |
 | `honesty-checkin` | Honest check-in | ✅ | **No** Journey row (product Brief) |
 | `breath-micro-ritual` | Breath practice / micro-ritual | ✅ | Journey after Reflection |
+| `guided-meditation` | Guided meditation | ✅ | Shared write hook |
+| `custom-ritual` | Custom ritual / My Practices | ✅ | Breath wall-clock + silence only; not `ritual-flow` |
 
 **Intentionally excluded** (registry only — **not** bugs; no product change in this initiative):
 
@@ -62,20 +64,20 @@ Sources that **should** feed cumulative practice metrics (via the shared write h
 
 > **机器块 · 勿手改**。真源：`src/core/practiceAggregateConsumerRegistry.js`。刷新：`npm run audit:practice-coverage -- --write`。
 
-**Baseline sources**: `sit-timed` · `honesty-checkin` · `breath-micro-ritual` · `guided-meditation`
+**Baseline sources**: `sit-timed` · `honesty-checkin` · `breath-micro-ritual` · `guided-meditation` · `custom-ritual`
 
 | id | P | batch | status | module | anchors | reflected |
 |---|---:|---:|---|---|---|---|
-| `confide-practice-facts-duration` | P0 | 1 | ok | `src/core/confide/confidePracticeFacts.js` | `resolvePracticeAggregate(` | `sit-timed` `honesty-checkin` `breath-micro-ritual` `guided-meditation` |
-| `confide-practice-facts-compare` | P0 | 1 | ok | `src/core/confide/confidePracticeFacts.js` | `resolvePracticeAggregate(` | `sit-timed` `honesty-checkin` `breath-micro-ritual` `guided-meditation` |
-| `tip-kindness-badges` | P0 | 2 | ok | `src/core/tipKindnessBadges.js` | `resolvePracticeAggregateFromStorage(` | `sit-timed` `honesty-checkin` `breath-micro-ritual` `guided-meditation` |
-| `sanctuary-badges` | P0 | 2 | ok | `src/core/sanctuaryBadges.js` | `resolvePracticeAggregateFromStorage(` | `sit-timed` `honesty-checkin` `breath-micro-ritual` `guided-meditation` |
-| `mustard-seed-seal-score` | P0 | 4 | ok | `src/core/mustardSeedSeal.js` | `resolvePracticeAggregateFromStorage(` | `sit-timed` `honesty-checkin` `breath-micro-ritual` `guided-meditation` |
-| `contemplative-archive-seal-score` | P0 | 4 | ok | `src/core/contemplativeArchiveSeal.js` | `resolvePracticeAggregateFromStorage(` | `sit-timed` `honesty-checkin` `breath-micro-ritual` `guided-meditation` |
-| `collections-behavioral-scarcity` | P1 | 5 | ok | `src/core/collectionsBehavioralScarcity.js` | `resolvePracticeAggregate(` | `sit-timed` `honesty-checkin` `breath-micro-ritual` `guided-meditation` |
-| `mustard-seed-seal-ceremony` | P1 | 3 | ok | `src/main.js` | `maybeOfferGrowthSealAfterBaselineCeremony` `shouldOfferMustardSeedSealAfterCeremony(` `shouldOfferContemplativeArchiveSealAfterCeremony(` `shouldOfferPracticeImprintAfterCeremony(` | `sit-timed` `honesty-checkin` `breath-micro-ritual` `guided-meditation` |
-| `practice-imprint-badges` | P1 | 5 | ok | `src/core/practiceImprint.js` | `resolvePracticeImprint(` `syncPracticeImprintAwards(` | `sit-timed` `honesty-checkin` `breath-micro-ritual` `guided-meditation` |
-| `practice-imprint-ceremony` | P1 | — | ok | `src/main.js` | `maybeOfferPracticeImprintAfterCeremony` `practiceImprintCardUI.open` | `sit-timed` `honesty-checkin` `breath-micro-ritual` `guided-meditation` |
+| `confide-practice-facts-duration` | P0 | 1 | ok | `src/core/confide/confidePracticeFacts.js` | `resolvePracticeAggregate(` | `sit-timed` `honesty-checkin` `breath-micro-ritual` `guided-meditation` `custom-ritual` |
+| `confide-practice-facts-compare` | P0 | 1 | ok | `src/core/confide/confidePracticeFacts.js` | `resolvePracticeAggregate(` | `sit-timed` `honesty-checkin` `breath-micro-ritual` `guided-meditation` `custom-ritual` |
+| `tip-kindness-badges` | P0 | 2 | ok | `src/core/tipKindnessBadges.js` | `resolvePracticeAggregateFromStorage(` | `sit-timed` `honesty-checkin` `breath-micro-ritual` `guided-meditation` `custom-ritual` |
+| `sanctuary-badges` | P0 | 2 | ok | `src/core/sanctuaryBadges.js` | `resolvePracticeAggregateFromStorage(` | `sit-timed` `honesty-checkin` `breath-micro-ritual` `guided-meditation` `custom-ritual` |
+| `mustard-seed-seal-score` | P0 | 4 | ok | `src/core/mustardSeedSeal.js` | `resolvePracticeAggregateFromStorage(` | `sit-timed` `honesty-checkin` `breath-micro-ritual` `guided-meditation` `custom-ritual` |
+| `contemplative-archive-seal-score` | P0 | 4 | ok | `src/core/contemplativeArchiveSeal.js` | `resolvePracticeAggregateFromStorage(` | `sit-timed` `honesty-checkin` `breath-micro-ritual` `guided-meditation` `custom-ritual` |
+| `collections-behavioral-scarcity` | P1 | 5 | ok | `src/core/collectionsBehavioralScarcity.js` | `resolvePracticeAggregate(` | `sit-timed` `honesty-checkin` `breath-micro-ritual` `guided-meditation` `custom-ritual` |
+| `mustard-seed-seal-ceremony` | P1 | 3 | ok | `src/main.js` | `maybeOfferGrowthSealAfterBaselineCeremony` `shouldOfferMustardSeedSealAfterCeremony(` `shouldOfferContemplativeArchiveSealAfterCeremony(` `shouldOfferPracticeImprintAfterCeremony(` | `sit-timed` `honesty-checkin` `breath-micro-ritual` `guided-meditation` `custom-ritual` |
+| `practice-imprint-badges` | P1 | 5 | ok | `src/core/practiceImprint.js` | `resolvePracticeImprint(` `syncPracticeImprintAwards(` | `sit-timed` `honesty-checkin` `breath-micro-ritual` `guided-meditation` `custom-ritual` |
+| `practice-imprint-ceremony` | P1 | — | ok | `src/main.js` | `maybeOfferPracticeImprintAfterCeremony` `practiceImprintCardUI.open` | `sit-timed` `honesty-checkin` `breath-micro-ritual` `guided-meditation` `custom-ritual` |
 | `focus-coins-redeem` | P1 | 2 | wire-only | `src/core/focusCoinsRedeem.js` | `resolvePracticeAggregate(` | — |
 | `support-modal-tea-first` | P1 | 2 | wire-only | `src/main.js` | `resolvePracticeAggregate(` | — |
 | `lotus-pond-bloom` | P1 | — | wire-only | `src/core/LotusPondStore.js` | `addMinutes(` | — |
@@ -178,3 +180,4 @@ Planned script: `npm run audit:practice-coverage` (wired in `docs:check` · Batc
 | 2026-09-14 | Remove `recover-reset-breath` exclude — legacy Recover breath path deleted (P5 S17) |
 | 2026-09-20 | Record `journey-streak-copy-drift` (J-copy): Journey returning copy vs consecutive-day math; not Batch 1 |
 | 2026-09-20 | Milestone catalog Batch 5: `collectionsBehavioralScarcity` + `practiceImprint` derive ids from catalog surfaces only |
+| 2026-12-17 | P1d: register baseline source `custom-ritual` (complete write hook + breath/silence minutes; RitualFlow stay excluded) |

@@ -24,7 +24,8 @@ import { resolvePracticeAggregate } from './practiceAggregate.js';
  *     onPurposeHelp?: () => void,
  *     onHelpCenter?: () => void
  *   },
- *   openThoughtDropFromHomeV2RightRail?: () => void
+ *   openThoughtDropFromHomeV2RightRail?: () => void,
+ *   closeGrowthOverlayCards?: (opts?: { except?: string }) => void
  * }} HomeLayoutV2Phase2IdleStores
  */
 
