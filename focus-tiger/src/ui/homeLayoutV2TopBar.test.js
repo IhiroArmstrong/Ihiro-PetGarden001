@@ -33,10 +33,10 @@ describe('home layout v2 top bar source', () => {
 
   it('orders the expand group then the resident group from Brief §1.3', () => {
     const expand = src.indexOf(
-      'appendNodes(expandGroup, favBtn, langBtn, supportSlot, notifSlot)'
+      'appendNodes(expandGroup, compassBtn, favBtn, langBtn, supportSlot, notifSlot)'
     );
     const resident = src.indexOf(
-      'appendNodes(persistGroup, signInBtn, soundBtn, settingsBtn, menuSlot)'
+      'appendNodes(persistGroup, hintHelpBtn, signInBtn, soundBtn, settingsBtn, menuSlot)'
     );
     const tools = src.indexOf(
       'appendNodes(tools, expandGroup, toggle, persistGroup)'
@@ -266,6 +266,7 @@ describe('home layout v2 top bar behavior', () => {
 
     const expandIds = group.children.map((child) => child.dataset.testid);
     assert.deepEqual(expandIds, [
+      'ft-home-v2-topbar-help-center',
       'ft-home-v2-topbar-favorites',
       'ft-home-v2-topbar-language',
       'ft-home-v2-topbar-support-slot',
@@ -275,6 +276,7 @@ describe('home layout v2 top bar behavior', () => {
     assert.deepEqual(
       persist.children.map((child) => child.dataset.testid),
       [
+        'ft-home-v2-topbar-hint-help',
         'ft-home-v2-topbar-sign-in',
         'ft-home-v2-topbar-sound',
         'ft-home-v2-topbar-settings',
@@ -287,11 +289,15 @@ describe('home layout v2 top bar behavior', () => {
     const settings = bar.querySelector('[data-testid="ft-home-v2-topbar-settings"]');
     const favorites = bar.querySelector('[data-testid="ft-home-v2-topbar-favorites"]');
     const language = bar.querySelector('[data-testid="ft-home-v2-topbar-language"]');
+    const hintHelp = bar.querySelector('[data-testid="ft-home-v2-topbar-hint-help"]');
+    const helpCenter = bar.querySelector('[data-testid="ft-home-v2-topbar-help-center"]');
     assert.equal(signIn.getAttribute('aria-label'), t('HOME_V2_TOPBAR_SIGN_IN'));
     assert.equal(sound.getAttribute('aria-label'), t('SOUND_MENU_LABEL'));
     assert.equal(settings.getAttribute('aria-label'), t('HOME_V2_TOPBAR_SETTINGS'));
     assert.equal(favorites.getAttribute('aria-label'), t('MENU_GROUP_MY_FAVORITES'));
     assert.equal(language.getAttribute('aria-label'), t('HOME_V2_TOPBAR_LANGUAGE'));
+    assert.equal(hintHelp.getAttribute('aria-label'), t('HINT_HELP_ARIA'));
+    assert.equal(helpCenter.getAttribute('aria-label'), t('HELP_CENTER_BESIDE_ARIA'));
     assert.equal(toggle.getAttribute('aria-label'), t('HOME_V2_TOPBAR_EXPAND'));
     assert.match(settings.innerHTML, /ft-home-v2-topbar__gear/);
     assert.match(

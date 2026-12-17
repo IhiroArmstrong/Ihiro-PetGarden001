@@ -16,6 +16,8 @@ import { isHomeLayoutV2Enabled } from './homeLayoutV2Switch.js';
 import { getHomeLayoutV2Phase2IdleStores } from '../core/homeLayoutV2Phase2Stores.js';
 import { signedInPracticeEmailFromStorage } from './secondaryMenuRowRender.js';
 import { maskEmailForAccount } from '../core/practiceBackup/maskEmailForAccount.js';
+import { activateHomeLayoutV2WhereControl } from './homeLayoutV2LeftWire.js';
+import { HELP_CENTER_BESIDE_GLYPH } from './helpCenterBesideGlyph.js';
 
 export const HOME_V2_TOPBAR_ID = 'ft-home-v2-skeleton-topbar';
 export const HOME_V2_TOPBAR_STYLE_ID = 'ft-home-v2-topbar-styles';
@@ -167,6 +169,20 @@ function openNotifications() {
   dismissOrphanWideMoreBackdrop();
   if (onNotifications) onNotifications();
   else wideStores()?.proxyMenuItem?.('notifications');
+}
+
+/**
+ * @param {HTMLElement} el
+ * @param {string} targetId
+ */
+function bindTopBarWhereControl(el, targetId) {
+  if (!el || el.dataset?.ftWhereBound === '1') return;
+  if (el.dataset) el.dataset.ftWhereBound = '1';
+  el.addEventListener?.('click', (event) => {
+    event.preventDefault?.();
+    event.stopPropagation?.();
+    activateHomeLayoutV2WhereControl(targetId);
+  });
 }
 
 /**
@@ -324,11 +340,20 @@ function ensureTopBarStyles() {
         0 2px 6px rgba(44, 31, 20, 0.06);
     }
     body.ft-home-layout-v2 .ft-home-v2-topbar__gear,
-    body.ft-home-layout-v2 .ft-home-v2-topbar__globe {
+    body.ft-home-layout-v2 .ft-home-v2-topbar__globe,
+    body.ft-home-layout-v2 .ft-home-v2-topbar__compass svg {
       width: 18px;
       height: 18px;
       flex: 0 0 auto;
       display: block;
+    }
+    body.ft-home-layout-v2 .ft-home-v2-topbar__compass {
+      font-size: 0;
+      line-height: 0;
+    }
+    body.ft-home-layout-v2 .ft-home-v2-topbar__hint-help {
+      font-size: 17px;
+      font-weight: 650;
     }
     body.ft-home-layout-v2 .ft-home-v2-topbar__lang {
       display: inline-flex;
@@ -465,6 +490,13 @@ function ensureTopBarDom(bar) {
   expandGroup.dataset.testid = 'ft-home-v2-topbar-expand-group';
   expandGroup.hidden = true;
 
+  const compassBtn = document.createElement('button');
+  compassBtn.type = 'button';
+  compassBtn.className = 'ft-home-v2-topbar__note ft-home-v2-topbar__compass';
+  compassBtn.dataset.testid = 'ft-home-v2-topbar-help-center';
+  compassBtn.innerHTML = HELP_CENTER_BESIDE_GLYPH;
+  bindTopBarWhereControl(compassBtn, 'onboarding-hint-help-center');
+
   const favBtn = document.createElement('button');
   favBtn.type = 'button';
   favBtn.className = 'ft-home-v2-topbar__chip';
@@ -505,7 +537,7 @@ function ensureTopBarDom(bar) {
   notifFallback.addEventListener?.('click', () => openNotifications());
   notifSlot.appendChild(notifFallback);
 
-  appendNodes(expandGroup, favBtn, langBtn, supportSlot, notifSlot);
+  appendNodes(expandGroup, compassBtn, favBtn, langBtn, supportSlot, notifSlot);
 
   const toggle = document.createElement('button');
   toggle.type = 'button';
@@ -518,6 +550,13 @@ function ensureTopBarDom(bar) {
   persistGroup.className = 'ft-home-v2-topbar__group ft-home-v2-topbar__group--persist';
   persistGroup.dataset.testid = 'ft-home-v2-topbar-persist-group';
   persistGroup.dataset.ftLayoutAnchor = 'persist';
+
+  const hintHelpBtn = document.createElement('button');
+  hintHelpBtn.type = 'button';
+  hintHelpBtn.className = 'ft-home-v2-topbar__note ft-home-v2-topbar__hint-help';
+  hintHelpBtn.dataset.testid = 'ft-home-v2-topbar-hint-help';
+  hintHelpBtn.textContent = '?';
+  bindTopBarWhereControl(hintHelpBtn, 'onboarding-hint-help');
 
   const signInBtn = document.createElement('button');
   signInBtn.type = 'button';
@@ -543,7 +582,7 @@ function ensureTopBarDom(bar) {
   menuSlot.id = 'ft-home-v2-topbar-menu-slot';
   menuSlot.dataset.testid = 'ft-home-v2-topbar-menu-slot';
 
-  appendNodes(persistGroup, signInBtn, soundBtn, settingsBtn, menuSlot);
+  appendNodes(persistGroup, hintHelpBtn, signInBtn, soundBtn, settingsBtn, menuSlot);
   appendNodes(tools, expandGroup, toggle, persistGroup);
   appendNodes(bar, brand, tools);
 }
@@ -727,6 +766,10 @@ function paintTopBarLabels() {
   if (settings) settings.setAttribute('aria-label', t('HOME_V2_TOPBAR_SETTINGS'));
   const sound = bar.querySelector('[data-testid="ft-home-v2-topbar-sound"]');
   if (sound) sound.setAttribute('aria-label', t('SOUND_MENU_LABEL'));
+  const hintHelp = bar.querySelector('[data-testid="ft-home-v2-topbar-hint-help"]');
+  if (hintHelp) hintHelp.setAttribute('aria-label', t('HINT_HELP_ARIA'));
+  const helpCenter = bar.querySelector('[data-testid="ft-home-v2-topbar-help-center"]');
+  if (helpCenter) helpCenter.setAttribute('aria-label', t('HELP_CENTER_BESIDE_ARIA'));
   const notifFallback = bar.querySelector('[data-testid="ft-home-v2-topbar-notifications"]');
   if (notifFallback) {
     notifFallback.setAttribute('aria-label', t('IN_APP_NOTIF_ENTRY_LABEL'));
