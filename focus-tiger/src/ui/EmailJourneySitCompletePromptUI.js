@@ -205,6 +205,37 @@ export class EmailJourneySitCompletePromptUI {
       .email-journey-sit-complete-prompt__not-now:active:not(:disabled) {
         transform: translateY(1px);
       }
+      /*
+       * 375 phone v2: the prompt lives in #ui-overlay (z10) while the v2 left
+       * column (#ft-home-v2-left, body, z CLUSTER 12) stacks the Calm / TODAY
+       * cards over the top of the home stage, so they painted over this prompt
+       * and swallowed its Save / Not now clicks. While the prompt is mounted,
+       * lift #ui-overlay to the panel tier (15) — above the v2 columns (12),
+       * still below body docks (16) and the narrow shell (30) / phone top bar
+       * (32). :has() stops matching once the prompt leaves the DOM, so the
+       * overlay returns to z10 by itself. Same approach as the flower-blow
+       * welcome bubble.
+       */
+      body.ft-home-layout-v2.ft-home-v2-phone:has(#${ROOT_ID}) #ui-overlay {
+        z-index: ${Z.PANEL};
+      }
+      /*
+       * 1280 wide v2: the v2 top bar (body, z14) covers #ui-overlay (z10), and
+       * the inline top from homeClearanceTopCss() (~12px wide) puts this prompt
+       * under the ~48px bar, hiding its title line. Push it below the bar on
+       * desktop / tablet (same offset as the flower-blow welcome bubble).
+       * !important beats the inline top. Phone keeps its narrow clearance.
+       */
+      body.ft-home-layout-v2.ft-home-v2-desktop #${ROOT_ID},
+      body.ft-home-layout-v2.ft-home-v2-tablet #${ROOT_ID} {
+        top: max(
+          max(12px, calc(env(safe-area-inset-top, 0px) + 10px)),
+          calc(
+            env(safe-area-inset-top, 0px) + var(--ft-v2-topbar-height, 48px) +
+              var(--ft-v2-topbar-gap, 8px)
+          )
+        ) !important;
+      }
     `;
     document.head.appendChild(style);
   }
