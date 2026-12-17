@@ -913,6 +913,24 @@ export const KB_LIVE_ENTRY_ROWS = Object.freeze([
     codeAnchors: Object.freeze(['HUD_PROGRESS_SHARED_SITTING']),
     authoritativeSources: Object.freeze(['src/locales/en.json']),
     catalogKbIds: Object.freeze(['KB-FUNC-0004'])
+  }),
+  Object.freeze({
+    id: 'kb-live-home-v2-today-card',
+    surface: 'hud',
+    labelKeys: Object.freeze(['HOME_V2_CARD_TODAY']),
+    menuPath: 'Home v2 left column · Today card',
+    liveStatus: 'live',
+    codeAnchors: Object.freeze([
+      'ft-home-v2-skeleton-left-today',
+      'panel-hover-help-home-v2-today'
+    ]),
+    authoritativeSources: Object.freeze([
+      'src/ui/homeLayoutV2TodayPanelHelp.js',
+      'src/ui/featurePanelHoverHelp.js',
+      'src/core/PracticeDaysStore.js',
+      'src/core/practiceAggregate.js'
+    ]),
+    catalogKbIds: Object.freeze(['KB-FUNC-0052'])
   })
 ]);
 

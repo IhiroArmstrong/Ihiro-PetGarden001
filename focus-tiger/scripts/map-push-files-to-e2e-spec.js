@@ -7,12 +7,19 @@
  * Maps pushed product paths to Playwright specs for pre-push
  * `e2e:changed` (must still pass smoke grep + chromium — see pre-push hook).
  *
- * Ambiguous or unmapped pushes fall back to full `test:e2e:smoke`.
+ * Unmapped product paths: local pre-push runs startup shell smoke only
+ * (`e2e/product-shell.smoke.spec.js`); full `test:e2e:smoke` is CI / explicit mode.
  */
 
 /** @typedef {{ kind: 'skip' }} PrePushE2eSkip */
 /** @typedef {{ kind: 'changed', specs: string[] }} PrePushE2eChanged */
-/** @typedef {{ kind: 'fallback', reason: string, detail?: string }} PrePushE2eFallback */
+/** @typedef {{ kind: 'fallback', reason: string, detail?: string, unmapped: string[] }} PrePushE2eFallback */
+
+export const PRE_PUSH_STARTUP_FALLBACK_SPEC =
+  'e2e/product-shell.smoke.spec.js'
+
+export const PRE_PUSH_STARTUP_FALLBACK_NOTE_ZH =
+  '本机仅跑启动冒烟，完整冒烟由 GitHub CI test:pr-smoke 兜底'
 
 /**
  * @typedef {object} PushE2eSpecRoute
@@ -103,6 +110,24 @@ export function isPrePushCodegenOrBaselinePath(file) {
 }
 
 /**
+ * Screenshots and other non-runtime material under focus-tiger/docs — not
+ * covered by browser smoke; excluding them avoids dragging mapped pushes
+ * into full smoke when docs assets ride along.
+ * @param {string} file
+ * @returns {boolean}
+ */
+export function isPrePushNonRuntimeDocsPath(file) {
+  const n = normalizePushPath(file);
+  if (!n.startsWith('focus-tiger/docs/')) return false;
+  if (/^focus-tiger\/docs\/(?:audit|delivery|drafts)\//i.test(n)) return true;
+  if (/\.(?:png|jpe?g|gif|webp|svg|ico|mp4|webm|mov|pdf|docx|xlsx|zip)$/i.test(n)) {
+    return true;
+  }
+  if (/^focus-tiger\/docs\/.+\.json$/i.test(n)) return true;
+  return false;
+}
+
+/**
  * Smoke manifest edits (script list / grep) ride along with mapped product paths.
  * @param {string} file
  * @returns {boolean}
@@ -121,6 +146,7 @@ export function isPrePushMappableProductPath(file) {
   if (!n || isDocsOnlyStylePath(n)) return false;
   if (isAgentHookToolingPath(n)) return false;
   if (isPrePushCodegenOrBaselinePath(n)) return false;
+  if (isPrePushNonRuntimeDocsPath(n)) return false;
   if (isPrePushE2eManifestPath(n)) return false;
   if (n.startsWith('.github/') || n.startsWith('.husky/')) return false;
   if (n.startsWith('scripts/') && !n.startsWith('focus-tiger/')) return false;
@@ -156,7 +182,9 @@ export function isAgentHookToolingPath(file) {
     n === 'focus-tiger/scripts/map-push-files-to-e2e-spec.js' ||
     n === 'focus-tiger/scripts/map-push-files-to-e2e-spec.test.js' ||
     n === 'focus-tiger/scripts/pre-push-startup-smoke.js' ||
-    n === 'focus-tiger/scripts/pre-push-startup-smoke.test.js'
+    n === 'focus-tiger/scripts/pre-push-startup-smoke.test.js' ||
+    n === 'focus-tiger/scripts/pre-push-e2e-serial-lock.js' ||
+    n === 'focus-tiger/scripts/pre-push-e2e-serial-lock.test.js'
   ) {
     return true;
   }
@@ -205,7 +233,8 @@ export function resolvePrePushE2eSpec(files) {
     return {
       kind: 'fallback',
       reason: PRE_PUSH_FALLBACK_REASON_ZH,
-      detail: `未映射: ${unmapped.join(', ')}`
+      detail: `未映射: ${unmapped.join(', ')}`,
+      unmapped
     };
   }
   const ordered = [...specs].sort();

@@ -110,7 +110,8 @@ export const KB_CANONICAL_LIVE_APPROVED_MAP = Object.freeze({
   'kb-live-input-rhythm': Object.freeze(['KB-FUNC-0047']),
   'kb-live-health-shortcut-log': Object.freeze(['KB-FUNC-0048']),
   'kb-live-newsletter': Object.freeze(['KB-FUNC-0049']),
-  'kb-live-art-collection': Object.freeze(['KB-FUNC-0050'])
+  'kb-live-art-collection': Object.freeze(['KB-FUNC-0050']),
+  'kb-live-home-v2-today-card': Object.freeze(['KB-FUNC-0052'])
 });
 
 /** Approved catalog rows with no dedicated live surface (behavior / platform / concept facts). */

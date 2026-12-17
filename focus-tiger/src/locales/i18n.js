@@ -41,6 +41,26 @@ let currentLocale = DEFAULT_LOCALE;
 /** @type {Set<(locale: import('./localeRegistry.js').LocaleId) => void>} */
 const localeListeners = new Set();
 
+/**
+ * Keep <html lang> in sync with the product locale (scheme A · JA typography).
+ * @param {string} locale
+ * @param {Document | null | undefined} [doc]
+ * @returns {boolean} true when lang was written
+ */
+export function syncDocumentDocumentElementLang(
+  locale,
+  doc = globalThis.document
+) {
+  const root = doc?.documentElement;
+  if (!root || typeof locale !== 'string' || !locale) return false;
+  try {
+    root.lang = locale;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** 轮换文案池：场景键 → 具体条目标识符列表 */
 export const COPY_POOLS = Object.freeze({
   MINDFUL_FOCUS_MILESTONE: [
@@ -130,6 +150,7 @@ export const COPY_POOLS = Object.freeze({
 export function bootLocaleFromPreference(storage = globalThis.localStorage) {
   const preferred = readLocalePreference(storage);
   currentLocale = preferred;
+  syncDocumentDocumentElementLang(currentLocale);
   return currentLocale;
 }
 
@@ -147,10 +168,12 @@ export function setLocale(locale, opts = {}) {
   }
   if (currentLocale === locale) {
     if (persist) writeLocalePreference(locale, storage);
+    syncDocumentDocumentElementLang(currentLocale);
     return;
   }
   currentLocale = /** @type {import('./localeRegistry.js').LocaleId} */ (locale);
   if (persist) writeLocalePreference(currentLocale, storage);
+  syncDocumentDocumentElementLang(currentLocale);
   localeListeners.forEach((fn) => fn(currentLocale));
 }
 

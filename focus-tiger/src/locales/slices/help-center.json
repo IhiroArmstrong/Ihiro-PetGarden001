@@ -141,7 +141,11 @@
     "HELP_CENTER_ARTICLE_KB_FUNC_0050_TITLE": "Yin's Art Collection",
     "HELP_CENTER_ARTICLE_KB_FUNC_0050_BODY": "Open More (⋯) or the drawer → Inspiration → Yin's Art Collection.\n\nVessel-inspired drawings you can buy or save. Purchase needs an email; records can be restored on another device with that email.\n\nYin only points here and does not read prices aloud.",
     "HELP_CENTER_ARTICLE_KB_FUNC_0051_TITLE": "Sit shortcut",
-    "HELP_CENTER_ARTICLE_KB_FUNC_0051_BODY": "Open More (⋯) or the drawer → Preferences → Sit shortcut (Mac desktop app only).\n\nDefault is Control-Command-Shift-S. You can change it. Do not use Control-Option (VoiceOver) or Control-Shift-Y (speak to Yin).\n\nAfter you Quit, the system swallows the keys. Yin only points here."
+    "HELP_CENTER_ARTICLE_KB_FUNC_0051_BODY": "Open More (⋯) or the drawer → Preferences → Sit shortcut (Mac desktop app only).\n\nDefault is Control-Command-Shift-S. You can change it. Do not use Control-Option (VoiceOver) or Control-Shift-Y (speak to Yin).\n\nAfter you Quit, the system swallows the keys. Yin only points here.",
+    "HELP_CENTER_PANEL_TOPIC_HELP_ARIA": "Open help for this panel",
+    "HELP_CENTER_PANEL_TODAY_HELP_ARIA": "Open help about the Today card",
+    "HELP_CENTER_ARTICLE_KB_FUNC_0052_TITLE": "What the Today card shows",
+    "HELP_CENTER_ARTICLE_KB_FUNC_0052_BODY": "On the home screen, the Today card in the left column shows two quiet numbers for this calendar day and recent practice rhythm — not your whole lifetime story.\n\nToday's minutes counts how long you have practiced today on this device. If you are in the middle of a Sit, that running sit is included in the number you see, the same way the top shared-sitting bar works.\n\nPractice days counts how many separate calendar days you have practiced within the rolling window kept on device — at most the last ninety days of practice-day records. It is not a lifetime day count.\n\nWhere you are shows your cumulative minutes across all time (and related journey copy). That total is separate from Today's minutes, which resets each local day."
   },
   "zh": {
     "HELP_CENTER_MENU_LABEL": "帮助中心",
@@ -285,7 +289,11 @@
     "HELP_CENTER_ARTICLE_KB_FUNC_0050_TITLE": "阿寅的艺术品",
     "HELP_CENTER_ARTICLE_KB_FUNC_0050_BODY": "打开 ⋯ 或底栏抽屉 → 灵感 → 阿寅的艺术品。\n\n受器物启发的画，可购买或保存。购买须留邮箱，换设备可用该邮箱找回记录。\n\n阿寅只指路，不会念价格。",
     "HELP_CENTER_ARTICLE_KB_FUNC_0051_TITLE": "开坐快捷键",
-    "HELP_CENTER_ARTICLE_KB_FUNC_0051_BODY": "打开 ⋯ 或抽屉 → 偏好设置 → 开坐快捷键（仅 Mac 桌面应用）。\n\n默认是 Control-Command-Shift-S。可以改。不要用 Control-Option（旁白），也不要抢 Control-Shift-Y（对寅说话）。\n\n退出应用后系统会吞掉按键。寅只指路，不读键位。"
+    "HELP_CENTER_ARTICLE_KB_FUNC_0051_BODY": "打开 ⋯ 或抽屉 → 偏好设置 → 开坐快捷键（仅 Mac 桌面应用）。\n\n默认是 Control-Command-Shift-S。可以改。不要用 Control-Option（旁白），也不要抢 Control-Shift-Y（对寅说话）。\n\n退出应用后系统会吞掉按键。寅只指路，不读键位。",
+    "HELP_CENTER_PANEL_TOPIC_HELP_ARIA": "打开本功能框的帮助说明",
+    "HELP_CENTER_PANEL_TODAY_HELP_ARIA": "打开「今天」卡片的说明",
+    "HELP_CENTER_ARTICLE_KB_FUNC_0052_TITLE": "「今天」卡片在说什么",
+    "HELP_CENTER_ARTICLE_KB_FUNC_0052_BODY": "首页左栏的「今天」卡片，是两个和本日历日、最近练习节奏有关的数，不是一辈子的总账。\n\n今日分钟：今天在本机练习了多久。如果你正在同坐，进行中的这一坐也会算进去，和左上共享同坐条的逻辑一致。\n\n练习 N 天：在最近一段本机保留的练习日记录里，你有多少个不同的日历日练过——最多统计近 90 天，不是终身天数。\n\n「你在哪里」里的累计分钟，是把历次练习加总后的终身数（以及旅程相关文案）。它和今日分钟是两回事：今日分钟每到本地新的一天会重新算起。"
   },
   "ja": {
     "HELP_CENTER_MENU_LABEL": "ヘルプセンター",
@@ -429,6 +437,10 @@
     "HELP_CENTER_ARTICLE_KB_FUNC_0050_TITLE": "寅の芸術コレクション",
     "HELP_CENTER_ARTICLE_KB_FUNC_0050_BODY": "⋯ または引き出し → インスピレーション → 寅の芸術コレクション。\n\n器に着想した絵を購入・保存できます。購入にはメールが必要で、別端末はそのメールで取り戻せます。\n\n寅は場所を示すだけで、価格は読み上げません。",
     "HELP_CENTER_ARTICLE_KB_FUNC_0051_TITLE": "坐のショートカット",
-    "HELP_CENTER_ARTICLE_KB_FUNC_0051_BODY": "⋯ または引き出し → 設定 → 坐のショートカット（Mac デスクトップアプリのみ）。\n\n既定は Control-Command-Shift-S。変更できます。Control-Option（VoiceOver）と Control-Shift-Y（寅に話す）は使いません。\n\n終了後はシステムがキーを飲みます。寅は場所を示すだけです。"
+    "HELP_CENTER_ARTICLE_KB_FUNC_0051_BODY": "⋯ または引き出し → 設定 → 坐のショートカット（Mac デスクトップアプリのみ）。\n\n既定は Control-Command-Shift-S。変更できます。Control-Option（VoiceOver）と Control-Shift-Y（寅に話す）は使いません。\n\n終了後はシステムがキーを飲みます。寅は場所を示すだけです。",
+    "HELP_CENTER_PANEL_TOPIC_HELP_ARIA": "このパネルのヘルプを開く",
+    "HELP_CENTER_PANEL_TODAY_HELP_ARIA": "「今日」カードの説明を開く",
+    "HELP_CENTER_ARTICLE_KB_FUNC_0052_TITLE": "「今日」カードの数字の意味",
+    "HELP_CENTER_ARTICLE_KB_FUNC_0052_BODY": "ホーム左列の「今日」カードは、その暦日と最近の練習リズムのための二つの数字です。生涯の総計ではありません。\n\n今日の分数は、この端末で今日練習した時間です。同坐の最中なら、進行中の坐りも含まれます。左上の共有バーと同じ考え方です。\n\n練習日数は、端末に残している練習日記録のうち、別々の暦日がいくつあるかを数えます。最大で直近九十日分であり、生涯の日数ではありません。\n\n「いまどこか」の累計分数は、これまでの練習を合計した生涯の分数です（旅の文言も含みます）。今日の分数とは別物で、今日の分数はローカルの一日ごとにリセットされます。"
   }
 }

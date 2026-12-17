@@ -3282,7 +3282,7 @@ async function init() {
       search: location.search
     });
   }
-  const lotusPondStore = new LotusPondStore();registerHomeLayoutV2Phase2Stores({wide:idleChrome.wide,lotusPondStore,practiceDaysStore,dailyCompletionStore});
+  const lotusPondStore = new LotusPondStore();registerHomeLayoutV2Phase2Stores({wide:idleChrome.wide,lotusPondStore,practiceDaysStore,dailyCompletionStore,closeGrowthOverlayCards});
   growthJourneyDetailUI = new GrowthJourneyDetailUI(
     document.body,
     withIdleOverlayOccupancySync({

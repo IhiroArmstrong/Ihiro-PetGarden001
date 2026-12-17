@@ -16,6 +16,7 @@ import {
   getLocale,
   onLocaleChange,
   bootLocaleFromPreference,
+  syncDocumentDocumentElementLang,
   listLoadedDictionaryKeys,
   listLoadedDictionaries
 } from './i18n.js';
@@ -237,4 +238,62 @@ test('t falls back to en then key id', () => {
 test('reset locale to en after suite mutations', () => {
   setLocale('en', { persist: false, storage: memoryStorage() });
   assert.equal(getLocale(), 'en');
+});
+
+
+test('syncDocumentDocumentElementLang writes html lang', () => {
+  const attrs = { lang: 'en' };
+  const doc = {
+    documentElement: {
+      get lang() {
+        return attrs.lang;
+      },
+      set lang(value) {
+        attrs.lang = String(value);
+      }
+    }
+  };
+  assert.equal(syncDocumentDocumentElementLang('ja', doc), true);
+  assert.equal(doc.documentElement.lang, 'ja');
+  assert.equal(syncDocumentDocumentElementLang('en', doc), true);
+  assert.equal(doc.documentElement.lang, 'en');
+  assert.equal(syncDocumentDocumentElementLang('ja', null), false);
+});
+
+test('setLocale and bootLocaleFromPreference sync document.documentElement.lang', () => {
+  const attrs = { lang: 'en' };
+  const previous = globalThis.document;
+  globalThis.document = {
+    documentElement: {
+      get lang() {
+        return attrs.lang;
+      },
+      set lang(value) {
+        attrs.lang = String(value);
+      }
+    }
+  };
+  try {
+    const storage = memoryStorage();
+    setLocale('ja', { persist: false, storage });
+    assert.equal(getLocale(), 'ja');
+    assert.equal(globalThis.document.documentElement.lang, 'ja');
+
+    setLocale('en', { persist: false, storage });
+    assert.equal(getLocale(), 'en');
+    assert.equal(globalThis.document.documentElement.lang, 'en');
+
+    // same-locale early return still refreshes lang
+    attrs.lang = 'xx';
+    setLocale('en', { persist: false, storage });
+    assert.equal(globalThis.document.documentElement.lang, 'en');
+
+    writeLocalePreference('ja', storage);
+    bootLocaleFromPreference(storage);
+    assert.equal(getLocale(), 'ja');
+    assert.equal(globalThis.document.documentElement.lang, 'ja');
+  } finally {
+    if (previous === undefined) delete globalThis.document;
+    else globalThis.document = previous;
+  }
 });

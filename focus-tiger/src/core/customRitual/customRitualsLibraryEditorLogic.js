@@ -78,6 +78,17 @@ export function buildUserCopyFromRitual(starter, copyTitle, locale) {
  * @param {string | null} reason
  * @returns {string | null} i18n key
  */
+export function startRejectToMessageKey(reason) {
+  if (reason === 'empty_steps') return 'CUSTOM_RITUALS_ERR_EMPTY_STEPS';
+  if (reason === 'unsaved') return 'CUSTOM_RITUALS_ERR_UNSAVED_START';
+  if (reason === 'missing') return 'CUSTOM_RITUALS_ERR_GENERIC';
+  return rejectReasonToMessageKey(reason);
+}
+
+/**
+ * @param {string | null} reason
+ * @returns {string | null} i18n key
+ */
 export function rejectReasonToMessageKey(reason) {
   if (!reason) return null;
   if (reason === CUSTOM_RITUAL_REJECT.TITLE) {
