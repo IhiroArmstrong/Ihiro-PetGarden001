@@ -622,13 +622,16 @@ export class ContemplativeInquiryUI {
         line-height: 1;
       }
       .contemplative-inquiry-card__music-toggle.is-on {
-        background: rgba(196, 165, 116, 0.28);
-        border-color: rgba(196, 165, 116, 0.7);
-        color: #2f2418;
+        background: rgba(196, 154, 92, 0.30);
+        border: 1px solid rgba(150, 108, 48, 0.60);
+        color: #2c241b;
+        opacity: 1;
       }
       .contemplative-inquiry-card__music-toggle.is-off {
-        opacity: 0.62;
-        background: transparent;
+        opacity: 1;
+        background: rgba(255, 252, 246, 0.65);
+        border: 1px solid rgba(74, 58, 42, 0.30);
+        color: rgba(62, 48, 34, 0.78);
       }
     `;
     document.head.appendChild(style);
