@@ -527,7 +527,7 @@ export class VoiceCommandChrome {
         min-width: 4rem;
         background: rgba(255, 252, 247, 0.92);
         color: #4a3728;
-        font: 560 13px/1.2 "Noto Sans SC", system-ui, sans-serif;
+        font: 560 13px/1.2 var(--font-family, system-ui, sans-serif);
         cursor: pointer;
         box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset,
           0 2px 6px rgba(44, 31, 20, 0.08);

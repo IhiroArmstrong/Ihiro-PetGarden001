@@ -69,7 +69,7 @@ import {
   readLastHomePracticeKind
 } from '../core/lastHomePractice.js';
 
-const STYLE_ID = 'ft-narrow-idle-shell-styles-v26';
+const STYLE_ID = 'ft-narrow-idle-shell-styles-v27';
 const NARROW_MQ = '(max-width: 479px)';
 const SWIPE_OPEN_PX = 56;
 const SWIPE_CLOSE_PX = 48;
@@ -1822,27 +1822,58 @@ export class NarrowIdleShell {
         scrollbar-width: thin;
         scrollbar-color: rgba(92, 67, 48, 0.22) transparent;
       }
-      .ft-pref-card {
+      .ft-narrow-sheet .ft-pref-card {
         list-style: none;
         margin: 0;
-        padding: 4px 0;
-        border-radius: 14px;
-        background: rgba(255, 252, 245, 0.72);
-        border: 1px solid rgba(139, 115, 85, 0.16);
+        padding: 0;
+        border-radius: 0;
+        background: transparent;
+        border: none;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
       }
-      .ft-pref-card__label {
+      .ft-narrow-sheet .ft-pref-card__label {
         margin: 0;
-        padding: 8px 14px 2px;
+        padding: 8px 4px 2px;
         font-size: 11px;
         font-weight: 700;
         letter-spacing: 0.08em;
         text-transform: uppercase;
         color: rgba(92, 67, 48, 0.55);
       }
-      .ft-pref-card__items {
+      .ft-narrow-sheet .ft-pref-card__items {
         list-style: none;
         margin: 0;
-        padding: 0 4px 4px;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .ft-narrow-sheet .ft-pref-card__items > li,
+      .ft-narrow-sheet .ft-pref-card__items > li.ft-secondary-menu-row {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        box-sizing: border-box;
+        border-radius: 18px;
+        border: 1px solid rgba(139, 115, 85, 0.12);
+        background: rgba(255, 252, 245, 0.96);
+        padding-right: 2px;
+        overflow: hidden;
+      }
+      .ft-narrow-sheet .ft-pref-card__items > li:hover,
+      .ft-narrow-sheet .ft-pref-card__items > li.ft-secondary-menu-row:hover {
+        background: rgba(255, 246, 230, 0.92);
+      }
+      .ft-narrow-sheet .ft-pref-card__items > li > .ft-narrow-sheet__item,
+      .ft-narrow-sheet .ft-pref-card__items > li > .ft-pref-row {
+        flex: 1 1 auto;
+        min-width: 0;
+        background: transparent;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
       }
       .ft-narrow-sheet .ft-pref-row {
         position: relative;

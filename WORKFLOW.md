@@ -1,9 +1,9 @@
 ### Husky pre-push（`FT_PRE_PUSH_E2E_MODE`）
 
 - 默认 `changed`：push 路径映射到单个 `e2e/*.spec.js` 时跑 `test:e2e:changed -- <spec> --project=chromium` + 与 `test:e2e:smoke` 相同 `--grep`。
-- 映射不明确：stderr 打印 `映射不明确，改跑全量`，回退 `test:e2e:smoke`（不硬拒 push）。
-- 显式全量：`FT_PRE_PUSH_E2E_MODE=smoke`。
-- 纯 `.md`/`.mdc` 且**已收集到非空文件列表**才跳过 e2e。stdin 空 / 文件列表空：打印 `未能收集到 push 文件，按全量处理` 并跑 `test:e2e:smoke`（宁可多跑，不可漏跑）。
+- 映射不明确（未映射产品源码）：本机只跑 `e2e/product-shell.smoke.spec.js`（chromium + smoke grep），stderr 打印未映射文件与 `本机仅跑启动冒烟，完整冒烟由 GitHub CI test:pr-smoke 兜底`。不硬拒 push。
+- 显式全量：`FT_PRE_PUSH_E2E_MODE=smoke` 才跑完整 `test:e2e:smoke`。
+- 纯 `.md`/`.mdc`、钩子工具、以及 `docs/audit|delivery|drafts` 等非运行期资料：跳过浏览器冒烟。stdin 空 / 文件列表空（Cursor bundle 推送常见）：默认 `changed` 下同样只跑启动冒烟，**禁止**当 docs-only 直接跳过；仅显式 `smoke` 模式才按全量处理。
 - 跑 e2e 前检查 `:5199`：残留 `ft-playwright-static-5199` 则杀掉；清不掉或被其它进程占用则 **拦 push** 并打印原因。
 
 # Git 分支与工作流

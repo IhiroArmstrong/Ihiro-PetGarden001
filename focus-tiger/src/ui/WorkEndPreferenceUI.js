@@ -397,7 +397,7 @@ export class WorkEndPreferenceUI {
         z-index: ${Z.LOCAL};
         flex: 0 0 auto;
         pointer-events: auto;
-        font-family: 'Noto Sans SC', system-ui, sans-serif;
+        font-family: var(--font-family, system-ui, sans-serif);
       }
       .work-end-pref__toggle {
         pointer-events: auto;

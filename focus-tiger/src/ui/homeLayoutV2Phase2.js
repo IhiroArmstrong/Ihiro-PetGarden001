@@ -24,6 +24,7 @@ import {
   isHomeLayoutV2Enabled
 } from './homeLayoutV2Switch.js';
 import { syncHomeLayoutV2DesignFreezeSkeleton } from './homeLayoutV2DesignFreezeSkeleton.js';
+import { mountHomeV2TodayPanelHoverHelp } from './homeLayoutV2TodayPanelHelp.js';
 import { installHomeLayoutV2TopBarEntryHandlers } from './homeLayoutV2TopBar.js';
 import { HOME_V2_SKELETON_LEFT_TODAY_ID } from './homeLayoutV2DesignFreezeSkeleton.js';
 import { homeLayoutV2JourneyStageTipStyles } from './homeLayoutV2JourneyStageTips.js';
@@ -483,6 +484,7 @@ export function syncHomeLayoutV2Phase2(opts) {
   syncBottomJourney(showChrome, journeyModel);
   syncFavoritesShortcut(showChrome, homeCtasVisible);
   syncHomeLayoutV2DesignFreezeSkeleton(v2);
+  if (v2) mountHomeV2TodayPanelHoverHelp();
   if (showChrome && journeyModel) {
     paintHomeLayoutV2JourneySurfaces(journeyModel, document, t);
     syncHomeLayoutV2CalmFace(document);
