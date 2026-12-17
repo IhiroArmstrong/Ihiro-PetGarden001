@@ -9,8 +9,10 @@ import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { kbLiveGapMachineBlocksMatch } from './audit-kb-live-gap.js';
+import { runDocsSync } from './docs-sync.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const KB_LIVE_GAP_AUDIT_MD = join(ROOT, 'docs/kb-live-gap-audit.md');
 
 /** Step 4 draft rows: machine-verify locale_keys before PO spot-check. */
 const KB_DRAFT_LOCALE_KEYS = Object.freeze({
@@ -302,12 +304,43 @@ describe('audit-kb-live-gap helpers', () => {
     assert.match(md, /<!-- kb-live-gap-audit:end -->/);
     assert.match(md, /batch-2 live-surface candidates/);
   });
+
+  it('renders snapshot without a calendar date', () => {
+    const report = computeKbLiveGapReport();
+    const md = renderKbLiveGapAuditMarkdownBlock(report);
+    const snapshotLine = md
+      .split('\n')
+      .find((line) => line.startsWith('**Snapshot**'));
+    assert.ok(snapshotLine);
+    assert.doesNotMatch(snapshotLine, /\d{4}-\d{2}-\d{2}/);
+    assert.match(
+      snapshotLine,
+      /^\*\*Snapshot\*\*: \d+ live rows · \d+ approved catalog ids$/
+    );
+  });
 });
 
 describe('audit-kb-live-gap live audit', () => {
   it('passes when markdown block is in sync', () => {
     assert.equal(runKbLiveGapAudit({ write: true }), true);
     assert.equal(runKbLiveGapAudit(), true);
+  });
+
+  it('does not rewrite markdown when write would be a no-op', () => {
+    assert.equal(runKbLiveGapAudit({ write: true }), true);
+    const afterFirst = readFileSync(KB_LIVE_GAP_AUDIT_MD, 'utf8');
+    assert.equal(runKbLiveGapAudit({ write: true }), true);
+    const afterSecond = readFileSync(KB_LIVE_GAP_AUDIT_MD, 'utf8');
+    assert.equal(afterSecond, afterFirst);
+  });
+
+  it('docs:sync leaves kb-live-gap-audit.md unchanged on a second run', () => {
+    assert.equal(runKbLiveGapAudit({ write: true }), true);
+    runDocsSync();
+    const afterFirstSync = readFileSync(KB_LIVE_GAP_AUDIT_MD, 'utf8');
+    runDocsSync();
+    const afterSecondSync = readFileSync(KB_LIVE_GAP_AUDIT_MD, 'utf8');
+    assert.equal(afterSecondSync, afterFirstSync);
   });
 });
 
@@ -322,5 +355,15 @@ describe('kb live gap snapshot date', () => {
     const older = '<!-- kb-live-gap-audit:begin -->\n**Snapshot**: 2026-10-01 · 28 live rows\n';
     const drifted = '<!-- kb-live-gap-audit:begin -->\n**Snapshot**: 2026-10-01 · 29 live rows\n';
     assert.equal(kbLiveGapMachineBlocksMatch(older, drifted), false);
+  });
+
+  it('treats legacy dated snapshot as in sync with deterministic render', () => {
+    const report = computeKbLiveGapReport();
+    const rendered = renderKbLiveGapAuditMarkdownBlock(report);
+    const legacyDated = rendered.replace(
+      '**Snapshot**:',
+      '**Snapshot**: 2099-12-31 ·'
+    );
+    assert.equal(kbLiveGapMachineBlocksMatch(legacyDated, rendered), true);
   });
 });
