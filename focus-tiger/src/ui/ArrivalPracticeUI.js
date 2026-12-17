@@ -436,23 +436,30 @@ export class ArrivalPracticeUI {
       this.handlers.onAfterBreath?.();
       this.root.append(this._subtitle(t('ARRIVAL_CHOOSE_PROMPT')));
 
-      const grid = this._iconGrid(CHOOSE_OPTIONS, (opt) => {
-        const option = getChooseOption(opt.id);
-        const label = option
-          ? `${option.emoji} ${t(option.labelKey)}`
-          : t(opt.labelKey);
-        this.state = selectArrivalChoose(this.state, {
-          text: label,
-          source: 'icon'
+      // F-16: when writing your own, hide the 6-option grid so input does not overlap icons/Tiger.
+      if (!this._showTyped) {
+        const grid = this._iconGrid(CHOOSE_OPTIONS, (opt) => {
+          const option = getChooseOption(opt.id);
+          const label = option
+            ? `${option.emoji} ${t(option.labelKey)}`
+            : t(opt.labelKey);
+          this.state = selectArrivalChoose(this.state, {
+            text: label,
+            source: 'icon'
+          });
+          this._finishReady({ chose: true });
         });
-        this._finishReady({ chose: true });
-      });
-      this.root.append(grid);
+        grid.dataset.testid = 'arrival-choose-icon-grid';
+        this.root.append(grid);
+      }
 
       const typedToggle = document.createElement('button');
       typedToggle.type = 'button';
       typedToggle.style.cssText = QUIET_BTN_CSS;
-      typedToggle.textContent = t('ARRIVAL_CHOOSE_WRITE_OWN');
+      typedToggle.dataset.testid = 'arrival-choose-typed-toggle';
+      typedToggle.textContent = this._showTyped
+        ? t('ARRIVAL_CHOOSE_BACK_TO_OPTIONS')
+        : t('ARRIVAL_CHOOSE_WRITE_OWN');
       typedToggle.addEventListener('click', () => {
         this._showTyped = !this._showTyped;
         this._render();

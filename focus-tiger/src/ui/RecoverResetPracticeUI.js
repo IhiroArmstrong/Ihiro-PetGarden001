@@ -26,10 +26,10 @@ const LOOK_STEP_MS = 9_000;
 
 /** @type {readonly { key: string, durationMs: number }[]} */
 const GROUND_PHASES = Object.freeze([
-  { key: 'RESET_GROUND_INTRO', durationMs: 7_000 },
-  { key: 'RESET_GROUND_FEET', durationMs: 7_000 },
-  { key: 'RESET_GROUND_SEAT', durationMs: 7_000 },
-  { key: 'RESET_GROUND_HERE', durationMs: 6_000 }
+  { key: 'RESET_GROUND_INTRO', durationMs: 13_000 },
+  { key: 'RESET_GROUND_FEET', durationMs: 13_000 },
+  { key: 'RESET_GROUND_SEAT', durationMs: 13_000 },
+  { key: 'RESET_GROUND_HERE', durationMs: 13_000 }
 ]);
 
 /** @type {readonly string[]} */
@@ -191,21 +191,49 @@ export class RecoverResetPracticeUI {
       if (!this.root || this._activeRoute !== RESET_ROUTES.GROUND) return;
       const phase = GROUND_PHASES[this._groundPhaseIndex];
       if (!phase) {
-        panel.innerHTML = `<p class="recover-reset-practice__copy">${t('RESET_GROUND_OUTRO')}</p>`;
+        // M-32: outro stays open until the user taps Done (no auto-close).
+        panel.innerHTML = `
+        <p class="recover-reset-practice__copy">${t('RESET_GROUND_OUTRO')}</p>
+        <button type="button" class="recover-reset-practice__next" data-testid="recover-reset-ground-done">${t('RESET_GROUND_DONE')}</button>
+      `;
         maybeSpeakPracticeAnnouncement({
           text: t('RESET_GROUND_OUTRO'),
           cueId: 'RESET_GROUND_OUTRO'
         });
-        this._phaseTimer = window.setTimeout(() => this._finishPractice(), 2_500);
+        const doneBtn = panel.querySelector('[data-testid="recover-reset-ground-done"]');
+        doneBtn?.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          this._finishPractice();
+        });
         return;
       }
-      panel.innerHTML = `<p class="recover-reset-practice__copy">${t(phase.key)}</p>`;
+      // M-32: Next button (Look Around pattern) + calmer auto-advance pacing.
+      panel.innerHTML = `
+        <p class="recover-reset-practice__copy">${t(phase.key)}</p>
+        <button type="button" class="recover-reset-practice__next" data-testid="recover-reset-ground-next">${t('RESET_GROUND_NEXT')}</button>
+      `;
       maybeSpeakPracticeAnnouncement({ text: t(phase.key), cueId: phase.key });
-      this._phaseTimer = window.setTimeout(() => {
-        this._groundPhaseIndex += 1;
-        renderPhase();
-      }, phase.durationMs);
+      const nextBtn = panel.querySelector('[data-testid="recover-reset-ground-next"]');
+      nextBtn?.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        this._advanceGroundPhase(renderPhase);
+      });
+      this._phaseTimer = window.setTimeout(
+        () => this._advanceGroundPhase(renderPhase),
+        phase.durationMs
+      );
     };
+    renderPhase();
+  }
+
+  /**
+   * @param {() => void} renderPhase
+   */
+  _advanceGroundPhase(renderPhase) {
+    this._clearPhaseTimer();
+    this._groundPhaseIndex += 1;
     renderPhase();
   }
 
@@ -264,9 +292,15 @@ export class RecoverResetPracticeUI {
     if (!panel) return;
     if (this._activeRoute === RESET_ROUTES.GROUND) {
       const phase = GROUND_PHASES[this._groundPhaseIndex];
+      const copy = panel.querySelector('.recover-reset-practice__copy');
       if (phase) {
-        const copy = panel.querySelector('.recover-reset-practice__copy');
         if (copy) copy.textContent = t(phase.key);
+        const nextBtn = panel.querySelector('[data-testid="recover-reset-ground-next"]');
+        if (nextBtn) nextBtn.textContent = t('RESET_GROUND_NEXT');
+      } else if (copy) {
+        copy.textContent = t('RESET_GROUND_OUTRO');
+        const doneBtn = panel.querySelector('[data-testid="recover-reset-ground-done"]');
+        if (doneBtn) doneBtn.textContent = t('RESET_GROUND_DONE');
       }
     } else if (this._activeRoute === RESET_ROUTES.LOOK) {
       const key = LOOK_STEPS[this._lookStepIndex];
