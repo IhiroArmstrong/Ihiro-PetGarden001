@@ -1,0 +1,35 @@
+/**
+ * Focus Tiger™ is a product of Twinsology.
+ * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
+ */
+
+/**
+ * Japanese UI typography (scheme A).
+ * Self-hosted Noto Sans JP via @fontsource (bundled by Vite; no CDN).
+ * Applied when document.documentElement.lang === "ja" (synced from i18n).
+ * Specificity must beat html.ft-desktop-shell desktop stack (Chinese system fonts first).
+ */
+
+@import '@fontsource/noto-sans-jp/400.css';
+@import '@fontsource/noto-sans-jp/500.css';
+@import '@fontsource/noto-sans-jp/700.css';
+
+html[lang='ja'],
+html.ft-desktop-shell[lang='ja'] {
+  --font-family: 'Noto Sans JP', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN',
+    'Yu Gothic', 'Meiryo', sans-serif;
+  --ft-font-ui: var(--font-family);
+  font-feature-settings: 'palt' 1;
+}
+
+html[lang='ja'],
+html[lang='ja'] body,
+html.ft-desktop-shell[lang='ja'],
+html.ft-desktop-shell[lang='ja'] body {
+  font-family: var(--font-family);
+}
+
+/* Timers / HUD keep tabular figures; do not apply proportional kana spacing */
+html[lang='ja'] :where([style*='tabular-nums'], #focus-hud) {
+  font-feature-settings: 'tnum' 1;
+}

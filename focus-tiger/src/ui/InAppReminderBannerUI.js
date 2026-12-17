@@ -129,7 +129,7 @@ export class InAppReminderBannerUI {
         -webkit-backdrop-filter: blur(8px);
         box-shadow: 0 4px 18px rgba(44, 31, 20, 0.06);
         color: #4a3a28;
-        font-family: 'Noto Sans SC', system-ui, sans-serif;
+        font-family: var(--font-family, system-ui, sans-serif);
         font-size: 14px;
         line-height: 1.45;
         pointer-events: auto;
