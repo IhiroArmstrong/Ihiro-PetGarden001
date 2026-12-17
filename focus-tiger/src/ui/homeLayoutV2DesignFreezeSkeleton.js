@@ -694,6 +694,14 @@ function injectDesignFreezeStyles() {
     body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-tablet #session-start-dock {
       transform: none !important;
     }
+    /* v2 id rules use display:!important; [hidden] on dock must still unpaint Begin Practice. */
+    body.${HOME_V2_SKELETON_BODY_CLASS} #session-start-dock[hidden],
+    body.${HOME_V2_SKELETON_BODY_CLASS} #session-start-dock[hidden] #ft-wide-home-ctas,
+    body.${HOME_V2_SKELETON_BODY_CLASS} #session-start-dock[hidden] #ft-home-begin-practice,
+    body.${HOME_V2_SKELETON_BODY_CLASS} #session-start-dock[hidden] #ft-home-idle-greeting {
+      display: none !important;
+      pointer-events: none !important;
+    }
     body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop #ft-wide-home-ctas,
     body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-tablet #ft-wide-home-ctas {
       display: block !important;
