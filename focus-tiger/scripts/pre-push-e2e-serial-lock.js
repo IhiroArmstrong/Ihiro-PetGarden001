@@ -154,6 +154,13 @@ export function bindPrePushE2eLockReleaseOnSignals(release) {
     }
   }
   process.once('exit', safeRelease)
-  process.once('SIGINT', safeRelease)
-  process.once('SIGTERM', safeRelease)
+
+  /** @param {NodeJS.Signals} signal */
+  const exitAfterRelease = (signal) => {
+    safeRelease()
+    process.removeListener(signal, exitAfterRelease)
+    process.kill(process.pid, signal)
+  }
+  process.once('SIGINT', exitAfterRelease)
+  process.once('SIGTERM', exitAfterRelease)
 }

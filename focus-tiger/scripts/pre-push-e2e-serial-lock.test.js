@@ -5,9 +5,11 @@
 
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import {
   acquirePrePushE2eSerialLock,
   isProcessAlive,
@@ -16,6 +18,65 @@ import {
   removeStalePrePushE2eLock,
   tryAcquirePrePushE2eLockSync
 } from './pre-push-e2e-serial-lock.js'
+
+const scriptsDir = path.dirname(fileURLToPath(import.meta.url))
+
+const signalHoldChildSource = `
+import {
+  tryAcquirePrePushE2eLockSync,
+  bindPrePushE2eLockReleaseOnSignals,
+} from './pre-push-e2e-serial-lock.js';
+
+const lockDir = process.argv[1];
+const held = tryAcquirePrePushE2eLockSync(lockDir);
+if (!held) process.exit(2);
+bindPrePushE2eLockReleaseOnSignals(held.release);
+setInterval(() => {}, 60_000);
+`
+
+/**
+ * @param {string} lockDir
+ * @param {NodeJS.Signals} signal
+ */
+async function spawnLockHolderAndSignal(lockDir, signal) {
+  const child = spawn(
+    process.execPath,
+    ['--input-type=module', '-e', signalHoldChildSource, lockDir],
+    { cwd: scriptsDir, stdio: 'pipe' }
+  )
+
+  const ownerPath = path.join(lockDir, 'owner.pid')
+  const deadline = Date.now() + 8_000
+  while (!fs.existsSync(ownerPath)) {
+    if (Date.now() > deadline) {
+      child.kill('SIGKILL')
+      throw new Error(`lock holder did not acquire lock (${signal})`)
+    }
+    await new Promise((r) => setTimeout(r, 25))
+  }
+
+  const exitPromise = new Promise((resolve, reject) => {
+    child.once('exit', (code, sig) => resolve({ code, sig }))
+    child.once('error', reject)
+  })
+
+  child.kill(signal)
+  const { code, sig } = await exitPromise
+  return { code, sig }
+}
+
+/** @param {NodeJS.Signals} signal */
+function expectedSignalExit(code, sig, signal) {
+  const bySignal = sig === signal
+  const byCode =
+    (signal === 'SIGINT' && code === 130) ||
+    (signal === 'SIGTERM' && code === 143)
+  assert.equal(
+    bySignal || byCode,
+    true,
+    `expected ${signal} termination, got code=${code} sig=${sig}`
+  )
+}
 
 function freshLockRoot() {
   const root = path.join(
@@ -89,6 +150,20 @@ describe('pre-push e2e serial lock', () => {
     const lockDir = path.join(freshLockRoot(), 'lock-rm')
     tryAcquirePrePushE2eLockSync(lockDir)
     removeStalePrePushE2eLock(lockDir)
+    assert.equal(fs.existsSync(lockDir), false)
+  })
+
+  it('releases lock and exits on SIGINT in a child process', async () => {
+    const lockDir = path.join(freshLockRoot(), 'lock-sigint')
+    const { code, sig } = await spawnLockHolderAndSignal(lockDir, 'SIGINT')
+    expectedSignalExit(code, sig, 'SIGINT')
+    assert.equal(fs.existsSync(lockDir), false)
+  })
+
+  it('releases lock and exits on SIGTERM in a child process', async () => {
+    const lockDir = path.join(freshLockRoot(), 'lock-sigterm')
+    const { code, sig } = await spawnLockHolderAndSignal(lockDir, 'SIGTERM')
+    expectedSignalExit(code, sig, 'SIGTERM')
     assert.equal(fs.existsSync(lockDir), false)
   })
 })
