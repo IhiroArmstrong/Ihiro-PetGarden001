@@ -8,7 +8,7 @@
  * Does not block Sit / Arrival. pointer-events: none on wash; whisper is dismissible.
  */
 
-import { getLocale, onLocaleChange } from '../locales/i18n.js';
+import { getLocale, onLocaleChange, t } from '../locales/i18n.js';
 import { homeClearanceTopCss } from './homeChromeClearance.js';
 import { seasonalLineText } from '../core/seasonal/christmasCorpus.js';
 import { pickSeasonalLineForDay } from '../core/seasonal/seasonalCopyPools.js';
@@ -21,10 +21,12 @@ import { getSeason } from '../core/seasonal/seasonalCalendar.js';
 import { Z } from './zIndexLayers.js';
 
 const WASH_ID = 'seasonal-theme-wash';
-const WASH_STYLE_ID = 'seasonal-theme-wash-styles-v1';
+const WASH_STYLE_ID = 'seasonal-theme-wash-styles-v2';
 const WHISPER_ID = 'seasonal-theme-whisper';
-const WHISPER_STYLE_ID = 'seasonal-theme-whisper-styles-v1';
-const HOLD_MS = 4200;
+const WHISPER_STYLE_ID = 'seasonal-theme-whisper-styles-v2';
+/** Q-40: longer calm hold so the seasonal line can be read (was 4200). */
+export const SEASONAL_WHISPER_HOLD_MS = 9500;
+const HOLD_MS = SEASONAL_WHISPER_HOLD_MS;
 
 export class SeasonalThemeChromeUI {
   /**
@@ -130,16 +132,35 @@ export class SeasonalThemeChromeUI {
     if (!this.overlayEl || !text) return;
     this.hideWhisper({ immediate: true });
 
-    const root = document.createElement('button');
-    root.type = 'button';
+    const root = document.createElement('div');
     root.id = WHISPER_ID;
     root.className = 'seasonal-theme-whisper';
     root.dataset.testid = 'seasonal-theme-whisper';
     root.dataset.lineId = lineId;
+    root.setAttribute('role', 'status');
     root.setAttribute('aria-live', 'polite');
-    root.textContent = text;
     root.style.top = homeClearanceTopCss();
+
+    const lineEl = document.createElement('span');
+    lineEl.className = 'seasonal-theme-whisper__text';
+    lineEl.textContent = text;
+
+    const dismiss = document.createElement('button');
+    dismiss.type = 'button';
+    dismiss.className = 'seasonal-theme-whisper__dismiss';
+    dismiss.dataset.testid = 'seasonal-theme-whisper-dismiss';
+    dismiss.setAttribute('aria-label', t('SEASONAL_WHISPER_DISMISS_ARIA'));
+    dismiss.textContent = '×';
+    dismiss.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      this.hideWhisper();
+    });
+
+    root.append(lineEl, dismiss);
+    // Soft dismiss: tap the pill body (not only ×).
     root.addEventListener('click', (ev) => {
+      if (ev.target === dismiss) return;
       ev.preventDefault();
       ev.stopPropagation();
       this.hideWhisper();
@@ -189,29 +210,29 @@ export class SeasonalThemeChromeUI {
           opacity: 0;
           transition: opacity 0.9s ease;
           background:
-            radial-gradient(ellipse 80% 55% at 50% 18%, rgba(255, 248, 235, 0.22), transparent 70%),
-            radial-gradient(ellipse 70% 50% at 50% 100%, rgba(180, 205, 220, 0.14), transparent 65%);
+            radial-gradient(ellipse 80% 55% at 50% 18%, rgba(255, 248, 235, 0.36), transparent 70%),
+            radial-gradient(ellipse 70% 50% at 50% 100%, rgba(180, 205, 220, 0.24), transparent 65%);
         }
         .seasonal-theme-wash.is-visible { opacity: 1; }
         .seasonal-theme-wash[data-background="winter-quiet-wash"] {
           background:
-            radial-gradient(ellipse 85% 50% at 50% 12%, rgba(255, 250, 240, 0.28), transparent 68%),
-            radial-gradient(ellipse 75% 45% at 50% 100%, rgba(170, 195, 215, 0.16), transparent 62%);
+            radial-gradient(ellipse 85% 50% at 50% 12%, rgba(255, 250, 240, 0.46), transparent 68%),
+            radial-gradient(ellipse 75% 45% at 50% 100%, rgba(170, 195, 215, 0.28), transparent 62%);
         }
         .seasonal-theme-wash[data-background="autumn-gratitude-wash"] {
           background:
-            radial-gradient(ellipse 82% 48% at 50% 14%, rgba(255, 236, 210, 0.26), transparent 66%),
-            radial-gradient(ellipse 72% 42% at 50% 100%, rgba(195, 155, 115, 0.14), transparent 60%);
+            radial-gradient(ellipse 82% 48% at 50% 14%, rgba(255, 236, 210, 0.42), transparent 66%),
+            radial-gradient(ellipse 72% 42% at 50% 100%, rgba(195, 155, 115, 0.24), transparent 60%);
         }
         .seasonal-theme-wash[data-background="autumn-twilight-wash"] {
           background:
-            radial-gradient(ellipse 80% 46% at 50% 16%, rgba(210, 185, 225, 0.22), transparent 64%),
-            radial-gradient(ellipse 74% 44% at 50% 100%, rgba(120, 95, 130, 0.12), transparent 58%);
+            radial-gradient(ellipse 80% 46% at 50% 16%, rgba(210, 185, 225, 0.36), transparent 64%),
+            radial-gradient(ellipse 74% 44% at 50% 100%, rgba(120, 95, 130, 0.22), transparent 58%);
         }
         .seasonal-theme-wash[data-background="winter-turn-wash"] {
           background:
-            radial-gradient(ellipse 84% 50% at 50% 14%, rgba(245, 250, 255, 0.24), transparent 66%),
-            radial-gradient(ellipse 76% 46% at 50% 100%, rgba(160, 180, 210, 0.13), transparent 60%);
+            radial-gradient(ellipse 84% 50% at 50% 14%, rgba(245, 250, 255, 0.40), transparent 66%),
+            radial-gradient(ellipse 76% 46% at 50% 100%, rgba(160, 180, 210, 0.22), transparent 60%);
         }
       `;
       document.head.appendChild(s);
@@ -225,12 +246,15 @@ export class SeasonalThemeChromeUI {
           left: 50%;
           transform: translateX(-50%) translateY(-6px);
           z-index: ${Z.OVERLAY_DIM};
+          display: flex;
+          align-items: flex-start;
+          gap: 8px;
           max-width: min(88vw, 340px);
           margin: 0;
-          padding: 10px 14px;
+          padding: 10px 12px 10px 14px;
           border: none;
           border-radius: 14px;
-          background: rgba(255, 252, 247, 0.82);
+          background: rgba(255, 252, 247, 0.88);
           color: #3a3228;
           font: 400 13px/1.45 Georgia, 'Times New Roman', serif;
           letter-spacing: 0.01em;
@@ -239,10 +263,32 @@ export class SeasonalThemeChromeUI {
           opacity: 0;
           transition: opacity 0.35s ease, transform 0.35s ease;
           pointer-events: auto;
+          box-sizing: border-box;
         }
         .seasonal-theme-whisper.is-visible {
           opacity: 1;
           transform: translateX(-50%) translateY(0);
+        }
+        .seasonal-theme-whisper__text {
+          flex: 1 1 auto;
+          min-width: 0;
+          text-align: left;
+        }
+        .seasonal-theme-whisper__dismiss {
+          flex: 0 0 auto;
+          margin: -2px -4px 0 0;
+          padding: 2px 6px;
+          border: 0;
+          border-radius: 8px;
+          background: transparent;
+          color: rgba(58, 50, 40, 0.55);
+          font: 400 16px/1 Georgia, 'Times New Roman', serif;
+          cursor: pointer;
+        }
+        .seasonal-theme-whisper__dismiss:hover,
+        .seasonal-theme-whisper__dismiss:focus-visible {
+          color: rgba(58, 50, 40, 0.85);
+          outline: none;
         }
       `;
       document.head.appendChild(s);
