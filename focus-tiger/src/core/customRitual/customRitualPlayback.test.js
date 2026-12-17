@@ -16,6 +16,10 @@ import {
   expandBreathPhases
 } from './customRitualPlayback.js';
 import { createCustomRitualPlaybackController } from './customRitualPlaybackController.js';
+import {
+  AmbientSoundscapeController,
+  DEFAULT_AMBIENT_TRACK_ID
+} from '../../audio/AmbientSoundscapeController.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -232,13 +236,86 @@ test('playback hides the idle start dock and restores it after leave', () => {
   }
 });
 
-test('playback controller mutes missing user ambient without throwing', () => {
-  const controller = readFileSync(
-    join(here, 'customRitualPlaybackController.js'),
-    'utf8'
-  );
-  assert.match(controller, /resolveCustomRitualAmbientForPlay/);
-  assert.match(controller, /missing user-\* file/);
+test('playback controller mutes missing user ambient without throwing', async () => {
+  const previousWindow = globalThis.window;
+  const previousDocument = globalThis.document;
+  const audio = {
+    loop: false,
+    src: '',
+    paused: true,
+    muted: false,
+    volume: 1,
+    currentTime: 0,
+    addEventListener() {},
+    removeEventListener() {},
+    async play() {
+      this.paused = false;
+    },
+    pause() {
+      this.paused = true;
+    },
+    load() {},
+    removeAttribute(name) {
+      if (name === 'src') this.src = '';
+    }
+  };
+  const ambient = new AmbientSoundscapeController({
+    audio,
+    storage: {
+      getItem() {
+        return null;
+      },
+      setItem() {}
+    },
+    mountToDocument: false,
+    userLibrary: {
+      async listMeta() {
+        return [];
+      },
+      async resolveSrc() {
+        return null;
+      }
+    }
+  });
+  const ephemeralCalls = [];
+  const originalEphemeral = ambient.playTrackEphemeral.bind(ambient);
+  ambient.playTrackEphemeral = async (trackId) => {
+    ephemeralCalls.push(trackId);
+    return originalEphemeral(trackId);
+  };
+  globalThis.window = { __ftAmbientSoundscape: ambient };
+  globalThis.document = {
+    getElementById() {
+      return null;
+    }
+  };
+  const hud = {
+    show() {},
+    hide() {},
+    isOpen() {
+      return true;
+    }
+  };
+  const controller = createCustomRitualPlaybackController({ hud });
+  try {
+    assert.equal(typeof ambient.listKnownUserTrackIds, 'function');
+    assert.deepEqual(await ambient.listKnownUserTrackIds(), []);
+    const started = controller.start({
+      id: 'crt_play_mute_user',
+      steps: [{ kind: 'prompt', text: 'Stay with this.' }],
+      ambientSoundId: 'user-missing-track'
+    });
+    assert.equal(started.ok, true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.deepEqual(ephemeralCalls, []);
+    assert.equal(audio.src, '');
+    assert.notEqual(audio.src, DEFAULT_AMBIENT_TRACK_ID);
+    controller.leave();
+  } finally {
+    controller.leave();
+    globalThis.window = previousWindow;
+    globalThis.document = previousDocument;
+  }
 });
 
 test('sequencer does not write practice aggregate or ritual-recipe storage', () => {

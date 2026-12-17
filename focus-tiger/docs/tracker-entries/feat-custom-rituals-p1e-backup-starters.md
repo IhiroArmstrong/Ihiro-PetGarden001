@@ -1,3 +1,4 @@
 # feat/custom-rituals-p1e-backup-starters
 
 | 自定义练习 P1e 备份白名单与三条精简起步模板 | UI可见 | 待人工测试 | **主路径**：`/?product=1` → 我的练习 → 见三条起步模板（起步模板 vs 我的练习）→ 复制为我的练习 → 编辑保存；可直接开始练。刷新后仍是 3 条起步，不重复。**备份**：导出含 `focus-tiger.custom-rituals.v1` JSON 与官方 soundId，无 user-* 音频字节；reset 含该键；缺 user-* 静音不崩。旧三条 RitualFlow 入口不变。**测**：`node --test src/core/customRitual/customRitualBackup.test.js src/core/customRitual/customRitualStarters.test.js` | — | — | — | `/?product=1` | 2026-12-17 |
+| P1e 列表排版与缺 user-* 静音 | UI可见 | 待人工测试 | **排版**：英/日/中下列表每条标题独占第一行，开始练 / 复制为我的练习在标题下一行并排；起步模板标题为只读、不可点，个人练习标题仍可点进编辑。**音频**：练习指定的 user-* 轨不存在时静音，不改播其它背景音、不报错。**测**：`node --test src/core/customRitual/customRitualPlayback.test.js src/ui/CustomRitualsLibraryPanelUI.test.js src/ui/customRitualsLibraryPlaybackEntry.test.js` | — | — | — | `/?product=1` | 2026-12-17 |

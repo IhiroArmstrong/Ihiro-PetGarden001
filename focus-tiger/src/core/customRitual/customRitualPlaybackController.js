@@ -45,13 +45,18 @@ async function startAmbient(ambientSoundId) {
   const ambient = resolveAmbientHost();
   if (!ambient?.playTrackEphemeral) return;
   try {
-    let knownUserIds = null;
-    if (typeof ambient.listKnownUserTrackIds === 'function') {
-      knownUserIds = await ambient.listKnownUserTrackIds();
-    }
-    if (Array.isArray(knownUserIds) && isUserAmbientTrackId(ambientSoundId)) {
+    if (isUserAmbientTrackId(ambientSoundId)) {
+      let knownUserIds = [];
+      if (typeof ambient.listKnownUserTrackIds === 'function') {
+        knownUserIds = await ambient.listKnownUserTrackIds();
+      } else if (typeof ambient._userLibrary?.listMeta === 'function') {
+        const meta = await ambient._userLibrary.listMeta();
+        knownUserIds = Array.isArray(meta)
+          ? meta.map((row) => row?.id).filter((id) => isUserAmbientTrackId(id))
+          : [];
+      }
       const resolved = resolveCustomRitualAmbientForPlay(ambientSoundId, {
-        userTrackIds: knownUserIds
+        userTrackIds: Array.isArray(knownUserIds) ? knownUserIds : []
       });
       if (resolved.muted || !resolved.playId) return;
     }

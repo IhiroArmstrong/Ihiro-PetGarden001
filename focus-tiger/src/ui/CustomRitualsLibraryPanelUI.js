@@ -342,30 +342,36 @@ export class CustomRitualsLibraryPanelUI {
       const li = document.createElement('li');
       li.className = 'custom-rituals-library-panel__list-item';
 
-      const openBtn = document.createElement('button');
-      openBtn.type = 'button';
-      openBtn.className = 'custom-rituals-library-panel__list-btn';
-      openBtn.dataset.testid = `custom-rituals-list-item-${ritual.id}`;
-      const originLabel =
-        ritual.origin === 'starter'
-          ? t('CUSTOM_RITUALS_ORIGIN_STARTER')
-          : t('CUSTOM_RITUALS_ORIGIN_USER');
-      openBtn.textContent = `${ritual.title} · ${originLabel}`;
-      openBtn.addEventListener('click', () => {
-        if (ritual.origin === 'starter') return;
-        this._openEditEditor(ritual.id);
-      });
+      const isStarter = ritual.origin === 'starter';
+      const originLabel = isStarter
+        ? t('CUSTOM_RITUALS_ORIGIN_STARTER')
+        : t('CUSTOM_RITUALS_ORIGIN_USER');
+      const titleEl = document.createElement(isStarter ? 'div' : 'button');
+      titleEl.className = isStarter
+        ? 'custom-rituals-library-panel__list-title'
+        : 'custom-rituals-library-panel__list-btn';
+      titleEl.dataset.testid = `custom-rituals-list-item-${ritual.id}`;
+      titleEl.textContent = `${ritual.title} · ${originLabel}`;
+      if (!isStarter) {
+        titleEl.type = 'button';
+        titleEl.addEventListener('click', () => {
+          this._openEditEditor(ritual.id);
+        });
+      }
 
-      li.append(openBtn);
+      const actions = document.createElement('div');
+      actions.className = 'custom-rituals-library-panel__list-actions';
 
-      if (ritual.origin === 'starter') {
+      li.append(titleEl, actions);
+
+      if (isStarter) {
         const copyBtn = document.createElement('button');
         copyBtn.type = 'button';
         copyBtn.className = 'custom-rituals-library-panel__secondary-btn';
         copyBtn.dataset.testid = `custom-rituals-copy-${ritual.id}`;
         copyBtn.textContent = t('CUSTOM_RITUALS_COPY_AS_MINE');
         copyBtn.addEventListener('click', () => this._copyStarter(ritual));
-        li.append(copyBtn);
+        actions.append(copyBtn);
       }
 
       this.listEl.append(li);
@@ -732,20 +738,38 @@ export class CustomRitualsLibraryPanelUI {
       }
       .custom-rituals-library-panel__list-item {
         display: flex;
-        flex-wrap: wrap;
+        flex-direction: column;
+        align-items: stretch;
         gap: 8px;
-        align-items: center;
+      }
+      .custom-rituals-library-panel__list-title,
+      .custom-rituals-library-panel__list-btn {
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+        text-align: left;
+        font: inherit;
+        padding: 10px 12px;
+        border-radius: 10px;
+      }
+      .custom-rituals-library-panel__list-title {
+        border: 1px solid transparent;
+        background: transparent;
+        color: inherit;
+        cursor: default;
+        pointer-events: none;
       }
       .custom-rituals-library-panel__list-btn {
-        flex: 1 1 auto;
-        text-align: left;
         appearance: none;
         border: 1px solid rgba(74, 52, 38, 0.18);
-        border-radius: 10px;
-        padding: 10px 12px;
         background: rgba(255, 255, 255, 0.35);
         cursor: pointer;
-        font: inherit;
+      }
+      .custom-rituals-library-panel__list-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        width: 100%;
       }
       .custom-rituals-library-panel__empty {
         margin: 0;
