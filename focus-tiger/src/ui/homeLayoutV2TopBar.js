@@ -13,7 +13,10 @@
 import { t, onLocaleChange } from '../locales/i18n.js';
 import { Z } from './zIndexLayers.js';
 import { isHomeLayoutV2Enabled } from './homeLayoutV2Switch.js';
-import { getHomeLayoutV2Phase2IdleStores } from '../core/homeLayoutV2Phase2Stores.js';
+import {
+  getHomeLayoutV2NarrowIdleShell,
+  getHomeLayoutV2Phase2IdleStores
+} from '../core/homeLayoutV2Phase2Stores.js';
 import { signedInPracticeEmailFromStorage } from './secondaryMenuRowRender.js';
 import { maskEmailForAccount } from '../core/practiceBackup/maskEmailForAccount.js';
 import { activateHomeLayoutV2WhereControl } from './homeLayoutV2LeftWire.js';
@@ -138,8 +141,22 @@ function openLanguage() {
   else wideStores()?.handlers?.onLanguage?.();
 }
 
+/** Phone widths use the narrow Sit options drawer; the wide ⋯ menu will not open. */
+const NARROW_SETTINGS_MAX_WIDTH_PX = 479;
+
+function openNarrowPreferencesGroup() {
+  if (typeof window === 'undefined') return false;
+  if (!Number.isFinite(window.innerWidth)) return false;
+  if (window.innerWidth > NARROW_SETTINGS_MAX_WIDTH_PX) return false;
+  const narrow = getHomeLayoutV2NarrowIdleShell();
+  if (typeof narrow?.openSheetToPreferencesGroup !== 'function') return false;
+  narrow.openSheetToPreferencesGroup();
+  return true;
+}
+
 function openSettings() {
   dismissOrphanWideMoreBackdrop();
+  if (openNarrowPreferencesGroup()) return;
   if (onSettings) onSettings();
   else wideStores()?.openPreferencesCatalog?.();
 }

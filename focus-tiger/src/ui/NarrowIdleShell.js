@@ -25,6 +25,7 @@ import {
   writeAlwaysOnTopEnabled
 } from '../core/alwaysOnTopBridge.js';
 import { isHomeLayoutV2Enabled } from './homeLayoutV2.js';
+import { registerHomeLayoutV2NarrowIdleShell } from '../core/homeLayoutV2Phase2Stores.js';
 import {
   paintSecondaryChromeMenuRow,
   signedInPracticeEmailFromStorage
@@ -163,6 +164,7 @@ export class NarrowIdleShell {
     /** @type {boolean} */
     this._grabberEdgeRevealed = false;
 
+    registerHomeLayoutV2NarrowIdleShell(this);
     this._injectStyles();
     this._build();
     this._bind();
@@ -367,8 +369,20 @@ export class NarrowIdleShell {
   }
 
   /**
+   * v2 top-bar gear on phone widths: open the Sit options drawer and bring the
+   * Preferences group into view (narrow counterpart of the wide Preferences catalog).
    * @returns {void}
    */
+  openSheetToPreferencesGroup() {
+    this.openSheet();
+    if (!this._sheetOpen) return;
+    const group = this.sheet?.querySelector?.(
+      '.ft-narrow-sheet__group[data-group="MENU_GROUP_PREFERENCES"]'
+    );
+    const target = group?.closest?.('li') || group;
+    target?.scrollIntoView?.({ block: 'start' });
+  }
+
   openSheet() {
     if (!this._isNarrow()) return;
     if (this._idle) {
