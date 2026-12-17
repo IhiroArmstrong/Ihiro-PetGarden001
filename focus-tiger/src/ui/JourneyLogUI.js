@@ -22,6 +22,7 @@ import {
   journeyLogLineKind,
   readJourneyLog
 } from '../core/journeyLogGate.js';
+import { listLocalDiaryEntries } from '../core/growthJournal/growthJournalStore.js';
 import {
   journeyPracticeMemoryLocaleKey,
   journeyTimelineSortKey,
@@ -53,7 +54,7 @@ import {
 } from './glassPanelStyles.js';
 import { Z } from './zIndexLayers.js';
 
-const STYLE_ID = 'journey-log-card-styles-v5';
+const STYLE_ID = 'journey-log-card-styles-v6';
 const FADE_MS = 220;
 const LIST_MAX = 12;
 
@@ -188,6 +189,24 @@ export class JourneyLogUI {
       this.backupActions
     );
 
+    this.diarySection = document.createElement('section');
+    this.diarySection.className = 'journey-log__diary';
+    this.diarySection.dataset.testid = 'journey-log-diary';
+
+    this.diaryTitle = document.createElement('p');
+    this.diaryTitle.className = 'journey-log__diary-title';
+    this.diaryTitle.dataset.testid = 'journey-log-diary-title';
+
+    this.diaryList = document.createElement('ul');
+    this.diaryList.className = 'journey-log__diary-list';
+    this.diaryList.dataset.testid = 'journey-log-diary-list';
+
+    this.diaryEmpty = document.createElement('p');
+    this.diaryEmpty.className = 'journey-log__diary-empty';
+    this.diaryEmpty.dataset.testid = 'journey-log-diary-empty';
+
+    this.diarySection.append(this.diaryTitle, this.diaryEmpty, this.diaryList);
+
     this.actions = document.createElement('div');
     this.actions.className = 'journey-log__actions';
 
@@ -203,6 +222,7 @@ export class JourneyLogUI {
       this.blurbEl,
       this.emptyEl,
       this.listEl,
+      this.diarySection,
       this.backupLink,
       this.backupPanel,
       this.actions
@@ -375,7 +395,39 @@ export class JourneyLogUI {
         this.listEl.appendChild(li);
       }
     }
+    this._refreshDiaryNotes();
     this._refreshBackupPanel();
+  }
+
+  /**
+   * M-31 · read-only Daily noticing diary rows (Records / Journey Log).
+   * @returns {void}
+   */
+  _refreshDiaryNotes() {
+    this.diaryTitle.textContent = t('DAILY_NOTICING_NOTES_TITLE');
+    this.diaryEmpty.textContent = t('DAILY_NOTICING_NOTES_EMPTY');
+    const rows = listLocalDiaryEntries(this._storage);
+    this.diaryList.replaceChildren();
+    if (!rows.length) {
+      this.diaryEmpty.hidden = false;
+      this.diaryList.hidden = true;
+      return;
+    }
+    this.diaryEmpty.hidden = true;
+    this.diaryList.hidden = false;
+    for (const row of rows.slice(0, 12)) {
+      const li = document.createElement('li');
+      li.className = 'journey-log__diary-row';
+      li.dataset.testid = 'journey-log-diary-row';
+      const dateEl = document.createElement('span');
+      dateEl.className = 'journey-log__diary-date';
+      dateEl.textContent = journeyLogDateKey(row.at);
+      const textEl = document.createElement('span');
+      textEl.className = 'journey-log__diary-text';
+      textEl.textContent = row.text;
+      li.append(dateEl, textEl);
+      this.diaryList.appendChild(li);
+    }
   }
 
   /**
@@ -518,6 +570,7 @@ export class JourneyLogUI {
     if (document.getElementById(STYLE_ID)) return;
     document.getElementById('journey-log-card-styles-v1')?.remove();
     document.getElementById('journey-log-card-styles-v2')?.remove();
+    document.getElementById('journey-log-card-styles-v5')?.remove();
     const style = document.createElement('style');
     style.id = STYLE_ID;
     style.textContent = `
@@ -596,6 +649,51 @@ export class JourneyLogUI {
       .journey-log__row--memory {
         font-style: italic;
         opacity: 0.92;
+      }
+      .journey-log__diary {
+        margin: 4px 0 12px;
+        padding-top: 10px;
+        border-top: 1px solid rgba(139, 115, 85, 0.16);
+      }
+      .journey-log__diary-title {
+        margin: 0 0 8px;
+        font-size: 0.92rem;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+      }
+      .journey-log__diary-empty {
+        margin: 0;
+        font-size: 0.84rem;
+        line-height: 1.4;
+        opacity: 0.78;
+      }
+      .journey-log__diary-list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .journey-log__diary-row {
+        margin: 0;
+        padding: 8px 10px;
+        font-size: 0.86rem;
+        line-height: 1.4;
+        background: ${GLASS_FILL_STRONG};
+        border-radius: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        cursor: default;
+      }
+      .journey-log__diary-date {
+        font-size: 0.78rem;
+        opacity: 0.72;
+      }
+      .journey-log__diary-text {
+        white-space: pre-wrap;
+        word-break: break-word;
       }
       .journey-log__row:last-child {
         margin-bottom: 0;
