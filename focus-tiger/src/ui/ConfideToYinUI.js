@@ -201,6 +201,14 @@ import {
   shouldHandleConfideCompanionGreeting
 } from '../core/confide/confideCompanionGreeting.js';
 import {
+  formatConfideYinIdentityReply,
+  shouldHandleConfideYinIdentity
+} from '../core/confide/confideYinIdentity.js';
+import {
+  formatConfideMenuLocationReply,
+  shouldHandleConfideMenuLocation
+} from '../core/confide/confideMenuLocationAsk.js';
+import {
   buildConfideTurnId,
   formatMemorySuppressReply,
   shouldHandlePostRecallMemorySuppress,
@@ -2681,6 +2689,28 @@ export class ConfideToYinUI {
       this._executeConfideTool(tool, hit, text);
       return;
     }
+    if (shouldHandleConfideYinIdentity({ route: hit.route, text })) {
+      this._showReply(
+        {
+          route: hit.route,
+          text: formatConfideYinIdentityReply(t),
+          source: 'yin_identity'
+        },
+        text
+      );
+      return;
+    }
+    if (shouldHandleConfideMenuLocation({ route: hit.route, text })) {
+      this._showReply(
+        {
+          route: hit.route,
+          text: formatConfideMenuLocationReply(t),
+          source: 'menu_location'
+        },
+        text
+      );
+      return;
+    }
     if (shouldHandleConfideCompanionGreeting({ route: hit.route, text })) {
       this._showReply(
         {
@@ -3020,6 +3050,28 @@ export class ConfideToYinUI {
    */
   _continueAfterToolRouting(payload) {
     const { text, hit, locale, corpusText } = payload;
+    if (shouldHandleConfideYinIdentity({ route: hit.route, text })) {
+      this._showReply(
+        {
+          route: hit.route,
+          text: formatConfideYinIdentityReply(t),
+          source: 'yin_identity'
+        },
+        text
+      );
+      return 'sync';
+    }
+    if (shouldHandleConfideMenuLocation({ route: hit.route, text })) {
+      this._showReply(
+        {
+          route: hit.route,
+          text: formatConfideMenuLocationReply(t),
+          source: 'menu_location'
+        },
+        text
+      );
+      return 'sync';
+    }
     if (shouldHandleConfideCompanionGreeting({ route: hit.route, text })) {
       this._showReply(
         {

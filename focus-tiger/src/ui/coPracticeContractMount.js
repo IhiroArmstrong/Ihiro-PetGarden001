@@ -20,7 +20,6 @@ import {
   isYinAdaptationEnabled,
   setYinAdaptationEnabled
 } from '../core/yinAdaptationStore.js';
-import { getStorage } from '../utils/Storage.js';
 import { mountEveningPracticeFactsControls } from './eveningPracticeFactsControls.js';
 
 /**
@@ -53,7 +52,10 @@ function formatContractStatus(status) {
  */
 export function mountCoPracticeContractSurface(host, handlers = {}) {
   host.replaceChildren();
-  const storage = handlers.getStorage?.() ?? getStorage();
+  // utils/Storage.js getStorage(key, fallback) reads one key; it is not a Storage.
+  // Evening consent writes through Storage methods, so default to localStorage.
+  const storage =
+    handlers.getStorage?.() ?? globalThis.localStorage ?? null;
   const rows = buildCoPracticeContractRows({
     storage,
     now: handlers.now ?? Date.now()
@@ -166,23 +168,40 @@ export function injectCoPracticeContractPanelStyles() {
     }
     .co-practice-contract__row {
       display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 12px;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: flex-start;
+      gap: 8px;
       margin-top: 12px;
       padding-top: 12px;
       border-top: 1px solid rgba(80, 55, 30, 0.12);
     }
     .co-practice-contract__row.ft-pref-row .ft-pref-row__copy {
       flex: 1 1 auto;
+      min-width: 0;
+      max-width: 100%;
+    }
+    .co-practice-contract__label,
+    .co-practice-contract__hint {
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .co-practice-contract__status {
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      white-space: normal;
+      max-width: 100%;
     }
     .co-practice-contract__row.ft-pref-row .ft-pref-row__trail {
       flex: 0 0 auto;
       display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 6px;
-      text-align: right;
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 8px;
+      text-align: left;
+      max-width: 100%;
     }
     .co-practice-contract__action.ft-pref-inline-action,
     .co-practice-contract__evening .co-practice-contract__action {

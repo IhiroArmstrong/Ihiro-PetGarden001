@@ -208,6 +208,60 @@ export function glassCardPointerOnScrollbar(event, card) {
   return false;
 }
 
+/** Inset kept between the Sound panel and each viewport edge while dragging. */
+export const GLASS_CARD_SOUND_PANEL_DRAG_INSET = 8;
+
+/**
+ * Shared deck clamp. Left may slide partly off-screen (keeps 48px reachable);
+ * top never goes above 0.
+ * @param {number} left
+ * @param {number} top
+ * @param {number} cardWidth
+ * @param {number} viewportWidth
+ * @param {number} viewportHeight
+ */
+export function clampGlassCardDragPosition(
+  left,
+  top,
+  cardWidth,
+  viewportWidth,
+  viewportHeight
+) {
+  const maxLeft = Math.max(0, viewportWidth - 48);
+  const maxTop = Math.max(0, viewportHeight - 48);
+  return {
+    left: Math.min(maxLeft, Math.max(-cardWidth + 48, left)),
+    top: Math.min(maxTop, Math.max(0, top))
+  };
+}
+
+/**
+ * 5173 E-12: the Sound panel must stay fully inside the viewport on every edge.
+ * @param {number} left
+ * @param {number} top
+ * @param {number} cardWidth
+ * @param {number} cardHeight
+ * @param {number} viewportWidth
+ * @param {number} viewportHeight
+ * @param {number} [inset]
+ */
+export function clampSoundPanelDragPosition(
+  left,
+  top,
+  cardWidth,
+  cardHeight,
+  viewportWidth,
+  viewportHeight,
+  inset = GLASS_CARD_SOUND_PANEL_DRAG_INSET
+) {
+  const maxLeft = Math.max(inset, viewportWidth - cardWidth - inset);
+  const maxTop = Math.max(inset, viewportHeight - cardHeight - inset);
+  return {
+    left: Math.min(maxLeft, Math.max(inset, left)),
+    top: Math.min(maxTop, Math.max(inset, top))
+  };
+}
+
 /**
  * Drop centering `transform` without playing the open/close transition.
  * Leaves stylesheet transitions intact after the snap (open/close still fade).
@@ -380,10 +434,26 @@ export function installGlassCardDeck(doc = document) {
 
   const move = (event) => {
     if (!drag || event.pointerId !== drag.pointerId) return;
-    const maxLeft = Math.max(0, window.innerWidth - 48);
-    const maxTop = Math.max(0, window.innerHeight - 48);
-    const left = Math.min(maxLeft, Math.max(-drag.card.offsetWidth + 48, event.clientX - drag.dx));
-    const top = Math.min(maxTop, Math.max(0, event.clientY - drag.dy));
+    const nextLeft = event.clientX - drag.dx;
+    const nextTop = event.clientY - drag.dy;
+    const clamped =
+      drag.card.id === 'ambient-soundscape-panel'
+        ? clampSoundPanelDragPosition(
+            nextLeft,
+            nextTop,
+            drag.card.offsetWidth,
+            drag.card.offsetHeight,
+            window.innerWidth,
+            window.innerHeight
+          )
+        : clampGlassCardDragPosition(
+            nextLeft,
+            nextTop,
+            drag.card.offsetWidth,
+            window.innerWidth,
+            window.innerHeight
+          );
+    const { left, top } = clamped;
     drag.card.style.left = `${left}px`;
     drag.card.style.top = `${top}px`;
   };

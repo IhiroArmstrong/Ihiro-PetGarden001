@@ -7,7 +7,8 @@
     "GROWTH_STATE_GOALS_ADD": "Add goal",
     "GROWTH_STATE_GOALS_DONE": "Mark done",
     "GROWTH_STATE_GOALS_REMOVE": "Remove",
-    "GROWTH_STATE_GOALS_STATUS_DONE": "Done"
+    "GROWTH_STATE_GOALS_STATUS_DONE": "Done",
+    "GROWTH_STATE_GOALS_CONSENT_HINT": "Check \"Save goals on this device only\" first, then add a goal."
   },
   "zh": {
     "GROWTH_STATE_GOALS_TITLE": "你想练的方向",
@@ -17,7 +18,8 @@
     "GROWTH_STATE_GOALS_ADD": "添加",
     "GROWTH_STATE_GOALS_DONE": "标记完成",
     "GROWTH_STATE_GOALS_REMOVE": "删除",
-    "GROWTH_STATE_GOALS_STATUS_DONE": "已完成"
+    "GROWTH_STATE_GOALS_STATUS_DONE": "已完成",
+    "GROWTH_STATE_GOALS_CONSENT_HINT": "请先勾选「只保存在本机」，再添加目标。"
   },
   "ja": {
     "GROWTH_STATE_GOALS_TITLE": "練びたいこと",
@@ -27,6 +29,7 @@
     "GROWTH_STATE_GOALS_ADD": "追加",
     "GROWTH_STATE_GOALS_DONE": "完了にする",
     "GROWTH_STATE_GOALS_REMOVE": "削除",
-    "GROWTH_STATE_GOALS_STATUS_DONE": "完了"
+    "GROWTH_STATE_GOALS_STATUS_DONE": "完了",
+    "GROWTH_STATE_GOALS_CONSENT_HINT": "先に「この端末だけに保存」にチェックしてから追加してください。"
   }
 }

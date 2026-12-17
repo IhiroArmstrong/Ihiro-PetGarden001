@@ -809,6 +809,23 @@ export class AmbientSoundscapeUI {
     }
   }
 
+
+  /**
+   * Clear glass-card drag leftovers so a reopened panel returns to the
+   * stylesheet anchor (fixed right/bottom). Title chrome stays the drag handle.
+   */
+  _resetSoundPanelDragStyles() {
+    const panel = this.panel;
+    if (!panel) return;
+    panel.style.removeProperty('left');
+    panel.style.removeProperty('top');
+    panel.style.removeProperty('right');
+    panel.style.removeProperty('bottom');
+    panel.style.removeProperty('transform');
+    panel.style.removeProperty('margin');
+    panel.style.removeProperty('z-index');
+  }
+
   /**
    * Narrow drawer / wide ⋯ 「Sound」— open the Soundscape track panel immediately
    * (same selection box). Hide FAB; do not show gated tip-only.
@@ -819,6 +836,7 @@ export class AmbientSoundscapeUI {
     this._narrowForcedPanel = true;
     this._dismissNudge();
     this._expanded = true;
+    this._resetSoundPanelDragStyles();
     void this._refreshUserTracks().then(() => {
       this._renderPanel();
       this.panel.hidden = false;
@@ -1496,6 +1514,10 @@ export class AmbientSoundscapeUI {
         display: none !important;
       }
       .ambient-soundscape__panel {
+        position: fixed;
+        right: 16px;
+        bottom: 88px;
+        z-index: ${Z.SOUND_CHROME};
         pointer-events: auto;
         width: min(240px, calc(100vw - 40px));
         padding: 12px;
@@ -1506,14 +1528,21 @@ export class AmbientSoundscapeUI {
         border: 1px solid rgba(139, 115, 85, 0.14);
         box-shadow: 0 4px 18px rgba(44, 31, 20, 0.06);
       }
+      body.ft-narrow-shell .ambient-soundscape__panel {
+        right: 14px;
+        bottom: max(160px, calc(env(safe-area-inset-bottom, 0px) + 120px));
+      }
       .ambient-soundscape__panel[hidden] {
         display: none !important;
       }
       .ambient-soundscape__title {
         margin: 0 0 8px;
+        padding: 4px 2px 6px;
         font-size: 12px;
         letter-spacing: 0.04em;
         color: rgba(44, 31, 20, 0.7);
+        cursor: grab;
+        touch-action: none;
       }
       .ambient-soundscape__panel-scroll {
         display: flex;

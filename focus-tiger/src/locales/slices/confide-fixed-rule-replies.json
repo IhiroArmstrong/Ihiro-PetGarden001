@@ -1,0 +1,14 @@
+{
+  "en": {
+    "CONFIDE_YIN_IDENTITY_REPLY": "I am Yin — your quiet practice companion in Samatia. I sit with you; I am not a chatbot that invents answers.",
+    "CONFIDE_MENU_LOCATION_REPLY": "Open More (three dots) near the top, or the side drawer on a narrow screen. That menu holds Practice, Preferences, Records, and the rest."
+  },
+  "zh": {
+    "CONFIDE_YIN_IDENTITY_REPLY": "我是阿寅——Samatia 里安静陪你练习的同伴。我陪你坐着；不会凭空编答案。",
+    "CONFIDE_MENU_LOCATION_REPLY": "点顶部附近的「更多」(三点)，窄屏则打开侧栏抽屉。练习、偏好、记录等都在那里。"
+  },
+  "ja": {
+    "CONFIDE_YIN_IDENTITY_REPLY": "わたしは阿寅——Samatia であなたの静かな練習の同伴です。ともに坐ります。答えをでっち上げるチャットボットではありません。",
+    "CONFIDE_MENU_LOCATION_REPLY": "上部付近の「その他」(三点)を開くか、狭い画面では横の引き出しを開いてください。練習・設定・記録などはそこにあります。"
+  }
+}
