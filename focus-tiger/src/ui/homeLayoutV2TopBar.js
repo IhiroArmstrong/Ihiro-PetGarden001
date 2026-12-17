@@ -732,7 +732,7 @@ function reparentChromeIntoTopBar() {
     // Keep fallback clickable when the real btn is connected but CSS-hidden
     // (collapsed top bar / narrow media). Otherwise the slot has no target.
     const btnInSlot = Boolean(notifBtn?.isConnected && notifBtn.parentElement === notifSlot);
-    const expanded = document.body.classList.contains('ft-home-v2-topbar-expanded');
+    // Module `expanded` mirrors body.ft-home-v2-topbar-expanded (setExpanded); stub DOMs may lack classList.contains.
     notifFallback.hidden = btnInSlot && expanded;
   }
 

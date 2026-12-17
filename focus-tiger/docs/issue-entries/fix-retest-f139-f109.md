@@ -57,3 +57,9 @@ updated: 2026-12-17
 
 - 未标已验、未 push、未开 PR
 - 未改 `ISSUE_LEDGER.md`
+
+## CI 跟进 · PR #2135 `test:pr-smoke`
+
+- 失败：`src/ui/homeLayoutV2DesignFreezeSkeleton.test.js` › `stamps five-zone skeleton markers when v2 is on`，`TypeError: document.body.classList.contains is not a function`，栈在 `homeLayoutV2TopBar.js` `reparentChromeIntoTopBar`。
+- 根因：F-109 ④ 改动在此处新增 `document.body.classList.contains('ft-home-v2-topbar-expanded')`，该测试的 stub `document.body.classList` 只有 `toggle` / `add`，没有 `contains`。
+- 修复：改读模块内 `expanded`（`setExpanded` 始终同步写 body class，语义不变），不再直接读 DOM。F-109 窄屏 fallback 铃铛逻辑保持不变。
