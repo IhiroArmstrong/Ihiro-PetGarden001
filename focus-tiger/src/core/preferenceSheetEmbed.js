@@ -201,7 +201,8 @@ export function preferenceSheetEmbedCss() {
     [data-pref-sheet-embed="1"] button[data-testid$="-close"],
     [data-pref-sheet-embed="1"] .co-practice-contract-panel__close,
     [data-pref-sheet-embed="1"] .presence-field-pref__close,
-    [data-pref-sheet-embed="1"] .mindflow-nebula-pref__close {
+    [data-pref-sheet-embed="1"] .mindflow-nebula-pref__close,
+    [data-pref-sheet-embed="1"] .local-practice-data-panel__close {
       display: none !important;
     }
     [data-pref-sheet-embed="1"] .presence-field-pref__panel,
