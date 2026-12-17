@@ -365,7 +365,7 @@
         "where",
         "how"
       ],
-      "shortAnswerEn": "Open More (⋯) or the drawer → Practice → Honesty Check-in — below The 5 Moments. Pick how long your quiet time elsewhere was, take one syncing breath, then Yin records it. This is optional; Sit with Yin still works without it. After check-in you may see a gentle bridge asking if you want to sit now too.",
+      "shortAnswerEn": "Open More (⋯) or the drawer → Practice & moments → Honesty Check-in. Optional: log quiet time you already finished elsewhere — pick 10, 20, or 30+ minutes, take about ten seconds of syncing breath, then Yin records it on this device. It counts toward today’s practice day and the left seven-dot Calm ring. The first honest check-in each day may earn Focus Coins; later check-ins that day still log without repeating the coin. Yin may gently ask if you want to sit now too — fully optional, no daily limit, nothing is taken away if you skip. It does not open while you are focusing or celebrating.",
       "keywords": [
         "Honesty Check-in",
         "诚实补登",
@@ -1129,6 +1129,35 @@
         "近次圆点",
         "练习圆点",
         "平静卡片"
+      ]
+    },
+    {
+      "id": "KB-FUNC-0054",
+      "factKeyEn": [
+        "Where do I see where Yin may speak or offer quiet nudges?",
+        "How do I open How Yin may speak to review invitation settings?"
+      ],
+      "askRoleShapes": [
+        "where",
+        "how"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "companion",
+      "helpCenterOrder": 60,
+      "shortAnswerEn": "Open More (⋯) or the drawer → Preferences → 01 · Your Experience → How Yin may speak. This is not voice or tone settings — it is a transparent list of where Yin may offer a quiet nudge, with on-page status and links to change each one. All preferences stay on this device.",
+      "keywords": [
+        "How Yin may speak",
+        "阿寅可能在哪里开口",
+        "阿寅が声をかける",
+        "co-practice contract",
+        "pause invites during focus",
+        "Let Yin go a little quieter",
+        "Yin adaptation",
+        "optional research counts",
+        "note sits that end late",
+        "usual focus length",
+        "where yin may speak"
       ]
     }
   ]
