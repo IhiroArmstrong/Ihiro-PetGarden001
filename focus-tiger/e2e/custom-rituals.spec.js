@@ -1,0 +1,140 @@
+/**
+ * Focus Tiger™ is a product of Twinsology.
+ * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
+ */
+
+import { test, expect } from '@playwright/test';
+import { dismissColdStartOverlay } from './helpers/cold-start-overlay.js';
+import {
+  openFreshProductShell,
+  pickWideMoreRadialGroup
+} from './helpers/product-shell.js';
+
+const STARTER_IDS = [
+  'crt_starter_morning',
+  'crt_starter_emotional_reset',
+  'crt_starter_work_transition'
+];
+
+const RECIPE_KEY = 'focus-tiger.ritual-recipe.v1';
+const LIBRARY_KEY = 'focus-tiger.custom-rituals.v1';
+
+async function openMyPracticesFromWideMenu(page) {
+  await page.locator('#ft-wide-more-btn').click();
+  await pickWideMoreRadialGroup(page, 'MENU_GROUP_PRACTICE');
+  const menu = page.locator('#ft-wide-more-menu');
+  await expect(menu.locator('[data-proxy="my-practices"]')).toBeVisible();
+  await menu.locator('[data-proxy="my-practices"]').click();
+  const panel = page.locator('[data-testid="custom-rituals-library-panel"]');
+  await expect(panel).toBeVisible({ timeout: 3_000 });
+  return panel;
+}
+
+async function recipeKeyPresent(page) {
+  return page.evaluate((key) => {
+    try {
+      return Boolean(localStorage.getItem(key));
+    } catch {
+      return false;
+    }
+  }, RECIPE_KEY);
+}
+
+test.use({ viewport: { width: 1280, height: 800 } });
+
+test('menu opens My Practices with three starters; old RitualFlow rows remain', async ({
+  page
+}) => {
+  await openFreshProductShell(page, { path: '/?product=1' });
+  await dismissColdStartOverlay(page);
+
+  await page.locator('#ft-wide-more-btn').click();
+  await pickWideMoreRadialGroup(page, 'MENU_GROUP_PRACTICE');
+  const menu = page.locator('#ft-wide-more-menu');
+  await expect(menu.locator('[data-proxy="my-practices"]')).toBeVisible();
+  await expect(menu.locator('[data-proxy="ritual-morning"]')).toHaveCount(1);
+  await expect(menu.locator('[data-proxy="ritual-emotional-reset"]')).toHaveCount(1);
+  await expect(menu.locator('[data-proxy="ritual-work-transition"]')).toHaveCount(1);
+  await menu.locator('[data-proxy="my-practices"]').click();
+
+  const panel = page.locator('[data-testid="custom-rituals-library-panel"]');
+  await expect(panel).toBeVisible({ timeout: 3_000 });
+  for (const id of STARTER_IDS) {
+    const title = panel.locator(`[data-testid="custom-rituals-list-item-${id}"]`);
+    await expect(title).toBeVisible();
+    expect(await title.evaluate((el) => el.tagName)).toBe('DIV');
+    await expect(panel.locator(`[data-testid="custom-rituals-copy-${id}"]`)).toBeVisible();
+  }
+  expect(await recipeKeyPresent(page)).toBe(false);
+});
+
+test('copy as mine, rename, reload keeps three starters and the user copy', async ({
+  page
+}) => {
+  await openFreshProductShell(page, { path: '/?product=1' });
+  await dismissColdStartOverlay(page);
+  const panel = await openMyPracticesFromWideMenu(page);
+
+  await panel.locator('[data-testid="custom-rituals-copy-crt_starter_morning"]').click();
+  const userTitle = panel.locator('.custom-rituals-library-panel__list-btn').first();
+  await expect(userTitle).toBeVisible();
+  await userTitle.click();
+  const titleField = panel.locator('[data-testid="custom-rituals-editor-title"]');
+  await expect(titleField).toBeVisible();
+  await titleField.fill('P1f garden copy');
+  await panel.locator('[data-testid="custom-rituals-editor-save"]').click();
+
+  await expect(panel.locator('[data-testid="custom-rituals-copy-crt_starter_morning"]')).toBeVisible();
+  await expect(panel.getByText('P1f garden copy')).toBeVisible();
+  expect(await panel.locator('[data-testid^="custom-rituals-copy-"]').count()).toBe(3);
+  expect(await recipeKeyPresent(page)).toBe(false);
+  const libraryRawBefore = await page.evaluate((key) => localStorage.getItem(key), LIBRARY_KEY);
+  expect(libraryRawBefore).toContain('P1f garden copy');
+
+  await page.evaluate(() => {
+    sessionStorage.setItem('__ftE2eStorageGate', '1');
+  });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.__FT_APP_READY__ === true, {
+    timeout: 30_000
+  });
+  await dismissColdStartOverlay(page);
+  const again = await openMyPracticesFromWideMenu(page);
+  await expect(
+    again.locator('[data-testid="custom-rituals-copy-crt_starter_morning"]')
+  ).toBeVisible({ timeout: 5_000 });
+  expect(await again.locator('[data-testid^="custom-rituals-copy-"]').count()).toBe(3);
+  await expect(again.getByText('P1f garden copy')).toBeVisible();
+  expect(await recipeKeyPresent(page)).toBe(false);
+  const libraryRaw = await page.evaluate((key) => localStorage.getItem(key), LIBRARY_KEY);
+  expect(libraryRaw).toContain('P1f garden copy');
+  expect(libraryRaw).not.toContain('moments.');
+});
+
+test('begin practice shows HUD, overlayBusy mutex, Leave exits; no recipe key', async ({
+  page
+}) => {
+  await openFreshProductShell(page, { path: '/?product=1' });
+  await dismissColdStartOverlay(page);
+  const panel = await openMyPracticesFromWideMenu(page);
+
+  await panel
+    .locator('[data-testid="custom-rituals-start-crt_starter_morning"]')
+    .click();
+  const hud = page.locator('[data-testid="custom-ritual-playback"]');
+  await expect(hud).toBeVisible({ timeout: 3_000 });
+  await expect(panel).not.toHaveClass(/is-visible/);
+  await expect(page.locator('[data-testid="yin-support-fab"]')).toBeAttached();
+
+  const occupancy = await page.evaluate(() => ({
+    playback: window.__customRitualPlayback?.isOpen?.() === true,
+    library: window.__customRitualsLibraryPanel?.isOpen?.() === true
+  }));
+  expect(occupancy.playback).toBe(true);
+  expect(occupancy.library).toBe(false);
+
+  await page.locator('[data-testid="custom-ritual-playback-leave"]').click();
+  await expect(hud).toBeHidden({ timeout: 3_000 });
+  await expect(panel).toHaveClass(/is-visible/);
+  expect(await recipeKeyPresent(page)).toBe(false);
+});

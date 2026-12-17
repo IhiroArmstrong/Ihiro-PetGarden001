@@ -179,7 +179,7 @@
 |  | 18 | Preferences · Practice Study consent glass card |
 | **16** | `src/ui/PresenceSignalsPanelUI.js` | `.presence-signals-panel` 在场信号面板（内含 z2 子层） |
 | **16** | `src/ui/PracticeMarksPanelUI.js` | `#practice-marks-panel` Records · 练习印记面板（宽 ⋯ / 窄抽屉；idle 徽章包） |
-| **16** | `src/ui/CustomRitualsLibraryPanelUI.js` | `#custom-rituals-library-panel` Practice · 我的练习 / My Practices 库与编辑器（P1b；无播放） |
+| **16** | `src/ui/CustomRitualsLibraryPanelUI.js` | `#custom-rituals-library-panel` Practice · 我的练习 / My Practices 库与编辑器（`MY_PRACTICES_LIBRARY`；低于播放 HUD 18，不进 Support 付款路径） |
 | **18** | `src/core/customRitual/customRitualPlaybackHud.js` | `#custom-ritual-playback` 自定义练习 P1c 坐姿步骤条（`var(--z-glass-card)`；高于 `#session-start-dock` 16，不进 Support 付款路径） |
 | **16** | `src/ui/QuietTogetherPanelUI.js` | `.quiet-together-panel` Quiet Together 面板 |
 | **18** | `src/ui/ColdStartGoalCardUI.js` | `.cold-start-goal-card` 冷启动目标卡 |

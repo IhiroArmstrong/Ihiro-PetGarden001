@@ -5,6 +5,9 @@
 
 /**
  * A13 · Key floating surfaces for warm-glass visual guardrails (e2e + docs).
+ * Frozen at 12 rows (A13 screenshot Brief). Custom ritual library / playback
+ * occupancy is `OVERLAY_SOURCES.MY_PRACTICES_LIBRARY` + `CUSTOM_RITUAL`, not
+ * an A13 visual row.
  * @see docs/task-briefs/task-a13-glass-card-screenshots.md
  * @see docs/root-cause-audit-2026-10-12.md §4 A13
  */
