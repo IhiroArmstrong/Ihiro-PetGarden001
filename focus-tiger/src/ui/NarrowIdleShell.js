@@ -1820,6 +1820,18 @@ export class NarrowIdleShell {
         justify-content: space-between;
         gap: 12px;
         margin-bottom: 10px;
+        /* Sticky title bar: stays at the top of the scrolling drawer so
+           "Sit options" / subpage back + close stay visible and clickable. */
+        position: sticky;
+        top: -8px;
+        z-index: ${Z.SCENE};
+        margin-left: -14px;
+        margin-right: -14px;
+        padding: 6px 14px 8px;
+        background: rgba(255, 252, 245, 0.97);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-bottom: 1px solid rgba(139, 115, 85, 0.1);
       }
       .ft-narrow-sheet__title {
         margin: 0;

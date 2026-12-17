@@ -230,5 +230,37 @@ export function preferenceSheetEmbedCss() {
     body.ft-pref-sheet-embed .ft-narrow-sheet__title {
       cursor: pointer;
     }
+    /* Narrow park stage rules (ft-narrow-stage-reminder / -work-end) pin the
+       panel to the viewport as fixed-position !important at higher
+       specificity than the flatten rule above. Inside the Sit options subpage
+       that lifts the panel out of flow: the page slot collapses to 0, the
+       drawer shrinks, and the panel paints over the header, heatmap and
+       Messages. Keep embedded panels in flow (specificity beats the stage rule). */
+    body.ft-narrow-shell.ft-narrow-park.ft-pref-sheet-embed .ft-narrow-sheet [data-pref-sheet-embed="1"][data-pref-sheet-embed="1"],
+    body.ft-narrow-shell.ft-narrow-park.ft-pref-sheet-embed .ft-narrow-sheet [data-pref-sheet-embed="1"] .presence-field-pref__panel,
+    body.ft-narrow-shell.ft-narrow-park.ft-pref-sheet-embed .ft-narrow-sheet [data-pref-sheet-embed="1"] .mindflow-nebula-pref__panel {
+      position: relative !important;
+      inset: auto !important;
+      left: auto !important;
+      right: auto !important;
+      top: auto !important;
+      bottom: auto !important;
+      transform: none !important;
+      translate: none !important;
+      width: 100% !important;
+      max-width: none !important;
+      max-height: none !important;
+    }
+    /* Subpage: hide the main drawer's quiet-week strip and Messages entry so
+       only the subpage shows under the sticky header. */
+    body.ft-pref-sheet-embed .ft-narrow-sheet > .ft-narrow-sheet__heatmap,
+    body.ft-pref-sheet-embed .ft-narrow-sheet > .ft-narrow-notifications-entry-slot {
+      display: none !important;
+    }
+    /* Embedded subpage keeps a usable drawer height and scrolls from the top. */
+    body.ft-pref-sheet-embed .ft-narrow-sheet > .ft-pref-sheet-page {
+      flex: 1 1 auto;
+      min-height: min(60vh, 420px);
+    }
   `;
 }
