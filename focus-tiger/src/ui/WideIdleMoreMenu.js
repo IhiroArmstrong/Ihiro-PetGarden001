@@ -75,6 +75,8 @@ import {
   requestClosePreferencePanel,
   shouldEmbedPreferenceInSheet
 } from '../core/preferenceSheetEmbed.js';
+/** Visible root heading of the expanded wide menu (brand). aria-labels keep WIDE_MORE_ARIA. */
+const WIDE_MORE_ROOT_TITLE = 'Samatia';
 
 const STYLE_ID = 'ft-wide-idle-more-styles-v16';
 const DEFAULT_EXPANDED_MENU_GROUP = 'MENU_GROUP_PRACTICE';
@@ -1375,7 +1377,10 @@ export class WideIdleMoreMenu {
     if (this.sheetTitle) {
       this.sheetTitle.textContent = radialListOnly
         ? t(this._activeListGroup)
-        : t('WIDE_MORE_ARIA');
+        : WIDE_MORE_ROOT_TITLE;
+      // Visible root title is the brand; keep the old screen-reader name.
+      if (radialListOnly) this.sheetTitle.removeAttribute('aria-label');
+      else this.sheetTitle.setAttribute('aria-label', t('WIDE_MORE_ARIA'));
     }
     /** @type {HTMLUListElement | null} */
     let sectionItems = null;
