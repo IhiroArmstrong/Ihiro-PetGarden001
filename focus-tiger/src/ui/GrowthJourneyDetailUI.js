@@ -1155,6 +1155,54 @@ export class GrowthJourneyDetailUI {
       .growth-journey-detail__goals-consent-hint[hidden] {
         display: none !important;
       }
+      /* F-137 journey notebook actions: warm neutral secondary pills instead of native buttons. */
+      .growth-journey-detail__notebook-title {
+        margin: 0 0 8px;
+      }
+      .growth-journey-detail__notebook-line {
+        margin: 0 0 10px;
+      }
+      .growth-journey-detail__notebook-line > p {
+        margin: 0;
+        font-size: 0.86rem;
+        line-height: 1.4;
+      }
+      .growth-journey-detail__notebook-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-top: 8px;
+        max-width: 100%;
+      }
+      .growth-journey-detail__notebook-btn {
+        appearance: none;
+        -webkit-appearance: none;
+        box-sizing: border-box;
+        max-width: 100%;
+        margin: 0;
+        font: inherit;
+        font-size: 0.78rem;
+        line-height: 1.3;
+        padding: 5px 11px;
+        border-radius: 999px;
+        border: 1px solid rgba(44, 31, 20, 0.18);
+        background: rgba(255, 248, 238, 0.7);
+        color: #2c1f14;
+        cursor: pointer;
+        transition: background-color 120ms ease, border-color 120ms ease;
+      }
+      .growth-journey-detail__notebook-btn:hover {
+        background: rgba(255, 248, 238, 0.95);
+        border-color: rgba(44, 31, 20, 0.3);
+      }
+      .growth-journey-detail__notebook-btn:active {
+        background: rgba(236, 224, 204, 0.9);
+      }
+      .growth-journey-detail__notebook-btn:focus-visible {
+        outline: 2px solid #5c7a6c;
+        outline-offset: 2px;
+      }
       .growth-journey-detail__paper {
         margin: 4px 0 12px;
         padding-top: 8px;
