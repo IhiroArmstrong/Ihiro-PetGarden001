@@ -3037,7 +3037,13 @@ async function init() {
     syncInAppReminderBanner
   });
   window.__whySamatiaDeck = whySamatiaDeckUI;
-
+  // Cold-start Why Samatia deck: automatic first-run only (Brief task-why-samatia-story-and-7-guides).
+  // Manual「重新选择今日方向」仍走 coldStartGoalCardUI.open({ manual: true })。
+  // P5 四选一与 resolveColdStartGoalAction 同源；deck 与 coldStartGoalOpen 仲裁共用 COLD_START_GOAL。
+  // Skip / 活 CTA / P5 选择均写 markColdStartGoalSeen（与旧首卡门闩一致）。
+  // 实现细节见 WhySamatiaDeckUI.js 与 whySamatiaDeckBootstrap.js。
+  // Depends on merged docs Brief PR #2151。
+  // （main.js 行数须与 b1 基线一致：只抽到 core/ui，不在此文件堆逻辑。）
   /**
    * Compass chips jump to existing Arrive / Focus / Recover / Transition / Reflect
    * surfaces (locked rituals open the existing membership card).

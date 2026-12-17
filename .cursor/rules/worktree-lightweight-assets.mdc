@@ -1,11 +1,11 @@
 ---
-description: 轻量 git worktree——禁止重复克隆/复制大素材与 hoard dist；sparse-checkout、软链验证、收尾 prune
+description: 轻量 git worktree——禁止重复克隆/复制大素材与 hoard dist；sparse-checkout、public/node_modules 软链、收尾 prune
 alwaysApply: true
 ---
 
 # Git worktree · 轻量素材与磁盘纪律（硬规则）
 
-主仓路径（唯一 `git clone` 根）：仓库根目录（`git worktree list` 中登记的第一个路径）。后续 Agent **新建并行 worktree** 时必须遵守下列四条，不得省略或改用全量 checkout 复制 `focus-tiger/public/{sprites,audio,ui}`，不得在 worktree 内长期保留 `focus-tiger/dist/`。
+主仓路径（唯一 `git clone` 根）：仓库根目录（`git worktree list` 中登记的第一个路径）。后续 Agent **新建并行 worktree** 时必须遵守下列五条，不得省略或改用全量 checkout 复制 `focus-tiger/public/{sprites,audio,ui}`，不得在 worktree 内长期保留 `focus-tiger/dist/`。
 
 ## 1. 只从主仓 `git worktree add`，禁止独立 clone
 
@@ -49,3 +49,20 @@ ln -sfn "$MAIN/focus-tiger/public/ui"      focus-tiger/public/ui
 - **优先** `npm run dev`（或项目既定 dev server），避免仅为本地看一眼而 `npm run build`。
 - 若在本 worktree **不得不** build：测完**立即**删除该 worktree 内的 `focus-tiger/dist`（不要留着占盘）。
 - PR 合并或任务收尾后：**立即**在主仓执行 `git worktree remove <path>`，再 `git worktree prune`。
+
+## 5. 依赖：主仓 `node_modules` 软链，禁止 worktree 内 `npm install`
+
+本任务**不修改** `package.json` / `package-lock.json` 时：
+
+- 用 `ln -sfn` 把**主仓**已安装的依赖链进当前 worktree，**不要**在 worktree 内跑 `npm install`：
+
+```bash
+# 在 worktree 根目录；MAIN 为主仓绝对路径
+ln -sfn "$MAIN/focus-tiger/node_modules" focus-tiger/node_modules
+# 若 pre-commit / 脚本需要仓库根 node_modules，同样软链：
+ln -sfn "$MAIN/node_modules" node_modules
+```
+
+- **禁止**因 pre-commit 报缺包（例如 `three`）就改为全量 checkout 或大素材目录；应先确认主仓 `focus-tiger/node_modules` 已 install，再按上式软链。
+- 使用 `node_modules` 软链的 worktree：**禁止**执行 `npm install`（含 `npm ci`）。
+- **提交 / push 前**：`git status` 须干净；若存在 `focus-tiger/node_modules` 或根 `node_modules` 软链，先 `rm focus-tiger/node_modules node_modules`（仅删链，**不要**在路径末尾加 `/`），不得把软链提交进 git。

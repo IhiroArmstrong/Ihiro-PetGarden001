@@ -1055,6 +1055,153 @@ export const KB_ROUTING_MATRIX_FIXTURES = Object.freeze([
     expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0006' }
   },
   {
+    id: 'kb-edu-0007-quiet-stretch-en',
+    text: 'one quiet stretch of focus',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0007' }
+  },
+  {
+    id: 'kb-edu-0007-quiet-desk-en',
+    text: 'quiet desk',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0007' }
+  },
+  {
+    id: 'kb-edu-0007-everything-calls-en',
+    text: 'everything calls at once',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0007' }
+  },
+  {
+    id: 'kb-edu-0008-between-tasks-en',
+    text: 'short reset between tasks',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0008' }
+  },
+  {
+    id: 'kb-edu-0008-breath-tasks-zh',
+    text: '任务之间呼吸',
+    dimensions: ['what'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0008' }
+  },
+  {
+    id: 'kb-edu-0008-between-en',
+    text: 'between tasks',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0008' }
+  },
+  {
+    id: 'kb-edu-0009-honest-question-en',
+    text: 'sit with one honest question',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0009' }
+  },
+  {
+    id: 'kb-edu-0009-one-question-en',
+    text: 'one question sit',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0009' }
+  },
+  {
+    id: 'kb-edu-0009-secular-zh',
+    text: '深度世俗静观',
+    dimensions: ['what'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0009' }
+  },
+  {
+    id: 'kb-edu-0010-tell-yin-en',
+    text: 'tell Yin one line',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0010' }
+  },
+  {
+    id: 'kb-edu-0010-feeling-en',
+    text: 'quiet to put a feeling',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0010' }
+  },
+  {
+    id: 'kb-edu-0010-one-line-zh',
+    text: '只想说一句真的',
+    dimensions: ['what'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0010' }
+  },
+  {
+    id: 'kb-edu-0011-missed-days-en',
+    text: 'missed days',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0011' }
+  },
+  {
+    id: 'kb-edu-0011-streak-zh',
+    text: '几天没来算失败吗',
+    dimensions: ['what'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0011' }
+  },
+  {
+    id: 'kb-edu-0011-no-streak-zh',
+    text: '无打卡羞耻',
+    dimensions: ['what'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0011' }
+  },
+  {
+    id: 'kb-edu-0012-cold-start-en',
+    text: 'cold start four choices',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0012' }
+  },
+  {
+    id: 'kb-edu-0012-simple-zh',
+    text: '零负担上手',
+    dimensions: ['what'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0012' }
+  },
+  {
+    id: 'kb-edu-0012-four-choice-zh',
+    text: '四选一',
+    dimensions: ['what'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0012' }
+  },
+  {
+    id: 'kb-edu-0013-local-privacy-en',
+    text: 'local privacy',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0013' }
+  },
+  {
+    id: 'kb-edu-0013-why-privacy-en',
+    text: 'Why Samatia privacy',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0013' }
+  },
+  {
+    id: 'kb-edu-0013-device-zh',
+    text: '本机隐私',
+    dimensions: ['what'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0013' }
+  },
+  {
     id: 'honesty-observe-wing-zh',
     text: '观察翼是什么？',
     dimensions: ['what'],
