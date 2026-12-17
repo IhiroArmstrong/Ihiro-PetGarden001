@@ -15,6 +15,9 @@ export const FEATURE_PANEL_HOVER_HELP_HOST_CLASS = 'ft-feature-panel-hover-help-
 export const FEATURE_PANEL_HOVER_HELP_BTN_CLASS = 'ft-feature-panel-hover-help';
 export const FEATURE_PANEL_HOVER_HELP_TITLE_ROW_CLASS = 'ft-home-v2-design-card__title-row';
 
+export const FEATURE_PANEL_HOVER_HELP_DEFAULT_TITLE_SELECTOR =
+  '.ft-home-v2-design-card__title';
+
 /**
  * @returns {void}
  */
@@ -30,7 +33,8 @@ export function ensureFeaturePanelHoverHelpStyles(doc = document) {
       gap: 6px;
       margin: 0 0 8px;
     }
-    .${FEATURE_PANEL_HOVER_HELP_HOST_CLASS} .${FEATURE_PANEL_HOVER_HELP_TITLE_ROW_CLASS} .ft-home-v2-design-card__title {
+    .${FEATURE_PANEL_HOVER_HELP_HOST_CLASS} .${FEATURE_PANEL_HOVER_HELP_TITLE_ROW_CLASS} .ft-home-v2-design-card__title,
+    .${FEATURE_PANEL_HOVER_HELP_HOST_CLASS} .${FEATURE_PANEL_HOVER_HELP_TITLE_ROW_CLASS} > :not(.${FEATURE_PANEL_HOVER_HELP_BTN_CLASS}) {
       margin: 0;
       flex: 1 1 auto;
       min-width: 0;
@@ -129,6 +133,8 @@ function removeExtraHoverHelpButtons(host, keepBtn) {
  *   host: HTMLElement,
  *   articleId: string,
  *   onOpenArticle: (articleId: string) => void,
+ *   titleEl?: HTMLElement | null,
+ *   titleSelector?: string,
  *   testId?: string,
  *   ariaLabel?: string,
  *   doc?: Document
@@ -139,6 +145,8 @@ export function mountFeaturePanelHoverHelp({
   host,
   articleId,
   onOpenArticle,
+  titleEl,
+  titleSelector = FEATURE_PANEL_HOVER_HELP_DEFAULT_TITLE_SELECTOR,
   testId,
   ariaLabel,
   doc = document
@@ -147,7 +155,10 @@ export function mountFeaturePanelHoverHelp({
   ensureFeaturePanelHoverHelpStyles(doc);
   host.classList.add(FEATURE_PANEL_HOVER_HELP_HOST_CLASS);
 
-  const title = host.querySelector?.('.ft-home-v2-design-card__title');
+  const title =
+    titleEl ||
+    host.querySelector?.(titleSelector) ||
+    host.querySelector?.(FEATURE_PANEL_HOVER_HELP_DEFAULT_TITLE_SELECTOR);
   if (!title) return null;
 
   const row = ensureTitleRow(title);

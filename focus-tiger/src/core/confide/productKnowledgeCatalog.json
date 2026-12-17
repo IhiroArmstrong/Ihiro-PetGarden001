@@ -312,7 +312,7 @@
     },
     {
       "id": "KB-FUNC-0018",
-      "shortAnswerEn": "Sit or breathe with Yin to earn more focus coins — longer, more consistent practice earns more. There is a quiet daily pause so you need not binge. Look under Yin's Collections.",
+      "shortAnswerEn": "Earn focus coins by completing a sit or breath practice with Yin — not with cash. Stay with Yin earns 1 coin per 5 focused minutes; Across tools or Step away earns 1 per 10. Honest check-in after a break uses half speed (up to 30 minutes, once per day). Gentle daily ceilings keep the pace quiet. Spend coins only in Yin's Collections.",
       "keywords": [
         "寅币",
         "Focus Coins",
@@ -916,7 +916,7 @@
       "helpCenterVisible": true,
       "helpSectionId": "data",
       "helpCenterOrder": 46,
-      "shortAnswerEn": "A badge may look like a Focus Coin, but it is a keepsake. You cannot spend a badge in Yin's Collections.\n\nFocus coins are earned by sitting or breathing, and you spend those under Yin's Collections. If you already have a badge, tap it in the badge frame to download the picture.",
+      "shortAnswerEn": "Three kinds of keepsakes\n\nBadges — small pictures beside Yin when you meet practice milestones (Tea, Sanctuary, or free practice tracks). They celebrate your path; tap a badge in the frame to download the image. You cannot spend a badge in Yin's Collections.\n\nPractice marks — the same badge family in the Practice marks panel (Records on the home screen). They track kindness, Sanctuary, or general practice progress. Keepsakes only.\n\nFocus coins (寅币) — earned by sitting or breathing (see Earning focus coins). Spend them only inside Yin's Collections.\n\nPractice score (behind some badges and seals, not shown as a coin): practice days you logged plus 1 point per full hour of score-eligible focus minutes. Lotus-linked minutes count up to 180 per calendar day toward score; lotus blooms still grow without that cap.",
       "keywords": [
         "Badges are not focus coins"
       ]
