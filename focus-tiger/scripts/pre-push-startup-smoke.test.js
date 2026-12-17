@@ -11,6 +11,7 @@ import {
   SKIP_ENV_SMOKE,
   PRE_PUSH_E2E_MODE_ENV,
   EMPTY_PUSH_FILES_REASON_ZH,
+  PRE_PUSH_RESOLVE_SKIP_REASON_ZH,
   isDocsOnlyPath,
   shouldSkipStartupSmoke,
   parsePrePushStdin,
@@ -18,8 +19,13 @@ import {
   main,
   npmEnvForPrePushScript
 } from './pre-push-startup-smoke.js'
+import {
+  PRE_PUSH_STARTUP_FALLBACK_NOTE_ZH,
+  PRE_PUSH_STARTUP_FALLBACK_SPEC
+} from './map-push-files-to-e2e-spec.js'
 
 const passPort = () => ({ ok: true, killed: [], message: 'pre-push: :5199 is free' })
+const noOpLock = async () => ({ release: () => {} })
 
 describe('pre-push startup smoke (A5 / R4)', () => {
   it('treats markdown and cursor rules as docs-only paths', () => {
@@ -96,6 +102,7 @@ describe('pre-push startup smoke (A5 / R4)', () => {
       env: { [SKIP_ENV]: '1' },
       readInput: async () => '',
       ensurePreviewPort: passPort,
+      acquireE2eLock: noOpLock,
       runSmoke: () => {
         ran = true
         return { ok: true, status: 0 }
@@ -141,6 +148,7 @@ describe('pre-push startup smoke (A5 / R4)', () => {
         return { ok: true, stdout: '' }
       },
       ensurePreviewPort: passPort,
+      acquireE2eLock: noOpLock,
       runSmoke: () => {
         ran = true
         return { ok: true, status: 0 }
@@ -158,6 +166,7 @@ describe('pre-push startup smoke (A5 / R4)', () => {
       env: { [SKIP_ENV_SMOKE]: '1' },
       readInput: async () => '',
       ensurePreviewPort: passPort,
+      acquireE2eLock: noOpLock,
       runSmoke: () => {
         ran = true
         return { ok: true, status: 0 }
@@ -184,6 +193,7 @@ describe('pre-push startup smoke (A5 / R4)', () => {
         return { ok: true, stdout: '' }
       },
       ensurePreviewPort: passPort,
+      acquireE2eLock: noOpLock,
       runNpm: (script) => {
         ran.push(script)
         return { ok: true, status: 0 }
@@ -210,6 +220,7 @@ describe('pre-push startup smoke (A5 / R4)', () => {
         return { ok: true, stdout: '' }
       },
       ensurePreviewPort: passPort,
+      acquireE2eLock: noOpLock,
       runMappedChanged: (spec) => {
         mappedSpecs.push(spec)
         return { ok: true, status: 0 }
@@ -239,6 +250,7 @@ describe('pre-push startup smoke (A5 / R4)', () => {
         return { ok: true, stdout: '' }
       },
       ensurePreviewPort: passPort,
+      acquireE2eLock: noOpLock,
       runMappedChanged: (spec) => {
         mappedSpecs.push(spec)
         return { ok: true, status: 0 }
@@ -264,6 +276,7 @@ describe('pre-push startup smoke (A5 / R4)', () => {
         return { ok: true, stdout: '' }
       },
       ensurePreviewPort: passPort,
+      acquireE2eLock: noOpLock,
       runSmoke: () => {
         ran = true
         return { ok: false, status: 1 }
@@ -281,6 +294,7 @@ describe('pre-push startup smoke (A5 / R4)', () => {
       env: {},
       readInput: async () => '',
       ensurePreviewPort: passPort,
+      acquireE2eLock: noOpLock,
       runSmoke: () => {
         ran = true
         return { ok: true, status: 0 }
@@ -300,6 +314,7 @@ describe('pre-push startup smoke (A5 / R4)', () => {
       readInput: async () => `refs/heads/feat local1 refs/heads/feat remote1\n`,
       runGit: () => ({ ok: true, stdout: '' }),
       ensurePreviewPort: passPort,
+      acquireE2eLock: noOpLock,
       runSmoke: () => {
         ran = true
         return { ok: true, status: 0 }
@@ -326,6 +341,7 @@ describe('pre-push startup smoke (A5 / R4)', () => {
         return { ok: true, stdout: '' }
       },
       ensurePreviewPort: passPort,
+      acquireE2eLock: noOpLock,
       runSmoke: () => {
         ran = true
         return { ok: true, status: 0 }
@@ -356,6 +372,7 @@ describe('pre-push startup smoke (A5 / R4)', () => {
           message: 'pre-push: :5199 is in use by a non-Playwright process'
         }
       },
+      acquireE2eLock: noOpLock,
       runSmoke: () => {
         ran = true
         return { ok: true, status: 0 }
@@ -365,5 +382,130 @@ describe('pre-push startup smoke (A5 / R4)', () => {
     assert.equal(code, 1)
     assert.equal(ran, false)
     assert.equal(killed, false)
+  })
+
+  it('skips smoke when resolver returns skip (non-runtime docs only) without taking lock', async () => {
+    let lockTaken = false
+    let ran = false
+    const logs = []
+    const code = await main({
+      env: { [PRE_PUSH_E2E_MODE_ENV]: 'changed' },
+      readInput: async () => `refs/heads/docs local1 refs/heads/docs remote1\n`,
+      runGit: (args) => {
+        if (args[0] === 'diff') {
+          return {
+            ok: true,
+            stdout:
+              'focus-tiger/docs/delivery/handoff.png\nfocus-tiger/docs/audit/foo.json\n'
+          }
+        }
+        return { ok: true, stdout: '' }
+      },
+      ensurePreviewPort: passPort,
+      acquireE2eLock: async () => {
+        lockTaken = true
+        return { release: () => {} }
+      },
+      runSmoke: () => {
+        ran = true
+        return { ok: true, status: 0 }
+      },
+      log: { error: (m) => logs.push(m) }
+    })
+    assert.equal(code, 0)
+    assert.equal(lockTaken, false)
+    assert.equal(ran, false)
+    assert.match(logs.join('\n'), new RegExp(PRE_PUSH_RESOLVE_SKIP_REASON_ZH))
+  })
+
+  it('runs mapped changed when product and non-runtime docs mix', async () => {
+    /** @type {string[]} */
+    const mappedSpecs = []
+    const code = await main({
+      env: { [PRE_PUSH_E2E_MODE_ENV]: 'changed' },
+      readInput: async () => `refs/heads/feat local1 refs/heads/feat remote1\n`,
+      runGit: (args) => {
+        if (args[0] === 'diff') {
+          return {
+            ok: true,
+            stdout:
+              'focus-tiger/docs/drafts/shot.png\nfocus-tiger/src/main.js\n'
+          }
+        }
+        return { ok: true, stdout: '' }
+      },
+      ensurePreviewPort: passPort,
+      acquireE2eLock: noOpLock,
+      runMappedChanged: (spec) => {
+        mappedSpecs.push(spec)
+        return { ok: true, status: 0 }
+      },
+      log: { error: () => {} }
+    })
+    assert.deepEqual(mappedSpecs, [PRE_PUSH_STARTUP_FALLBACK_SPEC])
+    assert.equal(code, 0)
+  })
+
+  it('runs startup fallback for unmapped product paths in changed mode', async () => {
+    /** @type {string[]} */
+    const mappedSpecs = []
+    const logs = []
+    const code = await main({
+      env: { [PRE_PUSH_E2E_MODE_ENV]: 'changed' },
+      readInput: async () => `refs/heads/feat local1 refs/heads/feat remote1\n`,
+      runGit: (args) => {
+        if (args[0] === 'diff') {
+          return {
+            ok: true,
+            stdout: 'focus-tiger/src/core/unknown-module.js\n'
+          }
+        }
+        return { ok: true, stdout: '' }
+      },
+      ensurePreviewPort: passPort,
+      acquireE2eLock: noOpLock,
+      runMappedChanged: (spec) => {
+        mappedSpecs.push(spec)
+        return { ok: true, status: 0 }
+      },
+      runSmoke: () => {
+        throw new Error('full smoke must not run in changed fallback')
+      },
+      log: { error: (m) => logs.push(m) }
+    })
+    assert.deepEqual(mappedSpecs, [PRE_PUSH_STARTUP_FALLBACK_SPEC])
+    assert.equal(code, 0)
+    assert.match(logs.join('\n'), new RegExp(PRE_PUSH_STARTUP_FALLBACK_NOTE_ZH))
+    assert.match(logs.join('\n'), /unknown-module/)
+  })
+
+  it('acquires lock before port check when browser smoke runs', async () => {
+    /** @type {string[]} */
+    const order = []
+    const code = await main({
+      env: { [PRE_PUSH_E2E_MODE_ENV]: 'smoke' },
+      readInput: async () => `refs/heads/feat local1 refs/heads/feat remote1\n`,
+      runGit: (args) => {
+        if (args[0] === 'diff') {
+          return { ok: true, stdout: 'focus-tiger/src/main.js\n' }
+        }
+        return { ok: true, stdout: '' }
+      },
+      acquireE2eLock: async () => {
+        order.push('lock')
+        return { release: () => {} }
+      },
+      ensurePreviewPort: () => {
+        order.push('port')
+        return passPort()
+      },
+      runSmoke: () => {
+        order.push('smoke')
+        return { ok: true, status: 0 }
+      },
+      log: { error: () => {} }
+    })
+    assert.equal(code, 0)
+    assert.deepEqual(order, ['lock', 'port', 'smoke'])
   })
 })
