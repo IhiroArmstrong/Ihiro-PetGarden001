@@ -21,9 +21,18 @@ import { readE2eSmokeGrepFromPackage } from './e2e-smoke-grep.js'
 import {
   isAgentHookToolingPath,
   PRE_PUSH_FALLBACK_REASON_ZH,
+  PRE_PUSH_STARTUP_FALLBACK_NOTE_ZH,
+  PRE_PUSH_STARTUP_FALLBACK_SPEC,
   resolvePrePushE2eSpec
 } from './map-push-files-to-e2e-spec.js'
 import { ensureE2ePreviewPortFree } from './e2e-preview-port.js'
+import {
+  acquirePrePushE2eSerialLock,
+  bindPrePushE2eLockReleaseOnSignals
+} from './pre-push-e2e-serial-lock.js'
+
+export const PRE_PUSH_RESOLVE_SKIP_REASON_ZH =
+  '无非浏览器冒烟映射的产品路径，跳过 required browser smoke'
 
 export const PRE_PUSH_E2E_MODE_ENV = 'FT_PRE_PUSH_E2E_MODE'
 export const EMPTY_PUSH_FILES_REASON_ZH = '未能收集到 push 文件，按全量处理'
@@ -221,6 +230,8 @@ export async function main({
   runMappedChanged = runMappedE2eChanged,
   runSmoke,
   ensurePreviewPort = ensureE2ePreviewPortFree,
+  acquireE2eLock = acquirePrePushE2eSerialLock,
+  bindLockSignals = false,
   log = console,
   focusTigerDir
 } = {}) {
@@ -250,68 +261,105 @@ export async function main({
     return 0
   }
 
-  const here = dirname(fileURLToPath(import.meta.url))
-  const cwd = focusTigerDir || join(here, '..')
-  const portGate = ensurePreviewPort()
-  if (portGate.message) log.error(portGate.message)
-  if (!portGate.ok) return 1
-
   const mode = readPrePushE2eMode(env)
   const resolution =
     unknownFileList || mode !== 'changed' ? null : resolvePrePushE2eSpec(files)
 
-  /** @type {{ ok: boolean, status: number }} */
-  let smoke
-  if (mode === 'changed' && resolution?.kind === 'changed') {
-    let grepPattern
-    try {
-      grepPattern = readE2eSmokeGrepFromPackage()
-    } catch (err) {
-      log.error(
-        `pre-push: ${PRE_PUSH_FALLBACK_REASON_ZH}（无法读取 smoke grep: ${
-          err instanceof Error ? err.message : String(err)
-        }）`
-      )
+  if (mode === 'changed' && resolution?.kind === 'skip') {
+    log.error(`pre-push: ${PRE_PUSH_RESOLVE_SKIP_REASON_ZH}.`)
+    return 0
+  }
+
+  const here = dirname(fileURLToPath(import.meta.url))
+  const cwd = focusTigerDir || join(here, '..')
+
+  const { release: releaseE2eLock } = await acquireE2eLock({ log })
+  if (bindLockSignals) bindPrePushE2eLockReleaseOnSignals(releaseE2eLock)
+  try {
+    const portGate = ensurePreviewPort()
+    if (portGate.message) log.error(portGate.message)
+    if (!portGate.ok) return 1
+
+    /** @type {{ ok: boolean, status: number }} */
+    let smoke
+    if (mode === 'changed' && resolution?.kind === 'changed') {
+      let grepPattern
+      try {
+        grepPattern = readE2eSmokeGrepFromPackage()
+      } catch (err) {
+        log.error(
+          `pre-push: 无法读取 smoke grep (${
+            err instanceof Error ? err.message : String(err)
+          })，改跑全量 test:e2e:smoke`
+        )
+        log.error('pre-push: running required browser smoke (test:e2e:smoke)…')
+        smoke = run('test:e2e:smoke', { cwd })
+      }
+      if (!smoke) {
+        log.error(
+          `pre-push: mapped push → ${resolution.specs.join(', ')} (test:e2e:changed + chromium + smoke grep)…`
+        )
+        for (const spec of resolution.specs) {
+          smoke = runMappedChanged(spec, grepPattern, { cwd, env })
+          if (!smoke.ok) break
+        }
+      }
+    } else if (mode === 'changed' && resolution?.kind === 'fallback') {
+      const unmappedList =
+        resolution.unmapped?.length > 0
+          ? resolution.unmapped
+          : (resolution.detail || '').replace(/^未映射:\s*/, '').split(/,\s*/)
+      log.error(`pre-push: 未映射文件: ${unmappedList.filter(Boolean).join(', ')}`)
+      log.error(`pre-push: ${PRE_PUSH_STARTUP_FALLBACK_NOTE_ZH}`)
+      let grepPattern
+      try {
+        grepPattern = readE2eSmokeGrepFromPackage()
+      } catch (err) {
+        log.error(
+          `pre-push: cannot read smoke grep (${
+            err instanceof Error ? err.message : String(err)
+          }); falling back to full test:e2e:smoke`
+        )
+        log.error('pre-push: running required browser smoke (test:e2e:smoke)…')
+        smoke = run('test:e2e:smoke', { cwd })
+      }
+      if (!smoke) {
+        log.error(
+          `pre-push: startup fallback → ${PRE_PUSH_STARTUP_FALLBACK_SPEC} (test:e2e:changed + chromium + smoke grep)…`
+        )
+        smoke = runMappedChanged(PRE_PUSH_STARTUP_FALLBACK_SPEC, grepPattern, {
+          cwd,
+          env
+        })
+      }
+    } else {
+      if (unknownFileList) {
+        log.error(`pre-push: ${EMPTY_PUSH_FILES_REASON_ZH}`)
+      }
+      log.error('pre-push: running required browser smoke (test:e2e:smoke)…')
       smoke = run('test:e2e:smoke', { cwd })
     }
-    if (!smoke) {
+
+    if (!smoke.ok) {
       log.error(
-        `pre-push: mapped push → ${resolution.specs.join(', ')} (test:e2e:changed + chromium + smoke grep)…`
+        'pre-push: required browser e2e failed. Push blocked (T99). Fix locally; do not wait for GitHub.'
       )
-      for (const spec of resolution.specs) {
-        smoke = runMappedChanged(spec, grepPattern, { cwd, env })
-        if (!smoke.ok) break
+      return smoke.status || 1
+    }
+
+    const extras = extraPrePushNpmScripts(files)
+    for (const script of extras) {
+      log.error(`pre-push: path extra — npm run ${script}`)
+      const extra = run(script, { cwd })
+      if (!extra.ok) {
+        log.error(`pre-push: ${script} failed. Push blocked (T99 path route).`)
+        return extra.status || 1
       }
     }
-  } else {
-    if (unknownFileList) {
-      log.error(`pre-push: ${EMPTY_PUSH_FILES_REASON_ZH}`)
-    } else if (mode === 'changed' && resolution?.kind === 'fallback') {
-      log.error(
-        `pre-push: ${resolution.reason}（${resolution.detail || 'see map-push-files-to-e2e-spec'}）`
-      )
-    }
-    log.error('pre-push: running required browser smoke (test:e2e:smoke)…')
-    smoke = run('test:e2e:smoke', { cwd })
+    return 0
+  } finally {
+    releaseE2eLock()
   }
-
-  if (!smoke.ok) {
-    log.error(
-      'pre-push: required browser e2e failed. Push blocked (T99). Fix locally; do not wait for GitHub.'
-    )
-    return smoke.status || 1
-  }
-
-  const extras = extraPrePushNpmScripts(files)
-  for (const script of extras) {
-    log.error(`pre-push: path extra — npm run ${script}`)
-    const extra = run(script, { cwd })
-    if (!extra.ok) {
-      log.error(`pre-push: ${script} failed. Push blocked (T99 path route).`)
-      return extra.status || 1
-    }
-  }
-  return 0
 }
 
 const invokedDirectly =
@@ -319,7 +367,7 @@ const invokedDirectly =
   fileURLToPath(import.meta.url) === process.argv[1]
 
 if (invokedDirectly) {
-  main().then(
+  main({ bindLockSignals: true }).then(
     (code) => process.exit(code),
     (err) => {
       console.error(err)
