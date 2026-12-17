@@ -16,7 +16,7 @@ test('playback HUD reuses sitting-shell dock and leave control', () => {
   assert.match(src, /bottom:96px/);
   assert.match(src, /custom-ritual-playback-leave/);
   assert.match(src, /CUSTOM_RITUALS_PLAYBACK_LEAVE/);
-  assert.doesNotMatch(src, /OVERLAY_SOURCES/);
+  assert.match(src, /OVERLAY_SOURCES\.CUSTOM_RITUAL/);
   assert.doesNotMatch(src, /onPracticeDay/);
 });
 

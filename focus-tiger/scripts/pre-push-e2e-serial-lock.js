@@ -158,9 +158,16 @@ export function bindPrePushE2eLockReleaseOnSignals(release) {
   /** @param {NodeJS.Signals} signal */
   const exitAfterRelease = (signal) => {
     safeRelease()
-    process.removeListener(signal, exitAfterRelease)
-    process.kill(process.pid, signal)
+    // Re-raising SIGINT from inside its handler is flaky on Linux CI; exit with
+    // conventional codes instead (130 / 143) so the lock directory is always cleared.
+    if (signal === 'SIGINT') {
+      process.exit(130)
+    }
+    if (signal === 'SIGTERM') {
+      process.exit(143)
+    }
+    process.exit(1)
   }
-  process.once('SIGINT', exitAfterRelease)
-  process.once('SIGTERM', exitAfterRelease)
+  process.once('SIGINT', () => exitAfterRelease('SIGINT'))
+  process.once('SIGTERM', () => exitAfterRelease('SIGTERM'))
 }

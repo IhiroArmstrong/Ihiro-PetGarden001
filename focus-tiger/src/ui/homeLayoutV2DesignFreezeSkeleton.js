@@ -11,17 +11,12 @@
 import { getHomeLayoutV2Phase2IdleStores } from '../core/homeLayoutV2Phase2Stores.js';
 import { t, onLocaleChange } from '../locales/i18n.js';
 import { suppressHomeLayoutV2IdleDockChrome } from './homeLayoutV2IdleDockSuppress.js';
-import { activateHomeLayoutV2WhereControl } from './homeLayoutV2LeftWire.js';
 import {
   activateHomeLayoutV2RightEntry,
   isHomeLayoutV2RightRowVisible
 } from './homeLayoutV2RightWire.js';
 import { syncHomeLayoutV2ThoughtDropOpen } from './homeLayoutV2ThoughtDropOpen.js';
 import { syncHomeLayoutV2TopBar } from './homeLayoutV2TopBar.js';
-import {
-  HELP_CENTER_BESIDE_GLYPH,
-  HELP_CENTER_BESIDE_GLYPH_PX
-} from './helpCenterBesideGlyph.js';
 import { Z } from './zIndexLayers.js';
 const HOME_V2_REGION_LEFT = 'ft-home-v2-left';
 const HOME_V2_REGION_RIGHT = 'ft-home-v2-right';
@@ -260,15 +255,21 @@ function injectDesignFreezeStyles() {
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-center-stage__face {
       flex: 1 1 auto;
       min-height: 0;
-      background: transparent;
-    }
-    body.${HOME_V2_SKELETON_BODY_CLASS} #sprite-stage {
       background: ${HOME_V2_CENTER_FACE_BG};
       border-radius: 20px;
       border: 1px solid rgba(139, 115, 85, 0.22);
       box-shadow:
         inset 0 1px 0 rgba(255, 252, 245, 0.5),
         0 6px 16px rgba(44, 31, 20, 0.05);
+      overflow: hidden;
+      box-sizing: border-box;
+    }
+    /* Face frame on .ft-home-v2-center-stage__face (responsive fix #14). */
+    body.${HOME_V2_SKELETON_BODY_CLASS} #sprite-stage {
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      border-radius: 0;
       box-sizing: border-box;
     }
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-center-stage__dock {
@@ -387,21 +388,6 @@ function injectDesignFreezeStyles() {
       font-size: 0.92rem;
       color: rgba(74, 58, 40, 0.72);
     }
-    body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_SKELETON_LEFT_WHERE_ID} {
-      position: relative;
-    }
-    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-where-head {
-      position: absolute;
-      top: 12px;
-      right: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 6px;
-      margin: 0;
-      z-index: ${Z.LOCAL};
-      pointer-events: auto;
-    }
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-where-detail-scroll {
       display: flex;
       flex-direction: column;
@@ -500,52 +486,9 @@ function injectDesignFreezeStyles() {
       .growth-journey-detail__close {
       display: none !important;
     }
-    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-where-help,
-    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-where-compass {
-      width: 40px;
-      height: 40px;
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      border-radius: 50%;
-      border: 1px solid rgba(139, 115, 85, 0.16);
-      background: rgba(255, 252, 245, 0.55);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      color: rgba(74, 58, 40, 0.72);
-      font: inherit;
-      font-size: 17px;
-      font-weight: 650;
-      line-height: 1;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex: 0 0 auto;
-      cursor: pointer;
-      box-shadow: 0 2px 10px rgba(44, 31, 20, 0.06);
-      opacity: 0.88;
-      transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease,
-        opacity 160ms ease;
-    }
-    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-where-help:hover,
-    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-where-compass:hover {
-      filter: brightness(1.03);
-      opacity: 1;
-    }
-    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-where-help:active,
-    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-where-compass:active {
-      transform: translateY(1px) scale(0.97);
-      box-shadow: 0 1px 4px rgba(44, 31, 20, 0.08);
-    }
-    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-where-compass svg {
-      display: block;
-      width: ${HELP_CENTER_BESIDE_GLYPH_PX}px;
-      height: ${HELP_CENTER_BESIDE_GLYPH_PX}px;
-      flex: 0 0 auto;
-    }
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-where-copy {
       margin: 0;
-      padding: 0 72px 0 0;
+      padding: 0;
       flex: 0 0 auto;
       font-size: 12px;
       line-height: 1.35;
@@ -690,9 +633,10 @@ function injectDesignFreezeStyles() {
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-right-row[hidden] {
       display: none !important;
     }
+    /* Centering restored in homeLayoutV2ResponsiveZIndexFix (#15). */
     body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop #session-start-dock,
     body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-tablet #session-start-dock {
-      transform: none !important;
+      /* keep translateX(-50%) — do not force transform:none */
     }
     /* v2 id rules use display:!important; [hidden] on dock must still unpaint Begin Practice. */
     body.${HOME_V2_SKELETON_BODY_CLASS} #session-start-dock[hidden],
@@ -853,64 +797,15 @@ function ensureCalmFace(body) {
   }
 }
 
-function paintWhereCompass(compassEl) {
-  if (!compassEl || typeof compassEl.querySelector !== 'function') return;
-  if (compassEl.querySelector('svg')) return;
-  if (typeof compassEl.insertAdjacentHTML === 'function') {
-    compassEl.textContent = '';
-    compassEl.insertAdjacentHTML('beforeend', HELP_CENTER_BESIDE_GLYPH);
-    return;
-  }
-  if ('innerHTML' in compassEl) {
-    compassEl.innerHTML = HELP_CENTER_BESIDE_GLYPH;
-  }
-}
-
-/**
- * @param {HTMLElement} el
- * @param {string} targetId
- */
-function bindWhereControl(el, targetId) {
-  if (!el || el.dataset?.ftWhereBound === '1') return;
-  if (el.dataset) el.dataset.ftWhereBound = '1';
-  el.addEventListener?.('click', (event) => {
-    event.preventDefault?.();
-    event.stopPropagation?.();
-    activateHomeLayoutV2WhereControl(targetId);
-  });
-}
-
-/**
- * @param {string} className
- * @param {string} label
- * @param {string} targetId
- * @returns {HTMLButtonElement}
- */
-function makeWhereButton(className, label, targetId) {
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = className;
-  btn.dataset.testid = className;
-  btn.setAttribute('aria-label', label);
-  bindWhereControl(btn, targetId);
-  return btn;
-}
-
 function ensureWhereFace(body) {
   if (typeof body.querySelector === 'function' && body.querySelector('.ft-home-v2-where-copy')) {
     const copy = body.querySelector('.ft-home-v2-where-copy');
     if (copy && copy.dataset?.journeyBound !== '1') {
       copy.textContent = t('HOME_V2_WHERE_COPY');
     }
-    const help = body.querySelector('.ft-home-v2-where-help');
-    const compass = body.querySelector('.ft-home-v2-where-compass');
-    if (help) help.setAttribute?.('aria-label', t('HINT_HELP_ARIA'));
-    if (compass) {
-      compass.setAttribute?.('aria-label', t('HELP_CENTER_BESIDE_ARIA'));
-      paintWhereCompass(compass);
-    }
-    bindWhereControl(help, 'onboarding-hint-help');
-    bindWhereControl(compass, 'onboarding-hint-help-center');
+    body.querySelector?.('.ft-home-v2-where-head')?.remove?.();
+    body.querySelector?.('.ft-home-v2-where-help')?.remove?.();
+    body.querySelector?.('.ft-home-v2-where-compass')?.remove?.();
     const weekDots = body.querySelector('.ft-home-v2-week-dots');
     weekDots?.querySelectorAll?.('li')?.forEach((li) => {
       if (li.querySelector('.ft-home-v2-week-cell')) return;
@@ -928,21 +823,6 @@ function ensureWhereFace(body) {
     });
     return;
   }
-  const head = document.createElement('div');
-  head.className = 'ft-home-v2-where-head';
-  const help = makeWhereButton(
-    'ft-home-v2-where-help',
-    t('HINT_HELP_ARIA'),
-    'onboarding-hint-help'
-  );
-  help.textContent = '?';
-  const compass = makeWhereButton(
-    'ft-home-v2-where-compass',
-    t('HELP_CENTER_BESIDE_ARIA'),
-    'onboarding-hint-help-center'
-  );
-  paintWhereCompass(compass);
-  appendEl(head, help, compass);
   const copy = document.createElement('p');
   copy.className = 'ft-home-v2-where-copy';
   copy.textContent = t('HOME_V2_WHERE_COPY');
@@ -961,7 +841,7 @@ function ensureWhereFace(body) {
     appendEl(li, cell, cap);
     dots.appendChild(li);
   }
-  appendEl(body, head, copy, dots);
+  appendEl(body, copy, dots);
 }
 
 function syncLeftSlots(left) {

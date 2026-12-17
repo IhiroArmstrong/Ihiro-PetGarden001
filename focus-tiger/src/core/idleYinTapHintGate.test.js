@@ -72,3 +72,31 @@ describe('idle yin tap hint storage', () => {
     assert.equal(hasSeenIdleYinTapHint(storage), true);
   });
 });
+
+describe('shouldShowIdleYinTapHint · 5173 #2 cold-start goal card pending', () => {
+  it('holds the hint while the cold-start goal card is still to be offered', () => {
+    assert.equal(
+      shouldShowIdleYinTapHint({
+        seen: false,
+        sessionState: 'IDLE',
+        overlayBusy: false,
+        flowerWelcomeVisible: false,
+        armed: true,
+        firstCardPending: true
+      }),
+      false
+    );
+  });
+
+  it('shows the hint once the cold-start goal card is no longer pending', () => {
+    assert.equal(
+      shouldShowIdleYinTapHint({
+        seen: false,
+        sessionState: 'IDLE',
+        armed: true,
+        firstCardPending: false
+      }),
+      true
+    );
+  });
+});

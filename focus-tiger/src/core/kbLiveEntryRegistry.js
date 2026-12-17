@@ -931,6 +931,84 @@ export const KB_LIVE_ENTRY_ROWS = Object.freeze([
       'src/core/practiceAggregate.js'
     ]),
     catalogKbIds: Object.freeze(['KB-FUNC-0052'])
+  }),
+  Object.freeze({
+    id: 'kb-live-home-v2-calm-card',
+    surface: 'hud',
+    labelKeys: Object.freeze(['HOME_V2_CARD_CALM']),
+    menuPath: 'Home v2 left column · Calm card',
+    liveStatus: 'live',
+    codeAnchors: Object.freeze([
+      'ft-home-v2-skeleton-left-calm',
+      'panel-hover-help-calm-card',
+      'focus-hud-streak'
+    ]),
+    authoritativeSources: Object.freeze([
+      'src/ui/homeLayoutV2CalmPanelHelp.js',
+      'src/ui/featurePanelHoverHelp.js',
+      'src/ui/FocusHUD.js',
+      'src/core/PracticeDaysStore.js'
+    ]),
+    catalogKbIds: Object.freeze(['KB-FUNC-0053'])
+  }),
+  Object.freeze({
+    id: 'kb-live-companion-mode-panel',
+    surface: 'hud',
+    labelKeys: Object.freeze(['COMPANION_MODE_TITLE']),
+    menuPath: 'Home · How shall we sit panel',
+    liveStatus: 'live',
+    codeAnchors: Object.freeze([
+      'session-start-dock',
+      'panel-hover-help-companion-mode',
+      'session-start-dock-panel-title'
+    ]),
+    authoritativeSources: Object.freeze([
+      'src/ui/companionModePanelHelpIds.js',
+      'src/ui/companionModePanelHoverHelp.js',
+      'src/ui/CompanionModePicker.js',
+      'src/core/FocusSession.js'
+    ]),
+    catalogKbIds: Object.freeze(['KB-FUNC-0008'])
+  }),
+  Object.freeze({
+    id: 'kb-live-quiet-together-panel',
+    surface: 'hud',
+    labelKeys: Object.freeze(['QUIET_TOGETHER_PANEL_TITLE']),
+    menuPath: '⋯ → You are not alone → Quiet together panel',
+    liveStatus: 'live',
+    codeAnchors: Object.freeze([
+      'quiet-together-panel',
+      'panel-hover-help-quiet-together-panel',
+      'quiet-together-panel__title'
+    ]),
+    authoritativeSources: Object.freeze([
+      'src/ui/QuietTogetherPanelUI.js',
+      'src/ui/quietTogetherPanelHoverHelp.js',
+      'src/ui/featurePanelHoverHelp.js',
+      'src/core/quietTogetherPresence.js',
+      'src/core/quietTogetherPreference.js'
+    ]),
+    catalogKbIds: Object.freeze(['KB-FUNC-0027'])
+  }),
+  Object.freeze({
+    id: 'kb-live-focus-circle-panel',
+    surface: 'hud',
+    labelKeys: Object.freeze(['FOCUS_CIRCLE_PANEL_TITLE']),
+    menuPath: '⋯ → You are not alone → My circle panel',
+    liveStatus: 'live',
+    codeAnchors: Object.freeze([
+      'focus-circle-panel',
+      'panel-hover-help-focus-circle-panel',
+      'focus-circle-panel__title'
+    ]),
+    authoritativeSources: Object.freeze([
+      'src/ui/FocusCirclePanelUI.js',
+      'src/ui/focusCirclePanelHoverHelp.js',
+      'src/ui/featurePanelHoverHelp.js',
+      'src/ui/FocusCircleControlsUI.js',
+      'src/core/focusCircleMembership.js'
+    ]),
+    catalogKbIds: Object.freeze(['KB-FUNC-0028'])
   })
 ]);
 

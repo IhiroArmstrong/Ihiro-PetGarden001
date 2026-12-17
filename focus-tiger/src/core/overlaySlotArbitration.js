@@ -49,6 +49,8 @@ export const WELCOME_SEQUENCE_BLOCKER = 'welcome-sequence-playing';
  * @property {boolean} [compassOpen]
  * @property {boolean} [groundExerciseChoiceOpen]
  * @property {boolean} [guidedMeditationOpen]
+ * @property {boolean} [customRitualsLibraryOpen]
+ * @property {boolean} [customRitualOpen]
  * @property {boolean} [coldStartGoalOpen]
  * @property {boolean} [mustardSeedOpen]
  * @property {boolean} [giftArtOpen]
@@ -126,6 +128,8 @@ export function buildOverlaySnapshot(input = {}) {
     compassOpen: Boolean(input.compassOpen),
     groundExerciseChoiceOpen: Boolean(input.groundExerciseChoiceOpen),
     guidedMeditationOpen: Boolean(input.guidedMeditationOpen),
+    customRitualsLibraryOpen: Boolean(input.customRitualsLibraryOpen),
+    customRitualOpen: Boolean(input.customRitualOpen),
     coldStartGoalOpen: Boolean(input.coldStartGoalOpen),
     mustardSeedOpen: Boolean(input.mustardSeedOpen),
     giftArtOpen: Boolean(input.giftArtOpen),
@@ -294,6 +298,8 @@ export function deriveFocusingSoftCardBusy(snapshot) {
   if (snapshot.contemplativeInquiryOpen) return true;
   if (snapshot.dailyNoticingOpen) return true;
   if (snapshot.guidedMeditationOpen) return true;
+  if (snapshot.customRitualOpen) return true;
+  if (snapshot.customRitualsLibraryOpen) return true;
   if (snapshot.focusAwarenessOpen) return true;
   if (snapshot.awakenInviteOpen) return true;
   if (snapshot.awakenCheckInOpen) return true;
@@ -458,6 +464,8 @@ export function deriveReminderBusySessionTarget(snapshot) {
   if (isHonestyUiBusy(snapshot.honestyPhase)) return true;
   if (snapshot.companionPickerOpen) return true;
   if (snapshot.ritualFlowOpen) return true;
+  if (snapshot.customRitualOpen) return true;
+  if (snapshot.customRitualsLibraryOpen) return true;
   if (snapshot.focusDurationPickerOpen) return true;
   if (snapshot.flowerWelcomeVisible) return true;
   return false;
@@ -474,6 +482,8 @@ export function deriveTeaBubbleBusyTarget(snapshot) {
   if (isHonestyUiBusy(snapshot.honestyPhase)) return true;
   if (snapshot.microRitualOpen) return true;
   if (snapshot.ritualFlowOpen) return true;
+  if (snapshot.customRitualOpen) return true;
+  if (snapshot.customRitualsLibraryOpen) return true;
   if (snapshot.companionPickerOpen) return true;
   return false;
 }
@@ -489,6 +499,7 @@ function activeVisualPrimary(snapshot) {
   if (snapshot.reflectionOpen) return OVERLAY_SOURCES.REFLECTION;
   if (snapshot.ritualFlowOpen) return OVERLAY_SOURCES.RITUAL_FLOW;
   if (snapshot.microRitualOpen) return OVERLAY_SOURCES.MICRO_RITUAL;
+  if (snapshot.customRitualOpen) return OVERLAY_SOURCES.CUSTOM_RITUAL;
   if (isHonestyPhaseBusy(snapshot.honestyPhase)) {
     return OVERLAY_SOURCES.HONESTY_PANEL;
   }
@@ -514,6 +525,9 @@ function activeGrowthCard(snapshot) {
   }
   if (snapshot.guidedMeditationOpen) {
     return OVERLAY_SOURCES.GUIDED_MEDITATION;
+  }
+  if (snapshot.customRitualsLibraryOpen) {
+    return OVERLAY_SOURCES.MY_PRACTICES_LIBRARY;
   }
   if (snapshot.contemplativeInquiryOpen) {
     return OVERLAY_SOURCES.CONTEMPLATIVE_INQUIRY;
@@ -645,6 +659,10 @@ function collectTransitionMomentYield(snapshot) {
   }
   if (snapshot.confideOpen) blockers.push(OVERLAY_SOURCES.CONFIDE);
   if (snapshot.dailyNoticingOpen) blockers.push(OVERLAY_SOURCES.DAILY_NOTICING);
+  if (snapshot.customRitualsLibraryOpen) {
+    blockers.push(OVERLAY_SOURCES.MY_PRACTICES_LIBRARY);
+  }
+  if (snapshot.customRitualOpen) blockers.push(OVERLAY_SOURCES.CUSTOM_RITUAL);
   if (snapshot.coldStartGoalOpen) {
     blockers.push(OVERLAY_SOURCES.COLD_START_GOAL);
   }
@@ -692,6 +710,12 @@ function collectRecoverResetBaseYield(snapshot) {
   }
   if (snapshot.guidedMeditationOpen) {
     blockers.push(OVERLAY_SOURCES.GUIDED_MEDITATION);
+  }
+  if (snapshot.customRitualsLibraryOpen) {
+    blockers.push(OVERLAY_SOURCES.MY_PRACTICES_LIBRARY);
+  }
+  if (snapshot.customRitualOpen) {
+    blockers.push(OVERLAY_SOURCES.CUSTOM_RITUAL);
   }
   if (snapshot.contemplativeInquiryOpen) {
     blockers.push(OVERLAY_SOURCES.CONTEMPLATIVE_INQUIRY);

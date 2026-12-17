@@ -17,4 +17,8 @@ test('Practice marks panel reads idle badge pack and shows empty state', () => {
   assert.match(src, /practice-marks-panel-empty/);
   assert.match(src, /PRACTICE_MARKS_PANEL_EMPTY/);
   assert.match(src, /fillIdleBadgePackRow/);
+  assert.match(src, /practice-marks-panel__hint/);
+  assert.match(src, /PRACTICE_MARKS_PANEL_DOWNLOAD_HINT/);
+  assert.match(src, /hintEl\.hidden = !hasBadges/);
+  assert.doesNotMatch(src, /TIP_BADGES_DOWNLOAD_HINT/);
 });

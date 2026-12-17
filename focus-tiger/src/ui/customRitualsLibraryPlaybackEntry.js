@@ -41,10 +41,10 @@ export class CustomRitualsLibraryPanelWithPlayback extends CustomRitualsLibraryP
     super._renderList();
     const library = readCustomRitualLibrary(this._storage);
     for (const ritual of library.rituals) {
-      const openBtn = this.listEl.querySelector(
+      const titleEl = this.listEl.querySelector(
         `[data-testid="custom-rituals-list-item-${ritual.id}"]`
       );
-      const li = openBtn?.closest('li');
+      const li = titleEl?.closest('li');
       if (!li) continue;
       const existing = li.querySelector(
         `[data-testid="custom-rituals-start-${ritual.id}"]`
@@ -63,7 +63,14 @@ export class CustomRitualsLibraryPanelWithPlayback extends CustomRitualsLibraryP
         ev.stopPropagation();
         this._startSaved(ritual);
       });
-      openBtn.after(startBtn);
+      const actions = li.querySelector(
+        '.custom-rituals-library-panel__list-actions'
+      );
+      if (actions) {
+        actions.insertBefore(startBtn, actions.firstChild);
+      } else {
+        titleEl.after(startBtn);
+      }
     }
   }
 

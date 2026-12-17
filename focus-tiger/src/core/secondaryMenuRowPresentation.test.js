@@ -26,3 +26,13 @@ test('archive seal proxy resolves generic presentation', () => {
   );
   assert.ok(spec?.hintKey);
 });
+
+test('practice-marks row gets Preferences-style chrome fields', () => {
+  const row = enrichSecondaryMenuRowPresentation({
+    proxy: 'practice-marks',
+    labelKey: 'PRACTICE_MARKS_MENU_LABEL'
+  });
+  assert.equal(row.prefKind, 'page');
+  assert.equal(row.prefHintKey, 'MENU_ROW_HINT_PRACTICE_MARKS');
+  assert.equal(row.prefIcon, '✦');
+});

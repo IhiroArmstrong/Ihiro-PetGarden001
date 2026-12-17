@@ -137,6 +137,7 @@
 | `focus-tiger.focus-coins.v1` | `FocusCoinsStore` / `applyFocusCoinsGrant` / `applyBreathPracticeFocusCoinsGrant` / `applyFocusCoinsRedeem` / `FocusCoinsPanelUI` | 寅币钱包：`{ balance, ownedIds, equippedTitle, lifetimeMarks, dateKey, day, session }`。L1 发点（Stay 达标 + **Breath 坐满按 Stay 档**）；L2 `__focusCoins.redeem(skuId)` 花点留下只增不减 `ownedIds`。清供 8 可兑为珍藏卡；晨露/须弥滤镜已拆（不点亮莲花/蒲团）。L3 `#yin-coin-panel` 只列 `listShopFocusCoinSkus()` = `FOCUS_COIN_CURIO_SHOP_IDS`。币标：`/ui/focus-coins/yin-coin-mark.png` 抬头、`yin-coin-mark-icon.png` 余额/价格（#354 定稿）；SKU 卡面为 collection-objects 透明图；**不**叠 `#sprite-stage`。时长 chip `#focus-coins-duration-hint`。`?focusCoins=0` 关闸完全不写、菜单行隐藏。**本地** Preferences 备份 **v4+ whitelist**（2026-09-13 起 coin；v6 见 essence）；**不**满足 `isEntitled`；**不**写 Tea / Sanctuary `badgeIds`；**不**改莲花池自动开花 |
 | `focus-tiger.focus-essence.v1` | `FocusEssenceStore` / `applyFocusEssenceGrant` / `applyBreathPracticeFocusEssenceGrant` | Focus Essence（精進）只增账本：`{ essenceTotal, dateKey, day, session }`。与 Coin **同事件同点数同封顶**；**无** balance/ownedIds/redeem/UI。`?focusEssence=0` 独立关闸（**不**与 `?focusCoins=0` 共用）。`essenceTotal` 从 0 起、不回溯历史 Coin。**本地** Preferences 备份 **v6 whitelist**（2026-09-20）；导入后 `main.js` reload essence store |
 | `focus-tiger.ritual-recipe.v1` | `ritualRecipeStore` | 当前「坐的配方」JSON（schema v1）。**不进**练习备份 / 云端快照；外来配方须预览后采用（A3）。DEV 重置清。见 `RITUAL_RECIPE_A1_SPEC.md` |
+| `focus-tiger.custom-rituals.v1` | `customRitualStore` | 自定义练习个人库 JSON（schema v1）。**进**练习备份导出（schema v11）；**不含**本机 `user-*` 音频字节（只保留引用 id）；缺文件静音降级。DEV 重置清。禁止写入 `ritual-recipe.v1`。 |
 | `focus-tiger.ritual-recipe-analytics-opt-in.v1` | `recipeAnalytics` | 配方埋点同意 `{ enabled, consentedAt }`；**默认关**；无用户标识。**不进**练习备份。Privacy 开关另刀 |
 
 一键清空：**删除全部本地数据**须走 `clearAllFocusTigerUserData()`（`src/core/focusTigerUserDataClear.js`：localStorage 白名单 + sessionStorage DEV 键 + Electron **输入节奏** 回默认关 + IndexedDB 用户氛围乐）。DEV「重置全部本地状态」已接此入口；其它 Privacy 删除按钮须同调，禁止只调 `clearAllFocusTigerLocalState()`。
@@ -283,6 +284,8 @@ UI：Idle 常驻 `#weekly-practice-heatmap`（亮 = `null \|\| >0`）；非 Idle
 |---|---|---|---|
 | `languageOpen` | 是（语言面板开着挡摸头 / 进睡 / 多数场景动画） | **切语问候不得被面板自己挡住**：问候路径须把 `languageOpen` 视为 false（面板即切换入口） | `main.js` `overlayBusyForLocaleGreeting`；`ritualFlowHudWiring.test.js` |
 | `contemplativeInquiryOpen` | 是（T79 练习卡开着挡摸头 / 进睡） | **无例外**。切语问候仍走现网 `overlayBusyForLocaleGreeting`（本卡不改 languageOpen） | `ContemplativeInquiryUI.js`；`overlaySlotContractRegistry.js` CONTEMPLATIVE_INQUIRY |
+| `customRitualsLibraryOpen` | 是（我的练习库 / 编辑器开着挡摸头 / 进睡） | **无例外**。Support FAB / 菜单逃生舱仍可点；不进付款路径 | `CustomRitualsLibraryPanelUI.js`；`OVERLAY_SOURCES.MY_PRACTICES_LIBRARY` |
+| `customRitualOpen` | 是（自定义练习按步播放 HUD 开着挡摸头 / 进睡；对齐 MicroRitual / Guided Meditation） | **无例外**。播放 HUD 用既有玻璃卡层 18，不得 inline 压过 Support 25/26 | `customRitualPlaybackHud.js`；`OVERLAY_SOURCES.CUSTOM_RITUAL` |
 | 其它 `OVERLAY_SOURCE_CONTRACTS` 行 | 按 `readers` / `deriveSceneAnimOverlayBusy` | 无则写「无例外」；新增源时必须填本列 | `overlaySlotContractRegistry.js` |
 
 新增会被算进 `overlayBusy` 的面板时：先补本表一行（含「无例外」或点名不得误伤的交互），再接线。禁止只测「面板能打开」。
@@ -297,6 +300,7 @@ UI：Idle 常驻 `#weekly-practice-heatmap`（亮 = `null \|\| >0`）；非 Idle
 | 进阶仪式 `RitualFlowUI`（Morning / Emotional Reset / Work Transition） | `isBreathing()` | `getElapsedSeconds()` / `getProgress()` | `ritualBreathing` → `overlayBreathing` |
 | 正式 Focus 会话 | `FocusSession` focusing | 会话 elapsed / target | 非 overlay 路径（既有 HUD） |
 | T79 带着问题坐一会儿 | `ContemplativeInquiryUI.isSitting()`（仅非 Focusing，避免叠两套计时） | `getElapsedSeconds()` / `getProgress()` / 5 分钟墙钟 | `inquirySitting` → `overlayBreathing`；HUD `liveClockOverlay: false` 走 T45 静坐画面（藏跳动数字）；`countLiveSessionMinutes: false` 日进度条不计入；**不**写入练习日 / Focus 芯片 |
+| 自定义练习按步播放 | 播放 HUD 自带 breath / silence 步内秒数 | 不驱动左上角 Focusing 走动 | **本刀不接** `overlayBreathing`（对齐 Guided Meditation 课内计时）；overlayBusy 仍走 `customRitualOpen` |
 
 契约锁（源码字符串）：`ritualFlowHudWiring.test.js`。新 breath 流程不得只测面板内圆环，须写明左上角 Focusing + elapsed 仍推进。正式 Focus 会话（T45）**视觉藏** `#hud-time`（**SB-22**），DOM 仍写秒数；微仪式 / RitualFlow overlay 墙钟不套坐图画藏数字。
 

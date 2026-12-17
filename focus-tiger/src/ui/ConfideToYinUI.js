@@ -201,6 +201,14 @@ import {
   shouldHandleConfideCompanionGreeting
 } from '../core/confide/confideCompanionGreeting.js';
 import {
+  formatConfideYinIdentityReply,
+  shouldHandleConfideYinIdentity
+} from '../core/confide/confideYinIdentity.js';
+import {
+  formatConfideMenuLocationReply,
+  shouldHandleConfideMenuLocation
+} from '../core/confide/confideMenuLocationAsk.js';
+import {
   buildConfideTurnId,
   formatMemorySuppressReply,
   shouldHandlePostRecallMemorySuppress,
@@ -1182,6 +1190,13 @@ export class ConfideToYinUI {
     this.inputEl.disabled = needed;
     this.sendBtn.hidden = needed;
     if (this.cancelBtn) this.cancelBtn.hidden = needed;
+    if (this.closeBtn) this.closeBtn.hidden = needed;
+    if (this.actions) this.actions.hidden = needed;
+    if (this.secondaryLinks) this.secondaryLinks.hidden = needed;
+    if (this.helpResourcesPanel) this.helpResourcesPanel.hidden = true;
+    if (this.journalConsentWrap) this.journalConsentWrap.hidden = true;
+    if (this.innerMirrorWrap && needed) this.innerMirrorWrap.hidden = true;
+    if (this.memoryConsentWrap && needed) this.memoryConsentWrap.hidden = true;
     if (needed) {
       this.chipWrap.hidden = true;
       this.consentReconsent.hidden = true;
@@ -1584,7 +1599,9 @@ export class ConfideToYinUI {
         this.memoryListLink && !this.memoryListLink.hidden;
       const helpVisible =
         this.helpResourcesLink && !this.helpResourcesLink.hidden;
-      this.secondaryLinks.hidden = !memoryVisible && !helpVisible;
+      // Keep secondary links hidden while the chat consent gate is up.
+      this.secondaryLinks.hidden =
+        !hasValidConfideConsent() || (!memoryVisible && !helpVisible);
     }
   }
 
@@ -2681,6 +2698,28 @@ export class ConfideToYinUI {
       this._executeConfideTool(tool, hit, text);
       return;
     }
+    if (shouldHandleConfideYinIdentity({ route: hit.route, text })) {
+      this._showReply(
+        {
+          route: hit.route,
+          text: formatConfideYinIdentityReply(t),
+          source: 'yin_identity'
+        },
+        text
+      );
+      return;
+    }
+    if (shouldHandleConfideMenuLocation({ route: hit.route, text })) {
+      this._showReply(
+        {
+          route: hit.route,
+          text: formatConfideMenuLocationReply(t),
+          source: 'menu_location'
+        },
+        text
+      );
+      return;
+    }
     if (shouldHandleConfideCompanionGreeting({ route: hit.route, text })) {
       this._showReply(
         {
@@ -3020,6 +3059,28 @@ export class ConfideToYinUI {
    */
   _continueAfterToolRouting(payload) {
     const { text, hit, locale, corpusText } = payload;
+    if (shouldHandleConfideYinIdentity({ route: hit.route, text })) {
+      this._showReply(
+        {
+          route: hit.route,
+          text: formatConfideYinIdentityReply(t),
+          source: 'yin_identity'
+        },
+        text
+      );
+      return 'sync';
+    }
+    if (shouldHandleConfideMenuLocation({ route: hit.route, text })) {
+      this._showReply(
+        {
+          route: hit.route,
+          text: formatConfideMenuLocationReply(t),
+          source: 'menu_location'
+        },
+        text
+      );
+      return 'sync';
+    }
     if (shouldHandleConfideCompanionGreeting({ route: hit.route, text })) {
       this._showReply(
         {
@@ -3100,8 +3161,9 @@ export class ConfideToYinUI {
         bottom: max(96px, env(safe-area-inset-bottom, 0px) + 72px);
         z-index: ${Z.GLASS_CARD};
         width: min(360px, calc(100vw - 40px));
-        max-height: min(70vh, 520px);
-        overflow: auto;
+        max-height: calc(100dvh - 48px);
+        overflow-x: hidden;
+        overflow-y: auto;
         transform: translate(-50%, 10px);
         padding: 16px 16px 14px;
         box-sizing: border-box;
@@ -3172,6 +3234,9 @@ export class ConfideToYinUI {
         border: none;
         border-top: 1px solid rgba(122, 83, 64, 0.12);
       }
+      .confide-to-yin__memory-consent[hidden] {
+        display: none !important;
+      }
       .confide-to-yin__memory-consent-title {
         margin: 0 0 6px;
         font-size: 0.9rem;
@@ -3203,6 +3268,15 @@ export class ConfideToYinUI {
         border: none;
         border-top: 1px solid rgba(122, 83, 64, 0.12);
       }
+      .confide-to-yin__chat-consent:not([hidden]) {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+      .confide-to-yin__chat-consent[hidden] {
+        display: none !important;
+      }
+
       .confide-to-yin__chat-consent-title {
         margin: 0 0 6px;
         font-size: 0.95rem;
@@ -3271,7 +3345,10 @@ export class ConfideToYinUI {
         display: flex;
         gap: 8px;
         flex-wrap: wrap;
-        margin-top: 6px;
+        margin-top: 10px;
+        flex: 0 0 auto;
+        padding-top: 4px;
+        padding-bottom: 2px;
       }
       .confide-to-yin__memory-list-link {
         appearance: none;

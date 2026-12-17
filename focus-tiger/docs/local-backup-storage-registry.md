@@ -22,9 +22,9 @@ Reverse-enumeration audit (Step 1) showed **61 → 65** reset keys vs **28** exp
 
 ---
 
-## Export whitelist (schema v10)
+## Export whitelist (schema v11)
 
-`PRACTICE_BACKUP_SCHEMA_VERSION = 10` · **35** localStorage keys + optional Electron `companionFiles`:
+`PRACTICE_BACKUP_SCHEMA_VERSION = 11` · **36** localStorage keys + optional Electron `companionFiles`:
 
 | Group | Keys |
 |---|---|
@@ -37,6 +37,7 @@ Reverse-enumeration audit (Step 1) showed **61 → 65** reset keys vs **28** exp
 | Growth state (v9) | growth-state |
 | Home layout (v10) | last-home-practice |
 | In-app inbox (v10) | in-app-notifications |
+| Custom rituals (v11) | custom-rituals (JSON + official `soundId`; **no** `user-*` audio bytes) |
 
 **Companion fields** (Electron): `yinPersonalMemory`
 
@@ -51,6 +52,7 @@ CI classification (2026-11-09): every reset-whitelist key must appear in **expor
 - `focus-tiger.daily-completions.v1` — derive from practice-days (`practiceBackupDailyCompletionReconcile.js`)
 - `focus-tiger.practice-backup.v1` — device cloud opt-in token
 - `focus-tiger.ritual-recipe.v1` / `focus-tiger.ritual-recipe-analytics-opt-in.v1` — sitting recipe + analytics opt-in (preview-adopt; never practice-backup overwrite)
+- Custom rituals **are** exported (v11): `focus-tiger.custom-rituals.v1` JSON only. Missing `user-*` audio after restore mutes that ambient; unknown step kinds are dropped.
 - `focus-tiger.companion-channel-recent-ids.v1` — four-channel copy recent template ids; not practice memory
 - YPE / personalization (reset-only; **not** in the **31** export keys — SSOT `localBackupStorageRegistry.js` `LOCAL_BACKUP_RESET_ONLY_KEYS`): `focus-tiger.ype-companion-style.v1`, `focus-tiger.ype-cloud-personalization-consent.v1`, `focus-tiger.ype-personalization-pack.v1`. Same class as evening-practice facts / awaken check-ins (export v2 backlog; backup UI still needs **「不会带走」** copy).
 - T81/T83 Practice Study keys (reset **+6** vs 2026-11-06 facts 99; **do not export** — see [`audit/findings/2026-11-09/B1-reset-plus6-export-review.md`](audit/findings/2026-11-09/B1-reset-plus6-export-review.md)):
@@ -86,3 +88,4 @@ npm run docs:check                    # includes audit above
 | 2026-11-06 | T87 stable prefs: v7 +1 export key `stable-prefs.v1` |
 | 2026-11-09 | Reset whitelist **105** (facts 99 + T81/T83 six research keys). Export stays **31**. Six keys documented as NOT exported. |
 | 2026-11-09 | `LOCAL_BACKUP_EXCLUDE_ROWS` covers all non-export reset keys (six T81/T83 named + T54 + remaining reset-only). Audit fails on unclassified keys and on new keys vs `origin/develop`. |
+| 2026-12-17 | Custom rituals P1e: export **v11** +1 key `custom-rituals.v1` (already on reset whitelist). JSON + official `soundId` only; no user audio bytes. |

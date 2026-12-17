@@ -74,7 +74,7 @@ describe('homeLayoutV2DesignFreezeSkeleton', () => {
     );
     assert.match(
       skeletonSrc,
-      /#sprite-stage \{[\s\S]*?background: \$\{HOME_V2_CENTER_FACE_BG\}/
+      /\.ft-home-v2-center-stage__face \{[\s\S]*?background: \$\{HOME_V2_CENTER_FACE_BG\}/
     );
     assert.match(
       skeletonSrc,
@@ -85,12 +85,12 @@ describe('homeLayoutV2DesignFreezeSkeleton', () => {
     const faceRule = skeletonSrc.match(
       /\.ft-home-v2-center-stage__face \{[^}]+\}/
     )?.[0] || '';
-    assert.match(faceRule, /background: transparent/);
+    assert.match(faceRule, /background: \$\{HOME_V2_CENTER_FACE_BG\}/);
     assert.doesNotMatch(faceRule, /backdrop-filter/);
     const spriteRule = skeletonSrc.match(
       /#sprite-stage \{[^}]+\}/
     )?.[0] || '';
-    assert.match(spriteRule, /background: \$\{HOME_V2_CENTER_FACE_BG\}/);
+    assert.match(spriteRule, /background: transparent/);
     assert.doesNotMatch(spriteRule, /backdrop-filter/);
     assert.match(skeletonSrc, /function mountCenterStage/);
     assert.match(skeletonSrc, /getElementById\('app'\)/);

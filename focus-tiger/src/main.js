@@ -4046,7 +4046,7 @@ async function init() {
       compassOpen: window.__fiveMomentsCompass?.isOpen?.() === true,
       groundExerciseChoiceOpen:
         window.__groundExerciseChoice?.isOpen?.() === true,
-      guidedMeditationOpen: window.__guidedMeditation?.isOpen?.() === true,
+      guidedMeditationOpen: window.__guidedMeditation?.isOpen?.() === true, customRitualsLibraryOpen: window.__customRitualsLibraryPanel?.isOpen?.() === true, customRitualOpen: window.__customRitualPlayback?.isOpen?.() === true,
       coldStartGoalOpen: window.__coldStartGoalCard?.isOpen?.() === true,
       mustardSeedOpen: window.__mustardSeedCard?.isOpen?.() === true,
       giftArtOpen: coPracticeGiftArtCardUI.isOpen() === true,
@@ -4210,7 +4210,7 @@ async function init() {
       sessionState: stateManager.state,
       overlayBusy: isIdleYinTapOverlayBusy(),
       flowerWelcomeVisible: flowerBlowWelcomeBubble?.isOpen?.() === true,
-      armed: idleYinTapAnchor.isArmed()
+      armed: idleYinTapAnchor.isArmed(), firstCardPending: productChrome && shouldOfferColdStartGoalCard(storage)
     });
     idleYinTapAnchor.setHintVisible(show);
   }
@@ -5217,7 +5217,7 @@ async function init() {
     }
   }, { HintsUI: OnboardingHintsUI });
   onboardingHintHost.hints = bootAmbientHints.onboardingHints;
-  wireHomeLayoutV2LeftColumnIntegrations({ growthJourneyDetailUI, helpCenterUI, getOnboardingHints: () => bootAmbientHints.onboardingHints, openHelpCenterFromChrome });
+  wireHomeLayoutV2LeftColumnIntegrations({ growthJourneyDetailUI, helpCenterUI, getOnboardingHints: () => bootAmbientHints.onboardingHints, openHelpCenterFromChrome, getYinCoinPanelUI: () => yinCoinPanelUI, deckPracticeMarksPanelUI, closeGrowthOverlayCards, companionModePicker: bootHonestyCompanion.companionModePicker });
   const { closeIdleSecondaryPanels } = createIdleSecondaryPanelCoordinator({
     membershipUnlockUI,
     getOnboardingHints: () => onboardingHintHost.hints,

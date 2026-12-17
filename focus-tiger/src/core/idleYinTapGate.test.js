@@ -162,6 +162,8 @@ describe('isIdleYinTapOverlayBusy wiring (main.js source contract)', () => {
     assert.match(snap, /onboardingHintHost\.hints\?\.isPrivacySheetOpen/);
     assert.match(snap, /focusCircleWitnessLeaveVisible:/);
     assert.match(snap, /focusCircleWitnessRespondOpen:/);
+    assert.match(snap, /customRitualsLibraryOpen:/);
+    assert.match(snap, /customRitualOpen:/);
     assert.equal(
       /\bonboardingHints\?/.test(snap),
       false,

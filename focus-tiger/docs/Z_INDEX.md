@@ -17,7 +17,7 @@
 | **-1** | `src/ui/WideIdleMoreMenu.js` | 宽屏 Idle 次要入口 + Sit/⚡ 文案 pill park 屏外（Honesty dock / 微仪式 / dock hint / Sound FAB / Reminder toggle / `#btn-focus` / `#quick-start-focus`）时压到底层，避免误抢点击 |
 | **0** | `src/effects/LightProgression.js` | Arrival 暖光 backdrop（`#light-progression-backdrop`），最底层氛围 |
 | **0** | `src/ui/SeasonalThemeChromeUI.js` | `#seasonal-theme-wash` 节日轻氛围（pointer-events:none；在角色/UI 下） |
-| **1** | `src/ui/homeLayoutV2DesignFreezeSkeleton.js` | v2 中间外圈 `#ft-home-v2-center-stage`（`Z.LOCAL`；挂在 `#app` 内、`#sprite-overlay` 前。Idle 的 `filter` 会把 `#app` 收成一层，纸片若挂 `body` 会盖住阿寅。更深底色画在 `#sprite-stage` 背景、阿寅图后面；`homeLayoutV2` 默认关） |
+| **1** | `src/ui/homeLayoutV2DesignFreezeSkeleton.js` | v2 中间外圈 `#ft-home-v2-center-stage`（`Z.LOCAL`；挂在 `#app` 内、`#sprite-overlay` 前。Idle 的 `filter` 会把 `#app` 收成一层，纸片若挂 `body` 会盖住阿寅。更深底色画在 `.ft-home-v2-center-stage__face`（`#sprite-stage` 透明，Arrival dolly 只放大阿寅）；`homeLayoutV2` 默认关） |
 | **1** | `index.html` | `#poster` 启动海报图 |
 | **1** | `src/ui/ReminderPreferenceUI.js` | Reminder 时钟控件根（`.reminder-pref`），相对热力图簇内叠层 |
 | **1** | `src/ui/WorkEndPreferenceUI.js` | Work-end 时钟控件根（`.work-end-pref`），热力图簇内叠在 reminder 旁 |
@@ -45,6 +45,7 @@
 | **12** | `src/ui/HomeThreeZoneUI.js` · `src/ui/homeLayoutV2.js` | 宽屏 Idle 右栏记忆轻入口（`#ft-home-zone-memories`）；v2 区容器 `#ft-home-v2-left/center/right` 同带（默认关）；⋯ 打开时隐藏；低于 Support FAB 24 / ⋯ 遮罩 25 |
 | **12** | `src/ui/homeLayoutV2Phase2.js` | v2 底成长条 `#ft-home-v2-journey`（H-03 横条；与左栏旅程同模型；`homeLayoutV2` 默认关；与热力图簇同带） |
 | **12** | `src/ui/homeLayoutV2DesignFreezeSkeleton.js` | v2 设计冻结骨架占位（左三卡槽、右五格、底条 ghost；`homeLayoutV2` 默认关） |
+| **12** · **16** · **19** · **32** | `src/ui/homeLayoutV2ResponsiveZIndexFix.js` | v2 响应式/层叠补丁（375 sprite 复位、phone 藏右栏、R-41 灯笼改中栏、Begin Practice 单行、#14 face 框不跟 dolly 放大、#15 dock 恢复 translateX(-50%)、Privacy/Reflection 压过底栏；不新增数字层） |
 | **14** | `src/ui/homeLayoutV2TopBar.js` | v2 设计冻结顶栏 `#ft-home-v2-skeleton-topbar`（`Z.CLUSTER+2`；收放顶栏工具；低于 Support FAB 24） |
 | **14** | `src/ui/homeLayoutV2JourneyStageTips.js` | v2 底成长条阶段悬停/点按讲义浮层（`Z.CLUSTER+2`；高于 `#ft-home-v2-journey` 12；低于 Support FAB 24） |
 | **12** | `src/ui/ActiveRecoverAnchorUI.js` | Focusing Tiger Anchor（轻触阿寅 / 幽灵提示）；冷却期微光+提示 hidden、**invisible hit 仍在**（FB-01）；`#ui-overlay` 内；须低于 dock Rise(16) 与 toast(18/40) |
@@ -179,7 +180,7 @@
 |  | 18 | Preferences · Practice Study consent glass card |
 | **16** | `src/ui/PresenceSignalsPanelUI.js` | `.presence-signals-panel` 在场信号面板（内含 z2 子层） |
 | **16** | `src/ui/PracticeMarksPanelUI.js` | `#practice-marks-panel` Records · 练习印记面板（宽 ⋯ / 窄抽屉；idle 徽章包） |
-| **16** | `src/ui/CustomRitualsLibraryPanelUI.js` | `#custom-rituals-library-panel` Practice · 我的练习 / My Practices 库与编辑器（P1b；无播放） |
+| **16** | `src/ui/CustomRitualsLibraryPanelUI.js` | `#custom-rituals-library-panel` Practice · 我的练习 / My Practices 库与编辑器（`MY_PRACTICES_LIBRARY`；低于播放 HUD 18，不进 Support 付款路径） |
 | **18** | `src/core/customRitual/customRitualPlaybackHud.js` | `#custom-ritual-playback` 自定义练习 P1c 坐姿步骤条（`var(--z-glass-card)`；高于 `#session-start-dock` 16，不进 Support 付款路径） |
 | **16** | `src/ui/QuietTogetherPanelUI.js` | `.quiet-together-panel` Quiet Together 面板 |
 | **18** | `src/ui/ColdStartGoalCardUI.js` | `.cold-start-goal-card` 冷启动目标卡 |
