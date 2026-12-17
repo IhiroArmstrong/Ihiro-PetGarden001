@@ -17,10 +17,18 @@ import {
   FLOWER_BLOW_BUBBLE_HOLD_MS,
   splitFlowerBlowBubbleSentences
 } from './flowerBlowWelcomeCopy.js';
-import { homeClearanceTopCss } from './homeChromeClearance.js';
+import {
+  HOME_CHROME_NARROW_MQ,
+  NARROW_ACTION_BAR_HEIGHT_PX,
+  NARROW_ACTION_BAR_TOP_PAD_PX,
+  NARROW_COPY_BELOW_ACTION_BAR_GAP_PX,
+  homeClearanceTopCss,
+  narrowActionBarCopyClearanceTopPx
+} from './homeChromeClearance.js';
 import { Z } from './zIndexLayers.js';
 
 const ROOT_ID = 'flower-blow-welcome-bubble';
+const STYLE_ID = 'flower-blow-welcome-bubble-styles-v2-topbar';
 
 /** 白玉高透毛玻璃（Lab；勿回写到 Arrival 暖米 panel） */
 const JADE_SURFACE = [
@@ -57,6 +65,7 @@ export class FlowerBlowWelcomeBubbleUI {
    */
   constructor(container) {
     this.container = container;
+    this._injectStyles();
     /** @type {HTMLElement | null} */
     this.root = null;
     /** @type {ReturnType<typeof setTimeout> | null} */
@@ -71,6 +80,39 @@ export class FlowerBlowWelcomeBubbleUI {
   /** @returns {boolean} */
   isOpen() {
     return this._visible === true;
+  }
+
+  /**
+   * 5173 #1: home v2 top bar (body, z14) covers `#ui-overlay` (z10). The inline
+   * `top` from `homeClearanceTopCss()` (~12px wide) sits under the 48px bar, so
+   * on v2 push the bubble below the bar (never above the narrow clearance).
+   */
+  _injectStyles() {
+    if (typeof document === 'undefined') return;
+    if (document.getElementById(STYLE_ID)) return;
+    const style = document.createElement('style');
+    style.id = STYLE_ID;
+    const v2BelowTopBar = `calc(
+            env(safe-area-inset-top, 0px) + var(--ft-v2-topbar-height, 48px) +
+              var(--ft-v2-topbar-gap, 8px)
+          )`;
+    style.textContent = `
+      body.ft-home-layout-v2 #${ROOT_ID} {
+        top: max(
+          max(12px, calc(env(safe-area-inset-top, 0px) + 10px)),
+          ${v2BelowTopBar}
+        ) !important;
+      }
+      @media ${HOME_CHROME_NARROW_MQ} {
+        body.ft-home-layout-v2 #${ROOT_ID} {
+          top: max(
+            max(${narrowActionBarCopyClearanceTopPx()}px, calc(${NARROW_ACTION_BAR_TOP_PAD_PX}px + env(safe-area-inset-top, 0px) + ${NARROW_ACTION_BAR_HEIGHT_PX}px + ${NARROW_COPY_BELOW_ACTION_BAR_GAP_PX}px)),
+            ${v2BelowTopBar}
+          ) !important;
+        }
+      }
+    `;
+    document.head.appendChild(style);
   }
 
   /**

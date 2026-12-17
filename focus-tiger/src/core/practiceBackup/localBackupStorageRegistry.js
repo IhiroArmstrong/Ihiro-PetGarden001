@@ -46,6 +46,11 @@ export const PRACTICE_BACKUP_V10_ADDED_KEYS = Object.freeze([
   'focus-tiger.in-app-notifications.v1'
 ]);
 
+/** Keys added in schema v11 (2026-12-17 · custom rituals P1e). */
+export const PRACTICE_BACKUP_V11_ADDED_KEYS = Object.freeze([
+  'focus-tiger.custom-rituals.v1'
+]);
+
 /** Keys added in schema v5 (2026-09-16). */
 export const PRACTICE_BACKUP_V5_ADDED_KEYS = Object.freeze([
   'focus-tiger.focus-duration-pref.v1',
@@ -89,7 +94,8 @@ export const PRACTICE_BACKUP_EXPORT_KEYS = Object.freeze([
   ...PRACTICE_BACKUP_V7_ADDED_KEYS,
   ...PRACTICE_BACKUP_V8_ADDED_KEYS,
   ...PRACTICE_BACKUP_V9_ADDED_KEYS,
-  ...PRACTICE_BACKUP_V10_ADDED_KEYS
+  ...PRACTICE_BACKUP_V10_ADDED_KEYS,
+  ...PRACTICE_BACKUP_V11_ADDED_KEYS
 ]);
 
 /**
@@ -122,12 +128,6 @@ export const LOCAL_BACKUP_NAMED_EXCLUDE_ROWS = Object.freeze([
     key: 'focus-tiger.ritual-recipe-analytics-opt-in.v1',
     tier: 'exclude-product',
     note: 'Recipe analytics consent is independent of practice backup'
-  },
-  {
-    key: 'focus-tiger.custom-rituals.v1',
-    tier: 'exclude-product',
-    note:
-      'Custom rituals library (P1a); practice backup export deferred to P1e — reset whitelist only'
   },
   {
     key: 'focus-tiger.co-practice-research-week-ledger.v1',

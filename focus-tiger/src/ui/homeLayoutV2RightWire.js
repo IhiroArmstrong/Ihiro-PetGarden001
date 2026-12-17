@@ -64,6 +64,16 @@ export function activateHomeLayoutV2RightEntry(proxy) {
       return;
     }
   }
+  // 5173 #6 (F-102): right-rail Sit with Yin opens Arrival practice (same path as the Sit ball, which clicks #btn-focus), not Quiet Together.
+  if (proxy === 'quiet-together') {
+    const sit = typeof document !== 'undefined' ? document.getElementById('btn-focus') : null;
+    if (!sit || sit.disabled) return;
+    const prev = sit.style.pointerEvents;
+    sit.style.pointerEvents = 'auto';
+    sit.click();
+    sit.style.pointerEvents = prev;
+    return;
+  }
   const wide = stores?.wide;
   if (!wide?.proxyMenuItem) return;
   wide.proxyMenuItem(proxy);

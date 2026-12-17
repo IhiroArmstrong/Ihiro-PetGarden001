@@ -30,6 +30,7 @@ import {
 } from '../core/FocusSession.js';
 import { resolveCompanionModeSelectCommit } from '../core/SessionUiGate.js';
 import { Z } from './zIndexLayers.js';
+import { COMPANION_MODE_PANEL_TITLE_ID } from './companionModePanelHelpIds.js';
 
 /**
  * @typedef {object} CompanionModePickerHandlers
@@ -108,6 +109,8 @@ export class CompanionModePicker {
     this._microRitualActive = false;
     /** Rise 后优先显示提问文案；用户再选模式后改为模式名 */
     this._preferQuestionHint = true;
+    /** @type {(() => void) | null} */
+    this._panelRenderedListener = null;
 
     this.dock = document.createElement('div');
     this.dock.id = 'session-start-dock';
@@ -170,6 +173,14 @@ export class CompanionModePicker {
    */
   getSelectedMode() {
     return this.selected;
+  }
+
+  /**
+   * Fired after each `_render()` (locale changes, etc.) for hover-help remount.
+   * @param {(() => void) | null | undefined} listener
+   */
+  setPanelRenderedListener(listener) {
+    this._panelRenderedListener = typeof listener === 'function' ? listener : null;
   }
 
   /**
@@ -451,6 +462,17 @@ export class CompanionModePicker {
     this.panel.setAttribute('aria-label', t('COMPANION_MODE_TITLE'));
     this.panel.replaceChildren();
 
+    const header = document.createElement('div');
+    header.className = 'session-start-dock__panel-header';
+    const panelTitle = document.createElement('div');
+    panelTitle.id = COMPANION_MODE_PANEL_TITLE_ID;
+    panelTitle.className = 'session-start-dock__panel-title';
+    panelTitle.textContent = t('COMPANION_MODE_TITLE');
+    header.appendChild(panelTitle);
+
+    const optionsWrap = document.createElement('div');
+    optionsWrap.className = 'session-start-dock__panel-body';
+
     const options = [
       {
         mode: COMPANION_MODE_STAY,
@@ -495,10 +517,12 @@ export class CompanionModePicker {
       hint.textContent = description;
       btn.append(title, hint);
       btn.addEventListener('click', () => this._selectMode(opt.mode));
-      this.panel.appendChild(btn);
+      optionsWrap.appendChild(btn);
     }
 
+    this.panel.append(header, optionsWrap);
     this._syncExpanded();
+    this._panelRenderedListener?.();
   }
 
   _injectStyles() {
@@ -749,6 +773,29 @@ export class CompanionModePicker {
         flex-direction: column;
         gap: 10px;
       }
+      .session-start-dock__panel-header {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        width: 100%;
+        min-width: 0;
+      }
+      .session-start-dock__panel-title {
+        flex: 1 1 auto;
+        min-width: 0;
+        margin: 0;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        line-height: 1.35;
+        color: rgba(74, 58, 40, 0.82);
+      }
+      .session-start-dock__panel-body {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        width: 100%;
+      }
       .session-start-dock__panel[hidden] {
         display: none !important;
       }
@@ -763,10 +810,14 @@ export class CompanionModePicker {
           width: 100%;
           max-height: none;
           overflow: visible;
-          flex-direction: row;
+          flex-direction: column;
           align-items: stretch;
           gap: 8px;
           padding: 10px;
+        }
+        .session-start-dock__panel-body {
+          flex-direction: row;
+          gap: 8px;
         }
         .session-start-dock__option {
           flex: 1 1 0;

@@ -27,6 +27,7 @@ import {
 } from './overlayBackdrop.js';
 import { fillIdleBadgePackRow } from './idleBadgePackButtons.js';
 import { Z } from './zIndexLayers.js';
+import { mountPracticeMarksPanelHoverHelp } from './practiceMarksPanelHoverHelp.js';
 
 const STYLE_ID = 'practice-marks-panel-styles-v1';
 const FADE_MS = 220;
@@ -124,6 +125,7 @@ export class PracticeMarksPanelUI {
     this.root.getBoundingClientRect();
     this.root.classList.add('is-visible');
     this.handlers.onOpen?.();
+    mountPracticeMarksPanelHoverHelp();
   }
 
   close() {

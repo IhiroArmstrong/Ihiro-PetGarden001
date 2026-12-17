@@ -14,8 +14,11 @@ import {
   PRACTICE_BACKUP_V7_ADDED_KEYS,
   PRACTICE_BACKUP_V8_ADDED_KEYS,
   PRACTICE_BACKUP_V9_ADDED_KEYS,
-  PRACTICE_BACKUP_V10_ADDED_KEYS
+  PRACTICE_BACKUP_V10_ADDED_KEYS,
+  PRACTICE_BACKUP_V11_ADDED_KEYS
 } from './localBackupStorageRegistry.js';
+import { sanitizeCustomRitualLibraryForBackup } from '../customRitual/customRitualBackup.js';
+import { CUSTOM_RITUAL_STORAGE_KEY } from '../customRitual/customRitualStore.js';
 import {
   attachStageFloorToLotusValue,
   GROWTH_JOURNEY_STAGE_FLOOR_KEY,
@@ -31,7 +34,7 @@ import {
   readLocalSentenceBackup
 } from '../localSentence/localSentencePolicy.js';
 
-export const PRACTICE_BACKUP_SCHEMA_VERSION = 10;
+export const PRACTICE_BACKUP_SCHEMA_VERSION = 11;
 
 /** Legacy cloud snapshot (6 keys). Import still accepted via migration. */
 export const PRACTICE_BACKUP_V1_STORE_KEYS = Object.freeze([
@@ -99,6 +102,11 @@ export const PRACTICE_BACKUP_V10_STORE_KEYS = Object.freeze([
   ...PRACTICE_BACKUP_V10_ADDED_KEYS
 ]);
 
+export const PRACTICE_BACKUP_V11_STORE_KEYS = Object.freeze([
+  ...PRACTICE_BACKUP_V10_STORE_KEYS,
+  ...PRACTICE_BACKUP_V11_ADDED_KEYS
+]);
+
 export const PRACTICE_BACKUP_STORE_KEYS = PRACTICE_BACKUP_EXPORT_KEYS;
 
 export const PRACTICE_BACKUP_OPT_IN_KEY = 'focus-tiger.practice-backup.v1';
@@ -162,6 +170,9 @@ export function practiceBackupStoreKeysForSchemaVersion(schemaVersion) {
   }
   if (schemaVersion === 10) {
     return PRACTICE_BACKUP_V10_STORE_KEYS;
+  }
+  if (schemaVersion === 11) {
+    return PRACTICE_BACKUP_V11_STORE_KEYS;
   }
   if (schemaVersion === PRACTICE_BACKUP_SCHEMA_VERSION) {
     return PRACTICE_BACKUP_STORE_KEYS;
@@ -271,6 +282,9 @@ export function serializePracticeBackupSnapshot(
         continue;
       }
       stores[key] = parsePracticeBackupStorageRaw(raw);
+      if (key === CUSTOM_RITUAL_STORAGE_KEY && stores[key]) {
+        stores[key] = sanitizeCustomRitualLibraryForBackup(stores[key]).library;
+      }
     } catch {
       stores[key] = null;
     }
@@ -615,7 +629,14 @@ export function writePracticeBackupStoresRaw(storage, snapshot) {
         if (storageTextUnchanged(storage.getItem(key), next)) {
           skipped += 1;
         } else {
-          storage.setItem(key, next);
+          if (key === CUSTOM_RITUAL_STORAGE_KEY) {
+            const sanitized = sanitizeCustomRitualLibraryForBackup(
+              parsePracticeBackupStorageRaw(next)
+            );
+            storage.setItem(key, JSON.stringify(sanitized.library));
+          } else {
+            storage.setItem(key, next);
+          }
           wrote += 1;
         }
       }
