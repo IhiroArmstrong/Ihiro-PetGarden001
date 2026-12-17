@@ -1189,12 +1189,10 @@ export class NarrowIdleShell {
         ) {
           const groupCard = document.createElement('li');
           groupCard.className = 'ft-pref-card';
-          const groupHead = document.createElement('p');
-          groupHead.className = 'ft-pref-card__label';
-          groupHead.textContent = t(currentGroupKey);
+          // Do not repeat the section title — ft-narrow-sheet__group already shows it.
           groupCardItems = document.createElement('ul');
           groupCardItems.className = 'ft-pref-card__items';
-          groupCard.append(groupHead, groupCardItems);
+          groupCard.append(groupCardItems);
           this.listEl.appendChild(groupCard);
         }
         continue;

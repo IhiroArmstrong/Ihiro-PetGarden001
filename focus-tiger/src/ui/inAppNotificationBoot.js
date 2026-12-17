@@ -17,6 +17,7 @@ import { t } from '../locales/i18n.js';
 import { setInAppNotificationCenterPanelRef } from '../core/inAppNotificationPanelRef.js';
 import { InAppNotificationCenterUI } from './InAppNotificationCenterUI.js';
 import { InAppNotificationEntryChrome } from './InAppNotificationEntryChrome.js';
+import { setHomeLayoutV2TopBarHandlers } from './homeLayoutV2TopBar.js';
 
 /**
  * Product mount (ui layer — avoids core→ui cross-import gate).
@@ -26,7 +27,8 @@ import { InAppNotificationEntryChrome } from './InAppNotificationEntryChrome.js'
  *   wideMoreBtn?: HTMLElement | null,
  *   narrowDrawerHead?: HTMLElement | null,
  *   getBusyContext?: () => object,
- *   showToast?: (message: string) => void
+ *   showToast?: (message: string) => void,
+ *   onBeforeOpen?: () => void
  * }} ctx
  */
 export function mountInAppNotificationProduct(ctx) {
@@ -56,7 +58,10 @@ export function mountInAppNotificationProduct(ctx) {
   setInAppNotificationCenterPanelRef(panel);
 
   entry = new InAppNotificationEntryChrome({
-    onOpen: () => panel?.open(),
+    onOpen: () => {
+      ctx.onBeforeOpen?.();
+      panel?.open();
+    },
     mountWideBefore: ctx.wideMoreBtn ?? null,
     mountNarrowParent: ctx.narrowDrawerHead ?? null
   });
@@ -91,6 +96,10 @@ export function bootInAppNotifications(deps) {
     overlayRoot: document.getElementById('ui-overlay') || document.body,
     wideMoreBtn: document.getElementById('ft-wide-more-btn'),
     narrowDrawerHead: deps.idleChrome.narrow?.notificationsEntrySlot ?? null,
+    onBeforeOpen: () => {
+      // Sit options drawer must close first or it covers the inbox on narrow.
+      deps.idleChrome.narrow?.closeSheet?.();
+    },
     getBusyContext: () => ({
       state: deps.stateManager.state,
       arrivalOpen: window.__arrivalPractice?.isOpen?.() === true,
@@ -135,11 +144,16 @@ export function bootInAppNotifications(deps) {
 export function installInAppNotificationFromMain(ctx) {
   const product = bootInAppNotifications(ctx);
   const idleChrome = ctx.idleChrome;
+  const openNotificationsSafe = () => {
+    idleChrome.narrow?.closeSheet?.();
+    product.onNotifications();
+  };
+  setHomeLayoutV2TopBarHandlers({ onNotifications: openNotificationsSafe });
   const prevSetHandlers = idleChrome.setHandlers.bind(idleChrome);
   idleChrome.setHandlers = (handlers) => {
     prevSetHandlers({
       ...handlers,
-      onNotifications: () => product.onNotifications()
+      onNotifications: openNotificationsSafe
     });
   };
 

@@ -115,11 +115,10 @@ export function beginCoPracticeTimedSession({
     completedAt: null,
     source: SESSION_DURATION_SOURCE_TIMED
   });
-  if (!writeSessionDurationOfferRows(rows, key)) {
-    activeCoPracticeSessionId = null;
-    return null;
-  }
+  // Keep an in-memory session id even when persist fails so T52 end check-in
+  // (and T107 chips) can still mount after Reflection opens.
   activeCoPracticeSessionId = sessionId;
+  writeSessionDurationOfferRows(rows, key);
   return sessionId;
 }
 

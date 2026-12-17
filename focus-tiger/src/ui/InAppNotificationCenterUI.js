@@ -7,6 +7,7 @@ import { t, onLocaleChange } from '../locales/i18n.js';
 import { Z } from './zIndexLayers.js';
 import { formatInAppNotificationBody } from '../core/inAppNotificationBodyFormat.js';
 import { listDefaultOnEventIdsForPrefs } from '../core/inAppNotificationWiring.js';
+import { inAppNotificationKindLabelKey } from '../core/inAppNotificationCatalog.js';
 
 const STYLE_ID = 'ft-in-app-notification-center-ui-v1';
 
@@ -162,7 +163,7 @@ export class InAppNotificationCenterUI {
       input.checked = muted.has(eventId);
       input.dataset.eventId = eventId;
       const span = document.createElement('span');
-      span.textContent = eventId.replace(/-/g, ' ');
+      span.textContent = t(inAppNotificationKindLabelKey(eventId));
       input.addEventListener('change', () => {
         this.handlers.service.setEventMuted(eventId, input.checked);
       });
