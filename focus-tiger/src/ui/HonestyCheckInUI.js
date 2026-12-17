@@ -311,6 +311,7 @@ export class HonestyCheckInUI {
       feature.textContent = t('HONESTY_FEATURE_TITLE');
 
       const title = document.createElement('div');
+      title.className = 'honesty-check-in__title';
       title.style.cssText =
         'font-size:18px;line-height:1.4;color:#2c1f14;margin-bottom:6px;text-align:center;font-weight:700;';
       title.textContent = t('HONESTY_DURATION_TITLE');
