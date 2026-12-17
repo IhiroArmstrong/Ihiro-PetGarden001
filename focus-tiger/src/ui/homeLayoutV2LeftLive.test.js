@@ -84,13 +84,11 @@ describe('H-03 one journey readout', () => {
     /stageForEligibleMinutes|displayGrowthJourneyStage|GROWTH_JOURNEY_NOTICE_MINUTES|GROWTH_JOURNEY_PRACTICE_MINUTES|GROWTH_JOURNEY_STEADY_MINUTES|GROWTH_JOURNEY_INTEGRATED_MINUTES/;
 
   it('draws a compass needle, not a clock or a bookmark', () => {
-    const skeletonSrc = readFileSync(
-      join(here, 'homeLayoutV2DesignFreezeSkeleton.js'),
-      'utf8'
-    );
-    assert.match(skeletonSrc, /HELP_CENTER_BESIDE_GLYPH/);
-    assert.match(skeletonSrc, /HELP_CENTER_BESIDE_GLYPH_PX/);
-    assert.doesNotMatch(skeletonSrc, /H19\.75|bookmark/);
+    const topBarSrc = readFileSync(join(here, 'homeLayoutV2TopBar.js'), 'utf8');
+    assert.match(topBarSrc, /HELP_CENTER_BESIDE_GLYPH/);
+    assert.doesNotMatch(topBarSrc, /H19\.75|bookmark/);
+    assert.doesNotMatch(skeletonSrc, /className = 'ft-home-v2-where-help'/);
+    assert.match(topBarSrc, /ft-home-v2-topbar-help-center/);
   });
 
   it('names growthJourneyHomeLineModel as the only stage calculation', () => {
