@@ -205,6 +205,20 @@ export class EmailJourneySitCompletePromptUI {
       .email-journey-sit-complete-prompt__not-now:active:not(:disabled) {
         transform: translateY(1px);
       }
+      /*
+       * 375 phone v2: the prompt lives in #ui-overlay (z10) while the v2 left
+       * column (#ft-home-v2-left, body, z CLUSTER 12) stacks the Calm / TODAY
+       * cards over the top of the home stage, so they painted over this prompt
+       * and swallowed its Save / Not now clicks. While the prompt is mounted,
+       * lift #ui-overlay to the panel tier (15) — above the v2 columns (12),
+       * still below body docks (16) and the narrow shell (30) / phone top bar
+       * (32). :has() stops matching once the prompt leaves the DOM, so the
+       * overlay returns to z10 by itself. Same approach as the flower-blow
+       * welcome bubble.
+       */
+      body.ft-home-layout-v2.ft-home-v2-phone:has(#${ROOT_ID}) #ui-overlay {
+        z-index: ${Z.PANEL};
+      }
     `;
     document.head.appendChild(style);
   }
