@@ -743,6 +743,19 @@ function injectDesignFreezeStyles() {
     body.${HOME_V2_SKELETON_BODY_CLASS} #ft-home-begin-practice:active:not(:disabled) {
       transform: translateX(-50%) scale(0.98) !important;
     }
+    /* I-23 regression: overlay-suppress / growth cards set [hidden] on
+       #ft-wide-home-ctas, but the v2 desktop/tablet rule above forces
+       display:block !important and beats .ft-wide-home-ctas[hidden].
+       Before I-23 the opaque Sit-with-a-question card + backdrop covered
+       Begin Practice; the transparent sitting picture exposes it over
+       End early. Make [hidden] on the home CTA nav real again. */
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop #ft-wide-home-ctas[hidden],
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-tablet #ft-wide-home-ctas[hidden],
+    body.${HOME_V2_SKELETON_BODY_CLASS} #ft-wide-home-ctas[hidden] #ft-home-begin-practice,
+    body.${HOME_V2_SKELETON_BODY_CLASS} #ft-wide-home-ctas[hidden] #ft-home-idle-greeting {
+      display: none !important;
+      pointer-events: none !important;
+    }
     body.${HOME_V2_SKELETON_BODY_CLASS} #ft-home-idle-greeting {
       display: block !important;
       position: fixed !important;
