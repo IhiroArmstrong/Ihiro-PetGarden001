@@ -391,6 +391,9 @@ export class TigerReflectionMoment {
     if (homeV2) {
       this.root.dataset.homeV2Dock = 'lower';
     }
+    if (homeV2 && !narrowV2) {
+      this._injectWideV2ReflectionHeightStyles();
+    }
     if (narrowV2) {
       this.root.dataset.homeV2NarrowDock = 'lower';
       // NarrowIdleShell pins #tiger-reflection-moment bottom with !important
@@ -800,6 +803,30 @@ export class TigerReflectionMoment {
       this._reflectionCompanionBusy = false;
       this._syncReflectionCompanionOffer();
     }
+  }
+
+  /**
+   * Wide homepage v2 (1280x800): the 36vh compact cap clipped the end check-in
+   * (Ease / Restless / Tired / Skip) and the next-practice chip below the card's
+   * fold. Relax the cap and drop the card toward the bottom progress strip so it
+   * grows downward and Yin's face stays visible above. Inline max-height loses to
+   * !important; overflow-y:auto stays as the fallback for very long content.
+   * Narrow v2 (<=479px) is excluded and keeps its own 52vh dock.
+   */
+  _injectWideV2ReflectionHeightStyles() {
+    const id = 'tiger-reflection-wide-v2-max-height';
+    if (typeof document === 'undefined' || document.getElementById(id)) return;
+    const style = document.createElement('style');
+    style.id = id;
+    style.textContent = `
+      @media (min-width: 900px) and (min-height: 640px) {
+        body.ft-home-layout-v2 #tiger-reflection-moment[data-home-v2-dock="lower"]:not([data-home-v2-narrow-dock]) {
+          bottom: 76px !important;
+          max-height: min(52vh, calc(100dvh - 76px - 300px)) !important;
+        }
+      }
+    `;
+    document.head.appendChild(style);
   }
 
   _injectCompanionSlotStyles() {
