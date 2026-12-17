@@ -1,0 +1,51 @@
+---
+description: 轻量 git worktree——禁止重复克隆/复制大素材与 hoard dist；sparse-checkout、软链验证、收尾 prune
+alwaysApply: true
+---
+
+# Git worktree · 轻量素材与磁盘纪律（硬规则）
+
+主仓路径（唯一 `git clone` 根）：仓库根目录（`git worktree list` 中登记的第一个路径）。后续 Agent **新建并行 worktree** 时必须遵守下列四条，不得省略或改用全量 checkout 复制 `focus-tiger/public/{sprites,audio,ui}`，不得在 worktree 内长期保留 `focus-tiger/dist/`。
+
+## 1. 只从主仓 `git worktree add`，禁止独立 clone
+
+- **严禁**为同一项目再建第二个 `git clone`（包括另目录完整克隆后 checkout 分支）。
+- 并行分支目录**只能**在主仓执行 `git worktree add <path> <branch>`（或 `-b <new-branch> <start-point>`）创建。
+- 任务结束见 §4，及时 `git worktree remove` + `git worktree prune`。
+
+## 2. 新建 worktree 默认 sparse-checkout（排除大素材目录）
+
+除非本任务**必须改** `focus-tiger/public/sprites/`、`focus-tiger/public/audio/`、`focus-tiger/public/ui/` 中的文件，否则新建 worktree 时**必须**用下列顺序（在目标 worktree 目录内执行），**不要**默认全量 checkout 上述三目录：
+
+```bash
+git worktree add --no-checkout <path> <branch-or-start>
+cd <path>
+git sparse-checkout init --no-cone
+git sparse-checkout set '/*' '!/focus-tiger/public/sprites/' '!/focus-tiger/public/audio/' '!/focus-tiger/public/ui/'
+git checkout
+```
+
+- 任务**确实要改** sprites / audio / ui 时：可跳过上述排除规则，但仍**禁止**为省事再 clone 一份仓库。
+- 本机建议已启用：`git config extensions.worktreeConfig true`（主仓执行一次即可）。
+
+## 3. 浏览器验证 `/?product=1`：主仓软链，禁止提交
+
+需要在 worktree 里跑 dev server / 预览且页面依赖被 sparse 掉的 public 素材时：
+
+- 用 `ln -sfn` 把**主仓**对应目录链进当前 worktree（**绝不** `cp -R` 复制素材）：
+
+```bash
+# 在 worktree 根目录；MAIN 为主仓绝对路径
+ln -sfn "$MAIN/focus-tiger/public/sprites" focus-tiger/public/sprites
+ln -sfn "$MAIN/focus-tiger/public/audio"   focus-tiger/public/audio
+ln -sfn "$MAIN/focus-tiger/public/ui"      focus-tiger/public/ui
+```
+
+- **禁止** `git add -A` 在未检查状态下使用；**禁止**把软链提交进 git。
+- **提交 / push 前**：`git status` 核对；若存在上述软链，先 `rm focus-tiger/public/sprites focus-tiger/public/audio focus-tiger/public/ui`（**不要**在路径末尾加 `/`，避免删错目标树）。
+
+## 4. dev server 优先；dist 与 worktree 收尾
+
+- **优先** `npm run dev`（或项目既定 dev server），避免仅为本地看一眼而 `npm run build`。
+- 若在本 worktree **不得不** build：测完**立即**删除该 worktree 内的 `focus-tiger/dist`（不要留着占盘）。
+- PR 合并或任务收尾后：**立即**在主仓执行 `git worktree remove <path>`，再 `git worktree prune`。
