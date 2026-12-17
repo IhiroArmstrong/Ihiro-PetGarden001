@@ -82,6 +82,10 @@ export class PracticeMarksPanelUI {
     this.rowEl.className = 'practice-marks-panel__row';
     this.rowEl.dataset.testid = 'practice-marks-panel-badges';
 
+    this.hintEl = document.createElement('p');
+    this.hintEl.className = 'practice-marks-panel__hint';
+    this.hintEl.dataset.testid = 'practice-marks-panel-download-hint';
+
     this.emptyEl = document.createElement('p');
     this.emptyEl.className = 'practice-marks-panel__empty';
     this.emptyEl.dataset.testid = 'practice-marks-panel-empty';
@@ -91,7 +95,13 @@ export class PracticeMarksPanelUI {
     this.closeBtn.className = 'practice-marks-panel__close';
     this.closeBtn.addEventListener('click', () => this.close());
 
-    this.root.append(this.titleEl, this.rowEl, this.emptyEl, this.closeBtn);
+    this.root.append(
+      this.titleEl,
+      this.rowEl,
+      this.hintEl,
+      this.emptyEl,
+      this.closeBtn
+    );
     mountRoot.appendChild(this.root);
 
     this._injectStyles();
@@ -131,6 +141,7 @@ export class PracticeMarksPanelUI {
 
   _refreshTexts() {
     this.emptyEl.textContent = t('PRACTICE_MARKS_PANEL_EMPTY');
+    this.hintEl.textContent = t('PRACTICE_MARKS_PANEL_DOWNLOAD_HINT');
     this.closeBtn.textContent = t('PRACTICE_MARKS_PANEL_CLOSE');
     if (this._open) this._renderBadges();
   }
@@ -144,6 +155,7 @@ export class PracticeMarksPanelUI {
     });
     const hasBadges = rendered.length > 0;
     this.rowEl.hidden = !hasBadges;
+    this.hintEl.hidden = !hasBadges;
     this.emptyEl.hidden = hasBadges;
   }
 
@@ -218,6 +230,12 @@ export class PracticeMarksPanelUI {
         display: block;
         background: rgba(255, 252, 245, 0.55);
         box-shadow: 0 1px 0 rgba(255,255,255,.5) inset;
+      }
+      .practice-marks-panel__hint {
+        margin: 0;
+        font-size: 0.85rem;
+        line-height: 1.4;
+        color: rgba(74, 52, 38, 0.72);
       }
       .practice-marks-panel__empty {
         margin: 0;

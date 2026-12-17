@@ -27,6 +27,7 @@ export const SECONDARY_MENU_ROW_BY_PROXY = Object.freeze({
   'focus-circle': { icon: '◯', hintKey: 'MENU_ROW_HINT_FOCUS_CIRCLE' },
   community: { icon: '◎', hintKey: 'MENU_ROW_HINT_COMMUNITY' },
   'my-practices': { icon: '✎', hintKey: 'MENU_ROW_HINT_MY_PRACTICES' },
+  'practice-marks': { icon: '✦', hintKey: 'MENU_ROW_HINT_PRACTICE_MARKS' },
   'ritual-morning': { icon: '☀', hintKey: 'MENU_ROW_HINT_RITUAL_MORNING' },
   'ritual-emotional-reset': { icon: '◇', hintKey: 'MENU_ROW_HINT_RITUAL_EMOTIONAL' },
   'ritual-work-transition': { icon: '⇄', hintKey: 'MENU_ROW_HINT_RITUAL_WORK' }

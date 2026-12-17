@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { listSecondaryChromeEntries } from '../core/idleChromeOrchestration.js';
+import { enrichSecondaryMenuRowPresentation } from '../core/secondaryMenuRowPresentation.js';
 import { TIP_JAR_STORAGE_KEY } from '../core/tipJarGate.js';
 import { SANCTUARY_STORAGE_KEY } from '../core/sanctuaryEntitlementGate.js';
 import { HOME_LAYOUT_V2_STORAGE_KEY } from '../ui/homeLayoutV2Switch.js';
@@ -56,6 +57,10 @@ describe('practice marks Records entry (home v2)', () => {
       assert.ok(row, `${surface} missing practice-marks`);
       assert.equal(row.labelKey, 'PRACTICE_MARKS_MENU_LABEL');
       assert.equal(row.testId, 'idle-practice-marks');
+      const painted = enrichSecondaryMenuRowPresentation(row);
+      assert.equal(painted.prefKind, 'page');
+      assert.equal(painted.prefHintKey, 'MENU_ROW_HINT_PRACTICE_MARKS');
+      assert.equal(painted.prefIcon, '✦');
     }
   });
 
@@ -95,6 +100,7 @@ describe('practice marks Records entry (home v2)', () => {
     const badges = panel.rowEl.querySelectorAll('[data-testid^="yin-tip-badge-"]');
     assert.equal(badges.length, 2);
     assert.equal(panel.emptyEl.hidden, true);
+    assert.equal(panel.hintEl.hidden, false);
 
     panel.close();
     strip.destroy();
