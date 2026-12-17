@@ -48,6 +48,21 @@ test('Focusing auto-starts sitting music on the same gesture as the start bell',
   assert.equal((mainSrc.match(/sessionCues\.playStart/g) || []).length, 2);
 });
 
+
+test('M-35 Breath and Recover use gated practice ambient helper', () => {
+  assert.match(
+    mainSrc,
+    /onBreathStart:[\s\S]*?startPracticeAmbientEphemeral/
+  );
+  assert.match(
+    mainSrc,
+    /onPracticeStart:[\s\S]*?startPracticeAmbientEphemeral/
+  );
+  assert.doesNotMatch(
+    mainSrc,
+    /preferred === AMBIENT_TRACK_OFF\s*\?\s*DEFAULT_AMBIENT_TRACK_ID/
+  );
+});
 test('Soundscape volume bar is labelled volume, not a progress control', () => {
   assert.match(uiSrc, /AMBIENT_VOLUME_LABEL/);
   assert.match(uiSrc, /id = 'ambient-volume-slider'/);

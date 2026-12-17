@@ -28,7 +28,7 @@ export async function startGuidedMeditationEphemeralMusic(ctrl) {
   ctrl.startSession?.();
   if (typeof ctrl.startSittingMusic !== 'function') return false;
   try {
-    await ctrl.startSittingMusic();
+    await ctrl.startSittingMusic({ force: true });
     return true;
   } catch {
     return false;

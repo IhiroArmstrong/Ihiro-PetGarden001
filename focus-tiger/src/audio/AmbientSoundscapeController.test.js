@@ -580,7 +580,7 @@ test('fadeOutAndStop reaches silent endSession without restoring full volume', a
   assert.equal(ctrl.getDuckRatio(), 1);
 });
 
-test('startSittingMusic recipeSoundId null matches preferred-Off default path', async () => {
+test('startSittingMusic stays silent when master switch off even if recipeSoundId null', async () => {
   const audio = createMockAudio();
   const storage = createMapStorage();
   storage.setItem(
@@ -594,8 +594,9 @@ test('startSittingMusic recipeSoundId null matches preferred-Off default path', 
   });
   const prefBefore = storage.getItem(AMBIENT_PREF_STORAGE_KEY);
   ctrl.startSession();
-  await ctrl.startSittingMusic({ recipeSoundId: null });
-  assert.equal(ctrl.getTrackId(), DEFAULT_AMBIENT_TRACK_ID);
+  const started = await ctrl.startSittingMusic({ recipeSoundId: null });
+  assert.equal(started, false);
+  assert.equal(ctrl.isAudiblePlaying(), false);
   assert.equal(storage.getItem(AMBIENT_PREF_STORAGE_KEY), prefBefore);
 });
 
@@ -618,12 +619,12 @@ test('startSittingMusic ignores legacy recipe soundId and uses ambient preferenc
   assert.equal(storage.getItem(AMBIENT_PREF_STORAGE_KEY), prefBefore);
 });
 
-test('startSittingMusic plays default when preferred is Off without persisting enabled', async () => {
+test('startSittingMusic stays silent when preferred is Off even if master switch on', async () => {
   const audio = createMockAudio();
   const storage = createMapStorage();
   storage.setItem(
     AMBIENT_PREF_STORAGE_KEY,
-    JSON.stringify({ enabled: false, trackId: AMBIENT_TRACK_OFF })
+    JSON.stringify({ enabled: true, trackId: AMBIENT_TRACK_OFF })
   );
   const ctrl = new AmbientSoundscapeController({
     audio,
@@ -632,9 +633,9 @@ test('startSittingMusic plays default when preferred is Off without persisting e
   });
   const prefBefore = storage.getItem(AMBIENT_PREF_STORAGE_KEY);
   ctrl.startSession();
-  await ctrl.startSittingMusic();
-  assert.equal(ctrl.isAudiblePlaying(), true);
-  assert.equal(ctrl.getTrackId(), DEFAULT_AMBIENT_TRACK_ID);
+  const started = await ctrl.startSittingMusic();
+  assert.equal(started, false);
+  assert.equal(ctrl.isAudiblePlaying(), false);
   assert.equal(storage.getItem(AMBIENT_PREF_STORAGE_KEY), prefBefore);
 });
 

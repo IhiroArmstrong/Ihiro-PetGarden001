@@ -1,0 +1,14 @@
+{
+  "en": {
+    "CI_EX1_MUSIC_ON_ARIA": "Turn sitting music off for this sit",
+    "CI_EX1_MUSIC_OFF_ARIA": "Turn sitting music on for this sit"
+  },
+  "zh": {
+    "CI_EX1_MUSIC_ON_ARIA": "关闭本次静坐的背景音乐",
+    "CI_EX1_MUSIC_OFF_ARIA": "打开本次静坐的背景音乐"
+  },
+  "ja": {
+    "CI_EX1_MUSIC_ON_ARIA": "この坐りの音楽をオフにする",
+    "CI_EX1_MUSIC_OFF_ARIA": "この坐りの音楽をオンにする"
+  }
+}
