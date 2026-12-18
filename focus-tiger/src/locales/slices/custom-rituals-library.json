@@ -63,7 +63,9 @@
     "CUSTOM_RITUALS_STARTER_EMOTIONAL_RESET_END": "You can return whenever you need.",
     "CUSTOM_RITUALS_STARTER_WORK_TRANSITION_TITLE": "Work transition",
     "CUSTOM_RITUALS_STARTER_WORK_TRANSITION_WELCOME": "Work is complete. You can return to yourself now.",
-    "CUSTOM_RITUALS_STARTER_WORK_TRANSITION_END": "Welcome back to yourself."
+    "CUSTOM_RITUALS_STARTER_WORK_TRANSITION_END": "Welcome back to yourself.",
+    "CUSTOM_RITUALS_LOCKED_HINT": "Available with membership. You can still view your practices.",
+    "CUSTOM_RITUALS_UNLOCK_CTA": "Open Membership"
   },
   "zh": {
     "MY_PRACTICES_MENU_LABEL": "我的练习",
@@ -129,7 +131,9 @@
     "CUSTOM_RITUALS_STARTER_EMOTIONAL_RESET_END": "需要时，随时回来。",
     "CUSTOM_RITUALS_STARTER_WORK_TRANSITION_TITLE": "工作过渡",
     "CUSTOM_RITUALS_STARTER_WORK_TRANSITION_WELCOME": "工作告一段落。你可以回到自己了。",
-    "CUSTOM_RITUALS_STARTER_WORK_TRANSITION_END": "欢迎回到自己。"
+    "CUSTOM_RITUALS_STARTER_WORK_TRANSITION_END": "欢迎回到自己。",
+    "CUSTOM_RITUALS_LOCKED_HINT": "订阅后可新建与开练。已有练习仍可查看。",
+    "CUSTOM_RITUALS_UNLOCK_CTA": "打开会员"
   },
   "ja": {
     "MY_PRACTICES_MENU_LABEL": "マイ稽古",
@@ -195,6 +199,8 @@
     "CUSTOM_RITUALS_STARTER_EMOTIONAL_RESET_END": "必要なときは、いつでも戻ってこられます。",
     "CUSTOM_RITUALS_STARTER_WORK_TRANSITION_TITLE": "仕事からの切り替え",
     "CUSTOM_RITUALS_STARTER_WORK_TRANSITION_WELCOME": "仕事は一段落。自分のところへ戻っていい。",
-    "CUSTOM_RITUALS_STARTER_WORK_TRANSITION_END": "自分のところへ、ようこそ。"
+    "CUSTOM_RITUALS_STARTER_WORK_TRANSITION_END": "自分のところへ、ようこそ。",
+    "CUSTOM_RITUALS_LOCKED_HINT": "メンバーシップで新規作成と稽古を始められます。作成済みの稽古は引き続き見られます。",
+    "CUSTOM_RITUALS_UNLOCK_CTA": "メンバーシップを開く"
   }
 }

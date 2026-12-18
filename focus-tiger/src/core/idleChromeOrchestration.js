@@ -402,6 +402,7 @@ export function decorateSecondaryLockButton(btn, item, translate) {
  * Look up proxy → handler and run chrome prep. Uses `invokeHandler`
  * (dev/test throw; production log). Does not close chrome when missing.
  * Locked ritual rows open Membership (not blocked). Static rows stay blocked.
+ * My Practices stays browseable when locked so unpaid users can still view.
  *
  * @param {string | null | undefined} proxy
  * @param {{
@@ -420,7 +421,7 @@ export function dispatchSecondaryChromeProxy(proxy, host, entryMeta = {}) {
   if (entryMeta.interactive === false) {
     return 'blocked';
   }
-  if (entryMeta.locked === true) {
+  if (entryMeta.locked === true && proxy !== 'my-practices') {
     return dispatchSecondaryChromeProxy('membership', host, {});
   }
   const spec = resolveSecondaryChromeDispatch(proxy);
@@ -864,7 +865,9 @@ export function listSecondaryChromeEntries(surface, visibility) {
     {
       proxy: 'my-practices',
       labelKey: 'MY_PRACTICES_MENU_LABEL',
-      testId: 'idle-my-practices'
+      testId: 'idle-my-practices',
+      featureKey: 'ritual.custom.access',
+      locked: !isEntitled('ritual.custom.access')
     }
   ]);
 
