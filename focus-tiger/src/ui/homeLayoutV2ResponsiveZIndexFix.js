@@ -318,7 +318,10 @@ export function homeLayoutV2ResponsiveZIndexCss() {
     body.ft-home-layout-v2:has(#custom-ritual-playback:not([hidden])) #ft-narrow-home-idle-greeting,
     body.ft-home-layout-v2:has(#email-journey-restore-panel:not([hidden])) #ft-narrow-home-ctas,
     body.ft-home-layout-v2:has(#email-journey-restore-panel:not([hidden])) #ft-narrow-home-begin-practice,
-    body.ft-home-layout-v2:has(#email-journey-restore-panel:not([hidden])) #ft-narrow-home-idle-greeting {
+    body.ft-home-layout-v2:has(#email-journey-restore-panel:not([hidden])) #ft-narrow-home-idle-greeting,
+    body.ft-home-layout-v2:has(#focus-circle-panel:not([hidden])) #ft-narrow-home-ctas,
+    body.ft-home-layout-v2:has(#focus-circle-panel:not([hidden])) #ft-narrow-home-begin-practice,
+    body.ft-home-layout-v2:has(#focus-circle-panel:not([hidden])) #ft-narrow-home-idle-greeting {
       visibility: hidden !important;
       pointer-events: none !important;
       opacity: 0 !important;
