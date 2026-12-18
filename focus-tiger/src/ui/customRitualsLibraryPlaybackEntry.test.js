@@ -18,6 +18,10 @@ test('start practice is attached on list and saved editor', () => {
   assert.match(src, /custom-rituals-editor-start/);
   assert.match(src, /onStartPractice/);
   assert.match(src, /_startFromEditor/);
+  assert.match(src, /_blockIfLocked/);
+  assert.match(idle, /hasCustomRitualAccess/);
+  assert.match(idle, /onMembership/);
+  assert.match(idle, /yin-support-membership-cta/);
   assert.match(src, /custom-rituals-list-item-\$\{ritual\.id\}/);
   assert.match(src, /custom-rituals-library-panel__list-actions/);
   assert.match(idle, /CustomRitualsLibraryPanelWithPlayback/);
