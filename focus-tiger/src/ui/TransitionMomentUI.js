@@ -90,10 +90,28 @@ export class TransitionMomentUI {
       this.close();
     });
 
+    const homeV2 = document.body?.classList?.contains('ft-home-layout-v2') === true;
     if (!document.body?.classList?.contains('ft-home-layout-v2')) {
       root.style.top = homeClearanceTopCss();
+    } else {
+      // Home v2: pin below the frosted top bar with inline !important so no
+      // earlier inline clearance (~12px) or competing rule can pull it back
+      // under the bar.
+      root.style.setProperty?.(
+        'top',
+        'calc(env(safe-area-inset-top, 0px) + var(--ft-v2-topbar-height, 48px) + var(--ft-v2-topbar-gap, 8px) + 8px)',
+        'important'
+      );
     }
-    this.mountRoot.appendChild(root);
+    // Home v2: #ui-overlay (z 10) is a stacking context below the v2 top bar
+    // (z 14) and the phone top bar (z 32). Mount the whisper on <body> so it
+    // paints above the frosted bar instead of being blurred behind it.
+    const mount =
+      homeV2 && document.body && typeof document.body.appendChild === 'function'
+        ? document.body
+        : this.mountRoot;
+    if (homeV2 && mount !== this.mountRoot) root.dataset.ftV2BodyMounted = '1';
+    mount.appendChild(root);
     this.root = root;
     this._open = true;
     this._activeQuoteId = entry.id;
@@ -194,6 +212,21 @@ export class TransitionMomentUI {
       body.ft-home-layout-v2 .transition-moment-whisper {
         top: calc(env(safe-area-inset-top, 0px) + var(--ft-v2-topbar-height, 48px) + 12px);
         max-width: min(312px, calc(100vw - 32px));
+      }
+      /* TD-03 SC-07: body-mounted whisper on Home v2 — fixed, below the top bar
+         (incl. the two-row expanded phone bar), above the frosted top bar. */
+      body.ft-home-layout-v2 .transition-moment-whisper[data-ft-v2-body-mounted='1'] {
+        position: fixed;
+        top: calc(
+          env(safe-area-inset-top, 0px) + var(--ft-v2-topbar-height, 48px) +
+            var(--ft-v2-topbar-gap, 8px) + 8px
+        ) !important;
+        z-index: ${Z.NARROW_REMINDER};
+      }
+      body.ft-home-layout-v2.ft-home-v2-topbar-expanded .transition-moment-whisper[data-ft-v2-body-mounted='1'] {
+        top: calc(
+          env(safe-area-inset-top, 0px) + var(--ft-v2-topbar-height, 48px) + 48px
+        ) !important;
       }
     `;
     document.head.appendChild(style);
