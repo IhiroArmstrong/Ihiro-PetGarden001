@@ -20,9 +20,9 @@
 - 5 个文件统一把双前缀写法改为单条合法独立声明 `${GLASS_BLUR_CSS};`。
 - `HealthShortcutLogPreferenceUI` / `MindflowNebulaPreferenceUI`：面板底面改为既有令牌 `GLASS_FILL_STRONG`（0.78）；勾选行改为水平对齐（`flex-direction: row; align-items: flex-start; gap: 10px`），用 `__copy` 容器包裹主标签与说明，复选框 `margin-top: 2px; flex: 0 0 auto`；根层升至 `Z.GLASS_CARD`（零裸数字字面量）；补充 `box-sizing: border-box`、`max-height: calc(100dvh - 112px - safe-area)`、`overflow-y: auto`，并在 `max-width: 600px` 下水平居中。
 
-## 已知遗留
+## 遗留与处理记录
 
-- 既有单测 `focus-tiger/src/ui/HealthShortcutLogPreferenceUI.test.js` 的「uses panel z-index layer」断言锁定 `z-index: ${Z.PANEL}`；本刀按要求把根层升到 `Z.GLASS_CARD`，该用例因此失败。该测试文件不在本刀允许改动的 7 个文件内，未修改，需另行同步断言。
+- 既有单测 `focus-tiger/src/ui/HealthShortcutLogPreferenceUI.test.js` 的「uses panel z-index layer」原断言锁定 `z-index: ${Z.PANEL}`；本刀按要求把根层升到 `Z.GLASS_CARD`。经批准（方案 A）已将该断言同步更新为 `z-index: ${Z.GLASS_CARD}`，相关既有单测全部通过。
 - `CoPracticeContractPanelUI` 在 `/?product=1` 中经 Preferences 菜单打开时以内嵌形式（`data-pref-sheet-embed="1"`）显示在偏好页里，`preferenceSheetEmbed.js` 对其强制 `backdrop-filter: none !important`，所以内嵌状态下计算值为 `none` 属设计如此；其样式表规则已展开为合法的 `backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)`。
 
 ## 验证记录
