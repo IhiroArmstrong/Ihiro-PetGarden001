@@ -231,6 +231,9 @@ export class EmotionController {
     /** @type {ReturnType<typeof setTimeout> | null} */
     this._milestoneHoldTimer = null;
     this._milestoneHoldToken = 0;
+    /** @type {ReturnType<typeof setTimeout> | null} */
+    this._fallbackOneShotTimer = null;
+    this._playGeneration = 0;
     this._runtimeGlowSuppressed = false;
     /** T38 · Confide panel open → listening idle timing until close. */
     this._confideListeningActive = false;
@@ -407,9 +410,9 @@ export class EmotionController {
           console.warn(
             '[EmotionController] celebrating: spritePlayer 未接入，仅 3D 垫底；稍后回归 idle'
           );
-          window.setTimeout(() => {
+          this._scheduleFallbackOneShot(4000, () => {
             this._finishOneShot(options, sequenceName);
-          }, 4000);
+          });
           return;
         }
 
@@ -716,9 +719,9 @@ export class EmotionController {
           console.warn(
             '[EmotionController] dormantWake: spritePlayer 未接入，回落 idle'
           );
-          window.setTimeout(() => {
+          this._scheduleFallbackOneShot(2800, () => {
             this._finishOneShot(options, 'dormantWake');
-          }, 2800);
+          });
           return;
         }
 
@@ -1113,6 +1116,38 @@ export class EmotionController {
     }
   }
 
+  _scheduleFallbackOneShot(delayMs, callback) {
+    this._cancelFallbackOneShot();
+    const gen = this._playGeneration;
+    const setTimer =
+      typeof window !== 'undefined' && typeof window.setTimeout === 'function'
+        ? window.setTimeout.bind(window)
+        : globalThis.setTimeout.bind(globalThis);
+    this._fallbackOneShotTimer = setTimer(() => {
+      this._fallbackOneShotTimer = null;
+      if (gen !== this._playGeneration) return;
+      callback();
+    }, delayMs);
+  }
+
+  _cancelFallbackOneShot() {
+    if (this._fallbackOneShotTimer !== null) {
+      const clearTimer =
+        typeof window !== 'undefined' &&
+        typeof window.clearTimeout === 'function'
+          ? window.clearTimeout.bind(window)
+          : globalThis.clearTimeout.bind(globalThis);
+      clearTimer(this._fallbackOneShotTimer);
+      this._fallbackOneShotTimer = null;
+    }
+  }
+
+  dispose() {
+    this._playGeneration += 1;
+    this._cancelMilestoneHold();
+    this._cancelFallbackOneShot();
+  }
+
   /**
    * 一次性序列收尾：正式路径回落 idle；调试 holdPose 时定格末帧、不硬切默认闭目。
    * 默认 CapCut 式叠代溶解（见 CAPCUT_DISSOLVE_MS）；硬切传 `0`
@@ -1163,6 +1198,21 @@ export class EmotionController {
     if (key !== 'milestoneGlow') {
       this._cancelMilestoneHold();
     }
+    // 叠加层开关及非模态提醒不抢占「当前基底情绪」记录
+    const updatesCurrentKey =
+      key !== 'breathing' &&
+      key !== 'rotation' &&
+      key !== 'hover' &&
+      key !== 'eyeTracking' &&
+      key !== 'mindfulAcknowledge' &&
+      key !== 'stretchReminder' &&
+      key !== 'incenseComplete';
+    if (updatesCurrentKey) {
+      this._cancelFallbackOneShot();
+    }
+    const gen = updatesCurrentKey
+      ? ++this._playGeneration
+      : this._playGeneration;
     if (BAKED_EFFECT_EMOTIONS.has(key)) {
       this._runtimeGlowSuppressed = true;
     } else if (!RUNTIME_GLOW_NEUTRAL_KEYS.has(key)) {
@@ -1181,16 +1231,7 @@ export class EmotionController {
       : options;
 
     impl(playOptions);
-    // 叠加层开关及非模态提醒不抢占「当前基底情绪」记录
-    if (
-      key !== 'breathing' &&
-      key !== 'rotation' &&
-      key !== 'hover' &&
-      key !== 'eyeTracking' &&
-      key !== 'mindfulAcknowledge' &&
-      key !== 'stretchReminder' &&
-      key !== 'incenseComplete'
-    ) {
+    if (updatesCurrentKey && this._playGeneration === gen) {
       this._currentEmotionKey = key;
     }
     return true;
