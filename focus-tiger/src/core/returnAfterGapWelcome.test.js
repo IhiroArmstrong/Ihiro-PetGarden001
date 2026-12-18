@@ -56,6 +56,8 @@ test('evaluateReturnAfterGapWelcome shows once per visit day', () => {
   assert.equal(first.messageKey, RETURN_AFTER_GAP_WELCOME_MESSAGE_KEY);
   assert.equal(first.visitKey, today);
 
+  assert.equal(storage.has(RETURN_AFTER_GAP_WELCOME_SHOWN_STORAGE_KEY), false);
+
   markReturnAfterGapWelcomeShown(storageLike, first.visitKey);
 
   const second = evaluateReturnAfterGapWelcome({

@@ -16,7 +16,8 @@ import {
   getReminderPreference,
   resolveReminderPreferencePanelNotes,
   setReminderPreference,
-  noteInAppReminderBannerDisplayed
+  noteInAppReminderBannerDisplayed,
+  shouldNoteInAppReminderBannerDisplayed
 } from './reminderPreference.js';
 import {
   RETURN_AFTER_GAP_WELCOME_MESSAGE_KEY,
@@ -182,6 +183,45 @@ test('noteInAppReminderBannerDisplayed marks visitKey once for return welcome', 
     storage
   );
   assert.equal(storage.getItem(RETURN_AFTER_GAP_WELCOME_SHOWN_STORAGE_KEY), visitKey);
+});
+
+test('shouldNoteInAppReminderBannerDisplayed skips covered or unpainted banner', () => {
+  const banner = {
+    hidden: false,
+    classList: { contains: (name) => name === 'is-visible' }
+  };
+  assert.equal(shouldNoteInAppReminderBannerDisplayed(banner, {
+    querySelector: () => null
+  }), true);
+  assert.equal(shouldNoteInAppReminderBannerDisplayed(banner, {
+    querySelector: () => ({
+      hidden: false,
+      classList: { contains: (name) => name === 'is-visible' }
+    })
+  }), false);
+  assert.equal(
+    shouldNoteInAppReminderBannerDisplayed(
+      { hidden: true, classList: { contains: () => true } },
+      { querySelector: () => null }
+    ),
+    false
+  );
+});
+
+test('noteInAppReminderBannerDisplayed does not write when caller skips commit', () => {
+  const storage = createStorage();
+  const banner = {
+    hidden: false,
+    classList: { contains: (name) => name === 'is-visible' }
+  };
+  const coveringDoc = {
+    querySelector: () => ({
+      hidden: false,
+      classList: { contains: (name) => name === 'is-visible' }
+    })
+  };
+  assert.equal(shouldNoteInAppReminderBannerDisplayed(banner, coveringDoc), false);
+  assert.equal(storage.getItem(RETURN_AFTER_GAP_WELCOME_SHOWN_STORAGE_KEY), null);
 });
 
 test('noteInAppReminderBannerDisplayed ignores gentle reminder key', () => {

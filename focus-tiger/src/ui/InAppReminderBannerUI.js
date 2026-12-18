@@ -11,7 +11,8 @@
 import { t, onLocaleChange } from '../locales/i18n.js';
 import {
   REMINDER_GENTLE_WAITING_MESSAGE_KEY,
-  noteInAppReminderBannerDisplayed
+  noteInAppReminderBannerDisplayed,
+  shouldNoteInAppReminderBannerDisplayed
 } from '../core/reminderPreference.js';
 import { Z } from './zIndexLayers.js';
 
@@ -79,6 +80,10 @@ export class InAppReminderBannerUI {
     this._visible = true;
     requestAnimationFrame(() => {
       this.element.classList.add('is-visible');
+      if (!shouldNoteInAppReminderBannerDisplayed(this.element)) {
+        this.hide({ silent: true });
+        return;
+      }
       if (!wasVisible) {
         noteInAppReminderBannerDisplayed(null, this._messageKey);
       }

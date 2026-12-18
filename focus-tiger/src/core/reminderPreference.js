@@ -75,6 +75,62 @@ function readReturnWelcomePracticeDateKeys() {
 }
 
 /**
+ * Visible Practice Study invite covers the reminder strip (wide or narrow).
+ * Narrow CSS also hides the strip; still treat as covering so `shown` is not written.
+ *
+ * @param {Document | null | undefined} [doc]
+ * @returns {boolean}
+ */
+export function isPracticeStudyFirstSitInviteCoveringReminder(
+  doc = globalThis.document
+) {
+  try {
+    const el = doc?.querySelector?.('#practice-study-first-sit-invite');
+    if (!el || el.hidden) return false;
+    return el.classList?.contains('is-visible') === true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Banner is actually on screen (not `hidden`, not CSS `visibility:hidden` overlay hide).
+ * Do not use computed opacity — fade-in starts at 0.
+ *
+ * @param {Element | null | undefined} el
+ * @returns {boolean}
+ */
+export function isInAppReminderBannerPaintedVisible(el) {
+  if (!el || el.hidden) return false;
+  if (!el.classList?.contains('is-visible')) return false;
+  try {
+    const style = el.ownerDocument?.defaultView?.getComputedStyle?.(el);
+    if (style && (style.visibility === 'hidden' || style.display === 'none')) {
+      return false;
+    }
+  } catch {
+    // jsdom / no computed style: class + hidden are enough
+  }
+  return true;
+}
+
+/**
+ * Write `shown` only after the return-welcome strip is truly visible and uncovered.
+ *
+ * @param {Element | null | undefined} el
+ * @param {Document | null | undefined} [doc]
+ * @returns {boolean}
+ */
+export function shouldNoteInAppReminderBannerDisplayed(
+  el,
+  doc = globalThis.document
+) {
+  if (!isInAppReminderBannerPaintedVisible(el)) return false;
+  if (isPracticeStudyFirstSitInviteCoveringReminder(doc)) return false;
+  return true;
+}
+
+/**
  * @param {InAppReminderBannerCandidate} candidate
  * @param {string | null | undefined} shownMessageKey
  * @param {Storage | null} [storage]

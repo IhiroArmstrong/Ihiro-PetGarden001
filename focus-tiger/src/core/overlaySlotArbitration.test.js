@@ -6,6 +6,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { STATES } from './StateManager.js';
+import {
+  COLD_START_GOAL_OPTIONS_SEEN_KEY,
+  COLD_START_GOAL_SEEN_KEY
+} from './coldStartGoalGate.js';
 import { computePostSessionOverlayActive } from './SessionUiGate.js';
 import { isReminderBusySession } from './InAppReminderBannerController.js';
 import { isHonestyPhaseBusy, isHonestyUiBusy } from './sessionChromeSync.js';
@@ -373,22 +377,117 @@ describe('target matrix (C1–C6 · PR-2 contract)', () => {
   it('reminder target blocks cold start deck, practice study invite, welcome sequence', () => {
     assert.equal(
       deriveReminderBusySessionTarget(
-        buildOverlaySnapshot({ coldStartGoalOpen: true })
+        buildOverlaySnapshot({
+          coldStartGoalOpen: true,
+          practiceStudyFirstSitInviteImminent: false
+        })
       ),
       true
     );
     assert.equal(
       deriveReminderBusySessionTarget(
-        buildOverlaySnapshot({ practiceStudyFirstSitInviteOpen: true })
+        buildOverlaySnapshot({
+          practiceStudyFirstSitInviteOpen: true,
+          practiceStudyFirstSitInviteImminent: false
+        })
       ),
       true
     );
     assert.equal(
       deriveReminderBusySessionTarget(
-        buildOverlaySnapshot({ welcomeSequencePlaying: true })
+        buildOverlaySnapshot({
+          welcomeSequencePlaying: true,
+          practiceStudyFirstSitInviteImminent: false
+        })
       ),
       true
     );
+  });
+
+  it('reminder target is not busy when optsSeen=1 but direction banner is not open', () => {
+    const prev = globalThis.localStorage;
+    const store = new Map([
+      [COLD_START_GOAL_SEEN_KEY, '1'],
+      [COLD_START_GOAL_OPTIONS_SEEN_KEY, '1']
+    ]);
+    globalThis.localStorage = {
+      getItem: (k) => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, v)
+    };
+    try {
+      const snapshot = buildOverlaySnapshot({
+        sessionState: STATES.IDLE,
+        practiceStudyFirstSitInviteImminent: false
+      });
+      assert.equal(deriveReminderBusySessionTarget(snapshot), false);
+    } finally {
+      globalThis.localStorage = prev;
+    }
+  });
+
+  it('reminder target is busy only when direction-update banner is actually open', () => {
+    assert.equal(
+      deriveReminderBusySessionTarget(
+        buildOverlaySnapshot({
+          todayDirectionOptionsBannerOpen: true,
+          practiceStudyFirstSitInviteImminent: false
+        })
+      ),
+      true
+    );
+  });
+
+  it('reminder target is busy when practice study invite is imminent', () => {
+    assert.equal(
+      deriveReminderBusySessionTarget(
+        buildOverlaySnapshot({ practiceStudyFirstSitInviteImminent: true })
+      ),
+      true
+    );
+  });
+
+  it('reminder target reads a live visible practice-study invite as busy', () => {
+    const prevDoc = globalThis.document;
+    globalThis.document = {
+      getElementById: (id) =>
+        id === 'practice-study-first-sit-invite'
+          ? {
+              hidden: false,
+              classList: { contains: (name) => name === 'is-visible' }
+            }
+          : null
+    };
+    try {
+      const snapshot = buildOverlaySnapshot({
+        sessionState: STATES.IDLE,
+        practiceStudyFirstSitInviteImminent: false
+      });
+      assert.equal(deriveReminderBusySessionTarget(snapshot), true);
+    } finally {
+      globalThis.document = prevDoc;
+    }
+  });
+
+  it('reminder target reads a live visible direction-update bar as busy', () => {
+    const prevDoc = globalThis.document;
+    globalThis.document = {
+      getElementById: (id) =>
+        id === 'today-direction-options-banner'
+          ? {
+              hidden: false,
+              classList: { contains: (name) => name === 'is-visible' }
+            }
+          : null
+    };
+    try {
+      const snapshot = buildOverlaySnapshot({
+        sessionState: STATES.IDLE,
+        practiceStudyFirstSitInviteImminent: false
+      });
+      assert.equal(deriveReminderBusySessionTarget(snapshot), true);
+    } finally {
+      globalThis.document = prevDoc;
+    }
   });
 
   it('reminder target blocks ritual flow, duration picker, flower welcome', () => {
