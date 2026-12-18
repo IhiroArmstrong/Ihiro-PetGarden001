@@ -235,14 +235,22 @@ export class CustomRitualsLibraryPanelUI {
 
     this.listView.append(this.listEl, this.emptyEl, this.newBtn);
 
-    this.root.append(
-      this.titleEl,
-      this.errorEl,
-      this.unlockBtn,
-      this.listView,
-      this.editorView,
-      this.closeBtn
-    );
+    this.headerEl = document.createElement('div');
+    this.headerEl.className = 'custom-rituals-library-panel__header';
+    this.headerEl.dataset.testid = 'custom-rituals-library-header';
+    this.headerEl.append(this.titleEl, this.errorEl, this.unlockBtn);
+
+    this.bodyEl = document.createElement('div');
+    this.bodyEl.className = 'custom-rituals-library-panel__body';
+    this.bodyEl.dataset.testid = 'custom-rituals-library-body';
+    this.bodyEl.append(this.listView, this.editorView);
+
+    this.footerEl = document.createElement('div');
+    this.footerEl.className = 'custom-rituals-library-panel__footer';
+    this.footerEl.dataset.testid = 'custom-rituals-library-footer';
+    this.footerEl.append(this.closeBtn);
+
+    this.root.append(this.headerEl, this.bodyEl, this.footerEl);
     mountRoot.appendChild(this.root);
 
     this._injectStyles();
@@ -307,7 +315,21 @@ export class CustomRitualsLibraryPanelUI {
     this.errorEl.textContent = t('CUSTOM_RITUALS_LOCKED_HINT');
     this.unlockBtn.hidden = false;
     this.unlockBtn.textContent = t('CUSTOM_RITUALS_UNLOCK_CTA');
+    this._revealLockedMembershipFeedback();
     return true;
+  }
+
+  /** Scroll list/editor back and surface membership hint after a locked action. */
+  _revealLockedMembershipFeedback() {
+    if (this.bodyEl) this.bodyEl.scrollTop = 0;
+    this.root.scrollTop = 0;
+    this.errorEl.scrollIntoView({ block: 'nearest' });
+    this.unlockBtn.scrollIntoView({ block: 'nearest' });
+    try {
+      this.unlockBtn.focus({ preventScroll: true });
+    } catch {
+      this.unlockBtn.focus();
+    }
   }
 
   _clearError() {
@@ -776,8 +798,8 @@ export class CustomRitualsLibraryPanelUI {
         transform: translate(-50%, -50%);
         width: min(420px, calc(100vw - 40px));
         max-height: min(88vh, 640px);
-        overflow: auto;
-        padding: 20px 18px 16px;
+        overflow: hidden;
+        padding: 20px 18px 14px;
         border-radius: ${GLASS_RADIUS};
         border: ${GLASS_BORDER};
         background: ${GLASS_FILL};
@@ -794,6 +816,22 @@ export class CustomRitualsLibraryPanelUI {
       .custom-rituals-library-panel.is-visible {
         opacity: 1;
         pointer-events: auto;
+      }
+      .custom-rituals-library-panel__header,
+      .custom-rituals-library-panel__footer {
+        flex-shrink: 0;
+      }
+      .custom-rituals-library-panel__body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .custom-rituals-library-panel__footer {
+        padding-top: 6px;
       }
       .custom-rituals-library-panel__title {
         margin: 0;
