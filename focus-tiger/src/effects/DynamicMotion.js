@@ -91,6 +91,7 @@ export class DynamicMotion {
    * @param {number} dt 帧间隔（秒）
    */
   update(dt) {
+    if (!Number.isFinite(dt) || dt < 0) return;
     this._elapsedSec += dt;
 
     if (this._rotationEnabled) {
