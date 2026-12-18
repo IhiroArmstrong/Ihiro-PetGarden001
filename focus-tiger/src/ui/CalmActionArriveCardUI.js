@@ -171,6 +171,12 @@ export class CalmActionArriveCardUI {
         opacity: 1;
         transform: translate(-50%, 0);
       }
+      body.ft-home-layout-v2.ft-home-v2-phone:has(#${ROOT_ID}) #ui-overlay {
+        z-index: ${Z.OVERLAY_DIM};
+      }
+      body.ft-home-layout-v2.ft-home-v2-phone .calm-action-arrive-card {
+        bottom: max(292px, calc(env(safe-area-inset-bottom, 0px) + 276px));
+      }
     `;
     document.head.appendChild(style);
   }

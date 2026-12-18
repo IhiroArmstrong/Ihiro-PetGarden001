@@ -101,7 +101,9 @@ export class WorkEndInviteUI {
 
     actions.append(yes, no);
     root.appendChild(actions);
-    root.style.top = homeClearanceTopCss();
+    if (!document.body?.classList?.contains('ft-home-layout-v2')) {
+      root.style.top = homeClearanceTopCss();
+    }
 
     this.container.appendChild(root);
     this.root = root;
@@ -225,6 +227,12 @@ export class WorkEndInviteUI {
       }
       .work-end-invite__yes {
         font-weight: 600;
+      }
+      body.ft-home-layout-v2:has(#${ROOT_ID}) #ui-overlay {
+        z-index: ${Z.OVERLAY_DIM};
+      }
+      body.ft-home-layout-v2 .work-end-invite {
+        top: calc(env(safe-area-inset-top, 0px) + var(--ft-v2-topbar-height, 48px) + 12px);
       }
     `;
     document.head.appendChild(style);
