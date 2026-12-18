@@ -159,8 +159,7 @@ export class CoPracticeContractPanelUI {
         border: ${GLASS_BORDER};
         border-radius: ${GLASS_RADIUS};
         box-shadow: ${GLASS_SHADOW};
-        backdrop-filter: ${GLASS_BLUR_CSS};
-        -webkit-backdrop-filter: ${GLASS_BLUR_CSS};
+        ${GLASS_BLUR_CSS};
         color: var(--ft-text, #3d2b1f);
       }
       .co-practice-contract-panel__title {
