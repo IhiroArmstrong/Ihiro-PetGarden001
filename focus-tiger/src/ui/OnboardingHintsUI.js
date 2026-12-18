@@ -3236,7 +3236,21 @@ export class OnboardingHintsUI {
       tipRects,
       { vw, vh, gap: 12 }
     );
-    card.style.left = `${Math.round(resolved.left)}px`;
+    let purposeLeft = resolved.left;
+    /* Wave 7-C: on the v2 tablet band (480-899px) the ? card is anchored to the
+       parked help button and its 320px width ran into the right rail. Keep it left
+       of the right column; phone and desktop placement unchanged. */
+    if (document.body?.classList?.contains?.('ft-home-v2-tablet')) {
+      const rightRail = document.getElementById('ft-home-v2-right');
+      const rr = rightRail?.getBoundingClientRect?.();
+      if (rr && rr.width > 0) {
+        const maxRight = rr.left - 8;
+        if (purposeLeft + cr.width > maxRight) {
+          purposeLeft = Math.max(12, maxRight - cr.width);
+        }
+      }
+    }
+    card.style.left = `${Math.round(purposeLeft)}px`;
     card.style.top = `${Math.round(resolved.top)}px`;
   }
 
