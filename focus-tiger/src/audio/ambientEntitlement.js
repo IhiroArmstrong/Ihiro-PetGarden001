@@ -83,10 +83,18 @@ export function isAmbientDeepBuiltInTrack(trackId, builtInTracks) {
  * @param {Iterable<{ id: string }>} [opts.builtInTracks]
  * @returns {boolean}
  */
+function safeDefaultStorage() {
+  try {
+    return typeof globalThis !== 'undefined' ? globalThis.localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
 export function canPlayAmbientTrack(
   trackId,
   {
-    storage = typeof globalThis !== 'undefined' ? globalThis.localStorage : null,
+    storage = safeDefaultStorage(),
     isEntitledFn = isEntitled,
     builtInTracks
   } = {}
@@ -124,7 +132,7 @@ export function resolvePlayableAmbientTrackId(trackId, opts = {}) {
  * @returns {{ id: string, src: string, labelKey: string, locked: boolean }[]}
  */
 export function listAmbientBuiltInTracksForPanel({
-  storage = typeof globalThis !== 'undefined' ? globalThis.localStorage : null,
+  storage = safeDefaultStorage(),
   isEntitledFn = isEntitled,
   tracks = []
 } = {}) {

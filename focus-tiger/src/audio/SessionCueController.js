@@ -71,9 +71,17 @@ function assignSrc(el, src) {
  *   fadeMs?: number
  * }} [options]
  */
+function safeDefaultStorage() {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
 export class SessionCueController {
   constructor({
-    storage = typeof localStorage !== 'undefined' ? localStorage : null,
+    storage = safeDefaultStorage(),
     startAudio = null,
     intervalAudio = null,
     endAudio = null,
@@ -102,6 +110,8 @@ export class SessionCueController {
       endAudio ||
       (typeof document !== 'undefined' ? this._createEl() : null);
     this._playEpoch = 0;
+    /** @type {(() => void) | null} */
+    this._activeCleanup = null;
     /** @type {boolean} */
     this._intervalActive = false;
     /** @type {number} */
@@ -361,6 +371,7 @@ export class SessionCueController {
     if (!el) {
       return false;
     }
+    this._activeCleanup?.();
     this._playEpoch += 1;
     const epoch = this._playEpoch;
     const live = this._resolveCueVolume(ambient);
@@ -376,31 +387,49 @@ export class SessionCueController {
     } catch {
       /* ignore */
     }
-    el.currentTime = 0;
+    try {
+      el.currentTime = 0;
+    } catch {
+      /* ignore */
+    }
 
-    const finish = () => {
-      if (epoch !== this._playEpoch) return;
+    let settled = false;
+    const detach = () => {
       el.removeEventListener('ended', finish);
       el.removeEventListener('error', finish);
+      if (this._activeCleanup === detach) {
+        this._activeCleanup = null;
+      }
+    };
+    const finish = () => {
+      detach();
+      if (settled || epoch !== this._playEpoch) return;
+      settled = true;
       if ((mode === 'start' || mode === 'interval') && audible) {
         ambient?.unduck?.({ fadeMs: this._fadeMs, delayMs: 0 });
       }
       onCueEnded?.();
     };
+    this._activeCleanup = detach;
     el.addEventListener('ended', finish);
     el.addEventListener('error', finish);
 
-    const playResult = el.play();
-    if (playResult && typeof playResult.then === 'function') {
-      playResult.catch(() => {
-        finish();
-      });
+    try {
+      const playResult = el.play();
+      if (playResult && typeof playResult.then === 'function') {
+        playResult.catch(() => {
+          finish();
+        });
+      }
+    } catch {
+      finish();
     }
     return true;
   }
 
   /** Invalidate in-flight cue callbacks (e.g. early Rise). */
   cancelPending() {
+    this._activeCleanup?.();
     this._playEpoch += 1;
     for (const el of [this._start, this._interval, this._end]) {
       if (!el) continue;
