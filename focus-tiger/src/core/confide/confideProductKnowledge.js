@@ -12,6 +12,7 @@
 import catalog from './productKnowledgeCatalog.json' with { type: 'json' };
 import {
   isYinRetrievableCatalogEntry,
+  listHelpCenterVisibleCatalogEntries,
   listYinRetrievableCatalogEntries
 } from './productKnowledgeCatalogGate.js';
 import { CONFIDE_ROUTE } from './confideRoutes.js';
@@ -83,6 +84,14 @@ export function isConfideKbRetrievalEnabled(env) {
  */
 export function listRetrievableProductKnowledgeEntries() {
   return listYinRetrievableCatalogEntries(catalog);
+}
+
+/**
+ * Help Center ask-box only — indexes helpCenterVisible rows (includes help-only).
+ * @returns {readonly object[]}
+ */
+export function listHelpCenterVisibleProductKnowledgeEntries() {
+  return listHelpCenterVisibleCatalogEntries(catalog);
 }
 
 /**
@@ -209,6 +218,35 @@ export function scoreProductKnowledgeEntries(text, entries = listRetrievableProd
   const scored = [];
   for (const entry of entries) {
     if (!entry || entry.yinMayRetrieve === false) continue;
+    let score = 0;
+    for (const kw of entry.keywords || []) {
+      if (confideObjectKeywordMatchesPrepared(prepared, kw)) score += 1;
+    }
+    if (score > 0) {
+      scored.push({ id: entry.id, score, shortAnswerEn: entry.shortAnswerEn });
+    }
+  }
+  scored.sort((a, b) => b.score - a.score);
+  return scored;
+}
+
+/**
+ * Keyword scoring for Help Center ask retrieval (not Confide).
+ * @param {string} text
+ * @param {readonly object[]} [entries]
+ * @returns {{ id: string, score: number, shortAnswerEn: string }[]}
+ */
+export function scoreHelpCenterVisibleEntries(
+  text,
+  entries = listHelpCenterVisibleProductKnowledgeEntries()
+) {
+  const raw = normalizeConfideIntentText(text);
+  if (!raw || !Array.isArray(entries)) return [];
+  const prepared = prepareConfideObjectHaystack(raw);
+  /** @type {{ id: string, score: number, shortAnswerEn: string }[]} */
+  const scored = [];
+  for (const entry of entries) {
+    if (!entry || entry.helpCenterVisible !== true) continue;
     let score = 0;
     for (const kw of entry.keywords || []) {
       if (confideObjectKeywordMatchesPrepared(prepared, kw)) score += 1;
