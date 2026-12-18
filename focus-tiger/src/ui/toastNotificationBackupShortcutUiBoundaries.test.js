@@ -221,7 +221,9 @@ async function runBoundaries() {
     return host.hidden;
   });
   // TigerReflectionMoment.open may still throw later in _mountBrandTaglineIfNeeded
-  // (whitelist-external localStorage read); assert the health shortcut host got mounted.
+  // (whitelist-external localStorage read) on this branch alone; once develop's
+  // safeDefaultLocalStorage() guard (ee15c0a07) is merged in, open() no longer
+  // throws. Either way assert the health shortcut host got mounted.
   await run('reflectionHealthHost', async () => {
     const ui = new TigerReflectionMoment(document.body, {});
     let err = null;
@@ -241,14 +243,18 @@ async function runBoundaries() {
 test('blocked localStorage: favorite heart, continue slot and reflection health shortcut degrade without SecurityError', async () => {
   installDom();
   blockStorage();
-  assert.deepEqual(await runBoundaries(), {
+  const { reflectionHealthHost, ...blocked } = await runBoundaries();
+  assert.deepEqual(blocked, {
     heartNull: 'ok:1',
     heartDefault: 'ok:1',
     continueSlot: 'ok:true',
     healthMount: 'ok:true',
-    healthSync: 'ok:true',
-    reflectionHealthHost: 'ok:true(later:SecurityError)'
+    healthSync: 'ok:true'
   });
+  assert.ok(
+    ['ok:true', 'ok:true(later:SecurityError)'].includes(reflectionHealthHost),
+    `reflection health shortcut host must mount under blocked storage, got ${reflectionHealthHost}`
+  );
 });
 
 test('normal storage: favorite heart, continue slot and reflection health shortcut still mount', async () => {
