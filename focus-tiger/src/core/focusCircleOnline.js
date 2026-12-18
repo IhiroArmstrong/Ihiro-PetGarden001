@@ -21,6 +21,18 @@ import {
   writeFocusCircleMembership
 } from './focusCircleMembership.js';
 
+/**
+ * Default localStorage, or null when access is blocked (SecurityError) — never throws.
+ * @returns {Storage | null}
+ */
+function safeDefaultLocalStorage() {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export const FOCUS_CIRCLE_ONLINE_START_DELAY_MS = 4_000;
 export const FOCUS_CIRCLE_ONLINE_INTERVAL_MS = 15_000;
 
@@ -36,7 +48,7 @@ export const FOCUS_CIRCLE_ONLINE_INTERVAL_MS = 15_000;
  * @param {EventTarget} [opts.target]
  */
 export function startFocusCircleOnlinePresence(opts = {}) {
-  const storage = opts.storage ?? globalThis.localStorage;
+  const storage = opts.storage ?? safeDefaultLocalStorage();
   const postCircle = opts.postCircle ?? postFocusCircle;
   const startDelayMs = opts.startDelayMs ?? FOCUS_CIRCLE_ONLINE_START_DELAY_MS;
   const intervalMs = opts.intervalMs ?? FOCUS_CIRCLE_ONLINE_INTERVAL_MS;
@@ -54,15 +66,32 @@ export function startFocusCircleOnlinePresence(opts = {}) {
     const membership = readFocusCircleMembership(storage);
     if (!membership) return;
     if (action === 'online_heartbeat' && isHidden()) return;
-    const result = await postCircle({
-      action,
-      circleId: membership.circleId,
-      memberId: membership.memberId,
-      search: opts.search
-    });
+    let result;
+    try {
+      result = await postCircle({
+        action,
+        circleId: membership.circleId,
+        memberId: membership.memberId,
+        search: opts.search
+      });
+    } catch {
+      // Injected / unexpected rejection must not surface as an unhandled rejection.
+      return;
+    }
+    if (stopped) return;
     if (action !== 'online_heartbeat' || !result?.ok || !result.membership) return;
+    // The user may have left or switched circles while the heartbeat was in flight;
+    // never resurrect or overwrite a membership that is no longer the one we beat for.
+    const current = readFocusCircleMembership(storage);
+    if (
+      !current ||
+      current.circleId !== membership.circleId ||
+      current.memberId !== membership.memberId
+    ) {
+      return;
+    }
     writeFocusCircleMembership(storage, {
-      ...membership,
+      ...current,
       memberCount: result.membership.memberCount
     });
   };
