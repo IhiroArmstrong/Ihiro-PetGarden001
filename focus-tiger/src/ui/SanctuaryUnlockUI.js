@@ -628,6 +628,17 @@ export class SanctuaryUnlockUI {
         opacity: 0.55;
         cursor: default;
       }
+      /* The glass-card deck writes an inline z-index (GLASS_CARD 18 /
+         GLASS_CARD_FRONT 19) on #yin-sanctuary-card, which beats the
+         stylesheet's SANCTUARY_CARD 27. Its own backdrop
+         (#yin-sanctuary-backdrop) is SUPPORT_MODAL 26 with blur(8px), so the
+         card painted underneath and its text was blurred / unreadable on
+         every viewport. Restore the registered SANCTUARY_CARD tier so the
+         card sits above its backdrop. !important is required to beat the
+         inline value. */
+      #yin-sanctuary-card.yin-sanctuary {
+        z-index: ${Z.SANCTUARY_CARD} !important;
+      }
     `;
     document.head.appendChild(style);
   }
