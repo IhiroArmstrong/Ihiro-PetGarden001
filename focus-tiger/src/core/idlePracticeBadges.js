@@ -30,8 +30,16 @@ import {
  * @param {() => Date} [opts.now]
  * @returns {boolean}
  */
+function safeDefaultLocalStorage() {
+  try {
+    return typeof globalThis !== 'undefined' ? globalThis.localStorage ?? null : null;
+  } catch {
+    return null;
+  }
+}
+
 export function isPrestigiousBadgeEntitled({
-  storage = typeof globalThis !== 'undefined' ? globalThis.localStorage : null,
+  storage = safeDefaultLocalStorage(),
   now = () => new Date()
 } = {}) {
   const state = getEntitlementState({ storage, now });

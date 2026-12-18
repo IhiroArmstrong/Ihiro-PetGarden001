@@ -27,6 +27,16 @@ export const INPUT_RHYTHM_FORBIDDEN_KEY =
  *   error: string | null
  * } | null}
  */
+function finiteNumber(value) {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function finiteNonNegInt(value) {
+  const n = Number(value);
+  return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
+}
+
 export function sanitizeInputRhythmLine(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   for (const key of Object.keys(raw)) {
@@ -38,7 +48,7 @@ export function sanitizeInputRhythmLine(raw) {
   if (!ok) {
     return {
       ok: false,
-      t: Number(raw.t) || 0,
+      t: finiteNumber(raw.t),
       keys: 0,
       backs: 0,
       switches: 0,
@@ -47,10 +57,10 @@ export function sanitizeInputRhythmLine(raw) {
   }
   return {
     ok: true,
-    t: Number(raw.t) || 0,
-    keys: Math.max(0, Math.floor(Number(raw.keys) || 0)),
-    backs: Math.max(0, Math.floor(Number(raw.backs) || 0)),
-    switches: Math.max(0, Math.floor(Number(raw.switches) || 0)),
+    t: finiteNumber(raw.t),
+    keys: finiteNonNegInt(raw.keys),
+    backs: finiteNonNegInt(raw.backs),
+    switches: finiteNonNegInt(raw.switches),
     error: null
   };
 }
