@@ -2938,6 +2938,7 @@ export class OnboardingHintsUI {
     if (this.purposeCard) this.purposeCard.hidden = true;
     this._showPrivacyBackdrop();
     this.privacySheet.hidden = false;
+    if (this._privacyBodyEl) this._privacyBodyEl.scrollTop = 0;
     this._privacyOpenedFromPurpose = true;
     this.onPurposeOpen?.();
     try {
@@ -3741,7 +3742,7 @@ export class OnboardingHintsUI {
         z-index: ${Z.PRIVACY_SHEET};
         box-sizing: border-box;
         width: min(360px, calc(100vw - 24px));
-        max-height: min(70vh, 520px);
+        max-height: min(76dvh, 76vh, 580px);
         padding: 14px 16px 12px;
         border-radius: 16px;
         border: 1.5px solid rgba(92, 122, 108, 0.5);
@@ -3764,13 +3765,22 @@ export class OnboardingHintsUI {
       }
       .onboarding-privacy-sheet__title {
         margin: 0;
+        flex: 0 0 auto;
         font-size: 15px;
         font-weight: 700;
         color: #2f463c;
       }
       .onboarding-privacy-sheet__body {
         margin: 0;
-        overflow: auto;
+        padding: 2px 6px 18px 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        overscroll-behavior: contain;
+        scroll-padding-top: 8px;
+        scroll-padding-bottom: 18px;
+        border-bottom: 1px solid rgba(92, 122, 108, 0.22);
+        -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 14px), transparent 100%);
+        mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 14px), transparent 100%);
         flex: 1 1 auto;
         min-height: 0;
       }

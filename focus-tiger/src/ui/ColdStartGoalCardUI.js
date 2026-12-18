@@ -146,13 +146,38 @@ export class ColdStartGoalCardUI {
   }
 
   /**
+   * Returns true if another visible modal/dialog is already open on screen so
+   * automatic delayed cold-start offers yield instead of covering it.
+   * @returns {boolean}
+   */
+  _hasOtherVisibleModalOpen() {
+    if (typeof document === 'undefined' || !document.querySelectorAll) {
+      return false;
+    }
+    const candidates = document.querySelectorAll(
+      '[role="dialog"]:not([hidden]), [aria-modal="true"]:not([hidden])'
+    );
+    for (const el of candidates) {
+      if (!el || el === this.root || this.root.contains(el)) continue;
+      if (el.hidden) continue;
+      if (el.getAttribute?.('aria-hidden') === 'true') continue;
+      return true;
+    }
+    return false;
+  }
+
+  /**
    * @param {{ manual?: boolean }} [options]
+   * @returns {boolean}
    */
   open(options = {}) {
+    if (!options.manual && !this._open && this._hasOtherVisibleModalOpen()) {
+      return false;
+    }
     this._manual = Boolean(options.manual);
     if (this._open) {
       this._refreshTexts();
-      return;
+      return true;
     }
     this._open = true;
     showOverlayBackdrop(this.backdrop);
@@ -163,6 +188,7 @@ export class ColdStartGoalCardUI {
     const firstBtn = this.optionsEl.querySelector('button');
     firstBtn?.focus({ preventScroll: true });
     this.handlers.onOpen?.();
+    return true;
   }
 
   close() {
