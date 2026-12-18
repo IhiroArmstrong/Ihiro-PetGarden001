@@ -8,6 +8,8 @@
  * Lab: localStorage script + optional `?entitlementMock=`.
  */
 
+import { safeDefaultStorage } from './entitlementState.js';
+
 export const ENTITLEMENT_MOCK_STORAGE_KEY = 'focus-tiger.entitlement-mock.v1';
 
 /**
@@ -42,7 +44,7 @@ export function normalizeEntitlementMockConfig(raw) {
       typeof o.periodEndsAt === 'string' && o.periodEndsAt
         ? o.periodEndsAt
         : null,
-    failFetch: Boolean(o.failFetch)
+    failFetch: o.failFetch === true
   };
 }
 
@@ -99,7 +101,7 @@ export function parseEntitlementMockSearch(search = '') {
  * @returns {import('./entitlementProvider.js').EntitlementProvider}
  */
 export function createMockEntitlementProvider({
-  storage = typeof globalThis !== 'undefined' ? globalThis.localStorage : null,
+  storage = safeDefaultStorage(),
   search = typeof location !== 'undefined' ? location.search : '',
   now = () => new Date()
 } = {}) {

@@ -29,6 +29,7 @@ import {
   mergeEntitlementCache,
   normalizeEntitlementCache,
   readEntitlementCache,
+  safeDefaultStorage,
   writeEntitlementCache
 } from './entitlementState.js';
 
@@ -103,7 +104,7 @@ const entitlementListeners = new Set();
  * @returns {boolean}
  */
 export function resolveLifetimeActive({
-  storage = typeof globalThis !== 'undefined' ? globalThis.localStorage : null
+  storage = safeDefaultStorage()
 } = {}) {
   const cache = readEntitlementCache(storage);
   if (cache.lifetime.active) return true;
@@ -123,7 +124,7 @@ export function resolveSubscriptionEntitled(cache, now = Date.now()) {
   const nowMs = now instanceof Date ? now.getTime() : Number(now);
   const grace = { offline: false, postExpiry: false };
 
-  if (Number.isNaN(nowMs)) {
+  if (!Number.isFinite(nowMs)) {
     return { entitled: false, grace };
   }
 
@@ -136,6 +137,7 @@ export function resolveSubscriptionEntitled(cache, now = Date.now()) {
       if (nowMs < ends + ENTITLEMENT_GRACE_MS) {
         return { entitled: true, grace: { offline: false, postExpiry: true } };
       }
+      return { entitled: false, grace };
     }
   }
 
@@ -160,7 +162,7 @@ export function resolveSubscriptionEntitled(cache, now = Date.now()) {
  * @returns {EntitlementStateView}
  */
 export function getEntitlementState({
-  storage = typeof globalThis !== 'undefined' ? globalThis.localStorage : null,
+  storage = safeDefaultStorage(),
   now = () => new Date()
 } = {}) {
   const cache = readEntitlementCache(storage);
@@ -215,7 +217,7 @@ export function meetsRequiredTier(requiredTier, state) {
 export function isEntitled(
   featureKey,
   {
-    storage = typeof globalThis !== 'undefined' ? globalThis.localStorage : null,
+    storage = safeDefaultStorage(),
     now = () => new Date()
   } = {}
 ) {
@@ -242,7 +244,7 @@ export function isEntitled(
 export function getFeatureAccess(
   featureKey,
   {
-    storage = typeof globalThis !== 'undefined' ? globalThis.localStorage : null,
+    storage = safeDefaultStorage(),
     now = () => new Date()
   } = {}
 ) {
@@ -333,11 +335,7 @@ function notifyEntitlementListeners(opts = {}) {
  */
 export function applyEntitlementPatch(patch, opts = {}) {
   const storage =
-    opts.storage !== undefined
-      ? opts.storage
-      : typeof globalThis !== 'undefined'
-        ? globalThis.localStorage
-        : null;
+    opts.storage !== undefined ? opts.storage : safeDefaultStorage();
   const now = opts.now || (() => new Date());
   const prev = readEntitlementCache(storage);
   const next = mergeEntitlementCache(prev, patch, {
@@ -361,7 +359,7 @@ export function applyEntitlementPatch(patch, opts = {}) {
  * @returns {Promise<'ok' | 'grace' | 'expired' | 'error' | 'noop'>}
  */
 export async function refreshEntitlement({
-  storage = typeof globalThis !== 'undefined' ? globalThis.localStorage : null,
+  storage = safeDefaultStorage(),
   now = () => new Date(),
   provider = getEntitlementProvider()
 } = {}) {
@@ -397,10 +395,6 @@ export async function refreshEntitlement({
  */
 export function claimFeatureOwned(featureKey, opts = {}) {
   const storage =
-    opts.storage !== undefined
-      ? opts.storage
-      : typeof globalThis !== 'undefined'
-        ? globalThis.localStorage
-        : null;
+    opts.storage !== undefined ? opts.storage : safeDefaultStorage();
   return claimOwnedInStore(storage, featureKey, opts);
 }
