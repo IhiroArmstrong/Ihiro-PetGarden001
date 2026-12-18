@@ -128,7 +128,24 @@ export const KB_CANONICAL_LIVE_APPROVED_MAP = Object.freeze({
   'kb-live-daily-noticing': Object.freeze(['KB-FUNC-0057']),
   'kb-live-notifications': Object.freeze(['KB-FUNC-0058']),
   'kb-live-menu-my-favorites': Object.freeze(['KB-FUNC-0059']),
-  'kb-live-inner-mirror': Object.freeze(['KB-FUNC-0060'])
+  'kb-live-inner-mirror': Object.freeze(['KB-FUNC-0060']),
+  'kb-live-growth-journal': Object.freeze(['KB-FUNC-0061']),
+  'kb-live-practice-paper': Object.freeze(['KB-FUNC-0062']),
+  'kb-live-practice-imprint': Object.freeze(['KB-FUNC-0063']),
+  'kb-live-mustard-seed-seal': Object.freeze(['KB-FUNC-0064']),
+  'kb-live-archive-seal-ca-01-old-pond': Object.freeze(['KB-FUNC-0064']),
+  'kb-live-archive-seal-ca-02-cherry-blossoms': Object.freeze(['KB-FUNC-0064']),
+  'kb-live-archive-seal-ca-03-morning-field': Object.freeze(['KB-FUNC-0064']),
+  'kb-live-archive-seal-ca-04-empty-room': Object.freeze(['KB-FUNC-0064']),
+  'kb-live-archive-seal-ca-05-bird-has-flown': Object.freeze(['KB-FUNC-0064']),
+  'kb-live-archive-seal-ca-06-spring-water': Object.freeze(['KB-FUNC-0064']),
+  'kb-live-archive-seal-ca-07-distant-mountain': Object.freeze(['KB-FUNC-0064']),
+  'kb-live-archive-seal-ca-08-moonlight': Object.freeze(['KB-FUNC-0064']),
+  'kb-live-archive-seal-ca-09-still-tree': Object.freeze(['KB-FUNC-0064']),
+  'kb-live-archive-seal-ca-10-sound-after-bell': Object.freeze(['KB-FUNC-0064']),
+  'kb-live-archive-seal-ca-11-falling-leaf': Object.freeze(['KB-FUNC-0064']),
+  'kb-live-archive-seal-ca-12-cypress-old-lane': Object.freeze(['KB-FUNC-0064']),
+  'kb-live-adaptive-next-practice': Object.freeze(['KB-FUNC-0065'])
 });
 
 /** Approved catalog rows with no dedicated live surface (behavior / platform / concept facts). */
