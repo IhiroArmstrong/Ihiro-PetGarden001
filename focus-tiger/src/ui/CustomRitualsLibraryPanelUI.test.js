@@ -69,3 +69,24 @@ test('unpaid library stays readable; writes and start go through entitlement gat
   assert.match(src, /custom-rituals-list-delete-\$\{ritual\.id\}/);
   assert.match(src, /onMembership/);
 });
+
+test('locked actions scroll membership hint into view without moving business rules', () => {
+  assert.match(src, /_revealLockedMembershipFeedback/);
+  assert.match(src, /this\.bodyEl\.scrollTop = 0/);
+  assert.match(src, /this\.unlockBtn\.focus/);
+  assert.match(src, /_blockIfLocked\(\)[\s\S]*_revealLockedMembershipFeedback/);
+});
+
+test('panel keeps header/footer fixed and scrolls practice list in body', () => {
+  assert.match(src, /custom-rituals-library-panel__header/);
+  assert.match(src, /custom-rituals-library-panel__body/);
+  assert.match(src, /custom-rituals-library-panel__footer/);
+  assert.match(src, /custom-rituals-library-body/);
+  assert.match(src, /custom-rituals-library-footer/);
+  assert.match(src, /overflow: hidden;/);
+  assert.match(src, /custom-rituals-library-panel__body[\s\S]*overflow-y: auto/);
+  assert.match(
+    src,
+    /this\.footerEl\.append\(this\.closeBtn\)[\s\S]*this\.root\.append\(this\.headerEl, this\.bodyEl, this\.footerEl\)/
+  );
+});
