@@ -326,8 +326,8 @@ function remapNarrowIdleHintAnchor(anchorCfg, useHelpAnchor) {
   if (/quick-start/.test(sel)) {
     return {
       selector: '#ft-narrow-home-quickstart',
-      placement: 'above',
-      tip: 'bottom'
+      placement: 'below',
+      tip: 'top'
     };
   }
   if (/honesty-idle/.test(sel)) {
