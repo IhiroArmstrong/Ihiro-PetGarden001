@@ -4,6 +4,7 @@
  */
 
 import { t, onLocaleChange, getLocale } from '../locales/i18n.js';
+import { pushOverlayEscapeLayer } from '../core/overlayEscapeStack.js';
 import {
   AMBIENT_TRACK_OFF,
   AMBIENT_TRACKS
@@ -246,6 +247,11 @@ export class CustomRitualsLibraryPanelUI {
   open() {
     if (this._open) return;
     this._open = true;
+    this._popEscapeLayer?.();
+    this._popEscapeLayer = pushOverlayEscapeLayer({
+      id: 'custom-rituals-library-panel',
+      dismiss: () => this.close()
+    });
     this._ensureStarters();
     this._showList();
     showOverlayBackdrop(this.backdrop);
@@ -258,6 +264,8 @@ export class CustomRitualsLibraryPanelUI {
   close() {
     if (!this._open) return;
     this._open = false;
+    this._popEscapeLayer?.();
+    this._popEscapeLayer = null;
     hideOverlayBackdrop(this.backdrop);
     this.root.classList.remove('is-visible');
     window.setTimeout(() => {
@@ -681,6 +689,8 @@ export class CustomRitualsLibraryPanelUI {
   }
 
   destroy() {
+    this._popEscapeLayer?.();
+    this._popEscapeLayer = null;
     this._unsubLocale?.();
     this.backdrop.remove();
     this.root.remove();
