@@ -272,6 +272,18 @@ export function homeLayoutV2ResponsiveZIndexCss() {
       pointer-events: none !important;
       opacity: 0 !important;
     }
+    /*
+     * 375 phone: #email-journey-restore-panel (Sign in) is a body child at glass
+     * z 18/19, while the narrow home CTAs (greeting, Begin Practice, 3 balls)
+     * live inside .ft-narrow-idle-shell (z NARROW_SHELL 30). The shell's stacking
+     * context paints the CTAs above the open Sign in panel and covers its
+     * disclaimer / Close area. Lift the open panel above the shell, below the
+     * phone top bar (NARROW_STAGE 32). !important beats the deck inline z.
+     */
+    body.ft-home-layout-v2.ft-home-v2-phone
+      #email-journey-restore-panel:not([hidden]) {
+      z-index: ${Z.NARROW_SHELL + 1} !important;
+    }
     body.ft-home-layout-v2 .confide-to-yin {
       max-height: calc(100dvh - 48px) !important;
       overflow-x: hidden !important;
