@@ -148,3 +148,48 @@ test('main sit path reads recipe and still writes duration pref, not recipe, on 
   assert.match(mainSrc, /savePreferredFocusDurationMinutes\(minutes\)/);
   assert.equal(/onDurationSelected:[\s\S]*?writeRitualRecipe/.test(mainSrc), false);
 });
+
+test('null or omitted durationSec falls back to recipe duration, not Number(null)=0', () => {
+  const recipe = createDefaultSittingRecipe();
+  for (const durationSec of [null, undefined]) {
+    const plan = resolveSittingSessionPlan({
+      recipe,
+      focusMode: 'fixed',
+      durationSec
+    });
+    assert.equal(plan.durationSec, 600);
+    assert.equal(plan.chipOverride, false);
+  }
+  const omitted = resolveSittingSessionPlan({
+    recipe,
+    focusMode: 'fixed'
+  });
+  assert.equal(omitted.durationSec, 600);
+  assert.equal(omitted.chipOverride, false);
+});
+
+test('non-finite durationSec and corrupt recipe duration fall back safely', () => {
+  const recipe = createDefaultSittingRecipe();
+  const nanPlan = resolveSittingSessionPlan({
+    recipe,
+    focusMode: 'fixed',
+    durationSec: Number.NaN
+  });
+  assert.equal(nanPlan.durationSec, 600);
+  assert.equal(nanPlan.chipOverride, false);
+
+  const corrupt = {
+    ...recipe,
+    moments: {
+      ...recipe.moments,
+      focus: { ...recipe.moments.focus, durationSec: Number.POSITIVE_INFINITY }
+    }
+  };
+  const plan = resolveSittingSessionPlan({
+    recipe: corrupt,
+    focusMode: 'fixed',
+    durationSec: null
+  });
+  assert.equal(plan.durationSec, 600);
+  assert.equal(Number.isFinite(plan.durationSec), true);
+});
