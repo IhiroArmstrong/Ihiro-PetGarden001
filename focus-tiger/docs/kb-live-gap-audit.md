@@ -38,13 +38,13 @@ This is an **A 类** audit artifact. Gaps listed here are **expected** until Ste
 
 > **机器块 · 勿手改**。真源：`scripts/audit-kb-live-gap.js` + `kbLiveEntryRegistry.js` + `productKnowledgeCatalog.json`。刷新：`npm run audit:kb-live-gap -- --write`。
 
-**Snapshot**: 73 live rows · 76 approved catalog ids
+**Snapshot**: 77 live rows · 81 approved catalog ids
 
 ### Summary counts
 
 | bucket | count | next step |
 |---|---:|---|
-| batch-2 live-surface candidates | 14 | Step 4 authoritative draft → PO tone spot-check |
+| batch-2 live-surface candidates | 1 | Step 4 authoritative draft → PO tone spot-check |
 | registry mapping drift | 0 | fix `catalogKbIds` on registry rows (docs-only) |
 | registry links unapproved | 0 | swap to approved ids or wait for PO on 0006/0009 |
 | conditional/gated-off without approved KB | 2 | PO scope before drafting |
@@ -54,20 +54,7 @@ This is an **A 类** audit artifact. Gaps listed here are **expected** until Ste
 
 | liveId | liveStatus | menuPath | labelKeys |
 |---|---|---|---|
-| `kb-live-mustard-seed-seal` | entitlement-gated | ⋯ → Inspiration → Mustard Seed · Sumeru (after unlock) | `MUSTARD_SEED_SEAL_MENU_LABEL` |
 | `kb-live-practice-study` | live | ⋯ → Preferences → Practice Study | `PRACTICE_STUDY_MENU_LABEL` |
-| `kb-live-archive-seal-ca-01-old-pond` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-01) | `CONTEMPLATIVE_ARCHIVE_CA01_MENU_LABEL` |
-| `kb-live-archive-seal-ca-02-cherry-blossoms` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-02) | `CONTEMPLATIVE_ARCHIVE_CA02_MENU_LABEL` |
-| `kb-live-archive-seal-ca-03-morning-field` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-03) | `CONTEMPLATIVE_ARCHIVE_CA03_MENU_LABEL` |
-| `kb-live-archive-seal-ca-04-empty-room` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-04) | `CONTEMPLATIVE_ARCHIVE_CA04_MENU_LABEL` |
-| `kb-live-archive-seal-ca-05-bird-has-flown` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-05) | `CONTEMPLATIVE_ARCHIVE_CA05_MENU_LABEL` |
-| `kb-live-archive-seal-ca-06-spring-water` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-06) | `CONTEMPLATIVE_ARCHIVE_CA06_MENU_LABEL` |
-| `kb-live-archive-seal-ca-07-distant-mountain` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-07) | `CONTEMPLATIVE_ARCHIVE_CA07_MENU_LABEL` |
-| `kb-live-archive-seal-ca-08-moonlight` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-08) | `CONTEMPLATIVE_ARCHIVE_CA08_MENU_LABEL` |
-| `kb-live-archive-seal-ca-09-still-tree` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-09) | `CONTEMPLATIVE_ARCHIVE_CA09_MENU_LABEL` |
-| `kb-live-archive-seal-ca-10-sound-after-bell` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-10) | `CONTEMPLATIVE_ARCHIVE_CA10_MENU_LABEL` |
-| `kb-live-archive-seal-ca-11-falling-leaf` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-11) | `CONTEMPLATIVE_ARCHIVE_CA11_MENU_LABEL` |
-| `kb-live-archive-seal-ca-12-cypress-old-lane` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-12) | `CONTEMPLATIVE_ARCHIVE_CA12_MENU_LABEL` |
 
 ### Registry mapping drift (registry `catalogKbIds` ≠ canonical approved map)
 

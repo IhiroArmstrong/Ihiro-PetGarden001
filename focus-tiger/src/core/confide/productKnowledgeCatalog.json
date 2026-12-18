@@ -1453,6 +1453,137 @@
         "Correct",
         "Thought Drop second layer"
       ]
+    },
+    {
+      "id": "KB-FUNC-0061",
+      "factKeyEn": [
+        "Where is the on-device growth journal?",
+        "How do I delete the on-device growth journal?"
+      ],
+      "askRoleShapes": [
+        "where",
+        "how"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "data",
+      "helpCenterOrder": 67,
+      "shortAnswerEn": "On Thought Drop (not open to guests in this release), non-crisis lines you send are saved on this device by default. A short notice may explain that they stay here, are not encrypted, and can be deleted. Crisis sessions are not written.\n\nOpen Home purpose → Privacy (or Preferences → How Yin may speak → Open Privacy) → On-device growth journal to read the policy or delete all saved Thoughts & Notes on this device.\n\nLocal Backup & restore on this device can include these lines; email practice-day snapshots do not. Yin never reads the journal to write replies.\n\nSeparate from Inner Mirror lines you explicitly leave, and from Daily noticing notes.\n\nYin only points here.",
+      "keywords": [
+        "growth journal",
+        "本机成长日记",
+        "端末内の成長日記",
+        "Thought Drop saved on device",
+        "delete on-device journal",
+        "Privacy growth journal",
+        "unencrypted on device",
+        "not in cloud snapshot"
+      ]
+    },
+    {
+      "id": "KB-FUNC-0062",
+      "factKeyEn": [
+        "Where is Practice Paper on the home screen?",
+        "What does Practice Paper show about sit and breath?"
+      ],
+      "askRoleShapes": [
+        "where",
+        "what"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "practice",
+      "helpCenterOrder": 68,
+      "shortAnswerEn": "Tap the growth journey line on the home screen to open the same journey detail card. Practice Paper sits below the stage track and rhythm dots — not a new menu item.\n\nOne quiet rhythm sentence compares rolling seven-day windows (not calendar weeks, no scores or red-yellow-green). Below that, one Sit & Breath card sums recent sits and breath from existing practice-day records. You can hide the paper for now and show it again later.\n\nOptional late-night sit notes stay off until you confirm; they keep only date and end time on this device — not a sleep score.\n\nSelf-observation only, not a test or diagnosis. Yin only points here.",
+      "keywords": [
+        "Practice Paper",
+        "练习观察纸",
+        "練習の観察紙",
+        "growth journey detail",
+        "Sit and Breath card",
+        "rolling seven days rhythm",
+        "hide practice paper"
+      ]
+    },
+    {
+      "id": "KB-FUNC-0063",
+      "factKeyEn": [
+        "What are Practice Imprint badges?",
+        "Where do I see Practice Imprint in Yin's Collections?"
+      ],
+      "askRoleShapes": [
+        "what",
+        "where"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "practice",
+      "helpCenterOrder": 69,
+      "shortAnswerEn": "Practice Imprint (修行纪念印) marks quiet milestones from cumulative sit time on this device — not streak races or minting.\n\nWhen you cross a threshold, a one-time card may appear after practice; you can open the badges again under More (⋯) → Records → Yin's Collections → Practice Imprint tab.\n\nEarned imprints stay; they are not spent like focus coins. Separate from animated streak glows and from the Mustard Seed memorial poems.\n\nYin only points here.",
+      "keywords": [
+        "Practice Imprint",
+        "勋章印记",
+        "勲章の印",
+        "Yin Collections imprint tab",
+        "cumulative sit badges",
+        "practice memorial seal",
+        "not NFT not streak"
+      ]
+    },
+    {
+      "id": "KB-FUNC-0064",
+      "factKeyEn": [
+        "What is Mustard Seed Sumeru memorial seal?",
+        "Where are Contemplative Archive poem seals in the menu?"
+      ],
+      "askRoleShapes": [
+        "what",
+        "where"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "practice",
+      "helpCenterOrder": 70,
+      "shortAnswerEn": "Long-practice literary seals — quiet poems discovered after enough sitting on this device, not daily quotes or scoreboard prizes.\n\nMustard Seed · Sumeru (乐五斋 verses): first appears after a timed sit completes once your unified practice score is high enough; later open More (⋯) → Quiet gifts → Mustard Seed · Sumeru to reread revealed cases one at a time.\n\nContemplative Archive: twelve additional poem seals unlock at higher score thresholds; each unlocked title appears under More (⋯) → Quiet gifts when ready. Original text stays on the card; English sits beside it.\n\nNot tied to paid tiers or streak shame. Yin only points here.",
+      "keywords": [
+        "Mustard Seed",
+        "Mustard Seed Sumeru",
+        "芥子须弥",
+        "Contemplative Archive",
+        "静思典藏",
+        "memorial poem seal",
+        "Quiet gifts menu",
+        "乐五斋诗稿",
+        "CA poem seal"
+      ]
+    },
+    {
+      "id": "KB-FUNC-0065",
+      "factKeyEn": [
+        "What is the next practice suggestion after I finish a sit?",
+        "How do I turn off adaptive next practice chips?"
+      ],
+      "askRoleShapes": [
+        "what",
+        "how"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "practice",
+      "helpCenterOrder": 71,
+      "shortAnswerEn": "After you tap how the sit felt at the end (smooth, scattered, or tired), Reflection may show one small optional chip — same length, shorter sit, ground, sit with a question, rest first, and similar. Tap to start; Not now dismisses. Nothing starts automatically.\n\nSmooth can invite a slightly more active nudge; tired leans shorter or pause. Skipping the check-in does not punish you. Turn the feature off with Let Yin go a little quieter under Preferences → How Yin may speak.\n\nYin only points here.",
+      "keywords": [
+        "next practice",
+        "next practice suggestion",
+        "下一步练什么",
+        "下一步建议",
+        "结束后选下一步",
+        "次の練習の提案",
+        "adaptive next practice",
+        "end check-in chips",
+        "Not now next step",
+        "Let Yin go quieter"
+      ]
     }
   ]
 }

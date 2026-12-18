@@ -398,7 +398,7 @@ export const KB_LIVE_ENTRY_ROWS = Object.freeze([
     authoritativeSources: Object.freeze([
       'src/core/idleChromeOrchestration.js'
     ]),
-    catalogKbIds: Object.freeze([])
+    catalogKbIds: Object.freeze(['KB-FUNC-0064'])
   }),
   Object.freeze({
     id: 'kb-live-wallpapers',
@@ -1111,6 +1111,99 @@ export const KB_LIVE_ENTRY_ROWS = Object.freeze([
     catalogKbIds: Object.freeze(['KB-FUNC-0056'])
   }),
   Object.freeze({
+    id: 'kb-live-growth-journal',
+    surface: 'hud',
+    labelKeys: Object.freeze([
+      'GROWTH_JOURNAL_ASK_TITLE',
+      'PRIVACY_SHEET_SEC_JOURNAL_TITLE'
+    ]),
+    menuPath:
+      'Thought Drop → on-device notice · Home purpose → Privacy → On-device growth journal',
+    liveStatus: 'conditional',
+    gate: Object.freeze({
+      moduleRelPath: 'src/core/growthJournal/growthJournalStore.js',
+      anchor: 'considerGrowthJournalAfterSend',
+      note: 'Default local save after Thought Drop send; Privacy clear section'
+    }),
+    codeAnchors: Object.freeze([
+      'confide-growth-journal-ask',
+      'privacy-growth-journal-clear',
+      'PRIVACY_SHEET_GROWTH_JOURNAL'
+    ]),
+    authoritativeSources: Object.freeze([
+      'src/core/growthJournal/growthJournalStore.js',
+      'src/ui/ConfideToYinUI.js',
+      'src/ui/OnboardingHintsUI.js',
+      'src/locales/slices/growth-journal.json'
+    ]),
+    catalogKbIds: Object.freeze(['KB-FUNC-0061'])
+  }),
+  Object.freeze({
+    id: 'kb-live-practice-paper',
+    surface: 'hud',
+    labelKeys: Object.freeze(['PRACTICE_PAPER_TITLE', 'PRACTICE_PAPER_CARD_TITLE']),
+    menuPath: 'Home → growth journey line → detail card → Practice Paper',
+    liveStatus: 'live',
+    codeAnchors: Object.freeze([
+      'growth-journey-detail',
+      'practice-paper-sit-breath',
+      'practice-paper-section-title'
+    ]),
+    authoritativeSources: Object.freeze([
+      'src/ui/GrowthJourneyDetailUI.js',
+      'src/core/practicePaperFacts.js',
+      'src/locales/slices/practice-paper.json',
+      'docs/PRACTICE_PAPER.md'
+    ]),
+    catalogKbIds: Object.freeze(['KB-FUNC-0062'])
+  }),
+  Object.freeze({
+    id: 'kb-live-practice-imprint',
+    surface: 'menu',
+    proxy: 'yin-coin',
+    labelKeys: Object.freeze([
+      'YIN_COIN_TAB_IMPRINTS',
+      'PRACTICE_IMPRINT_CARD_BLURB'
+    ]),
+    menuPath: "⋯ → Records → Yin's Collections → Practice Imprint",
+    liveStatus: 'live',
+    codeAnchors: Object.freeze([
+      "proxy: 'yin-coin'",
+      "imprints: 'YIN_COIN_TAB_IMPRINTS'",
+      'practice-imprint-card'
+    ]),
+    authoritativeSources: Object.freeze([
+      'src/core/practiceImprint.js',
+      'src/ui/PracticeImprintCardUI.js',
+      'src/ui/FocusCoinsPanelUI.js',
+      'src/core/idleChromeOrchestration.js'
+    ]),
+    catalogKbIds: Object.freeze(['KB-FUNC-0063'])
+  }),
+  Object.freeze({
+    id: 'kb-live-adaptive-next-practice',
+    surface: 'hud',
+    labelKeys: Object.freeze(['ADAPTIVE_NEXT_PROMPT', 'ADAPTIVE_NEXT_NOT_NOW']),
+    menuPath: 'After end check-in → Reflection → next-step chips',
+    liveStatus: 'conditional',
+    gate: Object.freeze({
+      moduleRelPath: 'src/core/adaptiveNextPractice.js',
+      anchor: 'selectAdaptiveNextPractice',
+      note: 'Requires Let Yin go a little quieter (co-practice adaptation on)'
+    }),
+    codeAnchors: Object.freeze([
+      'adaptive-next-practice',
+      'adaptive-next-practice-chip',
+      'adaptive-next-practice-not-now'
+    ]),
+    authoritativeSources: Object.freeze([
+      'src/core/adaptiveNextPractice.js',
+      'src/ui/AdaptiveNextPracticeUI.js',
+      'src/locales/slices/adaptive-next-practice.json'
+    ]),
+    catalogKbIds: Object.freeze(['KB-FUNC-0065'])
+  }),
+  Object.freeze({
     id: 'kb-live-inner-mirror',
     surface: 'hud',
     labelKeys: Object.freeze(['INNER_MIRROR_LEAVE', 'INNER_MIRROR_WEEKLY_OPEN']),
@@ -1166,7 +1259,7 @@ export function listKbLiveArchiveSealEntryRows() {
         'src/core/memorialSealCatalogCa.js',
         'src/core/idleChromeOrchestration.js'
       ]),
-      catalogKbIds: Object.freeze([])
+      catalogKbIds: Object.freeze(['KB-FUNC-0064'])
     })
   );
 }

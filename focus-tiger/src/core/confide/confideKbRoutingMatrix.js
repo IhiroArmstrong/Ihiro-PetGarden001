@@ -1410,6 +1410,132 @@ export const KB_ROUTING_MATRIX_FIXTURES = Object.freeze([
     dimensions: ['how', 'en'],
     lock: 'must-hit',
     expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0060' }
+  },
+  {
+    id: 'kb-0061-growth-journal-en',
+    text: 'Where is the on-device growth journal?',
+    dimensions: ['where', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0061' }
+  },
+  {
+    id: 'kb-0061-growth-journal-zh',
+    text: '怎么删除本机成长日记',
+    dimensions: ['how'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0061' }
+  },
+  {
+    id: 'kb-0061-growth-journal-privacy-en',
+    text: 'on-device growth journal email practice-day snapshots',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0061' }
+  },
+  {
+    id: 'kb-0062-practice-paper-en',
+    text: 'Where is Practice Paper on the home screen?',
+    dimensions: ['where', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0062' }
+  },
+  {
+    id: 'kb-0062-practice-paper-zh',
+    text: '练习观察纸在哪里看',
+    dimensions: ['where'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0062' }
+  },
+  {
+    id: 'kb-0062-practice-paper-rhythm-en',
+    text: 'What does the rhythm line on Practice Paper mean?',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0062' }
+  },
+  {
+    id: 'kb-0063-practice-imprint-en',
+    text: 'What are Practice Imprint badges?',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0063' }
+  },
+  {
+    id: 'kb-0063-practice-imprint-zh',
+    text: '勋章印记在哪里看',
+    dimensions: ['where'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0063' }
+  },
+  {
+    id: 'kb-0063-practice-imprint-collections-en',
+    text: 'Where is the Practice Imprint tab in Yins Collections?',
+    dimensions: ['where', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0063' }
+  },
+  {
+    id: 'kb-0064-mustard-seed-short-en',
+    text: 'Mustard Seed',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0064' }
+  },
+  {
+    id: 'kb-0064-mustard-seed-en',
+    text: 'What is Mustard Seed Sumeru memorial seal?',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0064' }
+  },
+  {
+    id: 'kb-0064-contemplative-archive-zh',
+    text: '静思典藏十二印在菜单哪里',
+    dimensions: ['where'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0064' }
+  },
+  {
+    id: 'kb-0064-quiet-gifts-en',
+    text: 'Where are Contemplative Archive poem seals in the menu?',
+    dimensions: ['where', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0064' }
+  },
+  {
+    id: 'kb-0065-next-practice-short-en',
+    text: 'next practice',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0065' }
+  },
+  {
+    id: 'kb-0065-next-practice-en',
+    text: 'What is the next practice suggestion after I finish a sit?',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0065' }
+  },
+  {
+    id: 'kb-0065-next-practice-short-zh',
+    text: '下一步练什么',
+    dimensions: ['what'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0065' }
+  },
+  {
+    id: 'kb-0065-next-practice-zh',
+    text: '结束后选下一步练什么怎么关',
+    dimensions: ['how'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0065' }
+  },
+  {
+    id: 'kb-0065-adaptive-off-en',
+    text: 'How do I turn off adaptive next practice chips?',
+    dimensions: ['how', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0065' }
   }
 ]);
 
