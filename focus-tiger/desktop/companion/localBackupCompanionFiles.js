@@ -9,6 +9,10 @@ import path from 'node:path';
 const COMPANION_L2_DIR = 'companion-l2';
 const YIN_MEMORY_FILE = 'yin-personal-memory.json';
 
+function isValidDir(dir) {
+  return typeof dir === 'string' && dir.trim().length > 0;
+}
+
 /**
  * Read companion files for local backup export (Yin memory only).
  * Confide turns.jsonl is local debug log and is intentionally excluded.
@@ -17,6 +21,9 @@ const YIN_MEMORY_FILE = 'yin-personal-memory.json';
  * @returns {Promise<{ yinPersonalMemory: unknown | null }>}
  */
 export async function readLocalBackupCompanionFiles(userDataDir) {
+  if (!isValidDir(userDataDir)) {
+    return { yinPersonalMemory: null };
+  }
   const dir = path.join(userDataDir, COMPANION_L2_DIR);
   /** @type {unknown | null} */
   let yinPersonalMemory = null;
@@ -35,26 +42,26 @@ export async function readLocalBackupCompanionFiles(userDataDir) {
  * @returns {Promise<{ ok: boolean, reason?: string }>}
  */
 export async function writeLocalBackupCompanionFiles(userDataDir, bundle) {
-  if (!bundle || typeof bundle !== 'object') {
+  if (!isValidDir(userDataDir)) {
+    return { ok: false, reason: 'invalid_user_data_dir' };
+  }
+  if (!bundle || typeof bundle !== 'object' || Array.isArray(bundle)) {
     return { ok: true };
   }
   const dir = path.join(userDataDir, COMPANION_L2_DIR);
   try {
-    await mkdir(dir, { recursive: true });
     if ('yinPersonalMemory' in bundle) {
       const val = bundle.yinPersonalMemory;
       if (val == null) {
-        try {
-          await writeFile(path.join(dir, YIN_MEMORY_FILE), '', 'utf8');
-        } catch {
-          /* absent ok */
-        }
+        await mkdir(dir, { recursive: true });
+        await writeFile(path.join(dir, YIN_MEMORY_FILE), '', 'utf8');
       } else {
-        await writeFile(
-          path.join(dir, YIN_MEMORY_FILE),
-          `${JSON.stringify(val, null, 2)}\n`,
-          'utf8'
-        );
+        const serialized = JSON.stringify(val, null, 2);
+        if (typeof serialized !== 'string') {
+          return { ok: false, reason: 'invalid_companion_payload' };
+        }
+        await mkdir(dir, { recursive: true });
+        await writeFile(path.join(dir, YIN_MEMORY_FILE), `${serialized}\n`, 'utf8');
       }
     }
     // confideTurnsJsonl: legacy import field — never written back (debug log stays device-local).

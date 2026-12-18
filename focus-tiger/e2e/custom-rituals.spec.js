@@ -52,6 +52,7 @@ test('menu opens My Practices with three starters; old RitualFlow rows remain', 
   await pickWideMoreRadialGroup(page, 'MENU_GROUP_PRACTICE');
   const menu = page.locator('#ft-wide-more-menu');
   await expect(menu.locator('[data-proxy="my-practices"]')).toBeVisible();
+  await expect(menu.locator('[data-proxy="my-practices"]')).toHaveClass(/is-locked/);
   await expect(menu.locator('[data-proxy="ritual-morning"]')).toHaveCount(1);
   await expect(menu.locator('[data-proxy="ritual-emotional-reset"]')).toHaveCount(1);
   await expect(menu.locator('[data-proxy="ritual-work-transition"]')).toHaveCount(1);
@@ -71,7 +72,9 @@ test('menu opens My Practices with three starters; old RitualFlow rows remain', 
 test('copy as mine, rename, reload keeps three starters and the user copy', async ({
   page
 }) => {
-  await openFreshProductShell(page, { path: '/?product=1' });
+  await openFreshProductShell(page, {
+    path: '/?product=1&entitlementMock=subscription'
+  });
   await dismissColdStartOverlay(page);
   const panel = await openMyPracticesFromWideMenu(page);
 
@@ -114,7 +117,9 @@ test('copy as mine, rename, reload keeps three starters and the user copy', asyn
 test('begin practice shows HUD, overlayBusy mutex, Leave exits; no recipe key', async ({
   page
 }) => {
-  await openFreshProductShell(page, { path: '/?product=1' });
+  await openFreshProductShell(page, {
+    path: '/?product=1&entitlementMock=subscription'
+  });
   await dismissColdStartOverlay(page);
   const panel = await openMyPracticesFromWideMenu(page);
 
@@ -137,4 +142,33 @@ test('begin practice shows HUD, overlayBusy mutex, Leave exits; no recipe key', 
   await expect(hud).toBeHidden({ timeout: 3_000 });
   await expect(panel).toHaveClass(/is-visible/);
   expect(await recipeKeyPresent(page)).toBe(false);
+});
+
+test('unpaid library stays readable; new/copy/start are gated to Membership', async ({
+  page
+}) => {
+  await openFreshProductShell(page, { path: '/?product=1' });
+  await dismissColdStartOverlay(page);
+  const panel = await openMyPracticesFromWideMenu(page);
+
+  for (const id of STARTER_IDS) {
+    await expect(panel.locator(`[data-testid="custom-rituals-list-item-${id}"]`)).toBeVisible();
+  }
+  await expect(panel.locator('[data-testid="custom-rituals-unlock-membership"]')).toBeVisible();
+
+  await panel.locator('[data-testid="custom-rituals-library-new"]').click();
+  await expect(panel.locator('[data-testid="custom-rituals-editor-title"]')).toBeHidden();
+  await expect(panel.locator('[data-testid="custom-rituals-unlock-membership"]')).toBeVisible();
+
+  await panel.locator('[data-testid="custom-rituals-copy-crt_starter_morning"]').click();
+  await expect(panel.locator('.custom-rituals-library-panel__list-btn')).toHaveCount(0);
+
+  await panel.locator('[data-testid="custom-rituals-start-crt_starter_morning"]').click();
+  await expect(page.locator('[data-testid="custom-ritual-playback"]')).toBeHidden();
+  await expect(panel).toHaveClass(/is-visible/);
+
+  await panel.locator('[data-testid="custom-rituals-unlock-membership"]').click();
+  await expect(page.locator('[data-testid="yin-support-membership-cta"]')).toBeVisible({
+    timeout: 3_000
+  });
 });

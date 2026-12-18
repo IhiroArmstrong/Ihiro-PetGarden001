@@ -68,7 +68,8 @@ export function applyCompanionEvent(status, ev) {
     }
     const received = Number(ev.received);
     const total = Number(ev.total);
-    next.received = Number.isFinite(received) ? received : next.received;
+    next.received =
+      Number.isFinite(received) && received >= 0 ? received : next.received;
     next.total = Number.isFinite(total) && total > 0 ? total : next.total;
     if (next.phase === 'idle') next.phase = 'downloading';
     return next;
@@ -76,6 +77,10 @@ export function applyCompanionEvent(status, ev) {
   if (event === 'status' && typeof ev.phase === 'string') {
     // Guard A: embedding lifecycle is shadow-only — ignore for visible status.
     if (isEmbeddingShadowPhase(ev.phase)) {
+      return status;
+    }
+    // Unknown phases (corrupt child output) must not leak into visible status.
+    if (!COMPANION_L1_PHASES.includes(ev.phase)) {
       return status;
     }
     // Guard B: main model ready must not be downgraded by late download/load events.
@@ -129,7 +134,9 @@ export function parseCompanionNdjsonLine(line) {
   if (!trimmed) return null;
   try {
     const parsed = JSON.parse(trimmed);
-    return parsed && typeof parsed === 'object' ? parsed : null;
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? parsed
+      : null;
   } catch {
     return null;
   }

@@ -88,6 +88,28 @@ export function honestyNarrowLayerCss() {
         background: rgba(44, 31, 20, 0.18);
       }
     }
+    @media (min-width: 480px) and (max-width: 899px) {
+      body.ft-home-layout-v2.ft-home-v2-tablet:has(#honesty-check-in) #ui-overlay {
+        z-index: ${Z.JOURNEY_LOG_DIM};
+      }
+      body.ft-home-layout-v2.ft-home-v2-tablet #${HONESTY_BACKDROP_ID} {
+        display: block;
+        position: fixed;
+        top: var(--ft-v2-topbar-height, 48px);
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: ${Z.WITNESS};
+        pointer-events: auto;
+        background: rgba(44, 31, 20, 0.18);
+      }
+      body.ft-home-layout-v2.ft-home-v2-tablet #honesty-check-in {
+        max-height: calc(100vh - var(--ft-v2-topbar-height, 48px) - 184px);
+        max-height: calc(100dvh - var(--ft-v2-topbar-height, 48px) - 184px);
+        overflow-y: auto;
+        box-sizing: border-box;
+      }
+    }
   `;
 }
 

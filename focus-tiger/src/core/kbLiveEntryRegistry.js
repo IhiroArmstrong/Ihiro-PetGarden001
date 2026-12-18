@@ -337,7 +337,7 @@ export const KB_LIVE_ENTRY_ROWS = Object.freeze([
       'src/core/idleChromeOrchestration.js',
       'src/locales/slices/daily-noticing.json'
     ]),
-    catalogKbIds: Object.freeze([])
+    catalogKbIds: Object.freeze(['KB-FUNC-0057'])
   }),
   Object.freeze({
     id: 'kb-live-daily-quote',
@@ -501,7 +501,25 @@ export const KB_LIVE_ENTRY_ROWS = Object.freeze([
       'src/core/idleChromeOrchestration.js',
       'src/locales/slices/in-app-notifications.json'
     ]),
-    catalogKbIds: Object.freeze([])
+    catalogKbIds: Object.freeze(['KB-FUNC-0058'])
+  }),
+  Object.freeze({
+    id: 'kb-live-menu-my-favorites',
+    surface: 'menu',
+    labelKeys: Object.freeze(['MENU_GROUP_MY_FAVORITES']),
+    menuPath: '⋯ menu → My Favorites (pinned rows at top)',
+    liveStatus: 'live',
+    codeAnchors: Object.freeze([
+      'MENU_GROUP_MY_FAVORITES',
+      'ft-menu-favorite-btn',
+      'injectMenuFavoritesSection'
+    ]),
+    authoritativeSources: Object.freeze([
+      'src/core/menuFavoritesStore.js',
+      'src/ui/secondaryMenuFavoriteHeart.js',
+      'src/locales/slices/menu-my-favorites.json'
+    ]),
+    catalogKbIds: Object.freeze(['KB-FUNC-0059'])
   }),
 
   Object.freeze({
@@ -1091,6 +1109,31 @@ export const KB_LIVE_ENTRY_ROWS = Object.freeze([
       'src/ui/homeLayoutV2LeftWire.js'
     ]),
     catalogKbIds: Object.freeze(['KB-FUNC-0056'])
+  }),
+  Object.freeze({
+    id: 'kb-live-inner-mirror',
+    surface: 'hud',
+    labelKeys: Object.freeze(['INNER_MIRROR_LEAVE', 'INNER_MIRROR_WEEKLY_OPEN']),
+    menuPath: 'Thought Drop / Confide → Leave · Forget · Correct · Look at this week',
+    liveStatus: 'conditional',
+    gate: Object.freeze({
+      moduleRelPath: 'src/core/innerMirror/innerMirrorMount.js',
+      anchor: 'INNER_MIRROR_LEAVE_MOUNTED',
+      note: 'Wide desktop, non-crisis; Leave and weekly review chrome'
+    }),
+    codeAnchors: Object.freeze([
+      'inner-mirror-actions',
+      'inner-mirror-status',
+      'shouldShowInnerMirrorLeave'
+    ]),
+    authoritativeSources: Object.freeze([
+      'src/ui/ConfideToYinUI.js',
+      'src/core/innerMirror/innerMirrorStore.js',
+      'src/core/innerMirror/innerMirrorWeeklyReview.js',
+      'src/locales/slices/inner-mirror.json',
+      'docs/INNER_MIRROR.md'
+    ]),
+    catalogKbIds: Object.freeze(['KB-FUNC-0060'])
   })
 ]);
 

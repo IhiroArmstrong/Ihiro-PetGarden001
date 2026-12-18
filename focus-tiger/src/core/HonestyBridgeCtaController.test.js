@@ -201,3 +201,36 @@ test('No declines bridge and tracks dormant_bridge_declined', () => {
     'dormant_bridge_declined'
   ]);
 });
+
+test('duplicate Yes/No clicks after bridge is already hidden do not re-fire onAccept/onDecline', () => {
+  let accepted = 0;
+  let declined = 0;
+  const tracked = [];
+  const ui = {
+    handlers: {},
+    show() {},
+    hide() {}
+  };
+
+  const controller = new HonestyBridgeCtaController({
+    ui,
+    trackEvent: (event) => tracked.push(event),
+    onAccept: () => {
+      accepted += 1;
+    },
+    onDecline: () => {
+      declined += 1;
+    }
+  });
+
+  controller.onHonestyCheckInComplete();
+  ui.handlers.onYes();
+  ui.handlers.onYes();
+  ui.handlers.onNo();
+  assert.equal(accepted, 1);
+  assert.equal(declined, 0);
+  assert.deepEqual(tracked, [
+    'dormant_bridge_shown',
+    'dormant_bridge_accepted'
+  ]);
+});

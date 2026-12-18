@@ -35,17 +35,22 @@ export class FocusInput {
     this._focusing = false;
     /** @type {HTMLElement | null} */
     this._button = null;
+    /** @type {(() => void) | null} */
+    this._onButtonClick = null;
+    /** @type {(() => void) | null} */
+    this._unsubscribeLocale = null;
   }
 
   /**
-   * 绑定主按钮点击与 locale 文案刷新。
+   * 绑定主按钮点击与 locale 文案刷新（重复绑定前先解绑旧监听，避免重复触发）。
    * @param {HTMLElement} buttonElement 通常为 `#btn-focus`
    * @returns {void}
    */
   bindManualButton(buttonElement) {
+    this.unbind();
     this._button = buttonElement;
     buttonElement.textContent = this._buttonLabel();
-    buttonElement.addEventListener('click', () => {
+    this._onButtonClick = () => {
       if (!this._focusing) {
         const deferred = this.onStart() === false;
         if (!deferred) {
@@ -59,10 +64,27 @@ export class FocusInput {
           buttonElement.textContent = this._buttonLabel();
         }
       }
-    });
-    onLocaleChange(() => {
+    };
+    buttonElement.addEventListener('click', this._onButtonClick);
+    this._unsubscribeLocale = onLocaleChange(() => {
       buttonElement.textContent = this._buttonLabel();
     });
+  }
+
+  /**
+   * 解绑按钮点击与 locale 订阅，释放监听句柄。
+   * @returns {void}
+   */
+  unbind() {
+    if (this._button && this._onButtonClick) {
+      this._button.removeEventListener('click', this._onButtonClick);
+    }
+    this._onButtonClick = null;
+    if (typeof this._unsubscribeLocale === 'function') {
+      this._unsubscribeLocale();
+    }
+    this._unsubscribeLocale = null;
+    this._button = null;
   }
 
   /**

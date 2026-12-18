@@ -25,6 +25,32 @@ import {
 
 export const SANCTUARY_STORAGE_KEY = 'focus-tiger.sanctuary-entitlement.v1';
 
+/**
+ * Entitlement whose write failed (quota / blocked storage). raw = stored string
+ * at failure time, so an external change (clear / backup restore) drops it.
+ * @type {WeakMap<object, { raw: string | null, payload: string }>}
+ */
+const pendingEntitlement = new WeakMap();
+
+function safeRaw(storage) {
+  try {
+    return storage.getItem(SANCTUARY_STORAGE_KEY);
+  } catch {
+    return undefined;
+  }
+}
+
+/** @returns {Storage | null} */
+function defaultStorage() {
+  try {
+    return typeof globalThis !== 'undefined'
+      ? globalThis.localStorage ?? null
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 export const SANCTUARY_LIFETIME_ITEM_ID = 'yin-sanctuary-lifetime';
 
 /**
@@ -75,6 +101,15 @@ export function normalizeSanctuaryEntitlement(raw) {
  */
 export function readSanctuaryEntitlement(storage) {
   if (!storage) return normalizeSanctuaryEntitlement(null);
+  const pending =
+    typeof storage === 'object' ? pendingEntitlement.get(storage) : undefined;
+  if (pending) {
+    const raw = safeRaw(storage);
+    if (raw === undefined || raw === pending.raw) {
+      return normalizeSanctuaryEntitlement(JSON.parse(pending.payload));
+    }
+    pendingEntitlement.delete(storage);
+  }
   try {
     const raw = storage.getItem(SANCTUARY_STORAGE_KEY);
     if (!raw) return normalizeSanctuaryEntitlement(null);
@@ -90,20 +125,32 @@ export function readSanctuaryEntitlement(storage) {
  */
 export function writeSanctuaryEntitlement(storage, entitlement) {
   if (!storage) return;
+  const canTrack = typeof storage === 'object';
+  let payload;
   try {
     const n = normalizeSanctuaryEntitlement(entitlement);
-    storage.setItem(
-      SANCTUARY_STORAGE_KEY,
-      JSON.stringify({
-        unlocked: Boolean(n.unlocked),
-        unlockedVia: n.unlockedVia,
-        unlockedAt: n.unlockedAt,
-        itemId: n.itemId,
-        badgeIds: n.badgeIds
-      })
-    );
+    payload = JSON.stringify({
+      unlocked: Boolean(n.unlocked),
+      unlockedVia: n.unlockedVia,
+      unlockedAt: n.unlockedAt,
+      itemId: n.itemId,
+      badgeIds: n.badgeIds
+    });
+    storage.setItem(SANCTUARY_STORAGE_KEY, payload);
+    // Silent no-op writes do not throw; confirm by reading back.
+    if (safeRaw(storage) === payload) {
+      if (canTrack) pendingEntitlement.delete(storage);
+      return;
+    }
   } catch {
-    // ignore
+    // keep unpersisted entitlement in memory below
+  }
+  if (canTrack && typeof payload === 'string') {
+    const raw = safeRaw(storage);
+    pendingEntitlement.set(storage, {
+      raw: raw === undefined ? null : raw,
+      payload
+    });
   }
 }
 
@@ -112,9 +159,7 @@ export function writeSanctuaryEntitlement(storage, entitlement) {
  * @param {Storage | null} [opts.storage]
  * @returns {boolean}
  */
-export function isSanctuaryUnlocked({
-  storage = typeof globalThis !== 'undefined' ? globalThis.localStorage : null
-} = {}) {
+export function isSanctuaryUnlocked({ storage = defaultStorage() } = {}) {
   return readSanctuaryEntitlement(storage).unlocked === true;
 }
 
@@ -125,9 +170,7 @@ export function isSanctuaryUnlocked({
  * @param {Storage | null} [opts.storage]
  * @returns {boolean}
  */
-export function shouldStartSanctuaryLifetimeCheckout({
-  storage = typeof globalThis !== 'undefined' ? globalThis.localStorage : null
-} = {}) {
+export function shouldStartSanctuaryLifetimeCheckout({ storage = defaultStorage() } = {}) {
   return isSanctuaryUnlocked({ storage }) !== true;
 }
 
@@ -222,7 +265,7 @@ export function clearSanctuaryEntitlement(storage) {
  * @returns {Promise<{ consumed: boolean, unlocked: boolean, outcome: 'success' | 'cancel' | 'failed' | null }>}
  */
 export async function confirmSanctuaryReturnQuery({
-  storage = typeof globalThis !== 'undefined' ? globalThis.localStorage : null,
+  storage = defaultStorage(),
   getSearch = () =>
     typeof location !== 'undefined' ? location.search || '' : '',
   replaceUrl = (path) => {

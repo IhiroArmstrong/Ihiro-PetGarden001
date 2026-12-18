@@ -145,7 +145,7 @@ export function readHiddenMemberIds(storage, circleId) {
     const raw = store.getItem(FOCUS_CIRCLE_IDENTITY_HIDDEN_STORAGE_KEY);
     if (!raw) return new Set();
     const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return new Set();
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return new Set();
     const rows = parsed[circleId];
     if (!Array.isArray(rows)) return new Set();
     return new Set(rows.filter((id) => typeof id === 'string' && id));
@@ -170,12 +170,20 @@ export function hideFocusCircleMemberLocally(storage, circleId, memberId) {
     const raw = store.getItem(FOCUS_CIRCLE_IDENTITY_HIDDEN_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === 'object') all = parsed;
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        all = parsed;
+      }
     }
   } catch {
     all = {};
   }
-  all[circleId] = [...hidden].slice(-FOCUS_CIRCLE_MAX_HIDDEN);
+  const clean = Object.create(null);
+  for (const [key, value] of Object.entries(all)) {
+    if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
+    clean[key] = value;
+  }
+  clean[circleId] = [...hidden].slice(-FOCUS_CIRCLE_MAX_HIDDEN);
+  all = clean;
   try {
     store.setItem(FOCUS_CIRCLE_IDENTITY_HIDDEN_STORAGE_KEY, JSON.stringify(all));
     dispatchFocusCircleIdentityChange();

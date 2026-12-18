@@ -14,6 +14,7 @@ import {
   readWindowLayout
 } from '../core/windowLayoutBridge.js';
 import { shouldIgnoreOutsideDismissTarget } from './outsideDismissGuard.js';
+import { adoptPreferencePanelIntoSheet } from '../core/preferenceSheetEmbed.js';
 import {
   GLASS_BLUR_CSS,
   GLASS_BORDER,
@@ -108,11 +109,31 @@ export class WindowLayoutPreferenceUI {
     this._onDocPointer = (event) => {
       if (!this._expanded) return;
       const target = /** @type {Node} */ (event.target);
-      if (this.root.contains(target)) return;
+      // While embedded in the preference sheet the panel may sit outside this.root.
+      if (this.root.contains(target) || this.panel.contains(target)) return;
       if (shouldIgnoreOutsideDismissTarget(target)) return;
       this.closePanel();
     };
     document.addEventListener('pointerdown', this._onDocPointer, true);
+    // main.js constructs this UI twice, so two #window-layout-preference-panel
+    // nodes exist. The 375 Sit options subpage adopts the FIRST (never opened,
+    // hidden) duplicate by id, while the live instance opened by the menu proxy
+    // stays outside the sheet and is covered by it -> blank subpage. After a
+    // click on the narrow Window row, make sure the live panel is the one in
+    // the slot (timers, not animation frames).
+    this._onNarrowWindowRowClick = (event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      if (target.closest('.ft-menu-favorite-btn')) return;
+      const row = target.closest(
+        '#ft-narrow-options-drawer [data-proxy="window-layout"]'
+      );
+      if (!row) return;
+      for (const delay of [0, 120, 400, 900]) {
+        window.setTimeout(() => this._ensureNarrowWindowSheetPanel(), delay);
+      }
+    };
+    document.addEventListener('click', this._onNarrowWindowRowClick, false);
 
     this._injectStyles();
     this._unsubLocale = onLocaleChange(() => this._render());
@@ -127,6 +148,46 @@ export class WindowLayoutPreferenceUI {
     void this._hydrate().then(() => {
       this.companionBtn.focus({ preventScroll: true });
     });
+  }
+
+  /**
+   * 375 Sit options Window subpage: if the slot holds a hidden duplicate panel
+   * (same id, from the other instance) instead of this live panel, move the
+   * stale duplicate out and adopt this panel.
+   * @returns {void}
+   */
+  _ensureNarrowWindowSheetPanel() {
+    if (typeof document === 'undefined') return;
+    if (!document.body.classList.contains('ft-pref-sheet-embed')) return;
+    const drawer = document.getElementById('ft-narrow-options-drawer');
+    const slot = drawer?.querySelector(
+      '[data-testid="ft-pref-sheet-page"], .ft-pref-sheet-page'
+    );
+    if (!slot || slot.hidden) return;
+    // Only the instance the menu proxy actually opened may claim the slot; the
+    // never-opened duplicate instance must not open itself here.
+    if (!this._expanded) return;
+    if (slot.contains(this.panel) && !this.panel.hidden) return;
+    const stale = [...slot.children].filter(
+      (child) =>
+        child !== this.panel &&
+        child.id === 'window-layout-preference-panel' &&
+        /** @type {HTMLElement} */ (child).hidden
+    );
+    // Slot holds something else entirely (another preference page): leave it.
+    if (slot.children.length > 0 && stale.length === 0 && !slot.contains(this.panel)) {
+      return;
+    }
+    if (this.panel.hidden) this.panel.hidden = false;
+    for (const dup of stale) {
+      // Keep the duplicate addressable by the sheet only through the live panel.
+      dup.removeAttribute('data-pref-sheet-embed');
+      dup.id = 'window-layout-preference-panel-duplicate';
+      this.root.appendChild(dup);
+    }
+    if (!slot.contains(this.panel)) {
+      adoptPreferencePanelIntoSheet(this.panel, slot);
+    }
   }
 
   closePanel() {

@@ -104,10 +104,12 @@ export function isTasteLayerFetchEnabled({
  * @returns {Promise<unknown>}
  */
 function withTimeout(promise, ms) {
+  const safeMs =
+    Number.isFinite(ms) && ms >= 0 ? ms : TASTE_LAYER_FETCH_TIMEOUT_MS;
   let timer = 0;
   const timeout = new Promise((_, reject) => {
     timer = /** @type {any} */ (
-      setTimeout(() => reject(new Error('taste_layer_timeout')), ms)
+      setTimeout(() => reject(new Error('taste_layer_timeout')), safeMs)
     );
   });
   return Promise.race([promise, timeout]).finally(() => {
@@ -240,6 +242,7 @@ let pendingCalmActionCopy = null;
 let pendingCompanionChannelCopy = null;
 /** @type {ReturnType<typeof setTimeout> | 0} */
 let flushTimer = 0;
+let syncGeneration = 0;
 
 /**
  * @param {() => boolean} [canApply]
@@ -250,33 +253,43 @@ export function flushPendingTasteLayerApply(canApply = () => true) {
   let applied = false;
   if (pendingWeight) {
     setTasteWeightOverlay(pendingWeight);
+    markTasteWeightCloudOk();
     pendingWeight = null;
     applied = true;
   }
   if (pendingDaily) {
     setTasteDailyWisdomOverlay(pendingDaily);
+    markTasteDailyWisdomCloudOk();
     pendingDaily = null;
     applied = true;
   }
   if (pendingQuietLine) {
     setTasteQuietLineOverlay(pendingQuietLine);
+    markTasteQuietLineCloudOk();
     pendingQuietLine = null;
     applied = true;
   }
   if (pendingConfideCopy) {
     setTasteConfideCopyOverlay(pendingConfideCopy);
+    markTasteConfideCopyCloudOk();
     pendingConfideCopy = null;
     applied = true;
   }
   if (pendingCalmActionCopy) {
     setTasteCalmActionCopyOverlay(pendingCalmActionCopy);
+    markTasteCalmActionCopyCloudOk();
     pendingCalmActionCopy = null;
     applied = true;
   }
   if (pendingCompanionChannelCopy) {
     setTasteCompanionChannelCopyOverlay(pendingCompanionChannelCopy);
+    markTasteCompanionChannelCopyCloudOk();
     pendingCompanionChannelCopy = null;
     applied = true;
+  }
+  if (flushTimer) {
+    clearTimeout(flushTimer);
+    flushTimer = 0;
   }
   return applied;
 }
@@ -304,7 +317,8 @@ function schedulePendingFlush(canApply) {
  */
 async function waitUntilCanApply(canApply, waitApplyMs) {
   if (typeof canApply !== 'function' || canApply()) return;
-  const ms = Math.max(0, Number(waitApplyMs) || 0);
+  const rawMs = Number(waitApplyMs);
+  const ms = Number.isFinite(rawMs) ? Math.max(0, rawMs) : 0;
   if (ms === 0) return;
   const deadline = Date.now() + ms;
   while (!canApply() && Date.now() < deadline) {
@@ -344,6 +358,7 @@ export function getTasteLayerStatus() {
 }
 
 export function resetTasteLayerSyncForTests() {
+  syncGeneration += 1;
   pendingWeight = null;
   pendingDaily = null;
   pendingQuietLine = null;
@@ -384,8 +399,19 @@ export async function prefetchTasteLayer(opts = {}) {
     };
   }
 
+  const gen = ++syncGeneration;
   const canApply = opts.canApply ?? (() => true);
   await waitUntilCanApply(canApply, opts.waitApplyMs ?? TASTE_LAYER_WAIT_APPLY_MS);
+  if (gen !== syncGeneration) {
+    return {
+      weights: false,
+      dailyWisdom: false,
+      quietLine: false,
+      confideCopy: false,
+      calmActionCopy: false,
+      companionChannelCopy: false
+    };
+  }
 
   const postJson = opts.postJson ?? postCloudJson;
   const timeoutMs = opts.timeoutMs ?? TASTE_LAYER_FETCH_TIMEOUT_MS;
@@ -435,6 +461,17 @@ export async function prefetchTasteLayer(opts = {}) {
       timeoutMs
     )
   ]);
+
+  if (gen !== syncGeneration) {
+    return {
+      weights: false,
+      dailyWisdom: false,
+      quietLine: false,
+      confideCopy: false,
+      calmActionCopy: false,
+      companionChannelCopy: false
+    };
+  }
 
   let weights = false;
   let dailyWisdom = false;
@@ -524,10 +561,25 @@ export async function prefetchTasteLayer(opts = {}) {
   }
 
   if (companionChannelCopyResult.status === 'fulfilled') {
-    const parsed = await parseCompanionChannelCopyOverlay(
-      companionChannelCopyResult.value,
-      locale
-    );
+    let parsed = null;
+    try {
+      parsed = await parseCompanionChannelCopyOverlay(
+        companionChannelCopyResult.value,
+        locale
+      );
+    } catch {
+      parsed = null;
+    }
+    if (gen !== syncGeneration) {
+      return {
+        weights: false,
+        dailyWisdom: false,
+        quietLine: false,
+        confideCopy: false,
+        calmActionCopy: false,
+        companionChannelCopy: false
+      };
+    }
     if (parsed) {
       companionChannelCopy = true;
       if (parsed.overlayLive !== true) {

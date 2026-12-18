@@ -12,7 +12,6 @@ import { shouldIgnoreOutsideDismissTarget } from './outsideDismissGuard.js';
 import {
   GLASS_BLUR_CSS,
   GLASS_BORDER,
-  GLASS_FILL,
   GLASS_FILL_STRONG,
   GLASS_RADIUS,
   GLASS_SHADOW
@@ -57,15 +56,19 @@ export class MindflowNebulaPreferenceUI {
     this.toggleLabel.className = 'mindflow-nebula-pref__toggle';
     this.toggleInput = document.createElement('input');
     this.toggleInput.type = 'checkbox';
+    this.toggleInput.className = 'mindflow-nebula-pref__toggle-input';
     this.toggleInput.id = 'mindflow-nebula-toggle';
     this.toggleInput.dataset.testid = 'mindflow-nebula-toggle';
     this.toggleInput.addEventListener('change', () => this._onToggle());
 
+    this.copyEl = document.createElement('span');
+    this.copyEl.className = 'mindflow-nebula-pref__copy';
     this.toggleText = document.createElement('span');
     this.hintEl = document.createElement('p');
     this.hintEl.className = 'mindflow-nebula-pref__hint';
 
-    this.toggleLabel.append(this.toggleInput, this.toggleText, this.hintEl);
+    this.copyEl.append(this.toggleText, this.hintEl);
+    this.toggleLabel.append(this.toggleInput, this.copyEl);
 
     this.statusEl = document.createElement('p');
     this.statusEl.className = 'mindflow-nebula-pref__status';
@@ -148,7 +151,7 @@ export class MindflowNebulaPreferenceUI {
 .mindflow-nebula-pref {
   position: fixed;
   inset: 0;
-  z-index: ${Z.PANEL};
+  z-index: ${Z.GLASS_CARD};
   pointer-events: none;
 }
 .mindflow-nebula-pref__panel {
@@ -158,12 +161,24 @@ export class MindflowNebulaPreferenceUI {
   top: 50%;
   transform: translateY(-50%);
   width: min(320px, calc(100vw - 32px));
+  max-height: calc(100vh - 112px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  max-height: calc(100dvh - 112px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  box-sizing: border-box;
   padding: 18px 18px 14px;
   border-radius: ${GLASS_RADIUS};
   border: ${GLASS_BORDER};
-  background: ${GLASS_FILL};
+  background: ${GLASS_FILL_STRONG};
+  color: #3d3229;
   box-shadow: ${GLASS_SHADOW};
-  backdrop-filter: ${GLASS_BLUR_CSS};
+  ${GLASS_BLUR_CSS};
+}
+@media (max-width: 600px) {
+  .mindflow-nebula-pref__panel {
+    left: 50%;
+    right: auto;
+    transform: translate(-50%, -50%);
+  }
 }
 .mindflow-nebula-pref__title {
   margin: 0 0 12px;
@@ -172,10 +187,22 @@ export class MindflowNebulaPreferenceUI {
 }
 .mindflow-nebula-pref__toggle {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
   font-size: 14px;
+  line-height: 1.35;
   cursor: pointer;
+}
+.mindflow-nebula-pref__toggle-input {
+  margin-top: 2px;
+  flex: 0 0 auto;
+}
+.mindflow-nebula-pref__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
 }
 .mindflow-nebula-pref__hint {
   margin: 0;

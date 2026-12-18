@@ -572,6 +572,17 @@ export class EmailJourneyRestorePanelUI {
         opacity: 1;
         transform: translate(-50%, 0);
       }
+      /* 375 narrow home: the panel is a BODY child, but the glass-card deck
+         writes an inline z-index (GLASS_CARD 18 / GLASS_CARD_FRONT 19) that
+         beats the stylesheet. #ft-narrow-idle-shell (NARROW_SHELL 30) hosts
+         Begin Practice and the bottom home icons, so they painted over the
+         lower part of this panel. Lift the standalone (not sheet-embedded)
+         panel to the body-mounted preference tier (REMINDER_PANEL 35), which
+         clears the shell (30) and staged home chrome (NARROW_STAGE 32) and
+         stays below toasts. !important is required to beat the inline value. */
+      body > .email-journey-restore-panel:not([data-pref-sheet-embed='1']) {
+        z-index: ${Z.REMINDER_PANEL} !important;
+      }
     `;
     document.head.appendChild(style);
   }

@@ -64,11 +64,63 @@ export const COLD_START_GOAL_LEGACY_CHOICES = Object.freeze(['focus', 'calm']);
  * @param {Storage | null | undefined} storage
  * @returns {boolean}
  */
+/**
+ * Seen flag / options version whose last persist failed (quota / private mode /
+ * silent no-op), keyed by storage object. Reads use them until storage catches up.
+ * @type {WeakMap<object, { seen?: true, optionsVersion?: number }>}
+ */
+const unsavedColdStartGoal = new WeakMap();
+
+function isKeyableColdStartStorage(storage) {
+  return Boolean(storage) && (typeof storage === 'object' || typeof storage === 'function');
+}
+
+function coldStartPending(storage) {
+  return isKeyableColdStartStorage(storage) ? unsavedColdStartGoal.get(storage) : undefined;
+}
+
+function setColdStartPending(storage, patch) {
+  if (!isKeyableColdStartStorage(storage)) return;
+  const prev = unsavedColdStartGoal.get(storage) || {};
+  unsavedColdStartGoal.set(storage, { ...prev, ...patch });
+}
+
+function clearColdStartPending(storage, field) {
+  if (!isKeyableColdStartStorage(storage)) return;
+  const prev = unsavedColdStartGoal.get(storage);
+  if (!prev) return;
+  const next = { ...prev };
+  delete next[field];
+  if (next.seen === undefined && next.optionsVersion === undefined) {
+    unsavedColdStartGoal.delete(storage);
+  } else {
+    unsavedColdStartGoal.set(storage, next);
+  }
+}
+
+function storedColdStartSeen(storage) {
+  return storage.getItem(COLD_START_GOAL_SEEN_KEY) === '1';
+}
+
+function storedColdStartOptionsVersion(storage) {
+  const raw = storage.getItem(COLD_START_GOAL_OPTIONS_SEEN_KEY);
+  if (raw == null || raw === '') return 0;
+  const parsed = Number.parseInt(String(raw), 10);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+}
+
 export function hasSeenColdStartGoalCard(storage) {
   if (!storage?.getItem) return false;
+  const pending = coldStartPending(storage);
   try {
-    return storage.getItem(COLD_START_GOAL_SEEN_KEY) === '1';
+    const seen = storedColdStartSeen(storage);
+    if (seen) {
+      clearColdStartPending(storage, 'seen');
+      return true;
+    }
+    return pending?.seen === true;
   } catch {
+    if (pending?.seen === true) return true;
     return false;
   }
 }
@@ -79,12 +131,21 @@ export function hasSeenColdStartGoalCard(storage) {
  */
 export function markColdStartGoalSeen(storage) {
   if (!storage?.setItem) return;
+  let persisted = false;
   try {
     storage.setItem(COLD_START_GOAL_SEEN_KEY, '1');
-    markColdStartGoalOptionsVersionSeen(storage);
+    try {
+      persisted = storedColdStartSeen(storage);
+    } catch {
+      persisted = false;
+    }
   } catch {
-    // ignore
+    persisted = false;
   }
+  if (persisted) clearColdStartPending(storage, 'seen');
+  // quota / private mode: remember the flag for this session
+  else setColdStartPending(storage, { seen: true });
+  markColdStartGoalOptionsVersionSeen(storage);
 }
 
 /**
@@ -93,13 +154,20 @@ export function markColdStartGoalSeen(storage) {
  */
 export function getSeenColdStartGoalOptionsVersion(storage) {
   if (!storage?.getItem) return 0;
+  const pending = coldStartPending(storage);
+  const unsaved = pending?.optionsVersion;
   try {
-    const raw = storage.getItem(COLD_START_GOAL_OPTIONS_SEEN_KEY);
-    if (raw == null || raw === '') return 0;
-    const parsed = Number.parseInt(String(raw), 10);
-    return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+    const stored = storedColdStartOptionsVersion(storage);
+    if (unsaved !== undefined) {
+      if (stored >= unsaved) {
+        clearColdStartPending(storage, 'optionsVersion');
+        return stored;
+      }
+      return unsaved;
+    }
+    return stored;
   } catch {
-    return 0;
+    return unsaved !== undefined ? unsaved : 0;
   }
 }
 
@@ -113,11 +181,30 @@ export function markColdStartGoalOptionsVersionSeen(
   version = COLD_START_GOAL_OPTIONS_VERSION
 ) {
   if (!storage?.setItem) return;
+  const payload = String(version);
+  let persisted = false;
   try {
-    storage.setItem(COLD_START_GOAL_OPTIONS_SEEN_KEY, String(version));
+    storage.setItem(COLD_START_GOAL_OPTIONS_SEEN_KEY, payload);
+    try {
+      persisted = storage.getItem(COLD_START_GOAL_OPTIONS_SEEN_KEY) === payload;
+    } catch {
+      persisted = false;
+    }
   } catch {
-    // ignore
+    persisted = false;
   }
+  if (!isKeyableColdStartStorage(storage)) return;
+  if (persisted) {
+    clearColdStartPending(storage, 'optionsVersion');
+    return;
+  }
+  // quota / private mode: remember the highest unsaved version for this session
+  const v = Number.parseInt(payload, 10);
+  if (!Number.isFinite(v) || v < 0) return;
+  const prev = coldStartPending(storage)?.optionsVersion;
+  setColdStartPending(storage, {
+    optionsVersion: prev !== undefined ? Math.max(prev, v) : v
+  });
 }
 
 /**

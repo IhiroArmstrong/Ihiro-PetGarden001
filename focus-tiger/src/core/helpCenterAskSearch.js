@@ -16,7 +16,7 @@ import { catalogKeywordSpeakAllowed } from './confide/confideFactFirstSpeak.js';
 import { decideKbNearMatch } from './confide/kbNearMatch.js';
 import {
   pickProductKnowledgeHit,
-  scoreProductKnowledgeEntries
+  scoreHelpCenterVisibleEntries
 } from './confide/confideProductKnowledge.js';
 import { isConfideOperationalProductAskShape } from './confide/confideProductKnowledgeSemantic.js';
 import { resolveVoiceCommandOutcome } from './voiceCommandOutcome.js';
@@ -187,7 +187,7 @@ export function resolveHelpCenterAskSubmitPolicy(text, opts = {}) {
  * @returns {boolean}
  */
 function kbIdAllowedInAskResults(kbId, normalizedText, ctx) {
-  const ranked = scoreProductKnowledgeEntries(normalizedText);
+  const ranked = scoreHelpCenterVisibleEntries(normalizedText);
   const picked = pickProductKnowledgeHit(normalizedText, ranked);
   if (picked?.id === kbId) return true;
   if (ctx.embeddingState !== 'ready') {
@@ -233,7 +233,7 @@ export function searchHelpCenterAskCards(text, opts = {}) {
     leadMargin: opts.leadMargin ?? null
   };
 
-  const ranked = scoreProductKnowledgeEntries(normalizedText);
+  const ranked = scoreHelpCenterVisibleEntries(normalizedText);
   const topScore = ranked[0]?.score ?? 0;
   /** @type {string[]} */
   const articleIds = [];

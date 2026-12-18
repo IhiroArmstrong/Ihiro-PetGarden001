@@ -34,11 +34,17 @@ export class ReminderQuotaManager {
     storageKey = REMINDER_QUOTA_STORAGE_KEY,
     now = () => new Date()
   } = {}) {
-    this.dailyLimit = dailyLimit;
+    const limit = Number(dailyLimit);
+    this.dailyLimit =
+      Number.isFinite(limit) && limit >= 0
+        ? Math.floor(limit)
+        : SHARED_DAILY_REMINDER_LIMIT;
     this.storage = storage;
     this.storageKey = storageKey;
     this.now = now;
     this._memoryState = { dateKey: getLocalDateKey(this.now()), count: 0 };
+    /** @type {boolean} */
+    this._persistDirty = false;
   }
 
   /**
@@ -75,7 +81,7 @@ export class ReminderQuotaManager {
   }
 
   _readState() {
-    if (!this.storage) return this._memoryState;
+    if (!this.storage || this._persistDirty) return this._memoryState;
 
     try {
       const parsed = JSON.parse(this.storage.getItem(this.storageKey) ?? 'null');
@@ -99,8 +105,10 @@ export class ReminderQuotaManager {
 
     try {
       this.storage.setItem(this.storageKey, JSON.stringify(state));
+      this._persistDirty = false;
     } catch {
-      // 持久化不可用时仍保留本次运行期的额度约束。
+      // 持久化不可用时仍保留本次运行期的额度约束，避免下次读回旧存储覆盖内存。
+      this._persistDirty = true;
     }
   }
 }

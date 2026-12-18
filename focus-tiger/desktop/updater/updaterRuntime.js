@@ -52,8 +52,10 @@ export function createDesktopUpdaterRuntime(deps) {
   };
 
   let checkTimer = null;
+  let fakeDownloadTimer = null;
   let checking = false;
   let fakePhase = null;
+  let disposed = false;
 
   autoUpdater.autoDownload = false;
   autoUpdater.autoInstallOnAppQuit = false;
@@ -62,21 +64,36 @@ export function createDesktopUpdaterRuntime(deps) {
     isPackaged: Boolean(deps.app.isPackaged)
   });
   if (enabled && feedUrl) {
-    autoUpdater.setFeedURL({ provider: 'generic', url: feedUrl });
+    try {
+      autoUpdater.setFeedURL({ provider: 'generic', url: feedUrl });
+    } catch {
+      /* invalid feed url must not crash desktop boot */
+    }
+  }
+
+  function clearFakeDownloadTimer() {
+    if (fakeDownloadTimer) {
+      clearTimeout(fakeDownloadTimer);
+      fakeDownloadTimer = null;
+    }
   }
 
   function broadcast() {
+    if (disposed) return;
     const win = deps.getMainWindow?.();
-    if (!win || win.isDestroyed() || win.webContents.isDestroyed()) return;
+    if (!win || win.isDestroyed?.() || !win.webContents || win.webContents.isDestroyed?.()) return;
     win.webContents.send('desktop:updater-state', { ...snapshot });
   }
 
   function setSnapshot(patch) {
+    if (disposed) return;
     snapshot = { ...snapshot, ...patch };
     broadcast();
   }
 
   function applyFakePhase(phase) {
+    if (disposed) return;
+    clearFakeDownloadTimer();
     fakePhase = phase;
     if (phase === 'available') {
       setSnapshot({
@@ -124,6 +141,7 @@ export function createDesktopUpdaterRuntime(deps) {
   }
 
   function onUpdateAvailable(info) {
+    if (disposed) return;
     const version = String(info?.version || '').trim();
     const urgency = mapUrgencyForMvp(info?.urgency);
     if (
@@ -143,6 +161,7 @@ export function createDesktopUpdaterRuntime(deps) {
   }
 
   function onDownloadProgress(progress) {
+    if (disposed) return;
     const percent = Number(progress?.percent);
     setSnapshot({
       phase: 'downloading',
@@ -154,6 +173,7 @@ export function createDesktopUpdaterRuntime(deps) {
   }
 
   function onUpdateDownloaded(info) {
+    if (disposed) return;
     setSnapshot({
       phase: 'readyToInstall',
       version: String(info?.version || snapshot.version || '').trim(),
@@ -163,6 +183,7 @@ export function createDesktopUpdaterRuntime(deps) {
   }
 
   function onUpdaterError(err) {
+    if (disposed) return;
     const message =
       err instanceof Error ? err.message : String(err || 'update_error');
     if (snapshot.phase === 'idle' && !snapshot.version) {
@@ -183,7 +204,7 @@ export function createDesktopUpdaterRuntime(deps) {
   }
 
   async function checkForUpdates() {
-    if (!enabled || checking || fakePhase) return snapshot;
+    if (disposed || !enabled || checking || fakePhase) return snapshot;
     if (!deps.app.isPackaged && !feedUrl) return snapshot;
     checking = true;
     try {
@@ -197,18 +218,28 @@ export function createDesktopUpdaterRuntime(deps) {
   }
 
   function scheduleCheck(delayMs = CHECK_IDLE_DELAY_MS) {
-    if (!enabled) return;
+    if (disposed || !enabled) return;
     if (checkTimer) clearTimeout(checkTimer);
+    const safeDelay =
+      typeof delayMs === 'number' && Number.isFinite(delayMs) && delayMs >= 0
+        ? delayMs
+        : CHECK_IDLE_DELAY_MS;
     checkTimer = setTimeout(() => {
       checkTimer = null;
+      if (disposed) return;
       void checkForUpdates();
-    }, delayMs);
+    }, safeDelay);
   }
 
   async function downloadUpdate() {
+    if (disposed) return snapshot;
     if (fakePhase) {
       applyFakePhase('downloading');
-      setTimeout(() => applyFakePhase('readyToInstall'), 400);
+      fakeDownloadTimer = setTimeout(() => {
+        fakeDownloadTimer = null;
+        if (disposed) return;
+        applyFakePhase('readyToInstall');
+      }, 400);
       return snapshot;
     }
     if (!enabled) return snapshot;
@@ -229,6 +260,7 @@ export function createDesktopUpdaterRuntime(deps) {
   }
 
   function quitAndInstall() {
+    if (disposed) return false;
     if (fakePhase) {
       return true;
     }
@@ -239,6 +271,7 @@ export function createDesktopUpdaterRuntime(deps) {
   }
 
   function skipVersion() {
+    if (disposed) return snapshot;
     const version = String(snapshot.version || '').trim();
     if (!version) {
       setSnapshot({ phase: 'skipped' });
@@ -258,8 +291,11 @@ export function createDesktopUpdaterRuntime(deps) {
   }
 
   function dispose() {
+    if (disposed) return;
+    disposed = true;
     if (checkTimer) clearTimeout(checkTimer);
     checkTimer = null;
+    clearFakeDownloadTimer();
     if (enabled) {
       autoUpdater.removeListener('update-available', onUpdateAvailable);
       autoUpdater.removeListener('download-progress', onDownloadProgress);

@@ -8,6 +8,7 @@ import { Z } from './zIndexLayers.js';
 import { formatInAppNotificationBody } from '../core/inAppNotificationBodyFormat.js';
 import { listDefaultOnEventIdsForPrefs } from '../core/inAppNotificationWiring.js';
 import { inAppNotificationKindLabelKey } from '../core/inAppNotificationCatalog.js';
+import { pushOverlayEscapeLayer } from '../core/overlayEscapeStack.js';
 
 const STYLE_ID = 'ft-in-app-notification-center-ui-v1';
 
@@ -88,6 +89,11 @@ export class InAppNotificationCenterUI {
 
   open() {
     this._open = true;
+    this._popEscapeLayer?.();
+    this._popEscapeLayer = pushOverlayEscapeLayer({
+      id: 'in-app-notification-center',
+      dismiss: () => this.close()
+    });
     this.root.hidden = false;
     this.root.classList.add('is-open');
     this._renderList();
@@ -96,6 +102,8 @@ export class InAppNotificationCenterUI {
 
   close() {
     this._open = false;
+    this._popEscapeLayer?.();
+    this._popEscapeLayer = null;
     this.root.hidden = true;
     this.root.classList.remove('is-open');
     this.handlers.onRequestClose?.();
@@ -300,6 +308,8 @@ export class InAppNotificationCenterUI {
   }
 
   destroy() {
+    this._popEscapeLayer?.();
+    this._popEscapeLayer = null;
     this._offLocale?.();
     this.root.remove();
   }

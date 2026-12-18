@@ -94,6 +94,20 @@ export function createSemanticShadowEmbeddingGate() {
   };
 }
 
+const MAX_TIMER_MS = 2_147_483_647;
+
+/**
+ * Invalid delays (NaN, negative, Infinity, > 2^31-1) collapse setTimeout to
+ * ~1ms and would report an immediate timeout. Clamp them to the timer maximum.
+ * @param {unknown} value
+ */
+function normalizeClassifyTimeoutMs(value) {
+  const n = Number(value);
+  if (Number.isNaN(n) || n < 0) return MAX_TIMER_MS;
+  if (n > MAX_TIMER_MS) return MAX_TIMER_MS;
+  return n;
+}
+
 /**
  * Race classify completion against a timeout that starts only after embedding is ready.
  *
@@ -105,7 +119,6 @@ export function createSemanticShadowEmbeddingGate() {
  * }} opts
  */
 export async function runSemanticShadowClassifyWithEmbeddingGate(opts) {
-  const sleep = opts.sleep || ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
   const ready = await opts.waitForEmbeddingReady();
   if (!ready.ok) {
     return {
@@ -115,11 +128,40 @@ export async function runSemanticShadowClassifyWithEmbeddingGate(opts) {
     };
   }
 
-  const classifyPromise = opts.runClassify();
-  const timed = await Promise.race([
-    classifyPromise,
-    sleep(opts.classifyTimeoutMs).then(() => ({ event: 'timeout' }))
-  ]);
+  const timeoutMs = normalizeClassifyTimeoutMs(opts.classifyTimeoutMs);
+  let timer = null;
+  const sleep =
+    opts.sleep ||
+    ((ms) =>
+      new Promise((resolve) => {
+        timer = setTimeout(resolve, ms);
+      }));
+  let classifyPromise;
+  try {
+    classifyPromise = Promise.resolve(opts.runClassify());
+  } catch (err) {
+    return {
+      ok: false,
+      reason: err instanceof Error && err.message ? err.message : 'embed_failed'
+    };
+  }
+  // A classify rejection is a failed classification, not an uncaught throw.
+  const settledClassify = classifyPromise.then(
+    (value) => value,
+    (err) => ({
+      event: 'semantic_shadow_error',
+      message: err instanceof Error && err.message ? err.message : 'embed_failed'
+    })
+  );
+  let timed;
+  try {
+    timed = await Promise.race([
+      settledClassify,
+      sleep(timeoutMs).then(() => ({ event: 'timeout' }))
+    ]);
+  } finally {
+    if (timer != null) clearTimeout(timer);
+  }
 
   if (timed?.event === 'semantic_shadow_classified') {
     return { ok: true, event: timed };

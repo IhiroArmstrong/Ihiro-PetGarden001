@@ -104,4 +104,41 @@ describe('bootArrivalFocusReady (A7.6)', () => {
     assert.equal(target.__FT_APP_READY__, true);
     assert.deepEqual(events, ['ft:app-ready']);
   });
+
+  it('startOnce is idempotent and ignores non-finite delayMs', () => {
+    let scheduled = [];
+    let prefetchCount = 0;
+    const { startOnce } = createTastePrefetchStarter({
+      isOverlayBusy: () => true,
+      nextDelayMs: () => 400,
+      schedule: (fn, ms) => {
+        scheduled.push({ fn, ms });
+      },
+      runPrefetch: () => {
+        prefetchCount += 1;
+      }
+    });
+    startOnce();
+    startOnce();
+    assert.equal(scheduled.length, 1);
+
+    // Non-finite delayMs should not schedule setTimeout(..., Infinity)
+    let infScheduled = 0;
+    let infPrefetch = 0;
+    const infStarter = createTastePrefetchStarter({
+      isOverlayBusy: () => true,
+      nextDelayMs: () => Infinity,
+      schedule: () => {
+        infScheduled += 1;
+      },
+      runPrefetch: () => {
+        infPrefetch += 1;
+      }
+    });
+    infStarter.startOnce();
+    assert.equal(infScheduled, 0);
+    assert.equal(infPrefetch, 1);
+    infStarter.startOnce();
+    assert.equal(infPrefetch, 1);
+  });
 });

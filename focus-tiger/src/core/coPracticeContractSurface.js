@@ -62,7 +62,7 @@ function readAdaptationStateFromStorage(storage) {
     const raw = storage.getItem(YIN_ADAPTATION_STORAGE_KEY);
     return normalizeYinAdaptationState(raw ? JSON.parse(raw) : null);
   } catch {
-    return readYinAdaptationState();
+    return normalizeYinAdaptationState(null);
   }
 }
 
@@ -72,6 +72,7 @@ function readAdaptationStateFromStorage(storage) {
  * @returns {number | null}
  */
 function maxActiveInvitePauseUntilState(state, now) {
+  if (!Number.isFinite(now)) return null;
   let max = 0;
   for (const kind of [
     INVITE_OUTCOME_KINDS.AWAY,
@@ -79,8 +80,8 @@ function maxActiveInvitePauseUntilState(state, now) {
     INVITE_OUTCOME_KINDS.LONG_SIT
   ]) {
     const bucket = state.kindState[kind];
-    const until = Number(bucket?.pausedUntil) || 0;
-    if (until > now) max = Math.max(max, until);
+    const until = Number(bucket?.pausedUntil);
+    if (Number.isFinite(until) && until > now) max = Math.max(max, until);
   }
   return max > now ? max : null;
 }
@@ -102,8 +103,9 @@ export function maxActiveInvitePauseUntil(now, storage) {
  * @returns {CoPracticeContractRow[]}
  */
 export function buildCoPracticeContractRows(opts = {}) {
-  const storage = opts.storage ?? null;
-  const now = Number(opts.now) || Date.now();
+  const storage = opts?.storage ?? null;
+  const rawNow = Number(opts?.now);
+  const now = Number.isFinite(rawNow) && rawNow > 0 ? rawNow : Date.now();
   const adaptationState = readAdaptationStateFromStorage(storage);
   const adaptationEnabled = adaptationState.enabled !== false;
   const pauseUntil = maxActiveInvitePauseUntilState(adaptationState, now);

@@ -28,6 +28,10 @@ export function createColdStartGoalSessionRuntime(deps) {
 
   return {
     beginDirectSit(mode, minutes) {
+      if (mode !== 'stay' && mode !== 'acrossTools') return;
+      if (typeof minutes !== 'number' || !Number.isFinite(minutes) || minutes <= 0) {
+        return;
+      }
       if (directSitBlocked()) {
         deps.mindfulToast.show(deps.t('COMPANION_SELECT_BLOCKED'));
         return;
@@ -49,6 +53,9 @@ export function createColdStartGoalSessionRuntime(deps) {
       deps.syncOnboardingAutoHints();
     },
     beginMicroRitualMinutes(minutes) {
+      if (typeof minutes !== 'number' || !Number.isFinite(minutes) || minutes <= 0) {
+        return;
+      }
       if (microBlocked()) return;
       if (deps.bootHonestyCompanion.arrivalPractice?.isOpen?.()) {
         deps.bootHonestyCompanion.arrivalPractice.hide();

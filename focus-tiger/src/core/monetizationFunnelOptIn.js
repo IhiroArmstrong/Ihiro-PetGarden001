@@ -68,8 +68,29 @@ function getDefaultStorage() {
  * @param {Storage | null | undefined} storage
  * @returns {MonetizationFunnelOptInState}
  */
-export function readMonetizationFunnelOptInState(storage) {
-  if (!storage) return normalizeMonetizationFunnelOptInState(null);
+/**
+ * Consent state whose last write failed (quota / private mode / silent no-op),
+ * keyed by storage object. Reads prefer it until storage catches up or is
+ * rewritten by someone else.
+ * @type {WeakMap<object, { json: string, rawAtWrite: string | null }>}
+ */
+const unsavedMonetizationFunnelOptIn = new WeakMap();
+
+/** @param {unknown} storage */
+function isKeyableMonetizationFunnelOptInStorage(storage) {
+  return Boolean(storage) && (typeof storage === 'object' || typeof storage === 'function');
+}
+
+/** @param {Storage} storage */
+function rawMonetizationFunnelOptIn(storage) {
+  try {
+    return storage.getItem(MONETIZATION_FUNNEL_OPT_IN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function readStoredMonetizationFunnelOptInState(storage) {
   try {
     const raw = storage.getItem(MONETIZATION_FUNNEL_OPT_IN_STORAGE_KEY);
     if (!raw) return normalizeMonetizationFunnelOptInState(null);
@@ -79,20 +100,50 @@ export function readMonetizationFunnelOptInState(storage) {
   }
 }
 
+export function readMonetizationFunnelOptInState(storage) {
+  if (!storage) return normalizeMonetizationFunnelOptInState(null);
+  const stored = readStoredMonetizationFunnelOptInState(storage);
+  if (!isKeyableMonetizationFunnelOptInStorage(storage)) return stored;
+  const unsaved = unsavedMonetizationFunnelOptIn.get(storage);
+  if (!unsaved) return stored;
+  const raw = rawMonetizationFunnelOptIn(storage);
+  if (raw === unsaved.json || raw !== unsaved.rawAtWrite) {
+    unsavedMonetizationFunnelOptIn.delete(storage);
+    return stored;
+  }
+  try {
+    return normalizeMonetizationFunnelOptInState(JSON.parse(unsaved.json));
+  } catch {
+    return stored;
+  }
+}
+
 /**
  * @param {Storage | null | undefined} storage
  * @param {MonetizationFunnelOptInState} state
  */
 export function writeMonetizationFunnelOptInState(storage, state) {
   if (!storage) return;
+  const keyable = isKeyableMonetizationFunnelOptInStorage(storage);
+  const rawBefore = keyable ? rawMonetizationFunnelOptIn(storage) : null;
+  const next = JSON.stringify(normalizeMonetizationFunnelOptInState(state));
+  let persisted = false;
   try {
-    storage.setItem(
-      MONETIZATION_FUNNEL_OPT_IN_STORAGE_KEY,
-      JSON.stringify(normalizeMonetizationFunnelOptInState(state))
-    );
+    storage.setItem(MONETIZATION_FUNNEL_OPT_IN_STORAGE_KEY, next);
+    persisted = rawMonetizationFunnelOptIn(storage) === next;
   } catch {
-    /* ignore */
+    persisted = false;
   }
+  if (!keyable) return;
+  if (persisted) {
+    unsavedMonetizationFunnelOptIn.delete(storage);
+    return;
+  }
+  const prevUnsaved = unsavedMonetizationFunnelOptIn.get(storage);
+  unsavedMonetizationFunnelOptIn.set(storage, {
+    json: next,
+    rawAtWrite: prevUnsaved ? prevUnsaved.rawAtWrite : rawBefore
+  });
 }
 
 /**

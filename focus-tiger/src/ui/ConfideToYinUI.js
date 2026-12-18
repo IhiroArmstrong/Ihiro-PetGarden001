@@ -886,11 +886,10 @@ export class ConfideToYinUI {
       if (!this._open) return;
       if (hasValidConfideConsent()) this._maybeOfferMemoryConsentOnOpen();
     });
-    requestAnimationFrame(() => {
-      this.root.classList.add('is-visible');
-      if (hasValidConfideConsent()) this.inputEl.focus();
-      else this.consentItem1.input.focus();
-    });
+    this.root.getBoundingClientRect?.();
+    this.root.classList.add('is-visible');
+    if (hasValidConfideConsent()) this.inputEl.focus?.();
+    else this.consentItem1.input.focus?.();
   }
 
   close() {
@@ -3161,7 +3160,7 @@ export class ConfideToYinUI {
         bottom: max(96px, env(safe-area-inset-bottom, 0px) + 72px);
         z-index: ${Z.GLASS_CARD};
         width: min(360px, calc(100vw - 40px));
-        max-height: calc(100dvh - 48px);
+        max-height: calc(100dvh - max(96px, env(safe-area-inset-bottom, 0px) + 72px) - 56px);
         overflow-x: hidden;
         overflow-y: auto;
         transform: translate(-50%, 10px);

@@ -17,6 +17,15 @@ import {
 import { homeClearanceBottomCss } from './homeChromeClearance.js';
 import { Z } from './zIndexLayers.js';
 
+/** Read the page localStorage without throwing when storage access is blocked. */
+function readDefaultLocalStorage() {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage ?? null : null;
+  } catch {
+    return null;
+  }
+}
+
 const ROOT_ID = 'contextual-tea-tip-bubble';
 const STYLE_ID = 'contextual-tea-tip-bubble-styles-v1';
 const HOLD_MS = 14_000;
@@ -36,7 +45,7 @@ export class ContextualTeaTipBubbleUI {
     this.handlers = handlers;
     this._storage =
       handlers.storage ??
-      (typeof localStorage !== 'undefined' ? localStorage : null);
+      readDefaultLocalStorage();
     /** @type {HTMLElement | null} */
     this.root = null;
     /** @type {ReturnType<typeof setTimeout> | null} */

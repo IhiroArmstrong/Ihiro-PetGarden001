@@ -172,6 +172,13 @@ export class InAppReminderBannerUI {
       .in-app-reminder-banner__dismiss:hover {
         background: rgba(139, 115, 85, 0.18);
       }
+      body.ft-home-layout-v2:has(#in-app-reminder-banner.is-visible) #ui-overlay {
+        z-index: ${Z.OVERLAY_DIM};
+      }
+      body.ft-home-layout-v2 .in-app-reminder-banner {
+        top: calc(env(safe-area-inset-top, 0px) + var(--ft-v2-topbar-height, 48px) + 12px);
+        max-width: min(320px, calc(100vw - 32px));
+      }
     `;
   }
 }

@@ -70,6 +70,9 @@ export function isConfideKeyboardShortcut(
  * @returns {'space-idle' | 'space-focus-toggle' | 'confide' | null}
  */
 export function resolveProductKeyboardAction(gates, event) {
+  if (!gates || typeof gates !== 'object' || !event || typeof event !== 'object') {
+    return null;
+  }
   if (isEditableKeyboardTarget(event.target)) return null;
   if (isConfideKeyboardShortcut(event) && gates.confideAllowed) {
     return 'confide';
@@ -96,6 +99,15 @@ export function resolveProductKeyboardAction(gates, event) {
  * @returns {() => void}
  */
 export function bindProductKeyboardShortcuts(options) {
+  if (
+    !options ||
+    typeof options !== 'object' ||
+    typeof document === 'undefined' ||
+    !document ||
+    typeof document.addEventListener !== 'function'
+  ) {
+    return () => {};
+  }
   const {
     getGates,
     onSpaceIdle,
@@ -104,36 +116,50 @@ export function bindProductKeyboardShortcuts(options) {
     debounceMs = PRODUCT_KEYBOARD_SPACE_DEBOUNCE_MS,
     now = () => Date.now()
   } = options;
-  let lastSpaceAt = 0;
+  const rawDebounce = Number(debounceMs);
+  const safeDebounceMs =
+    Number.isFinite(rawDebounce) && rawDebounce >= 0
+      ? rawDebounce
+      : PRODUCT_KEYBOARD_SPACE_DEBOUNCE_MS;
+  let lastSpaceAt = -Infinity;
+  let unbound = false;
 
   const onKeyDown = (event) => {
-    if (event.defaultPrevented) return;
+    if (!event || event.defaultPrevented) return;
     if (event.repeat) return;
-    const gates = getGates();
+    const gates = typeof getGates === 'function' ? getGates() : null;
     const action = resolveProductKeyboardAction(gates, event);
     if (!action) return;
 
     if (action === 'confide') {
       event.preventDefault();
-      onConfideShortcut();
+      onConfideShortcut?.();
       return;
     }
 
-    const ts = now();
-    if (ts - lastSpaceAt < debounceMs) {
+    const ts = Number(now());
+    if (Number.isFinite(ts) && ts - lastSpaceAt < safeDebounceMs) {
       event.preventDefault();
       return;
     }
-    lastSpaceAt = ts;
+    if (Number.isFinite(ts)) {
+      lastSpaceAt = ts;
+    }
     event.preventDefault();
 
     if (action === 'space-focus-toggle') {
-      onSpaceFocusToggle();
+      onSpaceFocusToggle?.();
       return;
     }
-    onSpaceIdle();
+    onSpaceIdle?.();
   };
 
   document.addEventListener('keydown', onKeyDown, true);
-  return () => document.removeEventListener('keydown', onKeyDown, true);
+  return () => {
+    if (unbound) return;
+    unbound = true;
+    if (typeof document !== 'undefined' && document?.removeEventListener) {
+      document.removeEventListener('keydown', onKeyDown, true);
+    }
+  };
 }

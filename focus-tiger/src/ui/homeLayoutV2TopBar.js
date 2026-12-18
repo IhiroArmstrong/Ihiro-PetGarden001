@@ -579,6 +579,27 @@ function ensureTopBarStyles() {
         display: none;
       }
       /*
+       * Narrow collapsed: Japanese 「サインイン」 (~86px) is wider than English
+       * "Sign in" (~65px) / Chinese 「登录」. With gap:6 the absolute-right tools
+       * cluster shifts left and covers "Samatia" (gap went negative at 375).
+       * Tighten tools gaps + Sign-in padding only under 560px; keep a clear
+       * positive brand↔toggle gap without changing wide layout.
+       */
+      body.ft-home-layout-v2 #${HOME_V2_TOPBAR_ID} .ft-home-v2-topbar__tools,
+      body.ft-home-layout-v2 #${HOME_V2_TOPBAR_ID} .ft-home-v2-topbar__group {
+        gap: 4px;
+      }
+      body.ft-home-layout-v2 #${HOME_V2_TOPBAR_ID} [data-testid="ft-home-v2-topbar-sign-in"]:not(.is-account) {
+        padding-left: 8px;
+        padding-right: 8px;
+      }
+      body.ft-home-layout-v2 #${HOME_V2_TOPBAR_ID} .ft-home-v2-topbar__brand {
+        gap: 8px;
+      }
+      body.ft-home-layout-v2 #${HOME_V2_TOPBAR_ID} .ft-home-v2-topbar__wordmark {
+        letter-spacing: 0;
+      }
+      /*
        * Narrow expanded: with that slot gone, toggle + persist chips fit on
        * row 1 again; keep them there instead of wrapping onto the expand row
        * (which covered Language / Support Yin and the Settings gear).

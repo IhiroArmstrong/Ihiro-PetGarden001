@@ -125,19 +125,37 @@ function adjacentPairEquals(hayTokens, compact) {
  * @param {string} needle
  * @returns {boolean}
  */
-export function confideObjectKeywordMatches(haystack, needle) {
-  const n = String(needle || '').trim();
-  if (!n) return false;
-  if (CJK_RE.test(n)) {
-    return normalizeConfideIntentText(haystack).includes(n);
-  }
-  const hayRaw = tokenizeConfideObjectRaw(haystack);
-  const needleRaw = tokenizeConfideObjectRaw(n);
-  if (!hayRaw.length || !needleRaw.length) return false;
-  if (containsTokenSequence(hayRaw, needleRaw)) return true;
+/**
+ * Pre-tokenize a user utterance once so scoring across many catalog keywords
+ * does not re-tokenize and re-stem large inputs on every keyword.
+ * @param {string} haystack
+ * @returns {{ normalized: string, hayRaw: string[], hayStem: string[] }}
+ */
+export function prepareConfideObjectHaystack(haystack) {
+  const normalized = normalizeConfideIntentText(haystack);
+  const hayRaw = tokenizeConfideObjectRaw(normalized);
   const hayStem = hayRaw.map((tok) =>
     CJK_RE.test(tok) ? tok : stemEnglishPluralConservative(tok)
   );
+  return { normalized, hayRaw, hayStem };
+}
+
+/**
+ * Match a catalog keyword against a pre-tokenized haystack.
+ * @param {{ normalized: string, hayRaw: string[], hayStem: string[] }} prepared
+ * @param {string} needle
+ * @returns {boolean}
+ */
+export function confideObjectKeywordMatchesPrepared(prepared, needle) {
+  const n = String(needle || '').trim();
+  if (!n || !prepared) return false;
+  if (CJK_RE.test(n)) {
+    return prepared.normalized.includes(n);
+  }
+  const { hayRaw, hayStem } = prepared;
+  const needleRaw = tokenizeConfideObjectRaw(n);
+  if (!hayRaw.length || !needleRaw.length) return false;
+  if (containsTokenSequence(hayRaw, needleRaw)) return true;
   const needleStem = needleRaw.map((tok) =>
     CJK_RE.test(tok) ? tok : stemEnglishPluralConservative(tok)
   );
@@ -154,4 +172,16 @@ export function confideObjectKeywordMatches(haystack, needle) {
     if (compactStem.length >= 4 && hayStem[i].includes(compactStem)) return true;
   }
   return false;
+}
+
+export function confideObjectKeywordMatches(haystack, needle) {
+  const n = String(needle || '').trim();
+  if (!n) return false;
+  if (CJK_RE.test(n)) {
+    return normalizeConfideIntentText(haystack).includes(n);
+  }
+  return confideObjectKeywordMatchesPrepared(
+    prepareConfideObjectHaystack(haystack),
+    n
+  );
 }

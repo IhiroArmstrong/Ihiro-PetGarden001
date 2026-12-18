@@ -17,6 +17,9 @@ import {
   mustardSeedSealZhIsPrimaryLocale
 } from './mustardSeedSeal.js';
 
+/** Upper bound for badge image loading; stalled loads fall back to the frame. */
+export const IMAGE_LOAD_TIMEOUT_MS = 8000;
+
 export const MUSTARD_SEAL_EXPORT_CARD = Object.freeze({
   width: 1080,
   height: 1350,
@@ -40,10 +43,24 @@ export async function loadMustardSeedBadgeImage(src, deps = {}) {
     (typeof globalThis !== 'undefined' ? globalThis.Image : null);
   if (!ImageCtor || !src) return null;
   return new Promise((resolve) => {
-    const img = new ImageCtor();
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
-    img.src = src;
+    let settled = false;
+    let timer = null;
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      if (timer != null) clearTimeout(timer);
+      resolve(value);
+    };
+    // A stalled request may fire neither load nor error; never hang the export.
+    timer = setTimeout(() => finish(null), IMAGE_LOAD_TIMEOUT_MS);
+    try {
+      const img = new ImageCtor();
+      img.onload = () => finish(img);
+      img.onerror = () => finish(null);
+      img.src = src;
+    } catch {
+      finish(null);
+    }
   });
 }
 
@@ -201,22 +218,32 @@ export async function saveMustardSeedSealImage(opts = {}) {
   );
   const attribution = `${verse.attributionZh} · ${verse.attributionEn}`;
 
-  const loadImage = opts.loadImage || loadMustardSeedBadgeImage;
-  let badgeImage = opts.badgeImage || null;
-  if (!badgeImage) {
-    badgeImage = await loadImage(mustardSeedSealBadgeSrc());
-  }
-
-  const canvas = renderMustardSeedSealCanvas({
-    title,
-    primaryLines,
-    secondaryLines,
-    attribution,
-    footer,
-    badgeImage,
-    createElement: opts.createElement
-  });
   const filename = mustardSeedSealExportFilename(caseId);
-  const ok = await downloadCanvasPng(canvas, filename, opts);
-  return { ok, filename, caseId };
+  try {
+    const loadImage = opts.loadImage || loadMustardSeedBadgeImage;
+    let badgeImage = opts.badgeImage || null;
+    if (!badgeImage) {
+      try {
+        badgeImage = await loadImage(mustardSeedSealBadgeSrc());
+      } catch {
+        badgeImage = null;
+      }
+    }
+
+    const canvas = renderMustardSeedSealCanvas({
+      title,
+      primaryLines,
+      secondaryLines,
+      attribution,
+      footer,
+      badgeImage,
+      createElement: opts.createElement
+    });
+    const ok = await downloadCanvasPng(canvas, filename, opts);
+    return { ok: Boolean(ok), filename, caseId };
+  } catch {
+    // Missing canvas/2d context or a tainted-canvas export error: fail closed
+    // instead of rejecting into the caller's un-caught click handler.
+    return { ok: false, filename, caseId };
+  }
 }

@@ -122,6 +122,9 @@ export class GlobalSitHotkeyPreferenceUI {
       if (!this._expanded) return;
       const target = /** @type {Node} */ (event.target);
       if (this.root.contains(target)) return;
+      // The panel can be re-homed (e.g. adopted by a Preferences sheet slot),
+      // so treat the panel itself as inside even when it left this.root.
+      if (this.panel.contains(target)) return;
       if (shouldIgnoreOutsideDismissTarget(target)) return;
       this.closePanel();
     };
@@ -233,8 +236,18 @@ export class GlobalSitHotkeyPreferenceUI {
         position: fixed;
         right: max(16px, env(safe-area-inset-right));
         bottom: max(16px, env(safe-area-inset-bottom));
-        z-index: ${Z.GLASS_CARD};
+        /* Standalone card on <body>: must clear the narrow idle shell (30),
+           which hosts Begin Practice and the bottom home icons (375), and the
+           staged home chrome (32). Same tier as the body-mounted reminder /
+           work-end preference panels (35). */
+        z-index: ${Z.REMINDER_PANEL};
         width: min(320px, calc(100vw - 32px));
+        max-width: calc(100vw - 32px);
+        box-sizing: border-box;
+        /* Bottom-anchored: keep the top edge below the 48px topbar (+gap). */
+        max-height: calc(100dvh - max(16px, env(safe-area-inset-bottom)) - 64px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
         padding: 16px 16px 12px;
         border-radius: ${GLASS_RADIUS};
         background: ${GLASS_FILL};

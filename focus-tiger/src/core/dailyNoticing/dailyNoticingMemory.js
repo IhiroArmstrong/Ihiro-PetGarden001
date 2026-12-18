@@ -7,8 +7,23 @@ export const DAILY_NOTICING_STORAGE_KEY = 'focus-tiger.daily-noticing.v1';
 
 const ROTATION_WINDOW = 7;
 
+/**
+ * History whose last persist failed (quota / private mode), keyed by storage object.
+ * Reads return this copy until a later write succeeds, so a failed write is not
+ * dropped by the next day's read-modify-write.
+ * @type {WeakMap<object, object[]>}
+ */
+const unsavedDailyNoticingHistory = new WeakMap();
+
+function isKeyableStorage(storage) {
+  return Boolean(storage) && (typeof storage === 'object' || typeof storage === 'function');
+}
+
 export function readDailyNoticingHistory(storage) {
   if (!storage) return [];
+  if (isKeyableStorage(storage) && unsavedDailyNoticingHistory.has(storage)) {
+    return unsavedDailyNoticingHistory.get(storage).map((row) => ({ ...row }));
+  }
   try {
     const raw = storage.getItem(DAILY_NOTICING_STORAGE_KEY);
     if (!raw) return [];
@@ -35,8 +50,15 @@ export function writeDailyNoticingDayRecord(storage, record) {
   history.sort((a, b) => a.dateKey.localeCompare(b.dateKey));
   try {
     storage.setItem(DAILY_NOTICING_STORAGE_KEY, JSON.stringify(history));
+    if (isKeyableStorage(storage)) unsavedDailyNoticingHistory.delete(storage);
   } catch {
-    /* brief */
+    /* quota / private mode: keep the just-written history in memory */
+    if (isKeyableStorage(storage)) {
+      unsavedDailyNoticingHistory.set(
+        storage,
+        history.map((row) => ({ ...row }))
+      );
+    }
   }
 }
 

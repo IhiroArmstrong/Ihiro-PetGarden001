@@ -276,6 +276,8 @@ export function listShopFocusCoinSkus() {
  */
 function nonNegInt(n) {
   const v = Math.floor(Number(n) || 0);
+  // Corrupted persisted values (e.g. Infinity) must not leak into counters.
+  if (!Number.isFinite(v)) return 0;
   return v > 0 ? v : 0;
 }
 
@@ -353,7 +355,19 @@ function remainingInPool(day, pool) {
  * @returns {FocusCoinsDayState}
  */
 function cloneDay(day) {
-  return { ...emptyFocusCoinsDayState(), ...day };
+  const merged = { ...emptyFocusCoinsDayState(), ...day };
+  // Persisted day counters may be corrupted (strings / objects / Infinity);
+  // normalize so the later increments stay numeric instead of concatenating strings.
+  for (const key in {
+    durationGranted: 0,
+    honestyGranted: 0,
+    ritualGranted: 0,
+    echoGranted: 0,
+    activeRecoverCount: 0
+  }) {
+    merged[key] = nonNegInt(merged[key]);
+  }
+  return merged;
 }
 
 /**

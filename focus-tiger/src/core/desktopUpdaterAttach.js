@@ -63,6 +63,8 @@ export function attachDesktopUpdater({
 
   let disposed = false;
   let unsubState = () => {};
+  /** @type {ReturnType<typeof setTimeout> | null} */
+  let checkTimer = null;
 
   softUpdatePromptUI.setMode('desktop');
 
@@ -83,13 +85,16 @@ export function attachDesktopUpdater({
   };
 
   const applyState = (next) => {
+    if (disposed) return;
+    const rawProgress =
+      next?.progressPercent === null || next?.progressPercent === undefined
+        ? null
+        : Number(next.progressPercent);
     state = {
       phase: String(next?.phase || DESKTOP_UPDATE_PHASES.IDLE),
       version: String(next?.version || '').trim(),
       progressPercent:
-        next?.progressPercent === null || next?.progressPercent === undefined
-          ? null
-          : Number(next.progressPercent),
+        rawProgress !== null && Number.isFinite(rawProgress) ? rawProgress : null,
       error: String(next?.error || ''),
       skippedVersion: String(next?.skippedVersion || state.skippedVersion || '')
     };
@@ -97,6 +102,7 @@ export function attachDesktopUpdater({
   };
 
   const onPrimary = async () => {
+    if (disposed) return;
     if (state.phase === DESKTOP_UPDATE_PHASES.AVAILABLE) {
       softUpdatePromptUI.setDesktopState({
         phase: DESKTOP_UPDATE_PHASES.DOWNLOADING,
@@ -105,7 +111,12 @@ export function attachDesktopUpdater({
         revealed: true
       });
       if (updater?.download) {
-        applyState(await updater.download());
+        try {
+          const next = await updater.download();
+          if (!disposed) applyState(next);
+        } catch {
+          // Ignore IPC rejection; updater bridge emits error state if needed.
+        }
       }
       return;
     }
@@ -114,7 +125,11 @@ export function attachDesktopUpdater({
         sync();
         return;
       }
-      await updater?.quitAndInstall?.();
+      try {
+        await updater?.quitAndInstall?.();
+      } catch {
+        // Ignore IPC rejection.
+      }
       return;
     }
     if (state.phase === DESKTOP_UPDATE_PHASES.DOWNLOADING) {
@@ -123,6 +138,7 @@ export function attachDesktopUpdater({
   };
 
   const onRetry = async () => {
+    if (disposed) return;
     softUpdatePromptUI.setDesktopState({
       phase: DESKTOP_UPDATE_PHASES.DOWNLOADING,
       versionLabel: state.version,
@@ -130,13 +146,24 @@ export function attachDesktopUpdater({
       revealed: true
     });
     if (updater?.download) {
-      applyState(await updater.download());
+      try {
+        const next = await updater.download();
+        if (!disposed) applyState(next);
+      } catch {
+        // Ignore IPC rejection.
+      }
     }
   };
 
   const onSkip = async () => {
+    if (disposed) return;
     if (updater?.skip) {
-      applyState(await updater.skip());
+      try {
+        const next = await updater.skip();
+        if (!disposed) applyState(next);
+      } catch {
+        // Ignore IPC rejection.
+      }
       return;
     }
     applyState({
@@ -159,23 +186,28 @@ export function attachDesktopUpdater({
   });
 
   if (updater?.onState) {
-    unsubState = updater.onState((payload) => {
+    const maybeUnsub = updater.onState((payload) => {
       if (disposed) return;
       applyState(payload);
     });
+    unsubState = typeof maybeUnsub === 'function' ? maybeUnsub : () => {};
   }
 
   if (updater?.getState) {
-    void updater.getState().then((payload) => {
-      if (!disposed) applyState(payload);
-    });
+    void Promise.resolve(updater.getState())
+      .then((payload) => {
+        if (!disposed) applyState(payload);
+      })
+      .catch(() => {});
   }
 
   if (devFake && readForceDesktopUpdateFlag(locationSearch)) {
     if (updater?.fakeState) {
-      void updater.fakeState({ phase: 'available' }).then((payload) => {
-        if (!disposed) applyState(payload);
-      });
+      void Promise.resolve(updater.fakeState({ phase: 'available' }))
+        .then((payload) => {
+          if (!disposed) applyState(payload);
+        })
+        .catch(() => {});
     } else {
       applyState({
         phase: DESKTOP_UPDATE_PHASES.AVAILABLE,
@@ -183,19 +215,33 @@ export function attachDesktopUpdater({
       });
     }
   } else if (updater?.check) {
-    setTimeout(() => {
-      if (!disposed) void updater.check?.().then((payload) => applyState(payload));
+    checkTimer = setTimeout(() => {
+      checkTimer = null;
+      if (disposed) return;
+      void Promise.resolve(updater.check?.())
+        .then((payload) => {
+          if (!disposed) applyState(payload);
+        })
+        .catch(() => {});
     }, 2500);
   }
 
   const api = {
-    sync: () => sync(),
+    sync: () => {
+      if (!disposed) sync();
+    },
     get state() {
       return { ...state };
     },
     dispose() {
       disposed = true;
-      unsubState();
+      if (checkTimer !== null) {
+        clearTimeout(checkTimer);
+        checkTimer = null;
+      }
+      if (typeof unsubState === 'function') {
+        unsubState();
+      }
     }
   };
 

@@ -36,7 +36,7 @@ export { HINT_IDS, HINT_LOCALE_KEYS };
  * @returns {Record<string, HintAckState>}
  */
 export function normalizeHintsSeen(raw) {
-  if (!raw || typeof raw !== 'object') return {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
   /** @type {Record<string, HintAckState>} */
   const out = {};
   for (const id of HINT_IDS) {
@@ -53,7 +53,7 @@ export function normalizeHintsSeen(raw) {
  * @returns {Record<string, true>}
  */
 export function normalizeTouchFirstToasts(raw) {
-  if (!raw || typeof raw !== 'object') return {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
   /** @type {Record<string, true>} */
   const out = {};
   for (const [key, value] of Object.entries(raw)) {
@@ -97,26 +97,26 @@ export function createHintsSeenStore(
      * @param {string} hintId
      */
     isSeen(hintId) {
-      return cache[hintId] === 'done';
+      return Object.hasOwn(cache, hintId) && cache[hintId] === 'done';
     },
     /** @param {string} hintId */
     isDone(hintId) {
-      return cache[hintId] === 'done';
+      return Object.hasOwn(cache, hintId) && cache[hintId] === 'done';
     },
     /** @param {string} hintId */
     isPeeked(hintId) {
-      return cache[hintId] === 'peeked';
+      return Object.hasOwn(cache, hintId) && cache[hintId] === 'peeked';
     },
     /** L4 冷落让位：不再参与发现性脉冲仲裁（仍非 done）。 */
     isResting(hintId) {
-      return cache[hintId] === 'resting';
+      return Object.hasOwn(cache, hintId) && cache[hintId] === 'resting';
     },
     /**
      * @param {string} hintId
      * @returns {HintAckState | null}
      */
     getAck(hintId) {
-      return cache[hintId] ?? null;
+      return Object.hasOwn(cache, hintId) ? cache[hintId] : null;
     },
     /**
      * simple：看过文案后停闪弱化。已 done 不降级。
@@ -177,7 +177,10 @@ export function createHintsSeenStore(
     },
     /** @param {string} controlId */
     hasTouchFirstToast(controlId) {
-      return Boolean(toasts[touchFirstToastStorageKey(String(controlId || ''))]);
+      const id = String(controlId || '').trim();
+      if (!id) return false;
+      const key = touchFirstToastStorageKey(id);
+      return Object.hasOwn(toasts, key) && Boolean(toasts[key]);
     },
     clear() {
       cache = {};
@@ -501,7 +504,11 @@ export function selectExclusiveAutoHintIds(candidateIds, { maxConcurrent = 1 } =
     const id = candidateIds[i];
     if (!id || seen.has(id)) continue;
     seen.add(id);
-    ranked.push({ id, i, p: AUTO_HINT_PRIORITY[id] ?? 40 });
+    ranked.push({
+      id,
+      i,
+      p: Object.hasOwn(AUTO_HINT_PRIORITY, id) ? AUTO_HINT_PRIORITY[id] : 40
+    });
   }
   ranked.sort((a, b) => b.p - a.p || a.i - b.i);
   return ranked.slice(0, max).map((row) => row.id);

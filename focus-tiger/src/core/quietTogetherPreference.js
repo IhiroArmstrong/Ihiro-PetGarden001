@@ -16,7 +16,7 @@ export const QUIET_TOGETHER_PREF_EVENT = 'focus-tiger:quiet-together-pref-change
  * @returns {{ enabled: boolean }}
  */
 export function normalizeQuietTogetherPreference(raw) {
-  if (!raw || typeof raw !== 'object') {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return { enabled: true };
   }
   const o = /** @type {Record<string, unknown>} */ (raw);
@@ -61,7 +61,7 @@ export function isQuietTogetherEnabled(storage) {
  * @param {{ dispatch?: (name: string) => void }} [opts]
  */
 export function setQuietTogetherEnabled(storage, enabled, opts = {}) {
-  const store = storage ?? getDefaultStorage();
+  const store = storage === undefined ? getDefaultStorage() : storage;
   if (!store) return { enabled: Boolean(enabled) };
   const next = { enabled: Boolean(enabled) };
   try {
@@ -78,6 +78,10 @@ export function setQuietTogetherEnabled(storage, enabled, opts = {}) {
         // non-DOM tests
       }
     });
-  dispatch(QUIET_TOGETHER_PREF_EVENT);
+  try {
+    dispatch(QUIET_TOGETHER_PREF_EVENT);
+  } catch {
+    // ignore dispatch failure
+  }
   return next;
 }

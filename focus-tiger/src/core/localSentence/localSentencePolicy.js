@@ -75,10 +75,22 @@ export function writeLocalSentenceBackup(storage, payload) {
   const state = normalizeLocalSentenceBackup(payload);
   const store = storage && typeof storage === 'object' ? storage : null;
   if (!store || typeof store.setItem !== 'function') return state;
+  const serialized = JSON.stringify(state);
+  let persisted = false;
   try {
-    store.setItem(LOCAL_SENTENCE_STORAGE_KEY, JSON.stringify(state));
+    store.setItem(LOCAL_SENTENCE_STORAGE_KEY, serialized);
+    // Read back so a silently dropped write counts as a failure too.
+    persisted =
+      typeof store.getItem !== 'function' ||
+      store.getItem(LOCAL_SENTENCE_STORAGE_KEY) === serialized;
   } catch {
     // quota / private mode
+    persisted = false;
+  }
+  if (!persisted) {
+    // Throw so the atomic backup import rolls back and reports failure
+    // instead of returning ok while the restored sentences were lost.
+    throw new Error('local_sentence_backup_write_failed');
   }
   return state;
 }

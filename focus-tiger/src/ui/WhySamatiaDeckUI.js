@@ -35,6 +35,98 @@ const FADE_MS = OVERLAY_BACKDROP_FADE_MS;
 const SWIPE_THRESHOLD_PX = 48;
 const WHEEL_DELTA_THRESHOLD = 28;
 
+const DECK_CARD_ID = 'why-samatia-deck-card';
+const DECK_BACKDROP_ID = 'why-samatia-deck-backdrop';
+
+/**
+ * Panels / sheets that take priority over the cold-start Why Samatia deck.
+ * The deck yields (hides without dismissing) while any of these is on screen.
+ */
+export const WHY_SAMATIA_DECK_COMPETING_PANEL_IDS = Object.freeze([
+  'practice-study-consent-panel',
+  'honesty-check-in',
+  'arrival-practice',
+  'help-center',
+  'practice-marks-panel',
+  'guided-meditation',
+  'daily-noticing-card',
+  'ground-exercise-choice',
+  'email-journey-restore-panel',
+  'custom-rituals-library-panel',
+  'onboarding-app-purpose',
+  'language-preference-panel',
+  'ft-language-panel',
+  'ft-narrow-options-drawer',
+  'ft-wide-more-menu'
+]);
+
+const COMPETING_SELECTOR = [
+  '[aria-modal="true"]',
+  ...WHY_SAMATIA_DECK_COMPETING_PANEL_IDS.map((id) => `#${id}`)
+].join(',');
+
+/** @param {Element} el */
+function isDeckOwnNode(el) {
+  if (!el) return false;
+  if (el.id === DECK_CARD_ID || el.id === DECK_BACKDROP_ID) return true;
+  return Boolean(
+    el.closest?.(`#${DECK_CARD_ID}, #${DECK_BACKDROP_ID}`)
+  );
+}
+
+/**
+ * Visible = connected, no hidden / aria-hidden on itself or an ancestor,
+ * and no display:none / visibility:hidden / opacity:0 on itself or an ancestor.
+ * @param {Element} el
+ */
+export function isWhySamatiaCompetingPanelVisible(el) {
+  if (!el || el.isConnected === false) return false;
+  const view = el.ownerDocument?.defaultView;
+  let node = el;
+  while (node && node.nodeType === 1) {
+    if (node.hidden === true) return false;
+    if (node.getAttribute?.('aria-hidden') === 'true') return false;
+    const inline = node.style;
+    if (
+      inline &&
+      (inline.display === 'none' ||
+        inline.visibility === 'hidden' ||
+        (inline.opacity !== '' &&
+          inline.opacity != null &&
+          Number(inline.opacity) === 0))
+    ) {
+      return false;
+    }
+    if (view && typeof view.getComputedStyle === 'function') {
+      const cs = view.getComputedStyle(node);
+      if (cs) {
+        if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+        if (cs.opacity !== '' && Number(cs.opacity) === 0) return false;
+      }
+    }
+    node = node.parentElement;
+  }
+  if (typeof el.getBoundingClientRect === 'function' && view) {
+    const rect = el.getBoundingClientRect();
+    if (rect && (rect.width <= 0 || rect.height <= 0)) return false;
+  }
+  return true;
+}
+
+/**
+ * @param {Document} doc
+ * @returns {boolean}
+ */
+export function hasVisibleWhySamatiaCompetingPanel(doc) {
+  if (!doc || typeof doc.querySelectorAll !== 'function') return false;
+  const nodes = doc.querySelectorAll(COMPETING_SELECTOR);
+  for (const el of nodes) {
+    if (isDeckOwnNode(el)) continue;
+    if (isWhySamatiaCompetingPanelVisible(el)) return true;
+  }
+  return false;
+}
+
 const CHOICE_LABEL_KEYS = Object.freeze({
   mindfulness: 'COLD_START_GOAL_MINDFULNESS',
   breath: 'COLD_START_GOAL_BREATH',
@@ -91,6 +183,12 @@ export class WhySamatiaDeckUI {
     this._manual = false;
     this._page = 0;
     this._pointerStartX = null;
+    /** @type {boolean} Temporarily hidden because a higher-priority panel is open (not dismissed). */
+    this._yielded = false;
+    this._destroyed = false;
+    /** @type {MutationObserver | null} */
+    this._yieldObserver = null;
+    this._yieldSyncQueued = false;
 
     this.backdrop = createOverlayBackdrop(mountRoot, {
       id: 'why-samatia-deck-backdrop',
@@ -153,7 +251,7 @@ export class WhySamatiaDeckUI {
     mountRoot.appendChild(this.root);
 
     this._onKeyDown = (event) => {
-      if (!this._open) return;
+      if (!this._open || this._yielded) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         this._handleSkip();
@@ -171,7 +269,7 @@ export class WhySamatiaDeckUI {
     document.addEventListener('keydown', this._onKeyDown);
 
     this._onWheel = (event) => {
-      if (!this._open) return;
+      if (!this._open || this._yielded) return;
       const delta =
         Math.abs(event.deltaX) > Math.abs(event.deltaY)
           ? event.deltaX
@@ -233,19 +331,144 @@ export class WhySamatiaDeckUI {
     }
     this._open = true;
     this._page = 0;
+    this._syncPageVisibility();
+    this._startYieldWatch();
+    // Planned / manual open while a competing panel is already up: stay yielded.
+    if (hasVisibleWhySamatiaCompetingPanel(this.root?.ownerDocument)) {
+      this._yielded = true;
+      this.root.hidden = true;
+      this._setYieldHiddenStyle(true);
+      this.root.classList.remove('is-visible');
+      this.root.setAttribute('aria-hidden', 'true');
+      this.backdrop.classList.remove('is-visible');
+      this.backdrop.hidden = true;
+    } else {
+      this._yielded = false;
+      showOverlayBackdrop(this.backdrop);
+      this.root.hidden = false;
+      this.root.getBoundingClientRect();
+      this.root.classList.add('is-visible');
+      this.skipBtn.focus({ preventScroll: true });
+    }
+    this.handlers.onOpen?.();
+  }
+
+  /**
+   * `.why-samatia-deck-card { display: flex }` overrides the UA `[hidden]` rule,
+   * so `hidden` alone leaves the card rendered (and fading). Pin inline
+   * visibility / opacity while yielded; restore writes only on change.
+   */
+  _setYieldHiddenStyle(on) {
+    const st = this.root?.style;
+    if (!st) return;
+    if (on) {
+      if (st.visibility !== 'hidden') st.visibility = 'hidden';
+      if (st.opacity !== '0') st.opacity = '0';
+    } else {
+      if (st.visibility === 'hidden') st.visibility = '';
+      if (st.opacity === '0') st.opacity = '';
+    }
+  }
+
+  /** @returns {boolean} */
+  isYielded() {
+    return this._yielded;
+  }
+
+  _startYieldWatch() {
+    if (this._yieldObserver || this._destroyed) return;
+    if (typeof MutationObserver !== 'function') return;
+    const doc = this.root?.ownerDocument;
+    const target = doc?.body || doc?.documentElement;
+    if (!target) return;
+    this._yieldObserver = new MutationObserver(() => this._queueYieldSync());
+    this._yieldObserver.observe(target, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: [
+        'hidden',
+        'style',
+        'class',
+        'aria-hidden',
+        'aria-modal',
+        'id',
+        'open'
+      ]
+    });
+  }
+
+  _stopYieldWatch() {
+    this._yieldObserver?.disconnect();
+    this._yieldObserver = null;
+  }
+
+  _queueYieldSync() {
+    if (this._yieldSyncQueued) return;
+    this._yieldSyncQueued = true;
+    queueMicrotask(() => {
+      this._yieldSyncQueued = false;
+      this._syncYieldToCompetingPanels();
+    });
+  }
+
+  _syncYieldToCompetingPanels() {
+    if (this._destroyed || !this._open) return;
+    const doc = this.root?.ownerDocument;
+    const competing = hasVisibleWhySamatiaCompetingPanel(doc);
+    if (competing && !this._yielded) {
+      this._yieldForCompetingPanel();
+    } else if (!competing && this._yielded) {
+      this._restoreFromYield();
+    }
+  }
+
+  /** Hide card + backdrop without closing or marking the deck seen/skipped. */
+  _yieldForCompetingPanel() {
+    this._yielded = true;
+    // Write only on change so the observer does not keep re-triggering itself.
+    if (this.root.classList.contains('is-visible')) {
+      this.root.classList.remove('is-visible');
+    }
+    if (!this.root.hidden) this.root.hidden = true;
+    this._setYieldHiddenStyle(true);
+    if (this.root.getAttribute('aria-hidden') !== 'true') {
+      this.root.setAttribute('aria-hidden', 'true');
+    }
+    if (this.backdrop.classList.contains('is-visible')) {
+      this.backdrop.classList.remove('is-visible');
+    }
+    if (!this.backdrop.hidden) {
+      hideOverlayBackdrop(this.backdrop);
+      this.backdrop.hidden = true;
+    }
+  }
+
+  _restoreFromYield() {
+    if (!this._open || this._destroyed) return;
+    this._yielded = false;
+    this._setYieldHiddenStyle(false);
+    if (this.root.getAttribute('aria-hidden') === 'true') {
+      this.root.removeAttribute('aria-hidden');
+    }
     showOverlayBackdrop(this.backdrop);
     this.root.hidden = false;
     this.root.getBoundingClientRect();
-    this.root.classList.add('is-visible');
-    this._syncPageVisibility();
-    this.skipBtn.focus({ preventScroll: true });
-    this.handlers.onOpen?.();
+    if (!this.root.classList.contains('is-visible')) {
+      this.root.classList.add('is-visible');
+    }
   }
 
   close() {
     if (!this._open) return;
     this._open = false;
     this._manual = false;
+    this._stopYieldWatch();
+    if (this._yielded) {
+      this._yielded = false;
+      this._setYieldHiddenStyle(false);
+      this.root.removeAttribute('aria-hidden');
+    }
     hideOverlayBackdrop(this.backdrop);
     this.root.classList.remove('is-visible');
     window.setTimeout(() => {
@@ -255,6 +478,10 @@ export class WhySamatiaDeckUI {
   }
 
   destroy() {
+    this._destroyed = true;
+    this._open = false;
+    this._yielded = false;
+    this._stopYieldWatch();
     this._unsubLocale?.();
     document.removeEventListener('keydown', this._onKeyDown);
     this.backdrop.remove();

@@ -17,6 +17,11 @@ import { isDesktopShellRuntime } from './desktopShell.js';
 /** @type {DocumentPipProbeState} */
 let documentPipProbeState = 'unknown';
 
+/** In-flight live probe shared by concurrent callers (boot + Focusing entry). */
+let documentPipProbeInFlight = null;
+/** Bumped on reset so a stale in-flight probe cannot overwrite the reset state. */
+let documentPipProbeGeneration = 0;
+
 /**
  * @returns {DocumentPipProbeState}
  */
@@ -27,6 +32,8 @@ export function getDocumentPictureInPictureProbeState() {
 /** @returns {void} */
 export function resetDocumentPictureInPictureProbeState() {
   documentPipProbeState = 'unknown';
+  documentPipProbeGeneration += 1;
+  documentPipProbeInFlight = null;
 }
 
 /** @returns {void} */
@@ -97,23 +104,37 @@ export async function probeDocumentPictureInPicture(win = globalThis) {
     documentPipProbeState = 'available';
     return true;
   }
-  try {
-    const pipWindow = await win.documentPictureInPicture.requestWindow({
-      width: 64,
-      height: 64,
-      preferInitialWindowPlacement: true
-    });
+  if (documentPipProbeInFlight) return documentPipProbeInFlight;
+  const generation = documentPipProbeGeneration;
+  const inFlight = (async () => {
     try {
-      pipWindow.close();
+      const pipWindow = await win.documentPictureInPicture.requestWindow({
+        width: 64,
+        height: 64,
+        preferInitialWindowPlacement: true
+      });
+      try {
+        pipWindow.close();
+      } catch {
+        // ignore
+      }
+      if (generation === documentPipProbeGeneration) {
+        documentPipProbeState = 'available';
+      }
+      return true;
     } catch {
-      // ignore
+      if (generation === documentPipProbeGeneration) {
+        documentPipProbeState = 'unavailable';
+      }
+      return false;
+    } finally {
+      if (documentPipProbeInFlight === inFlight) {
+        documentPipProbeInFlight = null;
+      }
     }
-    documentPipProbeState = 'available';
-    return true;
-  } catch {
-    documentPipProbeState = 'unavailable';
-    return false;
-  }
+  })();
+  documentPipProbeInFlight = inFlight;
+  return inFlight;
 }
 
 /**

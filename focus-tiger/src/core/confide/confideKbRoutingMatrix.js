@@ -1326,6 +1326,90 @@ export const KB_ROUTING_MATRIX_FIXTURES = Object.freeze([
     dimensions: ['how', 'en'],
     lock: 'must-hit',
     expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0056' }
+  },
+  {
+    id: 'kb-0057-daily-noticing-en',
+    text: 'Where is Daily noticing under Practice?',
+    dimensions: ['where', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0057' }
+  },
+  {
+    id: 'kb-0057-daily-noticing-zh',
+    text: '每日觉察固定问句在哪里看',
+    dimensions: ['what'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0057' }
+  },
+  {
+    id: 'kb-0057-daily-noticing-journey-en',
+    text: 'What are the fixed Daily noticing questions?',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0057' }
+  },
+  {
+    id: 'kb-0058-messages-en',
+    text: 'Where is Messages in Preferences?',
+    dimensions: ['where', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0058' }
+  },
+  {
+    id: 'kb-0058-messages-zh',
+    text: '站内消息列表怎么全部标为已读',
+    dimensions: ['how'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0058' }
+  },
+  {
+    id: 'kb-0058-messages-backup-en',
+    text: 'Can messages from other devices merge into the Messages list?',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0058' }
+  },
+  {
+    id: 'kb-0059-my-favorites-en',
+    text: 'How do I pin a menu row to My Favorites?',
+    dimensions: ['how', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0059' }
+  },
+  {
+    id: 'kb-0059-my-favorites-zh',
+    text: '我的常用最多能收藏几项',
+    dimensions: ['what'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0059' }
+  },
+  {
+    id: 'kb-0059-my-favorites-heart-en',
+    text: 'What does the heart on a menu row do for My Favorites?',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0059' }
+  },
+  {
+    id: 'kb-0060-inner-mirror-en',
+    text: 'What is Inner Mirror after Thought Drop?',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0060' }
+  },
+  {
+    id: 'kb-0060-inner-mirror-zh',
+    text: '什么是内在镜子',
+    dimensions: ['what'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0060' }
+  },
+  {
+    id: 'kb-0060-inner-mirror-weekly-en',
+    text: 'How do I open Look at this week in Inner Mirror?',
+    dimensions: ['how', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0060' }
   }
 ]);
 
