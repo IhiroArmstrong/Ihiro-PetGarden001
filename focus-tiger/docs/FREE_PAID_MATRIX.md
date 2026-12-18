@@ -107,6 +107,7 @@ B 下两种**付费方式**（同一套进阶权益，不是两套内容层级�
 | 和阿寅聊聊 · 桌面个性化生成 + 个人记忆 | **Premium · AI 成长伙伴** | Pro / `companion.addon.lifetime` | 现网 Checkout 曾关闸；政策仍此档 |
 | 引导冥想 | **部分免费**；系统课表可 Premium | 现网课次 **未设付费墙** | 保留入门课免费；以后系统化课表/计划再进 B 或 Pro，须先改本表再改 catalog |
 | 晨间 / 情绪复位 / 工作转换仪式 | **Premium 课程计划**（成套配方） | `lifetime∪subscription` 已接线 | **文案红线**：不得暗示「付费才能情绪复位」。免费侧已有 Breath / 落地 / Arrival。推荐对外强调「成套日程与场域」，不强调「付费安慰」 |
+| 自定义 Ritual / My Practices（F-020） | **Premium**（PO 2026-12-18：必须收费） | 未接线（无权限键） | 已上线；真正的长期忠实深度用户才需要 |
 | 每日一句 | 免费句；印花可 B | `content.daily-wisdom` free | 未来哲思深库可另开 B 内容 key |
 | 一天五个时刻 / 坐下一问 | 免费意义入口 | 无付费 gate | 系统化课计划另立 |
 | 深度氛围乐全库 | Premium 场域 | `ambient.deep.play`；免费 5 首 | 免费子集须保持完整可练 |
@@ -151,11 +152,12 @@ B 下两种**付费方式**（同一套进阶权益，不是两套内容层级�
 
 ### 现网差距（政策已写、代码未改）
 
-1. **「情绪复位」仪式名称 vs 脆弱原则**：现网 `ritual.emotional-reset.access` 仍 B 锁。政策：**不立刻改成免费**（避免掏空 B），但对外须改口，且免费侧 Breath / 落地 / Arrival 必须一直可走。若 PO 要求「复位」二字不能出现在锁项上，另开口令改文案或改 catalog。  
-2. **引导冥想**：政策「部分免费 + 系统课表 Premium」；现网全部未锁。在加锁前须先定入门课名单。  
+1. **「情绪复位」仪式名称 vs 脆弱原则**：现网 `ritual.emotional-reset.access` 仍 B 锁。政策：**不立刻改成免费**（避免掏空 B），但对外须改口，且免费侧 Breath / 落地 / Arrival 必须一直可走。若 PO 要求「复位」二字不能出现在锁项上，另开口令改文案或改 catalog。**2026-12-18 PO 确认**：情绪复位仪式继续收费，不改成免费；对外文案红线不变。  
+2. **引导冥想**：政策「部分免费 + 系统课表 Premium」；现网全部未锁。在加锁前须先定入门课名单。**2026-12-18 PO 同意**：引导冥想入门继续免费；以后若要给系统课表收费，先改书面口径，再改代码。  
 3. **深度回顾**：政策允许 Premium 加长档案 / AI 回顾；现网 Journey 免费/付费同一 30 天上限（有意）。未立项前 **禁止**把 30 改成付费更高。  
-4. **AI 成长伙伴**：政策 = Pro / Lifetime 加购；现网 Checkout 曾关闸、对客新购暂停（盘点 C6）。  
+4. **AI 成长伙伴**：政策 = Pro / Lifetime 加购；现网 Checkout 曾关闸、对客新购暂停（盘点 C6）。**2026-12-18 PO 说明**：Local AI 自动生成答复已禁用，Pro 和 AI 加购因此同步禁用（详见 A6 补录）。  
 5. **本表此次只加映射，不改 `FEATURE_CATALOG`。**
+6. **自定义 Ritual / My Practices（F-020）**：2026-12-17 已上线。**PO 2026-12-18 拍板必须收费**（真正的长期忠实深度用户才需要）。现网 `src/core/customRitual/*`、My Practices 菜单与库面板**未上锁**，待后续代码 PR 接线（推荐归 B 轨：Sanctuary Lifetime ∪ Yin Membership，与三条进阶仪式同档；上锁前由 PO 定起步模板可见性与已建练习到期回看口径）。
 
 ---
 
@@ -202,7 +204,7 @@ B 下两种**付费方式**（同一套进阶权益，不是两套内容层级�
 | Work Transition Ritual | `lifetime∪subscription` | 同上 | `ritual.work-transition.access` | B | **已接线** | 同上 |
 | 仪式完成 → history / memento / copy / sfx ownership | `lifetime∪subscription` | 到期后 persistent 仍可看 | `ritual.*.history|memento|copy-unlocked|sfx-unlocked`（字面 subscription / persistent） | 到期降级策略 | **部分接线** | 完成时 `claimFeatureOwned` 已写；**独立「回看历史/纪念物」产品 UI** 是否齐全另计；无 entitlement 时无法新开仪式 |
 | 深度音效全库（`ambient.deep.play`） | `lifetime∪subscription` | 免费温暖子集 **5** 首：`singing-bowl`（Mer-Ka-Ba）· `divine-life-society` · `somnia-variation-3` · `dreamland` · `frozen-in-love`；其余内置曲 B；用户自传仍免费 | `ambient.deep.play`（字面 subscription / ongoing） | B 核心权益之一 | **已接线**（#251）+ **15s 试听**（`feature/ambient-deep-audition-15s`） | Gate：`ambientEntitlement.js` + `setTrack` 硬拒 + 面板锁行。**试听**：未授权点 Deep → 约 15s（`?ambientAuditionMs=` 可缩短）→ fade out → 可忽略 Unlock 提示；**不**持久 preferred=deep；零 tip 耦合 |
-| 进阶每日解锁内容（`content.advanced.daily-unlock`） | `lifetime∪subscription` | — | `content.advanced.daily-unlock` | B 占位 | **未接线** | catalog 有；**无**产品消费者 |
+| 进阶每日解锁内容（`content.advanced.daily-unlock`） | **已废止（PO 2026-12-18）** | — | `content.advanced.daily-unlock` | B 占位 | **未接线** | catalog 仍保留占位，待代码 PR 删除 |
 | Sanctuary 尊贵徽章 | `lifetime∪subscription` | 付费/preview 起授 | Sanctuary `badgeIds`（非 FEATURE_CATALOG key） | B | **已接线** | Idle `#yin-tip-kindness-badges`：Lifetime **或** Membership 起授 ≥3（`idlePracticeBadges`）；**不**把 Sanctuary SKU `unlocked` 标真。**页面左下角 Enso**：`#yin-sanctuary-enso-mark` 已接线（lifetime∪subscription；零 tip；Focusing 淡化；装饰层不开店） |
 | Support Yin Modal · Sanctuary 卡 | `lifetime∪subscription` | 买断入口 | Support → Sanctuary Checkout | B 入口 | **已接线** | — |
 | Support Yin Modal · Membership 卡 | `lifetime∪subscription` | 订阅入口 | Support → Membership Checkout | B 入口 | **已接线** | 与 Sanctuary / Tea 并列；展示图暂复用 Sanctuary preview |
@@ -236,6 +238,8 @@ B 下两种**付费方式**（同一套进阶权益，不是两套内容层级�
 > **方向锁（2026-08-20）**。Stripe 名 **Focus Tiger Pro** / **Focus Tiger Base**。Lifetime 加购 SKU **`companion.addon.lifetime`**。权威：`task-desktop-on-device-companion.md`。**Checkout 已接线（2026-08-25 · 待合 develop + 人工测 + Worker redeploy）。**  
 > **谁走哪条**：已买 Sanctuary Lifetime → 一次性 **`companion.addon.lifetime`**（US$29.99 · 将来第五卡）；未买 Lifetime（含仅 Membership / Base）→ **Pro US$12.99/月**（含 B 轨 + 本地智能体 · 将来第四卡）。两条路径都仍受 Electron + 宽屏 + 非低配使用门槛约束。  
 > **五产品对照（2026-08-20 用户书面纠正）**：Dashboard 现有 5 个产品。**不要**按截图从上往下把 Sanctuary / Tea 当成新卡——那两张已经是现货三卡。接线时 **不止第四卡，也必须第五卡**（Price ID 已记）。Sanctuary「2 prices」、Tea「3 prices」= Dashboard 历史价，**不是**新卡。
+
+> **2026-12-18 · PO 说明（补录现状）**：Local AI 自动生成答复已禁用，**Pro（第四卡）和 Lifetime AI 加购（第五卡）因此同步禁用**，暂停对客新购。此前这层因果只记在 [`TASKS.md`](./TASKS.md) 与 [`task-entries/pro-addon-checkout-restore.md`](./task-entries/pro-addon-checkout-restore.md)（「`pro-addon-checkout-restore` · 搁置 · PO 2026-11-19 关闭自由生成，暂停 Pro / 陪伴加购新结账」）；自由生成关闭本身见 [`NOTICING_ONE_LINE.md`](./NOTICING_ONE_LINE.md)（PO 2026-11-19 路线 X：「3 桌面自由生成：本锁关闭」）。实现闸：客户端 `supportPaidCardPresentation.js` `PLAN_A_OPTION1_STOP_NEW_CHECKOUT = true`、`companionAddonSku.js` `mayOfferCompanionLifetimeAddon` 返回 false、Worker `cloud/src/lib/planAOption1NewCheckoutDisabled.ts` 缺 env 默认拒绝（生产 Pro/加购新结账返回 410，见 `INFRA_SNAPSHOT.md`）。恢复对客新购须 PO 新的书面点头；政策档位仍属 Premium · AI 成长伙伴。
 
 | Support 卡序 | Stripe 产品 | Price | 现货 |
 |---|---|---|---|
@@ -283,9 +287,10 @@ B 下两种**付费方式**（同一套进阶权益，不是两套内容层级�
 优先对照排期用（非完整 Backlog）：
 
 1. **Ambient Deep 15s 试听** — Gate #251 已合。  
-2. **`content.advanced.daily-unlock`** — catalog 有；无消费者（占位 · 待定义或废止）。  
-3. **Yin Membership 订阅 Checkout** — create/confirm/OTP verify + Unlock UI Manage + cloud provider/Portal（**#240 已合 tip `755d465`**）；生产 redeploy 待 Resend/OTP secrets。  
-4. **统一 `isEntitled` 全面替换散落 gate** — 地基有；进阶仪式 + Ambient 深库 + Seasonal 已用。  
+2. **`content.advanced.daily-unlock`** — **PO 2026-12-18 同意废止**（目录占位、无入口）；catalog 仍在，待代码 PR 删除。  
+3. **自定义 Ritual / My Practices（F-020）** — PO 2026-12-18 定必须收费；现网未上锁（见「现网差距」第 6 条）。  
+4. **Yin Membership 订阅 Checkout** — create/confirm/OTP verify + Unlock UI Manage + cloud provider/Portal（**#240 已合 tip `755d465`**）；生产 redeploy 待 Resend/OTP secrets。  
+5. **统一 `isEntitled` 全面替换散落 gate** — 地基有；进阶仪式 + Ambient 深库 + Seasonal 已用。  
 6. **Daily Wisdom → Reflection + 静默印花** — Brief `task-daily-wisdom-reflection-mount.md`（Phase A/B 拆分）。  
 7. **Journey Daily Card（Save image）** — Brief `task-journey-daily-card.md`；**Log 上限免费/付费统一 30（有意）**。  
 8. **Sanctuary Enso Mark（页面左下角）** — **已接线** `#yin-sanctuary-enso-mark`（Brief `task-sanctuary-enso-mark.md`）。  

@@ -270,6 +270,8 @@ Focus Tiger 的小老虎是完整、安全的正念伙伴，不会因用户离�
 5. **桌面 Focus Tiger Pro（将来第四卡 · Checkout 未接）**：合格机型是否愿意为 **含 B 轨 + 本地智能体** 的 **US$12.99/月** 付费；付款可在 Safari 测；关单能聊未过 / Checkout 未接时不得当「能聊的 AI」卖。接线须与第五卡同批。
 6. **Lifetime AI 加购（将来第五卡 · Checkout 未接）**：已买 Sanctuary Lifetime 的用户是否愿意一次性 **US$29.99** 解锁本地智能体（SKU `companion.addon.lifetime`）；现货不接线；接线须与第四卡同批。
 
+> **2026-12-18 现状注**：Local AI 自动生成答复已禁用，Pro（第 5 条）和 Lifetime AI 加购（第 6 条）因此同步禁用，暂停对客新购（PO 2026-12-18 说明；记录见 `TASKS.md` `pro-addon-checkout-restore`、`NOTICING_ONE_LINE.md` 路线 X）。上文「Checkout 未接」为历史句，现网为已接线后停新购。对账见 `FREE_PAID_MATRIX.md` A6。
+
 ### Mind Fitness 商业建议（2026-11-26 · 方向锁 · 假设）
 
 长期空间是与 Physical Fitness 对应的 **Personal Mind Fitness**（心智适能）：工作被 AI 改写后，自我认同、情绪适应、人际关系、意义感、自主性可能更被需要。这 **不是**「人类只剩修心」、也 **不是**「AI 取代所有工作」。
@@ -283,6 +285,8 @@ Focus Tiger 的小老虎是完整、安全的正念伙伴，不会因用户离�
 - 未来：高质量哲学、智慧、生活实践内容。
 
 逐项功能 / 场景映射见 `FREE_PAID_MATRIX.md` 表 0 / 表 C / 表 D。价格数字仍待验证。
+
+> **2026-12-18 PO 拍板**：自定义 Ritual / My Practices（F-020）收费；引导冥想入门继续免费；情绪复位仪式继续收费；`content.advanced.daily-unlock` 废止。逐项对账见 `FREE_PAID_MATRIX.md`。
 
 以下内容不应因“可收费”而自动进入路线图：
 
