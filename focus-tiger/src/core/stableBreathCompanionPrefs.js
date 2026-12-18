@@ -78,6 +78,8 @@ export function readStoredCompanionModePreference(storage) {
   try {
     const raw = store.getItem(COMPANION_MODE_STORAGE_KEY);
     if (!raw) return COMPANION_MODE_STAY;
+    // CompanionModePicker persists the raw mode string (not JSON).
+    if (isValidCompanionMode(raw)) return raw;
     const parsed = JSON.parse(raw);
     const mode =
       parsed && typeof parsed === 'object' && typeof parsed.mode === 'string'
