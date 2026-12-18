@@ -251,7 +251,7 @@ export const SECONDARY_PROXY_DISPATCH = Object.freeze({
  */
 export function resolveSecondaryChromeDispatch(proxy) {
   if (typeof proxy !== 'string' || !proxy) return null;
-  const staticSpec = SECONDARY_PROXY_DISPATCH[proxy];
+  const staticSpec = Object.hasOwn(SECONDARY_PROXY_DISPATCH, proxy) ? SECONDARY_PROXY_DISPATCH[proxy] : undefined;
   if (staticSpec) {
     return {
       proxy,
