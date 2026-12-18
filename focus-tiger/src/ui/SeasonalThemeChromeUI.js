@@ -269,6 +269,12 @@ export class SeasonalThemeChromeUI {
           opacity: 1;
           transform: translateX(-50%) translateY(0);
         }
+        body.ft-home-layout-v2 .seasonal-theme-whisper {
+          top: calc(var(--ft-v2-top, 56px) + 8px) !important;
+        }
+        body.ft-home-layout-v2.ft-home-v2-phone:has(#${WHISPER_ID}.is-visible) #ui-overlay {
+          z-index: ${Z.NARROW_REMINDER};
+        }
         .seasonal-theme-whisper__text {
           flex: 1 1 auto;
           min-width: 0;

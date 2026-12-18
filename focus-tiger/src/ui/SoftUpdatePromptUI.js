@@ -241,6 +241,22 @@ export class SoftUpdatePromptUI {
       .ft-soft-update-prompt-wrap[hidden] {
         display: none !important;
       }
+      body.ft-home-layout-v2.ft-home-v2-desktop .ft-soft-update-prompt-wrap,
+      body.ft-home-layout-v2.ft-home-v2-tablet .ft-soft-update-prompt-wrap {
+        left: calc(
+          max(var(--ft-v2-pad, 16px), env(safe-area-inset-left, 0px)) +
+            var(--ft-v2-side, 232px) + 16px
+        );
+        bottom: calc(var(--ft-v2-bottom, 88px) + 12px);
+        max-width: min(240px, calc(var(--ft-v2-center-w, 40vw) - 24px));
+      }
+      body.ft-home-layout-v2.ft-home-v2-phone .ft-soft-update-prompt-wrap {
+        top: calc(var(--ft-v2-top, 56px) + 6px);
+        bottom: auto;
+        left: max(12px, env(safe-area-inset-left, 0px));
+        z-index: ${Z.HINT_BUBBLE};
+        max-width: min(240px, calc(100vw - 24px));
+      }
       .ft-soft-update-prompt {
         max-width: 100%;
         padding: 8px 12px;
