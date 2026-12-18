@@ -61,6 +61,17 @@ const MAX_EVENTS = 80;
  */
 
 /**
+ * Track dimension kept on stored events; mirrors MONETIZATION_TRACKS.
+ * @param {unknown} track
+ * @returns {MonetizationTrack | null}
+ */
+function normalizeMonetizationTrack(track) {
+  return MONETIZATION_TRACKS.includes(/** @type {MonetizationTrack} */ (track))
+    ? /** @type {MonetizationTrack} */ (track)
+    : null;
+}
+
+/**
  * @param {unknown} raw
  * @returns {MonetizationFunnelState}
  */
@@ -87,12 +98,7 @@ export function normalizeMonetizationFunnelState(raw) {
       const r = /** @type {Record<string, unknown>} */ (row);
       const name = typeof r.name === 'string' ? r.name : '';
       if (!name) continue;
-      const track =
-        r.track === 'tea' ||
-        r.track === 'sanctuary' ||
-        r.track === 'membership'
-          ? r.track
-          : null;
+      const track = normalizeMonetizationTrack(r.track);
       events.push({
         at: typeof r.at === 'string' && r.at ? r.at : '',
         name,
@@ -251,12 +257,7 @@ export class MonetizationFunnelStore {
    */
   record(name, props = {}) {
     if (!name || typeof name !== 'string') return;
-    const track =
-      props.track === 'tea' ||
-      props.track === 'sanctuary' ||
-      props.track === 'membership'
-        ? props.track
-        : null;
+    const track = normalizeMonetizationTrack(props.track);
     const source =
       typeof props.source === 'string' && props.source ? props.source : null;
     const layout = parseMonetizationFunnelLayout(props.layout);
