@@ -44,7 +44,8 @@ function safeParseJson(raw) {
 
 function isoNow(now) {
   if (typeof now === 'string' && now) return now;
-  const d = now instanceof Date ? now : new Date();
+  const d =
+    now instanceof Date && Number.isFinite(now.getTime()) ? now : new Date();
   return d.toISOString();
 }
 

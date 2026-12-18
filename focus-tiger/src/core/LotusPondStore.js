@@ -105,12 +105,14 @@ export class LotusPondStore {
     this._now = opts.now ?? (() => new Date());
     /** @type {ReturnType<typeof normalizeLotusPondState>} */
     this._memoryState = normalizeLotusPondState(null);
+    this._persistDirty = false;
     this._read();
   }
 
   /** @returns {number} */
   /** Re-read persisted state (e.g. after practice backup import). */
   reloadFromStorage() {
+    this._persistDirty = false;
     this._read();
   }
 
@@ -211,9 +213,21 @@ export class LotusPondStore {
   }
 
   _read() {
-    if (!this.storage) return this._memoryState;
+    if (!this.storage || this._persistDirty) return this._memoryState;
     try {
-      const parsed = JSON.parse(this.storage.getItem(this.storageKey) ?? 'null');
+      const raw = this.storage.getItem(this.storageKey);
+      if (raw === null || raw === undefined) {
+        this._memoryState = normalizeLotusPondState(null);
+        return this._memoryState;
+      }
+      const parsed = JSON.parse(raw);
+      if (
+        parsed === null ||
+        Array.isArray(parsed) ||
+        (typeof parsed !== 'object' && typeof parsed !== 'number')
+      ) {
+        return this._memoryState;
+      }
       this._memoryState = normalizeLotusPondState(parsed);
     } catch {
       // keep memory
@@ -232,8 +246,9 @@ export class LotusPondStore {
     if (!this.storage) return;
     try {
       this.storage.setItem(this.storageKey, JSON.stringify(this._memoryState));
+      this._persistDirty = false;
     } catch {
-      // ignore
+      this._persistDirty = true;
     }
   }
 }
