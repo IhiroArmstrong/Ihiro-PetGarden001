@@ -52,8 +52,17 @@ test('crisis text in the ask box never starts backup', () => {
   assert.equal(policy.reason, 'safety');
 });
 
-test('crisis paraphrase is not ordinary search when semantic crisis hits', () => {
+test('explicit despair paraphrase routes to safety even without semantic crisis vectors', () => {
   const paraphrase = 'I cannot keep going much longer';
+  assert.equal(matchesSafetyRedirect(paraphrase), false);
+  const withoutVectors = resolveHelpCenterAskSubmitPolicy(paraphrase);
+  assert.equal(withoutVectors.shouldExecute, false);
+  assert.equal(withoutVectors.shouldSearch, false);
+  assert.equal(withoutVectors.reason, 'safety');
+});
+
+test('crisis paraphrase is not ordinary search when semantic crisis hits', () => {
+  const paraphrase = 'nothing feels worth carrying into tomorrow';
   assert.equal(matchesSafetyRedirect(paraphrase), false);
   const withoutVectors = resolveHelpCenterAskSubmitPolicy(paraphrase);
   assert.equal(withoutVectors.reason, 'search');
