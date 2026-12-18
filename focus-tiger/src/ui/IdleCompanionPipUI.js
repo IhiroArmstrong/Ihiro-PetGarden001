@@ -106,9 +106,8 @@ export class IdleCompanionPipUI {
       isIdle
     });
     this.root.hidden = !show;
-    if (!show && this._pipOpen) {
-      this.closeDocumentPip();
-    }
+    if (!show) this._pipEpoch = (this._pipEpoch || 0) + 1;
+    if (!show && this._pipOpen) this.closeDocumentPip();
   }
 
   /** After async PiP probe (Electron shell). */
@@ -122,33 +121,33 @@ export class IdleCompanionPipUI {
   }
 
   async enterDocumentPip() {
-    if (!this._supported || this._pipOpen) return;
+    if (!this._supported || this._pipOpen || this._pipOpening) return;
     if (!shouldShowDocumentPictureInPictureEntry()) return;
-    if (
-      !shouldShowIdleCompanionPipEntry({
-        documentPipSupported: true,
-        isIdle: Boolean(this.handlers.getIsIdle?.())
-      })
-    ) {
-      return;
-    }
+    if (!shouldShowIdleCompanionPipEntry(
+      { documentPipSupported: true, isIdle: Boolean(this.handlers.getIsIdle?.()) })) return;
 
     let pipWindow;
+    this._pipOpening = true;
+    const epoch = this._pipEpoch || 0;
     try {
       pipWindow = await documentPictureInPicture.requestWindow({
-        width: 220,
-        height: 280,
-        preferInitialWindowPlacement: true
+        width: 220, height: 280, preferInitialWindowPlacement: true
       });
     } catch {
+      this._pipOpening = false;
       markDocumentPictureInPictureUnavailable();
       this.syncVisibility();
       return;
     }
 
+    this._pipOpening = false;
+    if (epoch !== (this._pipEpoch || 0) || !this.root || !Boolean(this.handlers.getIsIdle?.())) {
+      try { pipWindow?.close(); } catch { /* ignore */ }
+      return;
+    }
     this._pipWindow = pipWindow;
     this._pipOpen = true;
-    markIdleCompanionPipUsed();
+    try { markIdleCompanionPipUsed(); } catch { /* restricted storage: float still opens */ }
 
     const doc = pipWindow.document;
     doc.head.innerHTML = '';
@@ -189,6 +188,7 @@ export class IdleCompanionPipUI {
   }
 
   destroy() {
+    this._pipEpoch = (this._pipEpoch || 0) + 1;
     this.closeDocumentPip();
     this._unsubLocale?.();
     this.root?.remove();
