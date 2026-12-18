@@ -61,7 +61,14 @@ export function registerGuidedMeditationIpc(ipcMain, deps) {
     if (!lessonId || !objectHash) {
       return { ok: false, detail: 'guided_meditation_remove_invalid' };
     }
-    removeGuidedMeditationCacheEntry(deps.getUserDataDir(), lessonId, objectHash, kind);
+    try {
+      removeGuidedMeditationCacheEntry(deps.getUserDataDir(), lessonId, objectHash, kind);
+    } catch (err) {
+      return {
+        ok: false,
+        detail: err instanceof Error ? err.message : 'guided_meditation_remove_failed'
+      };
+    }
     return { ok: true };
   });
 }
