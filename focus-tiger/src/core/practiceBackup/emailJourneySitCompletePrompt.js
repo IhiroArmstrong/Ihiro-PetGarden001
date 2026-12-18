@@ -42,18 +42,47 @@ export function normalizeEmailJourneySitCompletePromptState(raw) {
 /**
  * @param {Storage | null | undefined} storage
  */
+/**
+ * Storage objects whose forever-dismiss failed to persist (quota / private mode /
+ * silent no-op). The dismiss is monotonic, so reads report dismissed until storage does.
+ * @type {WeakSet<object>}
+ */
+const unsavedEmailJourneyPromptDismissed = new WeakSet();
+
+/** @param {unknown} storage */
+function isKeyableEmailJourneyStorage(storage) {
+  return Boolean(storage) && (typeof storage === 'object' || typeof storage === 'function');
+}
+
+/**
+ * @param {Storage} store
+ * @returns {{ dismissed: boolean }}
+ */
+function readStoredEmailJourneyPromptState(store) {
+  const raw = store.getItem(EMAIL_JOURNEY_SIT_COMPLETE_PROMPT_KEY);
+  if (!raw) return normalizeEmailJourneySitCompletePromptState(null);
+  return normalizeEmailJourneySitCompletePromptState(JSON.parse(raw));
+}
+
 export function readEmailJourneySitCompletePromptState(storage) {
   const store = resolveStorage(storage);
   if (!store?.getItem) {
     return normalizeEmailJourneySitCompletePromptState(null);
   }
+  const keyable = isKeyableEmailJourneyStorage(store);
+  const unsaved = keyable && unsavedEmailJourneyPromptDismissed.has(store);
+  let stored;
   try {
-    const raw = store.getItem(EMAIL_JOURNEY_SIT_COMPLETE_PROMPT_KEY);
-    if (!raw) return normalizeEmailJourneySitCompletePromptState(null);
-    return normalizeEmailJourneySitCompletePromptState(JSON.parse(raw));
+    stored = readStoredEmailJourneyPromptState(store);
   } catch {
-    return normalizeEmailJourneySitCompletePromptState(null);
+    return unsaved
+      ? { dismissed: true }
+      : normalizeEmailJourneySitCompletePromptState(null);
   }
+  if (unsaved && stored.dismissed) {
+    unsavedEmailJourneyPromptDismissed.delete(store);
+  }
+  return unsaved ? { dismissed: true } : stored;
 }
 
 /**
@@ -62,15 +91,26 @@ export function readEmailJourneySitCompletePromptState(storage) {
 export function recordEmailJourneySitCompletePromptDismiss(storage) {
   const store = resolveStorage(storage);
   if (!store?.setItem) return false;
+  const keyable = isKeyableEmailJourneyStorage(store);
+  let persisted = false;
   try {
     store.setItem(
       EMAIL_JOURNEY_SIT_COMPLETE_PROMPT_KEY,
       JSON.stringify({ dismissed: true })
     );
-    return true;
+    try {
+      persisted = readStoredEmailJourneyPromptState(store).dismissed === true;
+    } catch {
+      persisted = false;
+    }
   } catch {
-    return false;
+    persisted = false;
   }
+  if (keyable) {
+    if (persisted) unsavedEmailJourneyPromptDismissed.delete(store);
+    else unsavedEmailJourneyPromptDismissed.add(store);
+  }
+  return persisted;
 }
 
 /**

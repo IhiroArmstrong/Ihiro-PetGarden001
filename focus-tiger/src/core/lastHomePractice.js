@@ -31,13 +31,26 @@ let pendingWriteKind = null;
  * @param {Storage | null | undefined} storage
  * @returns {LastHomePracticeKind}
  */
+function safeLocalStorage() {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function getDocument() {
+  return typeof document !== 'undefined' ? document : null;
+}
+
 export function readLastHomePracticeKind(storage) {
   try {
-    const store = storage ?? globalThis.localStorage ?? null;
+    const store = storage === undefined ? safeLocalStorage() : storage;
     const raw = store?.getItem(LAST_HOME_PRACTICE_STORAGE_KEY);
     if (!raw) return 'sit';
     const parsed = JSON.parse(raw);
-    const kind = parsed?.kind;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return 'sit';
+    const kind = parsed.kind;
     if (
       typeof kind === 'string' &&
       LAST_HOME_PRACTICE_KINDS.includes(/** @type {LastHomePracticeKind} */ (kind))
@@ -58,7 +71,7 @@ export function readLastHomePracticeKind(storage) {
 export function writeLastHomePracticeKind(kind, storage) {
   if (!LAST_HOME_PRACTICE_KINDS.includes(kind)) return;
   try {
-    const store = storage ?? globalThis.localStorage ?? null;
+    const store = storage === undefined ? safeLocalStorage() : storage;
     store?.setItem(
       LAST_HOME_PRACTICE_STORAGE_KEY,
       JSON.stringify({ kind })
@@ -115,7 +128,7 @@ export function labelKeyForLastHomePracticeKind(kind) {
  */
 export function beginPracticeLabelForKind(kind) {
   if (kind === 'sit') {
-    const focusEl = document.getElementById('btn-focus');
+    const focusEl = getDocument()?.getElementById('btn-focus');
     const sitText = focusEl?.textContent?.trim();
     if (sitText) return sitText;
   }
@@ -130,8 +143,10 @@ export function resolveAvailableLastHomePracticeKind(requested) {
   if (!LAST_HOME_PRACTICE_KINDS.includes(requested)) return 'sit';
 
   if (requested === 'quickstart') {
-    const quickEl = document.getElementById('quick-start-focus');
-    const homeNav = document.querySelector(
+    const doc = getDocument();
+    if (!doc) return 'sit';
+    const quickEl = doc.getElementById('quick-start-focus');
+    const homeNav = doc.querySelector(
       '.ft-wide-home-ctas, .ft-narrow-home-ctas'
     );
     const arrivalQuick = homeNav?.classList.contains('is-arrival-quick');
@@ -155,31 +170,38 @@ export function resolveAvailableLastHomePracticeKind(requested) {
  */
 export function dispatchLastHomePracticeKind(kind, handlers, opts = {}) {
   const resolved = resolveAvailableLastHomePracticeKind(kind);
-  setPendingLastHomePracticeWrite(resolved);
 
   if (resolved === 'quickstart') {
+    setPendingLastHomePracticeWrite(resolved);
     invokeHandler(handlers, 'onQuickStart');
     return true;
   }
   if (resolved === 'five-moments') {
+    setPendingLastHomePracticeWrite(resolved);
     opts.clearStage?.();
     invokeHandler(handlers, 'onFiveMoments');
     return true;
   }
   if (resolved === 'ground-exercise') {
+    setPendingLastHomePracticeWrite(resolved);
     invokeHandler(handlers, 'onGroundExercise');
     return true;
   }
   if (resolved === 'micro-ritual') {
+    setPendingLastHomePracticeWrite(resolved);
     invokeHandler(handlers, 'onMicroRitual');
     return true;
   }
 
-  const focusEl = document.getElementById('btn-focus');
+  const focusEl = getDocument()?.getElementById('btn-focus');
   if (!focusEl || focusEl.disabled || focusEl.hidden) return false;
+  setPendingLastHomePracticeWrite(resolved);
   const prev = focusEl.style.pointerEvents;
   focusEl.style.pointerEvents = 'auto';
-  focusEl.click();
-  focusEl.style.pointerEvents = prev;
+  try {
+    focusEl.click();
+  } finally {
+    focusEl.style.pointerEvents = prev;
+  }
   return true;
 }

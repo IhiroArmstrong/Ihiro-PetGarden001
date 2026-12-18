@@ -67,13 +67,49 @@ export function normalizeFlowerWelcomeState(raw) {
  * @param {Storage | null | undefined} storage
  * @returns {FlowerWelcomeState}
  */
+/**
+ * State whose last persist failed (quota / private mode / silent no-op), keyed by
+ * storage object. Reads serve it until storage holds the same state, so a failed
+ * lastOpen / bubble mark is not lost by the next read-modify-write.
+ * @type {WeakMap<object, FlowerWelcomeState>}
+ */
+const unsavedFlowerWelcomeState = new WeakMap();
+
+function isKeyableFlowerWelcomeStorage(storage) {
+  return Boolean(storage) && (typeof storage === 'object' || typeof storage === 'function');
+}
+
+function serializeFlowerWelcomeState(state) {
+  return JSON.stringify({
+    lastOpenDateKey: state.lastOpenDateKey,
+    firstBubbleDone: Boolean(state.firstBubbleDone),
+    lastCopyKey: state.lastCopyKey || null
+  });
+}
+
 export function readFlowerWelcomeState(storage) {
   if (!storage) return normalizeFlowerWelcomeState(null);
+  const pending = isKeyableFlowerWelcomeStorage(storage)
+    ? unsavedFlowerWelcomeState.get(storage)
+    : undefined;
   try {
     const raw = storage.getItem(FLOWER_WELCOME_STORAGE_KEY);
-    if (!raw) return normalizeFlowerWelcomeState(null);
-    return normalizeFlowerWelcomeState(JSON.parse(raw));
+    const stored = raw
+      ? normalizeFlowerWelcomeState(JSON.parse(raw))
+      : normalizeFlowerWelcomeState(null);
+    if (pending) {
+      if (
+        serializeFlowerWelcomeState(stored) ===
+        serializeFlowerWelcomeState(pending)
+      ) {
+        unsavedFlowerWelcomeState.delete(storage);
+        return stored;
+      }
+      return { ...pending };
+    }
+    return stored;
   } catch {
+    if (pending) return { ...pending };
     return normalizeFlowerWelcomeState(null);
   }
 }
@@ -84,18 +120,24 @@ export function readFlowerWelcomeState(storage) {
  */
 export function writeFlowerWelcomeState(storage, state) {
   if (!storage) return;
+  const keyable = isKeyableFlowerWelcomeStorage(storage);
+  const next = normalizeFlowerWelcomeState(state);
+  const payload = serializeFlowerWelcomeState(next);
+  let persisted = false;
   try {
-    storage.setItem(
-      FLOWER_WELCOME_STORAGE_KEY,
-      JSON.stringify({
-        lastOpenDateKey: state.lastOpenDateKey,
-        firstBubbleDone: Boolean(state.firstBubbleDone),
-        lastCopyKey: state.lastCopyKey || null
-      })
-    );
+    storage.setItem(FLOWER_WELCOME_STORAGE_KEY, payload);
+    try {
+      persisted = storage.getItem(FLOWER_WELCOME_STORAGE_KEY) === payload;
+    } catch {
+      persisted = false;
+    }
   } catch {
-    // ignore
+    persisted = false;
   }
+  if (!keyable) return;
+  if (persisted) unsavedFlowerWelcomeState.delete(storage);
+  // quota / private mode: keep the just-written state in memory
+  else unsavedFlowerWelcomeState.set(storage, next);
 }
 
 /**

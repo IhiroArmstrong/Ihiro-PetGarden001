@@ -54,16 +54,17 @@ export class AttentionSignals {
       this._syncAwayState();
     };
     this._onVisibilityChange = () => {
-      this.documentVisible = !Boolean(this.documentRef.hidden);
+      this.documentVisible = !Boolean(this.documentRef?.hidden);
       this._syncAwayState();
     };
   }
 
   bind() {
     if (this.bound) return;
-    this.windowRef.addEventListener('blur', this._onBlur);
-    this.windowRef.addEventListener('focus', this._onFocus);
-    this.documentRef.addEventListener(
+    this.documentVisible = !Boolean(this.documentRef?.hidden);
+    this.windowRef?.addEventListener?.('blur', this._onBlur);
+    this.windowRef?.addEventListener?.('focus', this._onFocus);
+    this.documentRef?.addEventListener?.(
       'visibilitychange',
       this._onVisibilityChange
     );
@@ -72,13 +73,14 @@ export class AttentionSignals {
 
   unbind() {
     if (!this.bound) return;
-    this.windowRef.removeEventListener('blur', this._onBlur);
-    this.windowRef.removeEventListener('focus', this._onFocus);
-    this.documentRef.removeEventListener(
+    this.windowRef?.removeEventListener?.('blur', this._onBlur);
+    this.windowRef?.removeEventListener?.('focus', this._onFocus);
+    this.documentRef?.removeEventListener?.(
       'visibilitychange',
       this._onVisibilityChange
     );
     this.bound = false;
+    this.enabled = false;
     this.awayStartedAt = null;
     this.hideReason = HIDE_REASON_NONE;
   }

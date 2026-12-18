@@ -76,13 +76,47 @@ export function normalizeContextualTeaTipState(raw) {
  * @param {Storage | null | undefined} storage
  * @returns {ContextualTeaTipState}
  */
+/**
+ * State whose last persist failed (quota / private mode / silent no-op), keyed by
+ * storage object. Reads serve it until storage holds the same state, so a failed
+ * "shown today" mark does not let the tip repeat within the same day.
+ * @type {WeakMap<object, ContextualTeaTipState>}
+ */
+const unsavedContextualTeaTipState = new WeakMap();
+
+function isKeyableContextualTeaTipStorage(storage) {
+  return Boolean(storage) && (typeof storage === 'object' || typeof storage === 'function');
+}
+
+function sameContextualTeaTipState(a, b) {
+  return (
+    a.lastShownLocalDay === b.lastShownLocalDay &&
+    a.lastShownReason === b.lastShownReason &&
+    a.lastShownAt === b.lastShownAt &&
+    a.dismissedCount === b.dismissedCount
+  );
+}
+
 export function readContextualTeaTipState(storage) {
   if (!storage) return normalizeContextualTeaTipState(null);
+  const pending = isKeyableContextualTeaTipStorage(storage)
+    ? unsavedContextualTeaTipState.get(storage)
+    : undefined;
   try {
     const raw = storage.getItem(CONTEXTUAL_TEA_TIP_STORAGE_KEY);
-    if (!raw) return normalizeContextualTeaTipState(null);
-    return normalizeContextualTeaTipState(JSON.parse(raw));
+    const stored = raw
+      ? normalizeContextualTeaTipState(JSON.parse(raw))
+      : normalizeContextualTeaTipState(null);
+    if (pending) {
+      if (sameContextualTeaTipState(stored, pending)) {
+        unsavedContextualTeaTipState.delete(storage);
+        return stored;
+      }
+      return { ...pending };
+    }
+    return stored;
   } catch {
+    if (pending) return { ...pending };
     return normalizeContextualTeaTipState(null);
   }
 }
@@ -93,14 +127,24 @@ export function readContextualTeaTipState(storage) {
  */
 export function writeContextualTeaTipState(storage, state) {
   if (!storage) return;
+  const keyable = isKeyableContextualTeaTipStorage(storage);
+  const next = normalizeContextualTeaTipState(state);
+  const payload = JSON.stringify(next);
+  let persisted = false;
   try {
-    storage.setItem(
-      CONTEXTUAL_TEA_TIP_STORAGE_KEY,
-      JSON.stringify(normalizeContextualTeaTipState(state))
-    );
+    storage.setItem(CONTEXTUAL_TEA_TIP_STORAGE_KEY, payload);
+    try {
+      persisted = storage.getItem(CONTEXTUAL_TEA_TIP_STORAGE_KEY) === payload;
+    } catch {
+      persisted = false;
+    }
   } catch {
-    /* ignore */
+    persisted = false;
   }
+  if (!keyable) return;
+  if (persisted) unsavedContextualTeaTipState.delete(storage);
+  // quota / private mode: keep the just-written state in memory
+  else unsavedContextualTeaTipState.set(storage, { ...next });
 }
 
 /**

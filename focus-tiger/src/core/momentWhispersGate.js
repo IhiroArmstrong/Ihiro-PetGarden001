@@ -49,15 +49,44 @@ export function normalizeMomentWhispersSeen(raw) {
  * @param {Storage | null | undefined} storage
  * @returns {Record<string, boolean>}
  */
+/**
+ * Seen flags whose last persist failed (quota / private mode / silent no-op),
+ * keyed by storage object. Reads merge them with storage until storage holds them.
+ * @type {WeakMap<object, Record<string, boolean>>}
+ */
+const unsavedMomentWhispersSeen = new WeakMap();
+
+/** @param {unknown} storage */
+function isKeyableMomentWhispersStorage(storage) {
+  return Boolean(storage) && (typeof storage === 'object' || typeof storage === 'function');
+}
+
+/**
+ * @param {Storage} storage
+ * @returns {Record<string, boolean>}
+ */
+function readStoredMomentWhispersSeen(storage) {
+  const raw = storage.getItem(MOMENT_WHISPERS_SEEN_KEY);
+  if (!raw) return {};
+  return normalizeMomentWhispersSeen(JSON.parse(raw));
+}
+
 export function readMomentWhispersSeen(storage) {
   if (!storage?.getItem) return {};
+  const keyable = isKeyableMomentWhispersStorage(storage);
+  const unsaved = keyable ? unsavedMomentWhispersSeen.get(storage) : undefined;
+  let stored;
   try {
-    const raw = storage.getItem(MOMENT_WHISPERS_SEEN_KEY);
-    if (!raw) return {};
-    return normalizeMomentWhispersSeen(JSON.parse(raw));
+    stored = readStoredMomentWhispersSeen(storage);
   } catch {
-    return {};
+    return unsaved ? { ...unsaved } : {};
   }
+  if (!unsaved) return stored;
+  if (Object.keys(unsaved).every((key) => stored[key] === true)) {
+    unsavedMomentWhispersSeen.delete(storage);
+    return stored;
+  }
+  return { ...stored, ...unsaved };
 }
 
 /**
@@ -66,10 +95,29 @@ export function readMomentWhispersSeen(storage) {
  */
 export function writeMomentWhispersSeen(storage, state) {
   if (!storage?.setItem) return;
+  const keyable = isKeyableMomentWhispersStorage(storage);
+  let persisted = false;
   try {
     storage.setItem(MOMENT_WHISPERS_SEEN_KEY, JSON.stringify(state));
+    try {
+      const back = readStoredMomentWhispersSeen(storage);
+      persisted = Object.keys(normalizeMomentWhispersSeen(state)).every(
+        (key) => back[key] === true
+      );
+    } catch {
+      persisted = false;
+    }
   } catch {
-    // ignore
+    // quota / private mode
+  }
+  if (!keyable) return;
+  if (persisted) {
+    unsavedMomentWhispersSeen.delete(storage);
+  } else {
+    unsavedMomentWhispersSeen.set(storage, {
+      ...(unsavedMomentWhispersSeen.get(storage) || {}),
+      ...normalizeMomentWhispersSeen(state)
+    });
   }
 }
 

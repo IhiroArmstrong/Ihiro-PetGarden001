@@ -134,6 +134,7 @@ export function createGuidedMeditationScriptEngine(opts) {
     }
 
     const dispatched = speak(text, { onFinished });
+    if (gen !== generation) return;
     speakTimeoutId = setTimeoutFn(() => {
       if (gen !== generation) return;
       timedOutSpeak = true;
@@ -148,8 +149,11 @@ export function createGuidedMeditationScriptEngine(opts) {
 
   function beginSilence() {
     const step = lesson.steps[stepIndex];
+    const rawPauseSec = Number(step?.pauseSec);
     const pauseMs =
-      Math.max(0, Number(step?.pauseSec) || 0) * 1000 * pauseMultiplier;
+      (Number.isFinite(rawPauseSec) && rawPauseSec > 0 ? rawPauseSec : 0) *
+      1000 *
+      pauseMultiplier;
     phase = 'silence';
     silenceRemainingMs = pauseMs;
     segmentStartedAt = now();
@@ -226,7 +230,8 @@ export function createGuidedMeditationScriptEngine(opts) {
       beginSentence();
     },
     skip(delta) {
-      const shift = Number(delta) || 0;
+      const rawShift = Number(delta);
+      const shift = Number.isFinite(rawShift) ? Math.trunc(rawShift) : 0;
       if (!shift) return;
       if (phase === 'speaking' || phase === 'silence') addElapsed();
       stopSpeak?.();

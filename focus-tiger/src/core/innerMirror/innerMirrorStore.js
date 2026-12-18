@@ -11,6 +11,9 @@ import {
   setInnerMirrorDiagnosticBody
 } from './innerMirrorDerivatives.js';
 import { matchInnerMirrorThemes } from './innerMirrorLexicon.js';
+import { INNER_MIRROR_THEME_KEYS } from './innerMirrorThemeTable.js';
+
+const VALID_THEME_KEYS = new Set(INNER_MIRROR_THEME_KEYS);
 import { getLiveInAppNotificationService } from '../inAppNotificationLiveService.js';
 import { wireInnerMirrorNotification } from '../inAppNotificationWiring.js';
 
@@ -67,6 +70,7 @@ function normalizeThemeMarks(raw) {
   if (!raw || typeof raw !== 'object') return {};
   const out = {};
   for (const [key, value] of Object.entries(raw)) {
+    if (!VALID_THEME_KEYS.has(key)) continue;
     if (!value || typeof value !== 'object') continue;
     const v = /** @type {Record<string, unknown>} */ (value);
     const status =
@@ -117,7 +121,11 @@ export function normalizeInnerMirrorState(raw) {
     const at = typeof r.at === 'string' ? r.at : '';
     if (!text || !at) continue;
     const themes = Array.isArray(r.themes)
-      ? r.themes.filter((k) => typeof k === 'string')
+      ? Array.from(
+          new Set(
+            r.themes.filter((k) => typeof k === 'string' && VALID_THEME_KEYS.has(k))
+          )
+        )
       : [];
     const themeStatus =
       r.themeStatus === 'void' || r.themeStatus === 'corrected'

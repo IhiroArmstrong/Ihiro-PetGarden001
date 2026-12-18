@@ -96,6 +96,7 @@ export class DailyWisdomStore {
     this.storageKey = opts.storageKey ?? DAILY_WISDOM_STORAGE_KEY;
     /** @type {{ dateKey: string, quoteId: string, recentIds: string[] }} */
     this._memoryState = { dateKey: '', quoteId: '', recentIds: [] };
+    this._persistDirty = false;
   }
 
   /**
@@ -142,10 +143,10 @@ export class DailyWisdomStore {
   }
 
   _read() {
-    if (!this.storage) return this._memoryState;
+    if (!this.storage || this._persistDirty) return this._memoryState;
     try {
       const parsed = JSON.parse(this.storage.getItem(this.storageKey) ?? 'null');
-      if (parsed && typeof parsed === 'object') {
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
         const dateKey =
           typeof parsed.dateKey === 'string' ? parsed.dateKey : '';
         const quoteId =
@@ -172,8 +173,9 @@ export class DailyWisdomStore {
     if (!this.storage) return;
     try {
       this.storage.setItem(this.storageKey, JSON.stringify(this._memoryState));
+      this._persistDirty = false;
     } catch {
-      /* ignore */
+      this._persistDirty = true;
     }
   }
 }

@@ -54,4 +54,31 @@ describe('globalSitHotkeyRegister', () => {
     assert.equal(result.reason, 'control-option');
     assert.equal(gs.registered.length, 0);
   });
+
+  it('keeps the previous accelerator registered when the new one fails', () => {
+    const previous = 'Command+Control+Shift+S';
+    /** @type {string[]} */
+    const registered = [previous];
+    const gs = {
+      registered,
+      register(acc) {
+        if (String(acc).includes('Fail')) return false;
+        registered.push(acc);
+        return true;
+      },
+      unregister(acc) {
+        const i = registered.indexOf(acc);
+        if (i >= 0) registered.splice(i, 1);
+      }
+    };
+    const result = registerGlobalSitHotkey({
+      globalShortcut: gs,
+      previousAccelerator: previous,
+      accelerator: 'Command+Control+Shift+Fail',
+      onFire: () => {}
+    });
+    assert.equal(result.registered, false);
+    assert.equal(result.reason, 'register-failed');
+    assert.deepEqual(registered, [previous]);
+  });
 });

@@ -39,7 +39,7 @@ export function decideAwakenMidCheckIn(input = {}) {
   if (input.yieldBusy === true) return deny('yield-busy');
   if (input.mutationCandidate !== true) return deny('no-mutation');
   const midCount =
-    typeof input.midCountToday === 'number'
+    Number.isFinite(input.midCountToday)
       ? input.midCountToday
       : countMidCheckInsToday(getStorage(AWAKEN_CHECKIN_STORAGE_KEY, []));
   if (midCount >= AWAKEN_CHECKIN_MID_DAILY_MAX) return deny('daily-cap');

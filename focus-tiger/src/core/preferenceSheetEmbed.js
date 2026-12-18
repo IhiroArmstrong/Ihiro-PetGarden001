@@ -31,12 +31,25 @@ export const PREFERENCE_SHEET_EMBED_PROXIES = Object.freeze(
 /** @type {WeakMap<HTMLElement, ParentNode | null>} */
 const panelHome = new WeakMap();
 
+/** @type {WeakMap<HTMLElement, { listener: () => void, onClose: () => void }>} */
+const panelCloseWirings = new WeakMap();
+
+function getEmbedSelector(proxy) {
+  if (
+    typeof proxy !== 'string' ||
+    !Object.prototype.hasOwnProperty.call(PREFERENCE_SHEET_EMBED_SELECTORS, proxy)
+  ) {
+    return null;
+  }
+  return PREFERENCE_SHEET_EMBED_SELECTORS[proxy];
+}
+
 /**
  * @param {string | null | undefined} proxy
  * @returns {boolean}
  */
 export function shouldEmbedPreferenceInSheet(proxy) {
-  return Boolean(proxy && PREFERENCE_SHEET_EMBED_SELECTORS[proxy]);
+  return Boolean(getEmbedSelector(proxy));
 }
 
 /**
@@ -44,7 +57,7 @@ export function shouldEmbedPreferenceInSheet(proxy) {
  * @returns {HTMLElement | null}
  */
 export function queryPreferenceSheetPanel(proxy) {
-  const selector = PREFERENCE_SHEET_EMBED_SELECTORS[proxy];
+  const selector = getEmbedSelector(proxy);
   if (!selector || typeof document === 'undefined') return null;
   return document.querySelector(selector);
 }
@@ -71,7 +84,9 @@ export function releasePreferencePanelFromSheet(panel) {
   const home = panelHome.get(panel);
   delete panel.dataset.prefSheetEmbed;
   if (home && home !== panel.parentNode) home.appendChild(panel);
-  else if (!home) document.body.appendChild(panel);
+  else if (!home && typeof document !== 'undefined' && document.body) {
+    document.body.appendChild(panel);
+  }
 }
 
 const PREF_EMBED_CLOSE_BUTTON =
@@ -84,10 +99,31 @@ const PREF_EMBED_CLOSE_BUTTON =
  * @returns {void}
  */
 export function wirePreferenceSheetEmbedClose(panel, onClose) {
-  if (!panel || typeof onClose !== 'function') return;
-  if (panel.dataset.ftPrefEmbedCloseWired === '1') return;
-  panel.dataset.ftPrefEmbedCloseWired = '1';
-  panel.addEventListener('ft-pref-embed-close', () => onClose());
+  if (!panel || typeof onClose !== 'function') return () => {};
+  const existing = panelCloseWirings.get(panel);
+  if (existing) {
+    existing.onClose = onClose;
+    if (panel.dataset) panel.dataset.ftPrefEmbedCloseWired = '1';
+    return () => {
+      if (panelCloseWirings.get(panel) !== existing) return;
+      panel.removeEventListener('ft-pref-embed-close', existing.listener);
+      panelCloseWirings.delete(panel);
+      if (panel.dataset) delete panel.dataset.ftPrefEmbedCloseWired;
+    };
+  }
+  const entry = {
+    onClose,
+    listener: () => entry.onClose()
+  };
+  panelCloseWirings.set(panel, entry);
+  if (panel.dataset) panel.dataset.ftPrefEmbedCloseWired = '1';
+  panel.addEventListener('ft-pref-embed-close', entry.listener);
+  return () => {
+    if (panelCloseWirings.get(panel) !== entry) return;
+    panel.removeEventListener('ft-pref-embed-close', entry.listener);
+    panelCloseWirings.delete(panel);
+    if (panel.dataset) delete panel.dataset.ftPrefEmbedCloseWired;
+  };
 }
 
 /** Visible back control on H8 preference subpages (label stays in i18n for a11y). */
@@ -107,13 +143,15 @@ export function applyPreferenceSheetBackButton(btn, label) {
 export function requestClosePreferencePanel(proxy) {
   const panel = queryPreferenceSheetPanel(proxy);
   if (!panel) return;
-  panel.dispatchEvent(
-    new CustomEvent('ft-pref-embed-close', {
-      detail: { immediate: true, proxy }
-    })
-  );
-  const closer = panel.querySelector(PREF_EMBED_CLOSE_BUTTON);
-  if (closer instanceof HTMLElement) closer.click();
+  if (typeof CustomEvent === 'function') {
+    panel.dispatchEvent(
+      new CustomEvent('ft-pref-embed-close', {
+        detail: { immediate: true, proxy }
+      })
+    );
+  }
+  const closer = panel.querySelector?.(PREF_EMBED_CLOSE_BUTTON);
+  if (closer && typeof closer.click === 'function') closer.click();
 }
 
 /**

@@ -103,8 +103,11 @@ export function createPracticeDeepLinkWebHost(deps) {
     }
     if (result.action === 'apply-sit' && result.intent) {
       armPracticeDeepLinkFocusMinutes(result.intent.minutes);
-      deps.startSitArrival();
-      finish();
+      try {
+        deps.startSitArrival();
+      } finally {
+        finish();
+      }
       return 'apply-sit';
     }
     return result.action;
@@ -114,5 +117,5 @@ export function createPracticeDeepLinkWebHost(deps) {
     return tryApply();
   }
 
-  return { noteReady, tryApply };
+  return { noteReady, tryApply, dispose: finish };
 }

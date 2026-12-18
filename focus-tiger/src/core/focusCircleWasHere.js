@@ -49,7 +49,7 @@ export function readFocusCircleWasHereQueryFlag(search = '') {
  */
 export function isFocusCircleWasHereClientEnabled({
   search = '',
-  storage = globalThis.localStorage,
+  storage = safeDefaultLocalStorage(),
   cloudBaseUrl = getCloudApiBaseUrl()
 } = {}) {
   if (readFocusCircleWasHereQueryFlag(search) === '0') return false;
@@ -106,7 +106,7 @@ export async function postFocusCircleWasHereMark({
   getBaseUrl = getCloudApiBaseUrl,
   circleId = '',
   memberId = '',
-  storage = globalThis.localStorage,
+  storage = safeDefaultLocalStorage(),
   markerDayKey = toLocalDayKey(),
   markedAtMs = Date.now()
 } = {}) {
@@ -158,7 +158,7 @@ export async function postFocusCircleWasHereMark({
 export function maybeWasHereMark(opts = {}) {
   const elapsedSeconds = opts.elapsedSeconds ?? 0;
   if (!isWasHereEligibleSession(elapsedSeconds)) return { skipped: true };
-  const storage = opts.storage ?? globalThis.localStorage;
+  const storage = opts.storage ?? safeDefaultLocalStorage();
   const search = opts.search ?? globalThis.location?.search ?? '';
   if (
     !isFocusCircleWasHereClientEnabled({
@@ -191,3 +191,15 @@ export function resetFocusCircleWasHereForTests() {
 }
 
 export { getViewerTimeZone, toLocalDayKey };
+
+/**
+ * Default localStorage, or null when access is blocked (SecurityError) — never throws.
+ * @returns {Storage | null}
+ */
+function safeDefaultLocalStorage() {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}

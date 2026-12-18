@@ -24,7 +24,10 @@ export class AcrossToolsIdleGuard {
     documentRef = globalThis.document,
     windowRef = globalThis.window
   } = {}) {
-    this.thresholdMs = thresholdMs;
+    this.thresholdMs =
+      Number.isFinite(thresholdMs) && thresholdMs > 0
+        ? thresholdMs
+        : ACROSS_TOOLS_IDLE_THRESHOLD_MS;
     this.now = now;
     this.documentRef = documentRef;
     this.windowRef = windowRef;
@@ -82,7 +85,13 @@ export class AcrossToolsIdleGuard {
 
   _tick() {
     if (!this._active || this._fired || this._lastActivityAt == null) return;
-    if (this.now() - this._lastActivityAt < this.thresholdMs) return;
+    const now = this.now();
+    if (!Number.isFinite(now)) return;
+    if (now < this._lastActivityAt) {
+      this._lastActivityAt = now;
+      return;
+    }
+    if (now - this._lastActivityAt < this.thresholdMs) return;
     this._fired = true;
     this._onIdle?.();
   }

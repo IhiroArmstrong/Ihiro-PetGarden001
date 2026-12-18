@@ -108,7 +108,7 @@
 | `ritual.emotional-reset.access` | subscription | ongoing |
 | `ritual.work-transition.access` | subscription | ongoing |
 | `ambient.deep.play` | subscription | ongoing |
-| `content.advanced.daily-unlock` | subscription | ongoing |
+| `ritual.custom.access` | subscription | ongoing |
 | `theme.seasonal.access` | subscription | ongoing |
 | `ritual.morning.history` | subscription | persistent |
 | `ritual.emotional-reset.history` | subscription | persistent |

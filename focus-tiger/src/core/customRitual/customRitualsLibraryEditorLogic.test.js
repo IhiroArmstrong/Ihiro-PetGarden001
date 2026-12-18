@@ -15,7 +15,8 @@ import {
   customRitualLocaleFromUiLocale,
   defaultStepForKind,
   moveStepInList,
-  rejectReasonToMessageKey
+  rejectReasonToMessageKey,
+  startRejectToMessageKey
 } from './customRitualsLibraryEditorLogic.js';
 import {
   createCustomRitual,
@@ -86,6 +87,7 @@ test('rejectReasonToMessageKey surfaces library limit and step cap', () => {
     rejectReasonToMessageKey(CUSTOM_RITUAL_REJECT.TOO_MANY_STEPS),
     'CUSTOM_RITUALS_ERR_TOO_MANY_STEPS'
   );
+  assert.equal(startRejectToMessageKey('entitlement'), 'CUSTOM_RITUALS_LOCKED_HINT');
 });
 
 test('buildUserCopyFromRitual clones starter as user origin', () => {

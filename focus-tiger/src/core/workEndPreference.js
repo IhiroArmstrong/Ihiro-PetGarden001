@@ -38,9 +38,12 @@ function getDefaultStorage() {
  * @returns {WorkEndTimePreference | null}
  */
 export function normalizeWorkEndPreference(value) {
-  if (!value || typeof value !== 'object') return null;
-  const hour = Number(/** @type {{ hour?: unknown }} */ (value).hour);
-  const minute = Number(/** @type {{ minute?: unknown }} */ (value).minute);
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const rawHour = /** @type {{ hour?: unknown }} */ (value).hour;
+  const rawMinute = /** @type {{ minute?: unknown }} */ (value).minute;
+  if (typeof rawHour !== 'number' || typeof rawMinute !== 'number') return null;
+  const hour = rawHour;
+  const minute = rawMinute;
   if (
     !Number.isInteger(hour) ||
     !Number.isInteger(minute) ||
@@ -168,7 +171,7 @@ export function markWorkEndInviteShownForDate(
     storageKey = WORK_END_INVITE_DAY_STORAGE_KEY
   } = {}
 ) {
-  if (!storage || !dateKey) return false;
+  if (!storage || typeof dateKey !== 'string' || !dateKey) return false;
   try {
     storage.setItem(storageKey, JSON.stringify({ dateKey }));
     return true;

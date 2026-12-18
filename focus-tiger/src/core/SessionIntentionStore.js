@@ -42,7 +42,12 @@ export function trimIntentions(
   maxEntries = INTENTION_MAX_SAVED
 ) {
   const list = Array.isArray(existing) ? existing : [];
-  return [...list, entry].slice(-maxEntries);
+  const rawMax = Number(maxEntries);
+  const limit = Number.isFinite(rawMax)
+    ? Math.floor(rawMax)
+    : INTENTION_MAX_SAVED;
+  if (limit <= 0) return [];
+  return [...list, entry].slice(-limit);
 }
 
 /**
@@ -105,19 +110,32 @@ export function resolveSessionIntentionLatch(
  * @param {() => number} [options.now]
  * @returns {{ text: string, source: 'icon' | 'typed', timestamp: number } | null}
  */
+function getSafeLocalStorage() {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export function recordIntention(text, options = {}) {
   const now =
     typeof options.now === 'function' ? options.now : () => Date.now();
   const normalized = normalizeIntentionText(text);
   if (!normalized) return null;
+  const rawTs = Number(now());
+  const timestamp =
+    Number.isFinite(rawTs) && !Number.isNaN(new Date(rawTs).getTime())
+      ? rawTs
+      : Date.now();
   const entry = {
     text: normalized,
     source: normalizeIntentionSource(options.source),
-    timestamp: now()
+    timestamp
   };
   const saved = trimIntentions(getStorage(INTENTION_STORAGE_KEY, []), entry);
   setStorage(INTENTION_STORAGE_KEY, saved);
-  const storage = globalThis.localStorage ?? null;
+  const storage = getSafeLocalStorage();
   appendIntentionPresenceSignal(storage, entry.text, {
     now: () => new Date(entry.timestamp),
     at: new Date(entry.timestamp).toISOString()

@@ -266,4 +266,24 @@ describe('marketing-site Slice 3 contract', () => {
     assert.doesNotMatch(zenSection, /hurry/i);
     assert.doesNotMatch(zenSection, /Download App/i);
   });
+
+  it('keeps every Mindful Theater poster inside the zen-cinema-list', () => {
+    const zenSection =
+      html.match(/<section id="zen-cinema"[\s\S]*?<\/section>/)?.[0] ?? '';
+    assert.ok(zenSection, 'zen-cinema section must exist');
+    const open = zenSection.indexOf('<ul class="zen-cinema-list"');
+    const close = zenSection.indexOf('</ul>', open);
+    assert.ok(open >= 0 && close > open, 'zen-cinema-list must open and close');
+    const list = zenSection.slice(open, close);
+    const all = zenSection.match(/<li\b/g) ?? [];
+    const inside = list.match(/<li\b/g) ?? [];
+    assert.equal(all.length, 6);
+    assert.equal(
+      inside.length,
+      all.length,
+      'no Mindful Theater <li> may sit outside </ul> (orphaned items render as bullets)'
+    );
+    assert.equal((list.match(/<\/li>/g) ?? []).length, inside.length);
+    assert.equal((zenSection.match(/<\/ul>/g) ?? []).length, 1);
+  });
 });

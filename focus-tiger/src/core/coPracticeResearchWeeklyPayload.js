@@ -119,6 +119,7 @@ function buildPracticeWeekAggregate(storage, weekKey) {
 
   const ritualState = readRitualCompletionState(resolveStorage(storage));
   for (const entry of ritualState.entries || []) {
+    if (!entry || typeof entry !== 'object') continue;
     const at = Date.parse(entry.at || '');
     if (!isTimestampInLocalWeek(at, bounds)) continue;
     micro.started += 1;
@@ -275,7 +276,8 @@ function readResearchFlagsSnapshot(storage) {
     const remRaw = store.getItem(REMINDER_PREFERENCE_STORAGE_KEY);
     if (remRaw) {
       const parsed = JSON.parse(remRaw);
-      reminders = parsed !== null && typeof parsed === 'object';
+      reminders =
+        parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed);
     }
   } catch {
     /* ignore */
@@ -315,7 +317,9 @@ export function buildWeeklyPayload(opts) {
     locale: opts.locale,
     platform: opts.platform,
     consent: {
-      v: Math.max(1, Math.floor(Number(opts.consent?.v) || 1)),
+      v: Number.isFinite(Number(opts.consent?.v))
+        ? Math.max(1, Math.floor(Number(opts.consent?.v)))
+        : 1,
       tier2: opts.consent?.tier2 === true
     },
     t1: {

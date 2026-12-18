@@ -52,3 +52,17 @@ test('interval bells on silence do not add credited seconds', () => {
   );
   assert.equal(customRitualDurationMinutes([{ kind: 'silence', durationSec: 90 }]), 2);
 });
+
+test('non-finite step durations (Infinity / overflow) do not poison credited seconds or minutes', () => {
+  const steps = [
+    { kind: 'breath', inhaleSec: Number.POSITIVE_INFINITY, holdSec: 0, exhaleSec: 4, waitSec: 0, rounds: 2 },
+    { kind: 'breath', inhaleSec: 4, holdSec: 0, exhaleSec: 4, waitSec: 0, rounds: Number.POSITIVE_INFINITY },
+    { kind: 'silence', durationSec: Number.POSITIVE_INFINITY }
+  ];
+  const sec = creditSecondsForCustomRitualSteps(steps);
+  const min = customRitualDurationMinutes(steps);
+  assert.equal(Number.isFinite(sec), true);
+  assert.equal(Number.isFinite(min), true);
+  assert.equal(sec, 16);
+  assert.equal(min, 0);
+});

@@ -87,37 +87,43 @@ const CEREMONY_SOURCES = new Set([
  * @param {object} [context]
  */
 export function normalizeSpriteChannelContext(context = {}) {
-  const now = context.now instanceof Date ? context.now : new Date();
+  const src = context && typeof context === 'object' ? context : {};
+  const now =
+    src.now instanceof Date && Number.isFinite(src.now.getTime())
+      ? src.now
+      : new Date();
   return {
-    sessionState: context.sessionState || STATES.IDLE,
-    overlayBusy: context.overlayBusy === true,
-    honestyFlowOpen: context.honestyFlowOpen === true,
+    sessionState: src.sessionState || STATES.IDLE,
+    overlayBusy: src.overlayBusy === true,
+    honestyFlowOpen: src.honestyFlowOpen === true,
     hiddenMs:
-      typeof context.hiddenMs === 'number' && Number.isFinite(context.hiddenMs)
-        ? context.hiddenMs
+      typeof src.hiddenMs === 'number' && Number.isFinite(src.hiddenMs)
+        ? src.hiddenMs
         : null,
     lastEndedAt:
-      typeof context.lastEndedAt === 'number' &&
-      Number.isFinite(context.lastEndedAt)
-        ? context.lastEndedAt
+      typeof src.lastEndedAt === 'number' &&
+      Number.isFinite(src.lastEndedAt)
+        ? src.lastEndedAt
         : null,
     now,
-    occupancy: context.occupancy || null,
-    wellnessBand: context.wellnessBand || null,
-    flowerForce: context.flowerForce === true,
-    checkoutThanksKind: context.checkoutThanksKind || null,
-    playAtWelcomeSlot: context.playAtWelcomeSlot || null,
-    welcomeAvailable: context.welcomeAvailable === true,
-    hasCelebratedToday: context.hasCelebratedToday === true,
-    preferMilestoneGlow: context.preferMilestoneGlow === true,
+    occupancy: src.occupancy || null,
+    wellnessBand: src.wellnessBand || null,
+    flowerForce: src.flowerForce === true,
+    checkoutThanksKind: src.checkoutThanksKind || null,
+    playAtWelcomeSlot: src.playAtWelcomeSlot || null,
+    welcomeAvailable: src.welcomeAvailable === true,
+    hasCelebratedToday: src.hasCelebratedToday === true,
+    preferMilestoneGlow: src.preferMilestoneGlow === true,
     lateNight:
-      context.lateNight === true ||
-      (context.lateNight !== false && isLateNightHour(now)),
-    forceDormant: context.forceDormant === true,
-    allowEnterDormant: context.allowEnterDormant,
+      src.lateNight === true ||
+      (src.lateNight !== false && isLateNightHour(now)),
+    forceDormant: src.forceDormant === true,
+    allowEnterDormant: src.allowEnterDormant,
     idleMs:
-      typeof context.idleMs === 'number' && context.idleMs > 0
-        ? context.idleMs
+      typeof src.idleMs === 'number' &&
+      Number.isFinite(src.idleMs) &&
+      src.idleMs > 0
+        ? src.idleMs
         : DORMANT_IDLE_MS
   };
 }
@@ -186,13 +192,14 @@ function isCeremonySource(source) {
  * @param {boolean} [opts.holdPose]
  * @param {object} [opts.context]
  */
-export function arbitrateSpriteChannel({
-  intent,
-  source,
-  emotionKey = null,
-  holdPose = false,
-  context = {}
-} = {}) {
+export function arbitrateSpriteChannel(options = {}) {
+  const {
+    intent,
+    source,
+    emotionKey = null,
+    holdPose = false,
+    context = {}
+  } = options && typeof options === 'object' ? options : {};
   const ctx = normalizeSpriteChannelContext(context);
 
   if (source === SPRITE_SOURCES.DEBUG) {

@@ -50,10 +50,15 @@ export function l0MetaPath(destPath) {
  * @returns {boolean}
  */
 export function isGgufCachedAt(destPath, minBytes = L0_MODEL_MIN_BYTES) {
-  if (!fs.existsSync(destPath)) return false;
-  const bytes = fs.statSync(destPath).size;
+  let st;
+  try {
+    st = fs.statSync(destPath);
+  } catch {
+    return false;
+  }
+  if (!st.isFile()) return false;
   const meta = readDownloadMeta(destPath);
-  return isGgufDownloadComplete(bytes, meta?.expectedBytes, minBytes);
+  return isGgufDownloadComplete(st.size, meta?.expectedBytes, minBytes);
 }
 
 /**
@@ -242,12 +247,10 @@ export async function ensureGgufDownloaded(destPath, urlOrUrls, opts = {}) {
         const result = await downloadAttempt(destPath, url, {
           onProgress: opts.onProgress,
           minBytes,
+          expectedSha256: opts.expectedSha256,
           fetch: fetchFn
         });
         if (isGgufDownloadComplete(result.bytes, result.expectedBytes, minBytes)) {
-          if (opts.expectedSha256) {
-            verifyGgufSha256(destPath, opts.expectedSha256);
-          }
           return {
             path: destPath,
             bytes: result.bytes,
@@ -359,6 +362,7 @@ async function downloadAttempt(destPath, url, opts) {
   if (res.status === 416) {
     const expected = meta?.expectedBytes || headLength;
     if (isGgufDownloadComplete(startAt, expected, opts.minBytes)) {
+      verifyPartSha256OrDiscard(partPath, opts.expectedSha256);
       finalizePart(destPath, startAt, expected, url, res.headers.get('etag'));
       return { bytes: startAt, expectedBytes: expected };
     }
@@ -375,11 +379,13 @@ async function downloadAttempt(destPath, url, opts) {
 
   const totalHeader = res.headers.get('content-length');
   const chunkTotal = totalHeader ? Number(totalHeader) : null;
+  const validChunkTotal =
+    Number.isFinite(chunkTotal) && chunkTotal > 0 ? chunkTotal : null;
   const total =
-    resumable && Number.isFinite(chunkTotal)
-      ? startAt + chunkTotal
-      : Number.isFinite(chunkTotal)
-        ? chunkTotal
+    resumable && validChunkTotal !== null
+      ? startAt + validChunkTotal
+      : validChunkTotal !== null
+        ? validChunkTotal
         : headLength;
   writeDownloadMeta(destPath, {
     expectedBytes: Number.isFinite(total) ? total : meta?.expectedBytes,
@@ -388,17 +394,24 @@ async function downloadAttempt(destPath, url, opts) {
   });
 
   const file = fs.createWriteStream(partPath, { flags: startAt > 0 ? 'a' : 'w' });
+  let fileError = null;
+  file.on('error', (err) => {
+    if (!fileError) fileError = err;
+  });
   const reader = res.body.getReader();
   let received = startAt;
   let lastLogged = startAt;
+  let streamFailed = false;
   try {
     for (;;) {
+      if (fileError) throw fileError;
       const { done, value } = await reader.read();
       if (done) break;
+      if (fileError) throw fileError;
       received += value.byteLength;
       const ok = file.write(Buffer.from(value));
       if (!ok) {
-        await new Promise((resolve) => file.once('drain', resolve));
+        await waitForStreamDrain(file, () => fileError);
       }
       if (received - lastLogged >= PROGRESS_STEP_BYTES || received === total) {
         lastLogged = received;
@@ -408,19 +421,96 @@ async function downloadAttempt(destPath, url, opts) {
         });
       }
     }
+  } catch (err) {
+    streamFailed = true;
+    await reader.cancel().catch(() => {});
+    throw err;
   } finally {
-    await new Promise((resolve, reject) => {
-      file.end((err) => (err ? reject(err) : resolve()));
-    });
+    try {
+      await closeWriteStream(file, fileError);
+    } catch (closeErr) {
+      if (!streamFailed) throw closeErr;
+    }
   }
+  if (fileError) throw fileError;
 
   const bytes = fs.existsSync(partPath) ? fs.statSync(partPath).size : received;
   const expected = Number.isFinite(total) ? total : readDownloadMeta(destPath)?.expectedBytes;
   if (!isGgufDownloadComplete(bytes, expected, opts.minBytes)) {
     throw new Error(`model_download_incomplete_${bytes}`);
   }
+  verifyPartSha256OrDiscard(partPath, opts.expectedSha256);
   finalizePart(destPath, bytes, expected, url, res.headers.get('etag'));
   return { bytes, expectedBytes: expected };
+}
+
+function waitForStreamDrain(stream, getError) {
+  const existing = getError();
+  if (existing) return Promise.reject(existing);
+  if (stream.destroyed || stream.writableEnded) {
+    return Promise.reject(new Error('model_download_write_stream_closed'));
+  }
+  return new Promise((resolve, reject) => {
+    const cleanup = () => {
+      stream.off('drain', onDrain);
+      stream.off('error', onError);
+      stream.off('close', onClose);
+    };
+    const onDrain = () => {
+      cleanup();
+      resolve();
+    };
+    const onError = (err) => {
+      cleanup();
+      reject(err);
+    };
+    const onClose = () => {
+      cleanup();
+      reject(getError() || new Error('model_download_write_stream_closed'));
+    };
+    stream.once('drain', onDrain);
+    stream.once('error', onError);
+    stream.once('close', onClose);
+  });
+}
+
+function closeWriteStream(stream, priorError) {
+  if (priorError || stream.destroyed) {
+    if (!stream.destroyed) stream.destroy();
+    return Promise.resolve();
+  }
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const finish = (err) => {
+      if (settled) return;
+      settled = true;
+      stream.off('error', onError);
+      stream.off('close', onClose);
+      if (err) reject(err);
+      else resolve();
+    };
+    const onError = (err) => finish(err);
+    const onClose = () => finish(null);
+    stream.once('error', onError);
+    stream.once('close', onClose);
+    stream.end((err) => finish(err || null));
+  });
+}
+
+function verifyPartSha256OrDiscard(partPath, expectedSha256) {
+  if (!expectedSha256) return;
+  try {
+    verifyGgufSha256(partPath, expectedSha256);
+  } catch (err) {
+    if (err instanceof Error && err.message === 'model_sha256_mismatch') {
+      try {
+        if (fs.existsSync(partPath)) fs.unlinkSync(partPath);
+      } catch {
+        /* best effort cleanup */
+      }
+    }
+    throw err;
+  }
 }
 
 function finalizePart(destPath, bytes, expectedBytes, url, etag) {

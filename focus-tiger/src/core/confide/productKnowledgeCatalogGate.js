@@ -104,7 +104,8 @@ export function catalogEntryExportError(entry) {
  * @returns {object[]}
  */
 export function listYinRetrievableCatalogEntries(catalog) {
-  return (catalog?.entries || []).filter(isYinRetrievableCatalogEntry);
+  const entries = Array.isArray(catalog?.entries) ? catalog.entries : [];
+  return entries.filter(isYinRetrievableCatalogEntry);
 }
 
 /**
@@ -112,7 +113,8 @@ export function listYinRetrievableCatalogEntries(catalog) {
  * @returns {object[]}
  */
 export function listHelpCenterVisibleCatalogEntries(catalog) {
-  return (catalog?.entries || [])
+  const entries = Array.isArray(catalog?.entries) ? catalog.entries : [];
+  return entries
     .filter(isHelpCenterVisibleCatalogEntry)
     .slice()
     .sort((a, b) => (a.helpCenterOrder ?? 0) - (b.helpCenterOrder ?? 0));

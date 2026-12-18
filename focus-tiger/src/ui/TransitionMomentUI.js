@@ -90,7 +90,9 @@ export class TransitionMomentUI {
       this.close();
     });
 
-    root.style.top = homeClearanceTopCss();
+    if (!document.body?.classList?.contains('ft-home-layout-v2')) {
+      root.style.top = homeClearanceTopCss();
+    }
     this.mountRoot.appendChild(root);
     this.root = root;
     this._open = true;
@@ -185,6 +187,13 @@ export class TransitionMomentUI {
       .transition-moment-whisper.is-visible {
         opacity: 1;
         transform: translate(-50%, 0);
+      }
+      body.ft-home-layout-v2:has(#${ROOT_ID}) #ui-overlay {
+        z-index: ${Z.OVERLAY_DIM};
+      }
+      body.ft-home-layout-v2 .transition-moment-whisper {
+        top: calc(env(safe-area-inset-top, 0px) + var(--ft-v2-topbar-height, 48px) + 12px);
+        max-width: min(312px, calc(100vw - 32px));
       }
     `;
     document.head.appendChild(style);

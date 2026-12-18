@@ -27,6 +27,7 @@ import {
   startFocusCircleStatusPolling,
   stopFocusCircleStatusPolling
 } from '../core/focusCircleMembership.js';
+import { Z } from './zIndexLayers.js';
 
 const STYLE_ID = 'focus-circle-controls-ui-v1';
 
@@ -538,6 +539,12 @@ export class FocusCircleControlsUI {
     const style = document.createElement('style');
     style.id = STYLE_ID;
     style.textContent = `
+      /* 375 phone: the narrow idle shell (.ft-narrow-idle-shell, z 30) paints the
+         home Begin Practice button and greeting above #focus-circle-panel
+         (deck inline z 18/19). Lift the panel above that shell on phone only. */
+      body.ft-home-layout-v2.ft-home-v2-phone #focus-circle-panel.focus-circle-panel {
+        z-index: ${Z.NARROW_STAGE} !important;
+      }
       .focus-circle-controls [hidden] {
         display: none !important;
       }

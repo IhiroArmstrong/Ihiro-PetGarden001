@@ -52,15 +52,19 @@ export class IdleOrchestrator {
     this.player = player;
     this.breathSequence = breathSequence;
     this.blinkSequence = blinkSequence;
-    this.breathPingpongCycles = Math.max(
-      1,
-      Math.floor(Number(breathPingpongCycles) || IDLE_BREATH_PINGPONG_CYCLES)
-    );
-    this.blinkPingpongCycles = Math.max(
-      1,
-      Math.floor(Number(blinkPingpongCycles) || IDLE_BLINK_PINGPONG_CYCLES)
-    );
-    this.crossFadeMs = Math.max(0, Number(crossFadeMs) || 0);
+    const rawBreathCycles = Number(breathPingpongCycles);
+    this.breathPingpongCycles =
+      Number.isFinite(rawBreathCycles) && rawBreathCycles >= 1
+        ? Math.floor(rawBreathCycles)
+        : IDLE_BREATH_PINGPONG_CYCLES;
+    const rawBlinkCycles = Number(blinkPingpongCycles);
+    this.blinkPingpongCycles =
+      Number.isFinite(rawBlinkCycles) && rawBlinkCycles >= 1
+        ? Math.floor(rawBlinkCycles)
+        : IDLE_BLINK_PINGPONG_CYCLES;
+    const rawCrossFade = Number(crossFadeMs);
+    this.crossFadeMs =
+      Number.isFinite(rawCrossFade) && rawCrossFade >= 0 ? rawCrossFade : 0;
 
     this._active = false;
     /** @type {'breath'|'blink'|'idle'} */
@@ -166,6 +170,7 @@ export class IdleOrchestrator {
     if (!started) {
       console.warn('[IdleOrchestrator] 无法播放闭目段，停止编排');
       this._active = false;
+      this._phase = 'idle';
     }
   }
 

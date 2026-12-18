@@ -127,6 +127,35 @@ export class FocusSitAdjustUI {
         pointer-events: auto;
         font-family: var(--font-family, "Nunito", system-ui, sans-serif);
       }
+      body.ft-home-layout-v2 #focus-sit-adjust {
+        top: calc(var(--ft-home-v2-topbar-h, 48px) + 16px);
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: ${Z.DOCK};
+        max-width: min(300px, calc(100vw - 32px));
+      }
+      body.ft-home-layout-v2 #focus-sit-adjust .focus-sit-adjust__row {
+        justify-content: center;
+      }
+      body.ft-home-layout-v2 #focus-sit-adjust .focus-sit-adjust__status {
+        text-align: center;
+      }
+      body.ft-narrow-shell #focus-sit-adjust,
+      body.ft-home-layout-v2.ft-narrow-shell #focus-sit-adjust {
+        top: auto;
+        bottom: calc(172px + env(safe-area-inset-bottom, 0px));
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: ${Z.DOCK};
+        max-width: calc(100vw - 32px);
+      }
+      @media (max-width: 599px) {
+        body.ft-home-layout-v2 #focus-sit-adjust {
+          top: auto;
+          bottom: calc(172px + env(safe-area-inset-bottom, 0px));
+          max-width: calc(100vw - 32px);
+        }
+      }
       #focus-sit-adjust[hidden] { display: none !important; }
       .focus-sit-adjust__row {
         display: flex;
@@ -136,7 +165,8 @@ export class FocusSitAdjustUI {
       }
       .focus-sit-adjust__btn {
         border: 1px solid rgba(107, 58, 46, 0.35);
-        background: rgba(255, 248, 240, 0.92);
+        background: rgba(255, 248, 240, 0.94);
+        box-shadow: 0 2px 8px rgba(44, 31, 20, 0.08);
         color: #2c1f14;
         border-radius: 999px;
         padding: 6px 12px;

@@ -81,7 +81,12 @@ export function growthJourneyLifetimeText(minutes, translate) {
   const hours = Math.floor(total / 60);
   const mins = total % 60;
   if (hours <= 0) {
-    return translate('GROWTH_JOURNEY_LIFETIME_MINUTES').replaceAll(
+    // English plural: exactly 1 -> "1 minute altogether" (key from locale slice).
+    const key =
+      mins === 1
+        ? 'GROWTH_JOURNEY_LIFETIME_MINUTES_ONE'
+        : 'GROWTH_JOURNEY_LIFETIME_MINUTES';
+    return translate(key).replaceAll(
       '{minutes}',
       String(mins)
     );

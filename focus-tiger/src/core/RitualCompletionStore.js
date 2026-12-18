@@ -92,12 +92,13 @@ export function writeRitualCompletionState(
   state,
   storageKey = RITUAL_COMPLETION_STORAGE_KEY
 ) {
-  if (!storage) return;
+  if (!storage) return false;
   try {
     const n = normalizeRitualCompletionState(state);
     storage.setItem(storageKey, JSON.stringify({ entries: n.entries }));
+    return true;
   } catch {
-    // ignore
+    return false;
   }
 }
 
@@ -118,6 +119,14 @@ export class RitualCompletionStore {
     this.maxEntries = opts.maxEntries ?? RITUAL_COMPLETION_MAX_ENTRIES;
     /** @type {RitualCompletionState} */
     this._memoryState = { entries: [] };
+    /** @type {boolean} */
+    this._persistDirty = false;
+  }
+
+  /** Re-read persisted state (e.g. after practice backup import). */
+  reloadFromStorage() {
+    this._persistDirty = false;
+    this._read();
   }
 
   /** @returns {RitualCompletionEntry[]} */
@@ -159,7 +168,7 @@ export class RitualCompletionStore {
   }
 
   _read() {
-    if (!this.storage) return this._memoryState;
+    if (!this.storage || this._persistDirty) return this._memoryState;
     const state = readRitualCompletionState(this.storage, this.storageKey);
     this._memoryState = state;
     return this._memoryState;
@@ -168,10 +177,11 @@ export class RitualCompletionStore {
   /** @param {RitualCompletionState} state */
   _write(state) {
     this._memoryState = normalizeRitualCompletionState(state);
-    writeRitualCompletionState(
+    const ok = writeRitualCompletionState(
       this.storage,
       this._memoryState,
       this.storageKey
     );
+    this._persistDirty = !ok;
   }
 }

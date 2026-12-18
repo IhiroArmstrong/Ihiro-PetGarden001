@@ -23,6 +23,8 @@ const PLIST_SOURCE = path.join(
   'macos-input-rhythm-helper-Info.plist'
 );
 const LAB_DIR = '/tmp/ft-input-rhythm-lab';
+const MAX_LINE_BUFFER_BYTES = 64 * 1024;
+const SWIFTC_TIMEOUT_MS = 60_000;
 
 export function inputRhythmHelperLayout(labDir = LAB_DIR) {
   const appDir = path.join(labDir, 'FocusTigerRhythmHelper.app');
@@ -36,41 +38,45 @@ export function inputRhythmHelperLayout(labDir = LAB_DIR) {
 
 export function ensureInputRhythmHelperBuilt() {
   if (process.platform !== 'darwin') return false;
-  if (!fs.existsSync(SWIFT_SOURCE) || !fs.existsSync(PLIST_SOURCE)) return false;
-  fs.mkdirSync(LAB_DIR, { recursive: true });
-  const layout = inputRhythmHelperLayout();
-  const sourceMtime = Math.max(
-    fs.statSync(SWIFT_SOURCE).mtimeMs,
-    fs.statSync(PLIST_SOURCE).mtimeMs
-  );
-  if (fs.existsSync(layout.binPath) && fs.statSync(layout.binPath).mtimeMs >= sourceMtime) {
-    return true;
+  try {
+    if (!fs.existsSync(SWIFT_SOURCE) || !fs.existsSync(PLIST_SOURCE)) return false;
+    fs.mkdirSync(LAB_DIR, { recursive: true });
+    const layout = inputRhythmHelperLayout();
+    const sourceMtime = Math.max(
+      fs.statSync(SWIFT_SOURCE).mtimeMs,
+      fs.statSync(PLIST_SOURCE).mtimeMs
+    );
+    if (fs.existsSync(layout.binPath) && fs.statSync(layout.binPath).mtimeMs >= sourceMtime) {
+      return true;
+    }
+    fs.mkdirSync(layout.macosDir, { recursive: true });
+    fs.copyFileSync(PLIST_SOURCE, layout.plistPath);
+    const compile = spawnSync(
+      'swiftc',
+      [
+        '-O',
+        '-o',
+        layout.binPath,
+        SWIFT_SOURCE,
+        '-framework',
+        'AppKit',
+        '-framework',
+        'ApplicationServices',
+        '-Xlinker',
+        '-sectcreate',
+        '-Xlinker',
+        '__TEXT',
+        '-Xlinker',
+        '__info_plist',
+        '-Xlinker',
+        PLIST_SOURCE
+      ],
+      { encoding: 'utf8', timeout: SWIFTC_TIMEOUT_MS }
+    );
+    return compile.status === 0 && fs.existsSync(layout.binPath);
+  } catch {
+    return false;
   }
-  fs.mkdirSync(layout.macosDir, { recursive: true });
-  fs.copyFileSync(PLIST_SOURCE, layout.plistPath);
-  const compile = spawnSync(
-    'swiftc',
-    [
-      '-O',
-      '-o',
-      layout.binPath,
-      SWIFT_SOURCE,
-      '-framework',
-      'AppKit',
-      '-framework',
-      'ApplicationServices',
-      '-Xlinker',
-      '-sectcreate',
-      '-Xlinker',
-      '__TEXT',
-      '-Xlinker',
-      '__info_plist',
-      '-Xlinker',
-      PLIST_SOURCE
-    ],
-    { encoding: 'utf8' }
-  );
-  return compile.status === 0 && fs.existsSync(layout.binPath);
 }
 
 /**
@@ -79,18 +85,41 @@ export function ensureInputRhythmHelperBuilt() {
  *   onDenied?: (error: string) => void,
  *   onExit?: () => void
  * }} handlers
+ * @param {{
+ *   platform?: string,
+ *   ensureBuilt?: () => boolean,
+ *   spawn?: typeof spawn
+ * }} [deps]
  */
-export function spawnInputRhythmHelper(handlers = {}) {
-  if (process.platform !== 'darwin') return null;
-  if (!ensureInputRhythmHelperBuilt()) return null;
+export function spawnInputRhythmHelper(handlers = {}, deps = {}) {
+  const platform = deps.platform ?? process.platform;
+  const ensureBuilt = deps.ensureBuilt ?? ensureInputRhythmHelperBuilt;
+  const spawnFn = deps.spawn ?? spawn;
+  if (platform !== 'darwin') return null;
+  if (!ensureBuilt()) return null;
   const bin = inputRhythmHelperLayout().binPath;
-  const child = spawn(bin, [], {
-    stdio: ['ignore', 'pipe', 'pipe']
-  });
+  let child;
+  try {
+    child = spawnFn(bin, [], {
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+  } catch {
+    return null;
+  }
+  if (!child) return null;
   let buffer = '';
-  child.stdout.setEncoding('utf8');
-  child.stdout.on('data', (chunk) => {
-    buffer += chunk;
+  let exitNotified = false;
+  const notifyExitOnce = () => {
+    if (exitNotified) return;
+    exitNotified = true;
+    handlers.onExit?.();
+  };
+  child.stdout?.setEncoding?.('utf8');
+  child.stdout?.on('data', (chunk) => {
+    buffer += String(chunk || '');
+    if (buffer.length > MAX_LINE_BUFFER_BYTES) {
+      buffer = buffer.slice(-MAX_LINE_BUFFER_BYTES);
+    }
     const lines = buffer.split('\n');
     buffer = lines.pop() || '';
     for (const line of lines) {
@@ -100,6 +129,9 @@ export function spawnInputRhythmHelper(handlers = {}) {
       else handlers.onSample?.(sample);
     }
   });
-  child.on('exit', () => handlers.onExit?.());
+  child.stderr?.on?.('error', () => {});
+  child.stderr?.resume?.();
+  child.on('error', notifyExitOnce);
+  child.on('exit', notifyExitOnce);
   return child;
 }

@@ -133,7 +133,7 @@ export class CoPracticeGiftArtCardUI {
         background: ${GLASS_FILL_STRONG};
         border: ${GLASS_BORDER};
         box-shadow: ${GLASS_SHADOW};
-        backdrop-filter: ${GLASS_BLUR_CSS};
+        ${GLASS_BLUR_CSS};
         color: #3a3128;
       }
       .co-practice-gift-art-card__title {

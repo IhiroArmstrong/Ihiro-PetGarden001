@@ -42,6 +42,18 @@ export {
   LANTERN_PEEK_IDLE_MS as FOCUS_CIRCLE_WITNESS_PEEK_IDLE_MS
 };
 
+/**
+ * Default localStorage, or null when access is blocked (SecurityError) — never throws.
+ * @returns {Storage | null}
+ */
+function safeDefaultLocalStorage() {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** @type {ReturnType<typeof setTimeout> | null} */
 let peekTimer = null;
 /** @type {ReturnType<typeof setTimeout> | null} */
@@ -93,7 +105,7 @@ export function readFocusCircleWitnessQueryFlag(search = '') {
  */
 export function isFocusCircleWitnessClientEnabled({
   search = '',
-  storage = globalThis.localStorage,
+  storage = safeDefaultLocalStorage(),
   cloudBaseUrl = getCloudApiBaseUrl()
 } = {}) {
   if (readFocusCircleWitnessQueryFlag(search) === '0') return false;
@@ -136,17 +148,35 @@ export function resetFocusCircleWitnessForTests() {
  * @param {Storage | null | undefined} storage
  * @returns {Set<string>}
  */
+/**
+ * Responded ids whose write failed (quota / blocked storage), kept per storage
+ * object so the next peek does not re-offer a trace the user already responded to.
+ * @type {WeakMap<object, Set<string>>}
+ */
+const unpersistedRespondedIds = new WeakMap();
+
+function withUnpersistedRespondedIds(store, ids) {
+  const pending = unpersistedRespondedIds.get(store);
+  if (pending) for (const id of pending) ids.add(id);
+  return ids;
+}
+
 export function readRespondedTraceIds(storage) {
-  const store = storage ?? globalThis.localStorage ?? null;
+  const store = storage ?? safeDefaultLocalStorage() ?? null;
   if (!store) return new Set();
   try {
     const raw = store.getItem(FOCUS_CIRCLE_WITNESS_RESPONDED_STORAGE_KEY);
-    if (!raw) return new Set();
+    if (!raw) return withUnpersistedRespondedIds(store, new Set());
     const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return new Set();
-    return new Set(parsed.filter((id) => typeof id === 'string' && id));
+    if (!Array.isArray(parsed)) {
+      return withUnpersistedRespondedIds(store, new Set());
+    }
+    return withUnpersistedRespondedIds(
+      store,
+      new Set(parsed.filter((id) => typeof id === 'string' && id))
+    );
   } catch {
-    return new Set();
+    return withUnpersistedRespondedIds(store, new Set());
   }
 }
 
@@ -155,18 +185,31 @@ export function readRespondedTraceIds(storage) {
  * @param {string} traceId
  */
 export function rememberRespondedTraceId(storage, traceId) {
-  const store = storage ?? globalThis.localStorage ?? null;
+  const store = storage ?? safeDefaultLocalStorage() ?? null;
   if (!store || !traceId) return;
   const ids = readRespondedTraceIds(store);
   if (ids.has(traceId)) return;
   ids.add(traceId);
+  const kept = [...ids].slice(-64);
   try {
     store.setItem(
       FOCUS_CIRCLE_WITNESS_RESPONDED_STORAGE_KEY,
-      JSON.stringify([...ids].slice(-64))
+      JSON.stringify(kept)
     );
   } catch {
-    // quota / private mode
+    // quota / private mode: remember in memory until a later write succeeds.
+    const pending = unpersistedRespondedIds.get(store) ?? new Set();
+    pending.add(traceId);
+    unpersistedRespondedIds.set(store, pending);
+    return;
+  }
+  // Drop pending ids only once storage confirms the merged list landed.
+  try {
+    if (store.getItem(FOCUS_CIRCLE_WITNESS_RESPONDED_STORAGE_KEY) === JSON.stringify(kept)) {
+      unpersistedRespondedIds.delete(store);
+    }
+  } catch {
+    // keep pending
   }
 }
 
@@ -322,7 +365,7 @@ export async function postFocusCircleWitness({
   memberId = '',
   phraseKey = '',
   traceId = '',
-  storage = globalThis.localStorage,
+  storage = safeDefaultLocalStorage(),
   updateIdleSnapshot = true
 } = {}) {
   if (!getBaseUrl()) {
@@ -402,7 +445,7 @@ export async function peekFocusCircleWitness(opts = {}) {
   if (
     !isFocusCircleWitnessClientEnabled({
       search: opts.search ?? globalThis.location?.search ?? '',
-      storage: opts.storage ?? globalThis.localStorage,
+      storage: opts.storage ?? safeDefaultLocalStorage(),
       cloudBaseUrl: opts.getBaseUrl?.() ?? getCloudApiBaseUrl()
     })
   ) {
@@ -490,7 +533,7 @@ export function startFocusCircleWitnessIdleObserverPeek(opts = {}) {
   if (
     !isFocusCircleWitnessClientEnabled({
       search: opts.search ?? globalThis.location?.search ?? '',
-      storage: opts.storage ?? globalThis.localStorage,
+      storage: opts.storage ?? safeDefaultLocalStorage(),
       cloudBaseUrl: opts.getBaseUrl?.() ?? getCloudApiBaseUrl()
     })
   ) {
@@ -523,7 +566,7 @@ export function shouldOfferWitnessLeaveAfterRise(elapsedSeconds, opts = {}) {
   if (!isWitnessEligibleSession(elapsedSeconds)) return false;
   return isFocusCircleWitnessClientEnabled({
     search: opts.search ?? globalThis.location?.search ?? '',
-    storage: opts.storage ?? globalThis.localStorage ?? null,
+    storage: opts.storage ?? safeDefaultLocalStorage() ?? null,
     cloudBaseUrl: opts.cloudBaseUrl
   });
 }

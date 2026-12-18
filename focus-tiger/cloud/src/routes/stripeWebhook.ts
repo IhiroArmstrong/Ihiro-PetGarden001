@@ -15,6 +15,7 @@ import {
 	grantArtPurchase,
 	indexArtCollectionPurchase,
 	isArtPieceOwned,
+	isArtReceiptRevoked,
 	normalizeArtEmail,
 	noteEditionSale,
 	readArtCollection,
@@ -187,6 +188,14 @@ async function handleCheckoutSessionCompleted(
 		const email = normalizeArtEmail(emailRaw);
 		const existing = await readArtCollection(env.SANCTUARY_KV, email);
 		const receiptId = typeof session.id === "string" ? session.id : "unknown";
+		if (isArtReceiptRevoked(existing, artId, receiptId)) {
+			return json({
+				received: true,
+				ignored: true,
+				reason: "already_revoked",
+				product: "art-collection",
+			});
+		}
 		const ownedAt = new Date().toISOString();
 		const editionNote = await noteEditionSale(
 			env.SANCTUARY_KV,

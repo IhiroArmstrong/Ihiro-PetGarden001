@@ -43,7 +43,7 @@ export function buildIcsReminderEventUrl({
   const sitMinutes = resolveIcsSitMinutes(minutes);
   const query = `product=1&start=sit&min=${sitMinutes}`;
   if (isDesktop) return `focus-tiger://app/?${query}`;
-  const base = String(origin || '').replace(/\/+$/, '');
+  const base = sanitizeIcsSingleLine(origin).replace(/\/+$/, '');
   if (!base) return `/?${query}`;
   return `${base}/?${query}`;
 }
@@ -138,14 +138,44 @@ export function escapeIcsText(value) {
  * @param {string} line
  * @returns {string}
  */
+/**
+ * Strip CR/LF control characters from single-line RFC 5545 properties (UID, URL).
+ * @param {unknown} value
+ * @returns {string}
+ */
+function sanitizeIcsSingleLine(value) {
+  return String(value ?? '').replace(/[\r\n]+/g, '');
+}
+
+const icsUtf8Encoder = new TextEncoder();
+
+/**
+ * RFC 5545 §3.1 line folding at <= 75 UTF-8 octets without splitting code points.
+ * @param {string} line
+ * @returns {string}
+ */
 export function foldIcsLine(line) {
   const text = String(line ?? '');
-  if (text.length <= 75) return text;
-  const chunks = [text.slice(0, 75)];
-  let rest = text.slice(75);
-  while (rest.length) {
-    chunks.push(` ${rest.slice(0, 74)}`);
-    rest = rest.slice(74);
+  if (icsUtf8Encoder.encode(text).length <= 75) return text;
+  /** @type {string[]} */
+  const chunks = [];
+  let current = '';
+  let currentBytes = 0;
+  let limit = 75;
+  for (const ch of text) {
+    const chBytes = icsUtf8Encoder.encode(ch).length;
+    if (currentBytes > 0 && currentBytes + chBytes > limit) {
+      chunks.push(chunks.length === 0 ? current : ` ${current}`);
+      current = ch;
+      currentBytes = chBytes;
+      limit = 74;
+    } else {
+      current += ch;
+      currentBytes += chBytes;
+    }
+  }
+  if (current) {
+    chunks.push(chunks.length === 0 ? current : ` ${current}`);
   }
   return chunks.join('\r\n');
 }
@@ -231,6 +261,14 @@ export function buildReminderIcs(options) {
   ) {
     throw new Error('ics_missing_preference');
   }
+  if (
+    preference.hour < 0 ||
+    preference.hour > 23 ||
+    preference.minute < 0 ||
+    preference.minute > 59
+  ) {
+    throw new Error('ics_invalid_preference');
+  }
   const now = options.now instanceof Date ? options.now : new Date();
   const dtstart = resolveIcsDtstart(preference, now);
   const durationMinutes = resolveIcsSitMinutes(options.durationMinutes);
@@ -244,7 +282,7 @@ export function buildReminderIcs(options) {
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',
-    `UID:${options.uid}`,
+    `UID:${sanitizeIcsSingleLine(options.uid)}`,
     `DTSTAMP:${formatIcsUtcStamp(now)}`,
     `DTSTART:${formatIcsFloatingDateTime(dtstart)}`,
     `DTEND:${formatIcsFloatingDateTime(dtend)}`,
@@ -252,7 +290,7 @@ export function buildReminderIcs(options) {
     `SEQUENCE:${sequence}`,
     `SUMMARY:${escapeIcsText(options.summary)}`,
     `DESCRIPTION:${escapeIcsText(options.description)}`,
-    `URL:${options.eventUrl}`,
+    `URL:${sanitizeIcsSingleLine(options.eventUrl)}`,
     'TRANSP:TRANSPARENT'
   ];
   if (options.includeAlarm === true) {

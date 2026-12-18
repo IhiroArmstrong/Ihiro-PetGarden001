@@ -41,7 +41,7 @@ export class PresenceFieldSession {
     this._ambient = deps.ambient || null;
     this._storage =
       deps.storage ??
-      (typeof globalThis !== 'undefined' ? globalThis.localStorage : null);
+      readDefaultStorage();
     this._now = deps.now || (() => Date.now());
     this._query = readPresenceFieldQuery(deps.search);
     this._enabled = this._query.forceOn || readPresenceFieldEnabled(this._storage);
@@ -300,5 +300,20 @@ export class PresenceFieldSession {
     root.append(kLabel, nLabel);
     document.body.appendChild(root);
     this._debugRoot = root;
+  }
+}
+
+/**
+ * Default storage; the globalThis.localStorage getter throws SecurityError in
+ * privacy mode / sandboxed iframes, which must not break session construction.
+ * @returns {Storage | null}
+ */
+function readDefaultStorage() {
+  try {
+    return typeof globalThis !== 'undefined'
+      ? globalThis.localStorage ?? null
+      : null;
+  } catch {
+    return null;
   }
 }

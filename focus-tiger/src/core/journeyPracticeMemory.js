@@ -122,10 +122,30 @@ export function normalizeJourneySourcesSeen(raw) {
  * @param {Storage | null | undefined} storage
  * @returns {JourneyLogExtendedState}
  */
+/**
+ * memories / sourcesSeen whose last persist failed (quota / private mode), keyed by
+ * storage object. Reads return this copy until a later write succeeds, so a failed
+ * write is not dropped by the next sync (sourcesSeen is not rebuilt from history).
+ * @type {WeakMap<object, { memories: JourneyPracticeMemory[], sourcesSeen: string[] }>}
+ */
+const unsavedJourneyExtras = new WeakMap();
+
+function isKeyableJourneyStorage(storage) {
+  return Boolean(storage) && (typeof storage === 'object' || typeof storage === 'function');
+}
+
 export function readJourneyLogExtended(storage) {
   const base = readJourneyLog(storage);
   if (!storage) {
     return { entries: base.entries, memories: [], sourcesSeen: [] };
+  }
+  if (isKeyableJourneyStorage(storage) && unsavedJourneyExtras.has(storage)) {
+    const unsaved = unsavedJourneyExtras.get(storage);
+    return {
+      entries: base.entries,
+      memories: unsaved.memories.map((m) => ({ ...m })),
+      sourcesSeen: unsaved.sourcesSeen.slice()
+    };
   }
   try {
     const raw = storage.getItem(JOURNEY_LOG_STORAGE_KEY);
@@ -162,8 +182,15 @@ export function writeJourneyLogExtended(storage, state) {
     parsed.memories = normalizeJourneyPracticeMemories(state.memories);
     parsed.sourcesSeen = normalizeJourneySourcesSeen(state.sourcesSeen);
     storage.setItem(JOURNEY_LOG_STORAGE_KEY, JSON.stringify(parsed));
+    if (isKeyableJourneyStorage(storage)) unsavedJourneyExtras.delete(storage);
   } catch {
-    // ignore quota / private mode
+    // quota / private mode: keep the just-written memories in memory
+    if (isKeyableJourneyStorage(storage)) {
+      unsavedJourneyExtras.set(storage, {
+        memories: normalizeJourneyPracticeMemories(state.memories),
+        sourcesSeen: normalizeJourneySourcesSeen(state.sourcesSeen)
+      });
+    }
   }
 }
 

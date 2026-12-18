@@ -78,6 +78,7 @@ export class CustomRitualsLibraryPanelWithPlayback extends CustomRitualsLibraryP
    * @param {import('../core/customRitual/customRitualSchema.js').CustomRitual} ritual
    */
   _startSaved(ritual) {
+    if (this._blockIfLocked()) return;
     this._clearError();
     const result = this.handlers.onStartPractice?.(ritual, { draft: false });
     if (!result?.ok) {
@@ -86,6 +87,7 @@ export class CustomRitualsLibraryPanelWithPlayback extends CustomRitualsLibraryP
   }
 
   _startFromEditor() {
+    if (this._blockIfLocked()) return;
     this._clearError();
     if (!this._editingId) {
       this._showStartError('unsaved');
