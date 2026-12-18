@@ -370,6 +370,27 @@ describe('target matrix (C1–C6 · PR-2 contract)', () => {
     assert.equal(d.canShow, false);
   });
 
+  it('reminder target blocks cold start deck, practice study invite, welcome sequence', () => {
+    assert.equal(
+      deriveReminderBusySessionTarget(
+        buildOverlaySnapshot({ coldStartGoalOpen: true })
+      ),
+      true
+    );
+    assert.equal(
+      deriveReminderBusySessionTarget(
+        buildOverlaySnapshot({ practiceStudyFirstSitInviteOpen: true })
+      ),
+      true
+    );
+    assert.equal(
+      deriveReminderBusySessionTarget(
+        buildOverlaySnapshot({ welcomeSequencePlaying: true })
+      ),
+      true
+    );
+  });
+
   it('reminder target blocks ritual flow, duration picker, flower welcome', () => {
     assert.equal(
       deriveReminderBusySessionTarget(

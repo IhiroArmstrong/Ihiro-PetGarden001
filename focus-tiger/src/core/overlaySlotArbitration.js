@@ -24,6 +24,7 @@ import {
   OVERLAY_SOURCES,
   OVERLAY_SOURCE_CONTRACTS
 } from './overlaySlotContractRegistry.js';
+import { evaluateTodayDirectionOptionsRefreshBanner } from './todayDirectionOptionsBanner.js';
 
 export { OVERLAY_SOURCES, OVERLAY_SLOT_KIND } from './overlaySlotContractRegistry.js';
 
@@ -450,6 +451,15 @@ export function derivePostSessionOverlayActiveTarget(snapshot) {
   ]);
 }
 
+function isTodayDirectionOptionsRefreshEligibleForReminderGate() {
+  try {
+    const storage = globalThis.localStorage ?? null;
+    return evaluateTodayDirectionOptionsRefreshBanner(storage).shouldShow;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Reminder busy — target extends legacy with compass / mustard / honesty panel.
  *
@@ -468,6 +478,15 @@ export function deriveReminderBusySessionTarget(snapshot) {
   if (snapshot.customRitualsLibraryOpen) return true;
   if (snapshot.focusDurationPickerOpen) return true;
   if (snapshot.flowerWelcomeVisible) return true;
+  if (snapshot.welcomeSequencePlaying) return true;
+  if (snapshot.coldStartGoalOpen) return true;
+  if (snapshot.practiceStudyFirstSitInviteOpen) return true;
+  if (
+    !snapshot.coldStartGoalOpen &&
+    isTodayDirectionOptionsRefreshEligibleForReminderGate()
+  ) {
+    return true;
+  }
   return false;
 }
 

@@ -28,6 +28,7 @@ import {
   evaluateReturnAfterGapWelcome,
   markReturnAfterGapWelcomeShown,
   pickInAppReminderBannerCandidate,
+  readReturnAfterGapWelcomeShownVisitKey,
   RETURN_AFTER_GAP_WELCOME_MESSAGE_KEY
 } from './returnAfterGapWelcome.js';
 
@@ -83,12 +84,20 @@ export function noteInAppReminderBannerDisplayed(
   shownMessageKey,
   storage = getDefaultStorage()
 ) {
-  if (
-    candidate?.visitKey &&
-    shownMessageKey === RETURN_AFTER_GAP_WELCOME_MESSAGE_KEY
-  ) {
-    markReturnAfterGapWelcomeShown(storage, candidate.visitKey);
+  if (shownMessageKey !== RETURN_AFTER_GAP_WELCOME_MESSAGE_KEY) return;
+
+  let visitKey = candidate?.visitKey ?? null;
+  if (!visitKey) {
+    visitKey =
+      evaluateReturnAfterGapWelcome({
+        todayKey: getLocalDateKey(new Date()),
+        practiceDateKeys: readReturnWelcomePracticeDateKeys(),
+        storage
+      }).visitKey ?? null;
   }
+  if (!visitKey) return;
+  if (readReturnAfterGapWelcomeShownVisitKey(storage) === visitKey) return;
+  markReturnAfterGapWelcomeShown(storage, visitKey);
 }
 
 /**

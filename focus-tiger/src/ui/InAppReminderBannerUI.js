@@ -9,7 +9,10 @@
  */
 
 import { t, onLocaleChange } from '../locales/i18n.js';
-import { REMINDER_GENTLE_WAITING_MESSAGE_KEY } from '../core/reminderPreference.js';
+import {
+  REMINDER_GENTLE_WAITING_MESSAGE_KEY,
+  noteInAppReminderBannerDisplayed
+} from '../core/reminderPreference.js';
 import { Z } from './zIndexLayers.js';
 
 const FADE_MS = 280;
@@ -64,6 +67,7 @@ export class InAppReminderBannerUI {
   show(messageKey = REMINDER_GENTLE_WAITING_MESSAGE_KEY) {
     window.clearTimeout(this._hideTimer);
     this._hideTimer = null;
+    const wasVisible = this._visible;
     this._messageKey = messageKey || REMINDER_GENTLE_WAITING_MESSAGE_KEY;
     try {
       globalThis.__inAppReminderBannerMessageKey = this._messageKey;
@@ -75,6 +79,9 @@ export class InAppReminderBannerUI {
     this._visible = true;
     requestAnimationFrame(() => {
       this.element.classList.add('is-visible');
+      if (!wasVisible) {
+        noteInAppReminderBannerDisplayed(null, this._messageKey);
+      }
     });
   }
 
@@ -153,6 +160,24 @@ export class InAppReminderBannerUI {
         top: calc(env(safe-area-inset-top, 0px) + 58px);
         z-index: ${Z.HINT_BUBBLE};
         max-width: min(340px, calc(100vw - 24px));
+      }
+      body.ft-narrow-shell.ft-narrow-idle:has(.today-direction-options-banner.is-visible)
+        #in-app-reminder-banner.is-visible,
+      body.ft-narrow-shell.ft-narrow-park:has(.today-direction-options-banner.is-visible)
+        #in-app-reminder-banner.is-visible,
+      body.ft-narrow-shell.ft-narrow-idle:has(.practice-study-first-sit-invite.is-visible)
+        #in-app-reminder-banner.is-visible,
+      body.ft-narrow-shell.ft-narrow-park:has(.practice-study-first-sit-invite.is-visible)
+        #in-app-reminder-banner.is-visible {
+        opacity: 0;
+        pointer-events: none;
+        visibility: hidden;
+      }
+      body.ft-narrow-shell.ft-narrow-idle .in-app-reminder-banner.is-visible
+        ~ .today-direction-options-banner.is-visible,
+      body.ft-narrow-shell.ft-narrow-park .in-app-reminder-banner.is-visible
+        ~ .today-direction-options-banner.is-visible {
+        top: calc(env(safe-area-inset-top, 0px) + 118px);
       }
       .in-app-reminder-banner.is-visible {
         opacity: 1;
