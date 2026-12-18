@@ -23,6 +23,9 @@ let baseUrl;
 before(async () => {
   server = await createServer({
     root,
+    // Do not load vite.config.js here: it rewrites localeSliceModules.js, which is
+    // frozen (FT_LOCALE_SLICE_INDEX_LOCKED=1) while the parallel unit suite runs.
+    configFile: false,
     logLevel: 'error',
     server: { port: 0, strictPort: false, host: '127.0.0.1' }
   });
