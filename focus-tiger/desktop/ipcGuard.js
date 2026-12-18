@@ -14,7 +14,40 @@
 export function isAllowedCloudApiPath(apiPath) {
   if (typeof apiPath !== 'string') return false;
   if (!apiPath.startsWith('/api/')) return false;
-  if (apiPath.includes('..') || apiPath.includes('\\') || apiPath.includes('\0')) {
+  if (apiPath.includes('\\') || apiPath.includes('\0')) return false;
+  if (/[?#\s]/.test(apiPath)) return false;
+  if (/[\u0000-\u001f]/.test(apiPath)) return false;
+  if (apiPath.includes('..')) return false;
+
+  // Decode repeatedly so %2e%2e / double-encoding cannot skip the ".." check.
+  let decoded = apiPath;
+  try {
+    for (let i = 0; i < 3; i += 1) {
+      const next = decodeURIComponent(decoded);
+      if (next === decoded) break;
+      decoded = next;
+    }
+  } catch {
+    return false;
+  }
+  if (
+    !decoded.startsWith('/api/') ||
+    decoded.includes('..') ||
+    decoded.includes('\\') ||
+    /[\u0000-\u001f?#]/.test(decoded)
+  ) {
+    return false;
+  }
+
+  // WHATWG resolve: /api/%2e%2e/admin → pathname /admin (leaves /api/).
+  try {
+    const resolved = new URL(apiPath, 'https://ipc-guard.invalid');
+    if (resolved.origin !== 'https://ipc-guard.invalid') return false;
+    if (resolved.username || resolved.password) return false;
+    if (resolved.search || resolved.hash) return false;
+    if (!resolved.pathname.startsWith('/api/')) return false;
+    if (resolved.pathname.includes('..')) return false;
+  } catch {
     return false;
   }
   return true;

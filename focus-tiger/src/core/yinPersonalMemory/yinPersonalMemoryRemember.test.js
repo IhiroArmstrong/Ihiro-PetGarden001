@@ -155,3 +155,48 @@ test('applyYinMemoryRemember rejects safety source routes', () => {
   });
   assert.deepEqual(next.memories, []);
 });
+
+test('pattern-monday does not overwrite pattern-monday-crowded via ruleTag prefix collision', () => {
+  const first = rememberFromConfideTurn(granted(), {
+    userText: 'Mondays feel crowded for me.',
+    route: CONFIDE_ROUTE.FALLBACK,
+    replySource: 'generate',
+    turnOrdinal: 0,
+    nowIso: '2026-08-25T12:00:00.000Z'
+  });
+  assert.equal(first.state.memories.length, 1);
+  assert.equal(first.state.memories[0].summary, 'Mondays have often felt crowded for you.');
+
+  const second = rememberFromConfideTurn(first.state, {
+    userText: 'Monday is coming up next week.',
+    route: CONFIDE_ROUTE.FALLBACK,
+    replySource: 'generate',
+    turnOrdinal: 1,
+    nowIso: '2026-08-25T12:05:00.000Z'
+  });
+  assert.equal(second.remembered, true);
+  assert.equal(second.state.memories.length, 2);
+  assert.equal(second.state.memories[0].summary, 'Mondays have often felt crowded for you.');
+  assert.equal(second.state.memories[0].confidence, 'low');
+  assert.equal(second.state.memories[1].summary, 'Mondays have come up when you check in.');
+});
+
+test('repeat observation within the same millisecond still reports remembered: true', () => {
+  const sameIso = '2026-08-25T12:00:00.000Z';
+  const first = rememberFromConfideTurn(granted(), {
+    userText: 'Mondays feel crowded for me.',
+    route: CONFIDE_ROUTE.FALLBACK,
+    replySource: 'generate',
+    turnOrdinal: 1,
+    nowIso: sameIso
+  });
+  const second = rememberFromConfideTurn(first.state, {
+    userText: 'Another Monday feels crowded.',
+    route: CONFIDE_ROUTE.FALLBACK,
+    replySource: 'generate',
+    turnOrdinal: 2,
+    nowIso: sameIso
+  });
+  assert.equal(second.remembered, true);
+  assert.equal(second.state.memories[0].confidence, 'medium');
+});

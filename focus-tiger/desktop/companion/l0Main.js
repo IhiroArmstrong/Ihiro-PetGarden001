@@ -36,7 +36,10 @@ export function parseNdjsonLine(line) {
   const trimmed = String(line || '').trim();
   if (!trimmed) return null;
   try {
-    return JSON.parse(trimmed);
+    const parsed = JSON.parse(trimmed);
+    return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? parsed
+      : null;
   } catch {
     return null;
   }
@@ -63,6 +66,23 @@ export function runL0Child(opts = {}) {
   /** @type {((ev: object) => void) | null} */
   let readyHook = null;
 
+  const handleLine = (line) => {
+    const ev = parseNdjsonLine(line);
+    if (!ev) return;
+    opts.onEvent?.(ev);
+    if (ev.event === 'ready') readyHook?.(ev);
+    if (ev.event === 'done') doneReport = ev.report || ev;
+    if (ev.event === 'error') {
+      doneReport = { loadError: ev.message };
+    }
+  };
+
+  if (child.stdin) {
+    child.stdin.on('error', () => {
+      /* ignore EPIPE if child already exited */
+    });
+  }
+
   child.stdout.setEncoding('utf8');
   child.stdout.on('data', (chunk) => {
     buffer += chunk;
@@ -70,20 +90,24 @@ export function runL0Child(opts = {}) {
     while ((idx = buffer.indexOf('\n')) >= 0) {
       const line = buffer.slice(0, idx);
       buffer = buffer.slice(idx + 1);
-      const ev = parseNdjsonLine(line);
-      if (!ev) continue;
-      opts.onEvent?.(ev);
-      if (ev.event === 'ready') readyHook?.(ev);
-      if (ev.event === 'done') doneReport = ev.report || ev;
-      if (ev.event === 'error') {
-        doneReport = { loadError: ev.message };
-      }
+      handleLine(line);
     }
   });
 
   const finished = new Promise((resolve, reject) => {
-    child.on('error', reject);
-    child.on('exit', (code) => {
+    let settled = false;
+    child.on('error', (err) => {
+      if (settled) return;
+      settled = true;
+      reject(err);
+    });
+    child.on('close', (code) => {
+      if (buffer.trim()) {
+        handleLine(buffer);
+        buffer = '';
+      }
+      if (settled) return;
+      settled = true;
       if (doneReport) {
         resolve(doneReport);
         return;
@@ -102,7 +126,13 @@ export function runL0Child(opts = {}) {
     whenReady,
     finished,
     go() {
-      child.stdin.write('go\n');
+      if (child.stdin && !child.stdin.destroyed && child.stdin.writable) {
+        try {
+          child.stdin.write('go\n');
+        } catch {
+          /* ignore EPIPE */
+        }
+      }
     }
   };
 }
@@ -138,6 +168,9 @@ export async function runL0BenchInMain(deps) {
     }
   });
 
+  // Prevent unhandled rejection if child exits with error while sampling rAF.
+  session.finished.catch(() => {});
+
   /** @type {object | null} */
   let inference = null;
   try {
@@ -161,6 +194,19 @@ export async function runL0BenchInMain(deps) {
     inference = inference || {
       loadError: err instanceof Error ? err.message : String(err)
     };
+  } finally {
+    if (
+      session.child &&
+      session.child.exitCode === null &&
+      session.child.signalCode === null &&
+      !session.child.killed
+    ) {
+      try {
+        session.child.kill();
+      } catch {
+        /* ignore */
+      }
+    }
   }
 
   const row = inference || { loadError: 'no_inference_report' };

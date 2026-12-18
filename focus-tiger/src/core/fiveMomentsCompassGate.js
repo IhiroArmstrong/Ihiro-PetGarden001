@@ -12,14 +12,32 @@ export const FIVE_MOMENTS_COMPASS_SEEN_KEY =
   'focus-tiger.five-moments-compass-seen.v1';
 
 /**
+ * Seen flag whose last persist failed (quota / private mode / silent no-op), keyed by
+ * storage object. Reads report it as seen until storage holds the flag itself.
+ * @type {WeakMap<object, true>}
+ */
+const unsavedFiveMomentsCompassSeen = new WeakMap();
+
+function isKeyableStorage_unsavedFiveMomentsCompassSeen(storage) {
+  return Boolean(storage) && (typeof storage === 'object' || typeof storage === 'function');
+}
+
+/**
  * @param {Storage | null | undefined} storage
  * @returns {boolean}
  */
 export function hasSeenFiveMomentsCompass(storage) {
   if (!storage?.getItem) return false;
+  const keyable = isKeyableStorage_unsavedFiveMomentsCompassSeen(storage);
   try {
-    return storage.getItem(FIVE_MOMENTS_COMPASS_SEEN_KEY) === '1';
+    const seen = storage.getItem(FIVE_MOMENTS_COMPASS_SEEN_KEY) === '1';
+    if (seen) {
+      if (keyable) unsavedFiveMomentsCompassSeen.delete(storage);
+      return true;
+    }
+    return keyable && unsavedFiveMomentsCompassSeen.has(storage);
   } catch {
+    if (keyable && unsavedFiveMomentsCompassSeen.has(storage)) return true;
     return false;
   }
 }
@@ -30,10 +48,22 @@ export function hasSeenFiveMomentsCompass(storage) {
  */
 export function markFiveMomentsCompassSeen(storage) {
   if (!storage?.setItem) return;
+  const keyable = isKeyableStorage_unsavedFiveMomentsCompassSeen(storage);
   try {
     storage.setItem(FIVE_MOMENTS_COMPASS_SEEN_KEY, '1');
+    let persisted = false;
+    try {
+      persisted = storage.getItem(FIVE_MOMENTS_COMPASS_SEEN_KEY) === '1';
+    } catch {
+      persisted = false;
+    }
+    if (keyable) {
+      if (persisted) unsavedFiveMomentsCompassSeen.delete(storage);
+      else unsavedFiveMomentsCompassSeen.set(storage, true);
+    }
   } catch {
-    // ignore
+    // quota / private mode: remember the flag for this session
+    if (keyable) unsavedFiveMomentsCompassSeen.set(storage, true);
   }
 }
 

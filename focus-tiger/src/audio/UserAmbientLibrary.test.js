@@ -195,3 +195,189 @@ test('setTrack plays user library src; delete falls back pref', async () => {
   assert.equal(ctrl.getPreferredTrackId(), DEFAULT_AMBIENT_TRACK_ID);
   assert.equal(ctrl.getTrackId(), AMBIENT_TRACK_OFF);
 });
+
+
+// --- Wave 10-P regressions ---
+
+function wave10pMockAudio() {
+  return {
+    loop: false,
+    volume: 1,
+    muted: false,
+    paused: true,
+    src: '',
+    currentTime: 0,
+    addEventListener() {},
+    removeEventListener() {},
+    async play() {
+      this.paused = false;
+    },
+    pause() {
+      this.paused = true;
+    },
+    load() {},
+    removeAttribute(name) {
+      if (name === 'src') this.src = '';
+    }
+  };
+}
+
+function wave10pStorage() {
+  const map = new Map();
+  return {
+    getItem: (k) => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => map.set(k, String(v)),
+    removeItem: (k) => map.delete(k)
+  };
+}
+
+async function wave10pLibWithTrack() {
+  const backend = createMemoryUserAmbientBackend();
+  const lib = new UserAmbientLibrary({
+    backend,
+    createObjectURL: () => 'blob:wave10p',
+    revokeObjectURL: () => {}
+  });
+  const added = await lib.addFromFile(fakeFile({ name: 'mine.mp3' }));
+  return { backend, lib, id: added.track.id };
+}
+
+function wave10pDelayGet(backend) {
+  const origGet = backend.get.bind(backend);
+  let release = null;
+  backend.get = (k) =>
+    new Promise((resolve) => {
+      release = () => origGet(k).then(resolve);
+    });
+  return () => release?.();
+}
+
+for (const [label, stop] of [
+  ['stopPlaybackEphemeral', (c) => c.stopPlaybackEphemeral()],
+  ['mute', (c) => c.mute()],
+  ['endSession', (c) => c.endSession()],
+  ['setTrack(off)', (c) => c.setTrack(AMBIENT_TRACK_OFF)]
+]) {
+  test('user track resolving after ' + label + ' must not start playback', async () => {
+    const { backend, lib, id } = await wave10pLibWithTrack();
+    const release = wave10pDelayGet(backend);
+    const audio = wave10pMockAudio();
+    const ctrl = new AmbientSoundscapeController({
+      audio,
+      storage: wave10pStorage(),
+      mountToDocument: false,
+      userLibrary: lib
+    });
+    const pending = ctrl.setTrack(id);
+    await new Promise((r) => setTimeout(r, 5));
+    await stop(ctrl);
+    release();
+    await pending;
+    assert.equal(ctrl.getTrackId(), AMBIENT_TRACK_OFF);
+    assert.equal(ctrl.isAudiblePlaying(), false);
+  });
+}
+
+test('newer built-in selection wins over a user track still resolving', async () => {
+  const { backend, lib, id } = await wave10pLibWithTrack();
+  const release = wave10pDelayGet(backend);
+  const audio = wave10pMockAudio();
+  const ctrl = new AmbientSoundscapeController({
+    audio,
+    storage: wave10pStorage(),
+    mountToDocument: false,
+    userLibrary: lib
+  });
+  const pending = ctrl.setTrack(id);
+  await new Promise((r) => setTimeout(r, 5));
+  await ctrl.setTrack(DEFAULT_AMBIENT_TRACK_ID);
+  release();
+  await pending;
+  assert.equal(ctrl.getTrackId(), DEFAULT_AMBIENT_TRACK_ID);
+  assert.doesNotMatch(audio.src, /^blob:/);
+});
+
+test('setTrack on a user track resolves quietly when IndexedDB read rejects', async () => {
+  const { backend, lib, id } = await wave10pLibWithTrack();
+  backend.get = async () => {
+    throw new DOMException('closed', 'InvalidStateError');
+  };
+  const ctrl = new AmbientSoundscapeController({
+    audio: wave10pMockAudio(),
+    storage: wave10pStorage(),
+    mountToDocument: false,
+    userLibrary: lib
+  });
+  await ctrl.setTrack(id);
+  assert.equal(ctrl.getTrackId(), AMBIENT_TRACK_OFF);
+});
+
+test('toggleSessionAmbientEphemeral survives SecurityError from storage.getItem', async () => {
+  const storage = {
+    getItem() {
+      throw new DOMException('denied', 'SecurityError');
+    },
+    setItem() {
+      throw new DOMException('denied', 'SecurityError');
+    },
+    removeItem() {
+      throw new DOMException('denied', 'SecurityError');
+    }
+  };
+  const ctrl = new AmbientSoundscapeController({
+    audio: wave10pMockAudio(),
+    storage,
+    mountToDocument: false
+  });
+  const on = await ctrl.toggleSessionAmbientEphemeral();
+  assert.equal(typeof on, 'boolean');
+});
+
+test('UserAmbientLibrary retries IndexedDB open after a transient failure', async () => {
+  let calls = 0;
+  const factory = {
+    open() {
+      calls += 1;
+      const req = {};
+      const attempt = calls;
+      setTimeout(() => {
+        if (attempt === 1) {
+          req.error = new Error('transient');
+          req.onerror?.();
+          return;
+        }
+        req.result = {
+          objectStoreNames: { contains: () => true },
+          transaction() {
+            return {
+              objectStore() {
+                return {
+                  getAll() {
+                    const r = {};
+                    setTimeout(() => {
+                      r.result = [];
+                      r.onsuccess?.();
+                    }, 0);
+                    return r;
+                  }
+                };
+              }
+            };
+          }
+        };
+        req.onsuccess?.();
+      }, 0);
+      return req;
+    }
+  };
+  const prev = globalThis.indexedDB;
+  globalThis.indexedDB = factory;
+  try {
+    const lib = new UserAmbientLibrary();
+    await assert.rejects(() => lib.listMeta());
+    assert.deepEqual(await lib.listMeta(), []);
+    assert.equal(calls, 2);
+  } finally {
+    globalThis.indexedDB = prev;
+  }
+});

@@ -112,30 +112,52 @@ export class PointerInteraction {
     this._petFired = false;
     this._petIgnoredForCelebrate = false;
 
+    this._bound = false;
+    this._disposed = false;
+
     this._onPointerMove = this._onPointerMove.bind(this);
+    this._onPointerLeave = this._onPointerLeave.bind(this);
     this._onPointerDown = this._onPointerDown.bind(this);
     this._onPointerUp = this._onPointerUp.bind(this);
     this._onPointerCancel = this._onPointerCancel.bind(this);
   }
 
   bind() {
+    if (this._bound) return;
+    this._bound = true;
+    this._disposed = false;
     const target = this.canvas;
     target.addEventListener('pointermove', this._onPointerMove);
     target.addEventListener('pointerdown', this._onPointerDown);
     window.addEventListener('pointerup', this._onPointerUp);
     window.addEventListener('pointercancel', this._onPointerCancel);
-    // 指针移出 canvas 时也要更新「离开靠近区」
-    target.addEventListener('pointerleave', this._onPointerMove);
+    // 指针移出 canvas 时直接退出靠近区并清理静止计时器
+    target.addEventListener('pointerleave', this._onPointerLeave);
   }
 
   dispose() {
+    this._disposed = true;
+    this._bound = false;
     const target = this.canvas;
     target.removeEventListener('pointermove', this._onPointerMove);
     target.removeEventListener('pointerdown', this._onPointerDown);
     window.removeEventListener('pointerup', this._onPointerUp);
     window.removeEventListener('pointercancel', this._onPointerCancel);
-    target.removeEventListener('pointerleave', this._onPointerMove);
+    target.removeEventListener('pointerleave', this._onPointerLeave);
+    this._exitNearZone();
+    this._onPointerCancel();
+  }
+
+  _exitNearZone() {
+    this._isNear = false;
+    this._stillAnchor = null;
     this._clearStillTimer();
+    this._circleSamples = [];
+    this._lookAtActive = false;
+  }
+
+  _onPointerLeave() {
+    this._exitNearZone();
   }
 
   /** 是否处于 Celebrating（欢呼期间摸头忽略） */
@@ -366,7 +388,7 @@ export class PointerInteraction {
    */
   _scheduleStillCheck(now = performance.now()) {
     this._clearStillTimer();
-    if (!this._isNear || !this._stillAnchor) return;
+    if (this._disposed || !this._isNear || !this._stillAnchor) return;
 
     const stillRemaining = Math.max(
       0,
@@ -387,18 +409,20 @@ export class PointerInteraction {
   }
 
   _tryTriggerStill(now) {
-    if (!this._isNear || !this._stillAnchor) {
+    if (this._disposed || !this._isNear || !this._stillAnchor) {
       this._clearStillTimer();
       return;
     }
 
     const elapsed = now - this._stillAnchor.since;
     const cooldownElapsed = now - this._lastCuriousAt;
-    if (
+    let triggered = false;
+    const ready =
       elapsed >= POINTER_INTERACTION_CONFIG.stillDurationMs &&
-      cooldownElapsed >= POINTER_INTERACTION_CONFIG.curiousCooldownMs
-    ) {
+      cooldownElapsed >= POINTER_INTERACTION_CONFIG.curiousCooldownMs;
+    if (ready) {
       if (this.isCuriousTiltAllowed()) {
+        triggered = true;
         this._lastCuriousAt = now;
         const { x, y } = this._stillAnchor;
         this._stillAnchor = { x, y, since: now };
@@ -411,6 +435,7 @@ export class PointerInteraction {
         // Idle 靠近悬停：交给 Scene Animation Dispatcher（5% + 1h 冷却）
         const key = this.emotionController.getCurrentEmotionKey?.();
         if (key === EMOTION_KEYS.IDLE || key === 'idle' || !key) {
+          triggered = true;
           this._lastCuriousAt = now;
           const { x, y } = this._stillAnchor;
           this._stillAnchor = { x, y, since: now };
@@ -419,9 +444,15 @@ export class PointerInteraction {
       }
     }
 
-    // 保留既有冷却语义；非 idle 基底（含 Celebrating / 调试试播）时短暂后再检查但不排队动作。
+    if (this._disposed || !this._isNear || !this._stillAnchor) {
+      this._clearStillTimer();
+      return;
+    }
+
+    // 保留既有冷却语义；非 idle 基底或当前无可执行动作（如 idle 且未挂 onIdleNearStill）
+    // 时退避 250ms 再检，避免 0ms 定时器忙等循环。
     const retryNow = performance.now();
-    if (!this.isPointerResponseAllowed()) {
+    if (!this.isPointerResponseAllowed() || (ready && !triggered)) {
       this._clearStillTimer();
       this._stillTimer = globalThis.setTimeout(() => {
         this._stillTimer = null;

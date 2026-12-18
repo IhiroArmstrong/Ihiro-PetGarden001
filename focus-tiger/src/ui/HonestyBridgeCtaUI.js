@@ -43,6 +43,50 @@ const PANEL_CSS = [
   `z-index:${Z.GLASS_CARD}`
 ].join(';');
 
+export const HONESTY_BRIDGE_NARROW_LAYER_STYLE_ID =
+  'honesty-bridge-cta-narrow-layer-styles';
+export const HONESTY_BRIDGE_BACKDROP_ID = 'honesty-bridge-cta-backdrop';
+
+/**
+ * 375 phone home v2: the v2 left column (`#ft-home-v2-left`, body, z12) paints
+ * over `#ui-overlay` (z10), covering the top of the bridge CTA card
+ * ("Welcome back. Yin is awake."). While the card is mounted on phone, lift
+ * `#ui-overlay` to the journey-log dim tier (31) — above the left column (12)
+ * and the narrow idle shell (30) — and show a full-viewport backdrop just
+ * below the card. `:has()` stops matching once the card leaves the DOM, so the
+ * overlay returns to z10. Same approach as the Honesty panel — kept in this
+ * component so shared home v2 stylesheets stay untouched.
+ */
+export function honestyBridgeNarrowLayerCss() {
+  return `
+    #${HONESTY_BRIDGE_BACKDROP_ID} {
+      display: none;
+    }
+    @media (max-width: 479px) {
+      body.ft-home-layout-v2.ft-home-v2-phone:has(#honesty-bridge-cta) #ui-overlay {
+        z-index: ${Z.JOURNEY_LOG_DIM};
+      }
+      body.ft-home-layout-v2.ft-home-v2-phone #${HONESTY_BRIDGE_BACKDROP_ID} {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: ${Z.WITNESS};
+        pointer-events: auto;
+        background: rgba(44, 31, 20, 0.18);
+      }
+    }
+  `;
+}
+
+function ensureHonestyBridgeNarrowLayerStyles() {
+  if (typeof document === 'undefined') return;
+  if (document.getElementById(HONESTY_BRIDGE_NARROW_LAYER_STYLE_ID)) return;
+  const style = document.createElement('style');
+  style.id = HONESTY_BRIDGE_NARROW_LAYER_STYLE_ID;
+  style.textContent = honestyBridgeNarrowLayerCss();
+  document.head.appendChild(style);
+}
+
 /** Reflection 同级按钮权重（不做主次强调）；略实一点以保持可点可读。 */
 const EQUAL_BTN_CSS = [
   'appearance:none',
@@ -69,6 +113,7 @@ export class HonestyBridgeCtaUI {
     this.container = container;
     this.handlers = handlers;
     this.root = null;
+    this.backdrop = null;
     this._visible = false;
     this._unsubscribeLocale = onLocaleChange(() => this._refreshTexts());
   }
@@ -97,10 +142,21 @@ export class HonestyBridgeCtaUI {
 
   _ensureRoot() {
     if (this.root) return;
+    ensureHonestyBridgeNarrowLayerStyles();
+    this._ensureBackdrop();
     this.root = document.createElement('div');
     this.root.id = 'honesty-bridge-cta';
     this.root.style.cssText = PANEL_CSS;
     this.container.appendChild(this.root);
+  }
+
+  _ensureBackdrop() {
+    if (this.backdrop?.isConnected) return;
+    const backdrop = document.createElement('div');
+    backdrop.id = HONESTY_BRIDGE_BACKDROP_ID;
+    backdrop.setAttribute('aria-hidden', 'true');
+    this.container.appendChild(backdrop);
+    this.backdrop = backdrop;
   }
 
   _fadeIn() {
@@ -113,6 +169,8 @@ export class HonestyBridgeCtaUI {
   _teardown() {
     this.root?.remove();
     this.root = null;
+    this.backdrop?.remove();
+    this.backdrop = null;
   }
 
   _refreshTexts() {

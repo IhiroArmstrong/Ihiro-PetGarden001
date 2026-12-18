@@ -300,20 +300,62 @@ export function navigateMustardSeedSealCase(state, direction, currentCaseId) {
  * @param {Storage | null | undefined} storage
  * @param {ReturnType<typeof emptySealState>} state
  */
-function persistSealState(storage, state) {
+/**
+ * Seal state whose last persist failed (quota / private mode / silent no-op),
+ * keyed by storage object. `cleared: true` means a clear failed and the old
+ * stored state must not resurface. Reads use it until storage catches up.
+ * @type {WeakMap<object, { cleared: boolean, state: ReturnType<typeof emptySealState> | null, rawAtWrite: string | null }>}
+ */
+const unsavedMustardSeedSeal = new WeakMap();
+
+/** @param {unknown} storage */
+function isKeyableMustardSeedStorage(storage) {
+  return Boolean(storage) && (typeof storage === 'object' || typeof storage === 'function');
+}
+
+/** @param {Storage} storage */
+function rawMustardSeedSeal(storage) {
   try {
-    storage?.setItem(MUSTARD_SEED_SEAL_STORAGE_KEY, JSON.stringify(state));
+    return storage.getItem(MUSTARD_SEED_SEAL_STORAGE_KEY);
   } catch {
-    // ignore quota
+    return null;
   }
+}
+
+function persistSealState(storage, state) {
+  if (!storage) return;
+  const keyable = isKeyableMustardSeedStorage(storage);
+  const rawBefore = keyable ? rawMustardSeedSeal(storage) : null;
+  const serialized = JSON.stringify(state);
+  let persisted = false;
+  try {
+    storage.setItem(MUSTARD_SEED_SEAL_STORAGE_KEY, serialized);
+    persisted = rawMustardSeedSeal(storage) === serialized;
+  } catch {
+    // quota / private mode
+  }
+  if (!keyable) return;
+  if (persisted) {
+    unsavedMustardSeedSeal.delete(storage);
+    return;
+  }
+  const prevUnsaved = unsavedMustardSeedSeal.get(storage);
+  unsavedMustardSeedSeal.set(storage, {
+    cleared: false,
+    state: { ...state, revealedCaseIds: [...state.revealedCaseIds] },
+    rawAtWrite: prevUnsaved ? prevUnsaved.rawAtWrite : rawBefore
+  });
 }
 
 /**
  * @param {Storage | null | undefined} storage
  * @returns {ReturnType<typeof emptySealState>}
  */
-export function readMustardSeedSealState(storage) {
-  if (!storage) return emptySealState();
+/**
+ * @param {Storage} storage
+ * @returns {ReturnType<typeof emptySealState>}
+ */
+function readStoredMustardSeedSealState(storage) {
   try {
     const raw = storage.getItem(MUSTARD_SEED_SEAL_STORAGE_KEY);
     if (!raw) return emptySealState();
@@ -344,6 +386,46 @@ export function readMustardSeedSealState(storage) {
   } catch {
     return emptySealState();
   }
+}
+
+export function readMustardSeedSealState(storage) {
+  if (!storage) return emptySealState();
+  const stored = readStoredMustardSeedSealState(storage);
+  if (!isKeyableMustardSeedStorage(storage)) return stored;
+  const unsaved = unsavedMustardSeedSeal.get(storage);
+  if (!unsaved) return stored;
+  const raw = rawMustardSeedSeal(storage);
+  if (unsaved.cleared) {
+    if (!raw) {
+      unsavedMustardSeedSeal.delete(storage);
+      return stored;
+    }
+    if (raw !== unsaved.rawAtWrite) {
+      // Storage was rewritten by someone else (e.g. backup restore).
+      unsavedMustardSeedSeal.delete(storage);
+      return stored;
+    }
+    return emptySealState();
+  }
+  const pending = unsaved.state;
+  const covered =
+    pending.revealedCaseIds.every((id) => stored.revealedCaseIds.includes(id)) &&
+    (!pending.revealed || stored.revealed) &&
+    (pending.lastShownCaseId == null ||
+      stored.lastShownCaseId === pending.lastShownCaseId);
+  if (covered || raw !== unsaved.rawAtWrite) {
+    unsavedMustardSeedSeal.delete(storage);
+    return stored;
+  }
+  return {
+    ...pending,
+    revealed: pending.revealed || stored.revealed,
+    revealedAt: pending.revealedAt ?? stored.revealedAt,
+    scoreAtReveal: pending.scoreAtReveal ?? stored.scoreAtReveal,
+    revealedCaseIds: [
+      ...new Set([...stored.revealedCaseIds, ...pending.revealedCaseIds])
+    ]
+  };
 }
 
 /**
@@ -400,10 +482,22 @@ export function rememberMustardSeedSealLastShown(storage, caseId) {
  * @param {Storage | null | undefined} storage
  */
 export function clearMustardSeedSealState(storage) {
+  const keyable = isKeyableMustardSeedStorage(storage);
+  const rawBefore = keyable ? rawMustardSeedSeal(storage) : null;
   try {
     storage?.removeItem(MUSTARD_SEED_SEAL_STORAGE_KEY);
   } catch {
     // ignore quota
+  }
+  if (!keyable) return;
+  if (!rawMustardSeedSeal(storage)) {
+    unsavedMustardSeedSeal.delete(storage);
+  } else {
+    unsavedMustardSeedSeal.set(storage, {
+      cleared: true,
+      state: null,
+      rawAtWrite: rawBefore
+    });
   }
 }
 

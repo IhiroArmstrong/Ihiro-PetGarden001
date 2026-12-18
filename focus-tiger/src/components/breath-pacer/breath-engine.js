@@ -43,6 +43,7 @@ export class BreathEngine {
     this._running = false;
     this._paused = false;
     this._tickMs = 1000;
+    this._startToken = 0;
     this._resetInternal();
   }
 
@@ -95,9 +96,14 @@ export class BreathEngine {
   _buildPhaseSequence(preset) {
     /** @type {Array<{ phase: BreathPhase, seconds: number }>} */
     const phases = [];
-    const inhale = Math.max(0, Math.floor(Number(preset.inhale) || 0));
-    const hold = Math.max(0, Math.floor(Number(preset.hold) || 0));
-    const exhale = Math.max(0, Math.floor(Number(preset.exhale) || 0));
+    if (!preset || typeof preset !== 'object') return phases;
+    const toFiniteNonNegInt = (value) => {
+      const n = Number(value);
+      return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
+    };
+    const inhale = toFiniteNonNegInt(preset.inhale);
+    const hold = toFiniteNonNegInt(preset.hold);
+    const exhale = toFiniteNonNegInt(preset.exhale);
     if (inhale > 0) phases.push({ phase: 'inhale', seconds: inhale });
     if (hold > 0) phases.push({ phase: 'hold', seconds: hold });
     if (exhale > 0) phases.push({ phase: 'exhale', seconds: exhale });
@@ -135,18 +141,31 @@ export class BreathEngine {
    */
   start(preset, totalCycles, options = {}) {
     this.stop();
-    this._preset = preset;
-    this._totalCycles = Math.max(1, Math.floor(Number(totalCycles) || 1));
-    this._tickMs = Math.max(1, Math.floor(Number(options.tickMs) || 1000));
+    const safeOptions = options && typeof options === 'object' ? options : {};
+    const parsedCycles = Number(totalCycles);
+    const parsedTickMs = Number(safeOptions.tickMs);
+    this._preset = preset ?? null;
+    this._totalCycles = Number.isFinite(parsedCycles)
+      ? Math.max(1, Math.floor(parsedCycles))
+      : 1;
+    this._tickMs =
+      Number.isFinite(parsedTickMs) && parsedTickMs >= 1
+        ? Math.floor(parsedTickMs)
+        : 1000;
     this._phases = this._buildPhaseSequence(preset);
-    if (this._phases.length === 0) return;
+    if (this._phases.length === 0) {
+      this._resetInternal();
+      return;
+    }
 
+    const token = ++this._startToken;
     this._cycleIndex = 0;
     this._phaseIndex = 0;
     this._remainingInPhase = this._phases[0].seconds;
     this._running = true;
     this._paused = false;
     this._emitPhaseChange();
+    if (!this._running || this._startToken !== token) return;
     this._timerId = this._setTimer(() => this._onInterval(), this._tickMs);
   }
 
@@ -194,6 +213,7 @@ export class BreathEngine {
   }
 
   stop() {
+    this._startToken += 1;
     if (this._timerId != null) {
       this._clearTimer(this._timerId);
       this._timerId = null;

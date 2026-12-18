@@ -233,8 +233,7 @@ export class PracticeImprintCardUI {
         border: ${GLASS_BORDER};
         background: ${GLASS_FILL_STRONG};
         box-shadow: ${GLASS_SHADOW};
-        backdrop-filter: ${GLASS_BLUR_CSS};
-        -webkit-backdrop-filter: ${GLASS_BLUR_CSS};
+        ${GLASS_BLUR_CSS};
         opacity: 0;
         transition: opacity ${FADE_MS}ms ease, transform ${FADE_MS}ms ease;
         text-align: center;

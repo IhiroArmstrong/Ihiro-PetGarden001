@@ -16,6 +16,18 @@ import {
 import { readFocusCircleMembership } from './focusCircleMembership.js';
 
 /**
+ * Default localStorage, or null when access is blocked (SecurityError) — never throws.
+ * @returns {Storage | null}
+ */
+function safeDefaultLocalStorage() {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * @typedef {object} FocusCirclePeerTraceRow
  * @property {string} traceId
  * @property {string} phraseKey
@@ -73,7 +85,7 @@ export function sortFocusCirclePeerTracesForPanel(traces) {
 export function formatFocusCirclePeerTraceLines({
   trace,
   t,
-  storage = globalThis.localStorage,
+  storage = safeDefaultLocalStorage(),
   search = typeof globalThis.location?.search === 'string'
     ? globalThis.location.search
     : ''

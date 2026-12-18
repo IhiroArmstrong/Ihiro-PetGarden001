@@ -19,7 +19,7 @@ describe('HealthShortcutLogPreferenceUI', () => {
   });
 
   test('uses panel z-index layer', () => {
-    assert.match(src, /z-index: \$\{Z\.PANEL\}/);
+    assert.match(src, /z-index: \$\{Z\.GLASS_CARD\}/);
   });
 
   test('disables toggle when health shortcut preference unavailable', () => {

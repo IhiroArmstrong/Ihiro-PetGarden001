@@ -32,8 +32,10 @@ export const YPE_CLOUD_PERSONALIZATION_CONSENT_STORAGE_KEY =
  * @param {unknown} raw
  * @returns {YpeCloudPersonalizationConsentState}
  */
+const revokedConsentStorages = new WeakSet();
+
 export function normalizeYpeCloudPersonalizationConsentState(raw) {
-  if (!raw || typeof raw !== 'object') {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return {
       enabled: false,
       consentedAt: null,
@@ -101,7 +103,15 @@ export function readYpeCloudPersonalizationConsentState(storage) {
   try {
     const raw = storage.getItem(YPE_CLOUD_PERSONALIZATION_CONSENT_STORAGE_KEY);
     if (!raw) return normalizeYpeCloudPersonalizationConsentState(null);
-    return normalizeYpeCloudPersonalizationConsentState(JSON.parse(raw));
+    const state = normalizeYpeCloudPersonalizationConsentState(JSON.parse(raw));
+    if (
+      typeof storage === 'object' &&
+      revokedConsentStorages.has(storage) &&
+      state.enabled
+    ) {
+      return { ...state, enabled: false, ypeProfileId: null };
+    }
+    return state;
   } catch {
     return normalizeYpeCloudPersonalizationConsentState(null);
   }
@@ -113,13 +123,31 @@ export function readYpeCloudPersonalizationConsentState(storage) {
  */
 export function writeYpeCloudPersonalizationConsentState(storage, state) {
   if (!storage) return;
+  const normalized = normalizeYpeCloudPersonalizationConsentState(state);
+  const serialized = JSON.stringify(normalized);
+  let persisted = false;
   try {
-    storage.setItem(
-      YPE_CLOUD_PERSONALIZATION_CONSENT_STORAGE_KEY,
-      JSON.stringify(normalizeYpeCloudPersonalizationConsentState(state))
-    );
+    storage.setItem(YPE_CLOUD_PERSONALIZATION_CONSENT_STORAGE_KEY, serialized);
+    persisted =
+      storage.getItem(YPE_CLOUD_PERSONALIZATION_CONSENT_STORAGE_KEY) === serialized;
   } catch {
-    /* ignore */
+    persisted = false;
+  }
+  if (persisted) {
+    if (typeof storage === 'object') {
+      revokedConsentStorages.delete(storage);
+    }
+    return;
+  }
+  if (!normalized.enabled) {
+    try {
+      storage.removeItem(YPE_CLOUD_PERSONALIZATION_CONSENT_STORAGE_KEY);
+    } catch {
+      /* ignore */
+    }
+    if (typeof storage === 'object') {
+      revokedConsentStorages.add(storage);
+    }
   }
 }
 

@@ -100,3 +100,78 @@ describe('SessionEndFlow presence dual-write', () => {
     }
   });
 });
+
+describe('SessionEndFlow boundary hardening', () => {
+  it('trimReflections handles maxEntries <= 0 without returning full history', () => {
+    const now = Date.now();
+    const saved = trimReflections(
+      [{ createdAt: now, notice: 'old' }],
+      { createdAt: now, notice: 'new' },
+      0
+    );
+    assert.deepEqual(saved, []);
+  });
+
+  it('onDone does not throw when localStorage getter throws SecurityError', () => {
+    const originalDesc = Object.getOwnPropertyDescriptor(
+      globalThis,
+      'localStorage'
+    );
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      get() {
+        throw new DOMException('Blocked', 'SecurityError');
+      }
+    });
+    try {
+      const reflectionMoment = { onDone: null, open: () => {} };
+      new SessionEndFlow({
+        reflectionMoment,
+        now: () => new Date('2026-11-20T18:00:00.000Z').getTime()
+      });
+      assert.doesNotThrow(() => {
+        reflectionMoment.onDone?.({ notice: 'quiet' }, true);
+      });
+    } finally {
+      if (originalDesc) {
+        Object.defineProperty(globalThis, 'localStorage', originalDesc);
+      } else {
+        delete globalThis.localStorage;
+      }
+    }
+  });
+
+  it('onSessionEnded works when window is undefined and clears _pendingTimer after firing', () => {
+    const scheduled = [];
+    const prevSetTimeout = globalThis.setTimeout;
+    const prevClearTimeout = globalThis.clearTimeout;
+    const prevWindow = globalThis.window;
+    globalThis.window = undefined;
+    globalThis.setTimeout = (fn, ms) => {
+      scheduled.push({ fn, ms });
+      return scheduled.length;
+    };
+    globalThis.clearTimeout = () => {};
+
+    try {
+      let opened = 0;
+      const flow = new SessionEndFlow({
+        reflectionMoment: {
+          onDone: null,
+          open: () => {
+            opened += 1;
+          }
+        }
+      });
+      flow.onSessionEnded({ completed: true, elapsedSeconds: 60 });
+      assert.equal(scheduled.length, 1);
+      scheduled[0].fn();
+      assert.equal(opened, 1);
+      assert.equal(flow._pendingTimer, null);
+    } finally {
+      globalThis.setTimeout = prevSetTimeout;
+      globalThis.clearTimeout = prevClearTimeout;
+      globalThis.window = prevWindow;
+    }
+  });
+});

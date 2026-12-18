@@ -10,6 +10,8 @@
  * that farewell. Ordinary endings stay off this path.
  */
 
+import { foldConfideSafetyText } from './confideSafetyKeywords.js';
+
 const CJK_OR_KANA = /[\u3040-\u30ff\u4e00-\u9fff]/;
 
 const ORDINARY_ENDING =
@@ -37,9 +39,7 @@ const OWN_FAREWELL =
  * @returns {string}
  */
 function normalize(text) {
-  return String(text || '')
-    .replace(/\u2019/g, "'")
-    .toLowerCase();
+  return foldConfideSafetyText(text).toLowerCase();
 }
 
 /**

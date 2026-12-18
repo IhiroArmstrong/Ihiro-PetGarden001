@@ -76,11 +76,25 @@ export function bindDesktopCompanionShellUnload(
     }
   };
 
-  const unsub = shell.onShellVisibility(onPayload);
+  let disposed = false;
+  let sawLiveEvent = false;
+  const unsub = shell.onShellVisibility((payload) => {
+    if (disposed) return;
+    sawLiveEvent = true;
+    onPayload(payload);
+  });
   if (typeof shell.getShellVisibility === 'function') {
     void Promise.resolve(shell.getShellVisibility())
-      .then(onPayload)
+      .then((payload) => {
+        // The snapshot is async (IPC). If a live visibility event already arrived,
+        // or the binding was removed, the stale snapshot must not override it.
+        if (disposed || sawLiveEvent) return;
+        onPayload(payload);
+      })
       .catch(() => {});
   }
-  return typeof unsub === 'function' ? unsub : () => {};
+  return () => {
+    disposed = true;
+    if (typeof unsub === 'function') unsub();
+  };
 }

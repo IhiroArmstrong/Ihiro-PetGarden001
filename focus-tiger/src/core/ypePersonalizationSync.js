@@ -35,10 +35,21 @@ export const YPE_PERSONALIZATION_BUSY_RETRY_MS = 2000;
 
 /** @type {ReturnType<typeof setTimeout> | null} */
 let debounceTimer = null;
+/** @type {ReturnType<typeof setTimeout> | null} */
+let busyRetryTimer = null;
 let lastIngestAttemptMs = 0;
 let lastSignalsFingerprint = null;
 let ingestInFlight = false;
 let deleteInFlight = false;
+let consentEpoch = 0;
+
+function defaultLocalStorage() {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
 
 let busyProbe = () => false;
 
@@ -58,8 +69,11 @@ export function setYpePersonalizationBusyProbe(fn) {
 }
 
 export function resetYpePersonalizationSyncForTests() {
+  consentEpoch += 1;
   if (debounceTimer) clearTimeout(debounceTimer);
   debounceTimer = null;
+  if (busyRetryTimer) clearTimeout(busyRetryTimer);
+  busyRetryTimer = null;
   lastIngestAttemptMs = 0;
   lastSignalsFingerprint = null;
   ingestInFlight = false;
@@ -76,7 +90,7 @@ export function resetYpePersonalizationSyncForTests() {
 export function scheduleYpePersonalizationIngest(opts = {}) {
   const storage =
     opts.storage ??
-    (typeof localStorage !== 'undefined' ? localStorage : null);
+    defaultLocalStorage();
   const debounceMs = opts.debounceMs ?? YPE_PERSONALIZATION_DEBOUNCE_MS;
   if (debounceTimer) clearTimeout(debounceTimer);
   debounceTimer = setTimeout(() => {
@@ -96,7 +110,7 @@ export function scheduleYpePersonalizationIngest(opts = {}) {
  * @param {() => Date} [opts.now]
  */
 export async function flushYpePersonalizationIngest({
-  storage = globalThis.localStorage,
+  storage = defaultLocalStorage(),
   force = false,
   postJson = postCloudJson,
   getBaseUrl = getCloudApiBaseUrl,
@@ -114,8 +128,16 @@ export async function flushYpePersonalizationIngest({
   const { busy, retry } = readBusyProbe();
   if (busy) {
     if (retry) {
-      setTimeout(() => {
-        void flushYpePersonalizationIngest({ storage, force, postJson, now });
+      if (busyRetryTimer) clearTimeout(busyRetryTimer);
+      busyRetryTimer = setTimeout(() => {
+        busyRetryTimer = null;
+        void flushYpePersonalizationIngest({
+          storage,
+          force,
+          postJson,
+          getBaseUrl,
+          now
+        });
       }, YPE_PERSONALIZATION_BUSY_RETRY_MS);
     }
     return { ok: false, reason: 'busy', skipped: true };
@@ -141,6 +163,7 @@ export async function flushYpePersonalizationIngest({
 
   ingestInFlight = true;
   lastIngestAttemptMs = t;
+  const epoch = consentEpoch;
   try {
     const consent = readYpeCloudPersonalizationConsentState(storage);
     const body = {
@@ -154,6 +177,13 @@ export async function flushYpePersonalizationIngest({
     const res = await postJson(YPE_PERSONALIZATION_INGEST_PATH, {
       body: JSON.stringify(body)
     });
+    if (
+      epoch !== consentEpoch ||
+      !isYpeCloudPersonalizationConsentEnabled(storage) ||
+      getActiveYpeProfileId(storage) !== profileId
+    ) {
+      return { ok: false, reason: 'consent_changed', skipped: true };
+    }
     lastSignalsFingerprint = built.fingerprint;
     if (res?.pack) {
       writeCachedPersonalizationPack(storage, res.pack);
@@ -172,9 +202,11 @@ export async function flushYpePersonalizationIngest({
       err && typeof err === 'object' && 'message' in err
         ? String(/** @type {{ message?: unknown }} */ (err).message || 'error')
         : 'error';
-    patchYpeCloudPersonalizationSyncMeta(storage, {
-      ingestError: msg.slice(0, 120)
-    });
+    if (epoch === consentEpoch && isYpeCloudPersonalizationConsentEnabled(storage)) {
+      patchYpeCloudPersonalizationSyncMeta(storage, {
+        ingestError: msg.slice(0, 120)
+      });
+    }
     return { ok: false, reason: msg };
   } finally {
     ingestInFlight = false;
@@ -185,7 +217,7 @@ export async function flushYpePersonalizationIngest({
  * @param {object} [opts]
  */
 export async function flushYpePersonalizationDelete({
-  storage = globalThis.localStorage,
+  storage = defaultLocalStorage(),
   force = false,
   postJson = postCloudJson,
   getBaseUrl = getCloudApiBaseUrl,
@@ -240,6 +272,15 @@ export async function flushYpePersonalizationDelete({
  * @param {Storage | null | undefined} storage
  */
 export function onYpeCloudPersonalizationConsentDisabled(storage) {
+  consentEpoch += 1;
+  if (debounceTimer) {
+    clearTimeout(debounceTimer);
+    debounceTimer = null;
+  }
+  if (busyRetryTimer) {
+    clearTimeout(busyRetryTimer);
+    busyRetryTimer = null;
+  }
   discardCachedPersonalizationPack(storage);
   lastSignalsFingerprint = null;
   void flushYpePersonalizationDelete({ storage, force: true });

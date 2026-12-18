@@ -102,7 +102,7 @@ L3 抽屉 `#yin-coin-panel` **留下当珍藏的门**。目录 = 清供 8。底�
 | `ritual.emotional-reset.access` | Emotional Reset | 排除 |
 | `ritual.work-transition.access` | Work Transition | 排除 |
 | `ambient.deep.play` | 深度音效全库（免费仅 5 首） | 排除 |
-| `content.advanced.daily-unlock` | 进阶每日解锁（占位） | 排除 |
+| `ritual.custom.access` | 自定义仪式「我的练习」 | 排除 |
 | `theme.seasonal.access` | 节日主题 | 排除 |
 | `ritual.*.history\|memento\|copy-unlocked\|sfx-unlocked` | 仪式持久物 | 排除 |
 

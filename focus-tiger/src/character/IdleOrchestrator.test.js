@@ -113,3 +113,25 @@ test('no variant pool / no random scheduling API', () => {
   assert.equal(typeof orchestrator.forcePlayVariant, 'undefined');
   assert.equal('variants' in orchestrator, false);
 });
+
+test('constructor ignores non-finite Infinity cycles and crossFadeMs and resets phase on failed start', () => {
+  const harness = createHarness();
+  const orchestrator = new IdleOrchestrator({
+    player: harness.player,
+    breathPingpongCycles: Infinity,
+    blinkPingpongCycles: Infinity,
+    crossFadeMs: Infinity
+  });
+  assert.equal(orchestrator.breathPingpongCycles, IDLE_BREATH_PINGPONG_CYCLES);
+  assert.equal(orchestrator.blinkPingpongCycles, IDLE_BLINK_PINGPONG_CYCLES);
+  assert.equal(orchestrator.crossFadeMs, 0);
+
+  const failingPlayer = {
+    play() { return false; },
+    stop() {}
+  };
+  const failing = new IdleOrchestrator({ player: failingPlayer });
+  failing.start();
+  assert.equal(failing.isActive(), false);
+  assert.equal(failing.getStatus().phase, 'idle');
+});

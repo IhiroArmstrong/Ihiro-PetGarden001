@@ -155,7 +155,9 @@ export function findActiveMemoriesForConfideTurn(state, turnOrdinal) {
   const normalized = normalizeYinPersonalMemoryState(state);
   const tag = buildConfideTurnId(turnOrdinal);
   return listActiveYinMemories(normalized).filter((entry) =>
-    String(entry.evidence || '').includes(tag)
+    String(entry.evidence || '')
+      .split(';')
+      .some((part) => part.trim() === tag)
   );
 }
 

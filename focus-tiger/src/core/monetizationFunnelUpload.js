@@ -45,6 +45,28 @@ const ALLOWED_SOURCES = new Set([
  * @param {string} name
  * @returns {boolean}
  */
+function getDefaultLocalStorage() {
+  try {
+    return typeof globalThis !== 'undefined' ? (globalThis.localStorage ?? null) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * @param {() => Date} [now]
+ * @returns {Date}
+ */
+function safeNowDate(now) {
+  try {
+    const d = typeof now === 'function' ? now() : new Date();
+    if (d instanceof Date && Number.isFinite(d.getTime())) return d;
+  } catch {
+    // fall back to current clock
+  }
+  return new Date();
+}
+
 export function isAllowedMonetizationFunnelEventName(name) {
   return typeof name === 'string' && ALLOWED_EVENT_NAMES.has(name);
 }
@@ -75,9 +97,11 @@ export function sanitizeMonetizationFunnelEvents(
   max = MONETIZATION_FUNNEL_UPLOAD_MAX_EVENTS
 ) {
   if (!Array.isArray(events)) return [];
+  if (typeof max !== 'number' || !Number.isFinite(max) || max <= 0) return [];
+  const limit = Math.floor(max);
   /** @type {import('./monetizationIntentFunnel.js').MonetizationFunnelEvent[]} */
   const out = [];
-  for (const row of events.slice(-max)) {
+  for (const row of events.slice(-limit)) {
     if (!row || typeof row !== 'object') continue;
     if (!isAllowedMonetizationFunnelEventName(row.name)) continue;
     const track =
@@ -126,7 +150,7 @@ export function buildMonetizationFunnelUploadPayload({
     schemaVersion: MONETIZATION_FUNNEL_UPLOAD_SCHEMA_VERSION,
     clientId: opt.clientId,
     consentedAt: opt.consentedAt,
-    uploadedAt: now().toISOString(),
+    uploadedAt: safeNowDate(now).toISOString(),
     counts: sanitizeMonetizationFunnelCounts(funnel.counts),
     events: sanitizeMonetizationFunnelEvents(funnel.events)
   };
@@ -147,7 +171,7 @@ let inFlight = null;
  * @returns {Promise<{ ok: boolean, reason?: string, skipped?: boolean }>}
  */
 export async function flushMonetizationFunnelUpload({
-  storage = globalThis.localStorage,
+  storage = getDefaultLocalStorage(),
   now = () => new Date(),
   postJson = postCloudJson,
   getBaseUrl = getCloudApiBaseUrl,
@@ -156,24 +180,40 @@ export async function flushMonetizationFunnelUpload({
 } = {}) {
   if (inFlight) return inFlight;
 
+  const effectiveThrottleMs =
+    typeof throttleMs === 'number' && Number.isFinite(throttleMs) && throttleMs >= 0
+      ? throttleMs
+      : MONETIZATION_FUNNEL_UPLOAD_THROTTLE_MS;
+
   const run = (async () => {
     if (!isMonetizationFunnelOptInEnabled(storage)) {
       return { ok: false, reason: 'opt_in_disabled', skipped: true };
     }
-    const t = now().getTime();
-    if (!force && t - lastFlushAttemptMs < throttleMs) {
+    const t = safeNowDate(now).getTime();
+    if (!force && t - lastFlushAttemptMs < effectiveThrottleMs) {
       return { ok: false, reason: 'throttled', skipped: true };
     }
     lastFlushAttemptMs = t;
 
-    if (!getBaseUrl()) {
+    let baseUrl = '';
+    try {
+      baseUrl = getBaseUrl() || '';
+    } catch {
+      baseUrl = '';
+    }
+    if (!baseUrl) {
       patchMonetizationFunnelUploadMeta(storage, {
         error: 'cloud_api_unconfigured'
       });
       return { ok: false, reason: 'cloud_api_unconfigured', skipped: true };
     }
 
-    const payload = buildMonetizationFunnelUploadPayload({ storage, now });
+    let payload = null;
+    try {
+      payload = buildMonetizationFunnelUploadPayload({ storage, now });
+    } catch {
+      payload = null;
+    }
     if (!payload) {
       return { ok: false, reason: 'no_payload', skipped: true };
     }
@@ -218,7 +258,7 @@ export function scheduleMonetizationFunnelUploadAfterRecord(
     eventName === MONETIZATION_FUNNEL_EVENTS.CHECKOUT_COMPLETE ||
     eventName === MONETIZATION_FUNNEL_EVENTS.CHECKOUT_START;
   // Fire-and-forget; never block payment UX.
-  void flushMonetizationFunnelUpload({ ...options, force });
+  void flushMonetizationFunnelUpload({ ...options, force }).catch(() => {});
 }
 
 /** Test helper — reset throttle / in-flight. */

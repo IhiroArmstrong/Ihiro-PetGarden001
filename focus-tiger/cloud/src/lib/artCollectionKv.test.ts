@@ -108,3 +108,38 @@ test("purchase index round-trips receipt and charge keys", async () => {
 	);
 	assert.equal(record.items["celadon-taotie-gu"]?.revokedAt, "2026-10-04T00:00:00.000Z");
 });
+
+test("grant refuses to resurrect the same refunded receiptId while allowing a new repurchase", () => {
+	const owned = grantArtPiece(
+		emptyArtCollectionRecord(),
+		"celadon-taotie-gu",
+		"2026-10-03T00:00:00.000Z",
+		"cs_test_refunded",
+	);
+	const revoked = revokeArtPiece(
+		owned,
+		"celadon-taotie-gu",
+		"2026-10-04T00:00:00.000Z",
+		"cs_test_refunded",
+	);
+	// Replaying the exact same refunded session must NOT clear revokedAt
+	const replayed = grantArtPiece(
+		revoked,
+		"celadon-taotie-gu",
+		"2026-10-05T00:00:00.000Z",
+		"cs_test_refunded",
+	);
+	assert.equal(replayed.items["celadon-taotie-gu"]?.revokedAt, "2026-10-04T00:00:00.000Z");
+	assert.equal(isArtPieceOwned(replayed, "celadon-taotie-gu"), false);
+
+	// A genuinely new Checkout Session (different receiptId) still unlocks
+	const repurchased = grantArtPiece(
+		replayed,
+		"celadon-taotie-gu",
+		"2026-10-06T00:00:00.000Z",
+		"cs_test_new_buy",
+	);
+	assert.equal(repurchased.items["celadon-taotie-gu"]?.receiptId, "cs_test_new_buy");
+	assert.equal(repurchased.items["celadon-taotie-gu"]?.revokedAt, undefined);
+	assert.equal(isArtPieceOwned(repurchased, "celadon-taotie-gu"), true);
+});

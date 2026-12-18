@@ -75,7 +75,11 @@ export function hasMenuFavorites(storage = getDefaultStorage()) {
 export function writeMenuFavoritesState(state, storage = getDefaultStorage()) {
   if (!storage) return;
   const normalized = normalizeMenuFavoritesState(state);
-  storage.setItem(MENU_FAVORITES_STORAGE_KEY, JSON.stringify(normalized));
+  try {
+    storage.setItem(MENU_FAVORITES_STORAGE_KEY, JSON.stringify(normalized));
+  } catch {
+    // QuotaExceededError / SecurityError: do not break the menu click handler
+  }
 }
 
 /**
@@ -115,7 +119,12 @@ export function toggleMenuFavorite(proxy, storage = getDefaultStorage()) {
  * @returns {Storage | null}
  */
 function getDefaultStorage() {
-  return typeof localStorage !== 'undefined' ? localStorage : null;
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage : null;
+  } catch {
+    // SecurityError when storage access is blocked
+    return null;
+  }
 }
 
 /**

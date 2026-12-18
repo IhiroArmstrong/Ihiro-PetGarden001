@@ -19,6 +19,7 @@ import { getLocalDateKey } from '../../utils/localDate.js';
 import { migratePracticeDaysEntries } from '../PracticeDaysStore.js';
 import {
   displayGrowthJourneyStage,
+  readGrowthJourneyStageFloor,
   stageForEligibleMinutes
 } from '../growthJourneyStage.js';
 import {
@@ -44,6 +45,19 @@ const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
  * @param {string} key
  * @param {unknown} fallback
  */
+function nonNegFiniteInt(value) {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
+
+function safeLocalStorage() {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
 function readJsonFromStorage(storage, key, fallback) {
   try {
     const store = storage ?? globalThis.localStorage;
@@ -125,19 +139,27 @@ function buildAdaptationSummary(persisted, storage) {
 export function readGrowthStateV1(input = {}) {
   const storage = input.storage ?? null;
   const growthKey = input.growthStateKey ?? GROWTH_STATE_STORAGE_KEY;
-  const persisted = readGrowthStatePersisted(growthKey);
-  const eligibleMinutes = Math.max(0, Math.floor(Number(input.eligibleMinutes) || 0));
-  const lifetimeMinutes = Math.max(0, Math.floor(Number(input.lifetimeMinutes) || 0));
+  const persisted = readGrowthStatePersisted(growthKey, storage);
+  const eligibleMinutes = nonNegFiniteInt(input.eligibleMinutes);
+  const lifetimeMinutes = nonNegFiniteInt(input.lifetimeMinutes);
+  const resolvedFloor =
+    input.stageFloor !== undefined
+      ? input.stageFloor
+      : readGrowthJourneyStageFloor(storage ?? safeLocalStorage());
   const stageId = displayGrowthJourneyStage(
     stageForEligibleMinutes(eligibleMinutes),
-    input.stageFloor ?? null
+    resolvedFloor ?? null
   );
   const dateKeys = practicedDateKeys(input.practiceDays ?? []);
   const awakenRows = readJsonFromStorage(storage, AWAKEN_CHECKIN_STORAGE_KEY, []);
+  const nowDate =
+    input.now instanceof Date && Number.isFinite(input.now.getTime())
+      ? input.now
+      : new Date();
 
   return {
     schemaVersion: GROWTH_STATE_READ_SCHEMA,
-    generatedAt: (input.now ?? new Date()).toISOString(),
+    generatedAt: nowDate.toISOString(),
     authorizedGoals: persisted.goals.map((goal) => ({ ...goal })),
     journey: {
       stageId,

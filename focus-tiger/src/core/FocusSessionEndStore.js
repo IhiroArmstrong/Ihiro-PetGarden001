@@ -40,6 +40,7 @@ export class FocusSessionEndStore {
     this.now = now;
     /** @type {FocusSessionEndState} */
     this._memoryState = { lastEndedAt: null };
+    this._persistDirty = false;
   }
 
   /** 是否曾有过至少一次专注会话结束记录。 */
@@ -68,13 +69,16 @@ export class FocusSessionEndStore {
   }
 
   _readState() {
-    if (!this.storage) return this._memoryState;
+    if (!this.storage || this._persistDirty) return this._memoryState;
 
     try {
       const parsed = JSON.parse(this.storage.getItem(this.storageKey) ?? 'null');
       if (
         parsed &&
-        (parsed.lastEndedAt === null || Number.isFinite(parsed.lastEndedAt))
+        typeof parsed === 'object' &&
+        !Array.isArray(parsed) &&
+        (parsed.lastEndedAt === null ||
+          (Number.isFinite(parsed.lastEndedAt) && parsed.lastEndedAt > 0))
       ) {
         this._memoryState = {
           lastEndedAt:
@@ -96,8 +100,10 @@ export class FocusSessionEndStore {
     if (!this.storage) return;
     try {
       this.storage.setItem(this.storageKey, JSON.stringify(this._memoryState));
+      this._persistDirty = false;
     } catch {
       // 持久化失败仍保留运行期状态
+      this._persistDirty = true;
     }
   }
 }

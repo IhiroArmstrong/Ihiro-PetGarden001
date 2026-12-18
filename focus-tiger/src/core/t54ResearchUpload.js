@@ -27,6 +27,15 @@ const LAST_POST_FINGERPRINT_KEY = 'focus-tiger.t54-research-last-post.v1';
 
 /** @type {ReturnType<typeof setTimeout> | null} */
 let pendingTimer = null;
+let ingestInFlight = false;
+
+function defaultLocalStorage() {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * @param {Storage | null | undefined} storage
@@ -63,10 +72,13 @@ function fingerprintPayload(payload) {
  * @returns {Promise<{ ok: boolean, reason?: string, skipped?: boolean }>}
  */
 export async function flushT54ResearchIngest({
-  storage = globalThis.localStorage,
+  storage = defaultLocalStorage(),
   postJson = postCloudJson,
   getBaseUrl = getCloudApiBaseUrl
 } = {}) {
+  if (ingestInFlight) {
+    return { ok: false, reason: 'in_flight', skipped: true };
+  }
   if (!hasT54ResearchConsent(storage)) {
     return { ok: false, reason: 'not_consented', skipped: true };
   }
@@ -83,6 +95,7 @@ export async function flushT54ResearchIngest({
   } catch {
     /* ignore */
   }
+  ingestInFlight = true;
   try {
     await postJson(T54_RESEARCH_INGEST_PATH, {
       body: JSON.stringify(payload)
@@ -95,6 +108,8 @@ export async function flushT54ResearchIngest({
     return { ok: true };
   } catch {
     return { ok: false, reason: 'post_failed' };
+  } finally {
+    ingestInFlight = false;
   }
 }
 
@@ -106,7 +121,7 @@ export async function flushT54ResearchIngest({
  * @param {number} [opts.delayMs]
  */
 export function scheduleT54ResearchIngest({
-  storage = globalThis.localStorage,
+  storage = defaultLocalStorage(),
   delayMs = T54_RESEARCH_INGEST_DELAY_MS
 } = {}) {
   if (!hasT54ResearchConsent(storage)) return;
@@ -125,6 +140,7 @@ export function resetT54ResearchIngestScheduleForTests() {
     clearTimeout(pendingTimer);
     pendingTimer = null;
   }
+  ingestInFlight = false;
 }
 
 export { LAST_POST_FINGERPRINT_KEY, T54_RESEARCH_CONSENT_STORAGE_KEY };

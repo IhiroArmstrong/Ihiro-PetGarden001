@@ -298,6 +298,47 @@ function injectStyles() {
     body.ft-home-layout-v2 #ft-narrow-confide-btn {
       display: none !important;
     }
+    /* Phone band hides the right rail (Thought Drop row), and the narrow ActionBar
+       Confide ear sits under the v2 topbar, so phones get their own ear entry
+       (#ft-home-v2-phone-confide-entry) in the gap under the topbar, left side. */
+    #ft-home-v2-phone-confide-entry {
+      display: none;
+    }
+    body.ft-home-layout-v2.ft-home-v2-phone.ft-narrow-idle
+      #ft-home-v2-phone-confide-entry:not([hidden]) {
+      position: fixed;
+      left: max(12px, env(safe-area-inset-left, 0px));
+      top: calc(var(--ft-v2-topbar-height, 48px) + 4px);
+      z-index: ${Z.NARROW_STAGE};
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border-radius: 50%;
+      border: 1px solid rgba(139, 115, 85, 0.22);
+      background: rgba(255, 252, 245, 0.78);
+      box-shadow: 0 4px 14px rgba(44, 31, 20, 0.08);
+      cursor: pointer;
+      pointer-events: auto;
+    }
+    body.ft-home-layout-v2.ft-home-v2-phone.ft-narrow-idle
+      #ft-home-v2-phone-confide-entry:focus-visible {
+      outline: 2px solid rgba(92, 122, 108, 0.55);
+      outline-offset: 2px;
+    }
+    #ft-home-v2-phone-confide-entry img {
+      display: block;
+      width: 30px;
+      height: 30px;
+      object-fit: contain;
+      pointer-events: none;
+      opacity: 0.8;
+    }
+    body:has(#confide-to-yin-card.is-visible) #ft-home-v2-phone-confide-entry {
+      display: none !important;
+    }
     body.ft-home-layout-v2 #help-center-backdrop {
       background: transparent !important;
       backdrop-filter: none !important;
@@ -550,6 +591,89 @@ function removeRegions() {
   }
 }
 
+export const HOME_V2_PHONE_CONFIDE_ENTRY_ID = 'ft-home-v2-phone-confide-entry';
+
+let phoneConfideObserver = null;
+let phoneConfideLocaleUnsub = null;
+
+/**
+ * Phone home v2 has no right-rail Thought Drop, and the narrow ActionBar Confide
+ * ear is hidden on Web product path by the ear mount gate and covered by the v2
+ * topbar. Mount a phone-only ear entry that opens Thought Drop through the same
+ * right-rail path (fromHomeV2RightRail). Visibility is CSS-scoped to
+ * ft-home-v2-phone + ft-narrow-idle.
+ * @param {boolean} enabled
+ * @returns {void}
+ */
+function syncHomeV2PhoneConfideEntry(enabled) {
+  if (typeof document === 'undefined' || !document.body) return;
+  let btn = document.getElementById(HOME_V2_PHONE_CONFIDE_ENTRY_ID);
+  if (!enabled) {
+    btn?.remove();
+    phoneConfideObserver?.disconnect?.();
+    phoneConfideObserver = null;
+    return;
+  }
+  if (!btn) {
+    if (
+      typeof document.createElement !== 'function' ||
+      typeof document.body.appendChild !== 'function'
+    ) {
+      return;
+    }
+    btn = document.createElement('button');
+    if (!btn || typeof btn.addEventListener !== 'function') return;
+    btn.type = 'button';
+    btn.id = HOME_V2_PHONE_CONFIDE_ENTRY_ID;
+    btn.dataset.testid = HOME_V2_PHONE_CONFIDE_ENTRY_ID;
+    btn.setAttribute('aria-haspopup', 'dialog');
+    btn.setAttribute('aria-controls', 'confide-to-yin-card');
+    const img = document.createElement('img');
+    img.src = '/icons/icon-confide-to-yin.png';
+    img.alt = '';
+    img.width = 30;
+    img.height = 30;
+    img.draggable = false;
+    img.decoding = 'async';
+    btn.appendChild(img);
+    btn.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const confideUi =
+        typeof globalThis !== 'undefined' ? globalThis.__confideToYin : null;
+      if (confideUi && typeof confideUi.open === 'function') {
+        confideUi.open({ fromHomeV2RightRail: true });
+      }
+    });
+    document.body.appendChild(btn);
+  }
+  const refresh = () => {
+    const row = document.getElementById('ft-home-v2-skeleton-right-thought-drop');
+    btn.hidden = Boolean(row && row.hidden);
+    const label = t('HOME_V2_RIGHT_THOUGHT_DROP');
+    btn.setAttribute('aria-label', label);
+  };
+  refresh();
+  if (!phoneConfideObserver && typeof MutationObserver === 'function') {
+    phoneConfideObserver = new MutationObserver(() => {
+      if (document.getElementById(HOME_V2_PHONE_CONFIDE_ENTRY_ID)) refresh();
+    });
+    phoneConfideObserver.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['hidden']
+    });
+  }
+  if (!phoneConfideLocaleUnsub) {
+    phoneConfideLocaleUnsub = onLocaleChange(() => {
+      if (document.getElementById(HOME_V2_PHONE_CONFIDE_ENTRY_ID)) {
+        syncHomeV2PhoneConfideEntry(isHomeLayoutV2Enabled());
+      }
+    });
+  }
+}
+
 /**
  * @param {{ search?: string, storage?: Storage | null, widthPx?: number }} [options]
  * @returns {{ enabled: boolean, band: 'phone' | 'tablet' | 'desktop' }}
@@ -636,6 +760,7 @@ export function applyHomeLayoutV2Chrome(options = {}) {
   else if (typeof document !== 'undefined') {
     document.getElementById('ft-home-v2-responsive-zindex-r41-styles')?.remove();
   }
+  if (typeof document !== 'undefined') syncHomeV2PhoneConfideEntry(enabled);
 
   return { enabled, band };
 }

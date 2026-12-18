@@ -74,6 +74,24 @@ export function markMembershipFromPayment(
 }
 
 /**
+ * Whether the confirmed subscription patch is readable back from storage.
+ * A lifetime holder stays unlocked even if the subscription patch did not land.
+ * @param {Storage | null | undefined} storage
+ * @param {import('./entitlement/entitlementState.js').EntitlementCache} patched
+ * @param {() => Date} now
+ */
+function membershipPaymentPersisted(storage, patched, now = () => new Date()) {
+  if (!storage) return false;
+  try {
+    const state = getEntitlementState({ storage, now });
+    if (state.lifetimeActive === true) return true;
+    return state.subscription.periodEndsAt === patched.subscription.periodEndsAt;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * After Checkout return: read `membership_session` query, confirm with server,
  * then patch entitlement. Never unlock from the query alone.
  *
@@ -157,8 +175,18 @@ export async function confirmMembershipReturnQuery({
         : MEMBERSHIP_PLAN_ID;
 
     if (active && periodEndsAt) {
-      markMembershipFromPayment(storage, { periodEndsAt, planId, now });
+      const patched = markMembershipFromPayment(storage, {
+        periodEndsAt,
+        planId,
+        now
+      });
       persistMembershipDeviceCredentialFromBody(storage, body);
+      if (!membershipPaymentPersisted(storage, patched, now)) {
+        // Quota / private mode: the entitlement cache did not land, so the
+        // membership is not actually unlocked locally. Report failure instead
+        // of a false success (thanks sprite / clearing the pending marker).
+        return { consumed: true, unlocked: false, outcome: 'failed' };
+      }
       return { consumed: true, unlocked: true, outcome: 'success' };
     }
     return { consumed: true, unlocked: false, outcome: 'failed' };
