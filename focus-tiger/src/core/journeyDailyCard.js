@@ -10,6 +10,9 @@
 
 import { downloadCanvasPng, readDailyZenQuotePoolV2 } from './dailyZenQuote.js';
 
+/** Upper bound for still image loading; stalled loads export without art. */
+export const IMAGE_LOAD_TIMEOUT_MS = 8000;
+
 export const JOURNEY_DAILY_CARD_STILL =
   '/ui/tiger-badge-silver-gold-rim-sparkle.png';
 
@@ -111,7 +114,7 @@ export function paintJourneyDailyCard(ctx, card) {
   const minutesLabel =
     typeof card.minutesLabel === 'string' && card.minutesLabel.trim()
       ? card.minutesLabel
-      : `${Number(card.minutes) || 0} min`;
+      : `${Number.isFinite(Number(card.minutes)) ? Number(card.minutes) : 0} min`;
   ctx.fillText(minutesLabel, cx, textTop + 58);
   ctx.font = '400 28px "Iowan Old Style", Palatino, serif';
   const quote = String(card.quote || '');
@@ -152,14 +155,29 @@ export function paintJourneyDailyCard(ctx, card) {
 export function loadDailyCardStill(src) {
   if (typeof Image === 'undefined') return Promise.resolve(null);
   return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
-    img.src = src;
+    let settled = false;
+    let timer = null;
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      if (timer != null) clearTimeout(timer);
+      resolve(value);
+    };
+    // A stalled request may fire neither load nor error; never hang the export.
+    timer = setTimeout(() => finish(null), IMAGE_LOAD_TIMEOUT_MS);
+    try {
+      const img = new Image();
+      img.onload = () => finish(img);
+      img.onerror = () => finish(null);
+      img.src = src;
+    } catch {
+      finish(null);
+    }
   });
 }
 
-export async function saveJourneyDailyCard(opts) {
+export async function saveJourneyDailyCard(opts = {}) {
+  opts = opts || {};
   const createCanvas =
     opts.createCanvas ||
     (typeof document !== 'undefined'
@@ -171,10 +189,15 @@ export async function saveJourneyDailyCard(opts) {
   canvas.height = 960;
   const ctx = canvas.getContext('2d');
   if (!ctx) return false;
-  paintJourneyDailyCard(ctx, opts);
-  const filename = journeyDailyCardFilename(opts);
-  const download = opts.download || downloadCanvasPng;
-  return download(canvas, filename);
+  try {
+    paintJourneyDailyCard(ctx, opts);
+    const filename = journeyDailyCardFilename(opts);
+    const download = opts.download || downloadCanvasPng;
+    return await download(canvas, filename);
+  } catch {
+    // Tainted canvas / export failure: report failure so the button resets.
+    return false;
+  }
 }
 
 /**
