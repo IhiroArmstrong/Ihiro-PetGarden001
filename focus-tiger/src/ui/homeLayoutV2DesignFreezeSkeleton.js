@@ -220,8 +220,12 @@ function injectDesignFreezeStyles() {
       overflow-x: hidden;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
-      /* TD-03 SC-09: keep the goals "Add" button (追加) fully visible at the
-         bottom of the Where scroll viewport when JA copy wraps taller. */
+      padding-bottom: 6px;
+    }
+    /* TD-03 SC-09: keep the goals "Add" button (追加) fully visible at the
+       bottom of the Where scroll viewport when JA copy wraps taller.
+       Separate override so the base (narrow/tablet) rule above stays unchanged. */
+    body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_SKELETON_LEFT_WHERE_ID} .ft-home-v2-design-card__body.ft-home-v2-design-card__body {
       padding-bottom: 14px;
       scroll-padding-bottom: 14px;
     }
