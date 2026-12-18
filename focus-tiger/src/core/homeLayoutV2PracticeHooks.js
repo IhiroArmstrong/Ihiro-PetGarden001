@@ -99,8 +99,16 @@ export function createHomeLayoutV2MicroRitualHandler(deps) {
   };
 }
 
+function safeDefaultLocalStorage() {
+  try {
+    return typeof globalThis !== 'undefined' ? globalThis.localStorage ?? null : null;
+  } catch {
+    return null;
+  }
+}
+
 export function recordLastHomePracticeFromDefaultStorage(kind) {
-  const storage = typeof localStorage !== 'undefined' ? localStorage : null;
+  const storage = safeDefaultLocalStorage();
   if (kind === 'five-moments') return recordLastHomePracticeOnFiveMoments(storage);
   if (kind === 'ground-exercise') return recordLastHomePracticeOnGroundSelect(storage);
 }

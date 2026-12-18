@@ -17,6 +17,9 @@ import {
   wrapCanvasText
 } from './dailyZenQuote.js';
 
+/** Upper bound for piece image loading; stalled loads export without art. */
+export const IMAGE_LOAD_TIMEOUT_MS = 8000;
+
 export const COLLECTION_PIECE_CARD = Object.freeze({
   width: 1080,
   height: 1350,
@@ -46,7 +49,10 @@ export function collectionPieceAcquiredOn(acquiredOn) {
  */
 export function collectionPieceCardLines(input = {}) {
   const read = input.t || translate;
-  const minutes = Math.max(0, Math.floor(Number(input.lifetimeMinutes) || 0));
+  const rawMinutes = Number(input.lifetimeMinutes);
+  const minutes = Number.isFinite(rawMinutes)
+    ? Math.max(0, Math.floor(rawMinutes))
+    : 0;
   const day = collectionPieceAcquiredOn(input.acquiredOn);
   const n = String(minutes);
   return {
@@ -117,10 +123,24 @@ export function loadCollectionPieceImage(src, deps = {}) {
     (typeof globalThis !== 'undefined' ? globalThis.Image : null);
   if (!src || !ImageCtor) return Promise.resolve(null);
   return new Promise((resolve) => {
-    const img = new ImageCtor();
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
-    img.src = src;
+    let settled = false;
+    let timer = null;
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      if (timer != null) clearTimeout(timer);
+      resolve(value);
+    };
+    // A stalled request may fire neither load nor error; never hang the export.
+    timer = setTimeout(() => finish(null), IMAGE_LOAD_TIMEOUT_MS);
+    try {
+      const img = new ImageCtor();
+      img.onload = () => finish(img);
+      img.onerror = () => finish(null);
+      img.src = src;
+    } catch {
+      finish(null);
+    }
   });
 }
 
@@ -157,16 +177,25 @@ export async function saveCollectionPieceCard(opts = {}) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return false;
   const lines = collectionPieceCardLines(opts);
-  let image = opts.image || null;
-  if (!image && opts.thumbSrc) {
-    image = await loadCollectionPieceImage(opts.thumbSrc, opts);
+  try {
+    let image = opts.image || null;
+    if (!image && opts.thumbSrc) {
+      try {
+        image = await loadCollectionPieceImage(opts.thumbSrc, opts);
+      } catch {
+        image = null;
+      }
+    }
+    paintCollectionPieceCard(ctx, {
+      ...lines,
+      footer: resolveBrandYinWaySeal({ t: opts.t || translate }),
+      image
+    });
+    const filename = `focus-tiger-collection-piece-${skuId}.png`;
+    const download = opts.download || downloadCanvasPng;
+    return await download(canvas, filename, opts);
+  } catch {
+    // Tainted canvas / export failure: report failure so the button resets.
+    return false;
   }
-  paintCollectionPieceCard(ctx, {
-    ...lines,
-    footer: resolveBrandYinWaySeal({ t: opts.t || translate }),
-    image
-  });
-  const filename = `focus-tiger-collection-piece-${skuId}.png`;
-  const download = opts.download || downloadCanvasPng;
-  return download(canvas, filename, opts);
 }

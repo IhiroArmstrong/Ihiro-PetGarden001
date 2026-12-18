@@ -107,10 +107,38 @@ export function resolveCloudJsonTimeoutMs(deps = {}) {
  * @param {{ desktopShell?: ReturnType<typeof getDesktopShellBridge>, timeoutMs?: number }} [deps]
  */
 export async function postCloudJson(path, init = {}, deps = {}) {
-  return withCloudJsonTimeout(
-    postCloudJsonOnce(path, init, deps),
-    resolveCloudJsonTimeoutMs(deps)
-  );
+  const timeoutMs = resolveCloudJsonTimeoutMs(deps);
+  if (!(timeoutMs > 0)) {
+    return postCloudJsonOnce(path, init, deps);
+  }
+  const controller = typeof AbortController === 'function' ? new AbortController() : null;
+  let onExternalAbort = null;
+  if (controller && init?.signal) {
+    if (init.signal.aborted) {
+      controller.abort();
+    } else if (typeof init.signal.addEventListener === 'function') {
+      onExternalAbort = () => controller.abort();
+      init.signal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+  }
+  const requestInit = controller ? { ...init, signal: controller.signal } : init;
+  let timer = null;
+  try {
+    return await Promise.race([
+      postCloudJsonOnce(path, requestInit, deps),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          controller?.abort();
+          reject(attachCloudError(new Error('timeout'), 408));
+        }, timeoutMs);
+      })
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+    if (onExternalAbort && init?.signal && typeof init.signal.removeEventListener === 'function') {
+      init.signal.removeEventListener('abort', onExternalAbort);
+    }
+  }
 }
 
 /**
@@ -157,11 +185,11 @@ async function postCloudJsonOnce(path, init = {}, deps = {}) {
   }
   const res = await fetch(`${base}${path}`, {
     method: 'POST',
+    ...init,
     headers: {
       'content-type': 'application/json',
       ...(init.headers || {})
-    },
-    ...init
+    }
   });
   let body = null;
   try {

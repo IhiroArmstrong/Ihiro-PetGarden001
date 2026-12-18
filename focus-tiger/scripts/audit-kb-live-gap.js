@@ -124,7 +124,11 @@ export const KB_CANONICAL_LIVE_APPROVED_MAP = Object.freeze({
   'kb-live-account': Object.freeze(['KB-FUNC-0055']),
   'kb-live-email-journey-restore-panel': Object.freeze(['KB-FUNC-0055']),
   'kb-live-my-practices': Object.freeze(['KB-FUNC-0056']),
-  'kb-live-my-practices-panel': Object.freeze(['KB-FUNC-0056'])
+  'kb-live-my-practices-panel': Object.freeze(['KB-FUNC-0056']),
+  'kb-live-daily-noticing': Object.freeze(['KB-FUNC-0057']),
+  'kb-live-notifications': Object.freeze(['KB-FUNC-0058']),
+  'kb-live-menu-my-favorites': Object.freeze(['KB-FUNC-0059']),
+  'kb-live-inner-mirror': Object.freeze(['KB-FUNC-0060'])
 });
 
 /** Approved catalog rows with no dedicated live surface (behavior / platform / concept facts). */

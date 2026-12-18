@@ -60,3 +60,20 @@ test('normalizeYinMemoryEntry rejects crisis-shaped kind', () => {
     null
   );
 });
+
+test('normalizeYinMemoryEntry rejects safety_redirect sourceRoute even when kind is valid', () => {
+  assert.equal(
+    normalizeYinMemoryEntry({
+      id: 'safety-1',
+      kind: 'pattern',
+      summary: 'Mondays have often felt crowded for you.',
+      evidence: 'rule:pattern-monday-crowded;confide:turn:0',
+      confidence: 'high',
+      firstSeenAt: '2026-08-25T00:00:00.000Z',
+      lastSeenAt: '2026-08-25T00:00:00.000Z',
+      status: 'active',
+      sourceRoute: 'safety_redirect'
+    }),
+    null
+  );
+});

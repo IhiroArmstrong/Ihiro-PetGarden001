@@ -103,4 +103,27 @@ describe('systemMaintInboxSync', () => {
     assert.equal(items[0].id, 'b');
     assert.equal(items[1].id, 'a');
   });
+
+  it('survives localStorage SecurityError and nullish fetch responses', async () => {
+    const store = new InAppNotificationStore({ storage: new MemoryStorage() });
+    const service = new InAppNotificationService(store);
+    const prevDesc = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      get() {
+        throw new Error('SecurityError');
+      }
+    });
+    try {
+      const ok = await syncSystemMaintInbox(service, {
+        fetchFn: async () => null,
+        nowMs: 200,
+        cloudBaseUrl: 'https://cloud.test'
+      });
+      assert.equal(ok, false);
+    } finally {
+      if (prevDesc) Object.defineProperty(globalThis, 'localStorage', prevDesc);
+      else delete globalThis.localStorage;
+    }
+  });
 });

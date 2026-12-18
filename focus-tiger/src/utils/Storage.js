@@ -16,10 +16,18 @@ export function getStorage(key, fallback) {
   }
 }
 
+/**
+ * @param {string} key
+ * @param {unknown} value
+ * @returns {boolean} whether the write reached storage
+ */
 export function setStorage(key, value) {
   try {
-    globalThis.localStorage?.setItem(key, JSON.stringify(value));
+    if (!globalThis.localStorage) return false;
+    globalThis.localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch {
-    // 持久化不可用时放弃写入，调用方不依赖写入成功。
+    // 持久化不可用时放弃写入；返回 false 让调用方能区分失败（若需要）。
+    return false;
   }
 }

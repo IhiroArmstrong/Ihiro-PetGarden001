@@ -6,6 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  SpriteSequencePlayer,
   advanceSpriteFrame,
   resolveCapCutCrossFadeGate,
   shouldHideOverlayOnFinish,
@@ -481,4 +482,147 @@ test('teaDrinking, bookReading, parrotEarVisit, earWiggleHeadTouch, riseStretchC
   assert.equal(SPRITE_SEQUENCES.blinkBreathe.loop, true);
   assert.equal(SPRITE_SEQUENCES.blinkBreathe.loopMode, 'pingpong');
   assert.equal(SPRITE_SEQUENCES.blinkBreathe.frameHolds?.[13], 250);
+});
+
+test('SpriteSequencePlayer sanitizes non-positive/non-finite fps, negative frameHolds, and Infinity crossFadeMs', () => {
+  const prevDocument = globalThis.document;
+  const prevRaf = globalThis.requestAnimationFrame;
+  const prevCancel = globalThis.cancelAnimationFrame;
+  const prevRO = globalThis.ResizeObserver;
+
+  const makeEl = () => ({
+    id: '',
+    className: '',
+    alt: '',
+    decoding: '',
+    draggable: false,
+    style: {},
+    clientWidth: 400,
+    clientHeight: 400,
+    offsetWidth: 400,
+    _attrs: {},
+    set src(v) { this._attrs.src = v; },
+    get src() { return this._attrs.src || ''; },
+    getAttribute(k) { return this._attrs[k] ?? null; },
+    removeAttribute(k) { delete this._attrs[k]; },
+    appendChild() {},
+    remove() {}
+  });
+  let disconnected = 0;
+  globalThis.ResizeObserver = class {
+    observe() {}
+    disconnect() { disconnected += 1; }
+  };
+  globalThis.document = { createElement: () => makeEl() };
+  globalThis.requestAnimationFrame = () => 1;
+  globalThis.cancelAnimationFrame = () => {};
+
+  try {
+    const manifest = {
+      testSeq: { animation: 'idle-breathing', frameCount: 3, fps: 10, loop: true }
+    };
+    const player = new SpriteSequencePlayer({ container: makeEl(), manifest });
+
+    // Non-positive / non-finite fps must fall back to finite positive fps
+    for (const badFps of [0, -12, Infinity, -Infinity, NaN]) {
+      player.play('testSeq', { fps: badFps, frameHolds: { 1: -5000 } });
+      assert.ok(Number.isFinite(player._fps) && player._fps > 0, `fps=${badFps}`);
+      const dur = player._frameDurationMs(0);
+      assert.ok(Number.isFinite(dur) && dur > 0, `dur for fps=${badFps}`);
+    }
+
+    // Infinity crossFadeMs must not trigger cross-fade
+    assert.deepEqual(
+      resolveCapCutCrossFadeGate({
+        crossFadeMs: Infinity,
+        hasPreviousSrc: true,
+        overlayHidden: false
+      }),
+      { shouldRevealOverlay: false, shouldCrossFade: false }
+    );
+
+    // dispose() must disconnect ResizeObserver
+    player.dispose();
+    assert.equal(disconnected, 1);
+  } finally {
+    globalThis.document = prevDocument;
+    globalThis.requestAnimationFrame = prevRaf;
+    globalThis.cancelAnimationFrame = prevCancel;
+    globalThis.ResizeObserver = prevRO;
+  }
+});
+
+test('SpriteSequencePlayer stale decode() does not launch ghost crossFade after stop and replay of same sequence', async () => {
+  const prevDocument = globalThis.document;
+  const prevRaf = globalThis.requestAnimationFrame;
+  const prevCancel = globalThis.cancelAnimationFrame;
+  const prevRO = globalThis.ResizeObserver;
+
+  let resolveFirstDecode;
+  let decodeCall = 0;
+  const makeEl = () => ({
+    id: '',
+    className: '',
+    alt: '',
+    decoding: '',
+    draggable: false,
+    style: {},
+    clientWidth: 400,
+    clientHeight: 400,
+    offsetWidth: 400,
+    _attrs: {},
+    set src(v) { this._attrs.src = v; },
+    get src() { return this._attrs.src || ''; },
+    getAttribute(k) { return this._attrs[k] ?? null; },
+    removeAttribute(k) { delete this._attrs[k]; },
+    appendChild() {},
+    remove() {},
+    decode() {
+      decodeCall += 1;
+      if (decodeCall === 1) {
+        return new Promise((r) => { resolveFirstDecode = r; });
+      }
+      return Promise.resolve();
+    }
+  });
+  globalThis.ResizeObserver = undefined;
+  globalThis.document = { createElement: () => makeEl() };
+  let crossFadeRafCount = 0;
+  let nextId = 1;
+  globalThis.requestAnimationFrame = () => {
+    crossFadeRafCount += 1;
+    return nextId++;
+  };
+  globalThis.cancelAnimationFrame = () => {};
+
+  try {
+    const manifest = {
+      sameSeq: { animation: 'idle-breathing', frameCount: 3, fps: 10, loop: true }
+    };
+    const player = new SpriteSequencePlayer({ container: makeEl(), manifest });
+    // Seed a previous src so crossFade activates
+    player.play('sameSeq', { crossFadeMs: 0 });
+    // Start a freeze-until-crossfade play (waits on decode())
+    player.play('sameSeq', { crossFadeMs: 500, freezeUntilCrossFadeEnds: true });
+    // Interrupt and replay the SAME sequence without crossFade
+    player.stop();
+    player.play('sameSeq', { crossFadeMs: 0 });
+    const rafCountBeforeStaleDecode = crossFadeRafCount;
+
+    // Now the stale decode from the first crossFade settles
+    resolveFirstDecode();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    assert.equal(
+      crossFadeRafCount,
+      rafCountBeforeStaleDecode,
+      'stale decode must not trigger _startCrossFade on the new playback'
+    );
+  } finally {
+    globalThis.document = prevDocument;
+    globalThis.requestAnimationFrame = prevRaf;
+    globalThis.cancelAnimationFrame = prevCancel;
+    globalThis.ResizeObserver = prevRO;
+  }
 });

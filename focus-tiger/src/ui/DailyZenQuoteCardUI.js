@@ -32,6 +32,15 @@ import {
 } from './overlayBackdrop.js';
 import { Z } from './zIndexLayers.js';
 
+/** Read the page localStorage without throwing when storage access is blocked. */
+function readDefaultLocalStorage() {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage ?? null : null;
+  } catch {
+    return null;
+  }
+}
+
 const STYLE_ID = 'daily-zen-quote-card-styles-v2';
 const FADE_MS = OVERLAY_BACKDROP_FADE_MS;
 
@@ -49,7 +58,7 @@ export class DailyZenQuoteCardUI {
     this.handlers = handlers;
     this._storage =
       handlers.storage ??
-      (typeof localStorage !== 'undefined' ? localStorage : null);
+      readDefaultLocalStorage();
     this._open = false;
     this._saving = false;
     /** @type {{ dateKey: string, key: string, text: string, locale: string } | null} */

@@ -31,8 +31,30 @@ export const FOCUS_TIGER_PRO_PRICE_DISPLAY = '12.99';
  * @param {unknown} raw
  * @returns {{ active: boolean, itemId: string | null, unlockedAt: string | null, via: string | null }}
  */
+function getSafeLocalStorage() {
+  try {
+    return typeof globalThis !== 'undefined'
+      ? globalThis.localStorage ?? null
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function safeIsoNow(now) {
+  try {
+    const dt = typeof now === 'function' ? now() : new Date();
+    if (dt instanceof Date && !Number.isNaN(dt.getTime())) {
+      return dt.toISOString();
+    }
+  } catch {
+    // fallback
+  }
+  return new Date().toISOString();
+}
+
 export function normalizeCompanionEntitlementCache(raw) {
-  if (!raw || typeof raw !== 'object') {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return { active: false, itemId: null, unlockedAt: null, via: null };
   }
   const o = /** @type {Record<string, unknown>} */ (raw);
@@ -73,19 +95,25 @@ export function readCompanionEntitlementCache(storage) {
  */
 export function writeCompanionEntitlementCache(storage, patch, now = () => new Date()) {
   if (!storage) return readCompanionEntitlementCache(null);
+  const safePatch =
+    patch && typeof patch === 'object' && !Array.isArray(patch) ? patch : {};
   const prev = readCompanionEntitlementCache(storage);
   const next = normalizeCompanionEntitlementCache({
     ...prev,
-    ...patch,
+    ...safePatch,
     unlockedAt:
-      patch.active === true && !patch.unlockedAt
-        ? now().toISOString()
-        : patch.unlockedAt ?? prev.unlockedAt,
+      safePatch.active === true && !safePatch.unlockedAt
+        ? safeIsoNow(now)
+        : safePatch.unlockedAt ?? prev.unlockedAt,
     itemId:
-      patch.itemId ??
-      (patch.active === true ? COMPANION_ADDON_LIFETIME_ITEM_ID : prev.itemId)
+      safePatch.itemId ??
+      (safePatch.active === true ? COMPANION_ADDON_LIFETIME_ITEM_ID : prev.itemId)
   });
-  storage.setItem(COMPANION_ENTITLEMENT_STORAGE_KEY, JSON.stringify(next));
+  try {
+    storage.setItem(COMPANION_ENTITLEMENT_STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // ignore quota / private mode
+  }
   return next;
 }
 
@@ -116,7 +144,7 @@ export function isCompanionEntitledMockSearch(search = '') {
  * @returns {boolean}
  */
 export function isProSubscriptionActive({
-  storage = typeof globalThis !== 'undefined' ? globalThis.localStorage : null,
+  storage = getSafeLocalStorage(),
   now = () => new Date(),
   search = typeof location !== 'undefined' ? location.search : '',
   qaHarnessAllowed = isClientQaHarnessAllowed()
@@ -134,7 +162,7 @@ export function isProSubscriptionActive({
  * @param {Storage | null} [opts.storage]
  */
 export function isCompanionAddonActive({
-  storage = typeof globalThis !== 'undefined' ? globalThis.localStorage : null
+  storage = getSafeLocalStorage()
 } = {}) {
   const cache = readCompanionEntitlementCache(storage);
   return (
@@ -153,7 +181,7 @@ export function isCompanionAddonActive({
  * @returns {boolean}
  */
 export function isCompanionEntitled({
-  storage = typeof globalThis !== 'undefined' ? globalThis.localStorage : null,
+  storage = getSafeLocalStorage(),
   now = () => new Date(),
   search = typeof location !== 'undefined' ? location.search : '',
   qaHarnessAllowed = isClientQaHarnessAllowed()
@@ -173,7 +201,7 @@ export function isCompanionEntitled({
  * @returns {boolean}
  */
 export function isLifetimeActiveForAddonOffer({
-  storage = typeof globalThis !== 'undefined' ? globalThis.localStorage : null,
+  storage = getSafeLocalStorage(),
   now = () => new Date()
 } = {}) {
   return getEntitlementState({ storage, now }).lifetimeActive === true;

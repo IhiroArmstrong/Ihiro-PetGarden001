@@ -107,3 +107,42 @@ describe('growthJourneyDetail', () => {
     );
   });
 });
+
+describe('growthJourneyLifetimeText English plural', () => {
+  const en = Object.freeze({
+    GROWTH_JOURNEY_LIFETIME_MINUTES: '{minutes} minutes altogether',
+    GROWTH_JOURNEY_LIFETIME_MINUTES_ONE: '{minutes} minute altogether',
+    GROWTH_JOURNEY_LIFETIME_HOURS: '{hours} h {minutes} min altogether'
+  });
+  /** @param {string} key */
+  const translateEn = (key) => en[key] ?? key;
+
+  it('uses plural for 0 minutes', () => {
+    assert.equal(growthJourneyLifetimeText(0, translateEn), '0 minutes altogether');
+  });
+
+  it('uses singular for exactly 1 minute', () => {
+    assert.equal(growthJourneyLifetimeText(1, translateEn), '1 minute altogether');
+  });
+
+  it('uses plural for 2 minutes', () => {
+    assert.equal(growthJourneyLifetimeText(2, translateEn), '2 minutes altogether');
+  });
+
+  it('uses plural for 15 minutes', () => {
+    assert.equal(growthJourneyLifetimeText(15, translateEn), '15 minutes altogether');
+  });
+
+  it('keeps the hours line from 60 minutes on', () => {
+    assert.equal(growthJourneyLifetimeText(61, translateEn), '1 h 1 min altogether');
+  });
+
+  it('model lifetimeText is singular at 1 minute', () => {
+    const model = growthJourneyDetailModel({
+      eligibleMinutes: 1,
+      lifetimeMinutes: 1,
+      translate: translateEn
+    });
+    assert.equal(model.lifetimeText, '1 minute altogether');
+  });
+});

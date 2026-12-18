@@ -256,26 +256,96 @@ export function lightPoolIsCelebrateSafe(pool) {
   );
 }
 
+/** @returns {Storage | null} */
+function defaultStorage() {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Values whose write failed (quota / blocked storage), per storage object and
+ * key. raw = stored string at failure time, so an external change drops it.
+ * @type {WeakMap<object, Map<string, { raw: string | null, payload: string }>>}
+ */
+const pendingWrites = new WeakMap();
+
+function safeRaw(storage, key) {
+  try {
+    return storage.getItem(key);
+  } catch {
+    return undefined;
+  }
+}
+
+/** @returns {string | null | undefined} pending payload, or undefined if none */
+function pendingPayload(storage, key) {
+  if (!storage || typeof storage !== 'object') return undefined;
+  const byKey = pendingWrites.get(storage);
+  const entry = byKey?.get(key);
+  if (!entry) return undefined;
+  const raw = safeRaw(storage, key);
+  if (raw === undefined || raw === entry.raw) return entry.payload;
+  byKey.delete(key);
+  return undefined;
+}
+
+function writeTracked(storage, key, payload) {
+  if (!storage) return;
+  const canTrack = typeof storage === 'object';
+  try {
+    storage.setItem(key, payload);
+    // Silent no-op writes do not throw; confirm by reading back.
+    if (safeRaw(storage, key) === payload) {
+      if (canTrack) pendingWrites.get(storage)?.delete(key);
+      return;
+    }
+  } catch {
+    // keep unpersisted value in memory below
+  }
+  if (!canTrack) return;
+  let byKey = pendingWrites.get(storage);
+  if (!byKey) {
+    byKey = new Map();
+    pendingWrites.set(storage, byKey);
+  }
+  const raw = safeRaw(storage, key);
+  byKey.set(key, { raw: raw === undefined ? null : raw, payload });
+}
+
 /**
  * @param {Storage | null | undefined} storage
  * @returns {Record<string, number>}
  */
 export function readCooldownMap(storage) {
   if (!storage) return {};
+  const pending = pendingPayload(storage, SCENE_ANIM_COOLDOWN_STORAGE_KEY);
+  if (pending !== undefined) {
+    try {
+      return cooldownMapFromParsed(JSON.parse(pending));
+    } catch {
+      return {};
+    }
+  }
   try {
     const raw = storage.getItem(SCENE_ANIM_COOLDOWN_STORAGE_KEY);
     if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return {};
-    /** @type {Record<string, number>} */
-    const out = {};
-    for (const [k, v] of Object.entries(parsed)) {
-      if (typeof v === 'number' && Number.isFinite(v)) out[k] = v;
-    }
-    return out;
+    return cooldownMapFromParsed(JSON.parse(raw));
   } catch {
     return {};
   }
+}
+
+function cooldownMapFromParsed(parsed) {
+  if (!parsed || typeof parsed !== 'object') return {};
+  /** @type {Record<string, number>} */
+  const out = {};
+  for (const [k, v] of Object.entries(parsed)) {
+    if (typeof v === 'number' && Number.isFinite(v)) out[k] = v;
+  }
+  return out;
 }
 
 /**
@@ -284,11 +354,13 @@ export function readCooldownMap(storage) {
  */
 export function writeCooldownMap(storage, map) {
   if (!storage) return;
+  let payload;
   try {
-    storage.setItem(SCENE_ANIM_COOLDOWN_STORAGE_KEY, JSON.stringify(map));
+    payload = JSON.stringify(map);
   } catch {
-    // ignore
+    return;
   }
+  writeTracked(storage, SCENE_ANIM_COOLDOWN_STORAGE_KEY, payload);
 }
 
 /**
@@ -350,6 +422,14 @@ export function normalizeDailySceneAnimState(raw, todayKey) {
 export function readDailySceneAnimState(storage, now = () => new Date()) {
   const todayKey = getLocalDateKey(now());
   if (!storage) return { dateKey: todayKey, welcome: false };
+  const pending = pendingPayload(storage, SCENE_ANIM_DAILY_STORAGE_KEY);
+  if (pending !== undefined) {
+    try {
+      return normalizeDailySceneAnimState(JSON.parse(pending), todayKey);
+    } catch {
+      return { dateKey: todayKey, welcome: false };
+    }
+  }
   try {
     const raw = storage.getItem(SCENE_ANIM_DAILY_STORAGE_KEY);
     if (!raw) return { dateKey: todayKey, welcome: false };
@@ -365,11 +445,13 @@ export function readDailySceneAnimState(storage, now = () => new Date()) {
  */
 export function writeDailySceneAnimState(storage, state) {
   if (!storage) return;
+  let payload;
   try {
-    storage.setItem(SCENE_ANIM_DAILY_STORAGE_KEY, JSON.stringify(state));
+    payload = JSON.stringify(state);
   } catch {
-    // ignore
+    return;
   }
+  writeTracked(storage, SCENE_ANIM_DAILY_STORAGE_KEY, payload);
 }
 
 /**
@@ -394,7 +476,7 @@ export function resolveSceneAnimation({
   locale,
   durationMinutes,
   wokeFromDormant = false,
-  storage = globalThis.localStorage,
+  storage = defaultStorage(),
   now = () => new Date(),
   random = Math.random
 }) {

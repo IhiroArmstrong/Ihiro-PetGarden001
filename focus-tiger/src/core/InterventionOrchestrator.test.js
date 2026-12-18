@@ -233,4 +233,34 @@ describe('InterventionOrchestrator', () => {
       'sb-03'
     );
   });
+  it('does not disable cooldown when cooldownMs is null or non-numeric', () => {
+    const denied = decideAwakenInvite({
+      ...STAY,
+      kind: 'away',
+      displayEligible: true,
+      refocusSlotConsumed: true,
+      lastActiveAt: STAY.now - 60_000,
+      cooldownMs: null
+    });
+    assert.equal(denied.show, false);
+    assert.equal(denied.reason, 'cooldown');
+  });
+
+  it('recovers from wall-clock regression instead of locking out cooldown and hour-cap', () => {
+    let now = 10_000_000;
+    const orch = new InterventionOrchestrator({ now: () => now });
+    orch.startSession(COMPANION_MODE_STAY);
+    orch.noteInviteShown();
+
+    // Wall clock jumps backwards by 2 hours
+    now -= 2 * 60 * 60 * 1000;
+    const decision = orch.decide({
+      focusing: true,
+      companionMode: COMPANION_MODE_STAY,
+      kind: 'away',
+      displayEligible: true,
+      refocusSlotConsumed: true
+    });
+    assert.equal(decision.show, true);
+  });
 });

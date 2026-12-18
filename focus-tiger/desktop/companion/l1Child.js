@@ -32,7 +32,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 function emit(obj) {
   return new Promise((resolve) => {
-    process.stdout.write(`${JSON.stringify(obj)}\n`, () => resolve());
+    if (stdoutBroken || process.stdout.destroyed) return resolve(); process.stdout.write(`${JSON.stringify(obj)}\n`, () => resolve());
   });
 }
 
@@ -564,3 +564,9 @@ main().catch(async (err) => {
   });
   process.exit(1);
 });
+
+// --- Lifecycle boundary guards (kept at EOF so docs/GENERATION_SURFACES.md line refs stay stable) ---
+var stdoutBroken = false; // var: hoisted, because main() emits before this EOF declaration is evaluated
+// Parent closed our stdout pipe: swallow EPIPE (else unhandled 'error' crash) and make emits no-ops.
+process.stdout.on('error', () => { stdoutBroken = true; });
+process.stdin.on('error', () => { /* ignore pipe errors; 'end'/'close' drives shutdown */ });

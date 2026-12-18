@@ -228,6 +228,25 @@ export class MindflowNebulaChromeUI {
     transform-origin: bottom right;
   }
 }
+body.ft-home-layout-v2.ft-home-v2-desktop .mindflow-nebula-chrome,
+body.ft-home-layout-v2.ft-home-v2-tablet .mindflow-nebula-chrome {
+  right: calc(
+    max(var(--ft-v2-pad, 16px), env(safe-area-inset-right, 0px)) +
+      var(--ft-v2-side, 232px) + 16px
+  );
+  bottom: calc(var(--ft-v2-bottom, 88px) + 168px);
+}
+body.ft-home-layout-v2.ft-home-v2-tablet .mindflow-nebula-chrome {
+  transform: scale(0.75);
+  transform-origin: bottom right;
+}
+body.ft-home-layout-v2.ft-home-v2-phone .mindflow-nebula-chrome {
+  right: 8px;
+  bottom: calc(256px + env(safe-area-inset-bottom, 0px));
+  transform: scale(0.72);
+  transform-origin: bottom right;
+  z-index: ${Z.FX};
+}
 `;
     document.head.appendChild(style);
   }

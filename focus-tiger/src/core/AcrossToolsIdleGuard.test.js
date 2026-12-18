@@ -116,3 +116,56 @@ test('AcrossToolsIdleGuard pointer activity resets the idle clock', () => {
     globalThis.clearInterval = originalClearInterval;
   }
 });
+
+test('AcrossToolsIdleGuard rejects invalid thresholdMs and recovers from clock regression', () => {
+  let now = 10_000;
+  let idleCount = 0;
+  const doc = { addEventListener() {}, removeEventListener() {} };
+  const win = { addEventListener() {}, removeEventListener() {} };
+
+  const originalSetInterval = globalThis.setInterval;
+  const originalClearInterval = globalThis.clearInterval;
+  let intervalFn = null;
+  globalThis.setInterval = (fn) => {
+    intervalFn = fn;
+    return 1;
+  };
+  globalThis.clearInterval = () => {
+    intervalFn = null;
+  };
+
+  try {
+    const nanGuard = new AcrossToolsIdleGuard({
+      thresholdMs: Number.NaN,
+      now: () => now,
+      documentRef: doc,
+      windowRef: win
+    });
+    nanGuard.start({ onIdle: () => idleCount++ });
+    now = 15_000;
+    intervalFn();
+    assert.equal(idleCount, 0, 'NaN thresholdMs must fall back to default, not fire immediately');
+    nanGuard.stop();
+
+    const clockGuard = new AcrossToolsIdleGuard({
+      thresholdMs: 1_000,
+      now: () => now,
+      documentRef: doc,
+      windowRef: win
+    });
+    now = 10_000;
+    clockGuard.start({ onIdle: () => idleCount++ });
+    // Wall clock jumps backwards by 5 seconds
+    now = 5_000;
+    intervalFn();
+    assert.equal(idleCount, 0);
+    // 1 second after the regressed clock should trigger idle instead of waiting 6 seconds
+    now = 6_000;
+    intervalFn();
+    assert.equal(idleCount, 1);
+    clockGuard.stop();
+  } finally {
+    globalThis.setInterval = originalSetInterval;
+    globalThis.clearInterval = originalClearInterval;
+  }
+});

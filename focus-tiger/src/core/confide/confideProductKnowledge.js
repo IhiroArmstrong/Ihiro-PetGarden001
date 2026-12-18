@@ -12,11 +12,15 @@
 import catalog from './productKnowledgeCatalog.json' with { type: 'json' };
 import {
   isYinRetrievableCatalogEntry,
+  listHelpCenterVisibleCatalogEntries,
   listYinRetrievableCatalogEntries
 } from './productKnowledgeCatalogGate.js';
 import { CONFIDE_ROUTE } from './confideRoutes.js';
 import { normalizeConfideIntentText } from './confideBoundaryRespect.js';
-import { confideObjectKeywordMatches } from './confideObjectNormalize.js';
+import {
+  confideObjectKeywordMatchesPrepared,
+  prepareConfideObjectHaystack
+} from './confideObjectNormalize.js';
 import { confideBrowserSafeEnv } from './confideSemanticRoutingConfig.js';
 import { shouldAnswerWithPracticeFacts } from './confidePracticeFacts.js';
 import { shouldAnswerWithPresenceFacts } from './confidePresenceFacts.js';
@@ -80,6 +84,14 @@ export function isConfideKbRetrievalEnabled(env) {
  */
 export function listRetrievableProductKnowledgeEntries() {
   return listYinRetrievableCatalogEntries(catalog);
+}
+
+/**
+ * Help Center ask-box only — indexes helpCenterVisible rows (includes help-only).
+ * @returns {readonly object[]}
+ */
+export function listHelpCenterVisibleProductKnowledgeEntries() {
+  return listHelpCenterVisibleCatalogEntries(catalog);
 }
 
 /**
@@ -194,29 +206,50 @@ export function mayTryConfideProductKnowledge({
 }
 
 /**
- * @param {string} haystack
- * @param {string} needle
- * @returns {boolean}
- */
-function keywordMatches(haystack, needle) {
-  return confideObjectKeywordMatches(haystack, needle);
-}
-
-/**
  * @param {string} text
  * @param {readonly { id: string, shortAnswerEn: string, keywords: string[] }[]} entries
  * @returns {{ id: string, score: number, shortAnswerEn: string }[]}
  */
 export function scoreProductKnowledgeEntries(text, entries = listRetrievableProductKnowledgeEntries()) {
   const raw = normalizeConfideIntentText(text);
-  if (!raw) return [];
+  if (!raw || !Array.isArray(entries)) return [];
+  const prepared = prepareConfideObjectHaystack(raw);
   /** @type {{ id: string, score: number, shortAnswerEn: string }[]} */
   const scored = [];
   for (const entry of entries) {
-    if (entry?.yinMayRetrieve === false) continue;
+    if (!entry || entry.yinMayRetrieve === false) continue;
     let score = 0;
     for (const kw of entry.keywords || []) {
-      if (keywordMatches(raw, kw)) score += 1;
+      if (confideObjectKeywordMatchesPrepared(prepared, kw)) score += 1;
+    }
+    if (score > 0) {
+      scored.push({ id: entry.id, score, shortAnswerEn: entry.shortAnswerEn });
+    }
+  }
+  scored.sort((a, b) => b.score - a.score);
+  return scored;
+}
+
+/**
+ * Keyword scoring for Help Center ask retrieval (not Confide).
+ * @param {string} text
+ * @param {readonly object[]} [entries]
+ * @returns {{ id: string, score: number, shortAnswerEn: string }[]}
+ */
+export function scoreHelpCenterVisibleEntries(
+  text,
+  entries = listHelpCenterVisibleProductKnowledgeEntries()
+) {
+  const raw = normalizeConfideIntentText(text);
+  if (!raw || !Array.isArray(entries)) return [];
+  const prepared = prepareConfideObjectHaystack(raw);
+  /** @type {{ id: string, score: number, shortAnswerEn: string }[]} */
+  const scored = [];
+  for (const entry of entries) {
+    if (!entry || entry.helpCenterVisible !== true) continue;
+    let score = 0;
+    for (const kw of entry.keywords || []) {
+      if (confideObjectKeywordMatchesPrepared(prepared, kw)) score += 1;
     }
     if (score > 0) {
       scored.push({ id: entry.id, score, shortAnswerEn: entry.shortAnswerEn });
@@ -247,7 +280,7 @@ function pickConceptKbOnFuncTie(text, top, runner) {
  * @returns {{ id: string, shortAnswerEn: string } | null}
  */
 export function pickProductKnowledgeHit(text, ranked) {
-  if (!ranked.length) return null;
+  if (!Array.isArray(ranked) || !ranked.length) return null;
   if (isBackupContentQuestion(text)) {
     const content = ranked.find((row) => row.id === 'KB-FUNC-0015');
     if (content && content.score >= 1) {

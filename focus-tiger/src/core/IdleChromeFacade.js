@@ -53,6 +53,7 @@ export class IdleChromeFacade {
     this.wide = options.wide;
 
     this._handlers = {};
+    this._destroyed = false;
     const mqFactory =
       options.matchMedia ??
       (typeof window !== 'undefined' && typeof window.matchMedia === 'function'
@@ -147,7 +148,7 @@ export class IdleChromeFacade {
    * @returns {void}
    */
   clearAllStageClasses() {
-    if (typeof document === 'undefined') return;
+    if (typeof document === 'undefined' || !document.body?.classList) return;
     document.body.classList.remove(
       NARROW_STAGE_CLASS.companion,
       NARROW_STAGE_CLASS.reminder,
@@ -170,8 +171,12 @@ export class IdleChromeFacade {
 
   /** @returns {void} */
   destroy() {
+    if (this._destroyed) return;
+    this._destroyed = true;
     this._mq?.removeEventListener?.('change', this._onMqChange);
     this._resizeTarget?.removeEventListener?.('resize', this._onResize);
+    this._mq = null;
+    this._resizeTarget = null;
     this.narrow.destroy?.();
     this.wide.destroy?.();
   }
@@ -183,6 +188,7 @@ export class IdleChromeFacade {
    * @returns {void}
    */
   _handleBreakpointChange() {
+    if (this._destroyed) return;
     const nowNarrow = this.isNarrow();
     if (nowNarrow === this._wasNarrow) return;
     this._wasNarrow = nowNarrow;

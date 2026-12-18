@@ -18,6 +18,15 @@ export const CONTEMPLATIVE_INQUIRY_SIDE_KEYS = Object.freeze([
 /**
  * @param {Storage | null | undefined} storage
  */
+function defaultStorage() {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage : null;
+  } catch {
+    // SecurityError when storage is disabled
+    return null;
+  }
+}
+
 function readStore(storage) {
   if (!storage || typeof storage.getItem !== 'function') {
     return { firewallSeen: false, disabled: false, visitCount: 0 };
@@ -50,9 +59,13 @@ function writeStore(storage, patch) {
     disabled: next.disabled === true,
     visitCount: Math.max(0, Math.floor(next.visitCount || 0))
   });
-  const prev = storage.getItem(CONTEMPLATIVE_INQUIRY_STORAGE_KEY);
-  if (prev === payload) return next;
-  storage.setItem(CONTEMPLATIVE_INQUIRY_STORAGE_KEY, payload);
+  try {
+    const prev = storage.getItem(CONTEMPLATIVE_INQUIRY_STORAGE_KEY);
+    if (prev === payload) return next;
+    storage.setItem(CONTEMPLATIVE_INQUIRY_STORAGE_KEY, payload);
+  } catch {
+    // quota / private mode: keep the in-memory result, never throw into click handlers
+  }
   return next;
 }
 
@@ -60,7 +73,7 @@ function writeStore(storage, patch) {
  * @param {Storage | null | undefined} [storage]
  */
 export function readContemplativeInquiryMemory(storage) {
-  return readStore(storage ?? (typeof localStorage !== 'undefined' ? localStorage : null));
+  return readStore(storage ?? defaultStorage());
 }
 
 /**
@@ -75,7 +88,7 @@ export function isContemplativeInquiryMenuVisible(storage) {
  */
 export function markContemplativeInquiryFirewallSeen(storage) {
   return writeStore(
-    storage ?? (typeof localStorage !== 'undefined' ? localStorage : null),
+    storage ?? defaultStorage(),
     { firewallSeen: true }
   );
 }
@@ -85,7 +98,7 @@ export function markContemplativeInquiryFirewallSeen(storage) {
  */
 export function disableContemplativeInquiryMenu(storage) {
   return writeStore(
-    storage ?? (typeof localStorage !== 'undefined' ? localStorage : null),
+    storage ?? defaultStorage(),
     { disabled: true, firewallSeen: true }
   );
 }
@@ -96,7 +109,7 @@ export function disableContemplativeInquiryMenu(storage) {
 export function incrementContemplativeInquiryVisit(storage) {
   const cur = readContemplativeInquiryMemory(storage);
   return writeStore(
-    storage ?? (typeof localStorage !== 'undefined' ? localStorage : null),
+    storage ?? defaultStorage(),
     { visitCount: cur.visitCount + 1, firewallSeen: true }
   );
 }

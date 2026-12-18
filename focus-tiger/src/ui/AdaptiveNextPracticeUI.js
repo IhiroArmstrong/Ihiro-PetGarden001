@@ -32,6 +32,15 @@ import {
   shouldSuggestLowerFocusDuration
 } from '../core/yinAdaptationStore.js';
 
+/** Read the page localStorage without throwing when storage access is blocked. */
+function readDefaultLocalStorage() {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage ?? null : null;
+  } catch {
+    return null;
+  }
+}
+
 const ROOT_ID = 'adaptive-next-practice';
 const STYLE_ID = 'adaptive-next-practice-styles-v1';
 const FADE_MS = 280;
@@ -92,7 +101,7 @@ export class AdaptiveNextPracticeUI {
   afterEndCheckIn(evt) {
     if (evt.phase !== 'end') return false;
     this.hide({ immediate: true });
-    const storage = typeof localStorage !== 'undefined' ? localStorage : null;
+    const storage = readDefaultLocalStorage();
     const state = readAdaptiveNextPracticeState();
     const shorter = shouldSuggestLowerFocusDuration(storage)
       ? resolveAdaptedFocusDurationHighlightMinutes(storage)

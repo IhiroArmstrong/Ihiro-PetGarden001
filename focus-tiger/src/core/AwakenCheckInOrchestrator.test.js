@@ -80,4 +80,32 @@ describe('AwakenCheckInOrchestrator', () => {
       }
     }
   });
+  it('mid check-in falls back to storage when midCountToday is NaN instead of bypassing daily cap', () => {
+    const prevStorage = globalThis.localStorage;
+    const todayTs = Date.now();
+    const rows = Array.from({ length: AWAKEN_CHECKIN_MID_DAILY_MAX }, (_, i) => ({
+      sessionId: 's-' + i,
+      ts: todayTs,
+      label: 'ease',
+      phase: 'mid'
+    }));
+    globalThis.localStorage = {
+      getItem: () => JSON.stringify(rows),
+      setItem: () => {}
+    };
+    try {
+      const res = decideAwakenMidCheckIn({
+        focusing: true,
+        inviteVisible: false,
+        checkInVisible: false,
+        yieldBusy: false,
+        mutationCandidate: true,
+        midCountToday: Number.NaN
+      });
+      assert.equal(res.show, false);
+      assert.equal(res.reason, 'daily-cap');
+    } finally {
+      globalThis.localStorage = prevStorage;
+    }
+  });
 });

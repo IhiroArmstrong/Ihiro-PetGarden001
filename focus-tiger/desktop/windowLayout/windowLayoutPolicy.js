@@ -218,7 +218,11 @@ export function loadWindowLayoutPrefs(userDataDir) {
  */
 export function saveWindowLayoutPrefs(userDataDir, prefs) {
   const next = normalizeWindowLayoutPrefs(prefs);
-  fs.mkdirSync(userDataDir, { recursive: true });
-  fs.writeFileSync(windowLayoutPrefsPath(userDataDir), `${JSON.stringify(next)}\n`);
-  return next;
+  try {
+    fs.mkdirSync(userDataDir, { recursive: true });
+    fs.writeFileSync(windowLayoutPrefsPath(userDataDir), `${JSON.stringify(next)}\n`);
+    return next;
+  } catch {
+    return loadWindowLayoutPrefs(userDataDir);
+  }
 }

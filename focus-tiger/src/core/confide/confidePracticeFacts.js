@@ -487,7 +487,18 @@ function fill(template, vars) {
  * @returns {{ count: number }}
  */
 export function summarizeIdleBadgeFacts(storage) {
-  const pack = syncAndReadIdleBadgePack(storage);
+  // An undefined storage falls through to a default parameter that reads
+  // globalThis.localStorage, which throws SecurityError when storage is blocked.
+  // Resolve it here safely; explicit null keeps meaning "no storage".
+  let resolvedStorage = storage;
+  if (storage === undefined) {
+    try {
+      resolvedStorage = globalThis.localStorage ?? null;
+    } catch {
+      resolvedStorage = null;
+    }
+  }
+  const pack = syncAndReadIdleBadgePack(resolvedStorage);
   const ids = Array.isArray(pack?.ids) ? pack.ids : [];
   return { count: ids.length };
 }

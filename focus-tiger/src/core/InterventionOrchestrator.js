@@ -45,7 +45,10 @@ export function decideAwakenInvite(input = {}) {
 
   let hourCount = Number(input.hourCount) || 0;
   const hourWindowStart = Number(input.hourWindowStart) || 0;
-  if (hourWindowStart > 0 && now - hourWindowStart >= AWAKEN_HOUR_MS) {
+  if (
+    hourWindowStart > 0 &&
+    (now < hourWindowStart || now - hourWindowStart >= AWAKEN_HOUR_MS)
+  ) {
     hourCount = 0;
   }
   if (hourCount >= AWAKEN_MAX_PER_HOUR) return deny('hour-cap');
@@ -53,10 +56,11 @@ export function decideAwakenInvite(input = {}) {
   if (input.inviteAdaptationPaused === true) return deny('adaptation-pause');
 
   const lastActiveAt = Number(input.lastActiveAt) || 0;
-  const cooldownMs = Number.isFinite(Number(input.cooldownMs))
-    ? Math.max(0, Number(input.cooldownMs))
-    : AWAKEN_COOLDOWN_MS;
-  if (lastActiveAt > 0 && now - lastActiveAt < cooldownMs) {
+  const cooldownMs =
+    typeof input.cooldownMs === 'number' && Number.isFinite(input.cooldownMs)
+      ? Math.max(0, input.cooldownMs)
+      : AWAKEN_COOLDOWN_MS;
+  if (lastActiveAt > 0 && now >= lastActiveAt && now - lastActiveAt < cooldownMs) {
     return deny('cooldown');
   }
 
@@ -116,7 +120,11 @@ export class InterventionOrchestrator {
   noteCooldownEvent() {
     const now = this.now();
     this.lastActiveAt = now;
-    if (this.hourWindowStart === 0 || now - this.hourWindowStart >= AWAKEN_HOUR_MS) {
+    if (
+      this.hourWindowStart === 0 ||
+      now < this.hourWindowStart ||
+      now - this.hourWindowStart >= AWAKEN_HOUR_MS
+    ) {
       this.hourWindowStart = now;
       this.hourCount = 0;
     }
@@ -134,7 +142,10 @@ export class InterventionOrchestrator {
     const now = this.now();
     let hourCount = this.hourCount;
     let hourWindowStart = this.hourWindowStart;
-    if (hourWindowStart > 0 && now - hourWindowStart >= AWAKEN_HOUR_MS) {
+    if (
+      hourWindowStart > 0 &&
+      (now < hourWindowStart || now - hourWindowStart >= AWAKEN_HOUR_MS)
+    ) {
       hourCount = 0;
       hourWindowStart = 0;
     }

@@ -15,6 +15,36 @@ const ROOT_ID = 'email-journey-sit-complete-prompt';
 const STYLE_ID = 'email-journey-sit-complete-prompt-styles-v1';
 const FADE_MS = 380;
 
+/**
+ * Wave 5-F: higher-priority cards the post-sit email prompt must not share the
+ * screen with (e.g. the Honesty bridge card "Welcome back. Yin is awake.").
+ * Panels that stay mounted while closed are filtered by isShownInDom.
+ */
+const COMPETING_SURFACE_IDS = Object.freeze([
+  'honesty-bridge-cta',
+  'honesty-check-in',
+  'arrival-practice',
+  'micro-ritual'
+]);
+const COMPETING_SURFACE_SELECTOR = [
+  ...COMPETING_SURFACE_IDS.map((id) => '#' + id),
+  '[aria-modal="true"]'
+].join(', ');
+
+/** @param {HTMLElement | null} el */
+function isShownInDom(el) {
+  if (!el || el.isConnected === false) return false;
+  for (let n = el; n && n.nodeType !== 9; n = n.parentElement) {
+    if (n.hidden === true) return false;
+    if (n.getAttribute?.('aria-hidden') === 'true') return false;
+    const style = n.style;
+    if (style && (style.display === 'none' || style.visibility === 'hidden')) {
+      return false;
+    }
+  }
+  return true;
+}
+
 export class EmailJourneySitCompletePromptUI {
   /**
    * @param {HTMLElement} container
@@ -32,6 +62,10 @@ export class EmailJourneySitCompletePromptUI {
     /** @type {ReturnType<typeof setTimeout> | null} */
     this._fadeTimer = null;
     this._visible = false;
+    /** Logically wanted but held back while a competing card is on screen. */
+    this._yielding = false;
+    /** @type {MutationObserver | null} */
+    this._yieldObserver = null;
     this._injectStyles();
     this._unsubLocale = onLocaleChange(() => {
       if (this._visible && this.root) this._refreshCopy();
@@ -47,7 +81,20 @@ export class EmailJourneySitCompletePromptUI {
   tryShow() {
     if (this._visible) this.hide({ immediate: true });
     if (!this.handlers.requestSlot()) return false;
+    this._visible = true;
+    this._startYieldWatch();
+    if (this._isCompetingShown()) {
+      // Competing card (Honesty bridge etc.) is up: hold the slot but stay
+      // unmounted; the observer mounts the prompt once that card is gone.
+      this._yielding = true;
+      return true;
+    }
+    this._mount();
+    return true;
+  }
 
+  _mount() {
+    this._yielding = false;
     const root = document.createElement('div');
     root.id = ROOT_ID;
     root.className = 'email-journey-sit-complete-prompt';
@@ -92,7 +139,6 @@ export class EmailJourneySitCompletePromptUI {
 
     this.container.appendChild(root);
     this.root = root;
-    this._visible = true;
     this._refreshCopy();
     root.getBoundingClientRect();
     root.classList.add('is-visible');
@@ -111,6 +157,7 @@ export class EmailJourneySitCompletePromptUI {
     this.root = null;
     const wasVisible = this._visible;
     this._visible = false;
+    this._yielding = false;
     if (wasVisible) this.handlers.releaseSlot?.();
     if (!root) return;
     if (opts.immediate) {
@@ -124,8 +171,64 @@ export class EmailJourneySitCompletePromptUI {
   }
 
   destroy() {
+    this._stopYieldWatch();
     this._unsubLocale?.();
     this.hide({ immediate: true });
+  }
+
+  /** @returns {boolean} */
+  _isCompetingShown() {
+    if (typeof document === 'undefined') return false;
+    if (typeof document.querySelectorAll === 'function') {
+      for (const el of document.querySelectorAll(COMPETING_SURFACE_SELECTOR)) {
+        if (el.id === ROOT_ID || el.closest?.('#' + ROOT_ID)) continue;
+        if (isShownInDom(el)) return true;
+      }
+      return false;
+    }
+    return COMPETING_SURFACE_IDS.some((id) =>
+      isShownInDom(document.getElementById?.(id))
+    );
+  }
+
+  _reconcileYield() {
+    if (!this._visible) return;
+    if (this._isCompetingShown()) {
+      if (this.root) {
+        // Shown first, competing card opened after: step aside without
+        // releasing the slot or recording a dismissal.
+        if (this._fadeTimer) {
+          clearTimeout(this._fadeTimer);
+          this._fadeTimer = null;
+        }
+        this.root.remove();
+        this.root = null;
+      }
+      this._yielding = true;
+      return;
+    }
+    if (this._yielding && !this.root) this._mount();
+  }
+
+  _startYieldWatch() {
+    if (this._yieldObserver) return;
+    if (typeof MutationObserver !== 'function' || typeof document === 'undefined') {
+      return;
+    }
+    const target = document.body || document.documentElement;
+    if (!target) return;
+    this._yieldObserver = new MutationObserver(() => this._reconcileYield());
+    this._yieldObserver.observe(target, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['hidden', 'style', 'aria-hidden', 'aria-modal', 'id']
+    });
+  }
+
+  _stopYieldWatch() {
+    this._yieldObserver?.disconnect();
+    this._yieldObserver = null;
   }
 
   _refreshCopy() {

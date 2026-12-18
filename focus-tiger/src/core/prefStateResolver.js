@@ -37,7 +37,7 @@ export const PREF_HABITUAL_MIN_COUNT = 3;
  * @returns {{ minutes: number, choice: 'accepted' | 'rejected', at: number } | null}
  */
 export function normalizeHabitualHighlightConsent(raw) {
-  if (!raw || typeof raw !== 'object') return null;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const minutes = normalizeFocusDurationMinutes(raw.minutes);
   const choice = raw.choice === 'accepted' || raw.choice === 'rejected' ? raw.choice : null;
   const at = Number(raw.at);
@@ -53,6 +53,7 @@ const MAX_STORED_PICKS = PREF_HABITUAL_WINDOW_SIZE;
  * @returns {Storage | null}
  */
 function resolveStore(storage) {
+  if (storage === null) return null;
   if (storage) return storage;
   try {
     return typeof localStorage !== 'undefined' ? localStorage : null;
@@ -73,10 +74,11 @@ function resolveStore(storage) {
  * }}
  */
 export function normalizePrefStateReadLedger(raw) {
+  const obj = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : null;
   const picks = [];
-  if (raw && typeof raw === 'object' && Array.isArray(raw.qualifyingManualPicks)) {
-    for (const row of raw.qualifyingManualPicks) {
-      if (!row || typeof row !== 'object') continue;
+  if (obj && Array.isArray(obj.qualifyingManualPicks)) {
+    for (const row of obj.qualifyingManualPicks) {
+      if (!row || typeof row !== 'object' || Array.isArray(row)) continue;
       const minutes = normalizeFocusDurationMinutes(row.minutes);
       const at = Number(row.at);
       if (!Number.isFinite(at)) continue;
@@ -84,15 +86,15 @@ export function normalizePrefStateReadLedger(raw) {
       picks.push({ minutes, at });
     }
   }
-  const accepted = Number(raw?.highlightAcceptedCount);
-  const rewritten = Number(raw?.highlightRewrittenCount);
-  const proposalAccepted = Number(raw?.habitualProposalAcceptedCount);
-  const proposalRejected = Number(raw?.habitualProposalRejectedCount);
+  const accepted = Number(obj?.highlightAcceptedCount);
+  const rewritten = Number(obj?.highlightRewrittenCount);
+  const proposalAccepted = Number(obj?.habitualProposalAcceptedCount);
+  const proposalRejected = Number(obj?.habitualProposalRejectedCount);
   return {
     qualifyingManualPicks: picks.slice(-MAX_STORED_PICKS),
     highlightAcceptedCount: Number.isFinite(accepted) && accepted > 0 ? accepted : 0,
     highlightRewrittenCount: Number.isFinite(rewritten) && rewritten > 0 ? rewritten : 0,
-    habitualHighlightConsent: normalizeHabitualHighlightConsent(raw?.habitualHighlightConsent),
+    habitualHighlightConsent: normalizeHabitualHighlightConsent(obj?.habitualHighlightConsent),
     habitualProposalAcceptedCount:
       Number.isFinite(proposalAccepted) && proposalAccepted > 0 ? proposalAccepted : 0,
     habitualProposalRejectedCount:
@@ -147,7 +149,10 @@ export function resolveHabitualFocusMinutesFromPicks(picks) {
   /** @type {Map<number, number>} */
   const counts = new Map();
   for (const row of window) {
-    const minutes = normalizeFocusDurationMinutes(row?.minutes);
+    if (!row || typeof row !== 'object' || row.minutes == null) continue;
+    const rawMin = Number(row.minutes);
+    if (!Number.isFinite(rawMin)) continue;
+    const minutes = normalizeFocusDurationMinutes(rawMin);
     counts.set(minutes, (counts.get(minutes) || 0) + 1);
   }
   let bestMinutes = null;
@@ -198,7 +203,11 @@ export function describeHabitualHighlightConsent(ledger, habitualFocusMinutes) {
     };
   }
   const picksAfter = (ledger.qualifyingManualPicks || []).filter(
-    (row) => Number(row.at) > consent.at
+    (row) =>
+      row &&
+      typeof row === 'object' &&
+      Number.isFinite(Number(row.at)) &&
+      Number(row.at) > consent.at
   );
   const reestablished = resolveHabitualFocusMinutesFromPicks(picksAfter);
   if (reestablished === habitualFocusMinutes) {
@@ -227,10 +236,11 @@ export function setHabitualHighlightConsent(choice, storage, at = Date.now()) {
   const model = resolvePrefStateReadModel(store);
   if (model.habitualFocusMinutes == null) return false;
   const ledger = readPrefStateReadLedger(store);
+  const consentAt = Number(at);
   ledger.habitualHighlightConsent = {
     minutes: model.habitualFocusMinutes,
     choice,
-    at: Number(at) || Date.now()
+    at: Number.isFinite(consentAt) ? consentAt : Date.now()
   };
   if (choice === 'accepted') ledger.habitualProposalAcceptedCount += 1;
   else ledger.habitualProposalRejectedCount += 1;
@@ -276,7 +286,7 @@ export function noteFocusDurationChipChosen({
     ledger.highlightRewrittenCount += 1;
     ledger.qualifyingManualPicks = [
       ...ledger.qualifyingManualPicks,
-      { minutes: chosen, at: Number(at) || Date.now() }
+      { minutes: chosen, at: Number.isFinite(Number(at)) ? Number(at) : Date.now() }
     ].slice(-MAX_STORED_PICKS);
   }
   writePrefStateReadLedger(ledger, store);

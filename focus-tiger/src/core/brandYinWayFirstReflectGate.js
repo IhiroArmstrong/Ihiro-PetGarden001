@@ -30,13 +30,36 @@ export function normalizeBrandYinWayFirstReflectState(raw) {
  * @param {Storage | null | undefined} storage
  * @returns {BrandYinWayFirstReflectState}
  */
+/**
+ * State whose last persist failed (quota / private mode / silent no-op), keyed by
+ * storage object. Reads serve it until storage holds the same `shown` value.
+ * @type {WeakMap<object, boolean>}
+ */
+const unsavedBrandYinWayFirstReflectShown = new WeakMap();
+
+function isKeyableBrandYinWayStorage(storage) {
+  return Boolean(storage) && (typeof storage === 'object' || typeof storage === 'function');
+}
+
 export function readBrandYinWayFirstReflectState(storage) {
   if (!storage) return normalizeBrandYinWayFirstReflectState(null);
+  const keyable = isKeyableBrandYinWayStorage(storage);
+  const pending = keyable ? unsavedBrandYinWayFirstReflectShown.get(storage) : undefined;
   try {
     const raw = storage.getItem(BRAND_YIN_WAY_FIRST_REFLECT_STORAGE_KEY);
-    if (!raw) return normalizeBrandYinWayFirstReflectState(null);
-    return normalizeBrandYinWayFirstReflectState(JSON.parse(raw));
+    const stored = raw
+      ? normalizeBrandYinWayFirstReflectState(JSON.parse(raw))
+      : normalizeBrandYinWayFirstReflectState(null);
+    if (pending !== undefined) {
+      if (stored.shown === pending) {
+        unsavedBrandYinWayFirstReflectShown.delete(storage);
+        return stored;
+      }
+      return { shown: pending };
+    }
+    return stored;
   } catch {
+    if (pending !== undefined) return { shown: pending };
     return normalizeBrandYinWayFirstReflectState(null);
   }
 }
@@ -47,14 +70,24 @@ export function readBrandYinWayFirstReflectState(storage) {
  */
 export function writeBrandYinWayFirstReflectState(storage, state) {
   if (!storage) return;
+  const keyable = isKeyableBrandYinWayStorage(storage);
+  const shown = Boolean(state?.shown);
+  const payload = JSON.stringify({ shown });
+  let persisted = false;
   try {
-    storage.setItem(
-      BRAND_YIN_WAY_FIRST_REFLECT_STORAGE_KEY,
-      JSON.stringify({ shown: Boolean(state.shown) })
-    );
+    storage.setItem(BRAND_YIN_WAY_FIRST_REFLECT_STORAGE_KEY, payload);
+    try {
+      persisted = storage.getItem(BRAND_YIN_WAY_FIRST_REFLECT_STORAGE_KEY) === payload;
+    } catch {
+      persisted = false;
+    }
   } catch {
-    // ignore
+    persisted = false;
   }
+  if (!keyable) return;
+  if (persisted) unsavedBrandYinWayFirstReflectShown.delete(storage);
+  // quota / private mode: remember the state for this session
+  else unsavedBrandYinWayFirstReflectShown.set(storage, shown);
 }
 
 /**

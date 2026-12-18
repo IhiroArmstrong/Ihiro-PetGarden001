@@ -70,10 +70,33 @@ export function normalizeSessionDurationOfferRows(rows) {
  * @param {string} [key]
  * @returns {object[]}
  */
+/**
+ * Rows whose last persist failed (quota / storage unavailable), keyed by storage key.
+ * \`setStorage\` swallows write errors, so a failed write is detected by reading the
+ * raw persisted rows back. Until a later write succeeds, reads return this copy so
+ * the just-written row is not silently reverted by the next read-modify-write.
+ * @type {Map<string, object[]>}
+ */
+const unsavedSessionDurationOfferRows = new Map();
+
+function cloneRows(rows) {
+  return rows.map((row) => ({ ...row }));
+}
+
+function rowsMatch(a, b) {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+function readPersistedSessionDurationOfferRows(key) {
+  return normalizeSessionDurationOfferRows(getStorage(key, []));
+}
+
 export function readSessionDurationOfferRows(
   key = SESSION_DURATION_OFFER_STORAGE_KEY
 ) {
-  return normalizeSessionDurationOfferRows(getStorage(key, []));
+  const unsaved = unsavedSessionDurationOfferRows.get(key);
+  if (unsaved) return cloneRows(unsaved);
+  return readPersistedSessionDurationOfferRows(key);
 }
 
 /**
@@ -88,10 +111,22 @@ function writeSessionDurationOfferRows(rows, key = SESSION_DURATION_OFFER_STORAG
       : rows;
   try {
     setStorage(key, trimmed);
-    return readSessionDurationOfferRows(key).length === trimmed.length;
   } catch {
-    return false;
+    // fall through to read-back verification
   }
+  // Compare content, not length: completing a session edits a row in place, and
+  // at the entry cap an append keeps the length, so length alone reports success.
+  // Round-trip through JSON so values storage cannot keep (e.g. Infinity -> null)
+  // compare equal to what a successful write would persist.
+  const intended = normalizeSessionDurationOfferRows(
+    JSON.parse(JSON.stringify(trimmed))
+  );
+  if (rowsMatch(readPersistedSessionDurationOfferRows(key), intended)) {
+    unsavedSessionDurationOfferRows.delete(key);
+    return true;
+  }
+  unsavedSessionDurationOfferRows.set(key, cloneRows(intended));
+  return false;
 }
 
 /**
@@ -170,10 +205,14 @@ export function clearSessionDurationOfferRecords(
   endCoPracticeTimedSessionActive();
   try {
     setStorage(key, []);
-    return true;
   } catch {
-    return false;
+    // fall through to read-back verification
   }
+  if (readPersistedSessionDurationOfferRows(key).length === 0) {
+    unsavedSessionDurationOfferRows.delete(key);
+    return true;
+  }
+  return false;
 }
 
 const B_JOIN_KINDS = new Set([

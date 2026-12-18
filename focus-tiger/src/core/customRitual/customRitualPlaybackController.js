@@ -40,8 +40,9 @@ function resolveCueHost() {
  * Missing / unplayable ids degrade to silence (no crash, no default fill-in).
  * @param {string | null} ambientSoundId
  */
-async function startAmbient(ambientSoundId) {
+async function startAmbient(ambientSoundId, isStillActive = () => true) {
   if (!ambientSoundId || ambientSoundId === AMBIENT_TRACK_OFF) return;
+  if (!isStillActive()) return;
   const ambient = resolveAmbientHost();
   if (!ambient?.playTrackEphemeral) return;
   try {
@@ -55,11 +56,13 @@ async function startAmbient(ambientSoundId) {
           ? meta.map((row) => row?.id).filter((id) => isUserAmbientTrackId(id))
           : [];
       }
+      if (!isStillActive()) return;
       const resolved = resolveCustomRitualAmbientForPlay(ambientSoundId, {
         userTrackIds: Array.isArray(knownUserIds) ? knownUserIds : []
       });
       if (resolved.muted || !resolved.playId) return;
     }
+    if (!isStillActive()) return;
     if (
       !canPlayAmbientTrack(ambientSoundId, {
         storage: ambient._storage
@@ -68,6 +71,9 @@ async function startAmbient(ambientSoundId) {
       return;
     }
     await ambient.playTrackEphemeral(ambientSoundId);
+    if (!isStillActive()) {
+      stopAmbient();
+    }
   } catch {
     // missing buffer / entitlement / missing user-* file → silent
   }
@@ -107,6 +113,7 @@ function applySittingChrome(active) {
   } catch {
     // chrome optional
   }
+  if (typeof document === 'undefined') return;
   const dock = document.getElementById?.('session-start-dock');
   if (dock) dock.hidden = Boolean(active);
   const sit = document.getElementById?.('focus-button');
@@ -137,6 +144,7 @@ export function createCustomRitualPlaybackController(deps) {
   /** @type {ReturnType<typeof setInterval> | null} */
   let timer = null;
   let ritualId = null;
+  let sessionToken = 0;
 
   function clearTimer() {
     if (timer != null) {
@@ -146,6 +154,7 @@ export function createCustomRitualPlaybackController(deps) {
   }
 
   function finishSession() {
+    sessionToken += 1;
     clearTimer();
     stopAmbient();
     applySittingChrome(false);
@@ -176,13 +185,15 @@ export function createCustomRitualPlaybackController(deps) {
         clearTimer();
         stopAmbient();
       }
+      sessionToken += 1;
+      const myToken = sessionToken;
       ritualId = ritual.id;
       applySittingChrome(true);
       session = createCustomRitualPlayback(ritual, {
         onBell: playBell,
         onAdvance: paint,
         onComplete: (view) => {
-          paint(view);
+          if (!view?.completed) paint(view);
           applyCustomRitualCompletion({
             view,
             ritual,
@@ -199,8 +210,11 @@ export function createCustomRitualPlaybackController(deps) {
           finishSession();
         }
       });
-      void startAmbient(ritual.ambientSoundId);
       const view = session.start();
+      if (!session || myToken !== sessionToken || view.completed || view.leftEarly) {
+        return { ok: true };
+      }
+      void startAmbient(ritual.ambientSoundId, () => myToken === sessionToken);
       paint(view);
       clearTimer();
       timer = setInterval(() => {

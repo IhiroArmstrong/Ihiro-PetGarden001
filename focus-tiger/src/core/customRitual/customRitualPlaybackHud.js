@@ -63,6 +63,7 @@ export class CustomRitualPlaybackHud {
     this.root = null;
     /** @type {object | null} */
     this._view = null;
+    this._disposed = false;
     this._unsubscribeLocale = onLocaleChange(() => {
       if (this._view) this.show(this._view);
     });
@@ -76,6 +77,8 @@ export class CustomRitualPlaybackHud {
    * @param {object} view
    */
   show(view) {
+    if (this._disposed) return;
+    if (!view || typeof view !== 'object') return;
     this._view = view;
     if (view?.completed || view?.leftEarly) {
       this.hide();
@@ -99,7 +102,11 @@ export class CustomRitualPlaybackHud {
   }
 
   dispose() {
-    this._unsubscribeLocale();
+    if (this._disposed) return;
+    this._disposed = true;
+    const unsubscribe = this._unsubscribeLocale;
+    this._unsubscribeLocale = null;
+    if (typeof unsubscribe === 'function') unsubscribe();
     this.hide();
   }
 
@@ -130,7 +137,11 @@ export class CustomRitualPlaybackHud {
     this.continueBtn.style.cssText = PRIMARY_BTN_CSS;
     this.continueBtn.dataset.testid = 'custom-ritual-playback-continue';
     this.continueBtn.addEventListener('click', () => {
-      this.handlers.onContinuePrompt?.();
+      try {
+        this.handlers.onContinuePrompt?.();
+      } catch {
+        /* a failing handler must not break the HUD click path */
+      }
     });
 
     this.leaveBtn = document.createElement('button');
@@ -138,7 +149,11 @@ export class CustomRitualPlaybackHud {
     this.leaveBtn.style.cssText = QUIET_BTN_CSS;
     this.leaveBtn.dataset.testid = 'custom-ritual-playback-leave';
     this.leaveBtn.addEventListener('click', () => {
-      this.handlers.onLeave?.();
+      try {
+        this.handlers.onLeave?.();
+      } catch {
+        /* a failing handler must not break the HUD click path */
+      }
     });
 
     const actions = document.createElement('div');

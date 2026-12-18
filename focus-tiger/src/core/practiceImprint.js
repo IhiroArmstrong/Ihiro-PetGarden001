@@ -82,8 +82,38 @@ function sortPracticeImprintIds(state) {
  * @param {Storage | null | undefined} storage
  * @returns {PracticeImprintState}
  */
-export function readPracticeImprintState(storage) {
-  if (!storage) return emptyPracticeImprintState();
+/**
+ * Imprint state whose last persist failed (quota / private mode / silent no-op),
+ * keyed by storage object. `cleared: true` means a clear failed and the old stored
+ * state must not resurface. Reads use it until storage catches up.
+ * @type {WeakMap<object, { cleared: boolean, state: PracticeImprintState | null, rawAtWrite: string | null }>}
+ */
+const unsavedPracticeImprint = new WeakMap();
+
+/** @param {unknown} storage */
+function isKeyablePracticeImprintStorage(storage) {
+  return Boolean(storage) && (typeof storage === 'object' || typeof storage === 'function');
+}
+
+/** @param {Storage} storage */
+function rawPracticeImprint(storage) {
+  try {
+    return storage.getItem(PRACTICE_IMPRINT_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** @param {PracticeImprintState} state */
+function clonePracticeImprintState(state) {
+  return {
+    awardedIds: [...state.awardedIds],
+    revealedIds: [...state.revealedIds],
+    awardedAt: { ...state.awardedAt }
+  };
+}
+
+function readStoredPracticeImprintState(storage) {
   try {
     const raw = storage.getItem(PRACTICE_IMPRINT_STORAGE_KEY);
     if (!raw) return emptyPracticeImprintState();
@@ -110,26 +140,92 @@ export function readPracticeImprintState(storage) {
   }
 }
 
+export function readPracticeImprintState(storage) {
+  if (!storage) return emptyPracticeImprintState();
+  const stored = readStoredPracticeImprintState(storage);
+  if (!isKeyablePracticeImprintStorage(storage)) return stored;
+  const unsaved = unsavedPracticeImprint.get(storage);
+  if (!unsaved) return stored;
+  const raw = rawPracticeImprint(storage);
+  if (unsaved.cleared) {
+    if (!raw || raw !== unsaved.rawAtWrite) {
+      unsavedPracticeImprint.delete(storage);
+      return stored;
+    }
+    return emptyPracticeImprintState();
+  }
+  const pending = unsaved.state;
+  const covered =
+    pending.awardedIds.every((id) => stored.awardedIds.includes(id)) &&
+    pending.revealedIds.every((id) => stored.revealedIds.includes(id));
+  if (covered || raw !== unsaved.rawAtWrite) {
+    unsavedPracticeImprint.delete(storage);
+    return stored;
+  }
+  const awardedIds = [...new Set([...stored.awardedIds, ...pending.awardedIds])];
+  const revealedIds = [
+    ...new Set([...stored.revealedIds, ...pending.revealedIds])
+  ].filter((id) => awardedIds.includes(id));
+  return {
+    awardedIds: sortPracticeImprintIds({
+      awardedIds,
+      revealedIds,
+      awardedAt: {}
+    }),
+    revealedIds,
+    awardedAt: { ...stored.awardedAt, ...pending.awardedAt }
+  };
+}
+
 /**
  * @param {Storage | null | undefined} storage
  * @param {PracticeImprintState} state
  */
 function persistPracticeImprintState(storage, state) {
+  if (!storage) return;
+  const keyable = isKeyablePracticeImprintStorage(storage);
+  const rawBefore = keyable ? rawPracticeImprint(storage) : null;
+  const serialized = JSON.stringify(state);
+  let persisted = false;
   try {
-    storage?.setItem(PRACTICE_IMPRINT_STORAGE_KEY, JSON.stringify(state));
+    storage.setItem(PRACTICE_IMPRINT_STORAGE_KEY, serialized);
+    persisted = rawPracticeImprint(storage) === serialized;
   } catch {
-    // ignore quota
+    // quota / private mode
   }
+  if (!keyable) return;
+  if (persisted) {
+    unsavedPracticeImprint.delete(storage);
+    return;
+  }
+  const prevUnsaved = unsavedPracticeImprint.get(storage);
+  unsavedPracticeImprint.set(storage, {
+    cleared: false,
+    state: clonePracticeImprintState(state),
+    rawAtWrite: prevUnsaved ? prevUnsaved.rawAtWrite : rawBefore
+  });
 }
 
 /**
  * @param {Storage | null | undefined} storage
  */
 export function clearPracticeImprintState(storage) {
+  const keyable = isKeyablePracticeImprintStorage(storage);
+  const rawBefore = keyable ? rawPracticeImprint(storage) : null;
   try {
     storage?.removeItem(PRACTICE_IMPRINT_STORAGE_KEY);
   } catch {
     // ignore
+  }
+  if (!keyable) return;
+  if (!rawPracticeImprint(storage)) {
+    unsavedPracticeImprint.delete(storage);
+  } else {
+    unsavedPracticeImprint.set(storage, {
+      cleared: true,
+      state: null,
+      rawAtWrite: rawBefore
+    });
   }
 }
 

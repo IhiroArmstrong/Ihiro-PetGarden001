@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
+import { Z } from './zIndexLayers.js';
 import {
   HOME_V2_RESPONSIVE_ZINDEX_STYLE_ID,
   homeLayoutV2ResponsiveZIndexCss,
@@ -61,5 +62,18 @@ describe('homeLayoutV2ResponsiveZIndexFix', () => {
     } finally {
       globalThis.document = previous;
     }
+  });
+  it('375 phone lifts the open Sign in panel above the narrow shell home CTAs', () => {
+    const css = homeLayoutV2ResponsiveZIndexCss();
+    const rule =
+      /body\.ft-home-layout-v2\.ft-home-v2-phone\s+#email-journey-restore-panel:not\(\[hidden\]\)\s*\{\s*z-index:\s*(\d+)\s*!important/;
+    const m = css.match(rule);
+    assert.ok(m, 'phone rule for open #email-journey-restore-panel missing');
+    // Narrow home CTAs sit in .ft-narrow-idle-shell (z NARROW_SHELL 30);
+    // phone top bar is NARROW_STAGE 32 and must stay reachable.
+    assert.ok(Number(m[1]) > Z.NARROW_SHELL, 'panel must be above narrow shell');
+    assert.ok(Number(m[1]) < Z.NARROW_STAGE, 'panel must stay below phone top bar');
+    // Closed panel must not be lifted, and wide layout must be untouched.
+    assert.doesNotMatch(css, /ft-home-v2-desktop[^{]*#email-journey-restore-panel/);
   });
 });

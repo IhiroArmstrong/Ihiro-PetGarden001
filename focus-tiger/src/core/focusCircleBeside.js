@@ -118,21 +118,26 @@ export function readBesideSnapshot(storage) {
  * @param {ReturnType<typeof readBesideSnapshot>} snapshot
  */
 export function writeBesideSnapshot(storage, snapshot) {
-  if (!storage) return;
+  if (!storage) return false;
   try {
     if (!snapshot) {
       storage.removeItem(BESIDE_SNAPSHOT_STORAGE_KEY);
+      if (storage.getItem(BESIDE_SNAPSHOT_STORAGE_KEY) != null) return false;
     } else {
       storage.setItem(BESIDE_SNAPSHOT_STORAGE_KEY, JSON.stringify(snapshot));
+      const readBack = storage.getItem(BESIDE_SNAPSHOT_STORAGE_KEY);
+      if (readBack !== JSON.stringify(snapshot)) return false;
     }
   } catch {
-    // quota
+    // quota / private mode — do not notify listeners with stale storage
+    return false;
   }
   try {
     globalThis.dispatchEvent?.(new Event(FOCUS_CIRCLE_CHANGE_EVENT));
   } catch {
     // non-DOM tests
   }
+  return true;
 }
 
 setFocusCircleBesideSink((fields) => {

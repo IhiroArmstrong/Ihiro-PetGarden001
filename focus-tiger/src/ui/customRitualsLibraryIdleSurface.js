@@ -6,6 +6,7 @@
 import { CustomRitualsLibraryPanelWithPlayback } from './customRitualsLibraryPlaybackEntry.js';
 import { CustomRitualPlaybackHud } from '../core/customRitual/customRitualPlaybackHud.js';
 import { createCustomRitualPlaybackController } from '../core/customRitual/customRitualPlaybackController.js';
+import { hasCustomRitualAccess } from '../core/customRitual/customRitualAccess.js';
 
 /** @type {CustomRitualsLibraryPanelUI | null} */
 let customRitualsLibraryPanelUI = null;
@@ -56,11 +57,25 @@ export function getCustomRitualsLibraryPanelUI(
       mountRoot,
       withIdleOverlayOccupancySync({
         onStartPractice: (ritual, opts) => {
+          if (!hasCustomRitualAccess()) {
+            customRitualsLibraryPanelUI?._blockIfLocked();
+            return { ok: false, reason: 'entitlement' };
+          }
           const result = customRitualPlaybackController.start(ritual, opts);
           if (result.ok) {
             customRitualsLibraryPanelUI.close();
           }
           return result;
+        },
+        onMembership: () => {
+          const fab = document.querySelector('[data-testid="yin-support-fab"]');
+          if (fab instanceof HTMLElement) fab.click();
+          requestAnimationFrame(() => {
+            const cta = document.querySelector(
+              '[data-testid="yin-support-membership-cta"]'
+            );
+            if (cta instanceof HTMLElement) cta.click();
+          });
         }
       })
     );

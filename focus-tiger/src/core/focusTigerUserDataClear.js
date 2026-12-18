@@ -15,6 +15,19 @@ import {
 } from './localStateKeys.js';
 
 /**
+ * @param {typeof globalThis} globalObj
+ * @param {'localStorage' | 'sessionStorage'} key
+ * @returns {Storage | null}
+ */
+function safeResolveStorage(globalObj, key) {
+  try {
+    return globalObj?.[key] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * @param {object} [options]
  * @param {Storage | null} [options.storage]
  * @param {Storage | null} [options.sessionStorage]
@@ -26,11 +39,36 @@ export async function clearAllFocusTigerUserData({
   sessionStorage,
   globalObj = globalThis
 } = {}) {
-  const clearedLocalKeys = clearAllFocusTigerLocalState(storage);
-  clearDevResetSessionState(sessionStorage);
-  const rhythm = await clearInputRhythm(globalObj);
+  const resolvedLocal =
+    storage === undefined ? safeResolveStorage(globalObj, 'localStorage') : storage;
+  const resolvedSession =
+    sessionStorage === undefined
+      ? safeResolveStorage(globalObj, 'sessionStorage')
+      : sessionStorage;
+
+  let clearedLocalKeys = [];
+  try {
+    clearedLocalKeys = clearAllFocusTigerLocalState(resolvedLocal);
+  } catch {
+    clearedLocalKeys = [];
+  }
+
+  try {
+    clearDevResetSessionState(resolvedSession);
+  } catch {
+    // ignore storage failures so remaining cleanup steps still run
+  }
+
+  let inputRhythmCleared = false;
+  try {
+    const rhythm = await clearInputRhythm(globalObj);
+    inputRhythmCleared = rhythm?.cleared === true;
+  } catch {
+    inputRhythmCleared = false;
+  }
+
   return {
     clearedLocalKeys,
-    inputRhythmCleared: rhythm.cleared === true
+    inputRhythmCleared
   };
 }

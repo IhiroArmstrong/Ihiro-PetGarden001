@@ -108,3 +108,26 @@ test('late tray reason cancels an in-flight hidden away without Re-focus', () =>
   signals.setHideReason('none');
   assert.deepEqual(events, []);
 });
+
+test('unbind disables signals so late setHideReason does not emit ghost onAway', () => {
+  let awayCount = 0;
+  const windowRef = new EventTarget();
+  const documentRef = new MockDocument();
+  const signals = new AttentionSignals({
+    windowRef,
+    documentRef,
+    now: () => 1000,
+    onAway: () => {
+      awayCount += 1;
+    },
+    onReturn: () => {}
+  });
+  signals.bind();
+  signals.setEnabled(true);
+  windowRef.dispatchEvent(new Event('blur'));
+  assert.equal(awayCount, 1);
+
+  signals.unbind();
+  signals.setHideReason('none');
+  assert.equal(awayCount, 1, 'late setHideReason after unbind must not fire ghost onAway');
+});

@@ -10,6 +10,7 @@
 
 import { onLocaleChange, t } from '../locales/i18n.js';
 import { Z } from './zIndexLayers.js';
+import { avoidHomeChromeForIdleYinTapHint } from './idleYinTapHintHomeChromeAvoid.js';
 
 const STYLE_ID = 'idle-yin-tap-anchor-styles-v1';
 const ROOT_ID = 'idle-yin-tap-anchor';
@@ -90,6 +91,8 @@ export class IdleYinTapAnchorUI {
     if (!this.hint) return;
     const on = Boolean(show) && this._armed;
     this.hint.hidden = !on;
+    if (on) this._scheduleHintLayout();
+    else this._clearHintLayout();
   }
 
   isHintVisible() {
@@ -98,7 +101,148 @@ export class IdleYinTapAnchorUI {
 
   dispose() {
     this._unsubLocale?.();
+    this._teardownHintLayoutListeners();
     this.root.remove();
+  }
+
+
+  _scheduleHintLayout() {
+    this._ensureHintLayoutListeners();
+    const run = () => this._layoutHint();
+    // Sync first paint when layout is already available (tests / warm Idle).
+    run();
+    if (typeof requestAnimationFrame === 'function') {
+      if (this._hintLayoutRaf) cancelAnimationFrame(this._hintLayoutRaf);
+      this._hintLayoutRaf = requestAnimationFrame(() => {
+        this._hintLayoutRaf = 0;
+        run();
+      });
+    }
+    // TODAY / landscape can mount a tick later on cold Idle — remeasure twice.
+    if (typeof setTimeout === 'function') {
+      clearTimeout(this._hintLayoutT0);
+      clearTimeout(this._hintLayoutT1);
+      this._hintLayoutT0 = setTimeout(run, 120);
+      this._hintLayoutT1 = setTimeout(run, 400);
+    }
+  }
+
+  _clearHintLayout() {
+    if (this._hintLayoutRaf && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(this._hintLayoutRaf);
+      this._hintLayoutRaf = 0;
+    }
+    if (typeof clearTimeout === 'function') {
+      clearTimeout(this._hintLayoutT0);
+      clearTimeout(this._hintLayoutT1);
+      this._hintLayoutT0 = 0;
+      this._hintLayoutT1 = 0;
+    }
+    if (!this.hint) return;
+    this.hint.style.top = '';
+    this.hint.style.left = '';
+    this.hint.style.transform = '';
+    this.hint.style.maxWidth = '';
+  }
+
+  _ensureHintLayoutListeners() {
+    if (this._hintLayoutListening) return;
+    this._hintLayoutListening = true;
+    this._onHintViewportChange = () => {
+      if (!this.isHintVisible()) return;
+      this._scheduleHintLayout();
+    };
+    window.addEventListener('resize', this._onHintViewportChange);
+    // Landscape "Got it" / TODAY reflow can clear obstacles without a resize.
+    if (typeof MutationObserver === 'function') {
+      this._hintMutationObserver = new MutationObserver(() => {
+        if (!this.isHintVisible()) return;
+        this._layoutHint();
+      });
+      const watch = (el) => {
+        if (!el) return;
+        this._hintMutationObserver.observe(el, {
+          attributes: true,
+          attributeFilter: ['hidden', 'aria-hidden', 'class', 'style']
+        });
+      };
+      watch(document.getElementById('ft-landscape-suggest'));
+      watch(document.getElementById('ft-home-v2-skeleton-left-today'));
+      watch(document.getElementById('ft-home-v2-left'));
+    }
+  }
+
+  _teardownHintLayoutListeners() {
+    if (this._hintLayoutRaf && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(this._hintLayoutRaf);
+      this._hintLayoutRaf = 0;
+    }
+    if (typeof clearTimeout === 'function') {
+      clearTimeout(this._hintLayoutT0);
+      clearTimeout(this._hintLayoutT1);
+      this._hintLayoutT0 = 0;
+      this._hintLayoutT1 = 0;
+    }
+    if (this._onHintViewportChange) {
+      window.removeEventListener('resize', this._onHintViewportChange);
+      this._onHintViewportChange = null;
+    }
+    this._hintMutationObserver?.disconnect?.();
+    this._hintMutationObserver = null;
+    this._hintLayoutListening = false;
+  }
+
+  /**
+   * Measure landscape + TODAY chrome and drop the tip below them when they
+   * cover the default ~30% band (375 home v2 phone). Wide layouts that do
+   * not overlap keep the CSS default.
+   */
+  _layoutHint() {
+    if (!this.hint || this.hint.hidden || !this._armed) return;
+    // Reset inline overrides so getBoundingClientRect reflects CSS defaults.
+    this.hint.style.top = '';
+    this.hint.style.left = '';
+    this.hint.style.transform = '';
+    this.hint.style.maxWidth = '';
+
+    const rect = this.hint.getBoundingClientRect();
+    if (!(rect.width > 0) || !(rect.height > 0)) return;
+
+    /** @type {DOMRect[]} */
+    const obstacles = [];
+    for (const id of ['ft-landscape-suggest', 'ft-home-v2-skeleton-left-today']) {
+      const el = document.getElementById(id);
+      if (!el || el.hidden) continue;
+      if (el.getAttribute('aria-hidden') === 'true') continue;
+      try {
+        if (getComputedStyle(el).visibility === 'hidden') continue;
+      } catch {
+        // jsdom / headless without layout
+      }
+      const box = el.getBoundingClientRect();
+      if (box.width > 0 && box.height > 0) obstacles.push(box);
+    }
+
+    const moved = avoidHomeChromeForIdleYinTapHint({
+      left: rect.left,
+      top: rect.top,
+      width: rect.width,
+      height: rect.height,
+      obstacles,
+      viewportWidth: window.innerWidth || 0,
+      viewportHeight: window.innerHeight || 0
+    });
+    if (!moved) return;
+
+    const rootBox = this.root.getBoundingClientRect();
+    const localTop = moved.top - rootBox.top;
+    const localLeft = moved.left - rootBox.left + rect.width / 2;
+    this.hint.style.top = `${Math.round(localTop)}px`;
+    this.hint.style.left = `${Math.round(localLeft)}px`;
+    // CSS default uses translate(-50%, calc(-100% - 10px)); after an absolute
+    // top/left write we only need the horizontal centering nudge.
+    this.hint.style.transform = 'translate(-50%, 0)';
+    this.hint.style.maxWidth = `min(280px, calc(100vw - 32px))`;
   }
 
   _syncCopy() {
@@ -111,7 +255,10 @@ export class IdleYinTapAnchorUI {
     const show = this._armed;
     this.root.hidden = !show;
     this.root.setAttribute('aria-hidden', show ? 'false' : 'true');
-    if (!show && this.hint) this.hint.hidden = true;
+    if (!show && this.hint) {
+      this.hint.hidden = true;
+      this._clearHintLayout();
+    }
   }
 
   _injectStyles() {
@@ -182,6 +329,11 @@ export class IdleYinTapAnchorUI {
         .idle-yin-tap-anchor__hit {
           width: min(156px, 46vw);
           height: min(260px, 42vh);
+        }
+        .idle-yin-tap-anchor__hint {
+          max-width: min(260px, calc(100vw - 32px));
+          padding: 8px 14px;
+          font-size: 13px;
         }
       }
     `;

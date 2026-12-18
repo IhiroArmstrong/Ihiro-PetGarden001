@@ -40,8 +40,18 @@ export function markCompanionAddonFromPayment(
  * @param {(path: string, init?: RequestInit) => Promise<unknown>} [opts.postJson]
  * @param {() => Date} [opts.now]
  */
+function getSafeLocalStorage() {
+  try {
+    return typeof globalThis !== 'undefined'
+      ? globalThis.localStorage ?? null
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function confirmCompanionAddonReturnQuery({
-  storage = typeof globalThis !== 'undefined' ? globalThis.localStorage : null,
+  storage = getSafeLocalStorage(),
   getSearch = () =>
     typeof location !== 'undefined' ? location.search || '' : '',
   replaceUrl = (path) => {
@@ -52,7 +62,8 @@ export async function confirmCompanionAddonReturnQuery({
   postJson,
   now = () => new Date()
 } = {}) {
-  const params = new URLSearchParams(getSearch().replace(/^\?/, ''));
+  const rawSearch = typeof getSearch === 'function' ? getSearch() : '';
+  const params = new URLSearchParams(String(rawSearch ?? '').replace(/^\?/, ''));
   const cancel = params.get('companion_addon') === 'cancel';
   const sessionId = params.get('companion_addon_session') || '';
 
@@ -95,12 +106,13 @@ export async function confirmCompanionAddonReturnQuery({
       body &&
       typeof body === 'object' &&
       /** @type {{ unlocked?: unknown }} */ (body).unlocked === true;
-    const itemId =
+    const rawItemId =
       body &&
       typeof body === 'object' &&
       typeof /** @type {{ itemId?: unknown }} */ (body).itemId === 'string'
-        ? /** @type {{ itemId: string }} */ (body).itemId
-        : COMPANION_ADDON_LIFETIME_ITEM_ID;
+        ? /** @type {{ itemId: string }} */ (body).itemId.trim()
+        : '';
+    const itemId = rawItemId || COMPANION_ADDON_LIFETIME_ITEM_ID;
 
     if (unlocked) {
       markCompanionAddonFromPayment(storage, { itemId, now });

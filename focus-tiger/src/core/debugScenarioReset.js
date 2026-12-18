@@ -66,6 +66,22 @@ export const SCENARIO_RESET_RECIPES = Object.freeze({
   })
 });
 
+function getDefaultLocalStorage() {
+  try {
+    return typeof globalThis !== 'undefined' ? (globalThis.localStorage ?? null) : null;
+  } catch {
+    return null;
+  }
+}
+
+function getDefaultSessionStorage() {
+  try {
+    return typeof globalThis !== 'undefined' ? (globalThis.sessionStorage ?? null) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function listScenarios() {
   return Object.keys(SCENARIO_RESET_RECIPES);
 }
@@ -74,7 +90,11 @@ export function listScenarios() {
  * @param {string} id
  */
 export function getScenarioResetPlan(id) {
-  const recipe = SCENARIO_RESET_RECIPES[id];
+  const recipe =
+    typeof id === 'string' &&
+    Object.prototype.hasOwnProperty.call(SCENARIO_RESET_RECIPES, id)
+      ? SCENARIO_RESET_RECIPES[id]
+      : null;
   if (!recipe) {
     throw new Error(
       `Unknown scenario reset id: ${id}. Known: ${listScenarios().join(', ')}`
@@ -96,7 +116,7 @@ export function getScenarioResetPlan(id) {
  * @returns {string | null}
  */
 export function detectFlowerWelcomeQuotaMismatch({
-  storage = typeof globalThis !== 'undefined' ? globalThis.localStorage : null,
+  storage = getDefaultLocalStorage(),
   now = () => new Date()
 } = {}) {
   const force = resolveFlowerWelcomeForce({ storage, now });
@@ -115,7 +135,7 @@ export function warnFlowerWelcomeScenarioInconsistency(opts = {}) {
   const msg = detectFlowerWelcomeQuotaMismatch(opts);
   if (!msg) return null;
   const log = opts.log ?? console;
-  log.warn(msg);
+  log?.warn?.(msg);
   return msg;
 }
 
@@ -130,8 +150,8 @@ export function warnFlowerWelcomeScenarioInconsistency(opts = {}) {
 export function applyScenarioReset(
   id,
   {
-    localStorage: ls = globalThis.localStorage,
-    sessionStorage: ss = globalThis.sessionStorage,
+    localStorage: ls = getDefaultLocalStorage(),
+    sessionStorage: ss = getDefaultSessionStorage(),
     reload = false,
     locationReload = () => {
       globalThis.location?.reload?.();

@@ -18,6 +18,19 @@ import {
 export const LOCALE_PREFERENCE_STORAGE_KEY = 'focus-tiger.locale.v1';
 
 /**
+ * Resolve the default global storage without throwing when the
+ * `localStorage` getter itself raises SecurityError (restricted contexts).
+ * @returns {Storage | null | undefined}
+ */
+function getDefaultLocaleStorage() {
+  try {
+    return globalThis.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * @param {unknown} raw
  * @returns {import('./localeRegistry.js').LocaleId | null}
  */
@@ -32,7 +45,7 @@ export function normalizeLocalePreference(raw) {
  * @param {Storage | null | undefined} [storage]
  * @returns {import('./localeRegistry.js').LocaleId}
  */
-export function readLocalePreference(storage = globalThis.localStorage) {
+export function readLocalePreference(storage = getDefaultLocaleStorage()) {
   try {
     const raw = storage?.getItem?.(LOCALE_PREFERENCE_STORAGE_KEY);
     return normalizeLocalePreference(raw) ?? DEFAULT_LOCALE;
@@ -48,7 +61,7 @@ export function readLocalePreference(storage = globalThis.localStorage) {
  */
 export function writeLocalePreference(
   locale,
-  storage = globalThis.localStorage
+  storage = getDefaultLocaleStorage()
 ) {
   const id = normalizeLocalePreference(locale);
   if (!id) return false;

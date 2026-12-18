@@ -51,6 +51,7 @@ export class DailyCompletionStore {
       sessions: [],
       celebrated: false
     };
+    this._persistDirty = false;
   }
 
   /** 当天是否已有至少一条完成记录（含 Honesty Check-in）。 */
@@ -130,7 +131,7 @@ export class DailyCompletionStore {
   }
 
   _readState() {
-    if (!this.storage) return this._memoryState;
+    if (!this.storage || this._persistDirty) return this._memoryState;
 
     try {
       const parsed = JSON.parse(this.storage.getItem(this.storageKey) ?? 'null');
@@ -166,8 +167,10 @@ export class DailyCompletionStore {
     if (!this.storage) return;
     try {
       this.storage.setItem(this.storageKey, JSON.stringify(this._memoryState));
+      this._persistDirty = false;
     } catch {
       // 持久化失败时仍保留本次运行期状态
+      this._persistDirty = true;
     }
   }
 }

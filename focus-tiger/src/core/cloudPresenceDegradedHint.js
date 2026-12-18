@@ -19,6 +19,7 @@ export const CLOUD_PRESENCE_HINT_SESSION_KEY = 'focus-tiger.cloud-presence-hint.
 export const CLOUD_PRESENCE_NETWORK_FAILURE_THRESHOLD = 2;
 
 let consecutiveNetworkFailures = 0;
+let hintShownThisSession = false;
 /** @type {(() => void) | null} */
 let notifyFn = null;
 /** @type {() => boolean} */
@@ -40,6 +41,7 @@ export function setCloudPresenceDegradedHintIdleProbe(fn) {
 
 export function resetCloudPresenceDegradedHintForTests() {
   consecutiveNetworkFailures = 0;
+  hintShownThisSession = false;
   notifyFn = null;
   isIdleProbe = () => true;
 }
@@ -90,7 +92,15 @@ function maybeShowCloudPresenceDegradedHint(opts = {}) {
   const sessionStorage =
     opts.sessionStorage ??
     (typeof globalThis !== 'undefined' ? globalThis.sessionStorage : null);
-  if (sessionStorage?.getItem(CLOUD_PRESENCE_HINT_SESSION_KEY) === '1') {
+  let shownInStorage = false;
+  try {
+    shownInStorage =
+      sessionStorage?.getItem(CLOUD_PRESENCE_HINT_SESSION_KEY) === '1';
+  } catch {
+    // sessionStorage blocked (SecurityError): fall back to the in-memory flag
+  }
+  if (shownInStorage) hintShownThisSession = true;
+  if (hintShownThisSession) {
     return { notified: false, reason: 'already_shown' };
   }
   if (!isIdleProbe()) {
@@ -99,7 +109,12 @@ function maybeShowCloudPresenceDegradedHint(opts = {}) {
   if (!notifyFn) {
     return { notified: false, reason: 'no_notifier' };
   }
-  sessionStorage?.setItem(CLOUD_PRESENCE_HINT_SESSION_KEY, '1');
+  hintShownThisSession = true;
+  try {
+    sessionStorage?.setItem(CLOUD_PRESENCE_HINT_SESSION_KEY, '1');
+  } catch {
+    // quota / blocked storage: the in-memory flag still prevents repeats
+  }
   notifyFn();
   return { notified: true };
 }

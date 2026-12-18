@@ -34,21 +34,21 @@ function rssBytes() {
  */
 async function disposeQuietly(model, llama, timeoutMs) {
   const work = (async () => {
-    try {
-      if (model && typeof model.dispose === 'function') await model.dispose();
-    } catch {
-      /* ignore */
-    }
-    try {
-      if (llama && typeof llama.dispose === 'function') await llama.dispose();
-    } catch {
-      /* ignore */
+    for (const target of [model, llama]) {
+      try {
+        if (target && typeof target.dispose === 'function') await target.dispose();
+      } catch {
+        /* ignore */
+      }
     }
   })();
-  await Promise.race([
-    work,
-    new Promise((resolve) => setTimeout(resolve, timeoutMs))
-  ]);
+  let timer = null;
+  // Clear the dispose timeout once disposal wins so the probe process can exit promptly.
+  try {
+    await Promise.race([work, new Promise((resolve) => { timer = setTimeout(resolve, timeoutMs); })]);
+  } finally {
+    if (timer !== null) clearTimeout(timer);
+  }
 }
 
 /**

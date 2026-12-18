@@ -30,4 +30,20 @@ describe('alwaysOnTopPolicy', () => {
     assert.equal(saved.enabled, true);
     assert.equal(loadAlwaysOnTopPrefs(dir).enabled, true);
   });
+
+  it('returns previous prefs when the prefs path is not writable', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ft-aot-ro-'));
+    saveAlwaysOnTopPrefs(dir, { enabled: true });
+    const file = path.join(dir, 'always-on-top.json');
+    fs.chmodSync(file, 0o444);
+    fs.chmodSync(dir, 0o555);
+    try {
+      const saved = saveAlwaysOnTopPrefs(dir, { enabled: false });
+      assert.equal(saved.enabled, true);
+      assert.equal(loadAlwaysOnTopPrefs(dir).enabled, true);
+    } finally {
+      fs.chmodSync(dir, 0o755);
+      fs.chmodSync(file, 0o644);
+    }
+  });
 });

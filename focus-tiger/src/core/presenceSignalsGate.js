@@ -34,9 +34,13 @@ export function freeTextRetentionCutoffMs(
   reference = new Date(),
   retentionDays = PRESENCE_SIGNALS_FREE_TEXT_RETENTION_DAYS
 ) {
-  const ref = new Date(reference);
+  const candidate = new Date(reference);
+  const ref = Number.isNaN(candidate.getTime()) ? new Date() : candidate;
   ref.setHours(0, 0, 0, 0);
-  const days = Math.max(0, Math.floor(Number(retentionDays) || 0));
+  const rawDays = Number(retentionDays);
+  const days = Number.isFinite(rawDays)
+    ? Math.max(0, Math.floor(rawDays))
+    : PRESENCE_SIGNALS_FREE_TEXT_RETENTION_DAYS;
   ref.setDate(ref.getDate() - days);
   return ref.getTime();
 }
@@ -107,10 +111,15 @@ export function presenceSignalDateKey(iso) {
  * @returns {{ startMs: number, endMs: number }}
  */
 export function presenceSignalWindowBounds(reference, windowDays) {
-  const days = Math.max(1, Math.floor(Number(windowDays) || 1));
-  const end = new Date(reference);
+  const rawDays = Number(windowDays);
+  const days = Number.isFinite(rawDays)
+    ? Math.max(1, Math.floor(rawDays))
+    : PRESENCE_SIGNALS_DEFAULT_WINDOW_DAYS;
+  const candidate = new Date(reference);
+  const base = Number.isNaN(candidate.getTime()) ? new Date() : candidate;
+  const end = new Date(base);
   end.setHours(23, 59, 59, 999);
-  const start = new Date(reference);
+  const start = new Date(base);
   start.setHours(0, 0, 0, 0);
   start.setDate(start.getDate() - (days - 1));
   return { startMs: start.getTime(), endMs: end.getTime() };
@@ -213,7 +222,7 @@ export function pruneExpiredPresenceFreeText(
  * @returns {PresenceSignalsState}
  */
 export function normalizePresenceSignalsState(raw) {
-  if (!raw || typeof raw !== 'object') return { entries: [] };
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { entries: [] };
   const o = /** @type {Record<string, unknown>} */ (raw);
   const entries = pruneExpiredPresenceFreeText(
     normalizePresenceSignalEntries(o.entries)
@@ -241,15 +250,16 @@ export function readPresenceSignals(storage) {
  * @param {PresenceSignalsState} state
  */
 export function writePresenceSignals(storage, state) {
-  if (!storage) return;
+  if (!storage) return false;
   try {
     const normalized = normalizePresenceSignalsState(state);
     storage.setItem(
       PRESENCE_SIGNALS_STORAGE_KEY,
       JSON.stringify(normalized)
     );
+    return true;
   } catch {
-    // ignore quota / privacy mode
+    return false;
   }
 }
 
@@ -271,7 +281,18 @@ function nextPresenceSignalId(idFn = () => crypto.randomUUID()) {
  * @param {{ now?: () => Date, idFn?: () => string }} [opts]
  * @returns {PresenceSignalEntry | null}
  */
+const ALLOWED_PRESENCE_SOURCES = new Set([
+  'arrival_notice',
+  'arrival_choose',
+  'reflection_q1',
+  'reflection_q2',
+  'reflection_q3',
+  'ritual_chip'
+]);
+
 export function appendPresenceSignal(storage, partial, opts = {}) {
+  if (!partial || typeof partial !== 'object') return null;
+  if (!ALLOWED_PRESENCE_SOURCES.has(partial.source)) return null;
   const now = opts.now ?? (() => new Date());
   const tag = normalizePresenceEmotionTag(partial.emotionTag);
   const freeText =
@@ -339,7 +360,9 @@ export function filterPresenceSignalsInWindow(entries, opts = {}) {
   const windowDays =
     opts.windowDays ?? PRESENCE_SIGNALS_DEFAULT_WINDOW_DAYS;
   const bounds = presenceSignalWindowBounds(reference, windowDays);
-  return (entries || []).filter((row) => isPresenceSignalInWindow(row.at, bounds));
+  return (entries || []).filter(
+    (row) => row && typeof row === 'object' && isPresenceSignalInWindow(row.at, bounds)
+  );
 }
 
 /**
@@ -353,9 +376,11 @@ export function summarizePresenceEmotionTags(entries) {
   const counts = {};
   let totalTagged = 0;
   for (const row of entries || []) {
-    if (!row.emotionTag) continue;
+    if (!row || typeof row !== 'object') continue;
+    const tag = normalizePresenceEmotionTag(row.emotionTag);
+    if (!tag) continue;
     totalTagged += 1;
-    counts[row.emotionTag] = (counts[row.emotionTag] || 0) + 1;
+    counts[tag] = (Object.hasOwn(counts, tag) ? counts[tag] : 0) + 1;
   }
   return { totalTagged, counts };
 }

@@ -448,3 +448,32 @@ test('openDurationChoices force cancels in-flight breath before reopening', () =
   assert.equal(durationShown >= 1, true);
   assert.equal(ui.phase, 'duration');
 });
+
+test('_onDurationSelect and _onPromptClick ignore stale clicks during FOCUSING or CELEBRATE', () => {
+  let breathStarts = 0;
+  let durationShown = 0;
+  const { controller, stateManager, ui } = createControllerDeps({
+    ui: createUi({
+      startBreathGuide() {
+        breathStarts += 1;
+        this.phase = 'breath';
+      },
+      showDurationChoices() {
+        durationShown += 1;
+        this.phase = 'duration';
+      }
+    })
+  });
+
+  stateManager.setState(STATES.FOCUSING);
+  ui.handlers.onDurationSelect(15);
+  assert.equal(breathStarts, 0);
+  assert.equal(controller._busy, false);
+
+  stateManager.setState(STATES.CELEBRATE);
+  ui.handlers.onPromptClick();
+  ui.handlers.onDurationSelect(15);
+  assert.equal(durationShown, 0);
+  assert.equal(breathStarts, 0);
+  assert.equal(controller._busy, false);
+});

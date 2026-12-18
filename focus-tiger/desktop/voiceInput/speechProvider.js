@@ -139,6 +139,50 @@ export function createSpeechProvider(opts = {}) {
   let lastTranscript = '';
   let lastError = '';
   let listeningStartedAt = 0;
+  /** True while startListening is awaiting the gate / helper spawn. */
+  let startInFlight = false;
+
+  /**
+   * Attach a rejection handler immediately so a helper failure while still
+   * "listening" never surfaces as an unhandled rejection, and normalize a
+   * rejection into the same shape as a failed helper result.
+   * @param {Promise<any> | null | undefined} finished
+   */
+  function settleFinished(finished) {
+    return Promise.resolve(finished).then(
+      (result) => result || { ok: false, json: null, stderr: '', exitCode: null },
+      (err) => ({
+        ok: false,
+        json: { ok: false, error: 'helper_crashed', detail: err instanceof Error ? err.message : String(err) },
+        stderr: '',
+        exitCode: null
+      })
+    );
+  }
+
+  /**
+   * Send "stop" to the helper without throwing on a broken pipe.
+   * @param {import('node:child_process').ChildProcess | null} child
+   */
+  function signalStop(child) {
+    const stdin = child && child.stdin;
+    if (!stdin) return;
+    if (typeof stdin.on === 'function' && !stdin.__ftSpeechStopErrorGuard) {
+      try {
+        stdin.on('error', () => {});
+        stdin.__ftSpeechStopErrorGuard = true;
+      } catch {
+        /* ignore */
+      }
+    }
+    if (stdin.destroyed || stdin.writableEnded) return;
+    try {
+      stdin.write('stop\n');
+      stdin.end();
+    } catch {
+      /* EPIPE / destroyed stream: finished still settles via close/error */
+    }
+  }
 
   return {
     allowCloudStt: false,
@@ -154,36 +198,65 @@ export function createSpeechProvider(opts = {}) {
       if (status === 'listening') {
         return { ok: true, status: 'listening', userMessage: 'Already listening.' };
       }
-      const gate = await gateRunner(locale);
-      if (!gate.gatePassed) {
-        status = 'error';
-        lastError = mapSpeechFailureReason(
-          isObject(gate.json) ? gate.json : { error: 'on_device_not_supported' }
-        );
-        return { ok: false, status: 'error', userMessage: lastError, gate };
+      if (startInFlight || status === 'transcribing') {
+        return { ok: false, status, userMessage: 'Already listening.' };
       }
-
-      status = 'listening';
-      listeningStartedAt = Date.now();
-      lastTranscript = '';
-      lastError = '';
-      const session = transcribeStarter(locale, 45, {
-        onLevel: (rms) => {
-          if (status === 'listening' && onLevel) onLevel(rms);
+      startInFlight = true;
+      try {
+        let gate;
+        try {
+          gate = await gateRunner(locale);
+        } catch (err) {
+          status = 'error';
+          lastError = mapSpeechFailureReason({
+            error: 'recognizer_unavailable',
+            detail: err instanceof Error ? err.message : String(err)
+          });
+          return { ok: false, status: 'error', userMessage: lastError };
         }
-      });
-      if (!session.child) {
-        status = 'error';
-        const pending = await session.finished;
-        lastError = mapSpeechFailureReason(
-          isObject(pending.json) ? pending.json : { error: 'helper_build_failed' }
-        );
-        return { ok: false, status: 'error', userMessage: lastError, gate };
-      }
+        if (!gate || !gate.gatePassed) {
+          status = 'error';
+          lastError = mapSpeechFailureReason(
+            gate && isObject(gate.json) ? gate.json : { error: 'on_device_not_supported' }
+          );
+          return { ok: false, status: 'error', userMessage: lastError, gate };
+        }
 
-      activeChild = session.child;
-      activeFinished = session.finished;
-      return { ok: true, status: 'listening', gate };
+        status = 'listening';
+        listeningStartedAt = Date.now();
+        lastTranscript = '';
+        lastError = '';
+        let session;
+        try {
+          session = transcribeStarter(locale, 45, {
+            onLevel: (rms) => {
+              if (status === 'listening' && onLevel) onLevel(rms);
+            }
+          });
+        } catch (err) {
+          session = null;
+          lastError = mapSpeechFailureReason({
+            error: 'helper_crashed',
+            detail: err instanceof Error ? err.message : String(err)
+          });
+        }
+        if (!session || !session.child) {
+          status = 'error';
+          if (session) {
+            const pending = await settleFinished(session.finished);
+            lastError = mapSpeechFailureReason(
+              isObject(pending.json) ? pending.json : { error: 'helper_build_failed' }
+            );
+          }
+          return { ok: false, status: 'error', userMessage: lastError, gate };
+        }
+
+        activeChild = session.child;
+        activeFinished = settleFinished(session.finished);
+        return { ok: true, status: 'listening', gate };
+      } finally {
+        startInFlight = false;
+      }
     },
     async stopListening() {
       if (status !== 'listening' || !activeChild || !activeFinished) {
@@ -194,10 +267,7 @@ export function createSpeechProvider(opts = {}) {
         };
       }
       status = 'transcribing';
-      if (!activeChild.stdin.destroyed) {
-        activeChild.stdin.write('stop\n');
-        activeChild.stdin.end();
-      }
+      signalStop(activeChild);
       const result = await activeFinished;
       activeChild = null;
       activeFinished = null;

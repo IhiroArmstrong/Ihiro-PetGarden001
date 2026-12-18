@@ -364,7 +364,10 @@ export class PoseManager {
       canvasStart = 1;
     }
 
-    if (fromKey === poseKey && canvasStart >= 0.999) return;
+    if (fromKey === poseKey && canvasStart >= 0.999) {
+      this._finishTransition(poseKey);
+      return;
+    }
 
     for (const [key] of this._roots) {
       this._hidePose(key);
@@ -412,7 +415,7 @@ export class PoseManager {
 
     const now = performance.now();
     const { fromKey, toKey, canvasStart, phase, phaseStartTime } = this._transition;
-    const phaseElapsed = now - phaseStartTime;
+    const phaseElapsed = Math.max(0, now - phaseStartTime);
 
     if (phase === 'fadeOut') {
       const t = Math.min(phaseElapsed / FADE_OUT_MS, 1);
@@ -469,7 +472,9 @@ export class PoseManager {
   }
 
   _getCanvas() {
-    return document.getElementById('scene-canvas');
+    return typeof document !== 'undefined'
+      ? document.getElementById('scene-canvas')
+      : null;
   }
 
   /**
@@ -500,6 +505,7 @@ export class PoseManager {
 
   /** 在 canvas 层做 2D 明暗过渡，禁用 CSS transition 避免与 rAF 冲突 */
   _setCanvasOpacity(value) {
+    if (!this._forceCanvasHidden && !Number.isFinite(value)) return;
     const clamped = this._forceCanvasHidden
       ? 0
       : THREE.MathUtils.clamp(value, 0, 1);
@@ -602,6 +608,7 @@ export class PoseManager {
    * @param {boolean} visible
    */
   static setLoadingMaskVisible(visible) {
+    if (typeof document === 'undefined') return;
     const mask = document.getElementById('loading-mask');
     if (mask) {
       mask.style.display = visible ? 'flex' : 'none';

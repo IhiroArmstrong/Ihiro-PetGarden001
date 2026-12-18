@@ -68,8 +68,57 @@ export function createTtsProvider(opts = {}) {
   let startLatencyMs = null;
   /** @type {import('node:child_process').ChildProcess | null} */
   let activeChild = null;
-  /** @type {Promise<unknown> | null} */
+  /** @type {Promise<any> | null} */
   let activeFinished = null;
+  /**
+   * Monotonic session id. A speak/stop continuation only mutates provider state
+   * while it still owns the current session, so a superseded (interrupted)
+   * utterance finishing late cannot clear the newer one.
+   */
+  let sessionSeq = 0;
+
+  /** @param {import('node:child_process').ChildProcess | null} child */
+  function stopChildQuietly(child) {
+    if (!child) return;
+    const stdin = child.stdin;
+    if (stdin && typeof stdin.on === 'function' && !stdin.__ftTtsStopErrorGuard) {
+      try {
+        stdin.on('error', () => {});
+        stdin.__ftTtsStopErrorGuard = true;
+      } catch {
+        /* ignore */
+      }
+    }
+    try {
+      stopSpeakFn(child);
+    } catch {
+      /* EPIPE / destroyed stdin: the helper is already gone */
+    }
+  }
+
+  /**
+   * @param {Promise<any> | null | undefined} promise
+   * @param {any} fallback
+   */
+  function settle(promise, fallback) {
+    return Promise.resolve(promise).then(
+      (value) => (value == null ? fallback : value),
+      (err) => ({
+        ...fallback,
+        detail: err instanceof Error ? err.message : String(err)
+      })
+    );
+  }
+
+  function supersededResult() {
+    return {
+      ok: false,
+      status,
+      superseded: true,
+      userMessage: '',
+      phase: 'stopped'
+    };
+  }
 
   return {
     async probeGate(locale = defaultLocale) {
@@ -91,11 +140,12 @@ export function createTtsProvider(opts = {}) {
      */
     async speak(locale = defaultLocale, text) {
       if (status === 'speaking' && activeChild) {
-        stopSpeakFn(activeChild);
+        stopChildQuietly(activeChild);
         activeChild = null;
         activeFinished = null;
         status = 'idle';
       }
+      const seq = ++sessionSeq;
 
       const sample = text || SYSTEM_TTS_PROBE_SAMPLES[locale] || SYSTEM_TTS_PROBE_SAMPLES['en-US'];
       activeLocale = locale;
@@ -103,11 +153,26 @@ export function createTtsProvider(opts = {}) {
       startLatencyMs = null;
       status = 'speaking';
 
-      const session = startSpeakFn(sample, locale);
+      let session;
+      try {
+        session = startSpeakFn(sample, locale);
+      } catch (err) {
+        session = null;
+        lastError = mapTtsFailureReason({
+          error: 'helper_crashed',
+          detail: err instanceof Error ? err.message : String(err)
+        });
+      }
+      if (!session) {
+        status = 'error';
+        return { ok: false, status, userMessage: lastError, json: { ok: false, error: 'helper_crashed' } };
+      }
       activeChild = session.child;
-      activeFinished = session.finished;
+      const finished = settle(session.finished, { ok: false, json: {} });
+      activeFinished = finished;
 
-      const started = await session.started;
+      const started = await settle(session.started, { ok: false, error: 'speak_never_started' });
+      if (seq !== sessionSeq) return supersededResult();
       if (started?.phase === 'started') {
         startLatencyMs = Number(started.startLatencyMs) || null;
       } else if (started?.ok === false) {
@@ -123,7 +188,8 @@ export function createTtsProvider(opts = {}) {
         };
       }
 
-      const result = await session.finished;
+      const result = await finished;
+      if (seq !== sessionSeq) return supersededResult();
       activeChild = null;
       activeFinished = null;
 
@@ -162,8 +228,10 @@ export function createTtsProvider(opts = {}) {
         };
       }
 
-      stopSpeakFn(activeChild);
-      const result = await (activeFinished || Promise.resolve({ ok: false, json: {} }));
+      const seq = sessionSeq;
+      stopChildQuietly(activeChild);
+      const result = await settle(activeFinished, { ok: false, json: {} });
+      if (seq !== sessionSeq) return supersededResult();
       activeChild = null;
       activeFinished = null;
       status = result.ok ? 'done' : 'error';
