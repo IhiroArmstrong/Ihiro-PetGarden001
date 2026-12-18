@@ -128,7 +128,11 @@ export function writeFocusCircleMembership(storage, membership) {
     try {
       store.removeItem(FOCUS_CIRCLE_STORAGE_KEY);
     } catch {
-      // quota / private mode
+      // SecurityError / private mode — leave local row in place
+      return null;
+    }
+    if (readFocusCircleMembership(store) !== null) {
+      return null;
     }
     dispatchFocusCircleChange();
     return null;
@@ -430,6 +434,9 @@ export async function leaveFocusCircle(opts = {}) {
   if (!membership) return { ok: true, reason: 'no_membership' };
   if (!isFocusCircleClientEnabled({ search: opts.search, cloudBaseUrl: opts.getBaseUrl?.() })) {
     clearFocusCircleMembership(storage);
+    if (readFocusCircleMembership(storage)) {
+      return { ok: false, reason: 'storage_failed' };
+    }
     return { ok: true, reason: 'local_only' };
   }
   const result = await postFocusCircle({
@@ -440,6 +447,9 @@ export async function leaveFocusCircle(opts = {}) {
   });
   if (result.ok || result.reason === 'not_found') {
     clearFocusCircleMembership(storage);
+    if (readFocusCircleMembership(storage)) {
+      return { ok: false, reason: 'storage_failed' };
+    }
     besideSink?.(null);
     return result.ok ? result : { ok: true, reason: 'not_found' };
   }

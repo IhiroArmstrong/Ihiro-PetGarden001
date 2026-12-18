@@ -371,6 +371,33 @@ describe('focusCircleMembership', () => {
     assert.equal(kept?.memberId, membership.memberId);
   });
 
+  it('leave maps local storage clear failure to storage_failed', async () => {
+    const membership = {
+      circleId: '11111111-1111-4111-8111-111111111111',
+      memberId: '22222222-2222-4222-8222-222222222222',
+      code: 'ABCD23',
+      memberCount: 1
+    };
+    const storage = memoryStorage();
+    writeFocusCircleMembership(storage, membership);
+    storage.removeItem = () => {
+      const err = new Error('SecurityError');
+      err.name = 'SecurityError';
+      throw err;
+    };
+    const result = await leaveFocusCircle({
+      storage,
+      search: '',
+      getBaseUrl: () => 'https://example.test',
+      postJson: async () => ({ ok: true })
+    });
+    assert.equal(result.ok, false);
+    assert.equal(result.reason, 'storage_failed');
+    const kept = readFocusCircleMembership(storage);
+    assert.equal(kept?.circleId, membership.circleId);
+    assert.equal(kept?.memberId, membership.memberId);
+  });
+
   it('clears local membership when cloud leave reports not_found', async () => {
     const membership = {
       circleId: '11111111-1111-4111-8111-111111111111',
