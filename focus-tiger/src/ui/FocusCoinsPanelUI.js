@@ -1266,6 +1266,15 @@ export class FocusCoinsPanelUI {
       .yin-coin-panel[hidden] {
         display: none !important;
       }
+      @media (max-width: 767px) {
+        #yin-coin-panel-backdrop {
+          z-index: ${Z.JOURNEY_LOG_DIM} !important;
+        }
+        .yin-coin-panel {
+          z-index: ${Z.NARROW_REMINDER};
+          max-height: min(72vh, calc(100dvh - 136px), 640px);
+        }
+      }
       .yin-coin-panel--detail {
         overflow: hidden;
       }
@@ -1439,18 +1448,15 @@ export class FocusCoinsPanelUI {
       }
       .yin-coin-panel__tabs {
         display: flex;
-        gap: 4px;
+        flex-wrap: wrap;
+        gap: 6px;
         margin: 0 0 10px;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
-      }
-      .yin-coin-panel__tabs::-webkit-scrollbar {
-        display: none;
+        overflow-x: visible;
       }
       .yin-coin-panel__tab {
-        flex: 1 0 auto;
+        flex: 1 1 auto;
         min-width: 0;
+        text-align: center;
         appearance: none;
         cursor: pointer;
         font: inherit;
