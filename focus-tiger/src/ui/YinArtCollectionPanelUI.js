@@ -195,11 +195,19 @@ export class YinArtCollectionPanelUI {
   }
 
   _local() {
-    return typeof localStorage !== 'undefined' ? localStorage : null;
+    try {
+      return typeof localStorage !== 'undefined' ? localStorage : null;
+    } catch {
+      return null;
+    }
   }
 
   _session() {
-    return typeof sessionStorage !== 'undefined' ? sessionStorage : null;
+    try {
+      return typeof sessionStorage !== 'undefined' ? sessionStorage : null;
+    } catch {
+      return null;
+    }
   }
 
   _showStatus(text) {
