@@ -21,7 +21,14 @@ export const LLAMA_WORK_GATE_CHAT_WAIT_TIMEOUT = 'llama_work_gate_chat_wait_time
  * }} [opts]
  */
 export function createLlamaWorkGate(opts = {}) {
-  const chatWaitTimeoutMs = opts.chatWaitTimeoutMs ?? 30_000;
+  const requestedTimeoutMs = opts.chatWaitTimeoutMs ?? 30_000;
+  // NaN / negative / Infinity / > 2^31-1 would collapse setTimeout to ~1ms.
+  const chatWaitTimeoutMs =
+    Number.isFinite(requestedTimeoutMs) &&
+    requestedTimeoutMs > 0 &&
+    requestedTimeoutMs <= 2_147_483_647
+      ? requestedTimeoutMs
+      : 30_000;
   const setTimeoutFn = opts.setTimeoutFn || setTimeout;
   const clearTimeoutFn = opts.clearTimeoutFn || clearTimeout;
 
