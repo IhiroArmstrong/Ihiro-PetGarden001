@@ -20,32 +20,76 @@ import {
  * @param {typeof window} [deps.win]
  */
 export function attachDesktopShellDeepLinks(deps) {
-  if (!deps.isDesktopShell()) return;
+  if (!deps.isDesktopShell()) return () => {};
   const doc = deps.doc ?? document;
   const win = deps.win ?? window;
-  const tickCheckout = () => {
-    void deps.resumeCheckout();
+  const safeResumeCheckout = (search) => {
+    try {
+      const res = search === undefined ? deps.resumeCheckout() : deps.resumeCheckout(search);
+      if (res && typeof res.catch === 'function') {
+        res.catch(() => {});
+      }
+    } catch {
+      // Ignore checkout resume failure in background listener.
+    }
   };
-  doc.addEventListener('visibilitychange', () => {
+  const tickCheckout = () => {
+    safeResumeCheckout();
+  };
+  const onVisibilityChange = () => {
     if (doc.visibilityState === 'visible') tickCheckout();
-  });
+  };
+  doc.addEventListener('visibilitychange', onVisibilityChange);
   win.addEventListener('focus', tickCheckout);
   const shell = deps.getShell();
-  shell?.onShellVisibility?.((payload) => {
-    if (payload?.hidden === false) tickCheckout();
-  });
-  shell?.onCheckoutReturn?.((search) => {
-    void deps.resumeCheckout(search);
-  });
-  shell?.onPracticeDeepLink?.((search) => {
-    replacePracticeDeepLinkSearch(win.history, win.location, search);
-    win.dispatchEvent(
-      new CustomEvent(PRACTICE_DEEP_LINK_EVENT, { detail: { search } })
-    );
-  });
+  const unsubs = [];
+  const collectUnsub = (maybeUnsub) => {
+    if (typeof maybeUnsub === 'function') unsubs.push(maybeUnsub);
+  };
+  collectUnsub(
+    shell?.onShellVisibility?.((payload) => {
+      if (payload?.hidden === false) tickCheckout();
+    })
+  );
+  collectUnsub(
+    shell?.onCheckoutReturn?.((search) => {
+      safeResumeCheckout(search);
+    })
+  );
+  collectUnsub(
+    shell?.onPracticeDeepLink?.((search) => {
+      replacePracticeDeepLinkSearch(win.history, win.location, search);
+      win.dispatchEvent(
+        new CustomEvent(PRACTICE_DEEP_LINK_EVENT, { detail: { search } })
+      );
+    })
+  );
   tickCheckout();
-  win.setInterval(() => {
+  const intervalId = win.setInterval(() => {
     if (!deps.readCheckoutPending()) return;
     tickCheckout();
   }, 2500);
+
+  let detached = false;
+  return () => {
+    if (detached) return;
+    detached = true;
+    doc.removeEventListener?.('visibilitychange', onVisibilityChange);
+    win.removeEventListener?.('focus', tickCheckout);
+    if (intervalId != null) {
+      if (typeof win.clearInterval === 'function') {
+        win.clearInterval(intervalId);
+      } else {
+        clearInterval(intervalId);
+      }
+    }
+    for (const unsub of unsubs) {
+      try {
+        unsub();
+      } catch {
+        // Ignore teardown error from shell bridge.
+      }
+    }
+    unsubs.length = 0;
+  };
 }
