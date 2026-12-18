@@ -77,16 +77,54 @@ export function normalizeLocaleGreetingState(raw, todayKey) {
  * @param {() => Date} [now]
  * @returns {{ dateKey: string, locales: string[] }}
  */
+/**
+ * Greeting state whose last write failed (quota / private mode / silent no-op),
+ * keyed by storage object. Reads merge its locales with storage for the same day.
+ * @type {WeakMap<object, { dateKey: string, locales: string[] }>}
+ */
+const unsavedLocaleGreetingState = new WeakMap();
+
+/** @param {unknown} storage */
+function isKeyableLocaleGreetingStorage(storage) {
+  return Boolean(storage) && (typeof storage === 'object' || typeof storage === 'function');
+}
+
+/**
+ * @param {Storage} storage
+ * @param {string} todayKey
+ */
+function readStoredLocaleGreetingState(storage, todayKey) {
+  const raw = storage.getItem(LOCALE_GREETING_STORAGE_KEY);
+  if (!raw) return { dateKey: todayKey, locales: [] };
+  return normalizeLocaleGreetingState(JSON.parse(raw), todayKey);
+}
+
 export function readLocaleGreetingState(storage, now = () => new Date()) {
   const todayKey = getLocalDateKey(now());
   if (!storage) return { dateKey: todayKey, locales: [] };
-  try {
-    const raw = storage.getItem(LOCALE_GREETING_STORAGE_KEY);
-    if (!raw) return { dateKey: todayKey, locales: [] };
-    return normalizeLocaleGreetingState(JSON.parse(raw), todayKey);
-  } catch {
-    return { dateKey: todayKey, locales: [] };
+  const keyable = isKeyableLocaleGreetingStorage(storage);
+  let unsaved = keyable ? unsavedLocaleGreetingState.get(storage) : undefined;
+  if (unsaved && unsaved.dateKey !== todayKey) {
+    unsavedLocaleGreetingState.delete(storage);
+    unsaved = undefined;
   }
+  let stored;
+  try {
+    stored = readStoredLocaleGreetingState(storage, todayKey);
+  } catch {
+    return unsaved
+      ? { dateKey: todayKey, locales: [...unsaved.locales] }
+      : { dateKey: todayKey, locales: [] };
+  }
+  if (!unsaved) return stored;
+  if (unsaved.locales.every((l) => stored.locales.includes(l))) {
+    unsavedLocaleGreetingState.delete(storage);
+    return stored;
+  }
+  return {
+    dateKey: todayKey,
+    locales: [...new Set([...stored.locales, ...unsaved.locales])]
+  };
 }
 
 /**
@@ -99,6 +137,23 @@ export function writeLocaleGreetingState(storage, state) {
     storage.setItem(LOCALE_GREETING_STORAGE_KEY, JSON.stringify(state));
   } catch {
     // ignore quota / private mode
+  }
+  if (!isKeyableLocaleGreetingStorage(storage)) return;
+  let persisted = false;
+  try {
+    const back = readStoredLocaleGreetingState(storage, state.dateKey);
+    persisted =
+      back.dateKey === state.dateKey &&
+      state.locales.every((l) => back.locales.includes(l));
+  } catch {
+    persisted = false;
+  }
+  if (persisted) unsavedLocaleGreetingState.delete(storage);
+  else {
+    unsavedLocaleGreetingState.set(storage, {
+      dateKey: state.dateKey,
+      locales: [...state.locales]
+    });
   }
 }
 
