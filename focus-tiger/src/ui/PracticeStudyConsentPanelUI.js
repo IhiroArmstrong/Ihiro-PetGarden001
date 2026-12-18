@@ -434,6 +434,30 @@ export class PracticeStudyConsentPanelUI {
         );
       }
       }
+      /* Phone band (<480px): the panel is a body child at glass z 18/19 while the
+         narrow home CTAs (Begin Practice + balls) sit inside .ft-narrow-idle-shell
+         (z NARROW_SHELL 30), so they painted over the checks / Join. Lift the open
+         panel above the shell, below the phone top bar (NARROW_STAGE 32).
+         !important beats the deck inline z. Also clear the 48px top bar and keep a
+         bottom gutter so the panel scrolls inside the viewport. */
+      @media (max-width: 479px) {
+      body.ft-home-layout-v2 .practice-study-consent-panel,
+      body.ft-home-layout-v2.ft-narrow-stage-practice-study .practice-study-consent-panel {
+        top: max(
+          calc(var(--ft-v2-top, calc(var(--ft-v2-topbar-height, 48px) + var(--ft-v2-topbar-gap, 8px))) + 8px),
+          calc(env(safe-area-inset-top, 0px) + 56px)
+        );
+        bottom: auto;
+        max-height: calc(
+          100dvh - var(--ft-v2-top, calc(var(--ft-v2-topbar-height, 48px) + var(--ft-v2-topbar-gap, 8px))) - 32px - env(safe-area-inset-bottom, 0px)
+        );
+        overflow-y: auto;
+      }
+      body.ft-home-layout-v2 .practice-study-consent-panel:not([hidden]),
+      body.ft-home-layout-v2.ft-narrow-stage-practice-study .practice-study-consent-panel:not([hidden]) {
+        z-index: ${Z.NARROW_SHELL + 1} !important;
+      }
+      }
     `;
     document.head.appendChild(style);
   }
