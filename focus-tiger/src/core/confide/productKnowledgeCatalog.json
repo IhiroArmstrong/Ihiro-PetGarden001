@@ -1353,6 +1353,106 @@
         "Work transition",
         "custom practice editor"
       ]
+    },
+    {
+      "id": "KB-FUNC-0057",
+      "factKeyEn": [
+        "Where is Daily noticing in the menu?",
+        "What are the fixed Daily noticing questions?"
+      ],
+      "askRoleShapes": [
+        "where",
+        "what"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "practice",
+      "helpCenterOrder": 63,
+      "shortAnswerEn": "Open More (⋯) → Practice → Daily noticing.\n\nA short card with fixed prompts from locale (no AI). One prompt to start; Continue, Another question (up to four per day), or Skip for today. Optional note stays on this device.\n\nRecent days avoid repeating the same primary prompt. No streaks or guilt copy.\n\nRecords / Journey log shows read-only Daily noticing notes (newest first, up to twelve rows on this device only).\n\nNot Thought Drop, not Inner Mirror. Crisis signals use the existing safety layer on the card.\n\nYin only points here.",
+      "keywords": [
+        "Daily noticing",
+        "每日觉察",
+        "今日の気づき",
+        "fixed noticing prompts",
+        "journey log noticing notes",
+        "no streaks",
+        "M-31 diary"
+      ]
+    },
+    {
+      "id": "KB-FUNC-0058",
+      "factKeyEn": [
+        "Where are in-app Messages?",
+        "How do I mute kinds of Messages?"
+      ],
+      "askRoleShapes": [
+        "where",
+        "how"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "data",
+      "helpCenterOrder": 64,
+      "shortAnswerEn": "Open More (⋯) → Preferences → Messages.\n\nA quiet in-app list (not OS push, not marketing email). Newest first; Mark all read; mute kinds you do not want.\n\nKinds include growth stage, lotus bloom, journey memory, breath ritual, guided meditation, inner mirror, seal unlock, product update, system note, newsletter digest, email restore, backup sync, and daily digest — each with its own label.\n\nStored on this device. If you use email Sign in and restore practice days, messages from other devices may merge into this list (backup sync).\n\nNot the daily reminder banner. Not T44 sit-complete OS notifications.\n\nYin only points here.",
+      "keywords": [
+        "Messages",
+        "站内消息",
+        "メッセージ",
+        "in-app notification center",
+        "Mark all read",
+        "Quiet these kinds",
+        "BACKUP-INBOX-SYNC"
+      ]
+    },
+    {
+      "id": "KB-FUNC-0059",
+      "factKeyEn": [
+        "How do I add My Favorites on the menu?",
+        "How many items can My Favorites hold?"
+      ],
+      "askRoleShapes": [
+        "how",
+        "what"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "start",
+      "helpCenterOrder": 65,
+      "shortAnswerEn": "On favoritable menu rows (wide More menu or narrow drawer), tap the heart to pin. Pinned rows appear under My Favorites at the top of the menu. Home v2 can open the same group from the top bar.\n\nUp to eight favorites on this device (focus-tiger.menu-favorites.v1; included in local backup).\n\nRemoving the heart unpins; order follows how you added them. Not cloud-synced by itself.\n\nYin only points here.",
+      "keywords": [
+        "My Favorites",
+        "我的常用",
+        "よく使う",
+        "menu heart pin",
+        "eight favorites",
+        "MENU_FAVORITES_MAX"
+      ]
+    },
+    {
+      "id": "KB-FUNC-0060",
+      "factKeyEn": [
+        "What is Inner Mirror after Thought Drop?",
+        "How do I forget or correct a line in Inner Mirror?"
+      ],
+      "askRoleShapes": [
+        "what",
+        "how"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "companion",
+      "helpCenterOrder": 66,
+      "shortAnswerEn": "Inner Mirror is a second layer on Thought Drop / Confide: the first layer still uses fixed holding lines and does not keep your words.\n\nOnly if you tap Leave this line (wide desktop, not crisis) does that sentence save on this computer. Then Forget, Correct, or Look at this week.\n\nForget deletes the line and derived data on device. Correct lets you rewrite in your words; crisis lines are not stored.\n\nWeekly view counts closed theme labels (seven in the first package). Not enough yet appears until the window rules are met — not a score.\n\nLocal only; not Daily Noticing; not a diary export.\n\nYin only points here.",
+      "keywords": [
+        "Inner Mirror",
+        "内在镜子",
+        "内なる鏡",
+        "Leave this line",
+        "Look at this week",
+        "Forget",
+        "Correct",
+        "Thought Drop second layer"
+      ]
     }
   ]
 }
