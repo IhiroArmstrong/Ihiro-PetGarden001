@@ -27,6 +27,28 @@ export const DESKTOP_CHECKOUT_KINDS = Object.freeze([
 const PENDING_MAX_MS = 2 * 60 * 60 * 1000;
 
 /**
+ * Pending marker (or cleared tombstone) whose last write/remove failed
+ * (quota / private mode / silent no-op), keyed by the sessionStorage object.
+ * Reads prefer it until storage agrees with it.
+ * @type {WeakMap<object, { cleared: boolean, raw: string | null }>}
+ */
+const unsavedDesktopCheckoutPending = new WeakMap();
+
+/** @param {unknown} store */
+function isKeyablePendingStorage(store) {
+  return Boolean(store) && (typeof store === 'object' || typeof store === 'function');
+}
+
+/** @returns {Storage | null} */
+function getPendingSessionStorage() {
+  try {
+    return typeof sessionStorage !== 'undefined' ? sessionStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * @param {unknown} kind
  * @returns {kind is DesktopCheckoutKind}
  */
@@ -64,14 +86,26 @@ export function markDesktopCheckoutPending(
     sessionId = sessionIdOrNow;
   }
   const id = stripeCheckoutSessionIdFromValue(sessionId) || null;
+  const serialized = JSON.stringify({
+    kind,
+    startedAt: clock().toISOString(),
+    sessionId: id
+  });
+  const store = getPendingSessionStorage();
   try {
-    sessionStorage.setItem(
-      DESKTOP_CHECKOUT_PENDING_STORAGE_KEY,
-      JSON.stringify({ kind, startedAt: clock().toISOString(), sessionId: id })
-    );
+    store?.setItem(DESKTOP_CHECKOUT_PENDING_STORAGE_KEY, serialized);
   } catch {
     // ignore quota / privacy mode
   }
+  if (!isKeyablePendingStorage(store)) return;
+  let persisted = false;
+  try {
+    persisted = store.getItem(DESKTOP_CHECKOUT_PENDING_STORAGE_KEY) === serialized;
+  } catch {
+    persisted = false;
+  }
+  if (persisted) unsavedDesktopCheckoutPending.delete(store);
+  else unsavedDesktopCheckoutPending.set(store, { cleared: false, raw: serialized });
 }
 
 /**
@@ -105,11 +139,49 @@ export function noteDesktopCheckoutOpened(kind, createResult = null) {
 }
 
 export function clearDesktopCheckoutPending() {
+  const store = getPendingSessionStorage();
   try {
-    sessionStorage.removeItem(DESKTOP_CHECKOUT_PENDING_STORAGE_KEY);
+    store?.removeItem(DESKTOP_CHECKOUT_PENDING_STORAGE_KEY);
   } catch {
     // ignore
   }
+  if (!isKeyablePendingStorage(store)) return;
+  let cleared = false;
+  try {
+    cleared = store.getItem(DESKTOP_CHECKOUT_PENDING_STORAGE_KEY) == null;
+  } catch {
+    cleared = false;
+  }
+  if (cleared) unsavedDesktopCheckoutPending.delete(store);
+  else unsavedDesktopCheckoutPending.set(store, { cleared: true, raw: null });
+}
+
+/**
+ * Raw marker as seen by readers: the unsaved copy when the last write/clear failed.
+ * @returns {string | null}
+ */
+function readEffectivePendingRaw() {
+  const store = getPendingSessionStorage();
+  let raw = null;
+  let readable = true;
+  try {
+    raw = store ? store.getItem(DESKTOP_CHECKOUT_PENDING_STORAGE_KEY) : null;
+  } catch {
+    readable = false;
+  }
+  if (!isKeyablePendingStorage(store) || !unsavedDesktopCheckoutPending.has(store)) {
+    return raw;
+  }
+  const unsaved = unsavedDesktopCheckoutPending.get(store);
+  if (unsaved.cleared) {
+    if (readable && !raw) unsavedDesktopCheckoutPending.delete(store);
+    return null;
+  }
+  if (readable && raw === unsaved.raw) {
+    unsavedDesktopCheckoutPending.delete(store);
+    return raw;
+  }
+  return unsaved.raw;
 }
 
 /**
@@ -118,7 +190,7 @@ export function clearDesktopCheckoutPending() {
  */
 export function readDesktopCheckoutPending(now = () => new Date()) {
   try {
-    const raw = sessionStorage.getItem(DESKTOP_CHECKOUT_PENDING_STORAGE_KEY);
+    const raw = readEffectivePendingRaw();
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     const kind = parsed?.kind;
