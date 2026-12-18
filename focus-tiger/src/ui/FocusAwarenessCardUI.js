@@ -195,7 +195,7 @@ export class FocusAwarenessCardUI {
       this._fadeTimer = null;
     }
     const root = this.root;
-    this.root = null;
+    if (opts.immediate || !root) this.root = null;
     this._visible = false;
     this._activeCopyKey = null;
     if (!root) return;
@@ -206,6 +206,7 @@ export class FocusAwarenessCardUI {
     root.classList.remove('is-visible');
     this._fadeTimer = window.setTimeout(() => {
       root.remove();
+      if (this.root === root) this.root = null;
     }, FADE_MS + 40);
   }
 
