@@ -27,6 +27,32 @@ const FOCUS_DURATION_MANUAL_ANCHOR_KEY = 'focus-tiger.focus-duration-manual-anch
 
 export const STABLE_PREFS_STORAGE_KEY = 'focus-tiger.stable-prefs.v1';
 
+/**
+ * State whose write / clear failed (quota / blocked storage), per storage
+ * object and key. payload null = cleared. raw = stored string at failure
+ * time, so an external change (forget elsewhere / backup restore) drops it.
+ * @type {WeakMap<object, Map<string, { raw: string | null, payload: string | null }>>}
+ */
+const pendingStates = new WeakMap();
+
+function safeRaw(store, key) {
+  try {
+    return store.getItem(key);
+  } catch {
+    return undefined;
+  }
+}
+
+function rememberPending(store, key, payload) {
+  let byKey = pendingStates.get(store);
+  if (!byKey) {
+    byKey = new Map();
+    pendingStates.set(store, byKey);
+  }
+  const raw = safeRaw(store, key);
+  byKey.set(key, { raw: raw === undefined ? null : raw, payload });
+}
+
 export const FOCUS_STABLE_PROMOTE_MIN = 3;
 export const FOCUS_STABLE_WINDOW = 5;
 export const FOCUS_STABLE_DECAY_MS = 14 * 24 * 60 * 60 * 1000;
@@ -289,6 +315,20 @@ function resolveStore(storage) {
 export function readStablePrefsState(storage, key = STABLE_PREFS_STORAGE_KEY) {
   const store = resolveStore(storage);
   if (!store) return normalizeStablePrefsState(null);
+  const pending =
+    typeof store === 'object' ? pendingStates.get(store)?.get(key) : undefined;
+  if (pending) {
+    const raw = safeRaw(store, key);
+    if (raw === undefined || raw === pending.raw) {
+      if (pending.payload === null) return normalizeStablePrefsState(null);
+      try {
+        return normalizeStablePrefsState(JSON.parse(pending.payload));
+      } catch {
+        return normalizeStablePrefsState(null);
+      }
+    }
+    pendingStates.get(store).delete(key);
+  }
   try {
     const raw = store.getItem(key);
     if (!raw) return normalizeStablePrefsState(null);
@@ -307,12 +347,21 @@ export function readStablePrefsState(storage, key = STABLE_PREFS_STORAGE_KEY) {
 export function writeStablePrefsState(state, storage, key = STABLE_PREFS_STORAGE_KEY) {
   const store = resolveStore(storage);
   if (!store) return false;
+  const canTrack = typeof store === 'object';
+  let payload;
   try {
-    store.setItem(key, JSON.stringify(normalizeStablePrefsState(state)));
-    return true;
+    payload = JSON.stringify(normalizeStablePrefsState(state));
+    store.setItem(key, payload);
+    // Silent no-op writes do not throw; confirm by reading back.
+    if (safeRaw(store, key) === payload) {
+      if (canTrack) pendingStates.get(store)?.delete(key);
+      return true;
+    }
   } catch {
-    return false;
+    /* keep unpersisted state in memory below */
   }
+  if (canTrack && typeof payload === 'string') rememberPending(store, key, payload);
+  return false;
 }
 
 /**
@@ -569,9 +618,17 @@ export function rejectStableFocusNotQuite(storage, at = Date.now()) {
  */
 export function clearStablePrefsState(storage) {
   const store = resolveStore(storage);
+  if (!store) return;
+  const key = STABLE_PREFS_STORAGE_KEY;
+  const canTrack = typeof store === 'object';
   try {
-    store?.removeItem(STABLE_PREFS_STORAGE_KEY);
+    store.removeItem(key);
+    if (safeRaw(store, key) == null) {
+      if (canTrack) pendingStates.get(store)?.delete(key);
+      return;
+    }
   } catch {
-    /* ignore */
+    /* keep cleared state in memory below */
   }
+  if (canTrack) rememberPending(store, key, null);
 }

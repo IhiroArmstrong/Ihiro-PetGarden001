@@ -21,6 +21,15 @@ import { isSystemTtsAnnouncementsEnabled } from './systemTtsPreference.js';
 /** @type {string} */
 let lastCueId = '';
 
+/** @returns {Storage | null} */
+function defaultStorage() {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Drop the last cue so the next practice can say the same line again. */
 export function resetPracticeAnnouncementCue() {
   lastCueId = '';
@@ -40,7 +49,7 @@ export function maybeSpeakPracticeAnnouncement({
   text,
   cueId,
   widthPx = typeof window !== 'undefined' ? window.innerWidth : 0,
-  storage = typeof localStorage !== 'undefined' ? localStorage : null,
+  storage = defaultStorage(),
   globalObj = globalThis
 } = {}) {
   const body = String(text || '').trim();
