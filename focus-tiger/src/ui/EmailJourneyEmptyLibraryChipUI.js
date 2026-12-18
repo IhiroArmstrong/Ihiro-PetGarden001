@@ -86,6 +86,17 @@ export class EmailJourneyEmptyLibraryChipUI {
       .email-journey-empty-library-chip:active:not(:disabled) {
         transform: translateX(-50%) translateY(1px);
       }
+      body.ft-home-layout-v2.ft-home-v2-desktop .email-journey-empty-library-chip,
+      body.ft-home-layout-v2.ft-home-v2-tablet .email-journey-empty-library-chip {
+        bottom: calc(var(--ft-v2-bottom, 88px) + 136px);
+      }
+      body.ft-home-layout-v2.ft-home-v2-phone .email-journey-empty-library-chip {
+        bottom: calc(272px + env(safe-area-inset-bottom, 0px));
+        max-width: calc(100vw - 32px);
+      }
+      body.ft-home-layout-v2.ft-home-v2-phone:has(#${ROOT_ID}:not([hidden])) #ui-overlay {
+        z-index: ${Z.NARROW_REMINDER};
+      }
     `;
     document.head.appendChild(style);
   }
