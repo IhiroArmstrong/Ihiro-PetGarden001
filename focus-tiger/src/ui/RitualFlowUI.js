@@ -44,6 +44,34 @@ import {
 } from '../core/ritualPresenceBridge.js';
 import { Z } from './zIndexLayers.js';
 
+const OVERLAY_LIFT_STYLE_ID = 'ritual-flow-v2-overlay-lift-styles';
+
+/**
+ * Home Layout v2: `#ritual-flow` mounts inside `#ui-overlay` (z10), while
+ * v2 side columns sit on body at z12, `#ft-wide-home-ctas` sits on
+ * `#session-start-dock` at z16, and `NarrowIdleShell` sits on body at z30.
+ * Lift `#ui-overlay` only while `#ritual-flow` is mounted so the card and
+ * its Continue / Leave controls stay clear and clickable on all viewports;
+ * `:has()` stops matching as soon as `#ritual-flow` leaves the DOM.
+ */
+export function ritualFlowV2OverlayLiftCss() {
+  return `
+    body.ft-home-layout-v2.ft-home-v2-desktop:has(#ritual-flow) #ui-overlay,
+    body.ft-home-layout-v2.ft-home-v2-tablet:has(#ritual-flow) #ui-overlay {
+      z-index: ${Z.GLASS_CARD_FRONT};
+    }
+    body.ft-home-layout-v2.ft-home-v2-phone:has(#ritual-flow) #ui-overlay {
+      z-index: ${Z.JOURNEY_LOG_DIM};
+    }
+    body.ft-home-layout-v2:has(#ritual-flow) #ritual-flow {
+      z-index: ${Z.GLASS_CARD} !important;
+      max-height: calc(100vh - 160px);
+      overflow-y: auto;
+      box-sizing: border-box;
+    }
+  `;
+}
+
 const PANEL_CSS = [
   'position:absolute',
   'left:50%',
@@ -154,9 +182,19 @@ export class RitualFlowUI {
     this._retrospectiveEchoVisible = false;
     /** @type {((ev: Event) => void) | null} */
     this._onVisibility = null;
+    this._ensureStyles();
     this._unsubscribeLocale = onLocaleChange(() => {
       if (this.isOpen()) this._render();
     });
+  }
+
+  _ensureStyles() {
+    if (typeof document === 'undefined' || !document.head) return;
+    if (document.getElementById(OVERLAY_LIFT_STYLE_ID)) return;
+    const style = document.createElement('style');
+    style.id = OVERLAY_LIFT_STYLE_ID;
+    style.textContent = ritualFlowV2OverlayLiftCss();
+    document.head.appendChild(style);
   }
 
   /** @returns {boolean} */
@@ -252,6 +290,7 @@ export class RitualFlowUI {
   }
 
   _ensureRoot() {
+    this._ensureStyles();
     if (this.root) return;
     this.root = document.createElement('div');
     this.root.id = 'ritual-flow';
