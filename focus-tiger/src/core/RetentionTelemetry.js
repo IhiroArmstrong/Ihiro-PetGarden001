@@ -59,10 +59,20 @@ export function trackRetentionEvent(name, props = {}, { log = console.log } = {}
  */
 export function calendarDaysBetween(firstOpenDateKey, openDateKey) {
   const parse = (key) => {
-    const parts = String(key).split('-').map(Number);
-    if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return null;
-    const [y, m, d] = parts;
-    return new Date(y, m - 1, d).getTime();
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(key ?? ''));
+    if (!m) return null;
+    const y = Number(m[1]);
+    const mo = Number(m[2]);
+    const d = Number(m[3]);
+    const dt = new Date(y, mo - 1, d);
+    if (
+      dt.getFullYear() !== y ||
+      dt.getMonth() !== mo - 1 ||
+      dt.getDate() !== d
+    ) {
+      return null;
+    }
+    return dt.getTime();
   };
   const a = parse(firstOpenDateKey);
   const b = parse(openDateKey);
@@ -189,8 +199,8 @@ export class RetentionFunnelStore {
    * @param {{ durationMinutes: number }} detail
    * @returns {boolean} 是否实际打出事件
    */
-  noteSessionComplete({ durationMinutes }) {
-    const minutes = Number(durationMinutes);
+  noteSessionComplete(detail) {
+    const minutes = Number(detail?.durationMinutes);
     if (!Number.isFinite(minutes) || minutes <= 0) return false;
 
     const state = this._read();
@@ -198,13 +208,14 @@ export class RetentionFunnelStore {
       return false;
     }
 
-    const completeAt = this.now().getTime();
+    const nowDate = this.now();
+    const completeAt = nowDate.getTime();
     // 若尚未记首次打开（极端：完成早于 noteAppOpen），补戳以免 seconds 无意义
     let firstOpenAt = state.firstOpenAt;
     let firstOpenDateKey = state.firstOpenDateKey;
     if (firstOpenAt == null) {
       firstOpenAt = completeAt;
-      firstOpenDateKey = getLocalDateKey(this.now());
+      firstOpenDateKey = getLocalDateKey(nowDate);
     }
 
     const secondsSinceFirstOpen = Math.max(
@@ -252,7 +263,18 @@ export class RetentionFunnelStore {
     if (!this.storage) return this._memoryState;
     try {
       const parsed = JSON.parse(this.storage.getItem(this.storageKey) ?? 'null');
-      if (parsed && typeof parsed === 'object') {
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        const rawEmitted =
+          parsed.emitted &&
+          typeof parsed.emitted === 'object' &&
+          !Array.isArray(parsed.emitted)
+            ? parsed.emitted
+            : {};
+        /** @type {RetentionFunnelState['emitted']} */
+        const cleanEmitted = {};
+        for (const k of ['day1', 'day3', 'day7', 'day30', 'firstSession']) {
+          if (rawEmitted[k] === true) cleanEmitted[k] = true;
+        }
         this._memoryState = {
           firstOpenAt:
             Number.isFinite(parsed.firstOpenAt) ? parsed.firstOpenAt : null,
@@ -263,10 +285,7 @@ export class RetentionFunnelStore {
           firstSessionCompleteAt: Number.isFinite(parsed.firstSessionCompleteAt)
             ? parsed.firstSessionCompleteAt
             : null,
-          emitted:
-            parsed.emitted && typeof parsed.emitted === 'object'
-              ? { ...parsed.emitted }
-              : {}
+          emitted: cleanEmitted
         };
       }
     } catch {
