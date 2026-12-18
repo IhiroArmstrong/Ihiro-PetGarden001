@@ -2465,18 +2465,28 @@ export class OnboardingHintsUI {
     return Boolean(this.privacySheet && !this.privacySheet.hidden);
   }
 
-  /** T63 — open Privacy from Growth Journey contract; skip if already visible. */
+  /** T63 — open Privacy from Growth Journey contract or Thought Drop consent; skip if already visible. */
   _onOpenPrivacySheetEvent = (event) => {
-    this.openPrivacySheetForSettings();
-    const anchor = event?.detail?.anchor;
+    const detail = event?.detail || {};
+    this.openPrivacySheetForSettings({
+      preserveOverlay: Boolean(detail.preserveOverlay),
+      onClose: typeof detail.onClose === 'function' ? detail.onClose : null
+    });
+    const anchor = detail.anchor;
     if (!anchor || typeof document === 'undefined') return;
     requestAnimationFrame(() => {
       document.getElementById(anchor)?.scrollIntoView?.({ block: 'start' });
     });
   };
 
-  openPrivacySheetForSettings() {
+  openPrivacySheetForSettings(options = {}) {
     if (this.isPrivacySheetOpen()) return;
+    if (options?.preserveOverlay) {
+      this._openPrivacySheetStandalone({
+        onClose: typeof options.onClose === 'function' ? options.onClose : null
+      });
+      return;
+    }
     this._openPrivacySheetFromPurpose();
   }
 
@@ -2486,7 +2496,18 @@ export class OnboardingHintsUI {
   }
 
   _dismissPrivacyAndPurpose() {
+    const returnCb = this._privacyReturnCallback;
+    this._privacyReturnCallback = null;
     this._hidePrivacySheet();
+    if (returnCb) {
+      if (this.purposeBackdrop) {
+        this.purposeBackdrop.classList.remove('is-visible');
+        this.purposeBackdrop.hidden = true;
+      }
+      returnCb();
+      this.onPurposeClose?.();
+      return;
+    }
     this._hidePurposeCard();
     this.onPurposeClose?.();
   }
@@ -2930,11 +2951,26 @@ export class OnboardingHintsUI {
     }
   }
 
+  _openPrivacySheetStandalone({ onClose = null } = {}) {
+    this._ensurePrivacySheet();
+    this._refreshPrivacySheetCopy();
+    this._privacyOpenedFromPurpose = false;
+    this._privacyReturnCallback = typeof onClose === 'function' ? onClose : null;
+    this._showPrivacyBackdrop();
+    this.privacySheet.hidden = false;
+    try {
+      this._privacyBackEl.focus({ preventScroll: true });
+    } catch {
+      // ignore
+    }
+  }
+
   _openPrivacySheetFromPurpose() {
     this._ensurePrivacySheet();
     this._refreshPrivacySheetCopy();
     this._purposeFromHover = false;
     this._purposePinned = true;
+    this._privacyReturnCallback = null;
     if (this.purposeCard) this.purposeCard.hidden = true;
     this._showPrivacyBackdrop();
     this.privacySheet.hidden = false;
@@ -2952,6 +2988,14 @@ export class OnboardingHintsUI {
     if (this._privacyOpenedFromPurpose) {
       this._privacyOpenedFromPurpose = false;
       this._showPurposeCard();
+    } else {
+      if (this.purposeBackdrop) {
+        this.purposeBackdrop.classList.remove('is-visible');
+        this.purposeBackdrop.hidden = true;
+      }
+      const returnCb = this._privacyReturnCallback;
+      this._privacyReturnCallback = null;
+      returnCb?.();
     }
     this.onPurposeClose?.();
   }
@@ -2959,6 +3003,7 @@ export class OnboardingHintsUI {
   _hidePrivacySheet() {
     if (this.privacySheet) this.privacySheet.hidden = true;
     this._privacyOpenedFromPurpose = false;
+    this._privacyReturnCallback = null;
   }
 
   _showPurposeCard() {
