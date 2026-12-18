@@ -51,6 +51,17 @@ export const ENSO_OPACITY_IDLE = 0.84;
 export const ENSO_OPACITY_FOCUSING = 0.5;
 export const ENSO_OPACITY_HOVER = 1;
 
+/** @returns {Storage | null} */
+function defaultStorage() {
+  try {
+    return typeof globalThis !== 'undefined'
+      ? globalThis.localStorage ?? null
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * @param {object} [opts]
  * @param {Storage | null} [opts.storage]
@@ -58,7 +69,7 @@ export const ENSO_OPACITY_HOVER = 1;
  * @returns {boolean}
  */
 export function shouldShowSanctuaryEnsoMark({
-  storage = typeof globalThis !== 'undefined' ? globalThis.localStorage : null,
+  storage = defaultStorage(),
   now = () => new Date()
 } = {}) {
   const state = getEntitlementState({ storage, now });
