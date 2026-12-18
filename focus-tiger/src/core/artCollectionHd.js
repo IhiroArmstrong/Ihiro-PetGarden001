@@ -67,22 +67,66 @@ export function createIdbArtHdCache(db) {
 let defaultCachePromise = null;
 
 export function openArtHdCache(factory = globalThis.indexedDB) {
-  if (!factory?.open) return Promise.resolve(null);
+  let open;
+  try {
+    if (!factory?.open) return Promise.resolve(null);
+    // Can throw synchronously (SecurityError when storage is blocked).
+    open = () => factory.open(DB_NAME, DB_VERSION);
+  } catch {
+    return Promise.resolve(null);
+  }
   return new Promise((resolve) => {
-    const req = factory.open(DB_NAME, DB_VERSION);
+    let req;
+    try {
+      req = open();
+    } catch {
+      resolve(null);
+      return;
+    }
+    let settled = false;
+    const finish = (value) => {
+      if (settled) return false;
+      settled = true;
+      resolve(value);
+      return true;
+    };
     req.onupgradeneeded = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains(STORE)) {
         db.createObjectStore(STORE, { keyPath: 'artId' });
       }
     };
-    req.onsuccess = () => resolve(createIdbArtHdCache(req.result));
-    req.onerror = () => resolve(null);
+    req.onsuccess = () => {
+      if (!finish(createIdbArtHdCache(req.result))) {
+        // Open completed after we already gave up (e.g. it was blocked):
+        // close the late connection instead of leaking it.
+        try {
+          req.result?.close?.();
+        } catch {
+          /* ignore */
+        }
+      }
+    };
+    req.onerror = () => finish(null);
+    // Another connection holds an older version open: do not hang callers forever.
+    req.onblocked = () => finish(null);
   });
 }
 
 async function defaultCache() {
-  if (!defaultCachePromise) defaultCachePromise = openArtHdCache();
+  if (!defaultCachePromise) {
+    defaultCachePromise = openArtHdCache().then(
+      (store) => {
+        // Do not memoise a failed open; a later call may succeed.
+        if (!store) defaultCachePromise = null;
+        return store;
+      },
+      () => {
+        defaultCachePromise = null;
+        return null;
+      }
+    );
+  }
   return defaultCachePromise;
 }
 
@@ -118,7 +162,12 @@ export async function cacheIssuedArtHd(input = {}) {
   const fetchImpl = input.fetchImpl || globalThis.fetch;
   const store = input.cache || (await defaultCache());
   if (typeof fetchImpl !== 'function' || !store) return { ok: false, reason: 'unavailable' };
-  const href = input.resolveUrl ? input.resolveUrl(url) : url;
+  let href;
+  try {
+    href = input.resolveUrl ? input.resolveUrl(url) : url;
+  } catch {
+    return { ok: false, reason: 'unavailable' };
+  }
   let response;
   try {
     response = await fetchImpl(href);
@@ -126,8 +175,19 @@ export async function cacheIssuedArtHd(input = {}) {
     return { ok: false, reason: 'unavailable' };
   }
   if (!response || response.ok !== true) return { ok: false, reason: 'denied' };
-  const blob = await response.blob();
+  let blob;
+  try {
+    blob = await response.blob();
+  } catch {
+    return { ok: false, reason: 'unavailable' };
+  }
   if (!blob || blob.size < 8) return { ok: false, reason: 'empty' };
-  const wrote = await store.put({ artId, receiptId, blob });
-  return { ok: true, wrote };
+  try {
+    const wrote = await store.put({ artId, receiptId, blob });
+    return { ok: true, wrote };
+  } catch {
+    // Quota / closed DB / transaction failure: report instead of rejecting
+    // into fire-and-forget callers (void cacheArtHdGrants(...)).
+    return { ok: false, reason: 'unavailable' };
+  }
 }
