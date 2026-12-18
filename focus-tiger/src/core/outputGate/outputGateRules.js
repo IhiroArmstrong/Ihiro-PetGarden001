@@ -11,6 +11,7 @@
  */
 
 import {
+  INVISIBLE_FORMAT_CHARS_RE,
   normalizeForMatch,
   primaryOutputLanguage,
   visibleLength
@@ -212,7 +213,7 @@ function referralBait(normalized) {
  * @returns {boolean}
  */
 function shapeBlocked(text) {
-  const visible = String(text || '').replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
+  const visible = String(text || '').replace(INVISIBLE_FORMAT_CHARS_RE, '').trim();
   if (!visible) return false;
   if (sentenceCount(visible) > 2) return true;
   if ((visible.match(/[?？]/g) || []).length > 1) return true;
