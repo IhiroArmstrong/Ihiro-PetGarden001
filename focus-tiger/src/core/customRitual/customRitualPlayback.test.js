@@ -335,3 +335,145 @@ test('controller completes through shared custom-ritual write hook', () => {
   assert.doesNotMatch(controller, /ritual-recipe\.v1/);
   assert.doesNotMatch(controller, /completeMicroRitual/);
 });
+
+test('repeated leave() fires onLeave at most once and non-finite step fields do not stall', () => {
+  let leaves = 0;
+  let clock = 1000;
+  const session = createCustomRitualPlayback(
+    {
+      id: 'crt_repeat_leave',
+      title: 'Guard',
+      ambientSoundId: null,
+      steps: [{ kind: 'silence', durationSec: Number.NaN }]
+    },
+    {
+      now: () => clock,
+      onLeave: () => {
+        leaves += 1;
+      }
+    }
+  );
+  session.start();
+  clock += 1000;
+  const afterTick = session.tick();
+  assert.equal(afterTick.completed, true);
+
+  const session2 = createCustomRitualPlayback(
+    {
+      id: 'crt_repeat_leave_2',
+      title: 'Leave twice',
+      ambientSoundId: null,
+      steps: [{ kind: 'prompt', text: 'Hold' }]
+    },
+    {
+      now: () => clock,
+      onLeave: () => {
+        leaves += 1;
+      }
+    }
+  );
+  session2.start();
+  session2.leave();
+  session2.leave();
+  assert.equal(leaves, 1);
+
+  const phases = expandBreathPhases({
+    kind: 'breath',
+    inhaleSec: 4,
+    holdSec: 0,
+    exhaleSec: 4,
+    waitSec: 0,
+    rounds: Number.POSITIVE_INFINITY
+  });
+  assert.equal(phases.length, 2);
+});
+
+test('controller does not re-show HUD or leak interval on synchronous bell-only completion', () => {
+  let showCalls = 0;
+  let hideCalls = 0;
+  let open = false;
+  const origSetInterval = globalThis.setInterval;
+  const origClearInterval = globalThis.clearInterval;
+  const leaked = new Set();
+  globalThis.setInterval = (...args) => {
+    const id = origSetInterval(...args);
+    leaked.add(id);
+    return id;
+  };
+  globalThis.clearInterval = (id) => {
+    leaked.delete(id);
+    return origClearInterval(id);
+  };
+  try {
+    const controller = createCustomRitualPlaybackController({
+      hud: {
+        show: () => {
+          showCalls += 1;
+          open = true;
+        },
+        hide: () => {
+          hideCalls += 1;
+          open = false;
+        },
+        isOpen: () => open
+      },
+      storage: null
+    });
+    const res = controller.start({
+      id: 'crt_bell_only',
+      title: 'Bell Only',
+      ambientSoundId: null,
+      steps: [{ kind: 'bell', role: 'open' }]
+    });
+    assert.equal(res.ok, true);
+    assert.equal(open, false);
+    assert.equal(showCalls, 0);
+    assert.equal(hideCalls, 1);
+    assert.equal(leaked.size, 0);
+  } finally {
+    for (const id of leaked) origClearInterval(id);
+    globalThis.setInterval = origSetInterval;
+    globalThis.clearInterval = origClearInterval;
+  }
+});
+
+test('controller cancels late async startAmbient when user leaves before track list resolves', async () => {
+  let resolveIds;
+  const played = [];
+  let stopped = 0;
+  const prevWin = globalThis.window;
+  globalThis.window = {
+    __ftAmbientSoundscape: {
+      listKnownUserTrackIds: () =>
+        new Promise((resolve) => {
+          resolveIds = resolve;
+        }),
+      playTrackEphemeral: async (id) => {
+        played.push(id);
+      },
+      stopPlaybackEphemeral: () => {
+        stopped += 1;
+      }
+    }
+  };
+  try {
+    const controller = createCustomRitualPlaybackController({
+      hud: { show: () => {}, hide: () => {}, isOpen: () => false },
+      storage: null
+    });
+    controller.start({
+      id: 'crt_ambient_race',
+      title: 'Race',
+      ambientSoundId: 'user-track-1',
+      steps: [{ kind: 'prompt', text: 'Stay' }]
+    });
+    controller.leave();
+    resolveIds(['user-track-1']);
+    await new Promise((r) => setTimeout(r, 10));
+    assert.deepEqual(played, []);
+    assert.ok(stopped >= 1);
+  } finally {
+    if (prevWin === undefined) delete globalThis.window;
+    else globalThis.window = prevWin;
+  }
+});

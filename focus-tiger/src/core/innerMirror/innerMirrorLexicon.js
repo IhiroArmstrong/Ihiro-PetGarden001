@@ -50,18 +50,32 @@ export function matchInnerMirrorThemes(text) {
  * @param {{ now?: Date, windowDays?: number }} [opts]
  */
 export function countInnerMirrorThemes(entries, opts = {}) {
-  const windowDays = Number(opts.windowDays) > 0 ? Number(opts.windowDays) : 7;
-  const now = opts.now instanceof Date ? opts.now : new Date();
+  const rawDays = Number(opts.windowDays);
+  const windowDays =
+    Number.isFinite(rawDays) && rawDays > 0 ? Math.floor(rawDays) : 7;
+  const now =
+    opts.now instanceof Date && !Number.isNaN(opts.now.getTime())
+      ? opts.now
+      : new Date();
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (windowDays - 1));
+  const endExclusive = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   const counts = Object.fromEntries(INNER_MIRROR_THEME_KEYS.map((k) => [k, 0]));
   let leftCount = 0;
   for (const row of Array.isArray(entries) ? entries : []) {
     if (!row || row.themeStatus === 'void') continue;
     const at = row.at ? new Date(row.at) : null;
-    if (!at || Number.isNaN(at.getTime()) || at < start) continue;
+    if (!at || Number.isNaN(at.getTime()) || at < start || at >= endExclusive) continue;
     leftCount += 1;
+    const seenKeys = new Set();
     for (const key of Array.isArray(row.themes) ? row.themes : []) {
-      if (key in counts) counts[key] += 1;
+      if (
+        typeof key === 'string' &&
+        !seenKeys.has(key) &&
+        Object.prototype.hasOwnProperty.call(counts, key)
+      ) {
+        seenKeys.add(key);
+        counts[key] += 1;
+      }
     }
   }
   return { leftCount, counts };
