@@ -63,9 +63,12 @@ function getDefaultStorage() {
  * @returns {ReminderTimePreference | null}
  */
 export function normalizeReminderPreference(value) {
-  if (!value || typeof value !== 'object') return null;
-  const hour = Number(/** @type {{ hour?: unknown }} */ (value).hour);
-  const minute = Number(/** @type {{ minute?: unknown }} */ (value).minute);
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const rawHour = /** @type {{ hour?: unknown }} */ (value).hour;
+  const rawMinute = /** @type {{ minute?: unknown }} */ (value).minute;
+  if (typeof rawHour !== 'number' || typeof rawMinute !== 'number') return null;
+  const hour = rawHour;
+  const minute = rawMinute;
   if (
     !Number.isInteger(hour) ||
     !Number.isInteger(minute) ||
@@ -142,6 +145,14 @@ export function setReminderPreference(
  * @returns {boolean}
  */
 export function isAtOrPastReminderTime(now, preference) {
+  if (
+    !(now instanceof Date) ||
+    !Number.isFinite(now.getTime()) ||
+    !preference ||
+    typeof preference !== 'object'
+  ) {
+    return false;
+  }
   const hours = now.getHours();
   const minutes = now.getMinutes();
   return (

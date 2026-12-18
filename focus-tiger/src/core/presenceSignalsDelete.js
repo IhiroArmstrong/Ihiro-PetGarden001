@@ -47,11 +47,12 @@ export function readReflectionBundles(storage) {
  * @param {object[]} bundles
  */
 export function writeReflectionBundles(storage, bundles) {
-  if (!storage) return;
+  if (!storage) return false;
   try {
     storage.setItem(REFLECTION_STORAGE_KEY, JSON.stringify(bundles));
+    return true;
   } catch {
-    // ignore quota
+    return false;
   }
 }
 
@@ -64,6 +65,7 @@ export function legacyReflectionSignalsForBundle(bundle, entries) {
   const createdAt = Number(bundle?.createdAt);
   if (!Number.isFinite(createdAt)) return [];
   return (entries || []).filter((row) => {
+    if (!row || typeof row !== 'object') return false;
     if (!REFLECTION_SOURCES.has(row.source)) return false;
     if (row.presenceSessionId) return false;
     const atMs = new Date(row.at).getTime();
@@ -84,11 +86,14 @@ export function deletePresenceSession(storage, presenceSessionId) {
   const state = readPresenceSignals(storage);
   const beforeSignals = state.entries.length;
   const nextSignals = state.entries.filter((row) => row.presenceSessionId !== id);
-  writePresenceSignals(storage, { entries: nextSignals });
+  const wroteSignals = writePresenceSignals(storage, { entries: nextSignals });
 
   const bundles = readReflectionBundles(storage);
   const nextBundles = bundles.filter((row) => row.presenceSessionId !== id);
-  writeReflectionBundles(storage, nextBundles);
+  const wroteBundles = writeReflectionBundles(storage, nextBundles);
+  if (!wroteSignals || !wroteBundles) {
+    return { ok: false, reason: 'storage_write_failed' };
+  }
 
   return {
     ok: true,
@@ -138,9 +143,12 @@ export function deletePresenceSignalById(storage, signalId) {
     }
   }
 
-  writePresenceSignals(storage, {
+  const wrote = writePresenceSignals(storage, {
     entries: state.entries.filter((entry) => entry.id !== id)
   });
+  if (!wrote) {
+    return { ok: false, reason: 'storage_write_failed' };
+  }
   return { ok: true, removedSignals: 1 };
 }
 
@@ -163,13 +171,16 @@ export function deleteLegacyReflectionSession(storage, bundleCreatedAt) {
   const state = readPresenceSignals(storage);
   const legacySignals = legacyReflectionSignalsForBundle(bundle, state.entries);
   const dropIds = new Set(legacySignals.map((row) => row.id));
-  writePresenceSignals(storage, {
+  const wroteSignals = writePresenceSignals(storage, {
     entries: state.entries.filter((row) => !dropIds.has(row.id))
   });
-  writeReflectionBundles(
+  const wroteBundles = writeReflectionBundles(
     storage,
     bundles.filter((row) => Number(row.createdAt) !== createdAt)
   );
+  if (!wroteSignals || !wroteBundles) {
+    return { ok: false, reason: 'storage_write_failed' };
+  }
   return {
     ok: true,
     removedBundles: 1,
