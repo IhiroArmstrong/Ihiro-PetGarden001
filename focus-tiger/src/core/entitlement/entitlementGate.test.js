@@ -413,3 +413,131 @@ describe('entitlement ↔ tip zero-coupling (static)', () => {
     }
   });
 });
+
+describe('entitlementGate integrity hardening', () => {
+  it('known expired periodEndsAt past 7d grace is NOT extended by offline lastVerifiedAt', () => {
+    const storage = memoryStorage();
+    // Simulate Worker verifying during post-expiry grace (day 6 after periodEndsAt)
+    applyEntitlementPatch(
+      {
+        subscription: {
+          active: true,
+          periodEndsAt: '2026-08-01T00:00:00.000Z',
+          lastVerifiedAt: '2026-08-07T00:00:00.000Z',
+          planId: 'yin-membership',
+          via: 'payment'
+        }
+      },
+      { storage, notify: false, markVerified: false }
+    );
+    // Day 9 after expiry (> periodEndsAt + 7d), even though lastVerifiedAt + 7d is Aug 14
+    const pastGrace = new Date('2026-08-10T00:00:00.000Z');
+    const res = resolveSubscriptionEntitled(readEntitlementCache(storage), pastGrace);
+    assert.equal(res.entitled, false);
+    assert.equal(res.grace.offline, false);
+    assert.equal(res.grace.postExpiry, false);
+    // Non-finite now (-Infinity) must also be denied
+    assert.equal(
+      resolveSubscriptionEntitled(readEntitlementCache(storage), -Infinity).entitled,
+      false
+    );
+  });
+
+  it('corrupted string booleans in localStorage do not falsely unlock entitlement', () => {
+    const storage = memoryStorage({
+      'focus-tiger.entitlement-cache.v1': JSON.stringify({
+        lifetime: { active: 'false', unlockedAt: null, itemId: null, via: null },
+        subscription: {
+          active: '0',
+          periodEndsAt: null,
+          lastVerifiedAt: '2026-08-10T00:00:00.000Z',
+          planId: null,
+          via: null
+        }
+      })
+    });
+    const cache = readEntitlementCache(storage);
+    assert.equal(cache.lifetime.active, false);
+    assert.equal(cache.subscription.active, false);
+    assert.equal(
+      isEntitled('ritual.morning.access', {
+        storage,
+        now: () => new Date('2026-08-10T01:00:00.000Z')
+      }),
+      false
+    );
+  });
+
+  it('ownership meta strips prototype-pollution keys and rejects array meta', () => {
+    const storage = memoryStorage({
+      'focus-tiger.entitlement-ownership.v1':
+        '{"owned":{"ritual.morning.history":{"at":"2026-08-01T00:00:00.000Z","meta":{"__proto__":{"polluted":true},"constructor":"bad","ok":1}},"ritual.morning.memento":{"at":"2026-08-01T00:00:00.000Z","meta":["not","plain"]}}}'
+    });
+    const state = getFeatureAccess('ritual.morning.history', { storage });
+    assert.equal(state.allowed, true);
+    const parsed = JSON.parse(
+      JSON.stringify(
+        // re-read normalized via claim + storage round-trip
+        storage.getItem('focus-tiger.entitlement-ownership.v1')
+      )
+    );
+    assert.ok(parsed);
+    // Direct check via readOwnershipState imported from entitlementGate
+    clearOwnershipState(storage);
+    storage.setItem(
+      'focus-tiger.entitlement-ownership.v1',
+      '{"owned":{"ritual.morning.history":{"at":"2026-08-01T00:00:00.000Z","meta":{"__proto__":{"polluted":true},"constructor":"bad","ok":1}},"ritual.morning.memento":{"at":"2026-08-01T00:00:00.000Z","meta":["not","plain"]}}}'
+    );
+    const ownedHistory = JSON.parse(
+      JSON.stringify(
+        // trigger normalize through write via claimFeatureOwned on another key
+        (() => {
+          claimFeatureOwned('ritual.emotional-reset.history', {
+            storage,
+            meta: /** @type {any} */ (['arr'])
+          });
+          return JSON.parse(storage.getItem('focus-tiger.entitlement-ownership.v1') || '{}');
+        })()
+      )
+    );
+    assert.equal(
+      Object.prototype.hasOwnProperty.call(
+        ownedHistory.owned['ritual.morning.history'].meta,
+        '__proto__'
+      ),
+      false
+    );
+    assert.equal(
+      Object.prototype.hasOwnProperty.call(
+        ownedHistory.owned['ritual.morning.history'].meta,
+        'constructor'
+      ),
+      false
+    );
+    assert.equal(ownedHistory.owned['ritual.morning.history'].meta.ok, 1);
+    assert.equal(ownedHistory.owned['ritual.morning.memento'].meta, null);
+    assert.equal(ownedHistory.owned['ritual.emotional-reset.history'].meta, null);
+  });
+
+  it('degrades cleanly when globalThis.localStorage getter throws SecurityError', () => {
+    const prevDesc = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      get() {
+        throw new Error('SecurityError: storage blocked');
+      }
+    });
+    try {
+      assert.equal(resolveLifetimeActive(), false);
+      assert.equal(isEntitled('ritual.morning.access'), false);
+      assert.equal(getEntitlementState().source, 'free');
+      assert.equal(getFeatureAccess('journey.log').allowed, true);
+    } finally {
+      if (prevDesc) {
+        Object.defineProperty(globalThis, 'localStorage', prevDesc);
+      } else {
+        delete /** @type {any} */ (globalThis).localStorage;
+      }
+    }
+  });
+});

@@ -45,6 +45,7 @@ const MEMORY_KINDS = new Set(['preference', 'pattern', 'moment', 'relationship']
 const CONFIDENCE_LEVELS = new Set(['low', 'medium', 'high']);
 const MEMORY_STATUSES = new Set(['proposed', 'active', 'superseded', 'forgotten']);
 const CONSENT_VALUES = new Set(['granted', 'denied']);
+const ALLOWED_SOURCE_ROUTES = new Set(['confide_fallback', 'system_session_fact']);
 
 /**
  * @returns {YinPersonalMemoryState}
@@ -83,7 +84,7 @@ export function normalizeYinMemoryEntry(raw) {
     !summary ||
     !firstSeenAt ||
     !lastSeenAt ||
-    !sourceRoute
+    !ALLOWED_SOURCE_ROUTES.has(sourceRoute)
   ) {
     return null;
   }

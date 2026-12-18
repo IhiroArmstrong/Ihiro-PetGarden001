@@ -10,6 +10,7 @@
 
 import { postCloudJson, getCloudApiBaseUrl } from '../cloudApiClient.js';
 import { readMembershipDeviceCredential } from '../membershipDeviceCredential.js';
+import { safeDefaultStorage } from './entitlementState.js';
 
 /**
  * @param {object} [opts]
@@ -19,7 +20,7 @@ import { readMembershipDeviceCredential } from '../membershipDeviceCredential.js
  * @returns {import('./entitlementProvider.js').EntitlementProvider}
  */
 export function createCloudEntitlementProvider({
-  storage = typeof globalThis !== 'undefined' ? globalThis.localStorage : null,
+  storage = safeDefaultStorage(),
   postJson = postCloudJson,
   getApiBaseUrl = getCloudApiBaseUrl
 } = {}) {
@@ -91,7 +92,7 @@ export function createCloudEntitlementProvider({
  * @returns {Promise<{ url: string }>}
  */
 export async function createMembershipPortalSession({
-  storage = typeof globalThis !== 'undefined' ? globalThis.localStorage : null,
+  storage = safeDefaultStorage(),
   postJson = postCloudJson
 } = {}) {
   const cred = readMembershipDeviceCredential(storage);
