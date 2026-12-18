@@ -593,6 +593,32 @@ function collectFirstCardBlockers(snapshot, source) {
       blockers.push(higher);
     }
   }
+  // Yield delayed first-card offers when the user already has a modal/panel open
+  // (e.g., Yin's Art Collection, Collections, Journey Log, Support, Privacy, etc.).
+  const modalBlockers = [
+    ['artCollectionOpen', OVERLAY_SOURCES.ART_COLLECTION],
+    ['coinPanelOpen', OVERLAY_SOURCES.YIN_COIN],
+    ['journeyOpen', OVERLAY_SOURCES.JOURNEY_LOG],
+    ['helpCenterOpen', OVERLAY_SOURCES.HELP_CENTER],
+    ['growthJourneyDetailOpen', OVERLAY_SOURCES.GROWTH_JOURNEY_DETAIL],
+    ['quoteOpen', OVERLAY_SOURCES.DAILY_QUOTE],
+    ['wallpapersOpen', OVERLAY_SOURCES.WALLPAPERS],
+    ['cinemaOpen', OVERLAY_SOURCES.ZEN_CINEMA],
+    ['newsletterOpen', OVERLAY_SOURCES.NEWSLETTER],
+    ['presenceOpen', OVERLAY_SOURCES.PRESENCE_SIGNALS],
+    ['languageOpen', OVERLAY_SOURCES.LANGUAGE_PREF],
+    ['purposeCardOpen', OVERLAY_SOURCES.PURPOSE_CARD],
+    ['privacySheetOpen', OVERLAY_SOURCES.PRIVACY_SHEET],
+    ['supportModalOpen', OVERLAY_SOURCES.SUPPORT_MODAL],
+    ['sanctuaryOpen', OVERLAY_SOURCES.SANCTUARY],
+    ['membershipOpen', OVERLAY_SOURCES.MEMBERSHIP],
+    ['tipJarOpen', OVERLAY_SOURCES.TIP_JAR]
+  ];
+  for (const [field, blockerSource] of modalBlockers) {
+    if (snapshot[field]) {
+      blockers.push(blockerSource);
+    }
+  }
   return blockers;
 }
 
