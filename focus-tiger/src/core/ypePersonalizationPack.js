@@ -79,17 +79,21 @@ export function validatePersonalizationStatePack(raw) {
       return { ok: false, reason: 'unknown-pack-key' };
     }
   }
-  const packVersion = Number(o.packVersion);
-  if (!Number.isFinite(packVersion) || packVersion < 1) {
+  if (typeof o.packVersion !== 'number' || !Number.isFinite(o.packVersion) || o.packVersion < 1) {
     return { ok: false, reason: 'bad-pack-version' };
   }
+  const packVersion = o.packVersion;
   const issuedAt = typeof o.issuedAt === 'string' ? o.issuedAt : '';
   const expiresAt = typeof o.expiresAt === 'string' ? o.expiresAt : '';
   if (!issuedAt || !expiresAt) {
     return { ok: false, reason: 'bad-timestamps' };
   }
+  const issuedMs = Date.parse(issuedAt);
   const expiresMs = Date.parse(expiresAt);
-  if (Number.isFinite(expiresMs) && expiresMs < Date.now()) {
+  if (!Number.isFinite(issuedMs) || !Number.isFinite(expiresMs)) {
+    return { ok: false, reason: 'bad-timestamps' };
+  }
+  if (expiresMs < Date.now()) {
     return { ok: false, reason: 'expired' };
   }
   const companionStyle = normalizeYpeCompanionStyle(o.companionStyle);

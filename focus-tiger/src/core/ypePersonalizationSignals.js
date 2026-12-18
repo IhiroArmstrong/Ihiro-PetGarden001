@@ -31,6 +31,7 @@ export function deriveInterventionPreference(style) {
  * @param {number} deltaDays
  */
 function shiftDateKey(dateKey, deltaDays) {
+  if (!Number.isFinite(deltaDays)) return dateKey;
   const parts = String(dateKey).split('-').map(Number);
   if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return dateKey;
   const [y, m, d] = parts;
@@ -47,7 +48,11 @@ function shiftDateKey(dateKey, deltaDays) {
  * @param {number} windowDays
  */
 export function windowStartDateKey(todayKey, windowDays = YPE_SIGNAL_WINDOW_DAYS) {
-  return shiftDateKey(todayKey, -(windowDays - 1));
+  const days =
+    Number.isFinite(windowDays) && windowDays >= 1
+      ? Math.floor(windowDays)
+      : YPE_SIGNAL_WINDOW_DAYS;
+  return shiftDateKey(todayKey, -(days - 1));
 }
 
 /**
@@ -70,7 +75,11 @@ export function buildYpePersonalizationSignals(
   now = () => new Date()
 ) {
   const companionStyle = readYpeCompanionStyle(storage);
-  const today = now();
+  const rawToday = typeof now === 'function' ? now() : new Date();
+  const today =
+    rawToday instanceof Date && !Number.isNaN(rawToday.getTime())
+      ? rawToday
+      : new Date();
   const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
   const windowStart = windowStartDateKey(todayKey);
 
@@ -78,14 +87,22 @@ export function buildYpePersonalizationSignals(
   let practiceRaw = null;
   try {
     journeyRaw = storage?.getItem('focus-tiger.journey-log.v1') ?? null;
+  } catch {
+    /* ignore */
+  }
+  try {
     practiceRaw = storage?.getItem('focus-tiger.practice-days.v1') ?? null;
   } catch {
     /* ignore */
   }
 
-  const journey = normalizeJourneyLogState(
-    journeyRaw ? JSON.parse(journeyRaw) : null
-  );
+  let journeyParsed = null;
+  try {
+    journeyParsed = journeyRaw ? JSON.parse(journeyRaw) : null;
+  } catch {
+    journeyParsed = null;
+  }
+  const journey = normalizeJourneyLogState(journeyParsed);
   let practiceDays = [];
   try {
     const parsed = practiceRaw ? JSON.parse(practiceRaw) : null;
