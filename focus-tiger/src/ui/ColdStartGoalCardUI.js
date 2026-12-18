@@ -31,6 +31,15 @@ import {
 } from './overlayBackdrop.js';
 import { Z } from './zIndexLayers.js';
 
+/** Read page storage without throwing when storage access is blocked. */
+function readDefaultStorage(kind) {
+  try {
+    return globalThis[kind] ?? null;
+  } catch {
+    return null;
+  }
+}
+
 const STYLE_ID = 'cold-start-goal-card-styles-v1';
 const FADE_MS = OVERLAY_BACKDROP_FADE_MS;
 
@@ -61,10 +70,10 @@ export class ColdStartGoalCardUI {
     this.handlers = handlers;
     this._storage =
       handlers.storage ??
-      (typeof localStorage !== 'undefined' ? localStorage : null);
+      readDefaultStorage('localStorage');
     this._sessionStorage =
       handlers.sessionStorage ??
-      (typeof sessionStorage !== 'undefined' ? sessionStorage : null);
+      readDefaultStorage('sessionStorage');
     this._open = false;
     /** @type {boolean} Manual re-open from menu/home — skip seen; browse dismisses only. */
     this._manual = false;
