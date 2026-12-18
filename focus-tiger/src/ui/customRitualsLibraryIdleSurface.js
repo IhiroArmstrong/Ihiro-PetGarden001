@@ -13,6 +13,26 @@ let customRitualsLibraryPanelUI = null;
 /** @type {ReturnType<typeof createCustomRitualPlaybackController> | null} */
 let customRitualPlaybackController = null;
 
+/** Inert storage used when the browser denies access to localStorage. */
+const RESTRICTED_STORAGE_FALLBACK = Object.freeze({
+  getItem: () => null,
+  setItem: () => {},
+  removeItem: () => {}
+});
+
+/**
+ * CustomRitualsLibraryPanelUI reads the global localStorage getter when no
+ * storage is injected; restricted contexts throw SecurityError there.
+ * @returns {Storage | typeof RESTRICTED_STORAGE_FALLBACK | null}
+ */
+function resolvePanelStorage() {
+  try {
+    return globalThis.localStorage ?? RESTRICTED_STORAGE_FALLBACK;
+  } catch {
+    return RESTRICTED_STORAGE_FALLBACK;
+  }
+}
+
 /**
  * @param {HTMLElement} mountRoot
  * @param {(handlers: object) => object} withIdleOverlayOccupancySync
@@ -56,6 +76,7 @@ export function getCustomRitualsLibraryPanelUI(
     customRitualsLibraryPanelUI = new CustomRitualsLibraryPanelWithPlayback(
       mountRoot,
       withIdleOverlayOccupancySync({
+        storage: resolvePanelStorage(),
         onStartPractice: (ritual, opts) => {
           if (!hasCustomRitualAccess()) {
             customRitualsLibraryPanelUI?._blockIfLocked();
