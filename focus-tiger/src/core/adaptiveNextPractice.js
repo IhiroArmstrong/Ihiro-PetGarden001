@@ -76,10 +76,14 @@ export function readAdaptiveNextPracticeState(
  * @param {number | null} minutes
  * @param {string} [key]
  */
+/** Keys whose one-shot pending minutes were consumed but could not be cleared in storage. */
+const consumedPendingKeys = new Set();
+
 export function queueAdaptiveNextSitMinutes(
   minutes,
   key = ADAPTIVE_NEXT_PRACTICE_STORAGE_KEY
 ) {
+  consumedPendingKeys.delete(key);
   const n = Number(minutes);
   writeAdaptiveNextPracticeState(
     { pendingSitMinutes: Number.isFinite(n) && n > 0 ? n : null },
@@ -94,10 +98,16 @@ export function queueAdaptiveNextSitMinutes(
 export function consumeAdaptiveNextSitMinutes(
   key = ADAPTIVE_NEXT_PRACTICE_STORAGE_KEY
 ) {
+  if (consumedPendingKeys.has(key)) return null;
   const state = readAdaptiveNextPracticeState(key);
   const n = Number(state.pendingSitMinutes);
   writeAdaptiveNextPracticeState({ pendingSitMinutes: null }, key);
-  return Number.isFinite(n) && n > 0 ? n : null;
+  const result = Number.isFinite(n) && n > 0 ? n : null;
+  if (result != null && readAdaptiveNextPracticeState(key).pendingSitMinutes != null) {
+    // Clear did not persist (quota / storage unavailable): still one-shot in this session.
+    consumedPendingKeys.add(key);
+  }
+  return result;
 }
 
 export function writeAdaptiveNextPracticeState(
