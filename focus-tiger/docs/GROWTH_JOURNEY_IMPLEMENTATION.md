@@ -1,147 +1,166 @@
-# Growth Journey V1 — 实现说明
+# Growth Journey — 实现说明（Your Focus · 共修节律线）
 
-> **状态**：阶段逻辑已落地 · 首页短轨迹已接 · **详情本刀** · 2026-10-09  
-> **从属**：[`GROWTH_JOURNEY.md`](./GROWTH_JOURNEY.md)（方向锁）· [`GROWTH_METRICS_CHARTER.md`](./GROWTH_METRICS_CHARTER.md)（改展示前先跑 persona）  
-> **本文件做的**：把阶段门槛写成客户端常量，并给出四个人格的落点。不改 `scoreFormula.v3`，不加终身天数计数器。首页短轨迹与详情已另接界面。
-
-圆点仍然只读莲花池里的 `scoreEligibleLifetimeMinutes`。方向锁里「不新造计数器」保持有效。
-
-**不要**用 `resolvePersonaScoreEligibleMinutes` 当现网圆点。那个函数的注释写明是人格夹具助手。它在种子里既没有 `scoreEligibleLifetimeMinutes`、也没有逐日明细时，才落到 `min(lifetimeMinutes, practiceDayCount × 每天封顶)`。`practiceDayCount` 会在记满 90 条后再写入新的一天时变小，这条兜底就会让计入分钟变小。现网不走这里，见下一节核实。
-
-下表的「计入分钟」是各人格种子**按这条夹具公式算出来的对照数**，用来钉阶段门槛。实现测试要直接传入这一格分钟（或莲花字段），再改 `practiceDayCount`，阶段必须不变。不要把「拿掉天数」拿去对夹具兜底做断言——`rolling-veteran` 若只剩 3 天，兜底会从 5000 掉到 540，阶段会从「融入」退到「练习」，和「不倒退」矛盾。11 天会掉到 1980，停在「安稳」，同样是退档。
-
-每天封顶取**冻结的 180**（`DAILY_SCORE_CAP_MINUTES`），不跟远程 overlay 走。门槛若跟着远程封顶变，圆点会在没有新练习时自己挪，和「不上远程参数」冲突。
-
-| persona | 种子 | 计入分钟 |
-|---|---|---:|
-| `steady-light` | 21 天 × 每天 5 分钟 | **105** |
-| `single-binge` | 1 天 × 600 分钟 | **180** |
-| `single-binge-extreme` | 1 天 × 1440 分钟 | **180**（与上一行相同，一天封顶） |
-| `deep-weekly` | 12 天 × 每天 60 分钟 | **720** |
-| `rolling-veteran` | 30 天，终身 5000 分钟 | **5000**（30×180 = 5400，未顶满） |
-
-另有一条**派生核对**，不是新 persona：按 `steady-light` 的每天 5 分钟走满 7 天 = **35** 分钟。用来检查「第一周阶段名会不会变」。
+> **状态**：现网阶段逻辑仍按 **V1 分钟阈值** 接线 · **2026-12-18 K0** 方向锁已修订，见 [`GROWTH_JOURNEY.md`](./GROWTH_JOURNEY.md)  
+> **从属**：方向锁 · [`GROWTH_METRICS_CHARTER.md`](./GROWTH_METRICS_CHARTER.md) · 切片 [`task-briefs/task-growth-journey-your-focus.md`](./task-briefs/task-growth-journey-your-focus.md)  
+> **K0**：本文件同步冲突段落；**不改 `scoreFormula.v3`**。
 
 ---
 
-## 1. 阶段门槛
+## K0 锁摘要（实现刀须对齐）
+
+| 界面块 | 数据输入 | 备注 |
+|---|---|---|
+| **Your Focus**（左栏 WHERE YOU ARE 卡下区） | 用户 `focusStage`（可空） | 35/360/720/2160 **不**再映射为 Begin–Integrated |
+| **人机共修节律线**（底栏单层） | `scoreEligibleLifetimeMinutes` + 最远共修里程碑 | 35/360/720/2160 为 **节律里程碑**（First steps … Long companion） |
+| **阿寅「你又回来了」** | 跨过 **节律里程碑** | 不用 Your Focus 变更触发 |
+
+**以下各节凡写「圆点按分钟推阶段」「已到达最高阶段」「你在这里」「只升不降（阶段）」者，描述的是现网或 V1 测试对照；以下代码行为将在刀 1 / 刀 2 调整。**
+
+---
+
+## 0. 方向锁后的常量（K0 命名，刀 1 落代码）
+
+共修节律里程碑（**替代**原「阶段门槛」在底栏的语义；数值不变）：
+
+| 常量（建议） | 分钟 | 展示名（en / zh / ja 暂定） |
+|---|---:|---|
+| `COMPANION_RHYTHM_MILESTONE_1_MINUTES` | 35 | First steps / 初坐 / はじめの歩み |
+| `COMPANION_RHYTHM_MILESTONE_2_MINUTES` | 360 | Settling in / 渐熟 / なじむ頃 |
+| `COMPANION_RHYTHM_MILESTONE_3_MINUTES` | 720 | Regular pace / 常伴 / いつもの時間 |
+| `COMPANION_RHYTHM_MILESTONE_4_MINUTES` | 2160 | Long companion / 久伴 / 長い歩み |
+
+后三个仍写成 `2 * DAILY_SCORE_CAP_MINUTES`、`4 * …`、`12 * …`（冻结 **180**）。`35` 单独命名；注释可改为「节律第一里程碑」，**不再**绑定 `steady-light` 推导 Your Focus。
+
+Your Focus 存储（刀 1）：
+
+| 项 | 说明 |
+|---|---|
+| 键 | `focus-tiger.growth-journey-focus-stage.v1`（名称实现时可微调，须在备份白名单登记） |
+| 值 | `begin` \| `notice` \| `practice` \| `steady` \| `integrated` \| `null`（未选） |
+| 迁移 | 老用户：自现网 `resolveGrowthJourneyStage(scoreEligibleMinutes, floor)` **一次性**写入，可改；新用户 `null` |
+| 最远共修里程碑 | `furthestMilestone`（或复用读写的独立键）；导入 `max(本机, 备份)`；**不**托住 Your Focus |
+
+persona 回归（刀 1 后须重写）：改 `practiceDayCount` **不得**改变 `focusStage`；改变计入分钟 **须**改变节律线位置，**不得**改变 `focusStage`。
+
+---
+
+## 1. 现网：阶段门槛（V1 · 以下代码行为将在刀 1 / 刀 2 调整）
 
 五段在轨迹上各占四分之一。界面**不写百分比**。圆点位置只在实现对照和测试里用这条插值：
 
 到达某阶段后，在「本阶段门槛 → 下一阶段门槛」之间线性插值，映射到对应的四分之一段。达到或超过最后一档，圆点钉在终点，不再往前。
 
-| 阶段 | 进入所需计入分钟 | 轨迹起点 | 数字从哪来 |
+| 阶段（V1 名） | 进入所需计入分钟 | 轨迹起点 | 数字从哪来 |
 |---|---:|---:|---|
 | Begin · 起始 | 0 | 0 | 第一次打开 |
-| Notice · 看见 | **35** | 1/4 | 7 × 5。5 是 `steady-light` 每天的分钟，已经写在 `growthPersonaFixtures.js` |
-| Practice · 练习 | **360** | 1/2 | 2 × 180。一天封顶进不了这一档 |
-| Steady · 安稳 | **720** | 3/4 | 4 × 180。与 `deep-weekly` 的计入分钟相同 |
-| Integrated · 融入 | **2160** | 终点 | 12 × 180。12 是莲花可见朵数上限 |
+| Notice · 看见 | **35** | 1/4 | 原 steady-light 派生；**K0 后仅作节律里程碑 1** |
+| Practice · 练习 | **360** | 1/2 | 节律里程碑 2 |
+| Steady · 安稳 | **720** | 3/4 | 节律里程碑 3 |
+| Integrated · 融入 | **2160** | 终点 | 节律里程碑 4 |
 
-常量名（实现时再落代码，本说明不改运行时）：
+现网常量名仍可能为：
 
 - `GROWTH_JOURNEY_NOTICE_MINUTES = 35`
 - `GROWTH_JOURNEY_PRACTICE_MINUTES = 360`
 - `GROWTH_JOURNEY_STEADY_MINUTES = 720`
 - `GROWTH_JOURNEY_INTEGRATED_MINUTES = 2160`
 
-后三个必须写成 `2 * DAILY_SCORE_CAP_MINUTES`、`4 * …`、`12 * …`，注释指向冻结的 180，不要抄远程 cap。`35` 单独命名，注释指向 `steady-light` 的每天 5 分钟。fixture 里这个 5 若改了，同一 PR 要重算 35，并重跑下表。
+刀 1 可保留数值别名指向节律里程碑，**删除**「分钟 → Your Focus 阶段名」的现网主路径。
 
-### 落点对照
+### 落点对照（persona · 现网阶段函数）
 
-阶段名是「已经到达的最后一档」。轨迹比例只给测试，用户看不见。
+**以下代码行为将在刀 1 / 刀 2 调整**（表用于直到迁移前的回归对照）：
 
-| 谁 | 计入分钟 | 阶段 | 轨迹（不展示） |
+| 谁 | 计入分钟 | V1 阶段名 | 轨迹（不展示） |
 |---|---:|---|---:|
-| 轻练第 1 天（5 分钟，派生） | 5 | 起始 | 约 4% |
-| 轻练满 7 天（派生） | 35 | 看见 | 25% |
+| 轻练第 1 天（5 分钟） | 5 | 起始 | 约 4% |
+| 轻练满 7 天 | 35 | 看见 | 25% |
 | `steady-light` | 105 | 看见 | 约 30% |
-| `single-binge` / `single-binge-extreme` | 180 | 看见 | 约 36% |
+| `single-binge` / `extreme` | 180 | 看见 | 约 36% |
 | `deep-weekly` | 720 | 安稳 | 75% |
-| `rolling-veteran` | 5000 | 融入 | 100%（钉住） |
-
-第一周：阶段名从「起始」变成「看见」，圆点从起点走到四分之一处。之后变慢：看见到练习要再积 325 分钟，练习到安稳 360 分钟，安稳到融入 1440 分钟。
+| `rolling-veteran` | 5000 | 融入 | 100% |
 
 ### 为什么练习门槛不是 180
 
-若「练习」设在一天封顶 180：`steady-light`（105）停在「看见」（约 37%），`single-binge` 当天站上「练习」（50%）。21 天每天来的人会比坐一次 3 小时的人落后整整一档。本说明不采用这组数字。
+（论述仍有效，用于解释 **360** 节律里程碑，不再用于「轻练 vs 爆肝」的 Your Focus 档。**以下代码行为将在刀 1 / 刀 2 调整**于「分钟决定阶段名」部分。）
 
-抬到 360 之后，两人同在「看见」。轻练者在约 30%，没有贴在起点；爆肝约 36%，超前约 6 个点，没有跨档。
+### 终身「来过多少天」仍不加
 
-### 终身「来过多少天」本版不加
-
-105 永远小于 180。只读计入分钟时，爆肝的圆点**不可能**落在轻练者后面。要让 21 天轻练超过一天爆肝，必须再加一个只增的终身天数。那是新计数器，和方向锁「不新造计数器」冲突，本说明不动锁。
-
-落点按「第一周能看见自己在往前走，且一天刷不进下一档」来看是合理的，所以 V1 不加这个计数器。
-
-实现 PR 补章程时：成长旅程只加一行 `presentation-feedback`。persona 只锁一件事——计入分钟取莲花字段（或上表已算好的那一格）时，改 `practiceDayCount` 不改变阶段。不要把上表的轨迹比例写进 `scoreFormula`。不要断言夹具兜底在天数变少后分钟不变。
+105 永远小于 180。只读计入分钟时，爆肝的圆点**不可能**落在轻练者后面。要让 21 天轻练超过一天爆肝，必须再加一个只增的终身天数——方向锁仍禁止。
 
 ### 核实：现网老用户不走天数兜底（2026-10-03）
 
 | 问题 | 结论 |
 |---|---|
-| 现网读哪一格？ | `resolvePracticeAggregate` → `LotusPondStore.getScoreEligibleLifetimeMinutes()`。不经过 `resolvePersonaScoreEligibleMinutes`。 |
-| v3 之前的旧账？ | 存储里没有 `scoreEligibleLifetimeMinutes` 时，`normalizeLotusPondState` 把它看成与 `lifetimeMinutes` 相同。不按天数重算，不追溯降分。章程原文：No retroactive score downgrade。 |
-| 之后会不会变小？ | 日常练习只加。当天超出封顶的增量不加进这一格，已记下的总数不减。 |
-| 练习天数怎么丢？ | `PracticeDaysStore.markToday` 在写入时 `slice(-90)`。这是最多 90 **条记录**，不是「今天往前数 90 个日历日」。停着不练，旧日子还在。只有第 91 个不同的练习日被写上，最旧的一条才消失。 |
-| 夹具兜底和「拿掉天数、分钟不变」 | 自相矛盾，见上文。现网圆点禁止调用该兜底。 |
+| 现网读哪一格？ | `resolvePracticeAggregate` → `LotusPondStore.getScoreEligibleLifetimeMinutes()` |
+| v3 之前的旧账？ | grandfather；No retroactive score downgrade |
+| 夹具兜底 | 现网圆点禁止 `resolvePersonaScoreEligibleMinutes` |
 
-保险仍然要做：本地记住「已到达的最高阶段」，界面阶段不得低于它。见第 3 节。哪怕以后有人把圆点误接到兜底上，或者备份写回更小的分钟，阶段名也不退。
+**以下代码行为将在刀 1 / 刀 2 调整**：本地「已到达的最高阶段 / `growthJourneyStageFloor`」作为 **Your Focus 显示下限**。K0 改为 **最远共修里程碑**，仅服务节律线与阿寅里程碑台词，**不**托住 Your Focus。
 
 ---
 
-## 2. 首页那一行放在哪里
+## 2. 首页布局（v2 冻结 + K0 分工）
 
-一行字，旁边一条极细的短轨迹和一个小圆点。不是卡片，不写数字，不写百分比，不抢热力图。文案是：阶段名、`你在这里`、以及下一节的下一小步。短轨迹表示「走到哪」，圆点落在这条短线上，规则与详情里的圆点相同（含最高阶段下限）。点这一行才进详情。
+**Your Focus**：`WHERE YOU ARE` 卡内下区 + 选择浮层（刀 2）。**以下代码行为将在刀 1 / 刀 2 调整**：热力簇上「一行字 + 短轨迹 + 你在这里」作为唯一入口的 V1 排法。
 
-**不要**放在阿寅脸上，也**不要**居中叠在精灵上。验收以 [`SANCTUARY_UI_ART_DIRECTION.md`](./SANCTUARY_UI_ART_DIRECTION.md) A.8 为准：Idle 默认态，下颌线以上（眼、额、鼻、耳、嘴、下巴）不得被这行盖住。身体以下可以靠近，脸不行。
+**人机共修节律线**：`#ft-home-v2-journey` 单层 strip，接 H-03 旅程 **壳**，内容为分钟驱动的里程碑进度（刀 2），**禁止**第二根账。不破 [`HOME_LAYOUT.md`](./HOME_LAYOUT.md) 设计冻结 Brief。
 
-放在已有的左下家具列，作为 `#weekly-practice-heatmap-cluster` 里**多出来的一行字**，在 7 格热力图上面。热力图、时钟、倾听小窗、`?` 仍在原来那一排。这行的右边缘不得超过簇的右边缘，这样宽屏它留在左边，窄屏（簇改挂到左上 HUD 下方）也不会横穿中间的脸。
+V1 文档曾要求：一行放在 `#weekly-practice-heatmap-cluster` 热力图上方、脸不被挡、`IDLE_HEATMAP_CLUSTER_SHELL_GAP_PX` 等——**Home v2 左三卡落地后**，Your Focus 迁入 Where 卡下区；底栏承担节律线。旧段落保留仅供对照 V1 窄布局回归。
 
-簇会因此变高一截。`IDLE_HEATMAP_CLUSTER_SHELL_GAP_PX` 从 58 加到 94（多留约 36px 给这一行，含窄屏可能折成两行），灯笼仍停在簇的上方。不要为了这行去挪精灵、三球或 HUD。这一行本刀不是按钮；点开进详情留到下一刀，避免一个点了没反应的控件。
-
-Focusing 时热力簇按现网隐藏，这一行跟着藏。z-index 沿用簇的 12，不新开一层盖住脸。真的加进 DOM 时再在 `Z_INDEX.md` 登记一行。
-
-详情仍是方向锁里的横线、阶段名、圆点和「你在这里」。本说明不改那张图的结构。
+Focusing 时底栏/左卡随现网规则隐藏；z-index 不新开层盖住脸。
 
 ---
 
-## 3. 「下一小步」怎么生成
+## 3. 「下一小步」与文案（以下代码行为将在刀 1 / 刀 2 调整）
 
-按**当前阶段**查一句固定的话。不把「还差多少分钟 / 多少天」算进句子。
+按 **V1** 逻辑，下一小步按「当前阶段（分钟推出）」查固定句：
 
-| 阶段 | 中文 | English |
+| V1 阶段 | 中文 | English |
 |---|---|---|
 | 起始 | 今天来练一次 | Come practice once today |
 | 看见 | 再回来练一次 | Come back and practice once more |
 | 练习 | 慢慢来，不赶 | Take your time |
 | 安稳 | 照常来练一会儿 | Come and practice as usual |
-| 融入 | （不写下一小步） | （omit） |
+| 融入 | （省略） | （omit） |
 
-「练」包含坐下计时，也包含诚实核对。`steady-light` 就是靠每天核对走到「看见」的，不能写成只有「坐」。
+V1 首页拼法：`{阶段名} · 你在这里 · {下一小步}` — **K0 禁止**未选态使用「你在这里」。刀 2：Your Focus 选中后才可展示阶段名 + 可选下一小步；节律线区域不强行拼 V1 三件套。
 
-首页拼法：`{阶段名} · 你在这里 · {下一小步}`，字旁是短轨迹。融入只写 `融入 · 你在这里`，圆点钉在短轨迹终点。计入分钟为 0 时，阶段是起始，下一小步仍是「今天来练一次」，不出现空的 0% 条。
+**阿寅「你又回来了」**：V1 在 **阶段名向前跨档** 时触发 — **K0** 改为 **共修节律里程碑** 跨过；仍用最远共修里程碑去重，不进 `scoreFormula`。
 
-今天已经练过，句子也不改，不写「明天再来」。同一阶段永远同一句。
+**备份（修订后，刀 1 实现）**：
 
-阿寅那句「你又回来了」只在**阶段名向前跨过一档**时说一次。用本地已到达的最高阶段记住，避免重复。**同一个标记同时是界面显示下限**：显示阶段 = 较后的那一档（公式算出的阶段，或这个标记）。圆点不得画进更早的段；若公式落到更早，圆点停在已到达阶段的起点。这不是新的成长计数器，不进分数。不另做庆祝动画，不替换 MilestoneGlow。
+- `focusStage` + 最远共修里程碑与莲花一并导出 / 云端 v2；导入取里程碑 `max`，`focusStage` 以用户可改字段合并（备份可提供初始值，不锁死）。
+- V1 文案：`growthJourneyStageFloor` 只升不降托住阶段 — **废弃用于 Your Focus**。
 
-本机导出文件把这个标记挂在莲花对象的 `growthJourneyStageFloor` 上带走。导入时 `显示下限 = max(本机已有下限, 备份里的下限)`，只升不降。写回本机单独的键，不留在莲花 JSON 里。同一台机器恢复旧备份，较高的下限还在。换新手机走这份导出文件时，下限跟着来，不会因为标记丢了而回到「起始」。云端练习备份 v2 含莲花与 `growth-journey-stage.v1`（独立键，不嵌在莲花 JSON）；仍接受读回 v1 六 key 旧快照。
-
-「融入」是 V1 的终点，圆点钉死，到了就不再往前。可以接受。等有真实用户走到这里之后再看要不要加后面的段。本说明不预做下一段。
-
-文案进 `src/locales/*.json`，用 `t()`。不要把句子写死在业务逻辑里。
+文案进 `src/locales/*.json`（刀 2），禁止业务逻辑写死句子。
 
 ---
 
 ## 4. 详情里不写「近九十天来过的日子」
 
-这个数字就是 `practiceDayCount`。记满 90 条后再来一个新的练习日，它会减 1。放在「不倒退」的详情里，读起来像倒退。节奏条已经用同一份日期画出断档。
+仍有效：`practiceDayCount` 可在满 90 条后变少；详情大字不展示，只留节奏条。累计 `lifetimeMinutes` 保留。
 
-**已改锁：删掉这个数字，只留节奏条。** 累计时间（`lifetimeMinutes`）仍保留。方向锁与本说明一致，实现时不要把这个数字加回去。
+---
+
+## 人格夹具与测试（现网）
+
+「计入分钟」列仍用于 **节律线 / 里程碑** persona；**以下代码行为将在刀 1 / 刀 2 调整**：测试断言「改 practiceDayCount 阶段不变」须改为断言 **focusStage 不变**。
+
+| persona | 种子 | 计入分钟 |
+|---|---|---:|
+| `steady-light` | 21 天 × 5 分钟 | **105** |
+| `single-binge` | 1 天 × 600 分钟 | **180** |
+| `single-binge-extreme` | 1 天 × 1440 分钟 | **180** |
+| `deep-weekly` | 12 天 × 60 分钟 | **720** |
+| `rolling-veteran` | 30 天，5000 终身 | **5000** |
+
+派生：7 天 × 5 分钟 = **35** → 节律里程碑 1 边界测试。
+
+章程补登记：成长旅程拆为 `growth-journey-focus-stage`（用户选）+ `companion-rhythm-line`（presentation-feedback）；刀 1 PR 更新 `growthMetricsRegistry.js` 行，替代单行 `growth-journey-stage` 的「Display stage is max(computed, local floor)」描述。
 
 ---
 
 ## 本版不做
 
-首页短轨迹与详情都已接到界面。不加终身天数计数器。不改徽章、纪念印、寅币门槛。不把阶段门槛放进远程参数。不写百分比、五维分数、天数倒计时。不把人格夹具的天数兜底接到圆点上。
+不把 Your Focus 当解锁器；不改徽章、纪念印、寅币门槛；不把里程碑门槛放进远程参数；不把人格夹具天数兜底接到 **节律线** 展示；刀 2 前不在本说明声称「已按 K0 接线」。
