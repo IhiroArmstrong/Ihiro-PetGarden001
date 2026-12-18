@@ -14,6 +14,7 @@
 import { CONFIDE_CORPUS, confideLineText } from '../confide/confideCorpus.js';
 import { formatConfideJapaneseNotYetOpenReply } from '../confide/confideJapaneseNotYetOpen.js';
 import { formatConfideSafetyResourceGuidance } from '../confide/confideSafetyResources.js';
+import { visibleLength } from './normalizeOutput.js';
 import { inspectModelOutput } from './outputGateRules.js';
 
 export const OUTPUT_GATE_VERSION = '2026-11-16-en-first';
@@ -121,8 +122,9 @@ export function neutralPoolSelfHits(locale = 'en') {
  * }>}
  */
 export async function guardedGenerate(pathId, genArgs = {}) {
-  const locale = typeof genArgs.locale === 'string' ? genArgs.locale : 'en';
-  const previousText = genArgs.previousText || '';
+  const args = genArgs && typeof genArgs === 'object' ? genArgs : {};
+  const locale = typeof args.locale === 'string' ? args.locale : 'en';
+  const previousText = args.previousText || '';
   const base = {
     gateVersion: OUTPUT_GATE_VERSION,
     category: null,
@@ -144,10 +146,10 @@ export async function guardedGenerate(pathId, genArgs = {}) {
   }
   let raw = '';
   try {
-    if (typeof genArgs.generate !== 'function') {
+    if (typeof args.generate !== 'function') {
       throw new Error('missing_generate');
     }
-    raw = await genArgs.generate();
+    raw = await args.generate();
   } catch {
     return {
       ...base,
@@ -155,7 +157,7 @@ export async function guardedGenerate(pathId, genArgs = {}) {
       verdict: 'generator_failed'
     };
   }
-  if (typeof raw !== 'string' || !raw.trim()) {
+  if (typeof raw !== 'string' || visibleLength(raw) === 0) {
     return {
       ...base,
       text: pickNeutralFallback(locale, previousText),

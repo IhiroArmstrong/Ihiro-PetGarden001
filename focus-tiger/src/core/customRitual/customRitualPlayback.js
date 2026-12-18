@@ -36,15 +36,27 @@ export function evaluateCustomRitualStart(ritual, opts = {}) {
  * @param {import('./customRitualSchema.js').CustomRitualBreathStep} step
  * @returns {{ phase: 'inhale' | 'hold' | 'exhale' | 'wait', sec: number }[]}
  */
+function safeNonNegInt(value, fallback = 0) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 0) return fallback;
+  return Math.floor(n);
+}
+
+function safePositiveInt(value, fallback = 1) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 1) return fallback;
+  return Math.floor(n);
+}
+
 export function expandBreathPhases(step) {
-  const rounds = Math.max(1, Math.floor(Number(step.rounds) || 1));
+  const rounds = safePositiveInt(step?.rounds, 1);
   /** @type {{ phase: 'inhale' | 'hold' | 'exhale' | 'wait', sec: number }[]} */
   const phases = [];
   for (let i = 0; i < rounds; i += 1) {
-    const inhaleSec = Math.max(0, Math.floor(Number(step.inhaleSec) || 0));
-    const holdSec = Math.max(0, Math.floor(Number(step.holdSec) || 0));
-    const exhaleSec = Math.max(0, Math.floor(Number(step.exhaleSec) || 0));
-    const waitSec = Math.max(0, Math.floor(Number(step.waitSec) || 0));
+    const inhaleSec = safeNonNegInt(step?.inhaleSec, 0);
+    const holdSec = safeNonNegInt(step?.holdSec, 0);
+    const exhaleSec = safeNonNegInt(step?.exhaleSec, 0);
+    const waitSec = safeNonNegInt(step?.waitSec, 0);
     if (inhaleSec > 0) phases.push({ phase: 'inhale', sec: inhaleSec });
     if (holdSec > 0) phases.push({ phase: 'hold', sec: holdSec });
     if (exhaleSec > 0) phases.push({ phase: 'exhale', sec: exhaleSec });
@@ -111,7 +123,8 @@ export function createCustomRitualPlayback(ritual, hooks = {}) {
     if (!step || leftEarly || completed) return 0;
     const elapsed = Math.max(0, now() - stepStartedAt) / 1000;
     if (step.kind === 'silence') {
-      return Math.max(0, step.durationSec - elapsed);
+      const durationSec = safeNonNegInt(step.durationSec, 0);
+      return Math.max(0, durationSec - elapsed);
     }
     if (step.kind === 'breath') {
       const phase = breathPhases[breathPhaseIndex];
@@ -206,13 +219,15 @@ export function createCustomRitualPlayback(ritual, hooks = {}) {
   function tickSilence() {
     const step = currentStep();
     if (!step || step.kind !== 'silence') return snapshot();
+    const durationSec = safeNonNegInt(step.durationSec, 0);
     const elapsedSec = Math.max(0, now() - stepStartedAt) / 1000;
-    const interval = Number(step.intervalBellSec) || 0;
-    if (interval > 0) {
+    const rawInterval = Number(step.intervalBellSec);
+    const interval = Number.isFinite(rawInterval) && rawInterval > 0 ? rawInterval : 0;
+    if (interval > 0 && durationSec > 0) {
       const due = Math.floor(elapsedSec / interval);
-      while (silenceBellsFired < due && silenceBellsFired * interval < step.durationSec) {
+      while (silenceBellsFired < due && silenceBellsFired * interval < durationSec) {
         silenceBellsFired += 1;
-        if (silenceBellsFired * interval < step.durationSec) {
+        if (silenceBellsFired * interval < durationSec) {
           try {
             hooks.onBell?.('interval');
           } catch {
@@ -221,7 +236,7 @@ export function createCustomRitualPlayback(ritual, hooks = {}) {
         }
       }
     }
-    if (elapsedSec >= step.durationSec) {
+    if (elapsedSec >= durationSec) {
       stepIndex += 1;
       return enterStep();
     }
@@ -264,7 +279,7 @@ export function createCustomRitualPlayback(ritual, hooks = {}) {
       return enterStep();
     },
     leave() {
-      if (completed) return snapshot();
+      if (completed || leftEarly) return snapshot();
       leftEarly = true;
       promptWaiting = false;
       const view = snapshot();

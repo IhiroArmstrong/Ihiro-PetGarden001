@@ -33,7 +33,7 @@ export async function fetchLatestSystemMaintNote(path, opts = {}) {
   const locale = opts.locale ?? 'en';
   const url = `${base}${path}?locale=${encodeURIComponent(locale)}`;
   const res = await fetchFn(url, { method: 'GET', credentials: 'omit' });
-  if (!res.ok) return null;
+  if (!res || !res.ok || typeof res.json !== 'function') return null;
   const body = await res.json().catch(() => null);
   if (!body || typeof body !== 'object') return null;
   const note = /** @type {{ note?: unknown }} */ (body).note;
@@ -62,9 +62,14 @@ export async function fetchLatestSystemMaintNote(path, opts = {}) {
  */
 export async function syncSystemMaintInbox(service, opts = {}) {
   if (!service) return false;
-  const storage =
-    opts.storage ??
-    (typeof localStorage !== 'undefined' ? localStorage : null);
+  let storage = opts.storage;
+  if (storage === undefined) {
+    try {
+      storage = typeof localStorage !== 'undefined' ? localStorage : null;
+    } catch {
+      storage = null;
+    }
+  }
   const nowMs = opts.nowMs ?? Date.now();
   if (_lastAttemptMs > 0 && nowMs - _lastAttemptMs < MIN_RETRY_MS) {
     return false;

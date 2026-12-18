@@ -35,7 +35,7 @@ export function corsHeaders(
 		h.set("access-control-allow-origin", origin);
 		h.set("vary", "Origin");
 	}
-	h.set("access-control-allow-methods", "POST, OPTIONS");
+	h.set("access-control-allow-methods", "GET, POST, DELETE, OPTIONS");
 	h.set(
 		"access-control-allow-headers",
 		"content-type, authorization",

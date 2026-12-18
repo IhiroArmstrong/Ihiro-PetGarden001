@@ -43,7 +43,11 @@ const PANEL_CSS = [
   'left:50%',
   'bottom:96px',
   `z-index:${Z.PANEL}`,
+  'box-sizing:border-box',
   'width:min(420px,calc(100vw - 48px))',
+  'max-width:calc(100vw - 48px)',
+  'max-height:calc(100dvh - 48px - 24px - env(safe-area-inset-bottom, 0px))',
+  'overflow-y:auto',
   'transform:translate(-50%, 12px)',
   'padding:14px 18px 12px',
   GLASS_BORDER,
@@ -78,6 +82,38 @@ const CHIP_CSS = [
   'cursor:pointer',
   'min-width:2.75rem'
 ].join(';');
+
+export const MICRO_RITUAL_CLEARANCE_STYLE_ID =
+  'micro-ritual-breath-picker-clearance-styles';
+
+/**
+ * 768 tablet home v2: the v2 left/right columns (body, z12) paint over
+ * #ui-overlay (z10). The 420px breath duration picker / breath phase card
+ * (#micro-ritual) is wider than the centre column at tablet widths, so its
+ * left and right edges (and the Focus Coins hint line) were covered by the
+ * side columns. While the card is mounted on the tablet band, lift
+ * #ui-overlay to the panel tier (15), above the side columns (12), the same
+ * tier the Messages panel uses. :has() stops matching once the card leaves
+ * the DOM, so the overlay returns to z10. Phone and desktop bands are
+ * untouched. Kept in this component so shared home v2 stylesheets stay
+ * untouched.
+ */
+export function microRitualBreathPickerClearanceCss() {
+  return `
+    body.ft-home-layout-v2.ft-home-v2-tablet:has(#micro-ritual) #ui-overlay {
+      z-index: ${Z.PANEL};
+    }
+  `;
+}
+
+function ensureMicroRitualClearanceStyles() {
+  if (typeof document === 'undefined') return;
+  if (document.getElementById(MICRO_RITUAL_CLEARANCE_STYLE_ID)) return;
+  const style = document.createElement('style');
+  style.id = MICRO_RITUAL_CLEARANCE_STYLE_ID;
+  style.textContent = microRitualBreathPickerClearanceCss();
+  document.head.appendChild(style);
+}
 
 export class MicroRitualUI {
   /**
@@ -280,6 +316,7 @@ export class MicroRitualUI {
   _ensureRoot() {
     if (this.root) return;
     this.root = document.createElement('div');
+    ensureMicroRitualClearanceStyles();
     this.root.id = 'micro-ritual';
     this.root.style.cssText = PANEL_CSS;
     this.container.appendChild(this.root);

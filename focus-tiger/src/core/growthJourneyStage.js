@@ -144,11 +144,16 @@ export function readGrowthJourneyStageFloor(storage) {
 export function commitGrowthJourneyStageFloor(storage, stage) {
   const id = normalizeGrowthJourneyStage(stage);
   if (!id || !storage?.setItem) return null;
-  storage.setItem(
-    GROWTH_JOURNEY_STAGE_FLOOR_KEY,
-    JSON.stringify({ highestStage: id })
-  );
-  return id;
+  try {
+    storage.setItem(
+      GROWTH_JOURNEY_STAGE_FLOOR_KEY,
+      JSON.stringify({ highestStage: id })
+    );
+    return id;
+  } catch {
+    // quota / private mode — callers must not abort session completion
+    return null;
+  }
 }
 
 /**
@@ -162,8 +167,9 @@ export function raiseGrowthJourneyStageFloor(storage, stage) {
   if (!id) return readGrowthJourneyStageFloor(storage);
   const current = readGrowthJourneyStageFloor(storage);
   const next = current ? laterGrowthJourneyStage(current, id) : id;
-  if (next !== current) commitGrowthJourneyStageFloor(storage, next);
-  return next;
+  if (next === current) return current;
+  const written = commitGrowthJourneyStageFloor(storage, next);
+  return written ?? current;
 }
 
 /**

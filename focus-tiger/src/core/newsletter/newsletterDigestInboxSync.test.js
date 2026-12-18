@@ -83,4 +83,27 @@ describe('newsletterDigestInboxSync', () => {
     assert.equal(ok, false);
     assert.equal(store.listItems().length, 0);
   });
+
+  it('survives localStorage SecurityError and nullish fetch responses', async () => {
+    const store = new InAppNotificationStore({ storage: new MemoryStorage() });
+    const service = new InAppNotificationService(store);
+    const prevDesc = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      get() {
+        throw new Error('SecurityError');
+      }
+    });
+    try {
+      const ok = await syncNewsletterDigestInbox(service, {
+        fetchFn: async () => null,
+        nowMs: 200,
+        cloudBaseUrl: 'https://cloud.test'
+      });
+      assert.equal(ok, false);
+    } finally {
+      if (prevDesc) Object.defineProperty(globalThis, 'localStorage', prevDesc);
+      else delete globalThis.localStorage;
+    }
+  });
 });

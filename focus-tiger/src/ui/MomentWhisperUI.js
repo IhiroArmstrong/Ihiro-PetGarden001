@@ -14,6 +14,11 @@ import { markMomentWhisperSeen } from '../core/momentWhispersGate.js';
 import { ypeMayShowMomentWhisper } from '../core/yinPersonalizationEngine.js';
 import { homeClearanceTopCss } from './homeChromeClearance.js';
 import { Z } from './zIndexLayers.js';
+import {
+  HOME_V2_TOPBAR_ID,
+  HOME_V2_TOPBAR_HEIGHT_PX,
+  HOME_V2_TOPBAR_BELOW_GAP_PX
+} from './homeLayoutV2TopBar.js';
 
 const ROOT_ID = 'moment-whisper';
 const STYLE_ID = 'moment-whisper-styles-v1';
@@ -28,6 +33,87 @@ const COPY_KEYS = {
   transition: 'MOMENT_WHISPER_TRANSITION',
   reflect: 'MOMENT_WHISPER_REFLECT'
 };
+
+/** Yin welcome (flower-blow) speech bubble — read-only lookup, never modified here. */
+export const WELCOME_BUBBLE_ID = 'flower-blow-welcome-bubble';
+
+/** Air between the welcome bubble (incl. its 6px tail) and the whisper capsule. */
+export const WHISPER_BELOW_BUBBLE_GAP_PX = 8;
+
+/** Tail of the welcome bubble sticks out below its border box. */
+const WELCOME_BUBBLE_TAIL_PX = 6;
+
+const EPSILON_PX = 0.5;
+
+/**
+ * Pure placement rule (viewport px).
+ *
+ * 1. Never sit inside the home v2 top bar: top >= topBarBottom + gap.
+ * 2. While the welcome speech bubble is visible and the capsule would overlap
+ *    it (including its tail), move the capsule just below the bubble.
+ *
+ * @param {{
+ *   baseTop: number,
+ *   height: number,
+ *   left: number,
+ *   right: number,
+ *   topBarBottom?: number | null,
+ *   bubble?: { top: number, bottom: number, left: number, right: number } | null
+ * }} input
+ * @returns {{ top: number, shiftedBelowBubble: boolean }}
+ */
+export function resolveMomentWhisperTop(input) {
+  const baseTop = Number.isFinite(input.baseTop) ? input.baseTop : 0;
+  let top = baseTop;
+  if (Number.isFinite(input.topBarBottom)) {
+    top = Math.max(
+      top,
+      /** @type {number} */ (input.topBarBottom) + HOME_V2_TOPBAR_BELOW_GAP_PX
+    );
+  }
+  let shiftedBelowBubble = false;
+  const bubble = input.bubble;
+  if (bubble) {
+    const bubbleBottom = bubble.bottom + WELCOME_BUBBLE_TAIL_PX;
+    const height = Number.isFinite(input.height) ? input.height : 0;
+    const overlapsX =
+      input.right > bubble.left + EPSILON_PX &&
+      input.left < bubble.right - EPSILON_PX;
+    const overlapsY =
+      top + height > bubble.top + EPSILON_PX &&
+      top < bubbleBottom - EPSILON_PX;
+    if (overlapsX && overlapsY) {
+      top = Math.max(top, bubbleBottom + WHISPER_BELOW_BUBBLE_GAP_PX);
+      shiftedBelowBubble = true;
+    }
+  }
+  return { top, shiftedBelowBubble };
+}
+
+/**
+ * Current translateY from the entrance transform (matrix ty), 0 when settled.
+ * @param {Element} el
+ * @returns {number}
+ */
+function entranceShiftPx(el) {
+  if (typeof getComputedStyle !== 'function') return 0;
+  const tr = getComputedStyle(el).transform;
+  const m = tr && tr.startsWith('matrix(') ? tr.slice(7, -1).split(',') : null;
+  const ty = m && m.length === 6 ? Number.parseFloat(m[5]) : 0;
+  return Number.isFinite(ty) ? ty : 0;
+}
+
+/**
+ * @param {Element | null} el
+ * @returns {boolean}
+ */
+function isRendered(el) {
+  if (!el || !el.isConnected) return false;
+  const cs = typeof getComputedStyle === 'function' ? getComputedStyle(el) : null;
+  if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) return false;
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.height > 0;
+}
 
 export class MomentWhisperUI {
   /**
@@ -49,6 +135,12 @@ export class MomentWhisperUI {
     /** @type {ReturnType<typeof setTimeout> | null} */
     this._fadeTimer = null;
     this._visible = false;
+    /** @type {string | null} */
+    this._baseTopCss = null;
+    /** @type {MutationObserver | null} */
+    this._bubbleObserver = null;
+    /** @type {(() => void) | null} */
+    this._onViewportChange = null;
     /** @type {string | null} */
     this._activeKey = null;
     /** @type {string | null} */
@@ -120,6 +212,7 @@ export class MomentWhisperUI {
 
     root.getBoundingClientRect();
     root.classList.add('is-visible');
+    this._startPlacementWatch();
 
     this._holdTimer = window.setTimeout(() => this.hide(), HOLD_MS);
     return true;
@@ -166,6 +259,7 @@ export class MomentWhisperUI {
 
     root.getBoundingClientRect();
     root.classList.add('is-visible');
+    this._startPlacementWatch();
 
     this._holdTimer = window.setTimeout(() => this.hide(), HOLD_MS);
     return true;
@@ -183,6 +277,7 @@ export class MomentWhisperUI {
       clearTimeout(this._fadeTimer);
       this._fadeTimer = null;
     }
+    this._stopPlacementWatch();
     const root = this.root;
     this.root = null;
     this._visible = false;
@@ -197,6 +292,95 @@ export class MomentWhisperUI {
     this._fadeTimer = window.setTimeout(() => {
       root.remove();
     }, FADE_MS + 40);
+  }
+
+  /**
+   * Keep the capsule clear of the 48px home v2 top bar and of the visible
+   * welcome speech bubble. Re-runs when the bubble mounts / unmounts or the
+   * viewport changes, and restores the base top once the bubble is gone.
+   */
+  _applyPlacement() {
+    const root = this.root;
+    if (!root || !root.isConnected || typeof document === 'undefined') return;
+    if (this._baseTopCss == null) this._baseTopCss = root.style.top || '';
+    root.style.top = this._baseTopCss;
+    const rect = root.getBoundingClientRect();
+    if (!(rect.height > 0)) return;
+    // Layout top ignores the entrance translateY(8px) transform.
+    const parent = root.offsetParent;
+    const parentRect = parent ? parent.getBoundingClientRect() : null;
+    const parentBorderTop = parent ? parent.clientTop || 0 : 0;
+    // Computed top resolves the base max()/calc() expression to px.
+    const styleTop = Number.parseFloat(
+      typeof getComputedStyle === 'function'
+        ? getComputedStyle(root).top
+        : root.style.top
+    );
+    const layoutTop =
+      parentRect && Number.isFinite(styleTop)
+        ? parentRect.top + parentBorderTop + styleTop
+        : rect.top - entranceShiftPx(root);
+
+    const bar = document.getElementById(HOME_V2_TOPBAR_ID);
+    let topBarBottom = null;
+    if (
+      isRendered(bar) &&
+      document.body?.classList?.contains('ft-home-layout-v2')
+    ) {
+      const br = /** @type {Element} */ (bar).getBoundingClientRect();
+      topBarBottom = Math.max(br.bottom, br.top + HOME_V2_TOPBAR_HEIGHT_PX);
+    }
+
+    const bubbleEl = document.getElementById(WELCOME_BUBBLE_ID);
+    const bubble = isRendered(bubbleEl)
+      ? /** @type {Element} */ (bubbleEl).getBoundingClientRect()
+      : null;
+
+    const { top, shiftedBelowBubble } = resolveMomentWhisperTop({
+      baseTop: layoutTop,
+      height: rect.height,
+      left: rect.left,
+      right: rect.right,
+      topBarBottom,
+      bubble
+    });
+    if (Math.abs(top - layoutTop) > EPSILON_PX) {
+      const baseStyleTop = Number.isFinite(styleTop) ? styleTop : 0;
+      const next = Math.round((baseStyleTop + (top - layoutTop)) * 10) / 10;
+      root.style.top = next + 'px';
+    }
+    if (shiftedBelowBubble) root.dataset.belowWelcomeBubble = '1';
+    else delete root.dataset.belowWelcomeBubble;
+  }
+
+  _startPlacementWatch() {
+    this._stopPlacementWatch();
+    this._baseTopCss = this.root ? this.root.style.top || '' : null;
+    this._applyPlacement();
+    if (typeof MutationObserver === 'function' && document.body) {
+      this._bubbleObserver = new MutationObserver(() => this._applyPlacement());
+      this._bubbleObserver.observe(document.body, {
+        childList: true,
+        subtree: true
+      });
+    }
+    if (
+      typeof window !== 'undefined' &&
+      typeof window.addEventListener === 'function'
+    ) {
+      this._onViewportChange = () => this._applyPlacement();
+      window.addEventListener('resize', this._onViewportChange);
+    }
+  }
+
+  _stopPlacementWatch() {
+    this._bubbleObserver?.disconnect();
+    this._bubbleObserver = null;
+    if (this._onViewportChange && typeof window !== 'undefined') {
+      window.removeEventListener?.('resize', this._onViewportChange);
+    }
+    this._onViewportChange = null;
+    this._baseTopCss = null;
   }
 
   destroy() {
