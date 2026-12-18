@@ -128,8 +128,13 @@ export default {
 				url.pathname === "/api/growth-metrics-config" ||
 				url.pathname === "/api/lantern-presence" ||
 				url.pathname === "/api/focus-circle" ||
+				url.pathname === "/api/create-art-collection-checkout-session" ||
+				url.pathname === "/api/confirm-art-collection-session" ||
+				url.pathname === "/api/verify-art-collection" ||
+				url.pathname === "/api/art-collection-hd" ||
 				url.pathname === "/api/newsletter/subscribe" ||
-				url.pathname === "/api/newsletter/digest/latest")
+				url.pathname === "/api/newsletter/digest/latest" ||
+				url.pathname === "/api/system-maint/latest")
 		) {
 			return preflightResponse(origin);
 		}

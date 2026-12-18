@@ -96,6 +96,42 @@ const ROOT_CSS = [
   'gap:12px'
 ].join(';');
 
+export const ARRIVAL_TABLET_LAYER_STYLE_ID = 'arrival-practice-tablet-layer-styles';
+
+/**
+ * 768 tablet home v2 (480–899px): `#ft-home-v2-left` and `#ft-home-v2-right`
+ * sit at `Z.CLUSTER` (12) and home CTAs at `Z.DOCK` (16), painting above
+ * `#ui-overlay` (10) and clipping the centered Arrival bubble. While
+ * `#arrival-practice` is mounted on tablet, lift `#ui-overlay` to
+ * `Z.JOURNEY_LOG_DIM` (31) and constrain max-height so the bubble stays below
+ * the 48px top bar; once removed on hide, `:has()` stops matching and the
+ * overlay returns to its default tier.
+ */
+export function arrivalTabletLayerCss() {
+  return `
+    @media (min-width: 480px) and (max-width: 899px) {
+      body.ft-home-layout-v2.ft-home-v2-tablet:has(#arrival-practice) #ui-overlay {
+        z-index: ${Z.JOURNEY_LOG_DIM};
+      }
+      body.ft-home-layout-v2.ft-home-v2-tablet #arrival-practice {
+        max-height: calc(100vh - var(--ft-v2-topbar-height, 48px) - 168px);
+        max-height: calc(100dvh - var(--ft-v2-topbar-height, 48px) - 168px);
+        overflow-y: auto;
+        box-sizing: border-box;
+      }
+    }
+  `;
+}
+
+function ensureArrivalTabletLayerStyles() {
+  if (typeof document === 'undefined') return;
+  if (document.getElementById(ARRIVAL_TABLET_LAYER_STYLE_ID)) return;
+  const style = document.createElement('style');
+  style.id = ARRIVAL_TABLET_LAYER_STYLE_ID;
+  style.textContent = arrivalTabletLayerCss();
+  document.head.appendChild(style);
+}
+
 const SUBTITLE_CSS = [
   'max-width:100%',
   'padding:10px 16px',
@@ -307,6 +343,7 @@ export class ArrivalPracticeUI {
 
   _ensureRoot() {
     if (this.root) return;
+    ensureArrivalTabletLayerStyles();
     this.root = document.createElement('div');
     this.root.id = 'arrival-practice';
     this.root.className = 'arrival-practice arrival-practice--bubble';

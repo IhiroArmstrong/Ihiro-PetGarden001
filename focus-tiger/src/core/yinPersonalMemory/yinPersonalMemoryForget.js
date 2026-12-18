@@ -32,7 +32,9 @@ export function yinMemoryWhyCopyKey(entry) {
   if (!entry) return { key: 'YIN_MEMORY_WHY_GENERIC' };
   if (
     entry.sourceRoute === YIN_MEMORY_SOURCE_ROUTE.CONFIDE_FALLBACK &&
-    entry.evidence.startsWith('confide:turn:')
+    String(entry.evidence || '')
+      .split(';')
+      .some((part) => part.trim().startsWith('confide:turn:'))
   ) {
     const iso = entry.firstSeenAt || entry.lastSeenAt;
     const date = iso && iso.length >= 10 ? iso.slice(0, 10) : '';

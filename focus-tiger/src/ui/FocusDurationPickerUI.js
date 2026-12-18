@@ -74,6 +74,33 @@ const QUIET_BTN_CSS = [
 
 export const FOCUS_DURATION_SAME_AS_LAST_HINT_ID = 'focus-duration-same-as-last-hint';
 
+const V2_OVERLAY_LIFT_STYLE_ID = 'focus-duration-picker-v2-overlay-lift';
+
+/**
+ * Home Layout v2 tablet / desktop: the picker mounts inside `#ui-overlay`
+ * (z10), a stacking context below the v2 side columns (`#ft-home-v2-left` /
+ * `#ft-home-v2-right`, body, z12). At 768x1024 the 420px card is wider than the
+ * centre column, so both rails paint over the card edges and clip its copy.
+ * While the picker is in the DOM, lift `#ui-overlay` to the panel tier (15),
+ * above the columns (12) and the v2 top bar (14) but below the centre dock /
+ * modals (16+). `:has()` stops matching once the picker leaves the DOM, so the
+ * overlay returns to z10 by itself. Phone band keeps its current stacking.
+ * Same approach as the Messages panel and the flower-blow welcome bubble.
+ */
+function injectV2OverlayLiftStyles() {
+  if (typeof document === 'undefined') return;
+  if (document.getElementById(V2_OVERLAY_LIFT_STYLE_ID)) return;
+  const style = document.createElement('style');
+  style.id = V2_OVERLAY_LIFT_STYLE_ID;
+  style.textContent = `
+    body.ft-home-layout-v2.ft-home-v2-tablet:has(#focus-duration-picker) #ui-overlay,
+    body.ft-home-layout-v2.ft-home-v2-desktop:has(#focus-duration-picker) #ui-overlay {
+      z-index: ${Z.PANEL};
+    }
+  `;
+  document.head.appendChild(style);
+}
+
 export class FocusDurationPickerUI {
   /**
    * @param {{
@@ -97,6 +124,7 @@ export class FocusDurationPickerUI {
     /** @type {HTMLElement | null} */
     this.root = null;
     this._sameAsLastSuppressed = false;
+    injectV2OverlayLiftStyles();
     this._unsubLocale = onLocaleChange(() => {
       if (this.phase === 'pick') this._render();
     });

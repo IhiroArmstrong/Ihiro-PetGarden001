@@ -205,6 +205,12 @@ export class AwakenInviteUI {
         opacity: 1;
         transform: translate(-50%, 0);
       }
+      body.ft-home-layout-v2 .awaken-invite {
+        top: calc(var(--ft-v2-top, 56px) + 8px);
+      }
+      body.ft-home-layout-v2.ft-home-v2-phone:has(#${ROOT_ID}.is-visible) #ui-overlay {
+        z-index: ${Z.NARROW_REMINDER};
+      }
       .awaken-invite__prompt {
         margin: 0 0 8px;
         font-size: 0.84rem;

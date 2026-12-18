@@ -11,7 +11,7 @@
 import { readGrowthJourneyStageFloor } from '../core/growthJourneyStage.js';
 import { getHomeLayoutV2Phase2IdleStores } from '../core/homeLayoutV2Phase2Stores.js';
 import { resolvePracticeAggregate } from '../core/practiceAggregate.js';
-import { t, onLocaleChange } from '../locales/i18n.js';
+import { t, onLocaleChange, getLocale } from '../locales/i18n.js';
 import {
   applyWhereCardScrollTop,
   captureWhereCardScrollPreservingUserHold,
@@ -87,6 +87,7 @@ function homeV2JourneyDetailDirty(prev, next) {
   if (!next) return false;
   if (!prev) return true;
   return (
+    prev.locale !== next.locale ||
     Boolean(prev.chromeVisible) !== Boolean(next.chromeVisible) ||
     Number(prev.eligibleMinutes) !== Number(next.eligibleMinutes) ||
     prev.stageFloor !== next.stageFloor ||
@@ -125,6 +126,7 @@ function isSameHomeV2Phase2SyncOpts(prev, next) {
 function isHomeV2LiveTodayOnlyTick(prev, next) {
   if (!prev || !next) return false;
   return (
+    prev.locale === next.locale &&
     Boolean(prev.chromeVisible) === Boolean(next.chromeVisible) &&
     Number(prev.eligibleMinutes) === Number(next.eligibleMinutes) &&
     prev.stageFloor === next.stageFloor &&
@@ -435,7 +437,7 @@ export function syncHomeLayoutV2Phase2(opts) {
   heldLiveSessionMinutes = liveSessionMinutes;
   lastTodayMinutesForHold = todayMinutes;
   const prevSyncOpts = lastSyncOpts;
-  const nextSyncOpts = { ...opts, liveSessionMinutes };
+  const nextSyncOpts = { ...opts, liveSessionMinutes, locale: getLocale() };
   if (v2 && prevSyncOpts && isSameHomeV2Phase2SyncOpts(prevSyncOpts, nextSyncOpts)) {
     captureHomeV2WhereScrollEl(queryHomeV2WhereScrollEl());
     restoreHomeV2WhereScrollEl(queryHomeV2WhereScrollEl());
@@ -593,6 +595,7 @@ export function syncHomeLayoutV2Phase2AfterHeatmap(heatmap, frame) {
         .join('|')
     : '';
   const frameKey = [
+    getLocale(),
     frame.chromeVisible ? '1' : '0',
     aggregate.scoreEligibleLifetimeMinutes,
     aggregate.todayMinutes,

@@ -208,6 +208,17 @@ export class QuietTogetherPanelUI {
         opacity: 1;
         transform: translate(-50%, 0);
       }
+      /* 375 phone home v2: the panel is mounted on body at DOCK (16) while the
+         home CTAs ("Whenever you are ready.", Begin Practice, three balls) live
+         inside #ft-narrow-idle-shell (NARROW_SHELL 30), so they paint through
+         the panel. Lift the panel above that shell only on phone; !important
+         because the glass-card deck writes an inline 18/19 z-index. Desktop /
+         tablet keep their stylesheet + deck tiers. This panel has no backdrop. */
+      @media (max-width: 479px) {
+        body.ft-home-layout-v2.ft-home-v2-phone .quiet-together-panel {
+          z-index: ${Z.NARROW_STAGE} !important;
+        }
+      }
     `;
     document.head.appendChild(style);
   }

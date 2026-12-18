@@ -767,6 +767,58 @@ function injectDesignFreezeStyles() {
       display: none !important;
       pointer-events: none !important;
     }
+    /* Wave 7-C: 768x1024 tablet home clearance. Scoped to the tablet band only
+       (body.ft-home-v2-tablet = 480-899px); phone (<480) and desktop (>=900) untouched. */
+    /* Begin Practice: width/height were ratios of center width / stage height, so the
+       tall narrow tablet stage made a 148x82 fat ellipse. Use a compact content-sized pill. */
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-tablet #ft-home-begin-practice {
+      width: auto !important;
+      height: auto !important;
+      min-width: 0 !important;
+      min-height: 56px !important;
+      padding: 0 30px !important;
+      white-space: nowrap !important;
+      border-radius: 999px !important;
+      top: calc(
+        100% * ${HOME_V2_CENTER_BUTTON_TOP_RATIO} +
+          (var(--ft-v2-center-stage-h) * ${HOME_V2_CENTER_BUTTON_HEIGHT_RATIO} - 56px) / 2
+      ) !important;
+    }
+    /* Where card: reclaim the 28px gap under the card title (same as desktop) and
+       tighten section spacing so the Practice Paper section is reached sooner; keep
+       the section scrollable with bottom breathing room. */
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-tablet #${HOME_V2_SKELETON_LEFT_WHERE_ID} {
+      padding: 12px 12px;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-tablet #${HOME_V2_SKELETON_LEFT_WHERE_ID} .ft-home-v2-design-card__body {
+      padding-top: 8px;
+      gap: 6px;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-tablet
+      #ft-home-v2-skeleton-left-where
+      .growth-journey-detail__goals,
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-tablet
+      #ft-home-v2-skeleton-left-where
+      .growth-journey-detail__notebook,
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-tablet
+      #ft-home-v2-skeleton-left-where
+      .growth-journey-detail__paper {
+      margin-top: 8px;
+      padding-top: 8px;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-tablet #${HOME_V2_SKELETON_LEFT_WHERE_ID} .ft-home-v2-where-detail-scroll {
+      padding-bottom: 12px;
+      scroll-padding-bottom: 12px;
+    }
+    /* Goal input placeholder: slightly smaller type + tighter padding on tablet. */
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-tablet
+      #ft-home-v2-skeleton-left-where
+      .growth-journey-detail__goals
+      input.growth-journey-detail__goals-input {
+      font-size: 13px !important;
+      padding-left: 8px !important;
+      padding-right: 8px !important;
+    }
     body.${HOME_V2_SKELETON_BODY_CLASS} #ft-home-idle-greeting {
       display: block !important;
       position: fixed !important;

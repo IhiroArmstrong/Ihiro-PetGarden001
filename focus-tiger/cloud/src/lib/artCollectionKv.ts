@@ -115,6 +115,22 @@ export function isArtPieceOwned(
 	return Boolean(piece && !piece.revokedAt);
 }
 
+export function isArtReceiptRevoked(
+	record: ArtCollectionRecord,
+	artId: string,
+	receiptId: string,
+): boolean {
+	if (!receiptId) return false;
+	const ids = artGrantIds(artId, Boolean(findArtCollectionWork(artId)));
+	for (const id of ids) {
+		const piece = record.items[id];
+		if (piece?.revokedAt && piece.receiptId === receiptId) {
+			return true;
+		}
+	}
+	return false;
+}
+
 export function grantArtPiece(
 	record: ArtCollectionRecord,
 	artId: string,
@@ -124,6 +140,7 @@ export function grantArtPiece(
 	if (!findArtCollectionWork(artId) || !ownedAt || !receiptId) return record;
 	const existing = record.items[artId];
 	if (existing && !existing.revokedAt) return record;
+	if (existing && existing.revokedAt && existing.receiptId === receiptId) return record;
 	return {
 		items: {
 			...record.items,

@@ -88,3 +88,18 @@ test('yinMemoryKindLabelKey covers four kinds', () => {
   assert.equal(yinMemoryKindLabelKey('moment'), 'YIN_MEMORY_KIND_MOMENT');
   assert.equal(yinMemoryKindLabelKey('relationship'), 'YIN_MEMORY_KIND_RELATIONSHIP');
 });
+
+test('yinMemoryWhyCopyKey maps real rememberFromConfideTurn rule+confide evidence to YIN_MEMORY_WHY_CONFIDE', () => {
+  const { state } = rememberFromConfideTurn(grantedState(), {
+    userText: 'I prefer quiet, short reflections.',
+    route: 'fallback',
+    replySource: 'generate',
+    turnOrdinal: 2,
+    nowIso: '2026-08-25T12:00:00.000Z'
+  });
+  assert.equal(state.memories.length, 1);
+  assert.deepEqual(yinMemoryWhyCopyKey(state.memories[0]), {
+    key: 'YIN_MEMORY_WHY_CONFIDE',
+    date: '2026-08-25'
+  });
+});

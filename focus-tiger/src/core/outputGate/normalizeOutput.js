@@ -12,9 +12,11 @@
  * @param {unknown} raw
  * @returns {string}
  */
+export const INVISIBLE_FORMAT_CHARS_RE = /[\u200B-\u200D\u2060\uFEFF\u00AD]/g;
+
 export function normalizeForMatch(raw) {
   let text = String(raw ?? '').normalize('NFKC');
-  text = text.replace(/[\u200B-\u200D\uFEFF]/g, '');
+  text = text.replace(INVISIBLE_FORMAT_CHARS_RE, '');
   text = text.replace(/[\u0000-\u001F\u007F]/g, ' ');
   text = text.toLowerCase();
   text = text.replace(/[\u30a1-\u30f6]/g, (ch) =>
@@ -52,5 +54,10 @@ export function primaryOutputLanguage(raw) {
  * @returns {number}
  */
 export function visibleLength(raw) {
-  return [...String(raw ?? '').replace(/[\u200B-\u200D\uFEFF]/g, '').trim()].length;
+  return [
+    ...String(raw ?? '')
+      .replace(INVISIBLE_FORMAT_CHARS_RE, '')
+      .replace(/[\u0000-\u001F\u007F]/g, '')
+      .trim()
+  ].length;
 }

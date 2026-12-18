@@ -55,10 +55,17 @@ export class PracticeMarksPanelUI {
       handlers.storage ??
       (typeof localStorage !== 'undefined' ? localStorage : null);
     this._open = false;
+    this._closeTimer = null;
+    this._onKeyDown = (event) => {
+      if (event.key === 'Escape' && this._open) {
+        this.close();
+      }
+    };
 
     this.backdrop = createOverlayBackdrop(mountRoot, {
+      className: 'practice-marks-panel__backdrop',
       testId: 'practice-marks-panel-backdrop',
-      zIndex: Z.PANEL,
+      zIndex: Z.OVERLAY_DIM,
       outsideDismiss: OVERLAY_OUTSIDE_DISMISS.BLANK_CLOSES,
       onDismiss: () => this.close()
     });
@@ -118,12 +125,17 @@ export class PracticeMarksPanelUI {
 
   open() {
     if (this._open) return;
+    if (this._closeTimer != null) {
+      window.clearTimeout(this._closeTimer);
+      this._closeTimer = null;
+    }
     this._open = true;
     showOverlayBackdrop(this.backdrop);
     this.root.hidden = false;
     this._renderBadges();
     this.root.getBoundingClientRect();
     this.root.classList.add('is-visible');
+    window.addEventListener('keydown', this._onKeyDown);
     this.handlers.onOpen?.();
     mountPracticeMarksPanelHoverHelp();
   }
@@ -131,9 +143,14 @@ export class PracticeMarksPanelUI {
   close() {
     if (!this._open) return;
     this._open = false;
+    window.removeEventListener('keydown', this._onKeyDown);
     hideOverlayBackdrop(this.backdrop);
     this.root.classList.remove('is-visible');
-    window.setTimeout(() => {
+    if (this._closeTimer != null) {
+      window.clearTimeout(this._closeTimer);
+    }
+    this._closeTimer = window.setTimeout(() => {
+      this._closeTimer = null;
       if (!this._open) this.root.hidden = true;
     }, FADE_MS);
     this.handlers.onClose?.();
@@ -160,6 +177,11 @@ export class PracticeMarksPanelUI {
   }
 
   destroy() {
+    if (this._closeTimer != null) {
+      window.clearTimeout(this._closeTimer);
+      this._closeTimer = null;
+    }
+    window.removeEventListener('keydown', this._onKeyDown);
     this._unsubLocale?.();
     this._unsubEntitlement?.();
     this.backdrop.remove();
@@ -173,12 +195,13 @@ export class PracticeMarksPanelUI {
     style.textContent = `
       .practice-marks-panel {
         position: fixed;
-        z-index: ${Z.PANEL + 1};
+        z-index: ${Z.GLASS_CARD};
         left: 50%;
         top: 50%;
         transform: translate(-50%, -50%);
         width: min(360px, calc(100vw - 48px));
         max-height: min(80vh, 520px);
+        overflow-y: auto;
         padding: 20px 18px 16px;
         border-radius: ${GLASS_RADIUS};
         border: ${GLASS_BORDER};
@@ -192,6 +215,9 @@ export class PracticeMarksPanelUI {
         display: flex;
         flex-direction: column;
         gap: 12px;
+      }
+      .practice-marks-panel[hidden] {
+        display: none !important;
       }
       .practice-marks-panel.is-visible {
         opacity: 1;
@@ -254,6 +280,21 @@ export class PracticeMarksPanelUI {
         font: inherit;
         cursor: pointer;
         color: inherit;
+      }
+      @media (max-width: 479px) {
+        .practice-marks-panel__backdrop {
+          z-index: ${Z.JOURNEY_LOG_DIM} !important;
+          transition: none;
+        }
+        .practice-marks-panel {
+          z-index: ${Z.NARROW_STAGE} !important;
+          max-height: min(76dvh, 520px);
+          transition: none;
+        }
+        .practice-marks-panel.is-visible {
+          opacity: 1;
+          pointer-events: auto;
+        }
       }
       @media (min-width: 480px) {
         .practice-marks-panel {

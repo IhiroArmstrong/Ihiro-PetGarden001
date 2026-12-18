@@ -176,6 +176,14 @@ export class FocusCircleBesideSeatsChrome {
           height: 52px;
         }
       }
+      body.ft-home-layout-v2.ft-home-v2-desktop .focus-circle-beside-seats,
+      body.ft-home-layout-v2.ft-home-v2-tablet .focus-circle-beside-seats {
+        left: calc(
+          max(var(--ft-v2-pad, 16px), env(safe-area-inset-left, 0px)) +
+            var(--ft-v2-side, 232px) + 16px
+        );
+        max-width: min(220px, calc(var(--ft-v2-center-w, 40vw) * 0.45));
+      }
     `;
     document.head.appendChild(style);
   }
