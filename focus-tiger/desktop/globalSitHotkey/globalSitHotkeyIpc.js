@@ -3,7 +3,10 @@
  * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
  */
 
-import { globalSitPracticeUrl } from '../../src/core/globalSitHotkeyPolicy.js';
+import {
+  globalSitPracticeUrl,
+  validateGlobalSitAccelerator
+} from '../../src/core/globalSitHotkeyPolicy.js';
 import {
   loadGlobalSitHotkeyPrefs,
   saveGlobalSitHotkeyPrefs
@@ -44,8 +47,10 @@ export function attachGlobalSitHotkey(deps) {
       accelerator: current,
       onFire: fire
     });
-    current = result.accelerator;
-    registered = result.registered;
+    if (result.registered) {
+      current = result.accelerator;
+      registered = true;
+    }
     return result;
   };
 
@@ -58,25 +63,49 @@ export function attachGlobalSitHotkey(deps) {
   }));
 
   deps.ipcMain.handle('desktop:global-sit-hotkey-set', (_event, accelerator) => {
-    const saved = saveGlobalSitHotkeyPrefs(userDataDir, { accelerator });
-    if (!saved.ok) {
+    const checked = validateGlobalSitAccelerator(accelerator);
+    if (!checked.ok) {
       return {
         ok: false,
         accelerator: current,
         registered,
-        reason: saved.reason,
+        reason: checked.reason,
         saved: false,
         available: platform === 'darwin'
       };
     }
     const previous = current;
-    current = saved.accelerator;
+    current = checked.accelerator;
     const result = applyRegister(previous);
+    if (!result.registered) {
+      current = previous;
+      return {
+        ok: false,
+        accelerator: current,
+        registered,
+        reason: result.reason,
+        saved: false,
+        available: platform === 'darwin'
+      };
+    }
+    const saved = saveGlobalSitHotkeyPrefs(userDataDir, {
+      accelerator: current
+    });
+    if (!saved.ok || saved.saved !== true) {
+      return {
+        ok: true,
+        accelerator: current,
+        registered: true,
+        reason: saved.reason || 'ok',
+        saved: false,
+        available: platform === 'darwin'
+      };
+    }
     return {
-      ok: result.registered,
+      ok: true,
       accelerator: current,
-      registered: result.registered,
-      reason: result.registered ? 'ok' : result.reason,
+      registered: true,
+      reason: 'ok',
       saved: true,
       available: platform === 'darwin'
     };

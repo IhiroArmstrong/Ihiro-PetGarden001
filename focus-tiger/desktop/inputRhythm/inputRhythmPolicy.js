@@ -52,12 +52,17 @@ export function normalizeInputRhythmFeatures(raw) {
       continue;
     }
   }
+  const finiteNonNeg = (value, { floor = false } = {}) => {
+    const n = Number(value);
+    if (!Number.isFinite(n) || n < 0) return 0;
+    return floor ? Math.floor(n) : n;
+  };
   return {
-    switchCount5m: Math.max(0, Math.floor(Number(row.switchCount5m) || 0)),
-    backspaceRatio5m: Math.max(0, Number(row.backspaceRatio5m) || 0),
-    keyCount5m: Math.max(0, Math.floor(Number(row.keyCount5m) || 0)),
-    backspaceCount5m: Math.max(0, Math.floor(Number(row.backspaceCount5m) || 0)),
-    updatedAt: Math.max(0, Number(row.updatedAt) || 0)
+    switchCount5m: finiteNonNeg(row.switchCount5m, { floor: true }),
+    backspaceRatio5m: finiteNonNeg(row.backspaceRatio5m),
+    keyCount5m: finiteNonNeg(row.keyCount5m, { floor: true }),
+    backspaceCount5m: finiteNonNeg(row.backspaceCount5m, { floor: true }),
+    updatedAt: finiteNonNeg(row.updatedAt)
   };
 }
 
@@ -81,9 +86,13 @@ export function loadInputRhythmPrefs(userDataDir) {
 
 export function saveInputRhythmPrefs(userDataDir, prefs) {
   const next = normalizeInputRhythmPrefs(prefs);
-  fs.mkdirSync(userDataDir, { recursive: true });
-  fs.writeFileSync(inputRhythmPrefsPath(userDataDir), `${JSON.stringify(next)}\n`);
-  return next;
+  try {
+    fs.mkdirSync(userDataDir, { recursive: true });
+    fs.writeFileSync(inputRhythmPrefsPath(userDataDir), `${JSON.stringify(next)}\n`);
+    return next;
+  } catch {
+    return loadInputRhythmPrefs(userDataDir);
+  }
 }
 
 export function loadInputRhythmFeatures(userDataDir) {
@@ -98,14 +107,18 @@ export function loadInputRhythmFeatures(userDataDir) {
 
 export function saveInputRhythmFeatures(userDataDir, features) {
   const next = normalizeInputRhythmFeatures(features);
-  fs.mkdirSync(userDataDir, { recursive: true });
-  const previous = loadInputRhythmFeatures(userDataDir);
-  if (JSON.stringify(previous) === JSON.stringify(next)) return next;
-  fs.writeFileSync(
-    inputRhythmFeaturesPath(userDataDir),
-    `${JSON.stringify(next)}\n`
-  );
-  return next;
+  try {
+    fs.mkdirSync(userDataDir, { recursive: true });
+    const previous = loadInputRhythmFeatures(userDataDir);
+    if (JSON.stringify(previous) === JSON.stringify(next)) return next;
+    fs.writeFileSync(
+      inputRhythmFeaturesPath(userDataDir),
+      `${JSON.stringify(next)}\n`
+    );
+    return next;
+  } catch {
+    return loadInputRhythmFeatures(userDataDir);
+  }
 }
 
 export function clearInputRhythmFeatures(userDataDir) {

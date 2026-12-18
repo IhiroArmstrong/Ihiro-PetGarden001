@@ -22,6 +22,29 @@ export function registerGlobalSitHotkey(deps) {
     deps.accelerator || DEFAULT_GLOBAL_SIT_ACCELERATOR
   );
   const previous = String(deps.previousAccelerator || '').trim();
+  if (!checked.ok) {
+    return {
+      registered: false,
+      accelerator: previous || DEFAULT_GLOBAL_SIT_ACCELERATOR,
+      reason: checked.reason
+    };
+  }
+
+  let ok = false;
+  try {
+    ok = deps.globalShortcut.register(checked.accelerator, deps.onFire) === true;
+  } catch {
+    ok = false;
+  }
+  if (!ok) {
+    // Keep the previous binding intact — never unregister-before-register.
+    return {
+      registered: false,
+      accelerator: previous || checked.accelerator,
+      reason: 'register-failed'
+    };
+  }
+
   if (
     previous &&
     previous !== T10_VOICE_PTT_ACCELERATOR &&
@@ -33,23 +56,10 @@ export function registerGlobalSitHotkey(deps) {
       /* never registered */
     }
   }
-  if (!checked.ok) {
-    return {
-      registered: false,
-      accelerator: previous || DEFAULT_GLOBAL_SIT_ACCELERATOR,
-      reason: checked.reason
-    };
-  }
-  let ok = false;
-  try {
-    ok = deps.globalShortcut.register(checked.accelerator, deps.onFire) === true;
-  } catch {
-    ok = false;
-  }
   return {
-    registered: ok,
+    registered: true,
     accelerator: checked.accelerator,
-    reason: ok ? 'ok' : 'register-failed'
+    reason: 'ok'
   };
 }
 
