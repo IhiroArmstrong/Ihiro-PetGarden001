@@ -44,8 +44,16 @@ export async function cacheArtHdGrants(grants, deps = {}) {
   return saved;
 }
 
+function getDefaultStorage(name) {
+  try {
+    return typeof globalThis !== 'undefined' ? (globalThis[name] ?? null) : null;
+  } catch {
+    return null;
+  }
+}
+
 function saveGrantedArtHd(grants, deps = {}) {
-  void cacheArtHdGrants(grants, deps);
+  void cacheArtHdGrants(grants, deps).catch(() => {});
 }
 
 export async function ensureArtSheetHd({
@@ -118,12 +126,8 @@ export async function beginYinArtCheckout({
  */
 export async function confirmYinArtReturnQuery({
   storage,
-  localStorage = storage !== undefined
-    ? storage
-    : typeof globalThis !== 'undefined'
-      ? globalThis.localStorage
-      : null,
-  sessionStorage = typeof globalThis !== 'undefined' ? globalThis.sessionStorage : null,
+  localStorage = storage !== undefined ? storage : getDefaultStorage('localStorage'),
+  sessionStorage = getDefaultStorage('sessionStorage'),
   getSearch = () =>
     typeof location !== 'undefined' ? location.search || '' : '',
   replaceUrl = (path) => {
@@ -255,8 +259,8 @@ export async function requestYinArtSignInCode({ email, postJson = postCloudJson 
 export async function verifyYinArtSignIn({
   email,
   code,
-  localStorage = typeof globalThis !== 'undefined' ? globalThis.localStorage : null,
-  sessionStorage = typeof globalThis !== 'undefined' ? globalThis.sessionStorage : null,
+  localStorage = getDefaultStorage('localStorage'),
+  sessionStorage = getDefaultStorage('sessionStorage'),
   postJson = postCloudJson,
   fetchHd,
   hdCache

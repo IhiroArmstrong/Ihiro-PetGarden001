@@ -52,29 +52,54 @@ export function defaultYinAdaptationState() {
   };
 }
 
+const BLOCKED_OBJECT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function isSafeObjectKey(key) {
+  return typeof key === 'string' && key.length > 0 && !BLOCKED_OBJECT_KEYS.has(key);
+}
+
+function toNonNegativeFinite(value) {
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 0 ? n : 0;
+}
+
+function getDefaultStorage() {
+  try {
+    return typeof globalThis !== 'undefined' ? (globalThis.localStorage ?? null) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function normalizeYinAdaptationState(raw) {
   const base = defaultYinAdaptationState();
-  if (!raw || typeof raw !== 'object') return base;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return base;
   const obj = raw;
   if (typeof obj.enabled === 'boolean') base.enabled = obj.enabled;
   if (typeof obj.legacyPrefSeeded === 'boolean') {
     base.legacyPrefSeeded = obj.legacyPrefSeeded;
   }
-  if (obj.kindState && typeof obj.kindState === 'object') {
+  if (obj.kindState && typeof obj.kindState === 'object' && !Array.isArray(obj.kindState)) {
     for (const [kind, st] of Object.entries(obj.kindState)) {
-      if (!st || typeof st !== 'object') continue;
+      if (!isSafeObjectKey(kind) || !st || typeof st !== 'object' || Array.isArray(st)) continue;
       base.kindState[kind] = {
-        consecutiveDismissed: Number(st.consecutiveDismissed) || 0,
-        consecutiveIgnored: Number(st.consecutiveIgnored) || 0,
-        pausedUntil: Number(st.pausedUntil) || 0
+        consecutiveDismissed: toNonNegativeFinite(st.consecutiveDismissed),
+        consecutiveIgnored: toNonNegativeFinite(st.consecutiveIgnored),
+        pausedUntil: toNonNegativeFinite(st.pausedUntil)
       };
     }
   }
-  if (obj.suspendedRules && typeof obj.suspendedRules === 'object') {
-    base.suspendedRules = { ...obj.suspendedRules };
+  if (obj.suspendedRules && typeof obj.suspendedRules === 'object' && !Array.isArray(obj.suspendedRules)) {
+    for (const [ruleId, flag] of Object.entries(obj.suspendedRules)) {
+      if (!isSafeObjectKey(ruleId)) continue;
+      base.suspendedRules[ruleId] = Boolean(flag);
+    }
   }
-  if (obj.hiddenLines && typeof obj.hiddenLines === 'object') {
-    base.hiddenLines = { ...obj.hiddenLines };
+  if (obj.hiddenLines && typeof obj.hiddenLines === 'object' && !Array.isArray(obj.hiddenLines)) {
+    for (const [lineId, flag] of Object.entries(obj.hiddenLines)) {
+      if (!isSafeObjectKey(lineId)) continue;
+      base.hiddenLines[lineId] = Boolean(flag);
+    }
   }
   return base;
 }
@@ -121,12 +146,14 @@ export function applyInviteOutcomeForAdaptation(
   ts = Date.now(),
   key = YIN_ADAPTATION_STORAGE_KEY
 ) {
+  if (!isSafeObjectKey(kind)) return;
+  const safeTs = Number.isFinite(ts) ? ts : Date.now();
   const state = readYinAdaptationState(key);
   if (!state.enabled) return;
   if (state.suspendedRules[YIN_ADAPTATION_RULE_IDS.INVITE_PAUSE]) return;
 
   const bucket = kindBucket(kind, state);
-  if (bucket.pausedUntil > ts) {
+  if (bucket.pausedUntil > safeTs) {
     writeYinAdaptationState(state, key);
     return;
   }
@@ -141,11 +168,11 @@ export function applyInviteOutcomeForAdaptation(
   }
 
   if (bucket.consecutiveDismissed >= YIN_ADAPTATION_DISMISS_STREAK) {
-    bucket.pausedUntil = ts + YIN_ADAPTATION_PAUSE_MS;
+    bucket.pausedUntil = safeTs + YIN_ADAPTATION_PAUSE_MS;
     bucket.consecutiveDismissed = 0;
     bucket.consecutiveIgnored = 0;
   } else if (bucket.consecutiveIgnored >= YIN_ADAPTATION_IGNORE_STREAK) {
-    bucket.pausedUntil = ts + YIN_ADAPTATION_PAUSE_MS;
+    bucket.pausedUntil = safeTs + YIN_ADAPTATION_PAUSE_MS;
     bucket.consecutiveDismissed = 0;
     bucket.consecutiveIgnored = 0;
   }
@@ -233,6 +260,8 @@ export function countTiredInRecentEndCheckIns(
   storage,
   windowSize = YIN_ADAPTATION_TIRED_WINDOW
 ) {
+  if (!Number.isFinite(windowSize) || windowSize <= 0) return 0;
+  const limit = Math.floor(windowSize);
   let rows = [];
   const store = storage ?? null;
   if (store) {
@@ -247,7 +276,7 @@ export function countTiredInRecentEndCheckIns(
   }
   return rows
     .filter((row) => row.phase === 'end' && row.label === 'tired')
-    .slice(-windowSize).length;
+    .slice(-limit).length;
 }
 
 export function shouldSuggestLowerFocusDuration(storage) {
@@ -272,6 +301,7 @@ export function resolveAdaptedFocusDurationHighlightMinutes(storage) {
 }
 
 export function suspendYinAdaptationRule(ruleId, key = YIN_ADAPTATION_STORAGE_KEY) {
+  if (!isSafeObjectKey(ruleId)) return;
   const state = readYinAdaptationState(key);
   state.suspendedRules[ruleId] = true;
   writeYinAdaptationState(state, key);
@@ -279,6 +309,7 @@ export function suspendYinAdaptationRule(ruleId, key = YIN_ADAPTATION_STORAGE_KE
 }
 
 export function hideYinAdaptationNotebookLine(ruleId, key = YIN_ADAPTATION_STORAGE_KEY) {
+  if (!isSafeObjectKey(ruleId)) return;
   const state = readYinAdaptationState(key);
   state.hiddenLines[ruleId] = true;
   if (
@@ -296,7 +327,7 @@ export function hideYinAdaptationNotebookLine(ruleId, key = YIN_ADAPTATION_STORA
 export function forgetYinAdaptationTuning(key = YIN_ADAPTATION_STORAGE_KEY) {
   clearInviteOutcomeRecords();
   clearSessionDurationOfferRecords();
-  forgetStableFocusLearning(typeof localStorage !== 'undefined' ? localStorage : null);
+  forgetStableFocusLearning(getDefaultStorage());
   const state = readYinAdaptationState(key);
   state.kindState = {};
   state.suspendedRules = {};
