@@ -58,13 +58,18 @@ export class PresenceFieldPreferenceUI {
     this.toggleInput = document.createElement('input');
     this.toggleInput.type = 'checkbox';
     this.toggleInput.id = 'presence-field-toggle';
+    this.toggleInput.className = 'presence-field-pref__toggle-input';
     this.toggleInput.dataset.testid = 'presence-field-toggle';
     this.toggleInput.addEventListener('change', () => this._onToggle());
 
+    this.copyEl = document.createElement('span');
+    this.copyEl.className = 'presence-field-pref__copy';
     this.toggleText = document.createElement('span');
+    this.toggleText.className = 'presence-field-pref__toggle-text';
     this.hintEl = document.createElement('p');
     this.hintEl.className = 'presence-field-pref__hint';
-    this.toggleLabel.append(this.toggleInput, this.toggleText, this.hintEl);
+    this.copyEl.append(this.toggleText, this.hintEl);
+    this.toggleLabel.append(this.toggleInput, this.copyEl);
 
     this.statusEl = document.createElement('p');
     this.statusEl.className = 'presence-field-pref__status';
@@ -147,7 +152,7 @@ export class PresenceFieldPreferenceUI {
 .presence-field-pref {
   position: fixed;
   inset: 0;
-  z-index: ${Z.PANEL};
+  z-index: ${Z.GLASS_CARD};
   pointer-events: none;
 }
 .presence-field-pref__panel {
@@ -157,12 +162,24 @@ export class PresenceFieldPreferenceUI {
   top: 50%;
   transform: translateY(-50%);
   width: min(320px, calc(100vw - 32px));
+  max-height: calc(100vh - 112px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  max-height: calc(100dvh - 112px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  box-sizing: border-box;
   padding: 18px 18px 14px;
   border-radius: ${GLASS_RADIUS};
   border: ${GLASS_BORDER};
-  background: ${GLASS_FILL};
+  background: ${GLASS_FILL_STRONG};
+  color: #3d3229;
   box-shadow: ${GLASS_SHADOW};
-  backdrop-filter: ${GLASS_BLUR_CSS};
+  ${GLASS_BLUR_CSS};
+}
+@media (max-width: 600px) {
+  .presence-field-pref__panel {
+    left: 50%;
+    right: auto;
+    transform: translate(-50%, -50%);
+  }
 }
 .presence-field-pref__title {
   margin: 0 0 12px;
@@ -171,10 +188,26 @@ export class PresenceFieldPreferenceUI {
 }
 .presence-field-pref__toggle {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
   font-size: 14px;
+  line-height: 1.35;
   cursor: pointer;
+}
+.presence-field-pref__toggle-input {
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+.presence-field-pref__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.presence-field-pref__toggle-text {
+  font-size: 14px;
+  line-height: 1.35;
 }
 .presence-field-pref__hint {
   margin: 0;
@@ -193,8 +226,12 @@ export class PresenceFieldPreferenceUI {
   padding: 10px;
   border-radius: 12px;
   border: ${GLASS_BORDER};
-  background: ${GLASS_FILL_STRONG};
+  background: ${GLASS_FILL};
+  color: inherit;
   cursor: pointer;
+}
+.presence-field-pref__close:hover {
+  background: ${GLASS_FILL_STRONG};
 }
 `;
     document.head.appendChild(style);
