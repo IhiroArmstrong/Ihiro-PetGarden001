@@ -127,4 +127,65 @@ describe('icsReminderExport', () => {
   it('escapes ICS text punctuation', () => {
     assert.equal(escapeIcsText('a;b,c\\d'), 'a\\;b\\,c\\\\d');
   });
+
+  it('strips CR/LF from UID and eventUrl to prevent RFC 5545 property injection', () => {
+    const ics = buildReminderIcs({
+      preference: { hour: 8, minute: 15 },
+      summary: 'Sit',
+      description: 'Line 1\r\nLine 2',
+      eventUrl: 'https://app.example/?product=1\r\nBEGIN:VALARM\r\nACTION:PROCEDURE',
+      uid: 'bad-uid\r\nSUMMARY:Injected@local',
+      sequence: 1,
+      now: new Date(2026, 0, 15, 7, 0, 0)
+    });
+    assert.doesNotMatch(ics, /^BEGIN:VALARM$/m);
+    assert.doesNotMatch(ics, /^ACTION:PROCEDURE$/m);
+    assert.doesNotMatch(ics, /^SUMMARY:Injected/m);
+    assert.match(ics, /DESCRIPTION:Line 1\\nLine 2/);
+  });
+
+  it('rejects out-of-range preference hour or minute', () => {
+    assert.throws(() =>
+      buildReminderIcs({
+        preference: { hour: 25, minute: 0 },
+        summary: 'Sit',
+        description: 'Desc',
+        eventUrl: 'https://app.example/',
+        uid: 'u@local',
+        sequence: 1
+      })
+    );
+    assert.throws(() =>
+      buildReminderIcs({
+        preference: { hour: 9, minute: -1 },
+        summary: 'Sit',
+        description: 'Desc',
+        eventUrl: 'https://app.example/',
+        uid: 'u@local',
+        sequence: 1
+      })
+    );
+  });
+
+  it('folds long CJK and emoji lines within 75 UTF-8 octets without splitting surrogate pairs', () => {
+    const ics = buildReminderIcs({
+      preference: { hour: 9, minute: 0 },
+      summary: '专注修习提醒'.repeat(12) + '🪷🐯'.repeat(10),
+      description: '每日静坐五分钟',
+      eventUrl: 'https://app.example/?product=1&start=sit&min=5',
+      uid: 'u@local',
+      sequence: 1,
+      now: new Date(2026, 0, 15, 8, 0, 0)
+    });
+    const encoder = new TextEncoder();
+    const lines = ics.split('\r\n').filter(Boolean);
+    for (const line of lines) {
+      assert.ok(
+        encoder.encode(line).length <= 75,
+        `Expected <= 75 UTF-8 octets, got ${encoder.encode(line).length}: ${line}`
+      );
+      // Must not contain unpaired UTF-16 surrogates
+      assert.equal(/([\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF])/.test(line), false);
+    }
+  });
 });

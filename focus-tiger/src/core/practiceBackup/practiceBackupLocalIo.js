@@ -21,6 +21,7 @@ import {
   PRACTICE_BACKUP_V5_STORE_KEYS,
   PRACTICE_BACKUP_V6_STORE_KEYS,
   PRACTICE_BACKUP_V7_STORE_KEYS,
+  PRACTICE_BACKUP_V8_STORE_KEYS,
   PRACTICE_BACKUP_V9_STORE_KEYS,
   PRACTICE_BACKUP_V10_STORE_KEYS,
   PRACTICE_BACKUP_V11_STORE_KEYS,
@@ -36,7 +37,17 @@ import {
 import { reconcileDailyCompletionAfterRestore } from './practiceBackupDailyCompletionReconcile.js';
 import { reconcileEntitlementAfterPracticeRestore } from './practiceBackupEntitlementReconcile.js';
 import { normalizeSnapshotStoresForApply } from './practiceBackupSync.js';
-import { writeLocalSentenceBackup } from '../localSentence/localSentencePolicy.js';
+import {
+  LOCAL_SENTENCE_STORAGE_KEY,
+  writeLocalSentenceBackup
+} from '../localSentence/localSentencePolicy.js';
+import {
+  GROWTH_JOURNEY_STAGE_FLOOR_KEY,
+  lotusValueWithoutStageFloor,
+  mergeGrowthJourneyStageFloorFromLotus
+} from '../growthJourneyStage.js';
+import { sanitizeCustomRitualLibraryForBackup } from '../customRitual/customRitualBackup.js';
+import { CUSTOM_RITUAL_STORAGE_KEY } from '../customRitual/customRitualStore.js';
 
 /** Dispatched after a successful local import (Preferences backup panel). */
 export const PRACTICE_DATA_IMPORTED_EVENT = 'ft:practice-data-imported';
@@ -278,7 +289,10 @@ export function migratePracticeSnapshot(snapshot, fromVersion, toVersion) {
         schemaVersion: 3,
         savedAt: typeof o.savedAt === 'string' ? o.savedAt : new Date().toISOString(),
         stores,
-        companionFiles: o.companionFiles ?? null
+        companionFiles: o.companionFiles ?? null,
+        ...(Object.prototype.hasOwnProperty.call(o, 'localSentences')
+          ? { localSentences: o.localSentences }
+          : {})
       }
     };
   }
@@ -302,7 +316,10 @@ export function migratePracticeSnapshot(snapshot, fromVersion, toVersion) {
         schemaVersion: 4,
         savedAt: typeof o.savedAt === 'string' ? o.savedAt : new Date().toISOString(),
         stores,
-        companionFiles: o.companionFiles ?? null
+        companionFiles: o.companionFiles ?? null,
+        ...(Object.prototype.hasOwnProperty.call(o, 'localSentences')
+          ? { localSentences: o.localSentences }
+          : {})
       }
     };
   }
@@ -326,7 +343,10 @@ export function migratePracticeSnapshot(snapshot, fromVersion, toVersion) {
         schemaVersion: 5,
         savedAt: typeof o.savedAt === 'string' ? o.savedAt : new Date().toISOString(),
         stores,
-        companionFiles: o.companionFiles ?? null
+        companionFiles: o.companionFiles ?? null,
+        ...(Object.prototype.hasOwnProperty.call(o, 'localSentences')
+          ? { localSentences: o.localSentences }
+          : {})
       }
     };
   }
@@ -350,7 +370,10 @@ export function migratePracticeSnapshot(snapshot, fromVersion, toVersion) {
         schemaVersion: 6,
         savedAt: typeof o.savedAt === 'string' ? o.savedAt : new Date().toISOString(),
         stores,
-        companionFiles: o.companionFiles ?? null
+        companionFiles: o.companionFiles ?? null,
+        ...(Object.prototype.hasOwnProperty.call(o, 'localSentences')
+          ? { localSentences: o.localSentences }
+          : {})
       }
     };
   }
@@ -374,7 +397,10 @@ export function migratePracticeSnapshot(snapshot, fromVersion, toVersion) {
         schemaVersion: 7,
         savedAt: typeof o.savedAt === 'string' ? o.savedAt : new Date().toISOString(),
         stores,
-        companionFiles: o.companionFiles ?? null
+        companionFiles: o.companionFiles ?? null,
+        ...(Object.prototype.hasOwnProperty.call(o, 'localSentences')
+          ? { localSentences: o.localSentences }
+          : {})
       }
     };
   }
@@ -389,7 +415,7 @@ export function migratePracticeSnapshot(snapshot, fromVersion, toVersion) {
         : {};
     /** @type {Record<string, unknown | null>} */
     const stores = {};
-    for (const key of PRACTICE_BACKUP_STORE_KEYS) {
+    for (const key of PRACTICE_BACKUP_V8_STORE_KEYS) {
       stores[key] = key in storesIn ? storesIn[key] ?? null : null;
     }
     return {
@@ -398,7 +424,10 @@ export function migratePracticeSnapshot(snapshot, fromVersion, toVersion) {
         schemaVersion: 8,
         savedAt: typeof o.savedAt === 'string' ? o.savedAt : new Date().toISOString(),
         stores,
-        companionFiles: o.companionFiles ?? null
+        companionFiles: o.companionFiles ?? null,
+        ...(Object.prototype.hasOwnProperty.call(o, 'localSentences')
+          ? { localSentences: o.localSentences }
+          : {})
       }
     };
   }
@@ -422,7 +451,10 @@ export function migratePracticeSnapshot(snapshot, fromVersion, toVersion) {
         schemaVersion: 9,
         savedAt: typeof o.savedAt === 'string' ? o.savedAt : new Date().toISOString(),
         stores,
-        companionFiles: o.companionFiles ?? null
+        companionFiles: o.companionFiles ?? null,
+        ...(Object.prototype.hasOwnProperty.call(o, 'localSentences')
+          ? { localSentences: o.localSentences }
+          : {})
       }
     };
   }
@@ -446,7 +478,10 @@ export function migratePracticeSnapshot(snapshot, fromVersion, toVersion) {
         schemaVersion: 10,
         savedAt: typeof o.savedAt === 'string' ? o.savedAt : new Date().toISOString(),
         stores,
-        companionFiles: o.companionFiles ?? null
+        companionFiles: o.companionFiles ?? null,
+        ...(Object.prototype.hasOwnProperty.call(o, 'localSentences')
+          ? { localSentences: o.localSentences }
+          : {})
       }
     };
   }
@@ -470,7 +505,10 @@ export function migratePracticeSnapshot(snapshot, fromVersion, toVersion) {
         schemaVersion: 11,
         savedAt: typeof o.savedAt === 'string' ? o.savedAt : new Date().toISOString(),
         stores,
-        companionFiles: o.companionFiles ?? null
+        companionFiles: o.companionFiles ?? null,
+        ...(Object.prototype.hasOwnProperty.call(o, 'localSentences')
+          ? { localSentences: o.localSentences }
+          : {})
       }
     };
   }
@@ -672,11 +710,18 @@ export function comparePracticeImportCounts(storage, importSnapshot) {
  * @param {Storage | null | undefined} storage
  * @returns {Record<string, string | null>}
  */
+const LOCAL_IMPORT_ATOMIC_BACKUP_KEYS = Object.freeze([
+  ...PRACTICE_BACKUP_STORE_KEYS,
+  LOCAL_SENTENCE_STORAGE_KEY,
+  GROWTH_JOURNEY_STAGE_FLOOR_KEY,
+  'focus-tiger.daily-completions.v1'
+]);
+
 function backupLocalStoreRaw(storage) {
   /** @type {Record<string, string | null>} */
   const backup = {};
   if (!storage) return backup;
-  for (const key of PRACTICE_BACKUP_STORE_KEYS) {
+  for (const key of LOCAL_IMPORT_ATOMIC_BACKUP_KEYS) {
     try {
       backup[key] = storage.getItem(key);
     } catch {
@@ -687,18 +732,56 @@ function backupLocalStoreRaw(storage) {
 }
 
 /**
+ * Two-pass rollback: clear all tracked keys first so space consumed by an
+ * aborted import is freed before prior values are written back.
  * @param {Storage | null | undefined} storage
  * @param {Record<string, string | null>} backup
  */
 function restoreLocalStoreRaw(storage, backup) {
   if (!storage) return;
-  for (const key of PRACTICE_BACKUP_STORE_KEYS) {
+  // Pass 1: remove keys that did not exist before import, freeing quota first.
+  for (const key of LOCAL_IMPORT_ATOMIC_BACKUP_KEYS) {
+    if (backup[key] == null) {
+      try {
+        storage.removeItem(key);
+      } catch {
+        // ignore storage errors during rollback clear
+      }
+    }
+  }
+  // Pass 2: restore only keys whose stored value actually changed.
+  /** @type {string[]} */
+  const retryKeys = [];
+  for (const key of LOCAL_IMPORT_ATOMIC_BACKUP_KEYS) {
+    const val = backup[key];
+    if (val == null) continue;
     try {
-      const val = backup[key];
-      if (val == null) storage.removeItem(key);
-      else storage.setItem(key, val);
+      if (storage.getItem(key) === val) continue;
+      storage.setItem(key, val);
     } catch {
-      // ignore quota
+      retryKeys.push(key);
+    }
+  }
+  // Pass 3: if a still-modified existing key grew and blocked restoring an earlier key,
+  // remove only modified keys and retry writing back their prior values.
+  if (retryKeys.length > 0) {
+    for (const key of LOCAL_IMPORT_ATOMIC_BACKUP_KEYS) {
+      const val = backup[key];
+      if (val == null) continue;
+      try {
+        if (storage.getItem(key) !== val) storage.removeItem(key);
+      } catch {
+        // ignore
+      }
+    }
+    for (const key of LOCAL_IMPORT_ATOMIC_BACKUP_KEYS) {
+      const val = backup[key];
+      if (val == null) continue;
+      try {
+        if (storage.getItem(key) !== val) storage.setItem(key, val);
+      } catch {
+        // ignore quota
+      }
     }
   }
 }
@@ -723,9 +806,16 @@ export async function importPracticeSnapshotAtomic(storage, snapshot) {
     PRACTICE_BACKUP_STORE_KEYS;
   try {
     for (const key of storeKeys) {
-      const val = normalized.stores[key];
+      let val = normalized.stores[key];
+      if (key === 'focus-tiger.lotus-pond.v1' && val && typeof val === 'object') {
+        mergeGrowthJourneyStageFloorFromLotus(storage, val);
+        val = lotusValueWithoutStageFloor(val);
+      }
       if (val == null) {
         storage.removeItem(key);
+      } else if (key === CUSTOM_RITUAL_STORAGE_KEY) {
+        const sanitized = sanitizeCustomRitualLibraryForBackup(val);
+        storage.setItem(key, JSON.stringify(sanitized.library));
       } else {
         storage.setItem(key, stringifyPracticeBackupStorageValue(val));
       }

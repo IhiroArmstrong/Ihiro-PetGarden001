@@ -165,6 +165,9 @@ export function practiceBackupStoreKeysForSchemaVersion(schemaVersion) {
   if (schemaVersion === 7) {
     return PRACTICE_BACKUP_V7_STORE_KEYS;
   }
+  if (schemaVersion === 8) {
+    return PRACTICE_BACKUP_V8_STORE_KEYS;
+  }
   if (schemaVersion === 9) {
     return PRACTICE_BACKUP_V9_STORE_KEYS;
   }
@@ -347,6 +350,29 @@ export function serializePracticeBackupCloudSnapshot(
  * @param {unknown} raw
  * @returns {{ ok: true, snapshot: PracticeBackupSnapshot } | { ok: false, reason: string }}
  */
+const FORBIDDEN_OBJECT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+/**
+ * Recursively strip prototype-pollution keys from parsed JSON values.
+ * @param {unknown} value
+ * @returns {unknown}
+ */
+function stripPrototypePollutionKeys(value) {
+  if (value === null || typeof value !== 'object') return value;
+  if (Array.isArray(value)) {
+    return value.map((item) => stripPrototypePollutionKeys(item));
+  }
+  /** @type {Record<string, unknown>} */
+  const out = {};
+  for (const key of Object.keys(value)) {
+    if (FORBIDDEN_OBJECT_KEYS.has(key)) continue;
+    out[key] = stripPrototypePollutionKeys(
+      /** @type {Record<string, unknown>} */ (value)[key]
+    );
+  }
+  return out;
+}
+
 export function parsePracticeBackupSnapshotClient(raw) {
   if (!raw || typeof raw !== 'object') {
     return { ok: false, reason: 'not_object' };
@@ -374,8 +400,10 @@ export function parsePracticeBackupSnapshotClient(raw) {
   /** @type {Record<string, unknown | null>} */
   const stores = {};
   for (const key of expectedKeys) {
-    if (!(key in storesIn)) return { ok: false, reason: `missing:${key}` };
-    stores[key] = storesIn[key] ?? null;
+    if (!Object.prototype.hasOwnProperty.call(storesIn, key)) {
+      return { ok: false, reason: `missing:${key}` };
+    }
+    stores[key] = storesIn[key] == null ? null : stripPrototypePollutionKeys(storesIn[key]);
   }
   for (const key of keys) {
     if (!expectedKeys.includes(key)) {
@@ -384,7 +412,9 @@ export function parsePracticeBackupSnapshotClient(raw) {
   }
   const companionFiles =
     schemaVersion >= 2
-      ? normalizePracticeBackupCompanionFiles(o.companionFiles)
+      ? normalizePracticeBackupCompanionFiles(
+          o.companionFiles == null ? undefined : stripPrototypePollutionKeys(o.companionFiles)
+        )
       : undefined;
   const localSentences = Object.prototype.hasOwnProperty.call(o, 'localSentences')
     ? normalizeLocalSentenceBackup(o.localSentences)
@@ -433,8 +463,10 @@ export function parsePracticeBackupCloudSnapshotClient(raw) {
   /** @type {Record<string, unknown | null>} */
   const stores = {};
   for (const key of expectedKeys) {
-    if (!(key in storesIn)) return { ok: false, reason: `missing:${key}` };
-    stores[key] = storesIn[key] ?? null;
+    if (!Object.prototype.hasOwnProperty.call(storesIn, key)) {
+      return { ok: false, reason: `missing:${key}` };
+    }
+    stores[key] = storesIn[key] == null ? null : stripPrototypePollutionKeys(storesIn[key]);
   }
   for (const key of keys) {
     if (!expectedKeys.includes(key)) {
@@ -511,8 +543,10 @@ export function isPracticeBackupStoreEmpty(storage, key) {
         typeof parsed.hour !== 'number' ||
         typeof parsed.minute !== 'number'
       );
-    case 'focus-tiger.lotus-pond.v1':
-      return Number(parsed.lifetimeMinutes) <= 0;
+    case 'focus-tiger.lotus-pond.v1': {
+      const mins = Number(parsed.lifetimeMinutes);
+      return !Number.isFinite(mins) || mins <= 0;
+    }
     case GROWTH_JOURNEY_STAGE_FLOOR_KEY:
       return !normalizeGrowthJourneyStage(parsed.highestStage);
     case 'focus-tiger.tip-jar.v1':
@@ -522,10 +556,17 @@ export function isPracticeBackupStoreEmpty(storage, key) {
         parsed.unlocked !== true &&
         (!Array.isArray(parsed.badgeIds) || parsed.badgeIds.length === 0)
       );
-    case 'focus-tiger.focus-coins.v1':
-      return Number(parsed.balance) <= 0 && (!Array.isArray(parsed.ownedIds) || parsed.ownedIds.length === 0);
-    case 'focus-tiger.focus-essence.v1':
-      return Number(parsed.essenceTotal) <= 0;
+    case 'focus-tiger.focus-coins.v1': {
+      const balance = Number(parsed.balance);
+      return (
+        (!Number.isFinite(balance) || balance <= 0) &&
+        (!Array.isArray(parsed.ownedIds) || parsed.ownedIds.length === 0)
+      );
+    }
+    case 'focus-tiger.focus-essence.v1': {
+      const total = Number(parsed.essenceTotal);
+      return !Number.isFinite(total) || total <= 0;
+    }
     case 'focus-tiger.stable-prefs.v1': {
       const votes = Array.isArray(parsed.focusVoteWindow) ? parsed.focusVoteWindow : [];
       const hasStable = parsed.focusMinutes && typeof parsed.focusMinutes === 'object';
