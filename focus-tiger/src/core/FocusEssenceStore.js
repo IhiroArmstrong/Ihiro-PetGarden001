@@ -27,7 +27,9 @@ function getDefaultStorage() {
 }
 
 function nonNegInt(n) {
-  const v = Math.floor(Number(n) || 0);
+  const raw = Number(n);
+  if (!Number.isFinite(raw)) return 0;
+  const v = Math.floor(raw);
   return v > 0 ? v : 0;
 }
 
@@ -49,15 +51,15 @@ export function emptyFocusEssenceWallet(dateKey) {
  */
 export function parseFocusEssenceWallet(raw, todayKey) {
   const fresh = emptyFocusEssenceWallet(todayKey);
-  if (!raw || typeof raw !== 'object') return fresh;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return fresh;
   const o = /** @type {Record<string, unknown>} */ (raw);
   const dateKey = typeof o.dateKey === 'string' ? o.dateKey : todayKey;
   const day =
-    dateKey === todayKey && o.day && typeof o.day === 'object'
+    dateKey === todayKey && o.day && typeof o.day === 'object' && !Array.isArray(o.day)
       ? { ...emptyFocusEssenceDayState(), ...o.day }
       : emptyFocusEssenceDayState();
   const session =
-    o.session && typeof o.session === 'object'
+    o.session && typeof o.session === 'object' && !Array.isArray(o.session)
       ? { ...emptyFocusEssenceSessionState(), ...o.session }
       : emptyFocusEssenceSessionState();
   return {
@@ -80,6 +82,7 @@ export class FocusEssenceStore {
     this.storageKey = FOCUS_ESSENCE_STORAGE_KEY;
     /** @type {ReturnType<typeof emptyFocusEssenceWallet> | null} */
     this._memory = null;
+    this._persistDirty = false;
   }
 
   /** @returns {ReturnType<typeof emptyFocusEssenceWallet>} */
@@ -90,6 +93,7 @@ export class FocusEssenceStore {
   /** Re-read persisted state (e.g. after practice backup import). */
   reloadFromStorage() {
     this._memory = null;
+    this._persistDirty = false;
     this._read();
   }
 
@@ -140,18 +144,21 @@ export class FocusEssenceStore {
         session: { ...this._memory.session }
       };
     }
-    let parsed = emptyFocusEssenceWallet(today);
-    if (this.storage) {
+    let parsed = this._memory
+      ? parseFocusEssenceWallet(this._memory, today)
+      : emptyFocusEssenceWallet(today);
+    if (this.storage && !this._persistDirty) {
       try {
-        const raw = JSON.parse(
-          this.storage.getItem(this.storageKey) ?? 'null'
-        );
-        parsed = parseFocusEssenceWallet(raw, today);
+        const rawText = this.storage.getItem(this.storageKey);
+        if (rawText !== null && rawText !== undefined) {
+          const raw = JSON.parse(rawText);
+          if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+            parsed = parseFocusEssenceWallet(raw, today);
+          }
+        }
       } catch {
-        parsed = emptyFocusEssenceWallet(today);
+        // Keep rolled-over in-memory wallet when storage is unreadable/corrupted
       }
-    } else if (this._memory) {
-      parsed = parseFocusEssenceWallet(this._memory, today);
     }
     this._memory = parsed;
     return {
@@ -173,8 +180,10 @@ export class FocusEssenceStore {
     if (!this.storage) return;
     try {
       this.storage.setItem(this.storageKey, JSON.stringify(this._memory));
+      this._persistDirty = false;
     } catch {
       // ignore quota / private mode
+      this._persistDirty = true;
     }
   }
 }
