@@ -254,7 +254,8 @@ describe('inviteOutcomeStore', () => {
   });
 
   it('does not persist when localStorage write is a no-op', () => {
-    withMockLocalStorage(() => {
+    withMockLocalStorage((storage) => {
+      const realSetItem = storage.setItem;
       globalThis.localStorage.setItem = () => {};
       assert.equal(
         recordInviteOutcome(
@@ -264,7 +265,26 @@ describe('inviteOutcomeStore', () => {
         ),
         false
       );
-      assert.deepEqual(readInviteOutcomeRecords(), []);
+      // Wave 10-X: nothing reaches storage, but the session keeps the unsaved
+      // record so the next read-modify-write does not drop it.
+      assert.equal(storage.getItem(INVITE_OUTCOME_STORAGE_KEY), null);
+      assert.deepEqual(readInviteOutcomeRecords(), [
+        { kind: 'away', outcome: 'accepted', ts: 1 }
+      ]);
+      // Once writes land again, the unsaved record is persisted with the next one.
+      globalThis.localStorage.setItem = realSetItem;
+      assert.equal(
+        recordInviteOutcome(
+          INVITE_OUTCOME_KINDS.EXTEND,
+          INVITE_OUTCOME_VALUES.DISMISSED,
+          2
+        ),
+        true
+      );
+      assert.deepEqual(
+        readInviteOutcomeRecords().map((row) => row.ts),
+        [1, 2]
+      );
     });
   });
 });
