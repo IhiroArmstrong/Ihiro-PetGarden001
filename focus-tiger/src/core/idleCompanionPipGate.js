@@ -66,8 +66,16 @@ export function shouldShowIdleCompanionPipEntry(state = {}) {
  * @param {unknown} raw
  * @returns {IdleCompanionPipState}
  */
+function safeDefaultLocalStorage() {
+  try {
+    return typeof globalThis !== 'undefined' ? globalThis.localStorage ?? null : null;
+  } catch {
+    return null;
+  }
+}
+
 export function normalizeIdleCompanionPipState(raw) {
-  if (!raw || typeof raw !== 'object') {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return { used: false, usedAt: null };
   }
   const o = /** @type {{ used?: unknown, usedAt?: unknown }} */ (raw);
@@ -130,7 +138,7 @@ export function hasUsedIdleCompanionPip(storage) {
  * @returns {void}
  */
 export function markIdleCompanionPipUsed(
-  storage = typeof globalThis !== 'undefined' ? globalThis.localStorage : null,
+  storage = safeDefaultLocalStorage(),
   now = () => Date.now()
 ) {
   const prev = readIdleCompanionPipState(storage);
