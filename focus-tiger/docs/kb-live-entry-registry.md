@@ -24,7 +24,7 @@ This table answers: **which product surfaces are live in code right now**, which
 
 > **机器块 · 勿手改**。真源：`src/core/kbLiveEntryRegistry.js`。刷新：`npm run audit:kb-live-entries -- --write`。
 
-**Row count**: 71 (57 menu/ritual · 4 home-ball · 10 hud)
+**Row count**: 73 (58 menu/ritual · 4 home-ball · 11 hud)
 
 | id | surface | proxy | liveStatus | menuPath | labelKeys | catalogKbIds |
 |---|---|---|---|---|---|---|
@@ -43,7 +43,7 @@ This table answers: **which product surfaces are live in code right now**, which
 | `kb-live-practice-marks` | menu | `practice-marks` | live | ⋯ → Records → Practice marks | `PRACTICE_MARKS_MENU_LABEL` | `KB-FUNC-0013` |
 | `kb-live-yin-coin` | menu | `yin-coin` | gated-default-on | ⋯ → Practice → Yin Coin | `YIN_COIN_MENU_LABEL` | `KB-FUNC-0018` |
 | `kb-live-confide` | menu | `confide` | conditional | ⋯ → Practice → Thought Drop (wide ear shortcut) | `CONFIDE_MENU_LABEL` | `KB-FUNC-0005` `KB-FUNC-0010` `KB-FUNC-0039` |
-| `kb-live-daily-noticing` | menu | `daily-noticing` | live | ⋯ → Practice → Daily noticing | `DAILY_NOTICING_MENU_LABEL` |  |
+| `kb-live-daily-noticing` | menu | `daily-noticing` | live | ⋯ → Practice → Daily noticing | `DAILY_NOTICING_MENU_LABEL` | `KB-FUNC-0057` |
 | `kb-live-daily-quote` | menu | `daily-quote` | live | ⋯ → Inspiration → Daily quote | `DAILY_ZEN_QUOTE_MENU_LABEL` | `KB-FUNC-0021` |
 | `kb-live-contemplative-inquiry` | menu | `contemplative-inquiry` | live | ⋯ → Practice & moments → Sit with a question | `CI_EX1_MENU_LABEL` | `KB-FUNC-0040` |
 | `kb-live-zen-cinema` | menu | `zen-cinema` | live | ⋯ → Inspiration → Mindful Theater | `ZEN_CINEMA_MENU_LABEL` | `KB-FUNC-0022` |
@@ -53,7 +53,8 @@ This table answers: **which product surfaces are live in code right now**, which
 | `kb-live-quiet-together` | menu | `quiet-together` | gated-default-on | ⋯ → Not alone → Quiet together | `QUIET_TOGETHER_MENU_LABEL` | `KB-FUNC-0027` |
 | `kb-live-focus-circle` | menu | `focus-circle` | live | ⋯ → Not alone → Focus circle | `FOCUS_CIRCLE_MENU_LABEL` | `KB-FUNC-0028` |
 | `kb-live-reminder` | menu | `reminder` | conditional | ⋯ → Preferences → Reminder | `reminder.setting_title` | `KB-FUNC-0033` |
-| `kb-live-notifications` | menu | `notifications` | live | ⋯ → Preferences → Messages | `PREF_CENTER_NOTIFICATIONS_LABEL` |  |
+| `kb-live-notifications` | menu | `notifications` | live | ⋯ → Preferences → Messages | `PREF_CENTER_NOTIFICATIONS_LABEL` | `KB-FUNC-0058` |
+| `kb-live-menu-my-favorites` | menu | — | live | ⋯ menu → My Favorites (pinned rows at top) | `MENU_GROUP_MY_FAVORITES` | `KB-FUNC-0059` |
 | `kb-live-work-end` | menu | `work-end` | conditional | ⋯ → Preferences → Wrap-up time | `WORK_END_MENU_LABEL` | `KB-FUNC-0044` |
 | `kb-live-language` | menu | `language` | conditional | ⋯ → Preferences → Language | `LANGUAGE_MENU_LABEL` | — |
 | `kb-live-sound` | menu | `sound` | live | ⋯ → Preferences → Sound | `SOUND_MENU_LABEL` | `KB-FUNC-0037` |
@@ -84,6 +85,7 @@ This table answers: **which product surfaces are live in code right now**, which
 | `kb-live-co-practice-contract-panel` | hud | — | live | ⋯ → Preferences → 01 · Your Experience → How Yin may speak (panel) | `CO_PRACTICE_CONTRACT_MENU_LABEL` | `KB-FUNC-0054` |
 | `kb-live-email-journey-restore-panel` | hud | — | conditional | Home v2 top bar → Sign in → email journey panel | `EMAIL_JOURNEY_PANEL_TITLE` `EMAIL_JOURNEY_ACCOUNT_TITLE` | `KB-FUNC-0055` |
 | `kb-live-my-practices-panel` | hud | — | live | ⋯ → Practice & moments → My Practices (panel) | `CUSTOM_RITUALS_PANEL_TITLE` | `KB-FUNC-0056` |
+| `kb-live-inner-mirror` | hud | — | conditional | Thought Drop / Confide → Leave · Forget · Correct · Look at this week | `INNER_MIRROR_LEAVE` `INNER_MIRROR_WEEKLY_OPEN` | `KB-FUNC-0060` |
 | `kb-live-archive-seal-ca-01-old-pond` | menu | `contemplative-archive-seal:ca-01-old-pond` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-01) | `CONTEMPLATIVE_ARCHIVE_CA01_MENU_LABEL` |  |
 | `kb-live-archive-seal-ca-02-cherry-blossoms` | menu | `contemplative-archive-seal:ca-02-cherry-blossoms` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-02) | `CONTEMPLATIVE_ARCHIVE_CA02_MENU_LABEL` |  |
 | `kb-live-archive-seal-ca-03-morning-field` | menu | `contemplative-archive-seal:ca-03-morning-field` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-03) | `CONTEMPLATIVE_ARCHIVE_CA03_MENU_LABEL` |  |
