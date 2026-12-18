@@ -73,7 +73,7 @@ export function hashCanonicalConfideConsentText(locale, version) {
  * @param {unknown} raw
  */
 export function normalizeConfideConsent(raw) {
-  if (!raw || typeof raw !== 'object') return null;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const o = /** @type {Record<string, unknown>} */ (raw);
   return {
     consentVersion:
@@ -143,18 +143,22 @@ export function hasValidConfideConsent(
  * }} [opts]
  */
 export function recordConfideConsent(opts = {}) {
-  const item1 = opts.item1 === true;
-  const item2 = opts.item2 === true;
-  const age = opts.age === true;
+  const safeOpts = opts && typeof opts === 'object' ? opts : {};
+  const item1 = safeOpts.item1 === true;
+  const item2 = safeOpts.item2 === true;
+  const age = safeOpts.age === true;
   if (!item1 || !item2 || !age) {
     return { ok: false, code: CONFIDE_CONSENT_INCOMPLETE };
   }
-  const store = resolveStorage(opts.storage);
+  const store = resolveStorage(safeOpts.storage);
   if (!store) {
     return { ok: false, code: 'CONSENT_SAVE_FAILED' };
   }
-  const locale = resolveConfideConsentLocale(opts.locale);
-  const now = opts.now instanceof Date ? opts.now : new Date();
+  const locale = resolveConfideConsentLocale(safeOpts.locale);
+  const now =
+    safeOpts.now instanceof Date && Number.isFinite(safeOpts.now.getTime())
+      ? safeOpts.now
+      : new Date();
   const row = {
     consentVersion: CONFIDE_CONSENT_VERSION,
     item1Accepted: true,
@@ -162,8 +166,8 @@ export function recordConfideConsent(opts = {}) {
     ageConfirmed: true,
     locale,
     textHash: hashCanonicalConfideConsentText(locale),
-    appVersion: typeof opts.appVersion === 'string' ? opts.appVersion : '',
-    platform: typeof opts.platform === 'string' ? opts.platform : '',
+    appVersion: typeof safeOpts.appVersion === 'string' ? safeOpts.appVersion : '',
+    platform: typeof safeOpts.platform === 'string' ? safeOpts.platform : '',
     acceptedAt: now.toISOString(),
     revokedAt: null
   };

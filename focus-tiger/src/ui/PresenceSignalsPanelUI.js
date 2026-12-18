@@ -9,6 +9,7 @@
  */
 
 import { t, onLocaleChange, getLocale } from '../locales/i18n.js';
+import { pushOverlayEscapeLayer } from '../core/overlayEscapeStack.js';
 import { listPresencePanelRows } from '../core/presencePanelRows.js';
 import {
   deleteLegacyReflectionSession,
@@ -158,6 +159,11 @@ export class PresenceSignalsPanelUI {
   open() {
     if (this._open) return;
     this._open = true;
+    this._popEscapeLayer?.();
+    this._popEscapeLayer = pushOverlayEscapeLayer({
+      id: 'presence-signals-panel',
+      dismiss: () => this.close()
+    });
     this._expandedRowKey = null;
     this._closeRowMenus();
     showOverlayBackdrop(this.backdrop);
@@ -172,6 +178,8 @@ export class PresenceSignalsPanelUI {
   close() {
     if (!this._open) return;
     this._open = false;
+    this._popEscapeLayer?.();
+    this._popEscapeLayer = null;
     this._closeRowMenus();
     hideOverlayBackdrop(this.backdrop);
     this.root.classList.remove('is-visible');

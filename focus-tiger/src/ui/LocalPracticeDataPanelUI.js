@@ -20,6 +20,7 @@ import {
 } from './glassPanelStyles.js';
 import { Z } from './zIndexLayers.js';
 import { wirePreferenceSheetEmbedClose } from '../core/preferenceSheetEmbed.js';
+import { pushOverlayEscapeLayer } from '../core/overlayEscapeStack.js';
 
 const STYLE_ID = 'local-practice-data-panel-ui-v1';
 const FADE_MS = 220;
@@ -77,6 +78,8 @@ export class LocalPracticeDataPanelUI {
   }
 
   destroy() {
+    this._popEscapeLayer?.();
+    this._popEscapeLayer = null;
     this._unsubLocale?.();
     this._localPracticeDataUI.destroy();
     this.root.remove();
@@ -89,6 +92,11 @@ export class LocalPracticeDataPanelUI {
   openPanel() {
     if (this._open) return;
     this._open = true;
+    this._popEscapeLayer?.();
+    this._popEscapeLayer = pushOverlayEscapeLayer({
+      id: 'local-practice-data-panel',
+      dismiss: () => this.closePanel()
+    });
     this.root.hidden = false;
     this.root.getBoundingClientRect();
     this.root.style.opacity = '1';
@@ -102,6 +110,8 @@ export class LocalPracticeDataPanelUI {
   closePanel(opts = {}) {
     if (!this._open) return;
     this._open = false;
+    this._popEscapeLayer?.();
+    this._popEscapeLayer = null;
     if (opts.immediate) {
       this.root.hidden = true;
       this.root.style.opacity = '0';

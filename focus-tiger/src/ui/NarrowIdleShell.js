@@ -892,6 +892,11 @@ export class NarrowIdleShell {
     this.sheet?.querySelector('[data-role="close"]')?.addEventListener('click', () => {
       this.closeSheet();
     });
+    this.notificationsEntrySlot?.addEventListener('click', (e) => {
+      const row = e.target?.closest?.('#ft-narrow-in-app-notifications-row');
+      if (!row || row.disabled) return;
+      this.closeSheet();
+    });
 
     this.listEl?.addEventListener('click', (e) => {
       const item = e.target.closest('[data-proxy]');
@@ -1650,6 +1655,25 @@ export class NarrowIdleShell {
       body:has(#confide-to-yin-card.is-visible) .ft-narrow-home-ctas {
         visibility: hidden;
         pointer-events: none;
+      }
+      /* Messages inbox lives in #ui-overlay (z10); NarrowIdleShell is z30 on body.
+         Hide narrow home CTAs, greeting, Begin Practice, and grabber while Messages
+         is open so they never bleed through over the inbox list, and restore on close. */
+      body.ft-home-v2-inbox-open .ft-narrow-home-ctas,
+      body.ft-home-v2-inbox-open #ft-narrow-home-begin-practice,
+      body.ft-home-v2-inbox-open #ft-narrow-home-idle-greeting,
+      body.ft-home-v2-inbox-open .ft-narrow-grabber,
+      body:has(#in-app-notification-center-panel.is-open:not([hidden]))
+        .ft-narrow-home-ctas,
+      body:has(#in-app-notification-center-panel.is-open:not([hidden]))
+        #ft-narrow-home-begin-practice,
+      body:has(#in-app-notification-center-panel.is-open:not([hidden]))
+        #ft-narrow-home-idle-greeting,
+      body:has(#in-app-notification-center-panel.is-open:not([hidden]))
+        .ft-narrow-grabber {
+        visibility: hidden !important;
+        pointer-events: none !important;
+        opacity: 0 !important;
       }
       /* PNG assets already include the sphere + glyph — no CSS ball chrome.
          display:inline-flex would otherwise beat UA [hidden]{display:none}. */

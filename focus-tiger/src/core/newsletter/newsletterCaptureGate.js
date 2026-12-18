@@ -23,12 +23,20 @@ export const NEWSLETTER_CAPTURE_STORAGE_KEY =
  * @param {unknown} raw
  * @returns {NewsletterCaptureState}
  */
+function resolveDefaultStorage() {
+  try {
+    return typeof globalThis !== 'undefined' ? (globalThis.localStorage ?? null) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function normalizeNewsletterCaptureState(raw) {
   if (!raw || typeof raw !== 'object') {
     return { submitted: false };
   }
   const o = /** @type {Record<string, unknown>} */ (raw);
-  return { submitted: Boolean(o.submitted) };
+  return { submitted: o.submitted === true };
 }
 
 /**
@@ -68,9 +76,11 @@ export function writeNewsletterCaptureState(storage, state) {
  * @param {Storage | null} [opts.storage]
  * @returns {boolean}
  */
-export function hasSubmittedNewsletter({
-  storage = typeof globalThis !== 'undefined' ? globalThis.localStorage : null
-} = {}) {
+export function hasSubmittedNewsletter(opts = {}) {
+  const storage =
+    opts && 'storage' in opts && opts.storage !== undefined
+      ? opts.storage
+      : resolveDefaultStorage();
   return readNewsletterCaptureState(storage).submitted === true;
 }
 

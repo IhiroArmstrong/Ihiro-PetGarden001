@@ -37,6 +37,35 @@ const STYLE_ID = 'daily-noticing-card-styles-v2';
 const ROOT_ID = 'daily-noticing-card';
 const FADE_MS = OVERLAY_BACKDROP_FADE_MS;
 
+/**
+ * 375 phone home v2: #daily-noticing-card lives inside #ui-overlay (z10), below
+ * the v2 left column (CLUSTER 12), narrow home CTAs (DOCK 16), and narrow idle
+ * shell (NARROW_SHELL 30). Lift #ui-overlay to JOURNEY_LOG_DIM (31) — above
+ * home chrome and below the phone top bar (NARROW_STAGE 32) — only while the
+ * card is open, and clamp height within the safe phone viewport.
+ */
+export function dailyNoticingNarrowLayerCss() {
+  return `
+      .daily-noticing-card[hidden] {
+        display: none !important;
+      }
+      @media (max-width: 479px) {
+        body.ft-home-layout-v2.ft-home-v2-phone:has(#${ROOT_ID}:not([hidden])) #ui-overlay {
+          z-index: ${Z.JOURNEY_LOG_DIM};
+        }
+        .daily-noticing-card {
+          width: min(94vw, 380px); padding: 14px 14px 12px;
+          bottom: calc(env(safe-area-inset-bottom, 0px) + 12vh);
+          max-height: calc(
+            100dvh - env(safe-area-inset-top, 0px) - var(--ft-v2-topbar-height, 48px) -
+              var(--ft-v2-topbar-gap, 8px) - env(safe-area-inset-bottom, 0px) - 24px
+          );
+          overflow-y: auto;
+        }
+      }
+  `;
+}
+
 export class DailyNoticingUI {
   constructor(mountRoot, handlers = {}) {
     this.handlers = handlers;
@@ -347,12 +376,7 @@ export class DailyNoticingUI {
         margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-size: 0.92rem;
         line-height: 1.4; background: rgba(255, 252, 245, 0.72); border: ${GLASS_BORDER};
       }
-      @media (max-width: 479px) {
-        .daily-noticing-card {
-          width: min(94vw, 380px); padding: 14px 14px 12px;
-          bottom: calc(env(safe-area-inset-bottom, 0px) + 12vh);
-        }
-      }
+      ${dailyNoticingNarrowLayerCss()}
     `;
     document.head.appendChild(style);
   }

@@ -16,6 +16,23 @@ import {
 export const ENTITLEMENT_OWNERSHIP_STORAGE_KEY =
   'focus-tiger.entitlement-ownership.v1';
 
+const BLOCKED_META_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+/**
+ * @param {unknown} raw
+ * @returns {Record<string, unknown> | null}
+ */
+function sanitizeOwnershipMeta(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  /** @type {Record<string, unknown>} */
+  const out = {};
+  for (const [k, v] of Object.entries(/** @type {Record<string, unknown>} */ (raw))) {
+    if (BLOCKED_META_KEYS.has(k)) continue;
+    out[k] = v;
+  }
+  return out;
+}
+
 /**
  * @typedef {{ at: string, meta: Record<string, unknown> | null }} OwnershipRecord
  * @typedef {{ owned: Record<string, OwnershipRecord> }} OwnershipState
@@ -26,10 +43,10 @@ export const ENTITLEMENT_OWNERSHIP_STORAGE_KEY =
  * @returns {OwnershipState}
  */
 export function normalizeOwnershipState(raw) {
-  if (!raw || typeof raw !== 'object') return { owned: {} };
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { owned: {} };
   const o = /** @type {Record<string, unknown>} */ (raw);
   const ownedRaw =
-    o.owned && typeof o.owned === 'object'
+    o.owned && typeof o.owned === 'object' && !Array.isArray(o.owned)
       ? /** @type {Record<string, unknown>} */ (o.owned)
       : {};
   /** @type {Record<string, OwnershipRecord>} */
@@ -46,10 +63,7 @@ export function normalizeOwnershipState(raw) {
     const row = /** @type {Record<string, unknown>} */ (val);
     owned[key] = {
       at: typeof row.at === 'string' && row.at ? row.at : '',
-      meta:
-        row.meta && typeof row.meta === 'object'
-          ? /** @type {Record<string, unknown>} */ (row.meta)
-          : null
+      meta: sanitizeOwnershipMeta(row.meta)
     };
   }
   return { owned };
@@ -124,8 +138,7 @@ export function claimOwned(storage, featureKey, opts = {}) {
   const now = opts.now || (() => new Date());
   const at =
     typeof opts.at === 'string' && opts.at ? opts.at : now().toISOString();
-  const meta =
-    opts.meta && typeof opts.meta === 'object' ? { ...opts.meta } : null;
+  const meta = sanitizeOwnershipMeta(opts.meta);
   writeOwnershipState(storage, {
     owned: {
       ...prev.owned,
