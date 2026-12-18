@@ -31,7 +31,7 @@ export class TipKindnessBadgesChrome {
     this.handlers = handlers;
     this._storage =
       handlers.storage ??
-      (typeof globalThis !== 'undefined' ? globalThis.localStorage : null);
+      readDefaultLocalStorageOrNull();
     this._visibleAllowed = true;
     this._awardHoldArmed = false;
     /** @type {Set<string>} */
@@ -261,5 +261,20 @@ export class TipKindnessBadgesChrome {
       }
     `;
     document.head.appendChild(style);
+  }
+}
+
+/**
+ * Default storage that degrades to null when the browser blocks site data
+ * (reading `localStorage` itself throws SecurityError there).
+ * @returns {Storage | null}
+ */
+function readDefaultLocalStorageOrNull() {
+  try {
+    return typeof globalThis !== 'undefined'
+      ? globalThis.localStorage ?? null
+      : null;
+  } catch {
+    return null;
   }
 }
