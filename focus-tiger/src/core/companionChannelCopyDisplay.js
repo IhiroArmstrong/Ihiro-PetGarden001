@@ -70,12 +70,22 @@ function freezeTableLine(channelId, subtypeId, locale, slots) {
  * @param {() => number} [opts.random]
  * @returns {string | null}
  */
+function getSafeLocalStorage() {
+  try {
+    return typeof globalThis !== 'undefined'
+      ? globalThis.localStorage ?? null
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 export function formatCompanionChannelLine({
   channelId,
   subtypeId,
   locale = getLocale(),
   slots = {},
-  storage = typeof localStorage !== 'undefined' ? localStorage : null,
+  storage = getSafeLocalStorage(),
   random = Math.random
 } = {}) {
   if (!channelId || !subtypeId) return null;
