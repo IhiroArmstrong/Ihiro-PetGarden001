@@ -64,10 +64,19 @@ export function saveGlobalSitHotkeyPrefs(userDataDir, prefs) {
     };
   }
   const next = { accelerator: checked.accelerator };
-  fs.mkdirSync(userDataDir, { recursive: true });
-  fs.writeFileSync(
-    globalSitHotkeyPrefsPath(userDataDir),
-    `${JSON.stringify(next)}\n`
-  );
+  try {
+    fs.mkdirSync(userDataDir, { recursive: true });
+    fs.writeFileSync(
+      globalSitHotkeyPrefsPath(userDataDir),
+      `${JSON.stringify(next)}\n`
+    );
+  } catch {
+    return {
+      ok: false,
+      accelerator: loadGlobalSitHotkeyPrefs(userDataDir).accelerator,
+      reason: 'write-failed',
+      saved: false
+    };
+  }
   return { ok: true, accelerator: next.accelerator, reason: 'ok', saved: true };
 }
