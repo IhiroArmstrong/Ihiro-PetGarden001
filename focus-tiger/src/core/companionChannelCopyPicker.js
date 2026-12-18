@@ -36,7 +36,7 @@ export function englishMinuteUnit(minutes) {
  */
 export function fillCompanionChannelSlots(template, slots = {}) {
   let out = String(template ?? '');
-  if (slots.minutes != null && Number.isFinite(Number(slots.minutes))) {
+  if (slots?.minutes != null && Number.isFinite(Number(slots.minutes))) {
     const minutes = Number(slots.minutes);
     out = out.replaceAll('{minutes}', String(minutes));
     out = out.replaceAll('{minuteUnit}', englishMinuteUnit(minutes));
@@ -91,7 +91,9 @@ export function pickCompanionChannelLineFromPool({
   );
   const candidates = visible.filter((line) => !blocked.has(line.id));
   const pool = candidates.length ? candidates : visible;
-  const idx = Math.floor(Number(random()) * pool.length);
+  const rawRand = Number(typeof random === 'function' ? random() : 0);
+  const safeRand = Number.isFinite(rawRand) ? rawRand : 0;
+  const idx = Math.floor(safeRand * pool.length);
   const picked = pool[Math.max(0, Math.min(pool.length - 1, idx))];
   return picked || null;
 }
@@ -118,17 +120,32 @@ export function parseCompanionChannelRecentIds(raw) {
  * @param {string} locale
  * @returns {string[]}
  */
+function isPlainRecord(val) {
+  return Boolean(val) && typeof val === 'object' && !Array.isArray(val);
+}
+
+function isUnsafeKey(key) {
+  return key === '__proto__' || key === 'constructor' || key === 'prototype';
+}
+
 export function readCompanionChannelRecentIds(
   storage,
   channelId,
   subtypeId,
   locale
 ) {
+  if (isUnsafeKey(channelId) || isUnsafeKey(subtypeId) || isUnsafeKey(locale)) {
+    return [];
+  }
   try {
     const tree = parseCompanionChannelRecentIds(
       storage?.getItem(COMPANION_CHANNEL_RECENT_IDS_KEY)
     );
-    const ids = tree?.[channelId]?.[subtypeId]?.[locale];
+    const channel = Object.hasOwn(tree, channelId) ? tree[channelId] : null;
+    if (!isPlainRecord(channel)) return [];
+    const subtype = Object.hasOwn(channel, subtypeId) ? channel[subtypeId] : null;
+    if (!isPlainRecord(subtype)) return [];
+    const ids = Object.hasOwn(subtype, locale) ? subtype[locale] : null;
     return Array.isArray(ids) ? ids.map(String) : [];
   } catch {
     return [];
@@ -151,16 +168,35 @@ export function rememberCompanionChannelTemplateId(
   id,
   keep = 4
 ) {
-  if (!storage || !id) return;
+  if (
+    !storage ||
+    !id ||
+    isUnsafeKey(channelId) ||
+    isUnsafeKey(subtypeId) ||
+    isUnsafeKey(locale)
+  ) {
+    return;
+  }
   try {
     const tree = parseCompanionChannelRecentIds(
       storage.getItem(COMPANION_CHANNEL_RECENT_IDS_KEY)
     );
     const next = { ...tree };
-    const channel = { ...(next[channelId] || {}) };
-    const subtype = { ...(channel[subtypeId] || {}) };
-    const prev = Array.isArray(subtype[locale]) ? subtype[locale].map(String) : [];
-    const ring = [...prev, String(id)].slice(-Math.max(1, keep));
+    const existingChannel =
+      Object.hasOwn(next, channelId) && isPlainRecord(next[channelId])
+        ? next[channelId]
+        : {};
+    const channel = { ...existingChannel };
+    const existingSubtype =
+      Object.hasOwn(channel, subtypeId) && isPlainRecord(channel[subtypeId])
+        ? channel[subtypeId]
+        : {};
+    const subtype = { ...existingSubtype };
+    const existingIds = Object.hasOwn(subtype, locale) ? subtype[locale] : null;
+    const prev = Array.isArray(existingIds) ? existingIds.map(String) : [];
+    const rawKeep = Number(keep);
+    const safeKeep = Number.isFinite(rawKeep) ? Math.max(1, Math.floor(rawKeep)) : 4;
+    const ring = [...prev, String(id)].slice(-safeKeep);
     subtype[locale] = ring;
     channel[subtypeId] = subtype;
     next[channelId] = channel;
@@ -185,7 +221,9 @@ export function resolveCompanionChannelCopy({
   random = Math.random
 } = {}) {
   const freezeKey = `${channelId}:${subtypeId}`;
-  const freezeIds = COMPANION_CHANNEL_FREEZE_ANCHORS[freezeKey] || [];
+  const freezeIds = Object.hasOwn(COMPANION_CHANNEL_FREEZE_ANCHORS, freezeKey)
+    ? COMPANION_CHANNEL_FREEZE_ANCHORS[freezeKey]
+    : [];
   const freeze = { source: 'freeze', ids: freezeIds, line: null };
   if (overlayLive !== true || locale !== 'en') return freeze;
   const recentIds = readCompanionChannelRecentIds(

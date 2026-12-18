@@ -52,7 +52,11 @@ export function loadAlwaysOnTopPrefs(userDataDir) {
  */
 export function saveAlwaysOnTopPrefs(userDataDir, prefs) {
   const next = normalizeAlwaysOnTopPrefs(prefs);
-  fs.mkdirSync(userDataDir, { recursive: true });
-  fs.writeFileSync(alwaysOnTopPrefsPath(userDataDir), `${JSON.stringify(next)}\n`);
-  return next;
+  try {
+    fs.mkdirSync(userDataDir, { recursive: true });
+    fs.writeFileSync(alwaysOnTopPrefsPath(userDataDir), `${JSON.stringify(next)}\n`);
+    return next;
+  } catch {
+    return loadAlwaysOnTopPrefs(userDataDir);
+  }
 }

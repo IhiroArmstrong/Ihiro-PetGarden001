@@ -156,6 +156,14 @@ export class MilestoneGlowStore {
     this.now = opts.now ?? (() => new Date());
     /** @type {MilestoneGlowState} */
     this._memoryState = { records: [] };
+    /** @type {boolean} */
+    this._persistDirty = false;
+  }
+
+  /** Re-read persisted state (e.g. after practice backup import). */
+  reloadFromStorage() {
+    this._persistDirty = false;
+    this._read();
   }
 
   /** @returns {Set<string>} */
@@ -216,7 +224,7 @@ export class MilestoneGlowStore {
   }
 
   _read() {
-    if (!this.storage) return this._memoryState;
+    if (!this.storage || this._persistDirty) return this._memoryState;
     try {
       const parsed = JSON.parse(this.storage.getItem(this.storageKey) ?? 'null');
       const normalized = normalizeMilestoneGlowState(parsed);
@@ -237,8 +245,9 @@ export class MilestoneGlowStore {
         this.storageKey,
         JSON.stringify(this._memoryState)
       );
+      this._persistDirty = false;
     } catch {
-      /* ignore */
+      this._persistDirty = true;
     }
   }
 }

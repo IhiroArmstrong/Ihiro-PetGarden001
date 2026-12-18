@@ -29,10 +29,10 @@ import { syncSecondaryMenuHintDot } from '../core/idleChromeOrchestration.js';
 import { onEntitlementChange } from '../core/entitlement/entitlementGate.js';
 import { canOfferPracticeVoice } from '../core/systemTtsBridge.js';
 import {
-  isSystemTtsAnnouncementsEnabled,
-  setSystemTtsAnnouncementsEnabled
+  isSystemTtsAnnouncementsEnabled, setSystemTtsAnnouncementsEnabled
 } from '../core/systemTtsPreference.js';
 import { consumeTouchFirstToast } from '../core/OnboardingHintsStore.js';
+import { pushOverlayEscapeLayer } from '../core/overlayEscapeStack.js';
 import { attachGlassHoverTip } from './ft-glass-hover-tip.js';
 import { soundscapeMusicBlockNodes } from './soundscapeMusicBlockOrder.js';
 import { Z } from './zIndexLayers.js';
@@ -1226,7 +1226,33 @@ export class AmbientSoundscapeUI {
       this.isPanelOpen() ? 'true' : 'false'
     );
     this.muteBtn.removeAttribute('aria-pressed');
+    this._syncEscapeLayer();
     this.handlers.onMuteChromePainted?.();
+  }
+
+  _dismissPanel() {
+    if (!this.isPanelOpen()) return;
+    this._expanded = false;
+    this._narrowForcedPanel = false;
+    document.body.classList.remove(
+      'ft-narrow-stage-sound',
+      'ft-wide-stage-sound'
+    );
+    this._renderPanel();
+  }
+
+  _syncEscapeLayer() {
+    if (this.isPanelOpen()) {
+      if (!this._popEscapeLayer) {
+        this._popEscapeLayer = pushOverlayEscapeLayer({
+          id: 'ambient-soundscape-panel',
+          dismiss: () => this._dismissPanel()
+        });
+      }
+      return;
+    }
+    this._popEscapeLayer?.();
+    this._popEscapeLayer = null;
   }
 
   _refreshSoundFab() {
@@ -1247,6 +1273,8 @@ export class AmbientSoundscapeUI {
 
   dispose() {
     this._clearHoverOpenTimer();
+    this._popEscapeLayer?.();
+    this._popEscapeLayer = null;
     document.removeEventListener('pointerdown', this._onDocPointer, true);
     this._unsubLocale?.();
     this._unsubEntitlement?.();

@@ -55,19 +55,25 @@ export function createTastePrefetchStarter({
   runPrefetch
 }) {
   let firstWaitDone = false;
-  function startOnce() {
+  let started = false;
+  function tick() {
     const delayMs = nextDelayMs({
       overlayBusy: isOverlayBusy(),
       firstWaitDone
     });
-    if (delayMs > 0) {
+    if (Number.isFinite(delayMs) && delayMs > 0) {
       if (!firstWaitDone && delayMs >= 12000) {
         firstWaitDone = true;
       }
-      schedule(startOnce, delayMs);
+      schedule(tick, delayMs);
       return;
     }
     runPrefetch();
+  }
+  function startOnce() {
+    if (started) return;
+    started = true;
+    tick();
   }
   return { startOnce };
 }

@@ -168,4 +168,29 @@ describe('innerMirror store', () => {
     assert.equal(exportInnerMirrorDiagnostics().includes(secret), false);
     assert.equal(getInnerMirrorLog().some((line) => line.includes(secret)), false);
   });
+
+  it('filters prototype-pollution keys from themeMarks and non-whitelisted/duplicate keys from themes', () => {
+    const storage = memoryStorage();
+    storage.setItem(
+      INNER_MIRROR_STORAGE_KEY,
+      JSON.stringify({
+        entries: [
+          {
+            id: 'e1',
+            at: '2026-11-27T11:00:00.000Z',
+            text: 'rushed',
+            themes: ['rush', 'rush', 'rush', '__proto__', 'constructor', 'toString', 'not-a-theme'],
+            themeStatus: 'active'
+          }
+        ],
+        themeMarks: JSON.parse('{"__proto__":{"status":"void"},"constructor":{"status":"void"},"rush":{"status":"corrected"}}')
+      })
+    );
+    const state = readInnerMirrorState(storage);
+    assert.deepEqual(state.entries[0].themes, ['rush']);
+    assert.equal(Object.getPrototypeOf(state.themeMarks), Object.prototype);
+    assert.equal(Object.prototype.hasOwnProperty.call(state.themeMarks, '__proto__'), false);
+    assert.equal(Object.prototype.hasOwnProperty.call(state.themeMarks, 'constructor'), false);
+    assert.equal(state.themeMarks.rush?.status, 'corrected');
+  });
 });

@@ -66,3 +66,32 @@ describe('registerServiceWorker', () => {
     assert.equal(result, null);
   });
 });
+
+describe('registerServiceWorker synchronous failures', () => {
+  it('resolves null when register throws synchronously', async () => {
+    const result = await registerServiceWorker({
+      isProd: true,
+      register: () => {
+        throw new DOMException('denied', 'SecurityError');
+      }
+    });
+    assert.equal(result, null);
+  });
+
+  it('resolves null when reading navigator.serviceWorker throws', async () => {
+    const desc = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      get() {
+        throw new DOMException('denied', 'SecurityError');
+      }
+    });
+    try {
+      const result = await registerServiceWorker({ isProd: true });
+      assert.equal(result, null);
+    } finally {
+      if (desc) Object.defineProperty(globalThis, 'navigator', desc);
+      else delete globalThis.navigator;
+    }
+  });
+});

@@ -755,6 +755,9 @@ describe('listSecondaryChromeEntries', () => {
     );
     assert.equal(rituals.length, 3);
     assert.ok(rituals.every((e) => e.locked === true));
+    const mine = entries.find((e) => e.proxy === 'my-practices');
+    assert.equal(mine?.locked, true);
+    assert.equal(mine?.featureKey, 'ritual.custom.access');
   });
 
   it('every clickable catalog proxy declares a handler that resolves', () => {
@@ -858,6 +861,27 @@ describe('dispatchSecondaryChromeProxy', () => {
     );
     assert.equal(calls.includes('newsletter'), false);
     assert.equal(calls.includes('ritual'), false);
+  });
+
+  it('locked My Practices still opens the library, not Membership', () => {
+    const calls = [];
+    assert.equal(
+      dispatchSecondaryChromeProxy(
+        'my-practices',
+        {
+          handlers: {
+            onMyPractices: () => calls.push('library'),
+            onMembership: () => calls.push('membership')
+          },
+          close: () => calls.push('close'),
+          clearStage: () => calls.push('clear')
+        },
+        { locked: true }
+      ),
+      'invoked'
+    );
+    assert.equal(calls.includes('library'), true);
+    assert.equal(calls.includes('membership'), false);
   });
 
   it('missing handler throws in dev/test and does not close chrome', () => {

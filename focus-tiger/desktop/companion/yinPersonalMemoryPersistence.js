@@ -27,18 +27,52 @@ import { ypeRetrieveMemories } from '../../src/core/yinPersonalizationEngine.js'
 export const YIN_PERSONAL_MEMORY_DIRNAME = 'companion-l2';
 export const YIN_PERSONAL_MEMORY_FILENAME = 'yin-personal-memory.json';
 
+/** @type {Map<string, Promise<unknown>>} */
+const fileLocks = new Map();
+
+/**
+ * @template T
+ * @param {string} filePath
+ * @param {() => Promise<T>} task
+ * @returns {Promise<T>}
+ */
+function withFileLock(filePath, task) {
+  const prev = fileLocks.get(filePath) || Promise.resolve();
+  const next = prev.then(task, task);
+  const tail = next.then(
+    () => {
+      if (fileLocks.get(filePath) === tail) fileLocks.delete(filePath);
+    },
+    () => {
+      if (fileLocks.get(filePath) === tail) fileLocks.delete(filePath);
+    }
+  );
+  fileLocks.set(filePath, tail);
+  return next;
+}
+
+function isValidDir(dir) {
+  return typeof dir === 'string' && dir.trim().length > 0;
+}
+
 /**
  * @param {string} userDataDir
  * @returns {string}
  */
 export function yinPersonalMemoryFilePath(userDataDir) {
+  if (!isValidDir(userDataDir)) {
+    throw new TypeError('invalid_user_data_dir');
+  }
   return path.join(userDataDir, YIN_PERSONAL_MEMORY_DIRNAME, YIN_PERSONAL_MEMORY_FILENAME);
 }
 
 /**
  * @param {string} userDataDir
  */
-export async function readYinPersonalMemoryState(userDataDir) {
+async function readStateUnlocked(userDataDir) {
+  if (!isValidDir(userDataDir)) {
+    return emptyYinPersonalMemoryState();
+  }
   const filePath = yinPersonalMemoryFilePath(userDataDir);
   try {
     const raw = await readFile(filePath, 'utf8');
@@ -55,7 +89,7 @@ export async function readYinPersonalMemoryState(userDataDir) {
  * @param {string} userDataDir
  * @param {import('../../src/core/yinPersonalMemory/yinPersonalMemorySchema.js').YinPersonalMemoryState} state
  */
-export async function writeYinPersonalMemoryState(userDataDir, state) {
+async function writeStateUnlocked(userDataDir, state) {
   const filePath = yinPersonalMemoryFilePath(userDataDir);
   const dir = path.dirname(filePath);
   await mkdir(dir, { recursive: true });
@@ -73,12 +107,34 @@ export async function writeYinPersonalMemoryState(userDataDir, state) {
 
 /**
  * @param {string} userDataDir
+ */
+export async function readYinPersonalMemoryState(userDataDir) {
+  if (!isValidDir(userDataDir)) {
+    return emptyYinPersonalMemoryState();
+  }
+  return readStateUnlocked(userDataDir);
+}
+
+/**
+ * @param {string} userDataDir
+ * @param {import('../../src/core/yinPersonalMemory/yinPersonalMemorySchema.js').YinPersonalMemoryState} state
+ */
+export async function writeYinPersonalMemoryState(userDataDir, state) {
+  const filePath = yinPersonalMemoryFilePath(userDataDir);
+  return withFileLock(filePath, () => writeStateUnlocked(userDataDir, state));
+}
+
+/**
+ * @param {string} userDataDir
  * @param {boolean} granted
  */
 export async function setYinPersonalMemoryConsent(userDataDir, granted) {
-  const current = await readYinPersonalMemoryState(userDataDir);
-  const next = applyYinMemoryConsent(current, granted);
-  return writeYinPersonalMemoryState(userDataDir, next);
+  const filePath = yinPersonalMemoryFilePath(userDataDir);
+  return withFileLock(filePath, async () => {
+    const current = await readStateUnlocked(userDataDir);
+    const next = applyYinMemoryConsent(current, granted);
+    return writeStateUnlocked(userDataDir, next);
+  });
 }
 
 /**
@@ -92,20 +148,23 @@ export async function setYinPersonalMemoryConsent(userDataDir, granted) {
  * }} payload
  */
 export async function rememberYinPersonalMemoryFromConfide(userDataDir, payload) {
-  const current = await readYinPersonalMemoryState(userDataDir);
-  const safe =
-    payload && typeof payload === 'object' ? payload : /** @type {Record<string, unknown>} */ ({});
-  const { state } = rememberFromConfideTurn(current, {
-    userText: typeof safe.userText === 'string' ? safe.userText : '',
-    route: typeof safe.route === 'string' ? safe.route : '',
-    replySource: typeof safe.replySource === 'string' ? safe.replySource : '',
-    turnOrdinal:
-      typeof safe.turnOrdinal === 'number' && Number.isFinite(safe.turnOrdinal)
-        ? safe.turnOrdinal
-        : 0,
-    nowIso: typeof safe.nowIso === 'string' ? safe.nowIso : undefined
+  const filePath = yinPersonalMemoryFilePath(userDataDir);
+  return withFileLock(filePath, async () => {
+    const current = await readStateUnlocked(userDataDir);
+    const safe =
+      payload && typeof payload === 'object' ? payload : /** @type {Record<string, unknown>} */ ({});
+    const { state } = rememberFromConfideTurn(current, {
+      userText: typeof safe.userText === 'string' ? safe.userText : '',
+      route: typeof safe.route === 'string' ? safe.route : '',
+      replySource: typeof safe.replySource === 'string' ? safe.replySource : '',
+      turnOrdinal:
+        typeof safe.turnOrdinal === 'number' && Number.isFinite(safe.turnOrdinal)
+          ? safe.turnOrdinal
+          : 0,
+      nowIso: typeof safe.nowIso === 'string' ? safe.nowIso : undefined
+    });
+    return writeStateUnlocked(userDataDir, state);
   });
-  return writeYinPersonalMemoryState(userDataDir, state);
 }
 
 /**
@@ -113,23 +172,29 @@ export async function rememberYinPersonalMemoryFromConfide(userDataDir, payload)
  * @param {string} memoryId
  */
 export async function forgetYinPersonalMemoryEntry(userDataDir, memoryId) {
-  const current = await readYinPersonalMemoryState(userDataDir);
-  const { state } = forgetYinPersonalMemory(current, memoryId);
-  return writeYinPersonalMemoryState(userDataDir, state);
+  const filePath = yinPersonalMemoryFilePath(userDataDir);
+  return withFileLock(filePath, async () => {
+    const current = await readStateUnlocked(userDataDir);
+    const { state } = forgetYinPersonalMemory(current, memoryId);
+    return writeStateUnlocked(userDataDir, state);
+  });
 }
+
 /**
  * @param {string} userDataDir
  * @param {string} userText
+ * @param {object} [opts]
  */
 export async function retrieveYinMemorySummariesForL3Generate(userDataDir, userText, opts = {}) {
+  const safeOpts = opts && typeof opts === 'object' ? opts : {};
   const state = await readYinPersonalMemoryState(userDataDir);
   return ypeRetrieveMemories({
     state,
     userText,
-    companionStyle: opts.companionStyle,
-    sessionExcludeIds: opts.sessionExcludeIds,
-    rankHints: opts.rankHints,
-    skipYpeOnSafety: opts.skipYpeOnSafety
+    companionStyle: safeOpts.companionStyle,
+    sessionExcludeIds: safeOpts.sessionExcludeIds,
+    rankHints: safeOpts.rankHints,
+    skipYpeOnSafety: safeOpts.skipYpeOnSafety
   }).summaries;
 }
 
@@ -139,33 +204,35 @@ export async function retrieveYinMemorySummariesForL3Generate(userDataDir, userT
  * @param {object} [opts]
  */
 export async function retrieveYpeMemoriesForL3Generate(userDataDir, userText, opts = {}) {
+  const safeOpts = opts && typeof opts === 'object' ? opts : {};
   const state = await readYinPersonalMemoryState(userDataDir);
   return ypeRetrieveMemories({
     state,
     userText,
-    companionStyle: opts.companionStyle,
-    sessionExcludeIds: opts.sessionExcludeIds,
-    rankHints: opts.rankHints,
-    skipYpeOnSafety: opts.skipYpeOnSafety
+    companionStyle: safeOpts.companionStyle,
+    sessionExcludeIds: safeOpts.sessionExcludeIds,
+    rankHints: safeOpts.rankHints,
+    skipYpeOnSafety: safeOpts.skipYpeOnSafety
   });
 }
-
-
 
 /**
  * @param {string} userDataDir
  * @param {{ turnId?: string, scope?: 'turn' | 'session', at?: string }} payload
  */
 export async function recordYinPersonalMemoryOptOut(userDataDir, payload) {
-  const current = await readYinPersonalMemoryState(userDataDir);
-  const safe =
-    payload && typeof payload === 'object' ? payload : /** @type {Record<string, unknown>} */ ({});
-  const next = appendRememberOptOut(current, {
-    turnId: typeof safe.turnId === 'string' ? safe.turnId : '',
-    scope: safe.scope === 'session' ? 'session' : 'turn',
-    at: typeof safe.at === 'string' ? safe.at : undefined
+  const filePath = yinPersonalMemoryFilePath(userDataDir);
+  return withFileLock(filePath, async () => {
+    const current = await readStateUnlocked(userDataDir);
+    const safe =
+      payload && typeof payload === 'object' ? payload : /** @type {Record<string, unknown>} */ ({});
+    const next = appendRememberOptOut(current, {
+      turnId: typeof safe.turnId === 'string' ? safe.turnId : '',
+      scope: safe.scope === 'session' ? 'session' : 'turn',
+      at: typeof safe.at === 'string' ? safe.at : undefined
+    });
+    return writeStateUnlocked(userDataDir, next);
   });
-  return writeYinPersonalMemoryState(userDataDir, next);
 }
 
 /**
@@ -177,20 +244,23 @@ export async function recordYinPersonalMemoryOptOut(userDataDir, payload) {
  * }} payload
  */
 export async function suppressYinPersonalMemoryPostRecall(userDataDir, payload) {
-  const current = await readYinPersonalMemoryState(userDataDir);
-  const safe =
-    payload && typeof payload === 'object' ? payload : /** @type {Record<string, unknown>} */ ({});
-  const result = applyPostRecallMemorySuppress(current, {
-    previousTurnOrdinal:
-      typeof safe.previousTurnOrdinal === 'number' && Number.isFinite(safe.previousTurnOrdinal)
-        ? safe.previousTurnOrdinal
-        : -1,
-    currentTurnOrdinal:
-      typeof safe.currentTurnOrdinal === 'number' && Number.isFinite(safe.currentTurnOrdinal)
-        ? safe.currentTurnOrdinal
-        : 0,
-    nowIso: typeof safe.nowIso === 'string' ? safe.nowIso : undefined
+  const filePath = yinPersonalMemoryFilePath(userDataDir);
+  return withFileLock(filePath, async () => {
+    const current = await readStateUnlocked(userDataDir);
+    const safe =
+      payload && typeof payload === 'object' ? payload : /** @type {Record<string, unknown>} */ ({});
+    const result = applyPostRecallMemorySuppress(current, {
+      previousTurnOrdinal:
+        typeof safe.previousTurnOrdinal === 'number' && Number.isFinite(safe.previousTurnOrdinal)
+          ? safe.previousTurnOrdinal
+          : -1,
+      currentTurnOrdinal:
+        typeof safe.currentTurnOrdinal === 'number' && Number.isFinite(safe.currentTurnOrdinal)
+          ? safe.currentTurnOrdinal
+          : 0,
+      nowIso: typeof safe.nowIso === 'string' ? safe.nowIso : undefined
+    });
+    const written = await writeStateUnlocked(userDataDir, result.state);
+    return { state: written, outcome: result.outcome };
   });
-  const written = await writeYinPersonalMemoryState(userDataDir, result.state);
-  return { state: written, outcome: result.outcome };
 }

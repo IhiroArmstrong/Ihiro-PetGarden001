@@ -192,6 +192,15 @@ export class OpenEndedNudgeUI {
         font-size: 0.75rem;
         line-height: 1.4;
       }
+      body.ft-home-layout-v2:has(#${ROOT_ID}) #ui-overlay {
+        z-index: ${Z.OVERLAY_DIM};
+      }
+      body.ft-home-layout-v2 .open-ended-nudge {
+        top: calc(env(safe-area-inset-top, 0px) + var(--ft-v2-topbar-height, 48px) + 14px);
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(300px, calc(100vw - 32px));
+      }
     `;
     document.head.appendChild(style);
   }

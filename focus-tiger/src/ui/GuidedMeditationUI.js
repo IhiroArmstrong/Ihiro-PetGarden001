@@ -39,6 +39,33 @@ const STYLE_ID = 'guided-meditation-styles-v3';
 const FADE_MS = OVERLAY_BACKDROP_FADE_MS;
 const DUCK_SPEAK = 0.45;
 
+/**
+ * 375 phone home v2: #guided-meditation lives inside #ui-overlay (z10), while
+ * the v2 left column (CLUSTER 12), narrow home CTAs (DOCK 16), and narrow idle
+ * shell (NARROW_SHELL 30) sit above it. Lift #ui-overlay to JOURNEY_LOG_DIM (31)
+ * — above home chrome and below the phone top bar (NARROW_STAGE 32) — only while
+ * the panel is open, and clear the 48px phone top bar.
+ */
+export function guidedMeditationNarrowLayerCss() {
+  return `
+      .guided-meditation[hidden] {
+        display: none !important;
+      }
+      @media (max-width: 479px) {
+        body.ft-home-layout-v2.ft-home-v2-phone:has(#guided-meditation:not([hidden])) #ui-overlay {
+          z-index: ${Z.JOURNEY_LOG_DIM};
+        }
+        body.ft-home-layout-v2.ft-home-v2-phone #guided-meditation {
+          top: calc(
+            env(safe-area-inset-top, 0px) + var(--ft-v2-topbar-height, 48px) +
+              var(--ft-v2-topbar-gap, 8px)
+          );
+          bottom: max(16px, calc(env(safe-area-inset-bottom, 0px) + 12px));
+        }
+      }
+  `;
+}
+
 export class GuidedMeditationUI {
   /**
    * @param {HTMLElement} mountRoot
@@ -701,6 +728,7 @@ export class GuidedMeditationUI {
         flex-direction: column;
         gap: 8px;
       }
+      ${guidedMeditationNarrowLayerCss()}
     `;
     document.head.appendChild(style);
   }

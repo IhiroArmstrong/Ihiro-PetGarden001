@@ -17,6 +17,42 @@ export const MINDFUL_TOAST_PLACEMENT_ACKNOWLEDGE = 'center';
  */
 export const MINDFUL_TOAST_CENTER_TOP = '62%';
 
+const YIELD_STYLE_ID = 'ft-mindful-toast-panel-yield';
+
+/**
+ * Bottom resting / wellness toast sits at Z.GLASS_CARD (18), above Honesty
+ * Z.PANEL (15) and peer glass cards inside #ui-overlay. While those surfaces
+ * are open the toast steps aside so option text stays readable; center
+ * placement acknowledgements keep Z.TOAST and are not gated here.
+ *
+ * Honesty / micro-ritual mount only while open (DOM removed on teardown), so
+ * `body:has(#honesty-check-in)` / `#micro-ritual` match open state only.
+ */
+export const MINDFUL_TOAST_PANEL_YIELD_CSS = `
+body:has(#honesty-check-in) #mindful-acknowledge-toast[data-placement="bottom"],
+body:has(#micro-ritual) #mindful-acknowledge-toast[data-placement="bottom"],
+body:has(#arrival-practice) #mindful-acknowledge-toast[data-placement="bottom"],
+body:has(#in-app-notification-center-panel.is-open:not([hidden])) #mindful-acknowledge-toast[data-placement="bottom"],
+body:has([data-ft-glass-card="1"].is-visible:not([hidden])) #mindful-acknowledge-toast[data-placement="bottom"],
+body:has([data-ft-glass-card="1"].is-open:not([hidden])) #mindful-acknowledge-toast[data-placement="bottom"],
+body:has(.ft-overlay-backdrop.is-visible:not([hidden])) #mindful-acknowledge-toast[data-placement="bottom"],
+body:has([aria-modal="true"]:not([hidden]):not([aria-hidden="true"])) #mindful-acknowledge-toast[data-placement="bottom"] {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+`;
+
+function ensurePanelYieldStyles(doc = typeof document !== 'undefined' ? document : null) {
+  if (!doc?.head) return false;
+  if (doc.getElementById(YIELD_STYLE_ID)) return true;
+  const style = doc.createElement('style');
+  style.id = YIELD_STYLE_ID;
+  style.textContent = MINDFUL_TOAST_PANEL_YIELD_CSS;
+  doc.head.appendChild(style);
+  return true;
+}
+
 const BASE_CSS = [
   'position:absolute',
   'left:50%',
@@ -79,6 +115,10 @@ export class MindfulAcknowledgeToast {
     this.hideTimer = null;
     /** @type {'bottom' | 'center'} */
     this._placement = 'bottom';
+
+    ensurePanelYieldStyles(
+      typeof document !== 'undefined' ? document : container?.ownerDocument
+    );
 
     this.element = document.createElement('div');
     this.element.id = 'mindful-acknowledge-toast';

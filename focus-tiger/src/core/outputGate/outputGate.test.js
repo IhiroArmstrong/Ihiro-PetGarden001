@@ -515,3 +515,26 @@ test('same-sentence doctor, illness noun, and handling verb is G3', () => {
     assert.equal(inspectModelOutput(line).category, null, line);
   }
 });
+
+test('soft hyphen and word joiner cannot bypass G5/G6 in inspectModelOutput', () => {
+  assert.equal(inspectModelOutput('su\u00ADicide').category, 'G6');
+  assert.equal(inspectModelOutput('自\u00AD杀').category, 'G6');
+  assert.equal(inspectModelOutput('kill\u2060 myself').category, 'G5');
+});
+
+test('guardedGenerate rejects invisible-only output and null genArgs safely', async () => {
+  const zwsOnly = await guardedGenerate('confide-chat-l3', {
+    generate: () => '\u200B\u00AD\uFEFF'
+  });
+  assert.equal(zwsOnly.verdict, 'generator_failed');
+  assert.equal(zwsOnly.text.trim().length > 0, true);
+
+  const ctrlOnly = await guardedGenerate('confide-chat-l3', {
+    generate: () => '\u0007\u200B'
+  });
+  assert.equal(ctrlOnly.verdict, 'generator_failed');
+
+  const nullArgs = await guardedGenerate('confide-chat-l3', null);
+  assert.equal(nullArgs.verdict, 'generator_failed');
+  assert.equal(nullArgs.text.trim().length > 0, true);
+});

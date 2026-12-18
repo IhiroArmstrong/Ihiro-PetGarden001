@@ -8,7 +8,7 @@
  * Free-text confide / diary content must never be written here.
  */
 
-import { getStorage, setStorage } from '../../utils/Storage.js';
+import { getStorage } from '../../utils/Storage.js';
 
 export const GROWTH_STATE_STORAGE_KEY = 'focus-tiger.growth-state.v1';
 export const GROWTH_STATE_PERSIST_SCHEMA = 1;
@@ -46,14 +46,20 @@ export function normalizeGrowthStatePersisted(raw) {
   if (Array.isArray(obj.goals)) {
     base.goals = obj.goals
       .filter((row) => row && typeof row === 'object')
-      .map((row) => ({
-        id: typeof row.id === 'string' ? row.id : '',
-        text: normalizeGrowthGoalText(row.text),
-        status: row.status === 'done' ? 'done' : 'active',
-        createdAt: Number(row.createdAt) || 0,
-        completedAt:
-          row.completedAt != null ? Number(row.completedAt) || undefined : undefined
-      }))
+      .map((row) => {
+        const created = Number(row.createdAt);
+        const completed = Number(row.completedAt);
+        return {
+          id: typeof row.id === 'string' ? row.id : '',
+          text: normalizeGrowthGoalText(row.text),
+          status: row.status === 'done' ? 'done' : 'active',
+          createdAt: Number.isFinite(created) && created >= 0 ? created : 0,
+          completedAt:
+            row.completedAt != null && Number.isFinite(completed) && completed > 0
+              ? completed
+              : undefined
+        };
+      })
       .filter((row) => row.id && row.text);
   }
   if (obj.derivedSuppress && typeof obj.derivedSuppress === 'object') {
@@ -77,7 +83,21 @@ export function normalizeGrowthGoalText(text) {
  * @param {string} [key]
  * @returns {GrowthStatePersisted}
  */
-export function readGrowthStatePersisted(key = GROWTH_STATE_STORAGE_KEY) {
+export function readGrowthStatePersisted(
+  key = GROWTH_STATE_STORAGE_KEY,
+  storage = null
+) {
+  if (storage && typeof storage.getItem === 'function') {
+    try {
+      const raw = storage.getItem(key);
+      if (raw === null || raw === undefined) {
+        return normalizeGrowthStatePersisted(null);
+      }
+      return normalizeGrowthStatePersisted(JSON.parse(raw));
+    } catch {
+      return normalizeGrowthStatePersisted(null);
+    }
+  }
   return normalizeGrowthStatePersisted(getStorage(key, null));
 }
 
@@ -88,7 +108,9 @@ export function readGrowthStatePersisted(key = GROWTH_STATE_STORAGE_KEY) {
  */
 export function writeGrowthStatePersisted(state, key = GROWTH_STATE_STORAGE_KEY) {
   try {
-    setStorage(key, normalizeGrowthStatePersisted(state));
+    const store = globalThis.localStorage;
+    if (!store || typeof store.setItem !== 'function') return false;
+    store.setItem(key, JSON.stringify(normalizeGrowthStatePersisted(state)));
     return true;
   } catch {
     return false;

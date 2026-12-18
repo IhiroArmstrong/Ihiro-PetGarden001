@@ -411,6 +411,19 @@ export class ImmersivePresenceUI {
         bottom: calc(88px + env(safe-area-inset-bottom, 0px));
       }
 
+      /*
+       * Home Layout v2 desktop/tablet: Rise (#btn-focus, inside #session-start-dock)
+       * sits higher than the legacy layout, so the default 84px bottom let this
+       * row (Fullscreen companion / Float Yin) cover the top ~16px of Rise.
+       * Lift the row so its bottom clears Rise top by >= 12px. Narrow shell keeps
+       * its own 88px rule above (declared later here would override it, so the
+       * narrow selector is excluded explicitly).
+       */
+      body.ft-home-layout-v2.ft-home-v2-desktop:not(.ft-narrow-shell) .immersive-presence,
+      body.ft-home-layout-v2.ft-home-v2-tablet:not(.ft-narrow-shell) .immersive-presence {
+        bottom: calc(114px + env(safe-area-inset-bottom, 0px));
+      }
+
       /* Quiet stage: hide secondary chrome; keep timer, Rise, mute, Recover. */
       body.ft-immersive-presence #yin-support-fab,
       body.ft-immersive-presence #yin-tip-kindness-badges,

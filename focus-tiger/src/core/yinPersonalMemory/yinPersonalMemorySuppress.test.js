@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { CONFIDE_ROUTE } from '../confide/confideRoutes.js';
 import { applyYinMemoryConsent } from './yinPersonalMemoryConsent.js';
+import { emptyYinPersonalMemoryState } from './yinPersonalMemorySchema.js';
 import { rememberFromConfideTurn } from './yinPersonalMemoryRemember.js';
 import {
   applyPostRecallMemorySuppress,
@@ -176,5 +177,41 @@ describe('yinPersonalMemorySuppress', () => {
       }),
       true
     );
+  });
+
+  test('applyPostRecallMemorySuppress matches exact turn ordinal and does not delete turn 10..19 when suppressing turn 1', () => {
+    let state = applyYinMemoryConsent(
+      emptyYinPersonalMemoryState(),
+      true,
+      '2026-08-25T10:00:00.000Z'
+    );
+    // Turn 10 wrote a memory in an earlier session / turn
+    state = rememberFromConfideTurn(state, {
+      userText: 'I prefer quiet, short reflections.',
+      route: CONFIDE_ROUTE.FALLBACK,
+      replySource: 'generate',
+      turnOrdinal: 10,
+      nowIso: '2026-08-25T11:00:00.000Z'
+    }).state;
+    // Turn 1 wrote a different memory
+    state = rememberFromConfideTurn(state, {
+      userText: 'Mondays feel crowded for me.',
+      route: CONFIDE_ROUTE.FALLBACK,
+      replySource: 'generate',
+      turnOrdinal: 1,
+      nowIso: '2026-08-25T11:01:00.000Z'
+    }).state;
+    assert.equal(state.memories.length, 2);
+
+    const res = applyPostRecallMemorySuppress(state, {
+      previousTurnOrdinal: 1,
+      currentTurnOrdinal: 2,
+      nowIso: '2026-08-25T11:02:00.000Z'
+    });
+    assert.equal(res.outcome, 'suppressed');
+    assert.equal(res.removedSummaries.length, 1);
+    assert.equal(res.state.memories.length, 1);
+    assert.equal(res.state.memories[0].kind, 'preference');
+    assert.match(res.state.memories[0].evidence, /confide:turn:10$/);
   });
 });

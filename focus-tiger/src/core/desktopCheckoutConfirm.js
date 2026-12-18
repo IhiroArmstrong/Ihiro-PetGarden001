@@ -27,6 +27,18 @@ import {
 import { peekCheckoutReturnThanksKind } from './paymentCheckoutThanks.js';
 
 /**
+ * Default localStorage, or null when access is blocked (SecurityError) — never throws.
+ * @returns {Storage | null}
+ */
+function safeDefaultLocalStorage() {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * @param {string} [search]
  * @returns {import('./desktopCheckoutPending.js').DesktopCheckoutKind | null}
  */
@@ -96,7 +108,7 @@ async function resumeConfirmableKind({
  * @returns {Promise<'success' | 'failed' | 'idle' | 'cancel'>}
  */
 export async function resumePendingDesktopCheckout({
-  storage = typeof globalThis !== 'undefined' ? globalThis.localStorage : null,
+  storage = safeDefaultLocalStorage(),
   search = typeof location !== 'undefined' ? location.search : '',
   postJson = postCloudJson
 } = {}) {

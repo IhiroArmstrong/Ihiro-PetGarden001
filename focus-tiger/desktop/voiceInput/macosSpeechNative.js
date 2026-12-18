@@ -20,6 +20,11 @@ const OBJC_TRAP_HEADER = path.join(__dirname, '..', 'native', 'macos-speech-exce
 const PLIST_SOURCE = path.join(__dirname, '..', 'native', 'macos-speech-helper-Info.plist');
 const ENTITLEMENTS_SOURCE = path.join(__dirname, '..', 'entitlements.mac.plist');
 const LAB_DIR = '/tmp/ft-l0-lab';
+const MAX_TIMEOUT_MS = 2_147_483_647;
+
+function isPlainObject(val) {
+  return Boolean(val) && typeof val === 'object' && !Array.isArray(val);
+}
 
 /**
  * @param {string} [labDir]
@@ -99,7 +104,7 @@ export function ensureMacosSpeechHelperBuilt() {
       '-Xlinker',
       PLIST_SOURCE
     ],
-    { encoding: 'utf8' }
+    { encoding: 'utf8', timeout: 60_000 }
   );
   if (compile.status !== 0) {
     throw new Error(
@@ -119,7 +124,7 @@ export function ensureMacosSpeechHelperBuilt() {
         ENTITLEMENTS_SOURCE,
         layout.appDir
       ],
-      { encoding: 'utf8' }
+      { encoding: 'utf8', timeout: 30_000 }
     );
   }
   return fs.existsSync(layout.binPath);
@@ -140,7 +145,7 @@ export function parseMacosSpeechHelperStdout(stdout, code, stderr = '') {
     [...lines].reverse().find((entry) => {
       try {
         const json = JSON.parse(entry);
-        return !(json && typeof json === 'object' && json.command === 'level');
+        return !(isPlainObject(json) && json.command === 'level');
       } catch {
         return true;
       }
@@ -152,7 +157,7 @@ export function parseMacosSpeechHelperStdout(stdout, code, stderr = '') {
   } catch {
     return { ok: false, error: 'invalid_json', raw: line || String(stdout || '').trim() };
   }
-  if (json && typeof json === 'object') {
+  if (isPlainObject(json)) {
     return json;
   }
   return {
@@ -165,7 +170,14 @@ export function parseMacosSpeechHelperStdout(stdout, code, stderr = '') {
 
 /**
  * @param {string[]} args
- * @param {{ stdin?: string, timeoutMs?: number, keepStdinOpen?: boolean }} [opts]
+ * @param {{
+ *   stdin?: string,
+ *   timeoutMs?: number,
+ *   keepStdinOpen?: boolean,
+ *   _platform?: string,
+ *   _ensureBuilt?: () => boolean,
+ *   _spawn?: typeof spawn
+ * }} [opts]
  * @returns {Promise<{
  *   ok: boolean,
  *   json: Record<string, unknown> | null,
@@ -175,7 +187,10 @@ export function parseMacosSpeechHelperStdout(stdout, code, stderr = '') {
  * }>}
  */
 export function runMacosSpeechHelper(args, opts = {}) {
-  if (process.platform !== 'darwin') {
+  const platform = opts._platform ?? process.platform;
+  const ensureBuilt = opts._ensureBuilt ?? ensureMacosSpeechHelperBuilt;
+  const spawnFn = opts._spawn ?? spawn;
+  if (platform !== 'darwin') {
     return Promise.resolve({
       ok: false,
       json: { ok: false, error: 'platform_not_darwin' },
@@ -183,7 +198,7 @@ export function runMacosSpeechHelper(args, opts = {}) {
       exitCode: 1
     });
   }
-  if (!ensureMacosSpeechHelperBuilt()) {
+  if (!ensureBuilt()) {
     return Promise.resolve({
       ok: false,
       json: { ok: false, error: 'helper_build_failed' },
@@ -193,36 +208,73 @@ export function runMacosSpeechHelper(args, opts = {}) {
   }
 
   return new Promise((resolve) => {
-    const child = spawn(macosSpeechHelperPath(), args, {
-      stdio: ['pipe', 'pipe', 'pipe']
-    });
-    let stdout = '';
-    let stderr = '';
+    let settled = false;
     /** @type {NodeJS.Timeout | null} */
     let timer = null;
-    if (opts.timeoutMs && opts.timeoutMs > 0) {
-      timer = setTimeout(() => {
-        child.kill('SIGTERM');
-      }, opts.timeoutMs);
+    const finish = (result) => {
+      if (settled) return;
+      settled = true;
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      resolve(result);
+    };
+
+    let child;
+    try {
+      child = spawnFn(macosSpeechHelperPath(), args, {
+        stdio: ['pipe', 'pipe', 'pipe']
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err || 'spawn_failed');
+      finish({
+        ok: false,
+        json: { ok: false, error: msg },
+        stderr: msg,
+        exitCode: 1
+      });
+      return;
     }
-    child.stdout.setEncoding('utf8');
-    child.stderr.setEncoding('utf8');
-    child.stdout.on('data', (chunk) => {
+
+    let stdout = '';
+    let stderr = '';
+    if (
+      typeof opts.timeoutMs === 'number' &&
+      Number.isFinite(opts.timeoutMs) &&
+      opts.timeoutMs > 0
+    ) {
+      const safeTimeout = Math.min(opts.timeoutMs, MAX_TIMEOUT_MS);
+      timer = setTimeout(() => {
+        try {
+          child.kill('SIGTERM');
+        } catch {
+          /* ignore kill errors */
+        }
+      }, safeTimeout);
+    }
+    child.stdin?.on?.('error', () => {});
+    child.stdout?.setEncoding?.('utf8');
+    child.stderr?.setEncoding?.('utf8');
+    child.stdout?.on('data', (chunk) => {
       stdout += chunk;
     });
-    child.stderr.on('data', (chunk) => {
+    child.stderr?.on('data', (chunk) => {
       stderr += chunk;
     });
-    if (opts.stdin) {
-      child.stdin.write(opts.stdin);
-      if (!opts.keepStdinOpen && !child.stdin.destroyed) {
-        child.stdin.end();
+    if (opts.stdin && child.stdin && !child.stdin.destroyed) {
+      try {
+        child.stdin.write(opts.stdin);
+        if (!opts.keepStdinOpen && !child.stdin.destroyed) {
+          child.stdin.end();
+        }
+      } catch {
+        /* stdin pipe closed */
       }
     }
     child.on('close', (code) => {
-      if (timer) clearTimeout(timer);
       const json = parseMacosSpeechHelperStdout(stdout, code, stderr);
-      resolve({
+      finish({
         ok: code === 0 && json?.ok !== false,
         json,
         stderr: stderr.trim(),
@@ -230,11 +282,11 @@ export function runMacosSpeechHelper(args, opts = {}) {
       });
     });
     child.on('error', (err) => {
-      if (timer) clearTimeout(timer);
-      resolve({
+      const msg = err instanceof Error ? err.message : String(err || 'helper_error');
+      finish({
         ok: false,
-        json: { ok: false, error: err.message },
-        stderr: err.message,
+        json: { ok: false, error: msg },
+        stderr: msg,
         exitCode: 1
       });
     });
@@ -258,10 +310,6 @@ export async function probeMacosOnDeviceGate(locale = 'en-US') {
 }
 
 /**
- * @param {string} locale
- * @param {number} maxSeconds
- */
-/**
  * Split helper stdout into complete JSON lines. Level lines are live mic loudness.
  *
  * @param {(json: Record<string, unknown>) => void} onJson
@@ -278,7 +326,7 @@ export function createSpeechHelperLineReader(onJson) {
       if (!line) continue;
       try {
         const json = JSON.parse(line);
-        if (json && typeof json === 'object') onJson(json);
+        if (isPlainObject(json)) onJson(json);
       } catch {
         // Incomplete or non-JSON noise. The final parser still sees the raw stdout.
       }
@@ -289,10 +337,18 @@ export function createSpeechHelperLineReader(onJson) {
 /**
  * @param {string} [locale]
  * @param {number} [maxSeconds]
- * @param {{ onLevel?: (rms: number) => void }} [hooks]
+ * @param {{
+ *   onLevel?: (rms: number) => void,
+ *   platform?: string,
+ *   ensureBuilt?: () => boolean,
+ *   spawn?: typeof spawn
+ * }} [hooks]
  */
 export function startMacosSpeechTranscribe(locale = 'en-US', maxSeconds = 30, hooks = {}) {
-  if (process.platform !== 'darwin') {
+  const platform = hooks.platform ?? process.platform;
+  const ensureBuilt = hooks.ensureBuilt ?? ensureMacosSpeechHelperBuilt;
+  const spawnFn = hooks.spawn ?? spawn;
+  if (platform !== 'darwin') {
     return {
       child: null,
       finished: Promise.resolve({
@@ -303,7 +359,7 @@ export function startMacosSpeechTranscribe(locale = 'en-US', maxSeconds = 30, ho
       })
     };
   }
-  if (!ensureMacosSpeechHelperBuilt()) {
+  if (!ensureBuilt()) {
     return {
       child: null,
       finished: Promise.resolve({
@@ -315,9 +371,14 @@ export function startMacosSpeechTranscribe(locale = 'en-US', maxSeconds = 30, ho
     };
   }
 
-  const child = spawn(
+  const safeMaxSeconds =
+    typeof maxSeconds === 'number' && Number.isFinite(maxSeconds) && maxSeconds > 0
+      ? Math.round(maxSeconds)
+      : 30;
+
+  const child = spawnFn(
     macosSpeechHelperPath(),
-    ['transcribe', '--locale', locale, '--max-seconds', String(maxSeconds)],
+    ['transcribe', '--locale', locale, '--max-seconds', String(safeMaxSeconds)],
     { stdio: ['pipe', 'pipe', 'pipe'] }
   );
   let stdout = '';
@@ -329,20 +390,27 @@ export function startMacosSpeechTranscribe(locale = 'en-US', maxSeconds = 30, ho
     if (!Number.isFinite(rms)) return;
     onLevel(rms);
   });
-  child.stdout.setEncoding('utf8');
-  child.stderr.setEncoding('utf8');
-  child.stdout.on('data', (chunk) => {
+  child.stdin?.on?.('error', () => {});
+  child.stdout?.setEncoding?.('utf8');
+  child.stderr?.setEncoding?.('utf8');
+  child.stdout?.on('data', (chunk) => {
     stdout += chunk;
     readLines(chunk);
   });
-  child.stderr.on('data', (chunk) => {
+  child.stderr?.on('data', (chunk) => {
     stderr += chunk;
   });
 
   const finished = new Promise((resolve) => {
+    let settled = false;
+    const done = (val) => {
+      if (settled) return;
+      settled = true;
+      resolve(val);
+    };
     child.on('close', (code) => {
       const json = parseMacosSpeechHelperStdout(stdout, code, stderr);
-      resolve({
+      done({
         ok: code === 0 && json?.ok !== false,
         json,
         stderr: stderr.trim(),
@@ -350,10 +418,11 @@ export function startMacosSpeechTranscribe(locale = 'en-US', maxSeconds = 30, ho
       });
     });
     child.on('error', (err) => {
-      resolve({
+      const msg = err instanceof Error ? err.message : String(err || 'helper_error');
+      done({
         ok: false,
-        json: { ok: false, error: err.message },
-        stderr: err.message,
+        json: { ok: false, error: msg },
+        stderr: msg,
         exitCode: 1
       });
     });
@@ -374,7 +443,7 @@ export function parseMacosSpeechHelperJsonLines(stdout) {
     .map((line) => {
       try {
         const json = JSON.parse(line);
-        return json && typeof json === 'object' ? json : null;
+        return isPlainObject(json) ? json : null;
       } catch {
         return null;
       }
@@ -399,9 +468,17 @@ export async function probeMacosTtsGate(locale = 'en-US') {
  * @param {string} text
  * @param {string} [locale]
  * @param {number | null} [rate]
+ * @param {{
+ *   platform?: string,
+ *   ensureBuilt?: () => boolean,
+ *   spawn?: typeof spawn
+ * }} [deps]
  */
-export function startMacosSpeechSpeak(text, locale = 'en-US', rate = null) {
-  if (process.platform !== 'darwin') {
+export function startMacosSpeechSpeak(text, locale = 'en-US', rate = null, deps = {}) {
+  const platform = deps.platform ?? process.platform;
+  const ensureBuilt = deps.ensureBuilt ?? ensureMacosSpeechHelperBuilt;
+  const spawnFn = deps.spawn ?? spawn;
+  if (platform !== 'darwin') {
     return {
       child: null,
       started: Promise.resolve({
@@ -418,7 +495,7 @@ export function startMacosSpeechSpeak(text, locale = 'en-US', rate = null) {
       })
     };
   }
-  if (!ensureMacosSpeechHelperBuilt()) {
+  if (!ensureBuilt()) {
     const failed = {
       ok: false,
       json: { ok: false, error: 'helper_build_failed' },
@@ -437,50 +514,70 @@ export function startMacosSpeechSpeak(text, locale = 'en-US', rate = null) {
     args.push('--rate', String(rate));
   }
 
-  const child = spawn(macosSpeechHelperPath(), args, {
+  const child = spawnFn(macosSpeechHelperPath(), args, {
     stdio: ['pipe', 'pipe', 'pipe']
   });
   let stdout = '';
   let stderr = '';
-  child.stdout.setEncoding('utf8');
-  child.stderr.setEncoding('utf8');
-  child.stdout.on('data', (chunk) => {
+  child.stdin?.on?.('error', () => {});
+  child.stdout?.setEncoding?.('utf8');
+  child.stderr?.setEncoding?.('utf8');
+  child.stdout?.on('data', (chunk) => {
     stdout += chunk;
   });
-  child.stderr.on('data', (chunk) => {
+  child.stderr?.on('data', (chunk) => {
     stderr += chunk;
   });
 
   /** @type {Promise<Record<string, unknown>>} */
   const started = new Promise((resolve) => {
-    const onData = (chunk) => {
-      const lines = parseMacosSpeechHelperJsonLines(chunk);
-      const hit = lines.find((line) => line.phase === 'started');
-      if (hit) {
-        child.stdout.off('data', onData);
-        resolve(hit);
-      }
+    let settled = false;
+    const finishStarted = (val) => {
+      if (settled) return;
+      settled = true;
+      child.stdout?.off?.('data', onData);
+      resolve(val);
     };
-    child.stdout.on('data', onData);
+    const readStartedLines = createSpeechHelperLineReader((json) => {
+      if (json.phase === 'started') {
+        finishStarted(json);
+      }
+    });
+    const onData = (chunk) => {
+      readStartedLines(chunk);
+    };
+    child.stdout?.on('data', onData);
     child.on('close', () => {
-      child.stdout.off('data', onData);
       const lines = parseMacosSpeechHelperJsonLines(stdout);
-      resolve(
+      finishStarted(
         lines.find((line) => line.phase === 'started') || {
           ok: false,
           error: 'speak_never_started'
         }
       );
     });
+    child.on('error', (err) => {
+      const msg = err instanceof Error ? err.message : String(err || 'helper_error');
+      finishStarted({
+        ok: false,
+        error: msg
+      });
+    });
   });
 
   const finished = new Promise((resolve) => {
+    let settled = false;
+    const done = (val) => {
+      if (settled) return;
+      settled = true;
+      resolve(val);
+    };
     child.on('close', (code) => {
       const lines = parseMacosSpeechHelperJsonLines(stdout);
       const finalLine =
         lines.find((line) => line.phase === 'finished' || line.phase === 'stopped') ||
         parseMacosSpeechHelperStdout(stdout, code, stderr);
-      resolve({
+      done({
         ok: code === 0 && finalLine?.ok !== false,
         json: finalLine,
         stderr: stderr.trim(),
@@ -489,10 +586,11 @@ export function startMacosSpeechSpeak(text, locale = 'en-US', rate = null) {
       });
     });
     child.on('error', (err) => {
-      resolve({
+      const msg = err instanceof Error ? err.message : String(err || 'helper_error');
+      done({
         ok: false,
-        json: { ok: false, error: err.message },
-        stderr: err.message,
+        json: { ok: false, error: msg },
+        stderr: msg,
         exitCode: 1,
         lines: []
       });
@@ -506,9 +604,19 @@ export function startMacosSpeechSpeak(text, locale = 'en-US', rate = null) {
  * @param {import('node:child_process').ChildProcess | null} child
  */
 export function stopMacosSpeechSpeak(child) {
-  if (!child || child.killed || !child.stdin || child.stdin.destroyed) {
+  if (
+    !child ||
+    child.killed ||
+    !child.stdin ||
+    child.stdin.destroyed ||
+    child.stdin.writableEnded
+  ) {
     return false;
   }
-  child.stdin.write('stop\n');
-  return true;
+  try {
+    child.stdin.write('stop\n');
+    return true;
+  } catch {
+    return false;
+  }
 }

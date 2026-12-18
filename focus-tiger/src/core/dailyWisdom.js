@@ -40,12 +40,15 @@ export const DAILY_WISDOM_FEATURE_KEY = 'content.daily-wisdom';
  * } | null}
  */
 export function resolveTodayWisdom(opts = {}) {
-  const storage =
-    opts.storage === undefined
-      ? typeof globalThis !== 'undefined'
-        ? globalThis.localStorage
-        : null
-      : opts.storage;
+  let storage = opts.storage;
+  if (storage === undefined) {
+    // Accessing localStorage throws SecurityError when site storage is blocked.
+    try {
+      storage = typeof globalThis !== 'undefined' ? globalThis.localStorage : null;
+    } catch {
+      storage = null;
+    }
+  }
 
   if (
     !opts.skipEntitlementCheck &&

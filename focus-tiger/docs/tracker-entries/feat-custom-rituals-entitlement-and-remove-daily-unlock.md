@@ -1,0 +1,1 @@
+| F-020 我的练习 B 轨锁 | UI可见 | 待人工测试 | **主路径未购**：`?product=1` ⋯ → 练习 → 我的练习带锁仍打开库，三条起步可见；点新建/复制/开始练出现解锁提示并可打开 Membership；自建项可删。**已购**：`?product=1&entitlementMock=subscription` 可复制、改名、开始练。**回流**：关库再开，已建练习仍在。 | 无 | — | 待你点过后关单 | `/?product=1` · `[data-testid=custom-rituals-library-panel]` · `[data-testid=custom-rituals-unlock-membership]` | 2026-12-18 |

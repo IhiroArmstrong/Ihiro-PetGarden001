@@ -11,13 +11,31 @@
 export const IDLE_YIN_TAP_HINT_STORAGE_KEY = 'focus-tiger.idle-yin-tap-hint.v1';
 
 /**
+ * Seen flag whose last persist failed (quota / private mode / silent no-op), keyed by
+ * storage object. Reads report it as seen until storage holds the flag itself.
+ * @type {WeakMap<object, true>}
+ */
+const unsavedIdleYinTapHintSeen = new WeakMap();
+
+function isKeyableStorage_unsavedIdleYinTapHintSeen(storage) {
+  return Boolean(storage) && (typeof storage === 'object' || typeof storage === 'function');
+}
+
+/**
  * @param {Storage | null | undefined} storage
  * @returns {boolean}
  */
 export function hasSeenIdleYinTapHint(storage) {
+  const keyable = isKeyableStorage_unsavedIdleYinTapHintSeen(storage);
   try {
-    return storage?.getItem(IDLE_YIN_TAP_HINT_STORAGE_KEY) === '1';
+    const seen = storage?.getItem(IDLE_YIN_TAP_HINT_STORAGE_KEY) === '1';
+    if (seen) {
+      if (keyable) unsavedIdleYinTapHintSeen.delete(storage);
+      return true;
+    }
+    return keyable && unsavedIdleYinTapHintSeen.has(storage);
   } catch {
+    if (keyable && unsavedIdleYinTapHintSeen.has(storage)) return true;
     return true;
   }
 }
@@ -26,10 +44,22 @@ export function hasSeenIdleYinTapHint(storage) {
  * @param {Storage | null | undefined} storage
  */
 export function markIdleYinTapHintSeen(storage) {
+  const keyable = isKeyableStorage_unsavedIdleYinTapHintSeen(storage);
   try {
     storage?.setItem(IDLE_YIN_TAP_HINT_STORAGE_KEY, '1');
+    let persisted = false;
+    try {
+      persisted = storage?.getItem(IDLE_YIN_TAP_HINT_STORAGE_KEY) === '1';
+    } catch {
+      persisted = false;
+    }
+    if (keyable) {
+      if (persisted) unsavedIdleYinTapHintSeen.delete(storage);
+      else unsavedIdleYinTapHintSeen.set(storage, true);
+    }
   } catch {
-    // private mode
+    // quota / private mode: remember the flag for this session
+    if (keyable) unsavedIdleYinTapHintSeen.set(storage, true);
   }
 }
 

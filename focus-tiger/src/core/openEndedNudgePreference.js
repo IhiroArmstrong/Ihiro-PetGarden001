@@ -15,7 +15,7 @@ export const OPEN_ENDED_NUDGE_STORAGE_KEY = 'focus-tiger.open-ended-nudge.v1';
  * @returns {{ enabled: boolean }}
  */
 export function normalizeOpenEndedNudgePreference(raw) {
-  if (!raw || typeof raw !== 'object') return { enabled: true };
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { enabled: true };
   const o = /** @type {Record<string, unknown>} */ (raw);
   if (o.enabled === false) return { enabled: false };
   return { enabled: true };
@@ -65,9 +65,15 @@ export function isOpenEndedNudgeEnabled(storage) {
 export function setOpenEndedNudgeEnabled(storage, enabled) {
   const store = storage === undefined ? getDefaultStorage() : storage;
   const next = { enabled: Boolean(enabled) };
-  if (!store) return { ...next, saved: false };
+  if (!store || typeof store.setItem !== 'function') return { ...next, saved: false };
   try {
     store.setItem(OPEN_ENDED_NUDGE_STORAGE_KEY, JSON.stringify(next));
+    if (typeof store.getItem === 'function') {
+      const readBack = store.getItem(OPEN_ENDED_NUDGE_STORAGE_KEY);
+      if (!readBack) return { ...next, saved: false };
+      const parsed = normalizeOpenEndedNudgePreference(JSON.parse(readBack));
+      return { ...next, saved: parsed.enabled === next.enabled };
+    }
     return { ...next, saved: true };
   } catch {
     return { ...next, saved: false };

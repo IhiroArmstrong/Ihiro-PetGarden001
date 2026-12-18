@@ -122,7 +122,13 @@ export function onPracticeConfigSessionBegin({ recipe, storage, at = Date.now() 
         bestKey = k;
       }
     }
-    if (bestKey && bestCount >= FOCUS_STABLE_PROMOTE_MIN) {
+    // Promote the signature that actually won the window. A different current
+    // config must not be promoted just because some other signature reached 3.
+    if (
+      bestKey &&
+      bestKey === built.signature &&
+      bestCount >= FOCUS_STABLE_PROMOTE_MIN
+    ) {
       state.practiceConfig = {
         signature: built.signature,
         templateId: built.templateId,

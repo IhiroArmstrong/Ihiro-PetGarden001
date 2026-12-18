@@ -31,6 +31,12 @@ const lockDir = process.argv[1];
 const held = tryAcquirePrePushE2eLockSync(lockDir);
 if (!held) process.exit(2);
 bindPrePushE2eLockReleaseOnSignals(held.release);
+// Signal readiness only after the SIGINT/SIGTERM handlers are installed.
+// owner.pid appears earlier (openSync 'wx' creates it before the pid is
+// written and before handlers are bound), so keying off the file let the
+// parent deliver SIGTERM while the default disposition was still active:
+// the child died from the signal and the lock directory was left behind.
+process.stdout.write('lock-holder-ready\\n');
 setInterval(() => {}, 60_000);
 `
 
@@ -46,13 +52,20 @@ async function spawnLockHolderAndSignal(lockDir, signal) {
   )
 
   const ownerPath = path.join(lockDir, 'owner.pid')
+  let readyBuf = ''
+  let ready = false
+  child.stdout.setEncoding('utf8')
+  child.stdout.on('data', (chunk) => {
+    readyBuf += chunk
+    if (readyBuf.includes('lock-holder-ready')) ready = true
+  })
   const deadline = Date.now() + 8_000
-  while (!fs.existsSync(ownerPath)) {
-    if (Date.now() > deadline) {
+  while (!ready || !fs.existsSync(ownerPath)) {
+    if (child.exitCode !== null || child.signalCode !== null || Date.now() > deadline) {
       child.kill('SIGKILL')
-      throw new Error(`lock holder did not acquire lock (${signal})`)
+      throw new Error(`lock holder did not acquire lock and bind signal handlers (${signal})`)
     }
-    await new Promise((r) => setTimeout(r, 25))
+    await new Promise((r) => setTimeout(r, 10))
   }
 
   const exitPromise = new Promise((resolve, reject) => {

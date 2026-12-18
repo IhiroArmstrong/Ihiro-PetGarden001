@@ -36,6 +36,12 @@ function resolveStorage(storage) {
   }
 }
 
+const unsavedByStore = new WeakMap();
+
+function cloneJson(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
 /**
  * @param {Storage | null | undefined} [storage]
  * @returns {import('./customRitualSchema.js').CustomRitualLibrary}
@@ -47,6 +53,13 @@ export function readCustomRitualLibrary(storage) {
     return createEmptyCustomRitualLibrary();
   }
   try {
+    const unsaved = unsavedByStore.get(store);
+    if (unsaved) {
+      // Last write failed (quota / SecurityError): storage still holds the old
+      // library, so serve the unsaved in-memory library instead of overwriting it.
+      lastCustomRitualLoadWarnings = [];
+      return cloneJson(unsaved);
+    }
     const raw = store.getItem(CUSTOM_RITUAL_STORAGE_KEY);
     if (!raw) {
       lastCustomRitualLoadWarnings = [];
@@ -75,10 +88,16 @@ export function writeCustomRitualLibrary(library, storage) {
   if (!store) return payload;
   try {
     const next = JSON.stringify(payload);
-    if (store.getItem(CUSTOM_RITUAL_STORAGE_KEY) === next) return payload;
+    if (store.getItem(CUSTOM_RITUAL_STORAGE_KEY) === next) {
+      unsavedByStore.delete(store);
+      return payload;
+    }
     store.setItem(CUSTOM_RITUAL_STORAGE_KEY, next);
+    unsavedByStore.delete(store);
   } catch {
-    // ignore quota / private mode
+    // quota / private mode: remember the library so the next read does not
+    // fall back to the stale stored copy.
+    unsavedByStore.set(store, cloneJson(payload));
   }
   return payload;
 }

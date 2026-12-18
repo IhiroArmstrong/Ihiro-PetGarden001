@@ -159,6 +159,14 @@ export const DEV_RESET_SESSION_KEYS = Object.freeze([
   'focus-tiger.cold-start-direct-sit-pending.v1'
 ]);
 
+function getLocalStorage() {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
 function getSessionStorage() {
   try {
     return globalThis.sessionStorage ?? null;
@@ -223,7 +231,7 @@ export function consumeDevBootIdle(storage = getSessionStorage()) {
  * @returns {string[]} 实际尝试清除的 key 列表
  */
 export function clearAllFocusTigerLocalState(
-  storage = globalThis.localStorage
+  storage = getLocalStorage()
 ) {
   if (!storage?.removeItem) return [];
   for (const key of FOCUS_TIGER_LOCAL_STORAGE_KEYS) {

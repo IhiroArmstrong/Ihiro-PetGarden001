@@ -89,6 +89,58 @@ describe('BreathEngine', () => {
     engine.stop();
     assert.equal(engine.getState().running, false);
   });
+  it('does not leak timer when a tick/phase-change listener calls stop() during start()', () => {
+    let setCalls = 0;
+    let clearCalls = 0;
+    const engine = new BreathEngine({
+      setTimer: () => {
+        setCalls += 1;
+        return setCalls;
+      },
+      clearTimer: () => {
+        clearCalls += 1;
+      }
+    });
+
+    engine.on('phase-change', () => {
+      engine.stop();
+    });
+    engine.start({ inhale: 4, hold: 0, exhale: 4 }, 1);
+    assert.equal(engine.getState().running, false);
+    assert.equal(setCalls, 0);
+    assert.equal(clearCalls, 0);
+  });
+
+  it('rejects null/Infinity presets and non-finite totalCycles or tickMs safely', () => {
+    let scheduledMs = null;
+    const engine = new BreathEngine({
+      setTimer: (_fn, ms) => {
+        scheduledMs = ms;
+        return 1;
+      },
+      clearTimer: () => {}
+    });
+
+    assert.doesNotThrow(() => engine.start(null, 1));
+    assert.equal(engine.getState().running, false);
+
+    engine.start({ inhale: Number.POSITIVE_INFINITY, hold: 0, exhale: 0 }, 1);
+    assert.equal(engine.getState().running, false);
+
+    engine.start(
+      { inhale: 2, hold: 0, exhale: 2 },
+      Number.POSITIVE_INFINITY,
+      { tickMs: Number.POSITIVE_INFINITY }
+    );
+    assert.equal(engine.getState().running, true);
+    assert.equal(scheduledMs, 1000);
+    let completed = 0;
+    engine.on('complete', () => {
+      completed += 1;
+    });
+    for (let i = 0; i < 4; i += 1) engine.advanceTick();
+    assert.equal(completed, 1);
+  });
 });
 
 describe('breath-presets', () => {

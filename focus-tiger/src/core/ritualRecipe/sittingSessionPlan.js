@@ -81,13 +81,13 @@ export function resolveSittingSessionPlan({
 }) {
   const mode = focusMode === 'open' ? 'open' : 'fixed';
   const recipeMode = recipe?.moments?.focus?.mode === 'open' ? 'open' : 'fixed';
-  const recipeSec = Number(recipe?.moments?.focus?.durationSec);
+  const recipeSecRaw = Number(recipe?.moments?.focus?.durationSec);
+  const recipeSec = Number.isFinite(recipeSecRaw) ? recipeSecRaw : 600;
+  // null/undefined must not become Number(null)===0
+  const hasSessionDuration =
+    durationSec != null && Number.isFinite(Number(durationSec));
   const sessionSec =
-    mode === 'open'
-      ? null
-      : Number.isFinite(Number(durationSec))
-        ? Number(durationSec)
-        : recipeSec;
+    mode === 'open' ? null : hasSessionDuration ? Number(durationSec) : recipeSec;
   const chipOverride =
     mode !== recipeMode ||
     (mode === 'fixed' && sessionSec !== recipeSec);

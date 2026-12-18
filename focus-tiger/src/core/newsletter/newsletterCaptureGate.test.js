@@ -110,3 +110,27 @@ describe('zero coupling', () => {
     }
   });
 });
+
+describe('newsletterCaptureGate hardening', () => {
+  it('requires strict boolean true for submitted and survives localStorage SecurityError', () => {
+    assert.deepEqual(normalizeNewsletterCaptureState({ submitted: 'false' }), {
+      submitted: false
+    });
+    assert.deepEqual(normalizeNewsletterCaptureState({ submitted: 1 }), {
+      submitted: false
+    });
+    const prevDesc = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      get() {
+        throw new Error('SecurityError');
+      }
+    });
+    try {
+      assert.equal(hasSubmittedNewsletter(), false);
+    } finally {
+      if (prevDesc) Object.defineProperty(globalThis, 'localStorage', prevDesc);
+      else delete globalThis.localStorage;
+    }
+  });
+});

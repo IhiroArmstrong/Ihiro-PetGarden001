@@ -8,15 +8,31 @@
 // and window.desktopShell never appears (Confide row stays hidden).
 const { contextBridge, ipcRenderer } = require('electron');
 
-const companionAllowed = ipcRenderer.sendSync('desktop:companion-allowed') === true;
-const voiceInputProbeAllowed =
-  ipcRenderer.sendSync('desktop:voice-input-probe-allowed') === true;
-const systemTtsProbeAllowed =
-  ipcRenderer.sendSync('desktop:system-tts-probe-allowed') === true;
-const voiceInputProductAllowed =
-  ipcRenderer.sendSync('desktop:voice-input-product-allowed') === true;
-const systemTtsProductAllowed =
-  ipcRenderer.sendSync('desktop:system-tts-product-allowed') === true;
+function readSyncFlag(channel) {
+  try {
+    return ipcRenderer.sendSync(channel) === true;
+  } catch {
+    return false;
+  }
+}
+
+function subscribeChannel(channel, cb, passPayload) {
+  if (typeof cb !== 'function') return () => {};
+  let removed = false;
+  const wrapped = passPayload ? (_event, payload) => cb(payload) : () => cb();
+  ipcRenderer.on(channel, wrapped);
+  return () => {
+    if (removed) return;
+    removed = true;
+    ipcRenderer.removeListener(channel, wrapped);
+  };
+}
+
+const companionAllowed = readSyncFlag('desktop:companion-allowed');
+const voiceInputProbeAllowed = readSyncFlag('desktop:voice-input-probe-allowed');
+const systemTtsProbeAllowed = readSyncFlag('desktop:system-tts-probe-allowed');
+const voiceInputProductAllowed = readSyncFlag('desktop:voice-input-product-allowed');
+const systemTtsProductAllowed = readSyncFlag('desktop:system-tts-product-allowed');
 
 function createVoiceInputBridge() {
   return {
@@ -24,20 +40,8 @@ function createVoiceInputBridge() {
     start: () => ipcRenderer.invoke('desktop:voice-input-start'),
     stop: () => ipcRenderer.invoke('desktop:voice-input-stop'),
     snapshot: () => ipcRenderer.invoke('desktop:voice-input-snapshot'),
-    onStatus: (cb) => {
-      if (typeof cb !== 'function') return () => {};
-      const wrapped = (_event, payload) => cb(payload);
-      ipcRenderer.on('desktop:voice-input-status', wrapped);
-      return () =>
-        ipcRenderer.removeListener('desktop:voice-input-status', wrapped);
-    },
-    onLevel: (cb) => {
-      if (typeof cb !== 'function') return () => {};
-      const wrapped = (_event, payload) => cb(payload);
-      ipcRenderer.on('desktop:voice-input-level', wrapped);
-      return () =>
-        ipcRenderer.removeListener('desktop:voice-input-level', wrapped);
-    }
+    onStatus: (cb) => subscribeChannel('desktop:voice-input-status', cb, true),
+    onLevel: (cb) => subscribeChannel('desktop:voice-input-level', cb, true)
   };
 }
 
@@ -47,13 +51,7 @@ function createSystemTtsBridge() {
     speak: (payload) => ipcRenderer.invoke('desktop:system-tts-speak', payload || {}),
     stop: () => ipcRenderer.invoke('desktop:system-tts-stop'),
     snapshot: () => ipcRenderer.invoke('desktop:system-tts-snapshot'),
-    onStatus: (cb) => {
-      if (typeof cb !== 'function') return () => {};
-      const wrapped = (_event, payload) => cb(payload);
-      ipcRenderer.on('desktop:system-tts-status', wrapped);
-      return () =>
-        ipcRenderer.removeListener('desktop:system-tts-status', wrapped);
-    }
+    onStatus: (cb) => subscribeChannel('desktop:system-tts-status', cb, true)
   };
 }
 
@@ -86,37 +84,11 @@ const desktopShell = {
   setGlobalSitHotkey: (accelerator) =>
     ipcRenderer.invoke('desktop:global-sit-hotkey-set', accelerator),
   getShellVisibility: () => ipcRenderer.invoke('desktop:shell-visibility-get'),
-  onShellVisibility: (cb) => {
-    if (typeof cb !== 'function') return () => {};
-    const wrapped = (_event, payload) => cb(payload);
-    ipcRenderer.on('desktop:shell-visibility', wrapped);
-    return () => ipcRenderer.removeListener('desktop:shell-visibility', wrapped);
-  },
-  onOpenPreferences: (cb) => {
-    if (typeof cb !== 'function') return () => {};
-    const wrapped = () => cb();
-    ipcRenderer.on('desktop:open-preferences', wrapped);
-    return () => ipcRenderer.removeListener('desktop:open-preferences', wrapped);
-  },
-  onYinVoicePushToTalk: (cb) => {
-    if (typeof cb !== 'function') return () => {};
-    const wrapped = () => cb();
-    ipcRenderer.on('desktop:yin-voice-ptt', wrapped);
-    return () => ipcRenderer.removeListener('desktop:yin-voice-ptt', wrapped);
-  },
-  onCheckoutReturn: (cb) => {
-    if (typeof cb !== 'function') return () => {};
-    const wrapped = (_event, search) => cb(search);
-    ipcRenderer.on('desktop:checkout-return', wrapped);
-    return () => ipcRenderer.removeListener('desktop:checkout-return', wrapped);
-  },
-  onPracticeDeepLink: (cb) => {
-    if (typeof cb !== 'function') return () => {};
-    const wrapped = (_event, search) => cb(search);
-    ipcRenderer.on('desktop:practice-deep-link', wrapped);
-    return () =>
-      ipcRenderer.removeListener('desktop:practice-deep-link', wrapped);
-  },
+  onShellVisibility: (cb) => subscribeChannel('desktop:shell-visibility', cb, true),
+  onOpenPreferences: (cb) => subscribeChannel('desktop:open-preferences', cb, false),
+  onYinVoicePushToTalk: (cb) => subscribeChannel('desktop:yin-voice-ptt', cb, false),
+  onCheckoutReturn: (cb) => subscribeChannel('desktop:checkout-return', cb, true),
+  onPracticeDeepLink: (cb) => subscribeChannel('desktop:practice-deep-link', cb, true),
   showSessionEndNotification: (payload) =>
     ipcRenderer.invoke('desktop:session-end-notification', payload)
 };
@@ -141,12 +113,7 @@ if (companionAllowed) {
       ipcRenderer.invoke('desktop:companion-semantic-crisis-score', payload),
     appendTurnLog: (payload) =>
       ipcRenderer.invoke('desktop:companion-append-turn-log', payload),
-    onStatus: (cb) => {
-      if (typeof cb !== 'function') return () => {};
-      const wrapped = (_event, payload) => cb(payload);
-      ipcRenderer.on('desktop:companion-status', wrapped);
-      return () => ipcRenderer.removeListener('desktop:companion-status', wrapped);
-    }
+    onStatus: (cb) => subscribeChannel('desktop:companion-status', cb, true)
   };
   desktopShell.yinPersonalMemory = {
     getState: () => ipcRenderer.invoke('desktop:yin-personal-memory-get'),
@@ -180,13 +147,7 @@ desktopShell.guidedMeditation = {
     ipcRenderer.invoke('desktop:guided-meditation-fetch', payload || {}),
   removeCache: (payload) =>
     ipcRenderer.invoke('desktop:guided-meditation-cache-remove', payload || {}),
-  onProgress: (cb) => {
-    if (typeof cb !== 'function') return () => {};
-    const wrapped = (_event, payload) => cb(payload);
-    ipcRenderer.on('desktop:guided-meditation-progress', wrapped);
-    return () =>
-      ipcRenderer.removeListener('desktop:guided-meditation-progress', wrapped);
-  }
+  onProgress: (cb) => subscribeChannel('desktop:guided-meditation-progress', cb, true)
 };
 
 if (voiceInputProbeAllowed) {
@@ -213,12 +174,7 @@ desktopShell.updater = {
   skip: () => ipcRenderer.invoke('desktop:updater-skip'),
   fakeState: (payload) =>
     ipcRenderer.invoke('desktop:updater-fake-state', payload || {}),
-  onState: (cb) => {
-    if (typeof cb !== 'function') return () => {};
-    const wrapped = (_event, payload) => cb(payload);
-    ipcRenderer.on('desktop:updater-state', wrapped);
-    return () => ipcRenderer.removeListener('desktop:updater-state', wrapped);
-  }
+  onState: (cb) => subscribeChannel('desktop:updater-state', cb, true)
 };
 
 contextBridge.exposeInMainWorld('desktopShell', desktopShell);

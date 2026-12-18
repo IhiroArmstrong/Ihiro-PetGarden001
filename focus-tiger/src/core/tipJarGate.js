@@ -84,8 +84,16 @@ export function tipLogDateKey(iso) {
  * @param {unknown} raw
  * @returns {TipJarStatus}
  */
+function getDefaultStorage() {
+  try {
+    return typeof globalThis !== 'undefined' ? (globalThis.localStorage ?? null) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function normalizeTipStatus(raw) {
-  if (!raw || typeof raw !== 'object') {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return {
       tipped: false,
       tipCount: 0,
@@ -175,7 +183,7 @@ export function writeTipStatus(storage, status) {
  * @returns {boolean}
  */
 export function hasTipped({
-  storage = typeof globalThis !== 'undefined' ? globalThis.localStorage : null
+  storage = getDefaultStorage()
 } = {}) {
   return readTipStatus(storage).tipped === true;
 }
@@ -308,7 +316,7 @@ export function ensureTipBadgesAwarded(storage) {
  * @returns {{ consumed: boolean, outcome: 'success' | 'cancel' | null, newlyAddedIds: string[], tipCount: number, isRepeatTip: boolean }}
  */
 export function consumeTipReturnQuery({
-  storage = typeof globalThis !== 'undefined' ? globalThis.localStorage : null,
+  storage = getDefaultStorage(),
   search = typeof location !== 'undefined' ? location.search : '',
   replaceUrl = (next) => {
     if (typeof history !== 'undefined' && typeof location !== 'undefined') {

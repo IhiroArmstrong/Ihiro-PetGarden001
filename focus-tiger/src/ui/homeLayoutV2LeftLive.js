@@ -28,6 +28,12 @@ const BOTTOM_LABEL_KEYS = Object.freeze([
 
 /** @type {MutationObserver | null} */
 let calmObserver = null;
+/** @type {Node | null} */
+let observedCalmHudRoot = null;
+/** @type {Node | null} */
+let observedCalmStateNode = null;
+/** @type {Node | null} */
+let observedCalmTimeNode = null;
 
 /**
  * Single journey readout for the Where card and the bottom strip.
@@ -212,14 +218,28 @@ export function syncHomeLayoutV2CalmFace(doc = document) {
  * @param {Document} [doc]
  */
 export function watchHomeLayoutV2CalmFace(doc = document) {
-  if (calmObserver || typeof MutationObserver !== 'function' || !doc?.getElementById) {
+  if (typeof MutationObserver !== 'function' || !doc?.getElementById) {
     return;
   }
+  const hudRoot = doc.getElementById('focus-hud');
   const state = doc.getElementById('hud-state');
   const time = doc.getElementById('hud-time');
-  if (!state && !time) return;
+  if (!hudRoot && !state && !time) return;
+  if (
+    calmObserver &&
+    observedCalmHudRoot === hudRoot &&
+    observedCalmStateNode === state &&
+    observedCalmTimeNode === time
+  ) {
+    return;
+  }
+  calmObserver?.disconnect?.();
   calmObserver = new MutationObserver(() => syncHomeLayoutV2CalmFace(doc));
-  for (const node of [state, time]) {
+  observedCalmHudRoot = hudRoot;
+  observedCalmStateNode = state;
+  observedCalmTimeNode = time;
+  const targets = hudRoot ? [hudRoot] : [state, time];
+  for (const node of targets) {
     if (!node) continue;
     calmObserver.observe(node, {
       childList: true,
@@ -286,4 +306,7 @@ export function activateHomeLayoutV2WhereControl(targetId, doc = document) {
 export function resetHomeLayoutV2LeftLiveForTests() {
   calmObserver?.disconnect?.();
   calmObserver = null;
+  observedCalmHudRoot = null;
+  observedCalmStateNode = null;
+  observedCalmTimeNode = null;
 }

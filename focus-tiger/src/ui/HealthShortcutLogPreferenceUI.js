@@ -13,7 +13,6 @@ import { shouldIgnoreOutsideDismissTarget } from './outsideDismissGuard.js';
 import {
   GLASS_BLUR_CSS,
   GLASS_BORDER,
-  GLASS_FILL,
   GLASS_FILL_STRONG,
   GLASS_RADIUS,
   GLASS_SHADOW
@@ -60,14 +59,18 @@ export class HealthShortcutLogPreferenceUI {
     this.toggleLabel.className = 'health-shortcut-pref__toggle';
     this.toggleInput = document.createElement('input');
     this.toggleInput.type = 'checkbox';
+    this.toggleInput.className = 'health-shortcut-pref__toggle-input';
     this.toggleInput.id = 'health-shortcut-log-toggle';
     this.toggleInput.dataset.testid = 'health-shortcut-log-toggle';
     this.toggleInput.addEventListener('change', () => this._onToggle());
 
+    this.copyEl = document.createElement('span');
+    this.copyEl.className = 'health-shortcut-pref__copy';
     this.toggleText = document.createElement('span');
     this.hintEl = document.createElement('p');
     this.hintEl.className = 'health-shortcut-pref__hint';
-    this.toggleLabel.append(this.toggleInput, this.toggleText, this.hintEl);
+    this.copyEl.append(this.toggleText, this.hintEl);
+    this.toggleLabel.append(this.toggleInput, this.copyEl);
 
     this.statusEl = document.createElement('p');
     this.statusEl.className = 'health-shortcut-pref__status';
@@ -164,7 +167,7 @@ export class HealthShortcutLogPreferenceUI {
 .health-shortcut-pref {
   position: fixed;
   inset: 0;
-  z-index: ${Z.PANEL};
+  z-index: ${Z.GLASS_CARD};
   pointer-events: none;
 }
 .health-shortcut-pref__panel {
@@ -174,12 +177,24 @@ export class HealthShortcutLogPreferenceUI {
   top: 50%;
   transform: translateY(-50%);
   width: min(320px, calc(100vw - 32px));
+  max-height: calc(100vh - 112px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  max-height: calc(100dvh - 112px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  box-sizing: border-box;
   padding: 18px 18px 14px;
   border-radius: ${GLASS_RADIUS};
   border: ${GLASS_BORDER};
-  background: ${GLASS_FILL};
+  background: ${GLASS_FILL_STRONG};
+  color: #3d3229;
   box-shadow: ${GLASS_SHADOW};
-  backdrop-filter: ${GLASS_BLUR_CSS};
+  ${GLASS_BLUR_CSS};
+}
+@media (max-width: 600px) {
+  .health-shortcut-pref__panel {
+    left: 50%;
+    right: auto;
+    transform: translate(-50%, -50%);
+  }
 }
 .health-shortcut-pref__title {
   margin: 0 0 12px;
@@ -188,10 +203,22 @@ export class HealthShortcutLogPreferenceUI {
 }
 .health-shortcut-pref__toggle {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
   font-size: 14px;
+  line-height: 1.35;
   cursor: pointer;
+}
+.health-shortcut-pref__toggle-input {
+  margin-top: 2px;
+  flex: 0 0 auto;
+}
+.health-shortcut-pref__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
 }
 .health-shortcut-pref__toggle.is-disabled {
   cursor: default;

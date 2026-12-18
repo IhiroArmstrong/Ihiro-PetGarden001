@@ -30,6 +30,12 @@ function resolveStorage(storage) {
   }
 }
 
+const unsavedByStore = new WeakMap();
+
+function cloneJson(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
 /**
  * @param {Storage | null | undefined} [storage]
  * @returns {import('./ritualRecipeSchema.js').RitualRecipe}
@@ -38,6 +44,12 @@ export function readRitualRecipe(storage) {
   const store = resolveStorage(storage);
   if (!store) return createDefaultSittingRecipe();
   try {
+    const unsaved = unsavedByStore.get(store);
+    if (unsaved) {
+      // Last write failed (quota / SecurityError): keep the unsaved recipe
+      // instead of re-reading the stale stored copy.
+      return cloneJson(unsaved);
+    }
     const raw = store.getItem(RITUAL_RECIPE_STORAGE_KEY);
     if (!raw) return createDefaultSittingRecipe();
     const parsed = JSON.parse(raw);
@@ -65,10 +77,16 @@ export function writeRitualRecipe(recipe, storage) {
   if (!store) return normalized;
   try {
     const next = JSON.stringify(normalized);
-    if (store.getItem(RITUAL_RECIPE_STORAGE_KEY) === next) return normalized;
+    if (store.getItem(RITUAL_RECIPE_STORAGE_KEY) === next) {
+      unsavedByStore.delete(store);
+      return normalized;
+    }
     store.setItem(RITUAL_RECIPE_STORAGE_KEY, next);
+    unsavedByStore.delete(store);
   } catch {
-    // ignore quota / private mode
+    // quota / private mode: remember the recipe so the next read or edit does
+    // not start from the stale stored copy.
+    unsavedByStore.set(store, cloneJson(normalized));
   }
   return normalized;
 }
