@@ -139,6 +139,8 @@ export class FocusCoinsStore {
     this.storageKey = FOCUS_COINS_STORAGE_KEY;
     /** @type {ReturnType<typeof emptyFocusCoinsWallet> | null} */
     this._memory = null;
+    /** True while the latest write failed (quota / SecurityError): reads keep memory. */
+    this._persistDirty = false;
   }
 
   /** @returns {ReturnType<typeof emptyFocusCoinsWallet>} */
@@ -148,6 +150,7 @@ export class FocusCoinsStore {
 
   /** Re-read persisted state (e.g. after practice backup import). */
   reloadFromStorage() {
+    this._persistDirty = false;
     this._memory = null;
     this._read();
   }
@@ -261,7 +264,14 @@ export class FocusCoinsStore {
 
   _read() {
     const today = this._today();
-    if (this._memory && this._memory.dateKey === today) {
+    if (
+      this._memory &&
+      (this._persistDirty || this._memory.dateKey === today)
+    ) {
+      if (this._memory.dateKey !== today) {
+        // Day rolled over while unsaved: roll day counters from memory, keep balance.
+        this._memory = parseFocusCoinsWallet(this._memory, today);
+      }
       return {
         ...this._memory,
         day: { ...this._memory.day },
@@ -313,8 +323,10 @@ export class FocusCoinsStore {
     if (!this.storage) return;
     try {
       this.storage.setItem(this.storageKey, JSON.stringify(this._memory));
+      this._persistDirty = false;
     } catch {
-      // ignore quota / private mode
+      // quota / private mode: keep the newer in-memory wallet for this session
+      this._persistDirty = true;
     }
   }
 }
