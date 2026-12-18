@@ -33,7 +33,7 @@ export class LocalPracticeDataUI {
   constructor(mountRoot, opts = {}) {
     this._storage =
       opts.storage ??
-      (typeof localStorage !== 'undefined' ? localStorage : null);
+      defaultLocalStorageOrNull();
     this._onImported = opts.onImported;
     this._exportExpanded = false;
     this._importExpanded = false;
@@ -518,3 +518,16 @@ export class LocalPracticeDataUI {
 }
 
 export { PRACTICE_DATA_CATEGORY_DEFS };
+
+/**
+ * Default localStorage, or null when the browser blocks site data (reading the
+ * localStorage property itself throws SecurityError) or it is unavailable.
+ * @returns {Storage | null}
+ */
+function defaultLocalStorageOrNull() {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage : null;
+  } catch {
+    return null;
+  }
+}
