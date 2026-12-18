@@ -620,6 +620,16 @@ export class GuidedMeditationUI {
         pointer-events: auto;
         transform: translateX(-50%) translateY(0);
       }
+      /* TD-03 SC-05: on wide/tablet Home v2 the card was pinned at top 12px,
+         so its title row sat underneath the 48px v2 top bar (body, z 14) and
+         "Guided Meditation" rendered blank although the text node existed.
+         Start the card below the top bar, like the phone rule already does. */
+      body.ft-home-layout-v2 #guided-meditation {
+        top: calc(
+          env(safe-area-inset-top, 0px) + var(--ft-v2-topbar-height, 48px) +
+            var(--ft-v2-topbar-gap, 8px)
+        );
+      }
       .guided-meditation__title {
         margin: 0 0 12px;
         text-align: center;
