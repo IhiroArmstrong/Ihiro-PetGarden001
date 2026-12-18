@@ -275,8 +275,13 @@ export class ZenCinemaCardUI {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 8px;
         margin: 0 0 10px;
-        max-height: min(42vh, 280px);
+        /* TD-03 Cluster H (P2): 42vh/280px cut the 2nd-row 3-line titles
+           mid-line on first open. Size the scrollport to exactly two full
+           rows (incl. 3px ring padding); later rows stay reachable by scroll. */
+        max-height: min(56vh, 296px);
         overflow: auto;
+        padding: 3px;
+        scroll-padding: 3px;
       }
       .zen-cinema-card__tile {
         display: flex;
@@ -292,10 +297,19 @@ export class ZenCinemaCardUI {
         font: inherit;
         text-align: left;
       }
-      .zen-cinema-card__tile.is-selected {
-        border-color: rgba(120, 90, 55, 0.55);
-        box-shadow: 0 0 0 1px rgba(120, 90, 55, 0.25);
-        background: ${GLASS_FILL_STRONG};
+      /* TD-03 Cluster H (P3): stronger ink/amber selected ring, kept in sync
+         with the aria-pressed state that _select() toggles alongside .is-selected. */
+      .zen-cinema-card__tile.is-selected,
+      .zen-cinema-card__tile[aria-pressed='true'] {
+        border-color: rgba(122, 78, 36, 0.95);
+        box-shadow:
+          0 0 0 2px rgba(160, 104, 48, 0.85),
+          0 2px 8px rgba(92, 58, 28, 0.18);
+        background: rgba(212, 165, 116, 0.32);
+      }
+      .zen-cinema-card__tile:focus-visible {
+        outline: 2px solid rgba(122, 78, 36, 0.95);
+        outline-offset: 2px;
       }
       .zen-cinema-card__tile img {
         display: block;
