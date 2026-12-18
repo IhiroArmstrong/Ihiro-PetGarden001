@@ -23,6 +23,13 @@
  */
 
 import { DailyCompletionStore } from './DailyCompletionStore.js';
+import { getLocalDateKey } from '../utils/localDate.js';
+import {
+  evaluateReturnAfterGapWelcome,
+  markReturnAfterGapWelcomeShown,
+  pickInAppReminderBannerCandidate,
+  RETURN_AFTER_GAP_WELCOME_MESSAGE_KEY
+} from './returnAfterGapWelcome.js';
 
 /** 与 `localStateKeys.js` 白名单同步；新增 key 时两边一起改。 */
 export const REMINDER_PREFERENCE_STORAGE_KEY =
@@ -43,7 +50,7 @@ export const REMINDER_PRACTICED_TODAY_NOTE_KEY = 'reminder.practiced_today_note'
 
 /**
  * @typedef {{ hour: number, minute: number }} ReminderTimePreference
- * @typedef {{ shouldShow: boolean, messageKey: string | null }} InAppReminderBannerCandidate
+ * @typedef {{ shouldShow: boolean, messageKey: string | null, visitKey?: string | null }} InAppReminderBannerCandidate
  * @typedef {{
  *   dailyBlurbKey: typeof REMINDER_DAILY_BLURB_MESSAGE_KEY,
  *   statusNoteKey: typeof REMINDER_PRACTICED_TODAY_NOTE_KEY | typeof REMINDER_PAST_TIME_NOTE_KEY | null
@@ -55,6 +62,32 @@ function getDefaultStorage() {
     return globalThis.localStorage ?? null;
   } catch {
     return null;
+  }
+}
+
+function readReturnWelcomePracticeDateKeys() {
+  const store = globalThis.__practiceDaysStore;
+  if (store && typeof store.getPracticedDateKeys === 'function') {
+    return store.getPracticedDateKeys();
+  }
+  return [];
+}
+
+/**
+ * @param {InAppReminderBannerCandidate} candidate
+ * @param {string | null | undefined} shownMessageKey
+ * @param {Storage | null} [storage]
+ */
+export function noteInAppReminderBannerDisplayed(
+  candidate,
+  shownMessageKey,
+  storage = getDefaultStorage()
+) {
+  if (
+    candidate?.visitKey &&
+    shownMessageKey === RETURN_AFTER_GAP_WELCOME_MESSAGE_KEY
+  ) {
+    markReturnAfterGapWelcomeShown(storage, candidate.visitKey);
   }
 }
 
@@ -209,27 +242,31 @@ export function evaluateInAppReminderBanner({
   storageKey = REMINDER_PREFERENCE_STORAGE_KEY,
   hasCompletedToday
 } = {}) {
-  const preference = getReminderPreference({ storage, storageKey });
-  if (!preference) {
-    return { shouldShow: false, messageKey: null };
-  }
-
   const current = now();
-  if (!isAtOrPastReminderTime(current, preference)) {
-    return { shouldShow: false, messageKey: null };
+  /** @type {InAppReminderBannerCandidate} */
+  let reminderCandidate = { shouldShow: false, messageKey: null };
+  const preference = getReminderPreference({ storage, storageKey });
+  if (preference && isAtOrPastReminderTime(current, preference)) {
+    const completed =
+      typeof hasCompletedToday === 'function'
+        ? hasCompletedToday()
+        : new DailyCompletionStore({ storage, now }).hasCompletedToday();
+    if (!completed) {
+      reminderCandidate = {
+        shouldShow: true,
+        messageKey: REMINDER_GENTLE_WAITING_MESSAGE_KEY
+      };
+    }
   }
 
-  const completed =
-    typeof hasCompletedToday === 'function'
-      ? hasCompletedToday()
-      : new DailyCompletionStore({ storage, now }).hasCompletedToday();
+  const returnWelcomeCandidate = evaluateReturnAfterGapWelcome({
+    todayKey: getLocalDateKey(current),
+    practiceDateKeys: readReturnWelcomePracticeDateKeys(),
+    storage
+  });
 
-  if (completed) {
-    return { shouldShow: false, messageKey: null };
-  }
-
-  return {
-    shouldShow: true,
-    messageKey: REMINDER_GENTLE_WAITING_MESSAGE_KEY
-  };
+  return pickInAppReminderBannerCandidate(
+    reminderCandidate,
+    returnWelcomeCandidate
+  );
 }

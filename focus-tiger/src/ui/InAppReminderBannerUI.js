@@ -65,6 +65,11 @@ export class InAppReminderBannerUI {
     window.clearTimeout(this._hideTimer);
     this._hideTimer = null;
     this._messageKey = messageKey || REMINDER_GENTLE_WAITING_MESSAGE_KEY;
+    try {
+      globalThis.__inAppReminderBannerMessageKey = this._messageKey;
+    } catch {
+      // ignore
+    }
     this._refreshCopy();
     this.element.hidden = false;
     this._visible = true;
@@ -81,6 +86,11 @@ export class InAppReminderBannerUI {
     window.clearTimeout(this._hideTimer);
     this._hideTimer = null;
     this._visible = false;
+    try {
+      delete globalThis.__inAppReminderBannerMessageKey;
+    } catch {
+      // ignore
+    }
     this.element.classList.remove('is-visible');
     if (immediate || silent) {
       this.element.hidden = true;

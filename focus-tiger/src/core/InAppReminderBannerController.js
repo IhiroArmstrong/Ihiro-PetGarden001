@@ -3,6 +3,8 @@
  * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
  */
 
+import { noteInAppReminderBannerDisplayed } from './reminderPreference.js';
+
 /**
  * 应用内提醒横幅 · 页面会话内状态机（不渲染 DOM）。
  *
@@ -75,6 +77,7 @@ export class InAppReminderBannerController {
 
     if (this.pendingAfterSession && !isBusySession && eligible) {
       this.pendingAfterSession = false;
+      noteInAppReminderBannerDisplayed(candidate, messageKey);
       return { action: 'show', messageKey };
     }
 
@@ -92,6 +95,7 @@ export class InAppReminderBannerController {
       return { action: 'hide', messageKey: null };
     }
 
+    noteInAppReminderBannerDisplayed(candidate, messageKey);
     return { action: 'show', messageKey };
   }
 
