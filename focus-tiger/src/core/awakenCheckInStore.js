@@ -8,6 +8,7 @@
  */
 
 import { getStorage, setStorage } from '../utils/Storage.js';
+import { getLocalDateKey } from '../utils/localDate.js';
 
 export const AWAKEN_CHECKIN_STORAGE_KEY = 'focus-tiger.awaken-check-ins.v1';
 export const AWAKEN_CHECKIN_MAX_ENTRIES = 240;
@@ -16,14 +17,11 @@ export const AWAKEN_CHECKIN_MAX_ENTRIES = 240;
 /** @typedef {'mid' | 'end'} AwakenCheckInPhase */
 
 /**
- * @param {Date} [date]
+ * @param {Date | string | number | null | undefined} [date]
  * @returns {string} local YYYY-MM-DD
  */
 export function localDayKey(date = new Date()) {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+  return getLocalDateKey(date);
 }
 
 /**
@@ -78,12 +76,8 @@ export function appendAwakenCheckIn(entry, key = AWAKEN_CHECKIN_STORAGE_KEY) {
     rows.length > AWAKEN_CHECKIN_MAX_ENTRIES
       ? rows.slice(-AWAKEN_CHECKIN_MAX_ENTRIES)
       : rows;
-  try {
-    setStorage(key, trimmed);
-    return true;
-  } catch {
-    return false;
-  }
+  // setStorage swallows QuotaExceeded/SecurityError and returns false on failure.
+  return setStorage(key, trimmed) === true;
 }
 
 /**
