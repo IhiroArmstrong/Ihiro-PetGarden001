@@ -5,9 +5,9 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
+import { register } from 'node:module';
 
-registerHooks({
+const mockModuleHooks = {
   resolve(specifier, context, nextResolve) {
     if (specifier.endsWith('breath-halo.css?inline')) {
       return { url: 'mock://breath-halo-css', shortCircuit: true };
@@ -49,7 +49,17 @@ registerHooks({
     }
     return nextLoad(url, context);
   }
-});
+};
+
+// Node 20 (CI) has no module.registerHooks; module.register runs the same
+// resolve/load hooks from a data: URL loader and works on Node 20 and newer.
+register(
+  'data:text/javascript,' +
+    encodeURIComponent(
+      `export function ${mockModuleHooks.resolve.toString()}\nexport function ${mockModuleHooks.load.toString()}\n`
+    ),
+  import.meta.url
+);
 
 test('BreathPacerElement avoids duplicate engine start on initial render and does not restart while disconnected', async () => {
   const { BreathPacerElement } = await import('./breath-pacer.js');

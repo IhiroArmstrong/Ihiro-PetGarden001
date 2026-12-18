@@ -5,12 +5,12 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
+import { register } from 'node:module';
 
 let rendererDisposed = 0;
 let lastSetSize = null;
 
-registerHooks({
+const mockModuleHooks = {
   resolve(specifier, context, nextResolve) {
     if (specifier === 'three') {
       return { url: 'mock://three-renderer-test', shortCircuit: true };
@@ -66,7 +66,17 @@ registerHooks({
     }
     return nextLoad(url, context);
   }
-});
+};
+
+// Node 20 (CI) has no module.registerHooks; module.register runs the same
+// resolve/load hooks from a data: URL loader and works on Node 20 and newer.
+register(
+  'data:text/javascript,' +
+    encodeURIComponent(
+      `export function ${mockModuleHooks.resolve.toString()}\nexport function ${mockModuleHooks.load.toString()}\n`
+    ),
+  import.meta.url
+);
 
 test('createRenderer guards 0x0 viewport aspect, removes resize listener on dispose, and setupSceneEnvironment disposes on error', async () => {
   const listeners = new Map();
