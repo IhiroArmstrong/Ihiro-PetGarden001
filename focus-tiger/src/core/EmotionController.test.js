@@ -1069,3 +1069,80 @@ test('gazeLookAround chain matches lab anti-flash contract then CapCut idle', ()
   assert.equal(idleStarts[0].crossFadeMs, CAPCUT_DISSOLVE_MS);
   assert.equal(idleStarts[0].freezeUntilCrossFadeEnds, true);
 });
+
+test('playEmotion does not overwrite _currentEmotionKey after synchronous fallback to idle', () => {
+  const controller = new EmotionController({
+    poseManager: { setPose() {}, setCanvasHidden() {} },
+    dynamicMotion: { setBreathingEnabled() {} },
+    incenseGreeting: {},
+    spritePlayer: {
+      play(name) {
+        return name === 'idleBreathing';
+      },
+      stop() {}
+    }
+  });
+
+  controller.playEmotion('celebrating');
+  assert.equal(controller.getCurrentEmotionKey(), 'idle');
+
+  const noSpriteController = new EmotionController({
+    poseManager: { setPose() {}, setCanvasHidden() {} },
+    dynamicMotion: { setBreathingEnabled() {} },
+    incenseGreeting: {},
+    spritePlayer: null
+  });
+  noSpriteController.playEmotion('haloBreathing');
+  assert.equal(noSpriteController.getCurrentEmotionKey(), 'idle');
+
+  noSpriteController.playEmotion('cloakSleep');
+  assert.equal(noSpriteController.getCurrentEmotionKey(), 'sleeping');
+});
+
+test('playEmotion cancels stale fallback timeout from celebrating / dormantWake when interrupted', () => {
+  const scheduled = [];
+  const cleared = [];
+  const prevSetTimeout = globalThis.setTimeout;
+  const prevClearTimeout = globalThis.clearTimeout;
+  const prevWindow = globalThis.window;
+  globalThis.window = undefined;
+  globalThis.setTimeout = (fn, ms) => {
+    const id = scheduled.length + 1;
+    scheduled.push({ id, fn, ms });
+    return id;
+  };
+  globalThis.clearTimeout = (id) => {
+    cleared.push(id);
+  };
+
+  try {
+    const controller = new EmotionController({
+      poseManager: { setPose() {}, setCanvasHidden() {} },
+      dynamicMotion: { setBreathingEnabled() {} },
+      incenseGreeting: {},
+      spritePlayer: null
+    });
+
+    let celebrateDone = 0;
+    controller.playEmotion('celebrating', {
+      onComplete: () => {
+        celebrateDone += 1;
+      }
+    });
+    assert.equal(scheduled.length, 1);
+
+    // Interrupt with sleeping before fallback timer fires
+    controller.playEmotion('sleeping');
+    assert.ok(cleared.includes(scheduled[0].id));
+    assert.equal(controller.getCurrentEmotionKey(), 'sleeping');
+
+    // Even if timer callback fires late, generation guard blocks ghost fallback
+    scheduled[0].fn();
+    assert.equal(celebrateDone, 0);
+    assert.equal(controller.getCurrentEmotionKey(), 'sleeping');
+  } finally {
+    globalThis.setTimeout = prevSetTimeout;
+    globalThis.clearTimeout = prevClearTimeout;
+    globalThis.window = prevWindow;
+  }
+});
