@@ -56,7 +56,7 @@ import {
   loadProductLocalePrefs,
   resolveTrayMenuLocale,
   saveProductLocalePrefs
-} from './productLocalePolicy.js';
+} from './trayPolicy.js';
 import { createInputRhythmSensorBridge } from './inputRhythm/sensorBridge.js';
 import {
   companionBoundsForWorkArea,
