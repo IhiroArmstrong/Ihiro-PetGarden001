@@ -49,7 +49,7 @@ const FORBIDDEN_PROP_KEYS = Object.freeze([
  * @returns {RecipeAnalyticsOptIn}
  */
 export function normalizeRecipeAnalyticsOptIn(raw) {
-  if (!raw || typeof raw !== 'object') {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return { enabled: false, consentedAt: null };
   }
   const o = /** @type {Record<string, unknown>} */ (raw);
@@ -65,9 +65,11 @@ export function normalizeRecipeAnalyticsOptIn(raw) {
  * @returns {Storage | null}
  */
 function resolveStorage(storage) {
+  if (storage === null) return null;
   if (storage && typeof storage.getItem === 'function') {
     return /** @type {Storage} */ (storage);
   }
+  if (storage !== undefined) return null;
   try {
     return globalThis.localStorage ?? null;
   } catch {
@@ -121,10 +123,10 @@ export function setRecipeAnalyticsOptIn(enabled, storage) {
  */
 export function sanitizeRecipeAnalyticsProps(name, props) {
   /** @type {Record<string, unknown>} */
-  const out = {};
-  const src = props && typeof props === 'object' ? props : {};
+  const out = Object.create(null);
+  const src = props && typeof props === 'object' && !Array.isArray(props) ? props : {};
   for (const key of Object.keys(src)) {
-    if (FORBIDDEN_PROP_KEYS.includes(key)) continue;
+    if (FORBIDDEN_PROP_KEYS.includes(key) || key === '__proto__') continue;
     out[key] = src[key];
   }
 
@@ -141,7 +143,7 @@ export function sanitizeRecipeAnalyticsProps(name, props) {
   }
   if (name === RECIPE_ANALYTICS_EVENTS.EDITED) {
     const fields = Array.isArray(out.fields_changed)
-      ? out.fields_changed.filter((f) => FIELD_CHANGED.has(String(f)))
+      ? out.fields_changed.filter((f) => typeof f === 'string' && FIELD_CHANGED.has(f))
       : [];
     return { fields_changed: [...new Set(fields)] };
   }
@@ -202,6 +204,10 @@ export function trackRecipeEvent(name, props = {}, options = {}) {
     ((eventName, eventProps) => {
       console.log('[RecipeAnalytics]', eventName, eventProps);
     });
-  sink(name, clean);
-  return true;
+  try {
+    sink(name, clean);
+    return true;
+  } catch {
+    return false;
+  }
 }

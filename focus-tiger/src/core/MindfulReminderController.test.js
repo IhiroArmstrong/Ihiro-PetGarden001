@@ -333,3 +333,54 @@ test('acknowledgeActiveRecoverCooldownTap plays micro-nod without toast or exten
     'strong_emotion'
   );
 });
+
+test('update ignores non-finite deltaSeconds so activeStretchSeconds is never poisoned to NaN', () => {
+  const shown = [];
+  const controller = new MindfulReminderController({
+    quotaManager: { tryConsume: () => true },
+    emotionController: {
+      getCurrentEmotionKey: () => 'idle',
+      playEmotion: () => {}
+    },
+    toast: {
+      show: (msg) => {
+        shown.push(msg);
+        return true;
+      }
+    },
+    getCopy: (key) => key
+  });
+
+  controller.startSession();
+  controller.update(Number.POSITIVE_INFINITY);
+  controller.update(Number.NaN);
+  assert.equal(Number.isFinite(controller.activeStretchSeconds), true);
+
+  controller.update(STRETCH_REMINDER_THRESHOLD_SECONDS);
+  assert.ok(shown.includes('STRETCH_REMINDER'));
+});
+
+test('active Recover cooldown re-anchors on wall-clock regression instead of locking out', () => {
+  let nowMs = 10_000_000;
+  const controller = new MindfulReminderController({
+    quotaManager: { tryConsume: () => true },
+    emotionController: {
+      getCurrentEmotionKey: () => 'idle',
+      playEmotion: () => {}
+    },
+    toast: { show: () => true },
+    getCopy: (key) => key,
+    now: () => nowMs
+  });
+
+  controller.startSession();
+  assert.equal(controller.triggerActiveRecover().ok, true);
+
+  // Wall clock jumps backwards by 1 hour
+  nowMs -= 60 * 60 * 1000;
+  const remaining = controller.getActiveRecoverCooldownRemainingMs();
+  assert.equal(remaining <= ACTIVE_RECOVER_COOLDOWN_MS, true);
+
+  nowMs += ACTIVE_RECOVER_COOLDOWN_MS;
+  assert.equal(controller.isActiveRecoverAvailable(), true);
+});

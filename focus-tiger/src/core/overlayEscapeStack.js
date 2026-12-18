@@ -14,18 +14,25 @@
 const stack = [];
 
 let bound = false;
+/** @type {Document | null} */
+let boundDoc = null;
 
 /**
- * @param {KeyboardEvent} event
+ * @param {KeyboardEvent | null | undefined} event
  * @returns {boolean} true when a layer was dismissed
  */
 export function dispatchOverlayEscape(event) {
-  if (event.key !== 'Escape') return false;
+  if (!event || event.key !== 'Escape') return false;
   const top = stack[stack.length - 1];
   if (!top) return false;
-  top.dismiss();
-  event.preventDefault();
-  event.stopImmediatePropagation();
+  event.preventDefault?.();
+  event.stopImmediatePropagation?.();
+  try {
+    top.dismiss();
+  } catch {
+    const idx = stack.lastIndexOf(top);
+    if (idx >= 0) stack.splice(idx, 1);
+  }
   return true;
 }
 
@@ -34,18 +41,41 @@ export function dispatchOverlayEscape(event) {
  * @returns {void}
  */
 export function ensureOverlayEscapeListener() {
-  if (bound) return;
   if (typeof document === 'undefined') return;
+  if (bound && boundDoc === document) return;
+  if (bound && boundDoc) {
+    boundDoc.removeEventListener?.('keydown', dispatchOverlayEscape, true);
+  }
   document.addEventListener('keydown', dispatchOverlayEscape, true);
   bound = true;
+  boundDoc = document;
 }
 
 /**
- * @param {{ id: string, dismiss: () => void }} layer
+ * Detach the global capture listener if currently bound.
+ * @returns {void}
+ */
+export function detachOverlayEscapeListener() {
+  if (!bound) return;
+  const target = boundDoc ?? (typeof document !== 'undefined' ? document : null);
+  target?.removeEventListener?.('keydown', dispatchOverlayEscape, true);
+  bound = false;
+  boundDoc = null;
+}
+
+/**
+ * @param {{ id?: string, dismiss: () => void }} layer
  * @returns {() => void} pop — call on close/dispose
  */
-export function pushOverlayEscapeLayer({ id, dismiss }) {
-  const layer = { id: String(id || 'overlay'), dismiss };
+export function pushOverlayEscapeLayer({ id, dismiss } = /** @type {any} */ ({})) {
+  if (typeof dismiss !== 'function') return () => {};
+  const normalizedId = String(id || 'overlay');
+  if (id != null && String(id).trim() !== '') {
+    for (let i = stack.length - 1; i >= 0; i -= 1) {
+      if (stack[i].id === normalizedId) stack.splice(i, 1);
+    }
+  }
+  const layer = { id: normalizedId, dismiss };
   stack.push(layer);
   return () => {
     const idx = stack.lastIndexOf(layer);
@@ -54,11 +84,12 @@ export function pushOverlayEscapeLayer({ id, dismiss }) {
 }
 
 /**
- * Test helper — clear stack between cases.
+ * Test helper — clear stack and detach listener between cases.
  * @returns {void}
  */
 export function resetOverlayEscapeStackForTests() {
   stack.length = 0;
+  detachOverlayEscapeListener();
 }
 
 /**

@@ -6,6 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { matchesSafetyRedirect } from './confide/confideSafetyKeywords.js';
+import { probeProductKnowledgeCatalog } from './confide/confideProductKnowledge.js';
 import {
   isHelpCenterAskImperativeShape,
   normalizeHelpCenterAskText,
@@ -51,8 +52,17 @@ test('crisis text in the ask box never starts backup', () => {
   assert.equal(policy.reason, 'safety');
 });
 
-test('crisis paraphrase is not ordinary search when semantic crisis hits', () => {
+test('explicit despair paraphrase routes to safety even without semantic crisis vectors', () => {
   const paraphrase = 'I cannot keep going much longer';
+  assert.equal(matchesSafetyRedirect(paraphrase), false);
+  const withoutVectors = resolveHelpCenterAskSubmitPolicy(paraphrase);
+  assert.equal(withoutVectors.shouldExecute, false);
+  assert.equal(withoutVectors.shouldSearch, false);
+  assert.equal(withoutVectors.reason, 'safety');
+});
+
+test('crisis paraphrase is not ordinary search when semantic crisis hits', () => {
+  const paraphrase = 'nothing feels worth carrying into tomorrow';
   assert.equal(matchesSafetyRedirect(paraphrase), false);
   const withoutVectors = resolveHelpCenterAskSubmitPolicy(paraphrase);
   assert.equal(withoutVectors.reason, 'search');
@@ -113,4 +123,36 @@ test('platform aliases list Safari device and Apple Health articles', () => {
   assert.ok(device.articleIds.includes('HELP-DEVICES-SAFARI'));
   const health = searchHelpCenterAskCards('Can I log mindful minutes to Apple Health?');
   assert.ok(health.articleIds.includes('HELP-APPLE-HEALTH-LOG'));
+});
+
+test('help-only catalog rows surface in Help Center ask keyword search (not_ready)', () => {
+  const cases = [
+    { q: 'How do I use Keep in front on desktop?', id: 'KB-FUNC-0045' },
+    { q: 'Window layout companion fullscreen?', id: 'KB-FUNC-0046' },
+    { q: 'How do I Log to Health with Shortcuts?', id: 'KB-FUNC-0048' },
+    { q: "Where is Yin's Art Collection?", id: 'KB-FUNC-0050' },
+    { q: 'home v2 today minutes practice days', id: 'KB-FUNC-0052' }
+  ];
+  for (const { q, id } of cases) {
+    const result = searchHelpCenterAskCards(q, { embeddingState: 'not_ready' });
+    assert.equal(result.empty, false, q);
+    assert.ok(result.articleIds.includes(id), `${q} → ${id}`);
+  }
+});
+
+test('Confide catalog probe still ignores yinMayRetrieve false help-only rows', () => {
+  const probes = [
+    'Keep in front desktop pin',
+    'Window layout fullscreen',
+    'Log to Health Shortcuts mindful minutes',
+    "Yin's Art Collection buy",
+    'Today card home practice days'
+  ];
+  for (const text of probes) {
+    const result = probeProductKnowledgeCatalog(text);
+    assert.equal(result.hit, false, text);
+    if (result.id) {
+      assert.fail(`unexpected Confide hit ${result.id} for ${text}`);
+    }
+  }
 });

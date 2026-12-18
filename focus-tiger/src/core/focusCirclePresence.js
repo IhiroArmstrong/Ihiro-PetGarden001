@@ -80,7 +80,7 @@ export function setFocusCirclePresenceBusyProbe(fn) {
  */
 export function isFocusCirclePresenceClientEnabled({
   search = '',
-  storage = globalThis.localStorage,
+  storage = safeDefaultLocalStorage(),
   cloudBaseUrl = getCloudApiBaseUrl()
 } = {}) {
   if (!isFocusCircleClientEnabled({ search, cloudBaseUrl })) return false;
@@ -156,7 +156,7 @@ export async function postFocusCirclePresence({
   action = 'presence_peek',
   circleId = '',
   memberId = '',
-  storage = globalThis.localStorage
+  storage = safeDefaultLocalStorage()
 } = {}) {
   if (!getBaseUrl()) {
     return { ok: false, reason: 'cloud_api_unconfigured', skipped: true };
@@ -240,7 +240,7 @@ export async function peekFocusCirclePresence(opts = {}) {
   if (
     !isFocusCirclePresenceClientEnabled({
       search: opts.search ?? globalThis.location?.search ?? '',
-      storage: opts.storage ?? globalThis.localStorage,
+      storage: opts.storage ?? safeDefaultLocalStorage(),
       cloudBaseUrl: opts.getBaseUrl?.() ?? getCloudApiBaseUrl()
     })
   ) {
@@ -319,7 +319,7 @@ export function startFocusCircleIdleObserverPeek(opts = {}) {
   if (
     !isFocusCirclePresenceClientEnabled({
       search: opts.search ?? globalThis.location?.search ?? '',
-      storage: opts.storage ?? globalThis.localStorage,
+      storage: opts.storage ?? safeDefaultLocalStorage(),
       cloudBaseUrl: opts.getBaseUrl?.() ?? getCloudApiBaseUrl()
     })
   ) {
@@ -339,7 +339,7 @@ async function sendHeartbeat(opts = {}) {
   if (
     !isFocusCirclePresenceClientEnabled({
       search: opts.search ?? globalThis.location?.search ?? '',
-      storage: opts.storage ?? globalThis.localStorage,
+      storage: opts.storage ?? safeDefaultLocalStorage(),
       cloudBaseUrl: opts.getBaseUrl?.() ?? getCloudApiBaseUrl()
     })
   ) {
@@ -363,7 +363,7 @@ export function startFocusCircleHeartbeat(opts = {}) {
   if (
     !isFocusCirclePresenceClientEnabled({
       search: opts.search ?? globalThis.location?.search ?? '',
-      storage: opts.storage ?? globalThis.localStorage,
+      storage: opts.storage ?? safeDefaultLocalStorage(),
       cloudBaseUrl: opts.getBaseUrl?.() ?? getCloudApiBaseUrl()
     })
   ) {
@@ -394,7 +394,7 @@ export async function stopFocusCircleHeartbeat(opts = {}) {
   if (
     !isFocusCirclePresenceClientEnabled({
       search: opts.search ?? globalThis.location?.search ?? '',
-      storage: opts.storage ?? globalThis.localStorage,
+      storage: opts.storage ?? safeDefaultLocalStorage(),
       cloudBaseUrl: opts.getBaseUrl?.() ?? getCloudApiBaseUrl()
     })
   ) {
@@ -450,3 +450,15 @@ export function clearFocusCirclePresenceSnapshot() {
 }
 
 export { readFocusCircleWasHereQueryFlag };
+
+/**
+ * Default localStorage, or null when access is blocked (SecurityError) — never throws.
+ * @returns {Storage | null}
+ */
+function safeDefaultLocalStorage() {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}

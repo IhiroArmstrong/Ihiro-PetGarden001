@@ -16,6 +16,9 @@ export const ACTIONS = Object.freeze({
 });
 
 export function playAction(tigerCharacter, actionName) {
+  if (!tigerCharacter || !tigerCharacter.clips || !tigerCharacter.mixer) {
+    return;
+  }
   const clip = tigerCharacter.clips[actionName];
   if (!clip) {
     console.warn(

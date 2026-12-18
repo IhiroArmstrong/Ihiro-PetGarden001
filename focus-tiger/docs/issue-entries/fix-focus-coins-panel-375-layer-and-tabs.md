@@ -21,3 +21,10 @@ updated: 2026-12-18
 
 - 人工验收：真机/桌面端打开 `/?product=1` 的 Yin's Collections 面板，核对 375 下不再被底部 Breath practice 按钮盖住且四个页签完整可点，768/1280 下四个页签完整无裁切且不遮挡顶栏。
 - 模拟测试不等于账本人工验收，未标已验。
+
+## 合并 origin/develop（a766d4ca5）冲突处理
+
+- `FocusCoinsPanelUI.js` 页签样式冲突：保留 develop（#2279 / 214c3673e）的 2 列网格（`display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))`，页签 `width: 100%`、`white-space: normal`），放弃本支的 `flex-wrap: wrap`；两者目标相同（四个页签完整可见、无横向滚动），网格为已合入的更新方案。
+- 保留本支有效增量：`@media (max-width: 767px)` 下 `#yin-coin-panel-backdrop` 提至 `Z.JOURNEY_LOG_DIM`、`.yin-coin-panel` 提至 `Z.NARROW_REMINDER` 并限制 `max-height`（develop 尚未覆盖）。
+- 本支单测页签断言同步改为校验 2 列网格，与 `td03ClusterDCollectionsBackupPrivacySanctuary.test.js` 一致。
+- 未标已验；合入后仍需浏览器复测 375 窄屏层级。

@@ -56,9 +56,18 @@ function lastEndCheckInLabel(storage) {
 }
 
 export function buildYinAdaptationNotebookLines(opts = {}) {
-  const storage = opts.storage ?? null;
-  const now = Number(opts.now) || Date.now();
-  const todayKey = opts.todayKey || getLocalDateKey(new Date(now));
+  const safeOpts = opts && typeof opts === 'object' ? opts : {};
+  const storage = safeOpts.storage ?? null;
+  const rawNow = safeOpts.now;
+  const parsedNow =
+    rawNow !== null && rawNow !== '' && typeof rawNow !== 'boolean'
+      ? Number(rawNow)
+      : Number.NaN;
+  const now = Number.isFinite(parsedNow) && parsedNow > 0 ? parsedNow : Date.now();
+  const todayKey =
+    typeof safeOpts.todayKey === 'string' && safeOpts.todayKey
+      ? safeOpts.todayKey
+      : getLocalDateKey(new Date(now));
   const state = readYinAdaptationState();
   const lines = [];
   const pref = resolvePrefStateReadModel(storage);

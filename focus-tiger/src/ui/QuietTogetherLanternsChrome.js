@@ -44,7 +44,7 @@ export class QuietTogetherLanternsChrome {
     this.handlers = handlers;
     this._storage =
       handlers.storage ??
-      (typeof globalThis !== 'undefined' ? globalThis.localStorage : null);
+      readDefaultLocalStorageOrNull();
     this._focusing = false;
     this._contributing = false;
     this._visibleAllowed = true;
@@ -237,5 +237,20 @@ export class QuietTogetherLanternsChrome {
       }
     `;
     document.head.appendChild(style);
+  }
+}
+
+/**
+ * Default storage that degrades to null when the browser blocks site data
+ * (reading `localStorage` itself throws SecurityError there).
+ * @returns {Storage | null}
+ */
+function readDefaultLocalStorageOrNull() {
+  try {
+    return typeof globalThis !== 'undefined'
+      ? globalThis.localStorage ?? null
+      : null;
+  } catch {
+    return null;
   }
 }

@@ -66,6 +66,13 @@ describe('entitlementRegistry', () => {
     assert.equal(FEATURE_CATALOG['content.daily-wisdom'].type, 'ongoing');
     assert.equal(FEATURE_CATALOG['theme.seasonal.access'].requiredTier, 'subscription');
     assert.equal(FEATURE_CATALOG['theme.seasonal.access'].type, 'ongoing');
+    assert.equal(FEATURE_CATALOG['ritual.custom.access'].requiredTier, 'subscription');
+    assert.equal(FEATURE_CATALOG['ritual.custom.access'].type, 'ongoing');
+    assert.equal(
+      'content.advanced.daily-unlock' in FEATURE_CATALOG,
+      false,
+      'retired daily-unlock placeholder must not remain in catalog'
+    );
     assert.equal(
       'emotion.premium.trigger' in FEATURE_CATALOG,
       false,

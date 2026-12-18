@@ -81,17 +81,57 @@ export function buildMindfulnessScrollDraft(storage, aggregate, translate) {
 /**
  * @param {Storage | null | undefined} storage
  */
+/**
+ * Save rows whose persist failed (quota / private mode / silent no-op),
+ * keyed by storage object. Reads merge them with storage until storage holds them.
+ * @type {WeakMap<object, Array<{ id: string }>>}
+ */
+const unsavedMindfulnessScrollSaves = new WeakMap();
+
+/** @param {unknown} storage */
+function isKeyableMindfulnessScrollStorage(storage) {
+  return Boolean(storage) && (typeof storage === 'object' || typeof storage === 'function');
+}
+
+/**
+ * @param {Storage} storage
+ * @returns {Array<{ id: string }>}
+ */
+function readStoredMindfulnessScrollHistory(storage) {
+  const raw = storage.getItem(MINDFULNESS_SCROLL_STORAGE_KEY);
+  if (!raw) return [];
+  const parsed = JSON.parse(raw);
+  const rows = Array.isArray(parsed?.saves) ? parsed.saves : [];
+  return rows.filter((row) => row && typeof row.id === 'string');
+}
+
+/**
+ * @param {Array<{ id: string }>} stored
+ * @param {Array<{ id: string }>} unsaved
+ */
+function mergeMindfulnessScrollSaves(stored, unsaved) {
+  const ids = new Set(stored.map((row) => row.id));
+  const merged = [...stored, ...unsaved.filter((row) => !ids.has(row.id))];
+  return merged.slice(-MINDFULNESS_SCROLL_HISTORY_MAX);
+}
+
 export function readMindfulnessScrollHistory(storage) {
   if (!storage) return [];
+  const keyable = isKeyableMindfulnessScrollStorage(storage);
+  const unsaved = keyable ? unsavedMindfulnessScrollSaves.get(storage) : undefined;
+  let stored;
   try {
-    const raw = storage.getItem(MINDFULNESS_SCROLL_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    const rows = Array.isArray(parsed?.saves) ? parsed.saves : [];
-    return rows.filter((row) => row && typeof row.id === 'string');
+    stored = readStoredMindfulnessScrollHistory(storage);
   } catch {
-    return [];
+    return unsaved ? [...unsaved] : [];
   }
+  if (!unsaved) return stored;
+  const ids = new Set(stored.map((row) => row.id));
+  if (unsaved.every((row) => ids.has(row.id))) {
+    unsavedMindfulnessScrollSaves.delete(storage);
+    return stored;
+  }
+  return mergeMindfulnessScrollSaves(stored, unsaved);
 }
 
 /**
@@ -103,10 +143,28 @@ export function appendMindfulnessScrollSave(storage, row) {
   const prev = readMindfulnessScrollHistory(storage);
   if (prev.some((item) => item.id === row.id)) return false;
   const saves = [...prev, row].slice(-MINDFULNESS_SCROLL_HISTORY_MAX);
-  storage.setItem(
-    MINDFULNESS_SCROLL_STORAGE_KEY,
-    JSON.stringify({ saves })
-  );
+  const keyable = isKeyableMindfulnessScrollStorage(storage);
+  let persisted = false;
+  try {
+    storage.setItem(
+      MINDFULNESS_SCROLL_STORAGE_KEY,
+      JSON.stringify({ saves })
+    );
+    try {
+      const ids = new Set(
+        readStoredMindfulnessScrollHistory(storage).map((item) => item.id)
+      );
+      persisted = saves.every((item) => ids.has(item.id));
+    } catch {
+      persisted = false;
+    }
+  } catch {
+    // quota / private mode — keep in memory for this session
+  }
+  if (keyable) {
+    if (persisted) unsavedMindfulnessScrollSaves.delete(storage);
+    else unsavedMindfulnessScrollSaves.set(storage, [...saves]);
+  }
   return true;
 }
 

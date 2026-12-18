@@ -20,7 +20,7 @@ export const MEMBERSHIP_DEVICE_CREDENTIAL_KEY =
  * @returns {MembershipDeviceCredential | null}
  */
 export function normalizeMembershipDeviceCredential(raw) {
-  if (!raw || typeof raw !== 'object') return null;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const o = /** @type {Record<string, unknown>} */ (raw);
   const email =
     typeof o.email === 'string' && o.email.trim() ? o.email.trim().toLowerCase() : '';
@@ -37,7 +37,7 @@ export function normalizeMembershipDeviceCredential(raw) {
  * @returns {MembershipDeviceCredential | null}
  */
 export function readMembershipDeviceCredential(storage) {
-  if (!storage) return null;
+  if (!storage || typeof storage.getItem !== 'function') return null;
   try {
     const raw = storage.getItem(MEMBERSHIP_DEVICE_CREDENTIAL_KEY);
     if (!raw) return null;
@@ -52,13 +52,23 @@ export function readMembershipDeviceCredential(storage) {
  * @param {{ email?: unknown, deviceToken?: unknown } | null | undefined} cred
  */
 export function writeMembershipDeviceCredential(storage, cred) {
-  if (!storage) return;
+  if (!storage || typeof storage.setItem !== 'function') return false;
   const n = normalizeMembershipDeviceCredential(cred);
-  if (!n) return;
+  if (!n) return false;
   try {
     storage.setItem(MEMBERSHIP_DEVICE_CREDENTIAL_KEY, JSON.stringify(n));
+    if (typeof storage.getItem === 'function') {
+      const readBack = storage.getItem(MEMBERSHIP_DEVICE_CREDENTIAL_KEY);
+      if (!readBack) return false;
+      const parsed = normalizeMembershipDeviceCredential(JSON.parse(readBack));
+      if (!parsed || parsed.email !== n.email || parsed.deviceToken !== n.deviceToken) {
+        return false;
+      }
+    }
+    return true;
   } catch {
     // ignore quota / private mode
+    return false;
   }
 }
 
@@ -69,22 +79,21 @@ export function writeMembershipDeviceCredential(storage, cred) {
  * @returns {boolean} true if stored
  */
 export function persistMembershipDeviceCredentialFromBody(storage, body) {
-  if (!body || typeof body !== 'object') return false;
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return false;
   const o = /** @type {Record<string, unknown>} */ (body);
   const n = normalizeMembershipDeviceCredential({
     email: o.email,
     deviceToken: o.deviceToken
   });
   if (!n) return false;
-  writeMembershipDeviceCredential(storage, n);
-  return true;
+  return writeMembershipDeviceCredential(storage, n);
 }
 
 /**
  * @param {Storage | null | undefined} storage
  */
 export function clearMembershipDeviceCredential(storage) {
-  if (!storage) return;
+  if (!storage || typeof storage.removeItem !== 'function') return;
   try {
     storage.removeItem(MEMBERSHIP_DEVICE_CREDENTIAL_KEY);
   } catch {

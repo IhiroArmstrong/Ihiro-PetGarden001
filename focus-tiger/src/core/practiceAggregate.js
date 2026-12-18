@@ -132,10 +132,13 @@ export function resolvePracticeAggregateFromStorage(storage, now = () => new Dat
  */
 export function practiceAggregateBadgeSummary(aggregate) {
   const lifetimeMinutes = Math.max(0, Number(aggregate?.lifetimeMinutes) || 0);
-  const scoreEligibleLifetimeMinutes = Math.max(
-    0,
-    Number(aggregate?.scoreEligibleLifetimeMinutes) || lifetimeMinutes
-  );
+  // A legitimate 0 (e.g. score-capped) must not fall back to uncapped lifetime minutes.
+  const rawScoreEligible = aggregate?.scoreEligibleLifetimeMinutes;
+  const scoreEligibleNumber = Number(rawScoreEligible);
+  const scoreEligibleLifetimeMinutes =
+    rawScoreEligible == null || rawScoreEligible === '' || !Number.isFinite(scoreEligibleNumber)
+      ? lifetimeMinutes
+      : Math.max(0, scoreEligibleNumber);
   return {
     practiceDayCount: Math.max(0, Number(aggregate?.practiceDayCount) || 0),
     lifetimeMinutes,

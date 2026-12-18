@@ -65,10 +65,12 @@ export function isGrowthMetricsFetchEnabled({
  * @returns {Promise<unknown>}
  */
 function withTimeout(promise, ms) {
+  const safeMs =
+    Number.isFinite(ms) && ms >= 0 ? ms : GROWTH_METRICS_FETCH_TIMEOUT_MS;
   let timer = 0;
   const timeout = new Promise((_, reject) => {
     timer = /** @type {any} */ (
-      setTimeout(() => reject(new Error('growth_metrics_timeout')), ms)
+      setTimeout(() => reject(new Error('growth_metrics_timeout')), safeMs)
     );
   });
   return Promise.race([promise, timeout]).finally(() => {
@@ -80,6 +82,7 @@ function withTimeout(promise, ms) {
 let pendingConfig = null;
 /** @type {ReturnType<typeof setTimeout> | 0} */
 let flushTimer = 0;
+let syncGeneration = 0;
 
 /**
  * @param {() => boolean} canApply
@@ -115,6 +118,7 @@ export function flushPendingGrowthMetricsApply(canApply = () => true) {
 }
 
 export function resetGrowthMetricsConfigSyncForTests() {
+  syncGeneration += 1;
   pendingConfig = null;
   if (flushTimer) {
     clearTimeout(flushTimer);
@@ -127,9 +131,11 @@ export function resetGrowthMetricsConfigSyncForTests() {
  * @param {number} waitMs
  */
 async function waitUntilCanApply(canApply, waitMs) {
+  const safeWaitMs = Number.isFinite(waitMs) ? Math.max(0, waitMs) : 0;
+  if (safeWaitMs <= 0) return;
   const started = Date.now();
   while (!canApply()) {
-    if (Date.now() - started >= waitMs) break;
+    if (Date.now() - started >= safeWaitMs) break;
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
 }
@@ -153,8 +159,10 @@ export async function prefetchGrowthMetricsConfig(opts = {}) {
     return { growthMetrics: false };
   }
 
+  const gen = ++syncGeneration;
   const canApply = opts.canApply ?? (() => true);
   await waitUntilCanApply(canApply, opts.waitApplyMs ?? GROWTH_METRICS_WAIT_APPLY_MS);
+  if (gen !== syncGeneration) return { growthMetrics: false };
 
   const postJson = opts.postJson ?? postCloudJson;
   const timeoutMs = opts.timeoutMs ?? GROWTH_METRICS_FETCH_TIMEOUT_MS;
@@ -168,6 +176,7 @@ export async function prefetchGrowthMetricsConfig(opts = {}) {
       }),
       timeoutMs
     );
+    if (gen !== syncGeneration) return { growthMetrics: false };
     const parsed = parseGrowthMetricsConfigOverlay(payload);
     if (parsed) {
       growthMetrics = true;

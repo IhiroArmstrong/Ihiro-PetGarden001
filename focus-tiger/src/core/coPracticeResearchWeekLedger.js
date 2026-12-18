@@ -41,13 +41,22 @@ function resolveStorage(storage) {
  * @returns {CoPracticeResearchWeekLedger}
  */
 export function normalizeCoPracticeResearchWeekLedger(raw) {
-  if (!raw || typeof raw !== 'object') return { weeks: {} };
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { weeks: {} };
   const weeksRaw = /** @type {Record<string, unknown>} */ (raw).weeks;
-  if (!weeksRaw || typeof weeksRaw !== 'object') return { weeks: {} };
+  if (!weeksRaw || typeof weeksRaw !== 'object' || Array.isArray(weeksRaw)) {
+    return { weeks: {} };
+  }
   /** @type {Record<string, CoPracticeResearchWeekBucket>} */
-  const weeks = {};
+  const weeks = Object.create(null);
   for (const [weekKey, bucket] of Object.entries(weeksRaw)) {
-    if (!bucket || typeof bucket !== 'object') continue;
+    if (
+      weekKey === '__proto__' ||
+      weekKey === 'constructor' ||
+      weekKey === 'prototype'
+    ) {
+      continue;
+    }
+    if (!bucket || typeof bucket !== 'object' || Array.isArray(bucket)) continue;
     const b = /** @type {Record<string, unknown>} */ (bucket);
     /** @type {CoPracticeResearchWeekBucket} */
     const next = {};
@@ -100,14 +109,17 @@ export function readCoPracticeResearchWeekLedger(storage) {
  */
 export function writeCoPracticeResearchWeekLedger(storage, ledger) {
   const store = resolveStorage(storage);
-  if (!store) return;
+  if (!store) return false;
+  const payload = JSON.stringify(normalizeCoPracticeResearchWeekLedger(ledger));
   try {
-    store.setItem(
-      CO_PRACTICE_RESEARCH_WEEK_LEDGER_KEY,
-      JSON.stringify(normalizeCoPracticeResearchWeekLedger(ledger))
-    );
+    store.setItem(CO_PRACTICE_RESEARCH_WEEK_LEDGER_KEY, payload);
   } catch {
-    /* quota */
+    return false;
+  }
+  try {
+    return store.getItem(CO_PRACTICE_RESEARCH_WEEK_LEDGER_KEY) === payload;
+  } catch {
+    return false;
   }
 }
 

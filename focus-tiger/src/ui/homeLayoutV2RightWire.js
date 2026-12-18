@@ -21,8 +21,19 @@ export function isHomeLayoutV2RightRowVisible(proxy) {
       return isHomeLayoutV2ThoughtDropRightRowVisible();
     case 'guided-meditation':
       return isGuidedMeditationAvailable();
-    case 'contemplative-inquiry':
-      return isContemplativeInquiryMenuVisible();
+    case 'contemplative-inquiry': {
+      // isContemplativeInquiryMenuVisible() falls back to the global
+      // localStorage getter, which throws SecurityError when restricted.
+      let storage = null;
+      try {
+        storage = globalThis.localStorage ?? null;
+      } catch {
+        storage = null;
+      }
+      return isContemplativeInquiryMenuVisible(
+        storage ?? { getItem: () => null }
+      );
+    }
     case 'quiet-together':
       // 5173 #2123 follow-up: Sit with Yin opens Arrival (btn-focus), not Quiet Together.
       // Keep the row visible even when Quiet Together is disabled.

@@ -55,7 +55,38 @@ test('starter titles are read-only and list rows stack title then actions', () =
   assert.match(src, /custom-rituals-library-panel__list-title/);
   assert.match(src, /custom-rituals-library-panel__list-actions/);
   assert.match(src, /flex-direction: column/);
-  assert.match(src, /createElement\(isStarter \? 'div' : 'button'\)/);
+  assert.match(src, /createElement\(canEdit \? 'button' : 'div'\)/);
   assert.doesNotMatch(src, /if \(ritual\.origin === 'starter'\) return;/);
   assert.match(src, /custom-rituals-list-item-\$\{ritual\.id\}/);
+});
+
+test('unpaid library stays readable; writes and start go through entitlement gate', () => {
+  assert.match(src, /hasCustomRitualAccess/);
+  assert.match(src, /_blockIfLocked/);
+  assert.match(src, /custom-rituals-unlock-membership/);
+  assert.match(src, /CUSTOM_RITUALS_LOCKED_HINT/);
+  assert.match(src, /CUSTOM_RITUALS_UNLOCK_CTA/);
+  assert.match(src, /custom-rituals-list-delete-\$\{ritual\.id\}/);
+  assert.match(src, /onMembership/);
+});
+
+test('locked actions scroll membership hint into view without moving business rules', () => {
+  assert.match(src, /_revealLockedMembershipFeedback/);
+  assert.match(src, /this\.bodyEl\.scrollTop = 0/);
+  assert.match(src, /this\.unlockBtn\.focus/);
+  assert.match(src, /_blockIfLocked\(\)[\s\S]*_revealLockedMembershipFeedback/);
+});
+
+test('panel keeps header/footer fixed and scrolls practice list in body', () => {
+  assert.match(src, /custom-rituals-library-panel__header/);
+  assert.match(src, /custom-rituals-library-panel__body/);
+  assert.match(src, /custom-rituals-library-panel__footer/);
+  assert.match(src, /custom-rituals-library-body/);
+  assert.match(src, /custom-rituals-library-footer/);
+  assert.match(src, /overflow: hidden;/);
+  assert.match(src, /custom-rituals-library-panel__body[\s\S]*overflow-y: auto/);
+  assert.match(
+    src,
+    /this\.footerEl\.append\(this\.closeBtn\)[\s\S]*this\.root\.append\(this\.headerEl, this\.bodyEl, this\.footerEl\)/
+  );
 });

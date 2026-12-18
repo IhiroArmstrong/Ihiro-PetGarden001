@@ -42,6 +42,10 @@ import {
   createGlassCard
 } from './glassPanelStyles.js';
 import { Z } from './zIndexLayers.js';
+import {
+  ensureOverlayEscapeListener,
+  pushOverlayEscapeLayer
+} from '../core/overlayEscapeStack.js';
 
 const STYLE_ID = 'focus-circle-panel-ui-v1';
 const FADE_MS = 220;
@@ -56,6 +60,8 @@ export class FocusCirclePanelUI {
   constructor(mountRoot, handlers = {}) {
     this.handlers = handlers;
     this._open = false;
+    /** @type {(() => void) | null} */
+    this._popEscapeLayer = null;
 
     this.root = createGlassCard({
       id: 'focus-circle-panel',
@@ -228,6 +234,7 @@ export class FocusCirclePanelUI {
   }
 
   destroy() {
+    this._releaseEscapeLayer();
     this._unsubLocale?.();
     globalThis.removeEventListener?.(
       FOCUS_CIRCLE_WITNESS_CHANGE_EVENT,
@@ -251,12 +258,29 @@ export class FocusCirclePanelUI {
     this.root.getBoundingClientRect();
     this.root.style.opacity = '1';
     this.root.style.transform = 'translate(-50%, 0)';
+    this._pushEscapeLayer();
     this.handlers.onOpen?.();
+  }
+
+  /** TD-03 SC-23 L1076: Esc closes the My circle card (topmost layer only). */
+  _pushEscapeLayer() {
+    this._popEscapeLayer?.();
+    ensureOverlayEscapeListener();
+    this._popEscapeLayer = pushOverlayEscapeLayer({
+      id: 'focus-circle-panel',
+      dismiss: () => this.closePanel()
+    });
+  }
+
+  _releaseEscapeLayer() {
+    this._popEscapeLayer?.();
+    this._popEscapeLayer = null;
   }
 
   closePanel() {
     if (!this._open) return;
     this._open = false;
+    this._releaseEscapeLayer();
     this.controls.setStatusPollingActive(false);
     this.root.style.opacity = '0';
     this.root.style.transform = 'translate(-50%, 8px)';

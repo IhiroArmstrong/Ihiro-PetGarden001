@@ -144,13 +144,46 @@ export function journeyLogLineKind(entry) {
  * @param {Storage | null | undefined} storage
  * @returns {JourneyLogState}
  */
+/**
+ * Entries whose last persist failed (quota / private mode / silent no-op), keyed by
+ * storage object. Reads serve this copy until storage holds the same entries again,
+ * so a failed append is not dropped by the next read-modify-write.
+ * @type {WeakMap<object, JourneyLogEntry[]>}
+ */
+const unsavedJourneyLogEntries = new WeakMap();
+
+function isKeyableJourneyLogStorage(storage) {
+  return Boolean(storage) && (typeof storage === 'object' || typeof storage === 'function');
+}
+
+function cloneJourneyLogEntries(entries) {
+  return entries.map((row) => ({ ...row }));
+}
+
+function sameJourneyLogEntries(a, b) {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
 export function readJourneyLog(storage) {
   if (!storage) return normalizeJourneyLogState(null);
+  const pending = isKeyableJourneyLogStorage(storage)
+    ? unsavedJourneyLogEntries.get(storage)
+    : undefined;
   try {
     const raw = storage.getItem(JOURNEY_LOG_STORAGE_KEY);
-    if (!raw) return normalizeJourneyLogState(null);
-    return normalizeJourneyLogState(JSON.parse(raw));
+    const stored = raw
+      ? normalizeJourneyLogState(JSON.parse(raw))
+      : normalizeJourneyLogState(null);
+    if (pending) {
+      if (sameJourneyLogEntries(stored.entries, pending)) {
+        unsavedJourneyLogEntries.delete(storage);
+        return stored;
+      }
+      return { entries: cloneJourneyLogEntries(pending) };
+    }
+    return stored;
   } catch {
+    if (pending) return { entries: cloneJourneyLogEntries(pending) };
     return normalizeJourneyLogState(null);
   }
 }
@@ -180,12 +213,27 @@ export function writeJourneyLog(storage, state) {
     }
     if (Array.isArray(state.memories)) extras.memories = state.memories;
     if (Array.isArray(state.sourcesSeen)) extras.sourcesSeen = state.sourcesSeen;
-    storage.setItem(
-      JOURNEY_LOG_STORAGE_KEY,
-      JSON.stringify({ entries: normalized.entries, ...extras })
-    );
+    const payload = JSON.stringify({ entries: normalized.entries, ...extras });
+    storage.setItem(JOURNEY_LOG_STORAGE_KEY, payload);
+    if (isKeyableJourneyLogStorage(storage)) {
+      // Detect silent no-op writes: only clear the unsaved copy once storage agrees.
+      let persisted = false;
+      try {
+        persisted = storage.getItem(JOURNEY_LOG_STORAGE_KEY) === payload;
+      } catch {
+        persisted = false;
+      }
+      if (persisted) unsavedJourneyLogEntries.delete(storage);
+      else unsavedJourneyLogEntries.set(storage, cloneJourneyLogEntries(normalized.entries));
+    }
   } catch {
-    // ignore quota / private mode
+    // quota / private mode: keep the just-written entries in memory
+    if (isKeyableJourneyLogStorage(storage)) {
+      unsavedJourneyLogEntries.set(
+        storage,
+        cloneJourneyLogEntries(normalizeJourneyLogState(state).entries)
+      );
+    }
   }
 }
 

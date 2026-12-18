@@ -77,7 +77,7 @@ export class FiveMomentsCompassUI {
     this.handlers = handlers;
     this._storage =
       handlers.storage ??
-      (typeof localStorage !== 'undefined' ? localStorage : null);
+      safeDefaultLocalStorage();
     this._open = false;
     /** @type {boolean} */
     this._firstRun = false;
@@ -749,5 +749,18 @@ export class FiveMomentsCompassUI {
       }
     `;
     document.head.appendChild(style);
+  }
+}
+
+/**
+ * Default Web Storage accessor. Reading localStorage itself throws
+ * SecurityError when the browser blocks site data, so fall back to null.
+ * @returns {Storage | null}
+ */
+function safeDefaultLocalStorage() {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage : null;
+  } catch {
+    return null;
   }
 }

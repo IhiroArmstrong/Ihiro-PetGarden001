@@ -1,0 +1,11 @@
+{
+  "en": {
+    "RETURN_AFTER_GAP_WELCOME": "Welcome back. Nothing here kept score while you were away."
+  },
+  "zh": {
+    "RETURN_AFTER_GAP_WELCOME": "回来就好。你不在的日子里，这里没有替你记过分。"
+  },
+  "ja": {
+    "RETURN_AFTER_GAP_WELCOME": "おかえり。いなかったあいだも、ここでは点数をつけていません。"
+  }
+}

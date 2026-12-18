@@ -17,6 +17,7 @@ import {
   updateCustomRitual
 } from '../core/customRitual/customRitualStore.js';
 import { CUSTOM_RITUAL_REJECT } from '../core/customRitual/customRitualSchema.js';
+import { hasCustomRitualAccess } from '../core/customRitual/customRitualAccess.js';
 import { ensureCustomRitualStarters } from '../core/customRitual/customRitualStarters.js';
 import {
   buildUserCopyFromRitual,
@@ -99,6 +100,13 @@ export class CustomRitualsLibraryPanelUI {
     this.errorEl.hidden = true;
     this.errorEl.dataset.testid = 'custom-rituals-library-error';
 
+    this.unlockBtn = document.createElement('button');
+    this.unlockBtn.type = 'button';
+    this.unlockBtn.className = 'custom-rituals-library-panel__primary-btn';
+    this.unlockBtn.dataset.testid = 'custom-rituals-unlock-membership';
+    this.unlockBtn.hidden = true;
+    this.unlockBtn.addEventListener('click', () => this._openMembership());
+
     this.listView = document.createElement('div');
     this.listView.className = 'custom-rituals-library-panel__list-view';
     this.listView.dataset.testid = 'custom-rituals-library-list-view';
@@ -115,7 +123,10 @@ export class CustomRitualsLibraryPanelUI {
     this.newBtn.type = 'button';
     this.newBtn.className = 'custom-rituals-library-panel__primary-btn';
     this.newBtn.dataset.testid = 'custom-rituals-library-new';
-    this.newBtn.addEventListener('click', () => this._openNewEditor());
+    this.newBtn.addEventListener('click', () => {
+      if (this._blockIfLocked()) return;
+      this._openNewEditor();
+    });
 
     this.editorView = document.createElement('div');
     this.editorView.className = 'custom-rituals-library-panel__editor-view';
@@ -224,13 +235,22 @@ export class CustomRitualsLibraryPanelUI {
 
     this.listView.append(this.listEl, this.emptyEl, this.newBtn);
 
-    this.root.append(
-      this.titleEl,
-      this.errorEl,
-      this.listView,
-      this.editorView,
-      this.closeBtn
-    );
+    this.headerEl = document.createElement('div');
+    this.headerEl.className = 'custom-rituals-library-panel__header';
+    this.headerEl.dataset.testid = 'custom-rituals-library-header';
+    this.headerEl.append(this.titleEl, this.errorEl, this.unlockBtn);
+
+    this.bodyEl = document.createElement('div');
+    this.bodyEl.className = 'custom-rituals-library-panel__body';
+    this.bodyEl.dataset.testid = 'custom-rituals-library-body';
+    this.bodyEl.append(this.listView, this.editorView);
+
+    this.footerEl = document.createElement('div');
+    this.footerEl.className = 'custom-rituals-library-panel__footer';
+    this.footerEl.dataset.testid = 'custom-rituals-library-footer';
+    this.footerEl.append(this.closeBtn);
+
+    this.root.append(this.headerEl, this.bodyEl, this.footerEl);
     mountRoot.appendChild(this.root);
 
     this._injectStyles();
@@ -274,9 +294,48 @@ export class CustomRitualsLibraryPanelUI {
     this.handlers.onClose?.();
   }
 
+  _hasAccess() {
+    return hasCustomRitualAccess({ storage: this._storage });
+  }
+
+  _openMembership() {
+    this.handlers.onMembership?.();
+  }
+
+  /**
+   * Unpaid / expired: show unlock copy and Membership CTA. Never silent.
+   * @returns {boolean} true when the write/play action must stop
+   */
+  _blockIfLocked() {
+    if (this._hasAccess()) {
+      this.unlockBtn.hidden = true;
+      return false;
+    }
+    this.errorEl.hidden = false;
+    this.errorEl.textContent = t('CUSTOM_RITUALS_LOCKED_HINT');
+    this.unlockBtn.hidden = false;
+    this.unlockBtn.textContent = t('CUSTOM_RITUALS_UNLOCK_CTA');
+    this._revealLockedMembershipFeedback();
+    return true;
+  }
+
+  /** Scroll list/editor back and surface membership hint after a locked action. */
+  _revealLockedMembershipFeedback() {
+    if (this.bodyEl) this.bodyEl.scrollTop = 0;
+    this.root.scrollTop = 0;
+    this.errorEl.scrollIntoView({ block: 'nearest' });
+    this.unlockBtn.scrollIntoView({ block: 'nearest' });
+    try {
+      this.unlockBtn.focus({ preventScroll: true });
+    } catch {
+      this.unlockBtn.focus();
+    }
+  }
+
   _clearError() {
     this.errorEl.hidden = true;
     this.errorEl.textContent = '';
+    if (this._hasAccess()) this.unlockBtn.hidden = true;
   }
 
   _showError(reason) {
@@ -307,6 +366,7 @@ export class CustomRitualsLibraryPanelUI {
   }
 
   _openNewEditor() {
+    if (this._blockIfLocked()) return;
     this._view = 'editor';
     this._editingId = null;
     this._draftSteps = [];
@@ -325,6 +385,7 @@ export class CustomRitualsLibraryPanelUI {
    * @param {string} id
    */
   _openEditEditor(id) {
+    if (this._blockIfLocked()) return;
     const library = readCustomRitualLibrary(this._storage);
     const ritual = library.rituals.find((r) => r.id === id);
     if (!ritual) return;
@@ -351,16 +412,17 @@ export class CustomRitualsLibraryPanelUI {
       li.className = 'custom-rituals-library-panel__list-item';
 
       const isStarter = ritual.origin === 'starter';
+      const canEdit = !isStarter && this._hasAccess();
       const originLabel = isStarter
         ? t('CUSTOM_RITUALS_ORIGIN_STARTER')
         : t('CUSTOM_RITUALS_ORIGIN_USER');
-      const titleEl = document.createElement(isStarter ? 'div' : 'button');
-      titleEl.className = isStarter
-        ? 'custom-rituals-library-panel__list-title'
-        : 'custom-rituals-library-panel__list-btn';
+      const titleEl = document.createElement(canEdit ? 'button' : 'div');
+      titleEl.className = canEdit
+        ? 'custom-rituals-library-panel__list-btn'
+        : 'custom-rituals-library-panel__list-title';
       titleEl.dataset.testid = `custom-rituals-list-item-${ritual.id}`;
       titleEl.textContent = `${ritual.title} · ${originLabel}`;
-      if (!isStarter) {
+      if (canEdit) {
         titleEl.type = 'button';
         titleEl.addEventListener('click', () => {
           this._openEditEditor(ritual.id);
@@ -380,6 +442,22 @@ export class CustomRitualsLibraryPanelUI {
         copyBtn.textContent = t('CUSTOM_RITUALS_COPY_AS_MINE');
         copyBtn.addEventListener('click', () => this._copyStarter(ritual));
         actions.append(copyBtn);
+      } else if (!this._hasAccess()) {
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'custom-rituals-library-panel__danger-btn';
+        delBtn.dataset.testid = `custom-rituals-list-delete-${ritual.id}`;
+        delBtn.textContent = t('CUSTOM_RITUALS_DELETE');
+        delBtn.addEventListener('click', () => {
+          this._clearError();
+          const result = deleteCustomRitual(ritual.id, this._storage);
+          if (!result.ok) {
+            this._showError(result.reason);
+            return;
+          }
+          this._renderList();
+        });
+        actions.append(delBtn);
       }
 
       this.listEl.append(li);
@@ -397,12 +475,21 @@ export class CustomRitualsLibraryPanelUI {
       this.errorEl.textContent = t('CUSTOM_RITUALS_COMPAT_HINT');
       this.errorEl.hidden = false;
     }
+    if (!this._hasAccess()) {
+      this.errorEl.hidden = false;
+      if (!dropped) this.errorEl.textContent = t('CUSTOM_RITUALS_LOCKED_HINT');
+      this.unlockBtn.hidden = false;
+      this.unlockBtn.textContent = t('CUSTOM_RITUALS_UNLOCK_CTA');
+    } else {
+      this.unlockBtn.hidden = true;
+    }
   }
 
   /**
    * @param {import('../core/customRitual/customRitualSchema.js').CustomRitual} starter
    */
   _copyStarter(starter) {
+    if (this._blockIfLocked()) return;
     this._clearError();
     const locale = customRitualLocaleFromUiLocale(getLocale());
     const copyTitle = `${starter.title}${t('CUSTOM_RITUALS_COPY_TITLE_SUFFIX')}`;
@@ -416,6 +503,7 @@ export class CustomRitualsLibraryPanelUI {
   }
 
   _saveEditor() {
+    if (this._blockIfLocked()) return;
     this._clearError();
     const title = this.titleField.value.trim();
     const ambientRaw = this.ambientSelect.value;
@@ -670,6 +758,7 @@ export class CustomRitualsLibraryPanelUI {
   _refreshTexts() {
     this.emptyEl.textContent = t('CUSTOM_RITUALS_PANEL_EMPTY');
     this.newBtn.textContent = t('CUSTOM_RITUALS_NEW');
+    this.unlockBtn.textContent = t('CUSTOM_RITUALS_UNLOCK_CTA');
     this.closeBtn.textContent = t('CUSTOM_RITUALS_CLOSE');
     this.backBtn.textContent = t('CUSTOM_RITUALS_BACK');
     this.saveBtn.textContent = t('CUSTOM_RITUALS_SAVE');
@@ -709,8 +798,8 @@ export class CustomRitualsLibraryPanelUI {
         transform: translate(-50%, -50%);
         width: min(420px, calc(100vw - 40px));
         max-height: min(88vh, 640px);
-        overflow: auto;
-        padding: 20px 18px 16px;
+        overflow: hidden;
+        padding: 20px 18px 14px;
         border-radius: ${GLASS_RADIUS};
         border: ${GLASS_BORDER};
         background: ${GLASS_FILL};
@@ -727,6 +816,22 @@ export class CustomRitualsLibraryPanelUI {
       .custom-rituals-library-panel.is-visible {
         opacity: 1;
         pointer-events: auto;
+      }
+      .custom-rituals-library-panel__header,
+      .custom-rituals-library-panel__footer {
+        flex-shrink: 0;
+      }
+      .custom-rituals-library-panel__body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .custom-rituals-library-panel__footer {
+        padding-top: 6px;
       }
       .custom-rituals-library-panel__title {
         margin: 0;

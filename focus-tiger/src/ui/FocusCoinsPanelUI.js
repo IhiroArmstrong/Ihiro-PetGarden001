@@ -1447,16 +1447,16 @@ export class FocusCoinsPanelUI {
           backdrop-filter ${FADE_MS}ms ease, -webkit-backdrop-filter ${FADE_MS}ms ease;
       }
       .yin-coin-panel__tabs {
-        display: flex;
-        flex-wrap: wrap;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 6px;
         margin: 0 0 10px;
         overflow-x: visible;
       }
       .yin-coin-panel__tab {
-        flex: 1 1 auto;
         min-width: 0;
-        text-align: center;
+        width: 100%;
+        box-sizing: border-box;
         appearance: none;
         cursor: pointer;
         font: inherit;
@@ -1465,6 +1465,9 @@ export class FocusCoinsPanelUI {
         letter-spacing: 0.02em;
         line-height: 1.25;
         padding: 7px 8px;
+        text-align: center;
+        white-space: normal;
+        overflow-wrap: break-word;
         border-radius: 12px;
         border: 1px solid rgba(139, 115, 85, 0.18);
         background: rgba(255, 255, 255, 0.42);

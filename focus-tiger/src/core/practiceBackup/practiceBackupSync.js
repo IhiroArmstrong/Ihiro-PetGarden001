@@ -62,6 +62,15 @@ let debounceTimer = null;
 let restoreRetryTimer = null;
 let lastFlushAttemptMs = 0;
 let inFlight = false;
+let optInEpoch = 0;
+
+function defaultLocalStorage() {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Busy = Focusing / Celebrate / Arrival / Honesty overlay / Reflection.
@@ -85,6 +94,7 @@ export function setPracticeBackupBusyProbe(fn) {
 }
 
 export function resetPracticeBackupSyncForTests() {
+  optInEpoch += 1;
   if (debounceTimer) clearTimeout(debounceTimer);
   debounceTimer = null;
   if (restoreRetryTimer) clearTimeout(restoreRetryTimer);
@@ -222,7 +232,7 @@ export function schedulePracticeBackupUpload(opts = {}) {
   }
   const storage =
     opts.storage ??
-    (typeof localStorage !== 'undefined' ? localStorage : null);
+    defaultLocalStorage();
   const debounceMs = opts.debounceMs ?? PRACTICE_BACKUP_DEBOUNCE_MS;
   if (debounceTimer) clearTimeout(debounceTimer);
   debounceTimer = setTimeout(() => {
@@ -258,7 +268,7 @@ export async function flushPracticeBackupUpload(opts = {}) {
   }
   const storage =
     opts.storage ??
-    (typeof localStorage !== 'undefined' ? localStorage : null);
+    defaultLocalStorage();
   const postJson = opts.postJson ?? postCloudJson;
   const minGapMs = opts.minGapMs ?? PRACTICE_BACKUP_MIN_UPLOAD_GAP_MS;
   const state = readPracticeBackupOptIn(storage);
@@ -292,19 +302,21 @@ export async function flushPracticeBackupUpload(opts = {}) {
 
   inFlight = true;
   lastFlushAttemptMs = now;
-  const snapshot = serializePracticeBackupCloudSnapshot(storage);
-  const fingerprint = practiceBackupStoresFingerprint(snapshot);
-  if (fingerprint && state.lastUploadFingerprint === fingerprint) {
-    writePracticeBackupOptIn(storage, {
-      ...state,
-      lastUploadAt: new Date().toISOString(),
-      lastUploadError: null,
-      lastUploadFingerprint: fingerprint
-    });
-    inFlight = false;
-    return { ok: true, skipped: true, reason: 'unchanged' };
-  }
+  const epoch = optInEpoch;
   try {
+    const snapshot = serializePracticeBackupCloudSnapshot(storage);
+    const fingerprint = practiceBackupStoresFingerprint(snapshot);
+    if (fingerprint && state.lastUploadFingerprint === fingerprint) {
+      if (epoch === optInEpoch && canPracticeBackupUpload(readPracticeBackupOptIn(storage))) {
+        writePracticeBackupOptIn(storage, {
+          ...state,
+          lastUploadAt: new Date().toISOString(),
+          lastUploadError: null,
+          lastUploadFingerprint: fingerprint
+        });
+      }
+      return { ok: true, skipped: true, reason: 'unchanged' };
+    }
     await postJson('/api/practice-backup/put', {
       body: JSON.stringify({
         email: state.email,
@@ -312,19 +324,25 @@ export async function flushPracticeBackupUpload(opts = {}) {
         snapshot
       })
     });
-    writePracticeBackupOptIn(storage, {
-      ...state,
-      lastUploadAt: new Date().toISOString(),
-      lastUploadError: null,
-      lastUploadFingerprint: fingerprint
-    });
+    const current = readPracticeBackupOptIn(storage);
+    if (epoch === optInEpoch && canPracticeBackupUpload(current)) {
+      writePracticeBackupOptIn(storage, {
+        ...current,
+        lastUploadAt: new Date().toISOString(),
+        lastUploadError: null,
+        lastUploadFingerprint: fingerprint
+      });
+    }
     return { ok: true };
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'upload_failed';
-    writePracticeBackupOptIn(storage, {
-      ...state,
-      lastUploadError: msg
-    });
+    const current = readPracticeBackupOptIn(storage);
+    if (epoch === optInEpoch && canPracticeBackupUpload(current)) {
+      writePracticeBackupOptIn(storage, {
+        ...current,
+        lastUploadError: msg
+      });
+    }
     return { ok: false, reason: msg };
   } finally {
     inFlight = false;
@@ -343,7 +361,7 @@ export async function maybeRestorePracticeBackupOnBoot(opts = {}) {
   }
   const storage =
     opts.storage ??
-    (typeof localStorage !== 'undefined' ? localStorage : null);
+    defaultLocalStorage();
   const postJson = opts.postJson ?? postCloudJson;
   const state = readPracticeBackupOptIn(storage);
   if (!canPracticeBackupUpload(state)) {
@@ -363,6 +381,7 @@ export async function maybeRestorePracticeBackupOnBoot(opts = {}) {
     }
     return { ok: false, reason: 'busy', skipped: true };
   }
+  const epoch = optInEpoch;
   try {
     const body = await postJson('/api/practice-backup/get', {
       body: JSON.stringify({
@@ -370,6 +389,9 @@ export async function maybeRestorePracticeBackupOnBoot(opts = {}) {
         deviceToken: state.deviceToken
       })
     });
+    if (epoch !== optInEpoch || !canPracticeBackupUpload(readPracticeBackupOptIn(storage))) {
+      return { ok: false, reason: 'not_consented', skipped: true };
+    }
     const snapRaw = body && typeof body === 'object' ? body.snapshot : null;
     if (!snapRaw) {
       return { ok: false, reason: 'no_snapshot', skipped: true };
@@ -388,10 +410,13 @@ export async function maybeRestorePracticeBackupOnBoot(opts = {}) {
     await reconcileEntitlementAfterPracticeRestore(storage, {
       now: opts.now instanceof Date ? opts.now : undefined
     });
-    writePracticeBackupOptIn(storage, {
-      ...state,
-      lastRestoreAt: new Date().toISOString()
-    });
+    const current = readPracticeBackupOptIn(storage);
+    if (epoch === optInEpoch && canPracticeBackupUpload(current)) {
+      writePracticeBackupOptIn(storage, {
+        ...current,
+        lastRestoreAt: new Date().toISOString()
+      });
+    }
     return { ok: true };
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'restore_failed';
@@ -414,7 +439,7 @@ export async function pullAndMergePracticeBackup(opts = {}) {
   }
   const storage =
     opts.storage ??
-    (typeof localStorage !== 'undefined' ? localStorage : null);
+    defaultLocalStorage();
   const postJson = opts.postJson ?? postCloudJson;
   const state = readPracticeBackupOptIn(storage);
   if (!canPracticeBackupUpload(state)) {
@@ -476,7 +501,7 @@ export async function pullAndMergePracticeBackup(opts = {}) {
 export async function disablePracticeBackupAndDeleteCloud(opts) {
   const storage =
     opts.storage ??
-    (typeof localStorage !== 'undefined' ? localStorage : null);
+    defaultLocalStorage();
   const postJson = opts.postJson ?? postCloudJson;
   const state = readPracticeBackupOptIn(storage);
   if (!state.email) {
@@ -497,6 +522,15 @@ export async function disablePracticeBackupAndDeleteCloud(opts) {
     }
     const msg = err instanceof Error ? err.message : 'delete_failed';
     return { ok: false, reason: msg };
+  }
+  optInEpoch += 1;
+  if (debounceTimer) {
+    clearTimeout(debounceTimer);
+    debounceTimer = null;
+  }
+  if (restoreRetryTimer) {
+    clearTimeout(restoreRetryTimer);
+    restoreRetryTimer = null;
   }
   clearPracticeBackupOptIn(storage);
   return { ok: true };

@@ -29,56 +29,72 @@ export function createInputRhythmSensorBridge({
 }) {
   const window = new InputRhythmWindow({ now });
   let child = null;
+  let helperGen = 0;
   let helperAlive = false;
   let authorized = false;
   let lastDenied = null;
   let lastHeartbeatAt = 0;
 
   function persistWindow() {
-    const totals = window.totals(now());
+    const ts = now();
+    const totals = window.totals(ts);
     const keys = totals.keys;
     saveInputRhythmFeatures(userDataDir, {
       switchCount5m: totals.switches,
       backspaceCount5m: totals.backs,
       keyCount5m: keys,
       backspaceRatio5m: keys > 0 ? totals.backs / keys : 0,
-      updatedAt: now()
+      updatedAt: ts
     });
   }
 
   function stopHelper() {
+    helperGen += 1;
     helperAlive = false;
     authorized = false;
-    if (child && !child.killed) {
-      child.kill();
-    }
+    const prev = child;
     child = null;
+    if (prev && !prev.killed) {
+      try {
+        prev.kill();
+      } catch {
+        /* process may already have exited */
+      }
+    }
   }
 
   function startHelper() {
     stopHelper();
     if (platform !== 'darwin') return false;
-    child = spawnHelper({
-      onSample: (sample) => {
-        helperAlive = true;
-        authorized = true;
-        lastDenied = null;
-        lastHeartbeatAt = now();
-        window.ingest(sample);
-        persistWindow();
-      },
-      onDenied: (error) => {
-        lastDenied = error;
-        authorized = false;
-        helperAlive = false;
-        // Keep user pref on (SB-21): denied monitoring ≠ user turning the switch off.
-        stopHelper();
-      },
-      onExit: () => {
-        helperAlive = false;
-        child = null;
-      }
-    });
+    const gen = helperGen;
+    try {
+      child = spawnHelper({
+        onSample: (sample) => {
+          if (gen !== helperGen) return;
+          helperAlive = true;
+          authorized = true;
+          lastDenied = null;
+          lastHeartbeatAt = now();
+          window.ingest(sample);
+          persistWindow();
+        },
+        onDenied: (error) => {
+          if (gen !== helperGen) return;
+          lastDenied = error;
+          authorized = false;
+          helperAlive = false;
+          // Keep user pref on (SB-21): denied monitoring ≠ user turning the switch off.
+          stopHelper();
+        },
+        onExit: () => {
+          if (gen !== helperGen) return;
+          helperAlive = false;
+          child = null;
+        }
+      });
+    } catch {
+      child = null;
+    }
     return Boolean(child);
   }
 

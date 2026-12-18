@@ -31,6 +31,15 @@ import {
 } from './overlayBackdrop.js';
 import { Z } from './zIndexLayers.js';
 
+/** Read page storage without throwing when storage access is blocked. */
+function readDefaultStorage(kind) {
+  try {
+    return globalThis[kind] ?? null;
+  } catch {
+    return null;
+  }
+}
+
 const STYLE_ID = 'cold-start-goal-card-styles-v1';
 const FADE_MS = OVERLAY_BACKDROP_FADE_MS;
 
@@ -61,10 +70,10 @@ export class ColdStartGoalCardUI {
     this.handlers = handlers;
     this._storage =
       handlers.storage ??
-      (typeof localStorage !== 'undefined' ? localStorage : null);
+      readDefaultStorage('localStorage');
     this._sessionStorage =
       handlers.sessionStorage ??
-      (typeof sessionStorage !== 'undefined' ? sessionStorage : null);
+      readDefaultStorage('sessionStorage');
     this._open = false;
     /** @type {boolean} Manual re-open from menu/home — skip seen; browse dismisses only. */
     this._manual = false;
@@ -137,13 +146,38 @@ export class ColdStartGoalCardUI {
   }
 
   /**
+   * Returns true if another visible modal/dialog is already open on screen so
+   * automatic delayed cold-start offers yield instead of covering it.
+   * @returns {boolean}
+   */
+  _hasOtherVisibleModalOpen() {
+    if (typeof document === 'undefined' || !document.querySelectorAll) {
+      return false;
+    }
+    const candidates = document.querySelectorAll(
+      '[role="dialog"]:not([hidden]), [aria-modal="true"]:not([hidden])'
+    );
+    for (const el of candidates) {
+      if (!el || el === this.root || this.root.contains(el)) continue;
+      if (el.hidden) continue;
+      if (el.getAttribute?.('aria-hidden') === 'true') continue;
+      return true;
+    }
+    return false;
+  }
+
+  /**
    * @param {{ manual?: boolean }} [options]
+   * @returns {boolean}
    */
   open(options = {}) {
+    if (!options.manual && !this._open && this._hasOtherVisibleModalOpen()) {
+      return false;
+    }
     this._manual = Boolean(options.manual);
     if (this._open) {
       this._refreshTexts();
-      return;
+      return true;
     }
     this._open = true;
     showOverlayBackdrop(this.backdrop);
@@ -154,6 +188,7 @@ export class ColdStartGoalCardUI {
     const firstBtn = this.optionsEl.querySelector('button');
     firstBtn?.focus({ preventScroll: true });
     this.handlers.onOpen?.();
+    return true;
   }
 
   close() {

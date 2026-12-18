@@ -16,6 +16,10 @@ import { attachGlassHoverTip } from './ft-glass-hover-tip.js';
 import { isHomeLayoutV2Enabled } from './homeLayoutV2Switch.js';
 import { suppressHomeLayoutV2IdleDockChrome } from './homeLayoutV2IdleDockSuppress.js';
 import { Z } from './zIndexLayers.js';
+import {
+  ensureOverlayEscapeListener,
+  pushOverlayEscapeLayer
+} from '../core/overlayEscapeStack.js';
 
 const STYLE_ID = 'language-preference-styles-v7';
 
@@ -131,12 +135,29 @@ export class LanguagePreferenceUI {
     this._expanded = true;
     this.root.hidden = false;
     this._render();
+    this._pushEscapeLayer();
     this.handlers.onOpen?.();
+  }
+
+  /** TD-03 SC-09 L515: Esc closes the Language panel (topmost layer only). */
+  _pushEscapeLayer() {
+    this._popEscapeLayer?.();
+    ensureOverlayEscapeListener();
+    this._popEscapeLayer = pushOverlayEscapeLayer({
+      id: 'language-preference-panel',
+      dismiss: () => this.closePanel()
+    });
+  }
+
+  _releaseEscapeLayer() {
+    this._popEscapeLayer?.();
+    this._popEscapeLayer = null;
   }
 
   closePanel() {
     if (!this._expanded) return;
     this._expanded = false;
+    this._releaseEscapeLayer();
     this.root.hidden = true;
     this._render();
     this.handlers.onClose?.();
@@ -179,6 +200,7 @@ export class LanguagePreferenceUI {
   }
 
   destroy() {
+    this._releaseEscapeLayer();
     document.removeEventListener('pointerdown', this._onDocPointer, true);
     this._unsubLocale?.();
     this._fabTip?.destroy();

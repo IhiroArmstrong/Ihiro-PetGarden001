@@ -87,21 +87,62 @@ export async function loadEmbeddingHold(opts) {
   onProgress('getLlama (embedding)');
   const llama = await getLlamaOrMarkNativeDown(getLlama);
 
-  onProgress('loadEmbeddingModel');
-  const model = await llama.loadModel({ modelPath: opts.modelPath });
+  let model;
+  let context;
+  try {
+    onProgress('loadEmbeddingModel');
+    model = await llama.loadModel({ modelPath: opts.modelPath });
+    context = await model.createEmbeddingContext({
+      contextSize: L0_EMBEDDING_CONTEXT_SIZE,
+      batchSize: L0_EMBEDDING_BATCH_SIZE
+    });
+    return await buildEmbeddingHold({ opts, model, llama, context, routingConfig, clicheThreshold, crisisThreshold, onProgress });
+  } catch (err) {
+    // Load / precompute failed after native resources were allocated: release
+    // them before rethrowing, otherwise the failed hold leaks model memory
+    // that no caller can dispose (the hold object was never returned).
+    await releaseEmbeddingResources(context, model, llama);
+    throw err;
+  }
+}
 
-  let context = await model.createEmbeddingContext({
-    contextSize: L0_EMBEDDING_CONTEXT_SIZE,
-    batchSize: L0_EMBEDDING_BATCH_SIZE
-  });
+async function releaseEmbeddingResources(context, model, llama) {
+  await disposeContextQuietly(context);
+  try {
+    if (model && typeof model.dispose === 'function') await model.dispose();
+  } catch {
+    /* already failed */
+  }
+  try {
+    if (llama && typeof llama.dispose === 'function') await llama.dispose();
+  } catch {
+    /* already failed */
+  }
+}
+
+async function buildEmbeddingHold({
+  opts,
+  model,
+  llama,
+  context,
+  routingConfig,
+  clicheThreshold,
+  crisisThreshold,
+  onProgress
+}) {
+  let disposed = false;
+  /** @type {Promise<void> | null} */
+  let disposePromise = null;
 
   /**
    * @param {string} text
    * @returns {Promise<number[]>}
    */
   async function embedText(text) {
+    if (disposed || !context) throw new Error('embedding_session_disposed');
     const input = formatQwen3EmbeddingInput(text);
-    const result = await context.getEmbeddingFor(input);
+    const activeContext = context;
+    const result = await activeContext.getEmbeddingFor(input);
     const vector = result?.vector;
     if (!Array.isArray(vector) || vector.length === 0) {
       throw new Error('embedding_empty_vector');
@@ -200,7 +241,6 @@ export async function loadEmbeddingHold(opts) {
     crisisVectors.push({ id: proto.id, vector: await embedText(proto.text) });
   }
 
-  let disposed = false;
 
   return {
     librarySizeA: vectorsA.length,
@@ -311,20 +351,17 @@ export async function loadEmbeddingHold(opts) {
       };
     },
     async dispose() {
-      if (disposed) return;
+      if (disposed) {
+        // Join an in-flight dispose so a second caller resolves only after
+        // the native resources are actually released.
+        if (disposePromise) await disposePromise;
+        return;
+      }
       disposed = true;
-      await disposeContextQuietly(context);
+      const ctx = context;
       context = null;
-      try {
-        if (model && typeof model.dispose === 'function') await model.dispose();
-      } catch {
-        /* already failed */
-      }
-      try {
-        if (llama && typeof llama.dispose === 'function') await llama.dispose();
-      } catch {
-        /* already failed */
-      }
+      disposePromise = releaseEmbeddingResources(ctx, model, llama);
+      await disposePromise;
     }
   };
 }

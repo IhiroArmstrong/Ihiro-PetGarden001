@@ -21,27 +21,27 @@ function errorMessage(err) {
 }
 
 /**
+ * @param {{ dispose?: () => Promise<void> } | null} context
  * @param {{ dispose?: () => Promise<void> } | null} model
  * @param {{ dispose?: () => Promise<void> } | null} llama
  * @param {number} timeoutMs
  */
-async function disposeQuietly(model, llama, timeoutMs) {
+export async function disposeQuietly(context, model, llama, timeoutMs) {
+  if (!context && !model && !llama) return;
   const work = (async () => {
-    try {
-      if (model && typeof model.dispose === 'function') await model.dispose();
-    } catch {
-      /* already failed */
-    }
-    try {
-      if (llama && typeof llama.dispose === 'function') await llama.dispose();
-    } catch {
-      /* already failed */
+    for (const obj of [context, model, llama]) {
+      try { if (obj && typeof obj.dispose === 'function') await obj.dispose(); } catch { /* already failed */ }
     }
   })();
-  await Promise.race([
-    work,
-    new Promise((resolve) => setTimeout(resolve, timeoutMs))
-  ]);
+  let timer = null;
+  try {
+    await Promise.race([
+      work,
+      new Promise((resolve) => { timer = setTimeout(resolve, timeoutMs); timer.unref?.(); })
+    ]);
+  } finally {
+    if (timer !== null) clearTimeout(timer);
+  }
 }
 
 /**
@@ -64,7 +64,7 @@ export async function runL0Inference(opts) {
   let llama = null;
   /** @type {null | { dispose?: () => Promise<void> }} */
   let model = null;
-
+  let context = null;
   try {
     onProgress('import node-llama-cpp');
     const { getLlama, LlamaChatSession } = await import('node-llama-cpp');
@@ -84,7 +84,7 @@ export async function runL0Inference(opts) {
     const loadMs = Date.now() - loadStarted;
     const rssAfterLoad = rssBytes();
 
-    const context = await model.createContext();
+    context = await model.createContext();
     // Single generate then unload. Multi-turn holds must use openFreshChatSession.
     const chatWrapper = await resolveGemmaChatWrapper(L0_PROMPT_FAMILY);
     const session = new LlamaChatSession({
@@ -127,7 +127,8 @@ export async function runL0Inference(opts) {
     };
 
     onProgress('dispose');
-    await disposeQuietly(model, llama, 8000);
+    await disposeQuietly(context, model, llama, 8000);
+    context = null;
     model = null;
     llama = null;
     result.rssMbAfterUnload = rssMb(rssBytes());
@@ -140,6 +141,9 @@ export async function runL0Inference(opts) {
       rssMbAfterLoad: rssMb(rssBytes())
     };
   } finally {
-    await disposeQuietly(model, llama, 8000);
+    await disposeQuietly(context, model, llama, 8000);
+    context = null;
+    model = null;
+    llama = null;
   }
 }

@@ -22,8 +22,12 @@ export function playbackZoomAtIndex(
   const start = Number(from);
   const end = Number(to);
   if (!Number.isFinite(start) || !Number.isFinite(end)) return 1;
-  const n = Math.max(1, Math.floor(Number(frameCount)) || 1);
-  const i = Math.min(Math.max(0, Math.floor(Number(frameIndex)) || 0), n - 1);
+  const rawCount = Number(frameCount);
+  const n = Number.isFinite(rawCount) ? Math.max(1, Math.floor(rawCount)) : 1;
+  const rawIndex = Number(frameIndex);
+  const i = Number.isFinite(rawIndex)
+    ? Math.min(Math.max(0, Math.floor(rawIndex)), n - 1)
+    : 0;
   if (n <= 1) return start;
   const t = i / (n - 1);
   return start + (end - start) * t;

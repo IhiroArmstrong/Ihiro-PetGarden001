@@ -23,6 +23,7 @@ export class MoodController {
    * @param {() => void} [hooks.onCelebrateComplete] Celebrating 2D 弧线播完并已回归 idle 后回调
    */
   constructor(stateManager, emotionController, { onCelebrateComplete } = {}) {
+    this.stateManager = stateManager;
     this.emotionController = emotionController;
     this.onCelebrateComplete =
       typeof onCelebrateComplete === 'function' ? onCelebrateComplete : null;
@@ -74,6 +75,7 @@ export class MoodController {
   _playDormantEntryVisual() {
     this.emotionController.playEmotion(EMOTION_KEYS.CLOAK_SLEEP, {
       onComplete: () => {
+        if (this.stateManager.state !== STATES.DORMANT) return;
         this.emotionController.playEmotion(EMOTION_KEYS.SLEEPING, {
           crossFadeMs: CAPCUT_DISSOLVE_MS
         });

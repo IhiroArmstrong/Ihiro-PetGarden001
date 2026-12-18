@@ -55,7 +55,7 @@ export function mountCoPracticeContractSurface(host, handlers = {}) {
   // utils/Storage.js getStorage(key, fallback) reads one key; it is not a Storage.
   // Evening consent writes through Storage methods, so default to localStorage.
   const storage =
-    handlers.getStorage?.() ?? globalThis.localStorage ?? null;
+    handlers.getStorage?.() ?? readDefaultLocalStorageOrNull();
   const rows = buildCoPracticeContractRows({
     storage,
     now: handlers.now ?? Date.now()
@@ -275,4 +275,16 @@ export function injectCoPracticeContractPanelStyles() {
     }
   `;
   document.head.appendChild(style);
+}
+/**
+ * Default storage that degrades to null when the browser blocks site data
+ * (reading `localStorage` itself throws SecurityError there).
+ * @returns {Storage | null}
+ */
+function readDefaultLocalStorageOrNull() {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
 }

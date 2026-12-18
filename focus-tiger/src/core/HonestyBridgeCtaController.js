@@ -112,10 +112,10 @@ export class HonestyBridgeCtaController {
 
   /** @param {boolean} accepted */
   _answer(accepted) {
-    const wasVisible = this._visible;
+    if (!this._visible) return;
     this._visible = false;
     this.ui.hide();
-    if (wasVisible) this.onHidden();
+    this.onHidden();
     if (accepted) {
       this.trackEvent('dormant_bridge_accepted');
       this.onAccept();

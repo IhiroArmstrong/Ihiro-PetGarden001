@@ -58,7 +58,8 @@ function ensureKeyframes() {
 export function arrivalBackdropForWarmth(t) {
   const cold = { r: 232, g: 230, b: 225 };
   const warm = { r: 242, g: 228, b: 200 };
-  const clamp = Math.max(0, Math.min(1, t));
+  const safeT = Number.isFinite(t) ? t : 0;
+  const clamp = Math.max(0, Math.min(1, safeT));
   const r = Math.round(cold.r + (warm.r - cold.r) * clamp);
   const g = Math.round(cold.g + (warm.g - cold.g) * clamp);
   const b = Math.round(cold.b + (warm.b - cold.b) * clamp);
@@ -97,7 +98,14 @@ export function rimOpacityWithBreath(
   elapsedSec,
   periodSec = GOLD_BREATH_PERIOD_SEC
 ) {
-  if (baseOpacity <= 0) return 0;
+  if (!Number.isFinite(baseOpacity) || baseOpacity <= 0) return 0;
+  if (
+    !Number.isFinite(elapsedSec) ||
+    !Number.isFinite(periodSec) ||
+    periodSec <= 0
+  ) {
+    return Math.max(0, Math.min(1, baseOpacity));
+  }
   const phase = (elapsedSec / periodSec) * Math.PI * 2;
   const breath = 0.5 + 0.5 * Math.sin(phase);
   // 振幅随基础亮度略增：约 ±18% 相对起伏
@@ -120,6 +128,7 @@ export class LightProgression {
     this._recoverVeil = null;
     this._rimGlow = null;
     this._recoverTimer = null;
+    this._cushionAnimEndHandler = null;
     this._breathActive = false;
     this._warmth = 0;
     this._rimElapsed = 0;
@@ -184,10 +193,11 @@ export class LightProgression {
     this.endBreath({ releaseDolly: false });
     const el = this._ensureBackdrop();
     if (animate) {
-      const ms = Math.max(
-        0,
-        Number(durationMs) || ARRIVAL_WARM_TRANSITION_MS
-      );
+      const rawMs = Number(durationMs);
+      const ms =
+        Number.isFinite(rawMs) && rawMs >= 0
+          ? rawMs
+          : ARRIVAL_WARM_TRANSITION_MS;
       el.style.transition = [
         `opacity ${ms}ms ease`,
         `background ${ms}ms ease`,
@@ -211,11 +221,18 @@ export class LightProgression {
     el.style.animation = 'none';
     void el.offsetWidth;
     el.style.animation = 'ft-cushion-glow 1.6s ease-out forwards';
+    if (this._cushionAnimEndHandler) {
+      el.removeEventListener('animationend', this._cushionAnimEndHandler);
+    }
     const onEnd = () => {
       el.removeEventListener('animationend', onEnd);
+      if (this._cushionAnimEndHandler === onEnd) {
+        this._cushionAnimEndHandler = null;
+      }
       el.style.display = 'none';
       el.style.animation = 'none';
     };
+    this._cushionAnimEndHandler = onEnd;
     el.addEventListener('animationend', onEnd);
   }
 
@@ -231,13 +248,14 @@ export class LightProgression {
    */
   playRecoverDisturbance() {
     this._ensureRecoverVeil();
-    window.clearTimeout(this._recoverTimer);
+    globalThis.clearTimeout(this._recoverTimer);
     const veil = this._recoverVeil;
     veil.style.display = 'block';
     veil.style.animation = 'none';
     void veil.offsetWidth;
     veil.style.animation = `ft-recover-ripple ${RECOVER_SETTLE_MS}ms ease-out forwards`;
-    this._recoverTimer = window.setTimeout(() => {
+    this._recoverTimer = globalThis.setTimeout(() => {
+      this._recoverTimer = null;
       veil.style.display = 'none';
       veil.style.animation = 'none';
     }, RECOVER_SETTLE_MS + 40);
@@ -249,8 +267,13 @@ export class LightProgression {
    * @param {number} [deltaSec]
    */
   updateFocusGlow(focusLevel, deltaSec = 1 / 60) {
-    this._focusLevel = Math.max(0, Math.min(1, Number(focusLevel) || 0));
-    this._rimElapsed += Math.max(0, deltaSec);
+    const rawLevel = Number(focusLevel);
+    this._focusLevel = Number.isFinite(rawLevel)
+      ? Math.max(0, Math.min(1, rawLevel))
+      : 0;
+    if (Number.isFinite(deltaSec) && deltaSec > 0) {
+      this._rimElapsed += deltaSec;
+    }
     const el = this._ensureRimGlow();
     const base = rimBaseOpacity(this._focusLevel);
     const opacity = rimOpacityWithBreath(base, this._rimElapsed);
@@ -261,7 +284,15 @@ export class LightProgression {
   }
 
   dispose() {
-    window.clearTimeout(this._recoverTimer);
+    globalThis.clearTimeout(this._recoverTimer);
+    this._recoverTimer = null;
+    if (this._cushion && this._cushionAnimEndHandler) {
+      this._cushion.removeEventListener(
+        'animationend',
+        this._cushionAnimEndHandler
+      );
+      this._cushionAnimEndHandler = null;
+    }
     this.clearArrivalEffects();
     this._backdrop?.remove();
     this._breathHalo?.remove();

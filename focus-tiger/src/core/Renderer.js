@@ -16,24 +16,38 @@ import {
   SCENE_ENVIRONMENT_INTENSITY
 } from '../utils/Constants.js';
 
+function safePixelRatio() {
+  const raw = typeof window !== 'undefined' ? window.devicePixelRatio : 1;
+  return Number.isFinite(raw) && raw > 0 ? raw : 1;
+}
+
 export function createRenderer(container, canvas = null) {
+  const initWidth =
+    Number.isFinite(container?.clientWidth) && container.clientWidth > 0
+      ? container.clientWidth
+      : 1;
+  const initHeight =
+    Number.isFinite(container?.clientHeight) && container.clientHeight > 0
+      ? container.clientHeight
+      : 1;
+
   const renderer = new THREE.WebGLRenderer({
     canvas: canvas ?? undefined,
     antialias: true,
     alpha: true
   });
-  renderer.setPixelRatio(window.devicePixelRatio);
-  renderer.setSize(container.clientWidth, container.clientHeight);
+  renderer.setPixelRatio(safePixelRatio());
+  renderer.setSize(initWidth, initHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = SCENE_TONE_MAPPING_EXPOSURE;
-  if (!canvas) {
+  if (!canvas && container) {
     container.appendChild(renderer.domElement);
   }
 
   const camera = new THREE.PerspectiveCamera(
     45,
-    container.clientWidth / container.clientHeight,
+    initWidth / initHeight,
     0.1,
     100
   );
@@ -50,28 +64,49 @@ export function createRenderer(container, canvas = null) {
   const lights = [hemisphereLight, ambientLight, mainLight, fillLight];
 
   function onResize() {
-    const width = container.clientWidth;
-    const height = container.clientHeight;
+    const width = container?.clientWidth;
+    const height = container?.clientHeight;
+    if (
+      !Number.isFinite(width) ||
+      !Number.isFinite(height) ||
+      width <= 0 ||
+      height <= 0
+    ) {
+      return;
+    }
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     renderer.setSize(width, height);
-    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.setPixelRatio(safePixelRatio());
   }
 
-  window.addEventListener('resize', onResize);
+  let disposed = false;
+  if (typeof window !== 'undefined') {
+    window.addEventListener('resize', onResize);
+  }
 
-  return { renderer, camera, lights, onResize };
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('resize', onResize);
+    }
+    renderer.dispose?.();
+  }
+
+  return { renderer, camera, lights, onResize, dispose };
 }
 
 /** 为 PBR 材质提供环境反射（无 HDR 文件时用程序化室内环境） */
 export function setupSceneEnvironment(renderer, scene) {
   const pmremGenerator = new THREE.PMREMGenerator(renderer);
-  pmremGenerator.compileEquirectangularShader();
-
   const environment = new RoomEnvironment();
-  scene.environment = pmremGenerator.fromScene(environment).texture;
-  scene.environmentIntensity = SCENE_ENVIRONMENT_INTENSITY;
-
-  environment.dispose();
-  pmremGenerator.dispose();
+  try {
+    pmremGenerator.compileEquirectangularShader();
+    scene.environment = pmremGenerator.fromScene(environment).texture;
+    scene.environmentIntensity = SCENE_ENVIRONMENT_INTENSITY;
+  } finally {
+    environment.dispose();
+    pmremGenerator.dispose();
+  }
 }

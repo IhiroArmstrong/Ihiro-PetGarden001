@@ -11,6 +11,10 @@ import {
   isReminderBusySession,
   resolveBusySessionPolicy
 } from './InAppReminderBannerController.js';
+import {
+  RETURN_AFTER_GAP_WELCOME_MESSAGE_KEY,
+  RETURN_AFTER_GAP_WELCOME_SHOWN_STORAGE_KEY
+} from './returnAfterGapWelcome.js';
 
 const CANDIDATE = {
   shouldShow: true,
@@ -113,4 +117,47 @@ test('dismiss clears pending defer queue', () => {
   ctrl.dismiss();
   assert.equal(ctrl.pendingAfterSession, false);
   assert.equal(ctrl.resolve(CANDIDATE, { isBusySession: false }).action, 'hide');
+});
+
+test('busy session hides return welcome without writing shown storage', () => {
+  const storage = new Map();
+  const storageLike = {
+    getItem: (k) => storage.get(k) ?? null,
+    setItem: (k, v) => storage.set(k, v)
+  };
+  const prev = globalThis.localStorage;
+  globalThis.localStorage = storageLike;
+  const ctrl = new InAppReminderBannerController();
+  const candidate = {
+    shouldShow: true,
+    messageKey: RETURN_AFTER_GAP_WELCOME_MESSAGE_KEY,
+    visitKey: '2026-12-18'
+  };
+  assert.equal(ctrl.resolve(candidate, { isBusySession: true }).action, 'hide');
+  assert.equal(storage.has(RETURN_AFTER_GAP_WELCOME_SHOWN_STORAGE_KEY), false);
+  globalThis.localStorage = prev;
+});
+
+test('resolve does not write return-after-gap shown storage (UI shows first)', () => {
+  const storage = new Map();
+  const storageLike = {
+    getItem: (k) => storage.get(k) ?? null,
+    setItem: (k, v) => storage.set(k, v)
+  };
+  const prev = globalThis.localStorage;
+  globalThis.localStorage = storageLike;
+
+  const ctrl = new InAppReminderBannerController();
+  const candidate = {
+    shouldShow: true,
+    messageKey: RETURN_AFTER_GAP_WELCOME_MESSAGE_KEY,
+    visitKey: '2026-12-18'
+  };
+  assert.equal(ctrl.resolve(candidate, { isBusySession: false }).action, 'show');
+  assert.equal(storage.has(RETURN_AFTER_GAP_WELCOME_SHOWN_STORAGE_KEY), false);
+
+  assert.equal(ctrl.resolve(candidate, { isBusySession: true }).action, 'hide');
+  assert.equal(storage.has(RETURN_AFTER_GAP_WELCOME_SHOWN_STORAGE_KEY), false);
+
+  globalThis.localStorage = prev;
 });

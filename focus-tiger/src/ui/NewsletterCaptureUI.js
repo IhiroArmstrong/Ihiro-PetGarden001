@@ -34,6 +34,15 @@ import {
 } from './overlayBackdrop.js';
 import { Z } from './zIndexLayers.js';
 
+/** Read the page localStorage without throwing when storage access is blocked. */
+function readDefaultLocalStorage() {
+  try {
+    return typeof globalThis !== 'undefined' ? globalThis.localStorage ?? null : null;
+  } catch {
+    return null;
+  }
+}
+
 const STYLE_ID = 'newsletter-capture-card-styles-v2';
 const FADE_MS = OVERLAY_BACKDROP_FADE_MS;
 
@@ -49,9 +58,7 @@ export class NewsletterCaptureUI {
    */
   constructor(mountRoot, handlers = {}) {
     this.handlers = handlers;
-    this._storage =
-      handlers.storage ??
-      (typeof globalThis !== 'undefined' ? globalThis.localStorage : null);
+    this._storage = handlers.storage ?? readDefaultLocalStorage();
     this._open = false;
     this._busy = false;
     this._success = false;

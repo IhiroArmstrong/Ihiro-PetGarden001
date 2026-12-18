@@ -34,8 +34,8 @@
  *   | 'ritual.morning.access'
  *   | 'ritual.emotional-reset.access'
  *   | 'ritual.work-transition.access'
+ *   | 'ritual.custom.access'
  *   | 'ambient.deep.play'
- *   | 'content.advanced.daily-unlock'
  *   | 'theme.seasonal.access'
  *   | 'ritual.morning.history'
  *   | 'ritual.emotional-reset.history'
@@ -68,11 +68,8 @@ export const FEATURE_CATALOG = Object.freeze({
     requiredTier: 'subscription',
     type: 'ongoing'
   },
+  'ritual.custom.access': { requiredTier: 'subscription', type: 'ongoing' },
   'ambient.deep.play': { requiredTier: 'subscription', type: 'ongoing' },
-  'content.advanced.daily-unlock': {
-    requiredTier: 'subscription',
-    type: 'ongoing'
-  },
   /** Seasonal Theme Engine · B-track ongoing (Brief task-seasonal-theme-engine-v1). */
   'theme.seasonal.access': {
     requiredTier: 'subscription',

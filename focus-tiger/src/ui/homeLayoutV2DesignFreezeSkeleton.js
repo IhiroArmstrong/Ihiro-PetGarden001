@@ -10,6 +10,10 @@
 
 import { getHomeLayoutV2Phase2IdleStores } from '../core/homeLayoutV2Phase2Stores.js';
 import { t, onLocaleChange } from '../locales/i18n.js';
+import {
+  repaintHomeLayoutV2LocaleLabels,
+  watchHomeLayoutV2LocaleLabels
+} from './homeLayoutV2LeftLive.js';
 import { suppressHomeLayoutV2IdleDockChrome } from './homeLayoutV2IdleDockSuppress.js';
 import {
   activateHomeLayoutV2RightEntry,
@@ -217,6 +221,13 @@ function injectDesignFreezeStyles() {
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
       padding-bottom: 6px;
+    }
+    /* TD-03 SC-09: keep the goals "Add" button (追加) fully visible at the
+       bottom of the Where scroll viewport when JA copy wraps taller.
+       Separate override so the base (narrow/tablet) rule above stays unchanged. */
+    body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_SKELETON_LEFT_WHERE_ID} .ft-home-v2-design-card__body.ft-home-v2-design-card__body {
+      padding-bottom: 14px;
+      scroll-padding-bottom: 14px;
     }
     /* Wide 1280x800: the consent line "Save goals on this device only (not uploaded)"
        wrapped to two lines and its second line was clipped by the Where scroll viewport.
@@ -1137,7 +1148,11 @@ export function syncHomeLayoutV2DesignFreezeSkeleton(enabled) {
       if (left) syncLeftSlots(left);
       const right = document.getElementById(HOME_V2_REGION_RIGHT);
       if (right) syncRightRail(right);
+      // TD-03 SC-09: Calm face, Today aggregate, Where sentence and journey
+      // stage labels are painted by live modules; repaint them in the new locale.
+      repaintHomeLayoutV2LocaleLabels(document, t);
     });
+    watchHomeLayoutV2LocaleLabels();
   }
 
   const left = document.getElementById(HOME_V2_REGION_LEFT);

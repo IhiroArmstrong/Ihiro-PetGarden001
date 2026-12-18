@@ -88,7 +88,8 @@ export function resolveCapCutCrossFadeGate({
   hasPreviousSrc,
   overlayHidden
 }) {
-  const ms = Math.max(0, Number(crossFadeMs) || 0);
+  const rawMs = Number(crossFadeMs);
+  const ms = Number.isFinite(rawMs) && rawMs > 0 ? rawMs : 0;
   if (!(ms > 0 && hasPreviousSrc)) {
     return { shouldRevealOverlay: false, shouldCrossFade: false };
   }
@@ -271,6 +272,7 @@ export class SpriteSequencePlayer {
     this._lastFrameTime = 0;
     this._crossFadeRaf = 0;
     this._crossFadeTimer = null;
+    this._playGeneration = 0;
 
     this._tick = this._tick.bind(this);
   }
@@ -319,7 +321,11 @@ export class SpriteSequencePlayer {
       return false;
     }
 
-    const crossFadeMs = Math.max(0, Number(options.crossFadeMs) || 0);
+    const rawCrossFadeMs = Number(options.crossFadeMs);
+    const crossFadeMs =
+      Number.isFinite(rawCrossFadeMs) && rawCrossFadeMs > 0
+        ? rawCrossFadeMs
+        : 0;
     const previousSrc = this.imgEl.getAttribute('src');
     const overlayHidden = this.overlayEl.style.opacity === '0';
     const capCutGate = resolveCapCutCrossFadeGate({
@@ -354,17 +360,28 @@ export class SpriteSequencePlayer {
       this._resetCrossFade();
     }
 
+    this._playGeneration += 1;
+    const playGen = this._playGeneration;
     this._currentName = name;
     this._frames = frames;
     this._frameIndex = 0;
-    this._fps = options.fps ?? def.fps ?? 12;
+    const optFps = Number(options.fps);
+    const defFps = Number(def.fps);
+    this._fps =
+      Number.isFinite(optFps) && optFps > 0
+        ? optFps
+        : Number.isFinite(defFps) && defFps > 0
+          ? defFps
+          : 12;
     this._loopMode = this._resolveLoopMode(def, options);
     this._loop = this._loopMode !== SPRITE_LOOP_MODES.NONE;
     this._direction = 1;
     this._holdLastFrame = options.holdLastFrame ?? def.holdLastFrame ?? false;
     this._frameHolds = options.frameHolds ?? def.frameHolds ?? {};
     this._cyclesCompleted = 0;
-    this._maxCycles = Math.max(0, Number(options.maxCycles) || 0);
+    const rawMaxCycles = Number(options.maxCycles);
+    this._maxCycles =
+      Number.isFinite(rawMaxCycles) && rawMaxCycles > 0 ? rawMaxCycles : 0;
     this._onComplete =
       typeof options.onComplete === 'function' ? options.onComplete : null;
     this._currentDisplayFit = def.displayFit ?? null;
@@ -390,9 +407,13 @@ export class SpriteSequencePlayer {
 
     if (shouldCrossFade) {
       const beginFade = () => {
-        if (!this._playing || this._currentName !== name) return;
+        if (!this._playing || this._playGeneration !== playGen) return;
         this._startCrossFade(crossFadeMs, () => {
-          if (freezeUntilCrossFadeEnds && this._playing) {
+          if (
+            freezeUntilCrossFadeEnds &&
+            this._playing &&
+            this._playGeneration === playGen
+          ) {
             this._beginPlaybackClock();
           }
         });
@@ -431,6 +452,7 @@ export class SpriteSequencePlayer {
    * @param {boolean} [opts.clear] true = 隐藏 overlay；false（默认）= 停在当前帧
    */
   stop({ clear = false } = {}) {
+    this._playGeneration += 1;
     this._cancelRaf();
     this._resetCrossFade();
     this._playing = false;
@@ -508,9 +530,12 @@ export class SpriteSequencePlayer {
 
   /** 释放：停止播放、移除 overlay、清空缓存。 */
   dispose() {
+    this._playGeneration += 1;
     this._cancelRaf();
     this._resetCrossFade();
     this._playing = false;
+    this._resizeObserver?.disconnect();
+    this._resizeObserver = null;
     this.overlayEl.remove();
     this._cache.clear();
   }
@@ -561,8 +586,10 @@ export class SpriteSequencePlayer {
    * @returns {number}
    */
   _frameDurationMs(frameIndex) {
-    const base = 1000 / this._fps;
-    const extra = this._frameHolds[frameIndex + 1] ?? 0;
+    const fps = Number.isFinite(this._fps) && this._fps > 0 ? this._fps : 12;
+    const base = 1000 / fps;
+    const rawExtra = Number(this._frameHolds[frameIndex + 1]);
+    const extra = Number.isFinite(rawExtra) && rawExtra > 0 ? rawExtra : 0;
     return base + extra;
   }
 
@@ -572,7 +599,7 @@ export class SpriteSequencePlayer {
    * @param {number} now
    */
   _tick(now) {
-    if (!this._playing) return;
+    if (!this._playing || !Number.isFinite(now)) return;
 
     let dur = this._frameDurationMs(this._frameIndex);
 
@@ -655,6 +682,9 @@ export class SpriteSequencePlayer {
     const cached = this._cache.get(path);
     if (cached && cached.complete && cached.naturalWidth > 0) {
       return Promise.resolve(cached);
+    }
+    if (typeof Image === 'undefined') {
+      return Promise.resolve(null);
     }
     return new Promise((resolve) => {
       const img = new Image();

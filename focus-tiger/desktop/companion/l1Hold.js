@@ -24,9 +24,7 @@ function errorMessage(err) {
 }
 
 /**
- * @param {{ dispose?: () => Promise<void> } | null} model
- * @param {{ dispose?: () => Promise<void> } | null} llama
- * @param {number} timeoutMs
+ * Dispose model then llama, bounded by timeoutMs.
  */
 async function disposeQuietly(model, llama, timeoutMs) {
   const work = (async () => {
@@ -41,52 +39,54 @@ async function disposeQuietly(model, llama, timeoutMs) {
       /* already failed */
     }
   })();
-  await Promise.race([
-    work,
-    new Promise((resolve) => setTimeout(resolve, timeoutMs))
-  ]);
+  let timer = null;
+  const budget = new Promise((resolve) => { timer = setTimeout(resolve, timeoutMs); });
+  try {
+    await Promise.race([work, budget]);
+  } finally {
+    if (timer != null) clearTimeout(timer);
+  }
 }
 
 /**
- * @param {{
- *   modelPath: string,
- *   onProgress?: (msg: string) => void
- * }} opts
- * @returns {Promise<{
- *   dispose: () => Promise<void>,
- *   generate: (prompt: string, opts?: { maxTokens?: number }) => Promise<string>,
- *   gpu: string
- * }>}
+ * @param {{ modelPath: string, onProgress?: (msg: string) => void }} opts
  */
 export async function loadModelHold(opts) {
-  const onProgress = opts.onProgress || (() => {});
-  /** @type {null | { dispose?: () => Promise<void> }} */
+  const onProgress = (opts && opts.onProgress) || (() => {});
   let llama = null;
-  /** @type {null | { dispose?: () => Promise<void> }} */
   let model = null;
-  /** @type {null | { dispose?: () => Promise<void> }} */
   let context = null;
-  /** @type {null | { prompt: (p: string, o?: object) => Promise<string> }} */
   let chat = null;
   let gpu = 'unknown';
+  let LlamaChatSession = null;
 
-  onProgress('import node-llama-cpp');
-  const { getLlama, LlamaChatSession } = await importNodeLlamaOrMarkDown(
-    () => import('node-llama-cpp')
-  );
-  onProgress('getLlama');
-  llama = await getLlamaOrMarkNativeDown(getLlama);
-  gpu =
-    llama && llama.gpu != null
-      ? String(llama.gpu)
-      : llama && llama.gpuType != null
-        ? String(llama.gpuType)
-        : 'unknown';
+  try {
+    onProgress('import node-llama-cpp');
+    const imported = await importNodeLlamaOrMarkDown(() =>
+      import('node-llama-cpp')
+    );
+    onProgress('getLlama');
+    const { getLlama } = imported;
+    LlamaChatSession = imported.LlamaChatSession;
+    llama = await getLlamaOrMarkNativeDown(getLlama);
+    gpu =
+      llama && llama.gpu != null
+        ? String(llama.gpu)
+        : llama && llama.gpuType != null
+          ? String(llama.gpuType)
+          : 'unknown';
 
-  onProgress('loadModel');
-  model = await llama.loadModel({ modelPath: opts.modelPath });
-  context = await model.createContext();
-  chat = null;
+    onProgress('loadModel');
+    model = await llama.loadModel({ modelPath: opts.modelPath });
+    context = await model.createContext();
+    chat = null;
+  } catch (err) {
+    // Partial load failure must not leak native llama / model / context.
+    disposeChatSession(chat);
+    await disposeContextQuietly(context);
+    await disposeQuietly(model, llama, 8000);
+    throw err;
+  }
 
   let disposed = false;
   return {

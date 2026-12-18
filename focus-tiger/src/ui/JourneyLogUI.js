@@ -70,7 +70,7 @@ export class JourneyLogUI {
     this.handlers = handlers;
     this._storage =
       handlers.storage ??
-      (typeof localStorage !== 'undefined' ? localStorage : null);
+      defaultLocalStorageOrNull();
     this._open = false;
     this._backupPanelOpen = false;
 
@@ -831,5 +831,18 @@ export class JourneyLogUI {
       }
     `;
     document.head.appendChild(style);
+  }
+}
+
+/**
+ * Default localStorage, or null when the browser blocks site data (reading the
+ * localStorage property itself throws SecurityError) or it is unavailable.
+ * @returns {Storage | null}
+ */
+function defaultLocalStorageOrNull() {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage : null;
+  } catch {
+    return null;
   }
 }

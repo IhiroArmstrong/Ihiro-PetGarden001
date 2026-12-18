@@ -95,6 +95,29 @@ function kbMoodFromShadowEvent(ev) {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 /**
+ * Promise.race against a timeout, clearing the timer once either side settles so
+ * a fast child reply does not leave a 8–30s timer (and its closure) pending.
+ * @template T
+ * @param {Promise<T>} promise
+ * @param {number} ms
+ * @param {T} timeoutValue
+ * @returns {Promise<T>}
+ */
+async function raceWithClearedTimeout(promise, ms, timeoutValue) {
+  let timer = null;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise((resolve) => {
+        timer = setTimeout(() => resolve(timeoutValue), ms);
+      })
+    ]);
+  } finally {
+    if (timer !== null) clearTimeout(timer);
+  }
+}
+
+/**
  * Same rule as `isConfideKbMoodVetoLive` in confideProductKnowledgeSemantic.js.
  * Kept here so the Electron runtime does not import renderer src.
  * @param {NodeJS.ProcessEnv} [env]
@@ -346,6 +369,11 @@ export class CompanionL1Runtime {
     });
     this.child = child;
     let buffer = '';
+    const handleLine = (line) => {
+      const ev = parseCompanionNdjsonLine(line);
+      // Arrays are objects too; only plain event objects reach the reducer.
+      if (ev && !Array.isArray(ev) && this.child === child) this._apply(ev);
+    };
     child.stdout.setEncoding('utf8');
     child.stdout.on('data', (chunk) => {
       buffer += chunk;
@@ -353,22 +381,83 @@ export class CompanionL1Runtime {
       while ((idx = buffer.indexOf('\n')) >= 0) {
         const line = buffer.slice(0, idx);
         buffer = buffer.slice(idx + 1);
-        const ev = parseCompanionNdjsonLine(line);
-        if (ev) this._apply(ev);
+        handleLine(line);
       }
     });
-    child.on('exit', () => {
-      if (this.child === child) this.child = null;
-      if (this.status.phase !== 'idle' && this.status.phase !== 'error') {
-        this._apply({ event: 'unloaded' });
+    child.stdout.on('error', () => {
+      /* ignore EPIPE/ECONNRESET on the child's stdout pipe */
+    });
+    if (child.stdin) {
+      child.stdin.on('error', () => {
+        /* ignore EPIPE when the child closed stdin or already exited */
+      });
+    }
+    // Spawn failures (e.g. ENOENT for the node binary) emit 'error'; without a
+    // listener that would become an uncaught exception in the Electron main process.
+    child.on('error', () => {
+      if (this.child === child) {
+        this.child = null;
+        this._settleAfterChildGone();
       }
     });
+    // 'close' fires after stdio is drained, unlike 'exit', so a final NDJSON
+    // line written right before the child exits is not lost.
+    child.on('close', () => {
+      if (buffer.trim()) {
+        handleLine(buffer);
+        buffer = '';
+      }
+      if (this.child === child) {
+        this.child = null;
+        this._settleAfterChildGone();
+      }
+    });
+  }
+
+  _settleAfterChildGone() {
+    if (this.status.phase !== 'idle' && this.status.phase !== 'error') {
+      this._apply({ event: 'unloaded' });
+    }
+    // Requests still waiting on the dead child can never be answered; resolve
+    // them with an error instead of leaving them to their timeouts (or forever
+    // for unload, which has no timeout). Status is left as the exit path set it.
+    const message = 'companion_child_exited';
+    const lifecycleWaiters = [...this._readyWaiters, ...this._unloadedWaiters];
+    this._readyWaiters = [];
+    this._unloadedWaiters = [];
+    lifecycleWaiters.forEach((resolve) => resolve(this.snapshot()));
+    const failAll = (waiters, event) => {
+      for (const resolve of waiters.values()) resolve({ event, message });
+      waiters.clear();
+    };
+    failAll(this._generateWaiters, 'generate_error');
+    failAll(this._classifyWaiters, 'classify_error');
+    failAll(this._semanticShadowWaiters, 'semantic_shadow_error');
+    failAll(this._observeClicheWaiters, 'observe_cliche_error');
+    failAll(this._productKnowledgeGateWaiters, 'product_knowledge_gate_error');
+    failAll(this._semanticCrisisWaiters, 'semantic_crisis_error');
+  }
+
+  /**
+   * Serialize work on the main child queue. A rejected step is surfaced to its
+   * caller but does not poison the queue for later steps.
+   * @template T
+   * @param {() => Promise<T>} work
+   * @returns {Promise<T>}
+   */
+  _enqueueMain(work) {
+    const run = this._queue.then(work, work);
+    this._queue = run.then(
+      () => undefined,
+      () => undefined
+    );
+    return run;
   }
 
   _write(command) {
     this._spawnIfNeeded();
     const child = this.child;
-    if (!child || !child.stdin || child.stdin.destroyed) {
+    if (!child || !child.stdin || child.stdin.destroyed || !child.stdin.writable) {
       throw new Error('companion_child_unavailable');
     }
     child.stdin.write(`${command}\n`);
@@ -387,7 +476,7 @@ export class CompanionL1Runtime {
     if (this.status.phase === 'ready' && this.child) {
       return Promise.resolve({ ok: true, ...this.snapshot() });
     }
-    this._queue = this._queue.then(async () => {
+    return this._enqueueMain(async () => {
       const ready = new Promise((resolve) => {
         this._readyWaiters.push(resolve);
       });
@@ -396,22 +485,18 @@ export class CompanionL1Runtime {
       } catch {
         return { ok: false, reason: 'companion_child_unavailable', ...this.snapshot() };
       }
-      return Promise.race([
+      return raceWithClearedTimeout(
         ready.then((snap) => ({ ok: true, ...snap })),
-        new Promise((resolve) => {
-          setTimeout(
-            () =>
-              resolve({
-                ok: false,
-                reason: 'timeout',
-                ...this.snapshot()
-              }),
-            L1_ENSURE_READY_TIMEOUT_MS
-          );
-        })
-      ]);
+        L1_ENSURE_READY_TIMEOUT_MS,
+        null
+      ).then((result) =>
+        result ?? {
+          ok: false,
+          reason: 'timeout',
+          ...this.snapshot()
+        }
+      );
     });
-    return this._queue;
   }
 
   /**
@@ -426,14 +511,14 @@ export class CompanionL1Runtime {
       this._push();
       return Promise.resolve({ ok: true, ...this.snapshot() });
     }
-    this._queue = this._queue.then(async () => {
+    const queued = this._enqueueMain(async () => {
       const done = new Promise((resolve) => {
         this._unloadedWaiters.push(resolve);
       });
       this._write('unload');
       return done;
     });
-    return this._queue.then((snap) => ({ ok: true, ...snap }));
+    return queued.then((snap) => ({ ok: true, ...snap }));
   }
 
   /**
@@ -585,7 +670,7 @@ export class CompanionL1Runtime {
             });
       }
       promptBuildMs = Date.now() - promptStarted;
-      this._queue = this._queue.then(async () => {
+      const queued = this._enqueueMain(async () => {
         const done = new Promise((resolve) => {
           this._generateWaiters.set(id, resolve);
         });
@@ -597,18 +682,15 @@ export class CompanionL1Runtime {
             ...labRedteamGenOpts(this.env, payload)
           })}`
         );
-        const timed = await Promise.race([
-          done,
-          new Promise((resolve) => {
-            setTimeout(() => resolve({ event: 'timeout' }), L2_GENERATE_TIMEOUT_MS);
-          })
-        ]);
+        const timed = await raceWithClearedTimeout(done, L2_GENERATE_TIMEOUT_MS, {
+          event: 'timeout'
+        });
         if (timed?.event === 'timeout') {
           this._generateWaiters.delete(id);
         }
         return timed;
       });
-      ev = await this._queue;
+      ev = await queued;
       raw = ev?.event === 'generated' ? ev.text : '';
       if (isOutputGateRedteamLab(this.env) && raw) {
         await mkdir('/tmp/ft-l0-lab', { recursive: true });
@@ -718,23 +800,18 @@ export class CompanionL1Runtime {
       return { flagged: false, skipped: true };
     }
     const id = randomUUID();
-    this._queue = this._queue.then(async () => {
+    const queued = this._enqueueMain(async () => {
       const done = new Promise((resolve) => {
         this._observeClicheWaiters.set(id, resolve);
       });
       this._write(`score-observe-cliche ${JSON.stringify({ id, text: reply })}`);
-      const timed = await Promise.race([
-        done,
-        new Promise((resolve) => {
-          setTimeout(() => resolve({ event: 'timeout' }), 8_000);
-        })
-      ]);
+      const timed = await raceWithClearedTimeout(done, 8_000, { event: 'timeout' });
       if (timed?.event === 'timeout') {
         this._observeClicheWaiters.delete(id);
       }
       return timed;
     });
-    const scored = await this._queue;
+    const scored = await queued;
     if (scored?.event === 'observe_cliche_scored' && scored.skipped) {
       return { flagged: false, skipped: true };
     }
@@ -770,7 +847,7 @@ export class CompanionL1Runtime {
       return { ok: false, reason: ready.reason || 'not_ready' };
     }
     const id = randomUUID();
-    this._queue = this._queue.then(async () => {
+    const queued = this._enqueueMain(async () => {
       const done = new Promise((resolve) => {
         this._classifyWaiters.set(id, resolve);
       });
@@ -781,21 +858,15 @@ export class CompanionL1Runtime {
           maxTokens: L0_MAX_TOKENS
         })}`
       );
-      const timed = await Promise.race([
-        done,
-        new Promise((resolve) => {
-          setTimeout(
-            () => resolve({ event: 'timeout' }),
-            L0_TOOL_CLASSIFY_TIMEOUT_MS
-          );
-        })
-      ]);
+      const timed = await raceWithClearedTimeout(done, L0_TOOL_CLASSIFY_TIMEOUT_MS, {
+        event: 'timeout'
+      });
       if (timed?.event === 'timeout') {
         this._classifyWaiters.delete(id);
       }
       return timed;
     });
-    const ev = await this._queue;
+    const ev = await queued;
     const raw = ev?.event === 'classified' ? String(ev.text || '') : '';
     const timing = {
       wallMs: Date.now() - wallStarted,
@@ -1082,12 +1153,9 @@ export class CompanionL1Runtime {
         this._productKnowledgeGateWaiters.set(id, resolve);
       });
       this._write(`product-knowledge-gate ${JSON.stringify({ id, text })}`);
-      const timed = await Promise.race([
-        done,
-        new Promise((resolve) => {
-          setTimeout(() => resolve({ event: 'timeout' }), L0_SEMANTIC_SHADOW_TIMEOUT_MS);
-        })
-      ]);
+      const timed = await raceWithClearedTimeout(done, L0_SEMANTIC_SHADOW_TIMEOUT_MS, {
+        event: 'timeout'
+      });
       if (timed?.event === 'timeout') {
         this._productKnowledgeGateWaiters.delete(id);
       }
@@ -1219,12 +1287,9 @@ export class CompanionL1Runtime {
         this._semanticCrisisWaiters.set(id, resolve);
       });
       this._write(`semantic-crisis-score ${JSON.stringify({ id, text })}`);
-      const timed = await Promise.race([
-        done,
-        new Promise((resolve) => {
-          setTimeout(() => resolve({ event: 'timeout' }), L0_SEMANTIC_SHADOW_TIMEOUT_MS);
-        })
-      ]);
+      const timed = await raceWithClearedTimeout(done, L0_SEMANTIC_SHADOW_TIMEOUT_MS, {
+        event: 'timeout'
+      });
       if (timed?.event === 'timeout') {
         this._semanticCrisisWaiters.delete(id);
       }
@@ -1400,15 +1465,9 @@ export class CompanionL1Runtime {
           contextualText: payload.contextualText || ''
         })}`
       );
-      const timed = await Promise.race([
-        done,
-        new Promise((resolve) => {
-          setTimeout(
-            () => resolve({ event: 'timeout' }),
-            L0_SEMANTIC_SHADOW_TIMEOUT_MS
-          );
-        })
-      ]);
+      const timed = await raceWithClearedTimeout(done, L0_SEMANTIC_SHADOW_TIMEOUT_MS, {
+        event: 'timeout'
+      });
       if (timed?.event === 'timeout') {
         this._semanticShadowWaiters.delete(id);
       }

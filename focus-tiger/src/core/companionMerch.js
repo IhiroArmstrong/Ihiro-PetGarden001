@@ -28,10 +28,15 @@ export const COMPANION_MERCH_CASE_2_ID = 'hero-not-pond';
  *   revealedCaseIds?: string[]
  * }} input
  */
+function safeNonNeg(val) {
+  const n = Number(val);
+  return Number.isFinite(n) ? Math.max(0, n) : 0;
+}
+
 export function companionMerchPracticeMet(input = {}) {
-  const minutes = Math.max(0, Number(input.lifetimeMinutes) || 0);
-  const score = Math.max(0, Number(input.score) || 0);
-  const days = Math.max(0, Number(input.practiceDayCount) || 0);
+  const minutes = safeNonNeg(input?.lifetimeMinutes);
+  const score = safeNonNeg(input?.score);
+  const days = safeNonNeg(input?.practiceDayCount);
   const revealed = Array.isArray(input.revealedCaseIds) ? input.revealedCaseIds : [];
   if (minutes >= COMPANION_MERCH_MINUTES) return true;
   if (score >= COMPANION_MERCH_SCORE) return true;
@@ -50,7 +55,15 @@ export function readCompanionMerchRecord(storage) {
     const raw = storage.getItem(COMPANION_MERCH_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed.registeredAt !== 'string') return null;
+    if (
+      !parsed ||
+      typeof parsed !== 'object' ||
+      Array.isArray(parsed) ||
+      typeof parsed.registeredAt !== 'string' ||
+      !parsed.registeredAt.trim()
+    ) {
+      return null;
+    }
     return {
       registeredAt: parsed.registeredAt,
       contactLater: parsed.contactLater === true
@@ -110,13 +123,20 @@ export function registerCompanionMerch(storage, input = {}) {
     return { ok: true, unchanged: true };
   }
   if (!storage) return { ok: false, reason: 'no-storage' };
-  const registeredAt = view.status === 'registered'
-    ? readCompanionMerchRecord(storage).registeredAt
-    : (input.now || new Date()).toISOString();
-  storage.setItem(
-    COMPANION_MERCH_STORAGE_KEY,
-    JSON.stringify({ registeredAt, contactLater })
-  );
+  const existing = view.status === 'registered' ? readCompanionMerchRecord(storage) : null;
+  const candidateDate =
+    input.now instanceof Date && !Number.isNaN(input.now.getTime())
+      ? input.now
+      : new Date();
+  const registeredAt = existing?.registeredAt || candidateDate.toISOString();
+  try {
+    storage.setItem(
+      COMPANION_MERCH_STORAGE_KEY,
+      JSON.stringify({ registeredAt, contactLater })
+    );
+  } catch {
+    return { ok: false, reason: 'storage-error' };
+  }
   return { ok: true, unchanged: false };
 }
 

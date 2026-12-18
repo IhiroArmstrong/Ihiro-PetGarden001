@@ -70,6 +70,7 @@ function prepareLotusTexture(texture) {
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
+  if (!ctx) return texture;
   ctx.drawImage(image, 0, 0);
 
   const imageData = ctx.getImageData(0, 0, width, height);
@@ -202,6 +203,7 @@ class SmokeParticle {
 
   update(dt) {
     if (!this.active) return false;
+    if (!Number.isFinite(dt) || dt < 0) return true;
 
     this.life += dt;
     this._turbPhase += dt * 2.2;
@@ -410,7 +412,11 @@ export class IncenseGreeting {
     if (image && typeof image.toDataURL === 'function') {
       return image.toDataURL('image/png');
     }
-    if (image instanceof HTMLImageElement && image.src) {
+    if (
+      typeof HTMLImageElement !== 'undefined' &&
+      image instanceof HTMLImageElement &&
+      image.src
+    ) {
       return image.src;
     }
     return LOTUS_TEXTURE_PATH;
@@ -555,6 +561,7 @@ export class IncenseGreeting {
   }
 
   update(dt) {
+    if (!Number.isFinite(dt) || dt < 0) return;
     this._updateDomLotus(dt);
     this._updateBirthLotus(dt);
     this._updateDomSmoke(dt);

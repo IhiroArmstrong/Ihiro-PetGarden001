@@ -35,9 +35,16 @@ export class SanctuaryEnsoMarkChrome {
    */
   constructor(mountRoot, handlers = {}) {
     this.handlers = handlers;
-    this._storage =
-      handlers.storage ??
-      (typeof globalThis !== 'undefined' ? globalThis.localStorage : null);
+    this._storage = handlers.storage ?? null;
+    if (!this._storage) {
+      // Restricted contexts throw SecurityError on the localStorage getter.
+      try {
+        this._storage =
+          typeof globalThis !== 'undefined' ? globalThis.localStorage ?? null : null;
+      } catch {
+        this._storage = null;
+      }
+    }
     this._visibleAllowed = true;
     this._focusing = false;
     this._hover = false;

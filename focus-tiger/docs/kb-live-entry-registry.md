@@ -24,7 +24,7 @@ This table answers: **which product surfaces are live in code right now**, which
 
 > **机器块 · 勿手改**。真源：`src/core/kbLiveEntryRegistry.js`。刷新：`npm run audit:kb-live-entries -- --write`。
 
-**Row count**: 71 (57 menu/ritual · 4 home-ball · 10 hud)
+**Row count**: 77 (59 menu/ritual · 4 home-ball · 14 hud)
 
 | id | surface | proxy | liveStatus | menuPath | labelKeys | catalogKbIds |
 |---|---|---|---|---|---|---|
@@ -43,17 +43,18 @@ This table answers: **which product surfaces are live in code right now**, which
 | `kb-live-practice-marks` | menu | `practice-marks` | live | ⋯ → Records → Practice marks | `PRACTICE_MARKS_MENU_LABEL` | `KB-FUNC-0013` |
 | `kb-live-yin-coin` | menu | `yin-coin` | gated-default-on | ⋯ → Practice → Yin Coin | `YIN_COIN_MENU_LABEL` | `KB-FUNC-0018` |
 | `kb-live-confide` | menu | `confide` | conditional | ⋯ → Practice → Thought Drop (wide ear shortcut) | `CONFIDE_MENU_LABEL` | `KB-FUNC-0005` `KB-FUNC-0010` `KB-FUNC-0039` |
-| `kb-live-daily-noticing` | menu | `daily-noticing` | live | ⋯ → Practice → Daily noticing | `DAILY_NOTICING_MENU_LABEL` |  |
+| `kb-live-daily-noticing` | menu | `daily-noticing` | live | ⋯ → Practice → Daily noticing | `DAILY_NOTICING_MENU_LABEL` | `KB-FUNC-0057` |
 | `kb-live-daily-quote` | menu | `daily-quote` | live | ⋯ → Inspiration → Daily quote | `DAILY_ZEN_QUOTE_MENU_LABEL` | `KB-FUNC-0021` |
 | `kb-live-contemplative-inquiry` | menu | `contemplative-inquiry` | live | ⋯ → Practice & moments → Sit with a question | `CI_EX1_MENU_LABEL` | `KB-FUNC-0040` |
 | `kb-live-zen-cinema` | menu | `zen-cinema` | live | ⋯ → Inspiration → Mindful Theater | `ZEN_CINEMA_MENU_LABEL` | `KB-FUNC-0022` |
-| `kb-live-mustard-seed-seal` | menu | `mustard-seed-seal` | entitlement-gated | ⋯ → Inspiration → Mustard Seed · Sumeru (after unlock) | `MUSTARD_SEED_SEAL_MENU_LABEL` |  |
+| `kb-live-mustard-seed-seal` | menu | `mustard-seed-seal` | entitlement-gated | ⋯ → Inspiration → Mustard Seed · Sumeru (after unlock) | `MUSTARD_SEED_SEAL_MENU_LABEL` | `KB-FUNC-0064` |
 | `kb-live-wallpapers` | menu | `wallpapers` | live | ⋯ → Inspiration → Wallpapers | `WALLPAPER_MENU_LABEL` | `KB-FUNC-0023` |
 | `kb-live-art-collection` | menu | `art-collection` | live | ⋯ → Inspiration → Yin's Art Collection | `ART_COLLECTION_MENU_LABEL` | `KB-FUNC-0050` |
 | `kb-live-quiet-together` | menu | `quiet-together` | gated-default-on | ⋯ → Not alone → Quiet together | `QUIET_TOGETHER_MENU_LABEL` | `KB-FUNC-0027` |
 | `kb-live-focus-circle` | menu | `focus-circle` | live | ⋯ → Not alone → Focus circle | `FOCUS_CIRCLE_MENU_LABEL` | `KB-FUNC-0028` |
 | `kb-live-reminder` | menu | `reminder` | conditional | ⋯ → Preferences → Reminder | `reminder.setting_title` | `KB-FUNC-0033` |
-| `kb-live-notifications` | menu | `notifications` | live | ⋯ → Preferences → Messages | `PREF_CENTER_NOTIFICATIONS_LABEL` |  |
+| `kb-live-notifications` | menu | `notifications` | live | ⋯ → Preferences → Messages | `PREF_CENTER_NOTIFICATIONS_LABEL` | `KB-FUNC-0058` |
+| `kb-live-menu-my-favorites` | menu | — | live | ⋯ menu → My Favorites (pinned rows at top) | `MENU_GROUP_MY_FAVORITES` | `KB-FUNC-0059` |
 | `kb-live-work-end` | menu | `work-end` | conditional | ⋯ → Preferences → Wrap-up time | `WORK_END_MENU_LABEL` | `KB-FUNC-0044` |
 | `kb-live-language` | menu | `language` | conditional | ⋯ → Preferences → Language | `LANGUAGE_MENU_LABEL` | — |
 | `kb-live-sound` | menu | `sound` | live | ⋯ → Preferences → Sound | `SOUND_MENU_LABEL` | `KB-FUNC-0037` |
@@ -84,18 +85,23 @@ This table answers: **which product surfaces are live in code right now**, which
 | `kb-live-co-practice-contract-panel` | hud | — | live | ⋯ → Preferences → 01 · Your Experience → How Yin may speak (panel) | `CO_PRACTICE_CONTRACT_MENU_LABEL` | `KB-FUNC-0054` |
 | `kb-live-email-journey-restore-panel` | hud | — | conditional | Home v2 top bar → Sign in → email journey panel | `EMAIL_JOURNEY_PANEL_TITLE` `EMAIL_JOURNEY_ACCOUNT_TITLE` | `KB-FUNC-0055` |
 | `kb-live-my-practices-panel` | hud | — | live | ⋯ → Practice & moments → My Practices (panel) | `CUSTOM_RITUALS_PANEL_TITLE` | `KB-FUNC-0056` |
-| `kb-live-archive-seal-ca-01-old-pond` | menu | `contemplative-archive-seal:ca-01-old-pond` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-01) | `CONTEMPLATIVE_ARCHIVE_CA01_MENU_LABEL` |  |
-| `kb-live-archive-seal-ca-02-cherry-blossoms` | menu | `contemplative-archive-seal:ca-02-cherry-blossoms` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-02) | `CONTEMPLATIVE_ARCHIVE_CA02_MENU_LABEL` |  |
-| `kb-live-archive-seal-ca-03-morning-field` | menu | `contemplative-archive-seal:ca-03-morning-field` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-03) | `CONTEMPLATIVE_ARCHIVE_CA03_MENU_LABEL` |  |
-| `kb-live-archive-seal-ca-04-empty-room` | menu | `contemplative-archive-seal:ca-04-empty-room` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-04) | `CONTEMPLATIVE_ARCHIVE_CA04_MENU_LABEL` |  |
-| `kb-live-archive-seal-ca-05-bird-has-flown` | menu | `contemplative-archive-seal:ca-05-bird-has-flown` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-05) | `CONTEMPLATIVE_ARCHIVE_CA05_MENU_LABEL` |  |
-| `kb-live-archive-seal-ca-06-spring-water` | menu | `contemplative-archive-seal:ca-06-spring-water` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-06) | `CONTEMPLATIVE_ARCHIVE_CA06_MENU_LABEL` |  |
-| `kb-live-archive-seal-ca-07-distant-mountain` | menu | `contemplative-archive-seal:ca-07-distant-mountain` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-07) | `CONTEMPLATIVE_ARCHIVE_CA07_MENU_LABEL` |  |
-| `kb-live-archive-seal-ca-08-moonlight` | menu | `contemplative-archive-seal:ca-08-moonlight` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-08) | `CONTEMPLATIVE_ARCHIVE_CA08_MENU_LABEL` |  |
-| `kb-live-archive-seal-ca-09-still-tree` | menu | `contemplative-archive-seal:ca-09-still-tree` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-09) | `CONTEMPLATIVE_ARCHIVE_CA09_MENU_LABEL` |  |
-| `kb-live-archive-seal-ca-10-sound-after-bell` | menu | `contemplative-archive-seal:ca-10-sound-after-bell` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-10) | `CONTEMPLATIVE_ARCHIVE_CA10_MENU_LABEL` |  |
-| `kb-live-archive-seal-ca-11-falling-leaf` | menu | `contemplative-archive-seal:ca-11-falling-leaf` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-11) | `CONTEMPLATIVE_ARCHIVE_CA11_MENU_LABEL` |  |
-| `kb-live-archive-seal-ca-12-cypress-old-lane` | menu | `contemplative-archive-seal:ca-12-cypress-old-lane` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-12) | `CONTEMPLATIVE_ARCHIVE_CA12_MENU_LABEL` |  |
+| `kb-live-growth-journal` | hud | — | conditional | Thought Drop → on-device notice · Home purpose → Privacy → On-device growth journal | `GROWTH_JOURNAL_ASK_TITLE` `PRIVACY_SHEET_SEC_JOURNAL_TITLE` | `KB-FUNC-0061` |
+| `kb-live-practice-paper` | hud | — | live | Home → growth journey line → detail card → Practice Paper | `PRACTICE_PAPER_TITLE` `PRACTICE_PAPER_CARD_TITLE` | `KB-FUNC-0062` |
+| `kb-live-practice-imprint` | menu | `yin-coin` | live | ⋯ → Records → Yin's Collections → Practice Imprint | `YIN_COIN_TAB_IMPRINTS` `PRACTICE_IMPRINT_CARD_BLURB` | `KB-FUNC-0063` |
+| `kb-live-adaptive-next-practice` | hud | — | conditional | After end check-in → Reflection → next-step chips | `ADAPTIVE_NEXT_PROMPT` `ADAPTIVE_NEXT_NOT_NOW` | `KB-FUNC-0065` |
+| `kb-live-inner-mirror` | hud | — | conditional | Thought Drop / Confide → Leave · Forget · Correct · Look at this week | `INNER_MIRROR_LEAVE` `INNER_MIRROR_WEEKLY_OPEN` | `KB-FUNC-0060` |
+| `kb-live-archive-seal-ca-01-old-pond` | menu | `contemplative-archive-seal:ca-01-old-pond` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-01) | `CONTEMPLATIVE_ARCHIVE_CA01_MENU_LABEL` | `KB-FUNC-0064` |
+| `kb-live-archive-seal-ca-02-cherry-blossoms` | menu | `contemplative-archive-seal:ca-02-cherry-blossoms` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-02) | `CONTEMPLATIVE_ARCHIVE_CA02_MENU_LABEL` | `KB-FUNC-0064` |
+| `kb-live-archive-seal-ca-03-morning-field` | menu | `contemplative-archive-seal:ca-03-morning-field` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-03) | `CONTEMPLATIVE_ARCHIVE_CA03_MENU_LABEL` | `KB-FUNC-0064` |
+| `kb-live-archive-seal-ca-04-empty-room` | menu | `contemplative-archive-seal:ca-04-empty-room` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-04) | `CONTEMPLATIVE_ARCHIVE_CA04_MENU_LABEL` | `KB-FUNC-0064` |
+| `kb-live-archive-seal-ca-05-bird-has-flown` | menu | `contemplative-archive-seal:ca-05-bird-has-flown` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-05) | `CONTEMPLATIVE_ARCHIVE_CA05_MENU_LABEL` | `KB-FUNC-0064` |
+| `kb-live-archive-seal-ca-06-spring-water` | menu | `contemplative-archive-seal:ca-06-spring-water` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-06) | `CONTEMPLATIVE_ARCHIVE_CA06_MENU_LABEL` | `KB-FUNC-0064` |
+| `kb-live-archive-seal-ca-07-distant-mountain` | menu | `contemplative-archive-seal:ca-07-distant-mountain` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-07) | `CONTEMPLATIVE_ARCHIVE_CA07_MENU_LABEL` | `KB-FUNC-0064` |
+| `kb-live-archive-seal-ca-08-moonlight` | menu | `contemplative-archive-seal:ca-08-moonlight` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-08) | `CONTEMPLATIVE_ARCHIVE_CA08_MENU_LABEL` | `KB-FUNC-0064` |
+| `kb-live-archive-seal-ca-09-still-tree` | menu | `contemplative-archive-seal:ca-09-still-tree` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-09) | `CONTEMPLATIVE_ARCHIVE_CA09_MENU_LABEL` | `KB-FUNC-0064` |
+| `kb-live-archive-seal-ca-10-sound-after-bell` | menu | `contemplative-archive-seal:ca-10-sound-after-bell` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-10) | `CONTEMPLATIVE_ARCHIVE_CA10_MENU_LABEL` | `KB-FUNC-0064` |
+| `kb-live-archive-seal-ca-11-falling-leaf` | menu | `contemplative-archive-seal:ca-11-falling-leaf` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-11) | `CONTEMPLATIVE_ARCHIVE_CA11_MENU_LABEL` | `KB-FUNC-0064` |
+| `kb-live-archive-seal-ca-12-cypress-old-lane` | menu | `contemplative-archive-seal:ca-12-cypress-old-lane` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-12) | `CONTEMPLATIVE_ARCHIVE_CA12_MENU_LABEL` | `KB-FUNC-0064` |
 | `kb-live-ritual-morning` | ritual | `ritual-morning` | entitlement-gated | ⋯ → Rituals → ritual.morning.menu | `ritual.morning.menu` | `KB-FUNC-0024` |
 | `kb-live-ritual-emotional-reset` | ritual | `ritual-emotional-reset` | entitlement-gated | ⋯ → Rituals → ritual.emotional_reset.menu | `ritual.emotional_reset.menu` | `KB-FUNC-0025` |
 | `kb-live-ritual-work-transition` | ritual | `ritual-work-transition` | entitlement-gated | ⋯ → Rituals → ritual.work_transition.menu | `ritual.work_transition.menu` | `KB-FUNC-0026` |

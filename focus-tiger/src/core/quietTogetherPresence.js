@@ -37,8 +37,17 @@ let peekTimer = null;
 /** @type {ReturnType<typeof setTimeout> | null} */
 let idleObserverTimer = null;
 let idleObserverActive = false;
+let idleObserverGen = 0;
 /** @type {object | null} */
 let idleObserverOpts = null;
+
+function defaultLocalStorage() {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
 let sittingSnapshot = null;
 let peekInFlight = false;
 
@@ -80,7 +89,7 @@ export function readQuietTogetherQueryFlag(search = '') {
  */
 export function isLanternPresenceClientEnabled({
   search = '',
-  storage = globalThis.localStorage,
+  storage = defaultLocalStorage(),
   cloudBaseUrl = getCloudApiBaseUrl()
 } = {}) {
   if (readQuietTogetherQueryFlag(search) === '0') return false;
@@ -187,7 +196,7 @@ export async function peekLanternPresence(opts = {}) {
   if (
     !isLanternPresenceClientEnabled({
       search: opts.search ?? globalThis.location?.search ?? '',
-      storage: opts.storage ?? globalThis.localStorage,
+      storage: opts.storage ?? defaultLocalStorage(),
       cloudBaseUrl: opts.getBaseUrl?.() ?? getCloudApiBaseUrl()
     })
   ) {
@@ -238,21 +247,22 @@ function clearIdleObserverTimer() {
 }
 
 export function stopLanternIdleObserverPeek() {
+  idleObserverGen += 1;
   idleObserverActive = false;
   idleObserverOpts = null;
   clearIdleObserverTimer();
 }
 
-async function runIdleObserverPeekTick() {
-  if (!idleObserverActive) return;
+async function runIdleObserverPeekTick(gen) {
+  if (!idleObserverActive || gen !== idleObserverGen) return;
   await peekLanternPresence(idleObserverOpts ?? {});
-  if (!idleObserverActive) return;
+  if (!idleObserverActive || gen !== idleObserverGen) return;
   clearIdleObserverTimer();
   const intervalMs =
     idleObserverOpts?.intervalMs ?? LANTERN_IDLE_OBSERVER_PEEK_MS;
   idleObserverTimer = setTimeout(() => {
     idleObserverTimer = null;
-    void runIdleObserverPeekTick();
+    void runIdleObserverPeekTick(gen);
   }, intervalMs);
 }
 
@@ -262,22 +272,24 @@ async function runIdleObserverPeekTick() {
  */
 export function startLanternIdleObserverPeek(opts = {}) {
   stopLanternIdleObserverPeek();
+  const gen = idleObserverGen;
   idleObserverActive = true;
   idleObserverOpts = opts;
   clearIdleObserverTimer();
   const delayMs = opts.delayMs ?? LANTERN_PEEK_IDLE_MS;
   idleObserverTimer = setTimeout(() => {
     idleObserverTimer = null;
-    void runIdleObserverPeekTick();
+    void runIdleObserverPeekTick(gen);
   }, delayMs);
 }
 
 async function sendHeartbeat(opts = {}) {
-  if (!sessionId) return;
+  const activeSessionId = sessionId;
+  if (!activeSessionId) return;
   if (
     !isLanternPresenceClientEnabled({
       search: opts.search ?? globalThis.location?.search ?? '',
-      storage: opts.storage ?? globalThis.localStorage,
+      storage: opts.storage ?? defaultLocalStorage(),
       cloudBaseUrl: opts.getBaseUrl?.() ?? getCloudApiBaseUrl()
     })
   ) {
@@ -287,8 +299,9 @@ async function sendHeartbeat(opts = {}) {
     postJson: opts.postJson,
     getBaseUrl: opts.getBaseUrl,
     action: 'heartbeat',
-    sessionId
+    sessionId: activeSessionId
   });
+  if (sessionId !== activeSessionId) return;
   if (result.ok) rememberSitting(result.sitting);
 }
 
@@ -300,7 +313,7 @@ export function startLanternHeartbeat(opts = {}) {
   if (
     !isLanternPresenceClientEnabled({
       search: opts.search ?? globalThis.location?.search ?? '',
-      storage: opts.storage ?? globalThis.localStorage,
+      storage: opts.storage ?? defaultLocalStorage(),
       cloudBaseUrl: opts.getBaseUrl?.() ?? getCloudApiBaseUrl()
     })
   ) {

@@ -18,7 +18,7 @@ export const FOCUS_CIRCLE_PASSIVE_SHARE_EVENT =
  * @returns {{ sharePassiveMarks: boolean }}
  */
 export function normalizeFocusCirclePassiveSharePreference(raw) {
-  if (!raw || typeof raw !== 'object') {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return { sharePassiveMarks: true };
   }
   const o = /** @type {Record<string, unknown>} */ (raw);
@@ -68,12 +68,20 @@ export function setFocusCirclePassiveShareEnabled(
   opts = {}
 ) {
   const store = storage ?? getDefaultStorage();
-  if (!store) return { sharePassiveMarks: Boolean(sharePassiveMarks) };
   const next = { sharePassiveMarks: Boolean(sharePassiveMarks) };
+  if (!store) {
+    return { ...next, persisted: false };
+  }
+  const previous = readFocusCirclePassiveSharePreference(store);
   try {
     store.setItem(FOCUS_CIRCLE_PASSIVE_SHARE_STORAGE_KEY, JSON.stringify(next));
   } catch {
-    // quota / private mode
+    // quota / private mode — keep prior preference; do not claim success
+    return { ...previous, persisted: false };
+  }
+  const readBack = readFocusCirclePassiveSharePreference(store);
+  if (readBack.sharePassiveMarks !== next.sharePassiveMarks) {
+    return { ...previous, persisted: false };
   }
   const dispatch =
     opts.dispatch ??
@@ -85,5 +93,5 @@ export function setFocusCirclePassiveShareEnabled(
       }
     });
   dispatch(FOCUS_CIRCLE_PASSIVE_SHARE_EVENT);
-  return next;
+  return { ...next, persisted: true };
 }
