@@ -28,6 +28,9 @@ export function reconcileDailyCompletionAfterRestore(storage, now = new Date()) 
   if (!storage) {
     return { reconciled: false, reason: 'no_storage' };
   }
+  if (!(now instanceof Date) || !Number.isFinite(now.getTime())) {
+    return { reconciled: false, reason: 'invalid_date' };
+  }
 
   const dateKey = getLocalDateKey(now);
   /** @type {number | null | undefined} */
@@ -40,7 +43,12 @@ export function reconcileDailyCompletionAfterRestore(storage, now = new Date()) 
     }
     const { days } = migratePracticeDaysEntries(raw.days);
     const entry = days.find((d) => d.date === dateKey);
-    if (!entry || entry.totalMinutes === 0) {
+    if (
+      !entry ||
+      entry.totalMinutes === 0 ||
+      (entry.totalMinutes != null &&
+        (!Number.isFinite(entry.totalMinutes) || entry.totalMinutes <= 0))
+    ) {
       return { reconciled: false, reason: 'no_practice_today' };
     }
     totalMinutes = entry.totalMinutes;
@@ -57,6 +65,13 @@ export function reconcileDailyCompletionAfterRestore(storage, now = new Date()) 
   }
 
   const durationMinutes = Math.max(1, totalMinutes ?? 1);
-  daily.recordCompletion(durationMinutes);
+  const recorded = daily.recordCompletion(durationMinutes);
+  const persisted = new DailyCompletionStore({
+    storage,
+    now: () => now
+  }).hasCompletedToday();
+  if (!recorded || !persisted) {
+    return { reconciled: false, reason: 'write_failed' };
+  }
   return { reconciled: true, durationMinutes };
 }
