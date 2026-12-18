@@ -1,17 +1,18 @@
-import { errorJson, json } from "../lib/http";
-import { emailFromCheckoutSession, retrieveCheckoutSession } from "../lib/stripe";
-import { ART_COLLECTION_PRODUCT, findArtCollectionWork } from "../lib/artCollectionCatalog";
-import { issueOwnedArtDownloads } from "../lib/artCollectionHdGrant";
+import { errorJson, json } from "../lib/http.ts";
+import { emailFromCheckoutSession, retrieveCheckoutSession } from "../lib/stripe.ts";
+import { ART_COLLECTION_PRODUCT, findArtCollectionWork } from "../lib/artCollectionCatalog.ts";
+import { issueOwnedArtDownloads } from "../lib/artCollectionHdGrant.ts";
 import {
 	grantArtPurchase,
 	indexArtCollectionPurchase,
 	noteEditionSale,
 	isArtPieceOwned,
+	isArtReceiptRevoked,
 	normalizeArtEmail,
 	readArtCollection,
 	writeArtCollection,
-} from "../lib/artCollectionKv";
-import type { Env } from "../types";
+} from "../lib/artCollectionKv.ts";
+import type { Env } from "../types.ts";
 
 /**
  * POST /api/confirm-art-collection-session
@@ -90,8 +91,11 @@ export async function handleConfirmArtCollectionSession(
 			hd: only ? { url: only.url, expiresAt: only.expiresAt } : null,
 		});
 	}
-	const ownedAt = new Date().toISOString();
 	const receiptId = session.id;
+	if (isArtReceiptRevoked(existing, artId, receiptId)) {
+		return json({ owned: false, revoked: true, artId });
+	}
+	const ownedAt = new Date().toISOString();
 	const editionNote = await noteEditionSale(
 		env.SANCTUARY_KV,
 		artId,
