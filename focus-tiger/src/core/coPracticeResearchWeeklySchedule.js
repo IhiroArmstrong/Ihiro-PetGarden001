@@ -56,7 +56,7 @@ export function weeklyUploadTargetMs(studyId, weekKey, anchor = new Date()) {
  * @returns {{ lastPostedWeek: string | null }}
  */
 export function normalizeWeeklyScheduleState(raw) {
-  if (!raw || typeof raw !== 'object') {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return { lastPostedWeek: null };
   }
   const o = /** @type {Record<string, unknown>} */ (raw);

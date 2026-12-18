@@ -144,6 +144,18 @@ describe('postFocusCircleIdentitySet', () => {
     assert.equal(payload.badgeKey, 'tiger');
   });
 
+  it('rebuilds hidden map when storage holds array JSON', () => {
+    const storage = memoryStorage({
+      [FOCUS_CIRCLE_IDENTITY_HIDDEN_STORAGE_KEY]: '[]'
+    });
+    hideFocusCircleMemberLocally(storage, MEMBERSHIP.circleId, AUTHOR);
+    const ids = readHiddenMemberIds(storage, MEMBERSHIP.circleId);
+    assert.equal(ids.has(AUTHOR), true);
+    const raw = JSON.parse(storage.getItem(FOCUS_CIRCLE_IDENTITY_HIDDEN_STORAGE_KEY));
+    assert.equal(Array.isArray(raw), false);
+    assert.ok(Array.isArray(raw[MEMBERSHIP.circleId]));
+  });
+
   it('maps timeout to reason timeout', async () => {
     const { postFocusCircleIdentitySet } = await import('./focusCircleIdentity.js');
     const result = await postFocusCircleIdentitySet({

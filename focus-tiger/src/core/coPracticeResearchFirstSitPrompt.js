@@ -40,12 +40,14 @@ function resolveStorage(storage) {
  * @returns {{ showCount: number, lastDismissedAt: string | null, finished: boolean }}
  */
 export function normalizeFirstSitPromptState(raw) {
-  if (!raw || typeof raw !== 'object') {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return { showCount: 0, lastDismissedAt: null, finished: false };
   }
   const o = /** @type {Record<string, unknown>} */ (raw);
   const showCount =
-    typeof o.showCount === 'number' && o.showCount >= 0
+    typeof o.showCount === 'number' &&
+    Number.isFinite(o.showCount) &&
+    o.showCount >= 0
       ? Math.min(CO_PRACTICE_RESEARCH_FIRST_SIT_MAX_SHOWS, Math.floor(o.showCount))
       : 0;
   return {

@@ -239,7 +239,16 @@ export async function deleteCoPracticeResearchIngest({
  */
 export async function revokeCoPracticeResearchAndDeleteRemote(opts = {}) {
   const storage = opts.storage ?? globalThis.localStorage;
-  const { studyId } = revokeCoPracticeResearchConsent(storage);
+  const revokeResult = revokeCoPracticeResearchConsent(storage);
+  const { studyId, revoked } = revokeResult;
+  if (revoked !== true) {
+    return {
+      studyId,
+      localCleared: false,
+      reason: revokeResult.reason ?? 'storage_failed',
+      deleteResult: { ok: false, skipped: true, reason: 'local_revoke_failed' }
+    };
+  }
   let deleteResult = { ok: true, skipped: true, reason: 'no_study_id' };
   if (studyId) {
     deleteResult = await deleteCoPracticeResearchIngest({

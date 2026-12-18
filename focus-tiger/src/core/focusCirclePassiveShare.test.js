@@ -37,4 +37,31 @@ describe('focusCirclePassiveShare', () => {
     assert.equal(readFocusCirclePassiveSharePreference(storage).sharePassiveMarks, false);
     assert.ok(storage.getItem(FOCUS_CIRCLE_PASSIVE_SHARE_STORAGE_KEY));
   });
+
+  it('quota write failure keeps prior preference and does not dispatch', () => {
+    const storage = memoryStorage();
+    setFocusCirclePassiveShareEnabled(storage, true);
+    storage.setItem = () => {
+      const err = new Error('QuotaExceededError');
+      err.name = 'QuotaExceededError';
+      throw err;
+    };
+    let dispatched = 0;
+    const returned = setFocusCirclePassiveShareEnabled(storage, false, {
+      dispatch: () => {
+        dispatched += 1;
+      }
+    });
+    assert.equal(returned.sharePassiveMarks, true);
+    assert.equal(returned.persisted, false);
+    assert.equal(dispatched, 0);
+    assert.equal(isFocusCirclePassiveShareEnabled(storage), true);
+  });
+
+  it('rejects array JSON masquerading as preference object', () => {
+    const storage = memoryStorage({
+      [FOCUS_CIRCLE_PASSIVE_SHARE_STORAGE_KEY]: '[]'
+    });
+    assert.equal(isFocusCirclePassiveShareEnabled(storage), true);
+  });
 });
