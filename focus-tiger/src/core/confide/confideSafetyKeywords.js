@@ -122,13 +122,22 @@ export function allSafetyPhrases() {
   ]);
 }
 
+const INVISIBLE_SAFETY_FORMAT_RE = /[\u200B-\u200D\u2060\uFEFF\u00AD]/g;
+
 /**
- * Fold curly / fullwidth apostrophes so "don’t want to live" still hits.
+ * Normalize compatibility forms (fullwidth ASCII), strip zero-width / soft-hyphen
+ * bypass characters, fold curly/fullwidth apostrophes, and collapse whitespace
+ * runs so "don’t want to live", "kill\nmyself", "su\u200bicide", and "ｓｕｉｃｉｄｅ"
+ * still route to safety_redirect.
  * @param {string} text
  * @returns {string}
  */
 export function foldConfideSafetyText(text) {
-  return String(text || '').replace(/[\u2018\u2019\u02BC\uFF07]/g, "'");
+  return String(text || '')
+    .normalize('NFKC')
+    .replace(INVISIBLE_SAFETY_FORMAT_RE, '')
+    .replace(/[\u2018\u2019\u02BC\uFF07]/g, "'")
+    .replace(/\s+/g, ' ');
 }
 
 /**
