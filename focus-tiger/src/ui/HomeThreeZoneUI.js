@@ -264,8 +264,13 @@ export class HomeThreeZoneUI {
       typeof window !== 'undefined' ? window.location.search || '' : '';
     const v2 = isHomeLayoutV2Enabled({ search });
     const confideShow = !this.confideBtn?.hidden;
-    const storage =
-      typeof globalThis !== 'undefined' ? globalThis.localStorage : null;
+    let storage = null;
+    try {
+      storage =
+        typeof globalThis !== 'undefined' ? globalThis.localStorage : null;
+    } catch {
+      storage = null;
+    }
     const quietShow =
       v2 &&
       !confideShow &&

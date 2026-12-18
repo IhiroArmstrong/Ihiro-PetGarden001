@@ -309,7 +309,14 @@ export class VoiceCommandChrome {
     if (!this._bridge || typeof this._bridge.start !== 'function') return;
     this._errorMessage = '';
     this._setState('listening');
-    const result = await this._bridge.start();
+    let result;
+    try {
+      result = await this._bridge.start();
+    } catch {
+      this._errorMessage = t('VOICE_INPUT_ERROR_GENERIC');
+      this._setState('error');
+      return;
+    }
     if (!result || result.ok !== true) {
       this._errorMessage = String(
         (result && result.userMessage) || t('VOICE_INPUT_ERROR_GENERIC')
@@ -410,9 +417,13 @@ export class VoiceCommandChrome {
       this._setState('idle');
       return;
     }
-    const snapshot = await this._bridge.snapshot();
-    if (snapshot && snapshot.status === 'listening' && typeof this._bridge.stop === 'function') {
-      await this._bridge.stop();
+    try {
+      const snapshot = await this._bridge.snapshot();
+      if (snapshot && snapshot.status === 'listening' && typeof this._bridge.stop === 'function') {
+        await this._bridge.stop();
+      }
+    } catch {
+      // Bridge IPC rejected (e.g. desktop helper gone); still settle chrome to idle.
     }
     this._setState('idle');
   }
