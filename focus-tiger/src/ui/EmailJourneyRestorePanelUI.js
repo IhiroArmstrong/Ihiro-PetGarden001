@@ -36,6 +36,10 @@ import {
 } from '../core/practiceBackup/emailJourneyRestoreStatus.js';
 import { maskEmailForAccount } from '../core/practiceBackup/maskEmailForAccount.js';
 import { notifyPracticeAccountChanged } from './homeLayoutV2TopBar.js';
+import {
+  ensureOverlayEscapeListener,
+  pushOverlayEscapeLayer
+} from '../core/overlayEscapeStack.js';
 
 const STYLE_ID = 'email-journey-restore-panel-ui-v1';
 const FADE_MS = 220;
@@ -202,6 +206,7 @@ export class EmailJourneyRestorePanelUI {
 
   destroy() {
     this._unsubLocale?.();
+    this._releaseEscapeLayer();
     this.root.remove();
   }
 
@@ -218,7 +223,23 @@ export class EmailJourneyRestorePanelUI {
     this.root.getBoundingClientRect();
     this.root.style.opacity = '1';
     this.root.style.transform = 'translate(-50%, 0)';
+    this._pushEscapeLayer();
     this.handlers.onOpen?.();
+  }
+
+  /** TD-03 SC-09 L515: Esc closes the Sign in / account card (topmost layer only). */
+  _pushEscapeLayer() {
+    this._popEscapeLayer?.();
+    ensureOverlayEscapeListener();
+    this._popEscapeLayer = pushOverlayEscapeLayer({
+      id: 'email-journey-restore-panel',
+      dismiss: () => this.closePanel()
+    });
+  }
+
+  _releaseEscapeLayer() {
+    this._popEscapeLayer?.();
+    this._popEscapeLayer = null;
   }
 
   /**
@@ -227,6 +248,7 @@ export class EmailJourneyRestorePanelUI {
   closePanel(opts = {}) {
     if (!this._open) return;
     this._open = false;
+    this._releaseEscapeLayer();
     if (opts.immediate) {
       this.root.hidden = true;
       this.root.style.opacity = '0';

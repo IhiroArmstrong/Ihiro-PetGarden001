@@ -165,6 +165,24 @@ export class LandscapeSuggestUI {
       }
       .ft-landscape-suggest[hidden] { display: none; }
       /*
+       * TD-03 SC-10 L833: on the Home v2 phone band the "Calm 00:00" card is the
+       * full-width first card of #ft-home-v2-left (top 64px, bottom ~174px) and
+       * the TODAY card follows (~186-310px). The fixed top:64px hint covered the
+       * Calm card. Drop it into the empty upper band of the companion stage
+       * (below TODAY, above Yin's head) so it clears the top bar and Calm card
+       * without reaching Begin Practice / the home balls.
+       */
+      body.ft-home-layout-v2.ft-home-v2-phone .ft-landscape-suggest {
+        top: calc(
+          env(safe-area-inset-top, 0px) + var(--ft-v2-topbar-height, 48px) + 272px
+        );
+      }
+      body.ft-home-layout-v2.ft-home-v2-phone.ft-home-v2-topbar-expanded .ft-landscape-suggest {
+        top: calc(
+          env(safe-area-inset-top, 0px) + var(--ft-v2-topbar-height, 48px) + 312px
+        );
+      }
+      /*
        * Yield to open function panels / drawers. The hint is a body-level
        * fixed layer (z 16); panels mounted inside #ui-overlay (z 10, or 15
        * while Messages is open) can never paint above it, so on 375 the hint
