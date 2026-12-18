@@ -1475,6 +1475,13 @@ export const KB_ROUTING_MATRIX_FIXTURES = Object.freeze([
     expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0063' }
   },
   {
+    id: 'kb-0064-mustard-seed-short-en',
+    text: 'Mustard Seed',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0064' }
+  },
+  {
     id: 'kb-0064-mustard-seed-en',
     text: 'What is Mustard Seed Sumeru memorial seal?',
     dimensions: ['what', 'en'],
@@ -1496,9 +1503,23 @@ export const KB_ROUTING_MATRIX_FIXTURES = Object.freeze([
     expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0064' }
   },
   {
+    id: 'kb-0065-next-practice-short-en',
+    text: 'next practice',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0065' }
+  },
+  {
     id: 'kb-0065-next-practice-en',
     text: 'What is the next practice suggestion after I finish a sit?',
     dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0065' }
+  },
+  {
+    id: 'kb-0065-next-practice-short-zh',
+    text: '下一步练什么',
+    dimensions: ['what'],
     lock: 'must-hit',
     expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0065' }
   },
