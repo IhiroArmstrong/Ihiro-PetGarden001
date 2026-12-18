@@ -9,6 +9,13 @@
 
 import { createTtsProvider } from './ttsProvider.js';
 
+const SYSTEM_TTS_CHANNELS = [
+  'desktop:system-tts-gate',
+  'desktop:system-tts-speak',
+  'desktop:system-tts-stop',
+  'desktop:system-tts-snapshot'
+];
+
 /**
  * @param {{
  *   ipcMain: import('electron').IpcMain,
@@ -20,24 +27,32 @@ export function attachSystemTtsIpc(deps) {
 
   const emitStatus = () => {
     const win = deps.getMainWindow?.();
-    if (!win || win.isDestroyed() || win.webContents.isDestroyed()) return;
+    if (!win || win.isDestroyed?.() || !win.webContents || win.webContents.isDestroyed?.()) return;
     win.webContents.send('desktop:system-tts-status', provider.snapshot());
   };
 
+  for (const ch of SYSTEM_TTS_CHANNELS) {
+    deps.ipcMain.removeHandler?.(ch);
+  }
+
   deps.ipcMain.handle('desktop:system-tts-gate', async (_event, locale) => {
-    const gate = await provider.probeGate(typeof locale === 'string' ? locale : 'en-US');
+    const safeLocale =
+      typeof locale === 'string' && locale.trim() ? locale.trim() : 'en-US';
+    const gate = await provider.probeGate(safeLocale);
     emitStatus();
     return gate;
   });
 
   deps.ipcMain.handle('desktop:system-tts-speak', async (_event, payload) => {
+    const safePayload =
+      payload && typeof payload === 'object' && !Array.isArray(payload) ? payload : null;
     const locale =
-      payload && typeof payload === 'object' && typeof payload.locale === 'string'
-        ? payload.locale
+      safePayload && typeof safePayload.locale === 'string' && safePayload.locale.trim()
+        ? safePayload.locale.trim()
         : 'en-US';
     const text =
-      payload && typeof payload === 'object' && typeof payload.text === 'string'
-        ? payload.text
+      safePayload && typeof safePayload.text === 'string'
+        ? safePayload.text
         : undefined;
     const result = await provider.speak(locale, text);
     emitStatus();
