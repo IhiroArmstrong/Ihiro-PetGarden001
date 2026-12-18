@@ -8,7 +8,8 @@ import { describe, it } from 'node:test';
 import {
   growthJourneyDetailModel,
   growthJourneyLifetimeText,
-  growthJourneyRhythmMarks
+  growthJourneyRhythmMarks,
+  growthJourneyReturnVisitDayKey
 } from './growthJourneyDetail.js';
 import { growthJourneyTrackPosition } from './growthJourneyStage.js';
 
@@ -90,6 +91,18 @@ describe('growthJourneyDetail', () => {
         { kind: 'paused' },
         { kind: 'returned', date: '2026-01-05' }
       ]
+    );
+  });
+
+  it('return visit day key aligns with returned mark date', () => {
+    const dates = ['2026-01-01', '2026-01-02', '2026-01-05'];
+    assert.equal(
+      growthJourneyReturnVisitDayKey('2026-01-05', dates),
+      '2026-01-05'
+    );
+    assert.equal(
+      growthJourneyReturnVisitDayKey('2026-01-04', ['2026-01-01', '2026-01-02']),
+      '2026-01-04'
     );
   });
 

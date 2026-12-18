@@ -84,6 +84,8 @@ export const WELCOME_SEQUENCE_BLOCKER = 'welcome-sequence-playing';
  * @property {boolean} [awakenCheckInOpen]
  * @property {boolean} [workEndInviteOpen]
  * @property {boolean} [practiceStudyFirstSitInviteOpen]
+ * @property {boolean|null} [practiceStudyFirstSitInviteImminent]
+ * @property {boolean} [todayDirectionOptionsBannerOpen]
  * @property {boolean} [emailJourneySitPromptOpen]
  * @property {boolean} [recoverResetPracticeOpen]
  * @property {boolean} [transitionMomentOpen]
@@ -164,6 +166,15 @@ export function buildOverlaySnapshot(input = {}) {
     workEndInviteOpen: Boolean(input.workEndInviteOpen),
     practiceStudyFirstSitInviteOpen: Boolean(
       input.practiceStudyFirstSitInviteOpen
+    ),
+    practiceStudyFirstSitInviteImminent:
+      input.practiceStudyFirstSitInviteImminent === true
+        ? true
+        : input.practiceStudyFirstSitInviteImminent === false
+          ? false
+          : null,
+    todayDirectionOptionsBannerOpen: Boolean(
+      input.todayDirectionOptionsBannerOpen
     ),
     emailJourneySitPromptOpen: Boolean(input.emailJourneySitPromptOpen),
     recoverResetPracticeOpen: Boolean(input.recoverResetPracticeOpen),
@@ -450,6 +461,16 @@ export function derivePostSessionOverlayActiveTarget(snapshot) {
   ]);
 }
 
+function isLiveOverlayElementOpen(elementId) {
+  try {
+    const el = globalThis.document?.getElementById?.(elementId);
+    if (!el || el.hidden) return false;
+    return el.classList?.contains('is-visible') === true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Reminder busy — target extends legacy with compass / mustard / honesty panel.
  *
@@ -468,6 +489,13 @@ export function deriveReminderBusySessionTarget(snapshot) {
   if (snapshot.customRitualsLibraryOpen) return true;
   if (snapshot.focusDurationPickerOpen) return true;
   if (snapshot.flowerWelcomeVisible) return true;
+  if (snapshot.welcomeSequencePlaying) return true;
+  if (snapshot.coldStartGoalOpen) return true;
+  if (snapshot.practiceStudyFirstSitInviteOpen) return true;
+  if (snapshot.practiceStudyFirstSitInviteImminent === true) return true;
+  if (isLiveOverlayElementOpen('practice-study-first-sit-invite')) return true;
+  if (snapshot.todayDirectionOptionsBannerOpen) return true;
+  if (isLiveOverlayElementOpen('today-direction-options-banner')) return true;
   return false;
 }
 

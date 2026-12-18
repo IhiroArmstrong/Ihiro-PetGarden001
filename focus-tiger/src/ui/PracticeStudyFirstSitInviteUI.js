@@ -106,6 +106,7 @@ export class PracticeStudyFirstSitInviteUI {
     this._refreshCopy();
     root.getBoundingClientRect();
     root.classList.add('is-visible');
+    globalThis.__inAppReminder?.banner?.hide?.({ silent: true });
     this._holdTimer = window.setTimeout(() => {
       this.hide();
       this.handlers.onDismiss?.('timeout');

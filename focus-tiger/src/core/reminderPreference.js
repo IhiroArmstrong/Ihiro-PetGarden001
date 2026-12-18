@@ -23,6 +23,14 @@
  */
 
 import { DailyCompletionStore } from './DailyCompletionStore.js';
+import { getLocalDateKey } from '../utils/localDate.js';
+import {
+  evaluateReturnAfterGapWelcome,
+  markReturnAfterGapWelcomeShown,
+  pickInAppReminderBannerCandidate,
+  readReturnAfterGapWelcomeShownVisitKey,
+  RETURN_AFTER_GAP_WELCOME_MESSAGE_KEY
+} from './returnAfterGapWelcome.js';
 
 /** 与 `localStateKeys.js` 白名单同步；新增 key 时两边一起改。 */
 export const REMINDER_PREFERENCE_STORAGE_KEY =
@@ -43,7 +51,7 @@ export const REMINDER_PRACTICED_TODAY_NOTE_KEY = 'reminder.practiced_today_note'
 
 /**
  * @typedef {{ hour: number, minute: number }} ReminderTimePreference
- * @typedef {{ shouldShow: boolean, messageKey: string | null }} InAppReminderBannerCandidate
+ * @typedef {{ shouldShow: boolean, messageKey: string | null, visitKey?: string | null }} InAppReminderBannerCandidate
  * @typedef {{
  *   dailyBlurbKey: typeof REMINDER_DAILY_BLURB_MESSAGE_KEY,
  *   statusNoteKey: typeof REMINDER_PRACTICED_TODAY_NOTE_KEY | typeof REMINDER_PAST_TIME_NOTE_KEY | null
@@ -56,6 +64,96 @@ function getDefaultStorage() {
   } catch {
     return null;
   }
+}
+
+function readReturnWelcomePracticeDateKeys() {
+  const store = globalThis.__practiceDaysStore;
+  if (store && typeof store.getPracticedDateKeys === 'function') {
+    return store.getPracticedDateKeys();
+  }
+  return [];
+}
+
+/**
+ * Visible Practice Study invite covers the reminder strip (wide or narrow).
+ * Narrow CSS also hides the strip; still treat as covering so `shown` is not written.
+ *
+ * @param {Document | null | undefined} [doc]
+ * @returns {boolean}
+ */
+export function isPracticeStudyFirstSitInviteCoveringReminder(
+  doc = globalThis.document
+) {
+  try {
+    const el = doc?.querySelector?.('#practice-study-first-sit-invite');
+    if (!el || el.hidden) return false;
+    return el.classList?.contains('is-visible') === true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Banner is actually on screen (not `hidden`, not CSS `visibility:hidden` overlay hide).
+ * Do not use computed opacity — fade-in starts at 0.
+ *
+ * @param {Element | null | undefined} el
+ * @returns {boolean}
+ */
+export function isInAppReminderBannerPaintedVisible(el) {
+  if (!el || el.hidden) return false;
+  if (!el.classList?.contains('is-visible')) return false;
+  try {
+    const style = el.ownerDocument?.defaultView?.getComputedStyle?.(el);
+    if (style && (style.visibility === 'hidden' || style.display === 'none')) {
+      return false;
+    }
+  } catch {
+    // jsdom / no computed style: class + hidden are enough
+  }
+  return true;
+}
+
+/**
+ * Write `shown` only after the return-welcome strip is truly visible and uncovered.
+ *
+ * @param {Element | null | undefined} el
+ * @param {Document | null | undefined} [doc]
+ * @returns {boolean}
+ */
+export function shouldNoteInAppReminderBannerDisplayed(
+  el,
+  doc = globalThis.document
+) {
+  if (!isInAppReminderBannerPaintedVisible(el)) return false;
+  if (isPracticeStudyFirstSitInviteCoveringReminder(doc)) return false;
+  return true;
+}
+
+/**
+ * @param {InAppReminderBannerCandidate} candidate
+ * @param {string | null | undefined} shownMessageKey
+ * @param {Storage | null} [storage]
+ */
+export function noteInAppReminderBannerDisplayed(
+  candidate,
+  shownMessageKey,
+  storage = getDefaultStorage()
+) {
+  if (shownMessageKey !== RETURN_AFTER_GAP_WELCOME_MESSAGE_KEY) return;
+
+  let visitKey = candidate?.visitKey ?? null;
+  if (!visitKey) {
+    visitKey =
+      evaluateReturnAfterGapWelcome({
+        todayKey: getLocalDateKey(new Date()),
+        practiceDateKeys: readReturnWelcomePracticeDateKeys(),
+        storage
+      }).visitKey ?? null;
+  }
+  if (!visitKey) return;
+  if (readReturnAfterGapWelcomeShownVisitKey(storage) === visitKey) return;
+  markReturnAfterGapWelcomeShown(storage, visitKey);
 }
 
 /**
@@ -220,27 +318,31 @@ export function evaluateInAppReminderBanner({
   storageKey = REMINDER_PREFERENCE_STORAGE_KEY,
   hasCompletedToday
 } = {}) {
-  const preference = getReminderPreference({ storage, storageKey });
-  if (!preference) {
-    return { shouldShow: false, messageKey: null };
-  }
-
   const current = now();
-  if (!isAtOrPastReminderTime(current, preference)) {
-    return { shouldShow: false, messageKey: null };
+  /** @type {InAppReminderBannerCandidate} */
+  let reminderCandidate = { shouldShow: false, messageKey: null };
+  const preference = getReminderPreference({ storage, storageKey });
+  if (preference && isAtOrPastReminderTime(current, preference)) {
+    const completed =
+      typeof hasCompletedToday === 'function'
+        ? hasCompletedToday()
+        : new DailyCompletionStore({ storage, now }).hasCompletedToday();
+    if (!completed) {
+      reminderCandidate = {
+        shouldShow: true,
+        messageKey: REMINDER_GENTLE_WAITING_MESSAGE_KEY
+      };
+    }
   }
 
-  const completed =
-    typeof hasCompletedToday === 'function'
-      ? hasCompletedToday()
-      : new DailyCompletionStore({ storage, now }).hasCompletedToday();
+  const returnWelcomeCandidate = evaluateReturnAfterGapWelcome({
+    todayKey: getLocalDateKey(current),
+    practiceDateKeys: readReturnWelcomePracticeDateKeys(),
+    storage
+  });
 
-  if (completed) {
-    return { shouldShow: false, messageKey: null };
-  }
-
-  return {
-    shouldShow: true,
-    messageKey: REMINDER_GENTLE_WAITING_MESSAGE_KEY
-  };
+  return pickInAppReminderBannerCandidate(
+    reminderCandidate,
+    returnWelcomeCandidate
+  );
 }

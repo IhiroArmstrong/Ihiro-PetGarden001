@@ -3,6 +3,8 @@
  * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
  */
 
+import { REMINDER_GENTLE_WAITING_MESSAGE_KEY } from './reminderPreference.js';
+
 /**
  * Scene A · 应用内轻提醒横幅伴随「鹦鹉禅意信使」动画。
  *
@@ -18,13 +20,20 @@
  * @param {'show' | 'hide'} opts.action ReminderBannerDecision.action
  * @param {boolean} [opts.bannerWasVisible] sync 前横幅是否已可见
  * @param {boolean} [opts.holdForWelcome] 第一幕占用尚未结束 → 只出横幅、不播鹦鹉
+ * @param {string | null} [opts.messageKey] 仅定时提醒横幅伴鹦鹉；断练回访等其它句不播
  * @returns {boolean}
  */
 export function shouldPlayParrotMessengerOnBannerShow({
   action,
   bannerWasVisible = false,
-  holdForWelcome = false
+  holdForWelcome = false,
+  messageKey
 } = {}) {
+  const key =
+    messageKey ??
+    globalThis.__inAppReminderBannerMessageKey ??
+    REMINDER_GENTLE_WAITING_MESSAGE_KEY;
+  if (key !== REMINDER_GENTLE_WAITING_MESSAGE_KEY) return false;
   if (holdForWelcome) return false;
   if (action !== 'show') return false;
   if (bannerWasVisible) return false;
