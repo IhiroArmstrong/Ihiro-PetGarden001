@@ -67,7 +67,7 @@ export class TipJarUI {
     this.handlers = handlers;
     this._storage =
       handlers.storage ??
-      (typeof globalThis !== 'undefined' ? globalThis.localStorage : null);
+      safeDefaultLocalStorage();
     this._open = false;
     this._busy = false;
     this._userDismissed = false;
@@ -784,5 +784,18 @@ export class TipJarUI {
       }
     `;
     document.head.appendChild(style);
+  }
+}
+
+/**
+ * Default Web Storage accessor. Reading localStorage itself throws
+ * SecurityError when the browser blocks site data, so fall back to null.
+ * @returns {Storage | null}
+ */
+function safeDefaultLocalStorage() {
+  try {
+    return typeof globalThis !== 'undefined' ? globalThis.localStorage ?? null : null;
+  } catch {
+    return null;
   }
 }

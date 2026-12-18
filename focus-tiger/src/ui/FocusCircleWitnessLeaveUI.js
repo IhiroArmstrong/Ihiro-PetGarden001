@@ -56,7 +56,7 @@ export class FocusCircleWitnessLeaveUI {
     this.handlers = handlers;
     this._storage =
       handlers.storage ??
-      (typeof globalThis !== 'undefined' ? globalThis.localStorage : null);
+      safeDefaultLocalStorage();
     /** @type {HTMLElement | null} */
     this._leaveRoot = null;
     /** @type {HTMLElement | null} */
@@ -73,6 +73,8 @@ export class FocusCircleWitnessLeaveUI {
     this._respondOpen = false;
     this._pickerSlotHeld = false;
     this._submitting = false;
+    /** Invalidates a pending fade-out removal once the picker DOM changes. */
+    this._pickerGen = 0;
     this._injectStyles();
     this._unsubLocale = onLocaleChange(() => {
       if (this._leaveVisible) this._paintLeaveCopy();
@@ -346,6 +348,7 @@ export class FocusCircleWitnessLeaveUI {
   }
 
   _removePickerDom() {
+    this._pickerGen += 1;
     this._pickerRoot?.remove();
     this._pickerRoot = null;
     this._pickerMode = null;
@@ -372,8 +375,12 @@ export class FocusCircleWitnessLeaveUI {
     if (!this._pickerRoot) return;
     const mode = this._pickerMode;
     const root = this._pickerRoot;
+    // A respond picker (or a new leave picker) can replace this DOM while the
+    // fade-out is pending; the stale removal must not tear the new picker down.
+    const gen = this._pickerGen;
 
     const finish = () => {
+      if (gen !== this._pickerGen || this._pickerRoot !== root) return;
       this._removePickerDom();
       if (mode === 'respond') {
         this._respondOpen = false;
@@ -718,5 +725,18 @@ export class FocusCircleWitnessLeaveUI {
       }
     `;
     document.head.appendChild(style);
+  }
+}
+
+/**
+ * Default Web Storage accessor. Reading localStorage itself throws
+ * SecurityError when the browser blocks site data, so fall back to null.
+ * @returns {Storage | null}
+ */
+function safeDefaultLocalStorage() {
+  try {
+    return typeof globalThis !== 'undefined' ? globalThis.localStorage ?? null : null;
+  } catch {
+    return null;
   }
 }
