@@ -35,8 +35,14 @@ import { EmailJourneySitCompletePromptUI } from './EmailJourneySitCompletePrompt
  */
 export function mountEmailJourneyD4Chrome(deps) {
   let sitPromptSlotHeld = false;
-  const storage = () =>
-    typeof localStorage !== 'undefined' ? localStorage : null;
+  const storage = () => {
+    // Restricted contexts throw SecurityError on the localStorage getter.
+    try {
+      return typeof localStorage !== 'undefined' ? localStorage : null;
+    } catch {
+      return null;
+    }
+  };
 
   function requestEmailJourneySitPromptOverlaySlot() {
     const decision = deps.requestOverlaySlot({
