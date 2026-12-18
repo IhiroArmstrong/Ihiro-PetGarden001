@@ -59,4 +59,10 @@ describe('cloakVariant', () => {
       WELLNESS_DAY_BANDS.LATE_NIGHT
     );
   });
+
+  it('resolveWellnessDayBand falls back to DAY on null/undefined/invalid Date', () => {
+    assert.equal(resolveWellnessDayBand(null), WELLNESS_DAY_BANDS.DAY);
+    assert.equal(resolveWellnessDayBand(undefined), WELLNESS_DAY_BANDS.DAY);
+    assert.equal(resolveWellnessDayBand(new Date(NaN)), WELLNESS_DAY_BANDS.DAY);
+  });
 });

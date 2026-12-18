@@ -41,6 +41,18 @@ export const SPRITE_DISPLAY_REFERENCE = Object.freeze({
  * @param {number} containerH
  */
 export function containRect(naturalW, naturalH, containerW, containerH) {
+  if (
+    !Number.isFinite(naturalW) ||
+    !Number.isFinite(naturalH) ||
+    !Number.isFinite(containerW) ||
+    !Number.isFinite(containerH) ||
+    naturalW <= 0 ||
+    naturalH <= 0 ||
+    containerW <= 0 ||
+    containerH <= 0
+  ) {
+    return { scale: 0, width: 0, height: 0, left: 0, top: 0 };
+  }
   const scale = Math.min(containerW / naturalW, containerH / naturalH);
   const width = naturalW * scale;
   const height = naturalH * scale;
@@ -92,9 +104,12 @@ export function computeSpriteDisplayTransform(
   container,
   reference = SPRITE_DISPLAY_REFERENCE
 ) {
+  if (!sourceFit || !container || !sourceFit.content || !reference?.content) {
+    return { scale: 1, tx: 0, ty: 0 };
+  }
   const cw = container.width;
   const ch = container.height;
-  if (!sourceFit || cw < 1 || ch < 1) {
+  if (!Number.isFinite(cw) || !Number.isFinite(ch) || cw < 1 || ch < 1) {
     return { scale: 1, tx: 0, ty: 0 };
   }
   if (
@@ -106,7 +121,14 @@ export function computeSpriteDisplayTransform(
 
   const ref = contentScreenRect(reference, cw, ch);
   const src = contentScreenRect(sourceFit, cw, ch);
-  if (src.height < 1) return { scale: 1, tx: 0, ty: 0 };
+  if (
+    !Number.isFinite(src.height) ||
+    src.height < 1 ||
+    !Number.isFinite(ref.height) ||
+    ref.height < 1
+  ) {
+    return { scale: 1, tx: 0, ty: 0 };
+  }
 
   const sizeMul = Number(sourceFit.scaleMul);
   const mul =
@@ -115,6 +137,9 @@ export function computeSpriteDisplayTransform(
   // p' = p * scale + (tx, ty)；锚点（底边中点）对齐
   const tx = ref.anchorX - src.anchorX * scale;
   const ty = ref.anchorY - src.anchorY * scale;
+  if (!Number.isFinite(scale) || !Number.isFinite(tx) || !Number.isFinite(ty)) {
+    return { scale: 1, tx: 0, ty: 0 };
+  }
   return { scale, tx, ty };
 }
 
@@ -123,6 +148,14 @@ export function computeSpriteDisplayTransform(
  * @returns {string}
  */
 export function spriteDisplayTransformCss(t) {
-  if (!t || (t.scale === 1 && t.tx === 0 && t.ty === 0)) return '';
+  if (
+    !t ||
+    !Number.isFinite(t.scale) ||
+    !Number.isFinite(t.tx) ||
+    !Number.isFinite(t.ty) ||
+    (t.scale === 1 && t.tx === 0 && t.ty === 0)
+  ) {
+    return '';
+  }
   return `translate(${t.tx}px, ${t.ty}px) scale(${t.scale})`;
 }

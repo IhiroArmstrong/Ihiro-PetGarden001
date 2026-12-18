@@ -147,8 +147,18 @@ export const COPY_POOLS = Object.freeze({
  * @param {Storage | null | undefined} [storage]
  * @returns {import('./localeRegistry.js').LocaleId}
  */
-export function bootLocaleFromPreference(storage = globalThis.localStorage) {
-  const preferred = readLocalePreference(storage);
+function getSafeLocalStorage() {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function bootLocaleFromPreference(storage) {
+  const resolvedStorage =
+    storage === undefined ? getSafeLocalStorage() : storage;
+  const preferred = readLocalePreference(resolvedStorage);
   currentLocale = preferred;
   syncDocumentDocumentElementLang(currentLocale);
   return currentLocale;
@@ -159,10 +169,12 @@ export function bootLocaleFromPreference(storage = globalThis.localStorage) {
  * @param {{ persist?: boolean, storage?: Storage | null }} [opts]
  */
 export function setLocale(locale, opts = {}) {
-  const persist = opts.persist !== false;
-  const storage = opts.storage === undefined ? globalThis.localStorage : opts.storage;
+  const safeOpts = opts && typeof opts === 'object' ? opts : {};
+  const persist = safeOpts.persist !== false;
+  const storage =
+    safeOpts.storage === undefined ? getSafeLocalStorage() : safeOpts.storage;
 
-  if (!isReadyLocale(locale) || !DICTIONARIES[locale]) {
+  if (!isReadyLocale(locale) || !Object.hasOwn(DICTIONARIES, locale)) {
     console.warn(`[i18n] 未知或未就绪语言 "${locale}"，保持 ${currentLocale}`);
     return;
   }
@@ -174,7 +186,13 @@ export function setLocale(locale, opts = {}) {
   currentLocale = /** @type {import('./localeRegistry.js').LocaleId} */ (locale);
   if (persist) writeLocalePreference(currentLocale, storage);
   syncDocumentDocumentElementLang(currentLocale);
-  localeListeners.forEach((fn) => fn(currentLocale));
+  for (const fn of [...localeListeners]) {
+    try {
+      fn(currentLocale);
+    } catch (err) {
+      console.error('[i18n] locale listener error:', err);
+    }
+  }
 }
 
 /**
@@ -182,6 +200,7 @@ export function setLocale(locale, opts = {}) {
  * @returns {() => void}
  */
 export function onLocaleChange(fn) {
+  if (typeof fn !== 'function') return () => {};
   localeListeners.add(fn);
   return () => localeListeners.delete(fn);
 }
@@ -196,9 +215,21 @@ export function getLocale() {
  * @returns {string}
  */
 export function t(key) {
-  const dict = DICTIONARIES[currentLocale] || {};
-  if (dict[key]) return dict[key];
-  if (currentLocale !== 'en' && enDict[key]) return enDict[key];
+  if (typeof key !== 'string') return '';
+  const dict = Object.hasOwn(DICTIONARIES, currentLocale)
+    ? DICTIONARIES[currentLocale]
+    : null;
+  if (dict && Object.hasOwn(dict, key) && typeof dict[key] === 'string' && dict[key]) {
+    return dict[key];
+  }
+  if (
+    currentLocale !== 'en' &&
+    Object.hasOwn(enDict, key) &&
+    typeof enDict[key] === 'string' &&
+    enDict[key]
+  ) {
+    return enDict[key];
+  }
   console.warn(`[i18n] 缺少文案键 "${key}"（locale=${currentLocale}）`);
   return key;
 }
@@ -210,9 +241,22 @@ export function t(key) {
  * @returns {string}
  */
 export function tInLocale(locale, key) {
-  const dict = DICTIONARIES[locale] || {};
-  if (dict[key]) return dict[key];
-  if (locale !== 'en' && enDict[key]) return enDict[key];
+  if (typeof key !== 'string') return '';
+  const dict =
+    typeof locale === 'string' && Object.hasOwn(DICTIONARIES, locale)
+      ? DICTIONARIES[locale]
+      : null;
+  if (dict && Object.hasOwn(dict, key) && typeof dict[key] === 'string' && dict[key]) {
+    return dict[key];
+  }
+  if (
+    locale !== 'en' &&
+    Object.hasOwn(enDict, key) &&
+    typeof enDict[key] === 'string' &&
+    enDict[key]
+  ) {
+    return enDict[key];
+  }
   console.warn(`[i18n] 缺少文案键 "${key}"（locale=${locale}）`);
   return key;
 }
@@ -222,10 +266,13 @@ export function tInLocale(locale, key) {
  * @returns {string}
  */
 export function tPool(poolKey) {
-  const keys = COPY_POOLS[poolKey];
-  if (!keys || keys.length === 0) {
+  const keys =
+    typeof poolKey === 'string' && Object.hasOwn(COPY_POOLS, poolKey)
+      ? COPY_POOLS[poolKey]
+      : null;
+  if (!Array.isArray(keys) || keys.length === 0) {
     console.warn(`[i18n] 空文案池 "${poolKey}"`);
-    return poolKey;
+    return typeof poolKey === 'string' ? poolKey : '';
   }
   const pick = keys[Math.floor(Math.random() * keys.length)];
   return t(pick);

@@ -13,11 +13,13 @@ import { loadTexture } from '../utils/Loaders.js';
 const MAX_PARTICLES = 200;
 
 function createGlowTexture() {
+  if (typeof document === 'undefined') return null;
   const size = 64;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
   const gradient = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
   gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
   gradient.addColorStop(0.4, 'rgba(255, 230, 160, 0.6)');
@@ -31,13 +33,16 @@ function createGlowTexture() {
 }
 
 function getTargetParticleCount(focusLevel) {
-  if (focusLevel < 0.3) return 0;
-  if (focusLevel < 0.7) {
-    const t = (focusLevel - 0.3) / 0.4;
+  const level = Number.isFinite(focusLevel)
+    ? THREE.MathUtils.clamp(focusLevel, 0, 1)
+    : 0;
+  if (level < 0.3) return 0;
+  if (level < 0.7) {
+    const t = (level - 0.3) / 0.4;
     return Math.round(50 + t * (150 - 50));
   }
-  const t = (focusLevel - 0.7) / 0.3;
-  return Math.round(150 + t * (MAX_PARTICLES - 150));
+  const t = (level - 0.7) / 0.3;
+  return Math.min(MAX_PARTICLES, Math.round(150 + t * (MAX_PARTICLES - 150)));
 }
 
 export class FocusVisualizer {
@@ -52,12 +57,29 @@ export class FocusVisualizer {
     this._activeCount = 0;
     this._focusLevel = 0;
     this._elapsed = 0;
+    this._scene = null;
+    this._mapTexture = null;
+    this._initToken = 0;
   }
 
   async init(mountNode) {
+    this.dispose();
+    const token = ++this._initToken;
     this.mountNode = mountNode;
-    const scene = this.postProcessing.passes[0]?.scene;
+    const scene = this.postProcessing?.passes?.[0]?.scene;
     if (!scene) return;
+
+    let particleMap;
+    try {
+      particleMap = await loadTexture('/textures/particle-glow.png');
+    } catch {
+      particleMap = createGlowTexture();
+    }
+
+    if (token !== this._initToken) {
+      particleMap?.dispose?.();
+      return;
+    }
 
     this._positions = new Float32Array(MAX_PARTICLES * 3);
     const geometry = new THREE.BufferGeometry();
@@ -70,15 +92,8 @@ export class FocusVisualizer {
       this._positions[i * 3 + 1] = -9999;
     }
 
-    let particleMap;
-    try {
-      particleMap = await loadTexture('/textures/particle-glow.png');
-    } catch {
-      particleMap = createGlowTexture();
-    }
-
     const material = new THREE.PointsMaterial({
-      map: particleMap,
+      map: particleMap || null,
       color: new THREE.Color(COLORS.focusGoldMid),
       size: 0.12,
       transparent: true,
@@ -88,9 +103,30 @@ export class FocusVisualizer {
       sizeAttenuation: true
     });
 
+    this._scene = scene;
+    this._mapTexture = particleMap || null;
     this.points = new THREE.Points(geometry, material);
     this.points.frustumCulled = false;
     scene.add(this.points);
+  }
+
+  dispose() {
+    this._initToken += 1;
+    if (this.points) {
+      const parentScene = this._scene || this.points.parent;
+      parentScene?.remove(this.points);
+      this.points.geometry?.dispose?.();
+      this.points.material?.dispose?.();
+      this.points = null;
+    }
+    this._mapTexture?.dispose?.();
+    this._mapTexture = null;
+    this._scene = null;
+    this._positions = null;
+    this._velocities = [];
+    this._lifetimes = [];
+    this._maxLifetimes = [];
+    this._activeCount = 0;
   }
 
   _respawnParticle(index) {
@@ -115,8 +151,11 @@ export class FocusVisualizer {
   update(focusLevel) {
     if (!this.points || !this.mountNode) return;
 
-    this._focusLevel = focusLevel;
-    const targetCount = getTargetParticleCount(focusLevel);
+    const level = Number.isFinite(focusLevel)
+      ? THREE.MathUtils.clamp(focusLevel, 0, 1)
+      : 0;
+    this._focusLevel = level;
+    const targetCount = getTargetParticleCount(level);
     const dt = 1 / 60;
     this._elapsed += dt;
 
@@ -151,11 +190,12 @@ export class FocusVisualizer {
     this.points.position.copy(worldPos);
     this.points.geometry.attributes.position.needsUpdate = true;
 
-    const brightness = focusLevel < 0.7
-      ? THREE.MathUtils.mapLinear(focusLevel, 0.3, 0.7, 0.3, 0.7)
-      : THREE.MathUtils.mapLinear(focusLevel, 0.7, 1.0, 0.7, 1.0);
+    const rawBrightness = level < 0.7
+      ? THREE.MathUtils.mapLinear(level, 0.3, 0.7, 0.3, 0.7)
+      : THREE.MathUtils.mapLinear(level, 0.7, 1.0, 0.7, 1.0);
+    const brightness = THREE.MathUtils.clamp(rawBrightness, 0, 1);
 
-    this.points.material.opacity = THREE.MathUtils.clamp(brightness, 0, 1);
+    this.points.material.opacity = brightness;
     this.points.material.size = 0.08 + brightness * 0.08;
     this.points.visible = this._activeCount > 0;
   }

@@ -17,6 +17,14 @@ export class TransitionFX {
   }
 
   setTigerPosition(position) {
+    if (
+      !position ||
+      !Number.isFinite(position.x) ||
+      !Number.isFinite(position.y) ||
+      !Number.isFinite(position.z)
+    ) {
+      return;
+    }
     this._tigerPosition.copy(position);
   }
 
@@ -46,10 +54,11 @@ export class TransitionFX {
   }
 
   update(deltaTime) {
+    if (!Number.isFinite(deltaTime) || deltaTime <= 0) return;
     for (let i = this._activeBursts.length - 1; i >= 0; i--) {
       const burst = this._activeBursts[i];
       burst.age += deltaTime;
-      const t = burst.age / burst.duration;
+      const t = Math.min(1, burst.age / burst.duration);
 
       burst.mesh.scale.setScalar(1 + t * 5);
       burst.mesh.material.opacity = 0.85 * (1 - t);
@@ -61,5 +70,15 @@ export class TransitionFX {
         this._activeBursts.splice(i, 1);
       }
     }
+  }
+
+  dispose() {
+    for (let i = this._activeBursts.length - 1; i >= 0; i--) {
+      const burst = this._activeBursts[i];
+      this.scene?.remove(burst.mesh);
+      burst.mesh.geometry?.dispose?.();
+      burst.mesh.material?.dispose?.();
+    }
+    this._activeBursts = [];
   }
 }

@@ -27,7 +27,7 @@ export const MEDITATION_CUSHION_CONFIG = {
  * 顶面与 PoseManager GROUND_Y=0 在 mount 局部空间对齐，即世界坐标 tigerMountY。
  * @param {number} tigerMountY mounts.tiger 的世界 Y（默认 0.15）
  */
-export function createMeditationCushion(tigerMountY) {
+export function createMeditationCushion(tigerMountY = 0.15) {
   const {
     bodyRadiusTop,
     bodyRadiusBottom,
@@ -69,7 +69,7 @@ export function createMeditationCushion(tigerMountY) {
   rim.castShadow = false;
   rim.receiveShadow = true;
 
-  const topSurfaceY = tigerMountY;
+  const topSurfaceY = Number.isFinite(tigerMountY) ? tigerMountY : 0.15;
   body.position.y = topSurfaceY - bodyHeight / 2;
   rim.position.y = topSurfaceY - rimHeight / 2 - 0.004;
 
