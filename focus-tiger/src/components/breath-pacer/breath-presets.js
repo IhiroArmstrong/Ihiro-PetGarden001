@@ -69,7 +69,8 @@ export const PRESET_IDS = Object.freeze(['box', 'relax478', 'natural']);
  */
 export function resolveBreathPacerConfig(presetId, cycles) {
   const id =
-    presetId && presetId in PRESETS
+    typeof presetId === 'string' &&
+    Object.prototype.hasOwnProperty.call(PRESETS, presetId)
       ? /** @type {BreathPresetId} */ (presetId)
       : DEFAULT_PRESET_ID;
   const preset = PRESETS[id];
