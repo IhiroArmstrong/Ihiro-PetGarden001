@@ -232,8 +232,13 @@ export class BreathPacerElement extends LitElement {
   }
 
   updated(changed) {
+    if (!this.isConnected) return;
     if (changed.has('preset') || changed.has('cycles')) {
-      if (!this._completed) {
+      const isInitialRender =
+        this._engine !== null &&
+        (!changed.has('preset') || changed.get('preset') === undefined) &&
+        (!changed.has('cycles') || changed.get('cycles') === undefined);
+      if (!isInitialRender && !this._completed) {
         this._restartEngine();
       }
     }
@@ -301,7 +306,8 @@ export class BreathPacerElement extends LitElement {
         : phase === 'hold'
           ? preset.hold
           : preset.exhale;
-    this.style.setProperty('--phase-duration', `${Math.max(1, seconds)}s`);
+    const safeSeconds = Number.isFinite(seconds) ? Math.max(1, seconds) : 1;
+    this.style?.setProperty('--phase-duration', `${safeSeconds}s`);
   }
 
   /**
@@ -330,7 +336,7 @@ export class BreathPacerElement extends LitElement {
   }
 
   _onDismiss() {
-    this._engine?.stop();
+    this._teardownEngine();
     this.dispatchEvent(
       new CustomEvent('breath-dismissed', {
         bubbles: true,
@@ -444,6 +450,6 @@ export class BreathPacerElement extends LitElement {
   }
 }
 
-if (!customElements.get(BREATH_PACER_TAG)) {
+if (typeof customElements !== 'undefined' && !customElements.get(BREATH_PACER_TAG)) {
   customElements.define(BREATH_PACER_TAG, BreathPacerElement);
 }

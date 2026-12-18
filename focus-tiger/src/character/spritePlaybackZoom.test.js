@@ -24,7 +24,16 @@ describe('playbackZoomAtIndex', () => {
   it('single-frame sequence stays at from', () => {
     assert.equal(playbackZoomAtIndex(0, 1, 1, 1.58), 1);
   });
+
+  it('handles non-finite frameIndex/frameCount without returning NaN', () => {
+    const z = playbackZoomAtIndex(Infinity, Infinity, 1, 1.5);
+    assert.equal(Number.isFinite(z), true);
+    assert.equal(z, 1);
+    const z2 = playbackZoomAtIndex(NaN, Infinity, 1.2, 1.5);
+    assert.equal(z2, 1.2);
+  });
 });
+
 
 describe('MEDITATION_STAR_REWARD_WIDTH_FILL_ZOOM', () => {
   it('is 16/11 so 1056×864 contain fills 16:9 width', () => {
