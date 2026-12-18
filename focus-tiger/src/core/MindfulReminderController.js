@@ -120,10 +120,19 @@ export class MindfulReminderController {
 
   /** @param {number} deltaSeconds */
   update(deltaSeconds) {
-    if (!this.sessionActive || deltaSeconds < 0) return;
+    if (
+      !this.sessionActive ||
+      !Number.isFinite(deltaSeconds) ||
+      deltaSeconds < 0
+    ) {
+      return;
+    }
 
     if (this._getSessionElapsedSeconds) {
-      this.sessionElapsedSeconds = this._getSessionElapsedSeconds();
+      const elapsed = this._getSessionElapsedSeconds();
+      if (Number.isFinite(elapsed) && elapsed >= 0) {
+        this.sessionElapsedSeconds = elapsed;
+      }
     } else if (deltaSeconds > 0) {
       this.sessionElapsedSeconds += deltaSeconds;
     }
@@ -181,7 +190,15 @@ export class MindfulReminderController {
 
   /** @returns {number} ms until active Recover is available again (0 = ready). */
   getActiveRecoverCooldownRemainingMs() {
-    return Math.max(0, this._activeRecoverAvailableAt - this.now());
+    if (this._activeRecoverAvailableAt <= 0) return 0;
+    const now = this.now();
+    if (!Number.isFinite(now)) return 0;
+    const remaining = this._activeRecoverAvailableAt - now;
+    if (remaining > ACTIVE_RECOVER_COOLDOWN_MS) {
+      this._activeRecoverAvailableAt = now + ACTIVE_RECOVER_COOLDOWN_MS;
+      return ACTIVE_RECOVER_COOLDOWN_MS;
+    }
+    return Math.max(0, remaining);
   }
 
   /** @returns {boolean} */

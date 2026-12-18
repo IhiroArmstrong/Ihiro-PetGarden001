@@ -300,7 +300,12 @@ export class HonestyCheckInController {
 
   _onPromptClick() {
     if (this._busy) return;
-    if (this.stateManager.state === STATES.FOCUSING) return;
+    if (
+      this.stateManager.state === STATES.FOCUSING ||
+      this.stateManager.state === STATES.CELEBRATE
+    ) {
+      return;
+    }
     this.openDurationChoices();
   }
 
@@ -327,6 +332,12 @@ export class HonestyCheckInController {
   /** @param {number} minutes */
   _onDurationSelect(minutes) {
     if (this._busy) return;
+    if (
+      this.stateManager.state === STATES.FOCUSING ||
+      this.stateManager.state === STATES.CELEBRATE
+    ) {
+      return;
+    }
     this._busy = true;
     this._checkInFlowOpen = true;
     this._pendingMinutes = minutes;
