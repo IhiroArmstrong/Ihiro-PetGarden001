@@ -219,7 +219,13 @@ export class UserAmbientLibrary {
 
   async ready() {
     if (!this._ready) {
-      this._ready = this._ensureBackend().then(() => undefined);
+      const pending = this._ensureBackend().then(() => undefined);
+      // Do not cache a rejected open: a transient IndexedDB failure would
+      // otherwise disable the user library for the rest of the page.
+      pending.catch(() => {
+        if (this._ready === pending) this._ready = null;
+      });
+      this._ready = pending;
     }
     return this._ready;
   }
