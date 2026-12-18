@@ -293,6 +293,50 @@ export function homeLayoutV2ResponsiveZIndexCss() {
     body.ft-home-layout-v2 .confide-to-yin__memory-consent[hidden] {
       display: none !important;
     }
+    /* —— TD-03 Cluster A: narrow idle chrome must not bleed over open overlays ——
+     * Guided Meditation, Ground Exercise and #custom-ritual-playback live in
+     * #ui-overlay (z UI_OVERLAY 10). On the phone band the v2 left column
+     * (CLUSTER 12) and .ft-narrow-idle-shell (NARROW_SHELL 30, hosting Begin
+     * Practice + the 3 home balls) paint above that overlay, so the idle home
+     * controls showed through / intercepted clicks on those panels. Lift the
+     * overlay to JOURNEY_LOG_DIM (31) — above the shell, below the phone top bar
+     * (NARROW_STAGE 32) — only while one of those panels is open, and park the
+     * narrow idle CTAs so they cannot intercept clicks. */
+    body.ft-home-layout-v2.ft-home-v2-phone:has(#guided-meditation:not([hidden])) #ui-overlay,
+    body.ft-home-layout-v2.ft-home-v2-phone:has(#ground-exercise-choice:not([hidden])) #ui-overlay,
+    body.ft-home-layout-v2.ft-home-v2-phone:has(#custom-ritual-playback:not([hidden])) #ui-overlay {
+      z-index: ${Z.JOURNEY_LOG_DIM} !important;
+    }
+    body.ft-home-layout-v2:has(#guided-meditation:not([hidden])) #ft-narrow-home-ctas,
+    body.ft-home-layout-v2:has(#guided-meditation:not([hidden])) #ft-narrow-home-begin-practice,
+    body.ft-home-layout-v2:has(#guided-meditation:not([hidden])) #ft-narrow-home-idle-greeting,
+    body.ft-home-layout-v2:has(#ground-exercise-choice:not([hidden])) #ft-narrow-home-ctas,
+    body.ft-home-layout-v2:has(#ground-exercise-choice:not([hidden])) #ft-narrow-home-begin-practice,
+    body.ft-home-layout-v2:has(#ground-exercise-choice:not([hidden])) #ft-narrow-home-idle-greeting,
+    body.ft-home-layout-v2:has(#custom-ritual-playback:not([hidden])) #ft-narrow-home-ctas,
+    body.ft-home-layout-v2:has(#custom-ritual-playback:not([hidden])) #ft-narrow-home-begin-practice,
+    body.ft-home-layout-v2:has(#custom-ritual-playback:not([hidden])) #ft-narrow-home-idle-greeting,
+    body.ft-home-layout-v2:has(#email-journey-restore-panel:not([hidden])) #ft-narrow-home-ctas,
+    body.ft-home-layout-v2:has(#email-journey-restore-panel:not([hidden])) #ft-narrow-home-begin-practice,
+    body.ft-home-layout-v2:has(#email-journey-restore-panel:not([hidden])) #ft-narrow-home-idle-greeting {
+      visibility: hidden !important;
+      pointer-events: none !important;
+      opacity: 0 !important;
+    }
+    /* —— TD-03 Cluster A: Focusing Pause / Add 5 min / Rise above v2 cards ——
+     * #focus-sit-adjust and #btn-focus (Rise) live in #ui-overlay (z 10); the v2
+     * left column with .ft-home-v2-today-min is a body child at CLUSTER 12, so it
+     * painted over them. While the sit-adjust controls are shown (Focusing), lift
+     * the overlay to PANEL 15 on wide/tablet (above the columns and the top bar
+     * tier CLUSTER+2) and to JOURNEY_LOG_DIM 31 on phone (above the narrow idle
+     * shell 30, below the phone top bar 32). */
+    body.ft-home-layout-v2:has(#focus-sit-adjust:not([hidden])) #ui-overlay {
+      z-index: ${Z.PANEL} !important;
+    }
+    body.ft-home-layout-v2.ft-home-v2-phone:has(#focus-sit-adjust:not([hidden])) #ui-overlay,
+    body.ft-home-layout-v2.ft-narrow-shell:has(#focus-sit-adjust:not([hidden])) #ui-overlay {
+      z-index: ${Z.JOURNEY_LOG_DIM} !important;
+    }
     /* —— FIX-12: 375 narrow home CTA layout (trailing block, phone band only) ——
        1) The 3 quick balls lay icon + caption in a row inside a fixed 72/83px box,
           so captions get squeezed into slivers and spill over neighbour circles.
