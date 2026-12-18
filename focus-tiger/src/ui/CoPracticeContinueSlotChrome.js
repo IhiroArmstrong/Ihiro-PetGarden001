@@ -25,8 +25,8 @@ export class CoPracticeContinueSlotChrome {
     /** @type {CoPracticeContinueSlotHandlers} */
     this.handlers = handlers;
     /** @type {Storage | null} */
-    this.storage =
-      typeof localStorage !== 'undefined' ? localStorage : null;
+    this.storage = readDefaultLocalStorageOrNull();
+    // (default localStorage read guarded: throws SecurityError when site data is blocked)
     this.btn = null;
     this._mounted = false;
     this._unsubLocale = onLocaleChange(() => this.sync());
@@ -139,5 +139,20 @@ export class CoPracticeContinueSlotChrome {
     this.btn?.remove();
     this.btn = null;
     this._mounted = false;
+  }
+}
+
+/**
+ * Default storage that degrades to null when the browser blocks site data
+ * (reading localStorage itself throws SecurityError there).
+ * @returns {Storage | null}
+ */
+function readDefaultLocalStorageOrNull() {
+  try {
+    return typeof globalThis !== 'undefined'
+      ? globalThis.localStorage ?? null
+      : null;
+  } catch {
+    return null;
   }
 }
