@@ -8,7 +8,7 @@
  * 1) 390 phone band: #focus-circle-panel sits above .ft-narrow-idle-shell (z30)
  *    and parks narrow idle home CTAs (greeting, Begin Practice, 3 balls) while open.
  * 2) 1440 desktop / tablet: .focus-circle-beside-seats clears the Home v2 left
- *    rail (WHERE YOU ARE) using var(--ft-v2-side, 232px) + 16px, stays
+ *    rail (WHERE YOU ARE) using var(--ft-v2-side, 232px) + 48px, stays
  *    pointer-events: none, and sits below #focus-circle-panel.
  * 3) SC-23 L1076: #focus-circle-panel wires into overlayEscapeStack so Esc
  *    closes My circle (topmost layer only) and releases cleanly on close/destroy.
@@ -80,7 +80,7 @@ test('phone band: #focus-circle-panel lifts above NARROW_SHELL and parks narrow 
 test('desktop/tablet: beside seats clear Home v2 left rail (WHERE YOU ARE) and stay below panel', () => {
   assert.match(
     besideSrc,
-    /body\.ft-home-layout-v2\.ft-home-v2-desktop \.focus-circle-beside-seats,\s*body\.ft-home-layout-v2\.ft-home-v2-tablet \.focus-circle-beside-seats \{[\s\S]*?left:\s*calc\([\s\S]*?var\(--ft-v2-side,\s*232px\)\s*\+\s*16px[\s\S]*?\);[\s\S]*?max-width:\s*min\(220px,\s*calc\(var\(--ft-v2-center-w,\s*40vw\)\s*\*\s*0\.45\)\);/
+    /body\.ft-home-layout-v2\.ft-home-v2-desktop \.focus-circle-beside-seats,\s*body\.ft-home-layout-v2\.ft-home-v2-tablet \.focus-circle-beside-seats \{[\s\S]*?left:\s*calc\([\s\S]*?var\(--ft-v2-side,\s*232px\)\s*\+\s*48px[\s\S]*?\);[\s\S]*?max-width:\s*min\(220px,\s*calc\(var\(--ft-v2-center-w,\s*40vw\)\s*\*\s*0\.45\)\);/
   );
   assert.match(besideSrc, /pointer-events:\s*none;/);
   assert.match(besideSrc, /z-index:\s*\$\{Z\.CIRCLE\};/);

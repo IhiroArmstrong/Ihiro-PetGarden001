@@ -21,6 +21,10 @@
 import { t, onLocaleChange } from '../locales/i18n.js';
 import { shouldIgnoreOutsideDismissTarget } from './outsideDismissGuard.js';
 import {
+  ensureOverlayEscapeListener,
+  pushOverlayEscapeLayer
+} from '../core/overlayEscapeStack.js';
+import {
   COMPANION_MODE_STAY,
   COMPANION_MODE_STEP_AWAY,
   COMPANION_MODE_ACROSS_TOOLS,
@@ -333,9 +337,27 @@ export class CompanionModePicker {
   hide() {
     // Idempotent: Idle chrome clearStage → onClearStage → hide() on every
     // suppress resync; re-firing onExpandedChange(false) → resync loops.
-    if (!this._expanded) return;
+    if (!this._expanded) {
+      this._releaseEscapeLayer();
+      return;
+    }
     this._expanded = false;
     this._syncExpanded();
+  }
+
+  /** Esc closes the "How Shall We Sit?" picker only (never starts practice). */
+  _pushEscapeLayer() {
+    this._popEscapeLayer?.();
+    ensureOverlayEscapeListener();
+    this._popEscapeLayer = pushOverlayEscapeLayer({
+      id: 'companion-mode-picker',
+      dismiss: () => this.hide()
+    });
+  }
+
+  _releaseEscapeLayer() {
+    this._popEscapeLayer?.();
+    this._popEscapeLayer = null;
   }
 
   /**
@@ -351,6 +373,7 @@ export class CompanionModePicker {
    * @returns {void}
    */
   dispose() {
+    this._releaseEscapeLayer();
     document.removeEventListener('pointerdown', this._onDocPointer, true);
     this._unsubLocale();
   }
@@ -362,6 +385,8 @@ export class CompanionModePicker {
       this._expanded ? 'true' : 'false'
     );
     this.hintBtn.classList.toggle('is-expanded', this._expanded);
+    if (this._expanded) this._pushEscapeLayer();
+    else this._releaseEscapeLayer();
     this.handlers.onExpandedChange?.(this._expanded);
   }
 
