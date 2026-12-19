@@ -123,3 +123,31 @@ test('Focusing lift is gated on #focus-sit-adjust being visible', () => {
     }
   }
 });
+
+test('phone confide ear entry yields while guided / ground / custom / restore / circle overlays are open (SC-05)', () => {
+  for (const panel of [...OVERLAY_PANELS, '#email-journey-restore-panel', '#focus-circle-panel']) {
+    const sel = `body.ft-home-layout-v2:has(${panel}:not([hidden])) #ft-home-v2-phone-confide-entry`;
+    const hit = rules.find((r) => r.selectors.includes(sel));
+    assert.ok(hit, `missing confide-entry hide rule while ${panel} open`);
+    assert.match(hit.body, /visibility:\s*hidden\s*!important/);
+    assert.match(hit.body, /pointer-events:\s*none\s*!important/);
+  }
+});
+
+test('wide/tablet Focusing pushes #moment-whisper below #focus-sit-adjust (SC-04)', () => {
+  const sel =
+    'body.ft-home-layout-v2:not(.ft-home-v2-phone):not(.ft-narrow-shell):has(#focus-sit-adjust:not([hidden])) #moment-whisper';
+  const hit = rules.find((r) => r.selectors.includes(sel));
+  assert.ok(hit, 'missing wide/tablet #moment-whisper clearance rule during Focusing');
+  assert.match(hit.body, /top:\s*calc\(var\(--ft-home-v2-topbar-h,\s*48px\)\s*\+\s*56px\)\s*!important/);
+});
+
+test('phone Focusing yields #ft-home-v2-journey so Rise (#btn-focus) does not overlap it (SC-04)', () => {
+  for (const band of ['ft-home-v2-phone', 'ft-narrow-shell']) {
+    const sel = `body.ft-home-layout-v2.${band}:has(#focus-sit-adjust:not([hidden])) #ft-home-v2-journey`;
+    const hit = rules.find((r) => r.selectors.includes(sel));
+    assert.ok(hit, `missing phone journey yield rule for .${band}`);
+    assert.match(hit.body, /visibility:\s*hidden\s*!important/);
+    assert.match(hit.body, /pointer-events:\s*none\s*!important/);
+  }
+});
