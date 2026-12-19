@@ -38,6 +38,8 @@ export function isJaProperNounAllowlisted(key) {
   // Curated cinema titles stay English across locales (YouTube proper nouns).
   if (String(key).startsWith('ZEN_CINEMA_FILM_TITLE')) return true;
   if (String(key).startsWith('AMBIENT_TRACK_')) return true;
+  // Brand manifesto stays English in every locale (Brief task-brand-human-within-tagline).
+  if (key === 'BRAND_HUMAN_WITHIN_TAGLINE') return true;
   // Legal / brand colophon stays English in every locale (indie About tone).
   if (String(key).startsWith('HINT_APP_PURPOSE_COLOPHON_')) return true;
   // Voice Input V1: English-only Speak to type chrome (Brief task-voice-input-v1).
