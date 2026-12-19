@@ -72,6 +72,28 @@ describe('TD-03 Cluster H · Zen Cinema grid clip + selection', () => {
     assert.ok(Number(mh[1]) >= 50, 'vh term should stay >= 50vh');
   });
 
+  it('P2 follow-up: 1280x800 cap covers the measured 2nd-row tile incl. ring padding', () => {
+    // Browser measurement at 1280x800 (origin/develop 7652543b2): the 2nd-row
+    // right tile ("The Rarest Porcelain on Earth…", 4 label lines) ends 311.2px
+    // below the grid top; the 3rd row starts at 319.2px. 296px still clipped it.
+    const grid = ruleBody('.zen-cinema-card__grid {');
+    const mh = grid.match(/max-height:\s*min\((\d+)vh,\s*(\d+)px\)/);
+    assert.ok(mh);
+    const capPx = Number(mh[2]);
+    const pad = grid.match(/padding:\s*(\d+)px/);
+    const padPx = pad ? Number(pad[1]) : 0;
+    const measuredSecondRowTileBottom = 311.2;
+    const measuredThirdRowStart = 319.2;
+    assert.ok(
+      capPx >= Math.ceil(measuredSecondRowTileBottom + padPx),
+      'cap ' + capPx + 'px must cover measured 2nd row ' + (measuredSecondRowTileBottom + padPx) + 'px'
+    );
+    assert.ok(
+      capPx < measuredThirdRowStart,
+      'cap ' + capPx + 'px should keep the 3rd row below the fold (scroll affordance)'
+    );
+  });
+
   it('P3: selected tile has a stronger ring and matches aria-pressed', () => {
     const selIdx = src.indexOf('.zen-cinema-card__tile.is-selected');
     assert.notEqual(selIdx, -1);
