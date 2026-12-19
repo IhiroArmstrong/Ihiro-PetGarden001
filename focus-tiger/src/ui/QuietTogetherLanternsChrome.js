@@ -17,7 +17,7 @@ import {
 import {
   IDLE_LANTERN_BOTTOM_NARROW_CSS,
   IDLE_LANTERN_BOTTOM_WIDE_CSS,
-  IDLE_LANTERN_NARROW_MQ_MAX_PX
+  IDLE_LANTERN_NARROW_MQ_MAX_PX, IDLE_LANTERN_WIDE_V2_BOTTOM_FLOOR_CSS, IDLE_PRESENCE_ABOVE_GREETING_BOTTOM_CSS
 } from '../core/quietTogetherLanternLayout.js';
 import {
   readDebugLanternsQueryFlag,
@@ -228,6 +228,14 @@ export class QuietTogetherLanternsChrome {
         color: rgba(58, 46, 34, 0.88);
         background: rgba(255, 252, 245, 0.72);
         text-shadow: none;
+      }
+      /* Wide Home v2: keep the caption above the idle greeting at any height. */
+      body.ft-home-layout-v2.ft-home-v2-desktop #quiet-together-lanterns.quiet-together-lanterns,
+      body.ft-home-layout-v2.ft-home-v2-tablet #quiet-together-lanterns.quiet-together-lanterns {
+        bottom: max(
+          ${IDLE_LANTERN_WIDE_V2_BOTTOM_FLOOR_CSS},
+          ${IDLE_PRESENCE_ABOVE_GREETING_BOTTOM_CSS}
+        ) !important;
       }
       @media (max-width: ${IDLE_LANTERN_NARROW_MQ_MAX_PX}px) {
         .quiet-together-lanterns {
