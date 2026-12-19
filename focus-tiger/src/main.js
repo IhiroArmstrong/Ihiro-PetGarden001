@@ -264,8 +264,9 @@ import { GrowthJourneyDetailUI } from './ui/GrowthJourneyDetailUI.js';
 import { PresenceSignalsPanelUI } from './ui/PresenceSignalsPanelUI.js';
 import {
   deckCustomRitualsLibraryPanelUI, deckPracticeMarksPanelUI,
-  idleGrowthPanelMenuHandlerMap, registerIdleGrowthPanelMenuUi
+  idleGrowthPanelMenuHandlerMap, onMyPracticesMenuAction, onPracticeMarksMenuAction, registerIdleGrowthPanelMenuUi
 } from './ui/idleGrowthPanelMenuUi.js';
+import { dispatchColdStartGoalSecondaryItem } from './core/coldStartGoalSecondaryActions.js';
 import { FocusCoinsPanelUI } from './ui/FocusCoinsPanelUI.js';
 import {
   markCollectionsArtBridgeSeen,
@@ -1932,7 +1933,11 @@ async function init() {
   const coldStartGoalCardUI = new ColdStartGoalCardUI(
     document.body,
     withIdleOverlayOccupancySync({
+      isElectron: isDesktopShellRuntime,
+      isConfideReady: () => isColdStartConfideReady(),
       onChoice: (choice) => handleColdStartGoalSelect(choice),
+      onSecondarySelect: (itemId, direction) =>
+        handleColdStartGoalSecondarySelect(itemId, direction),
       onBrowse: () => playBrowseLookAround(),
       onOpen: () => {
         // Flower welcome can finish before idle loop starts; goal card may open
@@ -3004,6 +3009,10 @@ async function init() {
     beginMicroRitualChrome
   });
 
+  function isColdStartConfideReady() {
+    return canOpenConfideNow();
+  }
+
   function handleColdStartGoalSelect(choice) {
     const action = resolveColdStartGoalAction(choice);
     if (choice !== 'browse') {
@@ -3012,18 +3021,86 @@ async function init() {
       );
       syncTodayDirectionOptionsBanner();
     }
-    if (!action || action.type === 'browse') return;
-    if (action.type === 'direct-sit') {
-      coldStartGoalSession.beginDirectSit(action.mode, action.minutes);
-      return;
+    if (!action || action.type === 'browse' || action.type === 'submenu') return;
+  }
+
+  function handleColdStartGoalSecondarySelect(itemId, direction) {
+    if (direction && direction !== 'browse') {
+      markColdStartGoalOptionsVersionSeen(
+        typeof localStorage !== 'undefined' ? localStorage : null
+      );
+      syncTodayDirectionOptionsBanner();
     }
-    if (action.type === 'micro-ritual') {
-      coldStartGoalSession.beginMicroRitualMinutes(action.minutes);
-    }
+    dispatchColdStartGoalSecondaryItem(itemId, {
+      isElectron: isDesktopShellRuntime,
+      beginDirectSit: coldStartGoalSession.beginDirectSit.bind(coldStartGoalSession),
+      beginMicroRitualMinutes:
+        coldStartGoalSession.beginMicroRitualMinutes.bind(coldStartGoalSession),
+      openCompanionModePicker: () => {
+        closeGrowthOverlayCards();
+        bootHonestyCompanion.companionModePicker.open();
+      },
+      openDurationPicker: () => {
+        closeGrowthOverlayCards();
+        focusDurationPicker?.open();
+      },
+      openDesktopShortcuts: () => {
+        closeGrowthOverlayCards();
+        idleChrome.openMenu?.();
+      },
+      openTransitionRitual: () => openRitualFlowFromMenu(RITUAL_MENU_PROXIES['work-transition']),
+      openFiveMomentsCompass: () => {
+        closeGrowthOverlayCards();
+        bootMomentHosts.fiveMomentsCompassUI.open();
+      },
+      openMyPractices: onMyPracticesMenuAction,
+      openArrivalPractice: () => startArrivalPracticeFromChrome(),
+      openGuidedMeditation: () => {
+        closeGrowthOverlayCards({ except: 'guided-meditation' });
+        guidedMeditationUI?.open();
+      },
+      openContemplativeInquiry: () => {
+        closeGrowthOverlayCards({ except: 'contemplative-inquiry' });
+        contemplativeInquiryUI?.open();
+      },
+      openDailyNoticing: () => {
+        closeGrowthOverlayCards({ except: 'daily-noticing' });
+        dailyNoticingUI?.open();
+      },
+      openConfide: () => {
+        closeGrowthOverlayCards({ except: 'confide' });
+        if (!canOpenConfideNow()) {
+          confideToYinUI.open({ blockedVariant: 'entitlement' });
+          return;
+        }
+        confideToYinUI.open();
+      },
+      openQuietTogether: () => {
+        closeGrowthOverlayCards({ except: 'quiet-together' });
+        quietTogetherPanelUI?.open();
+      },
+      openInnerMirror: () =>
+        openThoughtDropMemoryPanel({
+          closeOthers: () => closeGrowthOverlayCards({ except: 'yin-memory' }),
+          memoryUi: yinPersonalMemoryUI,
+          toast: mindfulToast
+        }),
+      openCoPracticeContract: () => preferenceBackupChrome.onCoPracticeContract(),
+      openGrowthJourneyDetail: () => {
+        closeGrowthOverlayCards({ except: 'growth-journey' });
+        growthJourneyDetailUI?.open();
+      },
+      openJourneyLog: () => {
+        closeGrowthOverlayCards({ except: 'journey' });
+        journeyLogUI.open();
+      },
+      openPracticeMarks: onPracticeMarksMenuAction
+    });
   }
 
   whySamatiaDeckUI = bootstrapWhySamatiaDeckUI(document.body, {
     withIdleOverlayOccupancySync,
+    isElectron: isDesktopShellRuntime,
     canOpenConfideNow,
     closeGrowthOverlayCards,
     beginDirectSit: coldStartGoalSession.beginDirectSit.bind(coldStartGoalSession),
@@ -3032,6 +3109,7 @@ async function init() {
     contemplativeInquiryUI,
     confideToYinUI,
     handleColdStartGoalSelect,
+    handleColdStartGoalSecondarySelect,
     playBrowseLookAround,
     ensureIdleBaselineAfterWelcome,
     syncInAppReminderBanner

@@ -4,12 +4,15 @@
  */
 
 /**
- * Cold-start goal card — first-run seen gate + session-only choice.
- * Brief: docs/task-briefs/task-cold-start-goal-onboarding.md
+ * Cold-start goal card — first-run seen gate + session-only choice + D1–D5 two-level SSOT.
+ * Brief: docs/task-briefs/task-cold-start-goal-d1-d4-refresh.md (v1.2)
  *
  * Seen flag (localStorage) prevents re-showing; choice (sessionStorage) drives
  * first-session navigation only — not a persistent profile field.
  */
+
+import { readJourneyLog } from './journeyLogGate.js';
+import { PracticeDaysStore } from './PracticeDaysStore.js';
 
 export const COLD_START_GOAL_SEEN_KEY =
   'focus-tiger.cold-start-goal-seen.v1';
@@ -19,11 +22,12 @@ export const COLD_START_GOAL_SESSION_KEY =
 
 /**
  * Bump ONLY when `COLD_START_GOAL_CHOICES` add/remove/replace an id —
- * NOT copy/i18n tweaks. Brief: task-today-direction-help-entry-and-options-version.md
+ * NOT copy/i18n tweaks. Brief: task-cold-start-goal-d1-d4-refresh.md §5
+ * v3 adds `confide` (D4) and refreshes primary D1–D4 + two-level menus.
  */
-export const COLD_START_GOAL_OPTIONS_VERSION = 2;
+export const COLD_START_GOAL_OPTIONS_VERSION = 3;
 
-/** Users who saw the card before this bump actually saw version 1. */
+/** Users who saw the card before T76 actually saw version 1. */
 export const COLD_START_GOAL_OPTIONS_VERSION_BEFORE_T76 = 1;
 
 export const COLD_START_DIRECT_SIT_HINT_KEY =
@@ -35,7 +39,7 @@ export const COLD_START_DIRECT_SIT_PENDING_KEY =
 export const COLD_START_GOAL_OPTIONS_SEEN_KEY =
   'focus-tiger.cold-start-goal-options-seen.v1';
 
-/** Persistent “already saw the four-choice card”. */
+/** Persistent "already saw the orientation card". */
 export const COLD_START_GOAL_RESET_LOCAL_KEYS = Object.freeze([
   COLD_START_GOAL_SEEN_KEY,
   COLD_START_GOAL_OPTIONS_SEEN_KEY,
@@ -48,22 +52,359 @@ export const COLD_START_GOAL_RESET_SESSION_KEYS = Object.freeze([
   COLD_START_DIRECT_SIT_PENDING_KEY
 ]);
 
-/** @typedef {'mindfulness' | 'breath' | 'study-work' | 'browse'} ColdStartGoalChoice */
+/** @typedef {'study-work' | 'breath' | 'mindfulness' | 'confide' | 'browse' | 'growth-journey'} ColdStartGoalChoice */
 
+/** Primary choices order locked by Brief v1.2 §3.1 / §5. */
 export const COLD_START_GOAL_CHOICES = Object.freeze([
-  'mindfulness',
-  'breath',
   'study-work',
+  'breath',
+  'mindfulness',
+  'confide',
   'browse'
+]);
+
+/** Conditional D5 direction (shown only after practice threshold is met). */
+export const COLD_START_GOAL_D5_CHOICE = 'growth-journey';
+
+export const COLD_START_GOAL_ALL_CHOICES = Object.freeze([
+  ...COLD_START_GOAL_CHOICES,
+  COLD_START_GOAL_D5_CHOICE
 ]);
 
 /** Removed in T76. Session-only; never a profile field. */
 export const COLD_START_GOAL_LEGACY_CHOICES = Object.freeze(['focus', 'calm']);
 
+/** D5 visibility threshold (OR semantics): >= 3 completed practices OR >= 3 practice days. */
+export const COLD_START_GOAL_D5_MIN_COMPLETED_PRACTICES = 3;
+export const COLD_START_GOAL_D5_MIN_PRACTICE_DAYS = 3;
+
+/** SSOT locale keys for primary choices (shared by ColdStartGoalCardUI and WhySamatiaDeckUI P5). */
+export const COLD_START_GOAL_PRIMARY_COPY_KEYS = Object.freeze({
+  'study-work': Object.freeze({
+    labelKey: 'COLD_START_ORIENT_D1_LABEL',
+    subtitleKey: 'COLD_START_ORIENT_D1_SUB'
+  }),
+  breath: Object.freeze({
+    labelKey: 'COLD_START_ORIENT_D2_LABEL',
+    subtitleKey: 'COLD_START_ORIENT_D2_SUB'
+  }),
+  mindfulness: Object.freeze({
+    labelKey: 'COLD_START_ORIENT_D3_LABEL',
+    subtitleKey: 'COLD_START_ORIENT_D3_SUB'
+  }),
+  confide: Object.freeze({
+    labelKey: 'COLD_START_ORIENT_D4_LABEL',
+    subtitleKey: 'COLD_START_ORIENT_D4_SUB'
+  }),
+  browse: Object.freeze({
+    labelKey: 'COLD_START_ORIENT_BROWSE_LABEL',
+    subtitleKey: null
+  }),
+  [COLD_START_GOAL_D5_CHOICE]: Object.freeze({
+    labelKey: 'COLD_START_ORIENT_D5_LABEL',
+    subtitleKey: 'COLD_START_ORIENT_D5_SUB'
+  })
+});
+
 /**
- * @param {Storage | null | undefined} storage
+ * SSOT secondary menus for D1–D5 (Brief v1.2 §4).
+ * - D1 & D4: 'primary-plus-secondary' (item 1 is primary CTA, rest secondary).
+ * - D2, D3, D5: 'equal' (4 equal-weight items, no highlighted primary CTA).
+ */
+export const COLD_START_GOAL_SECONDARY_MENUS = Object.freeze({
+  'study-work': Object.freeze({
+    direction: 'study-work',
+    layout: 'primary-plus-secondary',
+    titleKey: 'COLD_START_ORIENT_D1_LABEL',
+    items: Object.freeze([
+      Object.freeze({
+        id: 'd1-direct-sit',
+        labelKey: 'COLD_START_ORIENT_D1_ITEM_1',
+        subtitleKey: 'COLD_START_ORIENT_D1_ITEM_1_SUB',
+        primary: true,
+        electronOnly: false,
+        action: Object.freeze({ type: 'direct-sit', mode: 'acrossTools', minutes: 25 })
+      }),
+      Object.freeze({
+        id: 'd1-companion-mode',
+        labelKey: 'COLD_START_ORIENT_D1_ITEM_2',
+        subtitleKey: null,
+        primary: false,
+        electronOnly: false,
+        action: Object.freeze({ type: 'companion-mode' })
+      }),
+      Object.freeze({
+        id: 'd1-duration',
+        labelKey: 'COLD_START_ORIENT_D1_ITEM_3',
+        subtitleKey: null,
+        primary: false,
+        electronOnly: false,
+        action: Object.freeze({ type: 'duration-picker' })
+      }),
+      Object.freeze({
+        id: 'd1-desktop-shortcuts',
+        labelKey: 'COLD_START_ORIENT_D1_ITEM_4',
+        subtitleKey: null,
+        primary: false,
+        electronOnly: true,
+        action: Object.freeze({ type: 'desktop-shortcuts' })
+      })
+    ])
+  }),
+  breath: Object.freeze({
+    direction: 'breath',
+    layout: 'equal',
+    titleKey: 'COLD_START_ORIENT_D2_LABEL',
+    items: Object.freeze([
+      Object.freeze({
+        id: 'd2-micro-ritual',
+        labelKey: 'COLD_START_ORIENT_D2_ITEM_1',
+        subtitleKey: null,
+        primary: false,
+        electronOnly: false,
+        action: Object.freeze({ type: 'micro-ritual', minutes: 1 })
+      }),
+      Object.freeze({
+        id: 'd2-transition-ritual',
+        labelKey: 'COLD_START_ORIENT_D2_ITEM_2',
+        subtitleKey: null,
+        primary: false,
+        electronOnly: false,
+        action: Object.freeze({ type: 'transition-ritual' })
+      }),
+      Object.freeze({
+        id: 'd2-five-moments',
+        labelKey: 'COLD_START_ORIENT_D2_ITEM_3',
+        subtitleKey: null,
+        primary: false,
+        electronOnly: false,
+        action: Object.freeze({ type: 'five-moments' })
+      }),
+      Object.freeze({
+        id: 'd2-my-practices',
+        labelKey: 'COLD_START_ORIENT_D2_ITEM_4',
+        subtitleKey: null,
+        primary: false,
+        electronOnly: false,
+        action: Object.freeze({ type: 'my-practices' })
+      })
+    ])
+  }),
+  mindfulness: Object.freeze({
+    direction: 'mindfulness',
+    layout: 'equal',
+    titleKey: 'COLD_START_ORIENT_D3_LABEL',
+    items: Object.freeze([
+      Object.freeze({
+        id: 'd3-arrival',
+        labelKey: 'COLD_START_ORIENT_D3_ITEM_1',
+        subtitleKey: null,
+        primary: false,
+        electronOnly: false,
+        action: Object.freeze({ type: 'arrival' })
+      }),
+      Object.freeze({
+        id: 'd3-guided-meditation',
+        labelKey: 'COLD_START_ORIENT_D3_ITEM_2',
+        subtitleKey: null,
+        primary: false,
+        electronOnly: false,
+        action: Object.freeze({ type: 'guided-meditation' })
+      }),
+      Object.freeze({
+        id: 'd3-inquiry',
+        labelKey: 'COLD_START_ORIENT_D3_ITEM_3',
+        subtitleKey: null,
+        primary: false,
+        electronOnly: false,
+        action: Object.freeze({ type: 'contemplative-inquiry' })
+      }),
+      Object.freeze({
+        id: 'd3-daily-noticing',
+        labelKey: 'COLD_START_ORIENT_D3_ITEM_4',
+        subtitleKey: null,
+        primary: false,
+        electronOnly: false,
+        action: Object.freeze({ type: 'daily-noticing' })
+      })
+    ])
+  }),
+  confide: Object.freeze({
+    direction: 'confide',
+    layout: 'primary-plus-secondary',
+    titleKey: 'COLD_START_ORIENT_D4_LABEL',
+    electronOnly: true,
+    items: Object.freeze([
+      Object.freeze({
+        id: 'd4-thought-drop',
+        labelKey: 'COLD_START_ORIENT_D4_ITEM_1',
+        subtitleKey: 'COLD_START_ORIENT_D4_ITEM_1_SUB',
+        waitingLabelKey: 'COLD_START_ORIENT_D4_ITEM_1_WAITING',
+        primary: true,
+        electronOnly: true,
+        action: Object.freeze({ type: 'confide' })
+      }),
+      Object.freeze({
+        id: 'd4-quiet-together',
+        labelKey: 'COLD_START_ORIENT_D4_ITEM_2',
+        subtitleKey: null,
+        primary: false,
+        electronOnly: true,
+        action: Object.freeze({ type: 'quiet-together' })
+      }),
+      Object.freeze({
+        id: 'd4-inner-mirror',
+        labelKey: 'COLD_START_ORIENT_D4_ITEM_3',
+        subtitleKey: 'COLD_START_ORIENT_D4_ITEM_3_SUB',
+        primary: false,
+        electronOnly: true,
+        action: Object.freeze({ type: 'inner-mirror' })
+      }),
+      Object.freeze({
+        id: 'd4-co-practice',
+        labelKey: 'COLD_START_ORIENT_D4_ITEM_4',
+        subtitleKey: null,
+        primary: false,
+        electronOnly: true,
+        action: Object.freeze({ type: 'co-practice-contract' })
+      })
+    ])
+  }),
+  [COLD_START_GOAL_D5_CHOICE]: Object.freeze({
+    direction: COLD_START_GOAL_D5_CHOICE,
+    layout: 'equal',
+    titleKey: 'COLD_START_ORIENT_D5_LABEL',
+    items: Object.freeze([
+      Object.freeze({
+        id: 'd5-your-focus',
+        labelKey: 'COLD_START_ORIENT_D5_ITEM_1',
+        subtitleKey: null,
+        primary: false,
+        electronOnly: false,
+        action: Object.freeze({ type: 'growth-journey-detail' })
+      }),
+      Object.freeze({
+        id: 'd5-journey-log',
+        labelKey: 'COLD_START_ORIENT_D5_ITEM_2',
+        subtitleKey: null,
+        primary: false,
+        electronOnly: false,
+        action: Object.freeze({ type: 'journey-log' })
+      }),
+      Object.freeze({
+        id: 'd5-practice-marks',
+        labelKey: 'COLD_START_ORIENT_D5_ITEM_3',
+        subtitleKey: null,
+        primary: false,
+        electronOnly: false,
+        action: Object.freeze({ type: 'practice-marks' })
+      }),
+      Object.freeze({
+        id: 'd5-my-practices',
+        labelKey: 'COLD_START_ORIENT_D5_ITEM_4',
+        subtitleKey: null,
+        primary: false,
+        electronOnly: false,
+        action: Object.freeze({ type: 'my-practices' })
+      })
+    ])
+  })
+});
+
+/**
+ * Evaluate D5 unlock threshold (strict OR semantics):
+ * completedPracticeCount >= 3 OR distinctPracticeDays >= 3.
+ *
+ * @param {{ completedPracticeCount?: number, distinctPracticeDays?: number }} [counts]
  * @returns {boolean}
  */
+export function isColdStartGoalD5Unlocked(counts = {}) {
+  const completed = Math.max(0, Number(counts?.completedPracticeCount) || 0);
+  const days = Math.max(0, Number(counts?.distinctPracticeDays) || 0);
+  return (
+    completed >= COLD_START_GOAL_D5_MIN_COMPLETED_PRACTICES ||
+    days >= COLD_START_GOAL_D5_MIN_PRACTICE_DAYS
+  );
+}
+
+/**
+ * Read canonical practice counts for D5 gate from JourneyLog + PracticeDaysStore.
+ *
+ * @param {Storage | null | undefined} storage
+ * @returns {{ completedPracticeCount: number, distinctPracticeDays: number }}
+ */
+export function readColdStartGoalD5PracticeCounts(storage) {
+  if (!storage) {
+    return { completedPracticeCount: 0, distinctPracticeDays: 0 };
+  }
+  let completedPracticeCount = 0;
+  let distinctPracticeDays = 0;
+  try {
+    const log = readJourneyLog(storage);
+    completedPracticeCount = Array.isArray(log?.entries) ? log.entries.length : 0;
+  } catch {
+    completedPracticeCount = 0;
+  }
+  try {
+    const store = new PracticeDaysStore({ storage });
+    distinctPracticeDays = store.getPracticedDateKeys().length;
+  } catch {
+    distinctPracticeDays = 0;
+  }
+  return { completedPracticeCount, distinctPracticeDays };
+}
+
+/**
+ * @param {Storage | null | undefined} storage
+ * @param {{ completedPracticeCount?: number, distinctPracticeDays?: number } | null} [overrideCounts]
+ * @returns {boolean}
+ */
+export function shouldShowColdStartGoalD5(storage, overrideCounts = null) {
+  const counts = overrideCounts ?? readColdStartGoalD5PracticeCounts(storage);
+  return isColdStartGoalD5Unlocked(counts);
+}
+
+/**
+ * Build visible primary options list for both ColdStartGoalCardUI and WhySamatiaDeckUI P5.
+ * - New Electron user: 5 items (D1–D4 + browse), no D5.
+ * - Unlocked Electron user (>=3 practices OR >=3 practice days): 6 items (D1–D4 + browse + D5).
+ * - Web shell: hides entire D4 ('confide').
+ *
+ * @param {{ isElectron?: boolean, d5Unlocked?: boolean }} [options]
+ * @returns {ColdStartGoalChoice[]}
+ */
+export function buildColdStartGoalPrimaryChoices(options = {}) {
+  const isElectron = options.isElectron !== false;
+  const d5Unlocked = Boolean(options.d5Unlocked);
+  /** @type {ColdStartGoalChoice[]} */
+  const list = ['study-work', 'breath', 'mindfulness'];
+  if (isElectron) list.push('confide');
+  list.push('browse');
+  if (d5Unlocked) list.push(COLD_START_GOAL_D5_CHOICE);
+  return list;
+}
+
+/**
+ * Resolve secondary menu definition for a primary direction choice.
+ * Returns null for 'browse', unknown choices, or 'confide' on Web.
+ *
+ * @param {string} choice
+ * @param {{ isElectron?: boolean }} [options]
+ */
+export function getColdStartGoalSecondaryMenu(choice, options = {}) {
+  const isElectron = options.isElectron !== false;
+  const menu = COLD_START_GOAL_SECONDARY_MENUS[choice];
+  if (!menu) return null;
+  if (menu.electronOnly && !isElectron) return null;
+  const items = menu.items.filter((item) => isElectron || !item.electronOnly);
+  return {
+    direction: menu.direction,
+    layout: menu.layout,
+    titleKey: menu.titleKey,
+    items
+  };
+}
+
 /**
  * Seen flag / options version whose last persist failed (quota / private mode /
  * silent no-op), keyed by storage object. Reads use them until storage catches up.
@@ -255,7 +596,7 @@ export function shouldOfferColdStartGoalCard(storage) {
  */
 export function setColdStartGoalSessionChoice(sessionStorage, choice) {
   if (!sessionStorage?.setItem) return;
-  if (!COLD_START_GOAL_CHOICES.includes(choice)) return;
+  if (!COLD_START_GOAL_ALL_CHOICES.includes(choice)) return;
   try {
     sessionStorage.setItem(COLD_START_GOAL_SESSION_KEY, choice);
   } catch {
@@ -271,7 +612,7 @@ export function getColdStartGoalSessionChoice(sessionStorage) {
   if (!sessionStorage?.getItem) return null;
   try {
     const raw = sessionStorage.getItem(COLD_START_GOAL_SESSION_KEY);
-    if (COLD_START_GOAL_CHOICES.includes(raw)) return raw;
+    if (COLD_START_GOAL_ALL_CHOICES.includes(raw)) return raw;
     if (COLD_START_GOAL_LEGACY_CHOICES.includes(raw)) {
       try {
         sessionStorage.removeItem(COLD_START_GOAL_SESSION_KEY);
@@ -286,7 +627,7 @@ export function getColdStartGoalSessionChoice(sessionStorage) {
 }
 
 /**
- * Remember that the sitting which just started came from the four-choice card.
+ * Remember that the sitting which just started came from the orientation card.
  * @param {Storage | null | undefined} sessionStorage
  * @returns {void}
  */
@@ -300,7 +641,7 @@ export function markColdStartDirectSitPending(sessionStorage) {
 }
 
 /**
- * One lifetime toast after a direct-sit started from the four-choice card.
+ * One lifetime toast after a direct-sit started from the orientation card.
  * @param {Storage | null | undefined} storage
  * @param {Storage | null | undefined} sessionStorage
  * @returns {boolean}
@@ -332,28 +673,49 @@ export function consumeColdStartDirectSitHint(storage, sessionStorage) {
 }
 
 /**
- * Map choice → existing product surface.
- * Direct sit skips Arrival. Legacy focus/calm must not navigate.
+ * Primary level choice resolution (Brief v1.2 §5):
+ * - 'browse' closes directly to home without a submenu.
+ * - D1–D5 open their in-place secondary menu (never navigate directly at level 1).
+ * - Legacy focus/calm and unknown values return null.
  *
  * @param {string} choice
  * @returns {
- *   | { type: 'micro-ritual', minutes: number }
- *   | { type: 'direct-sit', mode: 'stay' | 'acrossTools', minutes: number }
+ *   | { type: 'submenu', direction: 'study-work' | 'breath' | 'mindfulness' | 'confide' | 'growth-journey' }
  *   | { type: 'browse' }
  *   | null
  * }
  */
 export function resolveColdStartGoalAction(choice) {
   switch (choice) {
-    case 'mindfulness':
-      return { type: 'direct-sit', mode: 'stay', minutes: 10 };
-    case 'breath':
-      return { type: 'micro-ritual', minutes: 1 };
     case 'study-work':
-      return { type: 'direct-sit', mode: 'acrossTools', minutes: 25 };
+    case 'breath':
+    case 'mindfulness':
+    case 'confide':
+    case COLD_START_GOAL_D5_CHOICE:
+      return { type: 'submenu', direction: choice };
     case 'browse':
       return { type: 'browse' };
     default:
       return null;
   }
+}
+
+/**
+ * Resolve a secondary menu item id to its existing product surface action.
+ * Respects Electron-only boundaries (e.g. Confide / desktop shortcuts).
+ *
+ * @param {string} itemId
+ * @param {{ isElectron?: boolean }} [options]
+ */
+export function resolveColdStartGoalSecondaryAction(itemId, options = {}) {
+  const isElectron = options.isElectron !== false;
+  for (const menu of Object.values(COLD_START_GOAL_SECONDARY_MENUS)) {
+    if (menu.electronOnly && !isElectron) continue;
+    for (const item of menu.items) {
+      if (item.id !== itemId) continue;
+      if (item.electronOnly && !isElectron) return null;
+      return item.action;
+    }
+  }
+  return null;
 }

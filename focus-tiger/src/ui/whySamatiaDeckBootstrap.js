@@ -15,6 +15,7 @@ export function bootstrapWhySamatiaDeckUI(mountRoot, deps) {
   return new WhySamatiaDeckUI(
     mountRoot,
     deps.withIdleOverlayOccupancySync({
+      isElectron: deps.isElectron,
       isConfideCtaEnabled: () => deps.canOpenConfideNow(),
       onLiveCta: (ctaId) => {
         deps.closeGrowthOverlayCards();
@@ -36,6 +37,8 @@ export function bootstrapWhySamatiaDeckUI(mountRoot, deps) {
         });
       },
       onGoalChoice: (choice) => deps.handleColdStartGoalSelect(choice),
+      onSecondarySelect: (itemId, direction) =>
+        deps.handleColdStartGoalSecondarySelect?.(itemId, direction),
       onBrowse: () => deps.playBrowseLookAround(),
       onOpen: () => {
         deps.ensureIdleBaselineAfterWelcome();

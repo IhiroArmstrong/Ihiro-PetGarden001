@@ -5,9 +5,13 @@
 
 import { t, onLocaleChange } from '../locales/i18n.js';
 import {
-  COLD_START_GOAL_CHOICES,
+  COLD_START_GOAL_PRIMARY_COPY_KEYS,
+  buildColdStartGoalPrimaryChoices,
+  getColdStartGoalSecondaryMenu,
+  markColdStartGoalOptionsVersionSeen,
   markColdStartGoalSeen,
-  setColdStartGoalSessionChoice
+  setColdStartGoalSessionChoice,
+  shouldShowColdStartGoalD5
 } from '../core/coldStartGoalGate.js';
 import {
   WHY_SAMATIA_COVER_CONTINUE_DELAY_MS,
@@ -129,17 +133,6 @@ export function hasVisibleWhySamatiaCompetingPanel(doc) {
   return false;
 }
 
-const CHOICE_LABEL_KEYS = Object.freeze({
-  mindfulness: 'COLD_START_GOAL_MINDFULNESS',
-  breath: 'COLD_START_GOAL_BREATH',
-  'study-work': 'COLD_START_GOAL_STUDY',
-  browse: 'COLD_START_GOAL_BROWSE'
-});
-
-const CHOICE_HINT_KEYS = Object.freeze({
-  mindfulness: 'COLD_START_GOAL_MINDFULNESS_HINT'
-});
-
 const PAGE_COPY_KEYS = Object.freeze([
   {
     title: 'WHY_SAMATIA_DECK_P1_TITLE',
@@ -184,6 +177,7 @@ export class WhySamatiaDeckUI {
     /** @type {boolean} Manual reopen (e.g. ? purpose card) — must not rewrite cold-start seen. */
     this._manual = false;
     this._page = 0;
+    this._p5ActiveDirection = null;
     /** @type {boolean} First auto-open shows the brand cover page before P1. */
     this._withCover = false;
     /** @type {boolean} Cover page currently shown. */
@@ -571,6 +565,8 @@ export class WhySamatiaDeckUI {
     const next = Math.max(0, Math.min(WHY_SAMATIA_DECK_PAGE_COUNT - 1, index));
     if (next === this._page) return;
     this._page = next;
+    this._p5ActiveDirection = null;
+    this._renderP5Options();
     this._syncPageVisibility();
     this._refreshLiveCtaState();
   }
@@ -656,6 +652,17 @@ export class WhySamatiaDeckUI {
       }
 
       if (i === 4) {
+        const back = document.createElement('button');
+        back.type = 'button';
+        back.className = 'why-samatia-deck__p5-back';
+        back.dataset.testid = 'why-samatia-deck-p5-back';
+        back.hidden = true;
+        back.addEventListener('click', () => {
+          if (!this._p5ActiveDirection) return;
+          this._p5ActiveDirection = null;
+          this._renderP5Options();
+        });
+        panel.appendChild(back);
         const begin = document.createElement('p');
         begin.className = 'why-samatia-deck__begin-title';
         begin.dataset.testid = 'why-samatia-deck-p5-begin-title';
@@ -664,16 +671,6 @@ export class WhySamatiaDeckUI {
         options.className = 'why-samatia-deck__options';
         options.setAttribute('role', 'listbox');
         options.dataset.testid = 'why-samatia-deck-p5-options';
-        for (const id of COLD_START_GOAL_CHOICES) {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'why-samatia-deck__option';
-          btn.dataset.choice = id;
-          btn.dataset.testid = `cold-start-goal-${id}`;
-          btn.setAttribute('role', 'option');
-          btn.addEventListener('click', () => this._handleGoalChoice(id));
-          options.appendChild(btn);
-        }
         panel.appendChild(options);
       }
     }
@@ -691,6 +688,20 @@ export class WhySamatiaDeckUI {
     this.handlers.onLiveCta?.(ctaId);
   }
 
+  _isElectronShell() {
+    if (typeof this.handlers.isElectron === 'function') {
+      return Boolean(this.handlers.isElectron());
+    }
+    return Boolean(globalThis.desktopShell?.isDesktop);
+  }
+
+  _isD5Unlocked() {
+    if (typeof this.handlers.isD5Unlocked === 'function') {
+      return Boolean(this.handlers.isD5Unlocked());
+    }
+    return shouldShowColdStartGoalD5(this._storage);
+  }
+
   _handleGoalChoice(choice) {
     const manual = this._manual;
     if (manual && choice === 'browse') {
@@ -704,6 +715,122 @@ export class WhySamatiaDeckUI {
     }
     this.close();
     this.handlers.onGoalChoice?.(choice);
+  }
+
+  _handleSecondaryChoice(itemId, direction) {
+    this._markColdStartSeenIfAuto();
+    markColdStartGoalOptionsVersionSeen(this._storage);
+    setColdStartGoalSessionChoice(this._sessionStorage, direction);
+    this.close();
+    if (typeof this.handlers.onSecondarySelect === 'function') {
+      this.handlers.onSecondarySelect(itemId, direction);
+    } else {
+      this.handlers.onGoalChoice?.(direction);
+    }
+  }
+
+  _renderP5Options() {
+    const panel = this._pagePanels?.[4];
+    if (!panel) return;
+    const back = panel.querySelector('.why-samatia-deck__p5-back');
+    const begin = panel.querySelector('.why-samatia-deck__begin-title');
+    const options = panel.querySelector('.why-samatia-deck__options');
+    if (!options) return;
+
+    options.setAttribute('aria-label', t('COLD_START_GOAL_OPTIONS_ARIA'));
+    options.innerHTML = '';
+    const isElectron = this._isElectronShell();
+
+    if (this._p5ActiveDirection) {
+      const menu = getColdStartGoalSecondaryMenu(this._p5ActiveDirection, {
+        isElectron
+      });
+      if (menu) {
+        if (back) {
+          back.hidden = false;
+          back.textContent = `← ${t('COLD_START_ORIENT_BACK')}`;
+        }
+        if (begin) begin.textContent = t(menu.titleKey);
+        options.dataset.layout = menu.layout;
+        for (const item of menu.items) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const tier =
+            menu.layout === 'primary-plus-secondary'
+              ? item.primary
+                ? 'primary'
+                : 'secondary'
+              : 'equal';
+          btn.className = `why-samatia-deck__option why-samatia-deck__option--${tier}`;
+          btn.dataset.secondaryId = item.id;
+          btn.dataset.tier = tier;
+          btn.dataset.testid = `cold-start-goal-secondary-${item.id}`;
+          btn.setAttribute('role', 'option');
+          const isConfideWaiting =
+            item.id === 'd4-thought-drop' &&
+            typeof this.handlers.isConfideCtaEnabled === 'function' &&
+            this.handlers.isConfideCtaEnabled() === false;
+          const label = document.createElement('span');
+          label.className = 'why-samatia-deck__option-label';
+          label.textContent = isConfideWaiting && item.waitingLabelKey
+            ? t(item.waitingLabelKey)
+            : t(item.labelKey);
+          btn.appendChild(label);
+          if (item.subtitleKey) {
+            const hint = document.createElement('span');
+            hint.className = 'why-samatia-deck__option-hint';
+            hint.textContent = t(item.subtitleKey);
+            btn.appendChild(hint);
+          }
+          btn.disabled = isConfideWaiting;
+          btn.addEventListener('click', () => {
+            if (btn.disabled) return;
+            this._handleSecondaryChoice(item.id, menu.direction);
+          });
+          options.appendChild(btn);
+        }
+        return;
+      }
+      this._p5ActiveDirection = null;
+    }
+
+    if (back) back.hidden = true;
+    if (begin) begin.textContent = t('WHY_SAMATIA_DECK_P5_BEGIN_TITLE');
+    delete options.dataset.layout;
+
+    const choices = buildColdStartGoalPrimaryChoices({
+      isElectron,
+      d5Unlocked: this._isD5Unlocked()
+    });
+    for (const id of choices) {
+      const copy = COLD_START_GOAL_PRIMARY_COPY_KEYS[id];
+      if (!copy) continue;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'why-samatia-deck__option';
+      btn.dataset.choice = id;
+      btn.dataset.testid = `cold-start-goal-${id}`;
+      btn.setAttribute('role', 'option');
+      const label = document.createElement('span');
+      label.className = 'why-samatia-deck__option-label';
+      label.textContent = t(copy.labelKey);
+      btn.appendChild(label);
+      if (copy.subtitleKey) {
+        const hint = document.createElement('span');
+        hint.className = 'why-samatia-deck__option-hint';
+        hint.textContent = t(copy.subtitleKey);
+        btn.appendChild(hint);
+      }
+      btn.addEventListener('click', () => {
+        if (id === 'browse') {
+          this._handleGoalChoice('browse');
+          return;
+        }
+        this._p5ActiveDirection = id;
+        this._renderP5Options();
+      });
+      options.appendChild(btn);
+    }
   }
 
   _refreshLiveCtaState() {
@@ -736,28 +863,7 @@ export class WhySamatiaDeckUI {
         if (cta && i !== 3) cta.textContent = t(keys.cta);
       }
       if (i === 4) {
-        const begin = panel.querySelector('.why-samatia-deck__begin-title');
-        if (begin) begin.textContent = t('WHY_SAMATIA_DECK_P5_BEGIN_TITLE');
-        const options = panel.querySelector('.why-samatia-deck__options');
-        if (options) {
-          options.setAttribute('aria-label', t('COLD_START_GOAL_OPTIONS_ARIA'));
-          for (const id of COLD_START_GOAL_CHOICES) {
-            const btn = options.querySelector(`[data-choice="${id}"]`);
-            if (!btn) continue;
-            btn.innerHTML = '';
-            const label = document.createElement('span');
-            label.className = 'why-samatia-deck__option-label';
-            label.textContent = t(CHOICE_LABEL_KEYS[id]);
-            btn.appendChild(label);
-            const hintKey = CHOICE_HINT_KEYS[id];
-            if (hintKey) {
-              const hint = document.createElement('span');
-              hint.className = 'why-samatia-deck__option-hint';
-              hint.textContent = t(hintKey);
-              btn.appendChild(hint);
-            }
-          }
-        }
+        this._renderP5Options();
       }
     }
     this._refreshLiveCtaState();
@@ -927,6 +1033,33 @@ export class WhySamatiaDeckUI {
         cursor: pointer;
       }
       .why-samatia-deck__option-label { display: block; }
+      .why-samatia-deck__p5-back {
+        display: inline-flex;
+        align-items: center;
+        margin: 0 0 6px;
+        padding: 3px 6px 3px 0;
+        border: none;
+        border-radius: 6px;
+        background: transparent;
+        color: rgba(44, 31, 20, 0.72);
+        font: inherit;
+        font-size: 0.82rem;
+        cursor: pointer;
+      }
+      .why-samatia-deck__p5-back:hover {
+        color: #2c1f14;
+      }
+      .why-samatia-deck__option--primary {
+        border-color: rgba(176, 122, 42, 0.55);
+        background: linear-gradient(135deg, rgba(226, 178, 94, 0.34), rgba(247, 224, 175, 0.52));
+        box-shadow: 0 2px 10px rgba(145, 98, 28, 0.12);
+      }
+      .why-samatia-deck__option--secondary {
+        padding: 8px 12px;
+        border-color: rgba(44, 31, 20, 0.1);
+        background: rgba(255, 252, 246, 0.48);
+        font-size: 0.88rem;
+      }
       .why-samatia-deck__option-hint {
         display: block;
         margin-top: 4px;
