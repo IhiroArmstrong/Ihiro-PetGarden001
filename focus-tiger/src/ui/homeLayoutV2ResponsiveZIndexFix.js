@@ -321,7 +321,12 @@ export function homeLayoutV2ResponsiveZIndexCss() {
     body.ft-home-layout-v2:has(#email-journey-restore-panel:not([hidden])) #ft-narrow-home-idle-greeting,
     body.ft-home-layout-v2:has(#focus-circle-panel:not([hidden])) #ft-narrow-home-ctas,
     body.ft-home-layout-v2:has(#focus-circle-panel:not([hidden])) #ft-narrow-home-begin-practice,
-    body.ft-home-layout-v2:has(#focus-circle-panel:not([hidden])) #ft-narrow-home-idle-greeting {
+    body.ft-home-layout-v2:has(#focus-circle-panel:not([hidden])) #ft-narrow-home-idle-greeting,
+    body.ft-home-layout-v2:has(#guided-meditation:not([hidden])) #ft-home-v2-phone-confide-entry,
+    body.ft-home-layout-v2:has(#ground-exercise-choice:not([hidden])) #ft-home-v2-phone-confide-entry,
+    body.ft-home-layout-v2:has(#custom-ritual-playback:not([hidden])) #ft-home-v2-phone-confide-entry,
+    body.ft-home-layout-v2:has(#email-journey-restore-panel:not([hidden])) #ft-home-v2-phone-confide-entry,
+    body.ft-home-layout-v2:has(#focus-circle-panel:not([hidden])) #ft-home-v2-phone-confide-entry {
       visibility: hidden !important;
       pointer-events: none !important;
       opacity: 0 !important;
@@ -339,6 +344,17 @@ export function homeLayoutV2ResponsiveZIndexCss() {
     body.ft-home-layout-v2.ft-home-v2-phone:has(#focus-sit-adjust:not([hidden])) #ui-overlay,
     body.ft-home-layout-v2.ft-narrow-shell:has(#focus-sit-adjust:not([hidden])) #ui-overlay {
       z-index: ${Z.JOURNEY_LOG_DIM} !important;
+    }
+    /* SC-04: keep #moment-whisper ("Sitting quietly together.") below Pause / Add 5 min on wide/tablet */
+    body.ft-home-layout-v2:not(.ft-home-v2-phone):not(.ft-narrow-shell):has(#focus-sit-adjust:not([hidden])) #moment-whisper {
+      top: calc(var(--ft-home-v2-topbar-h, 48px) + 56px) !important;
+    }
+    /* SC-04: yield bottom journey strip on phone while Focusing so Rise (#btn-focus) does not stamp over it */
+    body.ft-home-layout-v2.ft-home-v2-phone:has(#focus-sit-adjust:not([hidden])) #ft-home-v2-journey,
+    body.ft-home-layout-v2.ft-narrow-shell:has(#focus-sit-adjust:not([hidden])) #ft-home-v2-journey {
+      visibility: hidden !important;
+      pointer-events: none !important;
+      opacity: 0 !important;
     }
     /* —— FIX-12: 375 narrow home CTA layout (trailing block, phone band only) ——
        1) The 3 quick balls lay icon + caption in a row inside a fixed 72/83px box,
