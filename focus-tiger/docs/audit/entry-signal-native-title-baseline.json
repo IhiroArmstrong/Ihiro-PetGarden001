@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18",
+  "updated": "2026-12-19",
   "note": "Purpose native title assignments grandfathered until L5 migration.",
   "titleViolations": [
     "src/core/idleChromeOrchestration.js:397:btn.title = translate('ritual.menu_locked');",
@@ -13,8 +13,8 @@
     "src/ui/AmbientSoundscapeUI.js:1047:this.awarenessToggleLabel.title = t('SESSION_AWARENESS_CARD_TOGGLE_HINT');",
     "src/ui/AmbientSoundscapeUI.js:1105:btn.title = t('AMBIENT_AUDITION_ROW_HINT');",
     "src/ui/AmbientSoundscapeUI.js:1140:playPause.title = t('AMBIENT_AUDITION_ROW_HINT');",
-    "src/ui/CompanionModePicker.js:382:this.quickStartBtn.setAttribute('title', t('QUICK_START_ARIA'));",
-    "src/ui/CompanionModePicker.js:510:btn.title = description;",
+    "src/ui/CompanionModePicker.js:407:this.quickStartBtn.setAttribute('title', t('QUICK_START_ARIA'));",
+    "src/ui/CompanionModePicker.js:535:btn.title = description;",
     "src/ui/FocusCirclePresenceChrome.js:215:this.root.setAttribute('title', ariaLabel);",
     "src/ui/FocusCirclePresenceChrome.js:226:this.root.setAttribute('title', wasHereAria);",
     "src/ui/HelpCenterUI.js:803:this.askSubmitBtn.setAttribute('title', t('HELP_CENTER_ASK_SUBMIT'));",
