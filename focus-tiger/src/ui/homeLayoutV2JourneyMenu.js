@@ -36,6 +36,10 @@ let onDocKey = null;
 let onDocPointer = null;
 /** @type {HomeLayoutV2JourneyMenuHandlers | null} */
 let activeHandlers = null;
+/** Which copy the light note card currently shows. */
+let explainVariant = 'explain';
+/** @type {(key: string) => string} */
+let activeTranslate = t;
 
 /**
  * @typedef {{
@@ -64,10 +68,10 @@ function liveStorage() {
   }
 }
 
-function scrollQuietly(el) {
+function scrollQuietly(el, block = 'nearest', behavior = 'smooth') {
   if (!el || typeof el.scrollIntoView !== 'function') return;
   try {
-    el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    el.scrollIntoView({ behavior, block });
   } catch {
     el.scrollIntoView();
   }
@@ -104,6 +108,12 @@ export function defaultHomeLayoutV2JourneyMenuHandlers() {
         imprint.open({ mode: 'menu' });
         return;
       }
+      if (!awarded) {
+        // No imprint yet: the imprint card renders nothing, and the lifetime
+        // line is already in view, so show a gentle visible note instead.
+        showEmptyImprintNote();
+        return;
+      }
       refreshJourneyDetail();
       const doc = globalThis.document;
       const lotus = doc?.querySelector?.('[data-testid="growth-journey-lotus-row"]');
@@ -121,7 +131,10 @@ export function defaultHomeLayoutV2JourneyMenuHandlers() {
       const doc = globalThis.document;
       const paper = doc?.querySelector?.('[data-testid="practice-paper"]');
       const showBtn = doc?.querySelector?.('[data-testid="practice-paper-show"]');
-      scrollQuietly(paper || showBtn);
+      // 'start' keeps the Practice Paper title and its body together in view.
+      // Instant, not smooth: the Where-you-are scroll hold pins the first
+      // smooth step (~12px) and cancels the rest of the animation.
+      scrollQuietly(paper || showBtn, 'start', 'auto');
     }
   };
 }
@@ -330,14 +343,33 @@ function ensureMenuChrome(doc, strip, translate) {
  * @param {HTMLElement} explain
  * @param {(key: string) => string} translate
  */
+function showEmptyImprintNote() {
+  const doc = globalThis.document;
+  const strip = doc?.querySelector?.('.ft-home-v2-journey-strip');
+  if (!strip) return;
+  explainVariant = 'empty-imprint';
+  setExplainOpen(strip, true, activeTranslate);
+}
+
 function paintExplain(explain, translate) {
   const title = explain.querySelector?.('.ft-home-v2-journey-explain-title');
   const body = explain.querySelector?.('.ft-home-v2-journey-explain-body');
   const marks = explain.querySelector?.('.ft-home-v2-journey-explain-marks');
   const closeBtn = explain.querySelector?.('.ft-home-v2-journey-explain-close');
-  if (title) title.textContent = translate('JOURNEY_MENU_EXPLAIN_TITLE');
-  if (body) body.textContent = translate('JOURNEY_MENU_EXPLAIN_BODY');
-  if (marks) marks.textContent = translate('JOURNEY_MENU_EXPLAIN_MARKS');
+  const empty = explainVariant === 'empty-imprint';
+  if (title) {
+    title.textContent = empty ? '' : translate('JOURNEY_MENU_EXPLAIN_TITLE');
+    title.hidden = empty;
+  }
+  if (body) {
+    body.textContent = translate(
+      empty ? 'JOURNEY_MENU_IMPRINT_EMPTY' : 'JOURNEY_MENU_EXPLAIN_BODY'
+    );
+  }
+  if (marks) {
+    marks.textContent = empty ? '' : translate('JOURNEY_MENU_EXPLAIN_MARKS');
+    marks.hidden = empty;
+  }
   if (closeBtn) closeBtn.textContent = translate('JOURNEY_MENU_CLOSE');
 }
 
@@ -375,6 +407,7 @@ function activateMenuItem(strip, itemId, translate) {
   const handlers = activeHandlers || defaultHomeLayoutV2JourneyMenuHandlers();
   setMenuOpen(strip, false, translate);
   if (itemId === 'explain') {
+    explainVariant = 'explain';
     setExplainOpen(strip, true, translate);
     return;
   }
@@ -424,6 +457,7 @@ export function syncHomeLayoutV2JourneyMenu(opts = {}) {
   if (!strip) return;
   const translate = opts.translate || t;
   activeHandlers = opts.handlers || defaultHomeLayoutV2JourneyMenuHandlers();
+  activeTranslate = translate;
   const { entry } = ensureMenuChrome(doc, strip, translate);
   const show =
     opts.visible !== false &&
@@ -438,6 +472,8 @@ export function syncHomeLayoutV2JourneyMenu(opts = {}) {
 /** @returns {void} */
 export function resetHomeLayoutV2JourneyMenuForTests() {
   activeHandlers = null;
+  explainVariant = 'explain';
+  activeTranslate = t;
   if (typeof document !== 'undefined') {
     if (onDocKey) document.removeEventListener?.('keydown', onDocKey);
     if (onDocPointer) {
