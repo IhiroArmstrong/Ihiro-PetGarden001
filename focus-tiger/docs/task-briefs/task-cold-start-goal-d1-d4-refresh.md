@@ -3,12 +3,13 @@
 > **状态（2026-12-19）**：**PO 已定规格**；本文件是口径锁。  
 > **本 PR（刀 1）**：**A 类 · 纯文档**。不改 `focus-tiger/src/**`、不改 locale、不改 `WhySamatiaDeckUI.js`、不改 `GROWTH_JOURNEY*.md`。  
 > **刀 2（代码）**：**B 类**。须等 Checkerie **Brand Tagline 刀 2** 合入 `develop` 后再开，避免与 `WhySamatiaDeckUI.js` 及冷启动相关文件撞车。  
-> **分支**：`docs/brief-cold-start-goal-d1-d4-refresh`（本刀）· 刀 2 另开 `feature/cold-start-goal-d1-d4-refresh`（建议名，实现时再定）。  
+> **分支**：`docs/brief-cold-start-goal-d1-d4-refresh`（首版口径）· **`docs/home-yin-greeting-part-a-and-d5-orientation`（2026-12-19 顶栏问句 + D5 取向卡口径）** · 刀 2 另开 `feature/cold-start-goal-d1-d4-refresh`（建议名，实现时再定）。  
+> **关联首页问候**：首包 Yin 顶栏问候 Part A 见 [`task-home-yin-greeting-part-a.md`](./task-home-yin-greeting-part-a.md)（与取向卡并行、不同 surface）。  
 > **关联**：[`task-cold-start-goal-onboarding.md`](./task-cold-start-goal-onboarding.md) · [`task-today-direction-help-entry-and-options-version.md`](./task-today-direction-help-entry-and-options-version.md) · [`task-t76-cold-start-quiet-sit.md`](./task-t76-cold-start-quiet-sit.md) · [`task-brand-human-within-tagline.md`](./task-brand-human-within-tagline.md) · [`task-why-samatia-story-and-7-guides.md`](./task-why-samatia-story-and-7-guides.md)
 
 ## 0. 大白话
 
-第一次打开（或之后主动重选「今日方向」）时，卡片先温和问一句，给出五个方向。选「只是看看」就进首页。选 D1–D4 任意一项，卡片原地换成该方向的轻量功能菜单；点一项就进**已经存在**的产品入口。不新造一套修行产品，也不把「无连胜压力」的 D5 塞进这张卡。
+第一次打开（或之后主动重选「今日方向」）时，卡片**顶端明确渲染**一句温和提问，再列方向选项。尚无练习积累的新用户只见 **D1–D4 + Just looking around（5 项）**；累计完成 **≥3 次练习** 或 **≥3 个练习日** 后，用户重开「今日方向」时一级自然多一项 **D5（共 6 项）**。选「只是看看」就进首页。选 D1–D5 任意一项，卡片原地换成该方向的轻量功能菜单；点一项就进**已经存在**的产品入口。首页底部五阶段旅程条里的 **D5 入口位置与计划不变**；本卡是在符合条件时**多给一条同向指路**，不替代旅程条。
 
 ---
 
@@ -17,12 +18,14 @@
 | 项 | 口径 |
 |---|---|
 | 交互模型 | **两级**：选方向 → 展开该方向的关联功能菜单。禁止一级点完就按 T76 旧映射立刻跳走（D1–D4）。 |
-| 一级卡 | **1 句温和发问** + **5 个选项**（D1–D4 + `Just looking around`）。 |
+| 顶栏问句 | 取向选择卡**顶端固定渲染**温和标题（非仅靠副文案）：**EN** `How would you like to be here today?` · **JA** `今日は、ここでどう過ごしますか？`（**替换**旧 `What would you like to do today?` 及各处不一致问句；首包 **EN + JA** 双语进新切片，**zh 首包不做**）。 |
+| 一级卡 | **问句 + 选项**：新用户 **5 项**（D1–D4 + `Just looking around`）；满足练习门槛后 **6 项**（同上 + **D5**）。 |
 | `browse` | 选后**直接关卡进首页**，**不出**二级菜单。恢复完整文案 `Just looking around`（切片里被缩短的 `Just looking` 作废）。 |
 | 二级 | 卡片**原地平滑切换**（不是新开一张 overlay）。带**返回上一层**。点任一落点后直达现有入口，并照旧写 seen + 当次会话 choice。 |
-| D5 | **不进**冷启动选项。只保持「无连胜压力」基调。D5 独立 4 项菜单入口另交 Coordie，放首页底部五阶段旅程条，练习若干天后温和浮现。**本任务不改** `GROWTH_JOURNEY*.md`。 |
-| 版本号 | 真新增 choice id `confide` → `COLD_START_GOAL_OPTIONS_VERSION` **2 → 3**。沿用已有迁移与刷新横幅，**禁止**另造版本体系。 |
-| 首包视口 | **仅** Mac 宽屏 `1440×900` / `1280×800`。窄屏延后至第二发布。Electron / Web 壳按下面显隐表。 |
+| D5 | **首页底部旅程条**：保留原计划在底栏五阶段旅程条的位置与浮现节奏（Coordie 线），**本 Brief 不改** `GROWTH_JOURNEY*.md`。**取向选择框**：在用户 **尚无练习积累** 时**不展示** D5；当 **累计完成 ≥3 次练习** 或 **≥3 个练习日** 后，用户重开「今日方向」时一级**露出 D5**（与 D1–D4 同级；选 D5 进该方向二级菜单，落点与旅程条 D5 菜单 **SSOT 一致**，刀 2 接现网/Coordie 常量，本刀 1 不发明新 id）。 |
+| 版本号 | 真新增 choice id `confide` → `COLD_START_GOAL_OPTIONS_VERSION` **2 → 3**。D5 显隐由练习门槛 gate，**不**为此单独 bump 版本号。沿用已有迁移与刷新横幅，**禁止**另造版本体系。 |
+| 首包视口与语言 | **仅** Mac 宽屏 **`1280×800`**（验收主档）；**EN + JA** 双语。窄屏 **375 / 390** 延后至**第二发布**。Electron / Web 壳按下面显隐表。 |
+| 首包产品与迁移 | **Samatia 尚未首次发布**：无老用户迁移 / 兼容包袱；门槛与 D5 规则按新用户首日即生效书写即可。 |
 | T76 四项锁 | **本拍板覆盖** T76「不要第五项 / 仍四项」：一级改为五选项。T76 的「卡面点 D 向立刻直坐 / 立刻呼吸」改为「进该方向二级菜单」；D1 主推项仍可直坐并跳过冗长 Arrival。 |
 
 ---
@@ -48,13 +51,24 @@
 - 不新建练习引擎、不新开付费墙、不把 Confide 接到 Web 测试壳。
 - 不把答案写成跨会话用户画像；仍是 seen 本地标记 + **session choice**（与 Practice Identity 分轨）。
 - 不因纯文案微调 bump 版本号以外的第二次 bump；本次 bump 的唯一理由是新增 id `confide`。
-- 不把窄屏布局纳入首包验收。
+- 不把窄屏 **375 / 390** 纳入首包验收；不把 **zh** 纳入首包 locale 验收。
 
 ---
 
-## 3. 一级 5 个选项（id · 英文 · 展示顺序）
+## 3. 一级选项（id · 英文 · 展示顺序）
 
-展示顺序（上→下）**以此表为准**（现网顺序是 mindfulness → breath → study-work → browse，刀 2 须重排）：
+### 3.0 顶栏温和问句（强制 · 首包 EN + JA）
+
+| 语言 | 卡顶标题（须可见渲染） |
+|---|---|
+| EN | `How would you like to be here today?` |
+| JA | `今日は、ここでどう過ごしますか？` |
+
+刀 2：一级卡 DOM **顶端**展示上述标题（独立 `h*` / 标题行），**不得**仅藏在 aria 或 tooltip；**不得**继续用 `What would you like to do today?`。Why Samatia P5 若仍用 `How would you like to begin?` 可暂保留至 Tagline 刀 2 统一，但**独立今日方向卡**以本表为准。
+
+### 3.1 新用户 5 项 / 达标用户 6 项
+
+展示顺序（上→下）**以此表为准**（现网顺序是 mindfulness → breath → study-work → browse，刀 2 须重排）。**D5 行仅在练习门槛满足时出现**（见 §1 拍板表）：
 
 | # | 方向 | choice id | 主行（en） | 副行（en） | 壳 |
 |---|---|---|---|---|---|
@@ -63,8 +77,9 @@
 | 3 | D3 | `mindfulness`（复用） | Go deeper into stillness | Mindfulness, a little further in. | Electron + Web |
 | 4 | D4 | `confide`（**新增**） | A quiet place for my thoughts | Private, gentle, yours alone. | **仅 Electron 首包壳**；Web 测试壳按「Web 不接 Confide」**隐藏整个 D4 一级入口** |
 | 5 | 保留 | `browse`（复用） | Just looking around | （可无） | Electron + Web |
+| 6 | D5 | **与旅程条 SSOT 一致**（刀 2 接现网 choice id，本刀 1 不造名） | （en 主行以 growth / Coordie 锁定的 D5 一级文案为准） | 无连胜、无 FOMO 副行 | **门槛后** Electron + Web（Web 若整条旅程条未上线则按现网门隐藏） |
 
-**温和发问**：沿用现网一句问法即可（独立卡 `What would you like to do today?` / 小册 P5 若已是 `How would you like to begin?`，**不要**两处各写一句新诗）。本任务改的是选项与两级，不是重写品牌问句。
+**练习门槛（D5 一级可见）**：`completedPracticeCount ≥ 3` **或** `distinctPracticeDays ≥ 3`（与 growth journey 练习日记数据源一致；刀 2 单测须锁 OR 语义）。未达标：一级列表**不得**出现 D5 行，仍可为 5 项。首装自动卡与手动重开「今日方向」**同一 gate**。
 
 **禁止**：一级主行写 Zazen / 坐禅 / zen master / 连胜 / streak / FOMO。
 
@@ -123,11 +138,15 @@
 
 Web：因隐藏 D4 一级入口，本表不在 Web 首包验收。
 
-### 4.5 二级通用交互
+### 4.5 D5 ·（门槛后 · 二级与旅程条 SSOT）
 
-- **返回**：二级左上（或卡顶）明确「返回」控件，0–1 秒回到一级五选项，**不**写 seen（尚未选定落点）。
+用户选一级 D5 → 原地展开 **D5 关联功能菜单（4 项）**，落点与首页底部旅程条点开 D5 的菜单 **同一 SSOT**（刀 2 接 Coordie / 现网实现，**不改**本 Brief 刀 1 的 `GROWTH_JOURNEY*.md`）。视觉层级：**平级 4 项**（与 D2/D3 同级列表，无连胜主 CTA）。未达门槛时本节约束不适用（无 D5 一级）。
+
+### 4.6 二级通用交互
+
+- **返回**：二级左上（或卡顶）明确「返回」控件，0–1 秒回到一级（当前可见 5 或 6 项），**不**写 seen（尚未选定落点）。
 - **Esc / 点卡外**：与现网关卡一致；一级 browse 语义不变。二级未选落点时关卡 **不**把方向 id 当成已完成选择（可把当次停留记入 session 仅供调试，**不得**当画像）。
-- **选定任一二级落点**：`markColdStartGoalSeen` + session choice = 该方向 id（D1–D4）+ 打开对应入口。同时 `markColdStartGoalOptionsVersionSeen`（与现网「完成任一非 browse 选择即视为已知晓新选项」一致）。
+- **选定任一二级落点**：`markColdStartGoalSeen` + session choice = 该方向 id（D1–D5）+ 打开对应入口。同时 `markColdStartGoalOptionsVersionSeen`（与现网「完成任一非 browse 选择即视为已知晓新选项」一致）。
 - **browse**：关卡、进首页、写 seen（与现网「跳过仍算见过卡」一致，除非现网 browse 不写 seen——刀 2 **继承现网 browse 的 seen 行为，不另发明**）。现网 Just looking 的张望语音（若开关打开）仍可播，属已好清单，不是新功能。
 
 ---
@@ -154,12 +173,13 @@ Web：因隐藏 D4 一级入口，本表不在 Web 首包验收。
 
 | 变体 | 入口 / 前置状态 | 预期（可见结果） | 自动化 |
 |---|---|---|---|
-| Electron · 宽 1440×900 首装 | `cold-start-goal-seen` 未写 | 一级见 D1–D4 + Just looking around；无 D5 | 刀 2 补 e2e |
-| Electron · 宽 1280×800 首装 | 同上 | 同上；卡完整可见、不裁切主推项 | 刀 2 补 |
+| Electron · 宽 1280×800 首装 · 无练习记录 | `cold-start-goal-seen` 未写 | 卡顶 EN/JA 问句可见；一级 **5 项** D1–D4 + Just looking around；**无 D5** | 刀 2 补 e2e |
+| Electron · 宽 1280×800 · 练习达标 | ≥3 次练习或 ≥3 练习日；手动重开今日方向 | 一级 **6 项**（含 D5）；底栏旅程条 D5 仍按原线，不与卡互斥 | 刀 2 补 |
 | Electron · 点 D1 | 一级可见 | 原地切 D1 菜单（3 项 + 可选第 4）；第 1 项主按钮，其余次级；有返回 | 刀 2 补 |
 | Electron · D1 主项 | 二级 D1 | 开安静同坐，跳过冗长 Arrival | 刀 2 补 / 锁现网直坐契约 |
 | Electron · 点 D2 / D3 | 一级可见 | 原地切平级 4 项（无单独高亮主项） | 刀 2 补 |
 | Electron · 点 D4 | 一级可见 | 原地切 D4：Thought Drop 主按钮，其余次级 | 刀 2 补 |
+| Electron · 点 D5 | 一级可见且门槛已满足 | 原地切 D5 平级 4 项；与旅程条 D5 菜单一致 | 刀 2 补 |
 | Electron · D2 项 1 | 二级 D2 | 1 分钟 Micro-ritual，无付费墙 | 刀 2 补 |
 | Electron · D2 项 2 未购会员 | 二级 D2 | 走现网权益门（提示或已购态），禁止哑点击 | 对照现网仪式门 |
 | Electron · D4 项 1 | 二级 D4 | 打开 Confide / Thought Drop | Electron e2e |
@@ -170,8 +190,9 @@ Web：因隐藏 D4 一级入口，本表不在 Web 首包验收。
 | 选项版本 3 横幅 | seen 已写、options-seen=2、Idle 非 busy | 现网轻横幅；CTA 开卡（一级已是五选项）；Dismiss 不再追问 | 沿用 banner 测 |
 | 手动重开 | ⋯ Preferences / 首页 Today 球 | 打开**同一套**两级卡（不是旧四项直跳） | 回流 |
 | Why Samatia P5 | 首装小册未 Skip | P5 选项集合与独立卡 **同一 SSOT** | 刀 2；**等 Tagline 刀 2 合入** |
-| 窄屏 375 | 任意 | **首包不做**；不得为赶工破坏宽屏 | 延后 |
-| zh / ja | 刀 2 切片 | 三语同批进新切片；卡面承诺以 **en 本表** 为锁，日语不得把 Zazen 写上一级 | 切片检查 |
+| 窄屏 375 / 390 | 任意 | **第二发布**；首包不得假绿 | 延后 |
+| en / ja | 刀 2 切片 | **首包仅 EN + JA** 进新切片；卡面承诺以 **en 本表** 为锁，日语不得把 Zazen 写上一级 | 切片检查 |
+| zh | 任意 | **首包不做**；不得阻塞 EN/JA 刀 2 | 第二发布 |
 
 ---
 
@@ -179,7 +200,7 @@ Web：因隐藏 D4 一级入口，本表不在 Web 首包验收。
 
 | 控件 / 入口 | 点击后 0–1 秒内用户看到什么 | 持久化：挂起 / 成功 / 失败 |
 |---|---|---|
-| 一级 D1–D4 | 卡体不关；选项区换成该方向菜单 + 返回；无第二张遮罩。D1/D4 立刻能辨认主按钮；D2/D3 四行同权重 | 此时**不**写 seen（尚未落点） |
+| 一级 D1–D5 | 卡体不关；选项区换成该方向菜单 + 返回；无第二张遮罩。D1/D4 立刻能辨认主按钮；D2/D3/D5 列表同权重 | 此时**不**写 seen（尚未落点） |
 | 一级 `browse` | 卡 + backdrop 开始关闭，露出首页 | 继承现网 browse 的 seen 写法 |
 | 二级任一项（免费入口） | 本卡开始关或让位，目标现网面板/练习出现 | 写 seen + session choice；quota 失败不得卡死 UI（与现网 gate 静默失败策略一致） |
 | 二级付费门后的仪式（D2 项 2） | 0–1s 内见到现网门（已购打开 / 未购说明或 Support 路径），禁止无反馈 | 不新造 Stripe 会话，走现网 |
@@ -224,8 +245,8 @@ Web：因隐藏 D4 一级入口，本表不在 Web 首包验收。
 | 轴 | 判断 |
 |---|---|
 | 强度 | 一级多一次点击（D1–D4），browse 仍一次。低于 Confide / 危机 / 完整 Arrival。与「不制造焦虑」一致。 |
-| 语气 | 观察式、可跳过；无连胜、无 FOMO。D5 不进卡，避免把「无压力」做成第五个 KPI 选项。 |
-| 职责 | 二级只**路由到已有入口**，不与 Help Center、? 简介卡、旅程条抢「第一次讲产品故事」（那是 Why Samatia / Tagline 刀 2）。D5 旅程条归 Coordie。 |
+| 语气 | 观察式、可跳过；无连胜、无 FOMO。D5 仅在练习门槛后出现，避免首日把「无压力」压成必选项。 |
+| 职责 | 二级只**路由到已有入口**，不与 Help Center、? 简介卡抢「第一次讲产品故事」（那是 Why Samatia / Tagline 刀 2）。底部旅程条 D5 仍归 Coordie 线；取向卡 D5 为**达标后的第二条同向入口**。 |
 
 **覆盖 T76 冲突点**：T76 要求一级点 mindfulness / study-work 立刻直坐。本拍板改为直坐放在 **D1 二级主推项**（及 D3 菜单里的到场/引导等）。这是 PO 书面升级，不是实现时自行加摩擦。
 
@@ -252,7 +273,7 @@ Web：因隐藏 D4 一级入口，本表不在 Web 首包验收。
 |---|---|---|---|
 | **刀 1 · 本 PR** | A | 本 Brief + task/tracker 碎片 | `origin/develop` |
 | **刀 2** | B | 运行时：选项 v3、两级 UI、切片、单测、宽屏 e2e | **本 Brief 合入** + **Checkerie Brand Tagline 刀 2 合入**（`WhySamatiaDeckUI.js`） |
-| D5 旅程条 | 另线 | Coordie | 不阻塞刀 1；刀 2 不实现 D5 |
+| D5 旅程条（底栏） | 另线 | Coordie | 不阻塞刀 1；取向卡 **门槛后** 露 D5 由冷启动刀 2 接 SSOT，**不改** `GROWTH_JOURNEY*.md` |
 
 刀 2 建议 touch 列表（实现时以当时 develop 为准，本刀 1 **不改这些文件**）：
 
@@ -279,8 +300,8 @@ Web：因隐藏 D4 一级入口，本表不在 Web 首包验收。
 
 ### 刀 2（实现后 · 首包）
 
-- [ ] Electron 宽屏两档：一级 5 项（含完整 `Just looking around`），无 D5。  
-- [ ] 选 D1–D4 → 原地二级 + 返回；选 browse → 首页无二级。  
+- [ ] Electron **1280×800**：卡顶 EN/JA 问句；无练习记录时一级 5 项（含完整 `Just looking around`），**无 D5**；达标后手动重开见 6 项含 D5。  
+- [ ] 选 D1–D5 → 原地二级 + 返回；选 browse → 首页无二级。  
 - [ ] D1/D4 二级为 1 主 + N 次（第 1 项主按钮）；D2/D3 为平级 4 项。  
 - [ ] D1 主项跳过冗长 Arrival；D2 项 1 无付费墙（平级之一）；D4 主项仅 Electron 开 Confide。  
 - [ ] Web 无 D4 / 无本卡 Confide。  
@@ -305,9 +326,10 @@ Web：因隐藏 D4 一级入口，本表不在 Web 首包验收。
 | 两级摩擦 > T76 直坐 | D1 主推仍直坐；browse 一次跳过 |
 | Web 半残 D4 | 隐藏整个 D4 |
 | 版本横幅骚扰 | 只因新增 `confide` bump 一次；Dismiss 即停 |
-| 误改旅程文档 / D5 | 本任务禁止碰 `GROWTH_JOURNEY*` |
-| 窄屏首包膨胀 | 验收写死宽屏两档 |
+| 误改旅程文档 | 本任务禁止碰 `GROWTH_JOURNEY*`；D5 菜单只接 SSOT |
+| 窄屏 / zh 挤占首包 | 验收写死 **1280×800 + EN/JA** |
+| D5 首日骚扰 | 练习门槛 gate + 旅程条节奏不变 |
 
 ---
 
-*版本：1.1 · 2026-12-19 · PO 拍板 + 二级视觉层级（D1/D4 主次 · D2/D3 平级）· 刀 1 纯文档*
+*版本：1.2 · 2026-12-19 · 顶栏问句 EN/JA · D5 门槛后入取向卡 · 首包 1280×800 + EN/JA · docs/home-yin-greeting-part-a-and-d5-orientation*
