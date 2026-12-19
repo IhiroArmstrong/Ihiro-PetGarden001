@@ -142,6 +142,7 @@ export class EmailJourneySitCompletePromptUI {
     this._refreshCopy();
     root.getBoundingClientRect();
     root.classList.add('is-visible');
+    globalThis.__inAppReminder?.banner?.hide?.({ silent: true });
     return true;
   }
 
@@ -159,12 +160,29 @@ export class EmailJourneySitCompletePromptUI {
     this._visible = false;
     this._yielding = false;
     if (wasVisible) this.handlers.releaseSlot?.();
-    if (!root) return;
+    if (!root) {
+      if (wasVisible) {
+        queueMicrotask(() => {
+          globalThis.__inAppReminder?.sync?.();
+        });
+      }
+      return;
+    }
     if (opts.immediate) {
       root.remove();
+      if (wasVisible) {
+        queueMicrotask(() => {
+          globalThis.__inAppReminder?.sync?.();
+        });
+      }
       return;
     }
     root.classList.remove('is-visible');
+    if (wasVisible) {
+      queueMicrotask(() => {
+        globalThis.__inAppReminder?.sync?.();
+      });
+    }
     this._fadeTimer = window.setTimeout(() => {
       root.remove();
     }, FADE_MS + 40);

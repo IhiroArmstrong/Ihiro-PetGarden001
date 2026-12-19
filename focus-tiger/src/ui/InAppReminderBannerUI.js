@@ -18,6 +18,25 @@ import { Z } from './zIndexLayers.js';
 
 const FADE_MS = 280;
 
+/**
+ * Visible email sit-complete prompt covers the reminder strip (wide or narrow).
+ * Treat as covering so `shown` is not written while the prompt is on screen.
+ *
+ * @param {Document | null | undefined} [doc]
+ * @returns {boolean}
+ */
+function isEmailJourneySitCompletePromptCoveringReminder(
+  doc = globalThis.document
+) {
+  try {
+    const el = doc?.getElementById?.('email-journey-sit-complete-prompt');
+    if (!el || el.hidden) return false;
+    return el.classList?.contains('is-visible') === true;
+  } catch {
+    return false;
+  }
+}
+
 export class InAppReminderBannerUI {
   /**
    * @param {HTMLElement} overlayRoot
@@ -80,7 +99,10 @@ export class InAppReminderBannerUI {
     this._visible = true;
     requestAnimationFrame(() => {
       this.element.classList.add('is-visible');
-      if (!shouldNoteInAppReminderBannerDisplayed(this.element)) {
+      if (
+        !shouldNoteInAppReminderBannerDisplayed(this.element) ||
+        isEmailJourneySitCompletePromptCoveringReminder()
+      ) {
         this.hide({ silent: true });
         return;
       }

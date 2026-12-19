@@ -48,6 +48,45 @@ describe('return-after-gap resync on overlay dismiss (source contract)', () => {
     assert.match(hide, SYNC_SNIPPET);
   });
 
+  it('EmailJourneySitCompletePromptUI.hide triggers in-app reminder sync after fade dismiss', () => {
+    const src = read('EmailJourneySitCompletePromptUI.js');
+    const hide = src.match(/hide\(opts = \{\}\) \{[\s\S]*?\n  \}/)?.[0];
+    assert.ok(hide, 'hide() missing');
+    assert.match(hide, /root\.classList\.remove\('is-visible'\)/);
+    assert.match(hide, /if \(wasVisible\)/);
+    assert.match(hide, SYNC_SNIPPET);
+  });
+
+  it('EmailJourneySitCompletePromptUI mount hides the reminder banner', () => {
+    const src = read('EmailJourneySitCompletePromptUI.js');
+    const mount = src.match(/_mount\(\) \{[\s\S]*?\n  \}/)?.[0];
+    assert.ok(mount, '_mount() missing');
+    assert.match(mount, /root\.classList\.add\('is-visible'\)/);
+    assert.match(
+      mount,
+      /globalThis\.__inAppReminder\?\.banner\?\.hide\?\.\(\{ silent: true \}\)/
+    );
+  });
+
+  it('InAppReminderBannerUI.show does not write shown while email sit-complete prompt covers it', () => {
+    const src = read('InAppReminderBannerUI.js');
+    const show = src.match(/show\(messageKey[\s\S]*?\n  \}/)?.[0];
+    assert.ok(show, 'show() missing');
+    const noteAt = show.indexOf('noteInAppReminderBannerDisplayed');
+    const coverAt = show.indexOf('isEmailJourneySitCompletePromptCoveringReminder');
+    assert.ok(
+      coverAt >= 0,
+      'show() must check whether #email-journey-sit-complete-prompt is covering'
+    );
+    assert.match(src, /email-journey-sit-complete-prompt/);
+    assert.match(src, /is-visible/);
+    assert.ok(noteAt >= 0, 'show() must still note displayed when uncovered');
+    assert.ok(
+      coverAt < noteAt,
+      'covering check must run before noteInAppReminderBannerDisplayed'
+    );
+  });
+
   it('WhySamatiaDeckUI.close triggers in-app reminder sync after deck closes', () => {
     const src = read('WhySamatiaDeckUI.js');
     const close = src.match(/close\(\) \{[\s\S]*?\n  \}/)?.[0];
