@@ -3,6 +3,7 @@
  * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
  */
 
+import { handleColdStartGoalOrientationSecondary } from './coldStartGoalOrientationWiring.js';
 import { t, onLocaleChange } from '../locales/i18n.js';
 import {
   COLD_START_GOAL_PRIMARY_COPY_KEYS,
@@ -725,7 +726,7 @@ export class WhySamatiaDeckUI {
     if (typeof this.handlers.onSecondarySelect === 'function') {
       this.handlers.onSecondarySelect(itemId, direction);
     } else {
-      this.handlers.onGoalChoice?.(direction);
+      handleColdStartGoalOrientationSecondary(itemId, direction);
     }
   }
 

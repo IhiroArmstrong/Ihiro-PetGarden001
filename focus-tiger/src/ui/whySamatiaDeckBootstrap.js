@@ -4,6 +4,7 @@
  */
 
 import { dispatchWhySamatiaDeckLiveCta } from '../core/whySamatiaDeckColdStartHandlers.js';
+import { handleColdStartGoalOrientationSecondary } from './coldStartGoalOrientationWiring.js';
 import { WhySamatiaDeckUI } from './WhySamatiaDeckUI.js';
 
 /**
@@ -38,7 +39,9 @@ export function bootstrapWhySamatiaDeckUI(mountRoot, deps) {
       },
       onGoalChoice: (choice) => deps.handleColdStartGoalSelect(choice),
       onSecondarySelect: (itemId, direction) =>
-        deps.handleColdStartGoalSecondarySelect?.(itemId, direction),
+        typeof deps.handleColdStartGoalSecondarySelect === 'function'
+          ? deps.handleColdStartGoalSecondarySelect(itemId, direction)
+          : handleColdStartGoalOrientationSecondary(itemId, direction),
       onBrowse: () => deps.playBrowseLookAround(),
       onOpen: () => {
         deps.ensureIdleBaselineAfterWelcome();

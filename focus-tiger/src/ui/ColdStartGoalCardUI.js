@@ -18,6 +18,7 @@ import {
   setColdStartGoalSessionChoice,
   shouldShowColdStartGoalD5
 } from '../core/coldStartGoalGate.js';
+import { handleColdStartGoalOrientationSecondary } from './coldStartGoalOrientationWiring.js';
 import { OVERLAY_OUTSIDE_DISMISS } from '../core/overlaySlotContractRegistry.js';
 import {
   GLASS_BLUR_CSS,
@@ -282,7 +283,7 @@ export class ColdStartGoalCardUI {
     if (typeof this.handlers.onSecondarySelect === 'function') {
       this.handlers.onSecondarySelect(itemId, direction);
     } else {
-      this.handlers.onChoice?.(direction);
+      handleColdStartGoalOrientationSecondary(itemId, direction);
     }
   }
 
