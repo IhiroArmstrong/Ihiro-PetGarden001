@@ -17,8 +17,8 @@
   --color-cta-bottom: #8f4a2c;
   --color-cta-edge: #7a3f24;
   --color-gold: #f0c36a;
-  --font-family: "Palatino Linotype", Palatino, "Times New Roman", "Noto Serif SC",
-    serif;
+  /* Same English stack as the product web UI (focus-tiger/src/styles/design-tokens.css :root). */
+  --font-family: "Nunito", "Quicksand", "Noto Sans SC", system-ui, sans-serif;
   --ease-calm: cubic-bezier(0.33, 0.1, 0.25, 1);
 }
 
@@ -765,4 +765,20 @@ html[lang="ja"] .why-samatia-heading {
 
 .legal-back {
   margin-top: 2.5rem;
+}
+
+/* Japanese page: English keeps the product Nunito stack; Japanese glyphs fall
+   back to the product Japanese stack (focus-tiger/src/styles/ja-typography.css). */
+html[lang="ja"] {
+  --font-family: "Nunito", "Quicksand", "Noto Sans JP", "Hiragino Sans",
+    "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+  font-feature-settings: "palt" 1;
+}
+
+/* The one <code> URL on privacy.html: keep it in the same English font. */
+code,
+kbd,
+samp,
+pre {
+  font-family: inherit;
 }

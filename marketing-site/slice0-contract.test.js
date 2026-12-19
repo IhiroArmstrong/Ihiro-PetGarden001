@@ -328,3 +328,36 @@ describe('marketing-site Slice 3 contract', () => {
     assert.equal((zenSection.match(/<\/ul>/g) ?? []).length, 1);
   });
 });
+
+describe('marketing-site English font matches the product', () => {
+  const productTokens = readFileSync(
+    join(repoRoot, 'focus-tiger/src/styles/design-tokens.css'),
+    'utf8'
+  );
+
+  it('uses the product web English stack as the single site-wide font', () => {
+    const product = productTokens.match(/:root\s*\{[^}]*--font-family:\s*([^;]+);/);
+    assert.ok(product, 'product :root --font-family');
+    const site = css.match(/:root\s*\{[^}]*--font-family:\s*([^;]+);/);
+    assert.ok(site, 'marketing :root --font-family');
+    const norm = (v) => v.replace(/\s+/g, ' ').trim();
+    assert.equal(norm(site[1]), norm(product[1]));
+    assert.doesNotMatch(css, /Palatino|Times New Roman|Noto Serif|serif\s*;/);
+  });
+
+  it('declares no other font-family besides the shared variable and inheritance', () => {
+    const decls = css.match(/(?<![-\w])font-family:\s*[^;]+;/g) ?? [];
+    assert.ok(decls.length > 0);
+    for (const d of decls) assert.match(d, /font-family:\s*(var\(--font-family\)|inherit);/);
+    for (const page of [html, jaHtml, privacy, wellness, readFileSync(join(dir, '404.html'), 'utf8')]) {
+      assert.doesNotMatch(page, /font-family|<style/);
+    }
+  });
+
+  it('keeps English on Nunito and falls back to the product Japanese stack on ja.html', () => {
+    const ja = css.match(/html\[lang="ja"\]\s*\{[^}]*--font-family:\s*([^;]+);/);
+    assert.ok(ja, 'ja --font-family');
+    assert.match(ja[1], /^\s*"Nunito",\s*"Quicksand",\s*"Noto Sans JP"/);
+    assert.match(jaHtml, /<html lang="ja">/);
+  });
+});
