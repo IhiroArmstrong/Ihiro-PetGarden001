@@ -163,4 +163,4 @@ V1 首页拼法：`{阶段名} · 你在这里 · {下一小步}` — **K0 禁�
 
 ## 本版不做
 
-不把 Your Focus 当解锁器；不改徽章、纪念印、寅币门槛；不把里程碑门槛放进远程参数；不把人格夹具天数兜底接到 **节律线** 展示；刀 2 接线：Where 卡下区 Your Focus；`#ft-home-v2-journey` 单层四刻度；详情卡上 Your Focus、下共修节律；旧首页 `growth-journey-home-line` 同读节律线。D5 菜单不在本刀。
+不把 Your Focus 当解锁器；不改徽章、纪念印、寅币门槛；不把里程碑门槛放进远程参数；不把人格夹具天数兜底接到 **节律线** 展示；刀 2 接线：Where 卡下区 Your Focus；`#ft-home-v2-journey` 单层四刻度；详情卡上 Your Focus、下共修节律；旧首页 `growth-journey-home-line` 同读节律线。刀 3：累计练习日 ≥ 3 后，底栏 `[data-ft-home-v2-journey-ext]` 挂温和入口与四项菜单，接到既有印记 / 补登 / 观察纸。

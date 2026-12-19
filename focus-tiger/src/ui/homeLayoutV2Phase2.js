@@ -33,6 +33,7 @@ import {
   buildCompanionRhythmStrip,
   relabelCompanionRhythmStrip
 } from './homeLayoutV2JourneyStrip.js';
+import { syncHomeLayoutV2JourneyMenu } from './homeLayoutV2JourneyMenu.js';
 import {
   formatHomeV2PracticeDays,
   formatHomeV2TodayMinutes,
@@ -333,7 +334,7 @@ function ensurePhase2Styles() {
  * @param {boolean} show
  * @param {ReturnType<typeof homeLayoutV2JourneyReadout> | null} model
  */
-function syncBottomJourney(show, model) {
+function syncBottomJourney(show, model, practiceDayCount = 0) {
   // Single-layer `.ft-home-v2-journey-strip` — four companion-rhythm marks.
   const host = document.getElementById(HOME_LAYOUT_V2_REGION_IDS.journey);
   if (!host || !isHomeLayoutV2Enabled()) {
@@ -363,6 +364,12 @@ function syncBottomJourney(show, model) {
     journeyFill.style.width = `${pct}%`;
   }
   journeyRow.hidden = false;
+  syncHomeLayoutV2JourneyMenu({
+    doc: document,
+    practiceDayCount,
+    translate: t,
+    visible: true
+  });
 }
 
 /**
@@ -460,7 +467,11 @@ export function syncHomeLayoutV2Phase2(opts) {
   const journeyModel = showChrome
     ? homeLayoutV2JourneyReadout(opts.eligibleMinutes, opts.stageFloor, t)
     : null;
-  syncBottomJourney(showChrome, journeyModel);
+  syncBottomJourney(
+    showChrome,
+    journeyModel,
+    opts.aggregate?.practiceDayCount
+  );
   syncFavoritesShortcut(showChrome, homeCtasVisible);
   syncHomeLayoutV2DesignFreezeSkeleton(v2);
   if (v2) {
@@ -469,6 +480,12 @@ export function syncHomeLayoutV2Phase2(opts) {
   }
   if (showChrome && journeyModel) {
     paintHomeLayoutV2JourneySurfaces(journeyModel, document, t);
+    syncHomeLayoutV2JourneyMenu({
+      doc: document,
+      practiceDayCount: opts.aggregate?.practiceDayCount,
+      translate: t,
+      visible: true
+    });
     syncHomeLayoutV2CalmFace(document);
     watchHomeLayoutV2CalmFace(document);
     syncHomeLayoutV2WeekDots(document);

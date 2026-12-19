@@ -1,0 +1,397 @@
+/**
+ * Focus Tiger™ is a product of Twinsology.
+ * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
+ */
+
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import slice from '../locales/slices/growth-journey-your-focus.json' with { type: 'json' };
+import {
+  JOURNEY_MENU_ENTRY_TESTID,
+  JOURNEY_MENU_EXPLAIN_TESTID,
+  JOURNEY_MENU_TESTID,
+  resetHomeLayoutV2JourneyMenuForTests,
+  shouldShowHomeLayoutV2JourneyMenu,
+  syncHomeLayoutV2JourneyMenu
+} from './homeLayoutV2JourneyMenu.js';
+
+class ClassList {
+  constructor(el) {
+    this.el = el;
+  }
+  _set() {
+    return new Set(String(this.el.className || '').split(/\s+/).filter(Boolean));
+  }
+  _write(set) {
+    this.el.className = [...set].join(' ');
+  }
+  add(...names) {
+    const set = this._set();
+    names.forEach((name) => set.add(name));
+    this._write(set);
+  }
+  contains(name) {
+    return this._set().has(name);
+  }
+}
+
+function matchesSimple(el, sel) {
+  const parts = sel.trim().match(/(\[[^\]]+\]|#[\w-]+|\.[\w-]+|^[\w-]+)/g) || [];
+  for (const part of parts) {
+    if (part.startsWith('#')) {
+      if (el.id !== part.slice(1)) return false;
+    } else if (part.startsWith('.')) {
+      if (!el.classList.contains(part.slice(1))) return false;
+    } else if (part.startsWith('[')) {
+      const match = part.match(/^\[([\w-]+)(?:="([^"]*)")?\]$/);
+      if (!match) return false;
+      const attr = match[1];
+      const value = match[2];
+      if (attr.startsWith('data-')) {
+        const key = attr
+          .slice(5)
+          .replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
+        if (el.dataset[key] == null) return false;
+        if (value !== undefined && String(el.dataset[key]) !== value) return false;
+      } else if (!el.hasAttribute(attr)) {
+        return false;
+      } else if (value !== undefined && el.getAttribute(attr) !== value) {
+        return false;
+      }
+    } else if (el.tagName !== part.toUpperCase()) {
+      return false;
+    }
+  }
+  return true;
+}
+
+class El {
+  constructor(tag, doc) {
+    this.tagName = String(tag).toUpperCase();
+    this.ownerDocument = doc;
+    this.children = [];
+    this.parentNode = null;
+    this.attrs = new Map();
+    this.dataset = {};
+    this.className = '';
+    this.classList = new ClassList(this);
+    this.hidden = false;
+    this.textContent = '';
+    this.style = {};
+    this.listeners = new Map();
+    this.type = '';
+    this.id = '';
+  }
+  get firstChild() {
+    return this.children[0] || null;
+  }
+  setAttribute(name, value) {
+    this.attrs.set(name, String(value));
+    if (name === 'id') this.id = String(value);
+    if (name.startsWith('data-')) {
+      const key = name
+        .slice(5)
+        .replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
+      this.dataset[key] = String(value);
+    }
+  }
+  getAttribute(name) {
+    if (name.startsWith('data-')) {
+      const key = name
+        .slice(5)
+        .replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
+      return this.dataset[key] ?? null;
+    }
+    return this.attrs.has(name) ? this.attrs.get(name) : null;
+  }
+  hasAttribute(name) {
+    return this.getAttribute(name) != null;
+  }
+  appendChild(child) {
+    child.parentNode = this;
+    this.children.push(child);
+    return child;
+  }
+  append(...nodes) {
+    nodes.forEach((node) => this.appendChild(node));
+  }
+  insertBefore(node, ref) {
+    node.parentNode = this;
+    const index = this.children.indexOf(ref);
+    if (index < 0) this.children.push(node);
+    else this.children.splice(index, 0, node);
+    return node;
+  }
+  contains(node) {
+    if (node === this) return true;
+    return this.children.some((child) => child.contains?.(node));
+  }
+  closest(sel) {
+    let cur = this;
+    while (cur) {
+      if (matchesSimple(cur, sel)) return cur;
+      cur = cur.parentNode;
+    }
+    return null;
+  }
+  querySelector(sel) {
+    return this.querySelectorAll(sel)[0] || null;
+  }
+  querySelectorAll(sel) {
+    const out = [];
+    const walk = (node) => {
+      for (const child of node.children) {
+        if (matchesSimple(child, sel)) out.push(child);
+        walk(child);
+      }
+    };
+    walk(this);
+    out.forEach = Array.prototype.forEach.bind(out);
+    return out;
+  }
+  addEventListener(type, fn) {
+    const list = this.listeners.get(type) || [];
+    list.push(fn);
+    this.listeners.set(type, list);
+  }
+  removeEventListener(type, fn) {
+    const list = this.listeners.get(type) || [];
+    this.listeners.set(
+      type,
+      list.filter((item) => item !== fn)
+    );
+  }
+  dispatchEvent(event) {
+    const payload = {
+      ...event,
+      target: event.target || this,
+      stopPropagation() {},
+      preventDefault() {}
+    };
+    for (const fn of this.listeners.get(event.type) || []) fn(payload);
+    return true;
+  }
+  click() {
+    this.dispatchEvent({ type: 'click', target: this });
+  }
+}
+
+function createDoc() {
+  const doc = {
+    listeners: new Map(),
+    head: null,
+    body: null,
+    createElement(tag) {
+      return new El(tag, doc);
+    },
+    getElementById(id) {
+      const walk = (node) => {
+        if (!node) return null;
+        if (node.id === id) return node;
+        for (const child of node.children || []) {
+          const hit = walk(child);
+          if (hit) return hit;
+        }
+        return null;
+      };
+      return walk(doc.head) || walk(doc.body);
+    },
+    querySelector(sel) {
+      return doc.body.querySelector(sel) || doc.head.querySelector(sel);
+    },
+    addEventListener(type, fn) {
+      const list = doc.listeners.get(type) || [];
+      list.push(fn);
+      doc.listeners.set(type, list);
+    },
+    removeEventListener(type, fn) {
+      const list = doc.listeners.get(type) || [];
+      doc.listeners.set(
+        type,
+        list.filter((item) => item !== fn)
+      );
+    },
+    dispatch(type, event) {
+      for (const fn of doc.listeners.get(type) || []) fn(event);
+    }
+  };
+  doc.head = doc.createElement('head');
+  doc.body = doc.createElement('body');
+  const strip = doc.createElement('div');
+  strip.className = 'ft-home-v2-journey-strip';
+  strip.dataset.ftHomeV2JourneyExt = '1';
+  const stages = doc.createElement('ol');
+  stages.className = 'ft-home-v2-journey-stages';
+  strip.appendChild(stages);
+  doc.body.appendChild(strip);
+  return doc;
+}
+
+function dict(locale) {
+  return (key) => slice[locale][key] || key;
+}
+
+describe('homeLayoutV2JourneyMenu', () => {
+  it('hides the quiet entry before three practiced days and shows it after', () => {
+    assert.equal(shouldShowHomeLayoutV2JourneyMenu(0), false);
+    assert.equal(shouldShowHomeLayoutV2JourneyMenu(2), false);
+    assert.equal(shouldShowHomeLayoutV2JourneyMenu(3), true);
+
+    const previous = globalThis.document;
+    const doc = createDoc();
+    globalThis.document = doc;
+    try {
+      resetHomeLayoutV2JourneyMenuForTests();
+      syncHomeLayoutV2JourneyMenu({
+        doc,
+        practiceDayCount: 2,
+        translate: dict('en')
+      });
+      const entry = doc.querySelector(`[data-testid="${JOURNEY_MENU_ENTRY_TESTID}"]`);
+      assert.ok(entry);
+      assert.equal(entry.hidden, true);
+
+      syncHomeLayoutV2JourneyMenu({
+        doc,
+        practiceDayCount: 3,
+        translate: dict('en')
+      });
+      assert.equal(entry.hidden, false);
+      const style = doc.getElementById('ft-home-v2-journey-menu-styles');
+      assert.match(String(style?.textContent || ''), /journey-menu-open[\s\S]*pointer-events:\s*auto/);
+    } finally {
+      resetHomeLayoutV2JourneyMenuForTests();
+      globalThis.document = previous;
+    }
+  });
+
+  it('opens four items and closes on Escape or outside pointer', () => {
+    const previous = globalThis.document;
+    const doc = createDoc();
+    globalThis.document = doc;
+    try {
+      resetHomeLayoutV2JourneyMenuForTests();
+      syncHomeLayoutV2JourneyMenu({
+        doc,
+        practiceDayCount: 3,
+        translate: dict('en')
+      });
+      const entry = doc.querySelector(`[data-testid="${JOURNEY_MENU_ENTRY_TESTID}"]`);
+      const menu = doc.querySelector(`[data-testid="${JOURNEY_MENU_TESTID}"]`);
+      assert.equal(menu.hidden, true);
+      entry.click();
+      assert.equal(menu.hidden, false);
+      assert.equal(menu.querySelectorAll('button[data-journey-menu-item]').length, 4);
+
+      doc.dispatch('keydown', { key: 'Escape' });
+      assert.equal(menu.hidden, true);
+
+      entry.click();
+      assert.equal(menu.hidden, false);
+      const outside = doc.createElement('div');
+      doc.body.appendChild(outside);
+      doc.dispatch('pointerdown', { target: outside });
+      assert.equal(menu.hidden, true);
+    } finally {
+      resetHomeLayoutV2JourneyMenuForTests();
+      globalThis.document = previous;
+    }
+  });
+
+  it('renders the explanation panel in English and Japanese', () => {
+    const previous = globalThis.document;
+    const doc = createDoc();
+    globalThis.document = doc;
+    try {
+      resetHomeLayoutV2JourneyMenuForTests();
+      syncHomeLayoutV2JourneyMenu({
+        doc,
+        practiceDayCount: 4,
+        translate: dict('en')
+      });
+      doc.querySelector(`[data-testid="${JOURNEY_MENU_ENTRY_TESTID}"]`).click();
+      doc.querySelector('[data-testid="ft-home-v2-journey-menu-explain"]').click();
+      const explain = doc.querySelector(`[data-testid="${JOURNEY_MENU_EXPLAIN_TESTID}"]`);
+      assert.equal(explain.hidden, false);
+      assert.match(explain.querySelector('.ft-home-v2-journey-explain-title').textContent, /not levels/);
+      assert.match(explain.querySelector('.ft-home-v2-journey-explain-body').textContent, /Your Focus/);
+      assert.match(explain.querySelector('.ft-home-v2-journey-explain-marks').textContent, /35m/);
+
+      syncHomeLayoutV2JourneyMenu({
+        doc,
+        practiceDayCount: 4,
+        translate: dict('ja')
+      });
+      assert.match(
+        doc.querySelector('.ft-home-v2-journey-explain-title').textContent,
+        /段階ではありません/
+      );
+      assert.match(
+        doc.querySelector('.ft-home-v2-journey-explain-body').textContent,
+        /Your Focus/
+      );
+    } finally {
+      resetHomeLayoutV2JourneyMenuForTests();
+      globalThis.document = previous;
+    }
+  });
+
+  it('opens honesty through the production UI hook when the DEV controller hook is absent', () => {
+    const previousDoc = globalThis.document;
+    const previousWin = globalThis.window;
+    const doc = createDoc();
+    globalThis.document = doc;
+    const calls = [];
+    globalThis.window = {
+      __honestyCheckInUI: {
+        showDurationChoices: () => calls.push('honesty-ui')
+      }
+    };
+    try {
+      resetHomeLayoutV2JourneyMenuForTests();
+      syncHomeLayoutV2JourneyMenu({
+        doc,
+        practiceDayCount: 3,
+        translate: dict('en')
+      });
+      doc.querySelector(`[data-testid="${JOURNEY_MENU_ENTRY_TESTID}"]`).click();
+      doc.querySelector('[data-testid="ft-home-v2-journey-menu-honesty"]').click();
+      assert.deepEqual(calls, ['honesty-ui']);
+    } finally {
+      resetHomeLayoutV2JourneyMenuForTests();
+      globalThis.document = previousDoc;
+      globalThis.window = previousWin;
+    }
+  });
+
+  it('wires lotus, honesty, and Practice Paper callbacks', () => {
+    const previous = globalThis.document;
+    const doc = createDoc();
+    globalThis.document = doc;
+    const calls = [];
+    try {
+      resetHomeLayoutV2JourneyMenuForTests();
+      syncHomeLayoutV2JourneyMenu({
+        doc,
+        practiceDayCount: 3,
+        translate: dict('en'),
+        handlers: {
+          openLotusOrImprint: () => calls.push('lotus'),
+          openHonesty: () => calls.push('honesty'),
+          openPracticePaper: () => calls.push('paper')
+        }
+      });
+      const entry = doc.querySelector(`[data-testid="${JOURNEY_MENU_ENTRY_TESTID}"]`);
+      entry.click();
+      doc.querySelector('[data-testid="ft-home-v2-journey-menu-lotus"]').click();
+      entry.click();
+      doc.querySelector('[data-testid="ft-home-v2-journey-menu-honesty"]').click();
+      entry.click();
+      doc.querySelector('[data-testid="ft-home-v2-journey-menu-paper"]').click();
+      assert.deepEqual(calls, ['lotus', 'honesty', 'paper']);
+    } finally {
+      resetHomeLayoutV2JourneyMenuForTests();
+      globalThis.document = previous;
+    }
+  });
+});
