@@ -20,3 +20,15 @@ test('health aliases resolve Apple Health article', () => {
   const ids = resolveHelpCenterPlatformAliasArticles('记入健康 shortcuts');
   assert.ok(ids.includes(HELP_CENTER_APPLE_HEALTH_ARTICLE_ID));
 });
+
+test('keyboard shortcuts does not resolve Apple Health via bare shortcuts token', () => {
+  const ids = resolveHelpCenterPlatformAliasArticles('keyboard shortcuts');
+  assert.ok(!ids.includes(HELP_CENTER_APPLE_HEALTH_ARTICLE_ID));
+});
+
+test('Apple Shortcuts phrases still resolve Apple Health article', () => {
+  for (const q of ['apple shortcuts', 'shortcuts app', '记入健康', '快捷指令']) {
+    const ids = resolveHelpCenterPlatformAliasArticles(q);
+    assert.ok(ids.includes(HELP_CENTER_APPLE_HEALTH_ARTICLE_ID), q);
+  }
+});
