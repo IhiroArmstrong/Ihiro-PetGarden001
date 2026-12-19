@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   FLOWER_BLOW_WELCOME_COPY_KEYS,
+  getFlowerBlowWelcomeLinesMeta,
   pickFlowerBlowWelcomeCopyKey,
   resolveFlowerBlowWelcomeMessage,
   splitFlowerBlowBubbleSentences
@@ -22,6 +23,11 @@ const DICT = {
     FLOWER_BLOW_WELCOME_1: 'JA1',
     FLOWER_BLOW_WELCOME_2: 'JA2',
     FLOWER_BLOW_WELCOME_3: 'JA3'
+  },
+  zh: {
+    FLOWER_BLOW_WELCOME_1: 'ZH1',
+    FLOWER_BLOW_WELCOME_2: 'ZH2',
+    FLOWER_BLOW_WELCOME_3: 'ZH3'
   }
 };
 
@@ -77,6 +83,11 @@ describe('flowerBlowWelcomeCopy', () => {
       { text: 'EN2', role: 'primary' },
       { text: 'JA2', role: 'secondary' }
     ]);
+    assert.deepEqual(getFlowerBlowWelcomeLinesMeta(msg.lines), {
+      copyKey: 'FLOWER_BLOW_WELCOME_2',
+      bilingual: true,
+      tInLocale
+    });
   });
 
   it('bilingual: current locale is primary, other is secondary (ja)', () => {
@@ -93,7 +104,21 @@ describe('flowerBlowWelcomeCopy', () => {
     ]);
   });
 
-  it('follows locale when not bilingual', () => {
+  it('bilingual: zh uses zh as primary and en as secondary', () => {
+    const msg = resolveFlowerBlowWelcomeMessage({
+      bilingual: true,
+      locale: 'zh',
+      copyKey: 'FLOWER_BLOW_WELCOME_2',
+      tInLocale
+    });
+    assert.equal(msg.primaryLocale, 'zh');
+    assert.deepEqual(msg.lines, [
+      { text: 'ZH2', role: 'primary' },
+      { text: 'EN2', role: 'secondary' }
+    ]);
+  });
+
+  it('follows locale when not bilingual (en / ja / zh)', () => {
     const en = resolveFlowerBlowWelcomeMessage({
       bilingual: false,
       locale: 'en',
@@ -108,6 +133,13 @@ describe('flowerBlowWelcomeCopy', () => {
       tInLocale
     });
     assert.deepEqual(ja.lines, [{ text: 'JA1', role: 'primary' }]);
+    const zh = resolveFlowerBlowWelcomeMessage({
+      bilingual: false,
+      locale: 'zh',
+      copyKey: 'FLOWER_BLOW_WELCOME_1',
+      tInLocale
+    });
+    assert.deepEqual(zh.lines, [{ text: 'ZH1', role: 'primary' }]);
   });
 
   it('splits bubble copy after each sentence (EN / JA)', () => {
