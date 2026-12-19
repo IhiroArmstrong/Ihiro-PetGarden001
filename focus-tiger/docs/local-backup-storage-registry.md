@@ -2,7 +2,7 @@
 
 > **Status**: Step 2–3 wired (2026-09-16) · registry SSOT + CI audit  
 > **Companion code**: `src/core/practiceBackup/localBackupStorageRegistry.js` · `practiceBackupSnapshot.js`  
-> **Reset whitelist**: `src/core/localStateKeys.js` (**105** keys) · `docs/SHARED_RESOURCES.md` §1 · `npm run audit:shared-resources-reset`  
+> **Reset whitelist**: `src/core/localStateKeys.js` (**106** keys) · `docs/SHARED_RESOURCES.md` §1 · `npm run audit:shared-resources-reset`  
 > **Related**: `practice-aggregate-registry.md` · `DEV_WORKFLOW_QUALITY.md` §6.25
 
 ---
@@ -22,9 +22,9 @@ Reverse-enumeration audit (Step 1) showed **61 → 65** reset keys vs **28** exp
 
 ---
 
-## Export whitelist (schema v11)
+## Export whitelist (schema v12)
 
-`PRACTICE_BACKUP_SCHEMA_VERSION = 11` · **36** localStorage keys + optional Electron `companionFiles`:
+`PRACTICE_BACKUP_SCHEMA_VERSION = 12` · **37** localStorage keys + optional Electron `companionFiles`:
 
 | Group | Keys |
 |---|---|
@@ -38,6 +38,7 @@ Reverse-enumeration audit (Step 1) showed **61 → 65** reset keys vs **28** exp
 | Home layout (v10) | last-home-practice |
 | In-app inbox (v10) | in-app-notifications |
 | Custom rituals (v11) | custom-rituals (JSON + official `soundId`; **no** `user-*` audio bytes) |
+| Your Focus (v12) | growth-journey-focus-stage |
 
 **Companion fields** (Electron): `yinPersonalMemory`
 
@@ -89,3 +90,4 @@ npm run docs:check                    # includes audit above
 | 2026-11-09 | Reset whitelist **105** (facts 99 + T81/T83 six research keys). Export stays **31**. Six keys documented as NOT exported. |
 | 2026-11-09 | `LOCAL_BACKUP_EXCLUDE_ROWS` covers all non-export reset keys (six T81/T83 named + T54 + remaining reset-only). Audit fails on unclassified keys and on new keys vs `origin/develop`. |
 | 2026-12-17 | Custom rituals P1e: export **v11** +1 key `custom-rituals.v1` (already on reset whitelist). JSON + official `soundId` only; no user audio bytes. |
+| 2026-12-19 | Your Focus K1: export **v12** +1 key `growth-journey-focus-stage.v1`; reset whitelist **106**. Cloud snapshot v4 carries the same key. |

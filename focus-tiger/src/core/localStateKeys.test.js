@@ -32,7 +32,10 @@ import {
   LotusPondStore,
   LOTUS_POND_STORAGE_KEY
 } from './LotusPondStore.js';
-import { GROWTH_JOURNEY_STAGE_FLOOR_KEY } from './growthJourneyStage.js';
+import {
+  GROWTH_JOURNEY_FOCUS_STAGE_KEY,
+  GROWTH_JOURNEY_STAGE_FLOOR_KEY
+} from './growthJourneyStage.js';
 import { IN_APP_NOTIFICATION_STORAGE_KEY } from './inAppNotificationCatalog.js';
 import { GROWTH_STATE_STORAGE_KEY } from './growthState/growthStateStore.js';
 import { MILESTONE_GLOW_STORAGE_KEY } from './MilestoneGlowStore.js';
@@ -228,6 +231,7 @@ const MODULE_LOCAL_STORAGE_KEYS = Object.freeze([
   PRACTICE_DAYS_STORAGE_KEY,
   LOTUS_POND_STORAGE_KEY,
   GROWTH_JOURNEY_STAGE_FLOOR_KEY,
+  GROWTH_JOURNEY_FOCUS_STAGE_KEY,
   GROWTH_STATE_STORAGE_KEY,
   MILESTONE_GLOW_STORAGE_KEY,
   RITUAL_COMPLETION_STORAGE_KEY,

@@ -155,8 +155,30 @@ export const GROWTH_METRIC_TRACK_ROWS = Object.freeze([
     ])
   }),
   Object.freeze({
-    id: 'growth-journey-stage',
-    displayName: 'Growth Journey stage (presentation)',
+    id: 'growth-journey-focus-stage',
+    displayName: 'Your Focus (user-chosen stage)',
+    purpose: 'presentation-feedback',
+    inputSources: Object.freeze([
+      'focus-tiger.growth-journey-focus-stage.v1'
+    ]),
+    aggregationWindow: 'lifetime',
+    dailyCapPolicy:
+      'User-selected begin/notice/practice/steady/integrated or null. Not inferred from minutes. Legacy one-shot copy from V1 displayed stage; later edits are never overwritten.',
+    formulaVersion: 'growthJourneyFocusStage.v1',
+    formulaSummary:
+      'focusStage is user-chosen (nullable). Minutes and growthJourneyStageFloor never pin or raise it.',
+    formulaModule: 'src/core/growthJourneyStage.js',
+    authoritativeConsumers: Object.freeze(['growth-journey-focus-stage-display']),
+    relatedPersonas: Object.freeze([
+      'steady-light',
+      'single-binge',
+      'deep-weekly',
+      'rolling-veteran'
+    ])
+  }),
+  Object.freeze({
+    id: 'companion-rhythm-line',
+    displayName: 'Companion rhythm line (milestones)',
     purpose: 'presentation-feedback',
     inputSources: Object.freeze([
       'focus-tiger.lotus-pond.v1',
@@ -164,12 +186,12 @@ export const GROWTH_METRIC_TRACK_ROWS = Object.freeze([
     ]),
     aggregationWindow: 'lifetime',
     dailyCapPolicy:
-      'Reads scoreEligibleLifetimeMinutes only. Stage floor in growth-journey-stage.v1 only rises. Not the persona day-count fallback.',
-    formulaVersion: 'growthJourneyStage.v1',
+      'Reads scoreEligibleLifetimeMinutes only. Furthest companion-rhythm mark in growth-journey-stage.v1 only rises. Does not pin Your Focus. Not the persona day-count fallback.',
+    formulaVersion: 'companionRhythmLine.v1',
     formulaSummary:
-      'Thresholds 35 / 360 / 720 / 2160 on frozen 180. Display stage is max(computed, local floor).',
+      'Thresholds 35 / 360 / 720 / 2160 on frozen 180 as first_steps / settling_in / regular_pace / long_companion. Furthest mark is max(computed, local floor).',
     formulaModule: 'src/core/growthJourneyStage.js',
-    authoritativeConsumers: Object.freeze(['growth-journey-stage-display']),
+    authoritativeConsumers: Object.freeze(['companion-rhythm-line-display']),
     relatedPersonas: Object.freeze([
       'steady-light',
       'single-binge',

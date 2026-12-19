@@ -41,7 +41,12 @@ import {
   writeGrowthStatePersisted
 } from './growthState/growthStateStore.js';
 import { readGrowthStateV1 } from './growthState/growthStateV1.js';
-import { GROWTH_JOURNEY_STAGE_FLOOR_KEY } from './growthJourneyStage.js';
+import {
+  GROWTH_JOURNEY_FOCUS_STAGE_KEY,
+  GROWTH_JOURNEY_STAGE_FLOOR_KEY,
+  readGrowthJourneyFocusStage,
+  writeGrowthJourneyFocusStage
+} from './growthJourneyStage.js';
 
 function createFailingWriteStorage(seed = {}, failWrites = false) {
   const values = new Map(Object.entries(seed));
@@ -329,5 +334,17 @@ describe('growthStateStore & readGrowthStateV1 boundaries and stage floor', () =
       storage
     });
     assert.equal(badFloorSnap.journey.stageId, 'practice');
+  });
+
+  it('Your Focus writes stay independent of the persisted stage floor', () => {
+    const storage = createFailingWriteStorage({
+      [GROWTH_JOURNEY_STAGE_FLOOR_KEY]: JSON.stringify({ highestStage: 'integrated' })
+    });
+    assert.equal(writeGrowthJourneyFocusStage(storage, 'begin'), 'begin');
+    assert.equal(readGrowthJourneyFocusStage(storage), 'begin');
+    assert.equal(
+      JSON.parse(storage.getItem(GROWTH_JOURNEY_FOCUS_STAGE_KEY)).focusStage,
+      'begin'
+    );
   });
 });

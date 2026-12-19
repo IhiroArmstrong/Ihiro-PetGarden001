@@ -14,15 +14,27 @@ import {
   writePracticeBackupStoresRaw
 } from './practiceBackup/practiceBackupSnapshot.js';
 import {
+  COMPANION_RHYTHM_MILESTONE_1_MINUTES,
+  COMPANION_RHYTHM_MILESTONE_4_MINUTES,
+  GROWTH_JOURNEY_FOCUS_STAGE_KEY,
   GROWTH_JOURNEY_STAGE_FLOOR_FIELD,
   GROWTH_JOURNEY_STAGE_FLOOR_KEY,
+  companionRhythmMilestoneForMinutes,
+  companionRhythmMilestoneFromStageFloor,
   commitGrowthJourneyStageFloor,
   displayGrowthJourneyStage,
+  growthJourneyStageFloorFromMilestone,
   growthJourneyTrackPosition,
+  laterCompanionRhythmMilestone,
+  migrateLegacyFocusStageIfNeeded,
   noteGrowthJourneyEligibleMinutes,
+  raiseFurthestCompanionRhythmMilestone,
   raiseGrowthJourneyStageFloor,
+  readFurthestCompanionRhythmMilestone,
+  readGrowthJourneyFocusStage,
   readGrowthJourneyStageFloor,
-  stageForEligibleMinutes
+  stageForEligibleMinutes,
+  writeGrowthJourneyFocusStage
 } from './growthJourneyStage.js';
 
 function memStorage(initial = {}) {
@@ -146,5 +158,69 @@ describe('growthJourneyStage', () => {
     };
     assert.equal(raiseGrowthJourneyStageFloor(boom, 'steady'), 'notice');
     assert.equal(readGrowthJourneyStageFloor(boom), 'notice');
+  });
+
+  it('new users stay unselected and old users migrate once from V1 stage', () => {
+    const fresh = memStorage();
+    assert.equal(readGrowthJourneyFocusStage(fresh), null);
+    assert.equal(fresh.getItem(GROWTH_JOURNEY_FOCUS_STAGE_KEY), null);
+
+    const returning = memStorage({
+      [LOTUS_POND_STORAGE_KEY]: JSON.stringify({
+        lifetimeMinutes: 720,
+        scoreEligibleLifetimeMinutes: 720
+      })
+    });
+    assert.equal(readGrowthJourneyFocusStage(returning), 'steady');
+    assert.equal(writeGrowthJourneyFocusStage(returning, 'begin'), 'begin');
+    assert.equal(readGrowthJourneyFocusStage(returning), 'begin');
+    assert.equal(migrateLegacyFocusStageIfNeeded(returning), null);
+    assert.equal(readGrowthJourneyFocusStage(returning), 'begin');
+  });
+
+  it('does not overwrite an explicit unselected or begin choice', () => {
+    const storage = memStorage({
+      [LOTUS_POND_STORAGE_KEY]: JSON.stringify({
+        lifetimeMinutes: 2160,
+        scoreEligibleLifetimeMinutes: 2160
+      }),
+      [GROWTH_JOURNEY_FOCUS_STAGE_KEY]: JSON.stringify({ focusStage: null })
+    });
+    assert.equal(readGrowthJourneyFocusStage(storage), null);
+    writeGrowthJourneyFocusStage(storage, 'begin');
+    assert.equal(readGrowthJourneyFocusStage(storage), 'begin');
+    assert.equal(migrateLegacyFocusStageIfNeeded(storage), null);
+    assert.equal(readGrowthJourneyFocusStage(storage), 'begin');
+  });
+
+  it('maps companion-rhythm milestones both ways and only raises furthest mark', () => {
+    assert.equal(companionRhythmMilestoneForMinutes(34), null);
+    assert.equal(
+      companionRhythmMilestoneForMinutes(COMPANION_RHYTHM_MILESTONE_1_MINUTES),
+      'first_steps'
+    );
+    assert.equal(
+      companionRhythmMilestoneForMinutes(COMPANION_RHYTHM_MILESTONE_4_MINUTES),
+      'long_companion'
+    );
+    assert.equal(companionRhythmMilestoneFromStageFloor('steady'), 'regular_pace');
+    assert.equal(growthJourneyStageFloorFromMilestone('regular_pace'), 'steady');
+    assert.equal(
+      laterCompanionRhythmMilestone('first_steps', 'long_companion'),
+      'long_companion'
+    );
+    const storage = memStorage();
+    assert.equal(
+      raiseFurthestCompanionRhythmMilestone(storage, 'settling_in'),
+      'settling_in'
+    );
+    assert.equal(
+      raiseFurthestCompanionRhythmMilestone(storage, 'first_steps'),
+      'settling_in'
+    );
+    assert.equal(readFurthestCompanionRhythmMilestone(storage), 'settling_in');
+    writeGrowthJourneyFocusStage(storage, 'begin');
+    assert.equal(readGrowthJourneyFocusStage(storage), 'begin');
+    assert.equal(readFurthestCompanionRhythmMilestone(storage), 'settling_in');
   });
 });

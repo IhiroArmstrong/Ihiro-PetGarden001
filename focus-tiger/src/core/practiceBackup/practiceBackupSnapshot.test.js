@@ -8,7 +8,7 @@ import { describe, it } from 'node:test';
 import {
   PRACTICE_BACKUP_STORE_KEYS,
   PRACTICE_BACKUP_V1_STORE_KEYS,
-  PRACTICE_BACKUP_CLOUD_V3_STORE_KEYS,
+  PRACTICE_BACKUP_CLOUD_V4_STORE_KEYS,
   PRACTICE_BACKUP_CLOUD_V2_STORE_KEYS,
   PRACTICE_BACKUP_CLOUD_SCHEMA_VERSION,
   PRACTICE_BACKUP_SCHEMA_VERSION,
@@ -21,7 +21,11 @@ import {
   writePracticeBackupStoresRaw,
   writePracticeBackupCloudStoresRaw
 } from './practiceBackupSnapshot.js';
-import { GROWTH_JOURNEY_STAGE_FLOOR_KEY } from '../growthJourneyStage.js';
+import {
+  GROWTH_JOURNEY_FOCUS_STAGE_KEY,
+  GROWTH_JOURNEY_STAGE_FLOOR_KEY
+} from '../growthJourneyStage.js';
+import { LOTUS_POND_STORAGE_KEY } from '../LotusPondStore.js';
 
 function memStorage(initial = {}) {
   const map = new Map(Object.entries(initial));
@@ -101,13 +105,14 @@ describe('practiceBackupSnapshot', () => {
     assert.equal(isPracticeBackupWhitelistCompletelyEmpty(storage), false);
   });
 
-  it('cloud serialize includes v3 whitelist (lotus + stage floor + inbox)', () => {
+  it('cloud serialize includes v4 whitelist (lotus + stage floor + inbox + focusStage)', () => {
     const storage = memStorage({
       'focus-tiger.journey-log.v1': JSON.stringify({
         entries: [{ at: '2026-01-01T00:00:00.000Z', minutes: 10, arrive: true, reflect: false }]
       }),
       'focus-tiger.lotus-pond.v1': JSON.stringify({ lifetimeMinutes: 360 }),
       [GROWTH_JOURNEY_STAGE_FLOOR_KEY]: JSON.stringify({ highestStage: 'practice' }),
+      [GROWTH_JOURNEY_FOCUS_STAGE_KEY]: JSON.stringify({ focusStage: 'begin' }),
       'focus-tiger.tip-jar.v1': JSON.stringify({ tipped: true, badgeIds: ['silver-mono'] })
     });
     const snap = serializePracticeBackupCloudSnapshot(
@@ -117,10 +122,11 @@ describe('practiceBackupSnapshot', () => {
     assert.equal(snap.schemaVersion, PRACTICE_BACKUP_CLOUD_SCHEMA_VERSION);
     assert.deepEqual(
       Object.keys(snap.stores).sort(),
-      [...PRACTICE_BACKUP_CLOUD_V3_STORE_KEYS].sort()
+      [...PRACTICE_BACKUP_CLOUD_V4_STORE_KEYS].sort()
     );
     assert.equal('focus-tiger.tip-jar.v1' in snap.stores, false);
     assert.equal(snap.stores[GROWTH_JOURNEY_STAGE_FLOOR_KEY]?.highestStage, 'practice');
+    assert.equal(snap.stores[GROWTH_JOURNEY_FOCUS_STAGE_KEY]?.focusStage, 'begin');
     const parsed = parsePracticeBackupCloudSnapshotClient(snap);
     assert.equal(parsed.ok, true);
   });
@@ -250,5 +256,36 @@ describe('practiceBackupSnapshot', () => {
     });
     assert.equal(second.skipped, PRACTICE_BACKUP_STORE_KEYS.length);
     assert.equal(sets, 0);
+  });
+
+  it('local export carries focusStage and import restores it without raising from minutes', () => {
+    const home = memStorage({
+      [LOTUS_POND_STORAGE_KEY]: JSON.stringify({
+        lifetimeMinutes: 2160,
+        scoreEligibleLifetimeMinutes: 2160
+      }),
+      [GROWTH_JOURNEY_STAGE_FLOOR_KEY]: JSON.stringify({ highestStage: 'integrated' }),
+      [GROWTH_JOURNEY_FOCUS_STAGE_KEY]: JSON.stringify({
+        focusStage: 'begin',
+        hack: true
+      })
+    });
+    const snap = serializePracticeBackupSnapshot(home);
+    assert.equal(snap.stores[GROWTH_JOURNEY_FOCUS_STAGE_KEY]?.focusStage, 'begin');
+    assert.equal('hack' in (snap.stores[GROWTH_JOURNEY_FOCUS_STAGE_KEY] || {}), false);
+
+    const phone = memStorage({
+      [GROWTH_JOURNEY_STAGE_FLOOR_KEY]: JSON.stringify({ highestStage: 'notice' }),
+      [GROWTH_JOURNEY_FOCUS_STAGE_KEY]: JSON.stringify({ focusStage: 'integrated' })
+    });
+    writePracticeBackupStoresRaw(phone, snap);
+    assert.equal(
+      JSON.parse(phone.getItem(GROWTH_JOURNEY_FOCUS_STAGE_KEY)).focusStage,
+      'begin'
+    );
+    assert.equal(
+      JSON.parse(phone.getItem(GROWTH_JOURNEY_STAGE_FLOOR_KEY)).highestStage,
+      'integrated'
+    );
   });
 });
