@@ -82,6 +82,28 @@ export function mountEmailJourneyD4Chrome(deps) {
     return sitPromptSlotHeld || sitPromptUI.isVisible();
   }
 
+  /**
+   * Practice selection / session panels that cover the idle home. While any is
+   * open the empty-library chip must yield (it otherwise sits on the breath
+   * duration card title on wide home).
+   */
+  function isPracticeFlowOpen(snapshot) {
+    if (
+      snapshot.microRitualOpen === true ||
+      snapshot.companionPickerOpen === true ||
+      snapshot.focusDurationPickerOpen === true ||
+      snapshot.arrivalOpen === true ||
+      snapshot.ritualFlowOpen === true
+    ) {
+      return true;
+    }
+    // The micro-ritual panel (duration picker / breath) is mounted only while open.
+    return (
+      typeof document !== 'undefined' &&
+      Boolean(document.getElementById?.('micro-ritual'))
+    );
+  }
+
   function sync() {
     const snapshot = deps.buildLiveOverlaySnapshot();
     const channel = resolveUpdateChannel(
@@ -113,9 +135,27 @@ export function mountEmailJourneyD4Chrome(deps) {
       welcomeSequencePlaying: snapshot.welcomeSequencePlaying === true,
       focusing: deps.stateManager.state === deps.STATES.FOCUSING,
       sessionState: snapshot.sessionState,
+      practiceFlowOpen: isPracticeFlowOpen(snapshot),
       channel
     });
     emptyChipUI.setVisible(empty.shouldShow);
+  }
+
+  // Opening / closing the micro-ritual duration card does not always re-run the
+  // reminder sync chain, so watch the panel mount/unmount and re-sync the chip.
+  if (
+    typeof document !== 'undefined' &&
+    typeof MutationObserver === 'function' &&
+    document.body
+  ) {
+    let microRitualMounted = Boolean(document.getElementById?.('micro-ritual'));
+    const observer = new MutationObserver(() => {
+      const mounted = Boolean(document.getElementById?.('micro-ritual'));
+      if (mounted === microRitualMounted) return;
+      microRitualMounted = mounted;
+      sync();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
   }
 
   const api = {
