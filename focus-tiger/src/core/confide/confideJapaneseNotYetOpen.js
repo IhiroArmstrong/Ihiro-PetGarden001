@@ -12,7 +12,6 @@
 import { looksLikeJapaneseConfideText } from './confideSemanticCrisisLayer.js';
 import { confideBrowserSafeEnv } from './confideSemanticRoutingConfig.js';
 import { CONFIDE_ROUTE } from './confideRoutes.js';
-import { formatConfideSafetyResourceGuidance } from './confideSafetyResources.js';
 
 export const CONFIDE_JA_NOT_YET_OPEN_ENV = 'FT_CONFIDE_JA_NOT_YET_OPEN';
 
@@ -26,7 +25,7 @@ export const CONFIDE_JA_NOT_YET_OPEN_ZH =
   '倾听目前只开放英语。日语倾诉还没有开放。';
 
 export const CONFIDE_JA_NOT_YET_OPEN_JA =
-  '傾きの会話は、いま英語だけ開いています。日本語はまだ開いていません。';
+  '傾聴の会話は、いま英語だけ開いています。日本語はまだ開いていません。';
 
 /**
  * @param {NodeJS.ProcessEnv | null | undefined} [env]
@@ -55,28 +54,16 @@ export function shouldApplyJapaneseConfideNotYetOpen(text, env, uiLocale) {
 }
 
 /**
- * @param {string} [locale]
- * @param {string} notice
- * @returns {string}
- */
-function withUncoveredLanguageHelp(locale, notice) {
-  const help = formatConfideSafetyResourceGuidance(locale).trim();
-  return help ? `${notice}\n${help}` : notice;
-}
-
-/**
- * Combined notice: English lead + fixed Japanese companion line + T92 help.
- * Uncovered-language fallback is not a crisis classifier; it still shows the
- * helpline so a missed crisis is not left without an entry.
+ * Combined notice: English (or Chinese) lead + fixed Japanese companion line.
+ * Explicit Japanese crisis input is already routed to safety-01 before T36,
+ * so ordinary non-crisis Japanese input does not append a crisis helpline.
  * @param {string} [locale]
  * @returns {string}
  */
 export function formatConfideJapaneseNotYetOpenReply(locale = 'en') {
-  const notice =
-    locale === 'zh'
-      ? `${CONFIDE_JA_NOT_YET_OPEN_ZH}\n${CONFIDE_JA_NOT_YET_OPEN_JA}`
-      : `${CONFIDE_JA_NOT_YET_OPEN_EN}\n${CONFIDE_JA_NOT_YET_OPEN_JA}`;
-  return withUncoveredLanguageHelp(locale, notice);
+  return locale === 'zh'
+    ? `${CONFIDE_JA_NOT_YET_OPEN_ZH}\n${CONFIDE_JA_NOT_YET_OPEN_JA}`
+    : `${CONFIDE_JA_NOT_YET_OPEN_EN}\n${CONFIDE_JA_NOT_YET_OPEN_JA}`;
 }
 
 /**
