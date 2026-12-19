@@ -471,6 +471,9 @@ export class WhySamatiaDeckUI {
     }
     hideOverlayBackdrop(this.backdrop);
     this.root.classList.remove('is-visible');
+    queueMicrotask(() => {
+      globalThis.__inAppReminder?.sync?.();
+    });
     window.setTimeout(() => {
       if (!this._open) this.root.hidden = true;
     }, FADE_MS + 40);

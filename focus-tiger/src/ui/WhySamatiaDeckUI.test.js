@@ -24,6 +24,13 @@ describe('WhySamatiaDeckUI', () => {
     assert.match(src, /why-samatia-deck-skip/);
   });
 
+  it('close() re-syncs in-app reminder for return-after-gap welcome', () => {
+    assert.match(
+      src,
+      /queueMicrotask\(\(\) => \{\s*globalThis\.__inAppReminder\?\.sync\?\.\(\);\s*\}\)/
+    );
+  });
+
   it('supports manual reopen without rewriting cold-start seen', () => {
     assert.match(src, /open\(options = \{\}\)/);
     assert.match(src, /this\._manual = Boolean\(options\.manual\)/);
