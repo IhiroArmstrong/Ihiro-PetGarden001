@@ -891,7 +891,7 @@ export const KB_LIVE_ENTRY_ROWS = Object.freeze([
       'src/core/idleChromeOrchestration.js',
       'docs/task-briefs/task-co-practice-research-consent-ui.md'
     ]),
-    catalogKbIds: Object.freeze([])
+    catalogKbIds: Object.freeze(['KB-FUNC-0067'])
   }),
   Object.freeze({
     id: 'kb-live-community',
@@ -1202,6 +1202,58 @@ export const KB_LIVE_ENTRY_ROWS = Object.freeze([
       'src/locales/slices/adaptive-next-practice.json'
     ]),
     catalogKbIds: Object.freeze(['KB-FUNC-0065'])
+  }),
+  Object.freeze({
+    id: 'kb-live-co-practice-gift-art',
+    surface: 'menu',
+    proxy: 'yin-coin',
+    labelKeys: Object.freeze([
+      'CO_PRACTICE_GIFT_ART_RECEIVED_TITLE',
+      'CO_PRACTICE_GIFT_ART_RECEIVED_EMPTY'
+    ]),
+    menuPath: "⋯ → Records → Yin's Collections → Pieces we walked with",
+    liveStatus: 'conditional',
+    gate: Object.freeze({
+      moduleRelPath: 'src/core/coPracticeGiftArtCatalog.js',
+      anchor: 'CO_PRACTICE_GIFT_ART_SURFACE_ENABLED',
+      note: 'Read-only gift-art block in collections when surface is on'
+    }),
+    codeAnchors: Object.freeze([
+      'yin-coin-gift-art-list',
+      'co-practice-gift-art-card',
+      'CO_PRACTICE_GIFT_ART_RECEIVED_TITLE'
+    ]),
+    authoritativeSources: Object.freeze([
+      'src/core/coPracticeGiftArtGrant.js',
+      'src/core/coPracticeGiftArtCatalog.js',
+      'src/ui/FocusCoinsPanelUI.js',
+      'src/ui/CoPracticeGiftArtCardUI.js',
+      'src/locales/slices/co-practice-gift-art.json'
+    ]),
+    catalogKbIds: Object.freeze(['KB-FUNC-0066'])
+  }),
+  Object.freeze({
+    id: 'kb-live-product-keyboard-shortcuts',
+    surface: 'hud',
+    labelKeys: Object.freeze([
+      'SESSION_END_NOTIFICATION_TITLE',
+      'SESSION_END_NOTIFICATION_BODY'
+    ]),
+    menuPath:
+      'App-wide keys (Space, Cmd/Ctrl+E) · OS notification when a timed sit ends hidden',
+    liveStatus: 'live',
+    codeAnchors: Object.freeze([
+      'bindProductKeyboardShortcuts',
+      'CONFIDE_KEYBOARD_SHORTCUT',
+      'SESSION_END_NOTIFICATION_TITLE'
+    ]),
+    authoritativeSources: Object.freeze([
+      'src/core/productKeyboardShortcuts.js',
+      'src/core/sessionEndSystemNotification.js',
+      'src/locales/slices/session-end-notification.json',
+      'docs/task-briefs/task-keyboard-shortcuts-system-notification.md'
+    ]),
+    catalogKbIds: Object.freeze(['KB-FUNC-0068'])
   }),
   Object.freeze({
     id: 'kb-live-inner-mirror',
