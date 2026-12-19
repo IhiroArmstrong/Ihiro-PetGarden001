@@ -31,7 +31,7 @@ describe('homeLayoutV2Phase2 wiring', () => {
     assert.match(phase2Src, /homeLayoutV2JourneyReadout/);
     assert.match(phase2Src, /paintHomeLayoutV2JourneySurfaces/);
     assert.match(phase2Src, /ft-home-v2-journey-strip/);
-    assert.match(phase2Src, /HOME_V2_JOURNEY_BEGIN_HERE/);
+    assert.match(phase2Src, /buildCompanionRhythmStrip/);
     assert.doesNotMatch(phase2Src, /stageForEligibleMinutes|displayGrowthJourneyStage/);
   });
 

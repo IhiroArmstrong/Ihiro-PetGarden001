@@ -1,6 +1,6 @@
 # Growth Journey — 实现说明（Your Focus · 共修节律线）
 
-> **状态**：现网阶段逻辑仍按 **V1 分钟阈值** 接线 · **2026-12-18 K0** 方向锁已修订，见 [`GROWTH_JOURNEY.md`](./GROWTH_JOURNEY.md)  
+> **状态**：**2026-12-19 刀 2** 首页 v2 / 详情 / 旧首页旅程条改读共修节律里程碑 + Your Focus 选择器 · **2026-12-18 K0** 方向锁见 [`GROWTH_JOURNEY.md`](./GROWTH_JOURNEY.md)  
 > **从属**：方向锁 · [`GROWTH_METRICS_CHARTER.md`](./GROWTH_METRICS_CHARTER.md) · 切片 [`task-briefs/task-growth-journey-your-focus.md`](./task-briefs/task-growth-journey-your-focus.md)  
 > **K0**：本文件同步冲突段落；**不改 `scoreFormula.v3`**。
 
@@ -163,4 +163,4 @@ V1 首页拼法：`{阶段名} · 你在这里 · {下一小步}` — **K0 禁�
 
 ## 本版不做
 
-不把 Your Focus 当解锁器；不改徽章、纪念印、寅币门槛；不把里程碑门槛放进远程参数；不把人格夹具天数兜底接到 **节律线** 展示；刀 2 前不在本说明声称「已按 K0 接线」。
+不把 Your Focus 当解锁器；不改徽章、纪念印、寅币门槛；不把里程碑门槛放进远程参数；不把人格夹具天数兜底接到 **节律线** 展示；刀 2 接线：Where 卡下区 Your Focus；`#ft-home-v2-journey` 单层四刻度；详情卡上 Your Focus、下共修节律；旧首页 `growth-journey-home-line` 同读节律线。刀 3：累计练习日 ≥ 3 后，底栏 `[data-ft-home-v2-journey-ext]` 挂温和入口与四项菜单，接到既有印记 / 补登 / 观察纸。

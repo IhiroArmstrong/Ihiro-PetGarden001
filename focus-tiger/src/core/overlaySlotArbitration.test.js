@@ -468,6 +468,40 @@ describe('target matrix (C1–C6 · PR-2 contract)', () => {
     }
   });
 
+  it('reminder target blocks email journey sit-complete prompt like practice study invite', () => {
+    assert.equal(
+      deriveReminderBusySessionTarget(
+        buildOverlaySnapshot({
+          emailJourneySitPromptOpen: true,
+          practiceStudyFirstSitInviteImminent: false
+        })
+      ),
+      true
+    );
+  });
+
+  it('reminder target reads a live visible email sit-complete prompt as busy', () => {
+    const prevDoc = globalThis.document;
+    globalThis.document = {
+      getElementById: (id) =>
+        id === 'email-journey-sit-complete-prompt'
+          ? {
+              hidden: false,
+              classList: { contains: (name) => name === 'is-visible' }
+            }
+          : null
+    };
+    try {
+      const snapshot = buildOverlaySnapshot({
+        sessionState: STATES.IDLE,
+        practiceStudyFirstSitInviteImminent: false
+      });
+      assert.equal(deriveReminderBusySessionTarget(snapshot), true);
+    } finally {
+      globalThis.document = prevDoc;
+    }
+  });
+
   it('reminder target reads a live visible direction-update bar as busy', () => {
     const prevDoc = globalThis.document;
     globalThis.document = {

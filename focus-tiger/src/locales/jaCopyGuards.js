@@ -38,6 +38,8 @@ export function isJaProperNounAllowlisted(key) {
   // Curated cinema titles stay English across locales (YouTube proper nouns).
   if (String(key).startsWith('ZEN_CINEMA_FILM_TITLE')) return true;
   if (String(key).startsWith('AMBIENT_TRACK_')) return true;
+  // Brand manifesto stays English in every locale (Brief task-brand-human-within-tagline).
+  if (key === 'BRAND_HUMAN_WITHIN_TAGLINE') return true;
   // Legal / brand colophon stays English in every locale (indie About tone).
   if (String(key).startsWith('HINT_APP_PURPOSE_COLOPHON_')) return true;
   // Voice Input V1: English-only Speak to type chrome (Brief task-voice-input-v1).
@@ -53,6 +55,11 @@ export function isJaProperNounAllowlisted(key) {
   }
   // T36: English lead + fixed Japanese companion line, same in every locale.
   if (key === 'CONFIDE_JA_NOT_YET_OPEN') return true;
+  // Growth Journey K0: English stage names + English subtitles stay Latin
+  // in every locale; Japanese blurbs still use Japanese script.
+  if (key === 'YOUR_FOCUS_HEADING') return true;
+  if (String(key).startsWith('GROWTH_JOURNEY_FOCUS_TITLE_')) return true;
+  if (String(key).startsWith('GROWTH_JOURNEY_FOCUS_SUB_')) return true;
   return false;
 }
 

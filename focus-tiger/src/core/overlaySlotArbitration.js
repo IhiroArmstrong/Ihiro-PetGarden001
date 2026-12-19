@@ -494,6 +494,8 @@ export function deriveReminderBusySessionTarget(snapshot) {
   if (snapshot.practiceStudyFirstSitInviteOpen) return true;
   if (snapshot.practiceStudyFirstSitInviteImminent === true) return true;
   if (isLiveOverlayElementOpen('practice-study-first-sit-invite')) return true;
+  if (snapshot.emailJourneySitPromptOpen) return true;
+  if (isLiveOverlayElementOpen('email-journey-sit-complete-prompt')) return true;
   if (snapshot.todayDirectionOptionsBannerOpen) return true;
   if (isLiveOverlayElementOpen('today-direction-options-banner')) return true;
   return false;

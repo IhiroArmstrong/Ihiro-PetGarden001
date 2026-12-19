@@ -137,6 +137,11 @@ export class PracticeStudyFirstSitInviteUI {
       return;
     }
     root.classList.remove('is-visible');
+    if (wasVisible) {
+      queueMicrotask(() => {
+        globalThis.__inAppReminder?.sync?.();
+      });
+    }
     this._fadeTimer = window.setTimeout(() => {
       root.remove();
     }, FADE_MS + 40);

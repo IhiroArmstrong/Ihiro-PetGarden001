@@ -1211,7 +1211,7 @@
       "helpCenterVisible": true,
       "helpSectionId": "practice",
       "helpCenterOrder": 57,
-      "shortAnswerEn": "Open More (⋯) or the drawer → Inspiration → Yin's Art Collection.\n\nVessel-inspired drawings you can buy or save. Purchase needs an email; records can be restored on another device with that email.\n\nYin only points here and does not read prices aloud.",
+      "shortAnswerEn": "Open More (⋯) or the drawer → Quiet gifts → Yin's Art Collection.\n\nVessel-inspired drawings you can buy or save. Purchase needs an email; records can be restored on another device with that email. After you pay, higher-quality images can download to this device for offline viewing; restore with email brings pieces you already own here.\n\nYin only points here and does not read prices aloud.",
       "keywords": [
         "Yin's Art Collection",
         "阿寅的艺术品",
@@ -1583,6 +1583,89 @@
         "end check-in chips",
         "Not now next step",
         "Let Yin go quieter"
+      ]
+    },
+    {
+      "id": "KB-FUNC-0066",
+      "factKeyEn": [
+        "What are co-practice gift art pieces?",
+        "Where can I see pieces we walked with?"
+      ],
+      "askRoleShapes": [
+        "what",
+        "where"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "companion",
+      "helpCenterOrder": 72,
+      "shortAnswerEn": "After real back-and-forth co-practice — you accepted Yin’s in-sit invite and finished that same timed sit — you may receive a quiet gift artwork card once conditions are met. It is not sold, has no checkout, and is not Yin’s paid Art Collection or focus coins.\n\nA warm card may appear after other completion mementos; you can close it. Saved pieces live under More (⋯) → Records → Yin’s Collections → Pieces we walked with (read-only). You may save a preview image when offered.\n\nYin only points here.",
+      "keywords": [
+        "co-practice gift art",
+        "gift artwork",
+        "共修纪念画",
+        "纪念画",
+        "pieces we walked with",
+        "一起走的一张",
+        "co-practice art",
+        "Yin Collections gift art",
+        "not Art Collection shop"
+      ]
+    },
+    {
+      "id": "KB-FUNC-0067",
+      "factKeyEn": [
+        "What is the Privacy research sharing switch?",
+        "What is Practice Study in Preferences?"
+      ],
+      "askRoleShapes": [
+        "what",
+        "what"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "data",
+      "helpCenterOrder": 73,
+      "shortAnswerEn": "Two optional research paths stay separate.\n\n1. Privacy sharing switch — open ? or Home purpose → Privacy. The optional checkbox Share optional practice-effect counts (research) is off by default. If you turn it on, only de-identified timed-sit counts may be sent (for example whether a sit finished and whether you returned), plus a random research id that resets on reinstall — never chat text, email, or payment details. Turn it off anytime; that stops future uploads. This is not the long-running 90-day experiment (not open).\n\n2. Practice Study — More (⋯) → Preferences → Practice Study (its own page, not a Privacy checkbox). If you are 18+ and opt in, only weekly summary numbers are received — no text you type, chat, or payments. You can leave anytime.\n\nBy default, habit and practice records stay on this device. Email sign-in snapshots practice days only — not your diary or Thought Drop lines. Backup and marketing email toggles do not change these research choices.\n\nYin only points here.",
+      "keywords": [
+        "privacy sharing",
+        "privacy sharing switch",
+        "分享开关",
+        "研究计数",
+        "Practice Study",
+        "练习研究",
+        "research sharing switch",
+        "timed-sit research counts",
+        "weekly summary numbers",
+        "optional research counts"
+      ]
+    },
+    {
+      "id": "KB-FUNC-0068",
+      "factKeyEn": [
+        "What keyboard shortcuts work in the app?",
+        "When does a system notification appear after a sit?"
+      ],
+      "askRoleShapes": [
+        "what",
+        "when"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "start",
+      "helpCenterOrder": 74,
+      "shortAnswerEn": "In the app (when you are not typing in a field):\n• Space on the home screen works like tapping Sit (including arrival). During a timed sit, Space pauses or resumes only — it does not end the sit. Other moments ignore Space. Two presses need at least about half a second apart.\n• Command+E on Mac or Control+E on Windows/Linux opens Thought Drop when that path is available — same gate as the menu entry.\n\nThis is not the Mac desktop global Sit shortcut (Preferences → Sit shortcut — see that Help article).\n\nSystem notification: when a timed sit ends naturally and the app tab is hidden or the Mac app is in the tray, the device may show a quiet “this sitting is complete” notice. When you are looking at the app, Yin moves instead — no OS notification. Not daily reminder banners. Not the in-app Messages list.\n\nYin only points here.",
+      "keywords": [
+        "keyboard shortcuts",
+        "app keyboard shortcuts",
+        "快捷键",
+        "Space to sit",
+        "Command+E confide",
+        "system notification",
+        "notifications",
+        "系统提醒",
+        "sit complete notification",
+        "Space pause sit"
       ]
     }
   ]

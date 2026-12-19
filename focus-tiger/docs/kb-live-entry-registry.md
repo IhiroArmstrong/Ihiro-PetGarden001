@@ -24,7 +24,7 @@ This table answers: **which product surfaces are live in code right now**, which
 
 > **机器块 · 勿手改**。真源：`src/core/kbLiveEntryRegistry.js`。刷新：`npm run audit:kb-live-entries -- --write`。
 
-**Row count**: 77 (59 menu/ritual · 4 home-ball · 14 hud)
+**Row count**: 79 (60 menu/ritual · 4 home-ball · 15 hud)
 
 | id | surface | proxy | liveStatus | menuPath | labelKeys | catalogKbIds |
 |---|---|---|---|---|---|---|
@@ -72,7 +72,7 @@ This table answers: **which product surfaces are live in code right now**, which
 | `kb-live-account` | menu | `account` | conditional | Home v2 top bar → Sign in / 登录 | `EMAIL_JOURNEY_MENU_SIGN_IN` `EMAIL_JOURNEY_MENU_LABEL` `ACCOUNT_MENU_PLACEHOLDER` `EMAIL_JOURNEY_MENU_STORE_OFF` | `KB-FUNC-0055` |
 | `kb-live-help-center` | menu | `help-center` | live | ⋯ → Preferences → Help Center | `HELP_CENTER_MENU_LABEL` | `KB-EDU-0001` `KB-EDU-0002` `KB-EDU-0003` `KB-EDU-0004` `KB-EDU-0005` `KB-EDU-0006` `KB-FUNC-0001` `KB-FUNC-0002` `KB-FUNC-0003` `KB-FUNC-0004` `KB-FUNC-0005` `KB-FUNC-0006` `KB-FUNC-0007` `KB-FUNC-0008` `KB-FUNC-0010` `KB-FUNC-0011` `KB-FUNC-0012` `KB-FUNC-0013` `KB-FUNC-0014` `KB-FUNC-0015` `KB-FUNC-0016` `KB-FUNC-0017` `KB-FUNC-0018` `KB-FUNC-0019` `KB-FUNC-0020` `KB-FUNC-0021` `KB-FUNC-0022` `KB-FUNC-0023` `KB-FUNC-0024` `KB-FUNC-0025` `KB-FUNC-0026` `KB-FUNC-0027` `KB-FUNC-0028` `KB-FUNC-0029` `KB-FUNC-0030` `KB-FUNC-0031` `KB-FUNC-0032` `KB-FUNC-0033` `KB-FUNC-0034` `KB-FUNC-0035` `KB-FUNC-0036` `KB-FUNC-0037` `KB-FUNC-0038` `KB-FUNC-0039` `KB-FUNC-0040` `KB-FUNC-0041` |
 | `kb-live-local-backup` | menu | `local-backup` | live | ⋯ → Preferences → Backup & restore | `LOCAL_BACKUP_MENU_LABEL` | `KB-FUNC-0003` `KB-FUNC-0015` |
-| `kb-live-practice-study` | menu | `practice-study` | live | ⋯ → Preferences → Practice Study | `PRACTICE_STUDY_MENU_LABEL` |  |
+| `kb-live-practice-study` | menu | `practice-study` | live | ⋯ → Preferences → Practice Study | `PRACTICE_STUDY_MENU_LABEL` | `KB-FUNC-0067` |
 | `kb-live-community` | menu | `community` | live | ⋯ → You are not alone → Community | `COMMUNITY_MENU_LABEL` | `KB-FUNC-0031` |
 | `kb-live-membership` | menu | — | live | Idle top-right Support FAB → Membership card | `SUPPORT_MEMBERSHIP_CTA` `MEMBERSHIP_CARD_BLURB` | `KB-FUNC-0032` |
 | `kb-live-hud-progress` | hud | — | live | Top-left HUD · Today shared sitting | `HUD_PROGRESS_SHARED_SITTING` | `KB-FUNC-0004` |
@@ -89,6 +89,8 @@ This table answers: **which product surfaces are live in code right now**, which
 | `kb-live-practice-paper` | hud | — | live | Home → growth journey line → detail card → Practice Paper | `PRACTICE_PAPER_TITLE` `PRACTICE_PAPER_CARD_TITLE` | `KB-FUNC-0062` |
 | `kb-live-practice-imprint` | menu | `yin-coin` | live | ⋯ → Records → Yin's Collections → Practice Imprint | `YIN_COIN_TAB_IMPRINTS` `PRACTICE_IMPRINT_CARD_BLURB` | `KB-FUNC-0063` |
 | `kb-live-adaptive-next-practice` | hud | — | conditional | After end check-in → Reflection → next-step chips | `ADAPTIVE_NEXT_PROMPT` `ADAPTIVE_NEXT_NOT_NOW` | `KB-FUNC-0065` |
+| `kb-live-co-practice-gift-art` | menu | `yin-coin` | conditional | ⋯ → Records → Yin's Collections → Pieces we walked with | `CO_PRACTICE_GIFT_ART_RECEIVED_TITLE` `CO_PRACTICE_GIFT_ART_RECEIVED_EMPTY` | `KB-FUNC-0066` |
+| `kb-live-product-keyboard-shortcuts` | hud | — | live | App-wide keys (Space, Cmd/Ctrl+E) · OS notification when a timed sit ends hidden | `SESSION_END_NOTIFICATION_TITLE` `SESSION_END_NOTIFICATION_BODY` | `KB-FUNC-0068` |
 | `kb-live-inner-mirror` | hud | — | conditional | Thought Drop / Confide → Leave · Forget · Correct · Look at this week | `INNER_MIRROR_LEAVE` `INNER_MIRROR_WEEKLY_OPEN` | `KB-FUNC-0060` |
 | `kb-live-archive-seal-ca-01-old-pond` | menu | `contemplative-archive-seal:ca-01-old-pond` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-01) | `CONTEMPLATIVE_ARCHIVE_CA01_MENU_LABEL` | `KB-FUNC-0064` |
 | `kb-live-archive-seal-ca-02-cherry-blossoms` | menu | `contemplative-archive-seal:ca-02-cherry-blossoms` | entitlement-gated | ⋯ → Inspiration → Contemplative Archive (CA-02) | `CONTEMPLATIVE_ARCHIVE_CA02_MENU_LABEL` | `KB-FUNC-0064` |

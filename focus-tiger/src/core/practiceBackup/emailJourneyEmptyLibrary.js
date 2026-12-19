@@ -70,6 +70,8 @@ export function isPracticeBackupCloudWhitelistEmpty(storage) {
  * @param {boolean} [input.welcomeSequencePlaying]
  * @param {boolean} [input.focusing]
  * @param {string} [input.sessionState]
+ * @param {boolean} [input.practiceFlowOpen] a practice selection / session panel
+ *   (e.g. breath duration card) is open over the idle home
  * @param {string} [input.channel]
  */
 export function evaluateEmailJourneyEmptyLibraryChip(input = {}) {
@@ -87,6 +89,9 @@ export function evaluateEmailJourneyEmptyLibraryChip(input = {}) {
   }
   if (input.focusing === true || input.sessionState === STATES.CELEBRATE) {
     return { shouldShow: false, reason: 'session-busy' };
+  }
+  if (input.practiceFlowOpen === true) {
+    return { shouldShow: false, reason: 'practice-flow-open' };
   }
   const opt = readPracticeBackupOptIn(input.storage);
   if (opt.enabled && opt.deviceToken && opt.email) {

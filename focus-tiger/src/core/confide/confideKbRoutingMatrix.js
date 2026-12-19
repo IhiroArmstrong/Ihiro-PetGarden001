@@ -1536,6 +1536,69 @@ export const KB_ROUTING_MATRIX_FIXTURES = Object.freeze([
     dimensions: ['how', 'en'],
     lock: 'must-hit',
     expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0065' }
+  },
+  {
+    id: 'kb-0066-gift-art-short-zh',
+    text: '共修纪念画',
+    dimensions: ['what'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0066' }
+  },
+  {
+    id: 'kb-0066-gift-art-en',
+    text: 'gift artwork co-practice',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0066' }
+  },
+  {
+    id: 'kb-0066-gift-art-where-en',
+    text: 'Where can I see pieces we walked with?',
+    dimensions: ['where', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0066' }
+  },
+  {
+    id: 'kb-0067-privacy-sharing-en',
+    text: 'privacy sharing switch research counts',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0067' }
+  },
+  {
+    id: 'kb-0067-research-sharing-zh',
+    text: '分享开关 练习研究',
+    dimensions: ['what'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0067' }
+  },
+  {
+    id: 'kb-0067-practice-study-en',
+    text: 'What is Practice Study in Preferences?',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0067' }
+  },
+  {
+    id: 'kb-0068-shortcuts-short-zh',
+    text: '快捷键',
+    dimensions: ['what'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0068' }
+  },
+  {
+    id: 'kb-0068-shortcuts-en',
+    text: 'app keyboard shortcuts Space',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0068' }
+  },
+  {
+    id: 'kb-0068-notification-en',
+    text: 'system notification when a sit completes',
+    dimensions: ['when', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0068' }
   }
 ]);
 

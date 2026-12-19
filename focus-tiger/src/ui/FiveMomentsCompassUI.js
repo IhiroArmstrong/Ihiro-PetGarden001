@@ -17,6 +17,10 @@ import { SELECTABLE_OFFICIAL_SITTING_TEMPLATE_IDS } from '../core/ritualRecipe/o
 import { promptLabelKeyForId } from '../core/ritualRecipe/ritualRecipePromptLabels.js';
 import { OVERLAY_OUTSIDE_DISMISS } from '../core/overlaySlotContractRegistry.js';
 import {
+  ensureOverlayEscapeListener,
+  pushOverlayEscapeLayer
+} from '../core/overlayEscapeStack.js';
+import {
   GLASS_BLUR_CSS,
   GLASS_BORDER,
   GLASS_FILL,
@@ -256,6 +260,12 @@ export class FiveMomentsCompassUI {
       markFiveMomentsCompassSeen(this._storage);
     }
     this._open = true;
+    this._popEscapeLayer?.();
+    ensureOverlayEscapeListener();
+    this._popEscapeLayer = pushOverlayEscapeLayer({
+      id: 'five-moments-compass',
+      dismiss: () => this._dismiss(this._firstRun)
+    });
     showOverlayBackdrop(this.backdrop);
     this.root.hidden = false;
     this.root.getBoundingClientRect();
@@ -283,6 +293,8 @@ export class FiveMomentsCompassUI {
     }
     this._open = false;
     this._firstRun = false;
+    this._popEscapeLayer?.();
+    this._popEscapeLayer = null;
     hideOverlayBackdrop(this.backdrop);
     this.root.classList.remove('is-visible');
     window.setTimeout(() => {
@@ -292,6 +304,8 @@ export class FiveMomentsCompassUI {
   }
 
   destroy() {
+    this._popEscapeLayer?.();
+    this._popEscapeLayer = null;
     this._unsubLocale?.();
     document.removeEventListener('keydown', this._onKeyDown);
     document.removeEventListener('pointerdown', this._onDocPointer, true);

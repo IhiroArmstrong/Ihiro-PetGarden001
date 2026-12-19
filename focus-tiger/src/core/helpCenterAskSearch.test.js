@@ -125,6 +125,15 @@ test('platform aliases list Safari device and Apple Health articles', () => {
   assert.ok(health.articleIds.includes('HELP-APPLE-HEALTH-LOG'));
 });
 
+test('keyboard shortcuts first hit is in-app shortcuts KB, not Apple Health alias', () => {
+  const result = searchHelpCenterAskCards('keyboard shortcuts', {
+    embeddingState: 'not_ready'
+  });
+  assert.equal(result.empty, false);
+  assert.equal(result.articleIds[0], 'KB-FUNC-0068');
+  assert.ok(!result.articleIds.includes('HELP-APPLE-HEALTH-LOG'));
+});
+
 test('help-only catalog rows surface in Help Center ask keyword search (not_ready)', () => {
   const cases = [
     { q: 'How do I use Keep in front on desktop?', id: 'KB-FUNC-0045' },

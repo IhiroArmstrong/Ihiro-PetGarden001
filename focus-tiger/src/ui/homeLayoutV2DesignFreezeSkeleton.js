@@ -1100,6 +1100,48 @@ function ensureCenterStage() {
 /**
  * @returns {void}
  */
+/**
+ * Wide desktop: clicking "Add goal" without ticking the local-save consent shows
+ * the consent hint at the bottom of the Where scroll viewport, where it was cut
+ * in half by the viewport's bottom edge. Reveal it inside that scroll container.
+ */
+let goalsHintRevealBound = false;
+function bindGoalsConsentHintReveal() {
+  if (goalsHintRevealBound || typeof document === 'undefined') return;
+  if (typeof document.addEventListener !== 'function') return;
+  goalsHintRevealBound = true;
+  document.addEventListener(
+    'click',
+    (event) => {
+      const target = /** @type {Element | null} */ (event.target);
+      const btn =
+        target && typeof target.closest === 'function'
+          ? target.closest('[data-testid="growth-state-goals-add"]')
+          : null;
+      if (!btn) return;
+      if (!document.body?.classList?.contains?.('ft-home-v2-desktop')) return;
+      const reveal = () => {
+        const hint = document.querySelector(
+          '[data-testid="growth-state-goals-consent-hint"]'
+        );
+        if (!hint || hint.hidden) return;
+        const scroller =
+          typeof hint.closest === 'function'
+            ? hint.closest('.ft-home-v2-where-detail-scroll')
+            : null;
+        if (!scroller) return;
+        const hr = hint.getBoundingClientRect();
+        const sr = scroller.getBoundingClientRect();
+        const overflow = hr.bottom + 8 - sr.bottom;
+        if (overflow > 0) scroller.scrollTop += overflow;
+      };
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(reveal);
+      else setTimeout(reveal, 0);
+    },
+    true
+  );
+}
+
 function teardownDesignFreeze() {
   if (typeof document === 'undefined') return;
   document.body?.classList?.remove?.(HOME_V2_SKELETON_BODY_CLASS);
@@ -1138,6 +1180,7 @@ export function syncHomeLayoutV2DesignFreezeSkeleton(enabled) {
   }
 
   injectDesignFreezeStyles();
+  bindGoalsConsentHintReveal();
   document.body?.classList?.add?.(HOME_V2_SKELETON_BODY_CLASS);
 
   syncHomeLayoutV2TopBar(true);
@@ -1175,11 +1218,10 @@ export function syncHomeLayoutV2DesignFreezeSkeleton(enabled) {
       const stages = document.createElement('ol');
       stages.className = 'ft-home-v2-journey-stages';
       for (const key of [
-        'HOME_V2_JOURNEY_BEGIN_HERE',
-        'HOME_V2_JOURNEY_NOTICE',
-        'HOME_V2_JOURNEY_PRACTICE',
-        'HOME_V2_JOURNEY_STEADY',
-        'HOME_V2_JOURNEY_INTEGRATED'
+        'COMPANION_RHYTHM_LABEL_FIRST_STEPS',
+        'COMPANION_RHYTHM_LABEL_SETTLING_IN',
+        'COMPANION_RHYTHM_LABEL_REGULAR_PACE',
+        'COMPANION_RHYTHM_LABEL_LONG_COMPANION'
       ]) {
         const li = document.createElement('li');
         li.textContent = t(key);

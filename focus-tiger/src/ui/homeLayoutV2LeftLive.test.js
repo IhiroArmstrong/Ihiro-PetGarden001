@@ -91,35 +91,39 @@ describe('H-03 one journey readout', () => {
     assert.match(topBarSrc, /ft-home-v2-topbar-help-center/);
   });
 
-  it('names growthJourneyHomeLineModel as the only stage calculation', () => {
-    assert.match(leftSrc, /return growthJourneyHomeLineModel\(/);
+  it('names growthJourneyHomeLineModel as the only rhythm calculation', () => {
+    const stripSrc = readFileSync(join(here, 'homeLayoutV2JourneyStrip.js'), 'utf8');
+    assert.match(stripSrc, /return growthJourneyHomeLineModel\(/);
     assert.match(phase2Src, /homeLayoutV2JourneyReadout\(/);
     assert.match(phase2Src, /paintHomeLayoutV2JourneySurfaces\(/);
     assert.doesNotMatch(leftSrc, forbidden);
     assert.doesNotMatch(phase2Src, forbidden);
     assert.doesNotMatch(skeletonSrc, forbidden);
-    assert.match(leftSrc, /where\.textContent = model\.cardSentence/);
     assert.doesNotMatch(leftSrc, /textContent = model\.text/);
   });
 
-  it('keeps the where card and the bottom strip on the same stage', () => {
+  it('paints companion-rhythm marks on the strip without You are here', () => {
     const cases = [
-      [0, null, 'begin'],
-      [35, null, 'notice'],
-      [0, 'steady', 'steady'],
-      [GROWTH_JOURNEY_INTEGRATED_MINUTES, null, 'integrated']
+      [0, null, null],
+      [35, null, 'first_steps'],
+      [0, 'steady', 'regular_pace'],
+      [GROWTH_JOURNEY_INTEGRATED_MINUTES, null, 'long_companion']
     ];
-    for (const [minutes, floor, stage] of cases) {
+    for (const [minutes, floor, milestone] of cases) {
       const model = homeLayoutV2JourneyReadout(minutes, floor, echo);
-      assert.equal(model.stage, stage);
-      assert.equal(model.cardSentence.includes('STAGE'), false);
+      assert.equal(model.milestone, milestone);
+      assert.equal(String(model.text).includes('YOU_ARE_HERE'), false);
       const where = node('ft-home-v2-where-copy');
+      where.textContent = 'stay';
       const card = node('ft-home-v2-skeleton-left-where');
       card.id = 'ft-home-v2-skeleton-left-where';
       const strip = node('ft-home-v2-journey-strip');
-      const items = ['begin', 'notice', 'practice', 'steady', 'integrated'].map(
-        () => node('li')
-      );
+      const items = [
+        'first_steps',
+        'settling_in',
+        'regular_pace',
+        'long_companion'
+      ].map(() => node('li'));
       strip.querySelectorAll = () => items;
       const fill = node('ft-home-v2-journey-track__fill');
       const doc = {
@@ -134,12 +138,15 @@ describe('H-03 one journey readout', () => {
         }
       };
       paintHomeLayoutV2JourneySurfaces(model, doc, echo);
-      assert.equal(where.dataset.journeyStage, model.stage);
-      assert.equal(strip.dataset.journeyStage, model.stage);
-      assert.equal(card.dataset.journeyStage, model.stage);
-      assert.equal(where.textContent, model.cardSentence);
+      assert.equal(strip.dataset.journeyStage, model.milestone || '');
+      assert.equal(where.textContent, 'stay');
       const current = items.find((li) => li.classList.contains('is-here'));
-      assert.equal(current?.dataset.journeyStage, model.stage);
+      if (!milestone) {
+        assert.equal(current, undefined);
+      } else {
+        assert.equal(current?.dataset.journeyStage, milestone);
+        assert.equal(String(current.textContent).includes('You are here'), false);
+      }
     }
   });
 });

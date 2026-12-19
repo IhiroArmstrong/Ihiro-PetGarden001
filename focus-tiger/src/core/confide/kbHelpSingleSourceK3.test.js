@@ -98,13 +98,22 @@ describe('KB help single-source knife 3', () => {
     assert.ok(backupRegistryKnows(CO_PRACTICE_RESEARCH_CONSENT_STORAGE_KEY));
   });
 
-  it('clears the three named live gaps that this knife ships', () => {
+  it('clears Practice Study live gap for batch-3 knife 3', () => {
     const report = computeKbLiveGapReport();
     const candidates = report.batch2Candidates.map((row) => row.liveId);
     assert.equal(candidates.includes('kb-live-sound'), false);
     assert.equal(candidates.includes('kb-live-contemplative-inquiry'), false);
     assert.equal(candidates.includes('kb-live-presence-field'), false);
     assert.equal(candidates.includes('kb-live-mindflow-nebula'), false);
-    assert.ok(candidates.includes('kb-live-practice-study'));
+    assert.equal(candidates.includes('kb-live-practice-study'), false);
+    assert.equal(candidates.includes('kb-live-co-practice-gift-art'), false);
+    assert.equal(candidates.includes('kb-live-product-keyboard-shortcuts'), false);
+    assert.equal(report.registryMappingDrift.length, 0);
+  });
+
+  it('retrieves KB-FUNC-0066 through 0068', () => {
+    assert.equal(probeProductKnowledgeCatalog('共修纪念画').id, 'KB-FUNC-0066');
+    assert.equal(probeProductKnowledgeCatalog('Practice Study').id, 'KB-FUNC-0067');
+    assert.equal(probeProductKnowledgeCatalog('keyboard shortcuts').id, 'KB-FUNC-0068');
   });
 });

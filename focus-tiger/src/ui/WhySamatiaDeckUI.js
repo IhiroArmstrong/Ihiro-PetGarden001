@@ -10,6 +10,7 @@ import {
   setColdStartGoalSessionChoice
 } from '../core/coldStartGoalGate.js';
 import {
+  WHY_SAMATIA_COVER_CONTINUE_DELAY_MS,
   WHY_SAMATIA_DECK_PAGE_COUNT,
   whySamatiaLiveCtaIdForPage
 } from '../core/whySamatiaDeckActions.js';
@@ -34,6 +35,7 @@ const STYLE_ID = 'why-samatia-deck-styles-v1';
 const FADE_MS = OVERLAY_BACKDROP_FADE_MS;
 const SWIPE_THRESHOLD_PX = 48;
 const WHEEL_DELTA_THRESHOLD = 28;
+const COVER_TITLE_ID = 'why-samatia-deck-cover-title';
 
 const DECK_CARD_ID = 'why-samatia-deck-card';
 const DECK_BACKDROP_ID = 'why-samatia-deck-backdrop';
@@ -182,6 +184,14 @@ export class WhySamatiaDeckUI {
     /** @type {boolean} Manual reopen (e.g. ? purpose card) — must not rewrite cold-start seen. */
     this._manual = false;
     this._page = 0;
+    /** @type {boolean} First auto-open shows the brand cover page before P1. */
+    this._withCover = false;
+    /** @type {boolean} Cover page currently shown. */
+    this._onCover = false;
+    /** @type {boolean} Continue on the cover is clickable (after the fade delay). */
+    this._coverContinueReady = false;
+    /** @type {ReturnType<typeof setTimeout> | null} */
+    this._coverTimer = null;
     this._pointerStartX = null;
     /** @type {boolean} Temporarily hidden because a higher-priority panel is open (not dismissed). */
     this._yielded = false;
@@ -213,6 +223,24 @@ export class WhySamatiaDeckUI {
     this.skipBtn.className = 'why-samatia-deck__skip';
     this.skipBtn.dataset.testid = 'why-samatia-deck-skip';
     this.skipBtn.addEventListener('click', () => this._handleSkip());
+
+    this.coverPanel = document.createElement('section');
+    this.coverPanel.className = 'why-samatia-deck__cover';
+    this.coverPanel.dataset.testid = 'why-samatia-deck-cover';
+    this.coverPanel.hidden = true;
+
+    this.coverTitle = document.createElement('h2');
+    this.coverTitle.className = 'why-samatia-deck__cover-title';
+    this.coverTitle.id = COVER_TITLE_ID;
+    this.coverTitle.dataset.testid = 'why-samatia-deck-cover-title';
+
+    this.coverContinueBtn = document.createElement('button');
+    this.coverContinueBtn.type = 'button';
+    this.coverContinueBtn.className = 'why-samatia-deck__cover-continue';
+    this.coverContinueBtn.dataset.testid = 'why-samatia-deck-cover-continue';
+    this.coverContinueBtn.addEventListener('click', () => this._handleCoverContinue());
+
+    this.coverPanel.append(this.coverTitle, this.coverContinueBtn);
 
     this.viewport = document.createElement('div');
     this.viewport.className = 'why-samatia-deck__viewport';
@@ -247,7 +275,7 @@ export class WhySamatiaDeckUI {
       this.dotsEl.appendChild(dot);
     }
 
-    this.root.append(this.skipBtn, this.viewport, this.dotsEl);
+    this.root.append(this.skipBtn, this.coverPanel, this.viewport, this.dotsEl);
     mountRoot.appendChild(this.root);
 
     this._onKeyDown = (event) => {
@@ -259,10 +287,15 @@ export class WhySamatiaDeckUI {
       }
       if (event.key === 'ArrowRight') {
         event.preventDefault();
+        if (this._onCover) {
+          this._handleCoverContinue();
+          return;
+        }
         this._setPage(Math.min(WHY_SAMATIA_DECK_PAGE_COUNT - 1, this._page + 1));
       }
       if (event.key === 'ArrowLeft') {
         event.preventDefault();
+        if (this._onCover) return;
         this._setPage(Math.max(0, this._page - 1));
       }
     };
@@ -276,6 +309,10 @@ export class WhySamatiaDeckUI {
           : event.deltaY;
       if (Math.abs(delta) < WHEEL_DELTA_THRESHOLD) return;
       event.preventDefault();
+      if (this._onCover) {
+        if (delta > 0) this._handleCoverContinue();
+        return;
+      }
       if (delta > 0) {
         this._setPage(Math.min(WHY_SAMATIA_DECK_PAGE_COUNT - 1, this._page + 1));
       } else {
@@ -294,6 +331,10 @@ export class WhySamatiaDeckUI {
       const dx = event.clientX - this._pointerStartX;
       this._pointerStartX = null;
       if (Math.abs(dx) < SWIPE_THRESHOLD_PX) return;
+      if (this._onCover) {
+        if (dx < 0) this._handleCoverContinue();
+        return;
+      }
       if (dx < 0) {
         this._setPage(Math.min(WHY_SAMATIA_DECK_PAGE_COUNT - 1, this._page + 1));
       } else {
@@ -331,6 +372,10 @@ export class WhySamatiaDeckUI {
     }
     this._open = true;
     this._page = 0;
+    // Cover only on the first automatic cold-start open; ? → Why Samatia replay starts at P1.
+    this._withCover = !this._manual;
+    this._onCover = this._withCover;
+    this._coverContinueReady = false;
     this._syncPageVisibility();
     this._startYieldWatch();
     // Planned / manual open while a competing panel is already up: stay yielded.
@@ -350,6 +395,9 @@ export class WhySamatiaDeckUI {
       this.root.classList.add('is-visible');
       this.skipBtn.focus({ preventScroll: true });
     }
+    // Start the Continue delay only once the cover is actually on screen.
+    if (this._onCover && !this._yielded) this._startCoverContinueDelay();
+    else if (this._onCover) this._syncCoverContinueState();
     this.handlers.onOpen?.();
   }
 
@@ -426,6 +474,12 @@ export class WhySamatiaDeckUI {
   /** Hide card + backdrop without closing or marking the deck seen/skipped. */
   _yieldForCompetingPanel() {
     this._yielded = true;
+    // Cover not visible while yielded: hold Continue back until it is shown again.
+    if (this._onCover) {
+      this._clearCoverTimer();
+      this._coverContinueReady = false;
+      this._syncCoverContinueState();
+    }
     // Write only on change so the observer does not keep re-triggering itself.
     if (this.root.classList.contains('is-visible')) {
       this.root.classList.remove('is-visible');
@@ -447,6 +501,9 @@ export class WhySamatiaDeckUI {
   _restoreFromYield() {
     if (!this._open || this._destroyed) return;
     this._yielded = false;
+    if (this._onCover && !this._coverContinueReady) {
+      this._startCoverContinueDelay();
+    }
     this._setYieldHiddenStyle(false);
     if (this.root.getAttribute('aria-hidden') === 'true') {
       this.root.removeAttribute('aria-hidden');
@@ -461,7 +518,10 @@ export class WhySamatiaDeckUI {
 
   close() {
     if (!this._open) return;
+    this._clearCoverTimer();
     this._open = false;
+    this._onCover = false;
+    this._withCover = false;
     this._manual = false;
     this._stopYieldWatch();
     if (this._yielded) {
@@ -471,6 +531,9 @@ export class WhySamatiaDeckUI {
     }
     hideOverlayBackdrop(this.backdrop);
     this.root.classList.remove('is-visible');
+    queueMicrotask(() => {
+      globalThis.__inAppReminder?.sync?.();
+    });
     window.setTimeout(() => {
       if (!this._open) this.root.hidden = true;
     }, FADE_MS + 40);
@@ -478,6 +541,7 @@ export class WhySamatiaDeckUI {
   }
 
   destroy() {
+    this._clearCoverTimer();
     this._destroyed = true;
     this._open = false;
     this._yielded = false;
@@ -503,6 +567,7 @@ export class WhySamatiaDeckUI {
   }
 
   _setPage(index) {
+    if (this._onCover) return;
     const next = Math.max(0, Math.min(WHY_SAMATIA_DECK_PAGE_COUNT - 1, index));
     if (next === this._page) return;
     this._page = next;
@@ -511,17 +576,63 @@ export class WhySamatiaDeckUI {
   }
 
   _syncPageVisibility() {
+    const onCover = this._onCover;
+    this.coverPanel.hidden = !onCover;
+    this.viewport.hidden = onCover;
+    this.dotsEl.hidden = onCover;
+    this.root.classList.toggle('is-cover', onCover);
     for (let i = 0; i < this._pagePanels.length; i += 1) {
-      const on = i === this._page;
+      const on = !onCover && i === this._page;
       this._pagePanels[i].hidden = !on;
       this._dotButtons[i].classList.toggle('is-active', on);
       this._dotButtons[i].setAttribute('aria-selected', on ? 'true' : 'false');
     }
     this.root.setAttribute(
       'aria-labelledby',
-      `why-samatia-deck-page-title-${this._page}`
+      onCover ? COVER_TITLE_ID : `why-samatia-deck-page-title-${this._page}`
     );
   }
+
+  _clearCoverTimer() {
+    if (this._coverTimer != null) {
+      clearTimeout(this._coverTimer);
+      this._coverTimer = null;
+    }
+  }
+
+  _startCoverContinueDelay() {
+    this._clearCoverTimer();
+    this._coverContinueReady = false;
+    this._syncCoverContinueState();
+    this._coverTimer = setTimeout(() => {
+      this._coverTimer = null;
+      if (!this._open || !this._onCover) return;
+      this._coverContinueReady = true;
+      this._syncCoverContinueState();
+    }, WHY_SAMATIA_COVER_CONTINUE_DELAY_MS);
+  }
+
+  _syncCoverContinueState() {
+    const ready = this._coverContinueReady;
+    this.coverContinueBtn.disabled = !ready;
+    this.coverContinueBtn.setAttribute('aria-disabled', ready ? 'false' : 'true');
+    this.coverContinueBtn.classList.toggle('is-ready', ready);
+  }
+
+  _handleCoverContinue() {
+    if (!this._open || !this._onCover || !this._coverContinueReady) return;
+    this._clearCoverTimer();
+    this._onCover = false;
+    this._page = 0;
+    this._syncPageVisibility();
+    this._refreshLiveCtaState();
+  }
+
+  /** @returns {boolean} */
+  isOnCover() {
+    return this._open && this._onCover;
+  }
+
 
   _buildPageDom() {
     for (let i = 0; i < PAGE_COPY_KEYS.length; i += 1) {
@@ -608,6 +719,8 @@ export class WhySamatiaDeckUI {
 
   _refreshTexts() {
     this.skipBtn.textContent = t('WHY_SAMATIA_DECK_SKIP');
+    this.coverTitle.textContent = t('BRAND_HUMAN_WITHIN_TAGLINE');
+    this.coverContinueBtn.textContent = t('WHY_SAMATIA_DECK_COVER_CONTINUE');
     this.dotsEl.setAttribute('aria-label', t('WHY_SAMATIA_DECK_DOTS_ARIA'));
     this.root.setAttribute('aria-label', t('WHY_SAMATIA_DECK_PAGE_ARIA'));
 
@@ -704,6 +817,59 @@ export class WhySamatiaDeckUI {
         outline: 2px solid rgba(44, 31, 20, 0.25);
         outline-offset: 2px;
       }
+      .why-samatia-deck__cover {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 22px;
+        min-height: 220px;
+        padding: 18px 12px 26px;
+        text-align: center;
+      }
+      .why-samatia-deck__cover[hidden] {
+        display: none;
+      }
+      .why-samatia-deck__cover-title {
+        margin: 0;
+        max-width: 20em;
+        font-size: 1.5rem;
+        font-weight: 500;
+        line-height: 1.3;
+        letter-spacing: 0.005em;
+        text-wrap: balance;
+        animation: why-samatia-cover-fade 1500ms ease both;
+      }
+      @keyframes why-samatia-cover-fade {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .why-samatia-deck__cover-title { animation: none; }
+      }
+      .why-samatia-deck__cover-continue {
+        padding: 6px 14px;
+        border: none;
+        border-radius: 8px;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        font-size: 0.92rem;
+        cursor: pointer;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 320ms ease;
+      }
+      .why-samatia-deck__cover-continue.is-ready {
+        opacity: 0.82;
+        pointer-events: auto;
+      }
+      .why-samatia-deck__cover-continue.is-ready:hover,
+      .why-samatia-deck__cover-continue.is-ready:focus-visible {
+        opacity: 1;
+        outline: 2px solid rgba(44, 31, 20, 0.25);
+        outline-offset: 2px;
+      }
       .why-samatia-deck__viewport {
         flex: 1;
         min-height: 0;
@@ -772,6 +938,10 @@ export class WhySamatiaDeckUI {
         justify-content: center;
         gap: 8px;
         padding-top: 4px;
+      }
+      .why-samatia-deck__dots[hidden],
+      .why-samatia-deck__viewport[hidden] {
+        display: none;
       }
       .why-samatia-deck__dot {
         width: 8px;

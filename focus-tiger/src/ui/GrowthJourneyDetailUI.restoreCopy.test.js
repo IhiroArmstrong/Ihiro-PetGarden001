@@ -15,7 +15,7 @@ describe('Where you are restore copy wiring', () => {
   );
 
   it('shows sitting-minutes track hint and 7-day empty copy', () => {
-    assert.match(src, /GROWTH_JOURNEY_TRACK_HINT/);
+    assert.match(src, /COMPANION_RHYTHM_HEADING/);
     assert.match(src, /sitBreathEmptyLocaleKey/);
     assert.match(src, /growth-journey-detail-track-hint/);
   });

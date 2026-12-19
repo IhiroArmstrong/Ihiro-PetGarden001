@@ -145,7 +145,10 @@ export const KB_CANONICAL_LIVE_APPROVED_MAP = Object.freeze({
   'kb-live-archive-seal-ca-10-sound-after-bell': Object.freeze(['KB-FUNC-0064']),
   'kb-live-archive-seal-ca-11-falling-leaf': Object.freeze(['KB-FUNC-0064']),
   'kb-live-archive-seal-ca-12-cypress-old-lane': Object.freeze(['KB-FUNC-0064']),
-  'kb-live-adaptive-next-practice': Object.freeze(['KB-FUNC-0065'])
+  'kb-live-adaptive-next-practice': Object.freeze(['KB-FUNC-0065']),
+  'kb-live-practice-study': Object.freeze(['KB-FUNC-0067']),
+  'kb-live-co-practice-gift-art': Object.freeze(['KB-FUNC-0066']),
+  'kb-live-product-keyboard-shortcuts': Object.freeze(['KB-FUNC-0068'])
 });
 
 /** Approved catalog rows with no dedicated live surface (behavior / platform / concept facts). */

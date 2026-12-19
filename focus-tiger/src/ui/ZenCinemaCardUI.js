@@ -277,8 +277,11 @@ export class ZenCinemaCardUI {
         margin: 0 0 10px;
         /* TD-03 Cluster H (P2): 42vh/280px cut the 2nd-row 3-line titles
            mid-line on first open. Size the scrollport to exactly two full
-           rows (incl. 3px ring padding); later rows stay reachable by scroll. */
-        max-height: min(56vh, 296px);
+           rows (incl. 3px ring padding); later rows stay reachable by scroll.
+           1280x800 follow-up: 296px still clipped the 2nd-row right tile
+           (measured tile bottom 311px + 3px ring padding = 314px; 3rd row
+           starts at 319px), so the cap is 316px. */
+        max-height: min(56vh, 316px);
         overflow: auto;
         padding: 3px;
         scroll-padding: 3px;

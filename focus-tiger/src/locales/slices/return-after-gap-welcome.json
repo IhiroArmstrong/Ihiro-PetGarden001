@@ -1,11 +1,20 @@
 {
   "en": {
-    "RETURN_AFTER_GAP_WELCOME": "Welcome back. Nothing here kept score while you were away."
+    "RETURN_AFTER_GAP_WELCOME": "Welcome back. Nothing here kept score while you were away.",
+    "HOME_YIN_GREETING_FIRST_VISIT": "Welcome. Whenever you feel like sitting, Yin is here.",
+    "HOME_YIN_GREETING_RETURNING_TODAY_UNPRACTICED": "Good to see you again. Today can begin whenever you like.",
+    "HOME_YIN_GREETING_PRACTICED_TODAY": "You already sat today. Yin is still right here with you."
   },
   "zh": {
-    "RETURN_AFTER_GAP_WELCOME": "回来就好。你不在的日子里，这里没有替你记过分。"
+    "RETURN_AFTER_GAP_WELCOME": "回来就好。你不在的日子里，这里没有替你记过分。",
+    "HOME_YIN_GREETING_FIRST_VISIT": "欢迎。想坐的时候，阿寅都在这儿。",
+    "HOME_YIN_GREETING_RETURNING_TODAY_UNPRACTICED": "又见到你了。今天想开始的时候再开始就好。",
+    "HOME_YIN_GREETING_PRACTICED_TODAY": "今天已经坐过了。阿寅还在这儿陪着你。"
   },
   "ja": {
-    "RETURN_AFTER_GAP_WELCOME": "おかえり。いなかったあいだも、ここでは点数をつけていません。"
+    "RETURN_AFTER_GAP_WELCOME": "おかえり。いなかったあいだも、ここでは点数をつけていません。",
+    "HOME_YIN_GREETING_FIRST_VISIT": "ようこそ。坐りたくなったら、寅はここにいます。",
+    "HOME_YIN_GREETING_RETURNING_TODAY_UNPRACTICED": "また会えてうれしいです。今日は、好きなときに始めればいい。",
+    "HOME_YIN_GREETING_PRACTICED_TODAY": "今日はもう坐りましたね。寅はこれからもそばにいます。"
   }
 }

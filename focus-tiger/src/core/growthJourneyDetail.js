@@ -5,25 +5,20 @@
 
 /**
  * Read-only Growth Journey detail.
- * The dot matches the home line. Facts are lifetime minutes plus a rhythm
- * of stored practice dates. No day-count, no percentage, no score.
+ * Upper block: Your Focus (user-chosen). Lower track: companion-rhythm marks.
+ * Facts are lifetime minutes plus a rhythm of stored practice dates.
  */
 
-import { growthJourneyHomeLineModel } from './growthJourneyHomeLine.js';
+import {
+  companionRhythmStripLabels,
+  growthJourneyHomeLineModel
+} from './growthJourneyHomeLine.js';
 import {
   GROWTH_JOURNEY_STAGES,
-  displayGrowthJourneyStage,
-  stageForEligibleMinutes
+  normalizeFocusStage
 } from './growthJourneyStage.js';
 
 const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
-
-const NEXT_STEP_KEYS = Object.freeze({
-  begin: 'GROWTH_JOURNEY_NEXT_BEGIN',
-  notice: 'GROWTH_JOURNEY_NEXT_NOTICE',
-  practice: 'GROWTH_JOURNEY_NEXT_PRACTICE',
-  steady: 'GROWTH_JOURNEY_NEXT_STEADY'
-});
 
 /**
  * @param {string} dateKey
@@ -111,15 +106,11 @@ export function growthJourneyLifetimeText(minutes, translate) {
   const hours = Math.floor(total / 60);
   const mins = total % 60;
   if (hours <= 0) {
-    // English plural: exactly 1 -> "1 minute altogether" (key from locale slice).
     const key =
       mins === 1
         ? 'GROWTH_JOURNEY_LIFETIME_MINUTES_ONE'
         : 'GROWTH_JOURNEY_LIFETIME_MINUTES';
-    return translate(key).replaceAll(
-      '{minutes}',
-      String(mins)
-    );
+    return translate(key).replaceAll('{minutes}', String(mins));
   }
   return translate('GROWTH_JOURNEY_LIFETIME_HOURS')
     .replaceAll('{hours}', String(hours))
@@ -131,6 +122,7 @@ export function growthJourneyLifetimeText(minutes, translate) {
  * @param {unknown} input.eligibleMinutes
  * @param {unknown} input.lifetimeMinutes
  * @param {unknown} [input.floor]
+ * @param {unknown} [input.focusStage]
  * @param {Iterable<unknown>} [input.practiceDates]
  * @param {(key: string) => string} input.translate
  */
@@ -138,24 +130,25 @@ export function growthJourneyDetailModel({
   eligibleMinutes,
   lifetimeMinutes,
   floor = null,
+  focusStage = null,
   practiceDates = [],
   translate
 }) {
-  const stage = displayGrowthJourneyStage(
-    stageForEligibleMinutes(eligibleMinutes),
-    floor
-  );
   const line = growthJourneyHomeLineModel(eligibleMinutes, floor, translate);
-  const nextKey = NEXT_STEP_KEYS[stage];
+  const focus = normalizeFocusStage(focusStage);
   return {
-    stage,
+    focusStage: focus,
+    milestone: line.milestone,
     position: line.position,
     here: translate('GROWTH_JOURNEY_DETAIL_HERE'),
     notALevel: translate('GROWTH_JOURNEY_NOT_A_LEVEL'),
-    nextStep: nextKey ? translate(nextKey) : '',
-    stages: GROWTH_JOURNEY_STAGES.map((id) => ({
+    nextStep: '',
+    stages: companionRhythmStripLabels(translate),
+    focusStages: GROWTH_JOURNEY_STAGES.map((id) => ({
       id,
-      label: translate(`GROWTH_JOURNEY_STAGE_${id.toUpperCase()}`)
+      label: translate(`GROWTH_JOURNEY_FOCUS_TITLE_${id.toUpperCase()}`),
+      subtitle: translate(`GROWTH_JOURNEY_FOCUS_SUB_${id.toUpperCase()}`),
+      blurb: translate(`GROWTH_JOURNEY_FOCUS_BLURB_${id.toUpperCase()}`)
     })),
     lifetimeText: growthJourneyLifetimeText(lifetimeMinutes, translate),
     rhythm: growthJourneyRhythmMarks(practiceDates)

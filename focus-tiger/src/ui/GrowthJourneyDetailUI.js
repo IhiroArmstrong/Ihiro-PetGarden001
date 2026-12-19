@@ -10,6 +10,8 @@
 
 import { t, onLocaleChange } from '../locales/i18n.js';
 import { growthJourneyDetailModel } from '../core/growthJourneyDetail.js';
+import { readGrowthJourneyFocusStage } from '../core/growthJourneyStage.js';
+import { mountHomeLayoutV2YourFocus } from './homeLayoutV2YourFocusPicker.js';
 import { readJourneyLog } from '../core/journeyLogGate.js';
 import {
   getPracticePaperSentence,
@@ -149,6 +151,10 @@ export class GrowthJourneyDetailUI {
     this.titleEl.id = 'growth-journey-detail-title';
     this.titleEl.className = 'growth-journey-detail__title';
 
+    this.yourFocusHost = document.createElement('div');
+    this.yourFocusHost.className = 'growth-journey-detail__your-focus';
+    this.yourFocusHost.dataset.testid = 'growth-journey-detail-your-focus';
+
     this.track = document.createElement('div');
     this.track.className = 'growth-journey-detail__track';
     this.track.dataset.testid = 'growth-journey-detail-track';
@@ -220,6 +226,7 @@ export class GrowthJourneyDetailUI {
     this.track.appendChild(this.line);
     this.root.append(
       this.titleEl,
+      this.yourFocusHost,
       this.track,
       this.notLevelEl,
       this.hereEl,
@@ -435,6 +442,7 @@ export class GrowthJourneyDetailUI {
       eligibleMinutes: this.handlers.getEligibleMinutes?.() ?? 0,
       lifetimeMinutes: this.handlers.getLifetimeMinutes?.() ?? 0,
       floor: this.handlers.getStageFloor?.() ?? null,
+      focusStage: readGrowthJourneyFocusStage(this._storage()),
       practiceDates,
       translate: t
     });
@@ -442,9 +450,19 @@ export class GrowthJourneyDetailUI {
     this.closeBtn.textContent = t('GROWTH_JOURNEY_CLOSE');
     this.notLevelEl.textContent = model.notALevel;
     this.hereEl.textContent = model.here;
-    this.trackHintEl.textContent = t('GROWTH_JOURNEY_TRACK_HINT');
-    this.nextEl.textContent = model.nextStep;
-    this.nextEl.hidden = model.nextStep === '';
+    this.trackHintEl.textContent = t('COMPANION_RHYTHM_HEADING');
+    this.nextEl.textContent = '';
+    this.nextEl.hidden = true;
+    if (!this._v2WhereScrollHost) {
+      this.yourFocusHost.hidden = false;
+      mountHomeLayoutV2YourFocus(this.yourFocusHost, {
+        getStorage: () => this._storage(),
+        translate: t,
+        onChange: () => this._refresh()
+      });
+    } else {
+      this.yourFocusHost.hidden = true;
+    }
     // K-27: when embedded in v2 Where, hide inner next if it duplicates the top copy.
     if (this._v2WhereScrollHost && !this.nextEl.hidden) {
       const topCopy = document.querySelector?.('.ft-home-v2-where-copy');
