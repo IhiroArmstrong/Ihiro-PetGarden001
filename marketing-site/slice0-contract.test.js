@@ -148,6 +148,47 @@ describe('marketing-site Slice 1 contract', () => {
   });
 });
 
+describe('marketing-site brand manifesto (What Makes Us Human Is Still Within Us)', () => {
+  const manifesto = '<p class="hero-manifesto">What Makes Us Human Is Still Within Us.</p>';
+  const sub = '<p class="hero-manifesto-sub">A quiet tiger. A few minutes. Back to yourself.</p>';
+  const tagline = '<p class="tagline">Walking the Yin Way?</p>';
+
+  for (const [label, page] of [['EN', html], ['JA', jaHtml]]) {
+    it(`orders h1 → manifesto → grounding subline → Walking the Yin Way? (${label})`, () => {
+      const heroEnd = page.indexOf('</header>');
+      const h1 = page.indexOf('<h1>Samatia™</h1>');
+      const pronounce = page.indexOf('class="pronounce"');
+      const m = page.indexOf(manifesto);
+      const subAt = page.indexOf(sub);
+      const t = page.indexOf(tagline);
+      const companion = page.indexOf('class="companion"');
+      assert.ok(h1 > 0 && pronounce > h1 && m > pronounce, `${label}: manifesto follows h1 and pronunciation`);
+      assert.ok(subAt > m && t > subAt && companion > t, `${label}: subline sits between manifesto and tagline`);
+      assert.ok(companion < heroEnd, `${label}: hero order stays inside the header`);
+      assert.equal(page.split(manifesto).length - 1, 1, `${label}: manifesto appears once`);
+      assert.equal(page.split(sub).length - 1, 1, `${label}: grounding subline appears once`);
+    });
+  }
+
+  it('keeps the manifesto larger than the subline and the identity tagline', () => {
+    assert.match(css, /\.hero-manifesto\s*\{[^}]*font-size:\s*clamp\(1\.45rem,\s*4\.6vw,\s*2rem\)/);
+    assert.match(css, /\.hero-manifesto-sub\s*\{[^}]*font-size:\s*1\.05rem/);
+    assert.match(css, /\.tagline\s*\{[^}]*font-size:\s*0\.95rem/);
+    assert.match(css, /\.tagline\s*\{[^}]*font-style:\s*italic/);
+  });
+
+  it('keeps sections after the hero in their locked order (EN + JA)', () => {
+    for (const page of [html, jaHtml]) {
+      const heroEnd = page.indexOf('</header>');
+      const whyStart = page.indexOf('id="why-samatia"');
+      const journeyStart = page.indexOf('id="growth-journey"');
+      assert.ok(heroEnd > 0 && whyStart > heroEnd && journeyStart > whyStart);
+    }
+    const companionStart = html.indexOf('id="companion"');
+    assert.ok(companionStart > html.indexOf('id="why-samatia"'));
+  });
+});
+
 describe('marketing-site Why Samatia pillars', () => {
   it('places seven-pillar section after hero and before Inside the practice (EN)', () => {
     const heroEnd = html.indexOf('</header>');

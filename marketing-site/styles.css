@@ -124,9 +124,29 @@ h1 {
   letter-spacing: 0.02em;
 }
 
+.hero-manifesto {
+  margin: clamp(0.9rem, 2.5vw, 1.2rem) 0 0;
+  max-width: 36rem;
+  font-size: clamp(1.45rem, 4.6vw, 2rem);
+  font-weight: 500;
+  font-style: normal;
+  line-height: 1.25;
+  letter-spacing: 0.005em;
+  text-wrap: balance;
+}
+
+.hero-manifesto-sub {
+  margin: 0.6rem 0 0;
+  max-width: 32rem;
+  font-size: 1.05rem;
+  font-style: normal;
+  line-height: 1.5;
+  color: var(--color-ink-muted);
+}
+
 .tagline {
-  margin: 0.55rem 0 0;
-  font-size: clamp(1.05rem, 3.5vw, 1.2rem);
+  margin: 0.9rem 0 0;
+  font-size: 0.95rem;
   font-style: italic;
   color: var(--color-accent);
   letter-spacing: 0.01em;
