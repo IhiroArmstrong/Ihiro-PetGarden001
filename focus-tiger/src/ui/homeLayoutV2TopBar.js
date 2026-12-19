@@ -579,6 +579,27 @@ function ensureTopBarStyles() {
         display: none;
       }
       /*
+       * Narrow collapsed: Japanese 「サインイン」 (~86px) is wider than English
+       * "Sign in" (~65px) / Chinese 「登录」. With gap:6 the absolute-right tools
+       * cluster shifts left and covers "Samatia" (gap went negative at 375).
+       * Tighten tools gaps + Sign-in padding only under 560px; keep a clear
+       * positive brand↔toggle gap without changing wide layout.
+       */
+      body.ft-home-layout-v2 #${HOME_V2_TOPBAR_ID} .ft-home-v2-topbar__tools,
+      body.ft-home-layout-v2 #${HOME_V2_TOPBAR_ID} .ft-home-v2-topbar__group {
+        gap: 4px;
+      }
+      body.ft-home-layout-v2 #${HOME_V2_TOPBAR_ID} [data-testid="ft-home-v2-topbar-sign-in"]:not(.is-account) {
+        padding-left: 8px;
+        padding-right: 8px;
+      }
+      body.ft-home-layout-v2 #${HOME_V2_TOPBAR_ID} .ft-home-v2-topbar__brand {
+        gap: 8px;
+      }
+      body.ft-home-layout-v2 #${HOME_V2_TOPBAR_ID} .ft-home-v2-topbar__wordmark {
+        letter-spacing: 0;
+      }
+      /*
        * Narrow expanded: with that slot gone, toggle + persist chips fit on
        * row 1 again; keep them there instead of wrapping onto the expand row
        * (which covered Language / Support Yin and the Settings gear).
@@ -594,9 +615,82 @@ function ensureTopBarStyles() {
         padding-left: 8px;
         padding-right: 8px;
       }
-      /* Support panel starts at ~40px; keep its title below the two-row expanded bar. */
+      /* Support panel clears the two-row expanded bar (no top-corner slice or scroll-behind). */
       body.ft-home-layout-v2.ft-home-v2-topbar-expanded #yin-support-modal {
-        padding-top: calc(var(--ft-v2-topbar-height) + 40px) !important;
+        top: calc(var(--ft-v2-topbar-height) + 52px) !important;
+        max-height: calc(100dvh - var(--ft-v2-topbar-height) - 64px) !important;
+      }
+      body.ft-home-layout-v2.ft-home-v2-topbar-expanded #yin-support-modal.is-visible {
+        transform: translate(-50%, 0) scale(1) !important;
+      }
+    }
+    /*
+     * TD-03 SC-10 L779: on the phone band the wide ⋯ button is hidden by CSS
+     * (not the [hidden] attribute), so its slot still reserved ~32px + gap and
+     * pushed the collapsed ‹ toggle left over the end of "Samatia". The ⋯
+     * menu is never shown on phones, so drop the slot outright.
+     */
+    body.ft-home-layout-v2.ft-home-v2-phone #ft-home-v2-topbar-menu-slot {
+      display: none;
+    }
+    /*
+     * TD-03 SC-02: 561-900px (768 tablet) expanded top bar — the expand group
+     * grows left over the brand and truncates "Samatia" to "Samat". Same
+     * two-row layout as phones: brand + toggle + persist chips on row 1, the
+     * expanded chips on row 2.
+     */
+    @media (min-width: 561px) and (max-width: 900px) {
+      body.ft-home-layout-v2.ft-home-v2-topbar-expanded #${HOME_V2_TOPBAR_ID} {
+        height: auto;
+        max-height: none;
+        min-height: calc(var(--ft-v2-topbar-height) + 40px);
+        align-items: flex-start;
+        flex-wrap: nowrap;
+        padding-bottom: 8px;
+      }
+      body.ft-home-layout-v2.ft-home-v2-topbar-expanded #${HOME_V2_TOPBAR_ID} .ft-home-v2-topbar__brand {
+        height: var(--ft-v2-topbar-height);
+        flex: 0 0 auto;
+      }
+      body.ft-home-layout-v2.ft-home-v2-topbar-expanded #${HOME_V2_TOPBAR_ID} .ft-home-v2-topbar__wordmark {
+        overflow: visible;
+        text-overflow: clip;
+        white-space: nowrap;
+      }
+      body.ft-home-layout-v2.ft-home-v2-topbar-expanded #${HOME_V2_TOPBAR_ID} .ft-home-v2-topbar__tools {
+        position: static;
+        display: flex;
+        flex: 1 1 0;
+        min-width: 0;
+        height: auto;
+        margin-left: auto;
+        flex-wrap: nowrap;
+        justify-content: flex-end;
+        align-items: center;
+      }
+      body.ft-home-layout-v2.ft-home-v2-topbar-expanded #${HOME_V2_TOPBAR_ID} .ft-home-v2-topbar__group--expand {
+        position: absolute;
+        left: max(12px, env(safe-area-inset-left, 0px));
+        right: max(12px, env(safe-area-inset-right, 0px));
+        top: var(--ft-v2-topbar-height);
+        width: auto;
+        order: 10;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        row-gap: 6px;
+        margin-top: 0;
+      }
+      body.ft-home-layout-v2.ft-home-v2-topbar-expanded #${HOME_V2_TOPBAR_ID} .ft-home-v2-topbar__toggle,
+      body.ft-home-layout-v2.ft-home-v2-topbar-expanded #${HOME_V2_TOPBAR_ID} .ft-home-v2-topbar__group--persist {
+        margin-top: 8px;
+        margin-bottom: 8px;
+      }
+      body.ft-home-layout-v2.ft-home-v2-topbar-expanded #yin-support-modal {
+        top: calc(var(--ft-v2-topbar-height) + 52px) !important;
+        max-height: calc(100dvh - var(--ft-v2-topbar-height) - 64px) !important;
+      }
+      body.ft-home-layout-v2.ft-home-v2-topbar-expanded #yin-support-modal.is-visible {
+        transform: translate(-50%, 0) scale(1) !important;
       }
     }
   `;
@@ -758,6 +852,44 @@ function setExpanded(next) {
 /**
  * @returns {boolean}
  */
+/**
+ * A [role=dialog] only owns Esc while it is actually shown. Closed dialogs stay
+ * mounted: some are hidden via the [hidden] attribute on an ancestor (e.g. the
+ * Language panel's role=dialog node lives inside hidden #language-preference),
+ * others via a class that sets display:none. Treating those as open made Esc
+ * never collapse the expanded top bar (TD-03 SC-02 L346).
+ * @param {Element} dialog
+ * @returns {boolean}
+ */
+function isDialogShown(dialog) {
+  if (!dialog) return false;
+  if (dialog.hidden) return false;
+  if (dialog.getAttribute?.('aria-hidden') === 'true') return false;
+  if (typeof dialog.closest === 'function') {
+    if (dialog.closest('[hidden]')) return false;
+    if (dialog.closest('[aria-hidden="true"]')) return false;
+  } else {
+    for (let node = dialog.parentElement; node; node = node.parentElement) {
+      if (node.hidden) return false;
+      if (node.getAttribute?.('aria-hidden') === 'true') return false;
+    }
+  }
+  const view =
+    dialog.ownerDocument?.defaultView ??
+    (typeof window !== 'undefined' ? window : null);
+  if (typeof view?.getComputedStyle === 'function') {
+    try {
+      const style = view.getComputedStyle(dialog);
+      if (style && (style.display === 'none' || style.visibility === 'hidden')) {
+        return false;
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+  return true;
+}
+
 function overlayOwnsEscape() {
   const menu = document.getElementById('ft-wide-more-menu');
   if (menu && menu.hidden === false) return true;
@@ -771,8 +903,7 @@ function overlayOwnsEscape() {
   if (soundPanel && soundPanel.hidden === false) return true;
   const dialogs = document.querySelectorAll?.('[role="dialog"]') ?? [];
   for (const dialog of dialogs) {
-    if (dialog.hidden) continue;
-    if (dialog.getAttribute?.('aria-hidden') === 'true') continue;
+    if (!isDialogShown(dialog)) continue;
     return true;
   }
   return false;

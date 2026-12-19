@@ -17,6 +17,19 @@ export const ENTITLEMENT_CACHE_STORAGE_KEY = 'focus-tiger.entitlement-cache.v1';
 export const ENTITLEMENT_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
 
 /**
+ * Safely read globalThis.localStorage (throws SecurityError in restricted browser contexts).
+ * @returns {Storage | null}
+ */
+export function safeDefaultStorage() {
+  if (typeof globalThis === 'undefined') return null;
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * @typedef {'payment' | 'preview' | 'mock' | null} EntitlementVia
  *
  * @typedef {{
@@ -54,7 +67,7 @@ function normalizeVia(via) {
  * @returns {EntitlementCache}
  */
 export function normalizeEntitlementCache(raw) {
-  if (!raw || typeof raw !== 'object') {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return {
       lifetime: {
         active: false,
@@ -73,16 +86,16 @@ export function normalizeEntitlementCache(raw) {
   }
   const o = /** @type {Record<string, unknown>} */ (raw);
   const life =
-    o.lifetime && typeof o.lifetime === 'object'
+    o.lifetime && typeof o.lifetime === 'object' && !Array.isArray(o.lifetime)
       ? /** @type {Record<string, unknown>} */ (o.lifetime)
       : {};
   const sub =
-    o.subscription && typeof o.subscription === 'object'
+    o.subscription && typeof o.subscription === 'object' && !Array.isArray(o.subscription)
       ? /** @type {Record<string, unknown>} */ (o.subscription)
       : {};
   return {
     lifetime: {
-      active: Boolean(life.active),
+      active: life.active === true,
       unlockedAt:
         typeof life.unlockedAt === 'string' && life.unlockedAt
           ? life.unlockedAt
@@ -92,7 +105,7 @@ export function normalizeEntitlementCache(raw) {
       via: normalizeVia(life.via)
     },
     subscription: {
-      active: Boolean(sub.active),
+      active: sub.active === true,
       periodEndsAt:
         typeof sub.periodEndsAt === 'string' && sub.periodEndsAt
           ? sub.periodEndsAt

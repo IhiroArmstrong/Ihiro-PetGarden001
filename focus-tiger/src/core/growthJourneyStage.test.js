@@ -16,9 +16,11 @@ import {
 import {
   GROWTH_JOURNEY_STAGE_FLOOR_FIELD,
   GROWTH_JOURNEY_STAGE_FLOOR_KEY,
+  commitGrowthJourneyStageFloor,
   displayGrowthJourneyStage,
   growthJourneyTrackPosition,
   noteGrowthJourneyEligibleMinutes,
+  raiseGrowthJourneyStageFloor,
   readGrowthJourneyStageFloor,
   stageForEligibleMinutes
 } from './growthJourneyStage.js';
@@ -112,5 +114,37 @@ describe('growthJourneyStage', () => {
       JSON.parse(phone.getItem(LOTUS_POND_STORAGE_KEY)).scoreEligibleLifetimeMinutes,
       720
     );
+  });
+
+  it('quota or SecurityError on setItem does not throw and leaves floor unchanged', () => {
+    const throwing = {
+      getItem: () => null,
+      setItem: () => {
+        const err = new Error('QuotaExceededError');
+        err.name = 'QuotaExceededError';
+        throw err;
+      },
+      removeItem: () => {}
+    };
+    assert.equal(commitGrowthJourneyStageFloor(throwing, 'steady'), null);
+    assert.equal(noteGrowthJourneyEligibleMinutes(throwing, 720), 'steady');
+    assert.equal(readGrowthJourneyStageFloor(throwing), null);
+
+    const partial = memStorage({
+      [GROWTH_JOURNEY_STAGE_FLOOR_KEY]: JSON.stringify({
+        highestStage: 'notice'
+      })
+    });
+    const boom = {
+      getItem: (k) => partial.getItem(k),
+      setItem: () => {
+        const err = new Error('blocked');
+        err.name = 'SecurityError';
+        throw err;
+      },
+      removeItem: () => {}
+    };
+    assert.equal(raiseGrowthJourneyStageFloor(boom, 'steady'), 'notice');
+    assert.equal(readGrowthJourneyStageFloor(boom), 'notice');
   });
 });

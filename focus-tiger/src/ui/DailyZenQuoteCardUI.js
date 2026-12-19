@@ -31,6 +31,19 @@ import {
   showOverlayBackdrop
 } from './overlayBackdrop.js';
 import { Z } from './zIndexLayers.js';
+import {
+  ensureOverlayEscapeListener,
+  pushOverlayEscapeLayer
+} from '../core/overlayEscapeStack.js';
+
+/** Read the page localStorage without throwing when storage access is blocked. */
+function readDefaultLocalStorage() {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage ?? null : null;
+  } catch {
+    return null;
+  }
+}
 
 const STYLE_ID = 'daily-zen-quote-card-styles-v2';
 const FADE_MS = OVERLAY_BACKDROP_FADE_MS;
@@ -49,7 +62,7 @@ export class DailyZenQuoteCardUI {
     this.handlers = handlers;
     this._storage =
       handlers.storage ??
-      (typeof localStorage !== 'undefined' ? localStorage : null);
+      readDefaultLocalStorage();
     this._open = false;
     this._saving = false;
     /** @type {{ dateKey: string, key: string, text: string, locale: string } | null} */
@@ -159,12 +172,33 @@ export class DailyZenQuoteCardUI {
     this.root.classList.add('is-visible');
     this._refreshTexts();
     this.saveBtn.focus({ preventScroll: true });
+    this._pushEscapeLayer();
     this.handlers.onOpen?.();
+  }
+
+  /**
+   * TD-03 SC-09 L515: Esc closes the Quiet Line card. The bubble-phase keydown
+   * listener never ran when a capture-phase handler consumed Esc, so register
+   * on the shared Escape stack while open.
+   */
+  _pushEscapeLayer() {
+    this._popEscapeLayer?.();
+    ensureOverlayEscapeListener();
+    this._popEscapeLayer = pushOverlayEscapeLayer({
+      id: 'daily-zen-quote-card',
+      dismiss: () => this.close()
+    });
+  }
+
+  _releaseEscapeLayer() {
+    this._popEscapeLayer?.();
+    this._popEscapeLayer = null;
   }
 
   close() {
     if (!this._open) return;
     this._open = false;
+    this._releaseEscapeLayer();
     hideOverlayBackdrop(this.backdrop);
     this.root.classList.remove('is-visible');
     window.setTimeout(() => {
@@ -174,6 +208,7 @@ export class DailyZenQuoteCardUI {
   }
 
   destroy() {
+    this._releaseEscapeLayer();
     this._unsubLocale?.();
     document.removeEventListener('keydown', this._onKeyDown);
     document.removeEventListener('pointerdown', this._onDocPointer, true);

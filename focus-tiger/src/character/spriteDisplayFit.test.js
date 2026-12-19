@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import {
   SPRITE_DISPLAY_REFERENCE,
   computeSpriteDisplayTransform,
+  containRect,
   contentScreenRect,
   spriteDisplayTransformCss
 } from './spriteDisplayFit.js';
@@ -74,5 +75,33 @@ describe('spriteDisplayFit', () => {
     const ax = src.anchorX * t.scale + t.tx;
     assert.ok(Math.abs(bottom - ref.anchorY) < 0.5);
     assert.ok(Math.abs(ax - ref.anchorX) < 0.5);
+  });
+
+  it('guards zero/non-finite dimensions in containRect, computeSpriteDisplayTransform and CSS', () => {
+    const z = containRect(0, 864, 800, 600);
+    assert.deepEqual(z, { scale: 0, width: 0, height: 0, left: 0, top: 0 });
+    const bad = containRect(1056, NaN, 800, 600);
+    assert.deepEqual(bad, { scale: 0, width: 0, height: 0, left: 0, top: 0 });
+
+    assert.deepEqual(computeSpriteDisplayTransform(PALMS_FIT, null), {
+      scale: 1,
+      tx: 0,
+      ty: 0
+    });
+    assert.deepEqual(
+      computeSpriteDisplayTransform(PALMS_FIT, { width: NaN, height: 600 }),
+      { scale: 1, tx: 0, ty: 0 }
+    );
+    assert.deepEqual(
+      computeSpriteDisplayTransform(
+        { width: 960, height: 960, content: { x: 0, y: 0, w: 100, h: NaN } },
+        { width: 800, height: 600 }
+      ),
+      { scale: 1, tx: 0, ty: 0 }
+    );
+    assert.equal(
+      spriteDisplayTransformCss({ scale: NaN, tx: Infinity, ty: 0 }),
+      ''
+    );
   });
 });

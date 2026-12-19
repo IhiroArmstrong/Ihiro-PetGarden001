@@ -71,8 +71,26 @@ export function normalizeInviteOutcomeRows(rows) {
  * @param {string} [key]
  * @returns {object[]}
  */
-export function readInviteOutcomeRecords(key = INVITE_OUTCOME_STORAGE_KEY) {
+/**
+ * Records whose last persist failed (quota / storage unavailable), keyed by storage key.
+ * \`setStorage\` swallows write errors; until a later write succeeds, reads return this
+ * copy so the just-recorded outcome is not dropped by the next read-modify-write.
+ * @type {Map<string, object[]>}
+ */
+const unsavedInviteOutcomeRows = new Map();
+
+function cloneInviteRows(rows) {
+  return rows.map((row) => ({ ...row }));
+}
+
+function readPersistedInviteOutcomeRecords(key) {
   return normalizeInviteOutcomeRows(getStorage(key, []));
+}
+
+export function readInviteOutcomeRecords(key = INVITE_OUTCOME_STORAGE_KEY) {
+  const unsaved = unsavedInviteOutcomeRows.get(key);
+  if (unsaved) return cloneInviteRows(unsaved);
+  return readPersistedInviteOutcomeRecords(key);
 }
 
 /**
@@ -119,7 +137,23 @@ export function recordInviteOutcome(
       : rows;
   try {
     setStorage(key, trimmed);
-    const roundTrip = readInviteOutcomeRecords(key);
+  } catch {
+    // fall through to read-back verification
+  }
+  let roundTrip;
+  try {
+    roundTrip = readPersistedInviteOutcomeRecords(key);
+    // Round-trip through JSON so values storage cannot keep (e.g. Infinity -> null)
+    // compare equal to what a successful write would persist.
+    const intended = normalizeInviteOutcomeRows(
+      JSON.parse(JSON.stringify(trimmed))
+    );
+    if (JSON.stringify(roundTrip) !== JSON.stringify(intended)) {
+      // Keep what this session recorded, including earlier unsaved records.
+      unsavedInviteOutcomeRows.set(key, cloneInviteRows(intended));
+      return false;
+    }
+    unsavedInviteOutcomeRows.delete(key);
     if (roundTrip.length !== trimmed.length) return false;
     const last = trimmed[trimmed.length - 1];
     const readLast = roundTrip[roundTrip.length - 1];
@@ -146,8 +180,12 @@ export function recordInviteOutcome(
 export function clearInviteOutcomeRecords(key = INVITE_OUTCOME_STORAGE_KEY) {
   try {
     setStorage(key, []);
-    return true;
   } catch {
-    return false;
+    // fall through to read-back verification
   }
+  if (readPersistedInviteOutcomeRecords(key).length === 0) {
+    unsavedInviteOutcomeRows.delete(key);
+    return true;
+  }
+  return false;
 }

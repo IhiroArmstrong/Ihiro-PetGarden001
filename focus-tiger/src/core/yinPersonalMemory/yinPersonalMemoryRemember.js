@@ -231,7 +231,10 @@ export function applyYinMemoryRemember(state, candidate, nowIso = new Date().toI
     (row) =>
       row.status === 'active' &&
       row.kind === candidate.kind &&
-      (row.evidence.startsWith(ruleTag) || row.summary === candidate.summary)
+      (String(row.evidence || '')
+        .split(';')
+        .some((part) => part.trim() === ruleTag) ||
+        row.summary === candidate.summary)
   );
 
   if (existingIdx >= 0) {
@@ -300,7 +303,13 @@ export function rememberFromConfideTurn(state, payload) {
   const next = applyYinMemoryRemember(base, candidate, payload?.nowIso);
   const remembered = next.memories.length > base.memories.length || next.memories.some((row, i) => {
     const prev = base.memories[i];
-    return prev && row.lastSeenAt !== prev.lastSeenAt;
+    return (
+      prev &&
+      (row.lastSeenAt !== prev.lastSeenAt ||
+        row.confidence !== prev.confidence ||
+        row.evidence !== prev.evidence ||
+        row.summary !== prev.summary)
+    );
   });
   return { state: next, remembered: Boolean(remembered) };
 }

@@ -136,7 +136,9 @@ export function readYinArtSession(storage) {
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     const email =
-      parsed && typeof parsed.email === 'string' ? parsed.email.trim().toLowerCase() : '';
+      parsed && typeof parsed === 'object' && !Array.isArray(parsed) && typeof parsed.email === 'string'
+        ? parsed.email.trim().toLowerCase()
+        : '';
     if (!email) return null;
     return { email };
   } catch {
@@ -202,9 +204,11 @@ export function readYinArtCache(storage) {
     const raw = storage.getItem(YIN_ART_CACHE_KEY);
     if (!raw) return { email: '', items: {} };
     const parsed = JSON.parse(raw);
-    const email =
-      parsed && typeof parsed.email === 'string' ? parsed.email.trim().toLowerCase() : '';
-    return { email, items: normalizeItems(parsed?.items) };
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { email: '', items: {} };
+    }
+    const email = typeof parsed.email === 'string' ? parsed.email.trim().toLowerCase() : '';
+    return { email, items: normalizeItems(parsed.items) };
   } catch {
     return { email: '', items: {} };
   }
@@ -281,9 +285,19 @@ export function visibleYinArtOwnership(localStorage, sessionStorage) {
  * Same gate, reading this page's storages. Callers stay free of storage names.
  * @returns {Record<string, { ownedAt: string, receiptId: string }>}
  */
+function getStorageSafe(name) {
+  try {
+    return typeof globalThis !== 'undefined' ? (globalThis[name] ?? null) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function visibleYinArtOwnershipFromPage() {
-  const root = typeof globalThis !== 'undefined' ? globalThis : {};
-  return visibleYinArtOwnership(root.localStorage, root.sessionStorage);
+  return visibleYinArtOwnership(
+    getStorageSafe('localStorage'),
+    getStorageSafe('sessionStorage')
+  );
 }
 
 /**
@@ -326,7 +340,10 @@ export function readYinArtNotice(storage) {
     const raw = storage.getItem(YIN_ART_NOTICE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    const kind = parsed && typeof parsed.kind === 'string' ? parsed.kind : '';
+    const kind =
+      parsed && typeof parsed === 'object' && !Array.isArray(parsed) && typeof parsed.kind === 'string'
+        ? parsed.kind
+        : '';
     if (!kind) return null;
     return {
       kind,

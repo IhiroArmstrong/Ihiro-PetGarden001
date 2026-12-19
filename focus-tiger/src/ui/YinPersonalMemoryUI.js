@@ -216,7 +216,7 @@ export class YinPersonalMemoryUI {
   }
 
   _styleStorage() {
-    return typeof localStorage !== 'undefined' ? localStorage : null;
+    return defaultLocalStorageOrNull();
   }
 
   destroy() {
@@ -474,5 +474,18 @@ export class YinPersonalMemoryUI {
       }
     `;
     document.head.appendChild(style);
+  }
+}
+
+/**
+ * Default localStorage, or null when the browser blocks site data (reading the
+ * localStorage property itself throws SecurityError) or it is unavailable.
+ * @returns {Storage | null}
+ */
+function defaultLocalStorageOrNull() {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage : null;
+  } catch {
+    return null;
   }
 }

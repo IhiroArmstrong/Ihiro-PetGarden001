@@ -1,0 +1,11 @@
+{
+  "en": {
+    "GROWTH_JOURNEY_LIFETIME_MINUTES_ONE": "{minutes} minute altogether"
+  },
+  "zh": {
+    "GROWTH_JOURNEY_LIFETIME_MINUTES_ONE": "累计 {minutes} 分钟"
+  },
+  "ja": {
+    "GROWTH_JOURNEY_LIFETIME_MINUTES_ONE": "あわせて {minutes} 分"
+  }
+}

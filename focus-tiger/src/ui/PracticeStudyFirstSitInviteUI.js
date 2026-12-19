@@ -9,7 +9,14 @@
 
 import { t, onLocaleChange } from '../locales/i18n.js';
 import { AWAKEN_AUTO_DISMISS_MS } from '../core/InterventionOrchestrator.js';
-import { homeClearanceTopCss } from './homeChromeClearance.js';
+import {
+  HOME_CHROME_NARROW_MQ,
+  NARROW_ACTION_BAR_HEIGHT_PX,
+  NARROW_ACTION_BAR_TOP_PAD_PX,
+  NARROW_COPY_BELOW_ACTION_BAR_GAP_PX,
+  homeClearanceTopCss,
+  narrowActionBarCopyClearanceTopPx
+} from './homeChromeClearance.js';
 import { Z } from './zIndexLayers.js';
 
 const ROOT_ID = 'practice-study-first-sit-invite';
@@ -99,6 +106,7 @@ export class PracticeStudyFirstSitInviteUI {
     this._refreshCopy();
     root.getBoundingClientRect();
     root.classList.add('is-visible');
+    globalThis.__inAppReminder?.banner?.hide?.({ silent: true });
     this._holdTimer = window.setTimeout(() => {
       this.hide();
       this.handlers.onDismiss?.('timeout');
@@ -217,6 +225,53 @@ export class PracticeStudyFirstSitInviteUI {
       }
       .practice-study-first-sit-invite__learn {
         background: rgba(196, 165, 116, 0.28);
+      }
+    `;
+    /*
+     * Home v2 top bar (body, z CLUSTER+2 = 14) paints over `#ui-overlay` (z10),
+     * which hosts this invite. The inline `top` from `homeClearanceTopCss()`
+     * (~12px on wide) put the invite's top under the 48px bar, clipping its
+     * upper edge. On v2, push the invite below the bar (never above the
+     * clearance the inline value already gives). Same approach as the
+     * flower-blow welcome bubble. Only this invite's own root is targeted.
+     */
+    const v2BelowTopBar = `calc(
+            env(safe-area-inset-top, 0px) + var(--ft-v2-topbar-height, 48px) +
+              var(--ft-v2-topbar-gap, 8px)
+          )`;
+    style.textContent += `
+      body.ft-home-layout-v2 #${ROOT_ID} {
+        top: max(
+          max(12px, calc(env(safe-area-inset-top, 0px) + 10px)),
+          ${v2BelowTopBar}
+        ) !important;
+      }
+      @media ${HOME_CHROME_NARROW_MQ} {
+        body.ft-home-layout-v2 #${ROOT_ID} {
+          top: max(
+            max(${narrowActionBarCopyClearanceTopPx()}px, calc(${NARROW_ACTION_BAR_TOP_PAD_PX}px + env(safe-area-inset-top, 0px) + ${NARROW_ACTION_BAR_HEIGHT_PX}px + ${NARROW_COPY_BELOW_ACTION_BAR_GAP_PX}px)),
+            ${v2BelowTopBar}
+          ) !important;
+        }
+      }
+    `;
+    /*
+     * 375 phone v2: this invite lives in `#ui-overlay` (z10) while the v2 left
+     * column (`#ft-home-v2-left`, body, z CLUSTER 12) stacks the Calm / TODAY
+     * cards over the top of the home stage, so they painted over the invite's
+     * middle and swallowed the `Learn about Practice Study` click. While the
+     * invite is mounted on phone, lift `#ui-overlay` to the journey-log dim
+     * tier (31) — above the left column (12) and the narrow idle shell (30),
+     * still below the phone top bar / narrow stage (32). `:has()` stops
+     * matching once the invite leaves the DOM, so the overlay returns to z10
+     * by itself. Same approach as the 375 Honesty panel. Kept in this
+     * component so shared home v2 stylesheets stay untouched.
+     */
+    style.textContent += `
+      @media ${HOME_CHROME_NARROW_MQ} {
+        body.ft-home-layout-v2.ft-home-v2-phone:has(#${ROOT_ID}) #ui-overlay {
+          z-index: ${Z.JOURNEY_LOG_DIM};
+        }
       }
     `;
     document.head.appendChild(style);

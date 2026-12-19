@@ -15,7 +15,7 @@ import { GROWTH_JOURNEY_STAGES } from '../core/growthJourneyStage.js';
 import {
   sittingBarLiveMinutes
 } from './focusHudLive.js';
-import { t } from '../locales/i18n.js';
+import { t, onLocaleChange } from '../locales/i18n.js';
 import { ensureHomeLayoutV2JourneyStageTips } from './homeLayoutV2JourneyStageTips.js';
 
 const BOTTOM_LABEL_KEYS = Object.freeze([
@@ -28,6 +28,12 @@ const BOTTOM_LABEL_KEYS = Object.freeze([
 
 /** @type {MutationObserver | null} */
 let calmObserver = null;
+/** @type {Node | null} */
+let observedCalmHudRoot = null;
+/** @type {Node | null} */
+let observedCalmStateNode = null;
+/** @type {Node | null} */
+let observedCalmTimeNode = null;
 
 /**
  * Single journey readout for the Where card and the bottom strip.
@@ -193,6 +199,91 @@ export function paintHomeLayoutV2JourneySurfaces(model, doc = document, translat
   }
 }
 
+const NEXT_STEP_KEY_BY_STAGE = Object.freeze({
+  begin: 'GROWTH_JOURNEY_NEXT_BEGIN',
+  notice: 'GROWTH_JOURNEY_NEXT_NOTICE',
+  practice: 'GROWTH_JOURNEY_NEXT_PRACTICE',
+  steady: 'GROWTH_JOURNEY_NEXT_STEADY'
+});
+
+/** @type {(() => void) | null} */
+let localeRepaintUnsub = null;
+
+function firstNumber(text) {
+  const m = String(text ?? '').match(/\d+/);
+  return m ? Number(m[0]) : 0;
+}
+
+/**
+ * TD-03 SC-09 L965/L1328: after switching language (e.g. to 日本語) the Home v2
+ * left column kept English for the Calm face, "0 min", "0 practice days",
+ * the Where sentence, and the five bottom journey stage labels. Repaint those
+ * labels in the new locale from the values already on screen.
+ * @param {Document | any} [doc]
+ * @param {(key: string) => string} [translate]
+ */
+export function repaintHomeLayoutV2LocaleLabels(doc = document, translate = t) {
+  if (!doc) return;
+  syncHomeLayoutV2CalmFace(doc);
+  const calmName = doc.querySelector?.('.ft-home-v2-calm-copy strong');
+  const hudState = doc.getElementById?.('hud-state');
+  if (calmName && !(hudState?.textContent?.trim?.())) {
+    calmName.textContent = translate('STATE_IDLE');
+  }
+
+  const minEl = doc.querySelector?.('.ft-home-v2-today-min');
+  if (minEl) minEl.textContent = formatHomeV2TodayMinutes(firstNumber(minEl.textContent), translate);
+  const daysEl = doc.querySelector?.('.ft-home-v2-today-days');
+  if (daysEl) daysEl.textContent = formatHomeV2PracticeDays(firstNumber(daysEl.textContent), translate);
+
+  const where = doc.querySelector?.('.ft-home-v2-where-copy');
+  if (where) {
+    if (where.dataset?.journeyBound === '1') {
+      const stage = where.dataset.journeyStage || 'begin';
+      const nextKey = NEXT_STEP_KEY_BY_STAGE[stage];
+      where.textContent = nextKey ? translate(nextKey) : translate('GROWTH_JOURNEY_YOU_ARE_HERE');
+    } else {
+      where.textContent = translate('HOME_V2_WHERE_COPY');
+    }
+  }
+
+  const strip = doc.querySelector?.('.ft-home-v2-journey-strip');
+  if (strip) {
+    const items = strip.querySelectorAll?.('.ft-home-v2-journey-stages li') ?? [];
+    const currentStage = strip.dataset?.journeyStage || 'begin';
+    const stageIndex = GROWTH_JOURNEY_STAGES.indexOf(currentStage);
+    const here = hereSuffix(translate);
+    items.forEach((li, i) => {
+      const stage = GROWTH_JOURNEY_STAGES[i];
+      if (!stage) return;
+      const current = i === stageIndex;
+      if (currentStage === 'begin') {
+        li.textContent = translate(BOTTOM_LABEL_KEYS[i]);
+      } else if (current) {
+        const label = translate(`GROWTH_JOURNEY_STAGE_${stage.toUpperCase()}`);
+        li.textContent = `${label} · ${here}`;
+      } else if (stage === 'begin') {
+        li.textContent = translate('GROWTH_JOURNEY_STAGE_BEGIN');
+      } else {
+        li.textContent = translate(BOTTOM_LABEL_KEYS[i]);
+      }
+    });
+    ensureHomeLayoutV2JourneyStageTips(doc, translate);
+  }
+}
+
+/**
+ * Subscribe once so a live language switch repaints Home v2 left/journey labels.
+ * @returns {void}
+ */
+export function watchHomeLayoutV2LocaleLabels() {
+  if (localeRepaintUnsub || typeof onLocaleChange !== 'function') return;
+  localeRepaintUnsub = onLocaleChange(() => {
+    if (typeof document === 'undefined') return;
+    repaintHomeLayoutV2LocaleLabels(document, t);
+  });
+}
+
 /**
  * @param {Document | { getElementById?: Function, querySelector?: Function }} [doc]
  */
@@ -212,14 +303,28 @@ export function syncHomeLayoutV2CalmFace(doc = document) {
  * @param {Document} [doc]
  */
 export function watchHomeLayoutV2CalmFace(doc = document) {
-  if (calmObserver || typeof MutationObserver !== 'function' || !doc?.getElementById) {
+  if (typeof MutationObserver !== 'function' || !doc?.getElementById) {
     return;
   }
+  const hudRoot = doc.getElementById('focus-hud');
   const state = doc.getElementById('hud-state');
   const time = doc.getElementById('hud-time');
-  if (!state && !time) return;
+  if (!hudRoot && !state && !time) return;
+  if (
+    calmObserver &&
+    observedCalmHudRoot === hudRoot &&
+    observedCalmStateNode === state &&
+    observedCalmTimeNode === time
+  ) {
+    return;
+  }
+  calmObserver?.disconnect?.();
   calmObserver = new MutationObserver(() => syncHomeLayoutV2CalmFace(doc));
-  for (const node of [state, time]) {
+  observedCalmHudRoot = hudRoot;
+  observedCalmStateNode = state;
+  observedCalmTimeNode = time;
+  const targets = hudRoot ? [hudRoot] : [state, time];
+  for (const node of targets) {
     if (!node) continue;
     calmObserver.observe(node, {
       childList: true,
@@ -286,4 +391,9 @@ export function activateHomeLayoutV2WhereControl(targetId, doc = document) {
 export function resetHomeLayoutV2LeftLiveForTests() {
   calmObserver?.disconnect?.();
   calmObserver = null;
+  observedCalmHudRoot = null;
+  observedCalmStateNode = null;
+  observedCalmTimeNode = null;
+  localeRepaintUnsub?.();
+  localeRepaintUnsub = null;
 }

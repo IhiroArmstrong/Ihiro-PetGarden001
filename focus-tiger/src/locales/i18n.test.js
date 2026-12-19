@@ -12,6 +12,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   t,
+  tInLocale,
+  tPool,
   setLocale,
   getLocale,
   onLocaleChange,
@@ -296,4 +298,46 @@ test('setLocale and bootLocaleFromPreference sync document.documentElement.lang'
     if (previous === undefined) delete globalThis.document;
     else globalThis.document = previous;
   }
+});
+
+test('i18n guards SecurityError on localStorage, listener errors, and prototype keys', () => {
+  const origDesc = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    get() {
+      throw new DOMException('Blocked', 'SecurityError');
+    }
+  });
+  try {
+    assert.doesNotThrow(() => bootLocaleFromPreference());
+    assert.doesNotThrow(() => setLocale('en'));
+    assert.doesNotThrow(() => setLocale('ja', null));
+  } finally {
+    if (origDesc) Object.defineProperty(globalThis, 'localStorage', origDesc);
+    else delete globalThis.localStorage;
+  }
+
+  // Non-function listener + throwing listener do not break subsequent listeners
+  const unsubBad = onLocaleChange(/** @type {any} */ (null));
+  const seen = [];
+  const unsubThrow = onLocaleChange(() => {
+    throw new Error('boom');
+  });
+  const unsubGood = onLocaleChange((loc) => seen.push(loc));
+  try {
+    setLocale('en', { persist: false, storage: null });
+    assert.deepEqual(seen, ['en']);
+  } finally {
+    unsubBad();
+    unsubThrow();
+    unsubGood();
+  }
+
+  // Prototype keys and non-string keys never return functions or non-strings
+  assert.equal(typeof t('toString'), 'string');
+  assert.equal(t('toString'), 'toString');
+  assert.equal(typeof tInLocale('toString', 'constructor'), 'string');
+  assert.equal(tInLocale('en', 'constructor'), 'constructor');
+  assert.equal(typeof tPool('hasOwnProperty'), 'string');
+  assert.equal(t(/** @type {any} */ (null)), '');
 });

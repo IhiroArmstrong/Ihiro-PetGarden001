@@ -257,16 +257,34 @@ function mergeLotusPond(localVal, cloudVal) {
     local.scoreEligibleLifetimeMinutes,
     cloud.scoreEligibleLifetimeMinutes
   );
-  const richer =
-    cloud.lifetimeMinutes > local.lifetimeMinutes ? cloud : local;
+  let scoreCapDayKey = null;
+  let scoreCapDayEligibleMinutes = 0;
+  if (local.scoreCapDayKey && cloud.scoreCapDayKey) {
+    if (local.scoreCapDayKey === cloud.scoreCapDayKey) {
+      scoreCapDayKey = local.scoreCapDayKey;
+      scoreCapDayEligibleMinutes = Math.max(
+        local.scoreCapDayEligibleMinutes,
+        cloud.scoreCapDayEligibleMinutes
+      );
+    } else if (local.scoreCapDayKey > cloud.scoreCapDayKey) {
+      scoreCapDayKey = local.scoreCapDayKey;
+      scoreCapDayEligibleMinutes = local.scoreCapDayEligibleMinutes;
+    } else {
+      scoreCapDayKey = cloud.scoreCapDayKey;
+      scoreCapDayEligibleMinutes = cloud.scoreCapDayEligibleMinutes;
+    }
+  } else if (local.scoreCapDayKey) {
+    scoreCapDayKey = local.scoreCapDayKey;
+    scoreCapDayEligibleMinutes = local.scoreCapDayEligibleMinutes;
+  } else if (cloud.scoreCapDayKey) {
+    scoreCapDayKey = cloud.scoreCapDayKey;
+    scoreCapDayEligibleMinutes = cloud.scoreCapDayEligibleMinutes;
+  }
   return {
     lifetimeMinutes,
     scoreEligibleLifetimeMinutes,
-    scoreCapDayKey: richer.scoreCapDayKey,
-    scoreCapDayEligibleMinutes: Math.max(
-      local.scoreCapDayEligibleMinutes,
-      cloud.scoreCapDayEligibleMinutes
-    )
+    scoreCapDayKey,
+    scoreCapDayEligibleMinutes
   };
 }
 

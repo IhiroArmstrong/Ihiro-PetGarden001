@@ -27,6 +27,17 @@ export const PRACTICE_PAPER_EVENING_FACT_KEY = 'PRACTICE_PAPER_EVENING_FACT';
 
 const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+function isValidLocalDateKey(value) {
+  if (typeof value !== 'string' || !DATE_KEY_RE.test(value)) return false;
+  const [y, m, d] = value.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  return (
+    dt.getFullYear() === y &&
+    dt.getMonth() === m - 1 &&
+    dt.getDate() === d
+  );
+}
+
 /**
  * @typedef {{ date: string, endHour: number, endMinute: number }} EveningFactEntry
  * @typedef {{ enabled: boolean, consentedAt?: string }} EveningFactsConsent
@@ -47,7 +58,9 @@ function safeParseJson(raw) {
  * @returns {EveningFactsConsent}
  */
 export function normalizeEveningFactsConsent(raw) {
-  if (!raw || typeof raw !== 'object') return { enabled: false };
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { enabled: false };
+  }
   const o = /** @type {Record<string, unknown>} */ (raw);
   const enabled = o.enabled === true;
   const consentedAt =
@@ -77,7 +90,9 @@ export function readEveningFactsConsent(storage) {
  * @returns {EveningFactsState}
  */
 export function normalizeEveningFactsState(raw) {
-  if (!raw || typeof raw !== 'object') return { entries: [] };
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { entries: [] };
+  }
   const o = /** @type {Record<string, unknown>} */ (raw);
   if (!Array.isArray(o.entries)) return { entries: [] };
   /** @type {EveningFactEntry[]} */
@@ -88,7 +103,7 @@ export function normalizeEveningFactsState(raw) {
     const date = typeof r.date === 'string' ? r.date : '';
     const endHour = Number(r.endHour);
     const endMinute = Number(r.endMinute);
-    if (!DATE_KEY_RE.test(date)) continue;
+    if (!isValidLocalDateKey(date)) continue;
     if (!Number.isFinite(endHour) || endHour < 0 || endHour > 23) continue;
     if (!Number.isFinite(endMinute) || endMinute < 0 || endMinute > 59) continue;
     entries.push({
@@ -173,9 +188,15 @@ export function setEveningPracticeFactsConsent(
   if (!storage) return false;
   try {
     if (!enabled) {
-      storage.removeItem(EVENING_PRACTICE_FACTS_CONSENT_KEY);
-      clearEveningPracticeFactsLedger(storage);
-      return true;
+      let consentRemoved = false;
+      try {
+        storage.removeItem(EVENING_PRACTICE_FACTS_CONSENT_KEY);
+        consentRemoved = true;
+      } catch {
+        consentRemoved = false;
+      }
+      const ledgerCleared = clearEveningPracticeFactsLedger(storage);
+      return consentRemoved && ledgerCleared;
     }
     storage.setItem(
       EVENING_PRACTICE_FACTS_CONSENT_KEY,
@@ -198,6 +219,7 @@ export function isQualifyingEveningEndLocalTime(hour, minute) {
   const h = Number(hour);
   const m = Number(minute);
   if (!Number.isFinite(h) || !Number.isFinite(m)) return false;
+  if (h < 0 || h > 23 || m < 0 || m > 59) return false;
   const mins = h * 60 + m;
   const start = EVENING_PRACTICE_FACT_END_AT_OR_AFTER_HOUR * 60;
   const end = EVENING_PRACTICE_FACT_END_BEFORE_HOUR * 60;
@@ -222,10 +244,12 @@ function rollingWindowKeys(todayKey, startOffset, length) {
  * @param {string} todayKey
  */
 export function countLateEveningDaysInWindow(state, todayKey) {
-  if (!DATE_KEY_RE.test(todayKey)) return 0;
+  if (!isValidLocalDateKey(todayKey)) return 0;
+  if (!state || !Array.isArray(state.entries)) return 0;
   const window = rollingWindowKeys(todayKey, 0, PRACTICE_PAPER_WINDOW_DAYS);
   let n = 0;
   for (const entry of state.entries) {
+    if (!entry || typeof entry !== 'object') continue;
     if (!window.has(entry.date)) continue;
     if (!isQualifyingEveningEndLocalTime(entry.endHour, entry.endMinute)) {
       continue;
@@ -273,7 +297,7 @@ export function recordEveningPracticeFactFromJourneyEntry(storage, row) {
   const endMinute = end.getMinutes();
   if (!isQualifyingEveningEndLocalTime(endHour, endMinute)) return false;
   const date = journeyLogDateKey(end.toISOString());
-  if (!DATE_KEY_RE.test(date)) return false;
+  if (!isValidLocalDateKey(date)) return false;
   const prev = readEveningFactsState(storage);
   const nextEntry = { date, endHour, endMinute };
   const entries = [...prev.entries];

@@ -18,6 +18,21 @@ export const T54_RESEARCH_CONSENT_STORAGE_KEY =
   'focus-tiger.t54-research-consent.v1';
 export const T54_RESEARCH_CONSENT_LAYER = 'product_improve';
 
+/**
+ * Consent whose write failed (quota / blocked storage). raw = stored string at
+ * failure time, so an external change drops the fallback.
+ * @type {WeakMap<object, { raw: string | null, payload: string }>}
+ */
+const pendingConsent = new WeakMap();
+
+function safeConsentRaw(store) {
+  try {
+    return store.getItem(T54_RESEARCH_CONSENT_STORAGE_KEY);
+  } catch {
+    return undefined;
+  }
+}
+
 export const T54_LOG_SOURCE = Object.freeze({
   SELF_OPEN: 'self_open',
   SILENCE_NUDGE: 'silence_nudge',
@@ -102,6 +117,15 @@ export function normalizeT54ResearchConsent(raw) {
 export function readT54ResearchConsent(storage) {
   const store = resolveStorage(storage);
   if (!store) return normalizeT54ResearchConsent(null);
+  const pending =
+    typeof store === 'object' ? pendingConsent.get(store) : undefined;
+  if (pending) {
+    const raw = safeConsentRaw(store);
+    if (raw === undefined || raw === pending.raw) {
+      return normalizeT54ResearchConsent(JSON.parse(pending.payload));
+    }
+    pendingConsent.delete(store);
+  }
   try {
     const raw = store.getItem(T54_RESEARCH_CONSENT_STORAGE_KEY);
     if (!raw) return normalizeT54ResearchConsent(null);
@@ -138,10 +162,21 @@ export function setT54ResearchConsent(storage, granted, now = () => new Date()) 
     localResearchCode: prev.localResearchCode || mintT54LocalResearchCode()
   };
   if (!store) return next;
+  const canTrack = typeof store === 'object';
+  const payload = JSON.stringify(next);
   try {
-    store.setItem(T54_RESEARCH_CONSENT_STORAGE_KEY, JSON.stringify(next));
+    store.setItem(T54_RESEARCH_CONSENT_STORAGE_KEY, payload);
+    // Silent no-op writes do not throw; confirm by reading back.
+    if (safeConsentRaw(store) === payload) {
+      if (canTrack) pendingConsent.delete(store);
+      return next;
+    }
   } catch {
-    /* ignore */
+    /* keep unpersisted consent in memory below */
+  }
+  if (canTrack) {
+    const raw = safeConsentRaw(store);
+    pendingConsent.set(store, { raw: raw === undefined ? null : raw, payload });
   }
   return next;
 }
@@ -185,6 +220,8 @@ export function appendT54TimedFocusLog(input) {
   if (!store) return null;
   const startedAtMs = Number(input.startedAtMs);
   if (!Number.isFinite(startedAtMs) || startedAtMs <= 0) return null;
+  // Date range is +/-8.64e15 ms; beyond that toISOString throws RangeError.
+  if (startedAtMs > 8.64e15) return null;
   const row = {
     startedAt: new Date(startedAtMs).toISOString(),
     source: input.source,

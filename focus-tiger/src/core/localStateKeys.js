@@ -40,6 +40,7 @@ export const FOCUS_TIGER_LOCAL_STORAGE_KEYS = Object.freeze([
   'focus-tiger.collections-art-bridge-seen.v1',
   'focus-tiger.reminder-quota.v1',
   'focus-tiger.reminder-preference.v1',
+  'focus-tiger.return-after-gap-welcome-shown.v1',
   'focus-tiger.ics-reminder-sequence.v1',
   'focus-tiger.work-end-preference.v1',
   'focus-tiger.work-end-invite-day.v1',
@@ -159,6 +160,14 @@ export const DEV_RESET_SESSION_KEYS = Object.freeze([
   'focus-tiger.cold-start-direct-sit-pending.v1'
 ]);
 
+function getLocalStorage() {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
 function getSessionStorage() {
   try {
     return globalThis.sessionStorage ?? null;
@@ -223,7 +232,7 @@ export function consumeDevBootIdle(storage = getSessionStorage()) {
  * @returns {string[]} 实际尝试清除的 key 列表
  */
 export function clearAllFocusTigerLocalState(
-  storage = globalThis.localStorage
+  storage = getLocalStorage()
 ) {
   if (!storage?.removeItem) return [];
   for (const key of FOCUS_TIGER_LOCAL_STORAGE_KEYS) {

@@ -309,6 +309,8 @@ export class AmbientSoundscapeController {
     this._segmentStartedAt = null;
     /** 每次停止/切换意图递增，作废进行中的 play() */
     this._playbackEpoch = 0;
+    /** 每次新的选曲意图或停播递增；作废仍在等待用户曲目 IndexedDB 读取的 setTrack */
+    this._trackRequestSeq = 0;
     /** 浏览器拦截自动播放后，等待用户在静音按钮上再试 */
     this._needsGestureUnlock = false;
     /** After note-mute, next note-open resumes preferred (opt-in stays silent otherwise). */
@@ -443,6 +445,14 @@ export class AmbientSoundscapeController {
    * falls back to the default built-in preset for this sit only.
    * @returns {Promise<boolean>} whether audible after the toggle
    */
+  _readPrefRawSafe() {
+    try {
+      return this._storage?.getItem?.(AMBIENT_PREF_STORAGE_KEY) ?? null;
+    } catch {
+      return null;
+    }
+  }
+
   async toggleSessionAmbientEphemeral() {
     if (this.isAudiblePlaying()) {
       this.stopPlaybackEphemeral();
@@ -452,9 +462,9 @@ export class AmbientSoundscapeController {
       allowDefaultFallback: true
     });
     if (!playId) return false;
-    const prefBefore = this._storage?.getItem?.(AMBIENT_PREF_STORAGE_KEY) ?? null;
+    const prefBefore = this._readPrefRawSafe();
     await this.playTrackEphemeral(playId);
-    const prefAfter = this._storage?.getItem?.(AMBIENT_PREF_STORAGE_KEY) ?? null;
+    const prefAfter = this._readPrefRawSafe();
     if (prefBefore !== prefAfter) {
       try {
         if (prefBefore == null) this._storage?.removeItem?.(AMBIENT_PREF_STORAGE_KEY);
@@ -703,6 +713,7 @@ export class AmbientSoundscapeController {
    * 下次 unmute / 同曲 setTrack 从断点续播（非从头）。
    */
   mute() {
+    this._trackRequestSeq += 1;
     if (this._auditionActive) {
       this.cancelDeepAudition({ reason: 'mute', notify: false });
       return;
@@ -868,6 +879,7 @@ export class AmbientSoundscapeController {
    */
   _stopPlayback({ persist = true } = {}) {
     this._playbackEpoch += 1;
+    this._trackRequestSeq += 1;
     this._endCreditSegment();
     this._trackId = AMBIENT_TRACK_OFF;
     this._needsGestureUnlock = false;
@@ -914,6 +926,7 @@ export class AmbientSoundscapeController {
    * @returns {Promise<void>}
    */
   async setTrack(trackId, { persist = true, allowAudition = false } = {}) {
+    this._trackRequestSeq += 1;
     const id = trackId || AMBIENT_TRACK_OFF;
     if (id === AMBIENT_TRACK_OFF) {
       // Explicit Off in the panel — remember Off (mute-via-note keeps preferred track).
@@ -961,12 +974,21 @@ export class AmbientSoundscapeController {
       return;
     }
 
+    // Snapshot after this call's own synchronous cancels (e.g. replacing an audition).
+    const requestSeq = this._trackRequestSeq;
     let src = null;
     const builtIn = AMBIENT_TRACKS.find((t) => t.id === id);
     if (builtIn) {
       src = builtIn.src;
     } else if (isUserAmbientTrackId(id) && this._userLibrary) {
-      src = await this._userLibrary.resolveSrc(id);
+      try {
+        src = await this._userLibrary.resolveSrc(id);
+      } catch {
+        // IndexedDB unavailable / closed: stay silent instead of rejecting.
+        return;
+      }
+      // A stop / mute / newer selection landed while the blob URL resolved.
+      if (requestSeq !== this._trackRequestSeq) return;
     }
     if (!src || !this._audio) return;
 

@@ -65,6 +65,62 @@ export function normalizeFocusDurationMinutes(minutes) {
 }
 
 /**
+ * Preference whose last write failed (quota / private mode / silent no-op),
+ * keyed by storage object, as the raw JSON string that was meant to be stored.
+ * Reads prefer it until storage holds the same value.
+ * @type {WeakMap<object, string>}
+ */
+const unsavedFocusDurationPref = new WeakMap();
+
+/** @param {unknown} store */
+function isKeyableFocusDurationStorage(store) {
+  return Boolean(store) && (typeof store === 'object' || typeof store === 'function');
+}
+
+/**
+ * Raw preference as seen by readers: the unsaved copy when the last write failed.
+ * @param {Storage} store
+ * @returns {string | null}
+ */
+function readEffectiveFocusDurationRaw(store) {
+  let raw = null;
+  let readable = true;
+  try {
+    raw = store.getItem(FOCUS_DURATION_STORAGE_KEY);
+  } catch {
+    readable = false;
+  }
+  if (isKeyableFocusDurationStorage(store) && unsavedFocusDurationPref.has(store)) {
+    const unsaved = unsavedFocusDurationPref.get(store);
+    if (readable && raw === unsaved) unsavedFocusDurationPref.delete(store);
+    else return unsaved ?? null;
+  }
+  if (!readable) throw new Error('focus_duration_storage_unreadable');
+  return raw;
+}
+
+/**
+ * @param {Storage} store
+ * @param {string} serialized
+ */
+function persistFocusDurationRaw(store, serialized) {
+  try {
+    store.setItem(FOCUS_DURATION_STORAGE_KEY, serialized);
+  } catch {
+    /* ignore quota */
+  }
+  if (!isKeyableFocusDurationStorage(store)) return;
+  let persisted = false;
+  try {
+    persisted = store.getItem(FOCUS_DURATION_STORAGE_KEY) === serialized;
+  } catch {
+    persisted = false;
+  }
+  if (persisted) unsavedFocusDurationPref.delete(store);
+  else unsavedFocusDurationPref.set(store, serialized);
+}
+
+/**
  * @param {Storage | null | undefined} [storage]
  * @returns {boolean}
  */
@@ -72,7 +128,7 @@ export function hasStoredFocusDurationPreference(storage) {
   const store = storage === undefined ? browserLocalStorageOrNull() : storage;
   if (!store) return false;
   try {
-    return store.getItem(FOCUS_DURATION_STORAGE_KEY) != null;
+    return readEffectiveFocusDurationRaw(store) != null;
   } catch {
     return false;
   }
@@ -86,7 +142,7 @@ export function loadPreferredFocusDurationMinutes(storage) {
   const store = storage === undefined ? browserLocalStorageOrNull() : storage;
   if (!store) return FOCUS_DURATION_DEFAULT_MINUTES;
   try {
-    const raw = store.getItem(FOCUS_DURATION_STORAGE_KEY);
+    const raw = readEffectiveFocusDurationRaw(store);
     if (!raw) return FOCUS_DURATION_DEFAULT_MINUTES;
     const parsed = JSON.parse(raw);
     return normalizeFocusDurationMinutes(parsed?.minutes);
@@ -117,7 +173,7 @@ export function loadPreferredFocusDurationMode(storage) {
   const store = storage === undefined ? browserLocalStorageOrNull() : storage;
   if (!store) return FOCUS_DURATION_MODE_FIXED;
   try {
-    const raw = store.getItem(FOCUS_DURATION_STORAGE_KEY);
+    const raw = readEffectiveFocusDurationRaw(store);
     if (!raw) return FOCUS_DURATION_MODE_FIXED;
     const parsed = JSON.parse(raw);
     return normalizeFocusDurationMode(parsed?.mode);
@@ -134,14 +190,10 @@ export function savePreferredFocusDurationMinutes(minutes, storage) {
   const m = normalizeFocusDurationMinutes(minutes);
   const store = storage === undefined ? browserLocalStorageOrNull() : storage;
   if (!store) return m;
-  try {
-    store.setItem(
-      FOCUS_DURATION_STORAGE_KEY,
-      JSON.stringify({ minutes: m, mode: FOCUS_DURATION_MODE_FIXED })
-    );
-  } catch {
-    /* ignore quota */
-  }
+  persistFocusDurationRaw(
+    store,
+    JSON.stringify({ minutes: m, mode: FOCUS_DURATION_MODE_FIXED })
+  );
   return m;
 }
 
@@ -151,15 +203,11 @@ export function savePreferredFocusDurationMinutes(minutes, storage) {
 export function savePreferredOpenEndedFocus(storage) {
   const store = storage === undefined ? browserLocalStorageOrNull() : storage;
   if (!store) return;
-  try {
-    const minutes = loadPreferredFocusDurationMinutes(store);
-    store.setItem(
-      FOCUS_DURATION_STORAGE_KEY,
-      JSON.stringify({ minutes, mode: FOCUS_DURATION_MODE_OPEN })
-    );
-  } catch {
-    /* ignore quota */
-  }
+  const minutes = loadPreferredFocusDurationMinutes(store);
+  persistFocusDurationRaw(
+    store,
+    JSON.stringify({ minutes, mode: FOCUS_DURATION_MODE_OPEN })
+  );
 }
 
 /**

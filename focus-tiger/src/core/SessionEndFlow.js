@@ -65,8 +65,28 @@ export function pruneExpiredReflectionBundles(entries, reference = new Date()) {
  * @param {number} [maxEntries]
  */
 export function trimReflections(existing, entry, maxEntries = REFLECTION_MAX_SAVED) {
+  const limit = Number.isFinite(Number(maxEntries))
+    ? Math.floor(Number(maxEntries))
+    : REFLECTION_MAX_SAVED;
+  if (limit <= 0) return [];
   const list = pruneExpiredReflectionBundles(existing);
-  return [...list, entry].slice(-maxEntries);
+  return [...list, entry].slice(-limit);
+}
+
+function resolveSafeLocalStorage() {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+function resolveTimerHost() {
+  return typeof window !== 'undefined' &&
+    typeof window.setTimeout === 'function' &&
+    typeof window.clearTimeout === 'function'
+    ? window
+    : globalThis;
 }
 
 export class SessionEndFlow {
@@ -83,9 +103,9 @@ export class SessionEndFlow {
     this.reflectionMoment.onDone = (result, hasAnyAnswer) => {
       // 全部跳过则不落任何记录；只保存非空答案。
       if (!hasAnyAnswer) return;
-      const storage =
-        typeof localStorage !== 'undefined' ? localStorage : null;
-      const createdAt = this.now();
+      const storage = resolveSafeLocalStorage();
+      const rawNow = this.now();
+      const createdAt = Number.isFinite(rawNow) ? rawNow : Date.now();
       const written = appendReflectionPresenceSignals(storage, result, {
         now: () => new Date(createdAt),
         at: new Date(createdAt).toISOString()
@@ -118,14 +138,16 @@ export class SessionEndFlow {
     intentionSource = 'typed',
     elapsedSeconds = 0
   } = {}) {
-    window.clearTimeout(this._pendingTimer);
+    const timers = resolveTimerHost();
+    timers.clearTimeout(this._pendingTimer);
     const pauseMs = completed ? POST_FEEDBACK_PAUSE_MS : MANUAL_END_PAUSE_MS;
     const echo = typeof intention === 'string' ? intention : '';
     const sessionDurationLine =
       typeof elapsedSeconds === 'number'
         ? formatObservedSessionDurationLine(elapsedSeconds)
         : null;
-    this._pendingTimer = window.setTimeout(() => {
+    this._pendingTimer = timers.setTimeout(() => {
+      this._pendingTimer = null;
       this.reflectionMoment.open({
         intention: echo,
         intentionSource,
@@ -136,7 +158,7 @@ export class SessionEndFlow {
   }
 
   cancelPending() {
-    window.clearTimeout(this._pendingTimer);
+    resolveTimerHost().clearTimeout(this._pendingTimer);
     this._pendingTimer = null;
   }
 }

@@ -789,6 +789,12 @@ export class MustardSeedSealCardUI {
         padding: 7px 12px;
         font-size: 12px;
       }
+      body.ft-narrow-shell .mustard-seed-seal-card__backdrop {
+        z-index: ${Z.JOURNEY_LOG_DIM};
+      }
+      body.ft-narrow-shell .mustard-seed-seal-card {
+        z-index: ${Z.NARROW_STAGE};
+      }
     `;
     document.head.appendChild(style);
   }

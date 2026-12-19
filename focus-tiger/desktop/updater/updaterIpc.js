@@ -7,6 +7,15 @@
  * Desktop updater IPC — preload whitelist only.
  */
 
+const UPDATER_IPC_CHANNELS = [
+  'desktop:updater-get-state',
+  'desktop:updater-check',
+  'desktop:updater-download',
+  'desktop:updater-quit-and-install',
+  'desktop:updater-skip',
+  'desktop:updater-fake-state'
+];
+
 /**
  * @param {{
  *   ipcMain: import('electron').IpcMain,
@@ -15,6 +24,10 @@
  * }} deps
  */
 export function attachDesktopUpdaterIpc(deps) {
+  for (const ch of UPDATER_IPC_CHANNELS) {
+    deps.ipcMain.removeHandler?.(ch);
+  }
+
   deps.ipcMain.handle('desktop:updater-get-state', () =>
     deps.runtime.getSnapshot()
   );
@@ -31,11 +44,19 @@ export function attachDesktopUpdaterIpc(deps) {
     if (!deps.isDevMode()) {
       throw new Error('updater_fake_state_dev_only');
     }
+    const safePayload =
+      payload && typeof payload === 'object' && !Array.isArray(payload) ? payload : null;
     const phase =
-      payload && typeof payload === 'object' && payload.phase
-        ? String(payload.phase)
+      safePayload && typeof safePayload.phase === 'string' && safePayload.phase.trim()
+        ? safePayload.phase.trim()
         : 'available';
     deps.runtime.applyFakePhase(phase);
     return deps.runtime.getSnapshot();
   });
+
+  return () => {
+    for (const ch of UPDATER_IPC_CHANNELS) {
+      deps.ipcMain.removeHandler?.(ch);
+    }
+  };
 }

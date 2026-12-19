@@ -101,9 +101,26 @@ export class AwakenInviteUI {
     actions.appendChild(yes);
     actions.appendChild(no);
     root.appendChild(actions);
-    root.style.top = homeClearanceTopCss();
-
-    this.container.appendChild(root);
+    const homeV2 = document.body?.classList?.contains('ft-home-layout-v2') === true;
+    if (!homeV2) {
+      root.style.top = homeClearanceTopCss();
+    } else {
+      // Home v2: the inline clearance (~12px wide) would override the v2
+      // stylesheet top and tuck the card under the 48px frosted top bar.
+      root.style.setProperty?.(
+        'top',
+        'calc(env(safe-area-inset-top, 0px) + var(--ft-v2-top, 56px) + 8px)',
+        'important'
+      );
+    }
+    // Home v2: #ui-overlay (z 10) sits below the v2 top bar (z 14) / phone top
+    // bar (z 32); mount on <body> so the invite is not clipped by the bar.
+    const mount =
+      homeV2 && document.body && typeof document.body.appendChild === 'function'
+        ? document.body
+        : this.container;
+    if (homeV2 && mount !== this.container) root.dataset.ftV2BodyMounted = '1';
+    mount.appendChild(root);
     this.root = root;
     this._visible = true;
     this._kind = kind;
@@ -204,6 +221,25 @@ export class AwakenInviteUI {
       .awaken-invite.is-visible {
         opacity: 1;
         transform: translate(-50%, 0);
+      }
+      body.ft-home-layout-v2 .awaken-invite {
+        top: calc(var(--ft-v2-top, 56px) + 8px);
+      }
+      /* TD-03 SC-03: body-mounted invite on Home v2 — fixed below the top bar. */
+      body.ft-home-layout-v2 .awaken-invite[data-ft-v2-body-mounted='1'] {
+        position: fixed;
+        top: calc(
+          env(safe-area-inset-top, 0px) + var(--ft-v2-top, 56px) + 8px
+        ) !important;
+        z-index: ${Z.NARROW_REMINDER};
+      }
+      body.ft-home-layout-v2.ft-home-v2-topbar-expanded .awaken-invite[data-ft-v2-body-mounted='1'] {
+        top: calc(
+          env(safe-area-inset-top, 0px) + var(--ft-v2-topbar-height, 48px) + 48px
+        ) !important;
+      }
+      body.ft-home-layout-v2.ft-home-v2-phone:has(#${ROOT_ID}.is-visible) #ui-overlay {
+        z-index: ${Z.NARROW_REMINDER};
       }
       .awaken-invite__prompt {
         margin: 0 0 8px;

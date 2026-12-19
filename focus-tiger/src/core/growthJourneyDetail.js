@@ -72,6 +72,36 @@ export function growthJourneyRhythmMarks(dates) {
 }
 
 /**
+ * Calendar day key for the current gap-return visit (anti-shame welcome line).
+ * Uses the same gap rule as {@link growthJourneyRhythmMarks} paused → returned.
+ * @param {string} todayKey local YYYY-MM-DD
+ * @param {Iterable<unknown>} practiceDates
+ * @returns {string | null} visit id to store after showing once
+ */
+export function growthJourneyReturnVisitDayKey(todayKey, practiceDates) {
+  if (!DATE_KEY_RE.test(todayKey)) return null;
+  const keys = [
+    ...new Set(
+      [...practiceDates].filter(
+        (value) => typeof value === 'string' && DATE_KEY_RE.test(value)
+      )
+    )
+  ].sort();
+  if (keys.length === 0) return null;
+
+  const last = keys[keys.length - 1];
+  if (todayKey === last) {
+    if (keys.length < 2) return null;
+    const prev = keys[keys.length - 2];
+    return growthJourneyDateGapDays(prev, last) > 1 ? last : null;
+  }
+  if (todayKey > last) {
+    return growthJourneyDateGapDays(last, todayKey) > 1 ? todayKey : null;
+  }
+  return null;
+}
+
+/**
  * @param {unknown} minutes
  * @param {(key: string) => string} translate
  * @returns {string}
@@ -81,7 +111,12 @@ export function growthJourneyLifetimeText(minutes, translate) {
   const hours = Math.floor(total / 60);
   const mins = total % 60;
   if (hours <= 0) {
-    return translate('GROWTH_JOURNEY_LIFETIME_MINUTES').replaceAll(
+    // English plural: exactly 1 -> "1 minute altogether" (key from locale slice).
+    const key =
+      mins === 1
+        ? 'GROWTH_JOURNEY_LIFETIME_MINUTES_ONE'
+        : 'GROWTH_JOURNEY_LIFETIME_MINUTES';
+    return translate(key).replaceAll(
       '{minutes}',
       String(mins)
     );

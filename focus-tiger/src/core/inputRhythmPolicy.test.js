@@ -12,6 +12,7 @@ import {
   DEFAULT_INPUT_RHYTHM_PREFS,
   clearInputRhythmFeatures,
   loadInputRhythmPrefs,
+  normalizeInputRhythmFeatures,
   resetInputRhythmForDeleteAll,
   saveInputRhythmFeatures,
   saveInputRhythmPrefs
@@ -50,5 +51,20 @@ describe('inputRhythmPolicy', () => {
     resetInputRhythmForDeleteAll(dir);
     assert.equal(loadInputRhythmPrefs(dir).enabled, false);
     assert.equal(fs.existsSync(path.join(dir, 'input-rhythm-features.json')), false);
+  });
+
+  it('clamps Infinity and NaN feature counts to 0', () => {
+    const features = normalizeInputRhythmFeatures({
+      switchCount5m: Infinity,
+      keyCount5m: NaN,
+      backspaceCount5m: -3,
+      backspaceRatio5m: Number.POSITIVE_INFINITY,
+      updatedAt: 'nope'
+    });
+    assert.equal(features.switchCount5m, 0);
+    assert.equal(features.keyCount5m, 0);
+    assert.equal(features.backspaceCount5m, 0);
+    assert.equal(features.backspaceRatio5m, 0);
+    assert.equal(features.updatedAt, 0);
   });
 });

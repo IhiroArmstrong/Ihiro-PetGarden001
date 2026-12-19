@@ -44,7 +44,8 @@ import {
  * @returns {HomeMemorabiliaPreview}
  */
 export function listHomeMemorabiliaPreview(deps = {}) {
-  const storage = deps.storage ?? safeLocalStorage();
+  const safeDeps = deps && typeof deps === 'object' ? deps : {};
+  const storage = safeDeps.storage === undefined ? safeLocalStorage() : safeDeps.storage;
   /** @type {HomeMemorabiliaItem[]} */
   const items = [];
 
@@ -61,12 +62,23 @@ export function listHomeMemorabiliaPreview(deps = {}) {
     });
   }
 
+  const hasOwn = Object.prototype.hasOwnProperty;
   const imprint = readPracticeImprintState(storage);
   for (const catalogId of imprint.awardedIds) {
+    const rawAt =
+      imprint.awardedAt && hasOwn.call(imprint.awardedAt, catalogId)
+        ? imprint.awardedAt[catalogId]
+        : '';
+    const rawNameKey = hasOwn.call(PRACTICE_IMPRINT_NAME_KEYS, catalogId)
+      ? PRACTICE_IMPRINT_NAME_KEYS[catalogId]
+      : '';
     items.push({
       id: `imprint:${catalogId}`,
-      at: imprint.awardedAt?.[catalogId] || '',
-      nameKey: PRACTICE_IMPRINT_NAME_KEYS[catalogId] || 'HOME_MEMORABILIA_ITEM',
+      at: typeof rawAt === 'string' ? rawAt : '',
+      nameKey:
+        typeof rawNameKey === 'string' && rawNameKey
+          ? rawNameKey
+          : 'HOME_MEMORABILIA_ITEM',
       badgeSrc: practiceImprintBadgeSrc()
     });
   }

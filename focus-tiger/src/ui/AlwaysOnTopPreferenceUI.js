@@ -133,13 +133,21 @@ export class AlwaysOnTopPreferenceUI {
   }
 
   async _hydrate() {
-    this._enabled = await readAlwaysOnTopEnabled();
+    const seq = this._toggleSeq ?? 0;
+    const enabled = await readAlwaysOnTopEnabled();
+    if (!isAlwaysOnTopHydrateCurrent(this, seq)) return;
+    this._enabled = enabled;
     this._render();
   }
 
   async _onToggleChange() {
     const enabled = this.toggleInput.checked;
-    const result = await writeAlwaysOnTopEnabled(enabled);
+    const seq = (this._toggleSeq = (this._toggleSeq ?? 0) + 1);
+    this._pendingWrites = (this._pendingWrites ?? 0) + 1;
+    const result = await writeAlwaysOnTopEnabled(enabled).finally(() => {
+      this._pendingWrites -= 1;
+    });
+    if (seq !== this._toggleSeq) return;
     this._saveFailed = !result.saved;
     this._enabled = result.saved ? result.enabled : !enabled;
     this._render();
@@ -233,4 +241,15 @@ export class AlwaysOnTopPreferenceUI {
     `;
     document.head.appendChild(style);
   }
+}
+
+/**
+ * A hydrate read that started before (or while) a user toggle must not write
+ * its stale value back over the toggle result.
+ * @param {AlwaysOnTopPreferenceUI} ui
+ * @param {number} seq
+ * @returns {boolean}
+ */
+function isAlwaysOnTopHydrateCurrent(ui, seq) {
+  return seq === (ui._toggleSeq ?? 0) && !(ui._pendingWrites > 0);
 }

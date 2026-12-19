@@ -82,6 +82,7 @@ export function startRejectToMessageKey(reason) {
   if (reason === 'empty_steps') return 'CUSTOM_RITUALS_ERR_EMPTY_STEPS';
   if (reason === 'unsaved') return 'CUSTOM_RITUALS_ERR_UNSAVED_START';
   if (reason === 'missing') return 'CUSTOM_RITUALS_ERR_GENERIC';
+  if (reason === 'entitlement') return 'CUSTOM_RITUALS_LOCKED_HINT';
   return rejectReasonToMessageKey(reason);
 }
 

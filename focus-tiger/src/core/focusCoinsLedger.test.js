@@ -226,6 +226,8 @@ describe('focusCoinsLedger L0', () => {
     const paid = listPaidFeatureKeysBlockedFromCoins();
     assert.ok(paid.includes('ambient.deep.play'));
     assert.ok(paid.includes('ritual.morning.access'));
+    assert.ok(paid.includes('ritual.custom.access'));
+    assert.equal(paid.includes('content.advanced.daily-unlock'), false);
     assert.equal(paid.includes('emotion.premium.trigger'), false);
     const storage = memoryStorage();
     const wallet = { balance: 9999, ownedIds: FOCUS_COIN_CATALOG.map((s) => s.id) };

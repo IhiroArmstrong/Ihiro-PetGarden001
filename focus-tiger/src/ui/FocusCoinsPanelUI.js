@@ -1266,6 +1266,15 @@ export class FocusCoinsPanelUI {
       .yin-coin-panel[hidden] {
         display: none !important;
       }
+      @media (max-width: 767px) {
+        #yin-coin-panel-backdrop {
+          z-index: ${Z.JOURNEY_LOG_DIM} !important;
+        }
+        .yin-coin-panel {
+          z-index: ${Z.NARROW_REMINDER};
+          max-height: min(72vh, calc(100dvh - 136px), 640px);
+        }
+      }
       .yin-coin-panel--detail {
         overflow: hidden;
       }
@@ -1438,19 +1447,16 @@ export class FocusCoinsPanelUI {
           backdrop-filter ${FADE_MS}ms ease, -webkit-backdrop-filter ${FADE_MS}ms ease;
       }
       .yin-coin-panel__tabs {
-        display: flex;
-        gap: 4px;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
         margin: 0 0 10px;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
-      }
-      .yin-coin-panel__tabs::-webkit-scrollbar {
-        display: none;
+        overflow-x: visible;
       }
       .yin-coin-panel__tab {
-        flex: 1 0 auto;
         min-width: 0;
+        width: 100%;
+        box-sizing: border-box;
         appearance: none;
         cursor: pointer;
         font: inherit;
@@ -1459,6 +1465,9 @@ export class FocusCoinsPanelUI {
         letter-spacing: 0.02em;
         line-height: 1.25;
         padding: 7px 8px;
+        text-align: center;
+        white-space: normal;
+        overflow-wrap: break-word;
         border-radius: 12px;
         border: 1px solid rgba(139, 115, 85, 0.18);
         background: rgba(255, 255, 255, 0.42);

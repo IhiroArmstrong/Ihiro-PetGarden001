@@ -608,7 +608,17 @@ export class ConfideToYinUI {
     this.consentTermsLink.addEventListener('click', () => {
       if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function') return;
       window.dispatchEvent(
-        new CustomEvent('ft:open-privacy-sheet', { detail: { anchor: 'confide-consent' } })
+        new CustomEvent('ft:open-privacy-sheet', {
+          detail: {
+            anchor: 'confide-consent',
+            preserveOverlay: true,
+            onClose: () => {
+              if (this._open && !this.consentWrap.hidden) {
+                this.consentTermsLink.focus?.({ preventScroll: true });
+              }
+            }
+          }
+        })
       );
     });
 
@@ -771,8 +781,9 @@ export class ConfideToYinUI {
     this.actionEnd.className = 'confide-to-yin__actions-end';
     this.actionEnd.append(this.sendBtn, this.closeBtn);
     this.actions.append(this.cancelBtn, this.actionEnd);
-    this.root.append(
-      this.titleEl,
+    this.bodyEl = document.createElement('div');
+    this.bodyEl.className = 'confide-to-yin__body';
+    this.bodyEl.append(
       this.blurbEl,
       this.consentWrap,
       this.chipWrap,
@@ -786,15 +797,17 @@ export class ConfideToYinUI {
       this.innerMirrorWrap,
       this.operatingConfirmEl,
       this.secondaryLinks,
-      this.helpResourcesPanel,
-      this.actions
+      this.helpResourcesPanel
     );
+    this.root.append(this.titleEl, this.bodyEl, this.actions);
     this._helpResourcesExpanded = false;
     mountRoot.appendChild(this.root);
 
     this._onKeyDown = (event) => {
       if (!this._open) return;
       if (event.key === 'Escape') {
+        const privacySheet = document.getElementById('onboarding-privacy-sheet');
+        if (privacySheet && !privacySheet.hidden) return;
         event.preventDefault();
         this.close();
       }
@@ -3159,10 +3172,11 @@ export class ConfideToYinUI {
         left: 50%;
         bottom: max(96px, env(safe-area-inset-bottom, 0px) + 72px);
         z-index: ${Z.GLASS_CARD};
+        display: flex;
+        flex-direction: column;
         width: min(360px, calc(100vw - 40px));
         max-height: calc(100dvh - max(96px, env(safe-area-inset-bottom, 0px) + 72px) - 56px);
-        overflow-x: hidden;
-        overflow-y: auto;
+        overflow: hidden;
         transform: translate(-50%, 10px);
         padding: 16px 16px 14px;
         box-sizing: border-box;
@@ -3176,16 +3190,31 @@ export class ConfideToYinUI {
         transition: opacity ${FADE_MS}ms ease, transform ${FADE_MS}ms ease;
         pointer-events: none;
       }
+      .confide-to-yin[hidden] {
+        display: none !important;
+      }
+      body.ft-home-layout-v2 #confide-to-yin-card.confide-to-yin {
+        max-height: calc(100dvh - max(96px, env(safe-area-inset-bottom, 0px) + 72px) - 56px) !important;
+        overflow: hidden !important;
+      }
       .confide-to-yin.is-visible {
         opacity: 1;
         transform: translate(-50%, 0);
         pointer-events: auto;
       }
       .confide-to-yin__title {
+        flex: 0 0 auto;
         margin: 0 0 8px;
         font-size: 1.05rem;
         font-weight: 600;
         letter-spacing: 0.01em;
+      }
+      .confide-to-yin__body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
       }
       .confide-to-yin__blurb {
         margin: 0 0 12px;
@@ -3586,10 +3615,15 @@ export class ConfideToYinUI {
         background: #8b6f5c;
       }
       .confide-to-yin__actions {
+        flex: 0 0 auto;
         display: flex;
         gap: 8px;
         justify-content: space-between;
         align-items: center;
+        padding-top: 8px;
+      }
+      .confide-to-yin__actions[hidden] {
+        display: none !important;
       }
       .confide-to-yin__actions-end {
         display: flex;

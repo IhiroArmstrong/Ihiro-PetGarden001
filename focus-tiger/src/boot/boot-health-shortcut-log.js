@@ -10,8 +10,21 @@ import { HealthShortcutLogPreferenceUI } from '../ui/HealthShortcutLogPreference
  * @returns {HealthShortcutLogPreferenceUI}
  */
 export function mountHealthShortcutLogPreference(mountRoot) {
-  const storage =
-    typeof localStorage !== 'undefined' ? localStorage : null;
+  const noopStorage = {
+    getItem() {
+      return null;
+    },
+    setItem() {},
+    removeItem() {}
+  };
+  let storage = noopStorage;
+  try {
+    if (typeof localStorage !== 'undefined' && localStorage) {
+      storage = localStorage;
+    }
+  } catch {
+    storage = noopStorage;
+  }
   const ui = new HealthShortcutLogPreferenceUI(mountRoot, {
     storage,
     onClose: () => {
@@ -19,7 +32,9 @@ export function mountHealthShortcutLogPreference(mountRoot) {
       document.body.classList.remove('ft-narrow-stage-health-shortcut-log');
     }
   });
-  window.__healthShortcutLogPreference = ui;
+  if (typeof window !== 'undefined') {
+    window.__healthShortcutLogPreference = ui;
+  }
   return ui;
 }
 

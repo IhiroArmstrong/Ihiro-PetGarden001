@@ -9,7 +9,11 @@
  */
 
 import { t, onLocaleChange } from '../locales/i18n.js';
-import { REMINDER_GENTLE_WAITING_MESSAGE_KEY } from '../core/reminderPreference.js';
+import {
+  REMINDER_GENTLE_WAITING_MESSAGE_KEY,
+  noteInAppReminderBannerDisplayed,
+  shouldNoteInAppReminderBannerDisplayed
+} from '../core/reminderPreference.js';
 import { Z } from './zIndexLayers.js';
 
 const FADE_MS = 280;
@@ -64,12 +68,25 @@ export class InAppReminderBannerUI {
   show(messageKey = REMINDER_GENTLE_WAITING_MESSAGE_KEY) {
     window.clearTimeout(this._hideTimer);
     this._hideTimer = null;
+    const wasVisible = this._visible;
     this._messageKey = messageKey || REMINDER_GENTLE_WAITING_MESSAGE_KEY;
+    try {
+      globalThis.__inAppReminderBannerMessageKey = this._messageKey;
+    } catch {
+      // ignore
+    }
     this._refreshCopy();
     this.element.hidden = false;
     this._visible = true;
     requestAnimationFrame(() => {
       this.element.classList.add('is-visible');
+      if (!shouldNoteInAppReminderBannerDisplayed(this.element)) {
+        this.hide({ silent: true });
+        return;
+      }
+      if (!wasVisible) {
+        noteInAppReminderBannerDisplayed(null, this._messageKey);
+      }
     });
   }
 
@@ -81,6 +98,11 @@ export class InAppReminderBannerUI {
     window.clearTimeout(this._hideTimer);
     this._hideTimer = null;
     this._visible = false;
+    try {
+      delete globalThis.__inAppReminderBannerMessageKey;
+    } catch {
+      // ignore
+    }
     this.element.classList.remove('is-visible');
     if (immediate || silent) {
       this.element.hidden = true;
@@ -144,6 +166,24 @@ export class InAppReminderBannerUI {
         z-index: ${Z.HINT_BUBBLE};
         max-width: min(340px, calc(100vw - 24px));
       }
+      body.ft-narrow-shell.ft-narrow-idle:has(.today-direction-options-banner.is-visible)
+        #in-app-reminder-banner.is-visible,
+      body.ft-narrow-shell.ft-narrow-park:has(.today-direction-options-banner.is-visible)
+        #in-app-reminder-banner.is-visible,
+      body.ft-narrow-shell.ft-narrow-idle:has(.practice-study-first-sit-invite.is-visible)
+        #in-app-reminder-banner.is-visible,
+      body.ft-narrow-shell.ft-narrow-park:has(.practice-study-first-sit-invite.is-visible)
+        #in-app-reminder-banner.is-visible {
+        opacity: 0;
+        pointer-events: none;
+        visibility: hidden;
+      }
+      body.ft-narrow-shell.ft-narrow-idle .in-app-reminder-banner.is-visible
+        ~ .today-direction-options-banner.is-visible,
+      body.ft-narrow-shell.ft-narrow-park .in-app-reminder-banner.is-visible
+        ~ .today-direction-options-banner.is-visible {
+        top: calc(env(safe-area-inset-top, 0px) + 118px);
+      }
       .in-app-reminder-banner.is-visible {
         opacity: 1;
         transform: translate(-50%, 0);
@@ -171,6 +211,13 @@ export class InAppReminderBannerUI {
       }
       .in-app-reminder-banner__dismiss:hover {
         background: rgba(139, 115, 85, 0.18);
+      }
+      body.ft-home-layout-v2:has(#in-app-reminder-banner.is-visible) #ui-overlay {
+        z-index: ${Z.OVERLAY_DIM};
+      }
+      body.ft-home-layout-v2 .in-app-reminder-banner {
+        top: calc(env(safe-area-inset-top, 0px) + var(--ft-v2-topbar-height, 48px) + 12px);
+        max-width: min(320px, calc(100vw - 32px));
       }
     `;
   }

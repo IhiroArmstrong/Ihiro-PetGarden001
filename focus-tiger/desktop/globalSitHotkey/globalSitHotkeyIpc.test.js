@@ -9,9 +9,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { DEFAULT_GLOBAL_SIT_ACCELERATOR } from '../../src/core/globalSitHotkeyPolicy.js';
+import { loadGlobalSitHotkeyPrefs } from './globalSitHotkeyPrefs.js';
 import { attachGlobalSitHotkey } from './globalSitHotkeyIpc.js';
 
-function mockHost(platform) {
+function mockHost(platform, registerImpl) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ft-gsh-ipc-'));
   const handlers = new Map();
   const appHandlers = [];
@@ -27,16 +28,22 @@ function mockHost(platform) {
     },
     globalShortcut: {
       register: (acc, onFire) => {
+        if (typeof registerImpl === 'function') {
+          return registerImpl(acc, onFire, registered);
+        }
         registered.push({ acc, onFire });
         return true;
       },
-      unregister: () => {}
+      unregister: (acc) => {
+        const i = registered.findIndex((row) => row.acc === acc || row === acc);
+        if (i >= 0) registered.splice(i, 1);
+      }
     },
     showMainWindow: () => navigated.push('show'),
     navigatePractice: (url) => navigated.push(url),
     platform
   };
-  return { host, handlers, appHandlers, registered, navigated };
+  return { host, handlers, appHandlers, registered, navigated, dir };
 }
 
 describe('attachGlobalSitHotkey', () => {
@@ -75,5 +82,37 @@ describe('attachGlobalSitHotkey', () => {
     assert.equal(result.ok, false);
     assert.equal(result.reason, 't10-reserved');
     assert.equal(result.saved, false);
+  });
+
+  it('rolls back prefs and keeps the previous binding when register fails', async () => {
+    let allow = true;
+    const { host, handlers, dir } = mockHost('darwin', (acc, onFire, registered) => {
+      if (!allow) return false;
+      registered.push({ acc, onFire });
+      return true;
+    });
+    attachGlobalSitHotkey(host);
+    const beforeSnap = await handlers.get('desktop:global-sit-hotkey-get')();
+    allow = false;
+    const result = await handlers.get('desktop:global-sit-hotkey-set')(
+      null,
+      'Command+Control+Shift+D'
+    );
+    assert.equal(result.ok, false);
+    assert.equal(result.reason, 'register-failed');
+    assert.equal(result.saved, false);
+    assert.equal(result.accelerator, beforeSnap.accelerator);
+    // Prefs must not persist the failed accelerator (token order may differ on disk default).
+    assert.equal(
+      loadGlobalSitHotkeyPrefs(dir).accelerator.split('+').sort().join('+'),
+      beforeSnap.accelerator.split('+').sort().join('+')
+    );
+    assert.notEqual(
+      loadGlobalSitHotkeyPrefs(dir).accelerator.split('+').sort().join('+'),
+      'Command+Control+Shift+D'.split('+').sort().join('+')
+    );
+    const snap = await handlers.get('desktop:global-sit-hotkey-get')();
+    assert.equal(snap.registered, true);
+    assert.equal(snap.accelerator, beforeSnap.accelerator);
   });
 });

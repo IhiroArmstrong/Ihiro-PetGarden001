@@ -2465,18 +2465,28 @@ export class OnboardingHintsUI {
     return Boolean(this.privacySheet && !this.privacySheet.hidden);
   }
 
-  /** T63 — open Privacy from Growth Journey contract; skip if already visible. */
+  /** T63 — open Privacy from Growth Journey contract or Thought Drop consent; skip if already visible. */
   _onOpenPrivacySheetEvent = (event) => {
-    this.openPrivacySheetForSettings();
-    const anchor = event?.detail?.anchor;
+    const detail = event?.detail || {};
+    this.openPrivacySheetForSettings({
+      preserveOverlay: Boolean(detail.preserveOverlay),
+      onClose: typeof detail.onClose === 'function' ? detail.onClose : null
+    });
+    const anchor = detail.anchor;
     if (!anchor || typeof document === 'undefined') return;
     requestAnimationFrame(() => {
       document.getElementById(anchor)?.scrollIntoView?.({ block: 'start' });
     });
   };
 
-  openPrivacySheetForSettings() {
+  openPrivacySheetForSettings(options = {}) {
     if (this.isPrivacySheetOpen()) return;
+    if (options?.preserveOverlay) {
+      this._openPrivacySheetStandalone({
+        onClose: typeof options.onClose === 'function' ? options.onClose : null
+      });
+      return;
+    }
     this._openPrivacySheetFromPurpose();
   }
 
@@ -2486,7 +2496,18 @@ export class OnboardingHintsUI {
   }
 
   _dismissPrivacyAndPurpose() {
+    const returnCb = this._privacyReturnCallback;
+    this._privacyReturnCallback = null;
     this._hidePrivacySheet();
+    if (returnCb) {
+      if (this.purposeBackdrop) {
+        this.purposeBackdrop.classList.remove('is-visible');
+        this.purposeBackdrop.hidden = true;
+      }
+      returnCb();
+      this.onPurposeClose?.();
+      return;
+    }
     this._hidePurposeCard();
     this.onPurposeClose?.();
   }
@@ -2930,14 +2951,30 @@ export class OnboardingHintsUI {
     }
   }
 
+  _openPrivacySheetStandalone({ onClose = null } = {}) {
+    this._ensurePrivacySheet();
+    this._refreshPrivacySheetCopy();
+    this._privacyOpenedFromPurpose = false;
+    this._privacyReturnCallback = typeof onClose === 'function' ? onClose : null;
+    this._showPrivacyBackdrop();
+    this.privacySheet.hidden = false;
+    try {
+      this._privacyBackEl.focus({ preventScroll: true });
+    } catch {
+      // ignore
+    }
+  }
+
   _openPrivacySheetFromPurpose() {
     this._ensurePrivacySheet();
     this._refreshPrivacySheetCopy();
     this._purposeFromHover = false;
     this._purposePinned = true;
+    this._privacyReturnCallback = null;
     if (this.purposeCard) this.purposeCard.hidden = true;
     this._showPrivacyBackdrop();
     this.privacySheet.hidden = false;
+    if (this._privacyBodyEl) this._privacyBodyEl.scrollTop = 0;
     this._privacyOpenedFromPurpose = true;
     this.onPurposeOpen?.();
     try {
@@ -2952,6 +2989,14 @@ export class OnboardingHintsUI {
     if (this._privacyOpenedFromPurpose) {
       this._privacyOpenedFromPurpose = false;
       this._showPurposeCard();
+    } else {
+      if (this.purposeBackdrop) {
+        this.purposeBackdrop.classList.remove('is-visible');
+        this.purposeBackdrop.hidden = true;
+      }
+      const returnCb = this._privacyReturnCallback;
+      this._privacyReturnCallback = null;
+      returnCb?.();
     }
     this.onPurposeClose?.();
   }
@@ -2959,6 +3004,7 @@ export class OnboardingHintsUI {
   _hidePrivacySheet() {
     if (this.privacySheet) this.privacySheet.hidden = true;
     this._privacyOpenedFromPurpose = false;
+    this._privacyReturnCallback = null;
   }
 
   _showPurposeCard() {
@@ -3236,7 +3282,21 @@ export class OnboardingHintsUI {
       tipRects,
       { vw, vh, gap: 12 }
     );
-    card.style.left = `${Math.round(resolved.left)}px`;
+    let purposeLeft = resolved.left;
+    /* Wave 7-C: on the v2 tablet band (480-899px) the ? card is anchored to the
+       parked help button and its 320px width ran into the right rail. Keep it left
+       of the right column; phone and desktop placement unchanged. */
+    if (document.body?.classList?.contains?.('ft-home-v2-tablet')) {
+      const rightRail = document.getElementById('ft-home-v2-right');
+      const rr = rightRail?.getBoundingClientRect?.();
+      if (rr && rr.width > 0) {
+        const maxRight = rr.left - 8;
+        if (purposeLeft + cr.width > maxRight) {
+          purposeLeft = Math.max(12, maxRight - cr.width);
+        }
+      }
+    }
+    card.style.left = `${Math.round(purposeLeft)}px`;
     card.style.top = `${Math.round(resolved.top)}px`;
   }
 
@@ -3727,7 +3787,7 @@ export class OnboardingHintsUI {
         z-index: ${Z.PRIVACY_SHEET};
         box-sizing: border-box;
         width: min(360px, calc(100vw - 24px));
-        max-height: min(70vh, 520px);
+        max-height: min(76dvh, 76vh, 580px);
         padding: 14px 16px 12px;
         border-radius: 16px;
         border: 1.5px solid rgba(92, 122, 108, 0.5);
@@ -3750,13 +3810,22 @@ export class OnboardingHintsUI {
       }
       .onboarding-privacy-sheet__title {
         margin: 0;
+        flex: 0 0 auto;
         font-size: 15px;
         font-weight: 700;
         color: #2f463c;
       }
       .onboarding-privacy-sheet__body {
         margin: 0;
-        overflow: auto;
+        padding: 2px 6px 18px 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        overscroll-behavior: contain;
+        scroll-padding-top: 8px;
+        scroll-padding-bottom: 18px;
+        border-bottom: 1px solid rgba(92, 122, 108, 0.22);
+        -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 14px), transparent 100%);
+        mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 14px), transparent 100%);
         flex: 1 1 auto;
         min-height: 0;
       }

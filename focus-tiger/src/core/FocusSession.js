@@ -183,7 +183,11 @@ export function resolveRiseClickDuringFocus({
 
 export class FocusSession {
   constructor(targetMinutes = 25) {
-    this.targetMinutes = targetMinutes;
+    const initial = Number(targetMinutes);
+    this.targetMinutes =
+      Number.isFinite(initial) && initial > 0
+        ? Math.min(90, Math.max(1, Math.round(initial)))
+        : 25;
     /** @type {'fixed' | 'open'} */
     this.durationMode = FOCUS_DURATION_MODE_FIXED;
     /** @type {CompanionMode} */
@@ -300,7 +304,10 @@ export class FocusSession {
   resume() {
     if (this.isRunning || this.startedAtMs === null) return;
     if (this._pauseStartedAtMs !== null) {
-      this.pausedAccumulatedMs += this._now() - this._pauseStartedAtMs;
+      const pauseDelta = this._now() - this._pauseStartedAtMs;
+      this.pausedAccumulatedMs += Number.isFinite(pauseDelta)
+        ? Math.max(0, pauseDelta)
+        : 0;
       this._pauseStartedAtMs = null;
     }
     this.isRunning = true;
@@ -331,11 +338,13 @@ export class FocusSession {
    */
   getElapsedSeconds() {
     if (this.startedAtMs === null) return 0;
+    const nowMs = this._now();
+    if (!Number.isFinite(nowMs) || !Number.isFinite(this.startedAtMs)) return 0;
     let paused = this.pausedAccumulatedMs;
     if (this._pauseStartedAtMs !== null) {
-      paused += this._now() - this._pauseStartedAtMs;
+      paused += nowMs - this._pauseStartedAtMs;
     }
-    let elapsedMs = Math.max(0, this._now() - this.startedAtMs - paused);
+    let elapsedMs = Math.max(0, nowMs - this.startedAtMs - paused);
     if (this.isOpenEnded()) {
       elapsedMs = Math.min(elapsedMs, OPEN_ENDED_HARD_CAP_MS);
     }

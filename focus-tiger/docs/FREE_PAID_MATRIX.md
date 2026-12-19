@@ -202,9 +202,10 @@ B 下两种**付费方式**（同一套进阶权益，不是两套内容层级�
 | Morning Ritual（进阶） | `lifetime∪subscription` | Lifetime 或 Membership | `ritual.morning.access`（字面 subscription / ongoing） | B | **已接线** | Idle ⋯/抽屉 Rituals 行 `isEntitled` 锁；未授权 disabled |
 | Emotional Reset Ritual | `lifetime∪subscription` | 同上 | `ritual.emotional-reset.access` | B | **已接线** | 同上 |
 | Work Transition Ritual | `lifetime∪subscription` | 同上 | `ritual.work-transition.access` | B | **已接线** | 同上 |
+| 自定义仪式「我的练习」（F-020） | `lifetime∪subscription` | 同上 | `ritual.custom.access`（字面 subscription / ongoing） | B；到期只读可看、防丢失备份仍免费 | **已接线** | 菜单可带锁标但仍打开库；未购拦新建/编辑/复制/开练并跳 Membership；删除自建项仍可用 |
 | 仪式完成 → history / memento / copy / sfx ownership | `lifetime∪subscription` | 到期后 persistent 仍可看 | `ritual.*.history|memento|copy-unlocked|sfx-unlocked`（字面 subscription / persistent） | 到期降级策略 | **部分接线** | 完成时 `claimFeatureOwned` 已写；**独立「回看历史/纪念物」产品 UI** 是否齐全另计；无 entitlement 时无法新开仪式 |
 | 深度音效全库（`ambient.deep.play`） | `lifetime∪subscription` | 免费温暖子集 **5** 首：`singing-bowl`（Mer-Ka-Ba）· `divine-life-society` · `somnia-variation-3` · `dreamland` · `frozen-in-love`；其余内置曲 B；用户自传仍免费 | `ambient.deep.play`（字面 subscription / ongoing） | B 核心权益之一 | **已接线**（#251）+ **15s 试听**（`feature/ambient-deep-audition-15s`） | Gate：`ambientEntitlement.js` + `setTrack` 硬拒 + 面板锁行。**试听**：未授权点 Deep → 约 15s（`?ambientAuditionMs=` 可缩短）→ fade out → 可忽略 Unlock 提示；**不**持久 preferred=deep；零 tip 耦合 |
-| 进阶每日解锁内容（`content.advanced.daily-unlock`） | **已废止（PO 2026-12-18）** | — | `content.advanced.daily-unlock` | B 占位 | **未接线** | catalog 仍保留占位，待代码 PR 删除 |
+| 进阶每日解锁内容（`content.advanced.daily-unlock`） | **已废止（PO 2026-12-18）** | — | 已删除 | **已废止** | **已删除** | PO 2026-12-18 废止；catalog 占位已删；无产品消费者 |
 | Sanctuary 尊贵徽章 | `lifetime∪subscription` | 付费/preview 起授 | Sanctuary `badgeIds`（非 FEATURE_CATALOG key） | B | **已接线** | Idle `#yin-tip-kindness-badges`：Lifetime **或** Membership 起授 ≥3（`idlePracticeBadges`）；**不**把 Sanctuary SKU `unlocked` 标真。**页面左下角 Enso**：`#yin-sanctuary-enso-mark` 已接线（lifetime∪subscription；零 tip；Focusing 淡化；装饰层不开店） |
 | Support Yin Modal · Sanctuary 卡 | `lifetime∪subscription` | 买断入口 | Support → Sanctuary Checkout | B 入口 | **已接线** | — |
 | Support Yin Modal · Membership 卡 | `lifetime∪subscription` | 订阅入口 | Support → Membership Checkout | B 入口 | **已接线** | 与 Sanctuary / Tea 并列；展示图暂复用 Sanctuary preview |
@@ -287,7 +288,7 @@ B 下两种**付费方式**（同一套进阶权益，不是两套内容层级�
 优先对照排期用（非完整 Backlog）：
 
 1. **Ambient Deep 15s 试听** — Gate #251 已合。  
-2. **`content.advanced.daily-unlock`** — **PO 2026-12-18 同意废止**（目录占位、无入口）；catalog 仍在，待代码 PR 删除。  
+2. **`content.advanced.daily-unlock`** — **PO 2026-12-18 同意废止**；**已从 catalog 删除**（无消费者）。  
 3. **自定义 Ritual / My Practices（F-020）** — PO 2026-12-18 定必须收费；现网未上锁（见「现网差距」第 6 条）。  
 4. **Yin Membership 订阅 Checkout** — create/confirm/OTP verify + Unlock UI Manage + cloud provider/Portal（**#240 已合 tip `755d465`**）；生产 redeploy 待 Resend/OTP secrets。  
 5. **统一 `isEntitled` 全面替换散落 gate** — 地基有；进阶仪式 + Ambient 深库 + Seasonal 已用。  

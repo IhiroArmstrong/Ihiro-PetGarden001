@@ -53,4 +53,37 @@ describe('innerMirror lexicon', () => {
     assert.equal(counted.counts.tired, 1);
     assert.equal(counted.leftCount, 1);
   });
+
+  it('ignores prototype-chain theme keys, deduplicates per row, and enforces finite/upper-day window bounds', () => {
+    const now = new Date(2026, 10, 27, 12, 0, 0);
+    const counted = countInnerMirrorThemes(
+      [
+        {
+          at: new Date(2026, 10, 27, 10, 0, 0).toISOString(),
+          themes: ['tired', 'tired', 'toString', 'constructor', '__proto__'],
+          themeStatus: 'active'
+        },
+        {
+          at: new Date(2026, 10, 29, 10, 0, 0).toISOString(),
+          themes: ['tired'],
+          themeStatus: 'active'
+        }
+      ],
+      { now, windowDays: Number.POSITIVE_INFINITY }
+    );
+    assert.equal(typeof counted.counts.toString, 'function');
+    assert.equal(counted.counts.tired, 1);
+    assert.equal(counted.leftCount, 1);
+
+    const oldRow = [
+      {
+        at: new Date(2020, 0, 1, 10, 0, 0).toISOString(),
+        themes: ['rush'],
+        themeStatus: 'active'
+      }
+    ];
+    const invalidNowCounted = countInnerMirrorThemes(oldRow, { now: new Date('invalid') });
+    assert.equal(invalidNowCounted.counts.rush, 0);
+    assert.equal(invalidNowCounted.leftCount, 0);
+  });
 });

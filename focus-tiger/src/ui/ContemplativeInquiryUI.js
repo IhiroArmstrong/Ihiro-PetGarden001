@@ -63,7 +63,8 @@ export class ContemplativeInquiryUI {
     this.handlers = handlers;
     this._storage =
       handlers.storage ??
-      (typeof localStorage !== 'undefined' ? localStorage : null);
+      safeDefaultLocalStorage() ??
+      BLOCKED_STORAGE_STUB;
     this._sitMs = handlers.sitMs ?? CONTEMPLATIVE_INQUIRY_SIT_MS;
     this._open = false;
     /** @type {InquiryStep} */
@@ -667,3 +668,28 @@ export class ContemplativeInquiryUI {
     document.head.appendChild(style);
   }
 }
+
+/**
+ * Default Web Storage accessor. Reading localStorage itself throws
+ * SecurityError when the browser blocks site data, so fall back to null.
+ * @returns {Storage | null}
+ */
+function safeDefaultLocalStorage() {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage : null;
+  } catch {
+    return BLOCKED_STORAGE_STUB;
+  }
+}
+
+/**
+ * Stand-in passed downstream when site data is blocked: callees treat a null
+ * storage as "use the default localStorage" and would re-read it (and throw).
+ */
+const BLOCKED_STORAGE_STUB = Object.freeze({
+  getItem() {
+    return null;
+  },
+  setItem() {},
+  removeItem() {}
+});

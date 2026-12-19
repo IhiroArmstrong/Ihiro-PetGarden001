@@ -73,8 +73,16 @@ export function setSystemTtsAnnouncementsEnabled(storage, enabled) {
   const next = { announcementsEnabled: Boolean(enabled) };
   if (!store) return { ...next, saved: false };
   try {
-    store.setItem(SYSTEM_TTS_PREF_STORAGE_KEY, JSON.stringify(next));
-    return { ...next, saved: true };
+    const payload = JSON.stringify(next);
+    store.setItem(SYSTEM_TTS_PREF_STORAGE_KEY, payload);
+    // Silent no-op writes do not throw; confirm by reading back.
+    let readBack = null;
+    try {
+      readBack = store.getItem(SYSTEM_TTS_PREF_STORAGE_KEY);
+    } catch {
+      readBack = null;
+    }
+    return { ...next, saved: readBack === payload };
   } catch {
     return { ...next, saved: false };
   }

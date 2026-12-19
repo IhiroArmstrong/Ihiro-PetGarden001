@@ -296,6 +296,21 @@ export class FocusCirclePresenceChrome {
           bottom: calc(${IDLE_LANTERN_BOTTOM_NARROW_CSS} + ${PRESENCE_ABOVE_LANTERNS_CSS});
         }
       }
+      body.ft-home-layout-v2.ft-home-v2-desktop .focus-circle-presence,
+      body.ft-home-layout-v2.ft-home-v2-tablet .focus-circle-presence {
+        left: 50%;
+        transform: translateX(-50%);
+        align-items: center;
+        bottom: calc(var(--ft-v2-bottom, 88px) + 160px);
+        max-width: min(260px, calc(var(--ft-v2-center-w, 40vw) - 16px));
+      }
+      body.ft-home-layout-v2.ft-home-v2-phone .focus-circle-presence {
+        left: 50%;
+        transform: translateX(-50%);
+        align-items: center;
+        bottom: calc(258px + env(safe-area-inset-bottom, 0px));
+        max-width: min(260px, calc(100vw - 32px));
+      }
     `;
     document.head.appendChild(style);
   }

@@ -14,6 +14,18 @@ export const CUSTOM_RITUAL_SOURCE_ID = 'custom-ritual';
  * @param {unknown} steps
  * @returns {number}
  */
+function safeNonNegInt(value, fallback = 0) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 0) return fallback;
+  return Math.floor(n);
+}
+
+function safePositiveInt(value, fallback = 1) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 1) return fallback;
+  return Math.floor(n);
+}
+
 export function creditSecondsForCustomRitualSteps(steps) {
   if (!Array.isArray(steps)) return 0;
   let seconds = 0;
@@ -21,20 +33,26 @@ export function creditSecondsForCustomRitualSteps(steps) {
     if (!step || typeof step !== 'object') continue;
     const kind = /** @type {{ kind?: string }} */ (step).kind;
     if (kind === 'breath') {
-      const inhaleSec = Math.max(0, Math.floor(Number(step.inhaleSec) || 0));
-      const holdSec = Math.max(0, Math.floor(Number(step.holdSec) || 0));
-      const exhaleSec = Math.max(0, Math.floor(Number(step.exhaleSec) || 0));
-      const waitSec = Math.max(0, Math.floor(Number(step.waitSec) || 0));
-      const rounds = Math.max(1, Math.floor(Number(step.rounds) || 1));
-      seconds += (inhaleSec + holdSec + exhaleSec + waitSec) * rounds;
+      const inhaleSec = safeNonNegInt(step.inhaleSec, 0);
+      const holdSec = safeNonNegInt(step.holdSec, 0);
+      const exhaleSec = safeNonNegInt(step.exhaleSec, 0);
+      const waitSec = safeNonNegInt(step.waitSec, 0);
+      const rounds = safePositiveInt(step.rounds, 1);
+      const delta = (inhaleSec + holdSec + exhaleSec + waitSec) * rounds;
+      if (Number.isFinite(delta) && Number.isFinite(seconds + delta)) {
+        seconds += delta;
+      }
       continue;
     }
     if (kind === 'silence') {
-      seconds += Math.max(0, Math.floor(Number(step.durationSec) || 0));
+      const delta = safeNonNegInt(step.durationSec, 0);
+      if (Number.isFinite(seconds + delta)) {
+        seconds += delta;
+      }
     }
     // bell · prompt · unknown → 0
   }
-  return seconds;
+  return Number.isFinite(seconds) ? seconds : 0;
 }
 
 /**

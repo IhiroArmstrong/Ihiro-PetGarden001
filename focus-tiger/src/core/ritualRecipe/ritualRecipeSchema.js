@@ -73,9 +73,14 @@ export const RITUAL_RECIPE_REJECT = Object.freeze({
  * @returns {string}
  */
 export function generateRitualRecipeId(prefix = 'rcp_') {
+  let uuid = '';
+  try {
+    uuid = globalThis.crypto?.randomUUID?.().replace(/-/g, '') || '';
+  } catch {
+    uuid = '';
+  }
   const bytes =
-    globalThis.crypto?.randomUUID?.().replace(/-/g, '') ||
-    `${Date.now().toString(16)}${Math.random().toString(16).slice(2)}`;
+    uuid || `${Date.now().toString(16)}${Math.random().toString(16).slice(2)}`;
   return `${prefix}${bytes.slice(0, 20)}`;
 }
 
@@ -205,14 +210,14 @@ function asObject(rawMoment) {
  * @param {string} name
  */
 function noteDroppedLegacyMomentFields(moment, warnings, name) {
-  if ('skippable' in moment) warnings.push(`dropped_${name}_skippable`);
-  if ('durationSec' in moment && (name === 'arrive' || name === 'transition')) {
+  if (Object.hasOwn(moment, 'skippable')) warnings.push(`dropped_${name}_skippable`);
+  if (Object.hasOwn(moment, 'durationSec') && (name === 'arrive' || name === 'transition')) {
     warnings.push(`dropped_${name}_durationSec`);
   }
-  if (name === 'recover' && 'promptId' in moment) {
+  if (name === 'recover' && Object.hasOwn(moment, 'promptId')) {
     warnings.push('dropped_recover_promptId');
   }
-  if ('soundId' in moment || 'roomId' in moment) {
+  if (Object.hasOwn(moment, 'soundId') || Object.hasOwn(moment, 'roomId')) {
     warnings.push(`dropped_${name}_per_moment_media`);
   }
 }
@@ -233,8 +238,12 @@ export function migrateAndNormalizeRecipe(raw, options = {}) {
     };
   }
   const src = /** @type {Record<string, unknown>} */ (raw);
-  const version = Number(src.schemaVersion);
-  if (!Number.isFinite(version)) {
+  const rawVersion = src.schemaVersion;
+  if (
+    typeof rawVersion !== 'number' ||
+    !Number.isInteger(rawVersion) ||
+    rawVersion < 1
+  ) {
     return {
       ok: false,
       reason: RITUAL_RECIPE_REJECT.STRUCTURE,
@@ -242,6 +251,7 @@ export function migrateAndNormalizeRecipe(raw, options = {}) {
       warnings
     };
   }
+  const version = rawVersion;
   if (version > RITUAL_RECIPE_SCHEMA_VERSION) {
     return {
       ok: false,
@@ -258,15 +268,14 @@ export function migrateAndNormalizeRecipe(raw, options = {}) {
   const transitionRaw = asObject(momentsRaw.transition);
   const reflectRaw = asObject(momentsRaw.reflect);
 
-  if (!momentsRaw.arrive || !momentsRaw.focus || !momentsRaw.recover) {
-    return {
-      ok: false,
-      reason: RITUAL_RECIPE_REJECT.STRUCTURE,
-      recipe: null,
-      warnings
-    };
-  }
-  if (!momentsRaw.transition || !momentsRaw.reflect) {
+  const isPlainMoment = (m) => Boolean(m && typeof m === 'object' && !Array.isArray(m));
+  if (
+    !isPlainMoment(momentsRaw.arrive) ||
+    !isPlainMoment(momentsRaw.focus) ||
+    !isPlainMoment(momentsRaw.recover) ||
+    !isPlainMoment(momentsRaw.transition) ||
+    !isPlainMoment(momentsRaw.reflect)
+  ) {
     return {
       ok: false,
       reason: RITUAL_RECIPE_REJECT.STRUCTURE,

@@ -1,0 +1,50 @@
+{
+  "en": {
+    "LOCAL_DATA_CAT_FOCUS_ESSENCE": "Practice essence",
+    "LOCAL_DATA_CAT_SYSTEM_TTS_PREF": "Voice read-aloud settings",
+    "LOCAL_DATA_CAT_FOCUS_DURATION_PREF": "Focus duration preference",
+    "LOCAL_DATA_CAT_STABLE_PREFS": "Saved rhythm preferences",
+    "LOCAL_DATA_CAT_MENU_FAVORITES": "Favorite practices",
+    "LOCAL_DATA_CAT_GROWTH_STATE": "Growth goals & state",
+    "LOCAL_DATA_CAT_INTENTIONS": "Practice intentions",
+    "LOCAL_DATA_CAT_QUIET_TOGETHER": "Quiet Together preference",
+    "LOCAL_DATA_CAT_FOCUS_CIRCLE": "Focus Circle room",
+    "LOCAL_DATA_CAT_FOCUS_CIRCLE_WITNESS": "Focus Circle witness replies",
+    "LOCAL_DATA_CAT_FOCUS_CIRCLE_PASSIVE_SHARE": "Focus Circle passive sharing",
+    "LOCAL_DATA_CAT_FOCUS_CIRCLE_WAS_HERE": "Focus Circle presence marks",
+    "LOCAL_DATA_CAT_FOCUS_CIRCLE_IDENTITY": "Focus Circle display name",
+    "LOCAL_DATA_CAT_FOCUS_CIRCLE_IDENTITY_HIDDEN": "Focus Circle hidden identity"
+  },
+  "zh": {
+    "LOCAL_DATA_CAT_FOCUS_ESSENCE": "专注凝华",
+    "LOCAL_DATA_CAT_SYSTEM_TTS_PREF": "系统朗读设置",
+    "LOCAL_DATA_CAT_FOCUS_DURATION_PREF": "专注时长偏好",
+    "LOCAL_DATA_CAT_STABLE_PREFS": "常用节奏偏好",
+    "LOCAL_DATA_CAT_MENU_FAVORITES": "常用练习收藏",
+    "LOCAL_DATA_CAT_GROWTH_STATE": "成长目标与状态",
+    "LOCAL_DATA_CAT_INTENTIONS": "练习意图",
+    "LOCAL_DATA_CAT_QUIET_TOGETHER": "静坐同行偏好",
+    "LOCAL_DATA_CAT_FOCUS_CIRCLE": "专注圈房间",
+    "LOCAL_DATA_CAT_FOCUS_CIRCLE_WITNESS": "专注圈见证回应",
+    "LOCAL_DATA_CAT_FOCUS_CIRCLE_PASSIVE_SHARE": "专注圈静默共享",
+    "LOCAL_DATA_CAT_FOCUS_CIRCLE_WAS_HERE": "专注圈到此一坐印记",
+    "LOCAL_DATA_CAT_FOCUS_CIRCLE_IDENTITY": "专注圈显示称呼",
+    "LOCAL_DATA_CAT_FOCUS_CIRCLE_IDENTITY_HIDDEN": "专注圈隐藏称呼设置"
+  },
+  "ja": {
+    "LOCAL_DATA_CAT_FOCUS_ESSENCE": "集中のエッセンス",
+    "LOCAL_DATA_CAT_SYSTEM_TTS_PREF": "音声読み上げ設定",
+    "LOCAL_DATA_CAT_FOCUS_DURATION_PREF": "集中時間の好み",
+    "LOCAL_DATA_CAT_STABLE_PREFS": "リズムの好み設定",
+    "LOCAL_DATA_CAT_MENU_FAVORITES": "お気に入りの実践",
+    "LOCAL_DATA_CAT_GROWTH_STATE": "成長の目標と状態",
+    "LOCAL_DATA_CAT_INTENTIONS": "実践の意図",
+    "LOCAL_DATA_CAT_QUIET_TOGETHER": "静かに一緒にの設定",
+    "LOCAL_DATA_CAT_FOCUS_CIRCLE": "フォーカスサークル",
+    "LOCAL_DATA_CAT_FOCUS_CIRCLE_WITNESS": "サークルの見守り応答",
+    "LOCAL_DATA_CAT_FOCUS_CIRCLE_PASSIVE_SHARE": "サークルの静かな共有",
+    "LOCAL_DATA_CAT_FOCUS_CIRCLE_WAS_HERE": "サークルの足跡マーク",
+    "LOCAL_DATA_CAT_FOCUS_CIRCLE_IDENTITY": "サークルの表示名",
+    "LOCAL_DATA_CAT_FOCUS_CIRCLE_IDENTITY_HIDDEN": "サークル表示名の非表示設定"
+  }
+}

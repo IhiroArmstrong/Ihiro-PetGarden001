@@ -36,8 +36,9 @@ export const DEFAULT_KB_NEAR_LEAD_MARGIN_MIN = 0.05;
  * @returns {{ hitMin: number, farMax: number }}
  */
 export function resolveKbNearMatchThresholds(env = {}) {
-  const hitRaw = Number(env.FT_CONFIDE_KB_NEAR_HIT_MIN);
-  const farRaw = Number(env.FT_CONFIDE_KB_NEAR_FAR_MAX);
+  const safeEnv = env && typeof env === 'object' ? env : {};
+  const hitRaw = Number(safeEnv.FT_CONFIDE_KB_NEAR_HIT_MIN);
+  const farRaw = Number(safeEnv.FT_CONFIDE_KB_NEAR_FAR_MAX);
   const hitMin =
     Number.isFinite(hitRaw) && hitRaw > 0.2 && hitRaw < 0.98
       ? hitRaw
@@ -136,6 +137,9 @@ export function catalogEntryEmbeddingText(entry) {
  * @returns {{ action: 'hit' | 'honesty' | 'skip', id: string | null, score: number | null }}
  */
 export function decideKbNearMatch(row) {
+  if (!row || typeof row !== 'object') {
+    return { action: 'skip', id: null, score: null };
+  }
   const score = Number(row.nearestScore);
   const id = typeof row.nearestId === 'string' ? row.nearestId : '';
   const { hitMin, farMax } = resolveKbNearMatchThresholds({

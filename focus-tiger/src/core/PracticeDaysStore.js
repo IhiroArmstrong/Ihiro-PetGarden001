@@ -145,6 +145,14 @@ export class PracticeDaysStore {
     this.now = now;
     /** @type {PracticeDaysState} */
     this._memoryState = { days: [] };
+    /** @type {boolean} */
+    this._persistDirty = false;
+  }
+
+  /** Re-read persisted state (e.g. after practice backup import). */
+  reloadFromStorage() {
+    this._persistDirty = false;
+    this._read();
   }
 
   /**
@@ -227,7 +235,7 @@ export class PracticeDaysStore {
   }
 
   _read() {
-    if (!this.storage) return this._memoryState;
+    if (!this.storage || this._persistDirty) return this._memoryState;
 
     try {
       const parsed = JSON.parse(this.storage.getItem(this.storageKey) ?? 'null');
@@ -272,8 +280,9 @@ export class PracticeDaysStore {
     if (!this.storage) return;
     try {
       this.storage.setItem(this.storageKey, JSON.stringify(this._memoryState));
+      this._persistDirty = false;
     } catch {
-      // ignore
+      this._persistDirty = true;
     }
   }
 }

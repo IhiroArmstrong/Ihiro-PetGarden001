@@ -5,6 +5,7 @@
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { RETURN_AFTER_GAP_WELCOME_MESSAGE_KEY } from './returnAfterGapWelcome.js';
 import { shouldPlayParrotMessengerOnBannerShow } from './parrotMessengerGate.js';
 
 describe('shouldPlayParrotMessengerOnBannerShow', () => {
@@ -47,6 +48,26 @@ describe('shouldPlayParrotMessengerOnBannerShow', () => {
       }),
       false
     );
+  });
+
+  it('skips return-after-gap welcome copy (no parrot on that banner)', () => {
+    assert.equal(
+      shouldPlayParrotMessengerOnBannerShow({
+        action: 'show',
+        bannerWasVisible: false,
+        messageKey: RETURN_AFTER_GAP_WELCOME_MESSAGE_KEY
+      }),
+      false
+    );
+    globalThis.__inAppReminderBannerMessageKey = RETURN_AFTER_GAP_WELCOME_MESSAGE_KEY;
+    assert.equal(
+      shouldPlayParrotMessengerOnBannerShow({
+        action: 'show',
+        bannerWasVisible: false
+      }),
+      false
+    );
+    delete globalThis.__inAppReminderBannerMessageKey;
   });
 
   it('plays again on a later show after banner was hidden', () => {

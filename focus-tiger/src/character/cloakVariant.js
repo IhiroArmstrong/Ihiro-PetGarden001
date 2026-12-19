@@ -86,6 +86,9 @@ export const WELLNESS_LATE_NIGHT_HOUR = LATE_NIGHT_HOUR;
  * @returns {'morning'|'day'|'lateNight'}
  */
 export function resolveWellnessDayBand(date) {
+  if (!(date instanceof Date) || Number.isNaN(date.getTime())) {
+    return WELLNESS_DAY_BANDS.DAY;
+  }
   if (isLateNightHour(date)) {
     return WELLNESS_DAY_BANDS.LATE_NIGHT;
   }

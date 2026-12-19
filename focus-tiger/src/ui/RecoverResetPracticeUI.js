@@ -397,6 +397,10 @@ export class RecoverResetPracticeUI {
       .recover-reset-practice__dismiss:active {
         transform: translateY(1px);
       }
+      body.ft-home-layout-v2.ft-home-v2-desktop:has(#${ROOT_ID}) #ui-overlay,
+      body.ft-home-layout-v2.ft-home-v2-tablet:has(#${ROOT_ID}) #ui-overlay {
+        z-index: ${Z.GLASS_CARD_FRONT};
+      }
     `;
     document.head.appendChild(style);
   }

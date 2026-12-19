@@ -102,9 +102,13 @@ export function loadFloatingMarkerPrefs(userDataDir) {
  */
 export function saveFloatingMarkerPrefs(userDataDir, prefs) {
   const next = normalizeFloatingMarkerPrefs(prefs);
-  fs.mkdirSync(userDataDir, { recursive: true });
-  fs.writeFileSync(floatingMarkerPrefsPath(userDataDir), `${JSON.stringify(next)}\n`);
-  return next;
+  try {
+    fs.mkdirSync(userDataDir, { recursive: true });
+    fs.writeFileSync(floatingMarkerPrefsPath(userDataDir), `${JSON.stringify(next)}\n`);
+    return next;
+  } catch {
+    return loadFloatingMarkerPrefs(userDataDir);
+  }
 }
 
 /**

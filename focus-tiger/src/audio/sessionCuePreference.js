@@ -118,11 +118,21 @@ export function normalizeSessionCuePref(raw) {
 }
 
 /**
+ * Prefs whose last persist failed (quota / private mode), keyed by storage object.
+ * Reads return this copy until a later write succeeds, so a failed write is not
+ * silently reverted by the next read / read-modify-write.
+ * @type {WeakMap<object, SessionCuePref>}
+ */
+const unsavedPrefs = new WeakMap();
+
+/**
  * @param {Storage | { getItem?: Function } | null | undefined} storage
  * @returns {SessionCuePref}
  */
 export function readSessionCuePref(storage) {
   if (!storage?.getItem) return defaultSessionCuePref();
+  const unsaved = typeof storage === 'object' ? unsavedPrefs.get(storage) : undefined;
+  if (unsaved) return { ...unsaved };
   try {
     const raw = storage.getItem(SESSION_CUE_PREF_STORAGE_KEY);
     if (!raw) return defaultSessionCuePref();
@@ -139,13 +149,21 @@ export function readSessionCuePref(storage) {
  */
 function persistSessionCuePref(storage, pref) {
   const normalized = normalizeSessionCuePref(pref);
+  const keyable = Boolean(storage) && typeof storage === 'object';
+  if (typeof storage?.setItem !== 'function') {
+    // No writable storage: keep the session copy so later reads do not revert it.
+    if (keyable) unsavedPrefs.set(storage, { ...normalized });
+    return normalized;
+  }
   try {
-    storage?.setItem?.(
+    storage.setItem(
       SESSION_CUE_PREF_STORAGE_KEY,
       JSON.stringify(normalized)
     );
+    if (keyable) unsavedPrefs.delete(storage);
   } catch {
-    /* ignore quota / private mode */
+    /* quota / private mode: keep the just-written pref in memory */
+    if (keyable) unsavedPrefs.set(storage, { ...normalized });
   }
   return normalized;
 }

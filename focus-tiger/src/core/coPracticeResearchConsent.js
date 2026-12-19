@@ -51,7 +51,7 @@ export function isCoPracticeResearchStudyId(raw) {
  * }}
  */
 export function normalizeCoPracticeResearchConsent(raw) {
-  if (!raw || typeof raw !== 'object') {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return {
       granted: false,
       consentedAt: null,
@@ -142,10 +142,18 @@ export function grantCoPracticeResearchConsent(storage, opts = {}) {
     try {
       store.setItem(CO_PRACTICE_RESEARCH_CONSENT_STORAGE_KEY, JSON.stringify(next));
     } catch {
-      /* ignore */
+      const err = new Error('storage_failed');
+      /** @type {any} */ (err).code = 'storage_failed';
+      throw err;
+    }
+    const readBack = readCoPracticeResearchConsent(store);
+    if (readBack.granted !== true || readBack.studyId !== next.studyId) {
+      const err = new Error('storage_failed');
+      /** @type {any} */ (err).code = 'storage_failed';
+      throw err;
     }
   }
-  return next;
+  return { ...next, persisted: Boolean(store) };
 }
 
 /**
@@ -161,7 +169,11 @@ export function revokeCoPracticeResearchConsent(storage) {
     try {
       store.removeItem(CO_PRACTICE_RESEARCH_CONSENT_STORAGE_KEY);
     } catch {
-      /* ignore */
+      return { studyId, revoked: false, reason: 'storage_failed' };
+    }
+    const readBack = readCoPracticeResearchConsent(store);
+    if (readBack.granted === true || readBack.studyId) {
+      return { studyId, revoked: false, reason: 'storage_failed' };
     }
   }
   return { studyId, revoked: true };

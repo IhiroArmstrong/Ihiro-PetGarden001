@@ -52,6 +52,8 @@ export class TigerCharacter {
   async load(glbPath, renderer) {
     const gltf = await loadGLTF(glbPath, renderer);
     this._model = gltf.scene;
+    this._materials = [];
+    this.clips = {};
 
     this._applyShadersToRoot(this._model);
 
@@ -62,7 +64,7 @@ export class TigerCharacter {
 
     this.mixer = new THREE.AnimationMixer(this._model);
 
-    gltf.animations.forEach((clip) => {
+    (gltf.animations || []).forEach((clip) => {
       this.clips[clip.name] = clip;
     });
 
@@ -116,7 +118,9 @@ export class TigerCharacter {
         if (material?.isMeshStandardMaterial) {
           this._tuneMaterialHighlights(material);
           this._applyFocusShader(material);
-          this._materials.push(material);
+          if (!this._materials.includes(material)) {
+            this._materials.push(material);
+          }
         }
       });
     });
@@ -184,6 +188,7 @@ export class TigerCharacter {
   }
 
   setFocusLevel(level) {
+    if (!Number.isFinite(level)) return;
     this._focusLevel = THREE.MathUtils.clamp(level, 0, 1);
     this._materials.forEach((material) => {
       const shader = material.userData.focusShader;
@@ -198,7 +203,7 @@ export class TigerCharacter {
   }
 
   update(deltaTime) {
-    if (this.mixer) {
+    if (this.mixer && Number.isFinite(deltaTime) && deltaTime >= 0) {
       this.mixer.update(deltaTime);
     }
   }
@@ -207,6 +212,9 @@ export class TigerCharacter {
     if (this._model) {
       return this._model.getWorldPosition(target);
     }
-    return this.mountNode.getWorldPosition(target);
+    if (this.mountNode) {
+      return this.mountNode.getWorldPosition(target);
+    }
+    return target;
   }
 }

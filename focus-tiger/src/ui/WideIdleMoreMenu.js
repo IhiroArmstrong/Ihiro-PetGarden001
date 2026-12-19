@@ -1170,6 +1170,23 @@ export class WideIdleMoreMenu {
   }
 
   /**
+   * Minimum top for the group sheet. On home v2 wide bands the 48px top bar is
+   * shown, so keep the sheet below it (bar + 8px gap); otherwise the legacy 16px.
+   * @returns {number}
+   */
+  _homeV2WideTopBarClearancePx() {
+    const body = typeof document !== 'undefined' ? document.body : null;
+    if (
+      body?.classList?.contains('ft-home-layout-v2') &&
+      (body.classList.contains('ft-home-v2-desktop') ||
+        body.classList.contains('ft-home-v2-tablet'))
+    ) {
+      return 56;
+    }
+    return 16;
+  }
+
+  /**
    * Dock the group list so its top edge lines up with the active side-nav row.
    * @param {string} groupKey
    * @returns {void}
@@ -1194,7 +1211,7 @@ export class WideIdleMoreMenu {
       if (!this.menu || this.menu.hidden || this._activeListGroup !== groupKey) return;
       const rowRect = row.getBoundingClientRect();
       const menuHeight = this.menu.offsetHeight;
-      const safeTop = 16;
+      const safeTop = this._homeV2WideTopBarClearancePx();
       const safeBottom = 16;
       const maxTop = Math.max(safeTop, window.innerHeight - safeBottom - menuHeight);
       const top = Math.min(Math.max(rowRect.top, safeTop), maxTop);
@@ -1998,6 +2015,36 @@ export class WideIdleMoreMenu {
       }
       .ft-wide-more__menu[hidden] {
         display: none !important;
+      }
+      /*
+       * Home v2 wide (desktop / tablet): the sheet used to start at top 16px and
+       * covered the right-side buttons of the 48px top bar. Dock it below the bar
+       * (bar height + gap) and cap its height so the bottom stays inside the
+       * viewport; the inner list keeps its own scroll.
+       */
+      body.ft-home-layout-v2.ft-home-v2-desktop .ft-wide-more__menu,
+      body.ft-home-layout-v2.ft-home-v2-tablet .ft-wide-more__menu {
+        top: calc(
+          var(--ft-v2-topbar-height, 48px) + var(--ft-v2-topbar-gap, 8px)
+        );
+        max-height: calc(
+          100vh - var(--ft-v2-topbar-height, 48px) - var(--ft-v2-topbar-gap, 8px) -
+            16px
+        );
+        max-height: calc(
+          100dvh - var(--ft-v2-topbar-height, 48px) - var(--ft-v2-topbar-gap, 8px) -
+            16px
+        );
+      }
+      /*
+       * The dim backdrop (z SUPPORT_DIM) sits above the top bar (z CLUSTER + 2),
+       * so while the sheet is open it swallowed clicks on the top bar buttons.
+       * Start it below the bar on wide v2: the bar buttons stay clickable and a
+       * click anywhere below the bar still dismisses the sheet.
+       */
+      body.ft-home-layout-v2.ft-home-v2-desktop .ft-wide-more__backdrop,
+      body.ft-home-layout-v2.ft-home-v2-tablet .ft-wide-more__backdrop {
+        top: var(--ft-v2-topbar-height, 48px);
       }
       .ft-wide-more__head {
         display: flex;

@@ -201,7 +201,8 @@ export function parseWeightedPool(raw, allowed) {
   }
   if (seen.size !== allowed.size) return null;
   const total = out.reduce((sum, e) => sum + e.weight, 0);
-  if (total <= 0) return null;
+  // Overflow to Infinity would make weighted picks always land on the last entry.
+  if (!Number.isFinite(total) || total <= 0) return null;
   if (out.some((e) => /celebrat/i.test(e.key))) return null;
   return out;
 }

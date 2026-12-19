@@ -579,8 +579,12 @@ export class TigerReflectionMoment {
     this.questionBlockEl.appendChild(this.companionInviteBtn);
     this.root.appendChild(this.questionBlockEl);
     this.root.appendChild(footer);
+    const healthStorage = safeDefaultLocalStorage();
     this._healthShortcutMount = mountReflectionHealthShortcut(this.root, {
-      elapsedSeconds: this._sessionElapsedSeconds
+      elapsedSeconds: this._sessionElapsedSeconds,
+      ...(healthStorage === BLOCKED_STORAGE_STUB
+        ? { storage: BLOCKED_STORAGE_STUB }
+        : {})
     });
     if (this.calmActionReflectStore) {
       const calm = mountReflectionCalmAction(
@@ -619,7 +623,7 @@ export class TigerReflectionMoment {
   _mountBrandTaglineIfNeeded() {
     if (!this.root || this.brandTaglineHost) return;
     const storage =
-      typeof localStorage !== 'undefined' ? localStorage : null;
+      safeDefaultLocalStorage();
     if (!shouldShowBrandYinWayFirstReflect({ storage })) return;
     const resolved = resolveBrandYinWayTagline({
       bilingualFirstVisit: true,
@@ -962,9 +966,13 @@ export class TigerReflectionMoment {
   _syncHealthShortcutButton() {
     if (!this._healthShortcutMount) return;
     const { host, button, hint } = this._healthShortcutMount;
+    const healthStorage = safeDefaultLocalStorage();
     syncReflectionHealthShortcut(host, button, hint, {
       elapsedSeconds: this._sessionElapsedSeconds,
-      wisdomHold: this._awaitingWisdomHold
+      wisdomHold: this._awaitingWisdomHold,
+      ...(healthStorage === BLOCKED_STORAGE_STUB
+        ? { storage: BLOCKED_STORAGE_STUB }
+        : {})
     });
   }
 
@@ -1109,3 +1117,28 @@ export class TigerReflectionMoment {
     this._healthShortcutMount = null;
   }
 }
+
+/**
+ * Default Web Storage accessor. Reading localStorage itself throws
+ * SecurityError when the browser blocks site data, so fall back to null.
+ * @returns {Storage | null}
+ */
+function safeDefaultLocalStorage() {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage : null;
+  } catch {
+    return BLOCKED_STORAGE_STUB;
+  }
+}
+
+/**
+ * Stand-in passed downstream when site data is blocked: callees treat a null
+ * storage as "use the default localStorage" and would re-read it (and throw).
+ */
+const BLOCKED_STORAGE_STUB = Object.freeze({
+  getItem() {
+    return null;
+  },
+  setItem() {},
+  removeItem() {}
+});

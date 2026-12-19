@@ -28,6 +28,31 @@ export const IDLE_YIN_TAP_HIT_LAYOUT = Object.freeze({
 });
 
 /**
+ * Home Layout v2 phone (`375×812` / `390×844`): `#ft-home-v2-left` (Calm + TODAY)
+ * occupies the upper ~36% band while `#sprite-stage` sits below it with Yin's
+ * forehead centered near 50–54% viewport height. Align the hit box onto Yin's
+ * head + upper torso so forehead taps register cleanly without overlapping
+ * `TODAY` above or the greeting / `Begin Practice` dock below.
+ */
+export const IDLE_YIN_TAP_PHONE_V2_HIT_LAYOUT = Object.freeze({
+  top: '52%',
+  width: 'min(176px, 48vw)',
+  height: 'min(210px, 28vh)',
+  transform: 'translate(-50%, -50%)'
+});
+
+/**
+ * Home Layout v2 desktop / tablet (`1440×900` / `1280×800`): keep the first-run
+ * tap hint in the clear whitespace near the top of the center stage card,
+ * below the v2 topbar and above Yin's ears/forehead/eyes.
+ */
+export const IDLE_YIN_TAP_WIDE_V2_HINT_LAYOUT = Object.freeze({
+  top: 'calc(var(--ft-v2-top, 56px) + 28px)',
+  maxWidth: 'min(360px, calc(100vw - 48px))',
+  transform: 'translate(-50%, 0)'
+});
+
+/**
  * @param {HTMLElement} container typically `#ui-overlay`
  * @param {object} [handlers]
  * @param {() => { ok?: boolean } | void} [handlers.onTap]
@@ -325,6 +350,12 @@ export class IdleYinTapAnchorUI {
         .idle-yin-tap-anchor__hint {
         display: none !important;
       }
+      body.ft-home-layout-v2.ft-home-v2-desktop .idle-yin-tap-anchor__hint,
+      body.ft-home-layout-v2.ft-home-v2-tablet .idle-yin-tap-anchor__hint {
+        top: ${IDLE_YIN_TAP_WIDE_V2_HINT_LAYOUT.top};
+        max-width: ${IDLE_YIN_TAP_WIDE_V2_HINT_LAYOUT.maxWidth};
+        transform: ${IDLE_YIN_TAP_WIDE_V2_HINT_LAYOUT.transform};
+      }
       @media (max-width: 479px) {
         .idle-yin-tap-anchor__hit {
           width: min(156px, 46vw);
@@ -335,6 +366,12 @@ export class IdleYinTapAnchorUI {
           padding: 8px 14px;
           font-size: 13px;
         }
+      }
+      body.ft-home-layout-v2.ft-home-v2-phone .idle-yin-tap-anchor__hit {
+        top: ${IDLE_YIN_TAP_PHONE_V2_HIT_LAYOUT.top};
+        width: ${IDLE_YIN_TAP_PHONE_V2_HIT_LAYOUT.width};
+        height: ${IDLE_YIN_TAP_PHONE_V2_HIT_LAYOUT.height};
+        transform: ${IDLE_YIN_TAP_PHONE_V2_HIT_LAYOUT.transform};
       }
     `;
     document.head.appendChild(style);

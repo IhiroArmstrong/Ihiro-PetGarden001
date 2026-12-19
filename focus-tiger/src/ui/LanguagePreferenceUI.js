@@ -16,6 +16,10 @@ import { attachGlassHoverTip } from './ft-glass-hover-tip.js';
 import { isHomeLayoutV2Enabled } from './homeLayoutV2Switch.js';
 import { suppressHomeLayoutV2IdleDockChrome } from './homeLayoutV2IdleDockSuppress.js';
 import { Z } from './zIndexLayers.js';
+import {
+  ensureOverlayEscapeListener,
+  pushOverlayEscapeLayer
+} from '../core/overlayEscapeStack.js';
 
 const STYLE_ID = 'language-preference-styles-v7';
 
@@ -100,10 +104,27 @@ export class LanguagePreferenceUI {
     this._onDocPointer = (event) => {
       if (!this._expanded) return;
       const target = /** @type {Node} */ (event.target);
-      if (this.root.contains(target) || this.fab.contains(target)) return;
+      // The panel is moved into the narrow/wide preference sheet while open, so
+      // it is no longer inside this.root; treat it as inside or every press on
+      // an option would close + re-render the list before the click lands.
+      if (
+        this.root.contains(target) ||
+        this.panel.contains(target) ||
+        this.fab.contains(target)
+      ) {
+        return;
+      }
       this.closePanel();
     };
     document.addEventListener('pointerdown', this._onDocPointer, true);
+
+    // Whole-row activation: delegated on the list so it survives re-renders and
+    // works for taps/clicks on the text, padding, or empty row space. The native
+    // <label> to radio activation stays the primary path; this only fills in when
+    // that click never reaches the radio (see _activateOptionFromRow).
+    this.listEl.addEventListener('click', (event) =>
+      this._activateOptionFromRow(event)
+    );
 
     this._injectStyles();
     this._unsubLocale = onLocaleChange(() => this._render());
@@ -114,12 +135,29 @@ export class LanguagePreferenceUI {
     this._expanded = true;
     this.root.hidden = false;
     this._render();
+    this._pushEscapeLayer();
     this.handlers.onOpen?.();
+  }
+
+  /** TD-03 SC-09 L515: Esc closes the Language panel (topmost layer only). */
+  _pushEscapeLayer() {
+    this._popEscapeLayer?.();
+    ensureOverlayEscapeListener();
+    this._popEscapeLayer = pushOverlayEscapeLayer({
+      id: 'language-preference-panel',
+      dismiss: () => this.closePanel()
+    });
+  }
+
+  _releaseEscapeLayer() {
+    this._popEscapeLayer?.();
+    this._popEscapeLayer = null;
   }
 
   closePanel() {
     if (!this._expanded) return;
     this._expanded = false;
+    this._releaseEscapeLayer();
     this.root.hidden = true;
     this._render();
     this.handlers.onClose?.();
@@ -162,6 +200,7 @@ export class LanguagePreferenceUI {
   }
 
   destroy() {
+    this._releaseEscapeLayer();
     document.removeEventListener('pointerdown', this._onDocPointer, true);
     this._unsubLocale?.();
     this._fabTip?.destroy();
@@ -196,9 +235,7 @@ export class LanguagePreferenceUI {
       input.checked = opt.id === current;
       input.addEventListener('change', () => {
         if (!input.checked) return;
-        setLocale(opt.id, { persist: true });
-        this.handlers.onLocaleChosen?.(opt.id);
-        this._render();
+        this._commitLocale(opt.id);
       });
 
       const span = document.createElement('span');
@@ -208,6 +245,43 @@ export class LanguagePreferenceUI {
       label.append(input, span);
       this.listEl.appendChild(label);
     }
+  }
+
+  /**
+   * Persist + apply a locale chosen from the radio list.
+   * @param {string} locale
+   */
+  _commitLocale(locale) {
+    setLocale(locale, { persist: true });
+    this.handlers.onLocaleChosen?.(locale);
+    this._render();
+  }
+
+  /**
+   * Row / text click fallback. A click on the radio itself is left to the
+   * native change handler. A click on the label text normally makes the
+   * browser activate the wrapped radio, which checks it before this bubbles
+   * up, so nothing more is needed (no double commit). Only when the radio
+   * is still unchecked after a row click do we select it and commit here.
+   * Keyboard (Tab / arrows / Space) goes through the radio change event.
+   * @param {MouseEvent} event
+   */
+  _activateOptionFromRow(event) {
+    const target = /** @type {Node | null} */ (event.target);
+    const el =
+      target && target.nodeType === 1
+        ? /** @type {Element} */ (target)
+        : target?.parentElement;
+    const option = el?.closest?.('.language-pref__option');
+    if (!option || !this.listEl.contains(option)) return;
+    const input = option.querySelector('input[type="radio"]');
+    if (!input || input.disabled) return;
+    if (event.target === input) return;
+    if (input.checked) return;
+    const locale = option.dataset.locale || input.value;
+    if (!locale) return;
+    input.checked = true;
+    this._commitLocale(locale);
   }
 
   _injectStyles() {
@@ -336,6 +410,14 @@ export class LanguagePreferenceUI {
       }
       .language-pref__option input {
         margin: 0;
+        cursor: pointer;
+      }
+      .language-pref__option-label {
+        flex: 1 1 auto;
+        align-self: stretch;
+        display: flex;
+        align-items: center;
+        cursor: pointer;
       }
       .language-pref__close {
         display: block;

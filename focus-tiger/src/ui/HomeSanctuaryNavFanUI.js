@@ -17,6 +17,15 @@ import { pushOverlayEscapeLayer } from '../core/overlayEscapeStack.js';
 import { SANCTUARY_NAV_COMPASS_SVG } from './sanctuaryNavCompassIcon.js';
 import { Z } from './zIndexLayers.js';
 
+/** Read the page localStorage without throwing when storage access is blocked. */
+function readDefaultLocalStorage() {
+  try {
+    return typeof globalThis !== 'undefined' ? globalThis.localStorage ?? null : null;
+  } catch {
+    return null;
+  }
+}
+
 const STYLE_ID = 'home-sanctuary-nav-fan-styles-v2';
 const COMPASS_FAB_PX = Math.round(44 * 1.5);
 const HELP_IN_CLUSTER_PX = 40;
@@ -48,9 +57,7 @@ export class HomeSanctuaryNavFanUI {
    */
   constructor(mountRoot, handlers = {}) {
     this.handlers = handlers;
-    this._storage =
-      handlers.storage ??
-      (typeof localStorage !== 'undefined' ? localStorage : null);
+    this._storage = handlers.storage ?? readDefaultLocalStorage();
     this._open = false;
     this._ignoreOpeningPointer = false;
     /** @type {(() => void) | null} */

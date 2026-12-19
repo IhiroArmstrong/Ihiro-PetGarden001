@@ -198,7 +198,7 @@ export class ArtCollectionPanelUI {
       const rows = this.handlers.ownedPieces();
       return rows && typeof rows === 'object' ? rows : {};
     }
-    return visibleYinArtOwnershipFromPage();
+    return readVisibleArtOwnershipFromPageOrEmpty();
   }
 
   /** @returns {boolean} */
@@ -567,5 +567,19 @@ export class ArtCollectionPanelUI {
       }
     `;
     document.head.appendChild(style);
+  }
+}
+
+/**
+ * Page ownership read that degrades to "nothing owned" when the browser blocks
+ * site data (reading the storage object throws SecurityError) instead of throwing
+ * out of the panel constructor / refresh.
+ * @returns {Record<string, { ownedAt: string, receiptId: string }>}
+ */
+function readVisibleArtOwnershipFromPageOrEmpty() {
+  try {
+    return visibleYinArtOwnershipFromPage();
+  } catch {
+    return {};
   }
 }

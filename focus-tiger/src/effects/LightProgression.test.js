@@ -117,3 +117,62 @@ test('clearArrivalAtmosphere snap keeps warmth cut instant; animate fades with C
     globalThis.document = previous;
   }
 });
+
+test('LightProgression guards non-finite deltaSec/periodSec/warmth and cleans up cushion animationend listener', () => {
+  assert.equal(arrivalBackdropForWarmth(NaN), arrivalBackdropForWarmth(0));
+  assert.equal(rimOpacityWithBreath(0.5, NaN), 0.5);
+  assert.equal(rimOpacityWithBreath(0.5, 1, 0), 0.5);
+  assert.equal(rimOpacityWithBreath(0.5, 1, Infinity), 0.5);
+
+  const prevDocument = globalThis.document;
+  const makeEl = () => {
+    const listeners = new Map();
+    return {
+      style: {},
+      isConnected: true,
+      offsetWidth: 1,
+      listeners,
+      appendChild() {},
+      insertBefore() {},
+      remove() { this.isConnected = false; },
+      addEventListener(type, fn) {
+        if (!listeners.has(type)) listeners.set(type, new Set());
+        listeners.get(type).add(fn);
+      },
+      removeEventListener(type, fn) {
+        listeners.get(type)?.delete(fn);
+      }
+    };
+  };
+  globalThis.document = {
+    getElementById: () => null,
+    createElement: () => makeEl(),
+    head: { appendChild() {} },
+    body: { appendChild() {} }
+  };
+
+  try {
+    const appEl = makeEl();
+    const lp = new LightProgression({ appEl });
+
+    // Non-finite deltaSec must not poison _rimElapsed or set opacity='NaN'
+    lp.updateFocusGlow(0.6, 0.5);
+    lp.updateFocusGlow(0.6, NaN);
+    lp.updateFocusGlow(0.6, Infinity);
+    assert.ok(Number.isFinite(lp._rimElapsed));
+    assert.notEqual(lp._rimGlow.style.opacity, 'NaN');
+
+    // Repeated onChooseConfirmed must not stack animationend listeners
+    lp.onChooseConfirmed();
+    lp.onChooseConfirmed();
+    lp.onChooseConfirmed();
+    assert.equal(lp._cushion.listeners.get('animationend')?.size, 1);
+
+    // dispose() must remove animationend listener without needing window global
+    const cushion = lp._cushion;
+    lp.dispose();
+    assert.equal(cushion.listeners.get('animationend')?.size ?? 0, 0);
+  } finally {
+    globalThis.document = prevDocument;
+  }
+});

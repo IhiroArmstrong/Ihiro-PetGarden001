@@ -754,7 +754,7 @@ export class SupportYinModalUI {
 
   _syncPaidCardVisibility() {
     const storage =
-      typeof localStorage !== 'undefined' ? localStorage : null;
+      safeDefaultLocalStorage();
     const p = supportPaidCardPresentation({
       lifetimeActive: isLifetimeActiveForAddonOffer({ storage }),
       addonActive: isCompanionAddonActive({ storage }),
@@ -1190,5 +1190,18 @@ export class SupportYinModalUI {
       }
     `;
     document.head.appendChild(style);
+  }
+}
+
+/**
+ * Default Web Storage accessor. Reading localStorage itself throws
+ * SecurityError when the browser blocks site data, so fall back to null.
+ * @returns {Storage | null}
+ */
+function safeDefaultLocalStorage() {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage : null;
+  } catch {
+    return null;
   }
 }

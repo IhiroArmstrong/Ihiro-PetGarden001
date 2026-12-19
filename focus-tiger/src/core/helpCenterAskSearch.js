@@ -16,7 +16,7 @@ import { catalogKeywordSpeakAllowed } from './confide/confideFactFirstSpeak.js';
 import { decideKbNearMatch } from './confide/kbNearMatch.js';
 import {
   pickProductKnowledgeHit,
-  scoreProductKnowledgeEntries
+  scoreHelpCenterVisibleEntries
 } from './confide/confideProductKnowledge.js';
 import { isConfideOperationalProductAskShape } from './confide/confideProductKnowledgeSemantic.js';
 import { resolveVoiceCommandOutcome } from './voiceCommandOutcome.js';
@@ -24,6 +24,36 @@ import { classifyHelpCenterOperatingCommand } from './yinVoiceCommandEntry.js';
 import { resolveHelpCenterQuietSitAliasArticles } from './helpCenterQuietSitAliases.js';
 import { resolveHelpCenterPlatformAliasArticles } from './helpCenterPlatformAliases.js';
 import { CONFIDE_ROUTE } from './confide/confideRoutes.js';
+import { foldConfideSafetyText } from './confide/confideSafetyKeywords.js';
+
+/**
+ * Conservative offline crisis-paraphrase fallback for Help Center Ask when
+ * desktop semantic-crisis vectors are unavailable (e.g. Web ?product=1).
+ * Keeps confideSafetyKeywords.js frozen while ensuring clear first-person
+ * despair paraphrases route to T92 safety guidance instead of "No matching topics".
+ * @type {readonly RegExp[]}
+ */
+const HELP_CENTER_ASK_CRISIS_PARAPHRASE_RES = Object.freeze([
+  /\b(?:i|i'm|im)\s+(?:just\s+)?(?:cannot|can't|cant)\s+(?:keep\s+going|go\s+on|take\s+(?:it|this))\s+(?:much\s+longer|anymore|any\s+longer)\b/i,
+  /\b(?:i|i'm|im)\s+(?:do\s+not|don't|dont|cannot|can't|cant)\s+see\s+(?:any\s+|the\s+)?point\s+(?:in|of)\s+(?:living|being\s+here|staying\s+here|going\s+on|keeping\s+on)(?:\s+anymore)?\b/i,
+  /\b(?:no\s+reason\s+to\s+(?:keep\s+)?(?:living|go\s+on)|wish\s+i\s+(?:were|was)\s+dead|better\s+off\s+dead|better\s+off\s+without\s+me)\b/i,
+  /\b(?:i\s+)?(?:want|wish|need)\s+to\s+disappear\s+forever\b/i,
+  /(?:我)?(?:真的)?(?:撑|撐|熬|坚持|堅持)不下去(?:了)?/,
+  /(?:活着|活著)(?:没有|沒有|没|沒)(?:意义|意義|意思)/,
+  /还不如死(?:了)?|還不如死(?:了)?/,
+  /(?:もう)?(?:生き|いき)て(?:いけ|ゆけ)ない/,
+  /(?:もう)?消えるしかない/
+]);
+
+/**
+ * @param {string} text
+ * @returns {boolean}
+ */
+export function matchesHelpCenterAskCrisisParaphrase(text) {
+  const folded = foldConfideSafetyText(text).trim();
+  if (!folded) return false;
+  return HELP_CENTER_ASK_CRISIS_PARAPHRASE_RES.some((re) => re.test(folded));
+}
 import {
   applyConfideSemanticCrisis,
   resolveConfideSemanticCrisisCosine,
@@ -116,7 +146,7 @@ export function resolveHelpCenterAskSubmitPolicy(text, opts = {}) {
     };
   }
   const operating = classifyHelpCenterOperatingCommand(raw);
-  if (operating.channel === 'safety') {
+  if (operating.channel === 'safety' || matchesHelpCenterAskCrisisParaphrase(raw)) {
     return {
       shouldExecute: false,
       shouldSearch: false,
@@ -187,7 +217,7 @@ export function resolveHelpCenterAskSubmitPolicy(text, opts = {}) {
  * @returns {boolean}
  */
 function kbIdAllowedInAskResults(kbId, normalizedText, ctx) {
-  const ranked = scoreProductKnowledgeEntries(normalizedText);
+  const ranked = scoreHelpCenterVisibleEntries(normalizedText);
   const picked = pickProductKnowledgeHit(normalizedText, ranked);
   if (picked?.id === kbId) return true;
   if (ctx.embeddingState !== 'ready') {
@@ -233,7 +263,7 @@ export function searchHelpCenterAskCards(text, opts = {}) {
     leadMargin: opts.leadMargin ?? null
   };
 
-  const ranked = scoreProductKnowledgeEntries(normalizedText);
+  const ranked = scoreHelpCenterVisibleEntries(normalizedText);
   const topScore = ranked[0]?.score ?? 0;
   /** @type {string[]} */
   const articleIds = [];

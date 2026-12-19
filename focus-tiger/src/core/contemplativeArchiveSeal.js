@@ -34,23 +34,54 @@ function emptyArchiveSealState() {
  * @param {Storage | null | undefined} storage
  * @returns {{ revealedEntryIds: string[] }}
  */
+/**
+ * Revealed-seal ids whose last persist failed (quota / private mode / silent no-op),
+ * keyed by storage object. Reads merge them with storage until storage holds them.
+ * @type {WeakMap<object, string[]>}
+ */
+const unsavedArchiveSealRevealed = new WeakMap();
+
+/** @param {unknown} storage */
+function isKeyableArchiveSealStorage(storage) {
+  return Boolean(storage) && (typeof storage === 'object' || typeof storage === 'function');
+}
+
+/**
+ * @param {Storage} storage
+ * @returns {{ revealedEntryIds: string[] }}
+ */
+function readStoredArchiveSealState(storage) {
+  const raw = storage.getItem(CONTEMPLATIVE_ARCHIVE_SEAL_STORAGE_KEY);
+  if (!raw) return emptyArchiveSealState();
+  const parsed = JSON.parse(raw);
+  if (!parsed || typeof parsed !== 'object') return emptyArchiveSealState();
+  const revealedEntryIds = Array.isArray(parsed.revealedEntryIds)
+    ? parsed.revealedEntryIds.filter((id) => {
+        const entry = getMemorialSealEntry(id);
+        return entry && isContemplativeArchiveSealEntry(entry);
+      })
+    : [];
+  return { revealedEntryIds };
+}
+
 export function readContemplativeArchiveSealState(storage) {
   if (!storage) return emptyArchiveSealState();
+  const keyable = isKeyableArchiveSealStorage(storage);
+  const unsaved = keyable ? unsavedArchiveSealRevealed.get(storage) : undefined;
+  let stored;
   try {
-    const raw = storage.getItem(CONTEMPLATIVE_ARCHIVE_SEAL_STORAGE_KEY);
-    if (!raw) return emptyArchiveSealState();
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return emptyArchiveSealState();
-    const revealedEntryIds = Array.isArray(parsed.revealedEntryIds)
-      ? parsed.revealedEntryIds.filter((id) => {
-          const entry = getMemorialSealEntry(id);
-          return entry && isContemplativeArchiveSealEntry(entry);
-        })
-      : [];
-    return { revealedEntryIds };
+    stored = readStoredArchiveSealState(storage);
   } catch {
-    return emptyArchiveSealState();
+    return unsaved ? { revealedEntryIds: [...unsaved] } : emptyArchiveSealState();
   }
+  if (!unsaved) return stored;
+  if (unsaved.every((id) => stored.revealedEntryIds.includes(id))) {
+    unsavedArchiveSealRevealed.delete(storage);
+    return stored;
+  }
+  return {
+    revealedEntryIds: [...new Set([...stored.revealedEntryIds, ...unsaved])]
+  };
 }
 
 /**
@@ -58,14 +89,28 @@ export function readContemplativeArchiveSealState(storage) {
  * @param {{ revealedEntryIds: string[] }} state
  */
 function persistArchiveSealState(storage, state) {
+  if (!storage) return;
+  const keyable = isKeyableArchiveSealStorage(storage);
+  let persisted = false;
   try {
-    storage?.setItem(
+    storage.setItem(
       CONTEMPLATIVE_ARCHIVE_SEAL_STORAGE_KEY,
       JSON.stringify(state)
     );
+    try {
+      const back = readStoredArchiveSealState(storage);
+      persisted = state.revealedEntryIds.every((id) =>
+        back.revealedEntryIds.includes(id)
+      );
+    } catch {
+      persisted = false;
+    }
   } catch {
-    // ignore quota
+    // quota / private mode
   }
+  if (!keyable) return;
+  if (persisted) unsavedArchiveSealRevealed.delete(storage);
+  else unsavedArchiveSealRevealed.set(storage, [...state.revealedEntryIds]);
 }
 
 /**
@@ -91,6 +136,9 @@ export function markContemplativeArchiveSealRevealed(storage, entryId) {
  * @param {Storage | null | undefined} storage
  */
 export function clearContemplativeArchiveSealState(storage) {
+  if (isKeyableArchiveSealStorage(storage)) {
+    unsavedArchiveSealRevealed.delete(storage);
+  }
   try {
     storage?.removeItem(CONTEMPLATIVE_ARCHIVE_SEAL_STORAGE_KEY);
   } catch {

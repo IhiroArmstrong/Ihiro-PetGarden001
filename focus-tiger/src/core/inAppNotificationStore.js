@@ -35,6 +35,8 @@ export class InAppNotificationStore {
     this.storageKey = opts.storageKey ?? IN_APP_NOTIFICATION_STORAGE_KEY;
     /** @type {InAppNotificationState} */
     this._memory = emptyState();
+    /** True while the latest write failed (quota / SecurityError): reads keep memory. */
+    this._persistDirty = false;
     this._read();
   }
 
@@ -127,6 +129,7 @@ export class InAppNotificationStore {
 
   _read() {
     if (!this.storage) return this._memory;
+    if (this._persistDirty) return this._memory;
     try {
       const parsed = JSON.parse(
         this.storage.getItem(this.storageKey) ?? 'null'
@@ -144,8 +147,10 @@ export class InAppNotificationStore {
     if (!this.storage) return;
     try {
       this.storage.setItem(this.storageKey, JSON.stringify(this._memory));
+      this._persistDirty = false;
     } catch {
-      // ignore quota
+      // quota / SecurityError: keep the newer in-memory state for this session
+      this._persistDirty = true;
     }
   }
 }

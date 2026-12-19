@@ -1326,6 +1326,216 @@ export const KB_ROUTING_MATRIX_FIXTURES = Object.freeze([
     dimensions: ['how', 'en'],
     lock: 'must-hit',
     expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0056' }
+  },
+  {
+    id: 'kb-0057-daily-noticing-en',
+    text: 'Where is Daily noticing under Practice?',
+    dimensions: ['where', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0057' }
+  },
+  {
+    id: 'kb-0057-daily-noticing-zh',
+    text: '每日觉察固定问句在哪里看',
+    dimensions: ['what'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0057' }
+  },
+  {
+    id: 'kb-0057-daily-noticing-journey-en',
+    text: 'What are the fixed Daily noticing questions?',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0057' }
+  },
+  {
+    id: 'kb-0058-messages-en',
+    text: 'Where is Messages in Preferences?',
+    dimensions: ['where', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0058' }
+  },
+  {
+    id: 'kb-0058-messages-zh',
+    text: '站内消息列表怎么全部标为已读',
+    dimensions: ['how'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0058' }
+  },
+  {
+    id: 'kb-0058-messages-backup-en',
+    text: 'Can messages from other devices merge into the Messages list?',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0058' }
+  },
+  {
+    id: 'kb-0059-my-favorites-en',
+    text: 'How do I pin a menu row to My Favorites?',
+    dimensions: ['how', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0059' }
+  },
+  {
+    id: 'kb-0059-my-favorites-zh',
+    text: '我的常用最多能收藏几项',
+    dimensions: ['what'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0059' }
+  },
+  {
+    id: 'kb-0059-my-favorites-heart-en',
+    text: 'What does the heart on a menu row do for My Favorites?',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0059' }
+  },
+  {
+    id: 'kb-0060-inner-mirror-en',
+    text: 'What is Inner Mirror after Thought Drop?',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0060' }
+  },
+  {
+    id: 'kb-0060-inner-mirror-zh',
+    text: '什么是内在镜子',
+    dimensions: ['what'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0060' }
+  },
+  {
+    id: 'kb-0060-inner-mirror-weekly-en',
+    text: 'How do I open Look at this week in Inner Mirror?',
+    dimensions: ['how', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0060' }
+  },
+  {
+    id: 'kb-0061-growth-journal-en',
+    text: 'Where is the on-device growth journal?',
+    dimensions: ['where', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0061' }
+  },
+  {
+    id: 'kb-0061-growth-journal-zh',
+    text: '怎么删除本机成长日记',
+    dimensions: ['how'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0061' }
+  },
+  {
+    id: 'kb-0061-growth-journal-privacy-en',
+    text: 'on-device growth journal email practice-day snapshots',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0061' }
+  },
+  {
+    id: 'kb-0062-practice-paper-en',
+    text: 'Where is Practice Paper on the home screen?',
+    dimensions: ['where', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0062' }
+  },
+  {
+    id: 'kb-0062-practice-paper-zh',
+    text: '练习观察纸在哪里看',
+    dimensions: ['where'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0062' }
+  },
+  {
+    id: 'kb-0062-practice-paper-rhythm-en',
+    text: 'What does the rhythm line on Practice Paper mean?',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0062' }
+  },
+  {
+    id: 'kb-0063-practice-imprint-en',
+    text: 'What are Practice Imprint badges?',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0063' }
+  },
+  {
+    id: 'kb-0063-practice-imprint-zh',
+    text: '勋章印记在哪里看',
+    dimensions: ['where'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0063' }
+  },
+  {
+    id: 'kb-0063-practice-imprint-collections-en',
+    text: 'Where is the Practice Imprint tab in Yins Collections?',
+    dimensions: ['where', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0063' }
+  },
+  {
+    id: 'kb-0064-mustard-seed-short-en',
+    text: 'Mustard Seed',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0064' }
+  },
+  {
+    id: 'kb-0064-mustard-seed-en',
+    text: 'What is Mustard Seed Sumeru memorial seal?',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0064' }
+  },
+  {
+    id: 'kb-0064-contemplative-archive-zh',
+    text: '静思典藏十二印在菜单哪里',
+    dimensions: ['where'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0064' }
+  },
+  {
+    id: 'kb-0064-quiet-gifts-en',
+    text: 'Where are Contemplative Archive poem seals in the menu?',
+    dimensions: ['where', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0064' }
+  },
+  {
+    id: 'kb-0065-next-practice-short-en',
+    text: 'next practice',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0065' }
+  },
+  {
+    id: 'kb-0065-next-practice-en',
+    text: 'What is the next practice suggestion after I finish a sit?',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0065' }
+  },
+  {
+    id: 'kb-0065-next-practice-short-zh',
+    text: '下一步练什么',
+    dimensions: ['what'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0065' }
+  },
+  {
+    id: 'kb-0065-next-practice-zh',
+    text: '结束后选下一步练什么怎么关',
+    dimensions: ['how'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0065' }
+  },
+  {
+    id: 'kb-0065-adaptive-off-en',
+    text: 'How do I turn off adaptive next practice chips?',
+    dimensions: ['how', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0065' }
   }
 ]);
 

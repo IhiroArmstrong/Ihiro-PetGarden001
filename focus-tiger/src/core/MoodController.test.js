@@ -94,3 +94,19 @@ test('IDLE does not overwrite blinkBreathe debug transition', () => {
   assert.equal(calls.length, before);
   assert.equal(calls.at(-1)?.key, EMOTION_KEYS.BLINK_BREATHE);
 });
+
+test('stale cloakSleep onComplete after leaving DORMANT does not force sleeping', () => {
+  const { calls, stateManager } = createHarness();
+  stateManager.setState(STATES.DORMANT);
+  const cloakCall = calls.at(-1);
+  assert.equal(cloakCall?.key, EMOTION_KEYS.CLOAK_SLEEP);
+
+  // User wakes up before cloakSleep finishes
+  stateManager.setState(STATES.IDLE);
+  const countAfterIdle = calls.length;
+
+  // Stale onComplete fires late
+  cloakCall.options.onComplete();
+  assert.equal(calls.length, countAfterIdle);
+  assert.notEqual(calls.at(-1)?.key, EMOTION_KEYS.SLEEPING);
+});

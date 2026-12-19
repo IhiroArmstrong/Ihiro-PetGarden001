@@ -50,8 +50,16 @@ export function markProFromPayment(
  * @param {(path: string, init?: RequestInit) => Promise<unknown>} [opts.postJson]
  * @param {() => Date} [opts.now]
  */
+function getDefaultStorage() {
+  try {
+    return typeof globalThis !== 'undefined' ? (globalThis.localStorage ?? null) : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function confirmProReturnQuery({
-  storage = typeof globalThis !== 'undefined' ? globalThis.localStorage : null,
+  storage,
   getSearch = () =>
     typeof location !== 'undefined' ? location.search || '' : '',
   replaceUrl = (path) => {
@@ -62,7 +70,14 @@ export async function confirmProReturnQuery({
   postJson,
   now = () => new Date()
 } = {}) {
-  const params = new URLSearchParams(getSearch().replace(/^\?/, ''));
+  const resolvedStorage = storage === undefined ? getDefaultStorage() : storage;
+  let searchText = '';
+  try {
+    searchText = String(getSearch() ?? '');
+  } catch {
+    searchText = '';
+  }
+  const params = new URLSearchParams(searchText.replace(/^\?/, ''));
   const cancel = params.get('pro') === 'cancel';
   const sessionId = params.get('pro_session') || '';
 
@@ -112,12 +127,12 @@ export async function confirmProReturnQuery({
       typeof body === 'object' &&
       typeof /** @type {{ periodEndsAt?: unknown }} */ (body).periodEndsAt ===
         'string'
-        ? /** @type {{ periodEndsAt: string }} */ (body).periodEndsAt
+        ? /** @type {{ periodEndsAt: string }} */ (body).periodEndsAt.trim()
         : '';
 
     if (active && periodEndsAt) {
-      markProFromPayment(storage, { periodEndsAt, now });
-      persistMembershipDeviceCredentialFromBody(storage, body);
+      markProFromPayment(resolvedStorage, { periodEndsAt, now });
+      persistMembershipDeviceCredentialFromBody(resolvedStorage, body);
       return { consumed: true, unlocked: true, outcome: 'success' };
     }
     return { consumed: true, unlocked: false, outcome: 'failed' };

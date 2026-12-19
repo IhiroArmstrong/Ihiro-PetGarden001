@@ -162,8 +162,12 @@ export function installInAppNotificationFromMain(ctx) {
     attachLotusPondRuntime(lotusPondRuntime) {
       const orig = lotusPondRuntime.notePracticeMinutes.bind(lotusPondRuntime);
       lotusPondRuntime.notePracticeMinutes = (durationMinutes) => {
-        const storage =
-          typeof localStorage !== 'undefined' ? localStorage : null;
+        let storage = null;
+        try {
+          storage = typeof localStorage !== 'undefined' ? localStorage : null;
+        } catch {
+          // Restricted contexts throw SecurityError on the localStorage getter.
+        }
         return noteLotusPracticeMinutesWithNotifications(
           product.service,
           lotusPondRuntime,

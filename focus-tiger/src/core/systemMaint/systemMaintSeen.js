@@ -11,11 +11,32 @@ export const SYSTEM_MAINT_SEEN_STORAGE_KEY =
   'focus-tiger.system-maint-seen.v1';
 
 /**
+ * Last-seen id whose write failed. raw = stored string at failure time, so an
+ * external change drops the fallback.
+ * @type {WeakMap<object, { raw: string | null, id: string }>}
+ */
+const pendingSeen = new WeakMap();
+
+function safeRaw(storage) {
+  try {
+    return storage.getItem(SYSTEM_MAINT_SEEN_STORAGE_KEY);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * @param {Storage | null | undefined} storage
  * @returns {string}
  */
 export function readLastSeenSystemMaintId(storage) {
   if (!storage) return '';
+  const pending = typeof storage === 'object' ? pendingSeen.get(storage) : undefined;
+  if (pending) {
+    const raw = safeRaw(storage);
+    if (raw === undefined || raw === pending.raw) return pending.id;
+    pendingSeen.delete(storage);
+  }
   try {
     const raw = storage.getItem(SYSTEM_MAINT_SEEN_STORAGE_KEY);
     if (!raw) return '';
@@ -32,12 +53,22 @@ export function readLastSeenSystemMaintId(storage) {
  */
 export function writeLastSeenSystemMaintId(storage, noteId) {
   if (!storage || !noteId) return;
+  const payload = JSON.stringify({ lastNoteId: noteId });
+  const canTrack = typeof storage === 'object';
   try {
-    storage.setItem(
-      SYSTEM_MAINT_SEEN_STORAGE_KEY,
-      JSON.stringify({ lastNoteId: noteId })
-    );
+    storage.setItem(SYSTEM_MAINT_SEEN_STORAGE_KEY, payload);
+    if (safeRaw(storage) === payload) {
+      if (canTrack) pendingSeen.delete(storage);
+      return;
+    }
   } catch {
-    // Quota / private mode — skip.
+    // Quota / private mode — keep in memory below.
+  }
+  if (canTrack) {
+    const raw = safeRaw(storage);
+    pendingSeen.set(storage, {
+      raw: raw === undefined ? null : raw,
+      id: String(noteId).trim()
+    });
   }
 }
