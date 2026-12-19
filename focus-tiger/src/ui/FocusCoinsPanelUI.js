@@ -1266,6 +1266,15 @@ export class FocusCoinsPanelUI {
       .yin-coin-panel[hidden] {
         display: none !important;
       }
+      @media (max-width: 767px) {
+        #yin-coin-panel-backdrop {
+          z-index: ${Z.JOURNEY_LOG_DIM} !important;
+        }
+        .yin-coin-panel {
+          z-index: ${Z.NARROW_REMINDER};
+          max-height: min(72vh, calc(100dvh - 136px), 640px);
+        }
+      }
       .yin-coin-panel--detail {
         overflow: hidden;
       }
