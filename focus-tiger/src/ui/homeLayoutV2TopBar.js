@@ -615,9 +615,13 @@ function ensureTopBarStyles() {
         padding-left: 8px;
         padding-right: 8px;
       }
-      /* Support panel starts at ~40px; keep its title below the two-row expanded bar. */
+      /* Support panel clears the two-row expanded bar (no top-corner slice or scroll-behind). */
       body.ft-home-layout-v2.ft-home-v2-topbar-expanded #yin-support-modal {
-        padding-top: calc(var(--ft-v2-topbar-height) + 40px) !important;
+        top: calc(var(--ft-v2-topbar-height) + 52px) !important;
+        max-height: calc(100dvh - var(--ft-v2-topbar-height) - 64px) !important;
+      }
+      body.ft-home-layout-v2.ft-home-v2-topbar-expanded #yin-support-modal.is-visible {
+        transform: translate(-50%, 0) scale(1) !important;
       }
     }
     /*
@@ -682,7 +686,11 @@ function ensureTopBarStyles() {
         margin-bottom: 8px;
       }
       body.ft-home-layout-v2.ft-home-v2-topbar-expanded #yin-support-modal {
-        padding-top: calc(var(--ft-v2-topbar-height) + 40px) !important;
+        top: calc(var(--ft-v2-topbar-height) + 52px) !important;
+        max-height: calc(100dvh - var(--ft-v2-topbar-height) - 64px) !important;
+      }
+      body.ft-home-layout-v2.ft-home-v2-topbar-expanded #yin-support-modal.is-visible {
+        transform: translate(-50%, 0) scale(1) !important;
       }
     }
   `;
