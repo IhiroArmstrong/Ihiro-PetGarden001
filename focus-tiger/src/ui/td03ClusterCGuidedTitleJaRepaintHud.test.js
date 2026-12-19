@@ -45,9 +45,9 @@ function makeDoc() {
   const hudState = { textContent: 'Calm' };
   const min = { textContent: '0 min' };
   const days = { textContent: '0 practice days' };
-  const where = { textContent: 'Come practice once today', dataset: { journeyBound: '1', journeyStage: 'begin' } };
-  const lis = ['Begin · You are here', 'Notice', 'Practice', 'Steady', 'Integrated'].map((s) => ({ textContent: s, dataset: {}, classList: { toggle() {} } }));
-  const strip = { dataset: { journeyStage: 'begin' }, querySelectorAll: () => lis };
+  const where = { textContent: 'Come practice once today', dataset: {} };
+  const lis = ['First steps', 'Settling in', 'Regular pace', 'Long companion'].map((s) => ({ textContent: s, dataset: {}, classList: { toggle() {} } }));
+  const strip = { dataset: { journeyStage: '' }, querySelectorAll: () => lis };
   const doc = {
     getElementById(id) {
       if (id === 'hud-state') return hudState;
@@ -80,11 +80,10 @@ test('repaintHomeLayoutV2LocaleLabels rewrites left column + journey labels in J
     assert.notEqual(s.calm.textContent, 'Calm');
     assert.equal(s.min.textContent, '0 分');
     assert.equal(s.days.textContent, '練習 0 日');
-    assert.equal(s.where.textContent, t('GROWTH_JOURNEY_NEXT_BEGIN'));
-    assert.notEqual(s.where.textContent, 'Come practice once today');
-    assert.equal(s.lis[0].textContent, '始める · ここにいる');
-    assert.equal(s.lis[1].textContent, '気づく');
-    assert.equal(s.lis[4].textContent, '統合');
+    assert.equal(s.where.textContent, t('HOME_V2_WHERE_COPY'));
+    assert.equal(s.lis[0].textContent, t('COMPANION_RHYTHM_LABEL_FIRST_STEPS'));
+    assert.equal(s.lis[1].textContent, t('COMPANION_RHYTHM_LABEL_SETTLING_IN'));
+    assert.equal(s.lis[3].textContent, t('COMPANION_RHYTHM_LABEL_LONG_COMPANION'));
   } finally {
     setLocale(prev, { persist: false });
   }
@@ -101,7 +100,7 @@ test('watchHomeLayoutV2LocaleLabels repaints on a live locale change', () => {
     watchHomeLayoutV2LocaleLabels();
     setLocale('ja', { persist: false });
     assert.equal(s.min.textContent, '0 分');
-    assert.equal(s.lis[2].textContent, '練習');
+    assert.equal(s.lis[2].textContent, t('COMPANION_RHYTHM_LABEL_REGULAR_PACE'));
   } finally {
     globalThis.document = prevDoc;
     setLocale(prev, { persist: false });

@@ -8,7 +8,7 @@
  * Wires once per list item; survives `textContent` repaints on the label.
  */
 
-import { GROWTH_JOURNEY_STAGES } from '../core/growthJourneyStage.js';
+import { COMPANION_RHYTHM_MILESTONES } from '../core/growthJourneyStage.js';
 import { t } from '../locales/i18n.js';
 import { Z } from './zIndexLayers.js';
 
@@ -27,7 +27,7 @@ let pinnedLi = null;
  * @returns {string}
  */
 function explainKeyForStage(stage) {
-  return `GROWTH_JOURNEY_STAGE_EXPLAIN_${String(stage || '').toUpperCase()}`;
+  return `COMPANION_RHYTHM_EXPLAIN_${String(stage || '').toUpperCase()}`;
 }
 
 /**
@@ -129,7 +129,7 @@ export function ensureHomeLayoutV2JourneyStageTips(doc = document, translate = t
   if (!items.length) return;
 
   items.forEach((li, i) => {
-    const stage = GROWTH_JOURNEY_STAGES[i];
+    const stage = COMPANION_RHYTHM_MILESTONES[i];
     if (!stage || !(li instanceof HTMLElement)) return;
     li.classList.add(INTERACTIVE_CLASS);
     if (li.dataset) li.dataset.journeyStage = stage;

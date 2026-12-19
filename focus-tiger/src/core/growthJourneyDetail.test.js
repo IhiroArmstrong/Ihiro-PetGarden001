@@ -11,22 +11,31 @@ import {
   growthJourneyRhythmMarks,
   growthJourneyReturnVisitDayKey
 } from './growthJourneyDetail.js';
-import { growthJourneyTrackPosition } from './growthJourneyStage.js';
+import { companionRhythmTrackPosition } from './growthJourneyHomeLine.js';
 
 const zh = Object.freeze({
-  GROWTH_JOURNEY_STAGE_BEGIN: '起始',
-  GROWTH_JOURNEY_STAGE_NOTICE: '看见',
-  GROWTH_JOURNEY_STAGE_PRACTICE: '练习',
-  GROWTH_JOURNEY_STAGE_STEADY: '安稳',
-  GROWTH_JOURNEY_STAGE_INTEGRATED: '融入',
-  GROWTH_JOURNEY_YOU_ARE_HERE: '你在这里',
+  COMPANION_RHYTHM_LABEL_FIRST_STEPS: '初坐',
+  COMPANION_RHYTHM_LABEL_SETTLING_IN: '渐熟',
+  COMPANION_RHYTHM_LABEL_REGULAR_PACE: '常伴',
+  COMPANION_RHYTHM_LABEL_LONG_COMPANION: '久伴',
+  GROWTH_JOURNEY_FOCUS_TITLE_BEGIN: 'Begin',
+  GROWTH_JOURNEY_FOCUS_SUB_BEGIN: 'Beginning the Journey',
+  GROWTH_JOURNEY_FOCUS_BLURB_BEGIN: '愿意开始，重新认识自己。',
+  GROWTH_JOURNEY_FOCUS_TITLE_NOTICE: 'Notice',
+  GROWTH_JOURNEY_FOCUS_SUB_NOTICE: 'Awakening Awareness',
+  GROWTH_JOURNEY_FOCUS_BLURB_NOTICE: '看见自己的情绪、念头和内在状态。',
+  GROWTH_JOURNEY_FOCUS_TITLE_PRACTICE: 'Practice',
+  GROWTH_JOURNEY_FOCUS_SUB_PRACTICE: 'Cultivating Practice',
+  GROWTH_JOURNEY_FOCUS_BLURB_PRACTICE: '通过持续练习培养觉察。',
+  GROWTH_JOURNEY_FOCUS_TITLE_STEADY: 'Steady',
+  GROWTH_JOURNEY_FOCUS_SUB_STEADY: 'Finding Inner Steadiness',
+  GROWTH_JOURNEY_FOCUS_BLURB_STEADY: '在变化中逐渐找到内在安稳。',
+  GROWTH_JOURNEY_FOCUS_TITLE_INTEGRATED: 'Integrated',
+  GROWTH_JOURNEY_FOCUS_SUB_INTEGRATED: 'Living the Practice',
+  GROWTH_JOURNEY_FOCUS_BLURB_INTEGRATED: '让觉察和内在成长自然融入生活。',
   GROWTH_JOURNEY_DETAIL_HERE: '你现在在这条坐过的线上。',
   GROWTH_JOURNEY_NOT_A_LEVEL:
     '这不是等级，只标这台机器上坐过多少。',
-  GROWTH_JOURNEY_NEXT_BEGIN: '今天来练一次',
-  GROWTH_JOURNEY_NEXT_NOTICE: '再回来练一次',
-  GROWTH_JOURNEY_NEXT_PRACTICE: '慢慢来，不赶',
-  GROWTH_JOURNEY_NEXT_STEADY: '照常来练一会儿',
   GROWTH_JOURNEY_LIFETIME_MINUTES: '累计 {minutes} 分钟',
   GROWTH_JOURNEY_LIFETIME_HOURS: '累计 {hours} 小时 {minutes} 分钟'
 });
@@ -37,44 +46,60 @@ function translate(key) {
 }
 
 describe('growthJourneyDetail', () => {
-  it('shows Begin and a next step when minutes are zero', () => {
+  it('keeps Your Focus empty and the rhythm track unreached at zero minutes', () => {
     const model = growthJourneyDetailModel({
       eligibleMinutes: 0,
       lifetimeMinutes: 0,
       translate
     });
-    assert.equal(model.stage, 'begin');
-    assert.equal(model.position, 0);
+    assert.equal(model.focusStage, null);
+    assert.equal(model.milestone, null);
+    assert.equal(model.nextStep, '');
     assert.equal(model.here, '你现在在这条坐过的线上。');
     assert.equal(model.notALevel, '这不是等级，只标这台机器上坐过多少。');
-    assert.equal(model.nextStep, '今天来练一次');
     assert.equal(model.lifetimeText, '累计 0 分钟');
-    assert.equal(model.stages.length, 5);
+    assert.equal(model.stages.length, 4);
+    assert.equal(model.stages[0].label, '初坐');
+    assert.equal(model.focusStages.length, 5);
     assert.equal(JSON.stringify(model).includes('%'), false);
+    assert.equal(JSON.stringify(model).includes('You are here'), false);
   });
 
-  it('omits the next step at Integrated and pins the dot', () => {
+  it('pins the companion-rhythm dot at long companion', () => {
     const model = growthJourneyDetailModel({
       eligibleMinutes: 99999,
       lifetimeMinutes: 100000,
       translate
     });
-    assert.equal(model.stage, 'integrated');
+    assert.equal(model.milestone, 'long_companion');
     assert.equal(model.position, 1);
     assert.equal(model.nextStep, '');
     assert.equal(model.lifetimeText, '累计 1666 小时 40 分钟');
   });
 
-  it('uses the same dot position as the home line, including the floor', () => {
+  it('uses the same dot position as the home line, including furthest mark', () => {
     const model = growthJourneyDetailModel({
       eligibleMinutes: 0,
       lifetimeMinutes: 0,
       floor: 'steady',
       translate
     });
-    assert.equal(model.stage, 'steady');
-    assert.equal(model.position, growthJourneyTrackPosition(0, 'steady'));
-    assert.equal(model.nextStep, '照常来练一会儿');
+    assert.equal(model.milestone, 'regular_pace');
+    assert.equal(
+      model.position,
+      companionRhythmTrackPosition(0, 'regular_pace')
+    );
+  });
+
+  it('records a chosen Your Focus without changing the rhythm track', () => {
+    const model = growthJourneyDetailModel({
+      eligibleMinutes: 0,
+      lifetimeMinutes: 0,
+      focusStage: 'integrated',
+      translate
+    });
+    assert.equal(model.focusStage, 'integrated');
+    assert.equal(model.milestone, null);
   });
 
   it('marks a calendar gap as paused, then returned', () => {

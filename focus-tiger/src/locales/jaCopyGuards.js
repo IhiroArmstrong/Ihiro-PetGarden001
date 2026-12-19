@@ -55,6 +55,11 @@ export function isJaProperNounAllowlisted(key) {
   }
   // T36: English lead + fixed Japanese companion line, same in every locale.
   if (key === 'CONFIDE_JA_NOT_YET_OPEN') return true;
+  // Growth Journey K0: English stage names + English subtitles stay Latin
+  // in every locale; Japanese blurbs still use Japanese script.
+  if (key === 'YOUR_FOCUS_HEADING') return true;
+  if (String(key).startsWith('GROWTH_JOURNEY_FOCUS_TITLE_')) return true;
+  if (String(key).startsWith('GROWTH_JOURNEY_FOCUS_SUB_')) return true;
   return false;
 }
 

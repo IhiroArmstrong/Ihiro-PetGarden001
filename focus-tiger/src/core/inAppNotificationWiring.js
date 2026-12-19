@@ -9,7 +9,12 @@ import {
   IN_APP_NOTIFICATION_EVENT_IDS
 } from './inAppNotificationCatalog.js';
 import { normalizeInAppNotificationState } from './inAppNotificationState.js';
-import { laterGrowthJourneyStage, normalizeGrowthJourneyStage } from './growthJourneyStage.js';
+import { companionRhythmLabelKey } from './growthJourneyHomeLine.js';
+import {
+  companionRhythmMilestoneFromStageFloor,
+  laterCompanionRhythmMilestone,
+  normalizeCompanionRhythmMilestone
+} from './growthJourneyStage.js';
 
 /**
  * @param {import('./inAppNotificationService.js').InAppNotificationService | null} service
@@ -18,25 +23,22 @@ import { laterGrowthJourneyStage, normalizeGrowthJourneyStage } from './growthJo
  */
 export function wireGrowthStageNotification(service, previousStage, nextStage) {
   if (!service) return;
-  const prev = normalizeGrowthJourneyStage(previousStage);
-  const next = normalizeGrowthJourneyStage(nextStage);
+  const prev =
+    normalizeCompanionRhythmMilestone(previousStage) ||
+    companionRhythmMilestoneFromStageFloor(previousStage);
+  const next =
+    normalizeCompanionRhythmMilestone(nextStage) ||
+    companionRhythmMilestoneFromStageFloor(nextStage);
   if (!next) return;
   const advanced =
-    !prev || growthJourneyAdvanced(prev, next);
+    !prev ||
+    (laterCompanionRhythmMilestone(prev, next) === next && prev !== next);
   if (!advanced) return;
-  const stageLabel = t(`GROWTH_JOURNEY_STAGE_${next.toUpperCase()}`);
+  const stageLabel = t(companionRhythmLabelKey(next));
   service.enqueue('GROWTH-STAGE', {
-    dedupeKey: `stage:${next}`,
+    dedupeKey: `rhythm:${next}`,
     bodyParams: { stage: stageLabel }
   });
-}
-
-/**
- * @param {string} prev
- * @param {string} next
- */
-function growthJourneyAdvanced(prev, next) {
-  return laterGrowthJourneyStage(prev, next) === next && prev !== next;
 }
 
 /**

@@ -1175,11 +1175,10 @@ export function syncHomeLayoutV2DesignFreezeSkeleton(enabled) {
       const stages = document.createElement('ol');
       stages.className = 'ft-home-v2-journey-stages';
       for (const key of [
-        'HOME_V2_JOURNEY_BEGIN_HERE',
-        'HOME_V2_JOURNEY_NOTICE',
-        'HOME_V2_JOURNEY_PRACTICE',
-        'HOME_V2_JOURNEY_STEADY',
-        'HOME_V2_JOURNEY_INTEGRATED'
+        'COMPANION_RHYTHM_LABEL_FIRST_STEPS',
+        'COMPANION_RHYTHM_LABEL_SETTLING_IN',
+        'COMPANION_RHYTHM_LABEL_REGULAR_PACE',
+        'COMPANION_RHYTHM_LABEL_LONG_COMPANION'
       ]) {
         const li = document.createElement('li');
         li.textContent = t(key);

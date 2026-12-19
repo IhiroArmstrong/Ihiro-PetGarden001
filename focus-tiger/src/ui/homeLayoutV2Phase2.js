@@ -30,6 +30,10 @@ import { installHomeLayoutV2TopBarEntryHandlers } from './homeLayoutV2TopBar.js'
 import { HOME_V2_SKELETON_LEFT_TODAY_ID } from './homeLayoutV2DesignFreezeSkeleton.js';
 import { homeLayoutV2JourneyStageTipStyles } from './homeLayoutV2JourneyStageTips.js';
 import {
+  buildCompanionRhythmStrip,
+  relabelCompanionRhythmStrip
+} from './homeLayoutV2JourneyStrip.js';
+import {
   formatHomeV2PracticeDays,
   formatHomeV2TodayMinutes,
   homeLayoutV2JourneyReadout,
@@ -330,6 +334,7 @@ function ensurePhase2Styles() {
  * @param {ReturnType<typeof homeLayoutV2JourneyReadout> | null} model
  */
 function syncBottomJourney(show, model) {
+  // Single-layer `.ft-home-v2-journey-strip` — four companion-rhythm marks.
   const host = document.getElementById(HOME_LAYOUT_V2_REGION_IDS.journey);
   if (!host || !isHomeLayoutV2Enabled()) {
     document.body?.classList.remove(HOME_V2_JOURNEY_BOTTOM_VISIBLE_CLASS);
@@ -344,44 +349,13 @@ function syncBottomJourney(show, model) {
   host.hidden = false;
   document.body?.classList.add(HOME_V2_JOURNEY_BOTTOM_VISIBLE_CLASS);
 
-  if (!journeyRow) {
-    journeyRow = document.createElement('div');
-    journeyRow.className = 'ft-home-v2-journey-strip';
-    journeyRow.dataset.testid = 'ft-home-v2-journey-strip';
-    const stages = document.createElement('ol');
-    stages.className = 'ft-home-v2-journey-stages';
-    const labels = [
-      t('HOME_V2_JOURNEY_BEGIN_HERE'),
-      t('HOME_V2_JOURNEY_NOTICE'),
-      t('HOME_V2_JOURNEY_PRACTICE'),
-      t('HOME_V2_JOURNEY_STEADY'),
-      t('HOME_V2_JOURNEY_INTEGRATED')
-    ];
-    for (const label of labels) {
-      const li = document.createElement('li');
-      li.textContent = label;
-      stages.appendChild(li);
-    }
-    const track = document.createElement('span');
-    track.className = 'ft-home-v2-journey-track';
-    track.setAttribute('aria-hidden', 'true');
-    journeyFill = document.createElement('span');
-    journeyFill.className = 'ft-home-v2-journey-track__fill';
-    track.appendChild(journeyFill);
-    journeyRow.append(stages, track);
+  if (!journeyRow || journeyRow.dataset?.companionRhythm !== '1') {
+    journeyRow = buildCompanionRhythmStrip(host, t);
+    journeyFill = journeyRow.querySelector('.ft-home-v2-journey-track__fill');
     host.replaceChildren(journeyRow);
   } else if (typeof journeyRow.querySelector === 'function') {
-    const items = journeyRow.querySelectorAll('.ft-home-v2-journey-stages li');
-    const labels = [
-      t('HOME_V2_JOURNEY_BEGIN_HERE'),
-      t('HOME_V2_JOURNEY_NOTICE'),
-      t('HOME_V2_JOURNEY_PRACTICE'),
-      t('HOME_V2_JOURNEY_STEADY'),
-      t('HOME_V2_JOURNEY_INTEGRATED')
-    ];
-    items.forEach((li, i) => {
-      if (labels[i]) li.textContent = labels[i];
-    });
+    relabelCompanionRhythmStrip(journeyRow, t);
+    journeyFill = journeyRow.querySelector('.ft-home-v2-journey-track__fill');
   }
 
   if (journeyFill && model) {

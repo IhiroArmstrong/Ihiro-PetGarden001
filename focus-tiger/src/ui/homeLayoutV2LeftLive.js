@@ -5,26 +5,20 @@
 
 /**
  * Home v2 left column live data (M2).
- * Where-you-are sentence and the bottom stage strip both read
- * `growthJourneyHomeLineModel` — one stage, no second formula.
+ * Bottom strip reads the companion-rhythm line. Your Focus is a separate picker.
  * Calm words and the clock are copied from the existing FocusHUD nodes.
  */
 
-import { growthJourneyHomeLineModel } from '../core/growthJourneyHomeLine.js';
-import { GROWTH_JOURNEY_STAGES } from '../core/growthJourneyStage.js';
-import {
-  sittingBarLiveMinutes
-} from './focusHudLive.js';
+import { sittingBarLiveMinutes } from './focusHudLive.js';
 import { t, onLocaleChange } from '../locales/i18n.js';
-import { ensureHomeLayoutV2JourneyStageTips } from './homeLayoutV2JourneyStageTips.js';
+import { mountHomeLayoutV2YourFocus } from './homeLayoutV2YourFocusPicker.js';
+import {
+  homeLayoutV2JourneyReadout,
+  paintHomeLayoutV2JourneySurfaces as paintCompanionRhythmSurfaces,
+  relabelCompanionRhythmStrip
+} from './homeLayoutV2JourneyStrip.js';
 
-const BOTTOM_LABEL_KEYS = Object.freeze([
-  'HOME_V2_JOURNEY_BEGIN_HERE',
-  'HOME_V2_JOURNEY_NOTICE',
-  'HOME_V2_JOURNEY_PRACTICE',
-  'HOME_V2_JOURNEY_STEADY',
-  'HOME_V2_JOURNEY_INTEGRATED'
-]);
+export { homeLayoutV2JourneyReadout };
 
 /** @type {MutationObserver | null} */
 let calmObserver = null;
@@ -34,17 +28,6 @@ let observedCalmHudRoot = null;
 let observedCalmStateNode = null;
 /** @type {Node | null} */
 let observedCalmTimeNode = null;
-
-/**
- * Single journey readout for the Where card and the bottom strip.
- * @param {unknown} minutes
- * @param {unknown} floor
- * @param {(key: string) => string} [translate]
- * @returns {ReturnType<typeof growthJourneyHomeLineModel>}
- */
-export function homeLayoutV2JourneyReadout(minutes, floor, translate = t) {
-  return growthJourneyHomeLineModel(minutes, floor, translate);
-}
 
 /**
  * @param {unknown} n
@@ -135,76 +118,21 @@ export function formatHomeV2PracticeDays(count, translate = t) {
 }
 
 /**
- * @param {(key: string) => string} translate
- * @returns {string}
- */
-function hereSuffix(translate) {
-  const full = translate('HOME_V2_JOURNEY_BEGIN_HERE');
-  const cut = full.indexOf(' · ');
-  if (cut >= 0) return full.slice(cut + 3);
-  return translate('GROWTH_JOURNEY_YOU_ARE_HERE');
-}
-
-/**
- * @param {ReturnType<typeof growthJourneyHomeLineModel>} model
+ * @param {ReturnType<typeof homeLayoutV2JourneyReadout>} model
  * @param {Document | { querySelector?: Function, getElementById?: Function }} [doc]
  * @param {(key: string) => string} [translate]
  */
 export function paintHomeLayoutV2JourneySurfaces(model, doc = document, translate = t) {
-  if (!model || !doc) return;
-  const where = doc.querySelector?.('.ft-home-v2-where-copy');
-  if (where) {
-    where.textContent = model.cardSentence;
-    if (where.dataset) {
-      where.dataset.journeyBound = '1';
-      where.dataset.journeyStage = model.stage;
-    }
-  }
+  paintCompanionRhythmSurfaces(model, doc, translate);
   const whereCard = doc.getElementById?.('ft-home-v2-skeleton-left-where');
-  if (whereCard?.dataset) whereCard.dataset.journeyStage = model.stage;
-
-  const strip = doc.querySelector?.('.ft-home-v2-journey-strip');
-  if (strip) {
-    if (strip.dataset) strip.dataset.journeyStage = model.stage;
-    const items = strip.querySelectorAll?.('.ft-home-v2-journey-stages li') ?? [];
-    const here = hereSuffix(translate);
-    const stageIndex = GROWTH_JOURNEY_STAGES.indexOf(model.stage);
-    items.forEach((li, i) => {
-      const stage = GROWTH_JOURNEY_STAGES[i];
-      if (!stage) return;
-      if (li.dataset) li.dataset.journeyStage = stage;
-      const current = i === stageIndex;
-      li.classList?.toggle?.('is-here', current);
-      if (model.stage === 'begin') {
-        li.textContent = translate(BOTTOM_LABEL_KEYS[i]);
-      } else if (current) {
-        const label = translate(`GROWTH_JOURNEY_STAGE_${stage.toUpperCase()}`);
-        li.textContent = `${label} · ${here}`;
-      } else if (stage === 'begin') {
-        li.textContent = translate('GROWTH_JOURNEY_STAGE_BEGIN');
-      } else {
-        li.textContent = translate(BOTTOM_LABEL_KEYS[i]);
-      }
+  const body = whereCard?.querySelector?.('.ft-home-v2-design-card__body');
+  if (body && typeof document !== 'undefined') {
+    mountHomeLayoutV2YourFocus(body, {
+      translate,
+      doc: typeof doc.getElementById === 'function' ? doc : document
     });
-    ensureHomeLayoutV2JourneyStageTips(doc, translate);
-  }
-
-  const fill = doc.querySelector?.('.ft-home-v2-journey-track__fill');
-  if (fill?.style) {
-    const pct = Math.max(
-      12,
-      Math.min(100, Math.round((Number(model.position) || 0.12) * 100))
-    );
-    fill.style.width = `${pct}%`;
   }
 }
-
-const NEXT_STEP_KEY_BY_STAGE = Object.freeze({
-  begin: 'GROWTH_JOURNEY_NEXT_BEGIN',
-  notice: 'GROWTH_JOURNEY_NEXT_NOTICE',
-  practice: 'GROWTH_JOURNEY_NEXT_PRACTICE',
-  steady: 'GROWTH_JOURNEY_NEXT_STEADY'
-});
 
 /** @type {(() => void) | null} */
 let localeRepaintUnsub = null;
@@ -238,37 +166,20 @@ export function repaintHomeLayoutV2LocaleLabels(doc = document, translate = t) {
 
   const where = doc.querySelector?.('.ft-home-v2-where-copy');
   if (where) {
-    if (where.dataset?.journeyBound === '1') {
-      const stage = where.dataset.journeyStage || 'begin';
-      const nextKey = NEXT_STEP_KEY_BY_STAGE[stage];
-      where.textContent = nextKey ? translate(nextKey) : translate('GROWTH_JOURNEY_YOU_ARE_HERE');
-    } else {
-      where.textContent = translate('HOME_V2_WHERE_COPY');
-    }
+    where.textContent = translate('HOME_V2_WHERE_COPY');
   }
 
   const strip = doc.querySelector?.('.ft-home-v2-journey-strip');
   if (strip) {
-    const items = strip.querySelectorAll?.('.ft-home-v2-journey-stages li') ?? [];
-    const currentStage = strip.dataset?.journeyStage || 'begin';
-    const stageIndex = GROWTH_JOURNEY_STAGES.indexOf(currentStage);
-    const here = hereSuffix(translate);
-    items.forEach((li, i) => {
-      const stage = GROWTH_JOURNEY_STAGES[i];
-      if (!stage) return;
-      const current = i === stageIndex;
-      if (currentStage === 'begin') {
-        li.textContent = translate(BOTTOM_LABEL_KEYS[i]);
-      } else if (current) {
-        const label = translate(`GROWTH_JOURNEY_STAGE_${stage.toUpperCase()}`);
-        li.textContent = `${label} · ${here}`;
-      } else if (stage === 'begin') {
-        li.textContent = translate('GROWTH_JOURNEY_STAGE_BEGIN');
-      } else {
-        li.textContent = translate(BOTTOM_LABEL_KEYS[i]);
-      }
+    relabelCompanionRhythmStrip(strip, translate);
+  }
+  const whereCard = doc.getElementById?.('ft-home-v2-skeleton-left-where');
+  const body = whereCard?.querySelector?.('.ft-home-v2-design-card__body');
+  if (body) {
+    mountHomeLayoutV2YourFocus(body, {
+      translate,
+      doc: typeof doc.getElementById === 'function' ? doc : document
     });
-    ensureHomeLayoutV2JourneyStageTips(doc, translate);
   }
 }
 
