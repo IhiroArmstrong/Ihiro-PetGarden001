@@ -89,9 +89,15 @@ export class TodayDirectionOptionsBannerUI {
   hide({ immediate = false, silent = false } = {}) {
     window.clearTimeout(this._hideTimer);
     this._hideTimer = null;
+    const wasVisible = this._visible;
     this._visible = false;
     document.body?.classList?.remove?.(HOME_V2_BANNER_VISIBLE_BODY_CLASS);
     this.element.classList.remove('is-visible');
+    if (wasVisible) {
+      queueMicrotask(() => {
+        globalThis.__inAppReminder?.sync?.();
+      });
+    }
     if (immediate || silent) {
       this.element.hidden = true;
       return;

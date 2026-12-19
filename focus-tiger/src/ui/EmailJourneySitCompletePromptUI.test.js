@@ -39,6 +39,18 @@ test('375 phone lifts #ui-overlay above the v2 left column while the sit-complet
   assert.doesNotMatch(src, /ft-home-v2-tablet[^{]*#ui-overlay/);
 });
 
+test('sit-complete prompt hides reminder banner on show and resyncs after dismiss', () => {
+  assert.match(
+    src,
+    /root\.classList\.add\('is-visible'\);\s*globalThis\.__inAppReminder\?\.banner\?\.hide\?\.\(\{ silent: true \}\)/
+  );
+  assert.match(src, /root\.classList\.remove\('is-visible'\)/);
+  assert.match(
+    src,
+    /queueMicrotask\(\(\) => \{\s*globalThis\.__inAppReminder\?\.sync\?\.\(\);\s*\}\)/
+  );
+});
+
 test('1280 wide v2 pushes the sit-complete prompt below the top bar', () => {
   const D = String.fromCharCode(36);
   const desktopSel =
