@@ -92,9 +92,9 @@ export function attachSecondaryMenuFavoriteHeart(li, rowBtn, item, ctx) {
 
   li.classList.add('ft-secondary-menu-row');
 
-  const storage =
-    ctx.storage ??
-    (typeof localStorage !== 'undefined' ? localStorage : null);
+  const storage = ctx.storage ?? readDefaultLocalStorageOrNull();
+  // (default localStorage read moved to readDefaultLocalStorageOrNull below:
+  //  it throws SecurityError when the browser blocks site data)
 
   const heart = document.createElement('button');
   heart.type = 'button';
@@ -155,4 +155,19 @@ export function attachSecondaryMenuFavoriteHeart(li, rowBtn, item, ctx) {
   });
 
   li.appendChild(heart);
+}
+
+/**
+ * Default storage that degrades to null when the browser blocks site data
+ * (reading localStorage itself throws SecurityError there).
+ * @returns {Storage | null}
+ */
+function readDefaultLocalStorageOrNull() {
+  try {
+    return typeof globalThis !== 'undefined'
+      ? globalThis.localStorage ?? null
+      : null;
+  } catch {
+    return null;
+  }
 }

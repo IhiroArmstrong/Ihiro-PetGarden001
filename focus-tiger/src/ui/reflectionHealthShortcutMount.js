@@ -97,9 +97,8 @@ export function syncReflectionHealthShortcut(
   hint,
   { elapsedSeconds, wisdomHold, storage = null }
 ) {
-  const store =
-    storage ??
-    (typeof globalThis !== 'undefined' ? globalThis.localStorage : null);
+  const store = storage ?? readDefaultLocalStorageOrNull();
+  // (default localStorage read guarded: throws SecurityError when site data is blocked)
   const enabled = readHealthShortcutLogEnabled(store);
   const minutes = resolveObservedSessionMinutes(elapsedSeconds);
   const show =
@@ -117,4 +116,19 @@ export function syncReflectionHealthShortcut(
   button.textContent = t('HEALTH_SHORTCUT_LOG_BUTTON');
   hint.textContent = t('HEALTH_SHORTCUT_LOG_HINT');
   button.disabled = false;
+}
+
+/**
+ * Default storage that degrades to null when the browser blocks site data
+ * (reading localStorage itself throws SecurityError there).
+ * @returns {Storage | null}
+ */
+function readDefaultLocalStorageOrNull() {
+  try {
+    return typeof globalThis !== 'undefined'
+      ? globalThis.localStorage ?? null
+      : null;
+  } catch {
+    return null;
+  }
 }
