@@ -8,7 +8,10 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { growthJourneyHomeLineModel } from './growthJourneyHomeLine.js';
+import {
+  companionRhythmTrackPosition,
+  growthJourneyHomeLineModel
+} from './growthJourneyHomeLine.js';
 import { GROWTH_JOURNEY_INTEGRATED_MINUTES } from './growthJourneyStage.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -18,65 +21,59 @@ function echo(key) {
   return key;
 }
 
-test('begin with no minutes still names a next step', () => {
+test('unreached minutes have no You-are-here sentence', () => {
   const line = growthJourneyHomeLineModel(0, null, echo);
-  assert.equal(line.stage, 'begin');
-  assert.equal(line.position, 0);
-  assert.equal(
-    line.text,
-    'GROWTH_JOURNEY_STAGE_BEGIN · GROWTH_JOURNEY_YOU_ARE_HERE · GROWTH_JOURNEY_NEXT_BEGIN'
-  );
-  assert.equal(line.cardSentence, 'GROWTH_JOURNEY_NEXT_BEGIN');
+  assert.equal(line.milestone, null);
+  assert.equal(line.text, '');
+  assert.equal(line.cardSentence, '');
+  assert.ok(line.position < 0.3);
+  assert.equal(String(line.text).includes('YOU_ARE_HERE'), false);
 });
 
-test('integrated omits the next step and pins the dot', () => {
+test('long companion pins the fill at the end', () => {
   const line = growthJourneyHomeLineModel(
     GROWTH_JOURNEY_INTEGRATED_MINUTES,
     null,
     echo
   );
-  assert.equal(line.stage, 'integrated');
+  assert.equal(line.milestone, 'long_companion');
   assert.equal(line.position, 1);
-  assert.equal(
-    line.text,
-    'GROWTH_JOURNEY_STAGE_INTEGRATED · GROWTH_JOURNEY_YOU_ARE_HERE'
-  );
-  assert.equal(line.text.includes('NEXT'), false);
-  assert.equal(line.cardSentence, 'GROWTH_JOURNEY_YOU_ARE_HERE');
-  assert.equal(line.cardSentence.includes('STAGE'), false);
+  assert.equal(line.text, 'COMPANION_RHYTHM_LABEL_LONG_COMPANION');
+  assert.equal(line.text.includes('YOU_ARE_HERE'), false);
 });
 
-test('a higher floor keeps the label and the dot from walking back', () => {
+test('a higher furthest mark keeps the fill from walking back', () => {
   const line = growthJourneyHomeLineModel(0, 'steady', echo);
-  assert.equal(line.stage, 'steady');
+  assert.equal(line.milestone, 'regular_pace');
+  assert.equal(line.text, 'COMPANION_RHYTHM_LABEL_REGULAR_PACE');
+  assert.ok(line.position >= 0.6);
   assert.equal(
-    line.text,
-    'GROWTH_JOURNEY_STAGE_STEADY · GROWTH_JOURNEY_YOU_ARE_HERE · GROWTH_JOURNEY_NEXT_STEADY'
+    companionRhythmTrackPosition(0, 'regular_pace'),
+    line.position
   );
-  assert.equal(line.cardSentence, 'GROWTH_JOURNEY_NEXT_STEADY');
-  assert.ok(line.position >= 0.75);
 });
 
-test('en ja zh share the home-line keys', () => {
+test('en ja zh share the companion-rhythm label keys', () => {
   const keys = [
-    'GROWTH_JOURNEY_STAGE_BEGIN',
-    'GROWTH_JOURNEY_STAGE_NOTICE',
-    'GROWTH_JOURNEY_STAGE_PRACTICE',
-    'GROWTH_JOURNEY_STAGE_STEADY',
-    'GROWTH_JOURNEY_STAGE_INTEGRATED',
-    'GROWTH_JOURNEY_YOU_ARE_HERE',
-    'GROWTH_JOURNEY_NEXT_BEGIN',
-    'GROWTH_JOURNEY_NEXT_NOTICE',
-    'GROWTH_JOURNEY_NEXT_PRACTICE',
-    'GROWTH_JOURNEY_NEXT_STEADY'
+    'COMPANION_RHYTHM_LABEL_FIRST_STEPS',
+    'COMPANION_RHYTHM_LABEL_SETTLING_IN',
+    'COMPANION_RHYTHM_LABEL_REGULAR_PACE',
+    'COMPANION_RHYTHM_LABEL_LONG_COMPANION',
+    'YOUR_FOCUS_PROMPT'
   ];
-  for (const file of ['en.json', 'ja.json', 'zh.json']) {
-    const dict = JSON.parse(
-      readFileSync(join(here, '../locales', file), 'utf8')
-    );
+  const dict = JSON.parse(
+    readFileSync(
+      join(here, '../locales/slices/growth-journey-your-focus.json'),
+      'utf8'
+    )
+  );
+  for (const locale of ['en', 'zh', 'ja']) {
     for (const key of keys) {
-      assert.equal(typeof dict[key], 'string', `${file} ${key}`);
-      assert.ok(dict[key].length > 0, `${file} ${key}`);
+      assert.equal(typeof dict[locale][key], 'string', `${locale} ${key}`);
+      assert.ok(dict[locale][key].length > 0, `${locale} ${key}`);
     }
   }
+  assert.equal(dict.zh.YOUR_FOCUS_PROMPT, '你想从哪里开始？随时可改');
+  assert.equal(dict.zh.COMPANION_RHYTHM_LABEL_FIRST_STEPS, '初坐');
+  assert.equal(dict.en.YOUR_FOCUS_PROMPT.includes('You are here'), false);
 });
