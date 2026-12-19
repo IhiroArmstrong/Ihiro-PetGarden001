@@ -2,7 +2,7 @@
  * Practice-memory snapshot KV helpers (PRACTICE_BACKUP_KV only).
  */
 
-export const PRACTICE_BACKUP_SCHEMA_VERSION = 3;
+export const PRACTICE_BACKUP_SCHEMA_VERSION = 4;
 
 /** Legacy cloud snapshot (6 keys). Read still accepted. */
 export const PRACTICE_BACKUP_V1_STORE_KEYS = [
@@ -25,12 +25,17 @@ export const PRACTICE_BACKUP_V3_STORE_KEYS = [
 	"focus-tiger.in-app-notifications.v1",
 ] as const;
 
-export const PRACTICE_BACKUP_STORE_KEYS = PRACTICE_BACKUP_V3_STORE_KEYS;
+export const PRACTICE_BACKUP_V4_STORE_KEYS = [
+	...PRACTICE_BACKUP_V3_STORE_KEYS,
+	"focus-tiger.growth-journey-focus-stage.v1",
+] as const;
+
+export const PRACTICE_BACKUP_STORE_KEYS = PRACTICE_BACKUP_V4_STORE_KEYS;
 
 export const PRACTICE_BACKUP_MAX_BYTES = 64 * 1024;
 
 export type PracticeBackupStoreKey =
-	(typeof PRACTICE_BACKUP_V3_STORE_KEYS)[number];
+	(typeof PRACTICE_BACKUP_V4_STORE_KEYS)[number];
 
 export type PracticeBackupSnapshot = {
 	schemaVersion: number;
@@ -45,8 +50,11 @@ export function practiceBackupStoreKeysForSchemaVersion(
 	if (schemaVersion === 2) {
 		return PRACTICE_BACKUP_V2_STORE_KEYS;
 	}
-	if (schemaVersion === PRACTICE_BACKUP_SCHEMA_VERSION) {
+	if (schemaVersion === 3) {
 		return PRACTICE_BACKUP_V3_STORE_KEYS;
+	}
+	if (schemaVersion === PRACTICE_BACKUP_SCHEMA_VERSION) {
+		return PRACTICE_BACKUP_V4_STORE_KEYS;
 	}
 	return null;
 }
@@ -56,12 +64,12 @@ export function practiceBackupSnapshotKvKey(email: string): string {
 }
 
 export function isPracticeBackupStoreKey(k: string): k is PracticeBackupStoreKey {
-	return (PRACTICE_BACKUP_V3_STORE_KEYS as readonly string[]).includes(k);
+	return (PRACTICE_BACKUP_V4_STORE_KEYS as readonly string[]).includes(k);
 }
 
 /**
  * Validate client snapshot shape. Rejects extra/missing store keys.
- * Accepts cloud schema v1 (6 keys), v2 (8 keys), and v3 (9 keys).
+ * Accepts cloud schema v1 (6 keys), v2 (8 keys), v3 (9 keys), and v4 (10 keys).
  */
 export function parsePracticeBackupSnapshot(
 	raw: unknown,

@@ -25,6 +25,7 @@ import {
   PRACTICE_BACKUP_V9_STORE_KEYS,
   PRACTICE_BACKUP_V10_STORE_KEYS,
   PRACTICE_BACKUP_V11_STORE_KEYS,
+  PRACTICE_BACKUP_V12_STORE_KEYS,
   practiceBackupStoreKeysForSchemaVersion,
   stringifyPracticeBackupStorageValue,
   parsePracticeBackupStorageRaw,
@@ -42,9 +43,11 @@ import {
   writeLocalSentenceBackup
 } from '../localSentence/localSentencePolicy.js';
 import {
+  GROWTH_JOURNEY_FOCUS_STAGE_KEY,
   GROWTH_JOURNEY_STAGE_FLOOR_KEY,
   lotusValueWithoutStageFloor,
-  mergeGrowthJourneyStageFloorFromLotus
+  mergeGrowthJourneyStageFloorFromLotus,
+  sanitizeGrowthJourneyFocusStageValue
 } from '../growthJourneyStage.js';
 import { sanitizeCustomRitualLibraryForBackup } from '../customRitual/customRitualBackup.js';
 import { CUSTOM_RITUAL_STORAGE_KEY } from '../customRitual/customRitualStore.js';
@@ -512,6 +515,33 @@ export function migratePracticeSnapshot(snapshot, fromVersion, toVersion) {
       }
     };
   }
+  if (fromVersion === 11 && toVersion === 12) {
+    if (!snapshot || typeof snapshot !== 'object') {
+      return { ok: false, reason: 'not_object' };
+    }
+    const o = /** @type {Record<string, unknown>} */ (snapshot);
+    const storesIn =
+      o.stores && typeof o.stores === 'object' && !Array.isArray(o.stores)
+        ? /** @type {Record<string, unknown>} */ (o.stores)
+        : {};
+    /** @type {Record<string, unknown | null>} */
+    const stores = {};
+    for (const key of PRACTICE_BACKUP_V12_STORE_KEYS) {
+      stores[key] = key in storesIn ? storesIn[key] ?? null : null;
+    }
+    return {
+      ok: true,
+      snapshot: {
+        schemaVersion: 12,
+        savedAt: typeof o.savedAt === 'string' ? o.savedAt : new Date().toISOString(),
+        stores,
+        companionFiles: o.companionFiles ?? null,
+        ...(Object.prototype.hasOwnProperty.call(o, 'localSentences')
+          ? { localSentences: o.localSentences }
+          : {})
+      }
+    };
+  }
   return { ok: false, reason: `no_migration_${fromVersion}_to_${toVersion}` };
 }
 
@@ -810,6 +840,13 @@ export async function importPracticeSnapshotAtomic(storage, snapshot) {
       if (key === 'focus-tiger.lotus-pond.v1' && val && typeof val === 'object') {
         mergeGrowthJourneyStageFloorFromLotus(storage, val);
         val = lotusValueWithoutStageFloor(val);
+      }
+      if (key === GROWTH_JOURNEY_FOCUS_STAGE_KEY) {
+        const cleaned = sanitizeGrowthJourneyFocusStageValue(val);
+        if (cleaned) {
+          storage.setItem(key, stringifyPracticeBackupStorageValue(cleaned));
+        }
+        continue;
       }
       if (val == null) {
         storage.removeItem(key);

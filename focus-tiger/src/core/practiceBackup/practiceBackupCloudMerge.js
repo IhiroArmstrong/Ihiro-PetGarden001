@@ -298,6 +298,9 @@ function mergeLotusPond(localVal, cloudVal) {
  */
 export function mergePracticeBackupCloudStoreValue(storeKey, localVal, cloudVal) {
   if (cloudVal == null) return localVal ?? null;
+  if (storeKey === 'focus-tiger.growth-journey-focus-stage.v1') {
+    return cloudVal;
+  }
   if (localVal == null) return cloudVal;
   switch (storeKey) {
     case 'focus-tiger.journey-log.v1':

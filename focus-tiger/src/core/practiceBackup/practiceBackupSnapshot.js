@@ -15,17 +15,21 @@ import {
   PRACTICE_BACKUP_V8_ADDED_KEYS,
   PRACTICE_BACKUP_V9_ADDED_KEYS,
   PRACTICE_BACKUP_V10_ADDED_KEYS,
-  PRACTICE_BACKUP_V11_ADDED_KEYS
+  PRACTICE_BACKUP_V11_ADDED_KEYS,
+  PRACTICE_BACKUP_V12_ADDED_KEYS
 } from './localBackupStorageRegistry.js';
 import { sanitizeCustomRitualLibraryForBackup } from '../customRitual/customRitualBackup.js';
 import { CUSTOM_RITUAL_STORAGE_KEY } from '../customRitual/customRitualStore.js';
 import {
+  applyGrowthJourneyFocusStageFromBackup,
   attachStageFloorToLotusValue,
+  GROWTH_JOURNEY_FOCUS_STAGE_KEY,
   GROWTH_JOURNEY_STAGE_FLOOR_KEY,
   mergeGrowthJourneyStageFloorFromLotus,
   lotusValueWithoutStageFloor,
   normalizeGrowthJourneyStage,
-  readGrowthJourneyStageFloor
+  readGrowthJourneyStageFloor,
+  sanitizeGrowthJourneyFocusStageValue
 } from '../growthJourneyStage.js';
 import { mergePracticeBackupCloudStoreValue } from './practiceBackupCloudMerge.js';
 import {
@@ -34,7 +38,7 @@ import {
   readLocalSentenceBackup
 } from '../localSentence/localSentencePolicy.js';
 
-export const PRACTICE_BACKUP_SCHEMA_VERSION = 11;
+export const PRACTICE_BACKUP_SCHEMA_VERSION = 12;
 
 /** Legacy cloud snapshot (6 keys). Import still accepted via migration. */
 export const PRACTICE_BACKUP_V1_STORE_KEYS = Object.freeze([
@@ -107,12 +111,17 @@ export const PRACTICE_BACKUP_V11_STORE_KEYS = Object.freeze([
   ...PRACTICE_BACKUP_V11_ADDED_KEYS
 ]);
 
+export const PRACTICE_BACKUP_V12_STORE_KEYS = Object.freeze([
+  ...PRACTICE_BACKUP_V11_STORE_KEYS,
+  ...PRACTICE_BACKUP_V12_ADDED_KEYS
+]);
+
 export const PRACTICE_BACKUP_STORE_KEYS = PRACTICE_BACKUP_EXPORT_KEYS;
 
 export const PRACTICE_BACKUP_OPT_IN_KEY = 'focus-tiger.practice-backup.v1';
 
 /** Cloud practice-backup schema (separate from local file schema v1–v6). */
-export const PRACTICE_BACKUP_CLOUD_SCHEMA_VERSION = 3;
+export const PRACTICE_BACKUP_CLOUD_SCHEMA_VERSION = 4;
 
 /** Legacy cloud snapshot (6 keys). Restore still accepted. */
 export const PRACTICE_BACKUP_CLOUD_V1_STORE_KEYS = PRACTICE_BACKUP_V1_STORE_KEYS;
@@ -127,6 +136,11 @@ export const PRACTICE_BACKUP_CLOUD_V2_STORE_KEYS = Object.freeze([
 export const PRACTICE_BACKUP_CLOUD_V3_STORE_KEYS = Object.freeze([
   ...PRACTICE_BACKUP_CLOUD_V2_STORE_KEYS,
   'focus-tiger.in-app-notifications.v1'
+]);
+
+export const PRACTICE_BACKUP_CLOUD_V4_STORE_KEYS = Object.freeze([
+  ...PRACTICE_BACKUP_CLOUD_V3_STORE_KEYS,
+  GROWTH_JOURNEY_FOCUS_STAGE_KEY
 ]);
 
 /**
@@ -177,6 +191,9 @@ export function practiceBackupStoreKeysForSchemaVersion(schemaVersion) {
   if (schemaVersion === 11) {
     return PRACTICE_BACKUP_V11_STORE_KEYS;
   }
+  if (schemaVersion === 12) {
+    return PRACTICE_BACKUP_V12_STORE_KEYS;
+  }
   if (schemaVersion === PRACTICE_BACKUP_SCHEMA_VERSION) {
     return PRACTICE_BACKUP_STORE_KEYS;
   }
@@ -192,8 +209,14 @@ export function practiceBackupCloudStoreKeysForSchemaVersion(cloudSchemaVersion)
   if (cloudSchemaVersion === 2) {
     return PRACTICE_BACKUP_CLOUD_V2_STORE_KEYS;
   }
-  if (cloudSchemaVersion === PRACTICE_BACKUP_CLOUD_SCHEMA_VERSION) {
+  if (cloudSchemaVersion === 3) {
     return PRACTICE_BACKUP_CLOUD_V3_STORE_KEYS;
+  }
+  if (cloudSchemaVersion === 4) {
+    return PRACTICE_BACKUP_CLOUD_V4_STORE_KEYS;
+  }
+  if (cloudSchemaVersion === PRACTICE_BACKUP_CLOUD_SCHEMA_VERSION) {
+    return PRACTICE_BACKUP_CLOUD_V4_STORE_KEYS;
   }
   return null;
 }
@@ -288,6 +311,9 @@ export function serializePracticeBackupSnapshot(
       if (key === CUSTOM_RITUAL_STORAGE_KEY && stores[key]) {
         stores[key] = sanitizeCustomRitualLibraryForBackup(stores[key]).library;
       }
+      if (key === GROWTH_JOURNEY_FOCUS_STAGE_KEY && stores[key]) {
+        stores[key] = sanitizeGrowthJourneyFocusStageValue(stores[key]);
+      }
     } catch {
       stores[key] = null;
     }
@@ -306,7 +332,7 @@ export function serializePracticeBackupSnapshot(
 }
 
 /**
- * Cloud upload: v3 whitelist (9 keys). Stage floor is a separate key, not embedded in lotus.
+ * Cloud upload: v4 whitelist. Stage floor and focusStage are separate keys, not embedded in lotus.
  * @param {Storage | null | undefined} storage
  * @param {() => Date} [now]
  * @returns {PracticeBackupSnapshot}
@@ -317,7 +343,7 @@ export function serializePracticeBackupCloudSnapshot(
 ) {
   /** @type {Record<string, unknown | null>} */
   const stores = {};
-  for (const key of PRACTICE_BACKUP_CLOUD_V3_STORE_KEYS) {
+  for (const key of PRACTICE_BACKUP_CLOUD_V4_STORE_KEYS) {
     if (!storage) {
       stores[key] = null;
       continue;
@@ -329,6 +355,9 @@ export function serializePracticeBackupCloudSnapshot(
         continue;
       }
       stores[key] = parsePracticeBackupStorageRaw(raw);
+      if (key === GROWTH_JOURNEY_FOCUS_STAGE_KEY && stores[key]) {
+        stores[key] = sanitizeGrowthJourneyFocusStageValue(stores[key]);
+      }
     } catch {
       stores[key] = null;
     }
@@ -549,6 +578,10 @@ export function isPracticeBackupStoreEmpty(storage, key) {
     }
     case GROWTH_JOURNEY_STAGE_FLOOR_KEY:
       return !normalizeGrowthJourneyStage(parsed.highestStage);
+    case GROWTH_JOURNEY_FOCUS_STAGE_KEY: {
+      const cleaned = sanitizeGrowthJourneyFocusStageValue(parsed);
+      return !cleaned || cleaned.focusStage == null;
+    }
     case 'focus-tiger.tip-jar.v1':
       return !Array.isArray(parsed.badgeIds) || parsed.badgeIds.length === 0;
     case 'focus-tiger.sanctuary-entitlement.v1':
@@ -658,6 +691,21 @@ export function writePracticeBackupStoresRaw(storage, snapshot) {
         mergeGrowthJourneyStageFloorFromLotus(storage, val);
         val = lotusValueWithoutStageFloor(val);
       }
+      if (key === GROWTH_JOURNEY_FOCUS_STAGE_KEY) {
+        const cleaned = sanitizeGrowthJourneyFocusStageValue(val);
+        if (!cleaned) {
+          skipped += 1;
+          continue;
+        }
+        const next = stringifyPracticeBackupStorageValue(cleaned);
+        if (storageTextUnchanged(storage.getItem(key), next)) {
+          skipped += 1;
+        } else {
+          applyGrowthJourneyFocusStageFromBackup(storage, cleaned);
+          wrote += 1;
+        }
+        continue;
+      }
       if (val == null) {
         if (storage.getItem(key) == null) {
           skipped += 1;
@@ -700,7 +748,7 @@ export function writePracticeBackupCloudStoresRaw(storage, snapshot) {
   let skipped = 0;
   const keys = [
     ...(practiceBackupCloudStoreKeysForSchemaVersion(snapshot.schemaVersion) ??
-      PRACTICE_BACKUP_CLOUD_V3_STORE_KEYS)
+      PRACTICE_BACKUP_CLOUD_V4_STORE_KEYS)
   ];
   const lotusKey = 'focus-tiger.lotus-pond.v1';
   if (
@@ -731,6 +779,21 @@ export function writePracticeBackupCloudStoresRaw(storage, snapshot) {
           }
         }
         skipped += 1;
+        continue;
+      }
+      if (key === GROWTH_JOURNEY_FOCUS_STAGE_KEY) {
+        const cleaned = sanitizeGrowthJourneyFocusStageValue(val);
+        if (!cleaned) {
+          skipped += 1;
+          continue;
+        }
+        const next = stringifyPracticeBackupStorageValue(cleaned);
+        if (storageTextUnchanged(storage.getItem(key), next)) {
+          skipped += 1;
+        } else {
+          applyGrowthJourneyFocusStageFromBackup(storage, cleaned);
+          wrote += 1;
+        }
         continue;
       }
       const localVal = parsePracticeBackupStorageRaw(storage.getItem(key));

@@ -51,6 +51,11 @@ export const PRACTICE_BACKUP_V11_ADDED_KEYS = Object.freeze([
   'focus-tiger.custom-rituals.v1'
 ]);
 
+/** Keys added in schema v12 (2026-12-19 · Your Focus selection). */
+export const PRACTICE_BACKUP_V12_ADDED_KEYS = Object.freeze([
+  'focus-tiger.growth-journey-focus-stage.v1'
+]);
+
 /** Keys added in schema v5 (2026-09-16). */
 export const PRACTICE_BACKUP_V5_ADDED_KEYS = Object.freeze([
   'focus-tiger.focus-duration-pref.v1',
@@ -95,7 +100,8 @@ export const PRACTICE_BACKUP_EXPORT_KEYS = Object.freeze([
   ...PRACTICE_BACKUP_V8_ADDED_KEYS,
   ...PRACTICE_BACKUP_V9_ADDED_KEYS,
   ...PRACTICE_BACKUP_V10_ADDED_KEYS,
-  ...PRACTICE_BACKUP_V11_ADDED_KEYS
+  ...PRACTICE_BACKUP_V11_ADDED_KEYS,
+  ...PRACTICE_BACKUP_V12_ADDED_KEYS
 ]);
 
 /**

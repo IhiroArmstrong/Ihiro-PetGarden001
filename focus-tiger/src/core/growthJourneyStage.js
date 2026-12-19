@@ -4,18 +4,25 @@
  */
 
 /**
- * Growth Journey stage from lotus score-eligible minutes.
+ * Growth Journey: Your Focus (`focusStage`) plus companion-rhythm furthest
+ * milestone (legacy `growthJourneyStageFloor`).
  * The day-count persona fallback is not an input.
- * A local floor remembers the furthest stage reached and never moves backward.
+ * The local floor remembers the furthest companion-rhythm mark and never
+ * moves backward. It must not pin or overwrite Your Focus.
  */
 
 import { DAILY_SCORE_CAP_MINUTES } from './scoreDailyCap.js';
+import { LOTUS_POND_STORAGE_KEY } from './LotusPondStore.js';
 
 export const GROWTH_JOURNEY_STAGE_FLOOR_KEY =
   'focus-tiger.growth-journey-stage.v1';
 
 /** Field carried inside the lotus object on local backup files only. */
 export const GROWTH_JOURNEY_STAGE_FLOOR_FIELD = 'growthJourneyStageFloor';
+
+/** Your Focus selection. Absent key = never chosen / never migrated. */
+export const GROWTH_JOURNEY_FOCUS_STAGE_KEY =
+  'focus-tiger.growth-journey-focus-stage.v1';
 
 export const GROWTH_JOURNEY_STAGES = Object.freeze([
   'begin',
@@ -31,6 +38,35 @@ export const GROWTH_JOURNEY_NOTICE_MINUTES = 35;
 export const GROWTH_JOURNEY_PRACTICE_MINUTES = 2 * DAILY_SCORE_CAP_MINUTES;
 export const GROWTH_JOURNEY_STEADY_MINUTES = 4 * DAILY_SCORE_CAP_MINUTES;
 export const GROWTH_JOURNEY_INTEGRATED_MINUTES = 12 * DAILY_SCORE_CAP_MINUTES;
+
+/** Companion-rhythm first mark. Same 35 as V1 Notice; not a Your Focus gate. */
+export const COMPANION_RHYTHM_MILESTONE_1_MINUTES = GROWTH_JOURNEY_NOTICE_MINUTES;
+export const COMPANION_RHYTHM_MILESTONE_2_MINUTES =
+  GROWTH_JOURNEY_PRACTICE_MINUTES;
+export const COMPANION_RHYTHM_MILESTONE_3_MINUTES = GROWTH_JOURNEY_STEADY_MINUTES;
+export const COMPANION_RHYTHM_MILESTONE_4_MINUTES =
+  GROWTH_JOURNEY_INTEGRATED_MINUTES;
+
+export const COMPANION_RHYTHM_MILESTONES = Object.freeze([
+  'first_steps',
+  'settling_in',
+  'regular_pace',
+  'long_companion'
+]);
+
+const STAGE_TO_MILESTONE = Object.freeze({
+  notice: 'first_steps',
+  practice: 'settling_in',
+  steady: 'regular_pace',
+  integrated: 'long_companion'
+});
+
+const MILESTONE_TO_STAGE = Object.freeze({
+  first_steps: 'notice',
+  settling_in: 'practice',
+  regular_pace: 'steady',
+  long_companion: 'integrated'
+});
 
 const STAGE_START_MINUTES = Object.freeze({
   begin: 0,
@@ -233,4 +269,235 @@ export function mergeGrowthJourneyStageFloorFromLotus(storage, lotusValue) {
   if (!incoming && !local) return null;
   const merged = laterGrowthJourneyStage(local ?? 'begin', incoming ?? 'begin');
   return commitGrowthJourneyStageFloor(storage, merged);
+}
+
+/**
+ * @param {unknown} stage
+ * @returns {'begin' | 'notice' | 'practice' | 'steady' | 'integrated' | null}
+ */
+export function normalizeFocusStage(stage) {
+  return normalizeGrowthJourneyStage(stage);
+}
+
+/**
+ * @param {unknown} milestone
+ * @returns {'first_steps' | 'settling_in' | 'regular_pace' | 'long_companion' | null}
+ */
+export function normalizeCompanionRhythmMilestone(milestone) {
+  return typeof milestone === 'string' &&
+    COMPANION_RHYTHM_MILESTONES.includes(milestone)
+    ? milestone
+    : null;
+}
+
+/**
+ * Bidirectional map: old stage-floor ids ↔ companion-rhythm milestone ids.
+ * `begin` has no milestone (below first_steps).
+ * @param {unknown} stage
+ * @returns {string | null}
+ */
+export function companionRhythmMilestoneFromStageFloor(stage) {
+  const id = normalizeGrowthJourneyStage(stage);
+  return id ? STAGE_TO_MILESTONE[id] ?? null : null;
+}
+
+/**
+ * @param {unknown} milestone
+ * @returns {string | null}
+ */
+export function growthJourneyStageFloorFromMilestone(milestone) {
+  const id = normalizeCompanionRhythmMilestone(milestone);
+  return id ? MILESTONE_TO_STAGE[id] : null;
+}
+
+/**
+ * @param {unknown} minutes
+ * @returns {string | null}
+ */
+export function companionRhythmMilestoneForMinutes(minutes) {
+  const n = Math.max(0, Number(minutes) || 0);
+  if (n >= COMPANION_RHYTHM_MILESTONE_4_MINUTES) return 'long_companion';
+  if (n >= COMPANION_RHYTHM_MILESTONE_3_MINUTES) return 'regular_pace';
+  if (n >= COMPANION_RHYTHM_MILESTONE_2_MINUTES) return 'settling_in';
+  if (n >= COMPANION_RHYTHM_MILESTONE_1_MINUTES) return 'first_steps';
+  return null;
+}
+
+/**
+ * @param {unknown} a
+ * @param {unknown} b
+ * @returns {string | null}
+ */
+export function laterCompanionRhythmMilestone(a, b) {
+  const left = normalizeCompanionRhythmMilestone(a);
+  const right = normalizeCompanionRhythmMilestone(b);
+  if (!left) return right;
+  if (!right) return left;
+  return COMPANION_RHYTHM_MILESTONES.indexOf(left) >=
+    COMPANION_RHYTHM_MILESTONES.indexOf(right)
+    ? left
+    : right;
+}
+
+/**
+ * Compatible read of furthest companion-rhythm mark from the V1 floor key.
+ * @param {Storage | null | undefined} storage
+ * @returns {string | null}
+ */
+export function readFurthestCompanionRhythmMilestone(storage) {
+  return companionRhythmMilestoneFromStageFloor(
+    readGrowthJourneyStageFloor(storage)
+  );
+}
+
+/**
+ * Only moves forward. Writes the V1 floor key (compat).
+ * @param {Storage | null | undefined} storage
+ * @param {unknown} milestone
+ * @returns {string | null}
+ */
+export function raiseFurthestCompanionRhythmMilestone(storage, milestone) {
+  const stage = growthJourneyStageFloorFromMilestone(milestone);
+  if (!stage) return readFurthestCompanionRhythmMilestone(storage);
+  const raised = raiseGrowthJourneyStageFloor(storage, stage);
+  return companionRhythmMilestoneFromStageFloor(raised);
+}
+
+/**
+ * Backup sanitizer. Returns a record only when the backup carries a
+ * `focusStage` field. Extra keys are dropped. Optional `reflection` is
+ * reserved for Inner Mirror and stored only when it is a string or null.
+ *
+ * @param {unknown} val
+ * @returns {{ focusStage: string | null, reflection?: string | null } | null}
+ */
+export function sanitizeGrowthJourneyFocusStageValue(val) {
+  if (val == null) return null;
+  if (typeof val === 'string') {
+    const stage = normalizeFocusStage(val);
+    return stage ? { focusStage: stage } : null;
+  }
+  if (typeof val !== 'object' || Array.isArray(val)) return null;
+  const o = /** @type {Record<string, unknown>} */ (val);
+  if (!Object.prototype.hasOwnProperty.call(o, 'focusStage')) return null;
+  if (o.focusStage != null && normalizeFocusStage(o.focusStage) == null) {
+    return null;
+  }
+  /** @type {{ focusStage: string | null, reflection?: string | null }} */
+  const out = { focusStage: normalizeFocusStage(o.focusStage) };
+  if (Object.prototype.hasOwnProperty.call(o, 'reflection')) {
+    const reflection = o.reflection;
+    if (reflection == null || typeof reflection === 'string') {
+      out.reflection = reflection ?? null;
+    }
+  }
+  return out;
+}
+
+/**
+ * Restore Your Focus from a backup value. Missing / unsanitary values leave
+ * local storage unchanged and never raise from minutes.
+ * @param {Storage | null | undefined} storage
+ * @param {unknown} val
+ * @returns {string | null}
+ */
+export function applyGrowthJourneyFocusStageFromBackup(storage, val) {
+  const cleaned = sanitizeGrowthJourneyFocusStageValue(val);
+  if (!cleaned || !storage?.setItem) return null;
+  try {
+    storage.setItem(GROWTH_JOURNEY_FOCUS_STAGE_KEY, JSON.stringify(cleaned));
+    return cleaned.focusStage;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * @param {Storage | null | undefined} storage
+ * @returns {string | null}
+ */
+function readRawFocusStageKey(storage) {
+  if (!storage?.getItem) return null;
+  try {
+    return storage.getItem(GROWTH_JOURNEY_FOCUS_STAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * @param {Storage | null | undefined} storage
+ * @returns {number}
+ */
+function readScoreEligibleLifetimeMinutesFromStorage(storage) {
+  if (!storage?.getItem) return 0;
+  try {
+    const raw = storage.getItem(LOTUS_POND_STORAGE_KEY);
+    if (!raw) return 0;
+    const parsed = JSON.parse(raw);
+    const n = Number(
+      parsed && typeof parsed === 'object'
+        ? parsed.scoreEligibleLifetimeMinutes
+        : 0
+    );
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * One-shot: copy the live V1 displayed stage into Your Focus for returning
+ * users. Never runs once the focus-stage key exists (including explicit null).
+ * @param {Storage | null | undefined} storage
+ * @returns {string | null}
+ */
+export function migrateLegacyFocusStageIfNeeded(storage) {
+  if (readRawFocusStageKey(storage) != null) return null;
+  const floor = readGrowthJourneyStageFloor(storage);
+  const minutes = readScoreEligibleLifetimeMinutesFromStorage(storage);
+  if (minutes <= 0 && !floor) return null;
+  const computed = stageForEligibleMinutes(minutes);
+  const inherited = displayGrowthJourneyStage(computed, floor);
+  return writeGrowthJourneyFocusStage(storage, inherited);
+}
+
+/**
+ * @param {Storage | null | undefined} storage
+ * @returns {string | null}
+ */
+export function readGrowthJourneyFocusStage(storage) {
+  migrateLegacyFocusStageIfNeeded(storage);
+  const raw = readRawFocusStageKey(storage);
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    const cleaned = sanitizeGrowthJourneyFocusStageValue(parsed);
+    return cleaned ? cleaned.focusStage : null;
+  } catch {
+    return normalizeFocusStage(raw);
+  }
+}
+
+/**
+ * Writes any of the five stages, or explicit `null` (unselected). Does not
+ * raise from minutes and does not enforce a floor.
+ * @param {Storage | null | undefined} storage
+ * @param {unknown} stage
+ * @returns {string | null}
+ */
+export function writeGrowthJourneyFocusStage(storage, stage) {
+  if (!storage?.setItem) return null;
+  const explicitNull = stage == null;
+  const id = explicitNull ? null : normalizeFocusStage(stage);
+  if (!explicitNull && !id) return null;
+  try {
+    storage.setItem(
+      GROWTH_JOURNEY_FOCUS_STAGE_KEY,
+      JSON.stringify({ focusStage: id })
+    );
+    return id;
+  } catch {
+    return null;
+  }
 }

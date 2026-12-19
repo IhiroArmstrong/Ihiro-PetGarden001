@@ -17,11 +17,14 @@ import {
 } from './practiceBackupSync.js';
 import { readPracticeBackupOptIn } from './practiceBackupOptIn.js';
 import {
-  PRACTICE_BACKUP_CLOUD_V3_STORE_KEYS,
+  PRACTICE_BACKUP_CLOUD_V4_STORE_KEYS,
   PRACTICE_BACKUP_CLOUD_V2_STORE_KEYS,
   PRACTICE_BACKUP_V1_STORE_KEYS
 } from './practiceBackupSnapshot.js';
-import { GROWTH_JOURNEY_STAGE_FLOOR_KEY } from '../growthJourneyStage.js';
+import {
+  GROWTH_JOURNEY_FOCUS_STAGE_KEY,
+  GROWTH_JOURNEY_STAGE_FLOOR_KEY
+} from '../growthJourneyStage.js';
 import {
   setPracticeBackupCloudEnabledForTests,
   practiceBackupCloudEnabled
@@ -90,7 +93,7 @@ describe('practiceBackupSync', () => {
     assert.equal(calls, 0);
   });
 
-  it('uploads cloud v3 snapshot when consented', async () => {
+  it('uploads cloud v4 snapshot when consented', async () => {
     const storage = memStorage({
       'focus-tiger.journey-log.v1': JSON.stringify({
         entries: [
@@ -104,6 +107,7 @@ describe('practiceBackupSync', () => {
       }),
       'focus-tiger.lotus-pond.v1': JSON.stringify({ lifetimeMinutes: 120 }),
       [GROWTH_JOURNEY_STAGE_FLOOR_KEY]: JSON.stringify({ highestStage: 'notice' }),
+      [GROWTH_JOURNEY_FOCUS_STAGE_KEY]: JSON.stringify({ focusStage: 'begin' }),
       'focus-tiger.tip-jar.v1': JSON.stringify({ tipped: true, badgeIds: ['silver-mono'] })
     });
     enablePracticeBackupOptIn(storage, {
@@ -125,13 +129,14 @@ describe('practiceBackupSync', () => {
     const snap = /** @type {{ snapshot: { schemaVersion: number, stores: Record<string, unknown> } }} */ (
       body
     ).snapshot;
-    assert.equal(snap.schemaVersion, 3);
+    assert.equal(snap.schemaVersion, 4);
     assert.deepEqual(
       Object.keys(snap.stores).sort(),
-      [...PRACTICE_BACKUP_CLOUD_V3_STORE_KEYS].sort()
+      [...PRACTICE_BACKUP_CLOUD_V4_STORE_KEYS].sort()
     );
     assert.equal('focus-tiger.tip-jar.v1' in snap.stores, false);
     assert.equal(snap.stores[GROWTH_JOURNEY_STAGE_FLOOR_KEY]?.highestStage, 'notice');
+    assert.equal(snap.stores[GROWTH_JOURNEY_FOCUS_STAGE_KEY]?.focusStage, 'begin');
   });
 
   it('debounce gate: only one flush from overlapping schedules within window', async () => {

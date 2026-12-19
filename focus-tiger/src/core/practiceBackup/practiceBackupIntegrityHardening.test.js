@@ -21,7 +21,10 @@ import {
   serializePracticeBackupSnapshot
 } from './practiceBackupSnapshot.js';
 import { mergePracticeBackupCloudStoreValue } from './practiceBackupCloudMerge.js';
-import { GROWTH_JOURNEY_STAGE_FLOOR_KEY } from '../growthJourneyStage.js';
+import {
+  GROWTH_JOURNEY_FOCUS_STAGE_KEY,
+  GROWTH_JOURNEY_STAGE_FLOOR_KEY
+} from '../growthJourneyStage.js';
 import { LOCAL_SENTENCE_STORAGE_KEY } from '../localSentence/localSentencePolicy.js';
 import { CUSTOM_RITUAL_STORAGE_KEY } from '../customRitual/customRitualStore.js';
 
@@ -119,6 +122,10 @@ describe('practiceBackup integrity hardening (Wave 10-I)', () => {
       scoreEligibleLifetimeMinutes: 120,
       growthJourneyStageFloor: 'steady'
     };
+    snap.stores[GROWTH_JOURNEY_FOCUS_STAGE_KEY] = {
+      focusStage: 'begin',
+      protoHack: 1
+    };
     snap.stores[CUSTOM_RITUAL_STORAGE_KEY] = {
       version: 1,
       rituals: [
@@ -138,6 +145,9 @@ describe('practiceBackup integrity hardening (Wave 10-I)', () => {
 
     const floorRaw = JSON.parse(storage.getItem(GROWTH_JOURNEY_STAGE_FLOOR_KEY) || 'null');
     assert.equal(floorRaw?.highestStage, 'steady');
+    const focusRaw = JSON.parse(storage.getItem(GROWTH_JOURNEY_FOCUS_STAGE_KEY) || 'null');
+    assert.equal(focusRaw?.focusStage, 'begin');
+    assert.equal('protoHack' in (focusRaw || {}), false);
 
     const lotusRaw = JSON.parse(storage.getItem('focus-tiger.lotus-pond.v1') || 'null');
     assert.equal('growthJourneyStageFloor' in lotusRaw, false);
