@@ -18,3 +18,5 @@ P1d 完成计入与练习分钟规则已实现，待合并；备份与起步模�
 P1e 备份白名单与三条精简起步模板已实现，待合并；叠层源登记与 e2e 锚点尚未开始。缺 user-* 静音接到真实 `listMeta`；列表标题独占一行，起步模板标题只读。
 
 P1f 叠层源登记与 e2e 产品锚点已实现，待合并。
+
+T119-刀 1（P3 轻量配置分享）规格与边界已写入 Brief [`task-custom-rituals-p3-share.md`](../task-briefs/task-custom-rituals-p3-share.md)（2026-12-20，纯文档）。Relates to #628；相关切片 #649 / #650。承接 P0 审计 §7 预留的 P3「模板分享（配置、不带音频）」，复用 [`RITUAL_RECIPE_A1_SPEC.md`](../RITUAL_RECIPE_A1_SPEC.md) §8 A3 机制：短链 base62 ≥ 10 位、载荷 ≤ 8 KB、POST 10/min/IP 与 GET 60/min/IP 纯内存限速（不写 KV、不记埋点）、TTL 90 天打开续期、`editToken` 撤销、先 Worker 白名单再 App；接收端先预览，再显式保存到「我的练习」，不覆盖当前默认、不静默写入。硬边界：只分享步骤与官方设置 JSON，本机 `user-*` 音频由客户端导出前剔除、Worker 白名单兜底剥离/拒绝，绝不传音频字节；公开广场、社区发现与内容审核留到 P4；首包只做 Mac 宽屏（`1440×900` / `1280×800`）与新用户。后续入口：T119-刀 2（Worker + App 实现），按 Brief §6 拆为 2a Worker 白名单接口 → 2b App 导出 / 分享 / 撤销 → 2c App 短链预览与保存到 My Practices；刀 2 不增加 `main.js` 行数，待 PO 确认本规格后开工。

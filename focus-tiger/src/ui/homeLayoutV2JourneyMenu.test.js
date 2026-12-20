@@ -400,6 +400,139 @@ describe('homeLayoutV2JourneyMenu', () => {
     }
   });
 
+  it('shows a gentle note instead of a silent scroll when no practice mark is awarded (production hook)', () => {
+    const previousDoc = globalThis.document;
+    const previousWin = globalThis.window;
+    const doc = createDoc();
+    globalThis.document = doc;
+    const calls = [];
+    const lifetime = doc.createElement('p');
+    lifetime.dataset.testid = 'growth-journey-detail-lifetime';
+    lifetime.scrollIntoView = (opts) => calls.push(['lifetime-scroll', opts]);
+    doc.body.appendChild(lifetime);
+    globalThis.window = {
+      __practiceImprint: {
+        resolve: () => ({ menuEntries: [{ catalogId: 'a', awarded: false }] }),
+        open: (opts) => calls.push(['imprint-open', opts])
+      }
+    };
+    try {
+      for (const locale of ['en', 'zh', 'ja']) {
+        calls.length = 0;
+        resetHomeLayoutV2JourneyMenuForTests();
+        syncHomeLayoutV2JourneyMenu({
+          doc,
+          practiceDayCount: 3,
+          translate: dict(locale)
+        });
+        doc.querySelector(`[data-testid="${JOURNEY_MENU_ENTRY_TESTID}"]`).click();
+        doc.querySelector('[data-testid="ft-home-v2-journey-menu-lotus"]').click();
+        const note = doc.querySelector(`[data-testid="${JOURNEY_MENU_EXPLAIN_TESTID}"]`);
+        assert.equal(note.hidden, false, locale);
+        assert.equal(
+          note.querySelector('.ft-home-v2-journey-explain-body').textContent,
+          slice[locale].JOURNEY_MENU_IMPRINT_EMPTY,
+          locale
+        );
+        assert.equal(note.querySelector('.ft-home-v2-journey-explain-title').hidden, true);
+        assert.equal(note.querySelector('.ft-home-v2-journey-explain-marks').hidden, true);
+        assert.equal(
+          note.querySelector('.ft-home-v2-journey-explain-close').textContent,
+          slice[locale].JOURNEY_MENU_CLOSE
+        );
+        assert.deepEqual(calls, [], locale);
+
+        note.querySelector('.ft-home-v2-journey-explain-close').click();
+        assert.equal(note.hidden, true);
+
+        // The "About these marks" item restores the original explanation copy.
+        doc.querySelector(`[data-testid="${JOURNEY_MENU_ENTRY_TESTID}"]`).click();
+        doc.querySelector('[data-testid="ft-home-v2-journey-menu-explain"]').click();
+        assert.equal(note.hidden, false);
+        syncHomeLayoutV2JourneyMenu({
+          doc,
+          practiceDayCount: 3,
+          translate: dict(locale)
+        });
+        assert.equal(
+          note.querySelector('.ft-home-v2-journey-explain-body').textContent,
+          slice[locale].JOURNEY_MENU_EXPLAIN_BODY
+        );
+        assert.equal(note.querySelector('.ft-home-v2-journey-explain-title').hidden, false);
+      }
+    } finally {
+      resetHomeLayoutV2JourneyMenuForTests();
+      globalThis.document = previousDoc;
+      globalThis.window = previousWin;
+    }
+  });
+
+  it('shows the gentle note when the imprint hook is absent, and opens the imprint card when awarded', () => {
+    const previousDoc = globalThis.document;
+    const previousWin = globalThis.window;
+    const doc = createDoc();
+    globalThis.document = doc;
+    try {
+      resetHomeLayoutV2JourneyMenuForTests();
+      globalThis.window = {};
+      syncHomeLayoutV2JourneyMenu({ doc, practiceDayCount: 3, translate: dict('en') });
+      doc.querySelector(`[data-testid="${JOURNEY_MENU_ENTRY_TESTID}"]`).click();
+      doc.querySelector('[data-testid="ft-home-v2-journey-menu-lotus"]').click();
+      const note = doc.querySelector(`[data-testid="${JOURNEY_MENU_EXPLAIN_TESTID}"]`);
+      assert.equal(note.hidden, false);
+      assert.equal(
+        note.querySelector('.ft-home-v2-journey-explain-body').textContent,
+        slice.en.JOURNEY_MENU_IMPRINT_EMPTY
+      );
+
+      resetHomeLayoutV2JourneyMenuForTests();
+      const calls = [];
+      globalThis.window = {
+        __practiceImprint: {
+          resolve: () => ({ menuEntries: [{ catalogId: 'a', awarded: true }] }),
+          open: (opts) => calls.push(opts)
+        }
+      };
+      syncHomeLayoutV2JourneyMenu({ doc, practiceDayCount: 3, translate: dict('en') });
+      doc.querySelector(`[data-testid="${JOURNEY_MENU_ENTRY_TESTID}"]`).click();
+      doc.querySelector('[data-testid="ft-home-v2-journey-menu-lotus"]').click();
+      assert.deepEqual(calls, [{ mode: 'menu' }]);
+      assert.equal(note.hidden, true);
+    } finally {
+      resetHomeLayoutV2JourneyMenuForTests();
+      globalThis.document = previousDoc;
+      globalThis.window = previousWin;
+    }
+  });
+
+  it('scrolls Practice Paper to the start so title and body show together', () => {
+    const previousDoc = globalThis.document;
+    const previousStore = globalThis.localStorage;
+    const doc = createDoc();
+    globalThis.document = doc;
+    const calls = [];
+    const paper = doc.createElement('section');
+    paper.dataset.testid = 'practice-paper';
+    paper.scrollIntoView = (opts) => calls.push(opts);
+    doc.body.appendChild(paper);
+    try {
+      resetHomeLayoutV2JourneyMenuForTests();
+      syncHomeLayoutV2JourneyMenu({ doc, practiceDayCount: 3, translate: dict('en') });
+      doc.querySelector(`[data-testid="${JOURNEY_MENU_ENTRY_TESTID}"]`).click();
+      doc.querySelector('[data-testid="ft-home-v2-journey-menu-paper"]').click();
+      assert.equal(calls.length, 1);
+      assert.equal(calls[0].block, 'start');
+      assert.equal(calls[0].behavior, 'auto');
+      assert.equal(
+        doc.querySelector(`[data-testid="${JOURNEY_MENU_TESTID}"]`).hidden,
+        true
+      );
+    } finally {
+      resetHomeLayoutV2JourneyMenuForTests();
+      globalThis.document = previousDoc;
+      globalThis.localStorage = previousStore;
+    }
+  });
   it('D5 unify: strip D5 unlock matches the shared OR rule (>=3 completed OR >=3 days)', () => {
     assert.equal(shouldShowHomeLayoutV2JourneyMenu(1, 3), true);
     assert.equal(shouldShowHomeLayoutV2JourneyMenu(1, 2), false);
