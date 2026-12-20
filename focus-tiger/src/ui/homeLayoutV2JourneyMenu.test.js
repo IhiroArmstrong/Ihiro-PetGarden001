@@ -11,9 +11,14 @@ import {
   JOURNEY_MENU_EXPLAIN_TESTID,
   JOURNEY_MENU_TESTID,
   resetHomeLayoutV2JourneyMenuForTests,
+  activateHomeLayoutV2JourneyMenuItem,
   shouldShowHomeLayoutV2JourneyMenu,
   syncHomeLayoutV2JourneyMenu
 } from './homeLayoutV2JourneyMenu.js';
+import {
+  COLD_START_GOAL_D5_CHOICE,
+  getColdStartGoalSecondaryMenu
+} from '../core/coldStartGoalGate.js';
 
 class ClassList {
   constructor(el) {
@@ -526,6 +531,85 @@ describe('homeLayoutV2JourneyMenu', () => {
       resetHomeLayoutV2JourneyMenuForTests();
       globalThis.document = previousDoc;
       globalThis.localStorage = previousStore;
+    }
+  });
+  it('D5 unify: strip D5 unlock matches the shared OR rule (>=3 completed OR >=3 days)', () => {
+    assert.equal(shouldShowHomeLayoutV2JourneyMenu(1, 3), true);
+    assert.equal(shouldShowHomeLayoutV2JourneyMenu(1, 2), false);
+    assert.equal(shouldShowHomeLayoutV2JourneyMenu(2, 2), false);
+    assert.equal(shouldShowHomeLayoutV2JourneyMenu(3, 0), true);
+    assert.equal(shouldShowHomeLayoutV2JourneyMenu(0), false);
+  });
+
+  it('D5 unify: same-day 3 completed practices stored in JourneyLog reveal the strip entry with 1 practice day', () => {
+    const previousDoc = globalThis.document;
+    const prevStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    const doc = createDoc();
+    globalThis.document = doc;
+    const entries = [1, 2, 3].map((h) => ({
+      at: new Date(Date.UTC(2026, 11, 20, h)).toISOString(),
+      minutes: 5,
+      arrive: true,
+      reflect: false
+    }));
+    const setStorage = (list) => {
+      const raw = JSON.stringify({ entries: list });
+      Object.defineProperty(globalThis, 'localStorage', {
+        value: { getItem: (k) => (k === 'focus-tiger.journey-log.v1' ? raw : null), setItem() {}, removeItem() {} },
+        configurable: true,
+        writable: true
+      });
+    };
+    try {
+      resetHomeLayoutV2JourneyMenuForTests();
+      setStorage(entries.slice(0, 2));
+      syncHomeLayoutV2JourneyMenu({ doc, practiceDayCount: 1, translate: dict('en') });
+      const entry = doc.querySelector(`[data-testid="${JOURNEY_MENU_ENTRY_TESTID}"]`);
+      assert.equal(entry.hidden, true, '2 completed + 1 day stays locked');
+
+      setStorage(entries);
+      syncHomeLayoutV2JourneyMenu({ doc, practiceDayCount: 1, translate: dict('en') });
+      assert.equal(entry.hidden, false, '3 completed on the same day unlocks');
+
+    } finally {
+      resetHomeLayoutV2JourneyMenuForTests();
+      globalThis.document = previousDoc;
+      if (prevStorage) Object.defineProperty(globalThis, 'localStorage', prevStorage);
+      else delete globalThis.localStorage;
+    }
+  });
+
+  it('D5 unify: orientation card item activation runs the same journey-strip item behaviour', () => {
+    const previousDoc = globalThis.document;
+    const previousWin = globalThis.window;
+    const doc = createDoc();
+    globalThis.document = doc;
+    const calls = [];
+    globalThis.window = {
+      __honestyCheckInUI: { showDurationChoices: () => calls.push('honesty-ui') }
+    };
+    try {
+      resetHomeLayoutV2JourneyMenuForTests();
+      syncHomeLayoutV2JourneyMenu({ doc, practiceDayCount: 3, translate: dict('en') });
+      const menu = getColdStartGoalSecondaryMenu(COLD_START_GOAL_D5_CHOICE, { isElectron: false });
+      const stripMenu = doc.querySelector(`[data-testid="${JOURNEY_MENU_TESTID}"]`);
+      assert.deepEqual(
+        stripMenu.children.map((b) => b.textContent),
+        menu.items.map((item) => slice.en[item.labelKey])
+      );
+
+      assert.equal(activateHomeLayoutV2JourneyMenuItem('explain', { doc, translate: dict('en') }), true);
+      assert.equal(doc.querySelector(`[data-testid="${JOURNEY_MENU_EXPLAIN_TESTID}"]`).hidden, false);
+
+      assert.equal(activateHomeLayoutV2JourneyMenuItem('honesty', { doc, translate: dict('en') }), true);
+      assert.deepEqual(calls, ['honesty-ui']);
+      assert.equal(doc.querySelector(`[data-testid="${JOURNEY_MENU_EXPLAIN_TESTID}"]`).hidden, true);
+
+      assert.equal(activateHomeLayoutV2JourneyMenuItem('nope', { doc }), false);
+    } finally {
+      resetHomeLayoutV2JourneyMenuForTests();
+      globalThis.document = previousDoc;
+      globalThis.window = previousWin;
     }
   });
 });
