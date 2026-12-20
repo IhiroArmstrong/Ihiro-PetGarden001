@@ -80,7 +80,7 @@ async function waitForPreviewHealthy() {
  * CI `vite preview` 上「每个用例首次导航」常挂到 expect 超时；内部短重试，
  * 避免外层 1.1m 红 + 33s retry 把 visibility job 拖死。
  * @param {import('@playwright/test').Page} page
- * @param {{ path?: string, query?: Record<string, string | number | boolean> }} [opts]
+ * @param {{ path?: string, query?: Record<string, string | number | boolean>, skipColdStartOverlay?: boolean }} [opts]
  */
 export async function openFreshProductShell(page, opts = {}) {
   // Default short Focus target + skip duration picker (product UI uses chips when
@@ -95,12 +95,27 @@ export async function openFreshProductShell(page, opts = {}) {
   // Must NOT wipe again on later reload/goto in the same context — helpers such as
   // seedMixedPracticeDaysAndReload set storage then reload; a per-navigation wipe
   // would erase the seed and false-fail heatmap lit asserts (null→lit).
-  await page.addInitScript(() => {
+  const skipColdStart = opts.skipColdStartOverlay === true;
+  await page.addInitScript((SKIP_COLD_START) => {
     try {
       if (sessionStorage.getItem('__ftE2eStorageGate') !== '1') {
         sessionStorage.setItem('__ftE2eStorageGate', '1');
         for (const key of Object.keys(localStorage)) {
           if (key.startsWith('focus-tiger.')) localStorage.removeItem(key);
+        }
+      }
+      // Opt-in only (opts.skipColdStartOverlay === true): Home Layout v2
+      // visibility shards pre-mark cold-start Why Samatia deck (5-card group)
+      // + Five Moments compass first card as seen, mirroring
+      // e2e/helpers/cold-start-overlay.js, so fresh-user overlays do not cover
+      // the v2 Begin Practice entry. Default keeps the real cold-start flow
+      // for cold-start specs (flower-welcome, t76-cold-start-direct-sit, ...).
+      if (SKIP_COLD_START) {
+        try {
+          localStorage.setItem('focus-tiger.cold-start-goal-seen.v1', '1');
+          localStorage.setItem('focus-tiger.five-moments-compass-seen.v1', '1');
+        } catch {
+          /* ignore */
         }
       }
       // Auto first-run wellness card is off. Dedicated tests pass
@@ -111,7 +126,7 @@ export async function openFreshProductShell(page, opts = {}) {
     } catch {
       /* ignore */
     }
-  });
+  }, skipColdStart);
 
   // Static dist server + single local attempt. Do NOT about:blank between
   // retries — that raced with in-flight goto ("interrupted by about:blank").
@@ -238,6 +253,21 @@ export async function clickSitEntry(page) {
  * @returns {Promise<void>}
  */
 export async function clickQuickStartEntry(page) {
+  // Home Layout v2: the visible Breath practice entry is Begin Practice
+  // (#ft-home-begin-practice wide / #ft-narrow-home-begin-practice narrow);
+  // legacy three-ball quickstart hosts are hidden under v2.
+  if (await isHomeLayoutV2Active(page)) {
+    for (const id of [
+      '#ft-home-begin-practice',
+      '#ft-narrow-home-begin-practice'
+    ]) {
+      const begin = page.locator(id);
+      if (await begin.isVisible().catch(() => false)) {
+        await begin.click();
+        return;
+      }
+    }
+  }
   for (const id of ['#ft-wide-home-quickstart', '#ft-narrow-home-quickstart']) {
     const ball = page.locator(id);
     if (await ball.isVisible().catch(() => false)) {
