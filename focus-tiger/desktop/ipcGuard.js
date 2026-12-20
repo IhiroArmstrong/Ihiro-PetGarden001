@@ -53,6 +53,36 @@ export function isAllowedCloudApiPath(apiPath) {
   return true;
 }
 
+/** GET `/api/custom-ritual-shares/:id` only — other verbs stay POST/DELETE. */
+export const CUSTOM_RITUAL_SHARE_GET_PATH_RE =
+  /^\/api\/custom-ritual-shares\/[A-Za-z0-9]{10,32}$/;
+
+/**
+ * @param {unknown} apiPath
+ * @param {unknown} method
+ * @returns {boolean}
+ */
+export function isAllowedDesktopCloudMethod(apiPath, method) {
+  const normalized = String(method || 'POST').toUpperCase();
+  if (normalized === 'POST' || normalized === 'DELETE') return true;
+  return (
+    normalized === 'GET' &&
+    CUSTOM_RITUAL_SHARE_GET_PATH_RE.test(String(apiPath || ''))
+  );
+}
+
+/**
+ * GET must not send a JSON body (`fetch` rejects GET + body).
+ * @param {unknown} method
+ * @param {unknown} body
+ * @returns {string | undefined}
+ */
+export function desktopCloudFetchBody(method, body) {
+  if (String(method || '').toUpperCase() === 'GET') return undefined;
+  if (body == null || body === '') return '{}';
+  return String(body);
+}
+
 /**
  * Stripe Checkout is https. Local wrangler Stripe test pages may be http on loopback.
  *

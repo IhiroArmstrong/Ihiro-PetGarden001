@@ -24,6 +24,7 @@ import {
   getCustomRitualShareRecord,
   revokeCustomRitualCloudShare
 } from '../core/customRitual/customRitualShareClient.js';
+import { CustomRitualSharePreviewUI } from './customRitualSharePreviewUI.js';
 import {
   buildUserCopyFromRitual,
   customRitualLocaleFromUiLocale,
@@ -135,6 +136,21 @@ export class CustomRitualsLibraryPanelUI {
       if (this._blockIfLocked()) return;
       this._openNewEditor();
     });
+
+    this.importBtn = document.createElement('button');
+    this.importBtn.type = 'button';
+    this.importBtn.className = 'custom-rituals-library-panel__secondary-btn';
+    this.importBtn.dataset.testid = 'custom-rituals-library-import';
+    this.importBtn.addEventListener('click', () => this._showShareImport());
+
+    this.listActionsEl = document.createElement('div');
+    this.listActionsEl.className = 'custom-rituals-library-panel__list-actions-bar';
+    this.listActionsEl.append(this.newBtn, this.importBtn);
+
+    this.previewHost = document.createElement('div');
+    this.previewHost.className = 'custom-rituals-library-panel__preview-host';
+    this.previewHost.hidden = true;
+    this.previewHost.dataset.testid = 'custom-rituals-library-preview-host';
 
     this.editorView = document.createElement('div');
     this.editorView.className = 'custom-rituals-library-panel__editor-view';
@@ -292,7 +308,7 @@ export class CustomRitualsLibraryPanelUI {
       this.deleteBar
     );
 
-    this.listView.append(this.listEl, this.emptyEl, this.newBtn);
+    this.listView.append(this.listEl, this.emptyEl, this.listActionsEl);
 
     this.headerEl = document.createElement('div');
     this.headerEl.className = 'custom-rituals-library-panel__header';
@@ -309,7 +325,16 @@ export class CustomRitualsLibraryPanelUI {
     this.bodyEl = document.createElement('div');
     this.bodyEl.className = 'custom-rituals-library-panel__body';
     this.bodyEl.dataset.testid = 'custom-rituals-library-body';
-    this.bodyEl.append(this.listView, this.editorView);
+    this.bodyEl.append(this.listView, this.editorView, this.previewHost);
+    this.sharePreview = new CustomRitualSharePreviewUI(this.previewHost, {
+      storage: this._storage,
+      blockIfLocked: () => this._blockIfLocked(),
+      onClose: () => this._showList(),
+      onSaved: () => {
+        this._setShareFeedback('ok', t('CUSTOM_RITUALS_PREVIEW_SAVED'));
+        this._showList();
+      }
+    });
 
     this.footerEl = document.createElement('div');
     this.footerEl.className = 'custom-rituals-library-panel__footer';
@@ -431,7 +456,32 @@ export class CustomRitualsLibraryPanelUI {
     this.listView.hidden = false;
     this.editorView.hidden = true;
     this.editorActionsEl.hidden = true;
+    if (this.previewHost) this.previewHost.hidden = true;
     this._renderList();
+  }
+
+  _showSharePreviewHost() {
+    this._view = 'preview';
+    this.listView.hidden = true;
+    this.editorView.hidden = true;
+    this.editorActionsEl.hidden = true;
+    this.previewHost.hidden = false;
+  }
+
+  /**
+   * Deep-link / Electron `practiceShare` entry. Opens the library then loads preview.
+   * @param {string} shareId
+   */
+  openPracticeShare(shareId) {
+    if (!this._open) this.open();
+    this._showSharePreviewHost();
+    void this.sharePreview.openByShareId(shareId);
+  }
+
+  _showShareImport() {
+    if (!this._open) this.open();
+    this._showSharePreviewHost();
+    this.sharePreview.showPasteForm();
   }
 
   _openNewEditor() {
@@ -447,6 +497,7 @@ export class CustomRitualsLibraryPanelUI {
     this.listView.hidden = true;
     this.editorView.hidden = false;
     this.editorActionsEl.hidden = false;
+    if (this.previewHost) this.previewHost.hidden = true;
     this.deleteBtn.hidden = true;
     this.shareBtn.hidden = true;
     this.revokeShareBtn.hidden = true;
@@ -472,6 +523,7 @@ export class CustomRitualsLibraryPanelUI {
     this.listView.hidden = true;
     this.editorView.hidden = false;
     this.editorActionsEl.hidden = false;
+    if (this.previewHost) this.previewHost.hidden = true;
     this.deleteBtn.hidden = ritual.origin === 'starter';
     this._syncEditorShareButtons();
     this._renderStepsEditor();
@@ -990,6 +1042,7 @@ export class CustomRitualsLibraryPanelUI {
   _refreshTexts() {
     this.emptyEl.textContent = t('CUSTOM_RITUALS_PANEL_EMPTY');
     this.newBtn.textContent = t('CUSTOM_RITUALS_NEW');
+    this.importBtn.textContent = t('CUSTOM_RITUALS_IMPORT');
     this.unlockBtn.textContent = t('CUSTOM_RITUALS_UNLOCK_CTA');
     this.closeBtn.textContent = t('CUSTOM_RITUALS_CLOSE');
     this.backBtn.textContent = t('CUSTOM_RITUALS_BACK');
@@ -1007,9 +1060,11 @@ export class CustomRitualsLibraryPanelUI {
     this.titleField.placeholder = t('CUSTOM_RITUALS_FIELD_TITLE');
     this._buildAmbientOptions();
     this._buildAddStepKindOptions();
+    this.sharePreview?.refreshTexts();
     if (this._open) {
       this._ensureStarters();
       if (this._view === 'list') this._renderList();
+      else if (this._view === 'preview') this.sharePreview?.refreshTexts();
       else this._renderStepsEditor();
     }
   }
@@ -1241,6 +1296,21 @@ export class CustomRitualsLibraryPanelUI {
         display: flex;
         flex-direction: column;
         gap: 4px;
+      }
+      .custom-rituals-library-panel__list-actions-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      .custom-rituals-library-panel__preview-host[hidden] {
+        display: none !important;
+      }
+      .custom-rituals-share-preview__steps,
+      .custom-rituals-share-preview__warnings {
+        margin: 0;
+        padding-left: 1.2em;
+        font-size: 0.92rem;
       }
       .custom-rituals-library-panel__editor-actions,
       .custom-rituals-library-panel__add-step-row,

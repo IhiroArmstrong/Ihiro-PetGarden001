@@ -60,7 +60,7 @@ test('starter titles are read-only and list rows stack title then actions', () =
   assert.match(src, /custom-rituals-list-item-\$\{ritual\.id\}/);
 });
 
-test('library and editor expose share and revoke without opening preview (2c)', () => {
+test('library and editor expose share, revoke, and import-to-preview (2c)', () => {
   assert.match(src, /custom-rituals-editor-share/);
   assert.match(src, /custom-rituals-editor-revoke-share/);
   assert.match(src, /custom-rituals-share-\$\{ritual\.id\}/);
@@ -68,7 +68,9 @@ test('library and editor expose share and revoke without opening preview (2c)', 
   assert.match(src, /createCustomRitualCloudShare/);
   assert.match(src, /revokeCustomRitualCloudShare/);
   assert.match(src, /_setShareFeedback\('pending'/);
-  assert.doesNotMatch(src, /practiceSharePreview|customRitualSharePreviewUI/);
+  assert.match(src, /customRitualSharePreviewUI/);
+  assert.match(src, /custom-rituals-library-import/);
+  assert.match(src, /openPracticeShare/);
 });
 
 test('unpaid library stays readable; writes and start go through entitlement gate', () => {

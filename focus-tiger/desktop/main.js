@@ -29,7 +29,9 @@ import { planDesktopCheckoutReturn } from './checkoutReturnDelivery.js';
 import {
   DESKTOP_CUSTOM_ORIGIN,
   desktopCheckoutReturnSearch,
+  desktopCloudFetchBody,
   isAllowedCloudApiPath,
+  isAllowedDesktopCloudMethod,
   isAllowedExternalUrl,
   isDesktopCheckoutReturnUrl
 } from './ipcGuard.js';
@@ -352,6 +354,7 @@ function handleDesktopDeepLink(rawUrl) {
     if (app.isReady()) showMainWindow();
     return;
   }
+  // practice / practiceShare / discard: same renderer hop as Sit shortcuts.
   if (!app.isReady()) {
     pendingPracticeDeepLinkUrl = rawUrl;
     return;
@@ -390,7 +393,12 @@ function registerDesktopCheckoutProtocol() {
 
 const coldStartDeepLinkUrl = process.argv.find((arg) => {
   const kind = classifyDesktopDeepLink(arg).kind;
-  return kind === 'checkout' || kind === 'practice' || kind === 'discard';
+  return (
+    kind === 'checkout' ||
+    kind === 'practice' ||
+    kind === 'practiceShare' ||
+    kind === 'discard'
+  );
 });
 if (coldStartDeepLinkUrl) {
   if (classifyDesktopDeepLink(coldStartDeepLinkUrl).kind === 'checkout') {
@@ -716,7 +724,7 @@ if (gotSingleInstanceLock) {
     const methodRaw =
       extra && typeof extra === 'object' ? String(extra.method || 'POST') : 'POST';
     const method = methodRaw.toUpperCase();
-    if (method !== 'POST' && method !== 'DELETE') {
+    if (!isAllowedDesktopCloudMethod(apiPath, method)) {
       return {
         ok: false,
         status: 400,
@@ -725,11 +733,13 @@ if (gotSingleInstanceLock) {
       };
     }
     try {
-      const res = await fetch(`${cloudApiBase()}${apiPath}`, {
+      const fetchInit = {
         method,
-        headers: { 'content-type': 'application/json' },
-        body: body == null || body === '' ? '{}' : String(body)
-      });
+        headers: { 'content-type': 'application/json' }
+      };
+      const fetchBody = desktopCloudFetchBody(method, body);
+      if (fetchBody !== undefined) fetchInit.body = fetchBody;
+      const res = await fetch(`${cloudApiBase()}${apiPath}`, fetchInit);
       let json = null;
       try {
         json = await res.json();

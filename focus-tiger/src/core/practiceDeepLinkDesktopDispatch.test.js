@@ -4,11 +4,18 @@
  */
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
 import {
   classifyDesktopDeepLink,
   desktopPracticeLoadUrl
 } from '../../desktop/practiceDeepLinkDispatch.js';
+import {
+  desktopCloudFetchBody,
+  isAllowedDesktopCloudMethod
+} from '../../desktop/ipcGuard.js';
 
 const PRACTICE = 'focus-tiger://app/?product=1&start=sit&min=5';
 const CHECKOUT =
@@ -43,6 +50,30 @@ describe('classifyDesktopDeepLink (C slice)', () => {
     assert.equal(classifyDesktopDeepLink('focustiger://app/?start=sit&min=5').kind, 'foreign');
   });
 
+  it('classifies practiceShare without start, and does not steal sit/checkout', () => {
+    const share = classifyDesktopDeepLink(
+      'focus-tiger://app/?product=1&practiceShare=AbCdefghij'
+    );
+    assert.equal(share.kind, 'practiceShare');
+    assert.match(share.search, /practiceShare=AbCdefghij/);
+    assert.equal(
+      classifyDesktopDeepLink('focus-tiger://app/?product=1&practiceShare=short').kind,
+      'open'
+    );
+    assert.equal(
+      classifyDesktopDeepLink(
+        'focus-tiger://app/?product=1&start=sit&min=5&practiceShare=AbCdefghij'
+      ).kind,
+      'practice'
+    );
+    assert.equal(
+      classifyDesktopDeepLink(
+        'focus-tiger://app/?product=1&pro_session=cs_test_abc&practiceShare=AbCdefghij'
+      ).kind,
+      'checkout'
+    );
+  });
+
   it('builds load URLs without leaving the desktop origin in production', () => {
     assert.equal(
       desktopPracticeLoadUrl('product=1&start=sit&min=5', { isDev: true }),
@@ -52,5 +83,26 @@ describe('classifyDesktopDeepLink (C slice)', () => {
       desktopPracticeLoadUrl('?product=1&start=sit&min=5', { isDev: false }),
       'focus-tiger://app/index.html?product=1&start=sit&min=5'
     );
+  });
+});
+
+describe('desktop cloud GET allowlist for custom ritual shares', () => {
+  it('allows GET only on /api/custom-ritual-shares/:id and omits GET body', () => {
+    assert.equal(
+      isAllowedDesktopCloudMethod('/api/custom-ritual-shares/AbCdefghij', 'GET'),
+      true
+    );
+    assert.equal(isAllowedDesktopCloudMethod('/api/custom-ritual-shares/AbCdefghij', 'PUT'), false);
+    assert.equal(isAllowedDesktopCloudMethod('/api/create-tip-checkout-session', 'GET'), false);
+    assert.equal(desktopCloudFetchBody('GET', '{}'), undefined);
+    assert.equal(desktopCloudFetchBody('POST', ''), '{}');
+  });
+
+  it('desktop main routes practiceShare like practice and skips GET body', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const mainSrc = readFileSync(join(here, '../../desktop/main.js'), 'utf8');
+    assert.match(mainSrc, /kind === 'practiceShare'/);
+    assert.match(mainSrc, /isAllowedDesktopCloudMethod/);
+    assert.match(mainSrc, /desktopCloudFetchBody/);
   });
 });

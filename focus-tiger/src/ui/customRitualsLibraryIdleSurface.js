@@ -7,6 +7,8 @@ import { CustomRitualsLibraryPanelWithPlayback } from './customRitualsLibraryPla
 import { CustomRitualPlaybackHud } from '../core/customRitual/customRitualPlaybackHud.js';
 import { createCustomRitualPlaybackController } from '../core/customRitual/customRitualPlaybackController.js';
 import { hasCustomRitualAccess } from '../core/customRitual/customRitualAccess.js';
+import { PRACTICE_DEEP_LINK_EVENT } from '../core/practiceDeepLinkLocation.js';
+import { parseCustomRitualShareInput } from '../core/customRitual/customRitualShareReceive.js';
 
 /** @type {CustomRitualsLibraryPanelUI | null} */
 let customRitualsLibraryPanelUI = null;
@@ -31,6 +33,29 @@ function resolvePanelStorage() {
   } catch {
     return RESTRICTED_STORAGE_FALLBACK;
   }
+}
+
+/**
+ * Startup `?practiceShare=` + Electron `ft-practice-deep-link` (no main.js wiring).
+ * User opened a share URL — not an idle background fetch.
+ * @param {CustomRitualsLibraryPanelUI} panel
+ */
+function attachCustomRitualShareReceive(panel) {
+  if (typeof window === 'undefined' || panel.__practiceShareReceiveAttached) return;
+  if (typeof window.addEventListener !== 'function') return;
+  panel.__practiceShareReceiveAttached = true;
+  const openFromSearch = (raw) => {
+    const parsed = parseCustomRitualShareInput(raw);
+    if (!parsed.ok) return;
+    panel.openPracticeShare(parsed.shareId);
+  };
+  const bootSearch = () => openFromSearch(window.location?.search || '');
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(bootSearch);
+  else setTimeout(bootSearch, 0);
+  window.addEventListener(PRACTICE_DEEP_LINK_EVENT, (event) => {
+    const search = event?.detail?.search;
+    openFromSearch(search || window.location?.search || '');
+  });
 }
 
 /**
@@ -104,6 +129,7 @@ export function getCustomRitualsLibraryPanelUI(
       window.__customRitualsLibraryPanel = customRitualsLibraryPanelUI;
       window.__customRitualPlayback = customRitualPlaybackController;
     }
+    attachCustomRitualShareReceive(customRitualsLibraryPanelUI);
   }
   return customRitualsLibraryPanelUI;
 }

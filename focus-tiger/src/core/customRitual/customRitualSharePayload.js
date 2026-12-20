@@ -23,6 +23,17 @@ export const CUSTOM_RITUAL_SHARE_VERSION = 1;
 export const CUSTOM_RITUAL_SHARE_MAX_BODY_BYTES = 8 * 1024;
 export const CUSTOM_RITUAL_SHARE_QUERY_PARAM = 'practiceShare';
 
+export const CUSTOM_RITUAL_SHARE_ID_RE = /^[A-Za-z0-9]{10,32}$/;
+
+/**
+ * @param {unknown} value
+ * @returns {value is string}
+ */
+export function isCustomRitualShareId(value) {
+  return typeof value === 'string' && CUSTOM_RITUAL_SHARE_ID_RE.test(value);
+}
+
+
 /** Must match Worker `OFFICIAL_AMBIENT_SOUND_IDS` (not `off`, not `user-*`). */
 export const CUSTOM_RITUAL_SHARE_OFFICIAL_AMBIENT_IDS = Object.freeze([
   'singing-bowl',
