@@ -5,6 +5,20 @@
 
 import { markColdStartDirectSitPending } from './coldStartGoalGate.js';
 
+/** @type {ReturnType<typeof createColdStartGoalSessionRuntime> | null} */
+let activeColdStartGoalSessionRuntime = null;
+
+/** Latest runtime created by main.js (lets UI modules reuse direct-sit / micro-ritual without growing main.js). */
+export function getColdStartGoalSessionRuntime() {
+  return activeColdStartGoalSessionRuntime;
+}
+
+export function createColdStartGoalSessionRuntime(deps) {
+  const runtime = buildColdStartGoalSessionRuntime(deps);
+  activeColdStartGoalSessionRuntime = runtime;
+  return runtime;
+}
+
 /**
  * @param {object} deps
  * @returns {{
@@ -12,7 +26,7 @@ import { markColdStartDirectSitPending } from './coldStartGoalGate.js';
  *   beginMicroRitualMinutes: (minutes: number) => void
  * }}
  */
-export function createColdStartGoalSessionRuntime(deps) {
+function buildColdStartGoalSessionRuntime(deps) {
   const directSitBlocked = () =>
     deps.reflectionMoment?.isOpen?.() ||
     deps.bootHonestyCompanion.microRitualUI?.isOpen?.() ||

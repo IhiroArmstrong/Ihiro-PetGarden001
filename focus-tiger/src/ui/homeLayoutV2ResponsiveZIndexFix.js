@@ -13,6 +13,8 @@
 
 import { Z } from './zIndexLayers.js';
 
+import { mountHomeLayoutV2ZenLighting } from './homeLayoutV2ZenLighting.js';
+
 export const HOME_V2_RESPONSIVE_ZINDEX_STYLE_ID =
   'ft-home-v2-responsive-zindex-r41-styles';
 
@@ -445,6 +447,8 @@ export function homeLayoutV2ResponsiveZIndexCss() {
  */
 export function injectHomeLayoutV2ResponsiveZIndexFix() {
   if (typeof document === 'undefined') return;
+  // T120-刀 2: wide zen-room day/night light layer (self-contained module).
+  mountHomeLayoutV2ZenLighting();
   let style = document.getElementById(HOME_V2_RESPONSIVE_ZINDEX_STYLE_ID);
   if (!style) {
     style = document.createElement('style');

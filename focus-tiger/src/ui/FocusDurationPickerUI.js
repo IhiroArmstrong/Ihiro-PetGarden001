@@ -101,6 +101,14 @@ function injectV2OverlayLiftStyles() {
   document.head.appendChild(style);
 }
 
+/** @type {FocusDurationPickerUI | null} */
+let activeFocusDurationPicker = null;
+
+/** Duration picker constructed by main.js (production-safe; window handle is DEV-only). */
+export function getActiveFocusDurationPicker() {
+  return activeFocusDurationPicker;
+}
+
 export class FocusDurationPickerUI {
   /**
    * @param {{
@@ -117,6 +125,7 @@ export class FocusDurationPickerUI {
    */
   constructor(handlers = {}) {
     this.handlers = handlers;
+    activeFocusDurationPicker = this;
     /** @type {VoiceCommandChrome | null} */
     this.voiceCommandChrome = null;
     /** @type {'hidden' | 'pick'} */

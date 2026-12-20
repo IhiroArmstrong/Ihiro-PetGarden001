@@ -5,7 +5,7 @@
 
 /**
  * D5 quiet entry on the single-layer Home v2 journey strip.
- * Appears after three practiced days. Opens a four-item menu that reuses
+ * Appears after >= 3 completed practices OR >= 3 practiced days (D5 SSOT). Opens a four-item menu that reuses
  * existing honesty, lotus / imprint, and Practice Paper surfaces.
  */
 
@@ -15,6 +15,11 @@ import {
   setPracticePaperHidden
 } from '../core/practicePaperFacts.js';
 import { t } from '../locales/i18n.js';
+import { readColdStartGoalD5PracticeCounts } from '../core/coldStartGoalGate.js';
+import {
+  D5_JOURNEY_MENU_ITEMS,
+  isD5JourneyUnlocked
+} from '../core/d5JourneyMenuSsot.js';
 import { glassPanelSurfaceDecls } from './glassPanelStyles.js';
 
 export const JOURNEY_MENU_MIN_PRACTICE_DAYS = 3;
@@ -23,12 +28,8 @@ export const JOURNEY_MENU_TESTID = 'ft-home-v2-journey-menu';
 export const JOURNEY_MENU_EXPLAIN_TESTID = 'ft-home-v2-journey-explain';
 export const JOURNEY_MENU_STYLE_ID = 'ft-home-v2-journey-menu-styles';
 
-const MENU_ITEMS = Object.freeze([
-  { id: 'explain', key: 'JOURNEY_MENU_ITEM_EXPLAIN' },
-  { id: 'lotus', key: 'JOURNEY_MENU_ITEM_LOTUS' },
-  { id: 'honesty', key: 'JOURNEY_MENU_ITEM_HONESTY' },
-  { id: 'paper', key: 'JOURNEY_MENU_ITEM_PAPER' }
-]);
+// SSOT shared with the orientation card D5 menu (d5JourneyMenuSsot.js).
+const MENU_ITEMS = D5_JOURNEY_MENU_ITEMS;
 
 /** @type {((event: KeyboardEvent) => void) | null} */
 let onDocKey = null;
@@ -36,6 +37,10 @@ let onDocKey = null;
 let onDocPointer = null;
 /** @type {HomeLayoutV2JourneyMenuHandlers | null} */
 let activeHandlers = null;
+/** Which copy the light note card currently shows. */
+let explainVariant = 'explain';
+/** @type {(key: string) => string} */
+let activeTranslate = t;
 
 /**
  * @typedef {{
@@ -49,11 +54,27 @@ let activeHandlers = null;
  * @param {unknown} practiceDayCount
  * @returns {boolean}
  */
-export function shouldShowHomeLayoutV2JourneyMenu(practiceDayCount) {
-  return (
-    Math.max(0, Math.floor(Number(practiceDayCount) || 0)) >=
-    JOURNEY_MENU_MIN_PRACTICE_DAYS
-  );
+export function shouldShowHomeLayoutV2JourneyMenu(
+  practiceDayCount,
+  completedPracticeCount = 0
+) {
+  return isD5JourneyUnlocked({
+    practiceDays: practiceDayCount,
+    completedSessions: completedPracticeCount
+  });
+}
+
+/**
+ * Completed practices from the same canonical source as the orientation card
+ * D5 gate (JourneyLog entries).
+ * @returns {number}
+ */
+function readCompletedPracticeCount() {
+  try {
+    return readColdStartGoalD5PracticeCounts(liveStorage()).completedPracticeCount;
+  } catch {
+    return 0;
+  }
 }
 
 function liveStorage() {
@@ -64,10 +85,10 @@ function liveStorage() {
   }
 }
 
-function scrollQuietly(el) {
+function scrollQuietly(el, block = 'nearest', behavior = 'smooth') {
   if (!el || typeof el.scrollIntoView !== 'function') return;
   try {
-    el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    el.scrollIntoView({ behavior, block });
   } catch {
     el.scrollIntoView();
   }
@@ -104,6 +125,12 @@ export function defaultHomeLayoutV2JourneyMenuHandlers() {
         imprint.open({ mode: 'menu' });
         return;
       }
+      if (!awarded) {
+        // No imprint yet: the imprint card renders nothing, and the lifetime
+        // line is already in view, so show a gentle visible note instead.
+        showEmptyImprintNote();
+        return;
+      }
       refreshJourneyDetail();
       const doc = globalThis.document;
       const lotus = doc?.querySelector?.('[data-testid="growth-journey-lotus-row"]');
@@ -121,7 +148,10 @@ export function defaultHomeLayoutV2JourneyMenuHandlers() {
       const doc = globalThis.document;
       const paper = doc?.querySelector?.('[data-testid="practice-paper"]');
       const showBtn = doc?.querySelector?.('[data-testid="practice-paper-show"]');
-      scrollQuietly(paper || showBtn);
+      // 'start' keeps the Practice Paper title and its body together in view.
+      // Instant, not smooth: the Where-you-are scroll hold pins the first
+      // smooth step (~12px) and cancels the rest of the animation.
+      scrollQuietly(paper || showBtn, 'start', 'auto');
     }
   };
 }
@@ -294,7 +324,7 @@ function ensureMenuChrome(doc, strip, translate) {
   menu.querySelectorAll?.('button[data-journey-menu-item]')?.forEach?.((btn) => {
     const id = btn.getAttribute('data-journey-menu-item');
     const row = MENU_ITEMS.find((item) => item.id === id);
-    if (row) btn.textContent = translate(row.key);
+    if (row) btn.textContent = translate(row.labelKey);
   });
 
   let explain = strip.querySelector?.(`[data-testid="${JOURNEY_MENU_EXPLAIN_TESTID}"]`);
@@ -330,14 +360,33 @@ function ensureMenuChrome(doc, strip, translate) {
  * @param {HTMLElement} explain
  * @param {(key: string) => string} translate
  */
+function showEmptyImprintNote() {
+  const doc = globalThis.document;
+  const strip = doc?.querySelector?.('.ft-home-v2-journey-strip');
+  if (!strip) return;
+  explainVariant = 'empty-imprint';
+  setExplainOpen(strip, true, activeTranslate);
+}
+
 function paintExplain(explain, translate) {
   const title = explain.querySelector?.('.ft-home-v2-journey-explain-title');
   const body = explain.querySelector?.('.ft-home-v2-journey-explain-body');
   const marks = explain.querySelector?.('.ft-home-v2-journey-explain-marks');
   const closeBtn = explain.querySelector?.('.ft-home-v2-journey-explain-close');
-  if (title) title.textContent = translate('JOURNEY_MENU_EXPLAIN_TITLE');
-  if (body) body.textContent = translate('JOURNEY_MENU_EXPLAIN_BODY');
-  if (marks) marks.textContent = translate('JOURNEY_MENU_EXPLAIN_MARKS');
+  const empty = explainVariant === 'empty-imprint';
+  if (title) {
+    title.textContent = empty ? '' : translate('JOURNEY_MENU_EXPLAIN_TITLE');
+    title.hidden = empty;
+  }
+  if (body) {
+    body.textContent = translate(
+      empty ? 'JOURNEY_MENU_IMPRINT_EMPTY' : 'JOURNEY_MENU_EXPLAIN_BODY'
+    );
+  }
+  if (marks) {
+    marks.textContent = empty ? '' : translate('JOURNEY_MENU_EXPLAIN_MARKS');
+    marks.hidden = empty;
+  }
   if (closeBtn) closeBtn.textContent = translate('JOURNEY_MENU_CLOSE');
 }
 
@@ -375,6 +424,7 @@ function activateMenuItem(strip, itemId, translate) {
   const handlers = activeHandlers || defaultHomeLayoutV2JourneyMenuHandlers();
   setMenuOpen(strip, false, translate);
   if (itemId === 'explain') {
+    explainVariant = 'explain';
     setExplainOpen(strip, true, translate);
     return;
   }
@@ -412,6 +462,7 @@ function bindDismiss(doc, strip) {
  * @param {{
  *   doc?: Document,
  *   practiceDayCount?: unknown,
+ *   completedPracticeCount?: unknown,
  *   translate?: (key: string) => string,
  *   handlers?: HomeLayoutV2JourneyMenuHandlers | null,
  *   visible?: boolean
@@ -424,10 +475,14 @@ export function syncHomeLayoutV2JourneyMenu(opts = {}) {
   if (!strip) return;
   const translate = opts.translate || t;
   activeHandlers = opts.handlers || defaultHomeLayoutV2JourneyMenuHandlers();
+  activeTranslate = translate;
   const { entry } = ensureMenuChrome(doc, strip, translate);
   const show =
     opts.visible !== false &&
-    shouldShowHomeLayoutV2JourneyMenu(opts.practiceDayCount);
+    shouldShowHomeLayoutV2JourneyMenu(
+      opts.practiceDayCount,
+      opts.completedPracticeCount ?? readCompletedPracticeCount()
+    );
   entry.hidden = !show;
   if (!show) {
     setMenuOpen(strip, false, translate);
@@ -435,9 +490,28 @@ export function syncHomeLayoutV2JourneyMenu(opts = {}) {
   }
 }
 
+/**
+ * Run one D5 journey item through the same path a journey-strip menu click uses.
+ * Used by the orientation card D5 menu so both surfaces share behaviour.
+ *
+ * @param {string} itemId one of D5_JOURNEY_MENU_ITEMS ids
+ * @param {{ doc?: Document, translate?: (key: string) => string }} [opts]
+ * @returns {boolean}
+ */
+export function activateHomeLayoutV2JourneyMenuItem(itemId, opts = {}) {
+  if (!D5_JOURNEY_MENU_ITEMS.some((row) => row.id === itemId)) return false;
+  const doc = opts.doc || (typeof document !== 'undefined' ? document : null);
+  const strip = doc?.querySelector?.('.ft-home-v2-journey-strip');
+  if (!strip) return false;
+  activateMenuItem(strip, itemId, opts.translate || t);
+  return true;
+}
+
 /** @returns {void} */
 export function resetHomeLayoutV2JourneyMenuForTests() {
   activeHandlers = null;
+  explainVariant = 'explain';
+  activeTranslate = t;
   if (typeof document !== 'undefined') {
     if (onDocKey) document.removeEventListener?.('keydown', onDocKey);
     if (onDocPointer) {

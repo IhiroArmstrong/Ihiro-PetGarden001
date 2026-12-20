@@ -29,6 +29,8 @@ export interface Env {
 	GROWTH_METRICS_KV: KVNamespace;
 	/** Taste-layer weight pools + Honesty long-sit threshold (not growth / YPE). */
 	TASTE_LAYER_KV: KVNamespace;
+	/** Custom ritual short-link shares only (not recipe / backup / tip). */
+	CUSTOM_RITUAL_SHARE_KV: KVNamespace;
 	/** T54 de-identified study rows only (not YPE / backup / funnel / tip). Bind on deploy. */
 	T54_RESEARCH_KV?: KVNamespace;
 	/** T81 practice study weekly aggregates (not T54 / YPE / backup / funnel / tip). */
