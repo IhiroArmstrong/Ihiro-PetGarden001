@@ -127,7 +127,8 @@ export class CustomRitualSharePreviewUI {
     this.statusEl.dataset.testid = 'custom-rituals-share-preview-status';
 
     this.pasteRow = document.createElement('div');
-    this.pasteRow.className = 'custom-rituals-library-panel__share-url-row';
+    this.pasteRow.className =
+      'custom-rituals-library-panel__share-url-row custom-rituals-share-preview__paste-row';
     this.pasteRow.dataset.testid = 'custom-rituals-share-import-row';
 
     this.pasteInput = document.createElement('input');
