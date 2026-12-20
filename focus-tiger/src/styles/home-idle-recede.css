@@ -1,0 +1,48 @@
+/**
+ * Focus Tiger™ is a product of Twinsology.
+ * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
+ *
+ * T120-K1: Mac widescreen (>=900px) Idle peripheral gentle recede.
+ * Opacity-only fade on left rail, right rail, and bottom journey strip.
+ * Never uses display: none, visibility: hidden, or pointer-events: none.
+ * Never recedes center stage, Begin Practice (H-05), greeting, or topbar escape hatch.
+ */
+
+@media (min-width: 900px) {
+  body.ft-home-layout-v2 #ft-home-v2-left,
+  body.ft-home-layout-v2 #ft-home-v2-right,
+  body.ft-home-layout-v2 #ft-home-v2-journey,
+  body.ft-home-layout-v2 #ft-home-v2-skeleton-journey-ghost {
+    opacity: 1;
+    transition: opacity 160ms ease-out;
+    will-change: opacity;
+  }
+
+  body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-left,
+  body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-right,
+  body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-journey,
+  body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-skeleton-journey-ghost {
+    opacity: 0.25;
+    transition: opacity 700ms ease-out;
+  }
+
+  body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-left:hover,
+  body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-right:hover,
+  body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-journey:hover,
+  body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-left:focus-within,
+  body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-right:focus-within,
+  body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-journey:focus-within {
+    opacity: 1;
+    transition: opacity 160ms ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-left,
+  body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-right,
+  body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-journey,
+  body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-skeleton-journey-ghost {
+    opacity: 1;
+    transition: none;
+  }
+}
