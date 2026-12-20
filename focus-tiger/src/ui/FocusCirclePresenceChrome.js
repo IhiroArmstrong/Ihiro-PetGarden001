@@ -16,7 +16,7 @@ import {
 import {
   IDLE_LANTERN_BOTTOM_NARROW_CSS,
   IDLE_LANTERN_BOTTOM_WIDE_CSS,
-  IDLE_LANTERN_NARROW_MQ_MAX_PX
+  IDLE_LANTERN_NARROW_MQ_MAX_PX, IDLE_CIRCLE_WIDE_V2_BOTTOM_FLOOR_CSS, IDLE_PRESENCE_ABOVE_GREETING_BOTTOM_CSS
 } from '../core/quietTogetherLanternLayout.js';
 import {
   readDebugLanternsQueryFlag,
@@ -303,6 +303,15 @@ export class FocusCirclePresenceChrome {
         align-items: center;
         bottom: calc(var(--ft-v2-bottom, 88px) + 160px);
         max-width: min(260px, calc(var(--ft-v2-center-w, 40vw) - 16px));
+      }
+      /* Wide Home v2: stack moves up with the lanterns so both captions clear
+         the idle greeting at any height (52px = previous 160px - 108px). */
+      body.ft-home-layout-v2.ft-home-v2-desktop #focus-circle-presence.focus-circle-presence,
+      body.ft-home-layout-v2.ft-home-v2-tablet #focus-circle-presence.focus-circle-presence {
+        bottom: max(
+          ${IDLE_CIRCLE_WIDE_V2_BOTTOM_FLOOR_CSS},
+          calc(${IDLE_PRESENCE_ABOVE_GREETING_BOTTOM_CSS} + 52px)
+        );
       }
       body.ft-home-layout-v2.ft-home-v2-phone .focus-circle-presence {
         left: 50%;
