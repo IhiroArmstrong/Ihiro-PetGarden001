@@ -7,6 +7,8 @@
 
 | 任务 | 已合并 PR | 进行中 PR |
 |---|---|---|
+| T120 | [#2306](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2306) 2026-12-20<br>[#2320](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2320) 2026-12-20<br>[#2321](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2321) 2026-12-20 | — |
+| T119 | [#2309](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2309) 2026-12-20<br>[#2317](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2317) 2026-12-20 | [#2327](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2327) |
 | T117 | [#2031](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2031) 2026-12-09<br>[#2079](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2079) 2026-12-16 | — |
 | T116 | [#2023](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2023) 2026-12-08 | — |
 | T115 | [#2018](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2018) 2026-12-08<br>[#2026](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2026) 2026-12-08 | — |
