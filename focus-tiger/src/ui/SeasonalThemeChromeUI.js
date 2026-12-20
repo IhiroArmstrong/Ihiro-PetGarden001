@@ -214,6 +214,26 @@ export class SeasonalThemeChromeUI {
             radial-gradient(ellipse 70% 50% at 50% 100%, rgba(180, 205, 220, 0.24), transparent 65%);
         }
         .seasonal-theme-wash.is-visible { opacity: 1; }
+        /*
+         * #40: on Mac widescreen Home V2 the opaque center stage (z 1) and the
+         * side rails (z 12) paint over the wash at z 0, so the seasonal tint was
+         * invisible. Lift the wash to the circle band (13), above the rails (12);
+         * the top bar (14) stays above it, and it stays below #ui-overlay on this layout
+         * (15, carries the whisper at 17) and every panel / menu / modal.
+         * pointer-events stays none.
+         */
+        @media (min-width: 900px) {
+          html[data-seasonal-theme] body.ft-home-layout-v2.ft-home-v2-desktop .seasonal-theme-wash {
+            position: fixed;
+            z-index: ${Z.CIRCLE};
+          }
+          html[data-seasonal-theme] body.ft-home-layout-v2.ft-home-v2-desktop .seasonal-theme-wash[data-background="winter-quiet-wash"] {
+            background:
+              radial-gradient(ellipse 90% 55% at 50% 8%, rgba(214, 228, 240, 0.34), transparent 70%),
+              radial-gradient(ellipse 80% 50% at 50% 100%, rgba(150, 180, 205, 0.26), transparent 64%),
+              linear-gradient(rgba(196, 214, 230, 0.12), rgba(196, 214, 230, 0.12));
+          }
+        }
         .seasonal-theme-wash[data-background="winter-quiet-wash"] {
           background:
             radial-gradient(ellipse 85% 50% at 50% 12%, rgba(255, 250, 240, 0.46), transparent 68%),
