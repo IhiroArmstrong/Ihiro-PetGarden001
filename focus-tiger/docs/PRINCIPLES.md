@@ -150,6 +150,28 @@
 - 产品鼓励 **regular practice, at your own pace**，不得用 `daily practice`、连续签到或断签文案制造每日义务感。
 - **一般身心练习，不是诊疗（硬 · 2026-08-14；落点 2026-08-15）**：产品对外与应用内须声明——本工具用于培养专注力、练习正念、缓和日常压力（build focus skill / practice mindfulness / reduce everyday stress）；**不是**医疗器械、心理诊疗或诊断，**不能**替代持证咨询师 / 治疗师 / 医生；**not intended to diagnose, treat, cure, or prevent any disease**。禁止把功能或文案写成治疗焦虑、抑郁或其它临床病症。应用内默认落点：常驻 **?** → `#onboarding-app-purpose` 免责区块（en + ja）；Privacy Sheet 交叉引用。**禁止**冷启动自动弹出 `#onboarding-wellness-first`（吓跑用户）；QA 仅 `?wellnessFirst=1`。叙事权威：`PRODUCT_POSITIONING.md`「Wellness disclaimer」。
 
+## 知识内容边界：禅宗哲学 / 公案开放与知识库扩库（PO 拍板 · 2026-12-20 · 硬）
+
+> 本节是知识内容题材边界的权威口径，适用于 Help Center、Confide 知识库（`KB-EDU`）与 `Sit with a question`（T79 带着问题坐一会儿）。与本节冲突的旧措辞以本节为准。
+
+### 继续严拦（不因本节放松）
+
+- **医疗 / 诊疗 / 心理咨询建议**：不给诊断、治疗、用药或针对个人的临床 / 咨询建议；危机路径仍固定转介。
+- **具体病症与疗效主张**：不写具体疾病 / 症状名称，不主张治疗、治愈、预防或「已评估有效」（见「一般身心练习，不是诊疗」）。
+- **宗教布道 / 传教**：不劝信、不传教、不引导皈依或宗教实践义务，不把产品写成某一宗教的修行课。
+
+### 正式解禁：禅宗哲学（Zen philosophy）与禅宗公案（Zen koans）
+
+- **界定**：禅宗哲学与禅宗公案属于**东方哲学、思辨与觉察传统（非宗教）**，不是宗教布道。
+- **受众**：面向欧美大众与禅宗 / 佛教修行者**坦然开放**，不必回避「禅宗 / 公案 / Zen / koan」这类题材名。
+- **允许落点**：明确允许进入 **Help Center**、**Confide 知识库（`KB-EDU`）** 及 **`Sit with a question`**（含其知识卡「关于这个问题 / About this question」可如实说明公案出处与禅宗哲学背景）。
+- **仍守的边界**：介绍与思辨可以；不得借此转向宗教布道 / 传教、功效承诺，或运行时自由生成对公案的解释（`Sit with a question` 仍用固定话术）。
+
+### 知识库扩库原则
+
+- 用户主要通过**搜索或提问**查知识，**不会通读** Help Center。
+- 因此，只要题材匹配且不踩上述医疗 / 心理咨询 / 具体病症与疗效 / 宗教布道红线，Help Center 与 `KB-EDU` 允许**大胆、大量、快速持续拓宽**；不再以「避免一次灌库」「首批条数上限」之类保守口径限制后续扩库。逐条人审与科普 vs 引导的范围线（`task-briefs/task-kb-practice-edu-concepts.md` 第一节）照旧执行，不因扩库放松。
+
 ---
 
 ## 人机共修目标（硬 · 2026-11-01）
