@@ -17,13 +17,14 @@ import {
   incrementContemplativeInquiryVisit,
   isContemplativeInquiryMenuVisible,
   markContemplativeInquiryFirewallSeen,
-  readContemplativeInquiryMemory
+  markContemplativeInquiryQuestionSat,
+  readContemplativeInquiryMemory,
+  setContemplativeInquiryQuestion
 } from './contemplativeInquiryMemory.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
 function memoryStorage() {
-  /** @type {Record<string, string>} */
   const data = {};
   return {
     getItem(key) {
@@ -68,6 +69,36 @@ describe('contemplativeInquiryMemory', () => {
     const storage = memoryStorage();
     incrementContemplativeInquiryVisit(storage);
     assert.equal(readContemplativeInquiryMemory(storage).visitCount, 1);
+  });
+
+  it('remembers lastQuestionId and deduplicated satQuestionIds with legacy fallback', () => {
+    const storage = memoryStorage();
+    assert.equal(readContemplativeInquiryMemory(storage).lastQuestionId, 'ex1');
+    assert.deepEqual(readContemplativeInquiryMemory(storage).satQuestionIds, []);
+
+    setContemplativeInquiryQuestion(storage, 'koan-zhaozhou-mu');
+    assert.equal(readContemplativeInquiryMemory(storage).lastQuestionId, 'koan-zhaozhou-mu');
+
+    setContemplativeInquiryQuestion(storage, 'not-a-koan');
+    assert.equal(readContemplativeInquiryMemory(storage).lastQuestionId, 'ex1');
+
+    markContemplativeInquiryQuestionSat(storage, 'koan-hakuin-one-hand');
+    markContemplativeInquiryQuestionSat(storage, 'koan-hakuin-one-hand');
+    markContemplativeInquiryQuestionSat(storage, 'koan-zhaozhou-tea');
+    markContemplativeInquiryQuestionSat(storage, 'bogus');
+    assert.deepEqual(readContemplativeInquiryMemory(storage).satQuestionIds, [
+      'koan-hakuin-one-hand',
+      'koan-zhaozhou-tea'
+    ]);
+
+    // Legacy payload without new fields falls back cleanly
+    storage.setItem(
+      CONTEMPLATIVE_INQUIRY_STORAGE_KEY,
+      JSON.stringify({ firewallSeen: true, disabled: false, visitCount: 2 })
+    );
+    const legacy = readContemplativeInquiryMemory(storage);
+    assert.equal(legacy.lastQuestionId, 'ex1');
+    assert.deepEqual(legacy.satQuestionIds, []);
   });
 
   it('does not add 5 minutes to Focus chips or Quiet Line pools', () => {

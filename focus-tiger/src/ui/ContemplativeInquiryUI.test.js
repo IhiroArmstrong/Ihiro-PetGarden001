@@ -84,3 +84,20 @@ test('I-23 sitting picture clears inline glass and styles question as standard b
   assert.match(src, /background: \$\{GLASS_FILL\}/);
   assert.match(src, /border-radius: \$\{GLASS_RADIUS\}/);
 });
+
+test('T79 v2 supports 8-koan switching, browse list, subtle sat marker, and per-koan About', () => {
+  assert.match(src, /contemplativeInquiryCatalog\.js/);
+  assert.match(src, /contemplative-inquiry-another/);
+  assert.match(src, /contemplative-inquiry-browse/);
+  assert.match(src, /contemplative-inquiry-browse-list/);
+  assert.match(src, /contemplative-inquiry-browse-back/);
+  assert.match(src, /CI_KOAN_ANOTHER/);
+  assert.match(src, /CI_KOAN_BROWSE/);
+  assert.match(src, /CI_KOAN_SAT_BADGE/);
+  assert.match(src, /markContemplativeInquiryQuestionSat/);
+  assert.match(src, /setContemplativeInquiryQuestion/);
+  assert.match(src, /t\(koan\.questionKey\)/);
+  assert.match(src, /t\(koan\.aboutKey\)/);
+  assert.match(src, /contemplative-inquiry-about-meta/);
+  assert.doesNotMatch(src, /streak|score|progress-bar/i);
+});

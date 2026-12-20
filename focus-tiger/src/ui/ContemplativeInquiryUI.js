@@ -10,13 +10,21 @@
 import { t, onLocaleChange } from '../locales/i18n.js';
 import { OVERLAY_OUTSIDE_DISMISS } from '../core/overlaySlotContractRegistry.js';
 import {
+  CONTEMPLATIVE_INQUIRY_DEFAULT_KOAN_ID,
+  CONTEMPLATIVE_INQUIRY_KOANS,
+  getContemplativeInquiryKoan,
+  getNextContemplativeInquiryKoan
+} from '../core/contemplativeInquiryCatalog.js';
+import {
   CONTEMPLATIVE_INQUIRY_SIT_MS,
   contemplativeInquirySideKey,
   disableContemplativeInquiryMenu,
   incrementContemplativeInquiryVisit,
   isContemplativeInquiryMenuVisible,
   markContemplativeInquiryFirewallSeen,
-  readContemplativeInquiryMemory
+  markContemplativeInquiryQuestionSat,
+  readContemplativeInquiryMemory,
+  setContemplativeInquiryQuestion
 } from '../core/contemplativeInquiryMemory.js';
 import { pushOverlayEscapeLayer } from '../core/overlayEscapeStack.js';
 import {
@@ -40,7 +48,7 @@ const ROOT_ID = 'contemplative-inquiry-card';
 const FADE_MS = OVERLAY_BACKDROP_FADE_MS;
 
 /**
- * @typedef {'firewall' | 'support-bridge' | 'sit-again' | 'question' | 'invite' | 'sit' | 'after' | 'landing' | 'knowledge'} InquiryStep
+ * @typedef {'firewall' | 'support-bridge' | 'sit-again' | 'question' | 'browse' | 'invite' | 'sit' | 'after' | 'landing' | 'knowledge'} InquiryStep
  */
 
 export class ContemplativeInquiryUI {
@@ -70,6 +78,7 @@ export class ContemplativeInquiryUI {
     /** @type {InquiryStep} */
     this._step = 'firewall';
     this._exitKind = '';
+    this._activeQuestionId = CONTEMPLATIVE_INQUIRY_DEFAULT_KOAN_ID;
     this._sitStartedAt = 0;
     /** @type {ReturnType<typeof setInterval> | null} */
     this._sitTimer = null;
@@ -121,10 +130,23 @@ export class ContemplativeInquiryUI {
     });
   }
 
+  _getActiveKoan() {
+    return getContemplativeInquiryKoan(this._activeQuestionId);
+  }
+
+  _selectQuestion(questionId) {
+    const koan = getContemplativeInquiryKoan(questionId);
+    this._activeQuestionId = koan.id;
+    setContemplativeInquiryQuestion(this._storage, koan.id);
+    return koan;
+  }
+
   /** Recede the glass card so the sit step matches T45 sitting picture. */
   _syncSitSurface() {
     const sitting = this._step === 'sit';
+    const browsing = this._step === 'browse';
     this.root.classList.toggle('is-sitting-picture', sitting);
+    this.root.classList.toggle('is-browsing', browsing);
     this.root.dataset.sittingPicture = sitting ? '1' : '0';
     // createGlassCard writes inline surface styles that beat stylesheet rules.
     // Clear or restore them so .is-sitting-picture actually covers (I-23).
@@ -179,6 +201,7 @@ export class ContemplativeInquiryUI {
     }
     this._open = true;
     const mem = readContemplativeInquiryMemory(this._storage);
+    this._activeQuestionId = getContemplativeInquiryKoan(mem.lastQuestionId).id;
     if (!mem.firewallSeen) this._step = 'firewall';
     else if (mem.visitCount >= 5) this._step = 'sit-again';
     else this._step = 'question';
@@ -233,6 +256,7 @@ export class ContemplativeInquiryUI {
     this._leaveSitMusic();
     this._clearSitTimer();
     this._exitKind = exitKind;
+    markContemplativeInquiryQuestionSat(this._storage, this._getActiveKoan().id);
     incrementContemplativeInquiryVisit(this._storage);
     this._step = 'landing';
     this._renderStep();
@@ -305,6 +329,7 @@ export class ContemplativeInquiryUI {
     this.titleEl.textContent = t('CI_EX1_MENU_LABEL');
     this.actions.replaceChildren();
     const mem = readContemplativeInquiryMemory(this._storage);
+    const koan = this._getActiveKoan();
 
     if (this._step === 'firewall') {
       this._setBodyText(t('CI_EX1_FIREWALL_BODY'));
@@ -370,11 +395,44 @@ export class ContemplativeInquiryUI {
         side.textContent = t(sideKey);
         this.bodyEl.appendChild(side);
       }
+      const meta = document.createElement('p');
+      meta.className = 'contemplative-inquiry-card__meta';
+      meta.dataset.testid = 'contemplative-inquiry-meta';
+      meta.textContent = `${t(koan.titleKey)} · ${t(koan.eraKey)}`;
+      this.bodyEl.appendChild(meta);
+
       const q = document.createElement('p');
       q.className = 'contemplative-inquiry-card__copy';
       q.dataset.testid = 'contemplative-inquiry-question';
-      q.textContent = t('CI_EX1_QUESTION');
+      q.dataset.koanId = koan.id;
+      q.textContent = t(koan.questionKey);
       this.bodyEl.appendChild(q);
+
+      const switcher = document.createElement('div');
+      switcher.className = 'contemplative-inquiry-card__switcher';
+      switcher.append(
+        this._btn(
+          t('CI_KOAN_ANOTHER'),
+          'contemplative-inquiry-another',
+          () => {
+            const next = getNextContemplativeInquiryKoan(this._getActiveKoan().id);
+            this._selectQuestion(next.id);
+            this._renderStep();
+          },
+          'subtle'
+        ),
+        this._btn(
+          t('CI_KOAN_BROWSE'),
+          'contemplative-inquiry-browse',
+          () => {
+            this._step = 'browse';
+            this._renderStep();
+          },
+          'subtle'
+        )
+      );
+      this.bodyEl.appendChild(switcher);
+
       this.actions.append(
         this._btn(t('CI_EX1_BEGIN_SIT'), 'contemplative-inquiry-begin-sit', () => {
           this._step = 'invite';
@@ -382,6 +440,63 @@ export class ContemplativeInquiryUI {
         }),
         this._btn(t('CI_EX1_ABOUT'), 'contemplative-inquiry-about', () => {
           this._step = 'knowledge';
+          this._renderStep();
+        }, 'ghost')
+      );
+      return;
+    }
+
+    if (this._step === 'browse') {
+      this.titleEl.textContent = t('CI_KOAN_BROWSE_TITLE');
+      this.bodyEl.textContent = '';
+      const list = document.createElement('div');
+      list.className = 'contemplative-inquiry-card__list';
+      list.dataset.testid = 'contemplative-inquiry-browse-list';
+      const satSet = new Set(mem.satQuestionIds);
+      for (const item of CONTEMPLATIVE_INQUIRY_KOANS) {
+        const row = document.createElement('button');
+        row.type = 'button';
+        const isActive = item.id === koan.id;
+        row.className = `contemplative-inquiry-card__item${isActive ? ' is-active' : ''}`;
+        row.dataset.testid = `contemplative-inquiry-item-${item.id}`;
+        if (isActive) row.setAttribute('aria-current', 'true');
+
+        const head = document.createElement('span');
+        head.className = 'contemplative-inquiry-card__item-head';
+        const name = document.createElement('span');
+        name.className = 'contemplative-inquiry-card__item-title';
+        name.textContent = t(item.titleKey);
+        head.appendChild(name);
+        if (satSet.has(item.id)) {
+          const badge = document.createElement('span');
+          badge.className = 'contemplative-inquiry-card__sat-badge';
+          badge.dataset.testid = `contemplative-inquiry-sat-${item.id}`;
+          badge.textContent = t('CI_KOAN_SAT_BADGE');
+          head.appendChild(badge);
+        }
+
+        const era = document.createElement('span');
+        era.className = 'contemplative-inquiry-card__item-era';
+        era.textContent = t(item.eraKey);
+
+        const prompt = document.createElement('span');
+        prompt.className = 'contemplative-inquiry-card__item-prompt';
+        prompt.textContent = t(item.promptKey);
+
+        row.append(head, era, prompt);
+        row.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          this._selectQuestion(item.id);
+          this._step = 'question';
+          this._renderStep();
+        });
+        list.appendChild(row);
+      }
+      this.bodyEl.appendChild(list);
+      this.actions.append(
+        this._btn(t('CI_KOAN_BROWSE_BACK'), 'contemplative-inquiry-browse-back', () => {
+          this._step = 'question';
           this._renderStep();
         }, 'ghost')
       );
@@ -404,7 +519,8 @@ export class ContemplativeInquiryUI {
       q.className =
         'contemplative-inquiry-card__copy contemplative-inquiry-card__question-line';
       q.dataset.testid = 'contemplative-inquiry-question';
-      q.textContent = t('CI_EX1_QUESTION');
+      q.dataset.koanId = koan.id;
+      q.textContent = t(koan.questionKey);
       this.bodyEl.appendChild(q);
       const clock = document.createElement('p');
       clock.className = 'contemplative-inquiry-card__clock';
@@ -467,7 +583,18 @@ export class ContemplativeInquiryUI {
     }
 
     if (this._step === 'knowledge') {
-      this._setBodyText(t('CI_EX1_KNOWLEDGE'));
+      this.titleEl.textContent = t('CI_EX1_ABOUT');
+      this.bodyEl.textContent = '';
+      const meta = document.createElement('p');
+      meta.className = 'contemplative-inquiry-card__meta';
+      meta.dataset.testid = 'contemplative-inquiry-about-meta';
+      meta.textContent = `${t(koan.titleKey)} · ${t(koan.eraKey)}`;
+      const p = document.createElement('p');
+      p.className = 'contemplative-inquiry-card__copy';
+      p.dataset.testid = 'contemplative-inquiry-copy';
+      p.dataset.koanId = koan.id;
+      p.textContent = t(koan.aboutKey);
+      this.bodyEl.append(meta, p);
       this.actions.append(
         this._btn(t('CI_EX1_KNOWLEDGE_CLOSE'), 'contemplative-inquiry-knowledge-close', () => {
           this._step = 'question';
@@ -534,7 +661,7 @@ export class ContemplativeInquiryUI {
         left: 50%;
         bottom: max(96px, env(safe-area-inset-bottom, 0px) + 72px);
         z-index: ${Z.GLASS_CARD};
-        width: min(360px, calc(100vw - 40px));
+        width: min(380px, calc(100vw - 40px));
         transform: translate(-50%, 10px);
         padding: 16px 16px 14px;
         box-sizing: border-box;
@@ -547,6 +674,9 @@ export class ContemplativeInquiryUI {
         opacity: 0;
         pointer-events: auto;
         transition: opacity ${FADE_MS}ms ease, transform ${FADE_MS}ms ease;
+      }
+      .contemplative-inquiry-card.is-browsing {
+        width: min(440px, calc(100vw - 40px));
       }
       .contemplative-inquiry-card.is-visible {
         opacity: 1;
@@ -603,12 +733,86 @@ export class ContemplativeInquiryUI {
         font-weight: 650;
         line-height: 1.35;
       }
+      .contemplative-inquiry-card__meta {
+        margin: 0 0 6px;
+        font-size: 0.76rem;
+        line-height: 1.4;
+        color: rgba(74, 56, 38, 0.72);
+      }
       .contemplative-inquiry-card__copy,
       .contemplative-inquiry-card__clock {
         margin: 0 0 8px;
         font-size: 0.88rem;
-        line-height: 1.5;
+        line-height: 1.55;
         white-space: pre-wrap;
+      }
+      .contemplative-inquiry-card__switcher {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 6px 0 4px;
+      }
+      .contemplative-inquiry-card__list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        max-height: min(360px, 52vh);
+        overflow-y: auto;
+        padding-right: 2px;
+        margin-bottom: 4px;
+      }
+      .contemplative-inquiry-card__item {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        width: 100%;
+        text-align: left;
+        padding: 9px 11px;
+        border-radius: 12px;
+        border: 1px solid rgba(196, 165, 116, 0.28);
+        background: rgba(255, 252, 246, 0.56);
+        color: #2c1f14;
+        font: inherit;
+        cursor: pointer;
+        transition: background 140ms ease, border-color 140ms ease;
+      }
+      .contemplative-inquiry-card__item:hover {
+        background: rgba(255, 252, 246, 0.84);
+        border-color: rgba(176, 138, 84, 0.5);
+      }
+      .contemplative-inquiry-card__item.is-active {
+        background: rgba(248, 240, 224, 0.92);
+        border-color: rgba(164, 122, 62, 0.58);
+      }
+      .contemplative-inquiry-card__item-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .contemplative-inquiry-card__item-title {
+        font-size: 0.84rem;
+        font-weight: 600;
+        line-height: 1.35;
+      }
+      .contemplative-inquiry-card__sat-badge {
+        font-size: 0.7rem;
+        line-height: 1.2;
+        padding: 2px 7px;
+        border-radius: 999px;
+        color: rgba(88, 70, 50, 0.72);
+        background: rgba(196, 165, 116, 0.16);
+        flex-shrink: 0;
+      }
+      .contemplative-inquiry-card__item-era {
+        font-size: 0.72rem;
+        line-height: 1.35;
+        color: rgba(74, 56, 38, 0.68);
+      }
+      .contemplative-inquiry-card__item-prompt {
+        font-size: 0.8rem;
+        line-height: 1.45;
+        color: rgba(44, 31, 20, 0.9);
       }
       .contemplative-inquiry-card__clock {
         font-variant-numeric: tabular-nums;
@@ -633,6 +837,16 @@ export class ContemplativeInquiryUI {
       }
       .contemplative-inquiry-card__btn--ghost {
         background: transparent;
+      }
+      .contemplative-inquiry-card__btn--subtle {
+        padding: 5px 11px;
+        font-size: 0.76rem;
+        background: rgba(255, 252, 246, 0.48);
+        border-color: rgba(196, 165, 116, 0.28);
+        color: rgba(58, 46, 34, 0.86);
+      }
+      .contemplative-inquiry-card__btn--subtle:hover {
+        background: rgba(255, 252, 246, 0.8);
       }
       .contemplative-inquiry-card__btn:active {
         transform: translateY(1px);
