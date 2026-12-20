@@ -1,8 +1,8 @@
 # Focus Tiger · 产品定位
 # PRODUCT_POSITIONING.md
 
-> 版本：1.11
-> 最后更新：2026-11-26
+> 版本：1.12
+> 最后更新：2026-12-20
 
 本文档定义 Focus Tiger 的**品牌定位、核心使命与产品方向**，回答「为什么做、为用户创造什么价值、哪些方向符合品牌」。**用户可见产品名**为 **Samatia**（三语同一拉丁拼写；细则 `task-briefs/task-samatia-user-facing-rename.md`）；本文档标题与内部叙述仍可用 Focus Tiger 指仓库与历史文案。首要用户、JTBD、竞争替代品、成功指标、付费与隐私假设见 `MVP_PRODUCT_DEFINITION.md`（**付费双轨**：A Buy Yin a Tea（不解锁）+ B 进阶内容解锁；B 下 **Sanctuary Lifetime** 买断 ∪ **Yin Membership** 订阅互覆盖，细则见 `task-briefs/task-tech-direction-v1-shell-monetization.md`。**节日主题（Seasonal Theme）**属 B 轨时段氛围权益，见 `task-briefs/task-seasonal-theme-engine-v1.md`）。
 
@@ -109,6 +109,7 @@ Focus Tiger 的长期主题可以覆盖专注、觉察与心流，但**当前产
 - 当前不扩展为睡眠、运动、情绪治疗，或把身心做成运维式「综合健康数据仪表盘」（红黄绿告警、0–100 健康分、故障传播图）。**允许**一张挂在成长旅程详情上的 **Practice Paper（练习观察纸）**：第一刀用一张 Sit & Breath 卡观察已有同坐 / 呼吸痕迹（读 Journey Log 全部行，不按 `arrive` 拆），不是 Apple 健康式总盘，也不是诊疗；「停一下」不单独成卡。方向锁 [`PRACTICE_PAPER.md`](./PRACTICE_PAPER.md)；
 - 当前不承诺 AI 教练、心理咨询、儿童产品或企业员工管理功能；
 - **Wellness disclaimer（2026-08-14；2026-08-15 改落点）**：应用内须说明本产品是专注力 / 正念练习空间，用于 build focus skill、practice mindfulness、reduce everyday stress；**不是**医疗器械、心理诊疗或诊断，**不能**替代持证咨询师、治疗师或医生；并含标准化兜底句 **not intended to diagnose, treat, cure, or prevent any disease**。落点：（1）**常驻查阅（默认）**：**?** → `#onboarding-app-purpose` 免责区块（不在冷启动自动弹出，以免吓跑用户）；（2）Privacy Sheet 一句交叉引用；（3）QA 仅 `?wellnessFirst=1` 可强制 `#onboarding-wellness-first` Got it 卡。文案键 `HINT_APP_PURPOSE_WELLNESS_*`（en + ja）。禁止把功能写成治疗焦虑、抑郁或其它临床病症。危机语料 `confide` `safety-01` 须与此边界一致（指向真实求助渠道 + 不能代替专业帮助），不另写一套。红线见 `PRINCIPLES.md`「一般身心练习，不是诊疗」。
+- **知识内容边界（PO 拍板 · 2026-12-20）**：医疗 / 诊疗 / 心理咨询建议、具体病症与疗效主张、宗教布道 / 传教继续严拦；**禅宗哲学（Zen philosophy）与禅宗公案（Zen koans）**界定为东方哲学、思辨与觉察传统（非宗教），面向欧美大众与禅宗 / 佛教修行者坦然开放，允许进入 Help Center、Confide 知识库（`KB-EDU`）与 `Sit with a question`。用户主要通过搜索或提问查知识、不会通读 Help Center，故只要题材匹配且不踩上述红线，Help Center 与 `KB-EDU` 允许大胆、大量、快速持续拓宽。权威条款见 `PRINCIPLES.md`「知识内容边界：禅宗哲学 / 公案开放与知识库扩库」。
 - 当前不因长期愿景而提前实现多角色、换装 UI、多场景、成就墙或复杂成长树；
 - **觉察一句**（Route X · 2026-11-19 拍板）：同一入口从「AI 聊天 / 倾诉」降为写下一句、固定句接住。方向锁 [`NOTICING_ONE_LINE.md`](./NOTICING_ONE_LINE.md)。**收回** 2026-08-18 桌面宽屏现场短生成；生成代码不删，默认不进用户气泡。第一份安装包**要开这个入口**（日语仍隐）。中文可见名 **觉察一句**；英文 **Thought Drop**（PO 2026-11-19 点头）。**系统操作**（备份 / 更新 / 导出 / 改设置）**不**经由阿寅之口；长期入口为 Auto-Operating（`LOCAL_AI_OPERATING_LAYER.md`，方向锁、未实现）。
 - **Daily Noticing（每日觉察 · T110 · 2026-11-26）**：**不是** Honesty Check-in、**不是**第五套打卡、**不是**治疗产品、**不是** T109 内在镜子。Brief [`task-t110-daily-noticing.md`](./task-briefs/task-t110-daily-noticing.md)；运行时 **#1907**。不替代到达 Notice 或回顾三问。全文 [`inner-development-daily-noticing.md`](./inner-development-daily-noticing.md)。**首包准入** · 止损 2026-12-03（G4/止损验收待齐）。
