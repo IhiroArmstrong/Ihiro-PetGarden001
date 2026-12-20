@@ -11,6 +11,10 @@ import {
 	FOCUS_CIRCLE_RATE_LIMIT_PER_MINUTE,
 	CO_PRACTICE_RESEARCH_INGEST_RATE_LIMIT_PER_MINUTE,
 } from "./middleware/rateLimit";
+import {
+	handleCustomRitualShare,
+	isCustomRitualSharePath,
+} from "./routes/customRitualShare";
 import { handleDailyMessage } from "./routes/dailyMessage";
 import { handleQuietLine } from "./routes/quietLine";
 import { handleConfideCopy } from "./routes/confideCopy";
@@ -134,7 +138,8 @@ export default {
 				url.pathname === "/api/art-collection-hd" ||
 				url.pathname === "/api/newsletter/subscribe" ||
 				url.pathname === "/api/newsletter/digest/latest" ||
-				url.pathname === "/api/system-maint/latest")
+				url.pathname === "/api/system-maint/latest" ||
+				isCustomRitualSharePath(url.pathname))
 		) {
 			return preflightResponse(origin);
 		}
@@ -796,6 +801,10 @@ export default {
 			});
 			if (lanternLimited) return withCors(lanternLimited, origin);
 			return withCors(await handleLanternPresence(request, env), origin);
+		}
+
+		if (isCustomRitualSharePath(url.pathname)) {
+			return withCors(await handleCustomRitualShare(request, env), origin);
 		}
 
 		if (url.pathname === "/api/focus-circle") {
