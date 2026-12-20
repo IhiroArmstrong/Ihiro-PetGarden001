@@ -30,12 +30,13 @@ export function confideDockLeavesMidlineClear(placement) {
 }
 
 /**
- * Confide panel only — T41 wide rail **temporarily suspended** (2026-10-29 PO).
- * Listening pose is often blocked when docked; lip-sync is not a product path.
- * Help Center / growth journey still use {@link confideDockPlacement} via T42.
- * @param {number} [_widthPx]
- * @returns {'center'}
+ * Confide panel only — 2026-12-21 PO: the 2026-10-29 temporary centering is
+ * **lifted** now that Yin Lip Sync shipped. The Confide card reuses the T41
+ * geometry ({@link confideDockPlacement}): wide >= 900 docks right so Yin stays
+ * clear, 480..899 docks to the bottom strip, <= 479 stays centered.
+ * @param {number} widthPx
+ * @returns {'center' | 'bottom' | 'right'}
  */
-export function confidePanelDockPlacement(_widthPx) {
-  return 'center';
+export function confidePanelDockPlacement(widthPx) {
+  return confideDockPlacement(widthPx);
 }

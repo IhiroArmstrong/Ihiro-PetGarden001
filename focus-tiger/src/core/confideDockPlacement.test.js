@@ -37,19 +37,33 @@ describe('confideDockPlacement', () => {
   });
 });
 
-describe('confidePanelDockPlacement (Confide card · T41 rail suspended)', () => {
-  it('keeps Confide centered at every width until PO re-enables dock', () => {
-    assert.equal(confidePanelDockPlacement(375), 'center');
-    assert.equal(confidePanelDockPlacement(700), 'center');
-    assert.equal(confidePanelDockPlacement(1280), 'center');
+describe('confidePanelDockPlacement (Confide card · T41 rail restored 2026-12-21)', () => {
+  it('mirrors confideDockPlacement at every width', () => {
+    for (const w of [320, 375, 479, 480, 700, 899, 900, 1280, 1440]) {
+      assert.equal(confidePanelDockPlacement(w), confideDockPlacement(w), `width ${w}`);
+    }
   });
-});
 
-describe('ConfideToYinUI dock CSS', () => {
-  it('does not ship wide secondary dock media on the Confide root', () => {
-    const here = dirname(fileURLToPath(import.meta.url));
-    const confide = readFileSync(join(here, '../ui/ConfideToYinUI.js'), 'utf8');
-    assert.doesNotMatch(confide, /wideSecondaryDockCss\('\.confide-to-yin'/);
-    assert.match(confide, /confidePanelDockPlacement/);
+  it('centers narrow phones', () => {
+    assert.equal(confidePanelDockPlacement(375), 'center');
+    assert.equal(confidePanelDockPlacement(CONFIDE_NARROW_MAX_PX), 'center');
+  });
+
+  it('docks medium wide to the bottom strip', () => {
+    assert.equal(confidePanelDockPlacement(480), 'bottom');
+    assert.equal(confidePanelDockPlacement(700), 'bottom');
+    assert.equal(confidePanelDockPlacement(CONFIDE_WIDE_RAIL_MIN_PX - 1), 'bottom');
+  });
+
+  it('docks desktop wide to the right rail so Yin stays clear', () => {
+    assert.equal(confidePanelDockPlacement(CONFIDE_WIDE_RAIL_MIN_PX), 'right');
+    assert.equal(confidePanelDockPlacement(1280), 'right');
+    assert.equal(confidePanelDockPlacement(1440), 'right');
+    assert.equal(confideDockLeavesMidlineClear(confidePanelDockPlacement(1280)), true);
+  });
+
+  it('falls back to center for non-numeric widths', () => {
+    assert.equal(confidePanelDockPlacement(undefined), 'center');
+    assert.equal(confidePanelDockPlacement(Number.NaN), 'center');
   });
 });

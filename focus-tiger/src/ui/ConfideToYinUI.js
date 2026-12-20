@@ -14,6 +14,7 @@ import {
   isConfideLocaleAllowed
 } from '../core/confide/confideUserVisibilityGate.js';
 import { confidePanelDockPlacement } from '../core/confideDockPlacement.js';
+import { confideRightDockClearYinCss } from './confideRightDockClearYinCss.js';
 import { listPickerLocales } from '../locales/localePreference.js';
 import {
   canUseSystemTts,
@@ -3202,6 +3203,7 @@ export class ConfideToYinUI {
         transform: translate(-50%, 0);
         pointer-events: auto;
       }
+      ${confideRightDockClearYinCss()}
       .confide-to-yin__title {
         flex: 0 0 auto;
         margin: 0 0 8px;
