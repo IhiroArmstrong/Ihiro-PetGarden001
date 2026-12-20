@@ -47,7 +47,16 @@ export function shouldSpeakConfideReply(_route, text) {
  *   speak?: (payload: { text?: string, locale?: string }) => Promise<unknown>,
  *   stop?: () => Promise<unknown>,
  *   snapshot?: () => Promise<unknown>,
- *   onStatus?: (cb: (payload: object) => void) => () => void
+ *   onStatus?: (cb: (payload: object) => void) => () => void,
+ *   onRange?: (cb: (payload: {
+ *     command?: string,
+ *     ok?: boolean,
+ *     phase?: 'range',
+ *     location?: number,
+ *     length?: number,
+ *     charCount?: number,
+ *     elapsedMs?: number
+ *   }) => void) => () => void
  * }}
  */
 export function getSystemTtsBridge(globalObj = globalThis) {

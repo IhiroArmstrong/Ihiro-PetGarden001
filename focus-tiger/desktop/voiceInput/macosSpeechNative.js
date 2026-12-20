@@ -471,7 +471,16 @@ export async function probeMacosTtsGate(locale = 'en-US') {
  * @param {{
  *   platform?: string,
  *   ensureBuilt?: () => boolean,
- *   spawn?: typeof spawn
+ *   spawn?: typeof spawn,
+ *   onRange?: (range: {
+ *     command?: string,
+ *     ok?: boolean,
+ *     phase: 'range',
+ *     location: number,
+ *     length: number,
+ *     charCount: number,
+ *     elapsedMs: number
+ *   }) => void
  * }} [deps]
  */
 export function startMacosSpeechSpeak(text, locale = 'en-US', rate = null, deps = {}) {
@@ -528,6 +537,42 @@ export function startMacosSpeechSpeak(text, locale = 'en-US', rate = null, deps 
   child.stderr?.on('data', (chunk) => {
     stderr += chunk;
   });
+
+  // Optional lip-sync `range` forwarding. Only armed when a caller passes
+  // `onRange`; ranges are forwarded only after the `started` phase and stop
+  // once the helper exits or errors. Callback errors are isolated.
+  const onRange = typeof deps.onRange === 'function' ? deps.onRange : null;
+  let rangeStartedSeen = false;
+  let rangeClosed = false;
+  /** @type {((chunk: unknown) => void) | null} */
+  let onRangeData = null;
+  const detachRange = () => {
+    rangeClosed = true;
+    if (!onRangeData) return;
+    child.stdout?.off?.('data', onRangeData);
+    onRangeData = null;
+  };
+  if (onRange) {
+    const readRangeLines = createSpeechHelperLineReader((json) => {
+      if (rangeClosed) return;
+      if (json.phase === 'started') {
+        rangeStartedSeen = true;
+        return;
+      }
+      if (!rangeStartedSeen || json.phase !== 'range') return;
+      try {
+        onRange(json);
+      } catch {
+        /* range consumer errors must not break started/finished */
+      }
+    });
+    onRangeData = (chunk) => {
+      readRangeLines(chunk);
+    };
+    child.stdout?.on('data', onRangeData);
+    child.on('close', detachRange);
+    child.on('error', detachRange);
+  }
 
   /** @type {Promise<Record<string, unknown>>} */
   const started = new Promise((resolve) => {

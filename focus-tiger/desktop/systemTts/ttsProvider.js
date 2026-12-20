@@ -53,7 +53,8 @@ export function mapTtsFailureReason(json) {
  *   locale?: string,
  *   startSpeak?: typeof startMacosSpeechSpeak,
  *   stopSpeak?: typeof stopMacosSpeechSpeak,
- *   probeGate?: typeof probeMacosTtsGate
+ *   probeGate?: typeof probeMacosTtsGate,
+ *   onRange?: (range: Record<string, unknown>) => void
  * }} [opts]
  */
 export function createTtsProvider(opts = {}) {
@@ -61,6 +62,7 @@ export function createTtsProvider(opts = {}) {
   const startSpeakFn = opts.startSpeak || startMacosSpeechSpeak;
   const stopSpeakFn = opts.stopSpeak || stopMacosSpeechSpeak;
   const probeGateFn = opts.probeGate || probeMacosTtsGate;
+  const onRangeFn = typeof opts.onRange === 'function' ? opts.onRange : null;
   /** @type {SystemTtsStatus} */
   let status = 'idle';
   let activeLocale = defaultLocale;
@@ -76,6 +78,12 @@ export function createTtsProvider(opts = {}) {
    * utterance finishing late cannot clear the newer one.
    */
   let sessionSeq = 0;
+  /**
+   * Range forwarding is armed for the session that owns `sessionSeq` while it
+   * is actively speaking. `stop()` disarms it without bumping `sessionSeq`,
+   * so a stop keeps its own result semantics while late ranges are dropped.
+   */
+  let rangeForwardSeq = 0;
 
   /** @param {import('node:child_process').ChildProcess | null} child */
   function stopChildQuietly(child) {
@@ -146,6 +154,7 @@ export function createTtsProvider(opts = {}) {
         status = 'idle';
       }
       const seq = ++sessionSeq;
+      rangeForwardSeq = onRangeFn ? seq : 0;
 
       const sample = text || SYSTEM_TTS_PROBE_SAMPLES[locale] || SYSTEM_TTS_PROBE_SAMPLES['en-US'];
       activeLocale = locale;
@@ -155,7 +164,19 @@ export function createTtsProvider(opts = {}) {
 
       let session;
       try {
-        session = startSpeakFn(sample, locale);
+        session = onRangeFn
+          ? startSpeakFn(sample, locale, null, {
+              onRange: (range) => {
+                if (seq !== sessionSeq || rangeForwardSeq !== seq) return;
+                if (status !== 'speaking') return;
+                try {
+                  onRangeFn(range);
+                } catch {
+                  /* range consumer errors must not break speech */
+                }
+              }
+            })
+          : startSpeakFn(sample, locale);
       } catch (err) {
         session = null;
         lastError = mapTtsFailureReason({
@@ -176,6 +197,7 @@ export function createTtsProvider(opts = {}) {
       if (started?.phase === 'started') {
         startLatencyMs = Number(started.startLatencyMs) || null;
       } else if (started?.ok === false) {
+        rangeForwardSeq = 0;
         status = 'error';
         lastError = mapTtsFailureReason(started);
         activeChild = null;
@@ -192,6 +214,7 @@ export function createTtsProvider(opts = {}) {
       if (seq !== sessionSeq) return supersededResult();
       activeChild = null;
       activeFinished = null;
+      rangeForwardSeq = 0;
 
       if (!result.ok) {
         status = 'error';
@@ -229,6 +252,7 @@ export function createTtsProvider(opts = {}) {
       }
 
       const seq = sessionSeq;
+      rangeForwardSeq = 0;
       stopChildQuietly(activeChild);
       const result = await settle(activeFinished, { ok: false, json: {} });
       if (seq !== sessionSeq) return supersededResult();

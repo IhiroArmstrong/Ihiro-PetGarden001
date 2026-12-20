@@ -51,7 +51,8 @@ function createSystemTtsBridge() {
     speak: (payload) => ipcRenderer.invoke('desktop:system-tts-speak', payload || {}),
     stop: () => ipcRenderer.invoke('desktop:system-tts-stop'),
     snapshot: () => ipcRenderer.invoke('desktop:system-tts-snapshot'),
-    onStatus: (cb) => subscribeChannel('desktop:system-tts-status', cb, true)
+    onStatus: (cb) => subscribeChannel('desktop:system-tts-status', cb, true),
+    onRange: (cb) => subscribeChannel('desktop:system-tts-range', cb, true)
   };
 }
 

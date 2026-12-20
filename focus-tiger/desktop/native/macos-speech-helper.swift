@@ -550,6 +550,27 @@ final class SpeakDelegate: NSObject, AVSpeechSynthesizerDelegate {
     ])
   }
 
+  /// Lip-sync timing: emit the UTF-16 range about to be spoken. `elapsedMs`
+  /// shares the `startedAt` baseline used for `startLatencyMs`.
+  func speechSynthesizer(
+    _ synthesizer: AVSpeechSynthesizer,
+    willSpeakRangeOfSpeechString characterRange: NSRange,
+    utterance: AVSpeechUtterance
+  ) {
+    guard didEmitStart, !finished else { return }
+    let nsText = utterance.speechString as NSString
+    let elapsedMs = Int(Date().timeIntervalSince(startedAt) * 1000)
+    emitJson([
+      "command": "speak",
+      "ok": true,
+      "phase": "range",
+      "location": characterRange.location,
+      "length": characterRange.length,
+      "charCount": nsText.length,
+      "elapsedMs": elapsedMs
+    ])
+  }
+
   func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
     finished = true
   }

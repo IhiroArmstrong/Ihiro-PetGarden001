@@ -23,7 +23,13 @@ const SYSTEM_TTS_CHANNELS = [
  * }} deps
  */
 export function attachSystemTtsIpc(deps) {
-  const provider = createTtsProvider();
+  const emitRange = (range) => {
+    const win = deps.getMainWindow?.();
+    if (!win || win.isDestroyed?.() || !win.webContents || win.webContents.isDestroyed?.()) return;
+    win.webContents.send('desktop:system-tts-range', range);
+  };
+
+  const provider = createTtsProvider({ onRange: emitRange });
 
   const emitStatus = () => {
     const win = deps.getMainWindow?.();
