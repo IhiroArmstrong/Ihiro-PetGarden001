@@ -1335,6 +1335,433 @@
 
 > **权威源（0044–0051）**：`src/locales/slices/work-end.json` · `always-on-top.json` · `window-layout.json` · `input-rhythm.json` · `health-shortcut-log.json` · `en.json`（Newsletter）· `ArtCollectionPanelUI.js` · `global-sit-hotkey.json`
 
+
+### 4.18 科普概念第二批（KB-EDU-0014–0028 · AI 起草 · 待 PO 语气抽查 · catalog 已入库）
+
+> **Status（2026-12-20）**：PO 已拍板立项 KB-EDU 第二批 15 问（独立小 PR，不与 FUNC 混提）。本节 15 条为 **AI 起草，待 PO 逐条语气抽查**，**未标已验**。按派单口径已写入 `productKnowledgeCatalog.json`（`yinMayRetrieve: true` · `helpCenterVisible: true` · Help Center `learn` 区 · order 75–89），并补 Help Center en / zh / ja 标题与正文、Confide 路由矩阵每条 3 个 fixture、`audit-kb-live-gap.js` cross-cutting 列表。写作遵守 `task-briefs/task-kb-practice-edu-concepts.md` 第一节：被动概念科普、无步骤引导、无具体病症 / 医疗 / 疗法名、无「你现在应该」式指令；禅宗哲学与公案（0026–0028）按 PO 2026-12-20 口径作为东方哲学 / 思辨与觉察传统介绍，非宗教布道。**不改** Confide 路由 / generate 逻辑；不改 `main.js`。
+
+```yaml
+- id: KB-EDU-0014
+  所属库: 陪伴可检索
+  一级分类: 心理练习
+  二级分类: 科普概念
+  内容类型: 科普概念
+  标题: 静坐 / 专注时走神正常吗
+  适用场景: 想知道静坐或专注时走神是否常见（纯概念，不是求被带着做）
+  内容正文: |
+    短答（en）：Mind-wandering is the everyday name for attention drifting away from what it was resting on — to a memory, a plan, or a passing sound. It happens to most people during quiet sitting and focused work, often many times in one sitting. In mindfulness and focus practice, wandering is usually described as part of how attention behaves, not as a personal failure. The moment of noticing that attention has drifted is itself a moment of awareness. It is a general wellness idea, not a medical treatment. Reading this is enough; you do not need to follow any steps here.
+    Help Center 标题（en / zh / ja）：Is it normal for the mind to wander? / 静坐或专注时走神正常吗 / 坐っているときに気が散るのは普通？
+  禁止事项核查:
+    具体步骤指令: 否
+    治疗类表述: 否
+    具体数字: 否
+    具体疾病或症状名称: 否
+    针对你的行动指令: 否
+    照搬信源: 否
+  信源类型: 公共卫生 / 学界面向公众的概念科普转述
+  来源: AI生成待审
+  审核状态: 未审核（待 PO 语气抽查）
+  审核人: —
+  审核人角色: 产品/内容团队（待指定）
+  风险标记: 否
+  yin_may_retrieve: 是（catalog 已入库 · 待 PO 抽查）
+  适用产品版本: 现网产品壳
+  更新时间: 2026-12-20
+  检索关键词: [mind wandering, mind-wandering, is it normal for my mind to wander, mind wanders during meditation, distracted during sitting, wandering mind, 走神正常吗, 静坐时走神, 专注时分心, 気が散る, 雑念, mind wanders, 坐禅时走神]
+
+- id: KB-EDU-0015
+  所属库: 陪伴可检索
+  一级分类: 心理练习
+  二级分类: 科普概念
+  内容类型: 科普概念
+  标题: 单任务专注 vs 多任务切换
+  适用场景: 想了解单任务专注与多任务切换在注意力上的差别（概念辨析）
+  内容正文: |
+    短答（en）：Single-tasking means giving attention to one activity at a time. What people call multitasking is usually rapid switching between tasks rather than truly doing several things at once. Each switch carries a small cost, because attention needs a moment to settle back into the new task. Many people find that staying with one thing for a while feels steadier and less scattered. This describes a general idea about attention, not a rule about how anyone must work. Reading this is enough; there is nothing here to follow along with.
+    Help Center 标题（en / zh / ja）：Single-tasking and multitasking / 单任务专注与多任务切换 / シングルタスクとマルチタスク
+  禁止事项核查:
+    具体步骤指令: 否
+    治疗类表述: 否
+    具体数字: 否
+    具体疾病或症状名称: 否
+    针对你的行动指令: 否
+    照搬信源: 否
+  信源类型: 公共卫生 / 学界面向公众的概念科普转述
+  来源: AI生成待审
+  审核状态: 未审核（待 PO 语气抽查）
+  审核人: —
+  审核人角色: 产品/内容团队（待指定）
+  风险标记: 否
+  yin_may_retrieve: 是（catalog 已入库 · 待 PO 抽查）
+  适用产品版本: 现网产品壳
+  更新时间: 2026-12-20
+  检索关键词: [single-tasking, single tasking, multitasking, single-tasking vs multitasking, task switching, focus on one thing at a time, 单任务, 多任务, 多任务切换, シングルタスク, マルチタスク]
+
+- id: KB-EDU-0016
+  所属库: 陪伴可检索
+  一级分类: 心理练习
+  二级分类: 科普概念
+  内容类型: 科普概念
+  标题: 为什么 1–5 分钟的短练习也有意义
+  适用场景: 想知道只有几分钟的短练习是否也算有意义（原理，不是排程建议）
+  内容正文: |
+    短答（en）：A short practice of one to five minutes can still be meaningful because practice is about returning attention, not about how long a session lasts. Even a brief pause gives attention a chance to settle and to notice the present moment. Short sessions are also easier to repeat, and repetition over days often matters more than length in any single sitting. A few quiet minutes are a real part of practice, not a lesser substitute for a long one. It is a general wellness idea, not a medical treatment. Reading this is enough; this note does not set a schedule.
+    Help Center 标题（en / zh / ja）：Why a short practice still matters / 为什么几分钟的短练习也有意义 / 数分の短い練習にも意味があるのはなぜ
+  禁止事项核查:
+    具体步骤指令: 否
+    治疗类表述: 否
+    具体数字: 仅题面时长「one to five minutes」，非节拍计数
+    具体疾病或症状名称: 否
+    针对你的行动指令: 否
+    照搬信源: 否
+  信源类型: 公共卫生 / 学界面向公众的概念科普转述
+  来源: AI生成待审
+  审核状态: 未审核（待 PO 语气抽查）
+  审核人: —
+  审核人角色: 产品/内容团队（待指定）
+  风险标记: 否
+  yin_may_retrieve: 是（catalog 已入库 · 待 PO 抽查）
+  适用产品版本: 现网产品壳
+  更新时间: 2026-12-20
+  检索关键词: [short practice, why short practice matters, is a short practice enough, few minutes of practice, short meditation sessions, 短练习有意义吗, 几分钟练习有用吗, 短い練習, 数分の練習]
+
+- id: KB-EDU-0017
+  所属库: 陪伴可检索
+  一级分类: 心理练习
+  二级分类: 科普概念
+  内容类型: 科普概念
+  标题: 呼吸觉察（breath awareness）是什么
+  适用场景: 想知道「呼吸觉察」这个说法指什么（概念，不是呼吸节拍或步骤）
+  内容正文: |
+    短答（en）：Breath awareness is a name for noticing the breath as it is — the natural rhythm of breathing in and out — without trying to change or control it. The breath is often used as a gentle anchor because it is always present and easy to return to when attention wanders. It is a concept within mindfulness and focus practice, not a counted rhythm or a breathing technique with set steps. It is a general wellness idea, not a medical treatment. Reading this is enough; you do not need to follow any steps here.
+    Help Center 标题（en / zh / ja）：What is breath awareness? / 呼吸觉察是什么 / 呼吸への気づきとは
+  禁止事项核查:
+    具体步骤指令: 否
+    治疗类表述: 否
+    具体数字: 否
+    具体疾病或症状名称: 否
+    针对你的行动指令: 否
+    照搬信源: 否
+  信源类型: 公共卫生 / 学界面向公众的概念科普转述
+  来源: AI生成待审
+  审核状态: 未审核（待 PO 语气抽查）
+  审核人: —
+  审核人角色: 产品/内容团队（待指定）
+  风险标记: 否
+  yin_may_retrieve: 是（catalog 已入库 · 待 PO 抽查）
+  适用产品版本: 现网产品壳
+  更新时间: 2026-12-20
+  检索关键词: [breath awareness, what is breath awareness, awareness of breath, noticing the breath, breath as an anchor, 呼吸觉察, 觉察呼吸, 呼吸への気づき, 呼吸を感じる]
+
+- id: KB-EDU-0018
+  所属库: 陪伴可检索
+  一级分类: 心理练习
+  二级分类: 科普概念
+  内容类型: 科普概念
+  标题: 身体扫描（body scan）是什么概念
+  适用场景: 想知道「身体扫描」这个说法指什么（概念，不是引导脚本）
+  内容正文: |
+    短答（en）：A body scan is a name for bringing gentle attention to the body, often moving awareness from one area to another and noticing sensations that are already there, such as warmth, pressure, contact, or ease. It is a way of describing bodily awareness rather than a goal of changing how the body feels. The phrase names a concept within mindfulness practice; this note does not describe a sequence. It is a general wellness idea, not a medical treatment. Reading this is enough; there is nothing here to follow along with.
+    Help Center 标题（en / zh / ja）：What is a body scan? / 身体扫描是什么 / ボディスキャンとは
+  禁止事项核查:
+    具体步骤指令: 否
+    治疗类表述: 否
+    具体数字: 否
+    具体疾病或症状名称: 否
+    针对你的行动指令: 否
+    照搬信源: 否
+  信源类型: 公共卫生 / 学界面向公众的概念科普转述
+  来源: AI生成待审
+  审核状态: 未审核（待 PO 语气抽查）
+  审核人: —
+  审核人角色: 产品/内容团队（待指定）
+  风险标记: 否
+  yin_may_retrieve: 是（catalog 已入库 · 待 PO 抽查）
+  适用产品版本: 现网产品壳
+  更新时间: 2026-12-20
+  检索关键词: [body scan, what is a body scan, body scan meaning, body scanning, bodily awareness practice, 身体扫描, 身体扫描是什么, ボディスキャン, ボディー・スキャン]
+
+- id: KB-EDU-0019
+  所属库: 陪伴可检索
+  一级分类: 心理练习
+  二级分类: 科普概念
+  内容类型: 科普概念
+  标题: 行走正念 vs 静坐
+  适用场景: 想了解行走正念与静坐练习的异同（概念辨析）
+  内容正文: |
+    短答（en）：Walking mindfulness and seated practice share the same idea: staying aware of the present moment. In seated practice the body is still, and attention often rests with the breath, posture, or the room. In walking mindfulness the body is moving, and attention rests with the experience of walking — the feet, the movement, and the surroundings. Neither is better by definition; they are different settings in which the same kind of awareness can be present. Reading this is enough; there is nothing here to follow along with.
+    Help Center 标题（en / zh / ja）：Walking mindfulness and seated practice / 行走正念与静坐 / 歩くマインドフルネスと坐る練習
+  禁止事项核查:
+    具体步骤指令: 否
+    治疗类表述: 否
+    具体数字: 否
+    具体疾病或症状名称: 否
+    针对你的行动指令: 否
+    照搬信源: 否
+  信源类型: 公共卫生 / 学界面向公众的概念科普转述
+  来源: AI生成待审
+  审核状态: 未审核（待 PO 语气抽查）
+  审核人: —
+  审核人角色: 产品/内容团队（待指定）
+  风险标记: 否
+  yin_may_retrieve: 是（catalog 已入库 · 待 PO 抽查）
+  适用产品版本: 现网产品壳
+  更新时间: 2026-12-20
+  检索关键词: [walking mindfulness, walking meditation, walking vs seated, walking mindfulness vs seated practice, mindful walking, 行走正念, 行走冥想, 经行, 歩くマインドフルネス]
+
+- id: KB-EDU-0020
+  所属库: 陪伴可检索
+  一级分类: 心理练习
+  二级分类: 科普概念
+  内容类型: 科普概念
+  标题: 正念是否等于清空大脑
+  适用场景: 以为正念就是把大脑清空，想弄清这个说法（概念澄清）
+  内容正文: |
+    短答（en）：Mindfulness does not mean emptying the mind. Thoughts, memories, and plans keep arising for almost everyone, and mindfulness is usually described as noticing them as they come and go rather than stopping them. A quiet mind may happen sometimes, but it is not the goal or the measure of the practice, and a busy mind does not mean awareness is missing. It is a general wellness idea, not a medical treatment. Reading this is enough; you do not need to follow any steps here.
+    Help Center 标题（en / zh / ja）：Does mindfulness mean emptying the mind? / 正念等于清空大脑吗 / マインドフルネスは頭を空っぽにすること？
+  禁止事项核查:
+    具体步骤指令: 否
+    治疗类表述: 否
+    具体数字: 否
+    具体疾病或症状名称: 否
+    针对你的行动指令: 否
+    照搬信源: 否
+  信源类型: 公共卫生 / 学界面向公众的概念科普转述
+  来源: AI生成待审
+  审核状态: 未审核（待 PO 语气抽查）
+  审核人: —
+  审核人角色: 产品/内容团队（待指定）
+  风险标记: 否
+  yin_may_retrieve: 是（catalog 已入库 · 待 PO 抽查）
+  适用产品版本: 现网产品壳
+  更新时间: 2026-12-20
+  检索关键词: [emptying the mind, empty the mind, does mindfulness mean emptying the mind, clear my mind, blank mind, stop thinking mindfulness, 清空大脑, 正念是清空大脑吗, 什么都不想, 頭を空っぽ, 無心]
+
+- id: KB-EDU-0021
+  所属库: 陪伴可检索
+  一级分类: 心理练习
+  二级分类: 科普概念
+  内容类型: 科普概念
+  标题: 不评判的觉察（non-judgmental awareness）
+  适用场景: 想知道「不评判的觉察」指什么（概念）
+  内容正文: |
+    短答（en）：Non-judgmental awareness means noticing what is present — a thought, a feeling, a body sensation — without immediately labeling it as good or bad, success or failure. A thought is simply seen as a thought, and a sensation as a sensation. This does not mean approving of everything or having no preferences; it describes a gentler, more curious stance toward experience. It is a common phrase in descriptions of mindfulness. Reading this is enough; there is nothing here to follow along with.
+    Help Center 标题（en / zh / ja）：What is non-judgmental awareness? / 不评判的觉察是什么 / 判断しない気づきとは
+  禁止事项核查:
+    具体步骤指令: 否
+    治疗类表述: 否
+    具体数字: 否
+    具体疾病或症状名称: 否
+    针对你的行动指令: 否
+    照搬信源: 否
+  信源类型: 公共卫生 / 学界面向公众的概念科普转述
+  来源: AI生成待审
+  审核状态: 未审核（待 PO 语气抽查）
+  审核人: —
+  审核人角色: 产品/内容团队（待指定）
+  风险标记: 否
+  yin_may_retrieve: 是（catalog 已入库 · 待 PO 抽查）
+  适用产品版本: 现网产品壳
+  更新时间: 2026-12-20
+  检索关键词: [non-judgmental awareness, nonjudgmental awareness, non-judgmental, without judgment, not judging thoughts, 不评判的觉察, 不评判, 不评价, 判断しない気づき, ジャッジしない]
+
+- id: KB-EDU-0022
+  所属库: 陪伴可检索
+  一级分类: 心理练习
+  二级分类: 科普概念
+  内容类型: 科普概念
+  标题: 情绪标注（affect labeling）
+  适用场景: 想知道「情绪标注 / affect labeling」指什么（概念）
+  内容正文: |
+    短答（en）：Affect labeling is a name for putting a feeling into words, such as noticing "this is frustration" or "this is tiredness." Naming a feeling is a way of recognizing it clearly instead of being carried along without noticing what it is. Research on emotion and language often describes this kind of naming as linked with a calmer relationship to everyday feelings. It is a general idea about emotions, not a treatment and not a set of steps. Reading this is enough; there is nothing here to follow along with.
+    Help Center 标题（en / zh / ja）：What is affect labeling? / 情绪标注是什么 / 感情に名前をつけること（感情のラベリング）とは
+  禁止事项核查:
+    具体步骤指令: 否
+    治疗类表述: 否
+    具体数字: 否
+    具体疾病或症状名称: 否
+    针对你的行动指令: 否
+    照搬信源: 否
+  信源类型: 公共卫生 / 学界面向公众的概念科普转述
+  来源: AI生成待审
+  审核状态: 未审核（待 PO 语气抽查）
+  审核人: —
+  审核人角色: 产品/内容团队（待指定）
+  风险标记: 否
+  yin_may_retrieve: 是（catalog 已入库 · 待 PO 抽查）
+  适用产品版本: 现网产品壳
+  更新时间: 2026-12-20
+  检索关键词: [affect labeling, affect labelling, labeling emotions, naming feelings, name the emotion, putting feelings into words, 情绪标注, 给情绪命名, 情绪命名, 感情のラベリング, 感情に名前をつける]
+
+- id: KB-EDU-0023
+  所属库: 陪伴可检索
+  一级分类: 心理练习
+  二级分类: 科普概念
+  内容类型: 科普概念
+  标题: 日常情绪调节（emotional regulation）
+  适用场景: 想了解日常语境里的情绪调节指什么（通用概念，不绑定具体病症）
+  内容正文: |
+    短答（en）：Emotional regulation, in everyday language, describes the many ordinary ways people relate to feelings as they rise and settle — noticing them, naming them, pausing, or letting a feeling pass without acting on every impulse. It is a broad description of daily emotional life, such as cooling down after a tense conversation or letting excitement settle before making a choice. This note does not rank methods or tell anyone what to do with a particular feeling. It is a general wellness idea, not a medical treatment. Reading this is enough.
+    Help Center 标题（en / zh / ja）：What is everyday emotional regulation? / 日常情绪调节是什么 / 日常の感情の整え方とは
+  禁止事项核查:
+    具体步骤指令: 否
+    治疗类表述: 否
+    具体数字: 否
+    具体疾病或症状名称: 否
+    针对你的行动指令: 否
+    照搬信源: 否
+  信源类型: 公共卫生 / 学界面向公众的概念科普转述
+  来源: AI生成待审
+  审核状态: 未审核（待 PO 语气抽查）
+  审核人: —
+  审核人角色: 产品/内容团队（待指定）
+  风险标记: 否
+  yin_may_retrieve: 是（catalog 已入库 · 待 PO 抽查）
+  适用产品版本: 现网产品壳
+  更新时间: 2026-12-20
+  检索关键词: [emotional regulation, emotion regulation, everyday emotional regulation, regulating emotions, managing everyday feelings, 日常情绪调节, 情绪调节, 情绪管理, 感情の調整, 感情を整える]
+
+- id: KB-EDU-0024
+  所属库: 陪伴可检索
+  一级分类: 心理练习
+  二级分类: 科普概念
+  内容类型: 科普概念
+  标题: 自我关怀（self-compassion）vs 放纵
+  适用场景: 想分清自我关怀与放纵（概念辨析）
+  内容正文: |
+    短答（en）：Self-compassion means treating oneself with the same kindness one might offer a friend who is having a hard day. It is not the same as self-indulgence. Indulgence usually means avoiding discomfort at any cost, while self-compassion includes honesty: seeing a difficulty clearly, without harsh self-criticism. Being kind to oneself can sit alongside responsibility and care for what matters, rather than replacing them. Reading this is enough; there is nothing here to follow along with.
+    Help Center 标题（en / zh / ja）：Self-compassion and self-indulgence / 自我关怀与放纵的区别 / セルフ・コンパッションと甘やかしの違い
+  禁止事项核查:
+    具体步骤指令: 否
+    治疗类表述: 否
+    具体数字: 否
+    具体疾病或症状名称: 否
+    针对你的行动指令: 否
+    照搬信源: 否
+  信源类型: 公共卫生 / 学界面向公众的概念科普转述
+  来源: AI生成待审
+  审核状态: 未审核（待 PO 语气抽查）
+  审核人: —
+  审核人角色: 产品/内容团队（待指定）
+  风险标记: 否
+  yin_may_retrieve: 是（catalog 已入库 · 待 PO 抽查）
+  适用产品版本: 现网产品壳
+  更新时间: 2026-12-20
+  检索关键词: [self-compassion, self compassion, self-compassion vs self-indulgence, is self-compassion indulgent, being kind to yourself, 自我关怀, 自我慈悲, 自我关怀和放纵, セルフコンパッション, 自分へのやさしさ]
+
+- id: KB-EDU-0025
+  所属库: 陪伴可检索
+  一级分类: 心理练习
+  二级分类: 科普概念
+  内容类型: 科普概念
+  标题: 简短反思 / 写下来（journaling）的原理
+  适用场景: 想知道简短反思写作（journaling）为什么常被认为有帮助（原理，不布置写作练习）
+  内容正文: |
+    短答（en）：Brief reflective writing, sometimes called journaling, is a way of putting thoughts and feelings into words on a page. The idea is that writing can make an experience easier to see: what happened, what was felt, and what seemed to matter. It does not have to be long, polished, or shared with anyone. This note explains the idea only; it does not assign a writing exercise. Reading this is enough; there is nothing here to follow along with.
+    Help Center 标题（en / zh / ja）：Why brief reflective writing helps / 简短反思写作的原理 / 短い振り返りの書きとめとは
+  禁止事项核查:
+    具体步骤指令: 否
+    治疗类表述: 否
+    具体数字: 否
+    具体疾病或症状名称: 否
+    针对你的行动指令: 否
+    照搬信源: 否
+  信源类型: 公共卫生 / 学界面向公众的概念科普转述
+  来源: AI生成待审
+  审核状态: 未审核（待 PO 语气抽查）
+  审核人: —
+  审核人角色: 产品/内容团队（待指定）
+  风险标记: 否
+  yin_may_retrieve: 是（catalog 已入库 · 待 PO 抽查）
+  适用产品版本: 现网产品壳
+  更新时间: 2026-12-20
+  检索关键词: [journaling, reflective writing, why journaling helps, benefits of journaling, writing down thoughts, 简短反思, 写日记的意义, 反思写作, ジャーナリング, 振り返りを書く]
+
+- id: KB-EDU-0026
+  所属库: 陪伴可检索
+  一级分类: 心理练习
+  二级分类: 科普概念
+  内容类型: 科普概念
+  标题: 初心（Beginner's mind / Shoshin）
+  适用场景: 想知道禅宗哲学里的「初心 / beginner's mind」指什么（东方哲学概念）
+  内容正文: |
+    短答（en）：Beginner's mind, called shoshin in Japanese, is a phrase from Zen philosophy for meeting something as if seeing it freshly, with openness and curiosity, rather than assuming one already knows it. It is an idea from an Eastern tradition of inquiry and awareness, not a religious requirement. The phrase points to freshness of attention rather than to expertise, experience, or status. Reading this is enough; there is nothing here to follow along with.
+    Help Center 标题（en / zh / ja）：What is beginner's mind (shoshin)? / 初心（Beginner's mind）是什么 / 初心（ビギナーズ・マインド）とは
+  禁止事项核查:
+    具体步骤指令: 否
+    治疗类表述: 否
+    具体数字: 否
+    具体疾病或症状名称: 否
+    针对你的行动指令: 否
+    照搬信源: 否
+  信源类型: 公共卫生 / 学界面向公众的概念科普转述 + 禅宗哲学 / 东方思想公开介绍（非宗教布道）
+  来源: AI生成待审
+  审核状态: 未审核（待 PO 语气抽查）
+  审核人: —
+  审核人角色: 产品/内容团队（待指定）
+  风险标记: 否
+  yin_may_retrieve: 是（catalog 已入库 · 待 PO 抽查）
+  适用产品版本: 现网产品壳
+  更新时间: 2026-12-20
+  检索关键词: [beginner's mind, beginners mind, shoshin, what is beginner's mind, beginner mind zen, 初心, 初心是什么, ビギナーズマインド, 初心とは]
+
+- id: KB-EDU-0027
+  所属库: 陪伴可检索
+  一级分类: 心理练习
+  二级分类: 科普概念
+  内容类型: 科普概念
+  标题: 禅宗公案（Koan）是什么
+  适用场景: 想知道禅宗公案是什么（东方哲学 / 思辨传统；可与 Sit with a question 相互联想）
+  内容正文: |
+    短答（en）：A koan is a short story, question, or exchange from the Zen tradition, offered as something to contemplate rather than as a puzzle with one correct answer. Koans belong to Eastern philosophy and a tradition of awareness and inquiry, and reading about them is not a religious requirement. In Samatia, Sit with a question is a related optional place to stay with one honest question without rushing to solve it. This note explains the idea only. Reading this is enough; there is nothing here to follow along with.
+    Help Center 标题（en / zh / ja）：What is a koan? / 禅宗公案是什么 / 禅の公案とは
+  禁止事项核查:
+    具体步骤指令: 否
+    治疗类表述: 否
+    具体数字: 否
+    具体疾病或症状名称: 否
+    针对你的行动指令: 否
+    照搬信源: 否
+  信源类型: 公共卫生 / 学界面向公众的概念科普转述 + 禅宗哲学 / 东方思想公开介绍（非宗教布道）
+  来源: AI生成待审
+  审核状态: 未审核（待 PO 语气抽查）
+  审核人: —
+  审核人角色: 产品/内容团队（待指定）
+  风险标记: 否
+  yin_may_retrieve: 是（catalog 已入库 · 待 PO 抽查）
+  适用产品版本: 现网产品壳
+  更新时间: 2026-12-20
+  检索关键词: [koan, koans, what is a koan, zen koan, zen koans, 公案, 禅宗公案, 公案是什么, 公案とは, 禅の公案, こうあん]
+
+- id: KB-EDU-0028
+  所属库: 陪伴可检索
+  一级分类: 心理练习
+  二级分类: 科普概念
+  内容类型: 科普概念
+  标题: 顺其自然 / 不较劲（Non-striving）
+  适用场景: 想知道「不较劲 / non-striving」指什么（概念）
+  内容正文: |
+    短答（en）：Non-striving is a name for practicing without forcing a result — not pushing the mind to become blank, calm, or "successful" on command. Effort can still be present, but it is a gentle, steady effort rather than a struggle against the moment. The idea appears in mindfulness writing and in Zen philosophy as ease and allowing rather than contest, sometimes described as going with the flow. Reading this is enough; there is nothing here to follow along with.
+    Help Center 标题（en / zh / ja）：What is non-striving? / 顺其自然 / 不较劲是什么 / がんばらないこと（ノン・ストライビング）とは
+  禁止事项核查:
+    具体步骤指令: 否
+    治疗类表述: 否
+    具体数字: 否
+    具体疾病或症状名称: 否
+    针对你的行动指令: 否
+    照搬信源: 否
+  信源类型: 公共卫生 / 学界面向公众的概念科普转述 + 禅宗哲学 / 东方思想公开介绍（非宗教布道）
+  来源: AI生成待审
+  审核状态: 未审核（待 PO 语气抽查）
+  审核人: —
+  审核人角色: 产品/内容团队（待指定）
+  风险标记: 否
+  yin_may_retrieve: 是（catalog 已入库 · 待 PO 抽查）
+  适用产品版本: 现网产品壳
+  更新时间: 2026-12-20
+  检索关键词: [non-striving, non striving, nonstriving, what is non-striving, not forcing it, going with the flow practice, 不较劲, 顺其自然, 不强求, がんばらない, 力まない]
+```
+
 ### 4.3 内部排障草案（不进倾诉索引）
 
 ```yaml

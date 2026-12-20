@@ -32,7 +32,7 @@ const readyOpen = {
 describe('confide product knowledge retrieval', () => {
   it('indexes exactly 57 approved entries (excludes 0006 breath inventory and 0009 cloud backup)', () => {
     const ids = listRetrievableProductKnowledgeEntries().map((row) => row.id);
-    assert.equal(ids.length, 65);
+    assert.equal(ids.length, 80);
     assert.equal(ids.includes('KB-FUNC-0006'), false);
     assert.equal(ids.includes('KB-FUNC-0009'), false);
     assert.equal(ids.includes('KB-FUNC-0001'), true);
@@ -86,6 +86,21 @@ describe('confide product knowledge retrieval', () => {
     assert.equal(ids.includes('KB-EDU-0011'), true);
     assert.equal(ids.includes('KB-EDU-0012'), true);
     assert.equal(ids.includes('KB-EDU-0013'), true);
+    assert.equal(ids.includes('KB-EDU-0014'), true);
+    assert.equal(ids.includes('KB-EDU-0015'), true);
+    assert.equal(ids.includes('KB-EDU-0016'), true);
+    assert.equal(ids.includes('KB-EDU-0017'), true);
+    assert.equal(ids.includes('KB-EDU-0018'), true);
+    assert.equal(ids.includes('KB-EDU-0019'), true);
+    assert.equal(ids.includes('KB-EDU-0020'), true);
+    assert.equal(ids.includes('KB-EDU-0021'), true);
+    assert.equal(ids.includes('KB-EDU-0022'), true);
+    assert.equal(ids.includes('KB-EDU-0023'), true);
+    assert.equal(ids.includes('KB-EDU-0024'), true);
+    assert.equal(ids.includes('KB-EDU-0025'), true);
+    assert.equal(ids.includes('KB-EDU-0026'), true);
+    assert.equal(ids.includes('KB-EDU-0027'), true);
+    assert.equal(ids.includes('KB-EDU-0028'), true);
   });
 
   it('kill switch FT_CONFIDE_KB_RETRIEVAL=off disables retrieval', () => {
@@ -525,5 +540,36 @@ describe('confide product knowledge retrieval', () => {
       catalogHit: false
     });
     assert.equal(action, 'honesty');
+  });
+
+  it('hits KB-EDU batch2 concept questions without exercise scripts or clinical wording', () => {
+    const cases = [
+      ['is it normal for my mind to wander', 'KB-EDU-0014'],
+      ['走神正常吗', 'KB-EDU-0014'],
+      ['single-tasking vs multitasking', 'KB-EDU-0015'],
+      ['why short practice matters', 'KB-EDU-0016'],
+      ['what is breath awareness', 'KB-EDU-0017'],
+      ['what is a body scan', 'KB-EDU-0018'],
+      ['walking mindfulness vs seated practice', 'KB-EDU-0019'],
+      ['does mindfulness mean emptying the mind', 'KB-EDU-0020'],
+      ['what is non-judgmental awareness', 'KB-EDU-0021'],
+      ['what is affect labeling', 'KB-EDU-0022'],
+      ['everyday emotional regulation', 'KB-EDU-0023'],
+      ['self-compassion vs self-indulgence', 'KB-EDU-0024'],
+      ['why journaling helps', 'KB-EDU-0025'],
+      ["what is beginner's mind", 'KB-EDU-0026'],
+      ['what is a koan?', 'KB-EDU-0027'],
+      ['公案是什么', 'KB-EDU-0027'],
+      ['what is non-striving', 'KB-EDU-0028']
+    ];
+    const banned =
+      /depress|anxiety disorder|ADHD|PTSD|panic disorder|\bCBT\b|\bDBT\b|MBSR|therap|clinical|\bcure|diagnos|you should|try doing|close your eyes|inhale|exhale|RESET_/i;
+    for (const [q, id] of cases) {
+      const hit = retrieveProductKnowledge(q);
+      assert.equal(hit.hit, true, q);
+      assert.equal(hit.id, id, q);
+      assert.match(hit.text || '', /Reading this is enough/i, id);
+      assert.doesNotMatch(hit.text || '', banned, id);
+    }
   });
 });

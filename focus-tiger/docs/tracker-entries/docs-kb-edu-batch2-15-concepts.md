@@ -1,0 +1,3 @@
+# docs/kb-edu-batch2-15-concepts · 2026-12-20
+
+| KB-EDU 第二批 15 问（KB-EDU-0014–0028）catalog 入库 | 纯后端 + UI文案 | 待人工测试 | **Electron 宽屏 Confide**（`?product=1&confide=1`）。Idle → ⋯ → Confide → 发「is it normal for my mind to wander」「what is a koan?」「公案是什么」「does mindfulness mean emptying the mind」等 → 命中 `KB-EDU-0014`–`0028` 对应 catalog 短答；**不含** `RESET_*` 引导语。Help Center `learn` 区可见 15 篇新文章（en / zh / ja）。**自动化**：`confideProductKnowledge.test.js` · `confideKbRoutingMatrix.test.js` · `helpCenterCatalog.test.js` · `helpCenterSituationNavigator.test.js` · `audit-kb-live-gap.js` · `npm run docs:check`。AI 起草，待 PO 逐条语气抽查；未标已验。 | — | — | — | `productKnowledgeCatalog.json` · `product-knowledge-base.md` §4.18 · `help-center.json` | 2026-12-20 |
