@@ -272,3 +272,11 @@ Phase 1 应改 `HomeThreeZoneUI` 和现有宽/窄外壳，不要平行再写一�
 | 示意图地球像地图 | 它是语言 |
 | 第三颗球像补登 | 字和点击都改成一天时刻；补登建议进左栏 Today 带字行，菜单行仍留 |
 | 倾诉关着右栏第一行空 | 建议改放 H-55，不要用静礼顶替陪伴 |
+
+## T120 宽屏 Idle 周边退隐与禅室光影修订
+
+> **PO 2026-12-20 拍板** · Brief：[`task-briefs/task-t120-home-zen-light-recede.md`](./task-briefs/task-t120-home-zen-light-recede.md)（**T120**，Relates to #1520）。本节为增量修订，上文既有段落不改。
+
+- **Idle 周边退隐（刀 1）**：宽屏（≥900px）Idle 首帧周边全显可读；静止 5–6 秒（4–6 秒）后周边仅以 `opacity` 温柔淡出，交互时 ≤150–200ms 浮现。悬停周边/底条、焦点在周边内、任一浮层打开、首帧展示窗、非 Idle 时禁退隐。永不 `display:none` / `visibility:hidden`，`⋯` 逃生舱与 Tab 可达不变。
+- **禅室光影（刀 2）**：昼夜 4 时段纯 CSS/SVG 轻光影氛围层，不抢阿寅与 Begin Practice 对比度、不掉帧、遵循 `prefers-reduced-motion`；与刀 1 分 PR。
+- **边界**：不加配置开关；首包仅 Mac 宽屏与新用户；新代码放独立 `src/ui/` 模块，不堆进 `main.js`。季节变化与复杂粒子后置首包后。Focusing 收控件仍归 [`task-briefs/task-recede-chrome-while-focusing.md`](./task-briefs/task-recede-chrome-while-focusing.md)（T47）。

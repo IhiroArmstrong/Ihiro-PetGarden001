@@ -33,3 +33,35 @@ html.ft-desktop-shell[lang='ja'] body {
 html[lang='ja'] :where([style*='tabular-nums'], #focus-hud) {
   font-feature-settings: 'tnum' 1;
 }
+
+/*
+ * TODO-023 (5173 后新增 #15): JA returning-visit welcome bubble on Mac widescreen.
+ * The bubble's look is set by inline styles in FlowerBlowWelcomeBubbleUI.js
+ * (max-width min(340px, …), background rgba(255,255,255,0.90)); those two files
+ * are owned by the pending live-locale-refresh change, so the polish lives here
+ * as scoped !important overrides (stylesheet !important beats normal inline).
+ * 1) 「どんな一日でも、寅はいつでもここにいます。」 measures ~285px at 15px Noto Sans JP
+ *    with palt, i.e. right at the ~294px content box of a 340px bubble, so wider
+ *    macOS Hiragino Sans metrics can push 「す。」 onto its own line. Give the JA
+ *    bubble more room and keep each sentence span on one line.
+ * 2) 0.90 white lets the content behind bleed through faintly; solidify it.
+ * Wide only (>= 1280px); narrow layouts are out of first-pack scope.
+ */
+@media (min-width: 1280px) {
+  html[lang='ja'] #flower-blow-welcome-bubble {
+    max-width: min(440px, calc(100vw - 48px)) !important;
+    background: rgb(255, 255, 255) !important;
+  }
+
+  html[lang='ja'] #flower-blow-welcome-bubble p > span {
+    white-space: nowrap !important;
+  }
+
+  html[lang='ja'] #flower-blow-welcome-bubble p:not(:has(> span)) {
+    white-space: nowrap !important;
+  }
+
+  html[lang='ja'] #flower-blow-welcome-bubble [data-ft-flower-blow-tail] {
+    background: rgb(255, 255, 255) !important;
+  }
+}

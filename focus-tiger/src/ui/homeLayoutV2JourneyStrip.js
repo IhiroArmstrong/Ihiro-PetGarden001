@@ -39,6 +39,8 @@ export function buildCompanionRhythmStrip(host, translate = t) {
   strip.dataset.testid = 'ft-home-v2-journey-strip';
   strip.dataset[COMPANION_RHYTHM_STRIP_ATTR] = '1';
   strip.dataset[JOURNEY_EXT_HOOK_ATTR] = '1';
+  const head = host.ownerDocument.createElement('div');
+  head.className = 'ft-home-v2-journey-strip-head';
   const stages = host.ownerDocument.createElement('ol');
   stages.className = 'ft-home-v2-journey-stages';
   for (const row of companionRhythmStripLabels(translate)) {
@@ -47,13 +49,14 @@ export function buildCompanionRhythmStrip(host, translate = t) {
     li.dataset.journeyStage = row.id;
     stages.appendChild(li);
   }
+  head.appendChild(stages);
   const track = host.ownerDocument.createElement('span');
   track.className = 'ft-home-v2-journey-track';
   track.setAttribute('aria-hidden', 'true');
   const fill = host.ownerDocument.createElement('span');
   fill.className = 'ft-home-v2-journey-track__fill';
   track.appendChild(fill);
-  strip.append(stages, track);
+  strip.append(head, track);
   return strip;
 }
 

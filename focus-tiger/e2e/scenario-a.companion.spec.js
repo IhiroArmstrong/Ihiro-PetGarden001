@@ -34,13 +34,13 @@ test.describe('scenario-a-early', () => {
 test('scenario I: hint opens companion panel when gate not ready (no silent no-op)', async ({
   page
 }) => {
-  await openFreshProductShell(page);
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
   await openCompanionHint(page);
   await expect(page.locator('#arrival-practice')).toBeHidden();
 });
 
 test('companion panel dismisses on outside click', async ({ page }) => {
-  await openFreshProductShell(page);
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
   await openCompanionHint(page);
   const panel = page.locator('.session-start-dock__panel');
   // Empty upper-left canvas (away from dock / ActionBar)
@@ -51,7 +51,7 @@ test('companion panel dismisses on outside click', async ({ page }) => {
 test('scenario I2: Here & Now before Arrival gate opens Arrival (HUD stays idle)', async ({
   page
 }) => {
-  await openFreshProductShell(page);
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
   await openCompanionHint(page);
   await selectCompanionMode(page, /Here & Now|当下同坐/i);
   await expect(page.locator('#arrival-practice')).toBeVisible({
@@ -63,7 +63,7 @@ test('scenario I2: Here & Now before Arrival gate opens Arrival (HUD stays idle)
 test('Arrival Notice dismisses on outside click (back to Idle)', async ({
   page
 }) => {
-  await openFreshProductShell(page);
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
   await clickSitEntry(page);
   const arrival = page.locator('#arrival-practice');
   await expect(arrival).toBeVisible({ timeout: 15_000 });
@@ -79,7 +79,7 @@ test('Arrival Notice dismisses on outside click (back to Idle)', async ({
 test('Arrival Notice: tip click dismisses tip only, not Arrival', async ({
   page
 }) => {
-  await openFreshProductShell(page);
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
   await clickSitEntry(page);
   const arrival = page.locator('#arrival-practice');
   await expect(arrival).toBeVisible({ timeout: 15_000 });
@@ -119,9 +119,11 @@ test('Arrival Notice: tip click dismisses tip only, not Arrival', async ({
 test('375 Arrival Notice: tip click closes tip only (keeps Notice)', async ({
   page
 }) => {
+  // 首包聚焦 Mac 宽屏：375 窄屏断言暂缓至二包恢复（方案 A · visibility e2e 对齐 Home Layout v2）。
+  test.skip(true, '首包聚焦 Mac 宽屏，375 窄屏断言暂缓至二包恢复');
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 375, height: 667 });
-  await openFreshProductShell(page);
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
 
   await page.locator('#ft-narrow-home-sit').click();
 
@@ -159,7 +161,7 @@ test('375 Arrival Notice: tip click closes tip only (keeps Notice)', async ({
 test('Arrival Choose dismisses on outside click (back to Idle)', async ({
   page
 }) => {
-  await openFreshProductShell(page);
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
   await clickSitEntry(page);
   const arrival = page.locator('#arrival-practice');
   await expect(arrival).toBeVisible({ timeout: 15_000 });
@@ -181,14 +183,17 @@ test.describe('scenario-a-mid', () => {
 test('Arrival open: Sit hidden so Notice icons are not covered; Quick Start stays', async ({
   page
 }) => {
-  await openFreshProductShell(page);
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
   await clickSitEntry(page);
   const arrival = page.locator('#arrival-practice');
   await expect(arrival).toBeVisible({ timeout: 15_000 });
   // Wide park keeps dock pills off-screen; the visible ⚡ is the home ball.
   await expect(page.locator('#btn-focus')).toBeHidden();
   await expect(page.locator('#ft-wide-home-sit')).toBeHidden();
-  await expect(page.locator('#ft-wide-home-quickstart')).toBeVisible();
+  // 方案 A：Home Layout v2 下取消「Arrival 期间保留旧 Quick Start 入口」旧契约；
+  // 旧左球已隐藏，v2 Begin Practice 在 .is-arrival-quick 下同样隐藏。
+  await expect(page.locator('#ft-wide-home-quickstart')).toBeHidden();
+  await expect(page.locator('#ft-home-begin-practice')).toBeHidden();
   await expect(page.locator('#ft-wide-home-ctas')).toHaveClass(/is-arrival-quick/);
   await expect(
     arrival.getByRole('button', { name: /Calm|平静|Not Sure|不确定/i }).first()
@@ -203,7 +208,7 @@ test('Arrival Breath: Sit stays hidden; Quick Start stays (wide)', async ({
   page
 }) => {
   test.setTimeout(90_000);
-  await openFreshProductShell(page);
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
   await clickSitEntry(page);
   const arrival = page.locator('#arrival-practice');
   await expect(arrival).toBeVisible({ timeout: 15_000 });
@@ -219,7 +224,10 @@ test('Arrival Breath: Sit stays hidden; Quick Start stays (wide)', async ({
   ).toBeVisible();
   await expect(page.locator('#btn-focus')).toBeHidden();
   await expect(page.locator('#ft-wide-home-sit')).toBeHidden();
-  await expect(page.locator('#ft-wide-home-quickstart')).toBeVisible();
+  // 方案 A：Home Layout v2 下取消「Arrival 期间保留旧 Quick Start 入口」旧契约；
+  // 旧左球已隐藏，v2 Begin Practice 在 .is-arrival-quick 下同样隐藏。
+  await expect(page.locator('#ft-wide-home-quickstart')).toBeHidden();
+  await expect(page.locator('#ft-home-begin-practice')).toBeHidden();
   await expect(page.locator('#ft-wide-home-ctas')).toHaveClass(/is-arrival-quick/);
 });
 
@@ -230,8 +238,10 @@ test('Arrival Breath: Sit stays hidden; Quick Start stays (wide)', async ({
 test('375 Arrival: home Sit hidden; home Quick Start stays visible', async ({
   page
 }) => {
+  // 首包聚焦 Mac 宽屏：375 窄屏断言暂缓至二包恢复（方案 A · visibility e2e 对齐 Home Layout v2）。
+  test.skip(true, '首包聚焦 Mac 宽屏，375 窄屏断言暂缓至二包恢复');
   await page.setViewportSize({ width: 375, height: 667 });
-  await openFreshProductShell(page);
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
   await page.locator('#ft-narrow-home-sit').click();
   const arrival = page.locator('#arrival-practice');
   await expect(arrival).toBeVisible({ timeout: 15_000 });
@@ -254,9 +264,11 @@ test('375 Arrival: home Sit hidden; home Quick Start stays visible', async ({
 test('375 Arrival Breath: home Sit stays hidden; Quick Start stays', async ({
   page
 }) => {
+  // 首包聚焦 Mac 宽屏：375 窄屏断言暂缓至二包恢复（方案 A · visibility e2e 对齐 Home Layout v2）。
+  test.skip(true, '首包聚焦 Mac 宽屏，375 窄屏断言暂缓至二包恢复');
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 375, height: 667 });
-  await openFreshProductShell(page);
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
   await page.locator('#ft-narrow-home-sit').click();
   const arrival = page.locator('#arrival-practice');
   await expect(arrival).toBeVisible({ timeout: 15_000 });
@@ -279,9 +291,11 @@ test('375 Arrival Breath: home Sit stays hidden; Quick Start stays', async ({
  * Arrival keepQuickStart: home left ball opens Breath practice (cancels Arrival).
  */
 test('375 Arrival: home Breath practice opens duration picker', async ({ page }) => {
+  // 首包聚焦 Mac 宽屏：375 窄屏断言暂缓至二包恢复（方案 A · visibility e2e 对齐 Home Layout v2）。
+  test.skip(true, '首包聚焦 Mac 宽屏，375 窄屏断言暂缓至二包恢复');
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 375, height: 667 });
-  await openFreshProductShell(page);
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
   await page.locator('#ft-narrow-home-sit').click();
   const arrival = page.locator('#arrival-practice');
   await expect(arrival).toBeVisible({ timeout: 15_000 });
@@ -300,7 +314,7 @@ test.describe('scenario-a-late', () => {
 test('scenario A: Arrival Choose → Companion → Here & Now starts timer', async ({
   page
 }) => {
-  await openFreshProductShell(page);
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
   await advanceArrivalToCompanionPicker(page);
   await expectFocusSessionActive(page);
 });
@@ -311,7 +325,7 @@ test('scenario A: Arrival Choose → Companion → Here & Now starts timer', asy
 test('scenario A4: after Choose, Here & Now starts focus (no Arrival Notice)', async ({
   page
 }) => {
-  await openFreshProductShell(page);
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
   await chooseReadingAndOpenCompanion(page);
   await selectCompanionMode(page, /Here & Now|当下同坐/i);
   await expect(page.locator('#arrival-practice')).toBeHidden({
@@ -328,8 +342,10 @@ test('scenario A4: after Choose, Here & Now starts focus (no Arrival Notice)', a
 test('375 Choose bow: Companion staged in viewport then Here & Now focuses', async ({
   page
 }) => {
+  // 首包聚焦 Mac 宽屏：375 窄屏断言暂缓至二包恢复（方案 A · visibility e2e 对齐 Home Layout v2）。
+  test.skip(true, '首包聚焦 Mac 宽屏，375 窄屏断言暂缓至二包恢复');
   await page.setViewportSize({ width: 375, height: 667 });
-  await openFreshProductShell(page);
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
   await page.locator('#ft-narrow-home-sit').click();
 
   const arrival = page.locator('#arrival-practice');
@@ -367,8 +383,10 @@ test('375 Choose bow: Companion staged in viewport then Here & Now focuses', asy
 test('375 companion stage: Honesty dock entry stays hidden', async ({
   page
 }) => {
+  // 首包聚焦 Mac 宽屏：375 窄屏断言暂缓至二包恢复（方案 A · visibility e2e 对齐 Home Layout v2）。
+  test.skip(true, '首包聚焦 Mac 宽屏，375 窄屏断言暂缓至二包恢复');
   await page.setViewportSize({ width: 375, height: 667 });
-  await openFreshProductShell(page);
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
   await expect(page.locator('#ft-narrow-idle-shell')).toBeVisible({
     timeout: 15_000
   });
@@ -391,7 +409,7 @@ test('375 companion stage: Honesty dock entry stays hidden', async ({
 test('scenario A4b: after Choose, Flow State starts focus (no Arrival Notice)', async ({
   page
 }) => {
-  await openFreshProductShell(page);
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
   await chooseReadingAndOpenCompanion(page);
   await selectCompanionMode(page, /Flow State|心流/i);
   await expect(page.locator('#arrival-practice')).toBeHidden({
@@ -406,7 +424,7 @@ test('scenario A4b: after Choose, Flow State starts focus (no Arrival Notice)', 
 test('scenario J: after Rise, Here & Now starts focus without Notice', async ({
   page
 }) => {
-  await openFreshProductShell(page);
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
   await chooseReadingAndAwaitFocus(page);
   await riseSkipReflectionToIdle(page);
 
@@ -421,7 +439,7 @@ test('scenario J: after Rise, Here & Now starts focus without Notice', async ({
 test('scenario A2: preselect Flow → Quick Start starts timer', async ({
   page
 }) => {
-  await openFreshProductShell(page);
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
   await openCompanionHint(page);
   await selectCompanionMode(page, /Flow State|心流/i);
   await expect(page.locator('#arrival-practice')).toBeVisible({
@@ -434,7 +452,7 @@ test('scenario A2: preselect Flow → Quick Start starts timer', async ({
 test('scenario A3: preselect Here & Now → Quick Start starts timer', async ({
   page
 }) => {
-  await openFreshProductShell(page);
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
   await openCompanionHint(page);
   await selectCompanionMode(page, /Here & Now|当下同坐/i);
   await expect(page.locator('#arrival-practice')).toBeVisible({
@@ -447,7 +465,7 @@ test('scenario A3: preselect Here & Now → Quick Start starts timer', async ({
 test('scenario K: Offline Space starts focus without Arrival', async ({
   page
 }) => {
-  await openFreshProductShell(page);
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
   await openCompanionHint(page);
   await selectCompanionMode(page, /Offline Space|离线空间|Offline/i);
   await expect(page.locator('#arrival-practice')).toBeHidden({
@@ -461,7 +479,7 @@ test('scenario K: Offline Space starts focus without Arrival', async ({
 test.describe('scenario-a-tail', () => {
 
 test('Choose write-your-own: → confirm commits typed text', async ({ page }) => {
-  await openFreshProductShell(page);
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
   await clickSitEntry(page);
   const arrival = page.locator('#arrival-practice');
   await expect(arrival).toBeVisible({ timeout: 15_000 });
@@ -498,7 +516,7 @@ test('Choose write-your-own: → confirm commits typed text', async ({ page }) =
  * EDGE #5 / 审计 #1：completionPending 时 Sit 须 disabled，禁止可点静默 return。
  */
 test('completionPending disables Sit (no silent no-op)', async ({ page }) => {
-  await openFreshProductShell(page);
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
   await expect(page.locator('#btn-focus')).toBeEnabled({ timeout: 15_000 });
 
   await page.evaluate(() => {

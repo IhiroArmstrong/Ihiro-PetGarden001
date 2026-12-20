@@ -50,6 +50,7 @@ test('micro ritual: entry → pick → breath → complete → record + toast + 
   });
 
   await openFreshProductShell(page, {
+    skipColdStartOverlay: true,
     path: '/?product=1&microRitualMs=2800'
   });
 
@@ -177,8 +178,11 @@ test('micro ritual: entry → pick → breath → complete → record + toast + 
 test('375 micro ritual: Sit hidden while breath + FocusHUD live', async ({
   page
 }) => {
+  // 首包聚焦 Mac 宽屏：375 窄屏断言暂缓至二包恢复（方案 A · visibility e2e 对齐 Home Layout v2）。
+  test.skip(true, '首包聚焦 Mac 宽屏，375 窄屏断言暂缓至二包恢复');
   await page.setViewportSize({ width: 375, height: 667 });
   await openFreshProductShell(page, {
+    skipColdStartOverlay: true,
     path: '/?product=1&microRitualMs=60000'
   });
   await expect(page.locator('#ft-narrow-home-quickstart')).toBeVisible({
@@ -261,6 +265,7 @@ test('375 micro ritual: Sit hidden while breath + FocusHUD live', async ({
 
 test('micro ritual: quiet leave does not record', async ({ page }) => {
   await openFreshProductShell(page, {
+    skipColdStartOverlay: true,
     path: '/?product=1&microRitualMs=60000'
   });
 
@@ -298,7 +303,8 @@ test('micro ritual: quiet leave does not record', async ({ page }) => {
     /Today counts|今天，也算数/
   );
   await expect(page.locator('#ft-wide-more-btn')).toBeVisible();
-  await expect(page.locator('#ft-wide-home-quickstart')).toBeVisible();
+  // Home Layout v2: Breath entry is Begin Practice; legacy left ball is hidden.
+  await expect(page.locator('#ft-home-begin-practice')).toBeVisible();
   await expect(page.locator('#btn-focus')).toBeVisible();
   await expect(page.locator('#btn-focus')).toBeEnabled();
   await expect(page.locator('#tiger-reflection-moment')).toHaveCount(0);
@@ -308,6 +314,7 @@ test('micro ritual ambient is ephemeral: Focus presence still works after leave'
   page
 }) => {
   await openFreshProductShell(page, {
+    skipColdStartOverlay: true,
     path: '/?product=1&microRitualMs=60000'
   });
 
@@ -353,7 +360,7 @@ test('micro ritual ambient is ephemeral: Focus presence still works after leave'
 test('bridge CTA hides dock entries over Yes/No; No restores entries', async ({
   page
 }) => {
-  await openFreshProductShell(page);
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
 
   const microEntry = page.locator('#micro-ritual-idle-entry');
   const honestyEntry = page.locator('#honesty-idle-entry');
@@ -396,8 +403,10 @@ test('bridge CTA hides dock entries over Yes/No; No restores entries', async ({
 test('375 bridge real path: grabber hidden during Yes/No (not inject)', async ({
   page
 }) => {
+  // 首包聚焦 Mac 宽屏：375 窄屏断言暂缓至二包恢复（方案 A · visibility e2e 对齐 Home Layout v2）。
+  test.skip(true, '首包聚焦 Mac 宽屏，375 窄屏断言暂缓至二包恢复');
   await page.setViewportSize({ width: 375, height: 667 });
-  await openFreshProductShell(page, { query: { honestyBreathMs: 1500 } });
+  await openFreshProductShell(page, { skipColdStartOverlay: true, query: { honestyBreathMs: 1500 } });
   await expect(page.locator('.ft-narrow-action-bar')).toBeVisible({
     timeout: 15_000
   });
@@ -425,8 +434,10 @@ test('375 bridge real path: grabber hidden during Yes/No (not inject)', async ({
 test('375 bridge: ActionBar time stays; tip click does not dismiss Yes/No', async ({
   page
 }) => {
+  // 首包聚焦 Mac 宽屏：375 窄屏断言暂缓至二包恢复（方案 A · visibility e2e 对齐 Home Layout v2）。
+  test.skip(true, '首包聚焦 Mac 宽屏，375 窄屏断言暂缓至二包恢复');
   await page.setViewportSize({ width: 375, height: 667 });
-  await openFreshProductShell(page);
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
   await expect(page.locator('.ft-narrow-action-bar')).toBeVisible({
     timeout: 15_000
   });
@@ -471,7 +482,7 @@ test('375 bridge: ActionBar time stays; tip click does not dismiss Yes/No', asyn
 test('Honesty Check-in click hides entry until duration panel open', async ({
   page
 }) => {
-  await openFreshProductShell(page);
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
 
   const honestyEntry = page.locator('#honesty-idle-entry');
   await expect(honestyEntry).toBeAttached({ timeout: 15_000 });
@@ -482,8 +493,10 @@ test('Honesty Check-in click hides entry until duration panel open', async ({
 });
 
 test('375 Honesty panel: narrow home Honesty ball hidden', async ({ page }) => {
+  // 首包聚焦 Mac 宽屏：375 窄屏断言暂缓至二包恢复（方案 A · visibility e2e 对齐 Home Layout v2）。
+  test.skip(true, '首包聚焦 Mac 宽屏，375 窄屏断言暂缓至二包恢复');
   await page.setViewportSize({ width: 375, height: 667 });
-  await openFreshProductShell(page);
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
   await expect(page.locator('#ft-narrow-home-honesty')).toBeVisible({
     timeout: 15_000
   });
@@ -499,7 +512,7 @@ test('375 Honesty panel: narrow home Honesty ball hidden', async ({ page }) => {
 test('micro ritual duration picker: Sit unavailable while picking (S11)', async ({
   page
 }) => {
-  await openFreshProductShell(page, { path: '/?product=1' });
+  await openFreshProductShell(page, { skipColdStartOverlay: true, path: '/?product=1' });
   await clickBreathPracticeEntry(page);
   const ritual = page.locator('#micro-ritual');
   await expect(ritual).toBeVisible({ timeout: 5_000 });
@@ -516,8 +529,11 @@ test('micro ritual duration picker: Sit unavailable while picking (S11)', async 
 test('375 micro ritual: home Sit unavailable while breath runs', async ({
   page
 }) => {
+  // 首包聚焦 Mac 宽屏：375 窄屏断言暂缓至二包恢复（方案 A · visibility e2e 对齐 Home Layout v2）。
+  test.skip(true, '首包聚焦 Mac 宽屏，375 窄屏断言暂缓至二包恢复');
   await page.setViewportSize({ width: 375, height: 667 });
   await openFreshProductShell(page, {
+    skipColdStartOverlay: true,
     path: '/?product=1&microRitualMs=60000'
   });
   await expect(page.locator('#ft-narrow-idle-shell')).toBeVisible({

@@ -28,6 +28,37 @@ const WHISPER_STYLE_ID = 'seasonal-theme-whisper-styles-v2';
 export const SEASONAL_WHISPER_HOLD_MS = 9500;
 const HOLD_MS = SEASONAL_WHISPER_HOLD_MS;
 
+const WELCOME_BUBBLE_ID = 'flower-blow-welcome-bubble';
+/** Mac widescreen starts at 900px (Home V2 desktop). Narrow layouts are out of scope. */
+const WIDE_MIN_WIDTH_PX = 900;
+
+/**
+ * Welcome bubble ↔ seasonal line overlap: on Mac widescreen first visit the
+ * flower-blow welcome bubble (#flower-blow-welcome-bubble) and the seasonal
+ * line (#seasonal-theme-whisper) share the top-center slot, and the bubble
+ * covers the middle of the line. While the welcome bubble is on screen on a
+ * wide viewport, the seasonal line yields (is not mounted); once the bubble is
+ * removed it shows with its full hold. Read-only lookup of the bubble, same
+ * pattern as LandscapeSuggestUI's welcome deferral; main.js is untouched.
+ *
+ * @param {Document | null | undefined} doc
+ * @param {number} viewportWidth
+ * @returns {boolean}
+ */
+export function shouldSeasonalLineYieldToWelcome(doc, viewportWidth) {
+  if (!(Number(viewportWidth) >= WIDE_MIN_WIDTH_PX)) return false;
+  if (!doc || typeof doc.getElementById !== 'function') return false;
+  const bubble = doc.getElementById(WELCOME_BUBBLE_ID);
+  if (!bubble || bubble.isConnected === false) return false;
+  if (bubble.hidden === true) return false;
+  if (bubble.getAttribute?.('aria-hidden') === 'true') return false;
+  const style = bubble.style;
+  if (style && (style.display === 'none' || style.visibility === 'hidden')) {
+    return false;
+  }
+  return true;
+}
+
 export class SeasonalThemeChromeUI {
   /**
    * @param {object} opts
@@ -49,6 +80,13 @@ export class SeasonalThemeChromeUI {
     this._holdTimer = null;
     /** @type {string | null} */
     this._activeSeasonId = null;
+    /** Seasonal line waiting for the welcome bubble to leave (not yet marked shown). */
+    this._deferredWhisper = null;
+    /** Seasonal line parked because the welcome bubble appeared while it was up. */
+    this._parkedWhisper = null;
+    /** @type {MutationObserver | null} */
+    this._welcomeObserver = null;
+    this._onWelcomeViewportChange = null;
     this._injectStyles();
     this._unsubLocale = onLocaleChange(() => {
       if (this._whisper && this._whisper.dataset.lineId) {
@@ -90,12 +128,27 @@ export class SeasonalThemeChromeUI {
     if (copyPoolId) {
       const line = pickSeasonalLineForDay(copyPoolId, dayIso);
       if (!line) return;
-      this._showWhisper(seasonalLineText(line, getLocale()), line.id);
+      const text = seasonalLineText(line, getLocale());
+      if (this._yieldsToWelcome()) {
+        // Defer: do not mount and do not consume the once-per-day slot yet.
+        this._deferredWhisper = {
+          text,
+          lineId: line.id,
+          seasonId: active.seasonId,
+          dayIso
+        };
+        this._startWelcomeWatch();
+        return;
+      }
+      this._showWhisper(text, line.id);
       markSeasonalWhisperShown(this.storage, active.seasonId, dayIso);
     }
   }
 
   clear() {
+    this._deferredWhisper = null;
+    this._parkedWhisper = null;
+    this._stopWelcomeWatch();
     this._activeSeasonId = null;
     this.appEl?.removeAttribute('data-seasonal-theme');
     delete document.documentElement.dataset.seasonalTheme;
@@ -167,6 +220,7 @@ export class SeasonalThemeChromeUI {
     });
     this.overlayEl.appendChild(root);
     this._whisper = root;
+    this._startWelcomeWatch();
     root.getBoundingClientRect();
     root.classList.add('is-visible');
     this._holdTimer = window.setTimeout(() => this.hideWhisper(), HOLD_MS);
@@ -196,6 +250,72 @@ export class SeasonalThemeChromeUI {
     this.clear();
   }
 
+  /** @returns {boolean} */
+  _yieldsToWelcome() {
+    if (typeof document === 'undefined' || typeof window === 'undefined') {
+      return false;
+    }
+    return shouldSeasonalLineYieldToWelcome(document, window.innerWidth);
+  }
+
+  _startWelcomeWatch() {
+    if (this._welcomeObserver) return;
+    if (typeof document === 'undefined' || typeof MutationObserver !== 'function') {
+      return;
+    }
+    const target = document.body || document.documentElement;
+    if (!target) return;
+    this._welcomeObserver = new MutationObserver(() => this._reconcileWelcomeYield());
+    this._welcomeObserver.observe(target, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['hidden', 'style', 'aria-hidden', 'id']
+    });
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      this._onWelcomeViewportChange = () => this._reconcileWelcomeYield();
+      window.addEventListener('resize', this._onWelcomeViewportChange);
+    }
+  }
+
+  _stopWelcomeWatch() {
+    this._welcomeObserver?.disconnect();
+    this._welcomeObserver = null;
+    if (this._onWelcomeViewportChange && typeof window !== 'undefined') {
+      window.removeEventListener?.('resize', this._onWelcomeViewportChange);
+    }
+    this._onWelcomeViewportChange = null;
+  }
+
+  _reconcileWelcomeYield() {
+    const yielding = this._yieldsToWelcome();
+    if (yielding) {
+      const el = this._whisper;
+      if (el && !this._parkedWhisper) {
+        this._parkedWhisper = {
+          text: el.querySelector('.seasonal-theme-whisper__text')?.textContent || '',
+          lineId: el.dataset.lineId || ''
+        };
+        // Park without counting as a user dismiss; it returns with a fresh hold.
+        this.hideWhisper({ immediate: true });
+      }
+      return;
+    }
+    if (this._parkedWhisper) {
+      const parked = this._parkedWhisper;
+      this._parkedWhisper = null;
+      if (parked.text) this._showWhisper(parked.text, parked.lineId);
+      return;
+    }
+    if (this._deferredWhisper) {
+      const pending = this._deferredWhisper;
+      this._deferredWhisper = null;
+      if (!pending.text) return;
+      this._showWhisper(pending.text, pending.lineId);
+      markSeasonalWhisperShown(this.storage, pending.seasonId, pending.dayIso);
+    }
+  }
+
   _injectStyles() {
     if (typeof document === 'undefined') return;
     if (!document.getElementById(WASH_STYLE_ID)) {
@@ -214,6 +334,26 @@ export class SeasonalThemeChromeUI {
             radial-gradient(ellipse 70% 50% at 50% 100%, rgba(180, 205, 220, 0.24), transparent 65%);
         }
         .seasonal-theme-wash.is-visible { opacity: 1; }
+        /*
+         * #40: on Mac widescreen Home V2 the opaque center stage (z 1) and the
+         * side rails (z 12) paint over the wash at z 0, so the seasonal tint was
+         * invisible. Lift the wash to the circle band (13), above the rails (12);
+         * the top bar (14) stays above it, and it stays below #ui-overlay on this layout
+         * (15, carries the whisper at 17) and every panel / menu / modal.
+         * pointer-events stays none.
+         */
+        @media (min-width: 900px) {
+          html[data-seasonal-theme] body.ft-home-layout-v2.ft-home-v2-desktop .seasonal-theme-wash {
+            position: fixed;
+            z-index: ${Z.CIRCLE};
+          }
+          html[data-seasonal-theme] body.ft-home-layout-v2.ft-home-v2-desktop .seasonal-theme-wash[data-background="winter-quiet-wash"] {
+            background:
+              radial-gradient(ellipse 90% 55% at 50% 8%, rgba(214, 228, 240, 0.34), transparent 70%),
+              radial-gradient(ellipse 80% 50% at 50% 100%, rgba(150, 180, 205, 0.26), transparent 64%),
+              linear-gradient(rgba(196, 214, 230, 0.12), rgba(196, 214, 230, 0.12));
+          }
+        }
         .seasonal-theme-wash[data-background="winter-quiet-wash"] {
           background:
             radial-gradient(ellipse 85% 50% at 50% 12%, rgba(255, 250, 240, 0.46), transparent 68%),

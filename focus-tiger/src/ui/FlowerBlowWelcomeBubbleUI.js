@@ -13,8 +13,14 @@
  */
 
 import {
+  onLocaleChange,
+  tInLocale as defaultTInLocale
+} from '../locales/i18n.js';
+import {
   FLOWER_BLOW_BUBBLE_FADE_MS,
   FLOWER_BLOW_BUBBLE_HOLD_MS,
+  getFlowerBlowWelcomeLinesMeta,
+  resolveFlowerBlowWelcomeMessage,
   splitFlowerBlowBubbleSentences
 } from './flowerBlowWelcomeCopy.js';
 import {
@@ -68,12 +74,22 @@ export class FlowerBlowWelcomeBubbleUI {
     this._injectStyles();
     /** @type {HTMLElement | null} */
     this.root = null;
+    /** @type {HTMLElement | null} */
+    this._tail = null;
+    /** @type {HTMLElement[]} */
+    this._lineNodes = [];
     /** @type {ReturnType<typeof setTimeout> | null} */
     this._holdTimer = null;
     /** @type {ReturnType<typeof setTimeout> | null} */
     this._fadeTimer = null;
+    /** @type {ReturnType<typeof setTimeout> | null} */
+    this._outsideTimer = null;
     /** @type {((ev: MouseEvent) => void) | null} */
     this._outsideHandler = null;
+    /** @type {(() => void) | null} */
+    this._localeUnsub = null;
+    /** @type {{ copyKey: string, bilingual: boolean, tInLocale: (locale: string, key: string) => string } | null} */
+    this._activeLocaleSpec = null;
     this._visible = false;
   }
 
@@ -130,14 +146,96 @@ export class FlowerBlowWelcomeBubbleUI {
   }
 
   /**
+   * @param {Array<{ text: string, role: 'primary' | 'secondary' }>} normalized
+   */
+  _renderLines(normalized) {
+    const root = this.root;
+    if (!root) return;
+    for (const node of this._lineNodes) {
+      if (node.parentNode === root) root.removeChild(node);
+    }
+    this._lineNodes = [];
+
+    for (let i = 0; i < normalized.length; i += 1) {
+      const { text, role } = normalized[i];
+      const p = document.createElement('p');
+      p.dataset.role = role;
+      p.style.cssText = role === 'secondary' ? SECONDARY_CSS : PRIMARY_CSS;
+      const sentences = splitFlowerBlowBubbleSentences(text);
+      if (sentences.length <= 1) {
+        p.textContent = sentences[0] || text;
+      } else {
+        // 一句一行：比 CSS 硬折更符合 EN「句后再起」习惯，也避免孤儿短行
+        for (let s = 0; s < sentences.length; s += 1) {
+          const span = document.createElement('span');
+          span.style.cssText =
+            'display:block' + (s > 0 ? ';margin-top:2px' : '');
+          span.textContent = sentences[s];
+          p.appendChild(span);
+        }
+      }
+      if (this._tail && this._tail.parentNode === root) {
+        root.insertBefore(p, this._tail);
+      } else {
+        root.appendChild(p);
+      }
+      this._lineNodes.push(p);
+    }
+  }
+
+  /**
+   * @param {string} nextLocale
+   */
+  _handleLocaleChange(nextLocale) {
+    if (!this._visible || !this.root || !this._activeLocaleSpec) return;
+    const { copyKey, bilingual, tInLocale } = this._activeLocaleSpec;
+    const nextMsg = resolveFlowerBlowWelcomeMessage({
+      bilingual,
+      locale: nextLocale,
+      copyKey,
+      tInLocale
+    });
+    const nextNormalized = (nextMsg.lines || [])
+      .map(normalizeLine)
+      .filter((l) => l.text);
+    if (!nextNormalized.length) return;
+    this._renderLines(nextNormalized);
+  }
+
+  /**
    * @param {Array<string | { text: string, role?: string }>} lines
-   * @param {{ holdMs?: number, onHidden?: () => void }} [opts]
+   * @param {{
+   *   holdMs?: number,
+   *   onHidden?: () => void,
+   *   copyKey?: string,
+   *   bilingual?: boolean,
+   *   tInLocale?: (locale: string, key: string) => string,
+   *   onLocaleChange?: (fn: (locale: string) => void) => () => void
+   * }} [opts]
    */
   show(lines, opts = {}) {
     const normalized = (lines || [])
       .map(normalizeLine)
       .filter((l) => l.text);
     if (!normalized.length) return false;
+
+    const meta = getFlowerBlowWelcomeLinesMeta(lines);
+    const copyKey =
+      typeof opts.copyKey === 'string' && opts.copyKey
+        ? opts.copyKey
+        : meta?.copyKey || null;
+    const bilingual =
+      typeof opts.bilingual === 'boolean'
+        ? opts.bilingual
+        : meta?.bilingual === true;
+    const resolveT =
+      typeof opts.tInLocale === 'function'
+        ? opts.tInLocale
+        : meta?.tInLocale || defaultTInLocale;
+    const subscribeLocale =
+      typeof opts.onLocaleChange === 'function'
+        ? opts.onLocaleChange
+        : onLocaleChange;
 
     this.hide({ immediate: true });
 
@@ -165,27 +263,6 @@ export class FlowerBlowWelcomeBubbleUI {
       JADE_SURFACE
     ].join(';');
 
-    for (let i = 0; i < normalized.length; i += 1) {
-      const { text, role } = normalized[i];
-      const p = document.createElement('p');
-      p.dataset.role = role;
-      p.style.cssText = role === 'secondary' ? SECONDARY_CSS : PRIMARY_CSS;
-      const sentences = splitFlowerBlowBubbleSentences(text);
-      if (sentences.length <= 1) {
-        p.textContent = sentences[0] || text;
-      } else {
-        // 一句一行：比 CSS 硬折更符合 EN「句后再起」习惯，也避免孤儿短行
-        for (let s = 0; s < sentences.length; s += 1) {
-          const span = document.createElement('span');
-          span.style.cssText =
-            'display:block' + (s > 0 ? ';margin-top:2px' : '');
-          span.textContent = sentences[s];
-          p.appendChild(span);
-        }
-      }
-      root.appendChild(p);
-    }
-
     // 细尖角：指向阿寅（视觉「对你说」）
     const tail = document.createElement('span');
     tail.setAttribute('aria-hidden', 'true');
@@ -212,8 +289,19 @@ export class FlowerBlowWelcomeBubbleUI {
 
     this.container.appendChild(root);
     this.root = root;
+    this._tail = tail;
+    this._lineNodes = [];
+    this._renderLines(normalized);
     this._visible = true;
     this._onHidden = typeof opts.onHidden === 'function' ? opts.onHidden : null;
+
+    if (copyKey && typeof subscribeLocale === 'function') {
+      this._activeLocaleSpec = { copyKey, bilingual, tInLocale: resolveT };
+      const unsub = subscribeLocale((nextLocale) => {
+        this._handleLocaleChange(nextLocale);
+      });
+      this._localeUnsub = typeof unsub === 'function' ? unsub : null;
+    }
 
     // force reflow → 自下轻微上飘入位（随花瓣上浮叙事）
     root.getBoundingClientRect();
@@ -232,14 +320,22 @@ export class FlowerBlowWelcomeBubbleUI {
       if (this.root?.contains(t)) return;
       if (t instanceof Element) {
         if (t.closest('#emotion-debug-ui')) return;
-        if (t.closest('button, a, input, select, textarea, [role="button"]')) {
+        if (t.closest('#language-preference-panel')) return;
+        if (
+          t.closest(
+            'button, a, input, select, textarea, [role="button"], [role="menuitem"], [role="menuitemradio"], [role="option"], [role="radio"]'
+          )
+        ) {
           return;
         }
       }
       this.hide();
     };
-    window.setTimeout(() => {
-      document.addEventListener('pointerdown', this._outsideHandler, true);
+    this._outsideTimer = window.setTimeout(() => {
+      this._outsideTimer = null;
+      if (this._outsideHandler) {
+        document.addEventListener('pointerdown', this._outsideHandler, true);
+      }
     }, 0);
 
     return true;
@@ -251,17 +347,28 @@ export class FlowerBlowWelcomeBubbleUI {
   hide(opts = {}) {
     window.clearTimeout(this._holdTimer);
     window.clearTimeout(this._fadeTimer);
+    window.clearTimeout(this._outsideTimer);
     this._holdTimer = null;
     this._fadeTimer = null;
+    this._outsideTimer = null;
     if (this._outsideHandler) {
       document.removeEventListener('pointerdown', this._outsideHandler, true);
       this._outsideHandler = null;
     }
+    if (this._localeUnsub) {
+      this._localeUnsub();
+      this._localeUnsub = null;
+    }
+    this._activeLocaleSpec = null;
 
     const root = this.root;
     const finish = () => {
       if (root?.parentNode) root.parentNode.removeChild(root);
-      if (this.root === root) this.root = null;
+      if (this.root === root) {
+        this.root = null;
+        this._tail = null;
+        this._lineNodes = [];
+      }
       const was = this._visible;
       this._visible = false;
       const cb = this._onHidden;
