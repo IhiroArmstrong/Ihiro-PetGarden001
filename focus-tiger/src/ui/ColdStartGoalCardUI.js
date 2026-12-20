@@ -4,16 +4,21 @@
  */
 
 /**
- * Cold-start goal card — 1 question, 4 options, first-run only.
- * Brief: docs/task-briefs/task-cold-start-goal-mindfulness-lede.md
+ * Cold-start goal orientation card — gentle top prompt + two-level D1–D5 menus.
+ * Brief: docs/task-briefs/task-cold-start-goal-d1-d4-refresh.md (v1.2)
  */
 
 import { t, onLocaleChange } from '../locales/i18n.js';
 import {
-  COLD_START_GOAL_CHOICES,
+  COLD_START_GOAL_PRIMARY_COPY_KEYS,
+  buildColdStartGoalPrimaryChoices,
+  getColdStartGoalSecondaryMenu,
+  markColdStartGoalOptionsVersionSeen,
   markColdStartGoalSeen,
-  setColdStartGoalSessionChoice
+  setColdStartGoalSessionChoice,
+  shouldShowColdStartGoalD5
 } from '../core/coldStartGoalGate.js';
+import { handleColdStartGoalOrientationSecondary } from './coldStartGoalOrientationWiring.js';
 import { OVERLAY_OUTSIDE_DISMISS } from '../core/overlaySlotContractRegistry.js';
 import {
   GLASS_BLUR_CSS,
@@ -40,20 +45,8 @@ function readDefaultStorage(kind) {
   }
 }
 
-const STYLE_ID = 'cold-start-goal-card-styles-v1';
+const STYLE_ID = 'cold-start-goal-card-styles-v2';
 const FADE_MS = OVERLAY_BACKDROP_FADE_MS;
-
-const CHOICE_LABEL_KEYS = Object.freeze({
-  mindfulness: 'COLD_START_GOAL_MINDFULNESS',
-  breath: 'COLD_START_GOAL_BREATH',
-  'study-work': 'COLD_START_GOAL_STUDY',
-  browse: 'COLD_START_GOAL_BROWSE'
-});
-
-const CHOICE_HINT_KEYS = Object.freeze({
-  mindfulness: 'COLD_START_GOAL_MINDFULNESS_HINT'
-});
-
 const MINDFULNESS_LEDE_KEY = 'COLD_START_GOAL_MINDFULNESS_LEDE';
 
 export class ColdStartGoalCardUI {
@@ -61,8 +54,13 @@ export class ColdStartGoalCardUI {
    * @param {HTMLElement} mountRoot
    * @param {object} [handlers]
    * @param {(choice: string) => void} [handlers.onChoice]
+   * @param {(itemId: string, direction: string) => void} [handlers.onSecondarySelect]
+   * @param {() => void} [handlers.onBrowse]
    * @param {() => void} [handlers.onOpen]
    * @param {() => void} [handlers.onClose]
+   * @param {() => boolean} [handlers.isElectron]
+   * @param {() => boolean} [handlers.isD5Unlocked]
+   * @param {() => boolean} [handlers.isConfideReady]
    * @param {Storage | null} [handlers.storage]
    * @param {Storage | null} [handlers.sessionStorage]
    */
@@ -77,13 +75,15 @@ export class ColdStartGoalCardUI {
     this._open = false;
     /** @type {boolean} Manual re-open from menu/home — skip seen; browse dismisses only. */
     this._manual = false;
+    /** @type {string | null} Active level-2 direction id, or null for level 1. */
+    this._activeDirection = null;
 
     this.backdrop = createOverlayBackdrop(mountRoot, {
       id: 'cold-start-goal-backdrop',
       testId: 'cold-start-goal-backdrop',
       zIndex: Z.OVERLAY_DIM,
       outsideDismiss: OVERLAY_OUTSIDE_DISMISS.BLANK_CLOSES,
-      onDismiss: () => this._dismissWithChoice('browse')
+      onDismiss: () => this._dismissOutsideOrEsc()
     });
 
     this.root = createGlassCard({
@@ -97,9 +97,23 @@ export class ColdStartGoalCardUI {
     this.root.setAttribute('aria-labelledby', 'cold-start-goal-title');
     this.root.dataset.testid = 'cold-start-goal-card';
 
-    this.titleEl = document.createElement('p');
+    this.backBtn = document.createElement('button');
+    this.backBtn.type = 'button';
+    this.backBtn.className = 'cold-start-goal-card__back';
+    this.backBtn.dataset.testid = 'cold-start-goal-back';
+    this.backBtn.hidden = true;
+    this.backBtn.addEventListener('click', () => {
+      if (!this._activeDirection) return;
+      this._activeDirection = null;
+      this._refreshTexts();
+      const firstBtn = this.optionsEl.querySelector('button');
+      firstBtn?.focus?.({ preventScroll: true });
+    });
+
+    this.titleEl = document.createElement('h2');
     this.titleEl.id = 'cold-start-goal-title';
     this.titleEl.className = 'cold-start-goal-card__title';
+    this.titleEl.dataset.testid = 'cold-start-goal-title';
 
     this.ledeEl = document.createElement('p');
     this.ledeEl.id = 'cold-start-goal-mindfulness-lede';
@@ -115,14 +129,14 @@ export class ColdStartGoalCardUI {
       t('COLD_START_GOAL_OPTIONS_ARIA')
     );
 
-    this.root.append(this.titleEl, this.ledeEl, this.optionsEl);
+    this.root.append(this.backBtn, this.titleEl, this.ledeEl, this.optionsEl);
     mountRoot.appendChild(this.root);
 
     this._onKeyDown = (event) => {
       if (!this._open) return;
       if (event.key === 'Escape') {
         event.preventDefault();
-        this._dismissWithChoice('browse');
+        this._dismissOutsideOrEsc();
       }
     };
     document.addEventListener('keydown', this._onKeyDown);
@@ -131,7 +145,7 @@ export class ColdStartGoalCardUI {
       if (!this._open) return;
       const target = /** @type {Node} */ (event.target);
       if (this.root.contains(target)) return;
-      this._dismissWithChoice('browse');
+      this._dismissOutsideOrEsc();
     };
     document.addEventListener('pointerdown', this._onDocPointer, true);
 
@@ -143,6 +157,25 @@ export class ColdStartGoalCardUI {
   /** @returns {boolean} */
   isOpen() {
     return this._open;
+  }
+
+  /** @returns {string | null} */
+  getActiveDirection() {
+    return this._activeDirection;
+  }
+
+  _isElectronShell() {
+    if (typeof this.handlers.isElectron === 'function') {
+      return Boolean(this.handlers.isElectron());
+    }
+    return Boolean(globalThis.desktopShell?.isDesktop);
+  }
+
+  _isD5Unlocked() {
+    if (typeof this.handlers.isD5Unlocked === 'function') {
+      return Boolean(this.handlers.isD5Unlocked());
+    }
+    return shouldShowColdStartGoalD5(this._storage);
   }
 
   /**
@@ -175,6 +208,7 @@ export class ColdStartGoalCardUI {
       return false;
     }
     this._manual = Boolean(options.manual);
+    this._activeDirection = null;
     if (this._open) {
       this._refreshTexts();
       return true;
@@ -186,7 +220,7 @@ export class ColdStartGoalCardUI {
     this.root.classList.add('is-visible');
     this._refreshTexts();
     const firstBtn = this.optionsEl.querySelector('button');
-    firstBtn?.focus({ preventScroll: true });
+    firstBtn?.focus?.({ preventScroll: true });
     this.handlers.onOpen?.();
     return true;
   }
@@ -195,6 +229,7 @@ export class ColdStartGoalCardUI {
     if (!this._open) return;
     this._open = false;
     this._manual = false;
+    this._activeDirection = null;
     this._syncMindfulnessLede();
     hideOverlayBackdrop(this.backdrop);
     this.root.classList.remove('is-visible');
@@ -202,6 +237,16 @@ export class ColdStartGoalCardUI {
       if (!this._open) this.root.hidden = true;
     }, FADE_MS + 40);
     this.handlers.onClose?.();
+  }
+
+  _dismissOutsideOrEsc() {
+    if (!this._open) return;
+    if (this._activeDirection) {
+      // Closing from level 2 without selecting an item must NOT treat the direction as completed.
+      this.close();
+      return;
+    }
+    this._dismissWithChoice('browse');
   }
 
   /**
@@ -222,6 +267,26 @@ export class ColdStartGoalCardUI {
     this.handlers.onChoice?.(choice);
   }
 
+  /**
+   * @param {string} itemId
+   * @param {string} direction
+   */
+  _completeSecondaryChoice(itemId, direction) {
+    if (!this._open) return;
+    const manual = this._manual;
+    if (!manual) {
+      markColdStartGoalSeen(this._storage);
+    }
+    markColdStartGoalOptionsVersionSeen(this._storage);
+    setColdStartGoalSessionChoice(this._sessionStorage, direction);
+    this.close();
+    if (typeof this.handlers.onSecondarySelect === 'function') {
+      this.handlers.onSecondarySelect(itemId, direction);
+    } else {
+      handleColdStartGoalOrientationSecondary(itemId, direction);
+    }
+  }
+
   destroy() {
     this._unsubLocale?.();
     document.removeEventListener('keydown', this._onKeyDown);
@@ -231,7 +296,7 @@ export class ColdStartGoalCardUI {
   }
 
   _syncMindfulnessLede() {
-    const show = this._open && !this._manual;
+    const show = this._open && !this._manual && !this._activeDirection;
     if (show) {
       this.ledeEl.textContent = t(MINDFULNESS_LEDE_KEY);
       this.ledeEl.hidden = false;
@@ -247,33 +312,117 @@ export class ColdStartGoalCardUI {
   }
 
   _refreshTexts() {
-    this.titleEl.textContent = t('COLD_START_GOAL_TITLE');
     this._syncMindfulnessLede();
     this.optionsEl.setAttribute('aria-label', t('COLD_START_GOAL_OPTIONS_ARIA'));
     this.optionsEl.innerHTML = '';
-    const canChoose = typeof this.handlers.onChoice === 'function';
-    for (const id of COLD_START_GOAL_CHOICES) {
+
+    const isElectron = this._isElectronShell();
+    const canChoose =
+      typeof this.handlers.onSecondarySelect === 'function' ||
+      typeof this.handlers.onChoice === 'function';
+
+    if (this._activeDirection) {
+      const menu = getColdStartGoalSecondaryMenu(this._activeDirection, {
+        isElectron
+      });
+      if (menu) {
+        this.root.dataset.level = '2';
+        this.root.dataset.direction = menu.direction;
+        this.backBtn.hidden = false;
+        this.backBtn.textContent = `← ${t('COLD_START_ORIENT_BACK')}`;
+        this.titleEl.textContent = t(menu.titleKey);
+        this.optionsEl.dataset.layout = menu.layout;
+
+        for (const item of menu.items) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const tier =
+            menu.layout === 'primary-plus-secondary'
+              ? item.primary
+                ? 'primary'
+                : 'secondary'
+              : 'equal';
+          btn.className = `cold-start-goal-card__option cold-start-goal-card__option--${tier}`;
+          btn.dataset.secondaryId = item.id;
+          btn.dataset.tier = tier;
+          btn.dataset.testid = `cold-start-goal-secondary-${item.id}`;
+          btn.setAttribute('role', 'option');
+
+          const isConfideWaiting =
+            item.id === 'd4-thought-drop' &&
+            typeof this.handlers.isConfideReady === 'function' &&
+            this.handlers.isConfideReady() === false;
+
+          const label = document.createElement('span');
+          label.className = 'cold-start-goal-card__option-label';
+          label.textContent = isConfideWaiting && item.waitingLabelKey
+            ? t(item.waitingLabelKey)
+            : t(item.labelKey);
+          btn.appendChild(label);
+
+          if (item.subtitleKey) {
+            const sub = document.createElement('span');
+            sub.className = 'cold-start-goal-card__option-hint';
+            sub.textContent = t(item.subtitleKey);
+            btn.appendChild(sub);
+          }
+
+          btn.disabled = !canChoose || isConfideWaiting;
+          btn.addEventListener('click', () => {
+            if (btn.disabled) return;
+            this._completeSecondaryChoice(item.id, menu.direction);
+          });
+          this.optionsEl.appendChild(btn);
+        }
+        return;
+      }
+      this._activeDirection = null;
+    }
+
+    this.root.dataset.level = '1';
+    delete this.root.dataset.direction;
+    this.backBtn.hidden = true;
+    this.titleEl.textContent = t('COLD_START_GOAL_TITLE');
+    delete this.optionsEl.dataset.layout;
+
+    const choices = buildColdStartGoalPrimaryChoices({
+      isElectron,
+      d5Unlocked: this._isD5Unlocked()
+    });
+
+    for (const id of choices) {
+      const copy = COLD_START_GOAL_PRIMARY_COPY_KEYS[id];
+      if (!copy) continue;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'cold-start-goal-card__option';
       btn.dataset.choice = id;
       btn.dataset.testid = `cold-start-goal-${id}`;
       btn.setAttribute('role', 'option');
+
       const label = document.createElement('span');
       label.className = 'cold-start-goal-card__option-label';
-      label.textContent = t(CHOICE_LABEL_KEYS[id]);
+      label.textContent = t(copy.labelKey);
       btn.appendChild(label);
-      const hintKey = CHOICE_HINT_KEYS[id];
-      if (hintKey) {
+
+      if (copy.subtitleKey) {
         const hint = document.createElement('span');
         hint.className = 'cold-start-goal-card__option-hint';
-        hint.textContent = t(hintKey);
+        hint.textContent = t(copy.subtitleKey);
         btn.appendChild(hint);
       }
+
       btn.disabled = !canChoose;
       btn.addEventListener('click', () => {
-        if (id === 'browse') this.handlers.onBrowse?.();
-        this._dismissWithChoice(id);
+        if (id === 'browse') {
+          this.handlers.onBrowse?.();
+          this._dismissWithChoice('browse');
+          return;
+        }
+        this._activeDirection = id;
+        this._refreshTexts();
+        const firstSubBtn = this.optionsEl.querySelector('button');
+        firstSubBtn?.focus?.({ preventScroll: true });
       });
       this.optionsEl.appendChild(btn);
     }
@@ -289,11 +438,11 @@ export class ColdStartGoalCardUI {
         left: 50%;
         bottom: max(96px, env(safe-area-inset-bottom, 0px) + 72px);
         z-index: ${Z.GLASS_CARD};
-        width: min(400px, calc(100vw - 32px));
-        max-height: min(70vh, 520px);
+        width: min(420px, calc(100vw - 32px));
+        max-height: min(74vh, 560px);
         overflow: auto;
         transform: translate(-50%, 10px);
-        padding: 16px 16px 14px;
+        padding: 18px 18px 16px;
         box-sizing: border-box;
         color: #2c1f14;
         background: ${GLASS_FILL};
@@ -310,20 +459,41 @@ export class ColdStartGoalCardUI {
         transform: translate(-50%, 0);
         pointer-events: auto;
       }
+      .cold-start-goal-card__back {
+        display: inline-flex;
+        align-items: center;
+        margin: 0 0 8px;
+        padding: 4px 8px 4px 2px;
+        border: none;
+        border-radius: 8px;
+        background: transparent;
+        color: rgba(44, 31, 20, 0.72);
+        font: inherit;
+        font-size: 0.84rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: color 140ms ease, background 140ms ease;
+      }
+      .cold-start-goal-card__back:hover,
+      .cold-start-goal-card__back:focus-visible {
+        color: #2c1f14;
+        background: rgba(44, 31, 20, 0.06);
+        outline: none;
+      }
       .cold-start-goal-card__title {
         margin: 0 0 10px;
-        font-size: 1.05rem;
+        font-size: 1.08rem;
         font-weight: 600;
         letter-spacing: 0.01em;
         line-height: 1.35;
       }
       .cold-start-goal-card__lede {
         margin: 0 0 12px;
-        font-size: 0.88rem;
+        font-size: 0.86rem;
         font-weight: 400;
         line-height: 1.45;
         letter-spacing: 0.01em;
-        opacity: 0.88;
+        opacity: 0.86;
       }
       .cold-start-goal-card__options {
         display: flex;
@@ -332,32 +502,58 @@ export class ColdStartGoalCardUI {
       }
       .cold-start-goal-card__option-label {
         display: block;
+        font-weight: 500;
       }
       .cold-start-goal-card__option-hint {
         display: block;
-        margin-top: 4px;
-        font-size: 0.82rem;
+        margin-top: 3px;
+        font-size: 0.8rem;
         line-height: 1.35;
         opacity: 0.72;
       }
       .cold-start-goal-card__option {
         width: 100%;
-        padding: 12px 14px;
+        padding: 11px 14px;
         border: 1px solid rgba(44, 31, 20, 0.14);
         border-radius: 12px;
-        background: rgba(255, 252, 246, 0.72);
+        background: rgba(255, 252, 246, 0.74);
         color: inherit;
         font: inherit;
-        font-size: 0.95rem;
+        font-size: 0.94rem;
         text-align: left;
         cursor: pointer;
-        transition: background 140ms ease, border-color 140ms ease;
+        transition: background 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
       }
       .cold-start-goal-card__option:hover:not(:disabled),
       .cold-start-goal-card__option:focus-visible {
-        background: rgba(255, 252, 246, 0.95);
+        background: rgba(255, 252, 246, 0.96);
         border-color: rgba(44, 31, 20, 0.28);
         outline: none;
+      }
+      .cold-start-goal-card__option--primary {
+        padding: 13px 15px;
+        border: 1px solid rgba(176, 122, 42, 0.55);
+        background: linear-gradient(135deg, rgba(226, 178, 94, 0.34), rgba(247, 224, 175, 0.52));
+        box-shadow: 0 2px 10px rgba(145, 98, 28, 0.12);
+      }
+      .cold-start-goal-card__option--primary .cold-start-goal-card__option-label {
+        font-weight: 600;
+      }
+      .cold-start-goal-card__option--primary:hover:not(:disabled),
+      .cold-start-goal-card__option--primary:focus-visible {
+        background: linear-gradient(135deg, rgba(226, 178, 94, 0.46), rgba(247, 224, 175, 0.68));
+        border-color: rgba(162, 108, 30, 0.75);
+      }
+      .cold-start-goal-card__option--secondary {
+        padding: 9px 13px;
+        border-color: rgba(44, 31, 20, 0.1);
+        background: rgba(255, 252, 246, 0.48);
+        font-size: 0.9rem;
+      }
+      .cold-start-goal-card__option--equal {
+        padding: 11px 14px;
+        border-color: rgba(44, 31, 20, 0.14);
+        background: rgba(255, 252, 246, 0.74);
       }
       .cold-start-goal-card__option:disabled {
         opacity: 0.55;
