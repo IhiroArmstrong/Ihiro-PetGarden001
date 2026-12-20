@@ -16,6 +16,7 @@
 
 import { growthJourneyReturnVisitDayKey } from './growthJourneyDetail.js';
 import { listLoadedDictionaries } from '../locales/i18n.js';
+import { noteActiveHomeYinGreetingCopyKey } from './uiCopySliceOverlayState.js';
 import greetingSlice from '../locales/slices/return-after-gap-welcome.json' with { type: 'json' };
 
 export const RETURN_AFTER_GAP_WELCOME_MESSAGE_KEY = 'RETURN_AFTER_GAP_WELCOME';
@@ -94,6 +95,7 @@ export function markReturnAfterGapWelcomeShown(storage, visitKey) {
 export function applyHomeYinGreetingTierCopy(tier) {
   const copyKey = HOME_YIN_GREETING_TIER_COPY_KEYS[tier];
   if (!copyKey) return false;
+  noteActiveHomeYinGreetingCopyKey(copyKey);
   try {
     const dicts = listLoadedDictionaries();
     let wrote = false;

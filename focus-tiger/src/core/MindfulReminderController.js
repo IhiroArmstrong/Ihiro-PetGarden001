@@ -7,6 +7,7 @@ import {
   SCENE_ANIM_EVENTS,
   resolveSceneAnimation
 } from './sceneAnimationDispatcher.js';
+import { getMindfulReminderCadenceConfig } from './growthMetricsConfigOverlay.js';
 
 export const MINDFUL_ACKNOWLEDGE_THRESHOLD_SECONDS = 20 * 60;
 export const STRETCH_REMINDER_THRESHOLD_SECONDS = 2 * 60 * 60;
@@ -84,7 +85,7 @@ export class MindfulReminderController {
     if (
       this.lastSessionStoppedAt !== null &&
       this.now() - this.lastSessionStoppedAt >=
-        STRETCH_RESET_AFTER_INACTIVE_MS
+        getMindfulReminderCadenceConfig().stretchResetAfterInactiveMs
     ) {
       this.activeStretchSeconds = 0;
     }
@@ -144,14 +145,17 @@ export class MindfulReminderController {
 
     if (
       !this.mindfulHandledThisSession &&
-      this.sessionElapsedSeconds >= MINDFUL_ACKNOWLEDGE_THRESHOLD_SECONDS
+      this.sessionElapsedSeconds >=
+        getMindfulReminderCadenceConfig().mindfulAcknowledgeThresholdSeconds
     ) {
       this.mindfulHandledThisSession = true;
       this._showReminder('mindful');
     }
 
-    if (this.activeStretchSeconds >= STRETCH_REMINDER_THRESHOLD_SECONDS) {
-      this.activeStretchSeconds %= STRETCH_REMINDER_THRESHOLD_SECONDS;
+    const stretchThresholdSeconds =
+        getMindfulReminderCadenceConfig().mindfulStretchThresholdSeconds;
+    if (this.activeStretchSeconds >= stretchThresholdSeconds) {
+      this.activeStretchSeconds %= stretchThresholdSeconds;
       if (this.onStretchDue?.() === true) return;
       this._showReminder('stretch');
     }
@@ -194,9 +198,11 @@ export class MindfulReminderController {
     const now = this.now();
     if (!Number.isFinite(now)) return 0;
     const remaining = this._activeRecoverAvailableAt - now;
-    if (remaining > ACTIVE_RECOVER_COOLDOWN_MS) {
-      this._activeRecoverAvailableAt = now + ACTIVE_RECOVER_COOLDOWN_MS;
-      return ACTIVE_RECOVER_COOLDOWN_MS;
+    const cooldownMs =
+      getMindfulReminderCadenceConfig().activeRecoverCooldownMs;
+    if (remaining > cooldownMs) {
+      this._activeRecoverAvailableAt = now + cooldownMs;
+      return cooldownMs;
     }
     return Math.max(0, remaining);
   }
@@ -234,7 +240,8 @@ export class MindfulReminderController {
       placement: 'center',
       visibleMs: ACTIVE_RECOVER_TOAST_MS
     });
-    this._activeRecoverAvailableAt = this.now() + ACTIVE_RECOVER_COOLDOWN_MS;
+    this._activeRecoverAvailableAt =
+      this.now() + getMindfulReminderCadenceConfig().activeRecoverCooldownMs;
     if (shown) this.onReminderShown?.('activeRecover');
     return { ok: true, shown: Boolean(shown) };
   }

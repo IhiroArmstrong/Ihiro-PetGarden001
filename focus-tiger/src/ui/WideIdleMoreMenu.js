@@ -1113,6 +1113,13 @@ export class WideIdleMoreMenu {
    * @returns {void}
    */
   proxyMenuItem(key) {
+    // 'sit' is a home CTA key, not a secondary-menu proxy: _proxy() would
+    // resolve it as 'unknown' and silently return. Route it to the same
+    // handler the Sit ball uses (#btn-focus → Arrival practice).
+    if (key === 'sit') {
+      this._proxyHome('sit');
+      return;
+    }
     this._proxy(key);
   }
 

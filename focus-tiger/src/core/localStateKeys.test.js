@@ -185,6 +185,7 @@ import {
 import { HOME_SANCTUARY_NAV_SEEN_KEY } from './homeSanctuaryNavGate.js';
 import { COLLECTIONS_ART_BRIDGE_SEEN_KEY } from './collectionsArtBridgeGate.js';
 import { LAST_HOME_PRACTICE_STORAGE_KEY } from './lastHomePractice.js';
+import { GUIDED_MEDITATION_CATALOG_STORAGE_KEY } from './guidedMeditationCatalogOverlay.js';
 import {
   FOCUS_TIGER_LOCAL_STORAGE_KEYS,
   HOME_LAYOUT_V2_STORAGE_KEY,
@@ -353,7 +354,8 @@ const MODULE_LOCAL_STORAGE_KEYS = Object.freeze([
   HEALTH_SHORTCUT_LOG_ENABLED_KEY,
   HOME_LAYOUT_V2_STORAGE_KEY,
   HOME_V2_TOPBAR_EXPANDED_STORAGE_KEY,
-  LAST_HOME_PRACTICE_STORAGE_KEY
+  LAST_HOME_PRACTICE_STORAGE_KEY,
+  GUIDED_MEDITATION_CATALOG_STORAGE_KEY
 ]);
 
 test('whitelist matches every module STORAGE_KEY (no orphan / no missing)', () => {

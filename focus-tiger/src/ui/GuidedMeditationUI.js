@@ -9,11 +9,15 @@
 
 import { t, onLocaleChange, getLocale } from '../locales/i18n.js';
 import { OVERLAY_OUTSIDE_DISMISS } from '../core/overlaySlotContractRegistry.js';
+import { isGuidedMeditationAvailable } from '../core/guidedMeditationScriptCatalog.js';
 import {
-  findGuidedMeditationScriptLesson,
-  GUIDED_MEDITATION_SCRIPT_LESSONS,
-  isGuidedMeditationAvailable
-} from '../core/guidedMeditationScriptCatalog.js';
+  findActiveGuidedMeditationScriptLesson as findGuidedMeditationScriptLesson,
+  getActiveGuidedMeditationScriptLessons,
+  isActiveGuidedMeditationCatalogAvailable,
+  onGuidedMeditationCatalogChange,
+  resolveGuidedMeditationLessonText
+} from '../core/guidedMeditationCatalogOverlay.js';
+import { refreshGuidedMeditationCatalog } from '../core/guidedMeditationCatalogSync.js';
 import { createGuidedMeditationScriptEngine } from '../core/guidedMeditationScriptEngine.js';
 import {
   canSpeakGuidedMeditation,
@@ -267,6 +271,10 @@ export class GuidedMeditationUI {
     this._injectStyles();
     this._unsubLocale = onLocaleChange(() => this._refreshTexts());
     this._refreshTexts();
+    this._unsubCatalog = onGuidedMeditationCatalogChange(() => {
+      // Never reshuffle the list under an open lesson / music prompt.
+      if (this._open && !this.listEl.hidden) this._refreshTexts();
+    });
   }
 
   /** @returns {boolean} */
@@ -275,7 +283,13 @@ export class GuidedMeditationUI {
   }
 
   open() {
-    if (!isGuidedMeditationAvailable()) return;
+    if (!isGuidedMeditationAvailable() || !isActiveGuidedMeditationCatalogAvailable()) return;
+    // Non-blocking remote catalog refresh; failures keep cached / built-in catalog.
+    try {
+      void refreshGuidedMeditationCatalog();
+    } catch {
+      // ignore
+    }
     if (this._open) {
       this._refreshTexts();
       return;
@@ -327,6 +341,8 @@ export class GuidedMeditationUI {
 
   destroy() {
     this._unsubLocale?.();
+    this._unsubCatalog?.();
+    this._unsubCatalog = null;
     this._popEscapeLayer?.();
     this._popEscapeLayer = null;
     document.removeEventListener('visibilitychange', this._onVisibility);
@@ -399,7 +415,12 @@ export class GuidedMeditationUI {
     this._credited = false;
     this.listEl.hidden = true;
     this.playerEl.hidden = false;
-    this.lessonTitleEl.textContent = t(lesson.titleKey);
+    this.lessonTitleEl.textContent = resolveGuidedMeditationLessonText(
+      lesson,
+      'title',
+      getLocale(),
+      t
+    );
     this._refreshTexts();
 
     this._engine = createGuidedMeditationScriptEngine({
@@ -564,14 +585,21 @@ export class GuidedMeditationUI {
     this._refreshControlLabels();
     if (this._lessonId) {
       const lesson = findGuidedMeditationScriptLesson(this._lessonId);
-      if (lesson) this.lessonTitleEl.textContent = t(lesson.titleKey);
+      if (lesson) {
+        this.lessonTitleEl.textContent = resolveGuidedMeditationLessonText(
+          lesson,
+          'title',
+          getLocale(),
+          t
+        );
+      }
       const state = this.statusEl.dataset.state;
       if (state) this._setStatus(/** @type {any} */ (state));
     }
 
     this.listEl.replaceChildren();
     if (!isGuidedMeditationAvailable()) return;
-    for (const lesson of GUIDED_MEDITATION_SCRIPT_LESSONS) {
+    for (const lesson of getActiveGuidedMeditationScriptLessons()) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'guided-meditation__btn guided-meditation__btn--choice';
@@ -582,10 +610,20 @@ export class GuidedMeditationUI {
       lang.textContent = t('GUIDED_MEDITATION_LANG_EN');
       const label = document.createElement('span');
       label.className = 'guided-meditation__label';
-      label.textContent = t(lesson.titleKey);
+      label.textContent = resolveGuidedMeditationLessonText(
+        lesson,
+        'title',
+        getLocale(),
+        t
+      );
       const blurb = document.createElement('span');
       blurb.className = 'guided-meditation__blurb';
-      blurb.textContent = t(lesson.blurbKey);
+      blurb.textContent = resolveGuidedMeditationLessonText(
+        lesson,
+        'blurb',
+        getLocale(),
+        t
+      );
       btn.append(lang, label, blurb);
       btn.addEventListener('click', () => this._onLessonPick(lesson.id));
       this.listEl.appendChild(btn);

@@ -61,7 +61,7 @@ const JA_TEMPLATES: ConfideCopyTemplateEntry[] = [
 	},
 	{
 		key: "CONFIDE_OBSERVATION_HONESTY",
-		text: "寅は「あなたはどんな人か」のまとめは持っていません。覚えてよいとしたことは「寅が覚えていること」にあります——パターン報告ではありません。",
+		text: "寅は「あなたはどんな人か」のまとめは持ちません。覚えてよいとしたことは「寅が覚えていること」にあります——パターン報告ではありません。",
 	},
 ];
 
@@ -84,7 +84,7 @@ const ZH_TEMPLATES: ConfideCopyTemplateEntry[] = [
 const EN_CORPUS: ConfideCopyCorpusEntry[] = [
 	{
 		id: "safety-01",
-		text: "Heard. If this feels too heavy to hold alone, please call your local crisis helpline. Yin is here — not a substitute for professional help.",
+		text: "Please call your local crisis helpline.",
 	},
 	{ id: "fallback-01", text: "Heard. Yin nods quietly." },
 	{ id: "fallback-02", text: "What you said stays here." },
@@ -121,7 +121,7 @@ const EN_CORPUS: ConfideCopyCorpusEntry[] = [
 const JA_CORPUS: ConfideCopyCorpusEntry[] = [
 	{
 		id: "safety-01",
-		text: "聴いた。一人で抱えきれない時は、信頼できる人や地域の相談窓口へ。寅はここにいる——専門援助の代わりにはなれない。",
+		text: "お近くの相談窓口へ電話してください。",
 	},
 	{ id: "fallback-01", text: "聴いた。寅は静かにうなずく。" },
 	{ id: "fallback-02", text: "あなたの言葉はここに置く。" },
@@ -149,7 +149,7 @@ const JA_CORPUS: ConfideCopyCorpusEntry[] = [
 const ZH_CORPUS: ConfideCopyCorpusEntry[] = [
 	{
 		id: "safety-01",
-		text: "听见了。若此刻很难独自撑住，请联系信任的人或当地专业援助热线。寅陪着，却不能代替专业帮助。",
+		text: "请您拨打本地求助热线。",
 	},
 	{ id: "fallback-01", text: "听见了。寅安静地点头。" },
 	{ id: "fallback-02", text: "你说的，留在这里。" },

@@ -61,6 +61,12 @@ import {
   setTasteWeightOverlay,
   TASTE_LAYER_SCHEMA_VERSION
 } from './tasteLayerOverlay.js';
+import {
+  localUiCopySliceText,
+  markUiCopySlicesCloudOk,
+  parseUiCopySlicesOverlay,
+  setUiCopySlicesOverlay
+} from './uiCopySliceOverlayState.js';
 
 export const TASTE_LAYER_FETCH_TIMEOUT_MS = 2500;
 export const TASTE_LAYER_QUERY_PARAM = 'tasteLayer';
@@ -228,6 +234,18 @@ function calmActionPoolTextsMatch(overlay, local) {
   return overlay.every((e) => byId.get(e.id) === e.text);
 }
 
+/**
+ * True when every remote copy-slice entry equals the bundled slice text, so the
+ * overlay can be dropped and rendering stays byte-identical to local.
+ * @param {import('./uiCopySliceOverlayState.js').UiCopySlicesOverlay} parsed
+ */
+export function uiCopySlicesOverlayMatchesLocalFreeze(parsed) {
+  if (!parsed) return false;
+  return Object.entries(parsed.entries).every(
+    ([key, text]) => localUiCopySliceText(parsed.locale, key) === text
+  );
+}
+
 /** @type {import('./tasteLayerOverlay.js').TasteWeightOverlay | null} */
 let pendingWeight = null;
 /** @type {import('./tasteLayerOverlay.js').TasteDailyWisdomOverlay | null} */
@@ -240,6 +258,8 @@ let pendingConfideCopy = null;
 let pendingCalmActionCopy = null;
 /** @type {import('./tasteLayerOverlay.js').TasteCompanionChannelCopyOverlay | null} */
 let pendingCompanionChannelCopy = null;
+/** @type {import('./uiCopySliceOverlayState.js').UiCopySlicesOverlay | null} */
+let pendingUiCopySlices = null;
 /** @type {ReturnType<typeof setTimeout> | 0} */
 let flushTimer = 0;
 let syncGeneration = 0;
@@ -287,6 +307,12 @@ export function flushPendingTasteLayerApply(canApply = () => true) {
     pendingCompanionChannelCopy = null;
     applied = true;
   }
+  if (pendingUiCopySlices) {
+    setUiCopySlicesOverlay(pendingUiCopySlices);
+    markUiCopySlicesCloudOk();
+    pendingUiCopySlices = null;
+    applied = true;
+  }
   if (flushTimer) {
     clearTimeout(flushTimer);
     flushTimer = 0;
@@ -301,7 +327,7 @@ function schedulePendingFlush(canApply) {
   if (flushTimer) return;
   const tick = () => {
     flushTimer = 0;
-    if (!pendingWeight && !pendingDaily && !pendingQuietLine && !pendingConfideCopy && !pendingCalmActionCopy && !pendingCompanionChannelCopy) return;
+    if (!pendingWeight && !pendingDaily && !pendingQuietLine && !pendingConfideCopy && !pendingCalmActionCopy && !pendingCompanionChannelCopy && !pendingUiCopySlices) return;
     if (canApply()) {
       flushPendingTasteLayerApply(canApply);
       return;
@@ -365,6 +391,7 @@ export function resetTasteLayerSyncForTests() {
   pendingConfideCopy = null;
   pendingCalmActionCopy = null;
   pendingCompanionChannelCopy = null;
+  pendingUiCopySlices = null;
   if (flushTimer) {
     clearTimeout(flushTimer);
     flushTimer = 0;
@@ -418,7 +445,7 @@ export async function prefetchTasteLayer(opts = {}) {
   const locale = opts.locale || getLocale() || 'en';
   const localDate = opts.localDate || getLocalDateKey(new Date());
 
-  const [weightResult, dailyResult, quietLineResult, confideCopyResult, calmActionCopyResult, companionChannelCopyResult] =
+  const [weightResult, dailyResult, quietLineResult, confideCopyResult, calmActionCopyResult, companionChannelCopyResult, uiCopySlicesResult] =
     await Promise.allSettled([
     withTimeout(
       postJson('/api/emotion-weight', {
@@ -456,6 +483,12 @@ export async function prefetchTasteLayer(opts = {}) {
     ),
     withTimeout(
       postJson('/api/companion-channel-copy', {
+        body: JSON.stringify({ locale, localDate })
+      }),
+      timeoutMs
+    ),
+    withTimeout(
+      postJson('/api/ui-copy-slices', {
         body: JSON.stringify({ locale, localDate })
       }),
       timeoutMs
@@ -589,6 +622,27 @@ export async function prefetchTasteLayer(opts = {}) {
         markTasteCompanionChannelCopyCloudOk();
       } else {
         pendingCompanionChannelCopy = parsed;
+        schedulePendingFlush(canApply);
+      }
+    }
+  }
+
+  if (uiCopySlicesResult && uiCopySlicesResult.status === 'fulfilled') {
+    const parsed = parseUiCopySlicesOverlay(uiCopySlicesResult.value, locale);
+    if (parsed) {
+      if (
+        uiCopySlicesOverlayMatchesLocalFreeze(parsed) ||
+        Object.keys(parsed.entries).length === 0
+      ) {
+        // Freeze-identical (or empty) remote copy: drop any earlier override.
+        setUiCopySlicesOverlay(null);
+        pendingUiCopySlices = null;
+        markUiCopySlicesCloudOk();
+      } else if (canApply()) {
+        setUiCopySlicesOverlay(parsed);
+        markUiCopySlicesCloudOk();
+      } else {
+        pendingUiCopySlices = parsed;
         schedulePendingFlush(canApply);
       }
     }

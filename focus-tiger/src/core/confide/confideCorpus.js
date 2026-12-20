@@ -370,7 +370,11 @@ export function pickConfideLine({
  */
 export function confideLineText(line, locale = 'en') {
   if (!line) return '';
-  const overlay = overlayConfideCorpusTextForId(line.id, locale);
+  // Safety / crisis lines are local-only: never let a cloud overlay replace them.
+  const overlay =
+    line.route === CONFIDE_ROUTE.SAFETY_REDIRECT
+      ? null
+      : overlayConfideCorpusTextForId(line.id, locale);
   if (overlay) return overlay;
   if (locale === 'zh') return line.zh;
   if (locale === 'ja') return line.ja;

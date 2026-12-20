@@ -285,6 +285,7 @@ export const LOCAL_BACKUP_RESET_ONLY_KEYS = Object.freeze([
   'focus-tiger.desktop-checkout-pending.v1',
   'focus-tiger.home-layout-v2.v1',
   'focus-tiger.home-v2-topbar-expanded.v1',
+  'focus-tiger.guided-meditation-catalog.v1',
   'focus-tiger.custom-ritual-shares.v1'
 ]);
 
