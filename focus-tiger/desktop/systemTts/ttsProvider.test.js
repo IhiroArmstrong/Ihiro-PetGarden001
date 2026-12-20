@@ -112,3 +112,175 @@ describe('systemTts ttsProvider', () => {
     assert.equal(result.ok, true);
   });
 });
+
+describe('systemTts ttsProvider onRange', () => {
+  function deferred() {
+    let resolve;
+    const promise = new Promise((r) => {
+      resolve = r;
+    });
+    return { promise, resolve };
+  }
+
+  const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  function fakeChild() {
+    return { stdin: { write() {}, destroyed: false }, killed: false };
+  }
+
+  function range(location) {
+    return {
+      command: 'speak',
+      ok: true,
+      phase: 'range',
+      location,
+      length: 1,
+      charCount: 10,
+      elapsedMs: 100 + location
+    };
+  }
+
+  it('passes onRange through to startSpeak and forwards ranges of the active session', async () => {
+    const calls = [];
+    const finish = deferred();
+    let rangeCb = null;
+    const seen = [];
+    const provider = createTtsProvider({
+      onRange: (r) => seen.push(r.location),
+      startSpeak: (...args) => {
+        calls.push(args);
+        rangeCb = args[3]?.onRange || null;
+        return {
+          child: fakeChild(),
+          started: Promise.resolve({ ok: true, phase: 'started', startLatencyMs: 10 }),
+          finished: finish.promise
+        };
+      },
+      stopSpeak: () => true
+    });
+    const speaking = provider.speak('en-US', 'hello there');
+    await tick();
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0][0], 'hello there');
+    assert.equal(calls[0][1], 'en-US');
+    assert.equal(calls[0][2], null);
+    assert.equal(typeof rangeCb, 'function');
+    rangeCb(range(0));
+    rangeCb(range(1));
+    finish.resolve({ ok: true, json: { ok: true, phase: 'finished', durationMs: 20 } });
+    const result = await speaking;
+    assert.equal(result.ok, true);
+    assert.deepEqual(seen, [0, 1]);
+    rangeCb(range(2));
+    assert.deepEqual(seen, [0, 1], 'ranges after the session finished are dropped');
+  });
+
+  it('keeps the original startSpeak call shape when no onRange is configured', async () => {
+    const calls = [];
+    const provider = createTtsProvider({
+      startSpeak: (...args) => {
+        calls.push(args);
+        return {
+          child: fakeChild(),
+          started: Promise.resolve({ ok: true, phase: 'started', startLatencyMs: 10 }),
+          finished: Promise.resolve({ ok: true, json: { ok: true, phase: 'finished' } })
+        };
+      }
+    });
+    const result = await provider.speak('en-US', 'plain');
+    assert.equal(result.ok, true);
+    assert.equal(calls[0].length, 2);
+  });
+
+  it('drops ranges from a superseded session when a new speak starts', async () => {
+    const rangeCbs = [];
+    const finishes = [];
+    const seen = [];
+    const provider = createTtsProvider({
+      onRange: (r) => seen.push(r.location),
+      startSpeak: (...args) => {
+        rangeCbs.push(args[3].onRange);
+        const finish = deferred();
+        finishes.push(finish);
+        return {
+          child: fakeChild(),
+          started: Promise.resolve({ ok: true, phase: 'started', startLatencyMs: 10 }),
+          finished: finish.promise
+        };
+      },
+      stopSpeak: () => true
+    });
+    const first = provider.speak('en-US', 'first line');
+    await tick();
+    rangeCbs[0](range(0));
+    const second = provider.speak('en-US', 'second line');
+    await tick();
+    // The interrupted helper exits with `stopped`; its speak() then reports superseded.
+    finishes[0].resolve({ ok: true, json: { ok: true, phase: 'stopped' } });
+    const firstResult = await first;
+    assert.equal(firstResult.superseded, true);
+    rangeCbs[0](range(1));
+    rangeCbs[1](range(5));
+    await tick();
+    rangeCbs[0](range(2));
+    rangeCbs[1](range(6));
+    finishes[1].resolve({ ok: true, json: { ok: true, phase: 'finished' } });
+    const secondResult = await second;
+    assert.equal(secondResult.ok, true);
+    assert.deepEqual(seen, [0, 5, 6]);
+  });
+
+  it('drops ranges after stop() while keeping the stop result semantics', async () => {
+    const finish = deferred();
+    let rangeCb = null;
+    const seen = [];
+    const provider = createTtsProvider({
+      onRange: (r) => seen.push(r.location),
+      startSpeak: (...args) => {
+        rangeCb = args[3].onRange;
+        return {
+          child: fakeChild(),
+          started: Promise.resolve({ ok: true, phase: 'started', startLatencyMs: 10 }),
+          finished: finish.promise
+        };
+      },
+      stopSpeak: () => true
+    });
+    const speaking = provider.speak('en-US', 'stop me');
+    await tick();
+    rangeCb(range(0));
+    const stopping = provider.stop();
+    rangeCb(range(1));
+    finish.resolve({ ok: true, json: { ok: true, phase: 'stopped', durationMs: 5 } });
+    const stopResult = await stopping;
+    const speakResult = await speaking;
+    rangeCb(range(2));
+    assert.equal(stopResult.ok, true);
+    assert.equal(stopResult.phase, 'stopped');
+    assert.equal(stopResult.superseded, undefined);
+    assert.equal(speakResult.phase, 'stopped');
+    assert.deepEqual(seen, [0]);
+  });
+
+  it('isolates onRange consumer errors from the speak result', async () => {
+    let rangeCb = null;
+    const provider = createTtsProvider({
+      onRange: () => {
+        throw new Error('renderer gone');
+      },
+      startSpeak: (...args) => {
+        rangeCb = args[3].onRange;
+        return {
+          child: fakeChild(),
+          started: Promise.resolve({ ok: true, phase: 'started', startLatencyMs: 10 }),
+          finished: Promise.resolve({ ok: true, json: { ok: true, phase: 'finished' } })
+        };
+      }
+    });
+    const speaking = provider.speak('en-US', 'boom');
+    await tick();
+    assert.doesNotThrow(() => rangeCb(range(0)));
+    const result = await speaking;
+    assert.equal(result.ok, true);
+  });
+});
