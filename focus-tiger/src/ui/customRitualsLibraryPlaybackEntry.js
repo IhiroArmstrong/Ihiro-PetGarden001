@@ -23,7 +23,8 @@ export class CustomRitualsLibraryPanelWithPlayback extends CustomRitualsLibraryP
     this.startEditorBtn.className = 'custom-rituals-library-panel__primary-btn';
     this.startEditorBtn.dataset.testid = 'custom-rituals-editor-start';
     this.startEditorBtn.addEventListener('click', () => this._startFromEditor());
-    const actions = this.editorView?.querySelector(
+    // Editor actions are docked in the panel footer (outside the scroll body).
+    const actions = this.root?.querySelector(
       '.custom-rituals-library-panel__editor-actions'
     );
     actions?.append(this.startEditorBtn);

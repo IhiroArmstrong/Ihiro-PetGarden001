@@ -274,6 +274,7 @@ export class CustomRitualsLibraryPanelUI {
 
     const editorActions = document.createElement('div');
     editorActions.className = 'custom-rituals-library-panel__editor-actions';
+    this.editorActionsEl = editorActions;
     editorActions.append(
       this.backBtn,
       this.saveBtn,
@@ -288,8 +289,7 @@ export class CustomRitualsLibraryPanelUI {
       this.stepsHeading,
       this.stepsEl,
       addStepRow,
-      this.deleteBar,
-      editorActions
+      this.deleteBar
     );
 
     this.listView.append(this.listEl, this.emptyEl, this.newBtn);
@@ -314,7 +314,9 @@ export class CustomRitualsLibraryPanelUI {
     this.footerEl = document.createElement('div');
     this.footerEl.className = 'custom-rituals-library-panel__footer';
     this.footerEl.dataset.testid = 'custom-rituals-library-footer';
+    this.editorActionsEl.hidden = true;
     this.footerEl.append(this.closeBtn);
+    this.footerEl.insertBefore(this.editorActionsEl, this.closeBtn);
 
     this.root.append(this.headerEl, this.bodyEl, this.footerEl);
     mountRoot.appendChild(this.root);
@@ -428,6 +430,7 @@ export class CustomRitualsLibraryPanelUI {
     this._clearError();
     this.listView.hidden = false;
     this.editorView.hidden = true;
+    this.editorActionsEl.hidden = true;
     this._renderList();
   }
 
@@ -443,6 +446,7 @@ export class CustomRitualsLibraryPanelUI {
     this.ambientSelect.value = AMBIENT_TRACK_OFF;
     this.listView.hidden = true;
     this.editorView.hidden = false;
+    this.editorActionsEl.hidden = false;
     this.deleteBtn.hidden = true;
     this.shareBtn.hidden = true;
     this.revokeShareBtn.hidden = true;
@@ -467,6 +471,7 @@ export class CustomRitualsLibraryPanelUI {
     this.ambientSelect.value = ritual.ambientSoundId ?? AMBIENT_TRACK_OFF;
     this.listView.hidden = true;
     this.editorView.hidden = false;
+    this.editorActionsEl.hidden = false;
     this.deleteBtn.hidden = ritual.origin === 'starter';
     this._syncEditorShareButtons();
     this._renderStepsEditor();
@@ -1064,6 +1069,12 @@ export class CustomRitualsLibraryPanelUI {
       }
       .custom-rituals-library-panel__footer {
         padding-top: 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .custom-rituals-library-panel__editor-actions[hidden] {
+        display: none !important;
       }
       .custom-rituals-library-panel__title {
         margin: 0;
