@@ -271,7 +271,10 @@ export function listMenuReachabilityRows(
     const interactive = entry.interactive !== false;
     /** @type {MenuReachContract} */
     let contract = mapped;
-    if (locked) {
+    // Locked My Practices still opens its readable library (starters +
+    // saved practices); only create/edit/copy/start open Membership.
+    // Mirrors dispatchSecondaryChromeProxy: locked && proxy !== 'my-practices'.
+    if (locked && entry.proxy !== 'my-practices') {
       contract = Object.freeze({
         kind: 'open-panel',
         resultSelector: '#yin-membership-card'
