@@ -233,7 +233,7 @@ export class VoiceInputChrome {
     if (transcribing) this.statusEl.textContent = t('VOICE_INPUT_TRANSCRIBING');
 
     this.errorEl.hidden = !error || !this._errorMessage;
-    this.errorEl.textContent = error ? this._errorMessage : '';
+    this.errorEl.textContent = error ? formatUserFriendlyError(this._errorMessage, { fallback: t('VOICE_INPUT_ERROR_GENERIC') }) : '';
 
     this.truncationEl.hidden = !this._truncationMessage || error;
     this.truncationEl.textContent = this._truncationMessage;
@@ -437,3 +437,6 @@ export class VoiceInputChrome {
     document.head.appendChild(style);
   }
 }
+
+// Imported at end of file so line numbers above stay unchanged.
+import { formatUserFriendlyError } from './uiNoticeBox.js';

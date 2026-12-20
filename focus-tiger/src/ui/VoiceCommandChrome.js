@@ -243,7 +243,7 @@ export class VoiceCommandChrome {
     this.stopBtn.disabled = transcribing;
 
     this.errorEl.hidden = !error || !this._errorMessage;
-    this.errorEl.textContent = error ? this._errorMessage : '';
+    this.errorEl.textContent = error ? formatUserFriendlyError(this._errorMessage, { fallback: t('VOICE_INPUT_ERROR_GENERIC') }) : '';
 
     this.askPanel.hidden = !askDuration;
     if (askDuration) this._renderAskChips();
@@ -550,3 +550,6 @@ export class VoiceCommandChrome {
     document.head.appendChild(style);
   }
 }
+
+// Imported at end of file so line numbers above (entry-signal native-title baseline) stay unchanged.
+import { formatUserFriendlyError } from './uiNoticeBox.js';

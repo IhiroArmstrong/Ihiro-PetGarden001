@@ -28,6 +28,7 @@ import {
   stopFocusCircleStatusPolling
 } from '../core/focusCircleMembership.js';
 import { Z } from './zIndexLayers.js';
+import { applyNoticeBoxState } from './uiNoticeBox.js';
 
 const STYLE_ID = 'focus-circle-controls-ui-v1';
 
@@ -259,10 +260,14 @@ export class FocusCircleControlsUI {
     if (!visible || !messageKey) {
       this.statusEl.hidden = true;
       this.statusEl.textContent = '';
+      applyNoticeBoxState(this.statusEl, { tone: 'none' });
       return;
     }
     this.statusEl.hidden = false;
     this.statusEl.textContent = t(messageKey);
+    applyNoticeBoxState(this.statusEl, {
+      tone: /ERROR/.test(String(messageKey)) ? 'error' : 'none'
+    });
   }
 
   _setBusy(busy) {
