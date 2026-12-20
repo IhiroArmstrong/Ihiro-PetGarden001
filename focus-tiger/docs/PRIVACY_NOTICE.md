@@ -5,7 +5,7 @@
 > This is the user-facing privacy notice. All three language versions are intended to be equivalent; the Chinese version governs in case of discrepancy.  
 > 本ドキュメントはユーザー向けプライバシーポリシーです。3言語版の内容は同一を意図しますが、相違がある場合は中国語版を優先します。
 
-最后更新 / Last updated / 最終更新日: 2026-11-26
+最后更新 / Last updated / 最終更新日: 2026-12-20
 
 本页描述**当前邀请制第一份安装包**。该版本不收款、不提供邮箱云端找回。代码里可能仍有后续版本才会打开的入口；以本页与安装包实际行为为准。
 
@@ -32,6 +32,8 @@ Mac 版「和阿寅聊聊」中的 **Speak to type** 仅使用本机语音识别
 除非你使用下文第 3 节的导出/导入自行迁移，你的习惯打卡、练习记录等数据默认**仅保存在你的设备本地**，本应用**不会自动将其上传到开发者服务器**作为个人备份。
 
 **安静同坐 / 灯火（默认开，可在 Privacy 关闭）**：你坐下时，本应用只向自有服务器发送一个**随机会话 id**，用于维持诚实的同坐人数。不含姓名、邮箱、练习日志或聊天。关闭后既不出现在计数里，也看不见别人的灯火。该请求可能经 **Cloudflare** 到达我们托管的接口。
+
+**自定义练习短链分享（点对点，打开时才请求）**：当你主动分享一条「我的练习」时，我们会把步骤顺序和官方环境音设置存成一份短 JSON，放在自有服务器的独立存储里，约 **90 天**；每次打开该链接会续期 90 天。你可以撤销。这份记录不含你的姓名、邮箱、账号，也**不含你本机上传的音频文件或音频字节**。限速只按 IP 在内存里计数，不写入存储、不进分析。公开广场与内容审核不在本版本。
 
 **电脑版检查更新（空闲时）**：安装包可能会向我们托管的更新地址 `https://updates.twinsology.com/` 询问是否有新版本。该请求会带上应用版本，更新服务器因此能看到你的 **IP** 和版本号；不含练习内容、聊天或姓名。没有新版本、或你选择暂不安装时，不会下载安装包。
 
@@ -100,6 +102,8 @@ Unless you use local export/import (Section 3), your habit check-ins, practice r
 
 **Quiet Together / lanterns (on by default; off in Privacy):** while you sit, this app sends only a **random session id** to our server so a shared sit-count can stay honest. No name, email, practice log, or chat. If you turn it off, you neither appear in the count nor see others' lanterns. That request may reach our API via **Cloudflare**.
 
+**Custom practice short-link sharing (point-to-point; fetched only when opened):** if you choose to share a My Practices item, we store the step order and official ambient settings as a short JSON record in a dedicated store on our servers for about **90 days**; opening the link renews that 90-day window. You can revoke it. The record has no name, email, or account, and **does not include user-uploaded audio files or audio bytes**. Rate limits count IP in memory only — not written to storage or analytics. A public gallery and moderation are not in this version.
+
 **Desktop update check (when idle):** the Mac app may ask our update host `https://updates.twinsology.com/` whether a newer version exists. That check includes the app version, so the host can see your **IP** address and version. It does not include practice content, chat, or your name. If nothing is new, or you skip, no installer is downloaded.
 
 **Public config at launch:** the app may fetch public configuration and entitlement status from our servers. That is not an upload of your practice log.
@@ -167,6 +171,8 @@ Mac版「寅と話す」の **Speak to type** は、端末内の音声認識の�
 
 **静かな同席 / 灯（初期オン、Privacy でオフ可）**：座っているあいだ、正直な人数のために**ランダムなセッション id** だけを自社サーバーへ送ります。名前・メール・練習ログ・チャットは含みません。この通信は **Cloudflare** 経由のことがあります。
 
+**カスタム練習の短いリンク共有（1対1。開いたときだけ取得）**：「マイ練習」を共有すると、手順と公式の環境音設定だけを短い JSON として自社サーバーの専用ストレージに約 **90 日間**保存します。リンクを開くたびに 90 日が延長されます。取り消せます。氏名・メール・アカウントは含まれず、**端末にアップロードした音声ファイルや音声バイトは含まれません**。レート制限は IP をメモリ上でのみ数え、保存や分析には書きません。公開ギャラリーと審査はこの版にはありません。
+
 **デスクトップの更新確認（待ち時間中）**：インストール済みのアプリは、更新用ホスト `https://updates.twinsology.com/` に新しい版があるか尋ねることがあります。この確認にはアプリの版番号が含まれ、ホストは **IP** アドレスと版番号を知り得ます。練習内容・チャット・氏名は含みません。新しい版がない、または見送る場合、インストーラはダウンロードしません。
 
 **起動時の公開設定**：アプリ起動時、公開設定や購入状態を自社サーバーから取得することがあります。練習ログのアップロードではありません。
@@ -224,6 +230,7 @@ Mac版「寅と話す」の **Speak to type** は、端末内の音声認識の�
 - Practice Study / T81 weekly upload / Hugging Face model fetch: first-package capture list must show none of these as live customer traffic unless the user opened 寅と話す semantics download.
 - Packaged Mac update checks may hit `https://updates.twinsology.com/` (IP + app version only). Capture allowlists must list that host; it is not a practice-content upload.
 - Opt-in key `focus-tiger.practice-backup.v1` must not silent-flush while the client gate is off.
+- Custom ritual short-link share (T119-刀 2a): dedicated `CUSTOM_RITUAL_SHARE_KV`, JSON allowlist only, **90-day TTL** (GET renews), **no user audio bytes**. IP rate limits are in-memory only. App export / preview UI is a later knife.
 
 ## Questions
 

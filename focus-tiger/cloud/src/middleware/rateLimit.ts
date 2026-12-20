@@ -1,4 +1,4 @@
-import { errorJson } from "../lib/http";
+import { errorJson } from "../lib/http.ts";
 
 /**
  * Hard-coded per-minute budget for local / single-isolate stubs.
@@ -25,6 +25,11 @@ export const FOCUS_CIRCLE_RATE_LIMIT_PER_MINUTE = 20;
 
 /** T81 practice study ingest / delete (per IP; no study rows on 429). */
 export const CO_PRACTICE_RESEARCH_INGEST_RATE_LIMIT_PER_MINUTE = 20;
+
+/** T119 custom ritual short-link share (per IP; memory only). */
+export const CUSTOM_RITUAL_SHARE_POST_RATE_LIMIT_PER_MINUTE = 10;
+export const CUSTOM_RITUAL_SHARE_GET_RATE_LIMIT_PER_MINUTE = 60;
+export const CUSTOM_RITUAL_SHARE_DELETE_RATE_LIMIT_PER_MINUTE = 10;
 
 /**
  * Stripe webhook: exempt from global 60/min, but still capped to blunt
