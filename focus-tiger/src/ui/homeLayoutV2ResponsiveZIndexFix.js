@@ -126,14 +126,21 @@ export function homeLayoutV2ResponsiveZIndexCss() {
     body.ft-home-layout-v2.ft-home-v2-phone .ft-narrow-action-bar__center {
       pointer-events: none !important;
     }
+    /* Wide idle: the caption "N are sitting quietly." sat on the same line as the
+       home greeting "Whenever you are ready.". Park the global lanterns on the
+       left inner edge of the stage card (inside the beige face, below the
+       beside-seat figures) so the caption clears the centred greeting. */
     body.ft-home-layout-v2.ft-home-v2-desktop .quiet-together-lanterns,
     body.ft-home-layout-v2.ft-home-v2-tablet .quiet-together-lanterns {
-      left: 50% !important;
+      left: calc(
+        max(var(--ft-v2-pad, 16px), env(safe-area-inset-left, 0px)) +
+          var(--ft-v2-side, 232px) + 52px
+      ) !important;
       right: auto !important;
-      transform: translateX(-50%) !important;
+      transform: none !important;
       bottom: calc(var(--ft-v2-bottom, 88px) + 108px) !important;
       top: auto !important;
-      align-items: center !important;
+      align-items: flex-start !important;
       max-width: min(260px, calc(var(--ft-v2-center-w, 40vw) - 16px)) !important;
       z-index: ${Z.FX} !important;
     }

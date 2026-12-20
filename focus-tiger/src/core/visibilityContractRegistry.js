@@ -108,7 +108,7 @@ export const VISIBILITY_CONTRACTS = Object.freeze([
     lockStatus: 'locked',
     source: 'L174 / W3 / SHARED §6 Quick Start 显隐',
     notes:
-      '窄屏用户可见宿主是 home ball；禁止只断言已 park 的 #quick-start-focus。Arrival 用 setSuppressed(..., { keepQuickStart })'
+      '窄屏用户可见宿主是 home ball；禁止只断言已 park 的 #quick-start-focus。Arrival 用 setSuppressed(..., { keepQuickStart })。Home Layout v2（方案 A · 2026-12-20）：宽屏取消「Arrival 期间保留旧 Quick Start 入口」旧契约——旧左球 #ft-wide-home-quickstart 与 v2 Begin Practice #ft-home-begin-practice 在 .is-arrival-quick 下均隐藏，宽屏锚点改为断言二者 hidden（Sit 仍须 hidden）；375 窄屏锚点暂缓至二包恢复（test.skip）。'
   },
   {
     id: 'arrival-honesty-home-hidden',
