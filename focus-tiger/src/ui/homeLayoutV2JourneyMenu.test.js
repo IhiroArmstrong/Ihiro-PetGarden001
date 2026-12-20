@@ -331,14 +331,44 @@ describe('homeLayoutV2JourneyMenu', () => {
         doc.querySelector('.ft-home-v2-journey-explain-title').textContent,
         /段階ではありません/
       );
-      assert.match(
-        doc.querySelector('.ft-home-v2-journey-explain-body').textContent,
-        /Your Focus/
-      );
+      const jaBody = doc.querySelector('.ft-home-v2-journey-explain-body').textContent;
+      assert.match(jaBody, /いまのテーマ/);
+      assert.doesNotMatch(jaBody, /Your Focus/);
     } finally {
       resetHomeLayoutV2JourneyMenuForTests();
       globalThis.document = previous;
     }
+  });
+
+  it('renders the ja Your Focus heading and five stage names in Japanese, with en/zh unchanged', () => {
+    const stageKeys = ['BEGIN', 'NOTICE', 'PRACTICE', 'STEADY', 'INTEGRATED'];
+    assert.equal(slice.ja.YOUR_FOCUS_HEADING, 'いまのテーマ');
+    assert.deepEqual(
+      stageKeys.map((k) => slice.ja[`GROWTH_JOURNEY_FOCUS_TITLE_${k}`]),
+      ['はじまり', '気づき', '練習', '落ち着き', 'なじむ']
+    );
+    assert.deepEqual(
+      stageKeys.map((k) => slice.ja[`GROWTH_JOURNEY_FOCUS_SUB_${k}`]),
+      ['歩みをはじめる', '気づきが目覚める', '練習を育てる', '内なる安定を見つける', '暮らしに溶け込む']
+    );
+    const jaLeftRail = [
+      slice.ja.YOUR_FOCUS_HEADING,
+      ...stageKeys.flatMap((k) => [
+        slice.ja[`GROWTH_JOURNEY_FOCUS_TITLE_${k}`],
+        slice.ja[`GROWTH_JOURNEY_FOCUS_SUB_${k}`]
+      ]),
+      slice.ja.JOURNEY_MENU_EXPLAIN_BODY
+    ].join('\n');
+    assert.doesNotMatch(
+      jaLeftRail,
+      /Your Focus|\b(Begin|Notice|Practice|Steady|Integrated)\b|Beginning the Journey|Awakening Awareness|Cultivating Practice|Finding Inner Steadiness|Living the Practice/
+    );
+    assert.equal(slice.en.YOUR_FOCUS_HEADING, 'Your Focus');
+    assert.equal(slice.zh.YOUR_FOCUS_HEADING, 'Your Focus');
+    assert.deepEqual(
+      stageKeys.map((k) => slice.en[`GROWTH_JOURNEY_FOCUS_TITLE_${k}`]),
+      ['Begin', 'Notice', 'Practice', 'Steady', 'Integrated']
+    );
   });
 
   it('opens honesty through the production UI hook when the DEV controller hook is absent', () => {
