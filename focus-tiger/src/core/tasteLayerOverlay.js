@@ -72,6 +72,22 @@ export const CONFIDE_COPY_CORPUS_IDS = Object.freeze([
   'scattered-02',
   'scattered-03'
 ]);
+/**
+ * Crisis / safety corpus lines are never taken from the cloud overlay (plan A,
+ * 2026-12-20). The client always shows the locally frozen safety copy, even when
+ * the deployed Worker still serves an older sentence.
+ */
+export const CONFIDE_COPY_OVERLAY_SAFETY_EXEMPT_IDS = Object.freeze(['safety-01']);
+const CONFIDE_SAFETY_EXEMPT_ID_SET = new Set(CONFIDE_COPY_OVERLAY_SAFETY_EXEMPT_IDS);
+
+/** @param {unknown} id */
+export function isConfideCopyOverlaySafetyExemptId(id) {
+  return (
+    typeof id === 'string' &&
+    (CONFIDE_SAFETY_EXEMPT_ID_SET.has(id) || id.startsWith('safety-'))
+  );
+}
+
 const CONFIDE_TEMPLATE_KEY_SET = new Set(CONFIDE_COPY_TEMPLATE_KEYS);
 const CONFIDE_CORPUS_ID_SET = new Set(CONFIDE_COPY_CORPUS_IDS);
 export const CALM_ACTION_RECOVER_IDS = Object.freeze(
@@ -741,6 +757,7 @@ export function overlayConfideTemplateTextForKey(key, locale) {
  */
 export function overlayConfideCorpusTextForId(id, locale) {
   if (!confideCopyOverlay || !id) return null;
+  if (isConfideCopyOverlaySafetyExemptId(id)) return null;
   const want = confideCopyOverlayLocale(locale || getLocale());
   if (confideCopyOverlay.locale !== want) return null;
   const row = confideCopyOverlay.corpus.find((e) => e.id === id);
