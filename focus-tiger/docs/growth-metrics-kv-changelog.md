@@ -17,7 +17,7 @@ Manual audit trail for **production** changes to `GROWTH_METRICS_KV` key `growth
 | `lotusEarlyStepMinutes` | 25 | Step for blooms 2…`lotusEarlyBloomLast` |
 | `lotusEarlyBloomLast` | 5 | Last bloom using early step |
 | `lotusLaterStepMinutes` | 45 | Step after early segment |
-| `lotusRingCapacity` | 12 | Max visible blooms (Slice A) |
+| `lotusRingCapacity` | 15 | Max visible blooms (Slice A); raised from 12 on 2026-12-16 (`9b7d9cb6e`) |
 
 Lotus stair fields are optional in KV; omit them to keep git freeze. If any lotus field is present, **all five** must be valid.
 

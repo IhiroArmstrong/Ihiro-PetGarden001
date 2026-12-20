@@ -5,6 +5,8 @@
 > **两把尺**：§3 **准入四问**（能不能放进本层）与 §3.2 **值得保护四测**（该不该花保护资源）必须分开；过准入 ≠ 值得。原则指针见 `PRINCIPLES.md`「云端防剽窃与护城河」。  
 > **本文件禁止被解读成**：一次把 Quiet Line / YPE V2 / Confide 句库全部改运行时；须分 PR。口令队列见 §5。
 
+> **2026-12-20 校正与补充**：Calm Action 上表三处「无运行时 / 尚未接线」已按现状改为「已接线」。莲花环容量 `lotusRingCapacity` 的 git 冻表（客户端 `growthMetricsConfigOverlay.js` 与云端 `growthMetricsConfigKv.ts`）自 2026-12-16（`9b7d9cb6e`）起为 **15**，不再是 12。远程层盘点、线上回退与根因复盘见 [`audit/anti-plagiarism-remote-layer-audit-2026-12-20.md`](./audit/anti-plagiarism-remote-layer-audit-2026-12-20.md)。云端冻表与客户端冻表的一致性由 `cloud/src/lib/remoteLayerFreezeParity.test.ts` 逐键对账（安全句禁止分叉；有意分叉须登记白名单）。
+
 交叉引用（只引用、不复述细则）：
 
 | 文档 | 职责 |
@@ -53,7 +55,7 @@
 | Confide 路由、E′、CI 白名单、Tool Registry、Qwen | 开口须 0–1 秒；Memory / 原文默认不上云 |
 | Confide `aggression_toward_others` 等安全分类 / 危机转介 | **安全功能**，不是商业秘密；语料可 overlay，分类器本身不算本层 |
 | Memory ranking、Speak probability | 留 L0/L1；**≠** Pack |
-| Calm Action Wisdom 70 条 CMS | 内容型候选；**尚未接线** → 先长出运行时，再谈 overlay（§3.2②） |
+| Calm Action Wisdom 70 条 CMS | 内容型候选；**已接线**（Recover / Arrive / Reflect 运行时 + `/api/calm-action-copy` overlay schema 2 已上线）→ 是否做生产分叉另议（§3.2②） |
 
 **支付云 ≠ 品味云 ≠ YPE 云 ≠ 备份云。** 它们都可以「在云上」，但只有上表「算」的才叫防剽窃层。
 
@@ -129,7 +131,7 @@
 | YPE V1（回声选档 + `patternInsights=[]`） | 没内容可复制 | 空壳 | — | — | **现在没有可保护的秘密** |
 | YPE V2（**#545 源码已合**；白名单两 token；阈值 0.6/0.4 仍是 git 验收锚；生产须「部署」） | 闭包仍浅；阈值公开则复制测试未兑现 | 管道在、秘密薄；insight **默认不进** Confide L3 | 异步 Pack 通过 | 很少改 | **管道可留；不要当成已有护城河。** 分析师写「V2 尚未实现」已过时——过时的是「无运行时」，不是「无秘密」。等现网阈值与 git 分叉、且 insight 被真实消费，再谈锁 |
 | Confide `aggression_toward_others` | 不适用 | 不适用 | 不适用 | — | **不算本层**（安全，不是 IP） |
-| Calm Action Wisdom 70 CMS | 将来是内容型 | **无运行时** | 接线后走 overlay 则通过 | 会写 | **现在谈保护过早**；先接线，再套已验证 overlay |
+| Calm Action Wisdom 70 CMS | 内容型 | **已有运行时**（2026-12-20 校正；overlay `/api/calm-action-copy` 已上线） | 通过 | 会写 | **管道已在**；现网是否与冻表分叉见兑现清单，未分叉前不算已有护城河 |
 | 后排：日签 14→N / 伸懒腰池 / 好奇池 | 句扩容=内容；两池=可套用权重 | 内容未扩 / 权重已在冻表 | 过 §3，低成本 | 看是否持续调 | **后排**。过准入 ≠ 因「防剽窃」提前开工 |
 
 **已兑现价值的部分**：持续在写、且能不发版就改的内容型 overlay（品味/日签管道、Quiet Line、Confide 句），加上少数已与冻表分叉的现网句。YPE 与未分叉的权重表目前主要是管道，不是秘密。
@@ -175,7 +177,7 @@ ja / zh / corpus **未**分叉。上列之外的 Quiet Line / Confide 键，现�
 | Dispatcher 权重 / Honesty 分档（**唯一算法型秘密候选**，除 YPE 外） | 管道已在 B；缺与冻表分叉的手感数字 | 现网权重/分档 ≠ git 冻表，且不再写回 freeze | 品味层 Backlog + Epic **#21** 耦合；`taste-layer-calm-action-roadmap` **D3 冻结**——须有 secret 调参目标后再谈生产分叉；**不开**独立防剽窃 PR |
 | YPE V2 非平凡闭包 | 源码在；缺现网阈值分叉 + insight 被真实消费 | 现网阈值 ≠ 验收锚，且 Confide/编排真用上 insight | Epic **#8**（信号 / Pack / insight 消费路径）+ **#13**（Confide 开口）+ **#21**（云闭包收口）；现网阈值分叉须口令「部署」 |
 | Quiet Line / Confide 其余键与 ja/zh/corpus | 内容型；多数键还等于冻表 | 逐键现网 ≠ 冻表（不要求一次全部分叉） | Epic **#11** / **#13**（内容审定）；overlay **#543** / **#548** 已就绪 → **部署核对**（下节），非新开发排期 |
-| Calm Action Wisdom 70 CMS | **无运行时** | 先接线，再套已验证 overlay；现在谈保护过早 | Epic **#11** + roadmap **Layer C→D**（Recover / Arrive 运行时关单后再谈 overlay） |
+| Calm Action Wisdom 70 CMS | **已有运行时 + overlay**（2026-12-20 校正） | 如需保护，做现网与冻表分叉 | Epic **#11** + roadmap **Layer C→D** |
 | 后排：日签 14→N / 伸懒腰池 / 好奇池 | 过 §3；内容未扩 / 权重仍冻表 | 另口令。**禁止**只因为「属于防剽窃层」提前开工 | 品味层 + roadmap **Layer E**；D3 冻结期间权重项一律「管道在、秘密薄」 |
 
 #### C′ · 部署核对（第一类 · overlay 已就绪、只差分叉）
