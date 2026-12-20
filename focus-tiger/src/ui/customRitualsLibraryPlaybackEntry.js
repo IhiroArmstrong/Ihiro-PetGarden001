@@ -24,10 +24,10 @@ export class CustomRitualsLibraryPanelWithPlayback extends CustomRitualsLibraryP
     this.startEditorBtn.dataset.testid = 'custom-rituals-editor-start';
     this.startEditorBtn.addEventListener('click', () => this._startFromEditor());
     // Editor actions are docked in the panel footer (outside the scroll body).
-    const actions = this.root?.querySelector(
-      '.custom-rituals-library-panel__editor-actions'
-    );
-    actions?.append(this.startEditorBtn);
+    // Append to the footer container itself: the share preview reuses the
+    // editor-actions class, so a class query would land "Begin practice"
+    // inside the share preview / paste import / revoked views.
+    this.editorActionsEl?.append(this.startEditorBtn);
     this.startEditorBtn.textContent = t('CUSTOM_RITUALS_START');
   }
 

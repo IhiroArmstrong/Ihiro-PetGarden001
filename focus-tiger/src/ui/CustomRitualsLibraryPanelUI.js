@@ -1164,6 +1164,9 @@ export class CustomRitualsLibraryPanelUI {
       .custom-rituals-library-panel__share-url-row .custom-rituals-library-panel__input {
         flex: 1 1 12rem;
       }
+      .custom-rituals-share-preview__paste-row .custom-rituals-library-panel__input {
+        flex: 1 1 100%;
+      }
       .custom-rituals-library-panel__list {
         list-style: none;
         margin: 0;
