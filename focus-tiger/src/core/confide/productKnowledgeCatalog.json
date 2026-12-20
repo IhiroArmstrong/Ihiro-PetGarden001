@@ -1667,6 +1667,309 @@
         "sit complete notification",
         "Space pause sit"
       ]
+    },
+    {
+      "id": "KB-EDU-0014",
+      "shortAnswerEn": "Mind-wandering is the everyday name for attention drifting away from what it was resting on — to a memory, a plan, or a passing sound. It happens to most people during quiet sitting and focused work, often many times in one sitting. In mindfulness and focus practice, wandering is usually described as part of how attention behaves, not as a personal failure. The moment of noticing that attention has drifted is itself a moment of awareness. It is a general wellness idea, not a medical treatment. Reading this is enough; you do not need to follow any steps here.",
+      "keywords": [
+        "mind wandering",
+        "mind-wandering",
+        "is it normal for my mind to wander",
+        "mind wanders during meditation",
+        "distracted during sitting",
+        "wandering mind",
+        "走神正常吗",
+        "静坐时走神",
+        "专注时分心",
+        "気が散る",
+        "雑念",
+        "mind wanders",
+        "坐禅时走神"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "learn",
+      "helpCenterOrder": 75
+    },
+    {
+      "id": "KB-EDU-0015",
+      "shortAnswerEn": "Single-tasking means giving attention to one activity at a time. What people call multitasking is usually rapid switching between tasks rather than truly doing several things at once. Each switch carries a small cost, because attention needs a moment to settle back into the new task. Many people find that staying with one thing for a while feels steadier and less scattered. This describes a general idea about attention, not a rule about how anyone must work. Reading this is enough; there is nothing here to follow along with.",
+      "keywords": [
+        "single-tasking",
+        "single tasking",
+        "multitasking",
+        "single-tasking vs multitasking",
+        "task switching",
+        "focus on one thing at a time",
+        "单任务",
+        "多任务",
+        "多任务切换",
+        "シングルタスク",
+        "マルチタスク"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "learn",
+      "helpCenterOrder": 76
+    },
+    {
+      "id": "KB-EDU-0016",
+      "shortAnswerEn": "A short practice of one to five minutes can still be meaningful because practice is about returning attention, not about how long a session lasts. Even a brief pause gives attention a chance to settle and to notice the present moment. Short sessions are also easier to repeat, and repetition over days often matters more than length in any single sitting. A few quiet minutes are a real part of practice, not a lesser substitute for a long one. It is a general wellness idea, not a medical treatment. Reading this is enough; this note does not set a schedule.",
+      "keywords": [
+        "short practice",
+        "why short practice matters",
+        "is a short practice enough",
+        "few minutes of practice",
+        "short meditation sessions",
+        "短练习有意义吗",
+        "几分钟练习有用吗",
+        "短い練習",
+        "数分の練習"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "learn",
+      "helpCenterOrder": 77
+    },
+    {
+      "id": "KB-EDU-0017",
+      "shortAnswerEn": "Breath awareness is a name for noticing the breath as it is — the natural rhythm of breathing in and out — without trying to change or control it. The breath is often used as a gentle anchor because it is always present and easy to return to when attention wanders. It is a concept within mindfulness and focus practice, not a counted rhythm or a breathing technique with set steps. It is a general wellness idea, not a medical treatment. Reading this is enough; you do not need to follow any steps here.",
+      "keywords": [
+        "breath awareness",
+        "what is breath awareness",
+        "awareness of breath",
+        "noticing the breath",
+        "breath as an anchor",
+        "呼吸觉察",
+        "觉察呼吸",
+        "呼吸への気づき",
+        "呼吸を感じる"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "learn",
+      "helpCenterOrder": 78
+    },
+    {
+      "id": "KB-EDU-0018",
+      "shortAnswerEn": "A body scan is a name for bringing gentle attention to the body, often moving awareness from one area to another and noticing sensations that are already there, such as warmth, pressure, contact, or ease. It is a way of describing bodily awareness rather than a goal of changing how the body feels. The phrase names a concept within mindfulness practice; this note does not describe a sequence. It is a general wellness idea, not a medical treatment. Reading this is enough; there is nothing here to follow along with.",
+      "keywords": [
+        "body scan",
+        "what is a body scan",
+        "body scan meaning",
+        "body scanning",
+        "bodily awareness practice",
+        "身体扫描",
+        "身体扫描是什么",
+        "ボディスキャン",
+        "ボディー・スキャン"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "learn",
+      "helpCenterOrder": 79
+    },
+    {
+      "id": "KB-EDU-0019",
+      "shortAnswerEn": "Walking mindfulness and seated practice share the same idea: staying aware of the present moment. In seated practice the body is still, and attention often rests with the breath, posture, or the room. In walking mindfulness the body is moving, and attention rests with the experience of walking — the feet, the movement, and the surroundings. Neither is better by definition; they are different settings in which the same kind of awareness can be present. Reading this is enough; there is nothing here to follow along with.",
+      "keywords": [
+        "walking mindfulness",
+        "walking meditation",
+        "walking vs seated",
+        "walking mindfulness vs seated practice",
+        "mindful walking",
+        "行走正念",
+        "行走冥想",
+        "经行",
+        "歩くマインドフルネス"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "learn",
+      "helpCenterOrder": 80
+    },
+    {
+      "id": "KB-EDU-0020",
+      "shortAnswerEn": "Mindfulness does not mean emptying the mind. Thoughts, memories, and plans keep arising for almost everyone, and mindfulness is usually described as noticing them as they come and go rather than stopping them. A quiet mind may happen sometimes, but it is not the goal or the measure of the practice, and a busy mind does not mean awareness is missing. It is a general wellness idea, not a medical treatment. Reading this is enough; you do not need to follow any steps here.",
+      "keywords": [
+        "emptying the mind",
+        "empty the mind",
+        "does mindfulness mean emptying the mind",
+        "clear my mind",
+        "blank mind",
+        "stop thinking mindfulness",
+        "清空大脑",
+        "正念是清空大脑吗",
+        "什么都不想",
+        "頭を空っぽ",
+        "無心"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "learn",
+      "helpCenterOrder": 81
+    },
+    {
+      "id": "KB-EDU-0021",
+      "shortAnswerEn": "Non-judgmental awareness means noticing what is present — a thought, a feeling, a body sensation — without immediately labeling it as good or bad, success or failure. A thought is simply seen as a thought, and a sensation as a sensation. This does not mean approving of everything or having no preferences; it describes a gentler, more curious stance toward experience. It is a common phrase in descriptions of mindfulness. Reading this is enough; there is nothing here to follow along with.",
+      "keywords": [
+        "non-judgmental awareness",
+        "nonjudgmental awareness",
+        "non-judgmental",
+        "without judgment",
+        "not judging thoughts",
+        "不评判的觉察",
+        "不评判",
+        "不评价",
+        "判断しない気づき",
+        "ジャッジしない"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "learn",
+      "helpCenterOrder": 82
+    },
+    {
+      "id": "KB-EDU-0022",
+      "shortAnswerEn": "Affect labeling is a name for putting a feeling into words, such as noticing \"this is frustration\" or \"this is tiredness.\" Naming a feeling is a way of recognizing it clearly instead of being carried along without noticing what it is. Research on emotion and language often describes this kind of naming as linked with a calmer relationship to everyday feelings. It is a general idea about emotions, not a treatment and not a set of steps. Reading this is enough; there is nothing here to follow along with.",
+      "keywords": [
+        "affect labeling",
+        "affect labelling",
+        "labeling emotions",
+        "naming feelings",
+        "name the emotion",
+        "putting feelings into words",
+        "情绪标注",
+        "给情绪命名",
+        "情绪命名",
+        "感情のラベリング",
+        "感情に名前をつける"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "learn",
+      "helpCenterOrder": 83
+    },
+    {
+      "id": "KB-EDU-0023",
+      "shortAnswerEn": "Emotional regulation, in everyday language, describes the many ordinary ways people relate to feelings as they rise and settle — noticing them, naming them, pausing, or letting a feeling pass without acting on every impulse. It is a broad description of daily emotional life, such as cooling down after a tense conversation or letting excitement settle before making a choice. This note does not rank methods or tell anyone what to do with a particular feeling. It is a general wellness idea, not a medical treatment. Reading this is enough.",
+      "keywords": [
+        "emotional regulation",
+        "emotion regulation",
+        "everyday emotional regulation",
+        "regulating emotions",
+        "managing everyday feelings",
+        "日常情绪调节",
+        "情绪调节",
+        "情绪管理",
+        "感情の調整",
+        "感情を整える"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "learn",
+      "helpCenterOrder": 84
+    },
+    {
+      "id": "KB-EDU-0024",
+      "shortAnswerEn": "Self-compassion means treating oneself with the same kindness one might offer a friend who is having a hard day. It is not the same as self-indulgence. Indulgence usually means avoiding discomfort at any cost, while self-compassion includes honesty: seeing a difficulty clearly, without harsh self-criticism. Being kind to oneself can sit alongside responsibility and care for what matters, rather than replacing them. Reading this is enough; there is nothing here to follow along with.",
+      "keywords": [
+        "self-compassion",
+        "self compassion",
+        "self-compassion vs self-indulgence",
+        "is self-compassion indulgent",
+        "being kind to yourself",
+        "自我关怀",
+        "自我慈悲",
+        "自我关怀和放纵",
+        "セルフコンパッション",
+        "自分へのやさしさ"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "learn",
+      "helpCenterOrder": 85
+    },
+    {
+      "id": "KB-EDU-0025",
+      "shortAnswerEn": "Brief reflective writing, sometimes called journaling, is a way of putting thoughts and feelings into words on a page. The idea is that writing can make an experience easier to see: what happened, what was felt, and what seemed to matter. It does not have to be long, polished, or shared with anyone. This note explains the idea only; it does not assign a writing exercise. Reading this is enough; there is nothing here to follow along with.",
+      "keywords": [
+        "journaling",
+        "reflective writing",
+        "why journaling helps",
+        "benefits of journaling",
+        "writing down thoughts",
+        "简短反思",
+        "写日记的意义",
+        "反思写作",
+        "ジャーナリング",
+        "振り返りを書く"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "learn",
+      "helpCenterOrder": 86
+    },
+    {
+      "id": "KB-EDU-0026",
+      "shortAnswerEn": "Beginner's mind, called shoshin in Japanese, is a phrase from Zen philosophy for meeting something as if seeing it freshly, with openness and curiosity, rather than assuming one already knows it. It is an idea from an Eastern tradition of inquiry and awareness, not a religious requirement. The phrase points to freshness of attention rather than to expertise, experience, or status. Reading this is enough; there is nothing here to follow along with.",
+      "keywords": [
+        "beginner's mind",
+        "beginners mind",
+        "shoshin",
+        "what is beginner's mind",
+        "beginner mind zen",
+        "初心",
+        "初心是什么",
+        "ビギナーズマインド",
+        "初心とは"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "learn",
+      "helpCenterOrder": 87
+    },
+    {
+      "id": "KB-EDU-0027",
+      "shortAnswerEn": "A koan is a short story, question, or exchange from the Zen tradition, offered as something to contemplate rather than as a puzzle with one correct answer. Koans belong to Eastern philosophy and a tradition of awareness and inquiry, and reading about them is not a religious requirement. In Samatia, Sit with a question is a related optional place to stay with one honest question without rushing to solve it. This note explains the idea only. Reading this is enough; there is nothing here to follow along with.",
+      "keywords": [
+        "koan",
+        "koans",
+        "what is a koan",
+        "zen koan",
+        "zen koans",
+        "公案",
+        "禅宗公案",
+        "公案是什么",
+        "公案とは",
+        "禅の公案",
+        "こうあん"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "learn",
+      "helpCenterOrder": 88
+    },
+    {
+      "id": "KB-EDU-0028",
+      "shortAnswerEn": "Non-striving is a name for practicing without forcing a result — not pushing the mind to become blank, calm, or \"successful\" on command. Effort can still be present, but it is a gentle, steady effort rather than a struggle against the moment. The idea appears in mindfulness writing and in Zen philosophy as ease and allowing rather than contest, sometimes described as going with the flow. Reading this is enough; there is nothing here to follow along with.",
+      "keywords": [
+        "non-striving",
+        "non striving",
+        "nonstriving",
+        "what is non-striving",
+        "not forcing it",
+        "going with the flow practice",
+        "不较劲",
+        "顺其自然",
+        "不强求",
+        "がんばらない",
+        "力まない"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "learn",
+      "helpCenterOrder": 89
     }
   ]
 }

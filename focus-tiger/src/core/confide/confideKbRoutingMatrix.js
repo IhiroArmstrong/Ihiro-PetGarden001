@@ -1202,6 +1202,321 @@ export const KB_ROUTING_MATRIX_FIXTURES = Object.freeze([
     expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0013' }
   },
   {
+    id: 'kb-edu-0014-b2-1',
+    text: "mind wandering",
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0014' }
+  },
+  {
+    id: 'kb-edu-0014-b2-2',
+    text: "mind-wandering",
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0014' }
+  },
+  {
+    id: 'kb-edu-0014-b2-3',
+    text: "静坐时走神",
+    dimensions: ['what'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0014' }
+  },
+  {
+    id: 'kb-edu-0015-b2-1',
+    text: "single-tasking",
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0015' }
+  },
+  {
+    id: 'kb-edu-0015-b2-2',
+    text: "multitasking",
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0015' }
+  },
+  {
+    id: 'kb-edu-0015-b2-3',
+    text: "多任务",
+    dimensions: ['what'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0015' }
+  },
+  {
+    id: 'kb-edu-0016-b2-1',
+    text: "short practice",
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0016' }
+  },
+  {
+    id: 'kb-edu-0016-b2-2',
+    text: "is a short practice enough",
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0016' }
+  },
+  {
+    id: 'kb-edu-0016-b2-3',
+    text: "几分钟练习有用吗",
+    dimensions: ['what'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0016' }
+  },
+  {
+    id: 'kb-edu-0017-b2-1',
+    text: "breath awareness",
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0017' }
+  },
+  {
+    id: 'kb-edu-0017-b2-2',
+    text: "what is breath awareness",
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0017' }
+  },
+  {
+    id: 'kb-edu-0017-b2-3',
+    text: "觉察呼吸",
+    dimensions: ['what'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0017' }
+  },
+  {
+    id: 'kb-edu-0018-b2-1',
+    text: "body scan",
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0018' }
+  },
+  {
+    id: 'kb-edu-0018-b2-2',
+    text: "what is a body scan",
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0018' }
+  },
+  {
+    id: 'kb-edu-0018-b2-3',
+    text: "身体扫描是什么",
+    dimensions: ['what'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0018' }
+  },
+  {
+    id: 'kb-edu-0019-b2-1',
+    text: "walking mindfulness",
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0019' }
+  },
+  {
+    id: 'kb-edu-0019-b2-2',
+    text: "walking vs seated",
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0019' }
+  },
+  {
+    id: 'kb-edu-0019-b2-3',
+    text: "行走冥想",
+    dimensions: ['what'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0019' }
+  },
+  {
+    id: 'kb-edu-0020-b2-1',
+    text: "emptying the mind",
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0020' }
+  },
+  {
+    id: 'kb-edu-0020-b2-2',
+    text: "does mindfulness mean emptying the mind",
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0020' }
+  },
+  {
+    id: 'kb-edu-0020-b2-3',
+    text: "清空大脑",
+    dimensions: ['what'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0020' }
+  },
+  {
+    id: 'kb-edu-0021-b2-1',
+    text: "non-judgmental awareness",
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0021' }
+  },
+  {
+    id: 'kb-edu-0021-b2-2',
+    text: "nonjudgmental awareness",
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0021' }
+  },
+  {
+    id: 'kb-edu-0021-b2-3',
+    text: "不评判",
+    dimensions: ['what'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0021' }
+  },
+  {
+    id: 'kb-edu-0022-b2-1',
+    text: "affect labeling",
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0022' }
+  },
+  {
+    id: 'kb-edu-0022-b2-2',
+    text: "labeling emotions",
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0022' }
+  },
+  {
+    id: 'kb-edu-0022-b2-3',
+    text: "情绪标注",
+    dimensions: ['what'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0022' }
+  },
+  {
+    id: 'kb-edu-0023-b2-1',
+    text: "emotional regulation",
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0023' }
+  },
+  {
+    id: 'kb-edu-0023-b2-2',
+    text: "everyday emotional regulation",
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0023' }
+  },
+  {
+    id: 'kb-edu-0023-b2-3',
+    text: "情绪调节",
+    dimensions: ['what'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0023' }
+  },
+  {
+    id: 'kb-edu-0024-b2-1',
+    text: "self-compassion",
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0024' }
+  },
+  {
+    id: 'kb-edu-0024-b2-2',
+    text: "self-compassion vs self-indulgence",
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0024' }
+  },
+  {
+    id: 'kb-edu-0024-b2-3',
+    text: "自我慈悲",
+    dimensions: ['what'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0024' }
+  },
+  {
+    id: 'kb-edu-0025-b2-1',
+    text: "journaling",
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0025' }
+  },
+  {
+    id: 'kb-edu-0025-b2-2',
+    text: "why journaling helps",
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0025' }
+  },
+  {
+    id: 'kb-edu-0025-b2-3',
+    text: "写日记的意义",
+    dimensions: ['what'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0025' }
+  },
+  {
+    id: 'kb-edu-0026-b2-1',
+    text: "beginner's mind",
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0026' }
+  },
+  {
+    id: 'kb-edu-0026-b2-2',
+    text: "shoshin",
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0026' }
+  },
+  {
+    id: 'kb-edu-0026-b2-3',
+    text: "初心",
+    dimensions: ['what'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0026' }
+  },
+  {
+    id: 'kb-edu-0027-b2-1',
+    text: "koan",
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0027' }
+  },
+  {
+    id: 'kb-edu-0027-b2-2',
+    text: "koans",
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0027' }
+  },
+  {
+    id: 'kb-edu-0027-b2-3',
+    text: "公案",
+    dimensions: ['what'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0027' }
+  },
+  {
+    id: 'kb-edu-0028-b2-1',
+    text: "non-striving",
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0028' }
+  },
+  {
+    id: 'kb-edu-0028-b2-2',
+    text: "nonstriving",
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0028' }
+  },
+  {
+    id: 'kb-edu-0028-b2-3',
+    text: "不较劲",
+    dimensions: ['what'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-EDU-0028' }
+  },
+  {
     id: 'honesty-observe-wing-zh',
     text: '观察翼是什么？',
     dimensions: ['what'],

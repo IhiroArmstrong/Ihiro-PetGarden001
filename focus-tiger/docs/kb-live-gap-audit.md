@@ -38,7 +38,7 @@ This is an **A 类** audit artifact. Gaps listed here are **expected** until Ste
 
 > **机器块 · 勿手改**。真源：`scripts/audit-kb-live-gap.js` + `kbLiveEntryRegistry.js` + `productKnowledgeCatalog.json`。刷新：`npm run audit:kb-live-gap -- --write`。
 
-**Snapshot**: 79 live rows · 84 approved catalog ids
+**Snapshot**: 79 live rows · 99 approved catalog ids
 
 ### Summary counts
 
@@ -48,7 +48,7 @@ This is an **A 类** audit artifact. Gaps listed here are **expected** until Ste
 | registry mapping drift | 0 | fix `catalogKbIds` on registry rows (docs-only) |
 | registry links unapproved | 0 | swap to approved ids or wait for PO on 0006/0009 |
 | conditional/gated-off without approved KB | 2 | PO scope before drafting |
-| cross-cutting approved (no live row) | 26 | keep as behavior/platform facts |
+| cross-cutting approved (no live row) | 41 | keep as behavior/platform facts |
 
 ### Batch-2 candidates (live · default-on · entitlement-gated · no approved link)
 
@@ -91,6 +91,21 @@ This is an **A 类** audit artifact. Gaps listed here are **expected** until Ste
 - `KB-EDU-0011`
 - `KB-EDU-0012`
 - `KB-EDU-0013`
+- `KB-EDU-0014`
+- `KB-EDU-0015`
+- `KB-EDU-0016`
+- `KB-EDU-0017`
+- `KB-EDU-0018`
+- `KB-EDU-0019`
+- `KB-EDU-0020`
+- `KB-EDU-0021`
+- `KB-EDU-0022`
+- `KB-EDU-0023`
+- `KB-EDU-0024`
+- `KB-EDU-0025`
+- `KB-EDU-0026`
+- `KB-EDU-0027`
+- `KB-EDU-0028`
 - `KB-FUNC-0035`
 - `KB-FUNC-0036`
 - `KB-FUNC-0038`
