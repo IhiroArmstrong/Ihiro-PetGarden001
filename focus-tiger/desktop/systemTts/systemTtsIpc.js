@@ -29,13 +29,17 @@ export function attachSystemTtsIpc(deps) {
     win.webContents.send('desktop:system-tts-range', range);
   };
 
-  const provider = createTtsProvider({ onRange: emitRange });
-
-  const emitStatus = () => {
+  const emitStatus = (snapshot) => {
     const win = deps.getMainWindow?.();
     if (!win || win.isDestroyed?.() || !win.webContents || win.webContents.isDestroyed?.()) return;
-    win.webContents.send('desktop:system-tts-status', provider.snapshot());
+    const payload =
+      snapshot && typeof snapshot === 'object' ? snapshot : provider.snapshot();
+    win.webContents.send('desktop:system-tts-status', payload);
   };
+
+  // onStatus pushes transitions live (notably 'speaking' before the first
+  // range), so the lip-sync controller accepts ranges while Yin is talking.
+  const provider = createTtsProvider({ onRange: emitRange, onStatus: emitStatus });
 
   for (const ch of SYSTEM_TTS_CHANNELS) {
     deps.ipcMain.removeHandler?.(ch);

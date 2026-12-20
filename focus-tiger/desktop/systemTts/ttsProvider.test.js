@@ -284,3 +284,151 @@ describe('systemTts ttsProvider onRange', () => {
     assert.equal(result.ok, true);
   });
 });
+
+describe('systemTts ttsProvider onStatus', () => {
+  function deferred() {
+    let resolve;
+    const promise = new Promise((r) => {
+      resolve = r;
+    });
+    return { promise, resolve };
+  }
+  const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const fakeChild = () => ({ stdin: { write() {}, destroyed: false }, killed: false });
+  const range = (location) => ({ command: 'speak', ok: true, phase: 'range', location, length: 1, charCount: 10, elapsedMs: 100 });
+
+  it('pushes speaking before startSpeak runs and before the first range, then done once', async () => {
+    const events = [];
+    const finish = deferred();
+    let rangeCb = null;
+    const provider = createTtsProvider({
+      onStatus: (s) => events.push('status:' + s.status),
+      onRange: (r) => events.push('range:' + r.location),
+      startSpeak: (...args) => {
+        events.push('startSpeak');
+        rangeCb = args[3].onRange;
+        return {
+          child: fakeChild(),
+          started: Promise.resolve({ ok: true, phase: 'started', startLatencyMs: 10 }),
+          finished: finish.promise
+        };
+      },
+      stopSpeak: () => true
+    });
+    const speaking = provider.speak('en-US', 'hello');
+    assert.deepEqual(events, ['status:speaking', 'startSpeak']);
+    await tick();
+    rangeCb(range(0));
+    finish.resolve({ ok: true, json: { ok: true, phase: 'finished' } });
+    const result = await speaking;
+    assert.equal(result.ok, true);
+    assert.deepEqual(events, ['status:speaking', 'startSpeak', 'range:0', 'status:done']);
+  });
+
+  it('pushes done only once when stop() and speak() both settle the same session', async () => {
+    const statuses = [];
+    const finish = deferred();
+    const provider = createTtsProvider({
+      onStatus: (s) => statuses.push(s.status),
+      onRange: () => {},
+      startSpeak: () => ({
+        child: fakeChild(),
+        started: Promise.resolve({ ok: true, phase: 'started' }),
+        finished: finish.promise
+      }),
+      stopSpeak: () => true
+    });
+    const speaking = provider.speak('en-US', 'stop me');
+    await tick();
+    const stopping = provider.stop();
+    finish.resolve({ ok: true, json: { ok: true, phase: 'stopped' } });
+    await stopping;
+    await speaking;
+    assert.deepEqual(statuses, ['speaking', 'done']);
+  });
+
+  it('pushes error when speech fails to start and when the helper fails', async () => {
+    const statuses = [];
+    const provider = createTtsProvider({
+      onStatus: (s) => statuses.push(s.status),
+      startSpeak: () => ({
+        child: fakeChild(),
+        started: Promise.resolve({ ok: false, error: 'speak_never_started' }),
+        finished: Promise.resolve({ ok: false, json: {} })
+      })
+    });
+    const result = await provider.speak('en-US', 'nope');
+    assert.equal(result.ok, false);
+    assert.deepEqual(statuses, ['speaking', 'error']);
+
+    const statuses2 = [];
+    const throwing = createTtsProvider({
+      onStatus: (s) => statuses2.push(s.status),
+      startSpeak: () => {
+        throw new Error('spawn failed');
+      }
+    });
+    const r2 = await throwing.speak('en-US', 'boom');
+    assert.equal(r2.ok, false);
+    assert.deepEqual(statuses2, ['speaking', 'error']);
+  });
+
+  it('a new speak announces speaking again after interrupting, and the old session does not overwrite it', async () => {
+    const statuses = [];
+    const finishes = [];
+    const provider = createTtsProvider({
+      onStatus: (s) => statuses.push(s.status),
+      onRange: () => {},
+      startSpeak: () => {
+        const finish = deferred();
+        finishes.push(finish);
+        return {
+          child: fakeChild(),
+          started: Promise.resolve({ ok: true, phase: 'started' }),
+          finished: finish.promise
+        };
+      },
+      stopSpeak: () => true
+    });
+    const first = provider.speak('en-US', 'first');
+    await tick();
+    const second = provider.speak('en-US', 'second');
+    await tick();
+    finishes[0].resolve({ ok: true, json: { ok: true, phase: 'stopped' } });
+    assert.equal((await first).superseded, true);
+    assert.deepEqual(statuses, ['speaking', 'speaking']);
+    finishes[1].resolve({ ok: true, json: { ok: true, phase: 'finished' } });
+    assert.equal((await second).ok, true);
+    assert.deepEqual(statuses, ['speaking', 'speaking', 'done']);
+  });
+
+  it('isolates onStatus consumer errors from the speak result', async () => {
+    const provider = createTtsProvider({
+      onStatus: () => {
+        throw new Error('renderer gone');
+      },
+      startSpeak: () => ({
+        child: fakeChild(),
+        started: Promise.resolve({ ok: true, phase: 'started' }),
+        finished: Promise.resolve({ ok: true, json: { ok: true, phase: 'finished' } })
+      })
+    });
+    const result = await provider.speak('en-US', 'boom');
+    assert.equal(result.ok, true);
+    assert.equal(result.status, 'done');
+  });
+
+  it('stays backward compatible when no onStatus is configured', async () => {
+    const provider = createTtsProvider({
+      onStatus: 'not a function',
+      startSpeak: () => ({
+        child: fakeChild(),
+        started: Promise.resolve({ ok: true, phase: 'started' }),
+        finished: Promise.resolve({ ok: true, json: { ok: true, phase: 'finished' } })
+      })
+    });
+    const result = await provider.speak('en-US', 'plain');
+    assert.equal(result.ok, true);
+    assert.equal(provider.snapshot().status, 'done');
+  });
+});

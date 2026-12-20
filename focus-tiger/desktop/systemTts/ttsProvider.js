@@ -54,7 +54,8 @@ export function mapTtsFailureReason(json) {
  *   startSpeak?: typeof startMacosSpeechSpeak,
  *   stopSpeak?: typeof stopMacosSpeechSpeak,
  *   probeGate?: typeof probeMacosTtsGate,
- *   onRange?: (range: Record<string, unknown>) => void
+ *   onRange?: (range: Record<string, unknown>) => void,
+ *   onStatus?: (snapshot: { status: SystemTtsStatus, locale: string, error: string | null, startLatencyMs: number | null }) => void
  * }} [opts]
  */
 export function createTtsProvider(opts = {}) {
@@ -63,6 +64,7 @@ export function createTtsProvider(opts = {}) {
   const stopSpeakFn = opts.stopSpeak || stopMacosSpeechSpeak;
   const probeGateFn = opts.probeGate || probeMacosTtsGate;
   const onRangeFn = typeof opts.onRange === 'function' ? opts.onRange : null;
+  const onStatusFn = typeof opts.onStatus === 'function' ? opts.onStatus : null;
   /** @type {SystemTtsStatus} */
   let status = 'idle';
   let activeLocale = defaultLocale;
@@ -84,6 +86,8 @@ export function createTtsProvider(opts = {}) {
    * so a stop keeps its own result semantics while late ranges are dropped.
    */
   let rangeForwardSeq = 0;
+  /** Last status pushed via onStatus, so one transition is not pushed twice. */
+  let lastNotifiedStatus = null;
 
   /** @param {import('node:child_process').ChildProcess | null} child */
   function stopChildQuietly(child) {
@@ -118,6 +122,30 @@ export function createTtsProvider(opts = {}) {
     );
   }
 
+  function snapshot() {
+    return {
+      status,
+      locale: activeLocale,
+      error: lastError || null,
+      startLatencyMs
+    };
+  }
+
+  /**
+   * Notify the optional status consumer after a status transition of the
+   * current session. Consumer errors are isolated from speech.
+   */
+  function notifyStatus() {
+    if (!onStatusFn) return;
+    if (status === lastNotifiedStatus) return;
+    lastNotifiedStatus = status;
+    try {
+      onStatusFn(snapshot());
+    } catch {
+      /* status consumer errors must not break speech */
+    }
+  }
+
   function supersededResult() {
     return {
       ok: false,
@@ -133,14 +161,7 @@ export function createTtsProvider(opts = {}) {
       return probeGateFn(locale);
     },
 
-    snapshot() {
-      return {
-        status,
-        locale: activeLocale,
-        error: lastError || null,
-        startLatencyMs
-      };
-    },
+    snapshot,
 
     /**
      * @param {string} [locale]
@@ -161,6 +182,9 @@ export function createTtsProvider(opts = {}) {
       lastError = '';
       startLatencyMs = null;
       status = 'speaking';
+      lastNotifiedStatus = null;
+      // Must reach the renderer before the helper can emit its first range.
+      notifyStatus();
 
       let session;
       try {
@@ -186,6 +210,7 @@ export function createTtsProvider(opts = {}) {
       }
       if (!session) {
         status = 'error';
+        notifyStatus();
         return { ok: false, status, userMessage: lastError, json: { ok: false, error: 'helper_crashed' } };
       }
       activeChild = session.child;
@@ -202,6 +227,7 @@ export function createTtsProvider(opts = {}) {
         lastError = mapTtsFailureReason(started);
         activeChild = null;
         activeFinished = null;
+        notifyStatus();
         return {
           ok: false,
           status,
@@ -219,6 +245,7 @@ export function createTtsProvider(opts = {}) {
       if (!result.ok) {
         status = 'error';
         lastError = mapTtsFailureReason(result.json || {});
+        notifyStatus();
         return {
           ok: false,
           status,
@@ -229,6 +256,7 @@ export function createTtsProvider(opts = {}) {
       }
 
       status = 'done';
+      notifyStatus();
       return {
         ok: true,
         status,
@@ -262,6 +290,7 @@ export function createTtsProvider(opts = {}) {
       if (!result.ok) {
         lastError = mapTtsFailureReason(result.json || {});
       }
+      notifyStatus();
       return {
         ok: result.ok,
         status,
