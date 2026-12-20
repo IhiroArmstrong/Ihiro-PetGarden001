@@ -191,6 +191,12 @@ export interface GrowthMetricsConfigResponse {
 	lotusEarlyBloomLast: number;
 	lotusLaterStepMinutes: number;
 	lotusRingCapacity: number;
+	/** Optional reminder cadence overrides (schema v1, additive). */
+	sharedDailyReminderLimit?: number;
+	mindfulAcknowledgeThresholdSeconds?: number;
+	mindfulStretchThresholdSeconds?: number;
+	stretchResetAfterInactiveMs?: number;
+	activeRecoverCooldownMs?: number;
 }
 
 export interface CreateCheckoutSessionResponse {

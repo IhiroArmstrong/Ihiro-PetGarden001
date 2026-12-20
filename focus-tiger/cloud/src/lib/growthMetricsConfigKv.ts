@@ -28,6 +28,35 @@ export const GROWTH_METRICS_LOTUS_EARLY_BLOOM_LAST_MIN = 1;
 export const GROWTH_METRICS_LOTUS_RING_CAPACITY_MIN = 1;
 export const GROWTH_METRICS_LOTUS_RING_CAPACITY_MAX = 24;
 
+/**
+ * Optional reminder cadence fields (schema v1, additive). Omitted in KV by default.
+ * Each field is validated independently; absent / invalid → omitted from the
+ * parsed record so clients keep their local freeze constants.
+ * Must match client freeze exports in ReminderQuotaManager.js /
+ * MindfulReminderController.js (see parity test in growthMetricsConfigKv.test.ts).
+ */
+export const GROWTH_METRICS_FROZEN_SHARED_DAILY_REMINDER_LIMIT = 3;
+export const GROWTH_METRICS_FROZEN_MINDFUL_ACKNOWLEDGE_THRESHOLD_SECONDS = 1200;
+export const GROWTH_METRICS_FROZEN_MINDFUL_STRETCH_THRESHOLD_SECONDS = 7200;
+export const GROWTH_METRICS_FROZEN_STRETCH_RESET_AFTER_INACTIVE_MS = 1800000;
+export const GROWTH_METRICS_FROZEN_ACTIVE_RECOVER_COOLDOWN_MS = 180000;
+
+export const REMINDER_CADENCE_FIELD_RANGES = {
+	sharedDailyReminderLimit: { min: 1, max: 12 },
+	mindfulAcknowledgeThresholdSeconds: { min: 60, max: 7200 },
+	mindfulStretchThresholdSeconds: { min: 600, max: 28800 },
+	stretchResetAfterInactiveMs: { min: 60000, max: 14400000 },
+	activeRecoverCooldownMs: { min: 0, max: 3600000 },
+} as const;
+
+export type ReminderCadenceField = keyof typeof REMINDER_CADENCE_FIELD_RANGES;
+
+export const REMINDER_CADENCE_FIELDS = Object.keys(
+	REMINDER_CADENCE_FIELD_RANGES,
+) as ReminderCadenceField[];
+
+export type ReminderCadenceOptional = Partial<Record<ReminderCadenceField, number>>;
+
 export type GrowthMetricsConfigV1 = {
 	schemaVersion: 1;
 	dailyScoreCapMinutes: number;
@@ -36,7 +65,31 @@ export type GrowthMetricsConfigV1 = {
 	lotusEarlyBloomLast: number;
 	lotusLaterStepMinutes: number;
 	lotusRingCapacity: number;
-};
+} & ReminderCadenceOptional;
+
+/** Strict: integers only (no flooring), within the field's inclusive range. */
+export function normalizeReminderCadenceValue(
+	field: ReminderCadenceField,
+	value: unknown,
+): number | null {
+	if (typeof value !== "number" || !Number.isInteger(value)) return null;
+	const range = REMINDER_CADENCE_FIELD_RANGES[field];
+	if (value < range.min || value > range.max) return null;
+	return value;
+}
+
+/** Picks only present + valid reminder cadence fields; never rejects the record. */
+export function parseReminderCadenceFields(
+	o: Record<string, unknown>,
+): ReminderCadenceOptional {
+	const out: ReminderCadenceOptional = {};
+	for (const field of REMINDER_CADENCE_FIELDS) {
+		if (o[field] === undefined) continue;
+		const v = normalizeReminderCadenceValue(field, o[field]);
+		if (v != null) out[field] = v;
+	}
+	return out;
+}
 
 export function normalizeDailyScoreCapMinutes(value: unknown): number | null {
 	const n = Number(value);
@@ -176,6 +229,7 @@ export function parseGrowthMetricsConfigRecord(
 				lotus?.lotusLaterStepMinutes ?? freeze.lotusLaterStepMinutes,
 			lotusRingCapacity:
 				lotus?.lotusRingCapacity ?? freeze.lotusRingCapacity,
+			...parseReminderCadenceFields(o),
 		};
 	} catch {
 		return null;

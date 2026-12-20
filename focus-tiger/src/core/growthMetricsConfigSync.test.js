@@ -83,3 +83,24 @@ test('prefetchGrowthMetricsConfig fails silently on timeout', async () => {
   assert.equal(applied.growthMetrics, false);
   assert.equal(isGrowthMetricsCloudConfirmed(), false);
 });
+
+test('sync applies overlay when only reminder cadence differs from local freeze', async () => {
+  const { getSharedDailyReminderLimit } = await import('./growthMetricsConfigOverlay.js');
+  const result = await prefetchGrowthMetricsConfig({
+    search: '',
+    cloudBaseUrl: 'https://example.test',
+    postJson: async () => ({
+      schemaVersion: GROWTH_METRICS_SCHEMA_VERSION,
+      dailyScoreCapMinutes: GROWTH_METRICS_FROZEN_DAILY_SCORE_CAP_MINUTES,
+      lotusFirstBloomMinutes: 25,
+      lotusEarlyStepMinutes: 25,
+      lotusEarlyBloomLast: 5,
+      lotusLaterStepMinutes: 45,
+      lotusRingCapacity: 15,
+      sharedDailyReminderLimit: 5
+    })
+  });
+  assert.equal(result.growthMetrics, true);
+  assert.ok(getGrowthMetricsConfigOverlay());
+  assert.equal(getSharedDailyReminderLimit(), 5);
+});

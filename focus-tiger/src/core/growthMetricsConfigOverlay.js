@@ -31,7 +31,43 @@ const LOTUS_EARLY_BLOOM_LAST_MIN = 1;
 const LOTUS_RING_CAPACITY_MIN = 1;
 const LOTUS_RING_CAPACITY_MAX = 24;
 
-/** @typedef {{ schemaVersion: 1, dailyScoreCapMinutes: number, lotusFirstBloomMinutes: number, lotusEarlyStepMinutes: number, lotusEarlyBloomLast: number, lotusLaterStepMinutes: number, lotusRingCapacity: number }} GrowthMetricsConfigOverlay */
+/**
+ * Optional reminder cadence fields (schema v1, additive).
+ * Defaults mirror ReminderQuotaManager.js / MindfulReminderController.js
+ * freeze exports (kept as literals here to avoid an import cycle; locked by
+ * reminderCadenceOverlay.test.js parity assertions).
+ */
+export const GROWTH_METRICS_FROZEN_SHARED_DAILY_REMINDER_LIMIT = 3;
+export const GROWTH_METRICS_FROZEN_MINDFUL_ACKNOWLEDGE_THRESHOLD_SECONDS = 20 * 60;
+export const GROWTH_METRICS_FROZEN_MINDFUL_STRETCH_THRESHOLD_SECONDS = 2 * 60 * 60;
+export const GROWTH_METRICS_FROZEN_STRETCH_RESET_AFTER_INACTIVE_MS = 30 * 60 * 1000;
+export const GROWTH_METRICS_FROZEN_ACTIVE_RECOVER_COOLDOWN_MS = 3 * 60 * 1000;
+
+/** Inclusive integer ranges accepted from the cloud overlay. */
+export const REMINDER_CADENCE_FIELD_RANGES = Object.freeze({
+  sharedDailyReminderLimit: Object.freeze({ min: 1, max: 12 }),
+  mindfulAcknowledgeThresholdSeconds: Object.freeze({ min: 60, max: 7200 }),
+  mindfulStretchThresholdSeconds: Object.freeze({ min: 600, max: 28800 }),
+  stretchResetAfterInactiveMs: Object.freeze({ min: 60000, max: 14400000 }),
+  activeRecoverCooldownMs: Object.freeze({ min: 0, max: 3600000 })
+});
+
+export const REMINDER_CADENCE_FIELDS = Object.freeze(
+  Object.keys(REMINDER_CADENCE_FIELD_RANGES)
+);
+
+const REMINDER_CADENCE_FREEZE = Object.freeze({
+  sharedDailyReminderLimit: GROWTH_METRICS_FROZEN_SHARED_DAILY_REMINDER_LIMIT,
+  mindfulAcknowledgeThresholdSeconds:
+    GROWTH_METRICS_FROZEN_MINDFUL_ACKNOWLEDGE_THRESHOLD_SECONDS,
+  mindfulStretchThresholdSeconds:
+    GROWTH_METRICS_FROZEN_MINDFUL_STRETCH_THRESHOLD_SECONDS,
+  stretchResetAfterInactiveMs:
+    GROWTH_METRICS_FROZEN_STRETCH_RESET_AFTER_INACTIVE_MS,
+  activeRecoverCooldownMs: GROWTH_METRICS_FROZEN_ACTIVE_RECOVER_COOLDOWN_MS
+});
+
+/** @typedef {{ schemaVersion: 1, dailyScoreCapMinutes: number, lotusFirstBloomMinutes: number, lotusEarlyStepMinutes: number, lotusEarlyBloomLast: number, lotusLaterStepMinutes: number, lotusRingCapacity: number, sharedDailyReminderLimit?: number, mindfulAcknowledgeThresholdSeconds?: number, mindfulStretchThresholdSeconds?: number, stretchResetAfterInactiveMs?: number, activeRecoverCooldownMs?: number }} GrowthMetricsConfigOverlay */
 
 /** @type {GrowthMetricsConfigOverlay | null} */
 let configOverlay = null;
@@ -151,6 +187,37 @@ function parseLotusStairFields(o) {
 }
 
 /**
+ * Strict: finite integers only (no flooring), within the inclusive range.
+ * @param {string} field
+ * @param {unknown} value
+ * @returns {number | null}
+ */
+export function normalizeReminderCadenceValue(field, value) {
+  const range = REMINDER_CADENCE_FIELD_RANGES[field];
+  if (!range) return null;
+  if (typeof value !== 'number' || !Number.isInteger(value)) return null;
+  if (value < range.min || value > range.max) return null;
+  return value;
+}
+
+/**
+ * Picks only present + valid reminder cadence fields. Never rejects the payload,
+ * so a bad optional field can't break dailyScoreCapMinutes / lotus fields.
+ * @param {Record<string, unknown>} o
+ * @returns {Record<string, number>}
+ */
+export function parseReminderCadenceFields(o) {
+  /** @type {Record<string, number>} */
+  const out = {};
+  for (const field of REMINDER_CADENCE_FIELDS) {
+    if (o[field] === undefined) continue;
+    const v = normalizeReminderCadenceValue(field, o[field]);
+    if (v != null) out[field] = v;
+  }
+  return out;
+}
+
+/**
  * @param {unknown} payload
  * @returns {GrowthMetricsConfigOverlay | null}
  */
@@ -190,7 +257,8 @@ export function parseGrowthMetricsConfigOverlay(payload) {
       lotus?.lotusLaterStepMinutes ??
       GROWTH_METRICS_FROZEN_LOTUS_LATER_STEP_MINUTES,
     lotusRingCapacity:
-      lotus?.lotusRingCapacity ?? GROWTH_METRICS_FROZEN_LOTUS_RING_CAPACITY
+      lotus?.lotusRingCapacity ?? GROWTH_METRICS_FROZEN_LOTUS_RING_CAPACITY,
+    ...parseReminderCadenceFields(o)
   };
 }
 
@@ -209,7 +277,12 @@ export function growthMetricsConfigOverlayMatchesLocalFreeze(parsed) {
       GROWTH_METRICS_FROZEN_LOTUS_EARLY_BLOOM_LAST &&
     parsed.lotusLaterStepMinutes ===
       GROWTH_METRICS_FROZEN_LOTUS_LATER_STEP_MINUTES &&
-    parsed.lotusRingCapacity === GROWTH_METRICS_FROZEN_LOTUS_RING_CAPACITY
+    parsed.lotusRingCapacity === GROWTH_METRICS_FROZEN_LOTUS_RING_CAPACITY &&
+    REMINDER_CADENCE_FIELDS.every(
+      (field) =>
+        (parsed[field] ?? REMINDER_CADENCE_FREEZE[field]) ===
+        REMINDER_CADENCE_FREEZE[field]
+    )
   );
 }
 
@@ -258,6 +331,38 @@ export function getLotusRingCapacity() {
   return (
     configOverlay?.lotusRingCapacity ?? GROWTH_METRICS_FROZEN_LOTUS_RING_CAPACITY
   );
+}
+
+/**
+ * @param {string} field
+ * @returns {number}
+ */
+function reminderCadenceValue(field) {
+  const v = configOverlay ? configOverlay[field] : undefined;
+  return typeof v === 'number' ? v : REMINDER_CADENCE_FREEZE[field];
+}
+
+/** @returns {number} */
+export function getSharedDailyReminderLimit() {
+  return reminderCadenceValue('sharedDailyReminderLimit');
+}
+
+/**
+ * @returns {{ mindfulAcknowledgeThresholdSeconds: number, mindfulStretchThresholdSeconds: number, stretchResetAfterInactiveMs: number, activeRecoverCooldownMs: number }}
+ */
+export function getMindfulReminderCadenceConfig() {
+  return {
+    mindfulAcknowledgeThresholdSeconds: reminderCadenceValue(
+      'mindfulAcknowledgeThresholdSeconds'
+    ),
+    mindfulStretchThresholdSeconds: reminderCadenceValue(
+      'mindfulStretchThresholdSeconds'
+    ),
+    stretchResetAfterInactiveMs: reminderCadenceValue(
+      'stretchResetAfterInactiveMs'
+    ),
+    activeRecoverCooldownMs: reminderCadenceValue('activeRecoverCooldownMs')
+  };
 }
 
 /** @param {GrowthMetricsConfigOverlay | null} next */
