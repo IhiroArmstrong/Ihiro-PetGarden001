@@ -1,0 +1,3 @@
+# docs/brief-local-ai-support-yin-restore-po-2026-12-21
+
+| Local AI 第 3 层与 Support Yin 收费恢复 Brief（PO 2026-12-21） | 纯文档 | 仅单元测试覆盖 | **无运行时。** 本条验收的是 Brief，不代表刀 1 / 刀 2 代码已实现或已验收。读 `task-local-ai-support-yin-restore-po-2026-12-21.md`：PO 2026-12-21 02:15 UTC+8 两项书面拍板；决策一 4 层综合安全策略（4 道前置硬闸门仅放行第 3 层 `FALLBACK`、`l2Sanitize.js` 拦截回退、常驻非医疗提示 + 默认开启开关、`l2Persona.js` 1–2 句不说教）；决策二 Support Yin 收费恢复范围（Pro 卡、Companion Lifetime Add-on 卡与 `MembershipUnlockUI` 推荐位、正式销售文案、Worker 结账默认开放、合并后部署与 410 解除探活）；3 刀零冲突拆分；暂缓项「Yin 动嘴时下巴与肩膀界线微变」。**自动化**：`npm run docs:check` · `npm run docs:consistency-check`。不测付款、不点 Confide。未标已验。 | — | — | — | `docs/task-briefs/task-local-ai-support-yin-restore-po-2026-12-21.md` | 2026-12-21 |
