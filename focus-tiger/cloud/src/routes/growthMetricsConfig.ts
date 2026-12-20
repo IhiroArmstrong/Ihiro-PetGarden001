@@ -2,6 +2,7 @@ import { json } from "../lib/http.ts";
 import {
 	readGrowthMetricsConfig,
 	GROWTH_METRICS_SCHEMA_VERSION,
+	REMINDER_CADENCE_FIELDS,
 } from "../lib/growthMetricsConfigKv.ts";
 import type { GrowthMetricsConfigResponse } from "../types";
 
@@ -31,5 +32,11 @@ export async function handleGrowthMetricsConfig(
 		lotusLaterStepMinutes: config.lotusLaterStepMinutes,
 		lotusRingCapacity: config.lotusRingCapacity,
 	};
+	// Optional reminder cadence fields: only echoed when KV holds a valid value,
+	// so the response stays byte-compatible with older clients when unset.
+	for (const field of REMINDER_CADENCE_FIELDS) {
+		const value = config[field];
+		if (typeof value === "number") payload[field] = value;
+	}
 	return json(payload);
 }

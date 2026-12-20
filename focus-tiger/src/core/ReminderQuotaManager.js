@@ -4,10 +4,15 @@
  */
 
 import { getLocalDateKey } from '../utils/localDate.js';
+import { getSharedDailyReminderLimit } from './growthMetricsConfigOverlay.js';
 
 export { getLocalDateKey };
 
+/** Local freeze default; runtime value via getSharedDailyReminderLimit(). */
 export const SHARED_DAILY_REMINDER_LIMIT = 3;
+
+/** Runtime shared daily reminder limit (remote overlay → local freeze fallback). */
+export { getSharedDailyReminderLimit };
 
 /** 与 `localStateKeys.js` 白名单同步；新增 key 时两边一起改。 */
 export const REMINDER_QUOTA_STORAGE_KEY = 'focus-tiger.reminder-quota.v1';
@@ -28,23 +33,33 @@ export class ReminderQuotaManager {
    * @param {string} [options.storageKey]
    * @param {() => Date} [options.now]
    */
-  constructor({
-    dailyLimit = SHARED_DAILY_REMINDER_LIMIT,
-    storage = getDefaultStorage(),
-    storageKey = REMINDER_QUOTA_STORAGE_KEY,
-    now = () => new Date()
-  } = {}) {
-    const limit = Number(dailyLimit);
-    this.dailyLimit =
-      Number.isFinite(limit) && limit >= 0
-        ? Math.floor(limit)
-        : SHARED_DAILY_REMINDER_LIMIT;
+  constructor(options = {}) {
+    const {
+      storage = getDefaultStorage(),
+      storageKey = REMINDER_QUOTA_STORAGE_KEY,
+      now = () => new Date()
+    } = options;
+    // 显式传入 dailyLimit 时固定使用该值（沿用原有清洗规则）；
+    // 未传入时跟随远程 overlay（growth-metrics-config），无远程值则回落本地冻结 3。
+    this._explicitDailyLimit = null;
+    if (Object.prototype.hasOwnProperty.call(options, 'dailyLimit')) {
+      const limit = Number(options.dailyLimit);
+      this._explicitDailyLimit =
+        Number.isFinite(limit) && limit >= 0
+          ? Math.floor(limit)
+          : SHARED_DAILY_REMINDER_LIMIT;
+    }
     this.storage = storage;
     this.storageKey = storageKey;
     this.now = now;
     this._memoryState = { dateKey: getLocalDateKey(this.now()), count: 0 };
     /** @type {boolean} */
     this._persistDirty = false;
+  }
+
+  /** @returns {number} */
+  get dailyLimit() {
+    return this._explicitDailyLimit ?? getSharedDailyReminderLimit();
   }
 
   /**
