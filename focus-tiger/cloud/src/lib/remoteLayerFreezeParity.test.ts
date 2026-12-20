@@ -62,6 +62,16 @@ import {
 	TASTE_WELCOME_POOL,
 } from "./tasteLayerFreeze.ts";
 import { growthMetricsConfigFreeze } from "./growthMetricsConfigKv.ts";
+import {
+	UI_COPY_SLICE_ALLOWLIST,
+	UI_COPY_SLICE_IDS,
+	buildUiCopySlicesPayload,
+	isUiCopySliceAllowedKey,
+	isUiCopySliceSafetyKey,
+	uiCopySlicesFreezeEntries,
+} from "./tasteUiCopySlicesFreeze.ts";
+import { handleUiCopySlices } from "../routes/uiCopySlices.ts";
+import type { Env } from "../types";
 
 type LocaleJson = Record<string, unknown>;
 
@@ -233,5 +243,132 @@ describe("remote-layer freeze parity (cloud freeze vs client freeze)", () => {
 			assert.ok(reason.trim().length > 0, "missing reason: " + key);
 			assert.notEqual(row?.local, row?.cloud, "stale whitelist entry (no longer differs): " + key);
 		}
+	});
+});
+
+describe("ui copy slices overlay parity (cloud freeze vs client slices)", () => {
+	const SLICE_IDS = [
+		"why-samatia-deck",
+		"home-idle-greeting",
+		"return-after-gap-welcome",
+		"confide-fixed-rule-replies",
+	] as const;
+	const LOCALES = ["en", "zh", "ja"] as const;
+	type Slice = Record<(typeof LOCALES)[number], Record<string, string>>;
+	const clientSlices = Object.fromEntries(
+		SLICE_IDS.map((id) => [
+			id,
+			JSON.parse(
+				readFileSync(
+					new URL("../../../src/locales/slices/" + id + ".json", import.meta.url),
+					"utf8",
+				),
+			) as Slice,
+		]),
+	) as Record<(typeof SLICE_IDS)[number], Slice>;
+
+	it("(a) allowlisted cloud freeze matches the four client slices 1:1 in en / zh / ja", () => {
+		assert.deepEqual([...UI_COPY_SLICE_IDS].sort(), [...SLICE_IDS].sort());
+		const clientKeys = SLICE_IDS.flatMap((id) => Object.keys(clientSlices[id].en)).sort();
+		assert.deepEqual([...UI_COPY_SLICE_ALLOWLIST].sort(), clientKeys);
+		for (const locale of LOCALES) {
+			const cloud = uiCopySlicesFreezeEntries(locale);
+			const drift: string[] = [];
+			for (const id of SLICE_IDS) {
+				assert.deepEqual(
+					Object.keys(clientSlices[id][locale]).sort(),
+					Object.keys(clientSlices[id].en).sort(),
+					id + ":" + locale + " key set differs from en",
+				);
+				for (const [key, text] of Object.entries(clientSlices[id][locale])) {
+					if (cloud[key] !== text) {
+						drift.push(id + ":" + locale + ":" + key + " | client: " + text + " | cloud: " + cloud[key]);
+					}
+				}
+			}
+			assert.deepEqual(drift, []);
+			assert.equal(Object.keys(cloud).length, clientKeys.length);
+		}
+	});
+
+	it("(b) no safety / crisis key can enter the allowlist or a served payload", async () => {
+		for (const key of UI_COPY_SLICE_ALLOWLIST) {
+			assert.equal(isUiCopySliceSafetyKey(key), false, key);
+		}
+		const safetyKeys = [
+			"safety-01",
+			"CONFIDE_SAFETY_REDIRECT",
+			"CONFIDE_CRISIS_REPLY",
+			"SAFETY_HELPLINE",
+		];
+		for (const key of safetyKeys) assert.equal(isUiCopySliceAllowedKey(key), false, key);
+		const kv = {
+			get: async () =>
+				JSON.stringify({
+					schemaVersion: 1,
+					entries: {
+						en: Object.fromEntries(safetyKeys.map((k) => [k, "hijack"])),
+					},
+				}),
+		} as unknown as KVNamespace;
+		const payload = await buildUiCopySlicesPayload(kv, "en");
+		for (const key of safetyKeys) assert.equal(key in payload.entries, false, key);
+		assert.deepEqual(payload.entries, uiCopySlicesFreezeEntries("en"));
+	});
+
+	it("(c) malformed KV entries are ignored safely; valid overrides apply", async () => {
+		const freeze = uiCopySlicesFreezeEntries("ja");
+		const mk = (value: string | null) =>
+			({ get: async () => value }) as unknown as KVNamespace;
+		for (const bad of [null, "", "not json", "[]", "42", JSON.stringify({ schemaVersion: 9, entries: { ja: { HOME_IDLE_GREETING_1: "x" } } })]) {
+			const payload = await buildUiCopySlicesPayload(mk(bad), "ja");
+			assert.deepEqual(payload.entries, freeze, String(bad));
+		}
+		const throwing = {
+			get: async () => {
+				throw new Error("kv down");
+			},
+		} as unknown as KVNamespace;
+		assert.deepEqual((await buildUiCopySlicesPayload(throwing, "ja")).entries, freeze);
+		assert.deepEqual((await buildUiCopySlicesPayload(undefined, "ja")).entries, freeze);
+
+		const mixed = await buildUiCopySlicesPayload(
+			mk(
+				JSON.stringify({
+					en: { HOME_IDLE_GREETING_1: "ignored for ja" },
+					ja: {
+						HOME_IDLE_GREETING_1: "  リモート  ",
+						HOME_IDLE_GREETING_2: 7,
+						HOME_IDLE_GREETING_3: "   ",
+						APP_TITLE: "hijack",
+						"safety-01": "hijack",
+					},
+				}),
+			),
+			"ja",
+		);
+		assert.deepEqual(mixed.entries, { ...freeze, HOME_IDLE_GREETING_1: "リモート" });
+		assert.equal(mixed.locale, "ja");
+		assert.equal(mixed.schemaVersion, 1);
+	});
+
+	it("route handleUiCopySlices serves freeze on empty KV and 400 on bad body", async () => {
+		const env = { TASTE_LAYER_KV: { get: async () => null } } as unknown as Env;
+		const ok = await handleUiCopySlices(
+			new Request("https://x.test/api/ui-copy-slices", {
+				method: "POST",
+				body: JSON.stringify({ locale: "zh", localDate: "2026-12-20" }),
+			}),
+			env,
+		);
+		assert.equal(ok.status, 200);
+		const body = (await ok.json()) as { locale: string; entries: Record<string, string> };
+		assert.equal(body.locale, "zh");
+		assert.deepEqual(body.entries, uiCopySlicesFreezeEntries("zh"));
+		const bad = await handleUiCopySlices(
+			new Request("https://x.test/api/ui-copy-slices", { method: "POST", body: "{}" }),
+			env,
+		);
+		assert.equal(bad.status, 400);
 	});
 });

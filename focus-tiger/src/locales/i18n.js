@@ -17,6 +17,7 @@ import en from './en.json' with { type: 'json' };
 import ja from './ja.json' with { type: 'json' };
 import { LOCALE_SLICES } from './localeSliceModules.js';
 import { mergeLocalePack } from './mergeLocaleSlices.js';
+import { overlayUiCopySliceText } from '../core/uiCopySliceOverlayState.js';
 import {
   DEFAULT_LOCALE,
   isReadyLocale
@@ -216,6 +217,8 @@ export function getLocale() {
  */
 export function t(key) {
   if (typeof key !== 'string') return '';
+  const remote = overlayUiCopySliceText(key, currentLocale);
+  if (remote) return remote;
   const dict = Object.hasOwn(DICTIONARIES, currentLocale)
     ? DICTIONARIES[currentLocale]
     : null;
@@ -246,6 +249,8 @@ export function tInLocale(locale, key) {
     typeof locale === 'string' && Object.hasOwn(DICTIONARIES, locale)
       ? DICTIONARIES[locale]
       : null;
+  const remote = overlayUiCopySliceText(key, locale);
+  if (remote) return remote;
   if (dict && Object.hasOwn(dict, key) && typeof dict[key] === 'string' && dict[key]) {
     return dict[key];
   }
