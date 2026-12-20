@@ -20,6 +20,7 @@ import { isDesktopShellRuntime } from '../core/desktopShell.js';
 import { markColdStartGoalOptionsVersionSeen } from '../core/coldStartGoalGate.js';
 import { openThoughtDropMemoryPanel } from './openThoughtDropMemoryPanel.js';
 import { getActiveFocusDurationPicker } from './FocusDurationPickerUI.js';
+import { activateHomeLayoutV2JourneyMenuItem } from './homeLayoutV2JourneyMenu.js';
 
 function win() {
   return typeof window !== 'undefined' ? window : null;
@@ -134,6 +135,8 @@ export function handleColdStartGoalOrientationSecondary(itemId, direction) {
       closeGrowthCards({ except: 'journey' });
       w?.__journeyLog?.open?.();
     },
-    openPracticeMarks: () => proxyMenu('practice-marks')
+    openPracticeMarks: () => proxyMenu('practice-marks'),
+    activateD5JourneyItem: (journeyItemId) =>
+      activateHomeLayoutV2JourneyMenuItem(journeyItemId)
   });
 }

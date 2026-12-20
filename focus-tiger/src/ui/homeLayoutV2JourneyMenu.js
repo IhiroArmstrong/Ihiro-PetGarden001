@@ -5,7 +5,7 @@
 
 /**
  * D5 quiet entry on the single-layer Home v2 journey strip.
- * Appears after three practiced days. Opens a four-item menu that reuses
+ * Appears after >= 3 completed practices OR >= 3 practiced days (D5 SSOT). Opens a four-item menu that reuses
  * existing honesty, lotus / imprint, and Practice Paper surfaces.
  */
 
@@ -15,6 +15,11 @@ import {
   setPracticePaperHidden
 } from '../core/practicePaperFacts.js';
 import { t } from '../locales/i18n.js';
+import { readColdStartGoalD5PracticeCounts } from '../core/coldStartGoalGate.js';
+import {
+  D5_JOURNEY_MENU_ITEMS,
+  isD5JourneyUnlocked
+} from '../core/d5JourneyMenuSsot.js';
 import { glassPanelSurfaceDecls } from './glassPanelStyles.js';
 
 export const JOURNEY_MENU_MIN_PRACTICE_DAYS = 3;
@@ -23,12 +28,8 @@ export const JOURNEY_MENU_TESTID = 'ft-home-v2-journey-menu';
 export const JOURNEY_MENU_EXPLAIN_TESTID = 'ft-home-v2-journey-explain';
 export const JOURNEY_MENU_STYLE_ID = 'ft-home-v2-journey-menu-styles';
 
-const MENU_ITEMS = Object.freeze([
-  { id: 'explain', key: 'JOURNEY_MENU_ITEM_EXPLAIN' },
-  { id: 'lotus', key: 'JOURNEY_MENU_ITEM_LOTUS' },
-  { id: 'honesty', key: 'JOURNEY_MENU_ITEM_HONESTY' },
-  { id: 'paper', key: 'JOURNEY_MENU_ITEM_PAPER' }
-]);
+// SSOT shared with the orientation card D5 menu (d5JourneyMenuSsot.js).
+const MENU_ITEMS = D5_JOURNEY_MENU_ITEMS;
 
 /** @type {((event: KeyboardEvent) => void) | null} */
 let onDocKey = null;
@@ -49,11 +50,27 @@ let activeHandlers = null;
  * @param {unknown} practiceDayCount
  * @returns {boolean}
  */
-export function shouldShowHomeLayoutV2JourneyMenu(practiceDayCount) {
-  return (
-    Math.max(0, Math.floor(Number(practiceDayCount) || 0)) >=
-    JOURNEY_MENU_MIN_PRACTICE_DAYS
-  );
+export function shouldShowHomeLayoutV2JourneyMenu(
+  practiceDayCount,
+  completedPracticeCount = 0
+) {
+  return isD5JourneyUnlocked({
+    practiceDays: practiceDayCount,
+    completedSessions: completedPracticeCount
+  });
+}
+
+/**
+ * Completed practices from the same canonical source as the orientation card
+ * D5 gate (JourneyLog entries).
+ * @returns {number}
+ */
+function readCompletedPracticeCount() {
+  try {
+    return readColdStartGoalD5PracticeCounts(liveStorage()).completedPracticeCount;
+  } catch {
+    return 0;
+  }
 }
 
 function liveStorage() {
@@ -294,7 +311,7 @@ function ensureMenuChrome(doc, strip, translate) {
   menu.querySelectorAll?.('button[data-journey-menu-item]')?.forEach?.((btn) => {
     const id = btn.getAttribute('data-journey-menu-item');
     const row = MENU_ITEMS.find((item) => item.id === id);
-    if (row) btn.textContent = translate(row.key);
+    if (row) btn.textContent = translate(row.labelKey);
   });
 
   let explain = strip.querySelector?.(`[data-testid="${JOURNEY_MENU_EXPLAIN_TESTID}"]`);
@@ -412,6 +429,7 @@ function bindDismiss(doc, strip) {
  * @param {{
  *   doc?: Document,
  *   practiceDayCount?: unknown,
+ *   completedPracticeCount?: unknown,
  *   translate?: (key: string) => string,
  *   handlers?: HomeLayoutV2JourneyMenuHandlers | null,
  *   visible?: boolean
@@ -427,12 +445,32 @@ export function syncHomeLayoutV2JourneyMenu(opts = {}) {
   const { entry } = ensureMenuChrome(doc, strip, translate);
   const show =
     opts.visible !== false &&
-    shouldShowHomeLayoutV2JourneyMenu(opts.practiceDayCount);
+    shouldShowHomeLayoutV2JourneyMenu(
+      opts.practiceDayCount,
+      opts.completedPracticeCount ?? readCompletedPracticeCount()
+    );
   entry.hidden = !show;
   if (!show) {
     setMenuOpen(strip, false, translate);
     setExplainOpen(strip, false, translate);
   }
+}
+
+/**
+ * Run one D5 journey item through the same path a journey-strip menu click uses.
+ * Used by the orientation card D5 menu so both surfaces share behaviour.
+ *
+ * @param {string} itemId one of D5_JOURNEY_MENU_ITEMS ids
+ * @param {{ doc?: Document, translate?: (key: string) => string }} [opts]
+ * @returns {boolean}
+ */
+export function activateHomeLayoutV2JourneyMenuItem(itemId, opts = {}) {
+  if (!D5_JOURNEY_MENU_ITEMS.some((row) => row.id === itemId)) return false;
+  const doc = opts.doc || (typeof document !== 'undefined' ? document : null);
+  const strip = doc?.querySelector?.('.ft-home-v2-journey-strip');
+  if (!strip) return false;
+  activateMenuItem(strip, itemId, opts.translate || t);
+  return true;
 }
 
 /** @returns {void} */

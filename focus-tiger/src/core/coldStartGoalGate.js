@@ -13,6 +13,11 @@
 
 import { readJourneyLog } from './journeyLogGate.js';
 import { PracticeDaysStore } from './PracticeDaysStore.js';
+import {
+  D5_JOURNEY_MENU_ITEMS,
+  d5OrientationItemId,
+  isD5JourneyUnlocked
+} from './d5JourneyMenuSsot.js';
 
 export const COLD_START_GOAL_SEEN_KEY =
   'focus-tiger.cold-start-goal-seen.v1';
@@ -274,40 +279,20 @@ export const COLD_START_GOAL_SECONDARY_MENUS = Object.freeze({
     direction: COLD_START_GOAL_D5_CHOICE,
     layout: 'equal',
     titleKey: 'COLD_START_ORIENT_D5_LABEL',
-    items: Object.freeze([
-      Object.freeze({
-        id: 'd5-your-focus',
-        labelKey: 'COLD_START_ORIENT_D5_ITEM_1',
-        subtitleKey: null,
-        primary: false,
-        electronOnly: false,
-        action: Object.freeze({ type: 'growth-journey-detail' })
-      }),
-      Object.freeze({
-        id: 'd5-journey-log',
-        labelKey: 'COLD_START_ORIENT_D5_ITEM_2',
-        subtitleKey: null,
-        primary: false,
-        electronOnly: false,
-        action: Object.freeze({ type: 'journey-log' })
-      }),
-      Object.freeze({
-        id: 'd5-practice-marks',
-        labelKey: 'COLD_START_ORIENT_D5_ITEM_3',
-        subtitleKey: null,
-        primary: false,
-        electronOnly: false,
-        action: Object.freeze({ type: 'practice-marks' })
-      }),
-      Object.freeze({
-        id: 'd5-my-practices',
-        labelKey: 'COLD_START_ORIENT_D5_ITEM_4',
-        subtitleKey: null,
-        primary: false,
-        electronOnly: false,
-        action: Object.freeze({ type: 'my-practices' })
-      })
-    ])
+    // Same four items (order + copy keys) as the bottom journey-strip D5 menu.
+    items: Object.freeze(
+      D5_JOURNEY_MENU_ITEMS.map((row) =>
+        Object.freeze({
+          id: d5OrientationItemId(row.id),
+          journeyItemId: row.id,
+          labelKey: row.labelKey,
+          subtitleKey: null,
+          primary: false,
+          electronOnly: false,
+          action: Object.freeze({ type: 'd5-journey-item', item: row.id })
+        })
+      )
+    )
   })
 });
 
@@ -319,12 +304,7 @@ export const COLD_START_GOAL_SECONDARY_MENUS = Object.freeze({
  * @returns {boolean}
  */
 export function isColdStartGoalD5Unlocked(counts = {}) {
-  const completed = Math.max(0, Number(counts?.completedPracticeCount) || 0);
-  const days = Math.max(0, Number(counts?.distinctPracticeDays) || 0);
-  return (
-    completed >= COLD_START_GOAL_D5_MIN_COMPLETED_PRACTICES ||
-    days >= COLD_START_GOAL_D5_MIN_PRACTICE_DAYS
-  );
+  return isD5JourneyUnlocked(counts);
 }
 
 /**

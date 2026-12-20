@@ -31,7 +31,8 @@ describe('coldStartGoalSecondaryActions', () => {
       openCoPracticeContract: () => calls.push('co-practice-contract'),
       openGrowthJourneyDetail: () => calls.push('growth-journey-detail'),
       openJourneyLog: () => calls.push('journey-log'),
-      openPracticeMarks: () => calls.push('practice-marks')
+      openPracticeMarks: () => calls.push('practice-marks'),
+      activateD5JourneyItem: (item) => calls.push(`d5-journey:${item}`)
     };
 
     assert.equal(dispatchColdStartGoalSecondaryItem('d1-direct-sit', deps), true);
@@ -40,7 +41,7 @@ describe('coldStartGoalSecondaryActions', () => {
     assert.equal(dispatchColdStartGoalSecondaryItem('d2-transition-ritual', deps), true);
     assert.equal(dispatchColdStartGoalSecondaryItem('d3-arrival', deps), true);
     assert.equal(dispatchColdStartGoalSecondaryItem('d4-thought-drop', deps), true);
-    assert.equal(dispatchColdStartGoalSecondaryItem('d5-your-focus', deps), true);
+    assert.equal(dispatchColdStartGoalSecondaryItem('d5-journey-explain', deps), true);
     assert.equal(dispatchColdStartGoalSecondaryItem('unknown-item', deps), false);
 
     assert.deepEqual(calls, [
@@ -50,7 +51,7 @@ describe('coldStartGoalSecondaryActions', () => {
       'transition-ritual',
       'arrival',
       'confide',
-      'growth-journey-detail'
+      'd5-journey:explain'
     ]);
   });
 
