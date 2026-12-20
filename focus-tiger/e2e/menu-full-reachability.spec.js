@@ -100,6 +100,7 @@ async function settleAfterRow(page) {
       '__mustardSeedCard',
       '__artCollectionPanel',
       '__digitalWallpapersCard',
+      '__practiceStudyConsentPanel',
       '__yinCoinPanel',
       '__groundExerciseChoice',
       '__membershipUnlock',
@@ -387,6 +388,64 @@ async function assertOpenedResult(page, contract, proxy) {
 }
 
 /**
+ * Home Layout v2 wide: the account / Sign in entry moved from the wide more menu
+ * to the top bar [data-testid="ft-home-v2-topbar-sign-in"], which proxies the
+ * same account action. Assert the menu row is hidden by design, then return
+ * the top-bar entry (with the more menu closed so it cannot cover the top bar).
+ *
+ * @param {import('@playwright/test').Page} page
+ */
+/**
+ * RitualFlow rows sit under their own collapsed section header
+ * `ritual.menu_group` (flat / Preferences accordion), which
+ * expandWideMoreMenuGroup(MENU_GROUP_PRACTICE) does not open.
+ *
+ * @param {import('@playwright/test').Page} page
+ */
+async function expandRitualSection(page) {
+  const header = page.locator(
+    '#ft-wide-more-menu .ft-wide-more__section-header[data-group="ritual.menu_group"]'
+  );
+  if (!(await header.isVisible().catch(() => false))) return;
+  if ((await header.getAttribute('aria-expanded')) === 'true') return;
+  await header.click();
+  await expect(header).toHaveAttribute('aria-expanded', 'true', {
+    timeout: 3_000
+  });
+}
+
+async function topBarSignInEntry(page) {
+  await openMenu(page, 'wide-more');
+  const menuRow = page.locator(
+    '#ft-wide-more-menu [data-proxy="account"]'
+  );
+  await expect(
+    menuRow,
+    'Home v2 keeps the more-menu account row in the DOM (hidden; Sign in moved to top bar)'
+  ).toHaveCount(1);
+  await expect(
+    menuRow,
+    'Home v2 more-menu account row hidden by design'
+  ).toBeHidden();
+  await settleAfterRow(page);
+  await page.keyboard.press('Escape');
+  await expect(
+    page
+      .locator(
+        '#ft-wide-more-radial:not([hidden]), #ft-wide-more-menu:not([hidden])'
+      )
+      .first(),
+    'wide more menu closed before top-bar Sign in'
+  ).toBeHidden({ timeout: 5_000 });
+  const signIn = page.getByTestId('ft-home-v2-topbar-sign-in');
+  await expect(signIn, 'Home v2 top-bar Sign in listed').toBeVisible({
+    timeout: 8_000
+  });
+  await expect(signIn, 'Home v2 top-bar Sign in enabled').toBeEnabled();
+  return signIn;
+}
+
+/**
  * @param {import('@playwright/test').Page} page
  * @param {'wide-more' | 'narrow-drawer'} surface
  * @param {string} menuSelector
@@ -405,13 +464,26 @@ async function walkMenu(page, surface, menuSelector) {
   /** @type {string[]} */
   const opened = [];
   await prepareIdle(page);
+  // Home Layout v2 (default): Sign in lives only on the v2 top bar; the wide more
+  // account row stays in the DOM but is display:none by design
+  // (homeLayoutV2TopBar.js). Walk that row through the real top-bar entry.
+  const homeV2Wide =
+    surface === 'wide-more' &&
+    (await page.locator('body.ft-home-layout-v2').count()) > 0;
   for (const row of clickable) {
-    await openMenu(page, surface);
-    if (surface === 'wide-more') {
-      const groupKey = wideMoreMenuGroupForProxy(row.proxy);
-      if (groupKey) await expandWideMoreMenuGroup(page, groupKey);
+    const viaTopBarSignIn = homeV2Wide && row.proxy === 'account';
+    let item;
+    if (viaTopBarSignIn) {
+      item = await topBarSignInEntry(page);
+    } else {
+      await openMenu(page, surface);
+      if (surface === 'wide-more') {
+        const groupKey = wideMoreMenuGroupForProxy(row.proxy);
+        if (groupKey) await expandWideMoreMenuGroup(page, groupKey);
+        if (row.proxy.startsWith('ritual-')) await expandRitualSection(page);
+      }
+      item = page.locator(`${menuSelector} [data-proxy="${row.proxy}"]`);
     }
-    const item = page.locator(`${menuSelector} [data-proxy="${row.proxy}"]`);
     await scrollMenuRowIntoView(item);
     await expect(item, `row ${row.proxy} listed`).toBeVisible({
       timeout: 8_000
@@ -451,6 +523,7 @@ async function walkMenu(page, surface, menuSelector) {
     if (surface === 'wide-more') {
       const groupKey = wideMoreMenuGroupForProxy(row.proxy);
       if (groupKey) await expandWideMoreMenuGroup(page, groupKey);
+      if (row.proxy.startsWith('ritual-')) await expandRitualSection(page);
     }
     const item = page.locator(`${menuSelector} [data-proxy="${row.proxy}"]`);
     await scrollMenuRowIntoView(item);

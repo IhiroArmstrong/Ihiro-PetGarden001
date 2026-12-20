@@ -11,9 +11,14 @@ import {
   JOURNEY_MENU_EXPLAIN_TESTID,
   JOURNEY_MENU_TESTID,
   resetHomeLayoutV2JourneyMenuForTests,
+  activateHomeLayoutV2JourneyMenuItem,
   shouldShowHomeLayoutV2JourneyMenu,
   syncHomeLayoutV2JourneyMenu
 } from './homeLayoutV2JourneyMenu.js';
+import {
+  COLD_START_GOAL_D5_CHOICE,
+  getColdStartGoalSecondaryMenu
+} from '../core/coldStartGoalGate.js';
 
 class ClassList {
   constructor(el) {
@@ -326,14 +331,44 @@ describe('homeLayoutV2JourneyMenu', () => {
         doc.querySelector('.ft-home-v2-journey-explain-title').textContent,
         /段階ではありません/
       );
-      assert.match(
-        doc.querySelector('.ft-home-v2-journey-explain-body').textContent,
-        /Your Focus/
-      );
+      const jaBody = doc.querySelector('.ft-home-v2-journey-explain-body').textContent;
+      assert.match(jaBody, /いまのテーマ/);
+      assert.doesNotMatch(jaBody, /Your Focus/);
     } finally {
       resetHomeLayoutV2JourneyMenuForTests();
       globalThis.document = previous;
     }
+  });
+
+  it('renders the ja Your Focus heading and five stage names in Japanese, with en/zh unchanged', () => {
+    const stageKeys = ['BEGIN', 'NOTICE', 'PRACTICE', 'STEADY', 'INTEGRATED'];
+    assert.equal(slice.ja.YOUR_FOCUS_HEADING, 'いまのテーマ');
+    assert.deepEqual(
+      stageKeys.map((k) => slice.ja[`GROWTH_JOURNEY_FOCUS_TITLE_${k}`]),
+      ['はじまり', '気づき', '練習', '落ち着き', 'なじむ']
+    );
+    assert.deepEqual(
+      stageKeys.map((k) => slice.ja[`GROWTH_JOURNEY_FOCUS_SUB_${k}`]),
+      ['歩みをはじめる', '気づきが目覚める', '練習を育てる', '内なる安定を見つける', '暮らしに溶け込む']
+    );
+    const jaLeftRail = [
+      slice.ja.YOUR_FOCUS_HEADING,
+      ...stageKeys.flatMap((k) => [
+        slice.ja[`GROWTH_JOURNEY_FOCUS_TITLE_${k}`],
+        slice.ja[`GROWTH_JOURNEY_FOCUS_SUB_${k}`]
+      ]),
+      slice.ja.JOURNEY_MENU_EXPLAIN_BODY
+    ].join('\n');
+    assert.doesNotMatch(
+      jaLeftRail,
+      /Your Focus|\b(Begin|Notice|Practice|Steady|Integrated)\b|Beginning the Journey|Awakening Awareness|Cultivating Practice|Finding Inner Steadiness|Living the Practice/
+    );
+    assert.equal(slice.en.YOUR_FOCUS_HEADING, 'Your Focus');
+    assert.equal(slice.zh.YOUR_FOCUS_HEADING, 'Your Focus');
+    assert.deepEqual(
+      stageKeys.map((k) => slice.en[`GROWTH_JOURNEY_FOCUS_TITLE_${k}`]),
+      ['Begin', 'Notice', 'Practice', 'Steady', 'Integrated']
+    );
   });
 
   it('opens honesty through the production UI hook when the DEV controller hook is absent', () => {
@@ -392,6 +427,219 @@ describe('homeLayoutV2JourneyMenu', () => {
     } finally {
       resetHomeLayoutV2JourneyMenuForTests();
       globalThis.document = previous;
+    }
+  });
+
+  it('shows a gentle note instead of a silent scroll when no practice mark is awarded (production hook)', () => {
+    const previousDoc = globalThis.document;
+    const previousWin = globalThis.window;
+    const doc = createDoc();
+    globalThis.document = doc;
+    const calls = [];
+    const lifetime = doc.createElement('p');
+    lifetime.dataset.testid = 'growth-journey-detail-lifetime';
+    lifetime.scrollIntoView = (opts) => calls.push(['lifetime-scroll', opts]);
+    doc.body.appendChild(lifetime);
+    globalThis.window = {
+      __practiceImprint: {
+        resolve: () => ({ menuEntries: [{ catalogId: 'a', awarded: false }] }),
+        open: (opts) => calls.push(['imprint-open', opts])
+      }
+    };
+    try {
+      for (const locale of ['en', 'zh', 'ja']) {
+        calls.length = 0;
+        resetHomeLayoutV2JourneyMenuForTests();
+        syncHomeLayoutV2JourneyMenu({
+          doc,
+          practiceDayCount: 3,
+          translate: dict(locale)
+        });
+        doc.querySelector(`[data-testid="${JOURNEY_MENU_ENTRY_TESTID}"]`).click();
+        doc.querySelector('[data-testid="ft-home-v2-journey-menu-lotus"]').click();
+        const note = doc.querySelector(`[data-testid="${JOURNEY_MENU_EXPLAIN_TESTID}"]`);
+        assert.equal(note.hidden, false, locale);
+        assert.equal(
+          note.querySelector('.ft-home-v2-journey-explain-body').textContent,
+          slice[locale].JOURNEY_MENU_IMPRINT_EMPTY,
+          locale
+        );
+        assert.equal(note.querySelector('.ft-home-v2-journey-explain-title').hidden, true);
+        assert.equal(note.querySelector('.ft-home-v2-journey-explain-marks').hidden, true);
+        assert.equal(
+          note.querySelector('.ft-home-v2-journey-explain-close').textContent,
+          slice[locale].JOURNEY_MENU_CLOSE
+        );
+        assert.deepEqual(calls, [], locale);
+
+        note.querySelector('.ft-home-v2-journey-explain-close').click();
+        assert.equal(note.hidden, true);
+
+        // The "About these marks" item restores the original explanation copy.
+        doc.querySelector(`[data-testid="${JOURNEY_MENU_ENTRY_TESTID}"]`).click();
+        doc.querySelector('[data-testid="ft-home-v2-journey-menu-explain"]').click();
+        assert.equal(note.hidden, false);
+        syncHomeLayoutV2JourneyMenu({
+          doc,
+          practiceDayCount: 3,
+          translate: dict(locale)
+        });
+        assert.equal(
+          note.querySelector('.ft-home-v2-journey-explain-body').textContent,
+          slice[locale].JOURNEY_MENU_EXPLAIN_BODY
+        );
+        assert.equal(note.querySelector('.ft-home-v2-journey-explain-title').hidden, false);
+      }
+    } finally {
+      resetHomeLayoutV2JourneyMenuForTests();
+      globalThis.document = previousDoc;
+      globalThis.window = previousWin;
+    }
+  });
+
+  it('shows the gentle note when the imprint hook is absent, and opens the imprint card when awarded', () => {
+    const previousDoc = globalThis.document;
+    const previousWin = globalThis.window;
+    const doc = createDoc();
+    globalThis.document = doc;
+    try {
+      resetHomeLayoutV2JourneyMenuForTests();
+      globalThis.window = {};
+      syncHomeLayoutV2JourneyMenu({ doc, practiceDayCount: 3, translate: dict('en') });
+      doc.querySelector(`[data-testid="${JOURNEY_MENU_ENTRY_TESTID}"]`).click();
+      doc.querySelector('[data-testid="ft-home-v2-journey-menu-lotus"]').click();
+      const note = doc.querySelector(`[data-testid="${JOURNEY_MENU_EXPLAIN_TESTID}"]`);
+      assert.equal(note.hidden, false);
+      assert.equal(
+        note.querySelector('.ft-home-v2-journey-explain-body').textContent,
+        slice.en.JOURNEY_MENU_IMPRINT_EMPTY
+      );
+
+      resetHomeLayoutV2JourneyMenuForTests();
+      const calls = [];
+      globalThis.window = {
+        __practiceImprint: {
+          resolve: () => ({ menuEntries: [{ catalogId: 'a', awarded: true }] }),
+          open: (opts) => calls.push(opts)
+        }
+      };
+      syncHomeLayoutV2JourneyMenu({ doc, practiceDayCount: 3, translate: dict('en') });
+      doc.querySelector(`[data-testid="${JOURNEY_MENU_ENTRY_TESTID}"]`).click();
+      doc.querySelector('[data-testid="ft-home-v2-journey-menu-lotus"]').click();
+      assert.deepEqual(calls, [{ mode: 'menu' }]);
+      assert.equal(note.hidden, true);
+    } finally {
+      resetHomeLayoutV2JourneyMenuForTests();
+      globalThis.document = previousDoc;
+      globalThis.window = previousWin;
+    }
+  });
+
+  it('scrolls Practice Paper to the start so title and body show together', () => {
+    const previousDoc = globalThis.document;
+    const previousStore = globalThis.localStorage;
+    const doc = createDoc();
+    globalThis.document = doc;
+    const calls = [];
+    const paper = doc.createElement('section');
+    paper.dataset.testid = 'practice-paper';
+    paper.scrollIntoView = (opts) => calls.push(opts);
+    doc.body.appendChild(paper);
+    try {
+      resetHomeLayoutV2JourneyMenuForTests();
+      syncHomeLayoutV2JourneyMenu({ doc, practiceDayCount: 3, translate: dict('en') });
+      doc.querySelector(`[data-testid="${JOURNEY_MENU_ENTRY_TESTID}"]`).click();
+      doc.querySelector('[data-testid="ft-home-v2-journey-menu-paper"]').click();
+      assert.equal(calls.length, 1);
+      assert.equal(calls[0].block, 'start');
+      assert.equal(calls[0].behavior, 'auto');
+      assert.equal(
+        doc.querySelector(`[data-testid="${JOURNEY_MENU_TESTID}"]`).hidden,
+        true
+      );
+    } finally {
+      resetHomeLayoutV2JourneyMenuForTests();
+      globalThis.document = previousDoc;
+      globalThis.localStorage = previousStore;
+    }
+  });
+  it('D5 unify: strip D5 unlock matches the shared OR rule (>=3 completed OR >=3 days)', () => {
+    assert.equal(shouldShowHomeLayoutV2JourneyMenu(1, 3), true);
+    assert.equal(shouldShowHomeLayoutV2JourneyMenu(1, 2), false);
+    assert.equal(shouldShowHomeLayoutV2JourneyMenu(2, 2), false);
+    assert.equal(shouldShowHomeLayoutV2JourneyMenu(3, 0), true);
+    assert.equal(shouldShowHomeLayoutV2JourneyMenu(0), false);
+  });
+
+  it('D5 unify: same-day 3 completed practices stored in JourneyLog reveal the strip entry with 1 practice day', () => {
+    const previousDoc = globalThis.document;
+    const prevStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    const doc = createDoc();
+    globalThis.document = doc;
+    const entries = [1, 2, 3].map((h) => ({
+      at: new Date(Date.UTC(2026, 11, 20, h)).toISOString(),
+      minutes: 5,
+      arrive: true,
+      reflect: false
+    }));
+    const setStorage = (list) => {
+      const raw = JSON.stringify({ entries: list });
+      Object.defineProperty(globalThis, 'localStorage', {
+        value: { getItem: (k) => (k === 'focus-tiger.journey-log.v1' ? raw : null), setItem() {}, removeItem() {} },
+        configurable: true,
+        writable: true
+      });
+    };
+    try {
+      resetHomeLayoutV2JourneyMenuForTests();
+      setStorage(entries.slice(0, 2));
+      syncHomeLayoutV2JourneyMenu({ doc, practiceDayCount: 1, translate: dict('en') });
+      const entry = doc.querySelector(`[data-testid="${JOURNEY_MENU_ENTRY_TESTID}"]`);
+      assert.equal(entry.hidden, true, '2 completed + 1 day stays locked');
+
+      setStorage(entries);
+      syncHomeLayoutV2JourneyMenu({ doc, practiceDayCount: 1, translate: dict('en') });
+      assert.equal(entry.hidden, false, '3 completed on the same day unlocks');
+
+    } finally {
+      resetHomeLayoutV2JourneyMenuForTests();
+      globalThis.document = previousDoc;
+      if (prevStorage) Object.defineProperty(globalThis, 'localStorage', prevStorage);
+      else delete globalThis.localStorage;
+    }
+  });
+
+  it('D5 unify: orientation card item activation runs the same journey-strip item behaviour', () => {
+    const previousDoc = globalThis.document;
+    const previousWin = globalThis.window;
+    const doc = createDoc();
+    globalThis.document = doc;
+    const calls = [];
+    globalThis.window = {
+      __honestyCheckInUI: { showDurationChoices: () => calls.push('honesty-ui') }
+    };
+    try {
+      resetHomeLayoutV2JourneyMenuForTests();
+      syncHomeLayoutV2JourneyMenu({ doc, practiceDayCount: 3, translate: dict('en') });
+      const menu = getColdStartGoalSecondaryMenu(COLD_START_GOAL_D5_CHOICE, { isElectron: false });
+      const stripMenu = doc.querySelector(`[data-testid="${JOURNEY_MENU_TESTID}"]`);
+      assert.deepEqual(
+        stripMenu.children.map((b) => b.textContent),
+        menu.items.map((item) => slice.en[item.labelKey])
+      );
+
+      assert.equal(activateHomeLayoutV2JourneyMenuItem('explain', { doc, translate: dict('en') }), true);
+      assert.equal(doc.querySelector(`[data-testid="${JOURNEY_MENU_EXPLAIN_TESTID}"]`).hidden, false);
+
+      assert.equal(activateHomeLayoutV2JourneyMenuItem('honesty', { doc, translate: dict('en') }), true);
+      assert.deepEqual(calls, ['honesty-ui']);
+      assert.equal(doc.querySelector(`[data-testid="${JOURNEY_MENU_EXPLAIN_TESTID}"]`).hidden, true);
+
+      assert.equal(activateHomeLayoutV2JourneyMenuItem('nope', { doc }), false);
+    } finally {
+      resetHomeLayoutV2JourneyMenuForTests();
+      globalThis.document = previousDoc;
+      globalThis.window = previousWin;
     }
   });
 });
