@@ -75,6 +75,10 @@ import { handleLanternPresence } from "./routes/lanternPresence";
 import { handleFocusCircle } from "./routes/focusCircle";
 import { handleGrowthMetricsConfig } from "./routes/growthMetricsConfig";
 import { handleGuidedMeditationCatalog } from "./routes/guidedMeditationCatalog";
+import {
+	handleSiteAnalytics,
+	isSiteAnalyticsPath,
+} from "./lib/siteAnalytics";
 
 /**
  * Focus Tiger · Cloudflare Workers API.
@@ -88,6 +92,11 @@ export default {
 	): Promise<Response> {
 		const url = new URL(request.url);
 		const origin = resolveAllowedOrigin(env, request);
+
+		// Marketing B2 first-party site analytics (own CORS allowlist + token).
+		if (isSiteAnalyticsPath(url.pathname)) {
+			return handleSiteAnalytics(request, env);
+		}
 
 		if (request.method === "GET" && url.pathname === "/health") {
 			return json({ ok: true, service: "focus-tiger-cloud" });
