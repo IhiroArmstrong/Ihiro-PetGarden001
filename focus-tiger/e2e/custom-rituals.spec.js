@@ -172,3 +172,136 @@ test('unpaid library stays readable; new/copy/start are gated to Membership', as
     timeout: 3_000
   });
 });
+
+
+const SHARE_ID = 'AbCdefghij12';
+const SHARE_PAYLOAD = {
+  kind: 'custom-ritual-share',
+  shareVersion: 1,
+  ritual: {
+    schemaVersion: 1,
+    title: 'Shared evening close',
+    locale: 'en',
+    ambientSoundId: 'rain',
+    steps: [
+      { kind: 'bell', role: 'open' },
+      { kind: 'prompt', text: 'Notice one thing you can hear.' },
+      { kind: 'bell', role: 'close' }
+    ]
+  }
+};
+
+function installShareGetFetchStub({ status, json }) {
+  const orig = window.fetch.bind(window);
+  if (window.__ftShareGetFetchPatched) {
+    window.__ftShareGetMock = { status, json };
+    return;
+  }
+  window.__ftShareGetFetchPatched = true;
+  window.__ftShareGetMock = { status, json };
+  window.fetch = async (input, init = {}) => {
+    const url = String(typeof input === 'string' ? input : input && input.url ? input.url : '');
+    const method = String(init.method || 'GET').toUpperCase();
+    if (method === 'GET' && /\/api\/custom-ritual-shares\//.test(url)) {
+      const mock = window.__ftShareGetMock || { status, json };
+      return new Response(JSON.stringify(mock.json), {
+        status: mock.status,
+        headers: { 'content-type': 'application/json' }
+      });
+    }
+    return orig(input, init);
+  };
+}
+
+async function mockShareGet(page, { status, json }) {
+  await page.addInitScript(installShareGetFetchStub, { status, json });
+  try {
+    await page.evaluate(installShareGetFetchStub, { status, json });
+  } catch {
+    // No document yet — addInitScript covers the next goto.
+  }
+}
+
+async function expectPreviewOpen(page) {
+  const preview = page.locator('[data-testid="custom-rituals-share-preview"]');
+  try {
+    await expect(preview).toBeVisible({ timeout: 5_000 });
+  } catch {
+    await openMyPracticesFromWideMenu(page);
+    await expect(preview).toBeVisible({ timeout: 5_000 });
+  }
+  return preview;
+}
+
+for (const viewport of [
+  { width: 1280, height: 800 },
+  { width: 1440, height: 900 }
+]) {
+  test.describe(`T119-2c share receive ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('practiceShare preview does not write until save', async ({ page }) => {
+      await mockShareGet(page, { status: 200, json: SHARE_PAYLOAD });
+      await openFreshProductShell(page, {
+        path: `/?product=1&practiceShare=${SHARE_ID}&entitlementMock=subscription`
+      });
+      await dismissColdStartOverlay(page);
+      const preview = await expectPreviewOpen(page);
+      await expect(
+        preview.locator('[data-testid="custom-rituals-share-preview-title"]')
+      ).toHaveText('Shared evening close');
+      const libraryBefore = await page.evaluate((key) => localStorage.getItem(key), LIBRARY_KEY);
+      expect(libraryBefore || '').not.toContain('Shared evening close');
+
+      await preview.locator('[data-testid="custom-rituals-share-preview-save"]').click();
+      const panel = page.locator('[data-testid="custom-rituals-library-panel"]');
+      await expect(
+        panel.locator('[data-testid^="custom-rituals-list-item-"]').filter({
+          hasText: 'Shared evening close'
+        })
+      ).toBeVisible({ timeout: 3_000 });
+      const libraryAfter = await page.evaluate((key) => localStorage.getItem(key), LIBRARY_KEY);
+      expect(libraryAfter).toContain('Shared evening close');
+      expect(await recipeKeyPresent(page)).toBe(false);
+    });
+
+    test('revoked share shows failure and does not write', async ({ page }) => {
+      await mockShareGet(page, { status: 404, json: { detail: 'Share not found' } });
+      await openFreshProductShell(page, {
+        path: `/?product=1&practiceShare=${SHARE_ID}&entitlementMock=subscription`
+      });
+      await dismissColdStartOverlay(page);
+      const preview = await expectPreviewOpen(page);
+      await expect(
+        preview.locator('[data-testid="custom-rituals-share-preview-status"]')
+      ).toBeVisible({ timeout: 5_000 });
+      await expect(
+        preview.locator('[data-testid="custom-rituals-share-preview-save"]')
+      ).toBeHidden();
+      const libraryRaw = await page.evaluate((key) => localStorage.getItem(key), LIBRARY_KEY);
+      expect(libraryRaw || '').not.toContain('Shared evening close');
+    });
+  });
+}
+
+test('paste import from My Practices opens the same preview', async ({ page }) => {
+  await mockShareGet(page, { status: 200, json: SHARE_PAYLOAD });
+  await openFreshProductShell(page, {
+    path: '/?product=1&entitlementMock=subscription'
+  });
+  await dismissColdStartOverlay(page);
+  const panel = await openMyPracticesFromWideMenu(page);
+  await panel.locator('[data-testid="custom-rituals-library-import"]').click();
+  const preview = page.locator('[data-testid="custom-rituals-share-preview"]');
+  await expect(preview).toBeVisible();
+  await preview.locator('[data-testid="custom-rituals-share-import-input"]').fill(
+    `http://127.0.0.1/?product=1&practiceShare=${SHARE_ID}`
+  );
+  await preview.locator('[data-testid="custom-rituals-share-import-open"]').click();
+  await expect(
+    preview.locator('[data-testid="custom-rituals-share-preview-title"]')
+  ).toHaveText('Shared evening close');
+  await preview.locator('[data-testid="custom-rituals-share-preview-cancel"]').click();
+  const libraryRaw = await page.evaluate((key) => localStorage.getItem(key), LIBRARY_KEY);
+  expect(libraryRaw || '').not.toContain('Shared evening close');
+});

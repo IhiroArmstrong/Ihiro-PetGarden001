@@ -19,7 +19,11 @@ import {
   parsePracticeDeepLink
 } from '../src/core/practiceDeepLinkParse.js';
 
-/** @typedef {'foreign' | 'checkout' | 'practice' | 'discard' | 'open'} DesktopDeepLinkKind */
+/** Keep in sync with CUSTOM_RITUAL_SHARE_QUERY_PARAM (payload module; avoid importing it into Electron). */
+const PRACTICE_SHARE_PARAM = 'practiceShare';
+const PRACTICE_SHARE_ID_RE = /^[A-Za-z0-9]{10,32}$/;
+
+/** @typedef {'foreign' | 'checkout' | 'practice' | 'practiceShare' | 'discard' | 'open'} DesktopDeepLinkKind */
 
 /**
  * @param {unknown} rawUrl
@@ -45,6 +49,10 @@ export function classifyDesktopDeepLink(rawUrl) {
   const startRaw = params.get(PRACTICE_DEEP_LINK_START_PARAM);
   if (startRaw != null && String(startRaw).trim() !== '') {
     return { kind: 'discard', search };
+  }
+  const shareRaw = String(params.get(PRACTICE_SHARE_PARAM) || '').trim();
+  if (PRACTICE_SHARE_ID_RE.test(shareRaw)) {
+    return { kind: 'practiceShare', search };
   }
   return { kind: 'open', search };
 }

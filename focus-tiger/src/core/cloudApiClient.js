@@ -154,7 +154,13 @@ async function postCloudJsonOnce(path, init = {}, deps = {}) {
     try {
       result = await shell.cloudPostJson(
         path,
-        typeof init.body === 'string' ? init.body : init.body == null ? '{}' : String(init.body),
+        method === 'GET'
+          ? ''
+          : typeof init.body === 'string'
+            ? init.body
+            : init.body == null
+              ? '{}'
+              : String(init.body),
         { method }
       );
     } catch (err) {
@@ -185,14 +191,22 @@ async function postCloudJsonOnce(path, init = {}, deps = {}) {
   if (!base) {
     throw new Error('cloud_api_unconfigured');
   }
-  const res = await fetch(`${base}${path}`, {
+  const requestInit = {
     ...init,
     method,
     headers: {
-      'content-type': 'application/json',
       ...(init.headers || {})
     }
-  });
+  };
+  if (method === 'GET' || method === 'HEAD') {
+    delete requestInit.body;
+  } else {
+    requestInit.headers = {
+      'content-type': 'application/json',
+      ...requestInit.headers
+    };
+  }
+  const res = await fetch(`${base}${path}`, requestInit);
   let body = null;
   try {
     body = await res.json();

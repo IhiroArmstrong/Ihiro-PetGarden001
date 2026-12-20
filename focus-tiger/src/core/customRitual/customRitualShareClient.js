@@ -4,8 +4,8 @@
  */
 
 /**
- * App client for custom-ritual share create / revoke (T119 knife 2b).
- * Aligns with Worker POST/DELETE `/api/custom-ritual-shares`.
+ * App client for custom-ritual share create / revoke / GET (T119 knife 2b/2c).
+ * Aligns with Worker POST/GET/DELETE `/api/custom-ritual-shares`.
  */
 
 import {
@@ -16,6 +16,7 @@ import {
   CUSTOM_RITUAL_SHARE_MAX_BODY_BYTES,
   buildCustomRitualSharePayload,
   buildPracticeShareUrl,
+  isCustomRitualShareId,
   validateCustomRitualSharePayload
 } from './customRitualSharePayload.js';
 
@@ -222,6 +223,77 @@ export async function createCustomRitualCloudShare(opts) {
  * @param {typeof postCloudJson} [opts.postJson]
  * @param {{ shareId?: string, editToken?: string } | null} [opts.record]
  */
+/**
+ * GET without a body. Production static / Playwright builds often have no
+ * `VITE_CLOUD_API_BASE_URL`; fall back to the default Worker host so receive
+ * still issues a real GET Playwright (or the Worker) can answer.
+ *
+ * @param {string} path
+ * @param {{ method?: string }} [init]
+ */
+async function getCustomRitualShareJson(path, init = {}) {
+  const method = String(init.method || 'GET').toUpperCase();
+  const requestInit = { method };
+  const base = getCloudApiBaseUrl();
+  if (base) {
+    return postCloudJson(path, requestInit);
+  }
+  // Same-origin `/api` so Playwright static e2e and Worker-hosted web intercept
+  // without a CORS preflight to the default Worker host.
+  const res = await fetch(path, requestInit);
+  let body = null;
+  try {
+    body = await res.json();
+  } catch {
+    body = null;
+  }
+  if (!res.ok) {
+    const detail =
+      body && typeof body === 'object' && 'detail' in body
+        ? String(/** @type {{ detail?: unknown }} */ (body).detail || '')
+        : `HTTP ${res.status}`;
+    const err = new Error(detail || `HTTP ${res.status}`);
+    /** @type {any} */ (err).status = res.status;
+    /** @type {any} */ (err).body = body;
+    throw err;
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    const err = new Error('invalid_share_json');
+    /** @type {any} */ (err).status = 400;
+    throw err;
+  }
+  return body;
+}
+
+/**
+ * GET `/api/custom-ritual-shares/:id`. No request body (desktop fetch rejects GET+body).
+ *
+ * @param {object} opts
+ * @param {unknown} opts.shareId
+ * @param {typeof postCloudJson} [opts.getJson]
+ */
+export async function fetchCustomRitualCloudShare(opts) {
+  const shareId = String(opts?.shareId || '').trim();
+  if (!isCustomRitualShareId(shareId)) {
+    return { ok: false, reason: 'invalid_share_id', errorKind: 'invalid' };
+  }
+  const getJson = opts.getJson ?? getCustomRitualShareJson;
+  const path = `${CUSTOM_RITUAL_SHARE_COLLECTION_PATH}/${encodeURIComponent(shareId)}`;
+  try {
+    const data = await getJson(path, { method: 'GET' });
+    return { ok: true, data, shareId };
+  } catch (err) {
+    const errorKind = classifyCustomRitualShareError(err);
+    return {
+      ok: false,
+      reason: String(/** @type {any} */ (err)?.message || errorKind),
+      errorKind,
+      status: /** @type {any} */ (err)?.status ?? null,
+      shareId
+    };
+  }
+}
+
 export async function revokeCustomRitualCloudShare(opts) {
   const record =
     opts.record ?? getCustomRitualShareRecord(opts.ritualId, opts.storage);

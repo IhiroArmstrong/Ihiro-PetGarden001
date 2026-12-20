@@ -12,6 +12,7 @@ import {
   classifyCustomRitualShareError,
   clearCustomRitualShareRecord,
   createCustomRitualCloudShare,
+  fetchCustomRitualCloudShare,
   getCustomRitualShareRecord,
   revokeCustomRitualCloudShare,
   saveCustomRitualShareRecord
@@ -158,3 +159,81 @@ test('classifyCustomRitualShareError covers token and unconfigured', () => {
   );
   clearCustomRitualShareRecord('missing', memoryStorage());
 });
+
+test('fetchCustomRitualCloudShare GETs by id without a body', async () => {
+  let seen = null;
+  const result = await fetchCustomRitualCloudShare({
+    shareId: 'AbCdefghij',
+    getJson: async (path, init) => {
+      seen = { path, method: init.method, body: init.body };
+      return { kind: 'custom-ritual-share', shareVersion: 1, ritual: { title: 'x' } };
+    }
+  });
+  assert.equal(result.ok, true);
+  assert.equal(seen.method, 'GET');
+  assert.equal(seen.body, undefined);
+  assert.equal(seen.path, `${CUSTOM_RITUAL_SHARE_COLLECTION_PATH}/AbCdefghij`);
+});
+
+test('fetchCustomRitualCloudShare GETs same-origin /api when the API base is unset', async () => {
+  const origFetch = globalThis.fetch;
+  let seen = null;
+  globalThis.fetch = async (url, init) => {
+    seen = { url: String(url), method: init?.method, body: init?.body };
+    return {
+      ok: true,
+      json: async () => ({
+        kind: 'custom-ritual-share',
+        shareVersion: 1,
+        ritual: { title: 'x' }
+      })
+    };
+  };
+  try {
+    const result = await fetchCustomRitualCloudShare({ shareId: 'AbCdefghij12' });
+    assert.equal(result.ok, true);
+    assert.equal(seen.url, '/api/custom-ritual-shares/AbCdefghij12');
+    assert.equal(seen.method, 'GET');
+    assert.equal(seen.body, undefined);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});
+
+test('fetchCustomRitualCloudShare rejects short ids and maps 404', async () => {
+  const invalid = await fetchCustomRitualCloudShare({
+    shareId: 'short',
+    getJson: async () => {
+      throw new Error('should not fetch');
+    }
+  });
+  assert.equal(invalid.ok, false);
+  assert.equal(invalid.errorKind, 'invalid');
+
+  const missing = await fetchCustomRitualCloudShare({
+    shareId: 'AbCdefghij',
+    getJson: async () => {
+      const err = new Error('Share not found');
+      err.status = 404;
+      throw err;
+    }
+  });
+  assert.equal(missing.ok, false);
+  assert.equal(missing.errorKind, 'not_found');
+});
+
+test('fetchCustomRitualCloudShare treats non-object 200 JSON as invalid', async () => {
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({
+    ok: true,
+    json: async () => null
+  });
+  try {
+    const result = await fetchCustomRitualCloudShare({ shareId: 'AbCdefghij12' });
+    assert.equal(result.ok, false);
+    assert.equal(result.errorKind, 'invalid');
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});
+
