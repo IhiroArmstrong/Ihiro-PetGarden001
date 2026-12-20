@@ -20,6 +20,7 @@ import { handleQuietLine } from "./routes/quietLine";
 import { handleConfideCopy } from "./routes/confideCopy";
 import { handleCalmActionCopy } from "./routes/calmActionCopy";
 import { handleCompanionChannelCopy } from "./routes/companionChannelCopy";
+import { handleUiCopySlices } from "./routes/uiCopySlices";
 import { handleEmotionWeight } from "./routes/emotionWeight";
 import { handleMonetizationFunnelIngest } from "./routes/monetizationFunnelIngest";
 import { handleCreateTipCheckoutSession } from "./routes/createTipCheckoutSession";
@@ -123,6 +124,7 @@ export default {
 				url.pathname === "/api/confide-copy" ||
 				url.pathname === "/api/calm-action-copy" ||
 				url.pathname === "/api/companion-channel-copy" ||
+				url.pathname === "/api/ui-copy-slices" ||
 				url.pathname === "/api/emotion-weight" ||
 				url.pathname === "/api/monetization-funnel-ingest" ||
 				url.pathname === "/api/ype-personalization-ingest" ||
@@ -689,6 +691,16 @@ export default {
 				);
 			}
 			return withCors(await handleCompanionChannelCopy(request), origin);
+		}
+
+		if (url.pathname === "/api/ui-copy-slices") {
+			if (request.method !== "POST") {
+				return withCors(
+					errorJson(405, "method_not_allowed", "Use POST"),
+					origin,
+				);
+			}
+			return withCors(await handleUiCopySlices(request, env), origin);
 		}
 
 		if (url.pathname === "/api/emotion-weight") {

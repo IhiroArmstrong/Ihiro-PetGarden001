@@ -33,6 +33,23 @@ export const COMPANION_CHANNEL_COPY_CHANNEL_KEYS = Object.freeze([
   'moment-whisper:arrive'
 ]);
 
+// Read-only UI copy-slice overlay (first-release remote layer, PR 3).
+export {
+  UI_COPY_SLICES_OVERLAY_SCHEMA_VERSION,
+  UI_COPY_SLICE_ALLOWLIST,
+  UI_COPY_SLICE_KEYS_BY_SLICE,
+  getUiCopySlicesOverlay,
+  isUiCopySliceAllowedKey,
+  isUiCopySliceSafetyKey,
+  isUiCopySlicesCloudConfirmed,
+  markUiCopySlicesCloudOk,
+  overlayUiCopySliceText,
+  parseUiCopySlicesOverlay,
+  resetUiCopySlicesOverlayForTests,
+  setUiCopySlicesOverlay
+} from './uiCopySliceOverlayState.js';
+import { resetUiCopySlicesOverlayForTests } from './uiCopySliceOverlayState.js';
+
 const RISE_KEYS = new Set(['riseStretchCasual', 'teaDrinking', 'bookReading']);
 const WELCOME_KEYS = new Set(['magicBookReading', 'nodGreeting']);
 const LIGHT_KEYS = new Set([
@@ -711,6 +728,7 @@ export function resetTasteLayerOverlayForTests() {
   confideCopyCloudOk = false;
   calmActionCopyCloudOk = false;
   companionChannelCopyCloudOk = false;
+  resetUiCopySlicesOverlayForTests();
 }
 
 /**
