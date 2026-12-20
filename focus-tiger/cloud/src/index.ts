@@ -73,6 +73,7 @@ import { handleDesktopCheckoutReturn } from "./routes/desktopCheckoutReturn";
 import { handleLanternPresence } from "./routes/lanternPresence";
 import { handleFocusCircle } from "./routes/focusCircle";
 import { handleGrowthMetricsConfig } from "./routes/growthMetricsConfig";
+import { handleGuidedMeditationCatalog } from "./routes/guidedMeditationCatalog";
 
 /**
  * Focus Tiger · Cloudflare Workers API.
@@ -130,6 +131,7 @@ export default {
 				url.pathname === "/api/t54-research-ingest" ||
 				url.pathname === "/api/co-practice-research-ingest" ||
 				url.pathname === "/api/growth-metrics-config" ||
+				url.pathname === "/api/guided-meditation-catalog" ||
 				url.pathname === "/api/lantern-presence" ||
 				url.pathname === "/api/focus-circle" ||
 				url.pathname === "/api/create-art-collection-checkout-session" ||
@@ -710,6 +712,19 @@ export default {
 			}
 			return withCors(
 				await handleGrowthMetricsConfig(request, env),
+				origin,
+			);
+		}
+
+		if (url.pathname === "/api/guided-meditation-catalog") {
+			if (request.method !== "POST") {
+				return withCors(
+					errorJson(405, "method_not_allowed", "Use POST"),
+					origin,
+				);
+			}
+			return withCors(
+				await handleGuidedMeditationCatalog(request, env),
 				origin,
 			);
 		}
