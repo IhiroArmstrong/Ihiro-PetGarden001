@@ -132,3 +132,15 @@ B2 PR：在营销站实现 `download_click`；为 B3 在本文档与 Plausible �
 ## 11. 口令（实现会话）
 
 `按 Marketing B2 Brief 开工官网 Plausible` = 新旁支 · `marketing-site/` + 隐私 HTML + 定向测试；**须在主要流量前合 develop**。
+
+
+---
+
+## 12. PO 拍板变更（2026-12-20）：改用方案 A 自研第一方统计
+
+- **PO（Armstrong）已拍板**：不再使用 **Plausible**（也不用自托管 Umami），改用 **方案 A：自研第一方轻量统计（Cloudflare Worker + 既有 `GROWTH_METRICS_KV`，$0/月）**。
+- 上文 §1「工具选型」、§3「Plausible shared link」、§8「B3 调同一 Plausible 域」中关于 Plausible / Umami 的描述，以本节为准。
+- 落地：`marketing-site/analytics.js`（无 Cookie、仅生产域名上报）→ Worker `POST /api/site-analytics/event` → `GROWTH_METRICS_KV` 独立前缀 `site-analytics:v1:day:<YYYY-MM-DD>` 按日聚合；只读看板 `GET /api/site-analytics/summary`，受 secret `SITE_ANALYTICS_READ_TOKEN` 保护（未配置 503、口令错误 401）。
+- B3 的 `gate_*` 事件通过 `window.samatiaTrack(eventName)` 上报同一端点（事件名约定不变）。
+- 详见 [`../MARKETING_SITE_ANALYTICS.md`](../MARKETING_SITE_ANALYTICS.md)。
+- 状态：已实现于分支 `feat/marketing-site-b2-first-party-analytics`，待 CI 与人工确认；未标已验。线上 Worker / Pages 部署与 secret 设置待 Armstrong 合并后本机执行。

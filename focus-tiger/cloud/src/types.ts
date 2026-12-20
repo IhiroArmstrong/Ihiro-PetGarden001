@@ -99,6 +99,8 @@ export interface Env {
 	NEWSLETTER_DIGEST_PUBLISH_SECRET?: string;
 	/** Bearer secret for POST /api/system-maint/publish (ops only; not newsletter). */
 	SYSTEM_MAINT_PUBLISH_SECRET?: string;
+	/** Read token for GET /api/site-analytics/summary (Marketing B2; unset → 503). */
+	SITE_ANALYTICS_READ_TOKEN?: string;
 }
 
 /** Provisional request bodies — awaiting product review of field names. */
