@@ -112,7 +112,6 @@ h1 {
   text-decoration: none;
 }
 
-.lang-switch a:hover,
 .lang-switch a:focus-visible {
   text-decoration: underline;
 }
@@ -221,7 +220,6 @@ h1 {
     0 8px 18px rgba(44, 31, 20, 0.12);
 }
 
-.cta-primary:hover,
 .cta-primary:focus-visible {
   filter: brightness(1.04);
   transform: scale(1.02);
@@ -243,7 +241,6 @@ h1 {
   box-shadow: 0 4px 14px rgba(44, 31, 20, 0.06);
 }
 
-.cta-secondary:hover,
 .cta-secondary:focus-visible {
   transform: scale(1.02);
   border-color: rgba(181, 98, 58, 0.7);
@@ -541,7 +538,6 @@ html[lang="ja"] .why-samatia-heading {
     background-color 200ms var(--ease-calm);
 }
 
-.cta-community:hover,
 .cta-community:focus-visible {
   transform: scale(1.02);
   border-color: rgba(181, 98, 58, 0.7);
@@ -626,7 +622,6 @@ html[lang="ja"] .why-samatia-heading {
     box-shadow 200ms var(--ease-calm);
 }
 
-.zen-cinema-thumb-link:hover,
 .zen-cinema-thumb-link:focus-visible {
   transform: scale(1.02);
   box-shadow: 0 14px 32px rgba(44, 31, 20, 0.14);
@@ -668,7 +663,6 @@ html[lang="ja"] .why-samatia-heading {
     filter 200ms var(--ease-calm);
 }
 
-.cta-zen-cinema:hover,
 .cta-zen-cinema:focus-visible {
   filter: brightness(1.04);
   transform: scale(1.02);
@@ -711,7 +705,6 @@ html[lang="ja"] .why-samatia-heading {
   text-decoration: none;
 }
 
-.legal-links a:hover,
 .legal-links a:focus-visible {
   text-decoration: underline;
 }
@@ -781,4 +774,138 @@ kbd,
 samp,
 pre {
   font-family: inherit;
+}
+/* ---------------------------------------------------------------------------
+ * Marketing B1 · phone portrait (focus-tiger/docs/task-briefs/task-marketing-b1-responsive.md)
+ * Everything below is additive or gated by media queries, so the 1280 desktop
+ * layout stays as it was.
+ * ------------------------------------------------------------------------- */
+
+img,
+svg,
+video,
+iframe {
+  max-width: 100%;
+}
+
+/* Long unbroken strings (e.g. the updates URL on privacy) never push the page wider. */
+.legal-page code,
+.legal-page a,
+.mail-hint a {
+  overflow-wrap: anywhere;
+}
+
+/* Safe areas (notch / home indicator). env() is 0 on desktop, so no visual change there. */
+.page,
+.legal-page {
+  padding-left: max(clamp(1.25rem, 6vw, 2.5rem), env(safe-area-inset-left, 0px));
+  padding-right: max(clamp(1.25rem, 6vw, 2.5rem), env(safe-area-inset-right, 0px));
+  padding-bottom: calc(3rem + env(safe-area-inset-bottom, 0px));
+}
+
+.page {
+  padding-top: max(clamp(2rem, 8vw, 4.5rem), env(safe-area-inset-top, 0px));
+}
+
+.legal-page {
+  padding-top: max(clamp(2rem, 8vw, 4rem), env(safe-area-inset-top, 0px));
+}
+
+/* Hover visuals only on devices that can hover with a fine pointer. */
+@media (hover: hover) and (pointer: fine) {
+  .lang-switch a:hover {
+    text-decoration: underline;
+  }
+
+  .cta-primary:hover {
+    filter: brightness(1.04);
+    transform: scale(1.02);
+    box-shadow:
+      0 1px 0 var(--color-cta-edge),
+      0 10px 22px rgba(44, 31, 20, 0.14),
+      0 0 0 1px rgba(240, 195, 106, 0.35);
+  }
+
+  .cta-secondary:hover {
+    transform: scale(1.02);
+    border-color: rgba(181, 98, 58, 0.7);
+    background: rgba(255, 250, 244, 0.75);
+    box-shadow: 0 8px 18px rgba(44, 31, 20, 0.1);
+  }
+
+  .cta-community:hover {
+    transform: scale(1.02);
+    border-color: rgba(181, 98, 58, 0.7);
+    background: rgba(255, 250, 244, 0.75);
+    box-shadow: 0 8px 18px rgba(44, 31, 20, 0.1);
+  }
+
+  .zen-cinema-thumb-link:hover {
+    transform: scale(1.02);
+    box-shadow: 0 14px 32px rgba(44, 31, 20, 0.14);
+  }
+
+  .cta-zen-cinema:hover {
+    filter: brightness(1.04);
+    transform: scale(1.02);
+    box-shadow:
+      0 1px 0 var(--color-cta-edge),
+      0 10px 22px rgba(44, 31, 20, 0.14),
+      0 0 0 1px rgba(240, 195, 106, 0.35);
+  }
+
+  .legal-links a:hover {
+    text-decoration: underline;
+  }
+}
+
+/* Touch targets >= 44px on coarse pointers only; desktop keeps its text-link sizes. */
+@media (pointer: coarse) {
+  .cta-primary,
+  .cta-secondary,
+  .cta-community,
+  .cta-zen-cinema {
+    min-height: 44px;
+  }
+
+  .lang-switch a,
+  .mail-hint a,
+  .legal-links a,
+  .legal-back a:not(.cta-secondary) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding-inline: 0.35rem;
+  }
+
+  /* Links inside running legal text: taller hit area. */
+  .legal-page p:not(.legal-back) a,
+  .legal-page li a {
+    display: inline-block;
+    padding-block: 0.65rem;
+    margin-block: -0.65rem;
+  }
+}
+
+@media (max-width: 480px) {
+  /* Japanese body copy: break at phrase boundaries instead of mid-word (e.g. マインドフルネス).
+     Unsupported browsers ignore it and keep the previous wrapping. */
+  html[lang="ja"] .lead,
+  html[lang="ja"] .quiet,
+  html[lang="ja"] .mind-training-hook,
+  html[lang="ja"] .why-samatia-lead,
+  html[lang="ja"] .why-samatia-card p,
+  html[lang="ja"] .growth-journey-lead,
+  html[lang="ja"] .growth-journey-stages p {
+    word-break: auto-phrase;
+  }
+}
+
+/* Phone portrait only: avoid a lone last word under the manifesto (e.g. "yourself."). */
+@media (max-width: 480px) {
+  .hero-manifesto-sub {
+    text-wrap: balance;
+  }
 }
