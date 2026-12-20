@@ -139,6 +139,7 @@
 | `focus-tiger.focus-essence.v1` | `FocusEssenceStore` / `applyFocusEssenceGrant` / `applyBreathPracticeFocusEssenceGrant` | Focus Essence（精進）只增账本：`{ essenceTotal, dateKey, day, session }`。与 Coin **同事件同点数同封顶**；**无** balance/ownedIds/redeem/UI。`?focusEssence=0` 独立关闸（**不**与 `?focusCoins=0` 共用）。`essenceTotal` 从 0 起、不回溯历史 Coin。**本地** Preferences 备份 **v6 whitelist**（2026-09-20）；导入后 `main.js` reload essence store |
 | `focus-tiger.ritual-recipe.v1` | `ritualRecipeStore` | 当前「坐的配方」JSON（schema v1）。**不进**练习备份 / 云端快照；外来配方须预览后采用（A3）。DEV 重置清。见 `RITUAL_RECIPE_A1_SPEC.md` |
 | `focus-tiger.custom-rituals.v1` | `customRitualStore` | 自定义练习个人库 JSON（schema v1）。**进**练习备份导出（schema v11）；**不含**本机 `user-*` 音频字节（只保留引用 id）；缺文件静音降级。DEV 重置清。禁止写入 `ritual-recipe.v1`。 |
+| `focus-tiger.custom-ritual-shares.v1` | `customRitualShareClient` | 本机自定义练习短链 `shareId` + `editToken` 映射（按 ritual id）。**不进**练习备份；只用于「撤销分享」。DEV 重置清。绝不存音频字节。 |
 | `focus-tiger.ritual-recipe-analytics-opt-in.v1` | `recipeAnalytics` | 配方埋点同意 `{ enabled, consentedAt }`；**默认关**；无用户标识。**不进**练习备份。Privacy 开关另刀 |
 
 一键清空：**删除全部本地数据**须走 `clearAllFocusTigerUserData()`（`src/core/focusTigerUserDataClear.js`：localStorage 白名单 + sessionStorage DEV 键 + Electron **输入节奏** 回默认关 + IndexedDB 用户氛围乐）。DEV「重置全部本地状态」已接此入口；其它 Privacy 删除按钮须同调，禁止只调 `clearAllFocusTigerLocalState()`。

@@ -59,8 +59,8 @@ function createSystemTtsBridge() {
 const desktopShell = {
   isDesktop: true,
   openExternal: (url) => ipcRenderer.invoke('desktop:open-external', url),
-  cloudPostJson: (path, body) =>
-    ipcRenderer.invoke('desktop:cloud-post', path, body),
+  cloudPostJson: (path, body, extra) =>
+    ipcRenderer.invoke('desktop:cloud-post', path, body, extra),
   getVersion: () => ipcRenderer.invoke('desktop:version'),
   quit: () => ipcRenderer.invoke('desktop:quit'),
   hide: () => ipcRenderer.invoke('desktop:hide'),

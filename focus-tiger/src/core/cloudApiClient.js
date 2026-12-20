@@ -148,12 +148,14 @@ export async function postCloudJson(path, init = {}, deps = {}) {
  */
 async function postCloudJsonOnce(path, init = {}, deps = {}) {
   const shell = deps.desktopShell ?? getDesktopShellBridge();
+  const method = String(init.method || 'POST').toUpperCase();
   if (shell && typeof shell.cloudPostJson === 'function') {
     let result;
     try {
       result = await shell.cloudPostJson(
         path,
-        typeof init.body === 'string' ? init.body : init.body == null ? '{}' : String(init.body)
+        typeof init.body === 'string' ? init.body : init.body == null ? '{}' : String(init.body),
+        { method }
       );
     } catch (err) {
       const status = /** @type {any} */ (err)?.status;
@@ -184,8 +186,8 @@ async function postCloudJsonOnce(path, init = {}, deps = {}) {
     throw new Error('cloud_api_unconfigured');
   }
   const res = await fetch(`${base}${path}`, {
-    method: 'POST',
     ...init,
+    method,
     headers: {
       'content-type': 'application/json',
       ...(init.headers || {})
