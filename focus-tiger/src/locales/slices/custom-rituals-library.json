@@ -65,7 +65,21 @@
     "CUSTOM_RITUALS_STARTER_WORK_TRANSITION_WELCOME": "Work is complete. You can return to yourself now.",
     "CUSTOM_RITUALS_STARTER_WORK_TRANSITION_END": "Welcome back to yourself.",
     "CUSTOM_RITUALS_LOCKED_HINT": "Available with membership. You can still view your practices.",
-    "CUSTOM_RITUALS_UNLOCK_CTA": "Open Membership"
+    "CUSTOM_RITUALS_UNLOCK_CTA": "Open Membership",
+    "CUSTOM_RITUALS_SHARE": "Share",
+    "CUSTOM_RITUALS_SHARING": "Creating link…",
+    "CUSTOM_RITUALS_REVOKE_SHARE": "Stop sharing",
+    "CUSTOM_RITUALS_REVOKING": "Stopping share…",
+    "CUSTOM_RITUALS_SHARE_COPY": "Copy link",
+    "CUSTOM_RITUALS_SHARE_COPIED": "Link copied.",
+    "CUSTOM_RITUALS_SHARE_USER_AMBIENT_HINT": "Sounds you uploaded on this Mac are not sent with the share.",
+    "CUSTOM_RITUALS_SHARE_ERR_RATE_LIMIT": "Too many share requests just now. Please wait a minute and try again.",
+    "CUSTOM_RITUALS_SHARE_ERR_NETWORK": "Could not reach the share service. Check the connection and try again.",
+    "CUSTOM_RITUALS_SHARE_ERR_GENERIC": "Could not create a share link. Please try again.",
+    "CUSTOM_RITUALS_SHARE_ERR_INVALID": "This practice cannot be shared in its current form.",
+    "CUSTOM_RITUALS_SHARE_ERR_UNCONFIGURED": "Sharing is not available in this build yet.",
+    "CUSTOM_RITUALS_REVOKE_OK": "This share link is no longer active.",
+    "CUSTOM_RITUALS_SHARE_LINK_LABEL": "Share link"
   },
   "zh": {
     "MY_PRACTICES_MENU_LABEL": "我的练习",
@@ -133,7 +147,21 @@
     "CUSTOM_RITUALS_STARTER_WORK_TRANSITION_WELCOME": "工作告一段落。你可以回到自己了。",
     "CUSTOM_RITUALS_STARTER_WORK_TRANSITION_END": "欢迎回到自己。",
     "CUSTOM_RITUALS_LOCKED_HINT": "订阅后可新建与开练。已有练习仍可查看。",
-    "CUSTOM_RITUALS_UNLOCK_CTA": "打开会员"
+    "CUSTOM_RITUALS_UNLOCK_CTA": "打开会员",
+    "CUSTOM_RITUALS_SHARE": "分享",
+    "CUSTOM_RITUALS_SHARING": "正在生成链接…",
+    "CUSTOM_RITUALS_REVOKE_SHARE": "撤销分享",
+    "CUSTOM_RITUALS_REVOKING": "正在撤销…",
+    "CUSTOM_RITUALS_SHARE_COPY": "复制链接",
+    "CUSTOM_RITUALS_SHARE_COPIED": "已复制链接。",
+    "CUSTOM_RITUALS_SHARE_USER_AMBIENT_HINT": "本机上传的声音不会随分享发送。",
+    "CUSTOM_RITUALS_SHARE_ERR_RATE_LIMIT": "分享次数暂时过多，请稍后再试。",
+    "CUSTOM_RITUALS_SHARE_ERR_NETWORK": "无法连接分享服务，请检查网络后重试。",
+    "CUSTOM_RITUALS_SHARE_ERR_GENERIC": "无法生成分享链接，请再试一次。",
+    "CUSTOM_RITUALS_SHARE_ERR_INVALID": "这条练习目前不能分享。",
+    "CUSTOM_RITUALS_SHARE_ERR_UNCONFIGURED": "当前版本尚未开放分享。",
+    "CUSTOM_RITUALS_REVOKE_OK": "这条分享链接已失效。",
+    "CUSTOM_RITUALS_SHARE_LINK_LABEL": "分享链接"
   },
   "ja": {
     "MY_PRACTICES_MENU_LABEL": "マイ稽古",
@@ -201,6 +229,20 @@
     "CUSTOM_RITUALS_STARTER_WORK_TRANSITION_WELCOME": "仕事は一段落。自分のところへ戻っていい。",
     "CUSTOM_RITUALS_STARTER_WORK_TRANSITION_END": "自分のところへ、ようこそ。",
     "CUSTOM_RITUALS_LOCKED_HINT": "メンバーシップで新規作成と稽古を始められます。作成済みの稽古は引き続き見られます。",
-    "CUSTOM_RITUALS_UNLOCK_CTA": "メンバーシップを開く"
+    "CUSTOM_RITUALS_UNLOCK_CTA": "メンバーシップを開く",
+    "CUSTOM_RITUALS_SHARE": "共有する",
+    "CUSTOM_RITUALS_SHARING": "リンクを作成しています…",
+    "CUSTOM_RITUALS_REVOKE_SHARE": "共有を取り消す",
+    "CUSTOM_RITUALS_REVOKING": "共有を取り消しています…",
+    "CUSTOM_RITUALS_SHARE_COPY": "リンクをコピー",
+    "CUSTOM_RITUALS_SHARE_COPIED": "リンクをコピーしました。",
+    "CUSTOM_RITUALS_SHARE_USER_AMBIENT_HINT": "この端末にアップロードした音は、共有には含まれません。",
+    "CUSTOM_RITUALS_SHARE_ERR_RATE_LIMIT": "いま共有の回数が上限です。少し待ってからもう一度どうぞ。",
+    "CUSTOM_RITUALS_SHARE_ERR_NETWORK": "共有サービスに接続できません。通信を確認してもう一度どうぞ。",
+    "CUSTOM_RITUALS_SHARE_ERR_GENERIC": "共有リンクを作れませんでした。もう一度どうぞ。",
+    "CUSTOM_RITUALS_SHARE_ERR_INVALID": "この稽古は、いまの内容では共有できません。",
+    "CUSTOM_RITUALS_SHARE_ERR_UNCONFIGURED": "この版では、まだ共有できません。",
+    "CUSTOM_RITUALS_REVOKE_OK": "この共有リンクは無効になりました。",
+    "CUSTOM_RITUALS_SHARE_LINK_LABEL": "共有リンク"
   }
 }

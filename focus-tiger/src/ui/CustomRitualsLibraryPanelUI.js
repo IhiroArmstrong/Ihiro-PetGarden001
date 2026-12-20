@@ -20,6 +20,11 @@ import { CUSTOM_RITUAL_REJECT } from '../core/customRitual/customRitualSchema.js
 import { hasCustomRitualAccess } from '../core/customRitual/customRitualAccess.js';
 import { ensureCustomRitualStarters } from '../core/customRitual/customRitualStarters.js';
 import {
+  createCustomRitualCloudShare,
+  getCustomRitualShareRecord,
+  revokeCustomRitualCloudShare
+} from '../core/customRitual/customRitualShareClient.js';
+import {
   buildUserCopyFromRitual,
   customRitualLocaleFromUiLocale,
   defaultStepForKind,
@@ -72,6 +77,9 @@ export class CustomRitualsLibraryPanelUI {
     /** @type {import('../core/customRitual/customRitualSchema.js').CustomRitualStep[]} */
     this._draftSteps = [];
     this._pendingDelete = false;
+    this._shareBusy = false;
+    this._createShare = handlers.createShare ?? createCustomRitualCloudShare;
+    this._revokeShare = handlers.revokeShare ?? revokeCustomRitualCloudShare;
 
     this.backdrop = createOverlayBackdrop(mountRoot, {
       testId: 'custom-rituals-library-backdrop',
@@ -203,6 +211,51 @@ export class CustomRitualsLibraryPanelUI {
     this.saveBtn.dataset.testid = 'custom-rituals-editor-save';
     this.saveBtn.addEventListener('click', () => this._saveEditor());
 
+    this.shareBtn = document.createElement('button');
+    this.shareBtn.type = 'button';
+    this.shareBtn.className = 'custom-rituals-library-panel__secondary-btn';
+    this.shareBtn.dataset.testid = 'custom-rituals-editor-share';
+    this.shareBtn.addEventListener('click', () => {
+      if (this._editingId) this._shareRitualById(this._editingId);
+    });
+
+    this.revokeShareBtn = document.createElement('button');
+    this.revokeShareBtn.type = 'button';
+    this.revokeShareBtn.className = 'custom-rituals-library-panel__secondary-btn';
+    this.revokeShareBtn.dataset.testid = 'custom-rituals-editor-revoke-share';
+    this.revokeShareBtn.addEventListener('click', () => {
+      if (this._editingId) this._revokeRitualById(this._editingId);
+    });
+
+    this.shareStatusEl = document.createElement('p');
+    this.shareStatusEl.className = 'custom-rituals-library-panel__share-status';
+    this.shareStatusEl.hidden = true;
+    this.shareStatusEl.dataset.testid = 'custom-rituals-share-status';
+
+    this.shareHintEl = document.createElement('p');
+    this.shareHintEl.className = 'custom-rituals-library-panel__share-hint';
+    this.shareHintEl.hidden = true;
+    this.shareHintEl.dataset.testid = 'custom-rituals-share-user-ambient-hint';
+
+    this.shareUrlRow = document.createElement('div');
+    this.shareUrlRow.className = 'custom-rituals-library-panel__share-url-row';
+    this.shareUrlRow.hidden = true;
+    this.shareUrlRow.dataset.testid = 'custom-rituals-share-url-row';
+
+    this.shareUrlInput = document.createElement('input');
+    this.shareUrlInput.type = 'text';
+    this.shareUrlInput.readOnly = true;
+    this.shareUrlInput.className = 'custom-rituals-library-panel__input';
+    this.shareUrlInput.dataset.testid = 'custom-rituals-share-url';
+    this.shareUrlInput.setAttribute('aria-label', 'Share link');
+
+    this.copyShareBtn = document.createElement('button');
+    this.copyShareBtn.type = 'button';
+    this.copyShareBtn.className = 'custom-rituals-library-panel__primary-btn';
+    this.copyShareBtn.dataset.testid = 'custom-rituals-share-copy';
+    this.copyShareBtn.addEventListener('click', () => this._copyShareUrl());
+    this.shareUrlRow.append(this.shareUrlInput, this.copyShareBtn);
+
     this.closeBtn = document.createElement('button');
     this.closeBtn.type = 'button';
     this.closeBtn.className = 'custom-rituals-library-panel__close';
@@ -221,7 +274,13 @@ export class CustomRitualsLibraryPanelUI {
 
     const editorActions = document.createElement('div');
     editorActions.className = 'custom-rituals-library-panel__editor-actions';
-    editorActions.append(this.backBtn, this.saveBtn, this.deleteBtn);
+    editorActions.append(
+      this.backBtn,
+      this.saveBtn,
+      this.shareBtn,
+      this.revokeShareBtn,
+      this.deleteBtn
+    );
 
     this.editorView.append(
       this.titleField,
@@ -238,7 +297,14 @@ export class CustomRitualsLibraryPanelUI {
     this.headerEl = document.createElement('div');
     this.headerEl.className = 'custom-rituals-library-panel__header';
     this.headerEl.dataset.testid = 'custom-rituals-library-header';
-    this.headerEl.append(this.titleEl, this.errorEl, this.unlockBtn);
+    this.headerEl.append(
+      this.titleEl,
+      this.errorEl,
+      this.shareStatusEl,
+      this.shareHintEl,
+      this.shareUrlRow,
+      this.unlockBtn
+    );
 
     this.bodyEl = document.createElement('div');
     this.bodyEl.className = 'custom-rituals-library-panel__body';
@@ -378,6 +444,8 @@ export class CustomRitualsLibraryPanelUI {
     this.listView.hidden = true;
     this.editorView.hidden = false;
     this.deleteBtn.hidden = true;
+    this.shareBtn.hidden = true;
+    this.revokeShareBtn.hidden = true;
     this._renderStepsEditor();
   }
 
@@ -400,6 +468,7 @@ export class CustomRitualsLibraryPanelUI {
     this.listView.hidden = true;
     this.editorView.hidden = false;
     this.deleteBtn.hidden = ritual.origin === 'starter';
+    this._syncEditorShareButtons();
     this._renderStepsEditor();
   }
 
@@ -458,6 +527,8 @@ export class CustomRitualsLibraryPanelUI {
           this._renderList();
         });
         actions.append(delBtn);
+      } else {
+        this._appendShareActions(actions, ritual);
       }
 
       this.listEl.append(li);
@@ -536,6 +607,162 @@ export class CustomRitualsLibraryPanelUI {
     }
     this._pendingDelete = false;
     this._showList();
+  }
+
+  /**
+   * @param {HTMLElement} actions
+   * @param {import('../core/customRitual/customRitualSchema.js').CustomRitual} ritual
+   */
+  _appendShareActions(actions, ritual) {
+    const shareBtn = document.createElement('button');
+    shareBtn.type = 'button';
+    shareBtn.className = 'custom-rituals-library-panel__secondary-btn';
+    shareBtn.dataset.testid = `custom-rituals-share-${ritual.id}`;
+    shareBtn.textContent = t('CUSTOM_RITUALS_SHARE');
+    shareBtn.addEventListener('click', () => this._shareRitualById(ritual.id));
+    actions.append(shareBtn);
+    if (getCustomRitualShareRecord(ritual.id, this._storage)) {
+      const revokeBtn = document.createElement('button');
+      revokeBtn.type = 'button';
+      revokeBtn.className = 'custom-rituals-library-panel__secondary-btn';
+      revokeBtn.dataset.testid = `custom-rituals-revoke-${ritual.id}`;
+      revokeBtn.textContent = t('CUSTOM_RITUALS_REVOKE_SHARE');
+      revokeBtn.addEventListener('click', () => this._revokeRitualById(ritual.id));
+      actions.append(revokeBtn);
+    }
+  }
+
+  _syncEditorShareButtons() {
+    const canShare = Boolean(this._editingId) && this._hasAccess();
+    this.shareBtn.hidden = !canShare;
+    const rec = canShare
+      ? getCustomRitualShareRecord(this._editingId, this._storage)
+      : null;
+    this.revokeShareBtn.hidden = !rec;
+  }
+
+  /**
+   * @param {'pending' | 'success' | 'error' | 'clear'} kind
+   * @param {string} [text]
+   */
+  _setShareFeedback(kind, text = '') {
+    if (kind === 'clear') {
+      this.shareStatusEl.hidden = true;
+      this.shareStatusEl.textContent = '';
+      return;
+    }
+    this.shareStatusEl.hidden = false;
+    this.shareStatusEl.textContent = text;
+    this.shareStatusEl.dataset.shareState = kind;
+  }
+
+  /**
+   * @param {string} ritualId
+   */
+  async _shareRitualById(ritualId) {
+    if (this._shareBusy || this._blockIfLocked()) return;
+    const library = readCustomRitualLibrary(this._storage);
+    const ritual = library.rituals.find((row) => row.id === ritualId);
+    if (!ritual || ritual.origin === 'starter') return;
+    this._shareBusy = true;
+    this.shareBtn.disabled = true;
+    this._setShareFeedback('pending', t('CUSTOM_RITUALS_SHARING'));
+    this.shareHintEl.hidden = true;
+    try {
+      const result = await this._createShare({
+        ritual,
+        ritualId,
+        storage: this._storage,
+        pageOrigin:
+          typeof globalThis.location?.origin === 'string'
+            ? globalThis.location.origin
+            : ''
+      });
+      if (!result.ok) {
+        this._setShareFeedback(
+          'error',
+          this._shareErrorCopy(result.errorKind)
+        );
+        return;
+      }
+      this.shareUrlInput.value = result.url;
+      this.shareUrlRow.hidden = false;
+      this.shareHintEl.hidden = !result.strippedUserAmbient;
+      if (result.strippedUserAmbient) {
+        this.shareHintEl.textContent = t('CUSTOM_RITUALS_SHARE_USER_AMBIENT_HINT');
+      }
+      this._setShareFeedback('success', t('CUSTOM_RITUALS_SHARE_COPY'));
+      await this._copyShareUrl(true);
+      this._syncEditorShareButtons();
+      if (this._view === 'list') this._renderList();
+    } finally {
+      this._shareBusy = false;
+      this.shareBtn.disabled = false;
+    }
+  }
+
+  /**
+   * @param {string} ritualId
+   */
+  async _revokeRitualById(ritualId) {
+    if (this._shareBusy || this._blockIfLocked()) return;
+    this._shareBusy = true;
+    this.revokeShareBtn.disabled = true;
+    this._setShareFeedback('pending', t('CUSTOM_RITUALS_REVOKING'));
+    try {
+      const result = await this._revokeShare({
+        ritualId,
+        storage: this._storage
+      });
+      if (!result.ok) {
+        this._setShareFeedback(
+          'error',
+          this._shareErrorCopy(result.errorKind)
+        );
+        return;
+      }
+      this.shareUrlRow.hidden = true;
+      this.shareUrlInput.value = '';
+      this.shareHintEl.hidden = true;
+      this._setShareFeedback('success', t('CUSTOM_RITUALS_REVOKE_OK'));
+      this._syncEditorShareButtons();
+      if (this._view === 'list') this._renderList();
+    } finally {
+      this._shareBusy = false;
+      this.revokeShareBtn.disabled = false;
+    }
+  }
+
+  /**
+   * @param {string | undefined} errorKind
+   */
+  _shareErrorCopy(errorKind) {
+    if (errorKind === 'rate_limited') return t('CUSTOM_RITUALS_SHARE_ERR_RATE_LIMIT');
+    if (errorKind === 'network') return t('CUSTOM_RITUALS_SHARE_ERR_NETWORK');
+    if (errorKind === 'invalid') return t('CUSTOM_RITUALS_SHARE_ERR_INVALID');
+    if (errorKind === 'unconfigured') return t('CUSTOM_RITUALS_SHARE_ERR_UNCONFIGURED');
+    return t('CUSTOM_RITUALS_SHARE_ERR_GENERIC');
+  }
+
+  /**
+   * @param {boolean} [announce]
+   */
+  async _copyShareUrl(announce = true) {
+    const url = this.shareUrlInput.value.trim();
+    if (!url) return;
+    try {
+      if (globalThis.navigator?.clipboard?.writeText) {
+        await globalThis.navigator.clipboard.writeText(url);
+      } else {
+        this.shareUrlInput.select();
+        document.execCommand?.('copy');
+      }
+      if (announce) this._setShareFeedback('success', t('CUSTOM_RITUALS_SHARE_COPIED'));
+    } catch {
+      if (announce) {
+        this._setShareFeedback('error', t('CUSTOM_RITUALS_SHARE_ERR_GENERIC'));
+      }
+    }
   }
 
   _addStep() {
@@ -767,6 +994,11 @@ export class CustomRitualsLibraryPanelUI {
     this.deleteConfirmText.textContent = t('CUSTOM_RITUALS_DELETE_CONFIRM');
     this.deleteConfirmBtn.textContent = t('CUSTOM_RITUALS_DELETE_CONFIRM_BTN');
     this.deleteCancelBtn.textContent = t('CUSTOM_RITUALS_DELETE_CANCEL_BTN');
+    this.shareBtn.textContent = t('CUSTOM_RITUALS_SHARE');
+    this.revokeShareBtn.textContent = t('CUSTOM_RITUALS_REVOKE_SHARE');
+    this.copyShareBtn.textContent = t('CUSTOM_RITUALS_SHARE_COPY');
+    this.shareUrlInput.setAttribute('aria-label', t('CUSTOM_RITUALS_SHARE_LINK_LABEL'));
+    this.shareHintEl.textContent = t('CUSTOM_RITUALS_SHARE_USER_AMBIENT_HINT');
     this.titleField.placeholder = t('CUSTOM_RITUALS_FIELD_TITLE');
     this._buildAmbientOptions();
     this._buildAddStepKindOptions();
@@ -842,6 +1074,29 @@ export class CustomRitualsLibraryPanelUI {
         margin: 0;
         color: #8b2e2e;
         font-size: 0.9rem;
+      }
+      .custom-rituals-library-panel__share-status,
+      .custom-rituals-library-panel__share-hint {
+        margin: 0;
+        font-size: 0.9rem;
+      }
+      .custom-rituals-library-panel__share-status[data-share-state="pending"] {
+        opacity: 0.85;
+      }
+      .custom-rituals-library-panel__share-status[data-share-state="error"] {
+        color: #8b2e2e;
+      }
+      .custom-rituals-library-panel__share-url-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      .custom-rituals-library-panel__share-url-row[hidden] {
+        display: none !important;
+      }
+      .custom-rituals-library-panel__share-url-row .custom-rituals-library-panel__input {
+        flex: 1 1 12rem;
       }
       .custom-rituals-library-panel__list {
         list-style: none;

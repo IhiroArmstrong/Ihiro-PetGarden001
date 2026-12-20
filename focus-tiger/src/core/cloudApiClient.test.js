@@ -31,6 +31,24 @@ describe('getCloudApiBaseUrl', () => {
 
 describe('postCloudJson desktop IPC', () => {
 
+  it('forwards DELETE method to the desktop shell', async () => {
+    const body = await postCloudJson(
+      '/api/custom-ritual-shares/AbCdefghij',
+      { method: 'DELETE', body: '{"editToken":"tok"}' },
+      {
+        desktopShell: {
+          cloudPostJson: async (path, raw, extra) => {
+            assert.equal(path, '/api/custom-ritual-shares/AbCdefghij');
+            assert.equal(raw, '{"editToken":"tok"}');
+            assert.equal(extra.method, 'DELETE');
+            return { ok: true, body: { ok: true, deleted: true } };
+          }
+        }
+      }
+    );
+    assert.equal(body.deleted, true);
+  });
+
   it('unwraps the main-process success envelope', async () => {
     const body = await postCloudJson(
       '/api/create-tip-checkout-session',

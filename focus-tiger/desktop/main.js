@@ -704,7 +704,7 @@ if (gotSingleInstanceLock) {
     return true;
   });
 
-  ipcMain.handle('desktop:cloud-post', async (_event, apiPath, body) => {
+  ipcMain.handle('desktop:cloud-post', async (_event, apiPath, body, extra) => {
     if (!isAllowedCloudApiPath(apiPath)) {
       return {
         ok: false,
@@ -713,9 +713,20 @@ if (gotSingleInstanceLock) {
         body: null
       };
     }
+    const methodRaw =
+      extra && typeof extra === 'object' ? String(extra.method || 'POST') : 'POST';
+    const method = methodRaw.toUpperCase();
+    if (method !== 'POST' && method !== 'DELETE') {
+      return {
+        ok: false,
+        status: 400,
+        detail: 'cloud_method_blocked',
+        body: null
+      };
+    }
     try {
       const res = await fetch(`${cloudApiBase()}${apiPath}`, {
-        method: 'POST',
+        method,
         headers: { 'content-type': 'application/json' },
         body: body == null || body === '' ? '{}' : String(body)
       });

@@ -157,6 +157,7 @@ import { SEASONAL_WHISPER_STORAGE_KEY } from './seasonal/seasonalWhisperGate.js'
 import { DESKTOP_CHECKOUT_PENDING_STORAGE_KEY } from './desktopCheckoutPending.js';
 import { RITUAL_RECIPE_STORAGE_KEY } from './ritualRecipe/ritualRecipeStore.js';
 import { CUSTOM_RITUAL_STORAGE_KEY } from './customRitual/customRitualStore.js';
+import { CUSTOM_RITUAL_SHARE_LOCAL_STORAGE_KEY } from './customRitual/customRitualShareClient.js';
 import { RITUAL_RECIPE_ANALYTICS_OPT_IN_STORAGE_KEY } from './ritualRecipe/recipeAnalytics.js';
 import { FOCUS_DURATION_STORAGE_KEY } from './focusDuration.js';
 import { OPEN_ENDED_NUDGE_STORAGE_KEY } from './openEndedNudgePreference.js';
@@ -345,6 +346,7 @@ const MODULE_LOCAL_STORAGE_KEYS = Object.freeze([
   RITUAL_RECIPE_STORAGE_KEY,
   RITUAL_RECIPE_ANALYTICS_OPT_IN_STORAGE_KEY,
   CUSTOM_RITUAL_STORAGE_KEY,
+  CUSTOM_RITUAL_SHARE_LOCAL_STORAGE_KEY,
   COMPANION_CHANNEL_RECENT_IDS_KEY,
   CONTEMPLATIVE_INQUIRY_STORAGE_KEY,
   DAILY_NOTICING_STORAGE_KEY,
