@@ -25,6 +25,10 @@ import {
   createGlassCard
 } from './glassPanelStyles.js';
 import { Z } from './zIndexLayers.js';
+import {
+  ensureOverlayEscapeListener,
+  pushOverlayEscapeLayer
+} from '../core/overlayEscapeStack.js';
 
 const STYLE_ID = 'quiet-together-panel-ui-v1';
 const FADE_MS = 220;
@@ -39,6 +43,7 @@ export class QuietTogetherPanelUI {
   constructor(mountRoot, handlers = {}) {
     this.handlers = handlers;
     this._open = false;
+    this._popEscapeLayer = null;
 
     this.root = createGlassCard({
       id: 'quiet-together-panel',
@@ -106,6 +111,7 @@ export class QuietTogetherPanelUI {
   }
 
   destroy() {
+    this._releaseEscapeLayer();
     this._unsubLocale?.();
     this.root.remove();
   }
@@ -122,10 +128,27 @@ export class QuietTogetherPanelUI {
     this.root.getBoundingClientRect();
     this.root.style.opacity = '1';
     this.root.style.transform = 'translate(-50%, 0)';
+    this._pushEscapeLayer();
     this.handlers.onOpen?.();
   }
 
+  /** Quiet Together card closes on Esc, same as My circle (topmost layer only). */
+  _pushEscapeLayer() {
+    this._popEscapeLayer?.();
+    ensureOverlayEscapeListener();
+    this._popEscapeLayer = pushOverlayEscapeLayer({
+      id: 'quiet-together-panel',
+      dismiss: () => this.closePanel()
+    });
+  }
+
+  _releaseEscapeLayer() {
+    this._popEscapeLayer?.();
+    this._popEscapeLayer = null;
+  }
+
   closePanel() {
+    this._releaseEscapeLayer();
     if (!this._open) return;
     this._open = false;
     this.root.style.opacity = '0';
