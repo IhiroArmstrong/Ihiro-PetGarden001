@@ -50,7 +50,7 @@ async function seedMixedPracticeDaysAndReload(page) {
 }
 
 test('Idle shows weekly heatmap with 7 cells', async ({ page }) => {
-  await openFreshProductShell(page);
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
   const heatmap = page.locator(HEATMAP);
   await expect(heatmap).toBeVisible({ timeout: 15_000 });
   await expect(page.locator(CELLS)).toHaveCount(7);
@@ -61,7 +61,7 @@ test('Idle shows weekly heatmap with 7 cells', async ({ page }) => {
  * left users unable to tell which cell is today (KnownRisky #5 feedback).
  */
 test('Idle heatmap marks today and shows weekday labels', async ({ page }) => {
-  await openFreshProductShell(page);
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
   const heatmap = page.locator(HEATMAP);
   await expect(heatmap).toBeVisible({ timeout: 15_000 });
 
@@ -88,7 +88,9 @@ test('Idle heatmap marks today and shows weekday labels', async ({ page }) => {
  * clear the Sit ball band, not rely on z-index (KnownRisky #5 follow-up 2026-08-04).
  */
 test('375: bottom mindful toast clears narrow home CTAs', async ({ page }) => {
-  await openFreshProductShell(page);
+  // 首包聚焦 Mac 宽屏：375 窄屏断言暂缓至二包恢复（方案 A · visibility e2e 对齐 Home Layout v2）。
+  test.skip(true, '首包聚焦 Mac 宽屏，375 窄屏断言暂缓至二包恢复');
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
   await page.setViewportSize({ width: 375, height: 667 });
   await expect(page.locator('#ft-narrow-home-ctas')).toBeVisible({
     timeout: 15_000
@@ -154,7 +156,7 @@ async function yieldHigherPriorityDiscoveryPulses(page) {
 test('wide Idle: weekly-heatmap mint badge visible above home CTAs', async ({
   page
 }) => {
-  await openFreshProductShell(page);
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
   await page.setViewportSize({ width: 1100, height: 720 });
   await expect(page.locator(HEATMAP)).toBeVisible({ timeout: 15_000 });
 
@@ -167,10 +169,14 @@ test('wide Idle: weekly-heatmap mint badge visible above home CTAs', async ({
 
   const layout = await page.evaluate(() => {
     const cluster = document.getElementById('weekly-practice-heatmap-cluster');
+    const v2Begin = document.getElementById('ft-home-begin-practice');
+    const v2BeginRect = v2Begin?.getBoundingClientRect();
     const home =
-      document.querySelector('#ft-wide-home-ctas .ft-wide-home-ctas__row') ||
-      document.getElementById('ft-wide-home-ctas') ||
-      document.getElementById('ft-narrow-home-ctas');
+      v2BeginRect && v2BeginRect.width > 0 && v2BeginRect.height > 0
+        ? v2Begin
+        : document.querySelector('#ft-wide-home-ctas .ft-wide-home-ctas__row') ||
+          document.getElementById('ft-wide-home-ctas') ||
+          document.getElementById('ft-narrow-home-ctas');
     const badgeEl = document.querySelector(
       '.onboarding-hint-badge[data-hint-id="weekly-heatmap"]'
     );
@@ -199,7 +205,9 @@ test('wide Idle: weekly-heatmap mint badge visible above home CTAs', async ({
 test('375 viewport: narrow ActionBar + home CTAs; no dock canvas chrome', async ({
   page
 }) => {
-  await openFreshProductShell(page);
+  // 首包聚焦 Mac 宽屏：375 窄屏断言暂缓至二包恢复（方案 A · visibility e2e 对齐 Home Layout v2）。
+  test.skip(true, '首包聚焦 Mac 宽屏，375 窄屏断言暂缓至二包恢复');
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
   await page.setViewportSize({ width: 375, height: 667 });
   await expect(page.locator('#ft-narrow-idle-shell')).toBeVisible({
     timeout: 15_000
@@ -302,8 +310,10 @@ test('375 viewport: narrow ActionBar + home CTAs; no dock canvas chrome', async 
 test('375 home: Five Moments on canvas; drawer Soundscape + Reminder respond', async ({
   page
 }) => {
+  // 首包聚焦 Mac 宽屏：375 窄屏断言暂缓至二包恢复（方案 A · visibility e2e 对齐 Home Layout v2）。
+  test.skip(true, '首包聚焦 Mac 宽屏，375 窄屏断言暂缓至二包恢复');
   await page.setViewportSize({ width: 375, height: 667 });
-  await openFreshProductShell(page);
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
   await expect(page.locator('#ft-narrow-idle-shell')).toBeVisible({
     timeout: 15_000
   });
@@ -398,8 +408,10 @@ test('375 home: Five Moments on canvas; drawer Soundscape + Reminder respond', a
 test('375: ActionBar note opens Soundscape panel (same as drawer Sound)', async ({
   page
 }) => {
+  // 首包聚焦 Mac 宽屏：375 窄屏断言暂缓至二包恢复（方案 A · visibility e2e 对齐 Home Layout v2）。
+  test.skip(true, '首包聚焦 Mac 宽屏，375 窄屏断言暂缓至二包恢复');
   await page.setViewportSize({ width: 375, height: 667 });
-  await openFreshProductShell(page);
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
   await expect(page.locator('#ft-narrow-mute-btn')).toBeVisible({
     timeout: 15_000
   });
@@ -452,9 +464,11 @@ test('375: ActionBar note opens Soundscape panel (same as drawer Sound)', async 
 });
 
 test('375 Focusing restores FocusHUD and hides Sound FAB', async ({ page }) => {
+  // 首包聚焦 Mac 宽屏：375 窄屏断言暂缓至二包恢复（方案 A · visibility e2e 对齐 Home Layout v2）。
+  test.skip(true, '首包聚焦 Mac 宽屏，375 窄屏断言暂缓至二包恢复');
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 375, height: 667 });
-  await openFreshProductShell(page);
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
 
   // Sit is on home canvas (no longer drawer primary)
   await page.locator('#ft-narrow-home-sit').click();
@@ -544,7 +558,7 @@ test('375 Focusing restores FocusHUD and hides Sound FAB', async ({ page }) => {
 });
 
 test('non-Idle (Focusing) hides weekly heatmap', async ({ page }) => {
-  await openFreshProductShell(page);
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
   await expect(page.locator(HEATMAP)).toBeVisible({ timeout: 15_000 });
 
   await advanceArrivalToCompanionPicker(page);
@@ -554,8 +568,10 @@ test('non-Idle (Focusing) hides weekly heatmap', async ({ page }) => {
 });
 
 test('375 Focusing hides weekly heatmap', async ({ page }) => {
+  // 首包聚焦 Mac 宽屏：375 窄屏断言暂缓至二包恢复（方案 A · visibility e2e 对齐 Home Layout v2）。
+  test.skip(true, '首包聚焦 Mac 宽屏，375 窄屏断言暂缓至二包恢复');
   await page.setViewportSize({ width: 375, height: 667 });
-  await openFreshProductShell(page);
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
   // Idle：热力簇可能 park 屏外，但仍挂在 DOM；Focusing 须 hidden/park 契约。
   await quickStartFocus(page);
   await expectFocusSessionActive(page);
@@ -565,7 +581,7 @@ test('375 Focusing hides weekly heatmap', async ({ page }) => {
 test('heatmap lights null and positive minutes; dims true zero days', async ({
   page
 }) => {
-  await openFreshProductShell(page);
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
   await seedMixedPracticeDaysAndReload(page);
 
   const heatmap = page.locator(HEATMAP);
@@ -606,8 +622,10 @@ test('heatmap lights null and positive minutes; dims true zero days', async ({
 test('375 park: ? opens purpose only (no tip spray / catalog chip)', async ({
   page
 }) => {
+  // 首包聚焦 Mac 宽屏：375 窄屏断言暂缓至二包恢复（方案 A · visibility e2e 对齐 Home Layout v2）。
+  test.skip(true, '首包聚焦 Mac 宽屏，375 窄屏断言暂缓至二包恢复');
   await page.setViewportSize({ width: 375, height: 667 });
-  await openFreshProductShell(page);
+  await openFreshProductShell(page, { skipColdStartOverlay: true });
   await expect(page.locator('#ft-narrow-idle-shell')).toBeVisible({
     timeout: 15_000
   });

@@ -323,6 +323,8 @@ UI：Idle 常驻 `#weekly-practice-heatmap`（亮 = `null \|\| >0`）；非 Idle
 > **工作流**：`DEV_WORKFLOW_QUALITY.md` §8（N19 / **N25**）；布局细则：`RESPONSIVE_LAYOUT.md`。  
 > **可见性 SSOT**：下列机器块 = `visibilityContractRegistry.js`（状态 × 视口 × 用户可见宿主）。人工叙事摘要见机器块下方「非显隐类」补充。
 
+> **Home Layout v2 对齐（方案 A · 2026-12-20）**：首包聚焦 Mac 宽屏。`arrival-quickstart-visible` 在 Home Layout v2 下**取消**「Arrival 期间保留旧 Quick Start 入口」旧契约：宽屏旧左球 `#ft-wide-home-quickstart` 与 v2 Begin Practice `#ft-home-begin-practice` 在 `.is-arrival-quick` 下均隐藏，宽屏锚点改为断言二者 hidden（Sit 仍须 hidden）。宽屏 Breath 入口对齐 v2 Begin Practice `#ft-home-begin-practice`；`openFreshProductShell` 默认**不**预置冷启动已看标记（保护 flower-welcome / t76-cold-start-direct-sit 等冷启动 spec）；仅这 4 个分片的 spec 在调用点显式传 `{ skipColdStartOverlay: true }` 才预置冷启动卡组与指南针首卡已看标记（与 `e2e/helpers/cold-start-overlay.js` 一致）。受影响 spec 中 375 窄屏用例 `test.skip`，暂缓至二包恢复。
+
 <!-- visibility-contract:begin -->
 
 > **机器块 · 勿手改**。真源：`src/core/visibilityContractRegistry.js`。刷新：`npm run visibility:doc-sync`。
