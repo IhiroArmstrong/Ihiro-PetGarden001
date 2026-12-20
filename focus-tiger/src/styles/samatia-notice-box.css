@@ -1,0 +1,94 @@
+/**
+ * Focus Tiger™ is a product of Twinsology.
+ * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
+ */
+
+/*
+ * Unified notice / error box tokens (warm rice-paper).
+ * Linked at the end of <body> in index.html so these rules win over component
+ * <style> blocks injected into <head>, without editing each panel.
+ */
+
+:root {
+  --samatia-notice-error-bg: rgba(181, 106, 82, 0.1);
+  --samatia-notice-error-border: rgba(150, 82, 62, 0.3);
+  --samatia-notice-error-text: #6e3427;
+  --samatia-notice-error-radius: 10px;
+  --samatia-notice-error-padding: 8px 12px;
+
+  --samatia-notice-info-bg: rgba(255, 252, 245, 0.72);
+  --samatia-notice-info-border: rgba(139, 115, 85, 0.24);
+  --samatia-notice-info-text: #4a3a28;
+
+  --samatia-notice-success-bg: rgba(95, 130, 85, 0.12);
+  --samatia-notice-success-border: rgba(95, 130, 85, 0.3);
+  --samatia-notice-success-text: #2f5d3a;
+}
+
+.samatia-notice-box {
+  box-sizing: border-box;
+  padding: var(--samatia-notice-error-padding);
+  border: 1px solid transparent;
+  border-radius: var(--samatia-notice-error-radius);
+  line-height: 1.45;
+}
+
+.samatia-notice-box.samatia-notice-error {
+  background: var(--samatia-notice-error-bg);
+  border-color: var(--samatia-notice-error-border);
+  color: var(--samatia-notice-error-text);
+}
+
+.samatia-notice-box.samatia-notice-info {
+  background: var(--samatia-notice-info-bg);
+  border-color: var(--samatia-notice-info-border);
+  color: var(--samatia-notice-info-text);
+}
+
+.samatia-notice-box.samatia-notice-success {
+  background: var(--samatia-notice-success-bg);
+  border-color: var(--samatia-notice-success-border);
+  color: var(--samatia-notice-success-text);
+}
+
+.samatia-notice-box:empty,
+.samatia-notice-box[hidden] {
+  display: none;
+}
+
+/*
+ * Panels upgraded purely by selector (no JS edit), including the custom rituals
+ * library error line, whose file is also touched by PR #2327.
+ */
+.custom-rituals-library-panel__error:not([hidden]),
+.yin-tip-jar__feedback.is-error:not([hidden]),
+.journey-log__backup-status[data-kind='error']:not([hidden]),
+.email-journey-restore-panel__status[data-kind='error']:not([hidden]),
+.yin-support-card__checkout-status:not([hidden]),
+.voice-command-chrome__error:not([hidden]),
+.voice-input-chrome__error:not([hidden]),
+.ambient-soundscape__upload-err:not([hidden]):not(:empty),
+.ambient-soundscape__voice-status[data-state='save-failed'],
+.local-practice-data__status[data-kind='error']:not([hidden]),
+.newsletter-capture__feedback[data-kind='error']:not(:empty),
+.focus-circle-panel__identity-status[data-error='1']:not([hidden]),
+.focus-circle-panel__traces-status[data-error='1']:not([hidden]),
+.focus-circle-witness-leave__status:not([hidden]),
+.focus-circle-witness-picker__status:not([hidden]),
+.confide-to-yin__chat-consent-error:not([hidden]),
+.reminder-pref__ics-fail:not(:empty) {
+  box-sizing: border-box;
+  padding: var(--samatia-notice-error-padding);
+  border: 1px solid var(--samatia-notice-error-border);
+  border-radius: var(--samatia-notice-error-radius);
+  background: var(--samatia-notice-error-bg);
+  color: var(--samatia-notice-error-text);
+  line-height: 1.45;
+}
+
+.custom-rituals-library-panel__error:empty,
+.yin-support-card__checkout-status:empty,
+.voice-command-chrome__error:empty,
+.voice-input-chrome__error:empty {
+  display: none;
+}

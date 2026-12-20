@@ -38,6 +38,7 @@ import {
 import { getMonetizationFunnelStore } from '../core/monetizationIntentFunnel.js';
 import { resolveCheckoutErrorOverlay } from '../core/checkoutErrorOverlayPolicy.js';
 import { Z } from './zIndexLayers.js';
+import { applyNoticeBoxState } from './uiNoticeBox.js';
 
 const STYLE_ID = 'yin-membership-card-styles-v2';
 const FADE_MS = 220;
@@ -359,13 +360,13 @@ export class MembershipUnlockUI {
   async _startCheckout() {
     if (this._busy) return;
     if (!getCloudApiBaseUrl()) {
-      this.statusEl.textContent = t('MEMBERSHIP_CLOUD_OFFLINE');
+      this._setStatusLine(t('MEMBERSHIP_CLOUD_OFFLINE'), 'error');
       return;
     }
     this._busy = true;
     this.buyBtn.disabled = true;
     this.manageBtn.disabled = true;
-    this.statusEl.textContent = t('MEMBERSHIP_CHECKOUT_PENDING');
+    this._setStatusLine(t('MEMBERSHIP_CHECKOUT_PENDING'), 'plain');
     let checkoutError = false;
     try {
       const email = this.emailInput.value.trim();
@@ -400,7 +401,7 @@ export class MembershipUnlockUI {
             userDismissed: this._userDismissed
           }) === 'show-on-open'
         ) {
-          this.statusEl.textContent = t('MEMBERSHIP_ERROR_GENERIC');
+          this._setStatusLine(t('MEMBERSHIP_ERROR_GENERIC'), 'error');
         }
       } else if (this._open) {
         this._refreshTexts();
@@ -412,6 +413,16 @@ export class MembershipUnlockUI {
    * @param {unknown} err
    * @returns {{ statusKey: string, switchToRestore?: boolean }}
    */
+  /**
+   * Set the shared status line; error/validation messages get the unified notice box.
+   * @param {string} text
+   * @param {'error' | 'plain'} [tone]
+   */
+  _setStatusLine(text, tone = 'plain') {
+    this.statusEl.textContent = text;
+    applyNoticeBoxState(this.statusEl, { tone: tone === 'error' ? 'error' : 'none' });
+  }
+
   _resolvePortalError(err) {
     const code = /** @type {any} */ (err)?.code;
     if (code === 'credential_missing') {
@@ -442,26 +453,26 @@ export class MembershipUnlockUI {
   async _openPortal() {
     if (this._busy) return;
     if (!getCloudApiBaseUrl()) {
-      this.statusEl.textContent = t('MEMBERSHIP_CLOUD_OFFLINE');
+      this._setStatusLine(t('MEMBERSHIP_CLOUD_OFFLINE'), 'error');
       return;
     }
     this._busy = true;
     this.manageBtn.disabled = true;
     this.buyBtn.disabled = true;
-    this.statusEl.textContent = t('MEMBERSHIP_MANAGE_OPENING');
+    this._setStatusLine(t('MEMBERSHIP_MANAGE_OPENING'), 'plain');
     try {
       const { url } = await createMembershipPortalSession({
         storage: this._storage
       });
       await openCheckoutUrl(url);
-      this.statusEl.textContent = t('MEMBERSHIP_MANAGE_OPENED');
+      this._setStatusLine(t('MEMBERSHIP_MANAGE_OPENED'), 'plain');
     } catch (err) {
       const resolved = this._resolvePortalError(err);
       if (resolved.switchToRestore) {
         this._view = 'restore';
         this._refreshTexts();
       }
-      this.statusEl.textContent = t(resolved.statusKey);
+      this._setStatusLine(t(resolved.statusKey), 'error');
     } finally {
       this._busy = false;
       this.manageBtn.disabled = false;
@@ -472,12 +483,12 @@ export class MembershipUnlockUI {
   async _sendRestoreCode() {
     if (this._busy) return;
     if (!getCloudApiBaseUrl()) {
-      this.statusEl.textContent = t('MEMBERSHIP_CLOUD_OFFLINE');
+      this._setStatusLine(t('MEMBERSHIP_CLOUD_OFFLINE'), 'error');
       return;
     }
     const email = this.emailInput.value.trim();
     if (!email) {
-      this.statusEl.textContent = t('MEMBERSHIP_EMAIL_REQUIRED');
+      this._setStatusLine(t('MEMBERSHIP_EMAIL_REQUIRED'), 'error');
       return;
     }
     this._busy = true;
@@ -487,13 +498,13 @@ export class MembershipUnlockUI {
       await postCloudJson('/api/restore/request-otp', {
         body: JSON.stringify({ email, purpose: 'membership' })
       });
-      this.statusEl.textContent = t('MEMBERSHIP_RESTORE_CODE_SENT');
+      this._setStatusLine(t('MEMBERSHIP_RESTORE_CODE_SENT'), 'plain');
     } catch (err) {
       const status = /** @type {any} */ (err)?.status;
-      this.statusEl.textContent =
+      this._setStatusLine(
         status === 429
           ? t('MEMBERSHIP_RESTORE_RATE')
-          : t('MEMBERSHIP_ERROR_GENERIC');
+          : t('MEMBERSHIP_ERROR_GENERIC'), 'error');
     } finally {
       this._busy = false;
       this.sendCodeBtn.disabled = false;
@@ -504,17 +515,17 @@ export class MembershipUnlockUI {
   async _restore() {
     if (this._busy) return;
     if (!getCloudApiBaseUrl()) {
-      this.statusEl.textContent = t('MEMBERSHIP_CLOUD_OFFLINE');
+      this._setStatusLine(t('MEMBERSHIP_CLOUD_OFFLINE'), 'error');
       return;
     }
     const email = this.emailInput.value.trim();
     const code = this.codeInput.value.trim();
     if (!email) {
-      this.statusEl.textContent = t('MEMBERSHIP_EMAIL_REQUIRED');
+      this._setStatusLine(t('MEMBERSHIP_EMAIL_REQUIRED'), 'error');
       return;
     }
     if (!code) {
-      this.statusEl.textContent = t('MEMBERSHIP_RESTORE_CODE_REQUIRED');
+      this._setStatusLine(t('MEMBERSHIP_RESTORE_CODE_REQUIRED'), 'error');
       return;
     }
     this._busy = true;
@@ -548,11 +559,11 @@ export class MembershipUnlockUI {
         persistMembershipDeviceCredentialFromBody(this._storage, res);
         this.codeInput.value = '';
         this._view = 'active';
-        this.statusEl.textContent = t('MEMBERSHIP_STATUS_YES');
+        this._setStatusLine(t('MEMBERSHIP_STATUS_YES'), 'plain');
         this.handlers.onEntitlementChanged?.();
         this._refreshTexts();
       } else {
-        this.statusEl.textContent = t('MEMBERSHIP_RESTORE_MISS');
+        this._setStatusLine(t('MEMBERSHIP_RESTORE_MISS'), 'error');
       }
     } catch (err) {
       const status = /** @type {any} */ (err)?.status;
@@ -564,15 +575,15 @@ export class MembershipUnlockUI {
           ? /** @type {any} */ (err).body.error
           : '';
       if (status === 429) {
-        this.statusEl.textContent = t('MEMBERSHIP_RESTORE_RATE');
+        this._setStatusLine(t('MEMBERSHIP_RESTORE_RATE'), 'error');
       } else if (
         status === 401 ||
         codeName === 'invalid_or_expired_code' ||
         codeName === 'otp_required'
       ) {
-        this.statusEl.textContent = t('MEMBERSHIP_RESTORE_CODE_BAD');
+        this._setStatusLine(t('MEMBERSHIP_RESTORE_CODE_BAD'), 'error');
       } else {
-        this.statusEl.textContent = t('MEMBERSHIP_ERROR_GENERIC');
+        this._setStatusLine(t('MEMBERSHIP_ERROR_GENERIC'), 'error');
       }
     } finally {
       this._busy = false;
@@ -620,7 +631,7 @@ export class MembershipUnlockUI {
     if (this._view === 'active') {
       if (this._activeKind === 'sanctuary') {
         this.titleEl.textContent = t('CONTENT_UNLOCK_SANCTUARY_TITLE');
-        this.statusEl.textContent = t('SANCTUARY_ALREADY');
+        this._setStatusLine(t('SANCTUARY_ALREADY'), 'plain');
         this.planEl.textContent = t('SANCTUARY_PRICE').replaceAll(
           '{price}',
           SANCTUARY_LIFETIME_PRICE_USD
@@ -628,7 +639,7 @@ export class MembershipUnlockUI {
         this.root.setAttribute('aria-label', t('CONTENT_UNLOCK_SANCTUARY_TITLE'));
       } else {
         this.titleEl.textContent = t('MEMBERSHIP_ACTIVE_TITLE');
-        this.statusEl.textContent = t('MEMBERSHIP_STATUS_YES');
+        this._setStatusLine(t('MEMBERSHIP_STATUS_YES'), 'plain');
         this.planEl.textContent = t('MEMBERSHIP_ACTIVE_PLAN').replaceAll(
           '{price}',
           MEMBERSHIP_PRICE_DISPLAY
@@ -662,7 +673,7 @@ export class MembershipUnlockUI {
       this.buyBtn.textContent = t('MEMBERSHIP_BUY_CTA');
       this.closeBtn.textContent = t('MEMBERSHIP_CLOSE');
       this.restoreLinkBtn.textContent = t('MEMBERSHIP_RESTORE_LINK');
-      this.statusEl.textContent = t('MEMBERSHIP_STATUS_NO');
+      this._setStatusLine(t('MEMBERSHIP_STATUS_NO'), 'plain');
       this.root.setAttribute('aria-label', t('MEMBERSHIP_CARD_TITLE'));
     }
 

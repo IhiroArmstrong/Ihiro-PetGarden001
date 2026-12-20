@@ -34,6 +34,7 @@ import {
   getVoiceInputBridge,
   withVoiceCaptureDiagnostics
 } from '../core/voiceInputBridge.js';
+import { formatUserFriendlyError } from './uiNoticeBox.js';
 import { voiceLevelUnit } from '../core/voiceLevelMeter.js';
 import { downloadPracticeExport } from '../core/practiceBackup/practiceBackupLocalIo.js';
 import { canSubmitConfideText } from '../core/confide/confideClassify.js';
@@ -2221,7 +2222,8 @@ export class ConfideToYinUI {
     let line = t(sayKey);
     const diag = String(opts.captureDiagnostics || '').trim();
     if (diag && sayKey === 'YIN_VOICE_BACKUP_MISSED') {
-      line = withVoiceCaptureDiagnostics(line, diag);
+      // Capture diagnostics (buffers/peak/Hz) are technical; keep the locale sentence only.
+      line = formatUserFriendlyError(withVoiceCaptureDiagnostics(line, diag)) || line;
     }
     this.replyEl.textContent = line;
     this.replyEl.hidden = false;
