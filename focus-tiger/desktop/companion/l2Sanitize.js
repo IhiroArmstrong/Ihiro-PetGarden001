@@ -62,7 +62,22 @@ const BANNED = [
   /深呼吸/,
   /诊断/,
   /呼吸练习/,
-  /すべき/
+  /すべき/,
+  // PO 2026-12-21 reopen: no medical / medication / psychotherapy advice,
+  // and Yin never presents as a doctor, therapist, or counselor (en / zh / ja).
+  /\b(?:medication|medications|medicine|prescriptions?|prescribe[sd]?|dosage|antidepressants?|anti-anxiety)\b/i,
+  /\b(?:psychotherap\w*|therapists?|counsell?ors?|counseling|counselling|psychiatrists?|psychologists?)\b/i,
+  /\b(?:medical|psychiatric|clinical|mental[- ]health) (?:advice|treatment|help|care|professional)\b/i,
+  /\b(?:see|consult|talk to|visit) (?:a|your) (?:doctor|physician|therapist|psychiatrist|psychologist)\b/i,
+  /\b(?:i am|i'm|as) (?:a|your) (?:doctor|physician|therapist|counsell?or|psychologist|psychiatrist)\b/i,
+  /\btherapy sessions?\b/i,
+  /药物|藥物|服药|服藥|吃药|吃藥|用药|用藥|处方|處方|抗抑郁|抗抑鬱|剂量|劑量/,
+  /心理治疗|心理治療|心理咨询|心理諮詢|心理医生|心理醫生|治疗师|治療師|咨询师|諮詢師|精神科/,
+  /我是(?:你的|您的)?(?:医生|醫生|心理咨询师|心理諮詢師|治疗师|治療師)/,
+  /(?:去)?看(?:医生|醫生|心理医生|心理醫生)/,
+  /医療|医者|医師|処方|薬を(?:飲|服用)|服薬|抗うつ|精神科/,
+  /心理療法|カウンセリング|セラピスト|カウンセラー|臨床心理/,
+  /(?:私|寅)は(?:あなた|君)?の?(?:医者|医師|セラピスト|カウンセラー)/
 ];
 
 /** Hollow L3 observes: presence / watcher lines with no user content (5173 QA). */

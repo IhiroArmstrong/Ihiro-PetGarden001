@@ -1,0 +1,14 @@
+{
+  "en": {
+    "THOUGHT_DROP_LOCAL_AI_DISCLAIMER": "Yin is a quiet companion, not a doctor or therapist, and does not give medical or mental-health advice.",
+    "THOUGHT_DROP_LOCAL_AI_TOGGLE_LABEL": "Local AI replies"
+  },
+  "zh": {
+    "THOUGHT_DROP_LOCAL_AI_DISCLAIMER": "阿寅只是安静陪伴，不是医生或心理治疗师，也不提供医疗或心理健康方面的建议。",
+    "THOUGHT_DROP_LOCAL_AI_TOGGLE_LABEL": "本机 AI 陪伴回复"
+  },
+  "ja": {
+    "THOUGHT_DROP_LOCAL_AI_DISCLAIMER": "寅は静かに寄り添うだけです。医師やセラピストではなく、医療やメンタルヘルスの助言はしません。",
+    "THOUGHT_DROP_LOCAL_AI_TOGGLE_LABEL": "この端末のAIの返事"
+  }
+}

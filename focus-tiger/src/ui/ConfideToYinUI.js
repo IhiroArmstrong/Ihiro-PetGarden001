@@ -127,6 +127,10 @@ import {
 } from '../core/confide/confideHelpCenterExcerpt.js';
 import { findHelpCenterArticle } from '../core/helpCenterCatalog.js';
 import { noticingOneLineAllowsDesktopGenerate } from '../core/confide/noticingOneLineGenerateGate.js';
+import {
+  readThoughtDropLocalAiRepliesEnabled,
+  writeThoughtDropLocalAiRepliesEnabled
+} from '../core/confide/thoughtDropLocalAiPreference.js';
 import { buildConfideReadHybridPrompt } from '../core/confide/confideToolCallParse.js';
 import {
   readYpeCompanionStyle,
@@ -313,6 +317,30 @@ export class ConfideToYinUI {
 
     this.blurbEl = document.createElement('p');
     this.blurbEl.className = 'confide-to-yin__blurb';
+
+    // PO 2026-12-21: standing non-medical positioning note under the blurb.
+    this.localAiNoteEl = document.createElement('p');
+    this.localAiNoteEl.className = 'confide-to-yin__local-ai-note';
+    this.localAiNoteEl.dataset.testid = 'confide-to-yin-local-ai-note';
+
+    // PO 2026-12-21: in-card "Local AI replies" switch, default on, persisted.
+    this.localAiToggleWrap = document.createElement('label');
+    this.localAiToggleWrap.className = 'confide-to-yin__local-ai-toggle';
+    this.localAiToggleWrap.dataset.testid = 'confide-to-yin-local-ai-toggle';
+    this.localAiToggleWrap.hidden = true;
+    this.localAiToggleInput = document.createElement('input');
+    this.localAiToggleInput.type = 'checkbox';
+    this.localAiToggleInput.className = 'confide-to-yin__local-ai-toggle-box';
+    this.localAiToggleInput.dataset.testid = 'confide-to-yin-local-ai-toggle-input';
+    this.localAiToggleInput.checked = readThoughtDropLocalAiRepliesEnabled();
+    this.localAiToggleText = document.createElement('span');
+    this.localAiToggleInput.addEventListener('change', () => {
+      writeThoughtDropLocalAiRepliesEnabled(Boolean(this.localAiToggleInput.checked));
+      this._syncGenerateLayerForViewport({
+        ensure: Boolean(this.localAiToggleInput.checked)
+      });
+    });
+    this.localAiToggleWrap.append(this.localAiToggleInput, this.localAiToggleText);
 
     this.chipWrap = document.createElement('div');
     this.chipWrap.className = 'confide-to-yin__chips';
@@ -787,6 +815,8 @@ export class ConfideToYinUI {
     this.bodyEl.className = 'confide-to-yin__body';
     this.bodyEl.append(
       this.blurbEl,
+      this.localAiNoteEl,
+      this.localAiToggleWrap,
       this.consentWrap,
       this.chipWrap,
       this.statusWrap,
@@ -1005,11 +1035,28 @@ export class ConfideToYinUI {
     }
   }
 
+  /** Card switch off → generate layer hidden and generate not used. */
+  _localAiRepliesEnabled() {
+    return readThoughtDropLocalAiRepliesEnabled();
+  }
+
+  _syncLocalAiToggleVisibility() {
+    if (!this.localAiToggleWrap) return;
+    const show =
+      noticingOneLineAllowsDesktopGenerate() &&
+      this._viewportAllowsGenerateLayer();
+    this.localAiToggleWrap.hidden = !show;
+    if (show && this.localAiToggleInput) {
+      this.localAiToggleInput.checked = this._localAiRepliesEnabled();
+    }
+  }
+
   /**
    * @param {{ ensure?: boolean }} [opts]
    */
   _syncGenerateLayerForViewport({ ensure = false } = {}) {
-    if (!noticingOneLineAllowsDesktopGenerate()) {
+    this._syncLocalAiToggleVisibility();
+    if (!noticingOneLineAllowsDesktopGenerate() || !this._localAiRepliesEnabled()) {
       this.hideGenerateLayer({ unload: false });
       return;
     }
@@ -1071,6 +1118,12 @@ export class ConfideToYinUI {
   _applyCopy() {
     this.titleEl.textContent = t('CONFIDE_PANEL_TITLE');
     this.blurbEl.textContent = t('CONFIDE_PANEL_BLURB');
+    if (this.localAiNoteEl) {
+      this.localAiNoteEl.textContent = t('THOUGHT_DROP_LOCAL_AI_DISCLAIMER');
+    }
+    if (this.localAiToggleText) {
+      this.localAiToggleText.textContent = t('THOUGHT_DROP_LOCAL_AI_TOGGLE_LABEL');
+    }
     this._renderVerbalHintChips();
     this.inputEl.placeholder = t('CONFIDE_PANEL_PLACEHOLDER');
     this.sendBtn.textContent = t('CONFIDE_PANEL_SEND');
@@ -3131,6 +3184,7 @@ export class ConfideToYinUI {
     }
     const wantGenerate =
       noticingOneLineAllowsDesktopGenerate() &&
+      this._localAiRepliesEnabled() &&
       ypeMayUseCompanionGenerate({
         route: hit.route,
         generateEnabled: Boolean(this._companionStatus?.generateEnabled),
@@ -3225,6 +3279,29 @@ export class ConfideToYinUI {
         font-size: 0.88rem;
         line-height: 1.45;
         opacity: 0.92;
+      }
+      .confide-to-yin__local-ai-note {
+        margin: -6px 0 10px;
+        font-size: 0.74rem;
+        line-height: 1.4;
+        opacity: 0.66;
+      }
+      .confide-to-yin__local-ai-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin: 0 0 10px;
+        font-size: 0.76rem;
+        line-height: 1.4;
+        opacity: 0.78;
+        cursor: pointer;
+      }
+      .confide-to-yin__local-ai-toggle[hidden] {
+        display: none;
+      }
+      .confide-to-yin__local-ai-toggle-box {
+        margin: 0;
+        accent-color: currentColor;
       }
       .confide-to-yin__chips {
         margin: -4px 0 12px;
