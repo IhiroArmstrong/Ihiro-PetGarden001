@@ -431,6 +431,20 @@ export class SeasonalThemeChromeUI {
           font: 400 16px/1 Georgia, 'Times New Roman', serif;
           cursor: pointer;
         }
+        /*
+         * Mac widescreen: the home Yin greeting banner (#in-app-reminder-banner)
+         * and the idle head-tap hint (.idle-yin-tap-anchor__hint) sit in the same
+         * top-center slot as the seasonal line and show through its translucent
+         * background. While the seasonal line is on screen, hide both visually
+         * only (no hidden attribute, no seen flag, no timer change); once the
+         * line leaves, :has() stops matching and they show as before.
+         */
+        @media (min-width: 900px) {
+          body:has(#${WHISPER_ID}.is-visible) #in-app-reminder-banner,
+          body:has(#${WHISPER_ID}.is-visible) .idle-yin-tap-anchor__hint {
+            visibility: hidden !important;
+          }
+        }
         .seasonal-theme-whisper__dismiss:hover,
         .seasonal-theme-whisper__dismiss:focus-visible {
           color: rgba(58, 50, 40, 0.85);
