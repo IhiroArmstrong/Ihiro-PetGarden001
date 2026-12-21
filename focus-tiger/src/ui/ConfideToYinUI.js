@@ -2066,10 +2066,8 @@ export class ConfideToYinUI {
    * @param {{ text: string, hit: object, locale: string, corpusText: string }} payload
    */
   _offerMemoryConsentBeforeL3(payload) {
-    if (!this._localAiPaidEntitled()) {
-      this._runL3Generate(payload);
-      return;
-    }
+    // Caller already skips unpaid; keep a no-op guard (do not add _runL3Generate sites).
+    if (!this._localAiPaidEntitled()) return;
     this._pendingL3Send = payload;
     this._hideThinkingIndicator();
     this.memoryConsentWrap.hidden = false;
