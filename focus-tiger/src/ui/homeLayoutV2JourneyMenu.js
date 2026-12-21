@@ -207,6 +207,11 @@ function injectStyles(doc) {
       color: rgba(74, 58, 40, 0.9);
       pointer-events: auto;
     }
+    /* Overlay over the right column's Practice log card: near-opaque warm fill so
+       the card title/subtitle never bleed through the menu items. */
+    body.ft-home-layout-v2 .ft-home-v2-journey-menu {
+      background: rgba(255, 252, 245, 0.98);
+    }
     body.ft-home-layout-v2 .ft-home-v2-journey-menu[hidden],
     body.ft-home-layout-v2 .ft-home-v2-journey-explain[hidden] {
       display: none !important;
