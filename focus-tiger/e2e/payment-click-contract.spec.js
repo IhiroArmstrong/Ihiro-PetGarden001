@@ -71,11 +71,13 @@ test('payment click contract: Support CTAs hit themselves not the dim', async ({
     await expectClickTargetReady(page, loc, supportEntryLabel(selector));
   }
 
-  await expect(page.locator('[data-testid="yin-support-pro-cta"]')).toBeHidden();
+  const proCta = page.locator('[data-testid="yin-support-pro-cta"]');
+  await expect(proCta).toBeVisible();
+  await expectClickTargetReady(page, proCta, 'Support · Pro CTA');
 
   const proCard = page.locator('[data-testid="yin-support-pro-card"]');
   if ((await proCard.count()) > 0) {
-    await expect(proCard).toBeHidden();
+    await expect(proCard).toBeVisible();
   }
 
   await expectClickableAndVisible(

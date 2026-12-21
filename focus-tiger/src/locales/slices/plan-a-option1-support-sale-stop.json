@@ -1,35 +1,35 @@
 {
   "en": {
-    "SUPPORT_PRO_BLURB": "Everything in Yin Membership, plus the desktop companion tier. Confide is not open to guests in this release; we are not selling new Pro checkout right now.",
-    "SUPPORT_COMPANION_ADDON_BLURB": "Your add-on purchase remains on this account. Confide is not open to guests yet; we are not selling new companion add-on checkout.",
-    "SUPPORT_COMPANION_ADDON_CTA_OWNED": "Purchased — entry not open yet",
+    "SUPPORT_PRO_BLURB": "Everything in Yin Membership, plus on-device Local AI for Thought Drop on a capable desktop.",
+    "SUPPORT_COMPANION_ADDON_BLURB": "Already own Sanctuary Lifetime? Add on-device Local AI companion once — no subscription.",
+    "SUPPORT_COMPANION_ADDON_CTA_OWNED": "Unlocked",
     "SUPPORT_CHECKOUT_SALE_PAUSED": "New checkout for this offer is paused right now.",
-    "SUPPORT_PRO_BENEFIT_2": "Desktop companion tier (Confide not open to guests in this release)",
-    "CONTENT_UNLOCK_COMPANION_UPSELL": "Sanctuary Lifetime unlocks advanced scenes. On-device Yin (Confide) is not open to guests in this release; companion add-on checkout is paused.",
-    "CONTENT_UNLOCK_COMPANION_CTA": "Companion entry not open yet",
-    "SUPPORT_COMPANION_ADDON_CTA": "Add-on checkout paused",
-    "SUPPORT_COMPANION_ADDON_ERROR": "Confide is not open to guests in this release; companion add-on checkout is paused."
+    "SUPPORT_PRO_BENEFIT_2": "Local AI companion in Electron (wide screen, capable PC)",
+    "CONTENT_UNLOCK_COMPANION_UPSELL": "Sanctuary Lifetime unlocks advanced scenes. Add on-device Local AI companion when you are ready — one-time, no subscription.",
+    "CONTENT_UNLOCK_COMPANION_CTA": "Unlock AI Companion",
+    "SUPPORT_COMPANION_ADDON_CTA": "Unlock companion",
+    "SUPPORT_COMPANION_ADDON_ERROR": "Companion add-on checkout is not available in this build."
   },
   "zh": {
-    "SUPPORT_PRO_BLURB": "含阿寅会员全部进阶层与桌面陪伴层。倾诉尚未对客人开放；Pro 新结账现已暂停。",
-    "SUPPORT_COMPANION_ADDON_BLURB": "加购记录仍保留在本账号。倾诉尚未对客人开放；陪伴加购新结账现已暂停。",
-    "SUPPORT_COMPANION_ADDON_CTA_OWNED": "已购买 · 入口尚未开放",
+    "SUPPORT_PRO_BLURB": "含阿寅会员全部进阶层，另加桌面端本机 AI 陪伴与「觉察一句」支持（需合格电脑与 Electron）。",
+    "SUPPORT_COMPANION_ADDON_BLURB": "已买圣所终身版？一次性加购桌面端本机 AI 陪伴，无需订阅。",
+    "SUPPORT_COMPANION_ADDON_CTA_OWNED": "已解锁",
     "SUPPORT_CHECKOUT_SALE_PAUSED": "此项新结账现已暂停。",
-    "SUPPORT_PRO_BENEFIT_2": "桌面陪伴层（倾诉尚未对客人开放）",
-    "CONTENT_UNLOCK_COMPANION_UPSELL": "圣所终身版已解锁进阶场景。本机阿寅（倾诉）尚未对客人开放；陪伴加购新结账现已暂停。",
-    "CONTENT_UNLOCK_COMPANION_CTA": "陪伴入口尚未开放",
-    "SUPPORT_COMPANION_ADDON_CTA": "加购结账已暂停",
-    "SUPPORT_COMPANION_ADDON_ERROR": "倾诉尚未对客人开放；陪伴加购新结账现已暂停。"
+    "SUPPORT_PRO_BENEFIT_2": "Electron 宽屏本机 AI 陪伴",
+    "CONTENT_UNLOCK_COMPANION_UPSELL": "圣所终身版已解锁进阶场景。若需要，可一次性加购本机 AI 陪伴——无需订阅。",
+    "CONTENT_UNLOCK_COMPANION_CTA": "解锁 AI 陪伴",
+    "SUPPORT_COMPANION_ADDON_CTA": "解锁陪伴",
+    "SUPPORT_COMPANION_ADDON_ERROR": "此构建未配置陪伴加购结账。"
   },
   "ja": {
-    "SUPPORT_PRO_BLURB": "阿寅メンバーシップの進階に加え、デスクトップコンパニオン層があります。コンファイドはこの版ではゲストに開いていません。新規 Pro 決済は現在停止しています。",
-    "SUPPORT_COMPANION_ADDON_BLURB": "アドオンの購入記録は残ります。コンファイドはまだゲストに開いていません。新規アドオン決済は停止中です。",
-    "SUPPORT_COMPANION_ADDON_CTA_OWNED": "購入済み · 入口はまだ開いていません",
+    "SUPPORT_PRO_BLURB": "阿寅メンバーシップの全特典に加え、対応デスクトップの Electron でローカル AI コンパニオンが使えます。",
+    "SUPPORT_COMPANION_ADDON_BLURB": "サンクチュアリ生涯版をお持ちですか？ローカル AI コンパニオンを一度きりの購入で解放できます（サブスク不要）。",
+    "SUPPORT_COMPANION_ADDON_CTA_OWNED": "解除済み",
     "SUPPORT_CHECKOUT_SALE_PAUSED": "このオファーの新規決済は現在停止しています。",
-    "SUPPORT_PRO_BENEFIT_2": "デスクトップコンパニオン層（コンファイドはゲストに未公開）",
-    "CONTENT_UNLOCK_COMPANION_UPSELL": "サンクチュアリ生涯版で上級シーンが使えます。端末内コンパニオン（コンファイド）はゲストに開いていません。アドオン新規決済は停止中です。",
-    "CONTENT_UNLOCK_COMPANION_CTA": "コンパニオン入口は未公開",
-    "SUPPORT_COMPANION_ADDON_CTA": "アドオン決済停止中",
-    "SUPPORT_COMPANION_ADDON_ERROR": "コンファイドはゲストに開いていません。アドオン新規決済は停止中です。"
+    "SUPPORT_PRO_BENEFIT_2": "Electron ワイド画面のローカル AI コンパニオン",
+    "CONTENT_UNLOCK_COMPANION_UPSELL": "サンクチュアリ生涯版で上級シーンが使えます。ローカル AI コンパニオンは一度きりの追加購入で解放できます。",
+    "CONTENT_UNLOCK_COMPANION_CTA": "AI コンパニオンを解放",
+    "SUPPORT_COMPANION_ADDON_CTA": "コンパニオンを解放",
+    "SUPPORT_COMPANION_ADDON_ERROR": "このビルドではコンパニオン追加決済が未設定です。"
   }
 }

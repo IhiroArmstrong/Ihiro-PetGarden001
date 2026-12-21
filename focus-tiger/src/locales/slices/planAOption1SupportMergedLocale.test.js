@@ -4,9 +4,8 @@
  */
 
 /**
- * Plan A option 1: Support Pro / add-on copy (merged runtime) must not resurrect
- * legacy on-device Confide sale promises. Bases may be aligned to the slice
- * (copy-only); new copy still goes in slices.
+ * Restored Pro / companion add-on sales copy (in-place in plan-a-option1-support-sale-stop.json)
+ * must override base sale-stop strings without reintroducing legacy Confide or sale-stop wording.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -17,12 +16,19 @@ import { mergeLocalePack } from '../mergeLocaleSlices.js';
 import { LOCALE_SLICES } from '../localeSliceModules.js';
 import planASlice from './plan-a-option1-support-sale-stop.json' with { type: 'json' };
 
-const KEYS = [
+const ALL_KEYS = [
   'SUPPORT_PRO_BLURB',
   'SUPPORT_COMPANION_ADDON_BLURB',
   'SUPPORT_COMPANION_ADDON_CTA_OWNED',
-  'SUPPORT_CHECKOUT_SALE_PAUSED'
+  'SUPPORT_CHECKOUT_SALE_PAUSED',
+  'SUPPORT_PRO_BENEFIT_2',
+  'CONTENT_UNLOCK_COMPANION_UPSELL',
+  'CONTENT_UNLOCK_COMPANION_CTA',
+  'SUPPORT_COMPANION_ADDON_CTA',
+  'SUPPORT_COMPANION_ADDON_ERROR'
 ];
+
+const SALES_KEYS = ALL_KEYS.filter((k) => k !== 'SUPPORT_CHECKOUT_SALE_PAUSED');
 
 const here = dirname(fileURLToPath(import.meta.url));
 const localesDir = join(here, '..');
@@ -38,32 +44,32 @@ function loadMerged(locale) {
   return dictionaries[locale];
 }
 
-test('Plan A: merged Support keys match plan-a slice (subscribed / sale-stop copy)', () => {
+test('restored checkout: merged Support keys match in-place slice', () => {
   for (const locale of ['en', 'zh', 'ja']) {
     const merged = loadMerged(locale);
-    for (const key of KEYS) {
+    for (const key of ALL_KEYS) {
       assert.equal(merged[key], planASlice[locale][key], `${locale}.${key}`);
     }
   }
 });
 
-const FORBIDDEN_IN_MERGED = {
-  zh: [/另加桌面端本机.*聊聊/, /一次性解锁本机阿寅/],
-  en: [/Chat with Yin with on-device Yin/, /Unlock on-device Yin once/],
-  ja: [/端末内阿寅を一度の購入で解放/]
+const FORBIDDEN_IN_SALES_COPY = {
+  en: [/Confide/i, /not open to guests/i, /checkout is paused/i, /entry not open yet/i],
+  zh: [/倾诉/, /尚未对客人开放/, /新结账现已暂停/, /入口尚未开放/],
+  ja: [/コンファイド/, /ゲストに開いていません/, /決済は停止/, /入口はまだ開いていません/, /進階/]
 };
 
-test('Plan A: merged Support copy has no legacy on-device Confide sale promise', () => {
-  for (const [locale, patterns] of Object.entries(FORBIDDEN_IN_MERGED)) {
+test('restored checkout: merged sales copy drops legacy Confide and sale-stop wording', () => {
+  for (const [locale, patterns] of Object.entries(FORBIDDEN_IN_SALES_COPY)) {
     const merged = loadMerged(locale);
-    const blob = KEYS.map((k) => String(merged[k] ?? '')).join('\n');
+    const blob = SALES_KEYS.map((k) => String(merged[k] ?? '')).join('\n');
     for (const pattern of patterns) {
       assert.doesNotMatch(blob, pattern, locale);
     }
   }
 });
 
-test('locale slices: sale-stop present, restore slice removed', () => {
+test('locale slices: in-place slice filename preserved', () => {
   const names = LOCALE_SLICES.map((s) => s.filename);
   assert.equal(names.includes('plan-a-option1-support-sale-stop.json'), true);
   assert.equal(names.includes('pro-addon-checkout-restore.json'), false);
