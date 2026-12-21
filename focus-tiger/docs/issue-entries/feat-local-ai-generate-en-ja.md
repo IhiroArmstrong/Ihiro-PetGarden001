@@ -32,7 +32,14 @@ updated: 2026-12-21
 
 未改 `ConfideToYinUI.js`（付费判断由另一修复线处理）、Reflection Companion 实验开关相关文件、`l2Persona.js`、`l2Sanitize.js`、`desktop/companion/l1Runtime.js`、`src/main.js`。Reflection 共用 `l1Runtime.generate`，ja 界面下随之开放，属预期。
 
-`docs/GENERATION_SURFACES.md` 未写 ja 未开放，未改。`docs/LANGUAGE_SUPPORT.md` 已按追加要求同步为 en + ja 界面开放、zh 界面关闭（矩阵行、开放条件、T36 触发第 2 条仅限 zh 界面）；T37 固定短文案与历史 ground facts 保留原文。
+`docs/GENERATION_SURFACES.md` 未写 ja 未开放，未改。`docs/LANGUAGE_SUPPORT.md` 已按追加要求同步为 en + ja 界面开放、zh 界面关闭（矩阵行、开放条件、T36 触发第 2 条仅限 zh 界面）；历史 ground facts 保留原文。
+
+## 追加：中文界面提示文案（PO 2026-12-21 11:06「合理则办」）
+
+- 现状核对：产品里只有 zh 界面会显示这条提示：(1) zh 界面输入含假名且非安全 / 攻击他人（T36 路由）；(2) zh 界面走到 Local AI 生成时，输出闸在调用模型前返回该句。en / ja 界面不会显示。未传界面语言或其它非覆盖 locale（如 ko）只出现在离线评估。
+- `confideJapaneseNotYetOpen.js`：zh「这个界面暂时还不提供这类对话生成。你可以切换到英文或日语界面使用。」en「This interface does not offer this kind of conversation just yet. You can switch to the English or Japanese interface to use it.」ja「この画面では、この種類の会話はまだご利用いただけません。英語または日本語の画面に切り替えてご利用いただけます。」不再拼接日语伴随句，任何语言都不再说日语未开放。
+- 切片 `src/locales/slices/confide-ja-not-yet-open.json` 原地同步三种语言（文件名不变，未碰 `localeSliceModules.js`）。运行时展示取自 `confideJapaneseNotYetOpen.js` 的 line 对象。
+- `docs/LANGUAGE_SUPPORT.md`：T36 触发第 3、4 条与 T37 Language 短文案改为新口径，日语伴随句标为停用。
 
 ## 待人工
 

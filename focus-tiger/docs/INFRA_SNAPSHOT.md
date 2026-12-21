@@ -79,7 +79,7 @@
 | （本 Version `2e94d4c0` 起）漏斗 ingest layout / YPE L2 ingest / Pro+Add-on Checkout / `pageOrigin` 回跳 | 2026-09-01 本机 Redeploy 已从 `fix/overlay-three-questions` 上传；Safari 结账回跳仍须人工 |
 | 请茶 `STRIPE_PRICE_ID` US$4.99 | 2026-08-20 起已在生产 vars |
 - **切 Live 前（客户端）**：`npm run build` 后须 `npm run build:verify-no-qa-boot`；`desktop/scripts/pack.js` 在 `FT_QA_BOOT`/`VITE_FT_QA_BOOT` 为开时拒绝打包（见 `scripts/release-build-qa-guard.test.js`）。
-| Plan A 新结账闸 + 9-15b | **develop（2026-12-21）**：源码默认**允许** Pro / 加购新结账（未设 env 或 `PLAN_A_OPTION1_NEW_CHECKOUT_ENABLED=true|1`）；仅 `false|0` 时 410 熔断。**待合并后需从本机执行 `wrangler deploy` 更新线上 Worker**（生产当前仍为旧默认 410，须 redeploy + HTTP 探针后再改写生产状态）。客户端已恢复第四/五卡展示。会员门户未关。 |
+| Plan A 新结账闸 + 9-15b | **develop（2026-12-21）**：源码默认**允许** Pro / 加购新结账（未设 env 或 `PLAN_A_OPTION1_NEW_CHECKOUT_ENABLED=true|1`）；仅 `false|0` 时 410 熔断。**线上已部署（2026-12-21 上午从本机部署，部署当时的 Worker version `738dd696-8e88-499d-9b4b-5e00986bbff6`）**：线上已允许 Pro 和加购新结账；HTTP 探针复查 POST `/api/create-pro-checkout-session` 与 POST `/api/create-companion-addon-checkout-session` 均返回 200 并带 Stripe checkout URL，GET `/health` 为 200。客户端已恢复第四/五卡展示。会员门户未关。 |
 | T93 D2 practice-backup 源码默认开闸 | **已部署** Version `3c393134`。缺 `PRACTICE_BACKUP_WRITES_DISABLED` 时 OTP/快照路由允许。审计环境可设该变量保持 410。 |
 
 ---
