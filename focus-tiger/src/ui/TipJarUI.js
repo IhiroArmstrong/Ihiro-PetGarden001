@@ -626,7 +626,7 @@ export class TipJarUI {
       .yin-tip-jar__badge-empty {
         margin: 0;
         font-size: 12px;
-        color: rgba(92, 67, 48, 0.72);
+        color: var(--ft-ink-secondary, #52473b);
         text-align: center;
       }
       .yin-tip-jar__badge-row {
