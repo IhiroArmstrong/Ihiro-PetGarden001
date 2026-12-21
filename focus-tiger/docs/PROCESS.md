@@ -264,7 +264,7 @@
 
 - **禅意倾听者 · 桌面窄例外（2026-08-18 · 政策）**：**不是**废止 2026-08-10「检索不生成」。批复：**仅限桌面端受约束生成、其余场景仍然检索不生成。** 与 Confide 同一入口；仅用户主动；生成只在安全阀 + 仪式文案 + 语料桶之后。技术已认可（node-llama-cpp、模型不进 DMG、Focusing 卸载）；**L0 探针已合；L1 宽屏面板已接线；L2 fallback 短生成已接线**。**2026-08-22**：情绪类输入不得落入生成兜底；`depressed` 并入 `sad`；关单「能聊」须接住原问意图。权威：`PRODUCT_POSITIONING.md`「禅意倾听者」；Brief `task-desktop-on-device-companion.md`。
 
-- **莲花池 Slice A（2026-08-17；前景/宽屏 2026-08-21）**：取代 2026-07-15 日历型莲花池（只留这一套）。终身只增分钟 `focus-tiger.lotus-pond.v1`（**禁止**复用 90 天 practice-days）；金色角度螺旋（Vogel packing，**不是** 12 点均分圆）；首朵 25 分、一圈约 12（可调常量）；满 12 诚实封顶。花在阿寅**前景**（`#lotus-pond` z 2）；宽屏用更大内外半径。QA：`?qaLotusBlooms=N`。TRACKER 待人工。
+- **莲花池 Slice A（2026-08-17；前景/宽屏 2026-08-21）**：取代 2026-07-15 日历型莲花池（只留这一套）。终身只增分钟 `focus-tiger.lotus-pond.v1`（**禁止**复用 90 天 practice-days）；金色角度螺旋（Vogel packing，**不是** 12 点均分圆）；首朵 25 分、一圈约 12（可调常量）；满 15 诚实封顶。花在阿寅**前景**（`#lotus-pond` z 2）；宽屏用更大内外半径。QA：`?qaLotusBlooms=N`。TRACKER 待人工。
 
 - **Electron 两条离开信号线（2026-09-15 定案）**：`AttentionSignals`（走神：blur ∨ visibility，托盘 **SB-18** 例外）与 `onShellVisibility`（壳 hidden：companion unload / Checkout）**禁止合并**为同一「离开」定义。alt-tab 切 App → 前者记离开、后者仍 visible；收托盘 → 前者不算走神、后者 hidden。平台旁证与实现锚点：`ARCHITECTURE.md`「两条『离开』信号线」。
 - **Electron 步骤 B · 托盘 + 关窗后台（2026-08-18）**：收费 DMG 前提。关红灯 = hide；托盘「显示 / 退出」；**P0-2 / SB-18**：hide-to-tray **不是**走神。对照：窗口可见时切 App 仍走场景 B。权威：`task-electron-desktop-scaffold.md`。TRACKER 场景 AB 待人工。陪伴智能体 **不**绑本验收。
@@ -739,7 +739,7 @@
 - **练习记忆云端备份（免费 A · #272 已合；OTP secrets / TRACKER 待；B 无缝可后排；后台网络错峰本旁支已改代码待合）**
 - **后台网络三问跟进**（练习备份本旁支已改运行时待合；品味层开机预取 / 陪伴首次下载仍须口令）
 - 纪念奖励系统（金牌/环境细节 + 3D 塑胶公仔展示；莲花池 Slice A 已拆出接线）
-- **荷花成长 · Slice B**（满 12 后结晶金环；禁止占位金线圈凑数）
+- **荷花成长 · Slice B**（满 15 后结晶金环；禁止占位金线圈凑数）
 - Focus Confidence 未来数据源扩展（含：多工具切换 vs visibility 冲突 → Companion Mode 三选一 / across-tools 决策点）
 - **系统级健康中枢读取**（HealthKit Mindful Minutes / Health Connect MindfulnessSession；Phase 1；**非 v1**；未来壳默认 Capacitor；补充诚实机制、非替代；详见 `ARCHITECTURE.md` Backlog + `task-tech-direction-v1-shell-monetization.md`）
 - Browser First（插件 / 系统级监控等）
@@ -1074,7 +1074,7 @@ Git **默认不会**在每次 `commit` 后由 hook 自动 push；`commit` 只写
 
 | 方向 | 初始建议节点 | 说明 |
 |---|---|---|
-| 莲花池 | Slice A：累计分钟；首朵 25；一圈约 12 | **已接线（2026-08-17）**，取代 5/10 天日历池（不并存）。贴图 `/textures/lotus.png`；满 12 诚实封顶。`lotus-front-rising` / `lotus-chest-halo` 仍只入库。Slice B = 结晶金环（无占位线圈）。 |
+| 莲花池 | Slice A：累计分钟；首朵 25；一圈约 12 | **已接线（2026-08-17）**，取代 5/10 天日历池（不并存）。贴图 `/textures/lotus.png`；满 15 诚实封顶。`lotus-front-rising` / `lotus-chest-halo` 仍只入库。Slice B = 结晶金环（无占位线圈）。 |
 | 小香炉 | 3 天 | 老虎身前出现小香炉；此后「一炷香」反馈的烟从香炉里升起 |
 | 蒲团刺绣 | 30 天 | 蒲团边缘出现一圈细小刺绣纹样；与 `outfitId` 架构天然兼容 |
 | 夜间小灯笼 | 60 天 | 夜晚使用时老虎身边多一盏暖光小灯 |

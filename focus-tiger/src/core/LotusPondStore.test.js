@@ -12,6 +12,7 @@ import {
   normalizeLotusPondState
 } from './LotusPondStore.js';
 import { DAILY_SCORE_CAP_MINUTES } from './scoreDailyCap.js';
+import { mergePracticeBackupCloudStoreValue } from './practiceBackup/practiceBackupCloudMerge.js';
 
 function createStorage(seed) {
   const values = new Map(seed ? Object.entries(seed) : []);
@@ -104,5 +105,62 @@ describe('LotusPondStore', () => {
       store.getScoreEligibleLifetimeMinutes(),
       DAILY_SCORE_CAP_MINUTES + 60
     );
+  });
+});
+
+describe('LotusPondStore Slice B crystallized rings (T123, read-only)', () => {
+  it('derives ring count and progress from lifetime minutes at the boundaries', () => {
+    const store = new LotusPondStore({ storage: createStorage() });
+    const expect = [
+      [0, 0, false],
+      [574, 0, false],
+      [575, 0, true],
+      [1149, 0, true],
+      [1150, 1, true],
+      [1725, 2, true]
+    ];
+    for (const [minutes, rings, unlocked] of expect) {
+      store.replaceLifetimeMinutes(minutes);
+      assert.equal(store.getCrystallizedRingCount(), rings, String(minutes));
+      const snap = store.getCrystalRingsSnapshot();
+      assert.equal(snap.crystalRings, rings, String(minutes));
+      assert.equal(snap.crystallizedRingCount, rings, String(minutes));
+      assert.equal(snap.crystallizedRingProgress.unlocked, unlocked, String(minutes));
+      assert.deepEqual(store.getCrystallizedRingProgress(), snap.crystallizedRingProgress);
+    }
+  });
+
+  it('does not add any persisted field to focus-tiger.lotus-pond.v1', () => {
+    const storage = createStorage();
+    const store = new LotusPondStore({ storage });
+    store.replaceLifetimeMinutes(1725);
+    store.getCrystalRingsSnapshot();
+    store.addMinutes(10);
+    const saved = JSON.parse(storage.getItem(LOTUS_POND_STORAGE_KEY));
+    assert.deepEqual(Object.keys(saved).sort(), [
+      'lifetimeMinutes',
+      'scoreCapDayEligibleMinutes',
+      'scoreCapDayKey',
+      'scoreEligibleLifetimeMinutes'
+    ]);
+    assert.equal(saved.lifetimeMinutes, 1735);
+  });
+
+  it('re-derives rings after a cloud backup max-merge without storing them', () => {
+    const merged = mergePracticeBackupCloudStoreValue(
+      LOTUS_POND_STORAGE_KEY,
+      { lifetimeMinutes: 600 },
+      { lifetimeMinutes: 1725 }
+    );
+    assert.equal(merged.lifetimeMinutes, 1725);
+    assert.equal('crystalRings' in merged, false);
+    assert.equal('crystallizedRings' in merged, false);
+    const storage = createStorage({
+      [LOTUS_POND_STORAGE_KEY]: JSON.stringify(merged)
+    });
+    const store = new LotusPondStore({ storage });
+    assert.equal(store.getCrystallizedRingCount(), 2);
+    store.reloadFromStorage();
+    assert.equal(store.getCrystallizedRingCount(), 2);
   });
 });

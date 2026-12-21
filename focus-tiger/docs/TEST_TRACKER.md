@@ -67,7 +67,7 @@
 | **练习徽章涨枚** | 同上；或 `qaSeedStreak=8` | 免费路径：`score = 天数 + floor(莲花终身分/60)`（**不是** practice-days 窗口分钟）；枚数 `1 + floor(score/3)`。见 `GROWTH_METRICS_CHARTER.md` persona `steady-light`。 |
 | **芥子须弥纪念印** | `?product=1&sessionMinutes=1&qaSeedStreak=21` → 再完成一场 baseline 仪式（Sit / Honesty / Breath） | `score ≥ 21`。persona `qa-mustard-shortcut`。**禁止**仅用 `qaSeedStreak=15`（Batch 2 后 score=15；见 persona `qa-seed-streak-15-legacy`）。仪式后先出纪念印卡（Case 1→2→3 各一场）。 |
 | **空池 + 第一朵出生** | `?product=1&sessionMinutes=1&qaLotusBlooms=0` → Sit 等到 1 分钟达标 | 播种 24 累计分（差 1 分开第一朵）。仪式（Celebrating / Glow）**结束后**才播一炷香出生 FX。花须在阿寅**左侧身旁可见**，**不得**被蒲团/身体挡住。快捷：`qaLotusBlooms=1` 开局即见第一朵在左。 |
-| **第 12 朵出生（封顶）** | `?product=1&sessionMinutes=1&qaLotusBlooms=11` | 11 朵已在；本场 1 分钟后出生第 12 朵。满 12 **不再挤、不缩小**；结晶金环是 Slice B，这次没有占位金线圈。 |
+| **第 15 朵出生（封顶）** | `?product=1&sessionMinutes=1&qaLotusBlooms=14` | 14 朵已在；本场 1 分钟后出生第 15 朵。满 15 **不再挤、不缩小**；结晶金环是 Slice B，这次没有占位金线圈。 |
 | **满池（无新花）** | `?product=1&qaLotusBlooms=15` | 正好 15 朵（5+5+5 三行）。再坐只加累计分钟，不长第 16 朵。 |
 | **香炉 / 蒲团刺绣** | — | **未接线**（Backlog「纪念奖励系统」）。实验室可点入库素材 `lotus-front-rising` / `lotus-chest-halo` 只看片，不会留在场景里。 |
 
