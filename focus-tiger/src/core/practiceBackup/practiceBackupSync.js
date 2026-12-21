@@ -46,6 +46,17 @@ import {
 } from '../inAppNotificationWiring.js';
 import { IN_APP_NOTIFICATION_STORAGE_KEY } from '../inAppNotificationCatalog.js';
 import { backfillLotusPondStoreForImport } from './practiceBackupLotusBackfill.js';
+import {
+  encryptPracticeBackupEnvelope,
+  decryptPracticeBackupEnvelope,
+  isPracticeBackupEnvelopeV2
+} from './practiceBackupCryptoEnvelope.js';
+import {
+  getPracticeBackupKeySession,
+  setPracticeBackupKeySession,
+  clearPracticeBackupKeySession,
+  resetPracticeBackupKeySessionForTests
+} from './practiceBackupKeySession.js';
 
 export const PRACTICE_BACKUP_DEBOUNCE_MS = 10 * 60 * 1000;
 export const PRACTICE_BACKUP_MIN_UPLOAD_GAP_MS = 60 * 1000;
@@ -102,6 +113,7 @@ export function resetPracticeBackupSyncForTests() {
   lastFlushAttemptMs = 0;
   inFlight = false;
   busyProbe = () => false;
+  resetPracticeBackupKeySessionForTests();
 }
 
 /**
@@ -300,13 +312,28 @@ export async function flushPracticeBackupUpload(opts = {}) {
     return { ok: false, reason: 'in_flight', skipped: true };
   }
 
+  const keySession = opts.keySession ?? getPracticeBackupKeySession(state.email);
+  if (!keySession) {
+    if (state.lastUploadError !== 'locked') {
+      writePracticeBackupOptIn(storage, {
+        ...state,
+        lastUploadError: 'locked'
+      });
+    }
+    return { ok: false, reason: 'locked', skipped: true };
+  }
+
   inFlight = true;
   lastFlushAttemptMs = now;
   const epoch = optInEpoch;
   try {
     const snapshot = serializePracticeBackupCloudSnapshot(storage);
     const fingerprint = practiceBackupStoresFingerprint(snapshot);
-    if (fingerprint && state.lastUploadFingerprint === fingerprint) {
+    if (
+      fingerprint &&
+      state.lastUploadFingerprint === fingerprint &&
+      state.lastUploadError !== 'locked'
+    ) {
       if (epoch === optInEpoch && canPracticeBackupUpload(readPracticeBackupOptIn(storage))) {
         writePracticeBackupOptIn(storage, {
           ...state,
@@ -317,11 +344,16 @@ export async function flushPracticeBackupUpload(opts = {}) {
       }
       return { ok: true, skipped: true, reason: 'unchanged' };
     }
+    const envelope = await encryptPracticeBackupEnvelope(
+      snapshot,
+      keySession,
+      opts.cryptoOpts
+    );
     await postJson('/api/practice-backup/put', {
       body: JSON.stringify({
         email: state.email,
         deviceToken: state.deviceToken,
-        snapshot
+        envelope
       })
     });
     const current = readPracticeBackupOptIn(storage);
@@ -392,7 +424,42 @@ export async function maybeRestorePracticeBackupOnBoot(opts = {}) {
     if (epoch !== optInEpoch || !canPracticeBackupUpload(readPracticeBackupOptIn(storage))) {
       return { ok: false, reason: 'not_consented', skipped: true };
     }
-    const snapRaw = body && typeof body === 'object' ? body.snapshot : null;
+    const envelopeRaw =
+      body && typeof body === 'object'
+        ? isPracticeBackupEnvelopeV2(body.envelope)
+          ? body.envelope
+          : isPracticeBackupEnvelopeV2(body.snapshot)
+            ? body.snapshot
+            : null
+        : null;
+    let snapRaw = null;
+    if (envelopeRaw) {
+      const cred =
+        opts.passphrase ?? opts.keySession ?? getPracticeBackupKeySession(state.email);
+      if (!cred) {
+        return {
+          ok: false,
+          reason: 'passphrase_required',
+          needsPassphrase: true,
+          envelope: envelopeRaw
+        };
+      }
+      const dec = await decryptPracticeBackupEnvelope(envelopeRaw, cred, opts.cryptoOpts);
+      if (!dec.ok) {
+        return { ok: false, reason: dec.reason };
+      }
+      if (typeof opts.passphrase === 'string' && state.email) {
+        setPracticeBackupKeySession(state.email, {
+          key: dec.key,
+          saltBytes: dec.saltBytes,
+          saltBase64Url: envelopeRaw.salt,
+          iterations: dec.iterations
+        });
+      }
+      snapRaw = dec.snapshot;
+    } else {
+      snapRaw = body && typeof body === 'object' ? body.snapshot : null;
+    }
     if (!snapRaw) {
       return { ok: false, reason: 'no_snapshot', skipped: true };
     }
@@ -446,13 +513,51 @@ export async function pullAndMergePracticeBackup(opts = {}) {
     return { ok: false, reason: 'not_consented', skipped: true };
   }
   try {
-    const body = await postJson('/api/practice-backup/get', {
-      body: JSON.stringify({
-        email: state.email,
-        deviceToken: state.deviceToken
-      })
-    });
-    const snapRaw = body && typeof body === 'object' ? body.snapshot : null;
+    let body = null;
+    let envelopeRaw = isPracticeBackupEnvelopeV2(opts.envelope) ? opts.envelope : null;
+    if (!envelopeRaw) {
+      body = await postJson('/api/practice-backup/get', {
+        body: JSON.stringify({
+          email: state.email,
+          deviceToken: state.deviceToken
+        })
+      });
+      if (body && typeof body === 'object') {
+        if (isPracticeBackupEnvelopeV2(body.envelope)) {
+          envelopeRaw = body.envelope;
+        } else if (isPracticeBackupEnvelopeV2(body.snapshot)) {
+          envelopeRaw = body.snapshot;
+        }
+      }
+    }
+    let snapRaw = null;
+    if (envelopeRaw) {
+      const cred =
+        opts.passphrase ?? opts.keySession ?? getPracticeBackupKeySession(state.email);
+      if (!cred) {
+        return {
+          ok: false,
+          reason: 'passphrase_required',
+          needsPassphrase: true,
+          envelope: envelopeRaw
+        };
+      }
+      const dec = await decryptPracticeBackupEnvelope(envelopeRaw, cred, opts.cryptoOpts);
+      if (!dec.ok) {
+        return { ok: false, reason: dec.reason };
+      }
+      if (typeof opts.passphrase === 'string' && state.email) {
+        setPracticeBackupKeySession(state.email, {
+          key: dec.key,
+          saltBytes: dec.saltBytes,
+          saltBase64Url: envelopeRaw.salt,
+          iterations: dec.iterations
+        });
+      }
+      snapRaw = dec.snapshot;
+    } else {
+      snapRaw = body && typeof body === 'object' ? body.snapshot : null;
+    }
     if (!snapRaw) {
       return { ok: true, skipped: true, reason: 'no_snapshot' };
     }
@@ -505,6 +610,7 @@ export async function disablePracticeBackupAndDeleteCloud(opts) {
   const postJson = opts.postJson ?? postCloudJson;
   const state = readPracticeBackupOptIn(storage);
   if (!state.email) {
+    clearPracticeBackupKeySession();
     clearPracticeBackupOptIn(storage);
     return { ok: false, reason: 'no_email' };
   }
@@ -532,6 +638,7 @@ export async function disablePracticeBackupAndDeleteCloud(opts) {
     clearTimeout(restoreRetryTimer);
     restoreRetryTimer = null;
   }
+  clearPracticeBackupKeySession(state.email);
   clearPracticeBackupOptIn(storage);
   return { ok: true };
 }

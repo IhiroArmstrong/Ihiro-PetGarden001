@@ -46,4 +46,27 @@ describe('emailJourneyRestoreStatus · T93 D3', () => {
     assert.equal(isEmailJourneyCloudUiAllowedForChannel('setapp'), false);
     assert.equal(isEmailJourneyCloudUiAllowedForChannel('mas'), false);
   });
+
+  it('T121: maps encryption and passphrase error reasons to explicit locale keys', () => {
+    assert.equal(
+      emailJourneyStatusKeyForError({ reason: 'wrong_passphrase' }),
+      'EMAIL_JOURNEY_STATUS_WRONG_PASSPHRASE'
+    );
+    assert.equal(
+      emailJourneyStatusKeyForError({ reason: 'passphrase_too_short' }),
+      'EMAIL_JOURNEY_STATUS_PASSPHRASE_SHORT'
+    );
+    assert.equal(
+      emailJourneyStatusKeyForError({ reason: 'passphrase_mismatch' }),
+      'EMAIL_JOURNEY_STATUS_PASSPHRASE_MISMATCH'
+    );
+    assert.equal(
+      emailJourneyStatusKeyForError({ reason: 'envelope_too_large' }),
+      'EMAIL_JOURNEY_STATUS_ENVELOPE_TOO_LARGE'
+    );
+    assert.equal(
+      emailJourneyStatusKeyForError({ reason: 'locked' }),
+      'EMAIL_JOURNEY_STATUS_LOCKED'
+    );
+  });
 });

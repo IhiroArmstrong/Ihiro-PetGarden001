@@ -4,7 +4,7 @@
  */
 
 /**
- * ⋯ top-row Sign in / account card (T93 D6). Journey log corner stays unused.
+ * ⋯ top-row Sign in / account card (T93 D6, T121 zero-knowledge passphrase). Journey log corner stays unused.
  */
 
 import { t, onLocaleChange } from '../locales/i18n.js';
@@ -34,6 +34,16 @@ import {
   emailJourneyStatusKeyForError,
   isEmailJourneyAddressValid
 } from '../core/practiceBackup/emailJourneyRestoreStatus.js';
+import {
+  generateSuggestedPassphrase,
+  validatePassphrase
+} from '../core/practiceBackup/practiceBackupCryptoEnvelope.js';
+import {
+  clearPracticeBackupKeySession,
+  hasPracticeBackupKeySession,
+  onPracticeBackupKeySessionChange,
+  unlockPracticeBackupKeySessionWithPassphrase
+} from '../core/practiceBackup/practiceBackupKeySession.js';
 import { maskEmailForAccount } from '../core/practiceBackup/maskEmailForAccount.js';
 import { notifyPracticeAccountChanged } from './homeLayoutV2TopBar.js';
 import {
@@ -59,9 +69,12 @@ export class EmailJourneyRestorePanelUI {
       (typeof localStorage !== 'undefined' ? localStorage : null);
     this._open = false;
     this._busy = false;
+    /** @type {'email' | 'code' | 'setup-passphrase' | 'restore-passphrase' | 'forgot-passphrase' | 'account'} */
     this._step = 'email';
     /** @type {boolean} show code field on Account only while Delete cloud copy waits for a fresh OTP */
     this._awaitingDeleteCode = false;
+    /** @type {unknown} */
+    this._pendingRestoreEnvelope = null;
 
     this.root = createGlassCard({
       id: 'email-journey-restore-panel',
@@ -90,6 +103,16 @@ export class EmailJourneyRestorePanelUI {
     this.accountBlurbEl.className = 'email-journey-restore-panel__account-blurb';
     this.accountBlurbEl.dataset.testid = 'email-journey-restore-account-blurb';
 
+    this.passphraseBlurbEl = document.createElement('p');
+    this.passphraseBlurbEl.className = 'email-journey-restore-panel__passphrase-blurb';
+    this.passphraseBlurbEl.dataset.testid = 'email-journey-restore-passphrase-blurb';
+    this.passphraseBlurbEl.hidden = true;
+
+    this.lockedHintEl = document.createElement('p');
+    this.lockedHintEl.className = 'email-journey-restore-panel__locked-hint';
+    this.lockedHintEl.dataset.testid = 'email-journey-restore-locked-hint';
+    this.lockedHintEl.hidden = true;
+
     this.signOutHintEl = document.createElement('p');
     this.signOutHintEl.className = 'email-journey-restore-panel__sign-out-hint';
     this.signOutHintEl.dataset.testid = 'email-journey-restore-sign-out-hint';
@@ -110,6 +133,77 @@ export class EmailJourneyRestorePanelUI {
     this.codeInput.autocomplete = 'one-time-code';
     this.codeInput.className = 'email-journey-restore-panel__input';
     this.codeInput.dataset.testid = 'email-journey-restore-code';
+
+    this.passphraseInput = document.createElement('input');
+    this.passphraseInput.type = 'password';
+    this.passphraseInput.autocomplete = 'new-password';
+    this.passphraseInput.className = 'email-journey-restore-panel__input';
+    this.passphraseInput.dataset.testid = 'email-journey-restore-passphrase';
+    this.passphraseInput.hidden = true;
+
+    this.passphraseConfirmInput = document.createElement('input');
+    this.passphraseConfirmInput.type = 'password';
+    this.passphraseConfirmInput.autocomplete = 'new-password';
+    this.passphraseConfirmInput.className = 'email-journey-restore-panel__input';
+    this.passphraseConfirmInput.dataset.testid = 'email-journey-restore-passphrase-confirm';
+    this.passphraseConfirmInput.hidden = true;
+
+    this.generatedHintEl = document.createElement('p');
+    this.generatedHintEl.className = 'email-journey-restore-panel__generated-hint';
+    this.generatedHintEl.dataset.testid = 'email-journey-restore-generated-hint';
+    this.generatedHintEl.hidden = true;
+
+    this.generatePassphraseBtn = document.createElement('button');
+    this.generatePassphraseBtn.type = 'button';
+    this.generatePassphraseBtn.className = 'email-journey-restore-panel__btn is-quiet';
+    this.generatePassphraseBtn.dataset.testid = 'email-journey-restore-generate-passphrase';
+    this.generatePassphraseBtn.hidden = true;
+    this.generatePassphraseBtn.addEventListener('click', () => this._onGeneratePassphrase());
+
+    this.setPassphraseBtn = document.createElement('button');
+    this.setPassphraseBtn.type = 'button';
+    this.setPassphraseBtn.className = 'email-journey-restore-panel__btn';
+    this.setPassphraseBtn.dataset.testid = 'email-journey-restore-set-passphrase';
+    this.setPassphraseBtn.hidden = true;
+    this.setPassphraseBtn.addEventListener('click', () => {
+      void this._onSetPassphrase();
+    });
+
+    this.decryptBtn = document.createElement('button');
+    this.decryptBtn.type = 'button';
+    this.decryptBtn.className = 'email-journey-restore-panel__btn';
+    this.decryptBtn.dataset.testid = 'email-journey-restore-decrypt';
+    this.decryptBtn.hidden = true;
+    this.decryptBtn.addEventListener('click', () => {
+      void this._onDecryptRestore();
+    });
+
+    this.unlockBtn = document.createElement('button');
+    this.unlockBtn.type = 'button';
+    this.unlockBtn.className = 'email-journey-restore-panel__btn';
+    this.unlockBtn.dataset.testid = 'email-journey-restore-unlock';
+    this.unlockBtn.hidden = true;
+    this.unlockBtn.addEventListener('click', () => {
+      void this._onUnlockAccount();
+    });
+
+    this.forgotPassphraseBtn = document.createElement('button');
+    this.forgotPassphraseBtn.type = 'button';
+    this.forgotPassphraseBtn.className = 'email-journey-restore-panel__btn is-quiet';
+    this.forgotPassphraseBtn.dataset.testid = 'email-journey-restore-forgot-passphrase';
+    this.forgotPassphraseBtn.hidden = true;
+    this.forgotPassphraseBtn.addEventListener('click', () => {
+      void this._onStartForgotPassphrase();
+    });
+
+    this.confirmResetBtn = document.createElement('button');
+    this.confirmResetBtn.type = 'button';
+    this.confirmResetBtn.className = 'email-journey-restore-panel__btn';
+    this.confirmResetBtn.dataset.testid = 'email-journey-restore-confirm-reset';
+    this.confirmResetBtn.hidden = true;
+    this.confirmResetBtn.addEventListener('click', () => {
+      void this._onConfirmForgotReset();
+    });
 
     this.footConsentEl = document.createElement('p');
     this.footConsentEl.className = 'email-journey-restore-panel__foot-consent';
@@ -175,6 +269,12 @@ export class EmailJourneyRestorePanelUI {
       this.sendCodeBtn,
       this.changeEmailBtn,
       this.verifyBtn,
+      this.setPassphraseBtn,
+      this.generatePassphraseBtn,
+      this.decryptBtn,
+      this.unlockBtn,
+      this.confirmResetBtn,
+      this.forgotPassphraseBtn,
       this.retryBtn,
       this.signOutBtn,
       this.deleteBtn
@@ -185,10 +285,15 @@ export class EmailJourneyRestorePanelUI {
       this.blurbEl,
       this.deviceVsBackupEl,
       this.accountBlurbEl,
+      this.passphraseBlurbEl,
+      this.lockedHintEl,
       this.privacyEl,
       this.boundEl,
       this.emailInput,
       this.codeInput,
+      this.passphraseInput,
+      this.passphraseConfirmInput,
+      this.generatedHintEl,
       this.statusEl,
       this.actions,
       this.signOutHintEl,
@@ -200,12 +305,14 @@ export class EmailJourneyRestorePanelUI {
 
     this._injectStyles();
     this._unsubLocale = onLocaleChange(() => this._refreshTexts());
+    this._unsubKeySession = onPracticeBackupKeySessionChange(() => this._refreshBound());
     this._refreshTexts();
     this._refreshBound();
   }
 
   destroy() {
     this._unsubLocale?.();
+    this._unsubKeySession?.();
     this._releaseEscapeLayer();
     this.root.remove();
   }
@@ -268,14 +375,23 @@ export class EmailJourneyRestorePanelUI {
     this.blurbEl.textContent = t('EMAIL_JOURNEY_PANEL_BLURB');
     this.deviceVsBackupEl.textContent = t('EMAIL_JOURNEY_DEVICE_VS_BACKUP');
     this.accountBlurbEl.textContent = t('EMAIL_JOURNEY_ACCOUNT_BLURB');
+    this.lockedHintEl.textContent = t('EMAIL_JOURNEY_LOCKED_HINT');
     this.signOutHintEl.textContent = t('EMAIL_JOURNEY_SIGN_OUT_HINT');
     this.privacyEl.textContent = t('EMAIL_JOURNEY_PRIVACY');
     this.emailInput.placeholder = t('EMAIL_JOURNEY_EMAIL');
     this.codeInput.placeholder = t('EMAIL_JOURNEY_CODE');
+    this.passphraseInput.placeholder = t('EMAIL_JOURNEY_PASSPHRASE_PLACEHOLDER');
+    this.passphraseConfirmInput.placeholder = t('EMAIL_JOURNEY_PASSPHRASE_CONFIRM_PLACEHOLDER');
     this.footConsentEl.textContent = t('EMAIL_JOURNEY_FOOT_CONSENT');
     this.sendCodeBtn.textContent = t('EMAIL_JOURNEY_CONTINUE');
     this.changeEmailBtn.textContent = t('EMAIL_JOURNEY_CHANGE_EMAIL');
     this.verifyBtn.textContent = t('EMAIL_JOURNEY_VERIFY');
+    this.generatePassphraseBtn.textContent = t('EMAIL_JOURNEY_PASSPHRASE_GENERATE');
+    this.setPassphraseBtn.textContent = t('EMAIL_JOURNEY_PASSPHRASE_SET_BTN');
+    this.decryptBtn.textContent = t('EMAIL_JOURNEY_RESTORE_PASSPHRASE_BTN');
+    this.unlockBtn.textContent = t('EMAIL_JOURNEY_UNLOCK_BTN');
+    this.forgotPassphraseBtn.textContent = t('EMAIL_JOURNEY_FORGOT_PASSPHRASE');
+    this.confirmResetBtn.textContent = t('EMAIL_JOURNEY_FORGOT_CONFIRM_BTN');
     this.retryBtn.textContent = t('EMAIL_JOURNEY_BACKUP_RETRY');
     this.signOutBtn.textContent = t('EMAIL_JOURNEY_SIGN_OUT');
     this.deleteBtn.textContent = t('EMAIL_JOURNEY_DELETE_CLOUD');
@@ -291,46 +407,95 @@ export class EmailJourneyRestorePanelUI {
   _refreshBound() {
     const opt = readPracticeBackupOptIn(this._storage);
     const on = Boolean(opt.enabled && opt.deviceToken && opt.email);
-    if (on) this._step = 'account';
+    if (on && (this._step === 'email' || this._step === 'code')) {
+      this._step = 'account';
+    }
     const step = this._step;
     const emailStep = step === 'email';
     const codeStep = step === 'code';
+    const setupStep = step === 'setup-passphrase';
+    const restoreStep = step === 'restore-passphrase';
+    const forgotStep = step === 'forgot-passphrase';
     const accountStep = step === 'account';
+    const lockedAccount = accountStep && on && !hasPracticeBackupKeySession(opt.email);
 
-    this.titleEl.textContent = accountStep
-      ? t('EMAIL_JOURNEY_ACCOUNT_TITLE')
-      : t('EMAIL_JOURNEY_PANEL_TITLE');
-    this.blurbEl.hidden = accountStep;
-    this.deviceVsBackupEl.hidden = accountStep;
+    if (setupStep) {
+      this.titleEl.textContent = t('EMAIL_JOURNEY_PASSPHRASE_TITLE');
+      this.passphraseBlurbEl.textContent = t('EMAIL_JOURNEY_PASSPHRASE_BLURB');
+    } else if (restoreStep) {
+      this.titleEl.textContent = t('EMAIL_JOURNEY_RESTORE_PASSPHRASE_TITLE');
+      this.passphraseBlurbEl.textContent = t('EMAIL_JOURNEY_RESTORE_PASSPHRASE_BLURB');
+    } else if (forgotStep) {
+      this.titleEl.textContent = t('EMAIL_JOURNEY_FORGOT_TITLE');
+      this.passphraseBlurbEl.textContent = t('EMAIL_JOURNEY_FORGOT_WARNING');
+    } else {
+      this.titleEl.textContent = accountStep
+        ? t('EMAIL_JOURNEY_ACCOUNT_TITLE')
+        : t('EMAIL_JOURNEY_PANEL_TITLE');
+    }
+
+    const introStep = emailStep || codeStep;
+    this.blurbEl.hidden = !introStep;
+    this.deviceVsBackupEl.hidden = !introStep;
     this.accountBlurbEl.hidden = !accountStep;
+    this.passphraseBlurbEl.hidden = !(setupStep || restoreStep || forgotStep);
+    this.lockedHintEl.hidden = !lockedAccount;
     this.signOutHintEl.hidden = !accountStep;
     this.privacyEl.hidden = true;
-    this.emailInput.hidden = accountStep;
+    this.emailInput.hidden = !introStep;
     this.emailInput.readOnly = codeStep;
-    const showCode = codeStep || (accountStep && this._awaitingDeleteCode);
+    const showCode = codeStep || (accountStep && this._awaitingDeleteCode) || forgotStep;
     this.codeInput.hidden = !showCode;
     if (accountStep && !this._awaitingDeleteCode) {
       this.codeInput.value = '';
+    }
+    const showPassphrase = setupStep || restoreStep || lockedAccount;
+    this.passphraseInput.hidden = !showPassphrase;
+    this.passphraseConfirmInput.hidden = !setupStep;
+    if (!showPassphrase) {
+      this.passphraseInput.value = '';
+      this.passphraseConfirmInput.value = '';
+    }
+    if (!setupStep) {
+      this.generatedHintEl.hidden = true;
+      this.generatedHintEl.textContent = '';
     }
     this.footConsentEl.hidden = !emailStep;
     this.sendCodeBtn.hidden = !emailStep;
     this.changeEmailBtn.hidden = !codeStep;
     this.verifyBtn.hidden = !codeStep;
+    this.setPassphraseBtn.hidden = !setupStep;
+    this.generatePassphraseBtn.hidden = !setupStep;
+    this.decryptBtn.hidden = !restoreStep;
+    this.unlockBtn.hidden = !lockedAccount;
+    this.forgotPassphraseBtn.hidden = !(restoreStep || lockedAccount);
+    this.confirmResetBtn.hidden = !forgotStep;
     this.signOutBtn.hidden = !accountStep;
     this.deleteBtn.hidden = !accountStep;
-    const backupFailed = Boolean(accountStep && opt.lastUploadError);
-    this.retryBtn.hidden = !backupFailed;
-    if (accountStep) {
-      this.boundEl.hidden = false;
-      this.boundEl.textContent = maskEmailForAccount(opt.email);
+    const backupLocked = Boolean(accountStep && (lockedAccount || opt.lastUploadError === 'locked'));
+    const backupFailed = Boolean(
+      accountStep && opt.lastUploadError && opt.lastUploadError !== 'locked'
+    );
+    this.retryBtn.hidden = !(backupFailed && !lockedAccount);
+    if (accountStep || setupStep || restoreStep || forgotStep) {
+      this.boundEl.hidden = !opt.email;
+      this.boundEl.textContent = opt.email ? maskEmailForAccount(opt.email) : '';
       this.emailInput.value = opt.email || '';
-      this.statusEl.hidden = false;
-      this.statusEl.dataset.kind = backupFailed ? 'error' : 'ok';
-      this.statusEl.textContent = backupFailed
-        ? t('EMAIL_JOURNEY_BACKUP_FAIL')
-        : t('EMAIL_JOURNEY_BACKUP_OK');
     } else {
       this.boundEl.hidden = true;
+    }
+    if (accountStep) {
+      this.statusEl.hidden = false;
+      if (backupLocked) {
+        this.statusEl.dataset.kind = 'pending';
+        this.statusEl.textContent = t('EMAIL_JOURNEY_BACKUP_LOCKED');
+      } else if (backupFailed) {
+        this.statusEl.dataset.kind = 'error';
+        this.statusEl.textContent = t('EMAIL_JOURNEY_BACKUP_FAIL');
+      } else {
+        this.statusEl.dataset.kind = 'ok';
+        this.statusEl.textContent = t('EMAIL_JOURNEY_BACKUP_OK');
+      }
     }
   }
 
@@ -349,6 +514,12 @@ export class EmailJourneyRestorePanelUI {
     this.sendCodeBtn.disabled = this._busy;
     this.changeEmailBtn.disabled = this._busy;
     this.verifyBtn.disabled = this._busy;
+    this.setPassphraseBtn.disabled = this._busy;
+    this.generatePassphraseBtn.disabled = this._busy;
+    this.decryptBtn.disabled = this._busy;
+    this.unlockBtn.disabled = this._busy;
+    this.forgotPassphraseBtn.disabled = this._busy;
+    this.confirmResetBtn.disabled = this._busy;
     this.retryBtn.disabled = this._busy;
     this.signOutBtn.disabled = this._busy;
     this.deleteBtn.disabled = this._busy;
@@ -358,9 +529,195 @@ export class EmailJourneyRestorePanelUI {
     if (this._busy) return;
     this._step = 'email';
     this._awaitingDeleteCode = false;
+    this._pendingRestoreEnvelope = null;
     this.codeInput.value = '';
     this.emailInput.readOnly = false;
     this._refreshBound();
+  }
+
+  _onGeneratePassphrase() {
+    if (this._busy) return;
+    const suggested = generateSuggestedPassphrase();
+    this.passphraseInput.value = suggested;
+    this.passphraseConfirmInput.value = suggested;
+    this.generatedHintEl.hidden = false;
+    this.generatedHintEl.textContent = `${t('EMAIL_JOURNEY_PASSPHRASE_GENERATED_HINT')} ${suggested}`;
+  }
+
+  async _onSetPassphrase() {
+    if (this._busy) return;
+    const pass = this.passphraseInput.value;
+    const confirm = this.passphraseConfirmInput.value;
+    const check = validatePassphrase(pass);
+    if (!check.ok) {
+      this._setFormStatus('EMAIL_JOURNEY_STATUS_PASSPHRASE_SHORT', 'error');
+      return;
+    }
+    if (pass !== confirm) {
+      this._setFormStatus('EMAIL_JOURNEY_STATUS_PASSPHRASE_MISMATCH', 'error');
+      return;
+    }
+    const opt = readPracticeBackupOptIn(this._storage);
+    if (!opt.email) {
+      this._setFormStatus('EMAIL_JOURNEY_STATUS_INVALID', 'error');
+      return;
+    }
+    this._setBusy(true);
+    this._setFormStatus('EMAIL_JOURNEY_STATUS_SENDING', 'pending');
+    try {
+      await unlockPracticeBackupKeySessionWithPassphrase(opt.email, pass);
+      const uploaded = await flushPracticeBackupUpload({
+        storage: this._storage,
+        force: true
+      });
+      this.passphraseInput.value = '';
+      this.passphraseConfirmInput.value = '';
+      this.generatedHintEl.hidden = true;
+      this.generatedHintEl.textContent = '';
+      this._step = 'account';
+      this._refreshBound();
+      if (uploaded.ok) {
+        this._setFormStatus('EMAIL_JOURNEY_STATUS_ENABLED', 'ok');
+      } else {
+        this._setFormStatus(
+          emailJourneyStatusKeyForError({ reason: uploaded.reason }),
+          'error'
+        );
+      }
+      notifyPracticeAccountChanged();
+    } catch (err) {
+      this._setFormStatus(emailJourneyStatusKeyForError(err), 'error');
+    } finally {
+      this._setBusy(false);
+    }
+  }
+
+  async _onDecryptRestore() {
+    if (this._busy) return;
+    const pass = this.passphraseInput.value;
+    if (!pass) {
+      this._setFormStatus('EMAIL_JOURNEY_STATUS_WRONG_PASSPHRASE', 'error');
+      return;
+    }
+    this._setBusy(true);
+    this._setFormStatus('EMAIL_JOURNEY_STATUS_SENDING', 'pending');
+    try {
+      const pulled = await pullAndMergePracticeBackup({
+        storage: this._storage,
+        passphrase: pass,
+        envelope: this._pendingRestoreEnvelope
+      });
+      if (!pulled.ok) {
+        this._setFormStatus(
+          emailJourneyStatusKeyForError({ reason: pulled.reason }),
+          'error'
+        );
+        return;
+      }
+      this._pendingRestoreEnvelope = null;
+      this.passphraseInput.value = '';
+      await flushPracticeBackupUpload({ storage: this._storage, force: true });
+      this._step = 'account';
+      this._refreshBound();
+      this._setFormStatus('EMAIL_JOURNEY_STATUS_MERGED', 'ok');
+      notifyPracticeAccountChanged();
+    } catch (err) {
+      this._setFormStatus(emailJourneyStatusKeyForError(err), 'error');
+    } finally {
+      this._setBusy(false);
+    }
+  }
+
+  async _onUnlockAccount() {
+    if (this._busy) return;
+    const pass = this.passphraseInput.value;
+    const check = validatePassphrase(pass);
+    if (!check.ok) {
+      this._setFormStatus('EMAIL_JOURNEY_STATUS_PASSPHRASE_SHORT', 'error');
+      return;
+    }
+    const opt = readPracticeBackupOptIn(this._storage);
+    if (!opt.email) return;
+    this._setBusy(true);
+    this._setFormStatus('EMAIL_JOURNEY_STATUS_SENDING', 'pending');
+    try {
+      // Verify passphrase against existing encrypted cloud copy when present.
+      const pulled = await pullAndMergePracticeBackup({
+        storage: this._storage,
+        passphrase: pass
+      });
+      if (!pulled.ok && pulled.reason === 'wrong_passphrase') {
+        this._setFormStatus('EMAIL_JOURNEY_STATUS_WRONG_PASSPHRASE', 'error');
+        return;
+      }
+      if (!hasPracticeBackupKeySession(opt.email)) {
+        await unlockPracticeBackupKeySessionWithPassphrase(opt.email, pass);
+      }
+      this.passphraseInput.value = '';
+      await flushPracticeBackupUpload({ storage: this._storage, force: true });
+      this._refreshBound();
+      this._setFormStatus('EMAIL_JOURNEY_STATUS_UNLOCKED', 'ok');
+    } catch (err) {
+      this._setFormStatus(emailJourneyStatusKeyForError(err), 'error');
+    } finally {
+      this._setBusy(false);
+    }
+  }
+
+  async _onStartForgotPassphrase() {
+    if (this._busy) return;
+    const email =
+      this.emailInput.value.trim() ||
+      readPracticeBackupOptIn(this._storage).email ||
+      '';
+    if (!email) return;
+    this._setBusy(true);
+    this._setFormStatus('EMAIL_JOURNEY_STATUS_SENDING', 'pending');
+    try {
+      await requestPracticeBackupOtp(email);
+      this._step = 'forgot-passphrase';
+      this.codeInput.value = '';
+      this._refreshBound();
+      this._setFormStatus('EMAIL_JOURNEY_STATUS_SENT', 'ok');
+    } catch (err) {
+      this._setFormStatus(emailJourneyStatusKeyForError(err), 'error');
+    } finally {
+      this._setBusy(false);
+    }
+  }
+
+  async _onConfirmForgotReset() {
+    if (this._busy) return;
+    const code = this.codeInput.value.trim();
+    if (!code) {
+      this._setFormStatus('EMAIL_JOURNEY_STATUS_INVALID', 'error');
+      return;
+    }
+    this._setBusy(true);
+    try {
+      const result = await disablePracticeBackupAndDeleteCloud({
+        storage: this._storage,
+        code
+      });
+      if (!result.ok) {
+        throw Object.assign(new Error(result.reason || 'fail'), {
+          reason: result.reason
+        });
+      }
+      this._pendingRestoreEnvelope = null;
+      this._awaitingDeleteCode = false;
+      this.codeInput.value = '';
+      this.passphraseInput.value = '';
+      this._step = 'email';
+      this.emailInput.readOnly = false;
+      this._refreshBound();
+      this._setFormStatus('EMAIL_JOURNEY_STATUS_RESET_READY', 'ok');
+      notifyPracticeAccountChanged();
+    } catch (err) {
+      this._setFormStatus(emailJourneyStatusKeyForError(err), 'error');
+    } finally {
+      this._setBusy(false);
+    }
   }
 
   async _onRetryBackup() {
@@ -429,9 +786,22 @@ export class EmailJourneyRestorePanelUI {
         this._refreshBound();
         return;
       }
-      await flushPracticeBackupUpload({ storage: this._storage, force: true });
       this._awaitingDeleteCode = false;
       this.codeInput.value = '';
+      if (pulled.needsPassphrase && pulled.envelope) {
+        this._pendingRestoreEnvelope = pulled.envelope;
+        this._step = 'restore-passphrase';
+        this._refreshBound();
+        notifyPracticeAccountChanged();
+        return;
+      }
+      if (!hasPracticeBackupKeySession(resolvedEmail)) {
+        this._step = 'setup-passphrase';
+        this._refreshBound();
+        notifyPracticeAccountChanged();
+        return;
+      }
+      await flushPracticeBackupUpload({ storage: this._storage, force: true });
       this._setFormStatus(
         pulled.merged
           ? 'EMAIL_JOURNEY_STATUS_MERGED'
@@ -449,10 +819,15 @@ export class EmailJourneyRestorePanelUI {
 
   _onSignOut() {
     if (this._busy) return;
+    const opt = readPracticeBackupOptIn(this._storage);
+    clearPracticeBackupKeySession(opt.email);
     clearPracticeBackupOptIn(this._storage);
     this._step = 'email';
     this._awaitingDeleteCode = false;
+    this._pendingRestoreEnvelope = null;
     this.codeInput.value = '';
+    this.passphraseInput.value = '';
+    this.passphraseConfirmInput.value = '';
     this.emailInput.readOnly = false;
     this._refreshBound();
     this._setFormStatus('EMAIL_JOURNEY_STATUS_SIGNED_OUT', 'ok');
@@ -491,7 +866,9 @@ export class EmailJourneyRestorePanelUI {
         reason: result.reason
       });
       this._awaitingDeleteCode = false;
+      this._pendingRestoreEnvelope = null;
       this.codeInput.value = '';
+      this._step = 'email';
       this._setFormStatus('EMAIL_JOURNEY_STATUS_DELETED', 'ok');
       this._refreshBound();
       notifyPracticeAccountChanged();
@@ -534,6 +911,9 @@ export class EmailJourneyRestorePanelUI {
       .email-journey-restore-panel__blurb,
       .email-journey-restore-panel__device-vs-backup,
       .email-journey-restore-panel__account-blurb,
+      .email-journey-restore-panel__passphrase-blurb,
+      .email-journey-restore-panel__locked-hint,
+      .email-journey-restore-panel__generated-hint,
       .email-journey-restore-panel__sign-out-hint,
       .email-journey-restore-panel__privacy,
       .email-journey-restore-panel__bound,
@@ -541,6 +921,11 @@ export class EmailJourneyRestorePanelUI {
         margin: 0 0 10px;
         font-size: 13px;
         line-height: 1.45;
+      }
+      .email-journey-restore-panel__generated-hint {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
+        word-break: break-all;
       }
       .email-journey-restore-panel__input {
         display: block;

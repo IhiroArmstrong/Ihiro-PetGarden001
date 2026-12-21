@@ -79,3 +79,18 @@ test('J-26 does not disturb #2094 OTP cleanup on account step', () => {
   );
   assert.match(src, /_awaitingDeleteCode/);
 });
+
+test('T121: passphrase setup, suggested generator, gentle inline unlock, restore, and forgot-passphrase reset are wired', () => {
+  assert.match(src, /generateSuggestedPassphrase/);
+  assert.match(src, /validatePassphrase/);
+  assert.match(src, /unlockPracticeBackupKeySessionWithPassphrase/);
+  assert.match(src, /clearPracticeBackupKeySession/);
+  assert.match(src, /hasPracticeBackupKeySession/);
+  assert.match(src, /setup-passphrase/);
+  assert.match(src, /restore-passphrase/);
+  assert.match(src, /forgot-passphrase/);
+  assert.match(src, /EMAIL_JOURNEY_PASSPHRASE_GENERATE/);
+  assert.match(src, /EMAIL_JOURNEY_LOCKED_HINT/);
+  assert.match(src, /EMAIL_JOURNEY_FORGOT_WARNING/);
+  assert.match(src, /EMAIL_JOURNEY_STATUS_WRONG_PASSPHRASE/);
+});

@@ -16,7 +16,7 @@ export function isEmailJourneyAddressValid(email) {
 }
 
 /**
- * Map cloud errors to locale keys. 410 must be explicit — never a silent return.
+ * Map cloud and encryption errors to locale keys. 410 must be explicit — never a silent return.
  *
  * @param {unknown} err
  * @returns {string}
@@ -34,6 +34,21 @@ export function emailJourneyStatusKeyForError(err) {
   }
   if (reason === 'invalid_email' || reason === 'invalid') {
     return 'EMAIL_JOURNEY_STATUS_INVALID';
+  }
+  if (reason === 'wrong_passphrase') {
+    return 'EMAIL_JOURNEY_STATUS_WRONG_PASSPHRASE';
+  }
+  if (reason === 'passphrase_too_short' || reason === 'passphrase_empty') {
+    return 'EMAIL_JOURNEY_STATUS_PASSPHRASE_SHORT';
+  }
+  if (reason === 'passphrase_mismatch') {
+    return 'EMAIL_JOURNEY_STATUS_PASSPHRASE_MISMATCH';
+  }
+  if (reason === 'envelope_too_large') {
+    return 'EMAIL_JOURNEY_STATUS_ENVELOPE_TOO_LARGE';
+  }
+  if (reason === 'locked') {
+    return 'EMAIL_JOURNEY_STATUS_LOCKED';
   }
   return 'EMAIL_JOURNEY_STATUS_NETWORK';
 }

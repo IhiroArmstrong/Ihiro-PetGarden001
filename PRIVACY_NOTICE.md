@@ -33,7 +33,7 @@
 
 ### 4. 可选的邮箱练习快照（云端）
 
-条文以产品内权威副本为准：`focus-tiger/docs/PRIVACY_NOTICE.md`。摘要：可用邮箱验证码选择保存练习快照（明文 JSON，目前不加密）；默认关闭；设置里可删除云端副本；仅登出不会删云。倾诉原文、个人记忆与研究笔记不上云。Setapp / Mac App Store 关闭此项。
+条文以产品内权威副本为准：`focus-tiger/docs/PRIVACY_NOTICE.md`。摘要：可用邮箱验证码选择保存练习快照，**离开设备前在客户端用你设定的备份口令端到端加密（零知识，服务端不见明文、无法代为找回口令）**；默认关闭；设置里可删除云端副本（忘记口令时也可借此清空旧云端备份并重设）；仅登出不会删云。倾诉原文、个人记忆与研究笔记不上云。Setapp / Mac App Store 关闭此项。
 
 ### 5. 你的权利
 
@@ -69,7 +69,7 @@ Please note:
 
 ### 4. Optional email practice snapshot (cloud)
 
-Canonical text: `focus-tiger/docs/PRIVACY_NOTICE.md`. Summary: optional email-code snapshot of practice traces, stored as readable JSON (not encrypted); off by default; delete the cloud copy in Preferences; sign-out does not delete it. Confide words, personal memory, and research notes stay on-device. Off in Setapp / Mac App Store.
+Canonical text: `focus-tiger/docs/PRIVACY_NOTICE.md`. Summary: optional email-code snapshot of practice traces, **end-to-end encrypted on your device with your backup passphrase before upload (zero-knowledge; we cannot read it or recover a lost passphrase)**; off by default; delete the cloud copy in Preferences (also used to reset if you forget your passphrase); sign-out does not delete it. Confide words, personal memory, and research notes stay on-device. Off in Setapp / Mac App Store.
 
 ### 5. Your Rights
 
@@ -118,6 +118,6 @@ Canonical text: `focus-tiger/docs/PRIVACY_NOTICE.md`. Summary: optional email-co
 ## 内部备注（不对用户展示 / Internal notes, not shown to users）
 
 - [x] 导出/导入范围 = 练习备份 6 key；三语已填。
-- [x] 官网 / 网页：设置里「用邮箱保存或找回」已开闸；快照明文。商店渠道关。权威条文见 `focus-tiger/docs/PRIVACY_NOTICE.md` §4。
+- [x] 官网 / 网页：设置里「用邮箱保存或找回」已升级为零知识客户端端到端加密（AES-256-GCM + PBKDF2-SHA256，口令仅用户持有）。商店渠道关。权威条文见 `focus-tiger/docs/PRIVACY_NOTICE.md` §4。
 - [x] 联系方式 = hello@twinsology.com
 - [ ] 法务/合规复核前，上线前仍建议人工过目。
