@@ -495,14 +495,17 @@ export const SPRITE_SEQUENCES = {
 
   // 阿寅试播素材（2026-12-21 入库）：双爪魔法金星，精切 0.00–3.80s（避开 4s 茶杯溶变）均匀抽 30 帧，已抠透明底。
   // 仅登记素材，preload: false，不绑定 emotion key。30 帧 @ 8fps ≈ 3.75s。
+  // 2026-12-21 Armstrong 试播反馈：原 3.75s 单次正放 + 定格末帧像卡在半途；
+  // 改为单轮 pingpong（正放→倒放自然收爪，约 7.4s），播完不留末帧、回归呼吸待机。
   magicGoldenStars: {
     animation: 'magic-golden-stars',
     frameCount: 30,
     fps: 8,
     preload: false,
-    loop: false,
-    loopMode: 'none',
-    holdLastFrame: true
+    loop: true,
+    loopMode: 'pingpong',
+    maxCycles: 1,
+    holdLastFrame: false
   },
 
   // 每次专注完成的轻量确认（EMOTION_BIBLE: SessionComplete）——温和摆尾 + 烧录光环/粒子。
