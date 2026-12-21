@@ -20,7 +20,7 @@
  * Usage: cd focus-tiger && npm run check:open-blockers
  *        cd focus-tiger && npm run check:open-blockers -- --release-gate
  */
-import { execSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -63,25 +63,24 @@ function daysSince(isoDate) {
  * @param {string} id
  * @returns {{ found: boolean, sample?: string }}
  */
-function findFixesInFixBranches(id) {
+export function findFixesInFixBranches(id, opts = {}) {
   if (!id) return { found: false }
   // Match Fixes: …<id>… (comma-separated ok). Any commit on any ref counts
   // (includes already-merged fix/* history).
   const safeId = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   try {
-    const out = execSync(
+    const out = execFileSync(
+      'git',
       [
-        'git',
         'log',
         '--all',
         `--grep=Fixes:.*${safeId}`,
         '--regexp-ignore-case',
-        '--oneline',
         '--format=%h %s'
       ],
       {
         encoding: 'utf8',
-        cwd: REPO_ROOT,
+        cwd: opts.cwd || REPO_ROOT,
         stdio: ['ignore', 'pipe', 'pipe']
       }
     ).trim()
@@ -92,6 +91,7 @@ function findFixesInFixBranches(id) {
   }
 }
 
+function main() {
 const text = readFileSync(TRACKER, 'utf8')
 const {
   rows: tableRows,
@@ -283,3 +283,8 @@ if (releaseGate) {
 }
 
 process.exit(0)
+}
+
+const isMain =
+  process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]
+if (isMain) main()
