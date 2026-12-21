@@ -249,8 +249,8 @@ export function collectReleaseNoGenerateErrors(opts) {
     }
   }
   const reflection = rows.find((item) => item.pathId === 'reflection-companion');
-  if (reflection && reflection.releaseReach !== 'lab') {
-    errors.push('reflection-companion releaseReach must be lab');
+  if (reflection && reflection.releaseReach !== 'yes') {
+    errors.push('reflection-companion releaseReach must be yes');
   }
   let gateSrc = '';
   try {

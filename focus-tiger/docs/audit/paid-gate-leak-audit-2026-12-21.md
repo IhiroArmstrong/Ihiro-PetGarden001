@@ -98,7 +98,7 @@ Support Yin 本身是**售卖入口**，不是使用入口的拦截器。它用�
 | 同类：Yin 个人记忆 | **仍未拦截**。记忆列表入口（`ConfideToYinUI.js:771`、`:1159`）和打开时的记忆同意询问（`:2042-2043`）仍只看桌面桥，不看付费 | 当前 develop 复核 |
 | 桌面主进程生成 / 分类接口 | **仍不校验付费**。#2352 只在界面层拦截 | `feat-local-ai-paid-entitlement-gate.md` 边界一节 |
 | 回顾陪伴生成 | **已上线正式版**。PR #2355（`8b7e9fe6f`，11:29 合入）。不再需要实验室参数；调用模型要求已付费（Pro 或终身加购）且界面语言为 en 或 ja，否则显示固定观察句。注意：邀请按钮对免费桌面用户仍然显示，点了只得到固定句 | `reflectionCompanionValidation.js` 文件头注释与 `reflectionCompanionGenerateAllowed` |
-| 回顾陪伴的登记表 | `docs/GENERATION_SURFACES.md` 仍把 `reflection-companion` 登记为 `releaseReach=lab`，与已上线不符，待同步 | `GENERATION_SURFACES.md:20`、`:32` |
+| 回顾陪伴的登记表 | **已同步**。`docs/GENERATION_SURFACES.md` 已把 `reflection-companion` 改为 `releaseReach=yes`（正式版，发布包可达），并写明生成要求已付费（Pro 或终身加购）且界面语言为 en 或 ja | `GENERATION_SURFACES.md:20`、`:32` |
 | 分享深链预览付费自定义仪式 | **Armstrong 2026-12-21 11:40 拍板：免费用户不能预览。** 当前 `openPracticeShare` 与深链入口都不检查 `ritual.custom.access`，只有保存时拦截 | `customRitualsLibraryIdleSurface.js:43-52`、`CustomRitualsLibraryPanelUI.js:475-479`、`customRitualSharePreviewUI.js:331` |
 | Support Yin 恢复 Pro / 加购售卖 | **已合入**。PR #2348（`7ea04f641`，10:57 合入）；客户端 `PLAN_A_OPTION1_STOP_NEW_CHECKOUT = false`，Worker 源码默认允许新结账 | `supportPaidCardPresentation.js:12`、`cloud/src/lib/planAOption1NewCheckoutDisabled.ts` |
 | 线上 Worker | **已部署**。2026-12-21 上午已从本机部署，部署当时的 Worker version 为 `738dd696-8e88-499d-9b4b-5e00986bbff6`。复查：POST `/api/create-pro-checkout-session` 和 POST `/api/create-companion-addon-checkout-session` 都返回 HTTP 200，并带 Stripe checkout URL；GET `/health` 也是 200。线上已允许 Pro 和加购新结账 | 2026-12-21 本机部署与 HTTP 探针复查 |
