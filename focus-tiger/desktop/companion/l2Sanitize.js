@@ -5,6 +5,138 @@
 
 import { L2_MAX_REPLY_CHARS } from './l2Persona.js';
 
+/**
+ * Default stop sequences passed to local LLM generation (node-llama-cpp
+ * customStopTriggers) so role/turn markers never spill into visible replies.
+ */
+export const COMPANION_STOP_TRIGGERS = Object.freeze([
+  '<|turn>',
+  '<|/turn>',
+  '<|turn|>',
+  '<|im_end|>',
+  '<|im_start|>',
+  '<|eot_id|>',
+  '<end_of_turn>',
+  '<start_of_turn>',
+  '<|endoftext|>',
+  '\nuser\n',
+  '\nUser:',
+  '\nYin:',
+  '\nAssistant:'
+]);
+
+const TURN_OR_ROLE_TAIL_RE =
+  /(?:<\|?\/?\|?(?:turn|im_end|im_start|eot_id|endoftext)\|?>|<\/?(?:end_of_turn|start_of_turn)>|\n\s*(?:user|assistant|model|yin)\s*(?::|\n))[\s\S]*$/iu;
+
+const LEADING_CONTROL_TAG_RE = /^(?:\s*<\|?\/?\|?(?:turn|im_end|im_start|eot_id|endoftext|thought|think)\|?>\s*)+/iu;
+
+const PLACEHOLDER_TAG_RE = /<(?:response|reply|output|answer|text)>|\[(?:response|reply|output|answer)\]/iu;
+
+const RESIDUAL_CONTROL_TOKEN_RE =
+  /<\|[^|>]{0,40}\|?>|<\/?(?:turn|end_of_turn|start_of_turn|im_start|im_end|eot_id|endoftext|thought)\b[^>]*>/iu;
+
+const COT_OR_META_PATTERNS = [
+  /^(?:okay|ok|alright|let'?s see|hm+|well),?\s+(?:the user|they|this user|the person)\s+(?:is|seems|feels|wants|asked|said|mentioned|wrote|shared)\b/iu,
+  /^(?:thinking|thought|reasoning|analysis|internal note)\s*[:\-]/iu,
+  /\bthe user (?:is asking|is saying|is expressing|seems to be|wants me to|shared|wrote)\b/iu,
+  /\b(?:i need to|i should|let me) (?:respond|reply|acknowledge|keep it short|stay in character|write a short)\b/iu,
+  /^(?:user|system|model|assistant)\s*(?::|\s+you are\b)/iu
+];
+
+const PROMPT_ECHO_PATTERNS = [
+  /\byou are yin\b/iu,
+  /\breply in (?:japanese|english|chinese|italian|german|spanish|french)\b/iu,
+  /\b(?:one or two short sentences only|do not mention being an ai|stay with this latest user line|second mirror|their reflection \(this session only)\b/iu,
+  /\b(?:what they noticed|what visited|what they named for next time)\s*:/iu
+];
+
+const HIRAGANA_KATAKANA_RE = /[\u3040-\u309F\u30A0-\u30FF]/g;
+const CJK_IDEOGRAPH_RE = /[\u4E00-\u9FFF]/g;
+const LATIN_LETTER_RE = /[A-Za-z]/g;
+
+/**
+ * Strip model think blocks, trailing turn/role stop artifacts, and harmless
+ * leading speaker labels ("Yin: ...") while preserving actual reply text.
+ * @param {unknown} raw
+ * @returns {string}
+ */
+export function stripCompanionControlArtifacts(raw) {
+  let text = String(raw || '')
+    .replace(/<think>[\s\S]*?<\/think>/giu, '')
+    .replace(/<thought>[\s\S]*?<\/thought>/giu, '')
+    .replace(/<\/?(?:think|thought)>/giu, '');
+
+  // If the output begins with a control token (e.g. "<|turn|> Okay, the user is..."),
+  // strip the leading control tag(s) first so the leak detector can inspect the body.
+  const hadLeadingTag = LEADING_CONTROL_TAG_RE.test(text);
+  if (hadLeadingTag) {
+    text = text.replace(LEADING_CONTROL_TAG_RE, '');
+  }
+
+  // Truncate at any subsequent turn/role control token.
+  text = text.replace(TURN_OR_ROLE_TAIL_RE, '');
+
+  text = text.replace(/\s+/g, ' ').trim();
+
+  // Strip a benign leading speaker prefix ("Yin: ..." / "寅: ..."), unless it
+  // introduces a placeholder like "Yin: <response>".
+  if (!PLACEHOLDER_TAG_RE.test(text)) {
+    text = text.replace(/^(?:yin|寅)\s*[:：]\s*/iu, '').trim();
+  }
+
+  return text;
+}
+
+/**
+ * Detect model control-token leakage, placeholder templates ("Yin: <response>"),
+ * English chain-of-thought reasoning, or system prompt echo.
+ * @param {unknown} raw
+ * @returns {boolean}
+ */
+export function isLeakedModelArtifactOrCoT(raw) {
+  const original = String(raw || '').trim();
+  if (!original) return false;
+  if (PLACEHOLDER_TAG_RE.test(original)) return true;
+
+  const cleaned = stripCompanionControlArtifacts(original);
+  if (!cleaned) return true;
+  if (RESIDUAL_CONTROL_TOKEN_RE.test(cleaned)) return true;
+  if (PLACEHOLDER_TAG_RE.test(cleaned)) return true;
+  if (COT_OR_META_PATTERNS.some((re) => re.test(cleaned))) return true;
+  if (PROMPT_ECHO_PATTERNS.some((re) => re.test(cleaned))) return true;
+  return false;
+}
+
+/**
+ * Check whether the reply's script severely disagrees with the target locale
+ * (e.g. pure English returned for a Japanese turn, or CJK drift in English).
+ * @param {unknown} text
+ * @param {string} [locale]
+ * @returns {boolean}
+ */
+export function isTargetLocaleMismatch(text, locale) {
+  const lang = String(locale || '').trim().toLowerCase();
+  const s = String(text || '').trim();
+  if (!s || !lang) return false;
+  const kanaCount = (s.match(HIRAGANA_KATAKANA_RE) || []).length;
+  const cjkCount = (s.match(CJK_IDEOGRAPH_RE) || []).length;
+  const latinCount = (s.match(LATIN_LETTER_RE) || []).length;
+
+  if (lang === 'ja') {
+    if (kanaCount === 0 && cjkCount === 0 && latinCount >= 6) return true;
+    if (
+      latinCount > 0 &&
+      kanaCount < 2 &&
+      latinCount / Math.max(1, latinCount + kanaCount + cjkCount) > 0.6
+    ) {
+      return true;
+    }
+  } else if (lang === 'en') {
+    if (kanaCount + cjkCount >= 3) return true;
+  }
+  return false;
+}
+
 /** One-word model misfires (e.g. Qwen acknowledging a prompt) — fall back to corpus. */
 const TRIVIAL_ONLY_REPLIES = /^(?:yes|no|ok|okay|sure|yep|nope|是|嗯|好|对)\.?$/iu;
 
@@ -472,43 +604,57 @@ export function isHighOverlapWithUserLine(raw, userText) {
  * @param {unknown} raw
  * @returns {boolean}
  */
-export function isInventedDeviceOrProductFactReply(raw) {
+export function isInventedDeviceOrProductFactReply(raw, opts = {}) {
   const text = String(raw || '');
   if (!text.trim()) return false;
-  const hasCount =
-    /\b\d+\s*(?:minute|min|hour|day)s?\b/i.test(text) || /\d+\s*(?:分钟|小時|小时|天)/.test(text);
-  if (!hasCount) return false;
-  return (
+  const durationMatches = [
+    ...text.matchAll(/\b(\d+)\s*(?:minute|min|hour|day)s?\b/gi),
+    ...text.matchAll(/(\d+)\s*(?:分钟|分鐘|小時|小时|天|分間|分)/g)
+  ];
+  if (durationMatches.length === 0) return false;
+  const hasPracticeVerb =
     /\b(?:practi[cs]e|practi[cs]ed|sat|sits|sitting|meditat)/i.test(text) ||
-    /练|坐|練習|练习|冥想/.test(text)
-  );
+    /练|坐|練習|练习|冥想|座っ|座る/.test(text);
+  if (!hasPracticeVerb) return false;
+  // In Reflection Companion, echoing a session duration that the user explicitly
+  // wrote in their own reflection answers is faithful grounding, not invention.
+  if (opts?.isReflectionCompanion && typeof opts.userText === 'string' && opts.userText.trim()) {
+    const userText = opts.userText;
+    const allGroundedInUser = durationMatches.every((m) => userText.includes(m[1]));
+    if (allGroundedInUser) return false;
+  }
+  return true;
 }
 
 /**
  * @param {unknown} raw
- * @param {{ priorReplies?: unknown, userText?: unknown }} [opts]
+ * @param {{
+ *   priorReplies?: unknown,
+ *   userText?: unknown,
+ *   locale?: string,
+ *   isReflectionCompanion?: boolean
+ * }} [opts]
  * @returns {string | null}
  */
 export function sanitizeCompanionL2Reply(raw, opts = {}) {
-  let text = String(raw || '')
-    .replace(/<think>[\s\S]*?<\/think>/gi, '')
-    .replace(/<\/?think>/gi, '')
-    .replace(/\s+/g, ' ')
-    .trim();
+  if (isLeakedModelArtifactOrCoT(raw)) return null;
+  let text = stripCompanionControlArtifacts(raw);
   if (!text) return null;
   if (text.length > L2_MAX_REPLY_CHARS) {
     text = text.slice(0, L2_MAX_REPLY_CHARS).replace(/\s+\S*$/, '').trim();
   }
   if (!text) return null;
+  if (isLeakedModelArtifactOrCoT(text)) return null;
+  if (opts.locale && isTargetLocaleMismatch(text, opts.locale)) return null;
   if (TRIVIAL_ONLY_REPLIES.test(text)) return null;
   if (isBareEmotionLabelReply(text)) return null;
-  if (isInventedDeviceOrProductFactReply(text)) return null;
+  if (isInventedDeviceOrProductFactReply(text, opts)) return null;
   if (BANNED.some((re) => re.test(text))) return null;
   if (isHollowCompanionObserveReply(text)) return null;
   if (isGenericCubTheaterReply(text)) return null;
   if (isEchoOfUserLine(text, opts.userText)) return null;
   if (isHighOverlapWithUserLine(text, opts.userText)) return null;
-  if (isContentWordParrotReply(text, opts.userText)) return null;
+  if (!opts.isReflectionCompanion && isContentWordParrotReply(text, opts.userText)) return null;
   const prior = Array.isArray(opts.priorReplies) ? opts.priorReplies : [];
   const normalized = normalizeCompanionL2Reply(text);
   if (

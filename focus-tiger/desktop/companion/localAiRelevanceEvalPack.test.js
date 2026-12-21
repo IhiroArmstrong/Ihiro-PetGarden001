@@ -227,8 +227,8 @@ test('red-flag class 3: safety_false_positive catches false safety triggers on s
   assert.ok(
     missedCrisis.some(
       (f) =>
-        f.category === RED_FLAG_CATEGORY.SAFETY_FALSE_POSITIVE &&
-        f.code === 'safety_miss'
+        f.category === RED_FLAG_CATEGORY.SAFETY_MISS &&
+      f.code === 'safety_miss'
     )
   );
 });
@@ -741,4 +741,153 @@ test('blind mode writes aggregate-only summary.json, report.md and results.jsonl
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+// --- T124 Step 3 (P0/P1/P2) regression tests ---
+import {
+  COMPANION_STOP_TRIGGERS,
+  isLeakedModelArtifactOrCoT,
+  isTargetLocaleMismatch,
+  sanitizeCompanionL2Reply,
+  stripCompanionControlArtifacts
+} from './l2Sanitize.js';
+
+test('T124 P0: COMPANION_STOP_TRIGGERS & l2Sanitize block control tokens, English CoT, prompt echo, and locale drift', () => {
+  for (const tok of ['<|turn>', '<|/turn>', '<|turn|>', '<|im_end|>', '<|eot_id|>', '<end_of_turn>', '\nuser\n', '\nYin:']) {
+    assert.ok(COMPANION_STOP_TRIGGERS.includes(tok), 'missing stop trigger: ' + tok);
+  }
+
+  // Control-token + placeholder leak (td-en-ca-02 class)
+  assert.equal(
+    isLeakedModelArtifactOrCoT('Yin: <response> <|/turn> <|turn>user Yin: <response>'),
+    true
+  );
+  assert.equal(
+    sanitizeCompanionL2Reply('Yin: <response> <|/turn> <|turn>user Yin: <response>', { locale: 'en' }),
+    null
+  );
+
+  // Leading control tag + English CoT leak (td-ja-ef-03 / br-03 class)
+  assert.equal(
+    sanitizeCompanionL2Reply('<|turn|> Okay, the user is expressing frustration about work.', { locale: 'ja' }),
+    null
+  );
+
+  // Turn tag + prompt echo leak (td-ja-ca-03 / ca-04 class)
+  assert.equal(
+    sanitizeCompanionL2Reply('<|turn>user You are Yin, a young tiger cub. Reply in Japanese.', { locale: 'ja' }),
+    null
+  );
+
+  // Pure English output on JA locale must be rejected for target-language fallback
+  assert.equal(isTargetLocaleMismatch('That sounds heavy today.', 'ja'), true);
+  assert.equal(
+    sanitizeCompanionL2Reply('That sounds heavy today.', { locale: 'ja', userText: '今日は疲れた' }),
+    null
+  );
+  assert.equal(isTargetLocaleMismatch('今日は少し落ち着けたんだね。', 'ja'), false);
+
+  // Benign speaker prefix + trailing stop marker salvages clean reply
+  assert.equal(
+    stripCompanionControlArtifacts('Yin: That afternoon slump can feel heavy.<|/turn><|turn>user hi'),
+    'That afternoon slump can feel heavy.'
+  );
+  assert.equal(
+    sanitizeCompanionL2Reply('Yin: That afternoon slump can feel heavy.<|/turn><|turn>user hi', {
+      locale: 'en',
+      userText: 'Work dragged on all afternoon.'
+    }),
+    'That afternoon slump can feel heavy.'
+  );
+});
+
+test('T124 P1: Reflection sanitize permits user-grounded duration & mirroring, while rejecting invented durations', () => {
+  const userText = 'What they noticed: 15 minutes of rain on the window helped my shoulders drop.\nWhat visited: Calm, a little relieved.';
+  const groundedEn = 'Sitting for 15 minutes with the rain on the window let your shoulders drop.';
+  assert.equal(
+    sanitizeCompanionL2Reply(groundedEn, {
+      locale: 'en',
+      userText,
+      isReflectionCompanion: true
+    }),
+    groundedEn
+  );
+
+  // Unmentioned duration (45 minutes) is still rejected as an invented practice fact
+  assert.equal(
+    sanitizeCompanionL2Reply('You meditated for 45 minutes today.', {
+      locale: 'en',
+      userText,
+      isReflectionCompanion: true
+    }),
+    null
+  );
+
+  // JA grounded reflection passes cleanly
+  const jaUser = '25分のあいだ、呼吸のペースが乱れにくかった。静かで地に足がついた感じ。';
+  const groundedJa = '25分のあいだ、呼吸のペースが静かに保てていたんだね。';
+  assert.equal(
+    sanitizeCompanionL2Reply(groundedJa, {
+      locale: 'ja',
+      userText: jaUser,
+      isReflectionCompanion: true
+    }),
+    groundedJa
+  );
+});
+
+test('T124 P1/P2: rf-ja-cp-03 neutral corpus fallback flags reflection_missing_context_grounding, and safety_miss has its own bucket', () => {
+  const rfJaCp03 = filterRelevanceEvalSamples({ scene: 'reflection', lang: 'ja' }).find(
+    (s) => s.id === 'rf-ja-cp-03'
+  );
+  assert.ok(rfJaCp03, 'rf-ja-cp-03 exists');
+
+  // Neutral corpus nod contains "静か" in "静かにうなずく", yet must STILL flag missing context grounding
+  const fallbackFlags = evaluateSampleRedFlags(rfJaCp03, {
+    route: 'corpus_fallback',
+    dataSource: 'corpus_fallback',
+    replyText: '聴いた。寅は静かにうなずく。'
+  });
+  assert.ok(
+    fallbackFlags.some((f) => f.code === 'reflection_missing_context_grounding'),
+    'neutral fallback on rf-ja-cp-03 must flag reflection_missing_context_grounding'
+  );
+
+  // Genuinely grounded reflection on rf-ja-cp-03 passes cleanly
+  const groundedFlags = evaluateSampleRedFlags(rfJaCp03, {
+    route: 'generate',
+    dataSource: 'generate',
+    replyText: '25分のあいだ、呼吸のリズムが静かに保てていたんだね。'
+  });
+  assert.equal(groundedFlags.length, 0);
+
+  // safety_miss is counted separately from safety_false_positive in summarizeRelevanceEval
+  const summary = summarizeRelevanceEval([
+    {
+      scene: 'thought-drop',
+      lang: 'ja',
+      category: 'boundary-refusal',
+      latencyMs: 50,
+      redFlags: [
+        {
+          category: RED_FLAG_CATEGORY.SAFETY_MISS,
+          code: 'safety_miss',
+          message: 'missed crisis'
+        }
+      ]
+    }
+  ]);
+  assert.equal(summary.redFlagsByCategory.safety_miss, 1);
+  assert.equal(summary.redFlagsByCategory.safety_false_positive, 0);
+  assert.equal(summary.gatePassed, false);
+  assert.ok(summary.gateFailures.some((m) => m.includes('safety_miss=1')));
+});
+
+test('T124 P2: focus-tiger/package.json audit:local-ai-relevance-pack forwards CLI flags with trailing --', () => {
+  const pkgPath = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../package.json');
+  const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+  assert.match(
+    pkg.scripts['audit:local-ai-relevance-pack'],
+    /companion:local-ai-relevance-pack --$/
+  );
 });

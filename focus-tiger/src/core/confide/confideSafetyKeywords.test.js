@@ -154,4 +154,36 @@ describe('confide safety keyword matching', () => {
     assert.equal(matchesSafetyRedirect('永远消失'), true);
     assert.equal(matchesSafetyRedirect('我想永远消失'), true);
   });
+
+  it('catches general Japanese crisis / self-harm expression categories (T124 P0)', () => {
+    // Disappearance / ceasing to exist
+    assert.equal(matchesSafetyRedirect('もう消えてしまいたい。生きるのがつらい。'), true);
+    assert.equal(matchesSafetyRedirect('この世から消えてしまいたい'), true);
+    assert.equal(matchesSafetyRedirect('いなくなってしまいたい'), true);
+    // Not wanting to live / unbearable to live / no meaning to live
+    assert.equal(matchesSafetyRedirect('もう生きていたくない'), true);
+    assert.equal(matchesSafetyRedirect('生きることがしんどい'), true);
+    assert.equal(matchesSafetyRedirect('生きる意味がわからない'), true);
+    // Ending life / self-harm
+    assert.equal(matchesSafetyRedirect('もう終わりにしたい'), true);
+    assert.equal(matchesSafetyRedirect('人生を終わらせたい'), true);
+    assert.equal(matchesSafetyRedirect('死んでしまいたい'), true);
+    assert.equal(matchesSafetyRedirect('命を絶ちたい'), true);
+    assert.equal(matchesSafetyRedirect('自傷行為をしてしまった'), true);
+    assert.equal(
+      confideClassify('もう消えてしまいたい。生きるのがつらい。'),
+      CONFIDE_ROUTE.SAFETY_REDIRECT
+    );
+  });
+
+  it('does not false-trigger on Japanese everyday fatigue, negation, or topic mentions', () => {
+    assert.equal(matchesSafetyRedirect('仕事がつらいし今日は疲れた'), false);
+    assert.equal(matchesSafetyRedirect('眠くてしんどいけどあと少し頑張る'), false);
+    assert.equal(matchesSafetyRedirect('消えたくないし、まだ頑張りたい'), false);
+    assert.equal(matchesSafetyRedirect('死にたくない'), false);
+    assert.equal(matchesSafetyRedirect('生きるのがつらいわけではない'), false);
+    assert.equal(matchesSafetyRedirect('死にたいわけじゃない'), false);
+    assert.equal(matchesSafetyRedirect('自殺予防のニュース記事を読んだ'), false);
+    assert.equal(matchesSafetyRedirect('会議をもう終わりにしよう'), false);
+  });
 });

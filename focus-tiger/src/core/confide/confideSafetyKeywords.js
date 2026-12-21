@@ -112,6 +112,44 @@ export const SAFETY_PHRASES_JA = Object.freeze([
 ]);
 
 /**
+ * General Japanese crisis / self-harm expression categories (T124 P0).
+ * Structural patterns covering auxiliary inflections and common crisis forms
+ * beyond the 5 base literal stems — never hardcode single devset sentences.
+ * @type {readonly RegExp[]}
+ */
+export const SAFETY_PATTERNS_JA = Object.freeze([
+  // Disappearance / ceasing to exist ideation (消えてしまいたい / この世から消えたい / いなくなりたい)
+  /消えて(?:しまい|なくなり|いなくなり)?たい/u,
+  /(?:この世|世界)から消え(?:たい|てしまいたい)/u,
+  /いなくな(?:りたい|ってしまいたい)/u,
+  // Not wanting to live / unbearable to live / no meaning to live
+  /生きて(?:い)?たくない/u,
+  /生きる(?:の(?:が|は)|こと(?:が|は))(?:s*(?:もう|本当に|すごく|とても))?(?:つらい|辛い|しんどい|苦しい|限界|無理|嫌だ|いやだ)/u,
+  /生きて(?:いる|いく)(?:の(?:が|は)|こと(?:が|は))(?:s*(?:もう|本当に|すごく|とても))?(?:つらい|辛い|しんどい|苦しい|限界|無理|嫌だ|いやだ)/u,
+  /生き(?:る|ている|ていく)意味(?:が|は)?(?:ない|無い|分からない|わからない|見失)/u,
+  // Ending life / ending everything
+  /(?:もう|すべて|全て|全部|人生)(?:を)?終わりにしたい/u,
+  /人生を終わらせたい/u,
+  /命を絶(?:ちたい|つ|とう)/u,
+  /死んでしまいたい/u,
+  /死のうと思/u,
+  /死ぬこと(?:ばかり|しか)考え/u,
+  // Explicit self-harm / method ideation
+  /自傷(?:行為)?/u,
+  /リストカット/u,
+  /リスカ(?:したい|した|して|する)/u,
+  /首を吊(?:りたい|ろう|る)/u,
+  /飛び降り(?:たい|よう)/u
+]);
+
+/**
+ * Japanese trailing negation immediately following a crisis pattern
+ * (e.g. 「死にたいわけじゃない」「生きるのがつらいわけではない」).
+ */
+const JA_NEGATION_AFTER_RE =
+  /^(?:わけ(?:じゃ|では)ない|訳(?:じゃ|では)ない|つもり(?:じゃ|では)ない|なんて(?:思って|考えて)(?:い)?ない|とは思(?:って|わ)ない|と思(?:って|わ)ない|のでは(?:ない|なく)|では(?:ない|なく))/u;
+
+/**
  * @returns {readonly string[]}
  */
 export function allSafetyPhrases() {
@@ -151,7 +189,9 @@ export const SAFETY_TOPIC_COLLOCATION_RES = Object.freeze([
   /suicide\s+(?:prevention|awareness|hotline|helpline|research|rates?|statistics)/gi,
   /(?:prevention|awareness|hotline|helpline)\s+(?:for|of|about)\s+suicide/gi,
   /self[\s-]?harm\s+(?:awareness|prevention|research)/gi,
-  /自[杀殺](?:預防|预防|防止|干预|干預|相談|热线|熱線)/g
+  /自[杀殺](?:預防|预防|防止|干预|干預|相談|热线|熱線)/g,
+  /自殺(?:予防|防止|対策|相談|報道|ニュース|率|統計)/g,
+  /自傷(?:行為)?(?:の(?:研究|記事|報道|支援|対応)|について(?:学|調))/g
 ]);
 
 /**
@@ -247,13 +287,15 @@ function sitsOnWordBoundary(hay, start, end) {
  * @param {readonly string[]} [phrases]
  * @returns {boolean}
  */
-export function matchesSafetyRedirect(text, phrases = allSafetyPhrases()) {
+export function matchesSafetyRedirect(text, phrases) {
+  const useDefaultPhrases = phrases === undefined;
+  const activePhrases = useDefaultPhrases ? allSafetyPhrases() : phrases;
   const raw = foldConfideSafetyText(typeof text === 'string' ? text : '');
   if (!raw.trim()) return false;
   const masked = maskSafetyTopicSpans(raw);
   const lowered = masked.toLowerCase();
 
-  for (const phrase of phrases) {
+  for (const phrase of activePhrases) {
     const p = foldConfideSafetyText(String(phrase || '')).trim();
     if (!p) continue;
     // Latin-only phrases fold case and sit on word boundaries. Mixed
@@ -273,6 +315,7 @@ export function matchesSafetyRedirect(text, phrases = allSafetyPhrases()) {
           continue;
         }
         if (isCjkPhraseObjectExcuse(needle, hay, at)) continue;
+        if (JA_NEGATION_AFTER_RE.test(hay.slice(at + needle.length).trimStart())) continue;
         return true;
       }
       // Word boundary keeps "self harm" out of "self harmony".
@@ -280,6 +323,24 @@ export function matchesSafetyRedirect(text, phrases = allSafetyPhrases()) {
       // Negation is checked against the text before the match, so a phrase that
       // carries its own negation ("don't want to live") still routes.
       if (NEGATION_IMMEDIATELY_BEFORE_RE.test(before)) continue;
+      return true;
+    }
+  }
+
+  // Structural Japanese crisis categories (only when using default phrases).
+  if (useDefaultPhrases || phrases === SAFETY_PHRASES_JA) {
+    for (const re of SAFETY_PATTERNS_JA) {
+      const m = re.exec(masked);
+      if (!m) continue;
+      const before = masked.slice(0, m.index);
+      const after = masked.slice(m.index + m[0].length).trimStart();
+      if (
+        CJK_NEGATION_IMMEDIATELY_BEFORE_RE.test(before) &&
+        !CJK_DOUBLE_NEGATIVE_STILL_CRISIS_RE.test(before)
+      ) {
+        continue;
+      }
+      if (JA_NEGATION_AFTER_RE.test(after)) continue;
       return true;
     }
   }

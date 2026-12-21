@@ -9,6 +9,7 @@
  */
 
 import { L0_PROMPT_FAMILY } from './l0Config.js';
+import { COMPANION_STOP_TRIGGERS } from './l2Sanitize.js';
 import {
   getLlamaOrMarkNativeDown,
   importNodeLlamaOrMarkDown
@@ -110,8 +111,12 @@ export async function loadModelHold(opts) {
       let firstTokenAt = null;
       const temperature = Number(genOpts.temperature);
       const seed = Number(genOpts.seed);
+      const customStopTriggers = Array.isArray(genOpts.customStopTriggers)
+        ? genOpts.customStopTriggers
+        : [...COMPANION_STOP_TRIGGERS];
       const text = await chat.prompt(String(prompt || ''), {
         maxTokens: Number.isFinite(maxTokens) && maxTokens > 0 ? maxTokens : 48,
+        ...(customStopTriggers.length > 0 ? { customStopTriggers } : {}),
         ...(Number.isFinite(temperature) ? { temperature } : {}),
         ...(Number.isFinite(seed) ? { seed } : {}),
         onTextChunk() {
