@@ -261,11 +261,12 @@ async function openMenu(page, surface) {
   if (surface === 'wide-more') {
     const btn = page.locator('#ft-wide-more-btn');
     await expect(btn, '⋯ available').toBeVisible({ timeout: 8_000 });
-    const shellVisible = await page
+    const wideMoreShell = page
       .locator(
         '#ft-wide-more-radial:not([hidden]), #ft-wide-more-menu:not([hidden])'
       )
-      .first()
+      .first();
+    const shellVisible = await wideMoreShell
       .isVisible()
       .catch(() => false);
     if (!shellVisible) {
@@ -276,11 +277,25 @@ async function openMenu(page, surface) {
         .poll(
           async () => {
             await dismissVisibleGrowthBackdrops(page);
+            // A previous click may have opened the menu late; never re-click an
+            // open ⋯ (it toggles and would close the menu again).
+            if (await wideMoreShell.isVisible().catch(() => false)) return true;
+            if ((await btn.getAttribute('aria-expanded')) === 'true') {
+              return wideMoreShell.isVisible().catch(() => false);
+            }
             if ((await page.locator('.ft-overlay-backdrop.is-visible').count()) > 0) {
               return false;
             }
             try {
               await btn.click({ timeout: 500 });
+            } catch {
+              return false;
+            }
+            // A successful click is not proof the menu opened: under CI load the
+            // click can be swallowed. Only leave the poll once the shell is
+            // actually visible; otherwise retry on the next poll tick.
+            try {
+              await expect(wideMoreShell).toBeVisible({ timeout: 1_500 });
               return true;
             } catch {
               return false;

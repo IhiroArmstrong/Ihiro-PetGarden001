@@ -79,7 +79,7 @@ describe('marketing-site analytics contract', () => {
     for (const p of PAGES) {
       const html = read(p);
       assert.match(html, /<script defer src="\.\/analytics\.js"><\/script>\s*<\/body>/, p);
-      assert.match(html, /<meta name="viewport" content="width=device-width, initial-scale=1" \/>/, p);
+      assert.match(html, /<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" \/>/, p);
     }
     assert.match(read('privacy.html'), /first-party, cookieless/);
   });
