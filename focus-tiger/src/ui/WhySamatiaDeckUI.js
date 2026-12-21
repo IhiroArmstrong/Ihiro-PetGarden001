@@ -35,6 +35,7 @@ import {
   showOverlayBackdrop
 } from './overlayBackdrop.js';
 import { Z } from './zIndexLayers.js';
+import { createColdStartBrandLineSpeech } from '../core/coldStartBrandLineSpeech.js';
 
 const STYLE_ID = 'why-samatia-deck-styles-v1';
 const FADE_MS = OVERLAY_BACKDROP_FADE_MS;
@@ -194,6 +195,12 @@ export class WhySamatiaDeckUI {
     /** @type {MutationObserver | null} */
     this._yieldObserver = null;
     this._yieldSyncQueued = false;
+    /** Yin speaks the brand line while the first-run cover is on screen. */
+    this._brandLineSpeech =
+      handlers.brandLineSpeech ??
+      createColdStartBrandLineSpeech({ getText: () => this.coverTitle?.textContent });
+    /** @type {boolean} Cover spoken once per open (yield/restore does not repeat). */
+    this._brandLineSpokenThisOpen = false;
 
     this.backdrop = createOverlayBackdrop(mountRoot, {
       id: 'why-samatia-deck-backdrop',
@@ -371,6 +378,7 @@ export class WhySamatiaDeckUI {
     this._withCover = !this._manual;
     this._onCover = this._withCover;
     this._coverContinueReady = false;
+    this._brandLineSpokenThisOpen = false;
     this._syncPageVisibility();
     this._startYieldWatch();
     // Planned / manual open while a competing panel is already up: stay yielded.
@@ -393,6 +401,7 @@ export class WhySamatiaDeckUI {
     // Start the Continue delay only once the cover is actually on screen.
     if (this._onCover && !this._yielded) this._startCoverContinueDelay();
     else if (this._onCover) this._syncCoverContinueState();
+    this._maybeSpeakBrandLine();
     this.handlers.onOpen?.();
   }
 
@@ -466,6 +475,30 @@ export class WhySamatiaDeckUI {
     }
   }
 
+  /**
+   * Speak the cover brand line only on the first automatic cold-start open,
+   * and only once the cover is actually visible (not yielded). Manual
+   * ? → Why Samatia replay has no cover and never speaks.
+   */
+  _maybeSpeakBrandLine() {
+    if (!this._open || this._manual || !this._withCover || !this._onCover) return;
+    if (this._yielded || this._brandLineSpokenThisOpen) return;
+    this._brandLineSpokenThisOpen = true;
+    try {
+      this._brandLineSpeech?.start?.();
+    } catch {
+      /* speech is optional */
+    }
+  }
+
+  _stopBrandLine() {
+    try {
+      this._brandLineSpeech?.stop?.();
+    } catch {
+      /* speech is optional */
+    }
+  }
+
   /** Hide card + backdrop without closing or marking the deck seen/skipped. */
   _yieldForCompetingPanel() {
     this._yielded = true;
@@ -474,6 +507,7 @@ export class WhySamatiaDeckUI {
       this._clearCoverTimer();
       this._coverContinueReady = false;
       this._syncCoverContinueState();
+      this._stopBrandLine();
     }
     // Write only on change so the observer does not keep re-triggering itself.
     if (this.root.classList.contains('is-visible')) {
@@ -496,6 +530,7 @@ export class WhySamatiaDeckUI {
   _restoreFromYield() {
     if (!this._open || this._destroyed) return;
     this._yielded = false;
+    this._maybeSpeakBrandLine();
     if (this._onCover && !this._coverContinueReady) {
       this._startCoverContinueDelay();
     }
@@ -514,6 +549,7 @@ export class WhySamatiaDeckUI {
   close() {
     if (!this._open) return;
     this._clearCoverTimer();
+    this._stopBrandLine();
     this._open = false;
     this._onCover = false;
     this._withCover = false;
@@ -537,6 +573,7 @@ export class WhySamatiaDeckUI {
 
   destroy() {
     this._clearCoverTimer();
+    this._stopBrandLine();
     this._destroyed = true;
     this._open = false;
     this._yielded = false;
@@ -619,6 +656,7 @@ export class WhySamatiaDeckUI {
   _handleCoverContinue() {
     if (!this._open || !this._onCover || !this._coverContinueReady) return;
     this._clearCoverTimer();
+    this._stopBrandLine();
     this._onCover = false;
     this._page = 0;
     this._syncPageVisibility();

@@ -52,6 +52,11 @@ export const AUDIO_CONSUMERS = Object.freeze([
     gate: 'none'
   }),
   Object.freeze({
+    id: 'cold-start-brand-line-tts',
+    file: 'src/core/coldStartBrandLineSpeech.js',
+    gate: 'none'
+  }),
+  Object.freeze({
     id: 'system-tts-bridge',
     file: 'src/core/systemTtsBridge.js',
     gate: 'none'
