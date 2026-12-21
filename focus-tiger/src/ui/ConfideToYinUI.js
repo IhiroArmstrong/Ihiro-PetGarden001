@@ -127,6 +127,7 @@ import {
 } from '../core/confide/confideHelpCenterExcerpt.js';
 import { findHelpCenterArticle } from '../core/helpCenterCatalog.js';
 import { noticingOneLineAllowsDesktopGenerate } from '../core/confide/noticingOneLineGenerateGate.js';
+import { isCompanionEntitled } from '../core/companionEntitlement.js';
 import {
   readThoughtDropLocalAiRepliesEnabled,
   writeThoughtDropLocalAiRepliesEnabled
@@ -1040,11 +1041,25 @@ export class ConfideToYinUI {
     return readThoughtDropLocalAiRepliesEnabled();
   }
 
+  /**
+   * PO 2026-12-21 10:43: free users may not use Local AI generation.
+   * Unlocked only by active Pro or the lifetime companion add-on
+   * (companionEntitlement.isCompanionEntitled). Read errors → locked.
+   */
+  _localAiPaidEntitled() {
+    try {
+      return isCompanionEntitled() === true;
+    } catch {
+      return false;
+    }
+  }
+
   _syncLocalAiToggleVisibility() {
     if (!this.localAiToggleWrap) return;
     const show =
       noticingOneLineAllowsDesktopGenerate() &&
-      this._viewportAllowsGenerateLayer();
+      this._viewportAllowsGenerateLayer() &&
+      this._localAiPaidEntitled();
     this.localAiToggleWrap.hidden = !show;
     if (show && this.localAiToggleInput) {
       this.localAiToggleInput.checked = this._localAiRepliesEnabled();
@@ -1057,6 +1072,11 @@ export class ConfideToYinUI {
   _syncGenerateLayerForViewport({ ensure = false } = {}) {
     this._syncLocalAiToggleVisibility();
     if (!noticingOneLineAllowsDesktopGenerate() || !this._localAiRepliesEnabled()) {
+      this.hideGenerateLayer({ unload: false });
+      return;
+    }
+    // Unpaid: never open the generate layer and never ensureReady (no model load/download).
+    if (!this._localAiPaidEntitled()) {
       this.hideGenerateLayer({ unload: false });
       return;
     }
@@ -2825,7 +2845,9 @@ export class ConfideToYinUI {
           typeof this._companion.classifyReadTool === 'function',
         wideViewport: this._viewportAllowsGenerateLayer(),
         focusing: Boolean(this._companionStatus?.focusing),
-        generateEnabled: Boolean(this._companionStatus?.generateEnabled)
+        generateEnabled: Boolean(this._companionStatus?.generateEnabled),
+        companionEntitled: this._localAiPaidEntitled(),
+        localAiRepliesEnabled: this._localAiRepliesEnabled()
       })
     ) {
       if (shouldRunConfideReadHybridClassify(text) || hit.stage2bLivePromote) {
@@ -3185,6 +3207,7 @@ export class ConfideToYinUI {
     const wantGenerate =
       noticingOneLineAllowsDesktopGenerate() &&
       this._localAiRepliesEnabled() &&
+      this._localAiPaidEntitled() &&
       ypeMayUseCompanionGenerate({
         route: hit.route,
         generateEnabled: Boolean(this._companionStatus?.generateEnabled),

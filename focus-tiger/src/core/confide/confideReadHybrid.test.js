@@ -35,7 +35,9 @@ describe('confide read hybrid', () => {
         hasBridge: true,
         hasClassifyFn: true,
         wideViewport: true,
-        generateEnabled: true
+        generateEnabled: true,
+        companionEntitled: true,
+        localAiRepliesEnabled: true
       }),
       true
     );
