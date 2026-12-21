@@ -58,7 +58,8 @@ test('share preview, paste import and revoked views hide the footer editor actio
     panelSrc,
     /_showSharePreviewHost\(\) \{[\s\S]*?this\.editorActionsEl\.hidden = true;[\s\S]*?this\.previewHost\.hidden = false;/
   );
-  assert.match(panelSrc, /openPracticeShare\(shareId\) \{[\s\S]*?this\._showSharePreviewHost\(\);/);
+  assert.match(panelSrc, /openPracticeShare\(shareId\) \{[\s\S]*?_hasAccess\(\)[\s\S]*?_showSharePreviewHost\(\);/);
+  assert.match(panelSrc, /openPracticeShare\(shareId\) \{[\s\S]*?showFreeUserPaidFeatureNotice/);
   assert.match(panelSrc, /_showShareImport\(\) \{[\s\S]*?this\._showSharePreviewHost\(\);[\s\S]*?this\.sharePreview\.showPasteForm\(\);/);
   // Back to list keeps them hidden; opening the editor restores them.
   assert.match(panelSrc, /_showList\(\) \{[\s\S]*?this\.editorActionsEl\.hidden = true;/);

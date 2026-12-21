@@ -478,10 +478,20 @@ export class CustomRitualsLibraryPanelUI {
 
   /**
    * Deep-link / Electron `practiceShare` entry. Opens the library then loads preview.
+   * Unpaid: never show title/steps/ambient — soft Support Yin notice only (PO 2026-12-21).
    * @param {string} shareId
    */
   openPracticeShare(shareId) {
     if (!this._open) this.open();
+    if (!this._hasAccess()) {
+      this._showList();
+      try {
+        showFreeUserPaidFeatureNotice();
+      } catch {
+        /* notice is best-effort */
+      }
+      return;
+    }
     this._showSharePreviewHost();
     void this.sharePreview.openByShareId(shareId);
   }

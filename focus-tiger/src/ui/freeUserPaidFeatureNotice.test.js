@@ -72,3 +72,32 @@ test('locked menu / custom rituals / reflection / work-end / ambient wire the no
     /AMBIENT_TRACK_LOCKED_TOAST[\s\S]{0,120}supportYinModalUI\.open/
   );
 });
+
+test('share deep-link and Yin memory gate the same Support Yin notice', () => {
+  const confide = readFileSync(join(here, 'ConfideToYinUI.js'), 'utf8');
+  assert.match(
+    custom,
+    /openPracticeShare\(shareId\)[\s\S]*_hasAccess\(\)[\s\S]*showFreeUserPaidFeatureNotice/
+  );
+  // Unpaid path must _showList before return (no preview host).
+  assert.match(
+    custom,
+    /openPracticeShare\(shareId\)[\s\S]*!this\._hasAccess\(\)[\s\S]*_showList\(\)/
+  );
+  assert.match(
+    confide,
+    /memoryListLink\.addEventListener\('click'[\s\S]*_localAiPaidEntitled\(\)[\s\S]*showFreeUserPaidFeatureNotice/
+  );
+  assert.match(
+    confide,
+    /_maybeOfferMemoryConsentOnOpen\(\)[\s\S]*_localAiPaidEntitled\(\)/
+  );
+  assert.match(
+    confide,
+    /_maybeRememberFromL3\(payload\)[\s\S]*_localAiPaidEntitled\(\)/
+  );
+  assert.match(
+    confide,
+    /hasYinPersonalMemoryBridge\(\) &&\s*this\._localAiPaidEntitled\(\) &&\s*shouldOfferYinMemoryConsent/
+  );
+});

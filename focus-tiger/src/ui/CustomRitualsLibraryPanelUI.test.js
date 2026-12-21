@@ -71,6 +71,8 @@ test('library and editor expose share, revoke, and import-to-preview (2c)', () =
   assert.match(src, /customRitualSharePreviewUI/);
   assert.match(src, /custom-rituals-library-import/);
   assert.match(src, /openPracticeShare/);
+  assert.match(src, /openPracticeShare\(shareId\)[\s\S]*?_hasAccess\(\)[\s\S]*?showFreeUserPaidFeatureNotice/);
+  assert.match(src, /openPracticeShare\(shareId\)[\s\S]*?_hasAccess\(\)[\s\S]*?_showList\(\)/);
 });
 
 test('unpaid library stays readable; writes and start go through entitlement gate', () => {

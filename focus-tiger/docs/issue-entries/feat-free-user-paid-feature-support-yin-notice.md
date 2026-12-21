@@ -24,3 +24,8 @@ updated: 2026-12-21
 ## 待人工
 
 宽屏 `/?product=1`：锁住仪式 / My Practices 锁操作 / 深度音轨试听结束 / 下班 Yes / Reflection 邀请 → 见提示与 Support Yin 链接；已付费路径不变。
+
+## 追加（2026-12-21）
+
+1. **分享深链预览**：`openPracticeShare` 在展示前检查 `hasCustomRitualAccess` / `ritual.custom.access`。未付费：只开库列表 + Support Yin 提示，不加载标题/步骤/环境音预览。已付费：仍先预览再保存。
+2. **Yin 个人记忆**：记忆列表点击、开卡同意询问、L3 前同意、L3 后静默 Remember 均要求 `isCompanionEntitled()`（Pro / 终身加购；单 Sanctuary Lifetime 不算）。未付费点入口 → 同一 Support Yin 提示；不展示记忆内容、不弹同意、不静默记住。

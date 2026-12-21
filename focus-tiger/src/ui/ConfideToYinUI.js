@@ -128,6 +128,7 @@ import {
 import { findHelpCenterArticle } from '../core/helpCenterCatalog.js';
 import { noticingOneLineAllowsDesktopGenerate } from '../core/confide/noticingOneLineGenerateGate.js';
 import { isCompanionEntitled } from '../core/companionEntitlement.js';
+import { showFreeUserPaidFeatureNotice } from './freeUserPaidFeatureNotice.js';
 import {
   readThoughtDropLocalAiRepliesEnabled,
   writeThoughtDropLocalAiRepliesEnabled
@@ -769,7 +770,18 @@ export class ConfideToYinUI {
     this.memoryListLink.className = 'confide-to-yin__memory-list-link';
     this.memoryListLink.dataset.testid = 'confide-to-yin-memory-list-link';
     this.memoryListLink.hidden = !hasYinPersonalMemoryBridge();
-    this.memoryListLink.addEventListener('click', () => this.handlers.onOpenMemoryPanel?.());
+    this.memoryListLink.addEventListener('click', () => {
+      // Premium companion (Pro / lifetime add-on). Sanctuary Lifetime alone does not unlock.
+      if (!this._localAiPaidEntitled()) {
+        try {
+          showFreeUserPaidFeatureNotice();
+        } catch {
+          /* notice is best-effort */
+        }
+        return;
+      }
+      this.handlers.onOpenMemoryPanel?.();
+    });
 
     this.helpResourcesLink = document.createElement('button');
     this.helpResourcesLink.type = 'button';
@@ -2041,6 +2053,7 @@ export class ConfideToYinUI {
   /** First open only — before any L3 send (SCENARIO AG · Slice 1a). */
   _maybeOfferMemoryConsentOnOpen() {
     if (!hasYinPersonalMemoryBridge()) return;
+    if (!this._localAiPaidEntitled()) return;
     if (!shouldOfferYinMemoryConsent(this._memoryState)) return;
     this._pendingL3Send = null;
     this.memoryConsentWrap.hidden = false;
@@ -2053,6 +2066,10 @@ export class ConfideToYinUI {
    * @param {{ text: string, hit: object, locale: string, corpusText: string }} payload
    */
   _offerMemoryConsentBeforeL3(payload) {
+    if (!this._localAiPaidEntitled()) {
+      this._runL3Generate(payload);
+      return;
+    }
     this._pendingL3Send = payload;
     this._hideThinkingIndicator();
     this.memoryConsentWrap.hidden = false;
@@ -2091,6 +2108,7 @@ export class ConfideToYinUI {
    * @param {{ userText: string, route: string, replySource: string }} payload
    */
   _maybeRememberFromL3(payload) {
+    if (!this._localAiPaidEntitled()) return;
     if (!hasYinPersonalMemoryBridge() || !canRememberYinPersonalMemory(this._memoryState)) {
       return;
     }
@@ -3233,6 +3251,7 @@ export class ConfideToYinUI {
     }
     if (
       hasYinPersonalMemoryBridge() &&
+      this._localAiPaidEntitled() &&
       shouldOfferYinMemoryConsent(this._memoryState)
     ) {
       this._offerMemoryConsentBeforeL3({ text, hit, locale, corpusText });
