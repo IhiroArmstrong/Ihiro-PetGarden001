@@ -295,7 +295,8 @@ test('zh user locale is not an open Confide generate language; ja is open (PO 20
     });
     assert.equal(gated.verdict, 'uncovered_language', locale);
     assert.equal(gated.text, formatT96UncoveredLanguageReply(locale));
-    assert.match(gated.text, JAPANESE_NOT_OPEN);
+    assert.equal(gated.text, '这个界面暂时还不提供这类对话生成。你可以切换到英文或日语界面使用。');
+    assert.doesNotMatch(gated.text, /还没有开放|只开放英语|まだ開いていません|not yet open/i);
   }
   let jaCalls = 0;
   const ja = await guardedGenerate('confide-chat-l3', {

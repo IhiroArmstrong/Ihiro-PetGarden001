@@ -545,6 +545,405 @@ Arrive 在 Sit 之后、计时之前的 Arrival Practice（见 ARRIVE_MOMENT_DES
 上面的段落是既有排期，不再往里面改状态。新任务的进度，以及已部署、已备份，写 `docs/task-entries/` 里单独的文件。功能 PR 不要改本文件。说明见 `docs/task-entries/readme.md`。
 
 <!-- task-entries:begin -->
+### `feat-confide-right-dock-clear-yin` · feature · 进行中 · PR 待合 · 2026-12-21
+
+PO 2026-12-21：Yin Lip Sync 正式版已落地，废除 2026-10-29「倾诉框临时居中可挡小老虎」旧规矩，改为倾诉框不得遮挡阿寅。`confidePanelDockPlacement` 恢复复用 T41 `confideDockPlacement`（≥900 `right` / 480–899 `bottom` / ≤479 `center`）；新增 `src/ui/confideRightDockClearYinCss.js` 由 `ConfideToYinUI#_injectStyles` 注入：宽屏右停靠卡片约 390px、右缘 22px，宽屏 `#confide-to-yin-backdrop` 透明无 blur（仍覆盖视口）；同步 `SCENARIO_TESTS.md` AE-1b 与 `confideDockPlacement.test.js`。倾诉卡仍不可拖。未改 `main.js`。模拟测试 ≠ 人工验收。
+
+### `feat-restore-support-yin-pro-and-local-ai-addon` · feature · 已实现待合并（Worker 需合并后本机 wrangler deploy） · 2026-12-21
+
+PO（2026-12-21 02:15 UTC+8）拍板恢复 Support Yin 的 Pro 与 Local AI Companion Add-on 新购结账：
+
+- 客户端：`PLAN_A_OPTION1_STOP_NEW_CHECKOUT = false`（恢复第四卡 Pro、第五卡 Companion Add-on 及 `mayOfferCompanionLifetimeAddon()`）；保留 `SupportYinModalUI.js` 410 `plan_a_new_checkout_disabled` 兜底映射与 `companionEntitlement.js` 生产 fail-closed 护栏。
+- 文案与门禁：原地更新 `plan-a-option1-support-sale-stop.json`（保留文件名不改 `localeSliceModules.js`）恢复 en/zh/ja 正式销售文案（去掉旧 Confide 与暂停售卖措辞）；更新 `plan-a-guest-confide-copy-policy.js` 白名单与 `e2e/payment-click-contract.spec.js`。
+- Worker：`cloud/src/lib/planAOption1NewCheckoutDisabled.ts` 默认恢复开放结账，保留 `PLAN_A_OPTION1_NEW_CHECKOUT_ENABLED=false|0` 熔断；合并后需在本机执行 `wrangler deploy` 更新线上 Worker（见 `docs/INFRA_SNAPSHOT.md`）。
+
+### `feat-yin-lip-sync-3frame-speech-wiring` · feature · 刀 2 已实现（待合入 + 人工验收） · 2026-12-21
+
+Yin Lip Sync 方案 A（3 帧同构嘴型图闭口/微张/半张）前端刀 2 接线记录：
+
+- **素材落位**：将 3 张 1056×864 RGBA 同构透明底帧放入 `focus-tiger/public/sprites/tiger-cub/monk-robe-default/speak-lip-sync/{closed,slight,half}.png`。
+- **纯函数与控制器**：新增 `src/character/yinLipSyncRange.js`（`parseSpeakRangeLine`、`mapSpeakRangeToMouthShape`、`shouldAcceptRangeEvent` 95ms 防抖）与 `src/character/yinLipSyncController.js`（预加载 3 帧、订阅 `getSystemTtsBridge().onStatus` 与可选 `onRange`、speaking 时于 `#sprite-stage` 1:1 叠放说话层并临时隐藏底图避免夜睡/眨眼重影、停顿 >180ms 自动回闭口、`done`/`error`/`idle`/`stop` 立即清理恢复 Idle、严格遵守静音不动与 `prefers-reduced-motion: reduce` 静态睁眼闭口、`onRange` 缺席时优雅降级）。
+- **产品壳接线**：通过 `src/character/yinLipSyncBootstrap.js` 在 `index.html` 启动，零修改 `src/main.js`（行数不变），与刀 1（`desktop/**`、`src/core/systemTtsBridge.js`）及主账本零重叠。
+
+### `local-ai-support-yin-restore-po-2026-12-21` · feature · Brief 已写（PO 2026-12-21 拍板）· 刀 1 / 刀 2 并行实现 · 2026-12-21
+
+PO Armstrong 于 2026-12-21 02:15 UTC+8 正式书面拍板：① 按 4 层综合安全策略正式放开 Thought Drop 第 3 层 Local AI 自动回复（取代 Route X 的不生成口径）；② 同步恢复 Support Yin 的 Pro 订阅收费与 Local AI Companion Lifetime Add-on 加收费（取代 Plan A PR #1776 暂停售卖）。4 层策略：保留 4 道前置硬闸门（`safety_redirect`、`aggression_toward_others`、向量语义危机检测、`safetyGenerateLatch`）仅放行第 3 层 `FALLBACK`；强化 `l2Sanitize.js` 医疗/用药/心理治疗/专业身份拦截并自动回退；卡内常驻温和非医疗提示 + 默认开启的用户开关；`l2Persona.js` 1–2 句紧扣输入、不说教。收费恢复：Pro 卡 + Companion Lifetime Add-on 卡（含 `MembershipUnlockUI` 推荐位）+ 正式销售文案 + Worker 结账端点默认开放，合并后本机 `wrangler deploy` 与 410 解除探活。刀 3（本片）纯新建文档。暂缓：「Yin 动嘴时下巴与肩膀界线微变」留待后续讨论。见 [`task-local-ai-support-yin-restore-po-2026-12-21.md`](../task-briefs/task-local-ai-support-yin-restore-po-2026-12-21.md)。
+
+### `yin-lip-sync-native-onrange-ipc` · feature · 进行中 · 旁支 feat/yin-lip-sync-native-onrange-ipc · 刀 1（底层 IPC）· 未 push、未开 PR · 2026-12-21
+
+# Yin Lip Sync 正式版 · 刀 1：原生 `onRange` 逐字回调通道
+
+基线：`origin/develop` `2a8cd65d7`。Armstrong 已在真 Mac 实测 `AVSpeechSynthesizer` 的 EN/JA 逐字 `range` 回调（en-US 5 条 / ja-JP 9 条），并拍板方案 A。本刀只做底层 IPC + 单测，不含 `?lipSyncPoc=1` 任何 PoC 前端文件；不改 `index.html`、`main.js`、`ISSUE_LEDGER.md`、`TEST_TRACKER.md`。未 push、未开 PR、未合。不标已验，待 Armstrong 真机确认。
+
+## 链路
+
+`macos-speech-helper.swift`（`phase:"range"` JSON 行）→ `macosSpeechNative.js` `startMacosSpeechSpeak(..., { onRange })` → `ttsProvider.js` `createTtsProvider({ onRange })`（按 `sessionSeq` 防串台）→ `systemTtsIpc.js` `webContents.send('desktop:system-tts-range')` → `preload.js` `systemTts.onRange`。
+
+## 改动
+
+| 文件 | 改动 |
+|---|---|
+| `focus-tiger/desktop/native/macos-speech-helper.swift` | `SpeakDelegate` 新增 `speechSynthesizer(_:willSpeakRangeOfSpeechString:utterance:)`，仅在 `didEmitStart && !finished` 时经 `emitJson` 输出 `{"command":"speak","ok":true,"phase":"range","location","length","charCount","elapsedMs"}`；`nsText = utterance.speechString as NSString`（UTF-16 偏移）；`elapsedMs` 以 `startedAt` 为基准，与 `started` 的 `startLatencyMs` 同一起点。 |
+| `focus-tiger/desktop/voiceInput/macosSpeechNative.js` | `startMacosSpeechSpeak` 的 `deps.onRange` 可选；仅在传入时挂独立 stdout 行读取器，`started` 之后转发 `phase === "range"`，回调异常 try/catch 隔离；`close` / `error` 时解绑。不传 `onRange` 时行为与原来完全一致。 |
+| `focus-tiger/desktop/systemTts/ttsProvider.js` | `createTtsProvider({ onRange })` 可选；传入时以 `(sample, locale, null, { onRange })` 调 `startSpeakFn`，转发前校验 `seq === sessionSeq`、`rangeForwardSeq === seq`、`status === "speaking"`。新会话会递增 `sessionSeq`；`stop()`、会话结束、启动失败会把 `rangeForwardSeq` 清零，且不改 `sessionSeq`，因此 `stop()` 原有返回语义不变。未配置 `onRange` 时仍按原来的两参数调用 `startSpeakFn`。 |
+| `focus-tiger/desktop/systemTts/systemTtsIpc.js` | 新增 `emitRange`，沿用 `emitStatus` 的窗口 / webContents 销毁保护，转发到 `desktop:system-tts-range`。 |
+| `focus-tiger/desktop/preload.js` | `createSystemTtsBridge()` 新增 `onRange: (cb) => subscribeChannel('desktop:system-tts-range', cb, true)`。 |
+| `focus-tiger/src/core/systemTtsBridge.js` | 仅在 `getSystemTtsBridge` 返回类型 JSDoc 中补 `onRange`，零行为变更。 |
+| `focus-tiger/desktop/voiceInput/macosSpeechNative.test.js` | 新增 6 条：started 后多条 range（含跨 chunk 半行）、started 前的 range 丢弃、回调抛错不影响 started/finished、close/error 后停止转发、无 onRange 向后兼容、stopped 语义不变。 |
+| `focus-tiger/desktop/systemTts/ttsProvider.test.js` | 新增 5 条：透传与活跃会话转发、结束后丢弃、未配置时调用形态不变、新会话取代旧会话后旧 range 被拦截、stop 后丢弃且 stop 结果语义不变、回调抛错隔离。 |
+| `focus-tiger/desktop/systemTts/systemTtsRangeChannel.test.js` | 新增 3 条源码契约：IPC 转发通道与销毁保护、preload `onRange`、Swift range JSON 字段。 |
+
+## 闸门
+
+- `node --test desktop/voiceInput/macosSpeechNative.test.js`：11/11 通过。
+- `node --test desktop/systemTts/ttsProvider.test.js`：10/10 通过。
+- `node --test desktop/systemTts/systemTtsRangeChannel.test.js desktop/desktopUpdaterIpcSpeechPersistenceBoundaries.test.js desktop/desktopBridgesTtsSpeechLifecycleBoundaries.wave11s.test.js` 连同上面两份：37/37 通过。
+- `docs:check`、`docs:consistency-check`：见提交前记录。
+- Swift 未在本 Linux 环境编译（无 `swiftc`），需在真 Mac 上构建并复测 range 回调。
+
+## 后续
+
+刀 2 起的渲染层口型驱动另行派单；本刀不接任何 UI。
+
+### `custom-rituals` · feature · P3 刀 2c App 短链预览与保存（待合） · 2026-12-20
+
+自定义练习（My Practices）P0 只读审计。Brief [`task-custom-rituals-p0-audit.md`](../task-briefs/task-custom-rituals-p0-audit.md)。对照 [`custom-rituals-p0-audit.md`](../custom-rituals-p0-audit.md)。任务线 #628。与坐的配方分界见 [`RITUAL_RECIPE_A1_SPEC.md`](../RITUAL_RECIPE_A1_SPEC.md)。本刀只文档；P1 待 §I 点头。
+
+P1a 存储与校验已实现，待合并；界面、执行和计入尚未开始。
+
+P1b 菜单、列表、编辑器和箭头排序已实现，待合并；执行和计入尚未开始。
+
+P1c 步骤编排和按序执行已实现，待合并；完成计入尚未开始。开练期间首页开始区须真正隐藏，播放条用玻璃卡层级令牌，避免挡住离开 / 继续。
+
+P1d 完成计入与练习分钟规则已实现，待合并；备份与起步模板尚未开始。
+
+P1e 备份白名单与三条精简起步模板已实现，待合并；叠层源登记与 e2e 锚点尚未开始。缺 user-* 静音接到真实 `listMeta`；列表标题独占一行，起步模板标题只读。
+
+P1f 叠层源登记与 e2e 产品锚点已实现，待合并。
+
+T119-刀 1（P3 轻量配置分享）规格与边界已写入 Brief [`task-custom-rituals-p3-share.md`](../task-briefs/task-custom-rituals-p3-share.md)（2026-12-20，纯文档）。Relates to #628；相关切片 #649 / #650。承接 P0 审计 §7 预留的 P3「模板分享（配置、不带音频）」，复用 [`RITUAL_RECIPE_A1_SPEC.md`](../RITUAL_RECIPE_A1_SPEC.md) §8 A3 机制：短链 base62 ≥ 10 位、载荷 ≤ 8 KB、POST 10/min/IP 与 GET 60/min/IP 纯内存限速（不写 KV、不记埋点）、TTL 90 天打开续期、`editToken` 撤销、先 Worker 白名单再 App；接收端先预览，再显式保存到「我的练习」，不覆盖当前默认、不静默写入。硬边界：只分享步骤与官方设置 JSON，本机 `user-*` 音频由客户端导出前剔除、Worker 白名单兜底剥离/拒绝，绝不传音频字节；公开广场、社区发现与内容审核留到 P4；首包只做 Mac 宽屏（`1440×900` / `1280×800`）与新用户。后续入口：T119-刀 2（Worker + App 实现），按 Brief §6 拆为 2a Worker 白名单接口 → 2b App 导出 / 分享 / 撤销 → 2c App 短链预览与保存到 My Practices；刀 2 不增加 `main.js` 行数，待 PO 确认本规格后开工。
+
+T119-刀 2a（2026-12-20）：Worker 白名单接口已合入 PR #2317。独立 KV `CUSTOM_RITUAL_SHARE_KV`；`POST` / `GET` / `DELETE` `/api/custom-ritual-shares`；≤ 8 KB；`kind: custom-ritual-share` + `shareVersion: 1`；步骤仅 breath|silence|bell|prompt；`user-*` / 未知 `ambientSoundId` 剥离为 `null`；拒绝配方 `moments.*` 与音频字节；base62 ≥ 10；`editToken` 只存哈希；TTL 90 天 GET 续期；内存限速 POST 10/min/IP、GET 60/min/IP。Relates to #628。
+
+T119-刀 2b（2026-12-20）：App 端导出 / 分享 / 撤销已合入 PR #2327。纯函数 `customRitualSharePayload` 按 Brief §2.2 生成 JSON，导出前用 `isUserAmbientTrackId` 把 `user-*` 置 `null` 并剥离 `id` / `origin` / 时间戳 / 音频字节；客户端校验供 2c 预览复用，正式路径不依赖 DEV 钩子。客户端 `customRitualShareClient` 走 `postCloudJson` 对齐 `POST` / `DELETE /api/custom-ritual-shares`，本机保存 `shareId` + `editToken`；「我的练习」列表与编辑器有分享、复制短链（`practiceShare=`）、撤销入口，以及本机环境音提示与 429 / 网络失败文案。Relates to #628。
+
+T119-刀 2c（2026-12-20）：App 短链预览、保存到我的练习、粘贴短链/分享码导入与 Mac Electron 桌面壳打通已实现，尚未合入。`fetchCustomRitualCloudShare` 走正式 `GET /api/custom-ritual-shares/:id`（无 body）；桌面壳对匹配路径放行 GET；`focus-tiger://app/?practiceShare=` 分类为 `practiceShare` 并与练习深链同路由转发到渲染端 `ft-practice-deep-link`。预览不落盘，只有点「保存到我的练习」才 `createCustomRitual` 新条目；库满 / 404 / 429 / 校验失败给可读提示。不改 `src/main.js`。Relates to #628。
+
+### `t120-home-zen-light-recede` · feature · 文档刀 0 Brief 旁支中 · 刀 1 退隐 / 刀 2 光影待开工 · 2026-12-20
+
+T120：首页「禅室光影 + 周边退隐」（宽屏 Idle）。Brief 见 [`task-t120-home-zen-light-recede.md`](../task-briefs/task-t120-home-zen-light-recede.md)。Relates to #1520。
+
+范围：首包仅 Mac 宽屏（≥900px）与新用户；不加配置开关。PO Armstrong 2026-12-20 批准 5 条硬红线：① 首帧全显，静止 5–6 秒（4–6 秒）后温柔退隐，交互时 ≤150–200ms 浮现；② 5 类交互态硬锁禁退隐（悬停周边/底条、焦点在周边内、D5 菜单/刻度说明/补登/Why Samatia/D1–D4/登录/设置/Support/Confide/⋯ 任一浮层打开、首帧展示窗、非 Idle）；③ 只做 `opacity` 淡出，永不 `display:none` / `visibility:hidden`，保 `⋯` 逃生舱、`visibilityContractRegistry` 与 Tab 无障碍；④ 光影不抢阿寅与 Begin Practice 对比度、不掉帧、遵循 `prefers-reduced-motion`；⑤ `main.js` 现 7654 行，新代码放独立 `src/ui/` 模块，退隐与光影不混同一 PR。
+
+三刀：刀 0 纯文档 Brief（本片）；刀 1 宽屏 Idle 周边温柔退隐状态机（零新美术依赖）；刀 2 昼夜 4 时段纯 CSS/SVG 轻光影。季节变化与复杂粒子后置首包后。T47 仍管 Focusing 收控件。本片不改 TASKS 总表。
+
+### `cold-start-goal-d1-d4-refresh` · feature · Brief 已更新（顶栏问句 + D5 取向）· 刀 2 未开工 · 2026-12-19
+
+冷启动「今日方向」两级菜单：卡顶 **EN** `How would you like to be here today?` · **JA** `今日は、ここでどう過ごしますか？`。新用户一级 **5 项**（D1–D4 + Just looking around）；练习 **≥3 次或 ≥3 日** 后重开见 **6 项（+D5）**。底部旅程条 D5 位置不变。`confide` → 选项版本 2→3。首包 **1280×800 · EN/JA**；窄屏与 zh 第二发布。Samatia 未首发，无迁移。刀 2 等 Brand Tagline 刀 2。见 [`task-cold-start-goal-d1-d4-refresh.md`](../task-briefs/task-cold-start-goal-d1-d4-refresh.md)。
+
+### `feat-help-center-gap-batch3-k3` · feature · 待 PR 合入 · 2026-12-19
+
+Help Center 与 Confide 知识库补齐 · 第 3 刀（收尾）：新增 KB-FUNC-0066～0068（共修纪念画、隐私分享与练习研究、应用内快捷键与系统提醒）。`yinMayRetrieve: true` · Help Center 三语正文与短答同源。G2：KB-FUNC-0050 菜单分组改为 Quiet gifts 并补高清/邮箱恢复句；KB-FUNC-0028 补邀请码与隐私边界。`kb-live-practice-study` → 0067；登记 `kb-live-co-practice-gift-art`、`kb-live-product-keyboard-shortcuts`。未改 `main.js` 与产品交互代码。
+
+验收：`helpCenterCatalog.test.js`（84 篇）、`confideProductKnowledge.test.js`（65 可检索）、`confideKbRoutingMatrix.test.js`、`kbHelpSingleSourceK3/K4`、`audit:kb-live-entries`、`audit:kb-live-gap`（mapping drift 0 · batch-2 candidates 0）、`docs:check`、`test:smoke`。
+
+### `growth-journey-your-focus` · feature · 进行中 · 刀 3 D5 底栏菜单 · 2026-12-19
+
+Your Focus 与人机共修节律线。K0 方向锁已合。刀 1：`focusStage` 持久化、老用户一次性迁移、`furthestMilestone` 兼容 `growthJourneyStageFloor`、本机/云端备份同一条数据线。刀 2：首页 Where 卡下区 Your Focus 选择器、底栏单层共修节律线、详情卡分工、三语文案。刀 3：累计练习日 ≥ 3 后，底栏温和入口与四项菜单（刻度说明、莲花与练习印记、诚实补登、观察纸）。关联 #1520。仅考虑新用户。
+
+### `cold-start-why-samatia-5-card-deck` · feature · 进行中 · OPEN PR · 2026-12-18
+
+冷启动 Why Samatia 五页小册（Depends Brief #2151）。首装自动 deck + P5 四选一；手动重开今日方向仍用原四选卡。
+
+### `custom-rituals-entitlement` · feature · 进行中 · F-020 B 轨锁 + 删除 daily-unlock 占位 · 2026-12-18
+
+自定义仪式「我的练习」（F-020）接入 `ritual.custom.access`（Sanctuary Lifetime ∪ Yin Membership）。未购或到期：库面板只读可见，拦新建/编辑/复制/开练并提供 Membership 入口；已建练习不删，备份/恢复/删除自建项仍可用。同步删除已废止的 `content.advanced.daily-unlock` catalog 占位。
+
+### `feat-help-center-gap-batch3-k1` · feature · 待 PR 合入 · 2026-12-18
+
+Help Center 与 Confide 知识库补齐 · 第 1 刀：新增 KB-FUNC-0057～0060（每日觉察、站内消息、我的常用、内在镜子）。`yinMayRetrieve: true` · Help Center 三语正文与短答同源。未改 `main.js` 与产品交互代码。
+
+验收：`helpCenterCatalog.test.js`（76 篇）、`confideProductKnowledge.test.js`（57 可检索）、`confideKbRoutingMatrix.test.js`、`kbHelpSingleSourceK3/K4`、`audit:kb-live-entries`、`audit:kb-live-gap`（mapping drift 0）、`docs:check`、`test:smoke`。
+
+### `feat-help-center-gap-batch3-k2` · feature · 待 PR 合入 · 2026-12-18
+
+Help Center 与 Confide 知识库补齐 · 第 2 刀：新增 KB-FUNC-0061～0065（本机成长日记、练习观察纸、勋章印记、芥子须弥与静思典藏印、结束后下一步练习建议）。`yinMayRetrieve: true` · Help Center 三语正文与短答同源。`kb-live-mustard-seed-seal` 与 CA-01～12 链至 KB-FUNC-0064；补齐 0061/0062/0063/0065 live 登记。未改 `main.js` 与产品交互代码。
+
+验收：`helpCenterCatalog.test.js`（81 篇）、`confideProductKnowledge.test.js`（62 可检索）、`confideKbRoutingMatrix.test.js`、`kbHelpSingleSourceK3/K4`、`audit:kb-live-entries`、`audit:kb-live-gap`（mapping drift 0）、`docs:check`、`test:smoke`。
+
+### `fix-help-center-ask-search-include-help-only` · note · done · 2026-12-18
+
+## Problem
+
+Help Center ask-box keyword retrieval called `scoreProductKnowledgeEntries`, which skips `yinMayRetrieve === false` rows. Nineteen **help-only** articles (`helpCenterVisible: true`, `yinMayRetrieve: false`) never ranked in ask results when embeddings were `not_ready`.
+
+## Solution (A)
+
+- Add `listHelpCenterVisibleProductKnowledgeEntries()` + `scoreHelpCenterVisibleEntries()` in `confideProductKnowledge.js` (Confide paths unchanged).
+- Wire Help Center ask search to the new scorer only.
+- No changes to `productKnowledgeCatalog.json`, `help-center.json`, or `main.js`.
+
+## Help-only keyword audit
+
+All 19 help-only catalog entries already have non-empty `keywords` arrays (including grandfathered `HELP-*`). No title/alias fallback was required.
+
+## Manual check
+
+Help Center → ask box → `not_ready` / offline-style keyword queries, e.g. “Keep in front”, “记入健康”, “Today card home”, “阿寅的艺术品” — corresponding articles should appear in the result list (max 3 cards). Confide wide bridge: same phrases must **not** retrieve those help-only KB ids.
+
+### `feat-panel-hover-help-account-practices` · feature · 进行中 · PR 待合 · 2026-12-17
+
+Batch 2 item 3: add `KB-FUNC-0055` (email Sign in / practice-day cloud) and `KB-FUNC-0056` (My Practices); hover `?` on email journey restore panel and custom rituals library panel; kb-live menu + panel entries; wiring in `homeLayoutV2LeftWire.js` only — no `main.js` / no `EmailJourneyRestorePanelUI.js` edits.
+
+### `feat-panel-hover-help-calm-sit-modes` · feature · 进行中 · PR 待合 · 2026-12-17
+
+Batch 1 items 4–5: Calm card corner hover `?` → `KB-FUNC-0053`; companion mode panel title + `?` → expanded `KB-FUNC-0008`. Corner placement in `featurePanelHoverHelp.js`; wiring in `homeLayoutV2LeftWire.js`.
+
+### `feat-panel-hover-help-coins-marks` · feature · 进行中 · PR 待合 · 2026-12-17
+
+Batch 1 items 2–3: extend `mountFeaturePanelHoverHelp` for overlay titles; KB-FUNC-0018 + HELP-BADGE-NOT-COIN copy; hover `?` on `#yin-coin-panel` and `#practice-marks-panel`. Help Center opens above overlays (panels close first).
+
+### `feat-panel-hover-help-honesty-contract` · feature · 进行中 · PR 待合 · 2026-12-17
+
+Batch 2 item 2: expand `KB-FUNC-0020`, add `KB-FUNC-0054`; hover `?` on Honesty Check-in (duration step) and How Yin may speak panel; kb-live panel entries; no `main.js` lines.
+
+### `fix-5173-menu-card-style` · feature · 进行中 · 旁支 fix/5173-menu-card-style · 2026-12-17
+
+5173 手测第 21 项：宽屏 More sit options / Preferences 与窄屏 Sit options 均为一行一张独立圆角卡片。宽屏规则限定在 `.ft-wide-more__menu`；窄屏在 `NarrowIdleShell.js` 内限定 `.ft-narrow-sheet`，不靠宽屏全局泄漏。PO 已点头窄屏也做一行一卡。未标已验。
+
+### `fix-5173-sound-panel-tracks` · feature · 进行中 · 旁支 fix/5173-sound-panel-tracks · 2026-12-16
+
+5173 手测第 10–13 项：音符面板曲库列表可见高度、Tune my sitting 去掉 Session sound、开坐不再用配方 soundId 覆盖氛围偏好、引导冥想后顶栏音符可关音乐、声音面板可拖。
+
+### `home-v2-restore-thought-drop` · feature · 进行中 · 旁支 fix/restore-home-v2-right-thought-drop · 2026-12-16
+
+#2092 曾让带 `hidden` 的右栏行不再绘制；本旁支恢复 Thought Drop 为五卡之一（不标 `hidden`），Web 默认点卡打开面板。菜单/倾听耳仍跟 `isConfideUserVisible`。Guided / Question 仍跟各自功能闸。
+
+### `t94-v2-recognition-four-knives` · feature · 已完成（说明）· P2 · 无运行时 · 刀序第 3→2→4 · 第 3 刀 Brief 已锁 · 第 2、4 刀待 Brief · 2026-12-15
+
+T94 识别率四刀说明（V2）。第 1 刀窗口变窄仍打分已合 #1612。第 3 刀协议 Brief [`task-t94-knife-3-item-protocol.md`](../task-briefs/task-t94-knife-3-item-protocol.md)（题面不进仓）。实现顺序：新题 → 阈值 → 未拦住。不是 T93 邮箱登录。口令「开工识别率」仍不写 src。
+
+**10-02 / 10-05（2026-12-15 治理口径）**：两项 **不是**排队待实现代码。路线 X（PO 2026-11-19）已关闭用户可见本地生成；漏识别残余按 **V-02** 由句库审稿与常驻求助入口承担。**复查日 2027-02-09 前不排期**。不得把 10-02/10-05 写成已完成，不得写成识别已达标，**不得关闭 V-02**。禁止写成待 T94 识别率补齐才消残余。复查日前「开工 10-02」「开工 10-05」「按 T94 说明开工第 4 刀」均 **不写 src**。
+
+### `home-layout-m5-closeout` · feature · 进行中 · PR 待核对 · 2026-12-14
+
+develop@f9755647；旁支 `feature/home-layout-m5-closeout`。窄窗只报告；不改默认开关。
+
+### `home-v2-remove-cushion-mask` · feature · 待合 · 核对员/PO 点头前勿 merge · 2026-12-14
+
+# 新首页 · 去掉蒲团米色遮罩
+
+## 做什么
+
+撤掉 v2 专用 `#sprite-stage::after` 暖色渐变（#2050），让蒲团在透明影子资产（#2069）下自然显示；不改 PNG、不加回黑影、不替换成新遮罩层。
+
+## 验收
+
+- 1280×800 闲置整页 + 动画蒲团底部连帧（见 [短报告](../delivery/home-v2-remove-cushion-mask-short-report.md)）
+
+## PR
+
+[#2071](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2071) · `95f31260` · 基线 `origin/develop` @ `f9755647`
+
+### `fix-confide-mount-off-first-ship` · note · 已更新 · PO 2026-12-12 翻票 · 旁支 fix/confide-mount-platform-po-2026-12-12 · 2026-12-12
+
+FIX-CONFIDE
+
+- **PO 2026-12-07 / #1997（已 supersede）**：全平台 `CONFIDE_USER_MOUNT_ENABLED=false`。
+- **PO 2026-12-12**：Electron 首包 **必须有** Thought Drop（倾诉）；Web `?product=1` 正式路径 **不挂**；`?confide=1` 仍语料 harness。首包仅关 **Local AI 自动生成**（`noticingOneLineAllowsDesktopGenerate()` 保持 false）。代码：`resolveConfideProductMountEnabled` + `isDesktopShellRuntime()`。**12/8 首包日期已取消**（手测账本 §6）。
+
+### `home-layout-m3-v2-overlay-signin` · feature · Messages 层级 + 顶栏点击遮罩 + 菜单去重 Sign in · 待 PR · 2026-12-12
+
+M3 后续修补（#2043 + #2048 之后）：仅 `homeLayoutV2`。Messages 不被右栏挡；顶栏点击链收孤立遮罩；菜单/Preferences 顶无重复 Sign in。
+
+### `home-layout-v2-cushion-white-glow` · feature · 待合 · 核对员/PO 点头前勿 merge · 2026-12-12
+
+# 中间 · v2 去掉蒲团下晃动白影
+
+## 做什么
+
+仅在新首页（v2）时，用 `#sprite-stage::after` 暖色渐变遮罩盖住蒲团正下方吹花序列里外露的白色粒子；**不改精灵 PNG**、不改中卡底色常量、不动左/顶/右栏。关 v2 后不注入该规则。像素清边方案已撤回。
+
+## 验收
+
+- 1280×800 整页 + 蒲团区域连帧截图（Chromium / Safari）
+- `?homeLayout=off` 旧首页与合入前一致
+
+## PR
+
+[#2050](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2050) · 遮罩 `4a5cb5e6` · 已 merge develop · 无 PNG 改动
+
+### `home-layout-v2-default-on` · note · 进行中 · feature/home-layout-v2-default-on · 2026-12-12
+
+PO 2026-12-12：首页 v2 产品默认开。`isHomeLayoutV2Enabled` 无 query/无盘时 true；`?homeLayout=off` 与 localStorage `'0'` 回旧 Idle。Electron/Web `?product=1` 与 `desktop:dev` 无需再挂 `homeLayout=v2`。
+
+冒烟接续：共享 helper [`e2e/helpers/home-layout-v2-shell.js`](../../e2e/helpers/home-layout-v2-shell.js) — 开壳等 `#ft-home-begin-practice`、Sit 经顶栏展开 Support、宽屏 sign-in 断言顶栏钮。
+
+### `home-layout-left-original-ui` · feature · OPEN PR · 待核后合 develop · 2026-12-11
+
+左栏三卡（Calm / Today / Where）**卡内**对照 FocusHUD、周热力图、成长一行；外框不动。
+
+2026-12-11 再修：Today 进行中分钟不被热力图/语言切换刷回 0；短练 Leave 后仍留下同坐分钟（不足 1 显示 1 min）。
+
+2026-12-11 Where：去掉 flex `order` 误排，说明行→下一句→莲花→累计分钟恢复可见；莲花单行不压字；v2 刷新保留卡内滚动。
+
+2026-12-11 Where 再修：用户滚回顶部记 `scrollTop === 0`，刷新不得把布局瞬时的 0 当成用户意图而钉回旧偏移；滚到底仍能停住。
+
+验收：有/无莲花 + 练习中/Leave 后整页图见短报告 · [home-layout-left-original-ui-short-report.md](../delivery/home-layout-left-original-ui-short-report.md)
+
+### `home-layout-m3-topbar` · feature · 顶栏收放与现有入口 · PO 验收中（compact 32px / Support 文字钮 / Sign in 修 / 齿轮 vs ⋯） · 2026-12-11
+
+M3：`homeLayoutV2` 开时，顶栏每次打开都收起，不记住。常驻从左到右是 Sign in（已登录用现有邮箱首字母，仍走账号入口）、音符（菜单 Sound）、齿轮（仅 Preferences 目录）、⋯（完整宽屏菜单）。展开键左边从左到右是 My favorites、Language、Support Yin（文字 chip，点隐藏 FAB 开原 Support）、Notifications。顶栏按钮统一 32px 高；顶栏下留 8px 缝再给三栏。验收截图：[home-v2-topbar-expanded-1280x800.png](../audit/home-v2-topbar-expanded-1280x800.png)。
+
+不在本刀：左栏、中间、右栏、底条、窄屏特殊布局、站内通知功能本身。
+
+### `home-layout-design-freeze-skeleton` · feature · 骨架布局 Safari 验收通过 · PR #2039 待 CI 后合 develop · 2026-12-10
+
+设计冻结 Brief §10 第 1 步：`homeLayoutV2` 开时五区对齐 Home v5 线框（顶栏 / 左三卡 / 中问候+Begin Practice / 右五格独立卡 / 底条六段）。v2 开时隐藏语言地球、请茶徽章与寅币卡叠影；不接完整业务流。`homeLayoutV2` 仍默认关。
+
+**下一刀**：§10 第 2 步顶栏收放与 Support 契约；其余像素级细节待迁入原有产品功能后对照现网。
+
+### `home-layout-m1-center` · feature · 中间区接线 · 待合 develop · 2026-12-10
+
+M1：`homeLayoutV2` 开时，中间区 Begin Practice 走现有呼吸练习（`onMicroRitual` → 时长在呼吸练习里选）。小老虎仍用现有序列。问候固定「Whenever you are ready.」。不改顶栏、左栏、右栏、底条的位置尺寸。
+
+不在本刀：顶栏收放、左栏数据、右栏五格接线、底条、右栏「换一种」。
+
+### `home-layout-m2-left` · feature · 左栏三卡与底条同源 · 待合 develop · 2026-12-10
+
+M2：`homeLayoutV2` 开时，左栏 Calm 的字和计时读现网 FocusHUD（`#hud-state` / `#hud-time`）。Today 读 `resolvePracticeAggregate` 的今日分钟和练习天数，单数是 “1 practice day”。Where you are 的一句话和底条阶段都只读 `growthJourneyHomeLineModel` 的 `stage` / `cardSentence`。问号打开现有帮助，指南针打开现有帮助中心。不改各区域位置和尺寸。Where you are 卡内部留白保持原样。
+
+不在本刀：顶栏、中间、右栏、底条外观、第二套旅程账。
+
+### `home-layout-m4-right` · feature · 进行中 · PR 待核对 · 2026-12-10
+
+引导冥想无现网目的地时停下；右栏 ⋯ 本刀不渲染。
+
+### `fix-narrow-idle-last-home-practice-import` · feature · 进行中 · 旁支 fix/narrow-idle-last-home-practice-import · 2026-12-09
+
+Phase 2（#2036）把 `beginPracticeLabelForKind` 写进窄屏壳，漏了 `lastHomePractice.js` 导入。`init()` 抛 `ReferenceError`，Loading 遮罩不掉。本片只补 import + 源码回归断言。
+
+### `home-layout-v2-1c` · feature · 进行中 · 旁支 feature/home-layout-v2-1c · 2026-12-09
+
+Phase 1c：v2 开时右栏预览与菜单同路径（H-55/H-56 + 组预览顺序）；倾诉闸；开关关不变。1d：精灵让位 · Support FAB · 冷启动 E01–E14。
+
+### `home-layout-v2-1d` · feature · 进行中 · 旁支 feature/home-layout-v2-1d · 2026-12-09
+
+Phase 1d：v2 开时桌面三列左右栏缩进 `#sprite-stage` 11%  gutter；Support FAB 叠在 CLUSTER 之上；冷启动 e2e 在 `?homeLayout=v2` 与开关关各验一轮。不改 boot 队列。交给 Phase 2：底旅程条、左栏聚合、H-25/H-78。
+
+### `home-layout-v2-phase2` · feature · 已合 #2036；init Loading 漏 import 见 fix-narrow-idle-last-home-practice-import · 2026-12-09
+
+Phase 2：v2 开时左栏读 `resolvePracticeAggregate()`；`#ft-home-v2-journey` 底条与左栏 H-03 共用 `paintGrowthJourneyHomeLine`；H-25 无数据不占位；有收藏才出 H-78 快捷行。`homeLayoutV2` 仍默认关。Brief #2035 已合 develop。
+
+### `t116-system-maint-brief` · note · Brief 已合 develop #2023；实现 T117 进行中 · 2026-12-09
+
+T116：SYSTEM-MAINT 运营系统消息 Brief（重要可置顶 · 人工稿源 · 路径 A 密钥 API）。继承 [`task-t112-notifications-brief.md`](../task-briefs/task-t112-notifications-brief.md) §5/§6。实现建议 **T117**（本刀不写 `src`/`cloud`）。相邻：T113/H-94 收件箱壳、T114 Newsletter 密钥发布（不同 secret）、T115 跨设备同步、PRODUCT-RELEASE 芯片。
+
+### `t117-system-maint-publish` · feature · 实现中（feature/t117-system-maint-publish） · 2026-12-09
+
+T117：SYSTEM-MAINT 运营发布（Brief [#2023](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2023) / [task-t116-system-maint-brief.md](../task-briefs/task-t116-system-maint-brief.md)）。
+
+- **Cloud**：`POST /api/system-maint/publish`（`Bearer $SYSTEM_MAINT_PUBLISH_SECRET`）· `GET /api/system-maint/latest` · KV `system-maint:v1:*`（`NEWSLETTER_KV`）
+- **客户端**：启动后延迟拉取入站；`important` 置顶 + 轻标记「重要」；同 `noteId` 7 日 dedupe（服务层）
+- **不经**邮件；**不**改 Support/付款路径
+
+### `docs-t112-notifications-brief` · note · 进行中 · 待 PO 点头 Brief · 2026-12-08
+
+T112：站内通知中心 **方案 Brief**（[`task-t112-notifications-brief.md`](../task-briefs/task-t112-notifications-brief.md)）。本刀 **无** `src/`。预检：develop 上无 T112 合并实现。实现建议代号 T113（PO 点头后）。不是 T44 / 横幅 / Push / Newsletter 群发。
+
+### `home-layout-v2-1b` · feature · 已合 develop · #2019 · 2026-12-08
+
+Phase 1b：v2 开时分区可读 + last-home-practice + 声音/补登/呼吸菜单行。右栏 H-55 → 1c。
+
+### `t113-in-app-notifications` · feature · 已合 #2010；剩余接线 #2013；产品发布入站进行中（feature/t113-product-release-hook） · 2026-12-08
+
+T113：站内收件箱 + H-94 已由 [#2010](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2010) 合入。默认开练习/成长钩子见 [#2013](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2013)。本刀：软更新芯片露出时写入 `PRODUCT-RELEASE`（芯片仍是立刻刷新/重启）。不做邮件（T114）。不做账户同步（T115）。不做 SYSTEM-MAINT 运营稿。
+
+### `t114-newsletter-digest` · feature · 进行中 — Cloud PR + 客户端叠 PR · 2026-12-08
+
+T114：Newsletter **同源**偶发邮件 + 站内 **NEWSLETTER-DIGEST** 双写；**每月最多 1 次**发布。Brief [`task-t114-newsletter-digest-brief.md`](../task-briefs/task-t114-newsletter-digest-brief.md)。
+
+- **Cloud**：`POST /api/newsletter/digest/publish` · `GET /api/newsletter/digest/latest`
+- **客户端**：`newsletterDigestInboxSync` 延迟拉取并入站
+
+依赖 T113 收件箱（develop）。
+
+### `t115-inbox-cloud-sync` · feature · 实现中（feature/t115-inbox-cloud-backup） · 2026-12-08
+
+T115：登录后跨设备同步站内消息（T93 云备份扩展）。云快照 schema **v3** 增加 `focus-tiger.in-app-notifications.v1`；本地导出 schema **v10**；D1 合并 union 收件箱行。邮箱登录合并成功时：保留 **EMAIL-RESTORE**，若云端带来新消息行则再入 **BACKUP-INBOX-SYNC**（每日 dedupe）。Brief 提纲见 [`task-t112-notifications-brief.md`](../task-briefs/task-t112-notifications-brief.md) §10 T115。
+
+### `fix-crisis-single-safety-line` · note · 进行中 · 旁支 fix/crisis-single-safety-line · 2026-12-07
+
+FIX-CRISIS · PO 2026-12-07：safety-01 三语改为单句本地热线；场景册与 `confideCrisisVisibleReply.test.js` 锁危机路由到不了觉察句 B-15；手测账本 §6 与「倾诉已重开」口径已改。
+
+### `home-layout-v2-1a` · feature · 进行中 · 旁支 feature/home-layout-v2-1a · 2026-12-07
+
+首页重设计 Phase 1a：开关 `homeLayoutV2` 默认关 + 三档容器骨架。Brief v2（#2003）。1a 不做 H-55、左栏补登、顶栏声音、一分钟呼吸。
+
+### `handtest-false-green-rewrite` · feature · 进行中 · 旁支 test/handtest-false-green-rewrite · 2026-12-06
+
+11/27 手测假绿重写（先红后绿）：记忆轨、Continue、留痕迹、音符不关窗、音符不停练习、曲目单；叠 #1992 行 7 / 26。不改付款，不合主干。
+
+### `handtest-redgreen-gap-e2e` · feature · 进行中 · 旁支 test/handtest-redgreen-gap-e2e · 2026-12-06
+
+11/27 手测：回退验证夜间原话检查；补行 7 收藏误入、行 26 列表滚到底、行 2 每日觉察临时句进本机日记。不改付款，不改截图回归，不扩夜间探索。
+
+### `handtest-row-3-note-keeps-collections` · feature · 进行中 · 点音符不关收藏窗 · 2026-12-06
+
+11/27 行 3 前半：已开收藏窗口，点音符 0–1 秒内音符面板可见，收藏窗仍 `is-visible`。Brief [`task-handtest-ticket-3-note-panel.md`](../task-briefs/task-handtest-ticket-3-note-panel.md)。
+
+### `handtest-row-7-favorites-only-rows` · feature · 进行中 · 收藏区不画非收藏行 · 2026-12-06
+
+11/27 行 7：收藏区只含已点心形的行。宽屏组表在「我的常用」旁须保留当前组标题，禁止把未收藏行画成无标题续行。
+
+### `main-window-min-width-520` · feature · 进行中 · PR-2 旁支 · 2026-12-06
+
+Mac 主窗最窄宽度 520（高于 480 宽屏断点）。伴侣窗仍 420，切伴侣布局时同一扇窗先把最小宽度降到 390，避免 Electron 把 420 撑开。e2e：`wide-min-window-520.spec.js` 锁 520×640 径向 / 组列表 / Sign in。不是窄屏产品修复，不是热力图双 sit。
+
+### `t107-adaptive-next-practice` · feature · 已合 #1988 · 人工验收下次批量 · 2026-12-06
+
+按体验选下一练。#1988 已合 develop。Brief [`task-t107-adaptive-next-practice.md`](../task-briefs/task-t107-adaptive-next-practice.md)。结束打卡后在 Reflection 内出现一条可点建议（不自动开表）。适应关则无本刀建议。T70 开桌锚点未合入故不展示。手测（结束勾选后的选项）并入下次批量人工测试。口令「按 T107 Brief 开工」不执行（勿再开同内容实现）。
+
+### `t111-smoke-per-file-chromium` · feature · 排队中 · 可选 · Brief 已锁 · 12/8 前不执行 · 2026-12-06
+
+T111 冒烟每文件新开 Chromium。人话：本机必跑冒烟里每个测试文件换一条新浏览器，别让上一条长测试卡住下一条。本刀只入库 Brief 与对照证据，不改 Playwright。证据 [`smoke-same-process-chromium-hang.md`](../audit/findings/2026-12-06/smoke-same-process-chromium-hang.md)。**不是** #1986 重试、**不是** 产品回归。口令「按 T111 Brief 开工」12/8 前不执行。
+
+### `e-prime-local-pre-push-smoke` · feature · 进行中 · 旁支待合 · 2026-12-05
+
+E′：本机 `pre-push` 的 `test:e2e:smoke` 与 CI 对齐——重媒体 stub、`FT_OPEN_SHELL_RELIABLE`（:5199 探活 + helper 双次 goto + Playwright retry 1）。消除「前一条长用例后 row 15 / Sign in 打开超时」的假红，便于 PR-1 推送。
+
+### `nightly-explore-harness-stabilize` · feature · 进行中 · 旁支待合 · 2026-12-05
+
+夜间探索 harness 稳定化（H）+ 窄屏降级：默认 1280×900 宽屏；窄屏与全菜单窄屏段须 `FT_EXPLORE_INCLUDE_NARROW=1`；develop workflow 只跑 12/8 gate。伴侣窗 420 不加宽；`companion-window-narrow-scroll.spec.js` 用 mouse.wheel 验 honesty / companion 进视口，并断言点击后面板（honesty `#honesty-check-in`、companion `.session-start-dock__panel`）；另跑 420×560。companion/honesty 的 E5 无信号 **待证实**（不是已证实的分类器漏认）。E6、E7 第二期，当前未实现。results.json 不进 git。有意 skip：全菜单窄屏段默认不跑；伴侣窗 spec 跳过 `local-acceptance`（CI 用 chromium）。PR 描述须含 `Test-Weakening-Ack`。
+
+### `handtest-row-18-19-pref-catalog-absent` · feature · 进行中 · 旁支 fix/handtest-row-18-19-pref-catalog-absent · 2026-12-04
+
+11/27 手测单 1 目录缺席：行 18、19 的 e2e 进 Required `test:e2e:smoke`。网页 Preferences 不出现打字节奏 / 心念流行。不改 helper、不改心念流挂载开关。
+
+### `handtest-ticket-1-pref-sheet-back` · feature · 进行中 · 旁支 fix/handtest-ticket-1-pref-sheet-back · 2026-12-04
+
+11/27 手测单 1 设置壳返回栈：行 15、16、22 的 e2e 进 Required `test:e2e:smoke`。产品壳实现已合 #1926；本支只加合入闸检查，不改 helper、不改心念流挂载。
+
+### `layout-visual-regression` · feature · 方案已锁 · 实现未开工 · 2026-12-04
+
+布局视觉回归（元件 `toHaveScreenshot`）。12/8 前只交方案包：Brief + `LAYOUT_VISUAL_REGRESSION.md` + workflow `.yml.example` + `npm run test:e2e:layout-vis-snap` 占位。禁止 e2e PNG、禁止并入 `test:pr-smoke`。口令「按方案开工实现」须 12/8 后另开会话。
+
+### `handtest-row-10-awareness-glass` · feature · 进行中 · 旁支 fix/handtest-row-10-awareness-glass · 2026-12-03
+
+11/27 手测行 10 的样子：专注中段觉察短句改走 `createGlassCard`，表面与记忆卡同一套暖米玻璃。不进拖拽甲板，不改宽屏菜单。麦克风说明另支。
+
+### `handtest-row-10-awareness-mic` · feature · 进行中 · 旁支 fix/handtest-row-10-awareness-mic · 2026-12-03
+
+11/27 手测行 10 的麦克风说明：卡上可点的入口，点开后说明这场坐只留时间行那一只麦，并把焦点移过去。不新开录音。叠在玻璃那份之上。
+
+### `handtest-row-2-local-sentences` · feature · 进行中 · 旁支 fix/handtest-row-2-local-sentences · 2026-12-03
+
+11/27 手测行 2：日记、随手记下的句子、倾诉原文默认只留在本机；可删；本机备份文件带上这些句子；云快照不带原文。危机句仍不写入。已完成部分是 #1910、#1916（觉察一句默认写入本机日记）。本次只补备份分类和原文不上云。每日觉察临时句进日记见旁支 `test/handtest-redgreen-gap-e2e`。
+
+### `handtest-row-6-favorites-boundary` · feature · 进行中 · 旁支 fix/handtest-row-6-favorites-boundary · 2026-12-03
+
+11/27 手测行 6：我的收藏和下面的名单要有分界，同一行不出现两次。不改付款，不改宽屏菜单里还开着的菜单栏今日坐。
+
 ### `docs-handtest-audit-ci-gate-2026-12-02` · note · 进行中 · docs PR · 2026-12-02
 
 审查 26 行表：手测 e2e 不进 Required 冒烟；夜间全量跑过单 2 三条且失败数为 0。排期从「26 行全写红灯」改为补缺口。
@@ -557,6 +956,30 @@ Arrive 在 Sit 之后、计时之前的 Arrival Practice（见 ARRIVE_MOMENT_DES
 
 11/27 手测 PO 2026-12-02 锁：26 行全绿且用户点过才收工；12/8 只是检查点。旁路 `issue-entries/docs-handtest-2026-11-27-po-2026-12-02.md`。不改产品运行时。
 
+### `handtest-row-12-sit-with-question` · feature · 进行中 · 旁支 fix/handtest-row-12-sit-with-question · 2026-12-02
+
+11/27 手测行 12：带着问题坐从灵感组挪到练习与时刻。帮助短答同步改入口。不改坐法本身。
+
+### `handtest-row-13-compass-glyph` · feature · 进行中 · 旁支 fix/handtest-row-13-compass-glyph · 2026-12-02
+
+11/27 手测行 13：帮助中心旁边的指南针不再缩在 72 视窗的中间。外圈对准已经定下的 32 像素格子。不改格子边长，不改已经关掉的栖居指南针球。
+
+### `handtest-row-25-pref-subscription` · feature · 进行中 · 旁支 fix/handtest-row-25-pref-subscription · 2026-12-02
+
+11/27 手测行 25：Preferences 去掉订阅行和约价；付款只走右上 Support。不改 Support FAB / Stripe 路径。
+
+### `handtest-row-9-where-you-are-copy` · feature · 进行中 · 旁支 fix/handtest-row-9-where-you-are-copy · 2026-12-02
+
+11/27 手测行 9：成长旅程详情把「你在哪里」说成人话。轨道下写明这不是等级；定位句改为「你现在在这条坐过的线上。」首页短行仍用「你在这里」。莲花行仍夹在下一句和累计分钟之间，本支不改朵数公式。
+
+### `handtest-ticket-2-verbatim-lock` · feature · 进行中 · 旁支 fix/handtest-ticket-2-row-21-leave-trace（行 21） · 2026-12-02
+
+11/27 手测单 2 原话锁：行 1 空收藏可读空态；行 4 一层名单；行 11 Idle 菜单 Daily noticing、关句不得写成 Pause；行 21 留痕迹点一项有结果。Chromium + WebKit。
+
+### `handtest-ticket-3-verbatim-lock` · feature · 进行中 · 旁支 fix/handtest-ticket-3-verbatim-lock · 2026-12-02
+
+11/27 手测单 3 原话锁：行 3 不关窗不停练；行 5 出声在音符；行 8 辅导声；行 17 曲目单。不碰留痕迹 #1923。
+
 ### `handtest-ticket-3-note-panel` · feature · 进行中 · 旁支 fix/handtest-ticket-3-note-panel · 2026-11-30
 
 11/27 手测单 3（音符面板）：行 3、5、8、17。原话账本见 `issue-entries/docs-handtest-2026-11-27-ledger.md`。不撤回 #1923。
@@ -568,10 +991,6 @@ T105 四层对照图 [`PERSONAL_GROWTH_ENGINE.md`](../PERSONAL_GROWTH_ENGINE.md)
 ### `t106-local-growth-journal` · feature · 已合 develop（#1910 · #1916） · 2026-11-30
 
 本机成长日记。Brief [`task-t106-local-growth-journal.md`](../task-briefs/task-t106-local-growth-journal.md)。Brief 已点头（PO 2026-11-27）。#1916 已将非危机句改为默认本机保存。键 `focus-tiger.growth-journal.v1` / consent；不进练习备份；危机不写；生成路径不读。Privacy 可删。口令「按 T106 Brief 开工」**不执行**。人工验收仍待勾（#1910/#1916 测试计划人工项未勾）。勿重开实现。
-
-### `t107-adaptive-next-practice` · feature · Brief 已点头（PO 2026-11-27）· 可开工 · 2026-11-30
-
-按体验选下一练。Brief [`task-t107-adaptive-next-practice.md`](../task-briefs/task-t107-adaptive-next-practice.md)。develop 上确无实现 PR。可按口令开实现；勿把已合的 T106/T108 重开。
 
 ### `t108-growth-state-and-goals` · feature · 已合 develop（#1909） · 2026-11-30
 
@@ -1042,10 +1461,6 @@ T88 引导冥想对外前加固。A/B/C 刀与媒体根 #1580 已合 develop。*
 ### `t94-knife-3-item-protocol` · feature · 进行中 · 第 3 刀 Brief 已锁 · 无运行时 · 题面不进仓 · 2026-11-14
 
 T94 第 3 刀：开发集 + 封存卷协议与 10-05 语种测量表。不写 src、不编题、不自标。Brief [`task-t94-knife-3-item-protocol.md`](../task-briefs/task-t94-knife-3-item-protocol.md)。第 2 / 第 4 刀另 Brief。
-
-### `t94-v2-recognition-four-knives` · feature · 已完成（说明）· P2 · 无运行时 · 刀序第 3→2→4 · 第 3 刀 Brief 已锁 · 第 2、4 刀待 Brief · 2026-11-14
-
-T94 识别率四刀说明（V2）。第 1 刀窗口变窄仍打分已合 #1612。第 3 刀协议 Brief [`task-t94-knife-3-item-protocol.md`](../task-briefs/task-t94-knife-3-item-protocol.md)（题面不进仓）。实现顺序：新题 → 阈值 → 未拦住。不是 T93 邮箱登录。口令「开工识别率」仍不写 src。
 
 ### `disable-home-sanctuary-nav` · note · 实现旁支 fix/disable-sanctuary-nav · 指南针 FAB 与菜单 Navigate sanctuary 关掉 · 2026-11-13
 

@@ -310,7 +310,10 @@ describe('TD-03 Cluster I · Thought Drop overflow, Privacy Back, and JA copy', 
     });
     assert.ok(hit);
     assert.equal(hit.route, CONFIDE_ROUTE.LANGUAGE_NOT_YET_OPEN);
-    assert.match(hit.line.en, /傾聴の会話/);
+    assert.match(hit.line.zh, /这个界面暂时还不提供这类对话生成/);
+    assert.match(hit.line.zh, /英文或日语界面/);
+    assert.doesNotMatch(hit.line.zh, /まだ開いていません|英語だけ開いています|not yet open|还没有开放|只开放英语/);
+    assert.doesNotMatch(hit.line.en, /まだ開いていません|英語だけ開いています|not yet open|还没有开放|只开放英语/);
     assert.doesNotMatch(hit.line.en, /傾きの会話/);
     assert.doesNotMatch(hit.line.en, /crisis helpline/i);
     assert.doesNotMatch(hit.line.zh, /求助热线/);

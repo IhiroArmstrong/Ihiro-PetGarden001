@@ -13,7 +13,9 @@ import {
   CONFIDE_JA_NOT_YET_OPEN_ENV,
   CONFIDE_JA_NOT_YET_OPEN_EN,
   CONFIDE_JA_NOT_YET_OPEN_JA,
-  formatConfideJapaneseNotYetOpenReply
+  CONFIDE_JA_NOT_YET_OPEN_ZH,
+  formatConfideJapaneseNotYetOpenReply,
+  buildJapaneseConfideNotYetOpenLine
 } from './confideJapaneseNotYetOpen.js';
 
 const readyOpen = {
@@ -76,7 +78,9 @@ test('T36: kana after safety is not-yet-open, not mood or generate', () => {
   assert.equal(hit.route, CONFIDE_ROUTE.LANGUAGE_NOT_YET_OPEN);
   assert.equal(hit.line.en, formatConfideJapaneseNotYetOpenReply('en'));
   assert.match(hit.line.en, new RegExp(CONFIDE_JA_NOT_YET_OPEN_EN));
-  assert.match(hit.line.en, new RegExp(CONFIDE_JA_NOT_YET_OPEN_JA));
+  // PO 2026-12-21: no Japanese companion line; zh UI sees the zh notice.
+  assert.equal(hit.line.zh, CONFIDE_JA_NOT_YET_OPEN_ZH);
+  assert.equal(hit.line.ja, CONFIDE_JA_NOT_YET_OPEN_JA);
   assert.doesNotMatch(hit.line.en, /傾きの会話/);
   assert.doesNotMatch(hit.line.en, /please call your local crisis helpline/i);
   assert.doesNotMatch(hit.line.zh, /请您拨打本地求助热线/);
@@ -134,7 +138,9 @@ test('TD-03 Cluster I: non-crisis kana omits crisis helpline and fixes 傾聴 ty
     locale: 'zh'
   });
   assert.equal(hit.route, CONFIDE_ROUTE.LANGUAGE_NOT_YET_OPEN);
-  assert.match(hit.line.en, /傾聴の会話/);
+  assert.equal(hit.line.zh, CONFIDE_JA_NOT_YET_OPEN_ZH);
+  assert.doesNotMatch(hit.line.zh, /まだ開いていません|英語だけ開いています|not yet open|还没有开放|只开放英语/);
+  assert.doesNotMatch(hit.line.en, /まだ開いていません|英語だけ開いています|not yet open|还没有开放|只开放英语/);
   assert.doesNotMatch(hit.line.en, /傾きの会話/);
   assert.doesNotMatch(hit.line.en, /please call your local crisis helpline/i);
   assert.doesNotMatch(hit.line.zh, /请您拨打本地求助热线/);
@@ -189,4 +195,21 @@ test('PO 2026-12-21: en / ja UI kana still hits safety and aggression before any
       locale
     );
   }
+});
+
+test('PO 2026-12-21 11:06: zh notice says this interface is closed and en / ja can be used; never says Japanese is closed', () => {
+  const stale = /まだ開いていません|英語だけ開いています|not yet open|还没有开放|只开放英语|Japanese .*not yet open/i;
+  assert.equal(
+    CONFIDE_JA_NOT_YET_OPEN_ZH,
+    '这个界面暂时还不提供这类对话生成。你可以切换到英文或日语界面使用。'
+  );
+  for (const locale of ['zh', 'en', 'ja', 'ko']) {
+    const text = formatConfideJapaneseNotYetOpenReply(locale);
+    assert.doesNotMatch(text, stale, locale);
+    assert.doesNotMatch(text, /\n/, locale);
+  }
+  const line = buildJapaneseConfideNotYetOpenLine();
+  assert.equal(line.zh, CONFIDE_JA_NOT_YET_OPEN_ZH);
+  assert.equal(line.en, CONFIDE_JA_NOT_YET_OPEN_EN);
+  assert.equal(line.ja, CONFIDE_JA_NOT_YET_OPEN_JA);
 });
