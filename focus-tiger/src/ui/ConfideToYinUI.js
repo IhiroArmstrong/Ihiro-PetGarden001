@@ -2847,7 +2847,8 @@ export class ConfideToYinUI {
         focusing: Boolean(this._companionStatus?.focusing),
         generateEnabled: Boolean(this._companionStatus?.generateEnabled),
         companionEntitled: this._localAiPaidEntitled(),
-        localAiRepliesEnabled: this._localAiRepliesEnabled()
+        localAiRepliesEnabled: this._localAiRepliesEnabled(),
+        locale
       })
     ) {
       if (shouldRunConfideReadHybridClassify(text) || hit.stage2bLivePromote) {
@@ -2929,7 +2930,8 @@ export class ConfideToYinUI {
     void Promise.resolve(
       this._companion.classifyReadTool({
         prompt: buildConfideReadHybridPrompt(text),
-        userText: text
+        userText: text,
+        locale
       })
     )
       .then((result) => {

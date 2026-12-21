@@ -20,6 +20,7 @@ import {
   isConfideReflectiveOpenAsk
 } from './confideReflectiveHonesty.js';
 import { parseConfideReadHybridJson } from './confideToolCallParse.js';
+import { isCoveredUserLocale } from '../outputGate/outputGate.js';
 
 /** L0 JSON classify for read hybrid; shorter than L3 generate. */
 export const CONFIDE_READ_HYBRID_CLASSIFY_TIMEOUT_MS = 12_000;
@@ -61,7 +62,8 @@ export function shouldRunConfideReadHybridClassify(text) {
  *   focusing?: boolean,
  *   generateEnabled?: boolean,
  *   companionEntitled?: boolean,
- *   localAiRepliesEnabled?: boolean
+ *   localAiRepliesEnabled?: boolean,
+ *   locale?: string | null
  * }} [opts]
  * @returns {boolean}
  */
@@ -74,7 +76,8 @@ export function mayUseConfideReadHybrid({
   focusing = false,
   generateEnabled = false,
   companionEntitled = false,
-  localAiRepliesEnabled = false
+  localAiRepliesEnabled = false,
+  locale = null
 } = {}) {
   if (regexTool) return false;
   if (route !== CONFIDE_ROUTE.FALLBACK) return false;
@@ -86,6 +89,13 @@ export function mayUseConfideReadHybrid({
   // Fail closed when the caller omits either flag.
   if (companionEntitled !== true) return false;
   if (localAiRepliesEnabled !== true) return false;
+  // Same language line as outputGate COVERED_USER_LOCALES: only en / ja may use
+  // Local AI. When the caller passes a locale (UI locale), zh and any other
+  // uncovered locale skip the L0 classify entirely. Omitted locale keeps the
+  // legacy behaviour for existing callers.
+  if (locale != null && locale !== '' && !isCoveredUserLocale(locale)) {
+    return false;
+  }
   return true;
 }
 
