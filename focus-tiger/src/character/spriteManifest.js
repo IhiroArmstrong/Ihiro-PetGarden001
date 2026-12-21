@@ -655,5 +655,31 @@ export const SPRITE_SEQUENCES = {
     loop: false,
     loopMode: 'none',
     holdLastFrame: false
+  },
+
+  // 阿寅金星环绕 + 抛三色球（2026-12-21 入库，80 帧，源视频 10.04s @24fps 均匀抽帧，已抠透明底）。
+  // 仅登记素材，不绑定 emotion key / 业务触发；供后续 F-146 深度放松、F-071 里程碑庆祝复用。
+  // 三段帧号见 STAR_RING_JUGGLING_PHASES。80 帧 @ 8fps ≈ 10s，与源片等长。
+  starRingJuggling: {
+    animation: 'star-ring-juggling',
+    frameCount: 80,
+    fps: 8,
+    preload: false,
+    loop: false,
+    loopMode: 'none',
+    holdLastFrame: true
   }
 };
+
+/**
+ * star-ring-juggling 三段帧号区间（1 基，闭区间，连续覆盖 1…80）。
+ * - sit        Phase 1 静坐呼吸：输出帧 001–026（源 0.00–3.17s）
+ * - starRing   Phase 2 起身 + 金星环绕：输出帧 027–050（源 3.29–6.21s）
+ * - juggling   Phase 3 抛三色球：输出帧 051–080（源 6.33–10.00s）
+ * 子序列可用 `startFrame` + 对应帧数从同一目录注册。
+ */
+export const STAR_RING_JUGGLING_PHASES = Object.freeze({
+  sit: Object.freeze({ from: 1, to: 26 }),
+  starRing: Object.freeze({ from: 27, to: 50 }),
+  juggling: Object.freeze({ from: 51, to: 80 })
+});
