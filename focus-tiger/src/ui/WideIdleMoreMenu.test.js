@@ -8,7 +8,10 @@ import { describe, it } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { shouldSyncHomeCtasForRecords } from './WideIdleMoreMenu.js';
+import {
+  shouldSyncHomeCtasForRecords,
+  WideIdleMoreMenu
+} from './WideIdleMoreMenu.js';
 
 /**
  * @param {unknown} target
@@ -369,5 +372,220 @@ describe('row 7 favorites header', () => {
     const src = readFileSync(join(here, 'WideIdleMoreMenu.js'), 'utf8');
     assert.match(src, /shouldSkipRadialDuplicateGroupHeader/);
     assert.match(src, /favoritesSectionPresent/);
+  });
+});
+
+// --- v2 top-bar gear (Preferences) ⇄ ⋯ direct switch -----------------------
+
+const noop = () => {};
+
+/** Minimal element stub: enough for WideIdleMoreMenu to build and toggle. */
+function fakeElement(tag = 'div') {
+  const attrs = {};
+  const listeners = {};
+  const classes = new Set();
+  const el = {
+    tagName: tag.toUpperCase(),
+    id: '',
+    hidden: false,
+    disabled: false,
+    textContent: '',
+    innerHTML: '',
+    dataset: {},
+    offsetHeight: 200,
+    offsetWidth: 300,
+    style: { removeProperty: noop, setProperty: noop },
+    classList: {
+      add: (...names) => names.forEach((n) => classes.add(n)),
+      remove: (...names) => names.forEach((n) => classes.delete(n)),
+      toggle: (n, force) => {
+        const on = force === undefined ? !classes.has(n) : Boolean(force);
+        if (on) classes.add(n);
+        else classes.delete(n);
+        return on;
+      },
+      contains: (n) => classes.has(n)
+    },
+    setAttribute: (k, v) => {
+      attrs[k] = String(v);
+    },
+    getAttribute: (k) => (k in attrs ? attrs[k] : null),
+    removeAttribute: (k) => {
+      delete attrs[k];
+    },
+    hasAttribute: (k) => k in attrs,
+    addEventListener: (type, fn) => {
+      (listeners[type] ||= []).push(fn);
+    },
+    removeEventListener: (type, fn) => {
+      listeners[type] = (listeners[type] || []).filter((f) => f !== fn);
+    },
+    dispatch: (type) => {
+      for (const fn of listeners[type] || []) {
+        fn({ type, target: el, stopPropagation: noop, preventDefault: noop });
+      }
+    },
+    append: noop,
+    appendChild: (child) => child,
+    remove: noop,
+    contains: () => false,
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    closest: () => null,
+    focus: noop,
+    matches: () => false,
+    insertAdjacentHTML: noop,
+    getBoundingClientRect: () => ({
+      left: 0,
+      top: 0,
+      right: 44,
+      bottom: 44,
+      width: 44,
+      height: 44
+    })
+  };
+  return el;
+}
+
+/** Install a fake wide (1440px) product document; returns a restore fn. */
+function installFakeWideDocument() {
+  const keys = [
+    'document',
+    'window',
+    'location',
+    'innerWidth',
+    'innerHeight',
+    'matchMedia',
+    'addEventListener',
+    'removeEventListener',
+    'localStorage',
+    'getComputedStyle',
+    'requestAnimationFrame',
+    'MutationObserver',
+    'ResizeObserver'
+  ];
+  const saved = new Map(
+    keys.map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)])
+  );
+  const byId = {
+    'session-start-dock': fakeElement('div'),
+    'btn-focus': fakeElement('button')
+  };
+  const doc = {
+    body: fakeElement('body'),
+    documentElement: fakeElement('html'),
+    head: fakeElement('head'),
+    createElement: (tag) => fakeElement(tag),
+    createElementNS: (_ns, tag) => fakeElement(tag),
+    getElementById: (id) => byId[id] ?? null,
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    addEventListener: noop,
+    removeEventListener: noop
+  };
+  const define = (k, v) =>
+    Object.defineProperty(globalThis, k, {
+      value: v,
+      configurable: true,
+      writable: true
+    });
+  define('document', doc);
+  define('window', globalThis);
+  define('location', {
+    search: '?product=1',
+    href: 'http://localhost/?product=1'
+  });
+  define('innerWidth', 1440);
+  define('innerHeight', 900);
+  define('matchMedia', () => ({
+    matches: true,
+    addEventListener: noop,
+    removeEventListener: noop,
+    addListener: noop,
+    removeListener: noop
+  }));
+  define('addEventListener', noop);
+  define('removeEventListener', noop);
+  define('localStorage', {
+    getItem: () => null,
+    setItem: noop,
+    removeItem: noop,
+    key: () => null,
+    length: 0
+  });
+  define('getComputedStyle', () => ({ getPropertyValue: () => '' }));
+  define('requestAnimationFrame', () => 0);
+  define(
+    'MutationObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    }
+  );
+  define(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    }
+  );
+  return () => {
+    for (const [k, desc] of saved) {
+      if (desc) Object.defineProperty(globalThis, k, desc);
+      else delete globalThis[k];
+    }
+  };
+}
+
+describe('v2 top-bar gear Preferences ⇄ ⋯ switch', () => {
+  it('switches Preferences → full ⋯ in one click, and full ⋯ → Preferences in one step', () => {
+    const restore = installFakeWideDocument();
+    try {
+      const menu = new WideIdleMoreMenu({});
+      assert.ok(menu.moreBtn, 'wide ⋯ button should be built');
+      const expanded = () => menu.moreBtn.getAttribute('aria-expanded');
+
+      // Gear → Preferences-only sheet, then one ⋯ click opens the full menu.
+      menu.openPreferencesCatalog();
+      assert.equal(menu._menuOpen, true);
+      assert.equal(menu._homeRailListOnly, true);
+      assert.equal(menu._activeListGroup, 'MENU_GROUP_PREFERENCES');
+
+      menu.moreBtn.dispatch('click');
+      assert.equal(menu._menuOpen, true, '⋯ must not merely close Preferences');
+      assert.equal(menu._homeRailListOnly, false);
+      assert.equal(menu._activeListGroup, null);
+      assert.equal(expanded(), 'true');
+      assert.equal(menu.menu.hidden, false);
+
+      // Second ⋯ click closes the full menu as before.
+      menu.moreBtn.dispatch('click');
+      assert.equal(menu._menuOpen, false);
+      assert.equal(expanded(), 'false');
+
+      // Closed ⋯ still opens the full menu.
+      menu.moreBtn.dispatch('click');
+      assert.equal(menu._menuOpen, true);
+      assert.equal(menu._homeRailListOnly, false);
+
+      // Full ⋯ → gear switches straight to the Preferences-only sheet.
+      menu.openPreferencesCatalog();
+      assert.equal(menu._menuOpen, true);
+      assert.equal(menu._homeRailListOnly, true);
+      assert.equal(menu._activeListGroup, 'MENU_GROUP_PREFERENCES');
+      assert.equal(expanded(), 'true');
+      assert.equal(menu.backdrop.hidden, false);
+
+      // An embedded H8 preference page must not survive the switch.
+      menu._enterPreferencePage('sound');
+      assert.equal(menu._prefPage, 'sound');
+      menu.moreBtn.dispatch('click');
+      assert.equal(menu._menuOpen, true);
+      assert.equal(menu._homeRailListOnly, false);
+      assert.equal(menu._prefPage, null);
+      assert.equal(menu.listEl.hidden, false);
+    } finally {
+      restore();
+    }
   });
 });

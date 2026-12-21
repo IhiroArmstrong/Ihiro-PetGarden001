@@ -301,6 +301,11 @@ export class WideIdleMoreMenu {
   openMenu(opts = {}) {
     if (!this._isWide() || this._honestyBridgeActive) return;
     if (!this._canOpenMoreMenu()) return;
+    // Direct gear ⇄ ⋯ switch while an embedded H8 preference page is showing:
+    // leave the subpage so the new presentation shows its list, not a stale panel.
+    if (this._menuOpen && this._prefPage) {
+      this._exitPreferencePage({ refresh: false });
+    }
     this._dismissIdleVisualPrimaryOverlays();
     this._menuOpen = true;
     this._menuFlat = shouldDegenerateWideMenuRadialForButton(this.moreBtn);
@@ -711,7 +716,10 @@ export class WideIdleMoreMenu {
   _bindMenuEls() {
     this.moreBtn?.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (this._menuOpen) this.closeMenu();
+      // The top-bar gear opens the Preferences-only sheet, which also sets
+      // _menuOpen. Treat that sheet as "full ⋯ not open yet": one ⋯ click
+      // switches to the full menu instead of only closing Preferences.
+      if (this._menuOpen && !this._homeRailListOnly) this.closeMenu();
       else this.openFullMoreMenu();
     });
     this.moreBtn?.addEventListener('focus', () => {
