@@ -7,6 +7,6 @@
   "metrics": {
     "relativeImportCycleCount": 12,
     "coreToUiCrossImports": 12,
-    "mainJsLineCount": 7655
+    "mainJsLineCount": 7631
   }
 }

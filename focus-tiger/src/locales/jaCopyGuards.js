@@ -21,7 +21,10 @@ export const JA_MAY_MATCH_EN = Object.freeze(
     'APP_TITLE',
     'SUPPORT_PRO_TITLE',
     'HINT_APP_PURPOSE_PRONUNCIATION',
-    'ZEN_CINEMA_FILM_TITLE'
+    'ZEN_CINEMA_FILM_TITLE',
+    // Free-user paid-feature notice: the link label is the "Support Yin" entry name,
+    // kept as-is in ja (locked by freeUserPaidFeatureNotice.test.js).
+    'FREE_USER_PAID_FEATURE_NOTICE_LINK'
   ])
 );
 

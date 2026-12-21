@@ -68,6 +68,8 @@ import {
 import { getDesktopCompanionBridge } from '../core/desktopCompanionGate.js';
 import { VoiceInputChrome } from './VoiceInputChrome.js';
 import { Z } from './zIndexLayers.js';
+import { showFreeUserPaidFeatureNotice } from './freeUserPaidFeatureNotice.js';
+import { isCompanionEntitled } from '../core/companionEntitlement.js';
 import {
   mountReflectionHealthShortcut,
   syncReflectionHealthShortcut
@@ -792,6 +794,7 @@ export class TigerReflectionMoment {
       }
       // Shipping gate: unpaid, or a UI locale other than en / ja, shows the
       // fixed observation line without touching the bridge or loading a model.
+      // Unpaid users also see the soft Support Yin notice (fixed line stays).
       if (!reflectionCompanionGenerateAllowed({ locale })) {
         this._showReflectionCompanionObservation(
           resolveReflectionCompanionObservation({
@@ -800,6 +803,11 @@ export class TigerReflectionMoment {
             generateReady: false
           })
         );
+        try {
+          if (isCompanionEntitled() !== true) showFreeUserPaidFeatureNotice();
+        } catch {
+          /* notice is best-effort */
+        }
         return;
       }
       const companion = getDesktopCompanionBridge();

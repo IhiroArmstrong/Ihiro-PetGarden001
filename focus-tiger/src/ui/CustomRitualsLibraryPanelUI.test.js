@@ -71,23 +71,29 @@ test('library and editor expose share, revoke, and import-to-preview (2c)', () =
   assert.match(src, /customRitualSharePreviewUI/);
   assert.match(src, /custom-rituals-library-import/);
   assert.match(src, /openPracticeShare/);
+  assert.match(src, /openPracticeShare\(shareId\)[\s\S]*?_hasAccess\(\)[\s\S]*?showFreeUserPaidFeatureNotice/);
+  assert.match(src, /openPracticeShare\(shareId\)[\s\S]*?_hasAccess\(\)[\s\S]*?_showList\(\)/);
 });
 
 test('unpaid library stays readable; writes and start go through entitlement gate', () => {
   assert.match(src, /hasCustomRitualAccess/);
   assert.match(src, /_blockIfLocked/);
-  assert.match(src, /custom-rituals-unlock-membership/);
-  assert.match(src, /CUSTOM_RITUALS_LOCKED_HINT/);
-  assert.match(src, /CUSTOM_RITUALS_UNLOCK_CTA/);
+  assert.match(src, /showFreeUserPaidFeatureNotice/);
   assert.match(src, /custom-rituals-list-delete-\$\{ritual\.id\}/);
   assert.match(src, /onMembership/);
 });
 
-test('locked actions scroll membership hint into view without moving business rules', () => {
-  assert.match(src, /_revealLockedMembershipFeedback/);
-  assert.match(src, /this\.bodyEl\.scrollTop = 0/);
-  assert.match(src, /this\.unlockBtn\.focus/);
-  assert.match(src, /_blockIfLocked\(\)[\s\S]*_revealLockedMembershipFeedback/);
+test('locked actions show Support Yin notice instead of Membership CTA', () => {
+  assert.match(src, /showFreeUserPaidFeatureNotice/);
+  assert.match(src, /_blockIfLocked\(\)[\s\S]*showFreeUserPaidFeatureNotice/);
+  assert.match(src, /this\.unlockBtn\.hidden = true/);
+  // Blocked free-user path never falls back to the Membership card.
+  const blockBody = src.slice(
+    src.indexOf('  _blockIfLocked() {'),
+    src.indexOf('  _revealLockedMembershipFeedback()')
+  );
+  assert.ok(blockBody.includes('showFreeUserPaidFeatureNotice'));
+  assert.doesNotMatch(blockBody, /onMembership/);
 });
 
 test('panel keeps header/footer fixed and scrolls practice list in body', () => {

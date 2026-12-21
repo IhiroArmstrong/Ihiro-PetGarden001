@@ -272,12 +272,12 @@ export function listMenuReachabilityRows(
     /** @type {MenuReachContract} */
     let contract = mapped;
     // Locked My Practices still opens its readable library (starters +
-    // saved practices); only create/edit/copy/start open Membership.
+    // saved practices); locked ritual rows show Support Yin notice (not Membership).
     // Mirrors dispatchSecondaryChromeProxy: locked && proxy !== 'my-practices'.
     if (locked && entry.proxy !== 'my-practices') {
       contract = Object.freeze({
         kind: 'open-panel',
-        resultSelector: '#yin-membership-card'
+        resultSelector: '[data-testid="free-user-paid-feature-notice"]'
       });
     } else if (!interactive) {
       contract = Object.freeze({ kind: 'static-row' });
