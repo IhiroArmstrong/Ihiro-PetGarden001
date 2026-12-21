@@ -196,7 +196,9 @@ describe('yinLipSyncController lifecycle & guards', () => {
     rangeCb({ phase: 'range', location: 0, length: 4 });
     assert.equal(ctrl.getState().mouthShape, MOUTH_SHAPES.HALF);
     assert.equal(overlay.src, paths.half);
-    assert.equal(timers.pendingCount(), 1);
+    // Pause-close timer + range-stall watchdog (cadence fallback re-arm).
+    assert.equal(timers.pendingCount(), 2);
+    assert.equal(ctrl.getState().cadenceActive, false);
 
     // Within 95ms debounce window -> ignored
     clock += 50;

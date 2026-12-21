@@ -38,6 +38,28 @@ function walkJs(dir) {
   return out;
 }
 
+/**
+ * Detect any use of `speakSystemTts`, including aliased forms that never spell
+ * `speakSystemTts(`: `import { speakSystemTts as speakLine }`, namespace access
+ * `systemTtsBridge.speakSystemTts`, destructured rename
+ * `const { speakSystemTts: speakLine } = ...`, and re-exports.
+ *
+ * @param {string} text
+ * @returns {boolean}
+ */
+export function referencesSpeakSystemTts(text) {
+  const src = String(text || '');
+  if (/\bspeakSystemTts\s*\(/.test(src)) return true;
+  if (/\bspeakSystemTts\s+as\s+[A-Za-z_$][\w$]*/.test(src)) return true;
+  if (/\.\s*speakSystemTts\b/.test(src)) return true;
+  if (/\bspeakSystemTts\s*:\s*[A-Za-z_$][\w$]*/.test(src)) return true;
+  // Imported by name (possibly multi-line import list) and called via alias later.
+  if (/import\s*(?:[A-Za-z_$][\w$]*\s*,\s*)?\{[^}]*\bspeakSystemTts\b[^}]*\}\s*from/s.test(src)) {
+    return true;
+  }
+  return false;
+}
+
 describe('audioConsumerRegistry', () => {
   it('lists guided meditation under the Voice announcements switch', () => {
     const row = AUDIO_CONSUMERS.find((item) => item.id === 'guided-meditation-speech');
@@ -58,11 +80,41 @@ describe('audioConsumerRegistry', () => {
     for (const file of walkJs(SRC_ROOT)) {
       const rel = relative(PKG_ROOT, file).split('\\').join('/');
       const text = readFileSync(file, 'utf8');
-      if (!text.includes('speakSystemTts(')) continue;
+      if (!referencesSpeakSystemTts(text)) continue;
       if (allowed.has(rel)) continue;
       if (rel.endsWith('.test.js')) continue;
       offenders.push(rel);
     }
     assert.deepEqual(offenders, []);
+  });
+
+  it('registers the Yin required-line speech (namespace alias) consumer', () => {
+    const row = AUDIO_CONSUMERS.find((item) => item.id === 'yin-required-line-tts');
+    assert.equal(row?.file, 'src/core/yinRequiredLineSpeech.js');
+    const src = read(new URL('./yinRequiredLineSpeech.js', import.meta.url), 'utf8');
+    assert.equal(src.includes('speakSystemTts('), false, 'consumer calls through an alias');
+    assert.equal(referencesSpeakSystemTts(src), true);
+  });
+
+  it('detects aliased, namespace, destructured and multi-line speakSystemTts imports', () => {
+    assert.equal(
+      referencesSpeakSystemTts("import { speakSystemTts as speakLine } from './systemTtsBridge.js';\nspeakLine({ text });"),
+      true
+    );
+    assert.equal(
+      referencesSpeakSystemTts("import {\n  mapLocaleToTtsLocale,\n  speakSystemTts as say\n} from '../core/systemTtsBridge.js';"),
+      true
+    );
+    assert.equal(
+      referencesSpeakSystemTts("import * as bridge from './systemTtsBridge.js';\nconst speakLine = bridge.speakSystemTts;"),
+      true
+    );
+    assert.equal(
+      referencesSpeakSystemTts("const { speakSystemTts: utter } = await import('./systemTtsBridge.js');"),
+      true
+    );
+    assert.equal(referencesSpeakSystemTts("export { speakSystemTts as speakLine } from './systemTtsBridge.js';"), true);
+    assert.equal(referencesSpeakSystemTts("speakSystemTts({ text: 'hi' });"), true);
+    assert.equal(referencesSpeakSystemTts("import { stopSystemTts } from './systemTtsBridge.js';"), false);
   });
 });

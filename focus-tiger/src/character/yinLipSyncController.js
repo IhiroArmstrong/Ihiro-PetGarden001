@@ -15,7 +15,7 @@
 
 import { getActiveAppearance } from './CharacterConfig.js';
 import { Z } from '../ui/zIndexLayers.js';
-import { getSystemTtsBridge } from '../core/systemTtsBridge.js';
+import { getSystemTtsBridge, subscribeSystemTtsLifecycle } from '../core/systemTtsBridge.js';
 import {
   DEFAULT_PAUSE_CLOSE_MS,
   DEFAULT_RANGE_DEBOUNCE_MS,
@@ -33,6 +33,13 @@ export const LIP_SYNC_FRAME_SHAPES = Object.freeze([
 
 export const LIP_SYNC_ACTIVE_STAGE_CLASS = 'ft-yin-lip-sync-active';
 export const LIP_SYNC_STYLE_ID = 'ft-yin-lip-sync-style';
+
+/** No `onRange` within this window after speaking starts → cadence fallback. */
+export const LIP_SYNC_FALLBACK_ARM_MS = 380;
+/** Cadence fallback alternation interval (slight ↔ half). */
+export const LIP_SYNC_FALLBACK_CADENCE_MS = 210;
+/** `onRange` silent for this long mid-utterance → cadence fallback resumes. */
+export const LIP_SYNC_RANGE_STALL_MS = 900;
 
 const SPEAKING_START_STATUSES = new Set(['speaking', 'started']);
 const SPEAKING_END_STATUSES = new Set([
@@ -117,7 +124,11 @@ function ensureOverlayStyle(doc) {
  *   pauseCloseMs?: number,
  *   preload?: boolean,
  *   isReducedMotion?: () => boolean,
- *   framePaths?: { closed: string, slight: string, half: string }
+ *   framePaths?: { closed: string, slight: string, half: string },
+ *   subscribeLifecycle?: (listener: (event: any) => void) => (() => void),
+ *   fallbackArmMs?: number,
+ *   fallbackCadenceMs?: number,
+ *   rangeStallMs?: number
  * }} [options]
  */
 export function createYinLipSyncController(options = {}) {
@@ -144,6 +155,13 @@ export function createYinLipSyncController(options = {}) {
       ? options.isReducedMotion
       : () => isReducedMotionPreferred(globalObj);
   const framePaths = options.framePaths ?? getYinLipSyncFramePaths();
+  const subscribeLifecycle =
+    typeof options.subscribeLifecycle === 'function'
+      ? options.subscribeLifecycle
+      : subscribeSystemTtsLifecycle;
+  const fallbackArmMs = options.fallbackArmMs ?? LIP_SYNC_FALLBACK_ARM_MS;
+  const fallbackCadenceMs = options.fallbackCadenceMs ?? LIP_SYNC_FALLBACK_CADENCE_MS;
+  const rangeStallMs = options.rangeStallMs ?? LIP_SYNC_RANGE_STALL_MS;
 
   /** @type {Array<any>} */
   const preloadedImages = [];
@@ -165,6 +183,20 @@ export function createYinLipSyncController(options = {}) {
   let unsubRange = null;
   let hasBridge = false;
   let hasRangeChannel = false;
+  /** @type {(() => void) | null} */
+  let unsubLifecycle = null;
+  /** @type {any} */
+  let fallbackArmTimer = null;
+  /** @type {any} */
+  let cadenceTimer = null;
+  let cadenceActive = false;
+  /** Lifecycle session from systemTtsBridge currently driving speech. */
+  let lifecycleActive = false;
+  /** @type {number | null} */
+  let lifecycleUtteranceId = null;
+  /** Bridge `onStatus('speaking')` seen for the current lifecycle session. */
+  let bridgeSpeakingSeenForSession = false;
+  let fallbackTicks = 0;
 
   function preloadFrames() {
     if (!shouldPreload || !globalObj || typeof globalObj.Image !== 'function') return;
@@ -246,18 +278,75 @@ export function createYinLipSyncController(options = {}) {
     mountedStage = null;
   }
 
-  function enterSpeaking() {
+  function clearFallbackTimers() {
+    if (fallbackArmTimer != null) {
+      clearTimeoutFn(fallbackArmTimer);
+      fallbackArmTimer = null;
+    }
+    if (cadenceTimer != null) {
+      clearTimeoutFn(cadenceTimer);
+      cadenceTimer = null;
+    }
+    cadenceActive = false;
+  }
+
+  function cadenceStep() {
+    cadenceTimer = null;
+    if (!speaking || !cadenceActive) return;
+    if (checkReducedMotion()) {
+      clearFallbackTimers();
+      applyShape(MOUTH_SHAPES.CLOSED);
+      return;
+    }
+    fallbackTicks += 1;
+    if (!mountedStage) mountOverlay();
+    applyShape(fallbackTicks % 2 === 1 ? MOUTH_SHAPES.SLIGHT : MOUTH_SHAPES.HALF);
+    cadenceTimer = setTimeoutFn(cadenceStep, fallbackCadenceMs);
+  }
+
+  function startCadence() {
+    fallbackArmTimer = null;
+    if (!speaking || checkReducedMotion()) return;
+    clearPauseTimer();
+    cadenceActive = true;
+    cadenceStep();
+  }
+
+  /** Arm (or re-arm) the no-`onRange` watchdog. */
+  function armFallback(delayMs) {
+    if (fallbackArmTimer != null) {
+      clearTimeoutFn(fallbackArmTimer);
+      fallbackArmTimer = null;
+    }
+    if (!speaking || checkReducedMotion() || cadenceActive) return;
+    fallbackArmTimer = setTimeoutFn(startCadence, delayMs);
+  }
+
+  /** @param {{ restart?: boolean }} [opts] */
+  function enterSpeaking({ restart = false } = {}) {
+    if (speaking && !restart) {
+      // Same utterance already opened (e.g. bridge `speaking` after the active
+      // lifecycle start): keep the current mouth and timers.
+      return;
+    }
     preloadFrames();
     clearPauseTimer();
+    clearFallbackTimers();
     speaking = true;
     lastAcceptedRangeMs = null;
     mouthShape = MOUTH_SHAPES.CLOSED;
     mountOverlay();
     applyShape(MOUTH_SHAPES.CLOSED);
+    fallbackTicks = 0;
+    armFallback(fallbackArmMs);
   }
 
   function exitSpeaking() {
     clearPauseTimer();
+    clearFallbackTimers();
+    lifecycleActive = false;
+    lifecycleUtteranceId = null;
+    bridgeSpeakingSeenForSession = false;
     speaking = false;
     lastAcceptedRangeMs = null;
     mouthShape = MOUTH_SHAPES.CLOSED;
@@ -275,10 +364,35 @@ export function createYinLipSyncController(options = {}) {
     const status = String(raw || '').trim().toLowerCase();
     if (!status) return;
     if (SPEAKING_START_STATUSES.has(status)) {
+      if (lifecycleActive) bridgeSpeakingSeenForSession = true;
       enterSpeaking();
       return;
     }
     if (SPEAKING_END_STATUSES.has(status)) {
+      // While a lifecycle session is active but the bridge has not confirmed
+      // `speaking` for it, an end status is the tail of the previous
+      // (stopped / preempted) utterance — ignore it.
+      if (lifecycleActive && !bridgeSpeakingSeenForSession) return;
+      exitSpeaking();
+    }
+  }
+
+  /** Active lifecycle events from the system TTS bridge speak dispatch. */
+  function handleLifecycle(event) {
+    if (!event || typeof event !== 'object') return;
+    const type = String(event.type || '').toLowerCase();
+    const id = typeof event.utteranceId === 'number' ? event.utteranceId : null;
+    if (type === 'speaking') {
+      const restart = speaking;
+      lifecycleActive = true;
+      lifecycleUtteranceId = id;
+      bridgeSpeakingSeenForSession = false;
+      enterSpeaking({ restart });
+      return;
+    }
+    if (type === 'done' || type === 'error' || type === 'stopped') {
+      if (lifecycleUtteranceId != null && id != null && id !== lifecycleUtteranceId) return;
+      if (!lifecycleActive && !speaking) return;
       exitSpeaking();
     }
   }
@@ -297,6 +411,10 @@ export function createYinLipSyncController(options = {}) {
 
     const parsed = parseSpeakRangeLine(payload);
     if (!parsed) return;
+
+    // Genuine word-level range: yield the cadence fallback and watch for stalls.
+    clearFallbackTimers();
+    armFallback(rangeStallMs);
 
     const currentMs = now();
     if (!shouldAcceptRangeEvent(currentMs, lastAcceptedRangeMs, debounceMs)) {
@@ -353,6 +471,17 @@ export function createYinLipSyncController(options = {}) {
       }
     }
 
+    if (typeof subscribeLifecycle === 'function') {
+      try {
+        const unsub = subscribeLifecycle((event) => {
+          handleLifecycle(event);
+        });
+        if (typeof unsub === 'function') unsubLifecycle = unsub;
+      } catch {
+        /* lifecycle subscription is best-effort */
+      }
+    }
+
     return api;
   }
 
@@ -368,8 +497,14 @@ export function createYinLipSyncController(options = {}) {
     } catch {
       /* ignore */
     }
+    try {
+      unsubLifecycle?.();
+    } catch {
+      /* ignore */
+    }
     unsubStatus = null;
     unsubRange = null;
+    unsubLifecycle = null;
     overlayImg = null;
     started = false;
     hasBridge = false;
@@ -382,6 +517,7 @@ export function createYinLipSyncController(options = {}) {
     stop: exitSpeaking,
     handleStatus,
     handleRange,
+    handleLifecycle,
     getState() {
       return {
         started,
@@ -389,6 +525,8 @@ export function createYinLipSyncController(options = {}) {
         mouthShape,
         hasBridge,
         hasRangeChannel,
+        lifecycleActive,
+        cadenceActive,
         reducedMotion: checkReducedMotion(),
         mounted: Boolean(mountedStage && overlayImg && overlayImg.parentNode === mountedStage)
       };
