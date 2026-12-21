@@ -48,11 +48,11 @@
 - 门闩沿用 \`isArmed()\`（main 由 \`canPlayIdleYinTap\` 推导并调用 \`setArmed\`）；解除武装时取消进行中的手势。
 - 命中鼻 / 尾 / 头时，用捕获阶段 click 监听吞掉随后那一次 click，避免再触发原 \`onTap\`；宏任务后自动清除吞掉标记，键盘 Enter/Space 轻点不受影响。body 区与键盘轻点保持原行为。
 - 反应通过可选回调 \`handlers.onStagedPetting(detail)\` 与冒泡 \`CustomEvent('samatia:yin-staged-petting', { detail })\` 对外暴露；stage 3 给 \`#sprite-stage\` 加 \`ft-yin-gentle-sway\` 轻微左右位移，抬起移除。
-- 避开 40de3aee6 在提示气泡 CSS 段（约 L350）的改动。**main.js 零改动（仍 7654 行）。**
+- 避开 40de3aee6 在提示气泡 CSS 段（约 L350）的改动。main.js 接线见下「补齐」：原 inline onTap 移入 helper，行数保持 7654。
 
 ### 3.3 已知边界
 
-- 序列播放尚未接入 EmotionController：本支只产出事件与 detail（含 \`playerKey\`）。正式播放需后续在 main 监听该事件（或由 Armstrong 决定接线方式），因此当前产品壳里鼻 / 尾 / 分阶段反应**还不会播放对应序列**；stage 3 的轻微左右位移可见。
+- 序列播放已通过 idleYinStagedPettingPlayback.js 接入正式 EmotionController / spritePlayer（见过程片「补齐」一节）。
 - 轻点头顶若落在 head 热区内，会被当作头部按住 stage 1（同为 \`ear-wiggle-head-touch\`）。
 
 ## 4. 后续（不在本刀）

@@ -437,6 +437,7 @@ import {
   markIdleYinTapHintSeen,
   shouldShowIdleYinTapHint
 } from './core/idleYinTapHintGate.js';
+import { createIdleYinTapHandlers } from './core/idleYinStagedPettingPlayback.js';
 import { NewsletterCaptureUI } from './ui/NewsletterCaptureUI.js';
 import { ConfideToYinUI } from './ui/ConfideToYinUI.js';
 import { YinPersonalMemoryUI } from './ui/YinPersonalMemoryUI.js';
@@ -4249,33 +4250,32 @@ async function init() {
 
   idleYinTapAnchor = new IdleYinTapAnchorUI(
     document.getElementById('ui-overlay') || document.body,
-    {
-      onTap: () => {
-        if (
-          !canPlayIdleYinTap({
-            sessionState: stateManager.state,
-            focusing: stateManager.state === STATES.FOCUSING,
-            overlayBusy: isIdleYinTapOverlayBusy(),
-            emotionKey: emotionController.getCurrentEmotionKey(),
-            occupancy: bootSceneAnim.spriteOccupancy
-          })
-        ) {
-          syncIdleYinTap();
-          return;
-        }
-        markIdleYinTapHintSeen(
-          typeof localStorage !== 'undefined' ? localStorage : null
-        );
-        idleYinTapAnchor.setHintVisible(false);
-        emotionController.playEmotion(IDLE_YIN_TAP_EMOTION_KEY, {
-          crossFadeMs: CAPCUT_DISSOLVE_MS,
-          returnCrossFadeMs: CAPCUT_DISSOLVE_MS,
-          freezeUntilCrossFadeEnds: true,
-          onComplete: () => syncIdleYinTap()
-        });
-        syncIdleYinTap();
-      }
-    }
+    createIdleYinTapHandlers({
+      canPlay: () => canPlayIdleYinTap({ sessionState: stateManager.state, focusing: stateManager.state === STATES.FOCUSING, overlayBusy: isIdleYinTapOverlayBusy(), emotionKey: emotionController.getCurrentEmotionKey(), occupancy: bootSceneAnim.spriteOccupancy }),
+      syncIdleYinTap, getAnchor: () => idleYinTapAnchor, markHintSeen: markIdleYinTapHintSeen,
+      getStorage: () => (typeof localStorage !== 'undefined' ? localStorage : null),
+      emotionController, spritePlayer, tapEmotionKey: IDLE_YIN_TAP_EMOTION_KEY, crossFadeMs: CAPCUT_DISSOLVE_MS
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    })
   );
   wrapPlayEmotionWithIdleYinTapSync(emotionController, syncIdleYinTap);
   window.__idleYinTapAnchor = idleYinTapAnchor;

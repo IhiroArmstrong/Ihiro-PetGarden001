@@ -33,9 +33,16 @@ test('Idle Yin tap hit covers the forehead band, not only the Recover body oval'
   assert.ok(topPct <= 32, `forehead hit top must be ≤32%, got ${topPct}`);
   assert.doesNotMatch(src, /top: 46%/);
   assert.match(mainSrc, /wrapPlayEmotionWithIdleYinTapSync\(emotionController/);
+  // T122: the plain-tap playback moved verbatim into idleYinStagedPettingPlayback.js.
+  assert.match(mainSrc, /createIdleYinTapHandlers\(\{[\s\S]*?tapEmotionKey: IDLE_YIN_TAP_EMOTION_KEY, crossFadeMs: CAPCUT_DISSOLVE_MS/);
+  const playbackSrc = readFileSync(join(here, '../core/idleYinStagedPettingPlayback.js'), 'utf8');
   assert.match(
-    mainSrc,
-    /playEmotion\(IDLE_YIN_TAP_EMOTION_KEY, \{[\s\S]*?returnCrossFadeMs: CAPCUT_DISSOLVE_MS[\s\S]*?freezeUntilCrossFadeEnds: true/
+    playbackSrc,
+    /playEmotion\(deps\.tapEmotionKey, dissolve\(\)\)/
+  );
+  assert.match(
+    playbackSrc,
+    /crossFadeMs: deps\.crossFadeMs,\s*returnCrossFadeMs: deps\.crossFadeMs,\s*freezeUntilCrossFadeEnds: true/
   );
   assert.match(poseSrc, /pointerEvents = clamped === 0 \? 'none'/);
 });

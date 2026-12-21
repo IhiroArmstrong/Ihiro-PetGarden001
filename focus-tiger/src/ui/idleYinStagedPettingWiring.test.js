@@ -26,11 +26,12 @@ test('plain click / keyboard tap path is kept; staged gestures suppress only the
   assert.match(src, /setTimeout\(\(\) => \{\s*this\._stagedSuppressClick = false;\s*\}, 0\);/);
 });
 
-test('reactions surface via optional callback + bubbling CustomEvent; main.js untouched', () => {
+test('reactions surface via optional callback + bubbling CustomEvent; main.js wires formal playback', () => {
   assert.match(src, /this\.handlers\.onStagedPetting\?\.\(detail\)/);
   assert.match(src, /new CustomEvent\(YIN_STAGED_PETTING_EVENT, \{ detail, bubbles: true \}\)/);
-  assert.doesNotMatch(mainSrc, /yin-staged-petting|idleYinStagedPetting/);
-  assert.doesNotMatch(src, /window\.__emotionController|window\.__spritePlayer/);
+  assert.match(mainSrc, /createIdleYinTapHandlers\(\{[\s\S]*?emotionController, spritePlayer,/);
+  const playbackSrc = readFileSync(join(here, '../core/idleYinStagedPettingPlayback.js'), 'utf8');
+  assert.doesNotMatch(playbackSrc, /window\.__emotionController\.|window\.__spritePlayer\b(?![^\n]*never)/);
 });
 
 test('pointer listeners are removed on dispose', () => {

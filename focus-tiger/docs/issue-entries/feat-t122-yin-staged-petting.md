@@ -31,3 +31,22 @@ main.js 零改动（7654 行）。
 
 - 序列播放接入 EmotionController（本支只发事件；DEV 全局不可用于产品壳）。
 - 专用美术帧；未跑浏览器实测与 e2e。
+
+## 补齐：正式播放接线（Grokie 拍板直接补进本包）
+
+| 文件 | 改动 |
+|---|---|
+| src/core/idleYinStagedPettingPlayback.js | 新增：createIdleYinTapHandlers(deps)，接收 main 传入的正式 emotionController / spritePlayer、门闩、syncIdleYinTap、提示已读回调；含原轻点 onTap 逻辑与 onStagedPetting 播放。YIN_STAGED_PETTING_PLAYBACK 路由表。不读 window.__emotionController / __spritePlayer。 |
+| src/main.js | IdleYinTapAnchorUI 的 inline onTap 移入 helper，改为 createIdleYinTapHandlers({...})；新增 1 行 import。7654 → 7634 行会使 docs/audit/entry-signal-native-title-baseline.json 的行号失配，故在接线块内保留 20 个空行，总行数回到 7654，后续行号不变。 |
+| src/core/idleYinStagedPettingPlayback.test.js | 新增：window 缺席时每个手势走注入的正式播放器、首次触发写提示已读、门闩关闭不播。 |
+| src/ui/IdleYinTapAnchorUI.test.js、src/ui/idleYinStagedPettingWiring.test.js | 原断言指向 main 内 inline 播放代码，改为断言 main 调用 helper 且 helper 保留同样的叠化参数。 |
+
+播放映射：
+- noseBoop → emotionController.playEmotion('blink')（blink-smile 单次）
+- noseBoopStreak → spritePlayer.play('tiltThink')
+- headStage1 → playEmotion('earWiggleHeadTouch')
+- headStage2 / headStage3 → playEmotion('blink')
+- tailPull 左 → spritePlayer.play('gazeP1CenterBlinkLeft')；右 → spritePlayer.play('gazeP3TowardRight')
+- sprite 路径先让 Idle orchestrator 让出（clear:false），播完 playEmotion 回 idle/smiling。
+
+任意分阶段抚摸首次触发时调用 markIdleYinTapHintSeen 并隐藏提示气泡，与原轻点一致。
