@@ -28,3 +28,7 @@ index.html 的 Growth Journey 区块除英文引导段外，还有 1 个 `div.gr
 - marketing-site：node --test *.test.js（analytics / responsive / slice0 / www-redirect）→ 46 条，45 通过，1 失败：analytics-contract.test.js:78「all 5 pages load ./analytics.js before </body> and keep viewport meta」，断言期望 viewport 为 `width=device-width, initial-scale=1`，而页面实际为 `..., viewport-fit=cover`。此为 16e75567f 基线既有失败，由 Wave 1 #2379（fix-marketing-analytics-viewport-contract）修测试；本刀未改该测试文件。
 - npm run docs:check → OK。
 - 未跑浏览器模拟点击；模拟测试 ≠ 人工已验。
+
+## 续修（PR #2389 CI T87-C / T87-D 失败）
+
+PR #2389 CI 中 `samatiaUserFacingResidualScan.test.js` 的 T87-C 与 T87-D 报对外旧品牌名残留：index.html:206、index.html:213、ja.html:144。按 Armstrong 同意的方案，这 3 处 `Focus Tiger (Samatia)` / `Focus Tiger（Samatia）` 直接改为 `Samatia`，段落其余内容与双语结构不变。本提交在 184909bbb 之上 fast-forward 续修，不改写历史。仍待 Armstrong 人工确认，不标已验。
