@@ -4,7 +4,9 @@
  */
 
 /**
- * Staples Apple's notarization ticket onto the prep DMG and packaged .app.
+ * Staples Apple's notarization ticket onto the prep DMG and packaged .app,
+ * then builds the mac auto-update zip + latest-mac.yml from the stapled .app
+ * (F-157; skip with FT_PREP_SKIP_UPDATER_ARTIFACTS=1).
  * Requires a prior successful `notarytool submit --wait` (see notarizePrepDmg.js).
  * Uses Command Line Tools via `xcrun stapler` — full Xcode is not required.
  */
@@ -44,4 +46,16 @@ const recorded = spawnSync(process.execPath, [path.join(desktopDir, 'scripts/rec
   cwd: desktopDir,
   stdio: 'inherit'
 });
-process.exit(recorded.status ?? 0);
+if ((recorded.status ?? 0) !== 0) process.exit(recorded.status ?? 1);
+
+// F-157: the mac auto-update zip must contain the stapled .app, so build it
+// (plus latest-mac.yml) only after stapling. Skip with FT_PREP_SKIP_UPDATER_ARTIFACTS=1.
+if (process.env.FT_PREP_SKIP_UPDATER_ARTIFACTS !== '1') {
+  const updater = spawnSync(
+    process.execPath,
+    [path.join(desktopDir, 'scripts/buildMacUpdaterArtifacts.js'), app],
+    { cwd: desktopDir, stdio: 'inherit' }
+  );
+  if ((updater.status ?? 0) !== 0) process.exit(updater.status ?? 1);
+}
+process.exit(0);

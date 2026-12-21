@@ -56,10 +56,11 @@
 
 ## 4. 轨道 B · 上传 `/prep/`（仅 V_high）
 
-- [ ] 上传 V_high DMG（及 blockmap）  
+- [ ] 贴票后生成 V_high 自动更新 zip + `latest-mac.yml`（`staple:prep` 自动执行，或 `npm run updater:prep`）  
+- [ ] 上传 V_high zip（及 zip blockmap）；DMG 供首次安装下载  
 - [ ] 上传 `latest-mac.yml`，`version` = V_high  
 - [ ] `curl -sfI https://updates.twinsology.com/prep/latest-mac.yml` → **200**  
-- [ ] DMG URL **200**，长度与本地一致  
+- [ ] `latest-mac.yml` 的 `files` 含 `.zip`；zip URL **200**，长度与本地一致  
 
 凭证不进 Git。
 
