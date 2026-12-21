@@ -57,10 +57,61 @@ export function dismissOrphanWideMoreBackdrop() {
 }
 
 /**
+ * Practice overlays that own the centre stage. While one of them is mounted and
+ * visible, the wide right-rail cards sit outside it and stay clickable; opening
+ * Thought Drop / Guided Meditation / Practice Log from there stacked a second
+ * panel under the overlay and could cover its close / continue controls.
+ * Each of these roots is created on open and removed on teardown (the
+ * companion-mode panel stays mounted and uses the hidden attribute).
+ */
+export const HOME_V2_RIGHT_BLOCKING_OVERLAY_SELECTORS = Object.freeze([
+  '#tiger-reflection-moment',
+  '#focus-duration-picker',
+  '#arrival-practice',
+  '#micro-ritual',
+  '.session-start-dock__panel'
+]);
+
+/**
+ * @param {Element | null | undefined} el
+ * @returns {boolean}
+ */
+function isOverlayVisiblyOpen(el) {
+  if (!el) return false;
+  if (el.hidden === true) return false;
+  if (typeof el.getAttribute === 'function') {
+    if (el.getAttribute('aria-hidden') === 'true') return false;
+    if (typeof el.hasAttribute === 'function' && el.hasAttribute('hidden')) return false;
+  }
+  const style = el.style;
+  if (style && (style.display === 'none' || style.visibility === 'hidden')) return false;
+  return true;
+}
+
+/**
+ * @param {Document | null} [doc]
+ * @returns {boolean} true when a reflection / pre-start practice overlay is open.
+ */
+export function isBlockingPracticeOverlayOpen(
+  doc = typeof document !== 'undefined' ? document : null
+) {
+  if (!doc || typeof doc.querySelector !== 'function') return false;
+  for (const selector of HOME_V2_RIGHT_BLOCKING_OVERLAY_SELECTORS) {
+    const nodes =
+      typeof doc.querySelectorAll === 'function'
+        ? Array.from(doc.querySelectorAll(selector))
+        : [doc.querySelector(selector)];
+    if (nodes.some((el) => isOverlayVisiblyOpen(el))) return true;
+  }
+  return false;
+}
+
+/**
  * @param {string} proxy
  * @returns {void}
  */
 export function activateHomeLayoutV2RightEntry(proxy) {
+  if (isBlockingPracticeOverlayOpen()) return;
   dismissOrphanWideMoreBackdrop();
   const stores = getHomeLayoutV2Phase2IdleStores();
   if (proxy === 'confide') {

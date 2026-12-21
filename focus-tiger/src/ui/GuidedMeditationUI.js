@@ -727,6 +727,14 @@ export class GuidedMeditationUI {
         background: transparent;
         color: var(--ft-text-muted, #6b5f52);
       }
+      /* Player footer helpers (Previous / Next / Voice / Back to list) and the
+         panel Close sit on the bare card; the muted tone read too faint there
+         (~4.5:1). Use a darker secondary ink so they stay calm but clearly
+         legible (~6.6:1). The prestart Back ghost keeps the muted tone. */
+      .guided-meditation__player-actions .guided-meditation__btn--ghost,
+      .guided-meditation__panel > .guided-meditation__btn--ghost[data-testid="guided-meditation-close"] {
+        color: var(--ft-ink-secondary, #52473b);
+      }
       .guided-meditation__player-actions .guided-meditation__btn {
         align-items: center;
       }
