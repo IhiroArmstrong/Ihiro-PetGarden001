@@ -1562,13 +1562,24 @@ export class ConfideToYinUI {
 
   /** @returns {void} */
   _scrollReplyIntoView() {
-    if (typeof requestAnimationFrame !== 'function') {
+    // Since the overflow-clipping fix, `.confide-to-yin__body` is the scroll
+    // container; the root is overflow: hidden. Scroll the body so the reply
+    // and the in-card help-resources link come into view.
+    const scrollToEnd = () => {
+      const body = this.bodyEl;
+      if (body && body.scrollHeight > body.clientHeight) {
+        body.scrollTop = body.scrollHeight;
+        return;
+      }
       this.root.scrollTop = this.root.scrollHeight;
+    };
+    if (typeof requestAnimationFrame !== 'function') {
+      scrollToEnd();
       return;
     }
     requestAnimationFrame(() => {
       if (!this._open) return;
-      this.root.scrollTop = this.root.scrollHeight;
+      scrollToEnd();
     });
   }
 

@@ -441,6 +441,19 @@ function ensureTopBarStyles() {
     body.ft-home-layout-v2 #ft-wide-more .ft-wide-more__edge-zone {
       display: none !important;
     }
+    /*
+     * Focusing edge-recall (T47, locked contract focusing-wide-more-edge-recall):
+     * v2 parks ⋯ in the top bar and hid the edge hit zone, so the opacity-0 ⋯
+     * could never be recalled by pointer. Restore the zone only while
+     * edge-recall is active, and make the wrap its containing block again
+     * (v2 sets the wrap to position: static).
+     */
+    body.ft-home-layout-v2 #ft-wide-more.is-edge-recall {
+      position: relative !important;
+    }
+    body.ft-home-layout-v2 #ft-wide-more.is-edge-recall .ft-wide-more__edge-zone {
+      display: block !important;
+    }
     body.ft-home-layout-v2 #ft-wide-more-btn {
       width: ${HOME_V2_TOPBAR_CHIP_HEIGHT_PX}px;
       height: ${HOME_V2_TOPBAR_CHIP_HEIGHT_PX}px;
