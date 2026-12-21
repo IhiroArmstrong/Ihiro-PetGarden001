@@ -266,6 +266,30 @@ function refExists(baseRef) {
 }
 
 /**
+ * Resolve the commit this branch diverged from, so the guard compares the
+ * branch against its own branch point instead of the latest base tip.
+ * Falls back to baseRef when merge-base cannot be computed (shallow clone,
+ * unrelated histories, unknown rev).
+ *
+ * @param {string} baseRef
+ * @param {string} [headRev]
+ * @returns {string}
+ */
+export function resolveGuardBaseRev(baseRef, headRev = '') {
+  try {
+    const mb = execFileSync('git', ['merge-base', baseRef, headRev || 'HEAD'], {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore']
+    }).trim()
+    if (mb) return mb
+  } catch {
+    // shallow clone / unrelated histories: keep the previous behaviour
+  }
+  return baseRef
+}
+
+/**
  * @param {string} baseRef
  * @returns {string[]}
  */
@@ -381,11 +405,15 @@ export function runTasksFragmentCheck() {
     console.log('[tasks:check] 未找到 origin/develop，跳过总表改动检查。')
     return true
   }
+  // Compare against the branch point (merge-base), not the latest base tip:
+  // otherwise a TASKS.md assemble merged onto develop after this branch was
+  // cut makes every older-based PR look like it edited TASKS.md.
+  const guardBaseRev = resolveGuardBaseRev(baseRef, headRev)
   let baseText = ''
   try {
-    baseText = gitShow(baseRef, TASKS_GIT_PATH)
+    baseText = gitShow(guardBaseRev, TASKS_GIT_PATH)
   } catch {
-    console.log('[tasks:check] 主干还没有 TASKS.md，跳过总表改动检查。')
+    console.log('[tasks:check] 分支点还没有 TASKS.md，跳过总表改动检查。')
     return true
   }
   const otherPaths = [
