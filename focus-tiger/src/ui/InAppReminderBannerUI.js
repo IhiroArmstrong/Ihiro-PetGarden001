@@ -15,6 +15,8 @@ import {
   shouldNoteInAppReminderBannerDisplayed
 } from '../core/reminderPreference.js';
 import { Z } from './zIndexLayers.js';
+import { RETURN_AFTER_GAP_WELCOME_MESSAGE_KEY } from '../core/returnAfterGapWelcome.js';
+import { createYinRequiredLineSpeech } from '../core/yinRequiredLineSpeech.js';
 
 const FADE_MS = 280;
 
@@ -48,6 +50,11 @@ export class InAppReminderBannerUI {
     this._visible = false;
     this._messageKey = REMINDER_GENTLE_WAITING_MESSAGE_KEY;
     this._hideTimer = null;
+    /** Yin speaks the home greeting / return-after-gap welcome while shown. */
+    this._yinSpeech = handlers.yinSpeech ?? createYinRequiredLineSpeech();
+    /** Text already spoken for the current visible stretch (no repeats). */
+    this._yinSpokenText = null;
+    this._yinSpeakQueued = false;
 
     this.element = document.createElement('div');
     this.element.id = 'in-app-reminder-banner';
@@ -109,7 +116,36 @@ export class InAppReminderBannerUI {
       if (!wasVisible) {
         noteInAppReminderBannerDisplayed(null, this._messageKey);
       }
+      this._maybeSpeakHomeYinGreeting();
     });
+  }
+
+  /**
+   * PO 2026-12-21: the four-tier home Yin greeting (tier 4 = return-after-gap
+   * welcome) all ride this one banner and this one message key, so one hook
+   * speaks each shown line exactly once. Other reminder banners stay silent.
+   */
+  _maybeSpeakHomeYinGreeting() {
+    try {
+      if (!this._visible || this.element.hidden) return;
+      if (this._messageKey !== RETURN_AFTER_GAP_WELCOME_MESSAGE_KEY) return;
+      if (!this.element.classList.contains('is-visible')) return;
+      const text = String(this.messageEl.textContent || '').trim();
+      if (!text || text === this._yinSpokenText) return;
+      this._yinSpokenText = text;
+      this._yinSpeech?.start?.(text);
+    } catch {
+      /* speech is optional */
+    }
+  }
+
+  _stopYinSpeech() {
+    this._yinSpokenText = null;
+    try {
+      this._yinSpeech?.stop?.();
+    } catch {
+      /* speech is optional */
+    }
   }
 
   /**
@@ -126,6 +162,7 @@ export class InAppReminderBannerUI {
       // ignore
     }
     this.element.classList.remove('is-visible');
+    this._stopYinSpeech();
     if (immediate || silent) {
       this.element.hidden = true;
       return;
@@ -137,13 +174,20 @@ export class InAppReminderBannerUI {
   }
 
   dispose() {
+    this._stopYinSpeech();
     window.clearTimeout(this._hideTimer);
     this._unsubLocale();
     this.element.remove();
   }
 
   _refreshCopy() {
+    const before = this.messageEl.textContent;
     this.messageEl.textContent = t(this._messageKey);
+    // Locale switched while the greeting is on screen: speak the new text once.
+    if (before && before !== this.messageEl.textContent && this._yinSpokenText) {
+      this._stopYinSpeech();
+      this._maybeSpeakHomeYinGreeting();
+    }
     this.dismissBtn.setAttribute('aria-label', t('reminder.banner_dismiss_aria'));
     this.dismissBtn.textContent = '×';
   }
