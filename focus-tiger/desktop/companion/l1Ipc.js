@@ -20,6 +20,10 @@ import {
   suppressYinPersonalMemoryPostRecall
 } from './yinPersonalMemoryPersistence.js';
 import {
+  COMPANION_MAIN_ENTITLEMENT_DENIED_REASON,
+  senderHasCompanionEntitlement
+} from './companionMainEntitlementGate.js';
+import {
   readLocalBackupCompanionFiles,
   writeLocalBackupCompanionFiles
 } from './localBackupCompanionFiles.js';
@@ -56,12 +60,23 @@ export function attachCompanionL1Ipc(deps) {
   deps.ipcMain.handle('desktop:companion-set-focusing', (_event, focusing) =>
     runtime.setFocusing(Boolean(focusing))
   );
-  deps.ipcMain.handle('desktop:companion-generate', (_event, payload) =>
-    runtime.generate(payload && typeof payload === 'object' ? payload : {})
-  );
-  deps.ipcMain.handle('desktop:companion-classify-read-tool', (_event, payload) =>
-    runtime.classifyReadTool(payload && typeof payload === 'object' ? payload : {})
-  );
+  // Paid gate (Armstrong 2026-12-21): read the sender window's own localStorage;
+  // never trust entitlement flags in the payload. Refusal uses an existing
+  // product-level reason so the renderer falls back to fixed copy.
+  deps.ipcMain.handle('desktop:companion-generate', async (event, payload) => {
+    if (!(await senderHasCompanionEntitlement(event?.sender))) {
+      return { ok: false, reason: COMPANION_MAIN_ENTITLEMENT_DENIED_REASON };
+    }
+    return runtime.generate(payload && typeof payload === 'object' ? payload : {});
+  });
+  deps.ipcMain.handle('desktop:companion-classify-read-tool', async (event, payload) => {
+    if (!(await senderHasCompanionEntitlement(event?.sender))) {
+      return { ok: false, reason: COMPANION_MAIN_ENTITLEMENT_DENIED_REASON };
+    }
+    return runtime.classifyReadTool(
+      payload && typeof payload === 'object' ? payload : {}
+    );
+  });
   deps.ipcMain.handle('desktop:companion-semantic-shadow-classify', (_event, payload) =>
     runtime.semanticShadowClassify(payload && typeof payload === 'object' ? payload : {})
   );

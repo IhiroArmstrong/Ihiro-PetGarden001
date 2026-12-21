@@ -1,11 +1,11 @@
 {
   "en": {
-    "CONFIDE_JA_NOT_YET_OPEN": "Listening is ready in English. Japanese Thought Drop talking is not yet open.\n傾聴の会話は、いま英語だけ開いています。日本語はまだ開いていません。"
+    "CONFIDE_JA_NOT_YET_OPEN": "This interface does not offer this kind of conversation just yet. You can switch to the English or Japanese interface to use it."
   },
   "zh": {
-    "CONFIDE_JA_NOT_YET_OPEN": "倾听目前只开放英语。日语「觉察一句」还没有开放。\n傾聴の会話は、いま英語だけ開いています。日本語はまだ開いていません。"
+    "CONFIDE_JA_NOT_YET_OPEN": "这个界面暂时还不提供这类对话生成。你可以切换到英文或日语界面使用。"
   },
   "ja": {
-    "CONFIDE_JA_NOT_YET_OPEN": "Listening is ready in English. Japanese Chat with Yin talking is not yet open.\n傾聴の会話は、いま英語だけ開いています。日本語はまだ開いていません。"
+    "CONFIDE_JA_NOT_YET_OPEN": "この画面では、この種類の会話はまだご利用いただけません。英語または日本語の画面に切り替えてご利用いただけます。"
   }
 }
