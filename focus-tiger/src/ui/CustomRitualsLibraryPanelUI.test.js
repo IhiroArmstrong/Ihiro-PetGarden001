@@ -87,6 +87,13 @@ test('locked actions show Support Yin notice instead of Membership CTA', () => {
   assert.match(src, /showFreeUserPaidFeatureNotice/);
   assert.match(src, /_blockIfLocked\(\)[\s\S]*showFreeUserPaidFeatureNotice/);
   assert.match(src, /this\.unlockBtn\.hidden = true/);
+  // Blocked free-user path never falls back to the Membership card.
+  const blockBody = src.slice(
+    src.indexOf('  _blockIfLocked() {'),
+    src.indexOf('  _revealLockedMembershipFeedback()')
+  );
+  assert.ok(blockBody.includes('showFreeUserPaidFeatureNotice'));
+  assert.doesNotMatch(blockBody, /onMembership/);
 });
 
 test('panel keeps header/footer fixed and scrolls practice list in body', () => {
