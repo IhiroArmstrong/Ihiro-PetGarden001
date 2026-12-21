@@ -468,6 +468,43 @@ export const SPRITE_SEQUENCES = {
     holdLastFrame: false
   },
 
+  // 阿寅试播素材（2026-12-21 入库）：光环微笑深呼吸鞠躬，整条 0.00–10.00s 均匀抽 72 帧，已抠透明底。
+  // 仅登记素材，preload: false，不绑定 emotion key；供 http://127.0.0.1:5173/ 调试面板「入库素材（逐条试播）」点播。
+  // 72 帧 @ 7fps ≈ 10.3s，接近源片时长。
+  haloSmileBreathBow: {
+    animation: 'halo-smile-breath-bow',
+    frameCount: 72,
+    fps: 7,
+    preload: false,
+    loop: false,
+    loopMode: 'none',
+    holdLastFrame: false
+  },
+
+  // 阿寅试播素材（2026-12-21 入库）：莲花升起 + 脑后金光环，精切 0.00–3.80s（避开 4s 跳切）均匀抽 30 帧，已抠透明底。
+  // 仅登记素材，preload: false，不绑定 emotion key。30 帧 @ 8fps ≈ 3.75s。
+  lotusRisingHalo: {
+    animation: 'lotus-rising-halo',
+    frameCount: 30,
+    fps: 8,
+    preload: false,
+    loop: false,
+    loopMode: 'none',
+    holdLastFrame: true
+  },
+
+  // 阿寅试播素材（2026-12-21 入库）：双爪魔法金星，精切 0.00–3.80s（避开 4s 茶杯溶变）均匀抽 30 帧，已抠透明底。
+  // 仅登记素材，preload: false，不绑定 emotion key。30 帧 @ 8fps ≈ 3.75s。
+  magicGoldenStars: {
+    animation: 'magic-golden-stars',
+    frameCount: 30,
+    fps: 8,
+    preload: false,
+    loop: false,
+    loopMode: 'none',
+    holdLastFrame: true
+  },
+
   // 每次专注完成的轻量确认（EMOTION_BIBLE: SessionComplete）——温和摆尾 + 烧录光环/粒子。
   // 当日首次达标由 Celebrating 替代；同日后续完成播放一次后回归 idle-breathing。
   // 播放期关闭 FocusVisualizer / Rim Light 实时金光，避免与帧内光效叠加。
