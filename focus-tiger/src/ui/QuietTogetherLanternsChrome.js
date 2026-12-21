@@ -243,6 +243,15 @@ export class QuietTogetherLanternsChrome {
           bottom: ${IDLE_LANTERN_BOTTOM_NARROW_CSS};
         }
       }
+      /* Reflection open: the co-practice caption ("Someone is sitting quietly.")
+         otherwise peeks out half-covered at the card's lower-left corner.
+         Yield while #tiger-reflection-moment is mounted (it is removed from
+         the DOM on close, so the caption returns afterwards). */
+      body:has(#tiger-reflection-moment) #quiet-together-lanterns.quiet-together-lanterns {
+        visibility: hidden !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+      }
     `;
     document.head.appendChild(style);
   }

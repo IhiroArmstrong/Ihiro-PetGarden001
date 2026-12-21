@@ -10,6 +10,8 @@ import {
   formatObservedSessionDurationLine,
   SESSION_END_DURATION_MIN_ELAPSED_SECONDS
 } from './sessionEndObservedDuration.js';
+import { setLocale } from '../locales/i18n.js';
+import { resetTasteLayerOverlayForTests } from './tasteLayerOverlay.js';
 
 test('resolveObservedSessionMinutes rounds and enforces minimum elapsed', () => {
   assert.equal(
@@ -32,4 +34,18 @@ test('formatObservedSessionDurationLine interpolates minutes', () => {
   assert.ok(line);
   assert.match(line, /12/);
   assert.doesNotMatch(line, /\{minutes\}/);
+});
+
+test('formatObservedSessionDurationLine uses singular "minute" for 1 minute (en)', () => {
+  resetTasteLayerOverlayForTests();
+  setLocale('en');
+  assert.equal(formatObservedSessionDurationLine(60), 'About 1 minute this sitting.');
+  assert.equal(formatObservedSessionDurationLine(30), 'About 1 minute this sitting.');
+});
+
+test('formatObservedSessionDurationLine keeps plural "minutes" for 2+ minutes (en)', () => {
+  resetTasteLayerOverlayForTests();
+  setLocale('en');
+  assert.equal(formatObservedSessionDurationLine(2 * 60), 'About 2 minutes this sitting.');
+  assert.equal(formatObservedSessionDurationLine(12 * 60 + 20), 'About 12 minutes this sitting.');
 });
