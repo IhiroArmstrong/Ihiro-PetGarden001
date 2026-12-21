@@ -176,4 +176,27 @@ describe('confide read hybrid', () => {
       assert.match(prompt, new RegExp(row.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
     }
   });
+
+  it('read-hybrid classify follows outputGate language line: zh skips, en / ja pass', () => {
+    const open = {
+      route: CONFIDE_ROUTE.FALLBACK,
+      regexTool: null,
+      hasBridge: true,
+      hasClassifyFn: true,
+      wideViewport: true,
+      generateEnabled: true,
+      companionEntitled: true,
+      localAiRepliesEnabled: true
+    };
+    assert.equal(mayUseConfideReadHybrid({ ...open, locale: 'zh' }), false);
+    assert.equal(mayUseConfideReadHybrid({ ...open, locale: 'en' }), true);
+    assert.equal(mayUseConfideReadHybrid({ ...open, locale: 'ja' }), true);
+    // Omitted locale keeps legacy behaviour for existing callers.
+    assert.equal(mayUseConfideReadHybrid(open), true);
+    // Language gate never overrides the paid gate.
+    assert.equal(
+      mayUseConfideReadHybrid({ ...open, locale: 'en', companionEntitled: false }),
+      false
+    );
+  });
 });

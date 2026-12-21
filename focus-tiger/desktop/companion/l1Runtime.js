@@ -823,11 +823,21 @@ export class CompanionL1Runtime {
 
   /**
    * Regex-miss read hybrid: run constrained L0 JSON prompt; resolution stays in renderer.
-   * @param {{ prompt?: string, userText?: string }} [payload]
+   * @param {{ prompt?: string, userText?: string, locale?: string }} [payload]
    * @returns {Promise<{ ok: boolean, raw?: string, reason?: string }>}
    */
   async classifyReadTool(payload = {}) {
     const wallStarted = Date.now();
+    // Language gate aligned with outputGate COVERED_USER_LOCALES (en / ja only):
+    // an explicit uncovered locale (e.g. zh) never reaches the model. Payloads
+    // without a locale keep the legacy behaviour.
+    if (
+      typeof payload.locale === 'string' &&
+      payload.locale !== '' &&
+      !isCoveredUserLocale(payload.locale)
+    ) {
+      return { ok: false, reason: 'uncovered_language' };
+    }
     if (!this.allowed) {
       return { ok: false, reason: 'unavailable' };
     }
