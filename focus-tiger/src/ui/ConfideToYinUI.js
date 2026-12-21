@@ -1562,13 +1562,24 @@ export class ConfideToYinUI {
 
   /** @returns {void} */
   _scrollReplyIntoView() {
-    if (typeof requestAnimationFrame !== 'function') {
+    // Since the overflow-clipping fix, `.confide-to-yin__body` is the scroll
+    // container; the root is overflow: hidden. Scroll the body so the reply
+    // and the in-card help-resources link come into view.
+    const scrollToEnd = () => {
+      const body = this.bodyEl;
+      if (body && body.scrollHeight > body.clientHeight) {
+        body.scrollTop = body.scrollHeight;
+        return;
+      }
       this.root.scrollTop = this.root.scrollHeight;
+    };
+    if (typeof requestAnimationFrame !== 'function') {
+      scrollToEnd();
       return;
     }
     requestAnimationFrame(() => {
       if (!this._open) return;
-      this.root.scrollTop = this.root.scrollHeight;
+      scrollToEnd();
     });
   }
 
@@ -1790,6 +1801,37 @@ export class ConfideToYinUI {
   _onInnerMirrorWeeklyOpen() {
     this._innerMirrorWeeklyOpen = true;
     this._renderInnerMirrorWeekly();
+    this._scrollInnerMirrorWeeklyIntoView();
+  }
+
+  /**
+   * F-150: the weekly review expands inside the scrollable body, below the fold at
+   * 1280x800, so its ask button sat clipped right above the Cancel / Share / Close
+   * footer. Scroll the body (not the root, which is overflow:hidden) so the whole
+   * weekly panel ends above the footer.
+   * @returns {void}
+   */
+  _scrollInnerMirrorWeeklyIntoView() {
+    const run = () => {
+      const body = this.bodyEl;
+      const panel = this.innerMirrorWeeklyPanel;
+      if (!this._open || !body || !panel || panel.hidden) return;
+      if (typeof panel.getBoundingClientRect !== 'function') return;
+      const bodyRect = body.getBoundingClientRect();
+      const panelRect = panel.getBoundingClientRect();
+      const overflowBottom = panelRect.bottom - bodyRect.bottom;
+      if (overflowBottom > 0) {
+        const maxUp = Math.max(0, panelRect.top - bodyRect.top);
+        // Never scroll past the panel top: if the panel is taller than the body,
+        // keep its first line (the weekly summary) in view.
+        body.scrollTop += Math.min(overflowBottom, maxUp);
+      }
+    };
+    if (typeof requestAnimationFrame !== 'function') {
+      run();
+      return;
+    }
+    requestAnimationFrame(run);
   }
 
   _onInnerMirrorChangeSave() {
@@ -1907,6 +1949,7 @@ export class ConfideToYinUI {
     this.innerMirrorCorrectSaveBtn.hidden = false;
     this.innerMirrorCorrectInput.value = this._innerMirrorPendingText || '';
     this.innerMirrorCorrectInput.focus();
+    if (this._innerMirrorWeeklyOpen) this._scrollInnerMirrorWeeklyIntoView();
   }
 
   _onInnerMirrorCorrectSave() {
