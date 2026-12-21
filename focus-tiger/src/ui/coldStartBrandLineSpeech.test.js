@@ -11,7 +11,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { installDom, flush } from './whySamatiaDeckYieldOpenPanels.test.js';
-import { WhySamatiaDeckUI } from './WhySamatiaDeckUI.js';
+import { WhySamatiaDeckUI, COVER_CLEAR_BACKDROP_CLASS } from './WhySamatiaDeckUI.js';
 import { WHY_SAMATIA_COVER_CONTINUE_DELAY_MS } from '../core/whySamatiaDeckActions.js';
 import {
   COLD_START_BRAND_LINE_EN,
@@ -232,6 +232,46 @@ test('a throwing speech controller never breaks the deck', () => {
     assert.doesNotThrow(() => ui.skipBtn.click());
   } finally {
     ui.destroy();
+    env.restore();
+  }
+});
+
+// PO 2026-12-21: Yin must stay clear (no full-screen frosted glass) while speaking.
+test('speaking cold-start cover drops the backdrop blur; booklet pages keep it', async () => {
+  const { env, ui } = setup();
+  try {
+    ui.open();
+    assert.equal(ui.isOnCover(), true);
+    assert.equal(ui.backdrop.classList.contains(COVER_CLEAR_BACKDROP_CLASS), true);
+    await wait(WHY_SAMATIA_COVER_CONTINUE_DELAY_MS + 150);
+    ui.coverContinueBtn.click();
+    assert.equal(ui.isOnCover(), false);
+    assert.equal(ui.backdrop.classList.contains(COVER_CLEAR_BACKDROP_CLASS), false);
+  } finally {
+    ui.destroy();
+    env.restore();
+  }
+});
+
+test('manual ? replay (no cover) keeps the shared backdrop blur', () => {
+  const { env, ui } = setup();
+  try {
+    ui.open({ manual: true });
+    assert.equal(ui.backdrop.classList.contains(COVER_CLEAR_BACKDROP_CLASS), false);
+  } finally {
+    ui.destroy();
+    env.restore();
+  }
+});
+
+test('cover-clear rule only targets this deck backdrop and removes blur', () => {
+  const env = installDom();
+  try {
+    const ui = new WhySamatiaDeckUI(env.doc.body, { storage: memoryStorage(), sessionStorage: null });
+    const css = env.doc.getElementById('why-samatia-deck-styles-v1')?.textContent || '';
+    assert.match(css, /#why-samatia-deck-backdrop\.why-samatia-deck-backdrop--cover-clear \{\s*backdrop-filter: none;/);
+    ui.destroy();
+  } finally {
     env.restore();
   }
 });
