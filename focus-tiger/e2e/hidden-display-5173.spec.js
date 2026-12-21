@@ -5,17 +5,65 @@
 
 // 5173 D #7 / #8 / #9: elements marked hidden must compute to display:none
 // even when their own class sets display:flex. Checks computed style, not
-// just the hidden attribute. Runs against the Vite dev server (source modules).
+// just the hidden attribute.
+//
+// The three components used to be loaded with `import('/src/ui/*.js')` from a
+// Vite dev server on a hardcoded :5217, which always fails under the default
+// Playwright config (static dist server on :5199, no /src modules). Instead,
+// the spec bundles the same source modules once with Vite's build API into an
+// IIFE and injects it into a blank page, so it runs the same on the static
+// dist server, the dev server, or with no server at all.
 
 import { test, expect } from '@playwright/test';
 import { chromium } from 'playwright';
+import { build } from 'vite';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const BASE = process.env.FT_HIDDEN_DISPLAY_BASE || 'http://127.0.0.1:5217';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const FIXTURE_GLOBAL = '__FTHiddenDisplayFixture';
 
 /** @type {import('@playwright/test').Browser} */
 let browser;
+/** Bundled component modules (JS) and any CSS they import. */
+let fixture = { js: '', css: '' };
+
+async function bundleFixture() {
+  const result = await build({
+    configFile: false,
+    root: ROOT,
+    logLevel: 'error',
+    define: { 'import.meta.env.VITE_FT_QA_BOOT': JSON.stringify('1') },
+    build: {
+      write: false,
+      minify: false,
+      lib: {
+        entry: path.join(ROOT, 'e2e/helpers/hidden-display-5173-fixture-entry.js'),
+        formats: ['iife'],
+        name: FIXTURE_GLOBAL,
+        fileName: 'hidden-display-5173-fixture'
+      }
+    }
+  });
+  const outputs = Array.isArray(result) ? result : [result];
+  const js = [];
+  const css = [];
+  for (const out of outputs) {
+    for (const item of out.output ?? []) {
+      if (item.type === 'chunk' && item.isEntry) js.push(item.code);
+      else if (item.type === 'asset' && item.fileName.endsWith('.css')) {
+        css.push(String(item.source));
+      }
+    }
+  }
+  if (js.length !== 1) {
+    throw new Error(`hidden-display fixture bundle: expected 1 entry chunk, got ${js.length}`);
+  }
+  return { js: js[0], css: css.join('\n') };
+}
 
 test.beforeAll(async () => {
+  fixture = await bundleFixture();
   browser = await chromium.launch();
 });
 
@@ -28,13 +76,10 @@ async function blankPage() {
     viewport: { width: 1280, height: 800 }
   });
   const page = await context.newPage();
-  await page.route('**/__hidden_display_fixture__', (route) =>
-    route.fulfill({
-      contentType: 'text/html',
-      body: '<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>'
-    })
-  );
-  await page.goto(BASE + '/__hidden_display_fixture__');
+  // about:blank needs no HTTP server, so the page does not depend on any port.
+  await page.goto('about:blank');
+  if (fixture.css) await page.addStyleTag({ content: fixture.css });
+  await page.addScriptTag({ content: fixture.js });
   return page;
 }
 
@@ -43,8 +88,8 @@ const displayOf = (page, selector) =>
 
 test('5173 #7 Guided meditation: hidden list / prestart / player compute display:none', async () => {
   const page = await blankPage();
-  await page.evaluate(async () => {
-    const { GuidedMeditationUI } = await import('/src/ui/GuidedMeditationUI.js');
+  await page.evaluate(() => {
+    const { GuidedMeditationUI } = window.__FTHiddenDisplayFixture;
     const ui = new GuidedMeditationUI(document.body);
     window.__gm = ui;
     ui.open();
@@ -80,8 +125,8 @@ test('5173 #7 Guided meditation: hidden list / prestart / player compute display
 
 test("5173 #8 Yin's Collections: hidden detail layer computes display:none; reopen restores place and clicks", async () => {
   const page = await blankPage();
-  await page.evaluate(async () => {
-    const { FocusCoinsPanelUI } = await import('/src/ui/FocusCoinsPanelUI.js');
+  await page.evaluate(() => {
+    const { FocusCoinsPanelUI } = window.__FTHiddenDisplayFixture;
     window.__coin = new FocusCoinsPanelUI(document.body);
     window.__coin.open();
   });
@@ -189,8 +234,8 @@ test("5173 #8 Yin's Collections: hidden detail layer computes display:none; reop
 
 test('5173 #9 Thought Drop: hidden Keep / Not now row computes display:none', async () => {
   const page = await blankPage();
-  await page.evaluate(async () => {
-    const { ConfideToYinUI } = await import('/src/ui/ConfideToYinUI.js');
+  await page.evaluate(() => {
+    const { ConfideToYinUI } = window.__FTHiddenDisplayFixture;
     const ui = new ConfideToYinUI(document.body);
     window.__confide = ui;
     ui.open();
