@@ -73,6 +73,22 @@ export function createIdleYinTapHandlers(deps) {
     return false;
   };
 
+  // Head Stage 1 plays earWiggleHeadTouch (~10s pingpong), and Stage 2 plays
+  // blink; both leave the idle/smiling baseline, so canPlayIdleYinTap is false
+  // when the same hold reaches Stage 2 (>=1000ms) / Stage 3 (>3000ms). Those
+  // later stages continue the hold's own reaction and may replace it. While any
+  // other emotion plays, the closed gate still blocks.
+  const HEAD_HOLD_CONTINUATION_FROM = Object.freeze({
+    headStage2: Object.freeze(['earWiggleHeadTouch']),
+    headStage3: Object.freeze(['earWiggleHeadTouch', 'blink'])
+  });
+  const headHoldContinues = (detail) => {
+    const from = HEAD_HOLD_CONTINUATION_FROM[detail?.kind];
+    if (!from) return false;
+    const current = deps.emotionController?.getCurrentEmotionKey?.();
+    return from.includes(current);
+  };
+
   const playSpriteOnce = (playerKey) => {
     const player = deps.spritePlayer;
     const ec = deps.emotionController;
@@ -111,7 +127,7 @@ export function createIdleYinTapHandlers(deps) {
     onStagedPetting: (detail) => {
       const route = resolveYinStagedPettingPlayback(detail);
       if (!route) return false;
-      if (!gate()) return false;
+      if (!gate() && !headHoldContinues(detail)) return false;
       markSeen();
       let ok;
       if (route.route === 'emotion') {

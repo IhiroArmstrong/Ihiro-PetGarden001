@@ -116,7 +116,10 @@ export class IdleYinTapAnchorUI {
     this._stagedSuppressClick = false;
     this._stagedPointerId = null;
     this._stagedController = createIdleYinStagedPettingController({
-      canInteract: () => this.isArmed(),
+      // An in-progress staged gesture keeps running even if the anchor is
+      // disarmed meanwhile (Stage 1 playback itself disarms it). New presses
+      // are still refused by the isArmed() check in _stagedOnDown.
+      canInteract: () => this.isArmed() || Boolean(this._stagedController?.isActive()),
       onTrigger: (detail) => this._onStagedPettingTrigger(detail)
     });
     const zoneAt = (event) => {
@@ -160,11 +163,13 @@ export class IdleYinTapAnchorUI {
         this._stagedSuppressClick = false;
       }, 0);
       this._setStagedSway(false);
+      this._applyDeferredStagedDisarm();
     };
     this._stagedOnCancel = () => {
       this._stagedController.pointercancel();
       this._stagedPointerId = null;
       this._setStagedSway(false);
+      this._applyDeferredStagedDisarm();
     };
     this.hit.addEventListener(
       'click',
@@ -212,8 +217,24 @@ export class IdleYinTapAnchorUI {
    */
   setArmed(armed) {
     this._armed = Boolean(armed);
-    if (!this._armed && this._stagedController?.isActive()) this._stagedOnCancel?.();
+    // Stage 1 playback makes canPlayIdleYinTap false, so main disarms the
+    // anchor right after a head press. Cancelling / hiding here would end the
+    // hold before Stage 2 (>=1000ms) and Stage 3 (>3000ms) can fire. Record
+    // the disarmed state (new presses are refused) but let the active gesture
+    // run until it genuinely ends; then apply the deferred hidden state.
+    if (!this._armed && this._stagedController?.isActive()) {
+      if (this.hint) {
+        this.hint.hidden = true;
+        this._clearHintLayout();
+      }
+      return;
+    }
     this._syncVisibility();
+  }
+
+  /** Hide the anchor once a staged gesture ended while it was disarmed. */
+  _applyDeferredStagedDisarm() {
+    if (!this._armed && !this._stagedController?.isActive()) this._syncVisibility();
   }
 
   isArmed() {
@@ -238,6 +259,7 @@ export class IdleYinTapAnchorUI {
 
   dispose() {
     this._unbindStagedPetting();
+    this._applyDeferredStagedDisarm();
     this._unsubLocale?.();
     this._teardownHintLayoutListeners();
     this.root.remove();

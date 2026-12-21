@@ -43,7 +43,7 @@ function runtime({ allowed = true } = {}) {
     tapEmotionKey: 'earWiggleHeadTouch',
     crossFadeMs: 1000
   });
-  return { handlers, calls, spritePlayer };
+  return { handlers, calls, spritePlayer, emotionController };
 }
 
 test('DEV-only globals are absent in this runtime', () => {
@@ -109,4 +109,25 @@ test('unknown detail is ignored', () => {
   const { handlers, calls } = runtime();
   assert.equal(handlers.onStagedPetting({ kind: 'body' }), false);
   assert.equal(calls.seen, 0);
+});
+
+test('head Stage 2 / 3 continue the same hold while Stage 1 / Stage 2 playback closed the idle gate', () => {
+  const { handlers, calls, emotionController } = runtime({ allowed: false });
+  let current = 'earWiggleHeadTouch';
+  emotionController.getCurrentEmotionKey = () => current;
+  assert.equal(handlers.onStagedPetting({ kind: 'headStage2', stage: 2 }), true);
+  current = 'blink';
+  assert.equal(handlers.onStagedPetting({ kind: 'headStage3', stage: 3 }), true);
+  assert.deepEqual(calls.emotion.map((c) => c.key), ['blink', 'blink']);
+
+  // Not a continuation: Stage 1, nose, tail never bypass the closed gate.
+  current = 'earWiggleHeadTouch';
+  assert.equal(handlers.onStagedPetting({ kind: 'headStage1', stage: 1 }), false);
+  assert.equal(handlers.onStagedPetting({ kind: 'noseBoop' }), false);
+  assert.equal(handlers.onStagedPetting({ kind: 'tailPull', direction: 'left' }), false);
+  // Stage 2 does not interrupt an unrelated emotion.
+  current = 'parrotEarVisit';
+  assert.equal(handlers.onStagedPetting({ kind: 'headStage2', stage: 2 }), false);
+  assert.deepEqual(calls.emotion.map((c) => c.key), ['blink', 'blink']);
+  assert.equal(calls.sprite.length, 0);
 });

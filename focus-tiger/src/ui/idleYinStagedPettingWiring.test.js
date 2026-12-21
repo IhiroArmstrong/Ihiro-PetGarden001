@@ -16,8 +16,14 @@ const mainSrc = readFileSync(join(here, '../main.js'), 'utf8');
 
 test('staged petting controller is wired and gated by the armed (canPlayIdleYinTap) state', () => {
   assert.match(src, /createIdleYinStagedPettingController\(\{/);
-  assert.match(src, /canInteract: \(\) => this\.isArmed\(\)/);
-  assert.match(src, /if \(!this\._armed && this\._stagedController\?\.isActive\(\)\) this\._stagedOnCancel\?\.\(\)/);
+  // New presses stay gated by the armed state...
+  assert.match(src, /if \(!this\.isArmed\(\) \|\| foreignControl\(event\.target\)\) return;/);
+  // ...while an in-progress gesture may continue after the anchor is disarmed
+  // (Stage 1 playback disarms it); setArmed(false) must not cancel it.
+  assert.match(src, /canInteract: \(\) => this\.isArmed\(\) \|\| Boolean\(this\._stagedController\?\.isActive\(\)\)/);
+  assert.doesNotMatch(src, /if \(!this\._armed && this\._stagedController\?\.isActive\(\)\) this\._stagedOnCancel\?\.\(\)/);
+  assert.match(src, /if \(!this\._armed && this\._stagedController\?\.isActive\(\)\) \{/);
+  assert.match(src, /_applyDeferredStagedDisarm\(\) \{\s*if \(!this\._armed && !this\._stagedController\?\.isActive\(\)\) this\._syncVisibility\(\);/);
 });
 
 test('plain click / keyboard tap path is kept; staged gestures suppress only their own click', () => {
