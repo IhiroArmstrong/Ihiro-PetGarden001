@@ -9,6 +9,7 @@ import { createCustomRitualPlaybackController } from '../core/customRitual/custo
 import { hasCustomRitualAccess } from '../core/customRitual/customRitualAccess.js';
 import { PRACTICE_DEEP_LINK_EVENT } from '../core/practiceDeepLinkLocation.js';
 import { parseCustomRitualShareInput } from '../core/customRitual/customRitualShareReceive.js';
+import { showFreeUserPaidFeatureNotice } from './freeUserPaidFeatureNotice.js';
 
 /** @type {CustomRitualsLibraryPanelUI | null} */
 let customRitualsLibraryPanelUI = null;
@@ -114,14 +115,11 @@ export function getCustomRitualsLibraryPanelUI(
           return result;
         },
         onMembership: () => {
-          const fab = document.querySelector('[data-testid="yin-support-fab"]');
-          if (fab instanceof HTMLElement) fab.click();
-          requestAnimationFrame(() => {
-            const cta = document.querySelector(
-              '[data-testid="yin-support-membership-cta"]'
-            );
-            if (cta instanceof HTMLElement) cta.click();
-          });
+          try {
+            showFreeUserPaidFeatureNotice();
+          } catch {
+            /* notice is best-effort */
+          }
         }
       })
     );

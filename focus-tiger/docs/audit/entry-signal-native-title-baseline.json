@@ -1,13 +1,13 @@
 {
-  "updated": "2026-12-19",
+  "updated": "2026-12-21",
   "note": "Purpose native title assignments grandfathered until L5 migration.",
   "titleViolations": [
     "src/core/idleChromeOrchestration.js:397:btn.title = translate('ritual.menu_locked');",
     "src/effects/presence-field/presenceFieldSession.js:242:rim.title = t('PRESENCE_FIELD_HOVER');",
-    "src/main.js:7154:clearHintsBtn.title =",
-    "src/main.js:7181:funnelBtn.title =",
-    "src/main.js:7213:resetAllBtn.title =",
-    "src/main.js:7249:resetIdleBtn.title =",
+    "src/main.js:7130:clearHintsBtn.title =",
+    "src/main.js:7157:funnelBtn.title =",
+    "src/main.js:7189:resetAllBtn.title =",
+    "src/main.js:7225:resetIdleBtn.title =",
     "src/ui/AmbientSoundscapeUI.js:1016:this.cueToggleLabel.title = t('SESSION_CUES_TOGGLE_HINT');",
     "src/ui/AmbientSoundscapeUI.js:1024:this.intervalRhythmLabel.title = t('SESSION_INTERVAL_RHYTHM_HINT');",
     "src/ui/AmbientSoundscapeUI.js:1047:this.awarenessToggleLabel.title = t('SESSION_AWARENESS_CARD_TOGGLE_HINT');",

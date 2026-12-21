@@ -34,13 +34,16 @@ describe('menuReachabilityContract', () => {
     }
   });
 
-  it('treats default rituals as locked but clickable membership opens', () => {
+  it('treats default rituals as locked but clickable Support Yin notice opens', () => {
     const rows = listMenuReachabilityRows('wide-more');
     const morning = rows.find((r) => r.proxy === 'ritual-morning');
     assert.equal(morning?.locked, true);
     assert.equal(morning?.interactive, true);
     assert.equal(morning?.contract.kind, 'open-panel');
-    assert.equal(morning?.contract.resultSelector, '#yin-membership-card');
+    assert.equal(
+      morning?.contract.resultSelector,
+      '[data-testid="free-user-paid-feature-notice"]'
+    );
   });
 
   it('treats account as the email restore open-panel when the gate is on', () => {

@@ -833,7 +833,7 @@ describe('dispatchSecondaryChromeProxy', () => {
     assert.deepEqual(calls, ['clear', 'close', 'journey']);
   });
 
-  it('routes locked ritual rows to membership and still blocks static rows', () => {
+  it('routes locked ritual rows to Support Yin notice and still blocks static rows', () => {
     const calls = [];
     assert.equal(
       dispatchSecondaryChromeProxy(
@@ -850,7 +850,9 @@ describe('dispatchSecondaryChromeProxy', () => {
       ),
       'invoked'
     );
-    assert.deepEqual(calls, ['clear', 'close', 'membership']);
+    // Notice path closes the menu; Membership handler must not run.
+    assert.deepEqual(calls, ['clear', 'close']);
+    assert.equal(calls.includes('membership'), false);
     assert.equal(
       dispatchSecondaryChromeProxy(
         'newsletter',

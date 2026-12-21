@@ -401,8 +401,9 @@ export function decorateSecondaryLockButton(btn, item, translate) {
 /**
  * Look up proxy → handler and run chrome prep. Uses `invokeHandler`
  * (dev/test throw; production log). Does not close chrome when missing.
- * Locked ritual rows open Membership (not blocked). Static rows stay blocked.
- * My Practices stays browseable when locked so unpaid users can still view.
+ * Locked ritual rows show the soft Support Yin notice (not Membership).
+ * Static rows stay blocked. My Practices stays browseable when locked so unpaid
+ * users can still view; create/edit/start use the same Support Yin notice.
  *
  * @param {string | null | undefined} proxy
  * @param {{
@@ -422,7 +423,17 @@ export function dispatchSecondaryChromeProxy(proxy, host, entryMeta = {}) {
     return 'blocked';
   }
   if (entryMeta.locked === true && proxy !== 'my-practices') {
-    return dispatchSecondaryChromeProxy('membership', host, {});
+    // Soft Support Yin notice (PO 2026-12-21); keep Membership menu row separate.
+    if (host.closeFirst) host.close?.();
+    host.clearStage?.();
+    if (!host.closeFirst) host.close?.();
+    try {
+      // Mounted from main.js — keeps core free of ui imports (B1 gate).
+      globalThis.__showFreeUserPaidFeatureNotice?.();
+    } catch {
+      /* notice is best-effort */
+    }
+    return 'invoked';
   }
   const spec = resolveSecondaryChromeDispatch(proxy);
   if (!spec) return 'unknown';

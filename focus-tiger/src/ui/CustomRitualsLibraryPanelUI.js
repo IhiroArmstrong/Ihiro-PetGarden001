@@ -4,6 +4,7 @@
  */
 
 import { t, onLocaleChange, getLocale } from '../locales/i18n.js';
+import { showFreeUserPaidFeatureNotice } from './freeUserPaidFeatureNotice.js';
 import { pushOverlayEscapeLayer } from '../core/overlayEscapeStack.js';
 import {
   AMBIENT_TRACK_OFF,
@@ -392,11 +393,15 @@ export class CustomRitualsLibraryPanelUI {
   }
 
   _openMembership() {
-    this.handlers.onMembership?.();
+    try {
+      showFreeUserPaidFeatureNotice();
+    } catch {
+      this.handlers.onMembership?.();
+    }
   }
 
   /**
-   * Unpaid / expired: show unlock copy and Membership CTA. Never silent.
+   * Unpaid / expired: soft Support Yin notice (not Membership card). Never silent.
    * @returns {boolean} true when the write/play action must stop
    */
   _blockIfLocked() {
@@ -404,11 +409,14 @@ export class CustomRitualsLibraryPanelUI {
       this.unlockBtn.hidden = true;
       return false;
     }
-    this.errorEl.hidden = false;
-    this.errorEl.textContent = t('CUSTOM_RITUALS_LOCKED_HINT');
-    this.unlockBtn.hidden = false;
-    this.unlockBtn.textContent = t('CUSTOM_RITUALS_UNLOCK_CTA');
-    this._revealLockedMembershipFeedback();
+    this.errorEl.hidden = true;
+    this.errorEl.textContent = '';
+    this.unlockBtn.hidden = true;
+    try {
+      showFreeUserPaidFeatureNotice();
+    } catch {
+      /* notice is best-effort */
+    }
     return true;
   }
 

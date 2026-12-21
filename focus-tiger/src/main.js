@@ -521,6 +521,8 @@ import {
   MindfulAcknowledgeToast,
   MINDFUL_TOAST_PLACEMENT_ACKNOWLEDGE
 } from './ui/MindfulAcknowledgeToast.js';
+import { handleLockedDeepTrackAudition } from './audio/ambientLockedDeepTrackNotice.js';
+import { showFreeUserPaidFeatureNotice } from './ui/freeUserPaidFeatureNotice.js';
 import { VoiceCommandUndoToast } from './ui/VoiceCommandUndoToast.js';
 import { VoiceCommandChrome } from './ui/VoiceCommandChrome.js';
 import {
@@ -2438,6 +2440,8 @@ async function init() {
       const config = getRitualConfig('work-transition');
       if (config && isEntitled(config.accessFeatureKey)) {
         openRitualFlowFromMenu(RITUAL_MENU_PROXIES['work-transition']);
+      } else {
+        showFreeUserPaidFeatureNotice();
       }
     },
     onDismiss: (reason) => {
@@ -3046,7 +3050,7 @@ async function init() {
   // （main.js 行数须与 b1 基线一致：只抽到 core/ui，不在此文件堆逻辑。）
   /**
    * Compass chips jump to existing Arrive / Focus / Recover / Transition / Reflect
-   * surfaces (locked rituals open the existing membership card).
+   * surfaces (locked rituals show the soft Support Yin notice).
    * @param {string} momentId
    */
   function handleFiveMomentSelect(momentId) {
@@ -3118,6 +3122,7 @@ async function init() {
     })
   );
   window.__supportYin = bootMomentHosts.supportYinModalUI;
+window.__showFreeUserPaidFeatureNotice = showFreeUserPaidFeatureNotice;
   void refreshEntitlement().then(() => {
     syncEntitlementDependentIdleChrome();
   });
@@ -4792,41 +4797,12 @@ async function init() {
         onboardingHintHost.hints?.syncDiscoveryDots();
       },
       onLockedDeepTrack: (trackId) => {
-        void bootAmbientHints.ambientSoundscape
-          .startDeepAudition(trackId, {
-            onEnded: ({ reason }) => {
-              ambientSoundscapeUI.renderAfterAudition?.();
-              idleChrome.syncMuteVisual({
-                musicOn: ambientSoundscapeUI.wantsMusicOn()
-              });
-              // Soft unlock hint after timed audition — dismissible; do not force Support.
-              if (reason === 'duration') {
-                mindfulToast.show(t('AMBIENT_AUDITION_UNLOCK_HINT'), {
-                  placement: MINDFUL_TOAST_PLACEMENT_ACKNOWLEDGE,
-                  visibleMs: 5_000
-                });
-              }
-            }
-          })
-          .then((result) => {
-            if (result.started) {
-              ambientSoundscapeUI.renderAfterAudition?.();
-              idleChrome.syncMuteVisual({
-                musicOn: ambientSoundscapeUI.wantsMusicOn()
-              });
-              return;
-            }
-            // Fallback: entitled path already playing, or play failed → keep prior toast+Support.
-            if (result.reason === 'entitled') {
-              ambientSoundscapeUI.renderAfterAudition?.();
-              return;
-            }
-            mindfulToast.show(t('AMBIENT_TRACK_LOCKED_TOAST'), {
-              placement: MINDFUL_TOAST_PLACEMENT_ACKNOWLEDGE,
-              visibleMs: 4_000
-            });
-            bootMomentHosts.supportYinModalUI.open();
-          });
+        handleLockedDeepTrackAudition({
+          trackId,
+          ambientSoundscape: bootAmbientHints.ambientSoundscape,
+          ambientSoundscapeUI,
+          idleChrome
+        });
       }
     }
   );
