@@ -626,3 +626,125 @@ test('SpriteSequencePlayer stale decode() does not launch ghost crossFade after 
     globalThis.ResizeObserver = prevRO;
   }
 });
+
+test('magicGoldenStars: manifest one-round pingpong completes after forward+reverse and hides overlay (no end-frame hold)', () => {
+  const def = SPRITE_SEQUENCES.magicGoldenStars;
+  assert.equal(def.loop, true);
+  assert.equal(def.loopMode, 'pingpong');
+  assert.equal(def.maxCycles, 1);
+  assert.equal(def.holdLastFrame, false);
+
+  const prevDocument = globalThis.document;
+  const prevRaf = globalThis.requestAnimationFrame;
+  const prevCancel = globalThis.cancelAnimationFrame;
+  const prevRO = globalThis.ResizeObserver;
+
+  const makeEl = () => ({
+    id: '',
+    className: '',
+    alt: '',
+    decoding: '',
+    draggable: false,
+    style: {},
+    clientWidth: 400,
+    clientHeight: 400,
+    offsetWidth: 400,
+    _attrs: {},
+    set src(v) { this._attrs.src = v; },
+    get src() { return this._attrs.src || ''; },
+    getAttribute(k) { return this._attrs[k] ?? null; },
+    removeAttribute(k) { delete this._attrs[k]; },
+    appendChild() {},
+    remove() {}
+  });
+  globalThis.ResizeObserver = class {
+    observe() {}
+    disconnect() {}
+  };
+  globalThis.document = { createElement: () => makeEl() };
+  globalThis.requestAnimationFrame = () => 1;
+  globalThis.cancelAnimationFrame = () => {};
+
+  try {
+    // Same options the 5173 debug panel 「入库素材（逐条试播）」 passes for pingpong entries.
+    const run = (manifest, name, options) => {
+      const player = new SpriteSequencePlayer({ container: makeEl(), manifest });
+      let completed = 0;
+      player.play(name, { ...options, onComplete: () => { completed += 1; } });
+      const seen = [player._frameIndex];
+      const step = 1000 / def.fps;
+      player._lastFrameTime = 0; // integer clock avoids performance.now() float drift
+      let t = 0;
+      for (let i = 0; i < 400 && player._playing; i += 1) {
+        t += step;
+        player._tick(t);
+        seen.push(player._frameIndex);
+      }
+      return { player, completed, seen };
+    };
+
+    // def.maxCycles is read from the manifest even when the caller omits maxCycles.
+    const bare = run({ magicGoldenStars: def }, 'magicGoldenStars', {
+      loop: true,
+      loopMode: 'pingpong',
+      holdLastFrame: false,
+      crossFadeMs: 0
+    });
+    assert.equal(bare.player._playing, false, 'must stop after one pingpong round');
+    assert.equal(bare.completed, 1);
+    const n = def.frameCount;
+    const expected = [];
+    for (let i = 0; i < n; i += 1) expected.push(i); // forward 0 → last
+    for (let i = n - 2; i >= 0; i -= 1) expected.push(i); // reverse last-1 → 0
+    expected.push(0); // first frame held, cycle completes
+    assert.deepEqual(bare.seen, expected);
+    // With onComplete (debug panel returns to idle breathing in the callback) the first
+    // frame stays visible until idle restarts, so there is no blank flash.
+    assert.equal(bare.player.overlayEl.style.opacity, '1');
+    assert.equal(bare.player._frameIndex, 0, 'ends back on the first frame, not stuck on the last');
+
+    // Without onComplete and holdLastFrame: false, finishing hides the overlay.
+    const noCb = new SpriteSequencePlayer({ container: makeEl(), manifest: { magicGoldenStars: def } });
+    noCb.play('magicGoldenStars', { loop: true, loopMode: 'pingpong', holdLastFrame: false, crossFadeMs: 0 });
+    noCb._lastFrameTime = 0;
+    let t0 = 0;
+    for (let i = 0; i < 400 && noCb._playing; i += 1) {
+      t0 += 1000 / def.fps;
+      noCb._tick(t0);
+    }
+    assert.equal(noCb._playing, false);
+    assert.equal(noCb.overlayEl.style.opacity, '0', 'overlay hidden → underlying idle shows through');
+
+    // Explicit caller maxCycles still wins over the manifest.
+    const explicit = run({ magicGoldenStars: def }, 'magicGoldenStars', {
+      loop: true,
+      loopMode: 'pingpong',
+      holdLastFrame: false,
+      maxCycles: 2,
+      crossFadeMs: 0
+    });
+    assert.equal(explicit.player._playing, false);
+    assert.ok(explicit.seen.length > bare.seen.length + n, 'maxCycles: 2 plays two rounds');
+
+    // Other pingpong sequences without def.maxCycles keep looping.
+    const loopDef = SPRITE_SEQUENCES.idleBreathing;
+    const looping = new SpriteSequencePlayer({
+      container: makeEl(),
+      manifest: { idleBreathing: loopDef }
+    });
+    looping.play('idleBreathing', { loop: true, loopMode: 'pingpong' });
+    assert.equal(looping._maxCycles, 0);
+    looping._lastFrameTime = 0;
+    let t2 = 0;
+    for (let i = 0; i < loopDef.frameCount * 6; i += 1) {
+      t2 += 1000 / loopDef.fps;
+      looping._tick(t2);
+    }
+    assert.equal(looping._playing, true, 'plain pingpong loops must not stop');
+  } finally {
+    globalThis.document = prevDocument;
+    globalThis.requestAnimationFrame = prevRaf;
+    globalThis.cancelAnimationFrame = prevCancel;
+    globalThis.ResizeObserver = prevRO;
+  }
+});

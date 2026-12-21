@@ -1526,12 +1526,20 @@ export class EmotionController {
       const loopMode = def.loopMode ?? 'none';
       // pingpong / forward 清单：按定义循环试播（如 breath-halo-hq、blink-breathe）
       if (loopMode === 'pingpong' || loopMode === 'forward') {
-        this.spritePlayer.play(sequenceName, {
+        const playOpts = {
           loop: true,
           loopMode,
           holdLastFrame: false,
           crossFadeMs: 0
-        });
+        };
+        // 清单声明有限轮次（def.maxCycles，如 magicGoldenStars 单轮 pingpong）：
+        // 透传 maxCycles，播完回呼吸待机；未声明的循环素材仍按定义无限循环试播。
+        const defMaxCycles = Number(def.maxCycles);
+        if (Number.isFinite(defMaxCycles) && defMaxCycles > 0) {
+          playOpts.maxCycles = defMaxCycles;
+          playOpts.onComplete = () => this._returnToIdleBaseline({ returnCrossFadeMs: 0 });
+        }
+        this.spritePlayer.play(sequenceName, playOpts);
       } else {
         this.spritePlayer.play(sequenceName, {
           loop: false,

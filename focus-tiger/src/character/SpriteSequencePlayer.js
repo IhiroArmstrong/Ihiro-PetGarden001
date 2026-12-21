@@ -379,7 +379,8 @@ export class SpriteSequencePlayer {
     this._holdLastFrame = options.holdLastFrame ?? def.holdLastFrame ?? false;
     this._frameHolds = options.frameHolds ?? def.frameHolds ?? {};
     this._cyclesCompleted = 0;
-    const rawMaxCycles = Number(options.maxCycles);
+    // 调用方未显式传 maxCycles 时，回落到清单 def.maxCycles（如 magicGoldenStars 单轮 pingpong）。
+    const rawMaxCycles = Number(options.maxCycles ?? def.maxCycles);
     this._maxCycles =
       Number.isFinite(rawMaxCycles) && rawMaxCycles > 0 ? rawMaxCycles : 0;
     this._onComplete =
