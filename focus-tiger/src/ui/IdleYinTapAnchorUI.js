@@ -11,6 +11,12 @@
 import { onLocaleChange, t } from '../locales/i18n.js';
 import { Z } from './zIndexLayers.js';
 import { avoidHomeChromeForIdleYinTapHint } from './idleYinTapHintHomeChromeAvoid.js';
+import {
+  YIN_STAGED_PETTING_EVENT,
+  clientPointToYinSprite,
+  createIdleYinStagedPettingController,
+  hitTestYinPettingZone
+} from '../core/idleYinStagedPetting.js';
 
 const STYLE_ID = 'idle-yin-tap-anchor-styles-v1';
 const ROOT_ID = 'idle-yin-tap-anchor';
@@ -94,6 +100,111 @@ export class IdleYinTapAnchorUI {
       if (!this._armed) return;
       this.handlers.onTap?.();
     });
+
+    this._bindStagedPetting();
+  }
+
+  /**
+   * T122 (F-146) plan A: nose Boop / staged head petting / tail pull.
+   * Document-level pointer listeners (the tail zone sits outside the forehead
+   * hit button). Gated by the same armed state as the plain tap, which main
+   * derives from canPlayIdleYinTap. Reactions are surfaced through
+   * handlers.onStagedPetting and a bubbling CustomEvent
+   * ('samatia:yin-staged-petting'); main.js is untouched.
+   */
+  _bindStagedPetting() {
+    this._stagedSuppressClick = false;
+    this._stagedPointerId = null;
+    this._stagedController = createIdleYinStagedPettingController({
+      canInteract: () => this.isArmed(),
+      onTrigger: (detail) => this._onStagedPettingTrigger(detail)
+    });
+    const zoneAt = (event) => {
+      const stage = document.getElementById('sprite-stage');
+      if (!stage || typeof stage.getBoundingClientRect !== 'function') return 'body';
+      const rect = stage.getBoundingClientRect();
+      return hitTestYinPettingZone(
+        clientPointToYinSprite({ x: event.clientX, y: event.clientY }, rect)
+      );
+    };
+    const foreignControl = (target) => {
+      if (!target || target === this.hit || typeof target.closest !== 'function') return false;
+      return Boolean(
+        target.closest('button, a, input, textarea, select, [role="button"], [role="dialog"], [role="menu"]')
+      );
+    };
+    this._stagedOnDown = (event) => {
+      this._stagedSuppressClick = false;
+      if (event.isPrimary === false) return;
+      if (event.button != null && event.button !== 0) return;
+      if (!this.isArmed() || foreignControl(event.target)) return;
+      const res = this._stagedController.pointerdown({
+        zone: zoneAt(event),
+        clientX: event.clientX,
+        clientY: event.clientY
+      });
+      this._stagedPointerId = res.handled ? event.pointerId ?? null : null;
+      if (res.handled) this._stagedSuppressClick = true;
+    };
+    this._stagedOnMove = (event) => {
+      if (this._stagedPointerId == null && !this._stagedController.isActive()) return;
+      this._stagedController.pointermove({ clientX: event.clientX, clientY: event.clientY });
+    };
+    this._stagedOnUp = (event) => {
+      if (!this._stagedController.isActive()) return;
+      this._stagedController.pointerup({ clientX: event.clientX, clientY: event.clientY });
+      this._stagedPointerId = null;
+      // A release outside the hit button fires no click; don't let the
+      // suppression swallow a later keyboard (Enter/Space) tap.
+      setTimeout(() => {
+        this._stagedSuppressClick = false;
+      }, 0);
+      this._setStagedSway(false);
+    };
+    this._stagedOnCancel = () => {
+      this._stagedController.pointercancel();
+      this._stagedPointerId = null;
+      this._setStagedSway(false);
+    };
+    this.hit.addEventListener(
+      'click',
+      (event) => {
+        if (!this._stagedSuppressClick) return;
+        this._stagedSuppressClick = false;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      },
+      true
+    );
+    document.addEventListener('pointerdown', this._stagedOnDown, true);
+    document.addEventListener('pointermove', this._stagedOnMove, true);
+    document.addEventListener('pointerup', this._stagedOnUp, true);
+    document.addEventListener('pointercancel', this._stagedOnCancel, true);
+  }
+
+  _onStagedPettingTrigger(detail) {
+    if (detail?.motionHint === 'gentle-sway') this._setStagedSway(true);
+    this.setHintVisible(false);
+    this.handlers.onStagedPetting?.(detail);
+    this.root.dispatchEvent(
+      new CustomEvent(YIN_STAGED_PETTING_EVENT, { detail, bubbles: true })
+    );
+  }
+
+  _setStagedSway(on) {
+    const stage = document.getElementById('sprite-stage');
+    if (!stage) return;
+    stage.classList.toggle('ft-yin-gentle-sway', Boolean(on));
+  }
+
+  _unbindStagedPetting() {
+    if (!this._stagedOnDown) return;
+    document.removeEventListener('pointerdown', this._stagedOnDown, true);
+    document.removeEventListener('pointermove', this._stagedOnMove, true);
+    document.removeEventListener('pointerup', this._stagedOnUp, true);
+    document.removeEventListener('pointercancel', this._stagedOnCancel, true);
+    this._stagedController?.dispose();
+    this._setStagedSway(false);
   }
 
   /**
@@ -101,6 +212,7 @@ export class IdleYinTapAnchorUI {
    */
   setArmed(armed) {
     this._armed = Boolean(armed);
+    if (!this._armed && this._stagedController?.isActive()) this._stagedOnCancel?.();
     this._syncVisibility();
   }
 
@@ -125,6 +237,7 @@ export class IdleYinTapAnchorUI {
   }
 
   dispose() {
+    this._unbindStagedPetting();
     this._unsubLocale?.();
     this._teardownHintLayoutListeners();
     this.root.remove();
@@ -372,6 +485,14 @@ export class IdleYinTapAnchorUI {
         width: ${IDLE_YIN_TAP_PHONE_V2_HIT_LAYOUT.width};
         height: ${IDLE_YIN_TAP_PHONE_V2_HIT_LAYOUT.height};
         transform: ${IDLE_YIN_TAP_PHONE_V2_HIT_LAYOUT.transform};
+      }
+      /* T122 staged petting · plan A deep-relax approximation (stage 3). */
+      #sprite-stage.ft-yin-gentle-sway {
+        animation: ft-yin-gentle-sway 2.4s ease-in-out infinite;
+      }
+      @keyframes ft-yin-gentle-sway {
+        0%, 100% { translate: 0 0; }
+        50% { translate: 4px 0; }
       }
     `;
     document.head.appendChild(style);
