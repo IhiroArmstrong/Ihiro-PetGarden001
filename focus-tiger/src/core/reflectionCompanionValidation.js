@@ -4,8 +4,12 @@
  */
 
 /**
- * Reflection Companion · validation prototype (lab flag only · NOT shipping).
- * PO: LOCAL_AI_SCENARIO_EXPANSION_PO_DECISION.md · V3 validation only.
+ * Reflection Companion · shipping (PO Armstrong 2026-12-21 agreed to open the
+ * shipping version). The ?reflectionCompanion=1 lab flag is no longer required.
+ * Offer: Electron desktop companion bridge + wide viewport >= 480px (low-spec
+ * memory hides the bridge). Generate: only after the user clicks the invite,
+ * and only when Companion entitled (Pro or lifetime add-on) and UI locale is
+ * en or ja. Otherwise the click shows the fixed observation line.
  */
 
 import {
@@ -18,11 +22,13 @@ import { pickConfideLine, confideLineText } from './confide/confideCorpus.js';
 import { CONFIDE_ROUTE } from './confide/confideRoutes.js';
 import { matchesSafetyRedirect } from './confide/confideSafetyKeywords.js';
 import { REFLECTION_ANSWER_FIELDS } from '../ui/ReflectionFlowState.js';
+import { isCompanionEntitled } from './companionEntitlement.js';
 
 export const REFLECTION_COMPANION_LAB_PARAM = 'reflectionCompanion';
 
 /**
- * QA / validation harness (?reflectionCompanion=1). NOT product ship.
+ * Legacy lab harness reader (?reflectionCompanion=1). Kept for compatibility;
+ * shipping no longer gates on it.
  * @param {string} [search]
  * @returns {boolean}
  */
@@ -58,7 +64,8 @@ export function canOfferReflectionCompanionValidation(
   { search = '', widthPx = 0 } = {},
   globalObj = globalThis
 ) {
-  if (!isReflectionCompanionLabEnabled(search)) return false;
+  // Shipping (PO 2026-12-21): no lab query required. search kept for callers.
+  void search;
   const bridge = getDesktopCompanionBridge(globalObj);
   if (
     !canRegisterDesktopCompanionGeneration({
@@ -76,17 +83,20 @@ export function canOfferReflectionCompanionValidation(
  * @param {object} [opts]
  * @param {string} [opts.search]
  * @param {number} [opts.widthPx]
+ * @param {string} [opts.locale]
+ * @param {boolean} [opts.entitled]
  * @param {object} [globalObj]
  * @returns {boolean}
  */
 export function reflectionCompanionGenerateReady(
   status,
-  { search = '', widthPx = 0 } = {},
+  { search = '', widthPx = 0, locale = 'en', entitled } = {},
   globalObj = globalThis
 ) {
   if (!canOfferReflectionCompanionValidation({ search, widthPx }, globalObj)) {
     return false;
   }
+  if (!reflectionCompanionGenerateAllowed({ locale, entitled })) return false;
   return companionGenerateEnabled(status, true);
 }
 
@@ -103,6 +113,33 @@ export function formatReflectionCompanionAnswers(answers = {}) {
     lines.push(`${field}: ${text}`);
   }
   return lines.join('\n');
+}
+
+/** UI locales where Reflection Companion may generate (PO 2026-12-21). */
+export const REFLECTION_COMPANION_GENERATE_LOCALES = Object.freeze(['en', 'ja']);
+
+/**
+ * Paid + language gate for calling the model. Unpaid, or zh (or any other)
+ * UI, keeps the fixed observation line. Never throws.
+ * @param {{ locale?: string, entitled?: boolean }} [opts]
+ * @returns {boolean}
+ */
+export function reflectionCompanionGenerateAllowed({
+  locale = 'en',
+  entitled
+} = {}) {
+  let paid = entitled;
+  if (typeof paid !== 'boolean') {
+    try {
+      paid = isCompanionEntitled() === true;
+    } catch {
+      paid = false;
+    }
+  }
+  if (!paid) return false;
+  return REFLECTION_COMPANION_GENERATE_LOCALES.includes(
+    String(locale || '').toLowerCase()
+  );
 }
 
 export const REFLECTION_COMPANION_GENERATE_PURPOSE = 'reflection_companion';

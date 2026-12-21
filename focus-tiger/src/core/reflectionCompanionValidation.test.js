@@ -18,7 +18,7 @@ import {
 } from './reflectionCompanionValidation.js';
 
 describe('reflectionCompanionValidation', () => {
-  it('lab flag requires ?reflectionCompanion=1', () => {
+  it('legacy lab flag reader still reads ?reflectionCompanion=1 (no longer a gate)', () => {
     assert.equal(isReflectionCompanionLabEnabled(''), false);
     assert.equal(isReflectionCompanionLabEnabled('?product=1'), false);
     assert.equal(isReflectionCompanionLabEnabled('?reflectionCompanion=1'), true);
@@ -40,7 +40,7 @@ describe('reflectionCompanionValidation', () => {
     assert.equal(reflectionAnswersHaveContent({ emotion: 'tired' }), true);
   });
 
-  it('canOfferReflectionCompanionValidation needs lab flag and wide desktop bridge', () => {
+  it('canOfferReflectionCompanionValidation needs wide desktop bridge, no lab flag (shipping)', () => {
     const globalObj = {
       desktopShell: {
         isDesktop: true,
@@ -60,7 +60,7 @@ describe('reflectionCompanionValidation', () => {
         { search: '?product=1', widthPx: 800 },
         globalObj
       ),
-      false
+      true
     );
     assert.equal(
       canOfferReflectionCompanionValidation(
@@ -81,7 +81,7 @@ describe('reflectionCompanionValidation', () => {
     assert.equal(
       reflectionCompanionGenerateReady(
         { phase: 'ready', focusing: false },
-        { search: '?reflectionCompanion=1', widthPx: 800 },
+        { search: '?product=1', widthPx: 800, locale: 'en', entitled: true },
         globalObj
       ),
       true
@@ -89,7 +89,7 @@ describe('reflectionCompanionValidation', () => {
     assert.equal(
       reflectionCompanionGenerateReady(
         { phase: 'loading', focusing: false },
-        { search: '?reflectionCompanion=1', widthPx: 800 },
+        { search: '?product=1', widthPx: 800, locale: 'en', entitled: true },
         globalObj
       ),
       false
