@@ -143,7 +143,7 @@ export const SECONDARY_PROXY_DISPATCH = Object.freeze({
   },
   notifications: { handler: 'onNotifications', close: true, stage: 'notifications' },
   reminder: { handler: 'onReminder', close: true, stage: 'reminder' },
-  'work-end': { handler: 'onWorkEnd', close: true, stage: 'workEnd' },
+  'work-end': { handler: 'onWorkEnd', close: true, stage: 'workEnd' }, 'desk-start': { handler: 'onDeskStart', close: true, stage: 'deskStart' },
   language: { handler: 'onLanguage', close: false, stage: 'language' },
   sound: { handler: 'onSound', close: true, stage: 'sound' },
   'always-on-top': {

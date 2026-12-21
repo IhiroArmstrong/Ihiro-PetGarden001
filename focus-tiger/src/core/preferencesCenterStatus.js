@@ -5,6 +5,7 @@
 
 import { getReminderPreference } from './reminderPreference.js';
 import { getWorkEndPreference } from './workEndPreference.js';
+import { getDeskStartPreference } from './deskStartPreference.js';
 import { readLocalePreference } from '../locales/localePreference.js';
 import { LOCALE_CATALOG } from '../locales/localeRegistry.js';
 
@@ -38,6 +39,11 @@ export function readPreferenceCenterStatus(proxy, ctx) {
     }
     case 'work-end': {
       const pref = getWorkEndPreference({ storage });
+      if (!pref) return t('PREF_CENTER_STATUS_OFF');
+      return formatHm(pref.hour, pref.minute);
+    }
+    case 'desk-start': {
+      const pref = getDeskStartPreference({ storage });
       if (!pref) return t('PREF_CENTER_STATUS_OFF');
       return formatHm(pref.hour, pref.minute);
     }

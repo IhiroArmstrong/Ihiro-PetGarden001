@@ -40,6 +40,7 @@ export const OVERLAY_SOURCES = Object.freeze({
   AWAKEN_INVITE: 'awaken-invite',
   AWAKEN_CHECK_IN: 'awaken-check-in',
   WORK_END_INVITE: 'work-end-invite',
+  DESK_START_INVITE: 'desk-start-invite',
   PRACTICE_STUDY_FIRST_SIT_INVITE: 'practice-study-first-sit-invite',
   EMAIL_JOURNEY_SIT_PROMPT: 'email-journey-sit-complete-prompt',
   CALM_ACTION_RECOVER: 'calm-action-recover',
@@ -627,6 +628,15 @@ export const OVERLAY_SOURCE_CONTRACTS = Object.freeze([
     snapshotField: 'workEndInviteOpen'
   }),
   contract({
+    id: OVERLAY_SOURCES.DESK_START_INVITE,
+    kind: OVERLAY_SLOT_KIND.VISUAL_SECONDARY,
+    tier: 24,
+    readers: 'DeskStartInviteUI.tryShow (Idle; yields during Focusing)',
+    blocksIdleYinTap: false,
+    blocksEnterSleep: false,
+    snapshotField: 'deskStartInviteOpen'
+  }),
+  contract({
     id: OVERLAY_SOURCES.PRACTICE_STUDY_FIRST_SIT_INVITE,
     kind: OVERLAY_SLOT_KIND.VISUAL_SECONDARY,
     tier: 24,
@@ -818,6 +828,7 @@ export const OVERLAY_UI_FILE_SOURCES = Object.freeze({
   'AwakenInviteUI.js': [OVERLAY_SOURCES.AWAKEN_INVITE],
   'AwakenCheckInUI.js': [OVERLAY_SOURCES.AWAKEN_CHECK_IN],
   'WorkEndInviteUI.js': [OVERLAY_SOURCES.WORK_END_INVITE],
+  'DeskStartInviteUI.js': [OVERLAY_SOURCES.DESK_START_INVITE],
   'PracticeStudyFirstSitInviteUI.js': [
     OVERLAY_SOURCES.PRACTICE_STUDY_FIRST_SIT_INVITE
   ],

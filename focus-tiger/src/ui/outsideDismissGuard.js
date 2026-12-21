@@ -57,6 +57,7 @@ export function shouldIgnoreOutsideDismissTarget(target) {
   // Reminder panel is body-fixed beside ⋯/drawer; clicks must not dismiss chrome.
   if (el.closest('#reminder-preference-panel')) return true;
   if (el.closest('#work-end-preference-panel')) return true;
+  if (el.closest('#desk-start-preference-panel')) return true;
   if (el.closest('#health-shortcut-log-preference-panel')) return true;
   // 11/27 row 3: tapping the note is not blank space — keep other windows open.
   if (el.closest('#ambient-soundscape')) return true;

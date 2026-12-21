@@ -87,6 +87,16 @@ export function listPreferenceCenterSubgroups(visibility, deps = {}) {
               kind: 'page',
               icon: '◔'
             }
+          : null,
+        visibility.deskStartAvailable
+          ? {
+              proxy: 'desk-start',
+              labelKey: 'DESK_START_MENU_LABEL',
+              testId: 'idle-desk-start',
+              hintKey: 'PREF_CENTER_HINT_DESK_START',
+              kind: 'page',
+              icon: '◔'
+            }
           : null
       ].filter(Boolean)
     },

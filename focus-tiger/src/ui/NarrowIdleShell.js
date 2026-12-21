@@ -1163,6 +1163,9 @@ export class NarrowIdleShell {
       workEndAvailable: Boolean(
         document.getElementById('work-end-preference-toggle')
       ),
+      deskStartAvailable: Boolean(
+        document.getElementById('desk-start-preference-toggle')
+      ),
       newsletterSubmitted: hasSubmittedNewsletter(),
       mustardSeedSealUnlocked: resolveMustardSeedSeal(
         typeof localStorage !== 'undefined' ? localStorage : null

@@ -121,6 +121,10 @@ export const MENU_REACHABILITY = Object.freeze({
     kind: 'open-panel',
     resultSelector: '#work-end-preference-panel'
   }),
+  'desk-start': Object.freeze({
+    kind: 'open-panel',
+    resultSelector: '#desk-start-preference-panel'
+  }),
   language: Object.freeze({
     kind: 'open-panel',
     resultSelector: '#language-preference-panel'
