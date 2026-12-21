@@ -50,3 +50,17 @@
 2. **共享电脑 `/workspace` 与活跃 `.bundle` 目录「合入即清」**：PR 合入 `develop` 后，在同一次收尾中同步清理已合入的 `.bundle`、旧本地分支与遗留的 `wt-*` 目录，保持 `/workspace/next-batch-bundles/` 仅留真正待推的活跃包，杜绝后续盘点反复扫历史残骸。
 3. **共享磁盘盘点「单人扫盘 + 定点补漏」**：凡在共享 Linux 电脑上可直接读取的文件、分支与 `.bundle`，由 1 位 Bot 一次性扫完出总表；仅对「仅存于某个 Bot 对话里、尚未落盘」的少量内容定点找该 Bot 补导，不再全员各自扫一遍再两轮接力。
 4. **派单前「10 秒前置事实快检」+ 同站点小页面「一次脚本合测」**：统筹派单前先快速核对关键前置事实（如目标按钮/链接/接口字段是否真实存在），避免下游带着过时假设白绕弯；对同一批小页面的改动与体验走查尽量在同一次测试脚本里合并跑完，不必拆成两个 Bot 建两次环境、启两次浏览器跑两遍。
+
+---
+
+## 五、出包门禁、读图上限与攒包清理 4 条新增硬纪律（2026-12-21 拍板）
+
+对应共享技能：`token-cost-and-pr-merge-pacing` §6。背景与证据见 [`audit/bot-workflow-discipline-and-token-audit-2026-12-21.md`](./audit/bot-workflow-discipline-and-token-audit-2026-12-21.md)。
+
+1. **出包前强制跑仓库级轻量 PR 门禁预检**：任何 `.bundle` 出包或交付推送前，必须在 `focus-tiger/` 跑 `npm run check:bundle-prepush`（可加 `-- --base <ref>` 透传给 test-weakening）。该命令串行执行 `check:test-weakening`、`docs:check`、`tasks:check`（已含任务文档守卫）、`audit:b1-architecture-gate`、`check:z-index`，以及定向契约单测 `src/locales/jaCopyGuards.test.js`、`src/core/samatiaUserFacingResidualScan.test.js`、`src/core/glassGrowthOverlayCardRegistry.test.js`，不起 Playwright / 浏览器。**未全绿严禁导出 `.bundle` 或交付推送**，先修复失败项再重跑。
+2. **单轮模拟测试读图硬上限 ≤ 8 张**：单次模拟测试落盘并被读取的截图不超过 8 张；超出须拆批，或只截异常帧，禁止一次截 20–50 张后全量看图。临时截图统一落 `/workspace/_tmp-shots/<task>/`，写完四维结论后立即清理，仅保留 1–2 张关键代表图（需留档对照的除外）。
+3. **同页面/同模块 1–20 行非阻塞小修合并主题包**：Grokie 派单时，对同一页面或同一模块的非阻塞微小 UI / 文案 / 断言修补，优先合并为 1 个主题任务，由 1 位修复 Bot 在同一分支、同一次走查中产出 1 个 `.bundle` / 1 个 PR，减少碎片化冷启动开销。
+4. **只读审计禁拷整仓 + 大二进制资产出包前 squash + 「合入即清」补删本地分支**：
+   - 只读审计 / 盘点严禁把整仓源码拷到 `/workspace/<task>/`，一律直接读 `/workspace/samatia-develop` 或用 `git show origin/develop:<path>`；
+   - 涉及图片 / 音频等大二进制资产的返工，出 `.bundle` 前必须 squash 为单提交；
+   - 每次「合入即清」同步删除 `/workspace/samatia-develop` 中已合入 `origin/develop` 的本地旧分支。
