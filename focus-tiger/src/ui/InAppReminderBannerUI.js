@@ -15,8 +15,23 @@ import {
   shouldNoteInAppReminderBannerDisplayed
 } from '../core/reminderPreference.js';
 import { Z } from './zIndexLayers.js';
+import { RETURN_AFTER_GAP_WELCOME_MESSAGE_KEY } from '../core/returnAfterGapWelcome.js';
+import { createYinRequiredLineSpeech } from '../core/yinRequiredLineSpeech.js';
+import {
+  RETURN_AFTER_GAP_WELCOME_SHOWN_STORAGE_KEY
+} from '../core/returnAfterGapWelcome.js';
+import {
+  isColdStartFirstCardVisible,
+  shouldHoldHomeYinGreetingForColdStart
+} from '../core/homeYinGreetingColdStartHold.js';
 
 const FADE_MS = 280;
+/**
+ * Cold-start cards still unseen but none on screen this long → stop waiting
+ * (a card that never opens must not silence the greeting for the whole visit).
+ */
+export const HOME_YIN_GREETING_COLD_START_WAIT_MS = 8000;
+const COLD_START_POLL_MS = 250;
 
 /**
  * Visible email sit-complete prompt covers the reminder strip (wide or narrow).
@@ -48,6 +63,18 @@ export class InAppReminderBannerUI {
     this._visible = false;
     this._messageKey = REMINDER_GENTLE_WAITING_MESSAGE_KEY;
     this._hideTimer = null;
+    /** Yin speaks the home greeting / return-after-gap welcome while shown. */
+    this._yinSpeech = handlers.yinSpeech ?? createYinRequiredLineSpeech();
+    /** Text already spoken for the current visible stretch (no repeats). */
+    this._yinSpokenText = null;
+    this._yinSpeakQueued = false;
+    /** Greeting deferred until cold-start first cards are gone. */
+    this._coldStartHoldTimer = null;
+    this._coldStartHoldIdleSince = null;
+    /** Visit marker written when the greeting was displayed (to undo if covered). */
+    this._greetingShownMarker = null;
+    /** Wait for unseen cards expired: only an on-screen card holds now. */
+    this._coldStartWaitExpired = false;
 
     this.element = document.createElement('div');
     this.element.id = 'in-app-reminder-banner';
@@ -85,10 +112,22 @@ export class InAppReminderBannerUI {
    * @param {string} [messageKey]
    */
   show(messageKey = REMINDER_GENTLE_WAITING_MESSAGE_KEY) {
+    const key = messageKey || REMINDER_GENTLE_WAITING_MESSAGE_KEY;
+    if (
+      key === RETURN_AFTER_GAP_WELCOME_MESSAGE_KEY &&
+      this._coldStartGreetingHeld()
+    ) {
+      // Cold-start cover / first cards still up or still due: do not show,
+      // do not speak, do not mark shown. Released by the hold poll.
+      this._messageKey = key;
+      this._startColdStartHold();
+      return;
+    }
+    this._stopColdStartHold();
     window.clearTimeout(this._hideTimer);
     this._hideTimer = null;
     const wasVisible = this._visible;
-    this._messageKey = messageKey || REMINDER_GENTLE_WAITING_MESSAGE_KEY;
+    this._messageKey = key;
     try {
       globalThis.__inAppReminderBannerMessageKey = this._messageKey;
     } catch {
@@ -108,8 +147,120 @@ export class InAppReminderBannerUI {
       }
       if (!wasVisible) {
         noteInAppReminderBannerDisplayed(null, this._messageKey);
+        if (this._messageKey === RETURN_AFTER_GAP_WELCOME_MESSAGE_KEY) {
+          this._greetingShownMarker = readGreetingShownMarker();
+        }
       }
+      if (
+        this._messageKey === RETURN_AFTER_GAP_WELCOME_MESSAGE_KEY &&
+        this._coldStartGreetingHeld()
+      ) {
+        // A cold-start card landed in the same frame: take the greeting back.
+        this._retractGreetingForColdStart();
+        return;
+      }
+      this._maybeSpeakHomeYinGreeting();
     });
+  }
+
+  /**
+   * PO 2026-12-21: the four-tier home Yin greeting (tier 4 = return-after-gap
+   * welcome) all ride this one banner and this one message key, so one hook
+   * speaks each shown line exactly once. Other reminder banners stay silent.
+   */
+  _maybeSpeakHomeYinGreeting() {
+    try {
+      if (!this._visible || this.element.hidden) return;
+      if (this._messageKey !== RETURN_AFTER_GAP_WELCOME_MESSAGE_KEY) return;
+      if (!this.element.classList.contains('is-visible')) return;
+      const text = String(this.messageEl.textContent || '').trim();
+      if (!text || text === this._yinSpokenText) return;
+      this._yinSpokenText = text;
+      this._yinSpeech?.start?.(text);
+    } catch {
+      /* speech is optional */
+    }
+  }
+
+  _stopYinSpeech() {
+    this._yinSpokenText = null;
+    try {
+      this._yinSpeech?.stop?.();
+    } catch {
+      /* speech is optional */
+    }
+  }
+
+  _coldStartGreetingHeld() {
+    if (isColdStartFirstCardVisible()) {
+      // A card is on screen: it will be closed, so a later wait starts fresh.
+      this._coldStartWaitExpired = false;
+      return true;
+    }
+    if (this._coldStartWaitExpired) return false;
+    return shouldHoldHomeYinGreetingForColdStart();
+  }
+
+  _startColdStartHold() {
+    if (this._coldStartHoldTimer != null) return;
+    this._coldStartHoldIdleSince = null;
+    this._coldStartHoldTimer = window.setInterval(
+      () => this._pollColdStartHold(),
+      COLD_START_POLL_MS
+    );
+  }
+
+  _stopColdStartHold() {
+    if (this._coldStartHoldTimer != null) {
+      window.clearInterval(this._coldStartHoldTimer);
+      this._coldStartHoldTimer = null;
+    }
+    this._coldStartHoldIdleSince = null;
+  }
+
+  _pollColdStartHold() {
+    try {
+      if (isColdStartFirstCardVisible()) {
+        this._coldStartHoldIdleSince = null;
+        return;
+      }
+      if (shouldHoldHomeYinGreetingForColdStart()) {
+        // Cards unseen but not on screen yet (may still be about to open).
+        const now = Date.now();
+        if (this._coldStartHoldIdleSince == null) {
+          this._coldStartHoldIdleSince = now;
+          return;
+        }
+        if (now - this._coldStartHoldIdleSince < HOME_YIN_GREETING_COLD_START_WAIT_MS) {
+          return;
+        }
+        this._coldStartWaitExpired = true;
+      }
+      this._stopColdStartHold();
+      this.show(RETURN_AFTER_GAP_WELCOME_MESSAGE_KEY);
+    } catch {
+      this._stopColdStartHold();
+    }
+  }
+
+  /** Greeting was painted but a cold-start card covers it: undo "shown". */
+  _retractGreetingForColdStart() {
+    this.hide({ silent: true });
+    try {
+      const storage = globalThis.localStorage ?? null;
+      if (
+        storage &&
+        this._greetingShownMarker &&
+        storage.getItem(RETURN_AFTER_GAP_WELCOME_SHOWN_STORAGE_KEY) ===
+          this._greetingShownMarker
+      ) {
+        storage.removeItem(RETURN_AFTER_GAP_WELCOME_SHOWN_STORAGE_KEY);
+      }
+    } catch {
+      // ignore
+    }
+    this._greetingShownMarker = null;
+    this._startColdStartHold();
   }
 
   /**
@@ -117,6 +268,40 @@ export class InAppReminderBannerUI {
    *   `silent` 与 `immediate` 同义（忙时/状态切走时不播淡出）。
    */
   hide({ immediate = false, silent = false } = {}) {
+    if (
+      this._visible &&
+      this._messageKey === RETURN_AFTER_GAP_WELCOME_MESSAGE_KEY &&
+      isColdStartFirstCardVisible()
+    ) {
+      // Hidden only because a cold-start card covers home: keep it owed.
+      window.clearTimeout(this._hideTimer);
+      this._hideTimer = null;
+      this._visible = false;
+      try {
+        delete globalThis.__inAppReminderBannerMessageKey;
+      } catch {
+        // ignore
+      }
+      this.element.classList.remove('is-visible');
+      this.element.hidden = true;
+      this._stopYinSpeech();
+      try {
+        const storage = globalThis.localStorage ?? null;
+        if (
+          storage &&
+          this._greetingShownMarker &&
+          storage.getItem(RETURN_AFTER_GAP_WELCOME_SHOWN_STORAGE_KEY) ===
+            this._greetingShownMarker
+        ) {
+          storage.removeItem(RETURN_AFTER_GAP_WELCOME_SHOWN_STORAGE_KEY);
+        }
+      } catch {
+        // ignore
+      }
+      this._greetingShownMarker = null;
+      this._startColdStartHold();
+      return;
+    }
     window.clearTimeout(this._hideTimer);
     this._hideTimer = null;
     this._visible = false;
@@ -126,6 +311,7 @@ export class InAppReminderBannerUI {
       // ignore
     }
     this.element.classList.remove('is-visible');
+    this._stopYinSpeech();
     if (immediate || silent) {
       this.element.hidden = true;
       return;
@@ -137,13 +323,21 @@ export class InAppReminderBannerUI {
   }
 
   dispose() {
+    this._stopColdStartHold();
+    this._stopYinSpeech();
     window.clearTimeout(this._hideTimer);
     this._unsubLocale();
     this.element.remove();
   }
 
   _refreshCopy() {
+    const before = this.messageEl.textContent;
     this.messageEl.textContent = t(this._messageKey);
+    // Locale switched while the greeting is on screen: speak the new text once.
+    if (before && before !== this.messageEl.textContent && this._yinSpokenText) {
+      this._stopYinSpeech();
+      this._maybeSpeakHomeYinGreeting();
+    }
     this.dismissBtn.setAttribute('aria-label', t('reminder.banner_dismiss_aria'));
     this.dismissBtn.textContent = '×';
   }
@@ -242,5 +436,16 @@ export class InAppReminderBannerUI {
         max-width: min(320px, calc(100vw - 32px));
       }
     `;
+  }
+}
+
+function readGreetingShownMarker() {
+  try {
+    const raw = globalThis.localStorage?.getItem(
+      RETURN_AFTER_GAP_WELCOME_SHOWN_STORAGE_KEY
+    );
+    return typeof raw === 'string' && raw ? raw : null;
+  } catch {
+    return null;
   }
 }

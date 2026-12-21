@@ -38,6 +38,8 @@ import { Z } from './zIndexLayers.js';
 import { createColdStartBrandLineSpeech } from '../core/coldStartBrandLineSpeech.js';
 
 const STYLE_ID = 'why-samatia-deck-styles-v1';
+/** Backdrop modifier: no blur while the speaking cold-start cover is shown. */
+export const COVER_CLEAR_BACKDROP_CLASS = 'why-samatia-deck-backdrop--cover-clear';
 const FADE_MS = OVERLAY_BACKDROP_FADE_MS;
 const SWIPE_THRESHOLD_PX = 48;
 const WHEEL_DELTA_THRESHOLD = 28;
@@ -615,6 +617,11 @@ export class WhySamatiaDeckUI {
     this.viewport.hidden = onCover;
     this.dotsEl.hidden = onCover;
     this.root.classList.toggle('is-cover', onCover);
+    // PO 2026-12-21: while the cold-start cover is on screen Yin speaks the
+    // brand line, so the full-screen backdrop must not frost over Yin.
+    // Only this deck's backdrop, and only while the cover shows; booklet
+    // pages and every other overlay keep the shared glass blur.
+    this.backdrop?.classList?.toggle(COVER_CLEAR_BACKDROP_CLASS, Boolean(onCover));
     for (let i = 0; i < this._pagePanels.length; i += 1) {
       const on = !onCover && i === this._page;
       this._pagePanels[i].hidden = !on;
@@ -914,6 +921,10 @@ export class WhySamatiaDeckUI {
     const style = document.createElement('style');
     style.id = STYLE_ID;
     style.textContent = `
+      #why-samatia-deck-backdrop.${COVER_CLEAR_BACKDROP_CLASS} {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+      }
       .why-samatia-deck-card {
         position: fixed;
         left: 50%;

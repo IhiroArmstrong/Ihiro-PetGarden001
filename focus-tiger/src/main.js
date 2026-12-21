@@ -4648,7 +4648,7 @@ window.__showFreeUserPaidFeatureNotice = showFreeUserPaidFeatureNotice;
     const draft = microRitualJourneyDraft(durationMinutes);
     if (draft) pendingJourneyDraft = draft;
     const growthOffered = maybeOfferGrowthSealAfterBaselineCeremony({
-      sessionEndOpts: { completed: true }
+      sessionEndOpts: { completed: true, elapsedSeconds: durationMinutes * 60 }
     });
     if (!growthOffered) {
       syncPracticeStudyFirstSitInvite();
