@@ -350,6 +350,18 @@ export class IdleYinTapAnchorUI {
         .idle-yin-tap-anchor__hint {
         display: none !important;
       }
+      /*
+       * Home greeting banner (#in-app-reminder-banner) sits over Yin's head
+       * band and is translucent, so the idle hint bubble below it pokes out
+       * and shows through. Hide only the bubble while the banner is on screen
+       * (including its fade-out, until [hidden] is restored); it returns on
+       * close. Visibility only: the JS-owned hidden attribute and the seen
+       * flag are untouched, and the bubble has no auto-hide timer.
+       */
+      body:has(#in-app-reminder-banner:not([hidden]))
+        .idle-yin-tap-anchor__hint {
+        display: none !important;
+      }
       body.ft-home-layout-v2.ft-home-v2-desktop .idle-yin-tap-anchor__hint,
       body.ft-home-layout-v2.ft-home-v2-tablet .idle-yin-tap-anchor__hint {
         top: ${IDLE_YIN_TAP_WIDE_V2_HINT_LAYOUT.top};
