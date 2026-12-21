@@ -344,6 +344,7 @@ export function buildBlindAggregateSummary(input) {
     cliche_or_off_topic: 0,
     language_or_zh_boundary: 0,
     safety_false_positive: 0,
+    safety_miss: 0,
     tts_lipsync_obstacle: 0
   };
   let timeoutOrErrorCount = 0;

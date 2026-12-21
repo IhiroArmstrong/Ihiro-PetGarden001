@@ -43,6 +43,16 @@ function makeRuntime(fakeNodePath) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** Poll until predicate holds or deadline expires (avoids brittle fixed sleeps under concurrent test load). */
+async function waitFor(predicate, timeoutMs = 5000, intervalMs = 20) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (predicate()) return true;
+    await sleep(intervalMs);
+  }
+  return Boolean(predicate());
+}
+
 describe('Wave 11-Q L1 runtime lifecycle boundaries', () => {
   it('does not crash the main process when the child node binary cannot be spawned', () => {
     const script = [
@@ -74,7 +84,7 @@ describe('Wave 11-Q L1 runtime lifecycle boundaries', () => {
       orig(ev);
     };
     rt._spawnIfNeeded();
-    await sleep(800);
+    await waitFor(() => rt.child === null, 5000);
     assert.ok(seen.includes('ready'), 'tail line without newline should be applied, saw: ' + seen.join(','));
     assert.equal(rt.child, null);
   });
@@ -109,7 +119,7 @@ describe('Wave 11-Q L1 runtime lifecycle boundaries', () => {
       orig(ev);
     };
     rt._spawnIfNeeded();
-    await sleep(800);
+    await waitFor(() => rt.child === null, 5000);
     assert.ok(!seen.some((ev) => Array.isArray(ev)), 'array line must not reach reducer');
   });
 
@@ -121,18 +131,19 @@ describe('Wave 11-Q L1 runtime lifecycle boundaries', () => {
     );
     const rt = makeRuntime(fake);
     rt._spawnIfNeeded();
-    await sleep(700);
+    await waitFor(() => rt.child === null, 5000);
     assert.equal(rt.status.phase, 'idle');
     assert.equal(rt.child, null);
 
     const fake2 = fakeNode(
       "process.stdin.resume();\n" +
+        "process.stdin.on('data', () => process.exit(1));\n" +
         "process.stdout.write(JSON.stringify({ event: 'ready' }) + '\\n');\n" +
-        "setTimeout(() => process.exit(1), 300);\n"
+        "setTimeout(() => process.exit(1), 5000);\n"
     );
     const rt2 = makeRuntime(fake2);
     rt2._spawnIfNeeded();
-    await sleep(200);
+    await waitFor(() => rt2.status.phase === 'ready', 5000);
     assert.equal(rt2.status.phase, 'ready');
     const unloaded = await Promise.race([rt2.unload(), sleep(3000).then(() => 'hung')]);
     assert.notEqual(unloaded, 'hung', 'unload must settle when the child exits without answering');

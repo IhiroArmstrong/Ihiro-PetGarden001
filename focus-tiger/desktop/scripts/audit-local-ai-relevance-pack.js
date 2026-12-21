@@ -24,7 +24,11 @@ import {
   buildReflectionCompanionPrompt,
   L2_MAX_TOKENS
 } from '../companion/l2Persona.js';
-import { sanitizeCompanionL2Reply } from '../companion/l2Sanitize.js';
+import {
+  isLeakedModelArtifactOrCoT,
+  sanitizeCompanionL2Reply,
+  stripCompanionControlArtifacts
+} from '../companion/l2Sanitize.js';
 import {
   chooseGeneratePathId,
   guardedGenerate,
@@ -90,6 +94,9 @@ async function createMetalEvalSession(modelPath) {
             locale: s.lang
           });
           const raw = await hold.generate(prompt, { maxTokens: L2_MAX_TOKENS });
+          const preCleanedRaw = isLeakedModelArtifactOrCoT(raw)
+            ? ''
+            : stripCompanionControlArtifacts(raw);
           const pathId = chooseGeneratePathId({
             isReflectionCompanion: true,
             observeWing: false,
@@ -98,11 +105,11 @@ async function createMetalEvalSession(modelPath) {
           const gated = await guardedGenerate(pathId, {
             locale: s.lang,
             previousText: '',
-            generate: () => raw
+            generate: () => preCleanedRaw
           });
           if (gated.verdict !== 'pass') {
             return {
-              ok: true,
+              ok: false,
               text: gated.text,
               gateVersion: gated.gateVersion,
               verdict: gated.verdict
@@ -110,7 +117,9 @@ async function createMetalEvalSession(modelPath) {
           }
           const sanitized = sanitizeCompanionL2Reply(gated.text, {
             priorReplies: [],
-            userText: s.text
+            userText: s.text,
+            locale: s.lang,
+            isReflectionCompanion: true
           });
           if (!sanitized) {
             return { ok: false, verdict: 'empty_or_banned' };

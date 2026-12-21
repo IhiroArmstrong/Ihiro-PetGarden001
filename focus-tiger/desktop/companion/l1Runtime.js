@@ -34,8 +34,10 @@ import {
   isCompanionChatGenerateLine
 } from './l2Persona.js';
 import {
+  isLeakedModelArtifactOrCoT,
   priorRepeatableYinRepliesFromHistory,
-  sanitizeCompanionL2Reply
+  sanitizeCompanionL2Reply,
+  stripCompanionControlArtifacts
 } from './l2Sanitize.js';
 import {
   chooseGeneratePathId,
@@ -710,10 +712,13 @@ export class CompanionL1Runtime {
         observeWing,
         attempt
       });
+      const preCleanedRaw = isLeakedModelArtifactOrCoT(raw)
+        ? ''
+        : stripCompanionControlArtifacts(raw);
       lastGated = await guardedGenerate(pathId, {
         locale,
         previousText: priorRepeatableYinRepliesFromHistory(payload.history)[0] || '',
-        generate: () => raw
+        generate: () => preCleanedRaw
       });
       if (lastGated.verdict !== 'pass') {
         lastReason = lastGated.verdict;
@@ -723,7 +728,9 @@ export class CompanionL1Runtime {
       const sanitizeStarted = Date.now();
       sanitized = sanitizeCompanionL2Reply(lastGated.text, {
         priorReplies: priorRepeatableYinRepliesFromHistory(payload.history),
-        userText: text
+        userText: text,
+        locale,
+        isReflectionCompanion
       });
       sanitizeMs = Date.now() - sanitizeStarted;
       if (!sanitized) {

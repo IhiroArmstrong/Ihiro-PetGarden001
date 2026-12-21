@@ -372,7 +372,8 @@ export async function runChitchatL2Generate(
 
   const sanitized = sanitizeCompanionL2Reply(raw, {
     priorReplies: priorRepeatableYinRepliesFromHistory(history),
-    userText: text
+    userText: text,
+    locale
   });
   if (sanitized) {
     return {
