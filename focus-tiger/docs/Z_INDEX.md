@@ -21,6 +21,7 @@
 | **1** | `index.html` | `#poster` 启动海报图 |
 | **1** | `src/ui/ReminderPreferenceUI.js` | Reminder 时钟控件根（`.reminder-pref`），相对热力图簇内叠层 |
 | **1** | `src/ui/WorkEndPreferenceUI.js` | Work-end 时钟控件根（`.work-end-pref`），热力图簇内叠在 reminder 旁 |
+| **1** | `src/ui/DeskStartPreferenceUI.js` | Desk-start 时钟控件根（`.desk-start-pref`），热力图簇内叠在 work-end 旁 |
 | **1** | `src/ui/IdleCompanionPipUI.js` | Idle Document PiP 入口（`.idle-companion-pip`），相对热力图簇内叠层；仅 Chromium 挂载 |
 | **2** | `index.html` | `#scene-canvas` 3D/WebGL 场景画布 |
 | **2** | `index.html` | FocusHUD 连胜环（`.ft-hud__streak`）相对 HUD 卡 |
@@ -92,6 +93,7 @@
 | **17** | `src/ui/FocusCoinsPanelUI.js` | `#yin-coin-panel-backdrop` Yin's Collections 遮罩（`overlayBackdrop` · `BLANK_CLOSES`） |
 | **16** | `src/ui/LandscapeSuggestUI.js` | `#ft-landscape-suggest` 窄屏竖屏横屏建议条（非模态；dismiss 后不再出；不挡 Sit） |
 | **17** | `src/ui/ZenCinemaCardUI.js` | `#zen-cinema-backdrop` Zen Cinema 遮罩（`overlayBackdrop` · `BLANK_CLOSES`） |
+| **17** | `src/ui/DeskStartInviteUI.js` | `#desk-start-invite` T70 开桌时间温和邀请条（非模态；专注/反思中让位） |
 | **17** | `src/ui/DailyZenQuoteCardUI.js` | `#daily-zen-quote-backdrop` 今日静语卡遮罩（`overlayBackdrop` · `BLANK_CLOSES`） |
 | **17** | `src/ui/ContemplativeInquiryUI.js` | `#contemplative-inquiry-backdrop` T79 带着问题坐一会儿遮罩（`overlayBackdrop` · `BLANK_CLOSES`；玻璃卡层 18，不得 inline 压过 Support 25/26） |
 | **17** | `src/ui/DailyNoticingUI.js` | `#daily-noticing-backdrop` T105 每日觉察遮罩（`overlayBackdrop` · `BLANK_CLOSES`；玻璃卡层 18） |
@@ -156,6 +158,7 @@
 | **32** | `src/ui/WideIdleMoreMenu.js` | 宽屏 stage Reminder：热力图簇 staging（面板本身见下行 **35**） |
 | **35** | `src/ui/ReminderPreferenceUI.js` | `#reminder-preference-panel` viewport-fixed 挂 `body`（须高于 onboarding tip z34；避开热力图簇 `backdrop-filter` 包含块） |
 | **35** | `src/ui/WorkEndPreferenceUI.js` | `#work-end-preference-panel` viewport-fixed 挂 `body`（T61 收工时间；同 reminder 面板层级） |
+| **35** | `src/ui/DeskStartPreferenceUI.js` | `#desk-start-preference-panel` viewport-fixed 挂 `body`（T70 开桌时间；同 reminder/work-end 面板层级） |
 | **1** | `src/ui/WorkEndPreferenceUI.js` | Work-end 时钟控件根（`.work-end-pref`），热力图簇内叠在 reminder 旁 |
 | **35** | `src/ui/WideIdleMoreMenu.js` | 宽屏 stage Reminder：`#reminder-preference-panel` 再 pin 一层 |
 | **33** | `src/ui/NarrowIdleShell.js` | 窄屏 stage Reminder：偏好面板再抬一层（相对 staged 簇 **32**） |

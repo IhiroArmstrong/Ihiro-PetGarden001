@@ -405,6 +405,22 @@ export const OVERLAY_UI_SURFACE = Object.freeze([
     trackerCoverage: GAP
   }),
   surface({
+    file: 'DeskStartInviteUI.js',
+    slotRequest: requestSlot(
+      ['requestSlot', 'releaseSlot'],
+      ['DESK_START_INVITE', 'requestOverlaySlot']
+    ),
+    zIndexFloor: overlayStack(),
+    mount: 'ui-overlay',
+    mutationFeedback: mutationStates({
+      pending: Object.freeze({ mode: 'na', reason: 'local-cooldown-only' }),
+      success: Object.freeze({ mode: 'na', reason: 'local-cooldown-only' }),
+      fail: Object.freeze({ mode: 'na', reason: 'local-cooldown-only' })
+    }),
+    e2eOverlap: GAP,
+    trackerCoverage: GAP
+  }),
+  surface({
     file: 'PracticeStudyFirstSitInviteUI.js',
     slotRequest: requestSlot(
       ['requestSlot', 'releaseSlot'],
@@ -619,6 +635,24 @@ export const OVERLAY_UI_SURFACE = Object.freeze([
       success: Object.freeze({
         mode: 'token',
         tokens: Object.freeze(['work-end-preference-saved'])
+      })
+    }),
+    e2eOverlap: GAP,
+    trackerCoverage: GAP
+  }),
+  surface({
+    file: 'DeskStartPreferenceUI.js',
+    occupancy: false,
+    slotRequest: Object.freeze({
+      mode: 'na',
+      reason: 'settings-panel-not-arbitrated'
+    }),
+    zIndexFloor: bodyMin(),
+    mount: 'body',
+    mutationFeedback: mutationStates({
+      success: Object.freeze({
+        mode: 'token',
+        tokens: Object.freeze(['desk-start-preference-saved'])
       })
     }),
     e2eOverlap: GAP,

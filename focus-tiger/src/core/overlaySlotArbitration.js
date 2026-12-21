@@ -87,6 +87,7 @@ export const WELCOME_SEQUENCE_BLOCKER = 'welcome-sequence-playing';
  * @property {boolean} [awakenInviteOpen]
  * @property {boolean} [awakenCheckInOpen]
  * @property {boolean} [workEndInviteOpen]
+ * @property {boolean} [deskStartInviteOpen]
  * @property {boolean} [practiceStudyFirstSitInviteOpen]
  * @property {boolean|null} [practiceStudyFirstSitInviteImminent]
  * @property {boolean} [todayDirectionOptionsBannerOpen]
@@ -168,6 +169,7 @@ export function buildOverlaySnapshot(input = {}) {
     awakenInviteOpen: Boolean(input.awakenInviteOpen),
     awakenCheckInOpen: Boolean(input.awakenCheckInOpen),
     workEndInviteOpen: Boolean(input.workEndInviteOpen),
+    deskStartInviteOpen: Boolean(input.deskStartInviteOpen),
     practiceStudyFirstSitInviteOpen: Boolean(
       input.practiceStudyFirstSitInviteOpen
     ),

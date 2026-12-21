@@ -711,6 +711,7 @@ import { RecoverResetPracticeUI } from './ui/RecoverResetPracticeUI.js';
 import { RESET_ROUTES } from './ui/resetPracticeRoutes.js';
 import { AwakenInviteUI } from './ui/AwakenInviteUI.js';
 import { WorkEndInviteUI } from './ui/WorkEndInviteUI.js';
+import { createDeskStartAnchorRuntime } from './ui/deskStartAnchorWire.js';
 import { PracticeStudyFirstSitInviteUI } from './ui/PracticeStudyFirstSitInviteUI.js';
 import { AwakenCheckInUI } from './ui/AwakenCheckInUI.js';
 import {
@@ -1331,6 +1332,7 @@ async function init() {
   /** Assigned after DailyCompletionStore is ready (soft notes need hasCompletedToday; cluster mount needs heatmap only). */
   let reminderPreferenceUI = null;
   let workEndPreferenceUI = null;
+  let deskStartAnchor = null;
   /** @type {LanguagePreferenceUI | null} */
   let languagePreferenceUI = null;
   /** @type {AlwaysOnTopPreferenceUI | null} */
@@ -1672,20 +1674,19 @@ async function init() {
       now: reminderNow
     }
   );
-  workEndPreferenceUI = new WorkEndPreferenceUI(
-    weeklyPracticeHeatmap.getClusterEl(),
-    {
-      onPreferenceChange: () => {
-        syncWorkEndInvite();
-        growthJourneyDetailUI?.refreshIfOpen?.();
-      },
-      onClose: () => {
-        document.body.classList.remove('ft-narrow-stage-work-end');
-        document.body.classList.remove('ft-wide-stage-work-end');
-      },
-      now: reminderNow
-    }
-  );
+  workEndPreferenceUI = new WorkEndPreferenceUI(weeklyPracticeHeatmap.getClusterEl(), {
+    onPreferenceChange: () => { syncWorkEndInvite(); growthJourneyDetailUI?.refreshIfOpen?.(); },
+    onClose: () => document.body.classList.remove('ft-narrow-stage-work-end', 'ft-wide-stage-work-end'),
+    now: reminderNow
+  });
+  deskStartAnchor = createDeskStartAnchorRuntime({
+    mountRoot: weeklyPracticeHeatmap.getClusterEl(),
+    overlayRoot: document.getElementById('ui-overlay') || document.body,
+    reminderNow, isFocusing: () => stateManager.state === STATES.FOCUSING,
+    buildLiveOverlaySnapshot, deriveReminderBusySessionTarget,
+    trackShownInviteOutcomeKind, settlePendingInviteOutcome,
+    overlaySource: OVERLAY_SOURCES.DESK_START_INVITE, onPreferenceChange: () => growthJourneyDetailUI?.refreshIfOpen?.()
+  });
   languagePreferenceUI = new LanguagePreferenceUI(
     document.body,
     withIdleOverlayOccupancySync({
@@ -4091,8 +4092,8 @@ window.__showFreeUserPaidFeatureNotice = showFreeUserPaidFeatureNotice;
       recoverResetPracticeOpen:
         recoverResetPracticeSlotHeld ||
         recoverResetPracticeUI?.isVisible?.() === true,
-      workEndInviteOpen:
-        workEndInviteSlotHeld || workEndInviteUI?.isVisible?.() === true,
+      workEndInviteOpen: workEndInviteSlotHeld || workEndInviteUI?.isVisible?.() === true,
+      deskStartInviteOpen: deskStartAnchor?.isInviteOpen?.() === true,
       practiceStudyFirstSitInviteOpen:
         practiceStudyFirstSitInviteSlotHeld ||
         practiceStudyFirstSitInviteUI?.isVisible?.() === true,
@@ -4825,9 +4826,9 @@ window.__showFreeUserPaidFeatureNotice = showFreeUserPaidFeatureNotice;
     onReminder: () => {
       reminderPreferenceUI.openPanel();
     },
-    onWorkEnd: () => {
-      workEndPreferenceUI?.openPanel?.();
-    },
+    onWorkEnd: () => { workEndPreferenceUI?.openPanel?.(); },
+    onDeskStart: () => { deskStartAnchor?.openPanel?.(); },
+
     onLanguage: () => {
       languagePreferenceUI.openPanel();
     },
@@ -5035,7 +5036,7 @@ window.__showFreeUserPaidFeatureNotice = showFreeUserPaidFeatureNotice;
     onClearStage: () => {
       bootHonestyCompanion.companionModePicker.hide();
       reminderPreferenceUI.closePanel();
-      workEndPreferenceUI?.closePanel?.();
+      workEndPreferenceUI?.closePanel?.(); deskStartAnchor?.closePanel?.();
       languagePreferenceUI.closePanel();
       alwaysOnTopPreferenceUI?.closePanel();
       inputRhythmPreferenceUI?.closePanel();
@@ -5496,7 +5497,7 @@ window.__showFreeUserPaidFeatureNotice = showFreeUserPaidFeatureNotice;
     }
     syncSoftUpdatePrompt();
     syncTodayDirectionOptionsBanner();
-    syncWorkEndInvite();
+    syncWorkEndInvite(); deskStartAnchor?.sync?.();
     syncPracticeStudyFirstSitInvite();
   };
 
@@ -5742,7 +5743,7 @@ window.__showFreeUserPaidFeatureNotice = showFreeUserPaidFeatureNotice;
     recoverResetPracticeUI?.hide({ immediate: true });
     contemplativeInquiryUI?.close();
     awakenInviteUI?.hide({ immediate: true });
-    workEndInviteUI?.hide({ immediate: true });
+    workEndInviteUI?.hide({ immediate: true }); deskStartAnchor?.hideInvite?.({ immediate: true });
     awakenCheckInUI?.hide({ immediate: true });
     awakenOrchestrator.stopSession();
     if (stopAmbient) {
@@ -6209,10 +6210,9 @@ window.__showFreeUserPaidFeatureNotice = showFreeUserPaidFeatureNotice;
       document.body.classList.remove(
         'ft-narrow-stage-sound',
         'ft-narrow-stage-reminder',
-        'ft-narrow-stage-work-end',
-        'ft-wide-stage-sound',
-        'ft-wide-stage-reminder',
-        'ft-wide-stage-work-end'
+        'ft-narrow-stage-work-end', 'ft-narrow-stage-desk-start',
+        'ft-wide-stage-sound', 'ft-wide-stage-reminder',
+        'ft-wide-stage-work-end', 'ft-wide-stage-desk-start'
       );
       document.body.classList.add(
         'ft-narrow-stage-companion',
@@ -7405,7 +7405,7 @@ window.__showFreeUserPaidFeatureNotice = showFreeUserPaidFeatureNotice;
       eligibleMinutes: resolveHomeLayoutV2Phase2EligibleMinutes() ?? lotusPondStore.getScoreEligibleLifetimeMinutes(),
       stageFloor: readGrowthJourneyStageFloor(globalThis.localStorage)
     });
-    workEndPreferenceUI?.setVisible?.(idlePreferenceChromeVisible);
+    workEndPreferenceUI?.setVisible?.(idlePreferenceChromeVisible); deskStartAnchor?.setVisible?.(idlePreferenceChromeVisible);
     reminderPreferenceUI.setVisible(idlePreferenceChromeVisible);
     idleCompanionPipUI.syncVisibility();
     languagePreferenceUI.setFabVisible(

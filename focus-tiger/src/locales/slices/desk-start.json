@@ -1,0 +1,47 @@
+{
+  "en": {
+    "DESK_START_PANEL_TITLE": "Start-of-day time",
+    "DESK_START_ENABLE_LABEL": "Ask me gently at my start-of-day time",
+    "DESK_START_DAILY_BLURB": "A gentle question at the time you choose. You can always say no.",
+    "DESK_START_TIME_LABEL": "Start-of-day time",
+    "DESK_START_CONFIRM_HINT": "Press → to save",
+    "DESK_START_SETTINGS_ARIA": "Start-of-day time settings",
+    "DESK_START_SAVED_BRIEF": "Saved",
+    "DESK_START_CONFIRM_ARIA": "Save start-of-day time",
+    "DESK_START_INVITE_PROMPT": "You said you'd start around {{target}}. It's {{now}}. Sit for a moment first, if you like — breakfast can come along too.",
+    "DESK_START_INVITE_YES": "Yes",
+    "DESK_START_INVITE_NOT_NOW": "Not now",
+    "DESK_START_MENU_LABEL": "Start-of-day time",
+    "PREF_CENTER_HINT_DESK_START": "A gentle check-in when you begin"
+  },
+  "zh": {
+    "DESK_START_PANEL_TITLE": "开桌时间",
+    "DESK_START_ENABLE_LABEL": "到我设的开桌时间时轻轻问我",
+    "DESK_START_DAILY_BLURB": "只在你自己定的时间轻轻问一句，不想坐也没关系。",
+    "DESK_START_TIME_LABEL": "开桌时间",
+    "DESK_START_CONFIRM_HINT": "按 → 保存",
+    "DESK_START_SETTINGS_ARIA": "开桌时间设置",
+    "DESK_START_SAVED_BRIEF": "已保存",
+    "DESK_START_CONFIRM_ARIA": "保存开桌时间",
+    "DESK_START_INVITE_PROMPT": "你说大约 {{target}} 开始。现在 {{now}}。想的话，先坐一会儿，早饭也可以慢慢来。",
+    "DESK_START_INVITE_YES": "好",
+    "DESK_START_INVITE_NOT_NOW": "先不用",
+    "DESK_START_MENU_LABEL": "开桌时间",
+    "PREF_CENTER_HINT_DESK_START": "开始前轻轻问一句"
+  },
+  "ja": {
+    "DESK_START_PANEL_TITLE": "はじめる時間",
+    "DESK_START_ENABLE_LABEL": "決めた時間にそっと声をかける",
+    "DESK_START_DAILY_BLURB": "自分で決めた時間に、そっと聞くだけ。断っても大丈夫です。",
+    "DESK_START_TIME_LABEL": "はじめる時間",
+    "DESK_START_CONFIRM_HINT": "→ で保存",
+    "DESK_START_SETTINGS_ARIA": "はじめる時間の設定",
+    "DESK_START_SAVED_BRIEF": "保存しました",
+    "DESK_START_CONFIRM_ARIA": "はじめる時間を保存",
+    "DESK_START_INVITE_PROMPT": "{{target}} ごろに始める、と決めていました。今は {{now}}。よければ、先に少し座りませんか。朝ごはんも、そのあとで大丈夫です。",
+    "DESK_START_INVITE_YES": "はい",
+    "DESK_START_INVITE_NOT_NOW": "今はしない",
+    "DESK_START_MENU_LABEL": "はじめる時間",
+    "PREF_CENTER_HINT_DESK_START": "始めるころにそっと一言"
+  }
+}

@@ -1374,6 +1374,9 @@ export class WideIdleMoreMenu {
       workEndAvailable: Boolean(
         document.getElementById('work-end-preference-toggle')
       ),
+      deskStartAvailable: Boolean(
+        document.getElementById('desk-start-preference-toggle')
+      ),
       newsletterSubmitted: hasSubmittedNewsletter(),
       mustardSeedSealUnlocked: resolveMustardSeedSeal(
         typeof localStorage !== 'undefined' ? localStorage : null
@@ -2368,6 +2371,7 @@ export class WideIdleMoreMenu {
         body.ft-wide-park-secondary .ambient-soundscape__fab,
         body.ft-wide-park-secondary #reminder-preference-toggle,
         body.ft-wide-park-secondary #work-end-preference-toggle,
+        body.ft-wide-park-secondary #desk-start-preference-toggle,
         body:not(.ft-wide-show-dock-rise) #btn-focus,
         body:not(.ft-wide-show-dock-rise) #quick-start-focus {
           position: fixed !important;

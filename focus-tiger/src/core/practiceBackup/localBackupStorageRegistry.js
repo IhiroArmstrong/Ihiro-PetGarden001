@@ -230,6 +230,8 @@ export const LOCAL_BACKUP_RESET_ONLY_KEYS = Object.freeze([
   'focus-tiger.ics-reminder-sequence.v1',
   'focus-tiger.work-end-preference.v1',
   'focus-tiger.work-end-invite-day.v1',
+  'focus-tiger.desk-start-preference.v1',
+  'focus-tiger.desk-start-invite-day.v1',
   'focus-tiger.evening-practice-facts-consent.v1',
   'focus-tiger.evening-practice-facts.v1',
   'focus-tiger.hints-seen.v1',

@@ -13,6 +13,7 @@
 export const PREFERENCE_SHEET_EMBED_SELECTORS = Object.freeze({
   reminder: '#reminder-preference-panel',
   'work-end': '#work-end-preference-panel',
+  'desk-start': '#desk-start-preference-panel',
   language: '#language-preference-panel',
   'window-layout': '#window-layout-preference-panel',
   'input-rhythm': '#input-rhythm-preference-panel',
