@@ -69,7 +69,7 @@ Mac 版「和阿寅聊聊」中的 **Speak to type** 仅使用本机语音识别
 
 **本版本当前未提供云端备份，也不提供「填邮箱就能找回」。** 换机请使用第 3 节的本地导出/导入。
 
-代码里已有可选的邮箱练习快照能力（约 8 类：旅程记录、练习日历、里程碑、永久拥有、进阶仪式、芥子印、莲花池、成长阶段下限；不含和阿寅聊聊的原文、个人记忆、研究编号）。**第一份安装包关闭该入口**；生产云端探测仍应表现为关闭。若日后打开，我们会先更新本声明，说明存什么、是否加密、如何删除，并征得你的同意。
+代码里已有可选的邮箱练习快照能力（约 8 类：旅程记录、练习日历、里程碑、永久拥有、进阶仪式、芥子印、莲花池、成长阶段下限；不含和阿寅聊聊的原文、个人记忆、研究编号）。**开启后采用零知识客户端端到端加密**：快照离开设备前先在本机用你设定的备份口令（AES-256-GCM + PBKDF2-SHA256）加密，云端仅存密文信封，我们永远无法查看内容，也无法替你找回口令；忘记口令可通过二次邮箱验证码删除云端旧备份并重设新口令（云端旧数据无法找回）。**第一份安装包默认关闭该入口**；生产云端探测仍应表现为关闭，待云端切换并正式开闸后对外提供。
 
 ### 5. 你的权利
 
@@ -138,7 +138,7 @@ Please note:
 
 **This version does not currently offer cloud backup, and does not promise “enter email to restore.”** Use Section 3 local export/import to move devices.
 
-The product codebase already contains an optional email snapshot of about **8** practice-memory classes (Journey Log, practice calendar, milestones, ownership, rituals, Mustard Seed seal, lotus pond, growth-stage floor — not Chat with Yin words, personal memory, or research IDs). **This first installer keeps that entry closed**; production probes should still see it closed. If we open it later, we will update this notice first, explain what is stored, whether it is encrypted, how to delete, and ask for consent.
+The product codebase already contains an optional email snapshot of about **8** practice-memory classes (Journey Log, practice calendar, milestones, ownership, rituals, Mustard Seed seal, lotus pond, growth-stage floor — not Chat with Yin words, personal memory, or research IDs). **When enabled, it uses zero-knowledge client-side end-to-end encryption**: snapshots are encrypted on your device with a backup passphrase you set (AES-256-GCM + PBKDF2-SHA256) before upload, so the cloud stores only ciphertext and we can neither read your records nor recover a lost passphrase (if you forget it, you can delete the old cloud copy via a second email code and start fresh, without recovering the old cloud copy). **This first installer keeps that entry closed**; production probes should still see it closed until cloud v2 is deployed and switched on.
 
 ### 5. Your Rights
 

@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { describe, it, beforeEach } from 'node:test';
 import {
+  disablePracticeBackupAndDeleteCloud,
   flushPracticeBackupUpload,
   maybeRestorePracticeBackupOnBoot,
   schedulePracticeBackupUpload,
@@ -16,6 +17,15 @@ import {
   PRACTICE_BACKUP_DEBOUNCE_MS
 } from './practiceBackupSync.js';
 import { readPracticeBackupOptIn } from './practiceBackupOptIn.js';
+import {
+  decryptPracticeBackupEnvelope,
+  encryptPracticeBackupEnvelope,
+  isPracticeBackupEnvelopeV2
+} from './practiceBackupCryptoEnvelope.js';
+import {
+  hasPracticeBackupKeySession,
+  unlockPracticeBackupKeySessionWithPassphrase
+} from './practiceBackupKeySession.js';
 import {
   PRACTICE_BACKUP_CLOUD_V4_STORE_KEYS,
   PRACTICE_BACKUP_CLOUD_V2_STORE_KEYS,
@@ -110,6 +120,7 @@ describe('practiceBackupSync', () => {
       [GROWTH_JOURNEY_FOCUS_STAGE_KEY]: JSON.stringify({ focusStage: 'begin' }),
       'focus-tiger.tip-jar.v1': JSON.stringify({ tipped: true, badgeIds: ['silver-mono'] })
     });
+    await unlockPracticeBackupKeySessionWithPassphrase('a@example.com', 'test-passphrase-1234', { iterations: 1000 });
     enablePracticeBackupOptIn(storage, {
       email: 'a@example.com',
       deviceToken: 'tok_abcdefghijklmnopqrstuvwxyz012345'
@@ -126,9 +137,18 @@ describe('practiceBackupSync', () => {
     });
     assert.equal(result.ok, true);
     assert.ok(body && typeof body === 'object');
-    const snap = /** @type {{ snapshot: { schemaVersion: number, stores: Record<string, unknown> } }} */ (
-      body
-    ).snapshot;
+    const payload = /** @type {{ envelope?: unknown, snapshot?: unknown }} */ (body);
+    assert.equal(payload.snapshot, undefined);
+    assert.equal(isPracticeBackupEnvelopeV2(payload.envelope), true);
+    const decrypted = await decryptPracticeBackupEnvelope(
+      payload.envelope,
+      'test-passphrase-1234',
+      { minIterations: 1000 }
+    );
+    assert.equal(decrypted.ok, true);
+    const snap = /** @type {{ schemaVersion: number, stores: Record<string, unknown> }} */ (
+      decrypted.ok ? decrypted.snapshot : null
+    );
     assert.equal(snap.schemaVersion, 4);
     assert.deepEqual(
       Object.keys(snap.stores).sort(),
@@ -145,6 +165,7 @@ describe('practiceBackupSync', () => {
       email: 'a@example.com',
       deviceToken: 'tok_abcdefghijklmnopqrstuvwxyz012345'
     });
+    await unlockPracticeBackupKeySessionWithPassphrase('a@example.com', 'test-passphrase-1234', { iterations: 1000 });
     let calls = 0;
     const postJson = async () => {
       calls += 1;
@@ -293,6 +314,7 @@ describe('practiceBackupSync', () => {
         ]
       })
     });
+    await unlockPracticeBackupKeySessionWithPassphrase('a@example.com', 'test-passphrase-1234', { iterations: 1000 });
     enablePracticeBackupOptIn(storage, {
       email: 'a@example.com',
       deviceToken: 'tok_abcdefghijklmnopqrstuvwxyz012345'
@@ -316,6 +338,7 @@ describe('practiceBackupSync', () => {
       email: 'a@example.com',
       deviceToken: 'tok_abcdefghijklmnopqrstuvwxyz012345'
     });
+    await unlockPracticeBackupKeySessionWithPassphrase('a@example.com', 'test-passphrase-1234', { iterations: 1000 });
     let calls = 0;
     // Inject via flushing after tiny debounce by calling schedule with 1ms
     schedulePracticeBackupUpload({ storage, debounceMs: 5 });
@@ -365,6 +388,7 @@ describe('practiceBackupSync', () => {
       email: 'a@example.com',
       deviceToken: 'tok_abcdefghijklmnopqrstuvwxyz012345'
     });
+    await unlockPracticeBackupKeySessionWithPassphrase('a@example.com', 'test-passphrase-1234', { iterations: 1000 });
     let busy = true;
     setPracticeBackupBusyProbe(() => ({ busy, retry: busy }));
     let calls = 0;
@@ -398,6 +422,7 @@ describe('practiceBackupSync', () => {
         ]
       })
     });
+    await unlockPracticeBackupKeySessionWithPassphrase('a@example.com', 'test-passphrase-1234', { iterations: 1000 });
     enablePracticeBackupOptIn(storage, {
       email: 'a@example.com',
       deviceToken: 'tok_abcdefghijklmnopqrstuvwxyz012345'
@@ -422,5 +447,100 @@ describe('practiceBackupSync', () => {
     assert.equal(second.reason, 'unchanged');
     assert.equal(calls, 1);
     assert.ok(readPracticeBackupOptIn(storage).lastUploadFingerprint);
+  });
+
+  it('T121: pauses upload as locked without sending plaintext when no key is in memory', async () => {
+    const storage = memStorage({
+      'focus-tiger.journey-log.v1': JSON.stringify({
+        entries: [{ at: '2026-12-21T00:00:00.000Z', minutes: 10 }]
+      })
+    });
+    enablePracticeBackupOptIn(storage, {
+      email: 'a@example.com',
+      deviceToken: 'tok_abcdefghijklmnopqrstuvwxyz012345'
+    });
+    let calls = 0;
+    const result = await flushPracticeBackupUpload({
+      storage,
+      force: true,
+      postJson: async () => {
+        calls += 1;
+        return { ok: true };
+      }
+    });
+    assert.equal(result.ok, false);
+    assert.equal(result.skipped, true);
+    assert.equal(result.reason, 'locked');
+    assert.equal(calls, 0);
+    assert.equal(readPracticeBackupOptIn(storage).lastUploadError, 'locked');
+  });
+
+  it('T121: boot restore recognizes v2 encrypted envelope, reports wrong_passphrase, and restores with right passphrase', async () => {
+    const empty = memStorage();
+    enablePracticeBackupOptIn(empty, {
+      email: 'a@example.com',
+      deviceToken: 'tok_abcdefghijklmnopqrstuvwxyz012345'
+    });
+    const snap = {
+      schemaVersion: 2,
+      savedAt: '2026-12-21T00:00:00.000Z',
+      stores: Object.fromEntries(
+        PRACTICE_BACKUP_CLOUD_V2_STORE_KEYS.map((k) =>
+          k === 'focus-tiger.lotus-pond.v1' ? [k, { lifetimeMinutes: 360 }] : [k, null]
+        )
+      )
+    };
+    const envelope = await encryptPracticeBackupEnvelope(snap, 'boot-secret-pass', {
+      iterations: 1000
+    });
+    const getCloud = async () => ({ ok: true, envelope });
+
+    const needPass = await maybeRestorePracticeBackupOnBoot({
+      storage: empty,
+      postJson: getCloud,
+      cryptoOpts: { minIterations: 1000 }
+    });
+    assert.equal(needPass.ok, false);
+    assert.equal(needPass.reason, 'passphrase_required');
+    assert.equal(needPass.needsPassphrase, true);
+
+    const wrong = await maybeRestorePracticeBackupOnBoot({
+      storage: empty,
+      postJson: getCloud,
+      passphrase: 'wrong-password-xx',
+      cryptoOpts: { minIterations: 1000 }
+    });
+    assert.equal(wrong.ok, false);
+    assert.equal(wrong.reason, 'wrong_passphrase');
+
+    const ok = await maybeRestorePracticeBackupOnBoot({
+      storage: empty,
+      postJson: getCloud,
+      passphrase: 'boot-secret-pass',
+      cryptoOpts: { minIterations: 1000 }
+    });
+    assert.equal(ok.ok, true);
+    assert.equal(hasPracticeBackupKeySession('a@example.com'), true);
+    const lotus = JSON.parse(empty.getItem('focus-tiger.lotus-pond.v1'));
+    assert.equal(lotus.lifetimeMinutes, 360);
+  });
+
+  it('T121: disablePracticeBackupAndDeleteCloud clears in-memory key session', async () => {
+    const storage = memStorage();
+    enablePracticeBackupOptIn(storage, {
+      email: 'a@example.com',
+      deviceToken: 'tok_abcdefghijklmnopqrstuvwxyz012345'
+    });
+    await unlockPracticeBackupKeySessionWithPassphrase('a@example.com', 'delete-pass-1234', {
+      iterations: 1000
+    });
+    assert.equal(hasPracticeBackupKeySession('a@example.com'), true);
+    const res = await disablePracticeBackupAndDeleteCloud({
+      storage,
+      code: '123456',
+      postJson: async () => ({ ok: true })
+    });
+    assert.equal(res.ok, true);
+    assert.equal(hasPracticeBackupKeySession('a@example.com'), false);
   });
 });

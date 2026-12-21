@@ -18,6 +18,7 @@ import {
   resetGrowthMetricsConfigOverlayForTests
 } from './growthMetricsConfigOverlay.js';
 import { createGuidedMeditationScriptEngine } from './guidedMeditationScriptEngine.js';
+import { unlockPracticeBackupKeySessionWithPassphrase } from './practiceBackup/practiceBackupKeySession.js';
 import {
   disablePracticeBackupAndDeleteCloud,
   enablePracticeBackupOptIn,
@@ -350,6 +351,7 @@ describe('Wave 11-E boundaries: practiceBackupSync', () => {
       deviceToken: 'tok-1',
       consentedAt: '2026-10-01T00:00:00.000Z'
     });
+    await unlockPracticeBackupKeySessionWithPassphrase('a@b.test', 'wave11e-pass-123', { iterations: 1000 });
 
     const uploadDef = deferred();
     const uploadPromise = flushPracticeBackupUpload({
