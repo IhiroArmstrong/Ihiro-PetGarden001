@@ -113,3 +113,39 @@ export class LotusPondChrome {
     return this.root.querySelectorAll('.lotus-pond-bloom').length;
   }
 }
+
+/**
+ * Slice B (T123) reserved Where you are mount for crystallized gold rings.
+ * The real art lotus-crystal-ring.png is not shipped; until it is, this id
+ * is reserved only and no element is created for it.
+ */
+export const LOTUS_CRYSTAL_RING_MOUNT_ID = 'growth-journey-lotus-rings';
+/** Real Slice B art, not yet in the repo. Never substitute a CSS/SVG ring. */
+export const LOTUS_CRYSTAL_RING_ART_SRC = '/textures/lotus-crystal-ring.png';
+
+/**
+ * Read-only mount descriptor for Slice B. Pure data: creates no nodes, no
+ * CSS circle, no SVG, and writes nothing to the DOM. artReady stays false
+ * until the real art ships and a later knife renders it.
+ * @param {{ unlocked?: boolean, ringCount?: number } | null | undefined} progress
+ * @returns {{
+ *   mountId: string,
+ *   artSrc: string,
+ *   artReady: false,
+ *   rendersPlaceholder: false,
+ *   unlocked: boolean,
+ *   ringCount: number
+ * }}
+ */
+export function lotusCrystalRingMountState(progress) {
+  const p = progress && typeof progress === 'object' ? progress : {};
+  const n = Math.floor(Number(p.ringCount));
+  return {
+    mountId: LOTUS_CRYSTAL_RING_MOUNT_ID,
+    artSrc: LOTUS_CRYSTAL_RING_ART_SRC,
+    artReady: false,
+    rendersPlaceholder: false,
+    unlocked: p.unlocked === true,
+    ringCount: Number.isFinite(n) && n > 0 ? n : 0
+  };
+}

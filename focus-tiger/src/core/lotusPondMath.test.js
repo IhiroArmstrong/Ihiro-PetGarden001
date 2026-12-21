@@ -19,7 +19,13 @@ import {
   newBloomIndices,
   spiralForViewportWidth,
   spiralSlotForBloomIndex,
-  thresholdMinutesForBloom
+  thresholdMinutesForBloom,
+  LOTUS_CRYSTAL_RING_STEP_MINUTES,
+  LOTUS_POND_FULL_RING_MINUTES,
+  crystallizedRingCount,
+  crystallizedRingProgress,
+  lotusCrystalRingStepMinutes,
+  lotusFullRingMinutes
 } from './lotusPondMath.js';
 
 afterEach(() => {
@@ -231,5 +237,80 @@ describe('lotusPondMath remote overlay', () => {
     assert.equal(bloomCountForMinutes(20), 1);
     assert.equal(bloomCountForMinutes(39), 1);
     assert.equal(bloomCountForMinutes(40), 2);
+  });
+});
+
+describe('lotusPondMath Slice B crystallized rings (T123)', () => {
+  it('derives the full-ring threshold and step from the 15th bloom threshold (575), no second magic number', () => {
+    assert.equal(LOTUS_POND_RING_CAPACITY, 15);
+    assert.equal(thresholdMinutesForBloom(15), 575);
+    assert.equal(lotusFullRingMinutes(), thresholdMinutesForBloom(15));
+    assert.equal(lotusCrystalRingStepMinutes(), thresholdMinutesForBloom(15));
+    assert.equal(LOTUS_POND_FULL_RING_MINUTES, 575);
+    assert.equal(LOTUS_CRYSTAL_RING_STEP_MINUTES, 575);
+  });
+
+  it('counts rings: 0..574 → 0, 575..1149 → 0, 1150 → 1, 1725 → 2', () => {
+    for (const m of [0, 1, 574, 575, 576, 1149]) {
+      assert.equal(crystallizedRingCount(m), 0, String(m));
+    }
+    assert.equal(crystallizedRingCount(1150), 1);
+    assert.equal(crystallizedRingCount(1724), 1);
+    assert.equal(crystallizedRingCount(1725), 2);
+    assert.equal(crystallizedRingCount(575 + 575 * 7), 7);
+  });
+
+  it('returns 0 for negative, NaN, non-finite and non-numeric input', () => {
+    for (const bad of [-1, -5750, NaN, Infinity, -Infinity, undefined, null, 'abc', {}]) {
+      assert.equal(crystallizedRingCount(bad), 0, String(bad));
+      const p = crystallizedRingProgress(bad);
+      assert.equal(p.unlocked, false, String(bad));
+      assert.equal(p.ringCount, 0, String(bad));
+    }
+  });
+
+  it('progress before the pond is full stays locked and counts down to the first ring', () => {
+    assert.deepEqual(crystallizedRingProgress(0), {
+      unlocked: false,
+      ringCount: 0,
+      fullRingMinutes: 575,
+      stepMinutes: 575,
+      minutesIntoCurrentRing: 0,
+      minutesRemainingForNextRing: 1150,
+      progressRatio: 0
+    });
+    const p = crystallizedRingProgress(574);
+    assert.equal(p.unlocked, false);
+    assert.equal(p.minutesRemainingForNextRing, 576);
+  });
+
+  it('progress after the pond is full tracks the next ring', () => {
+    const at575 = crystallizedRingProgress(575);
+    assert.equal(at575.unlocked, true);
+    assert.equal(at575.ringCount, 0);
+    assert.equal(at575.minutesIntoCurrentRing, 0);
+    assert.equal(at575.minutesRemainingForNextRing, 575);
+
+    const mid = crystallizedRingProgress(800);
+    assert.equal(mid.unlocked, true);
+    assert.equal(mid.ringCount, 0);
+    assert.equal(mid.minutesIntoCurrentRing, 225);
+    assert.equal(mid.minutesRemainingForNextRing, 350);
+    assert.ok(Math.abs(mid.progressRatio - 225 / 575) < 1e-12);
+
+    const at1149 = crystallizedRingProgress(1149);
+    assert.equal(at1149.ringCount, 0);
+    assert.equal(at1149.minutesIntoCurrentRing, 574);
+    assert.equal(at1149.minutesRemainingForNextRing, 1);
+
+    const at1150 = crystallizedRingProgress(1150);
+    assert.equal(at1150.ringCount, 1);
+    assert.equal(at1150.minutesIntoCurrentRing, 0);
+    assert.equal(at1150.minutesRemainingForNextRing, 575);
+    assert.equal(at1150.progressRatio, 0);
+
+    const at1725 = crystallizedRingProgress(1725);
+    assert.equal(at1725.ringCount, 2);
+    assert.equal(at1725.minutesIntoCurrentRing, 0);
   });
 });

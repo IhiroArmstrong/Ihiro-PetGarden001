@@ -15,6 +15,8 @@
 
 import {
   bloomCountForMinutes,
+  crystallizedRingCount,
+  crystallizedRingProgress,
   newBloomIndices
 } from './lotusPondMath.js';
 import {
@@ -128,6 +130,42 @@ export class LotusPondStore {
   /** @returns {number} */
   getVisibleBloomCount() {
     return bloomCountForMinutes(this.getLifetimeMinutes());
+  }
+
+  /**
+   * Slice B (T123) read-only: crystallized gold rings derived from lifetime
+   * minutes. Nothing extra is persisted in the lotus-pond.v1 key.
+   * @returns {number}
+   */
+  getCrystallizedRingCount() {
+    return crystallizedRingCount(this.getLifetimeMinutes());
+  }
+
+  /**
+   * Slice B (T123) read-only progress toward the next crystallized ring.
+   * @returns {ReturnType<typeof crystallizedRingProgress>}
+   */
+  getCrystallizedRingProgress() {
+    return crystallizedRingProgress(this.getLifetimeMinutes());
+  }
+
+  /**
+   * Slice B (T123) read-only derived snapshot for a future Where you are
+   * mount. Data only — callers must not draw placeholder rings before the
+   * real lotus-crystal-ring.png ships.
+   * @returns {{
+   *   crystalRings: number,
+   *   crystallizedRingCount: number,
+   *   crystallizedRingProgress: ReturnType<typeof crystallizedRingProgress>
+   * }}
+   */
+  getCrystalRingsSnapshot() {
+    const progress = this.getCrystallizedRingProgress();
+    return {
+      crystalRings: progress.ringCount,
+      crystallizedRingCount: progress.ringCount,
+      crystallizedRingProgress: progress
+    };
   }
 
   /**

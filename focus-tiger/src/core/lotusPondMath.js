@@ -36,6 +36,120 @@ export const LOTUS_POND_EARLY_BLOOM_LAST = 5;
 /** Step between later blooms through the ring cap. */
 export const LOTUS_POND_LATER_STEP_MINUTES = 45;
 
+/**
+ * Slice B · crystallized gold rings (T123, Relates to #640; Armstrong 2026-12-21 方案 A).
+ *
+ * Once the pond is full (bloom #15, currently 575 lifetime minutes), every
+ * further full ring's worth of lifetime minutes crystallizes one gold ring:
+ *   rings = max(0, floor((lifetimeMinutes - fullRingMinutes) / stepMinutes))
+ * Both the full-ring threshold and the step are derived from the existing
+ * bloom threshold table ({@link thresholdMinutesForBloom} at the ring cap),
+ * so no second copy of 575 is frozen here. Pure derivation from
+ * lifetimeMinutes: no new persisted field in the lotus-pond.v1 key.
+ *
+ * Art rule: the real lotus-crystal-ring.png is not shipped yet; nothing
+ * here implies a placeholder ring graphic.
+ */
+
+/**
+ * Lifetime minutes at which the pond is full (threshold of the last bloom).
+ * @returns {number}
+ */
+export function lotusFullRingMinutes() {
+  return thresholdMinutesForBloom(getLotusRingCapacity());
+}
+
+/**
+ * Additional lifetime minutes per crystallized ring after the pond is full.
+ * Same span as filling one full ring.
+ * @returns {number}
+ */
+export function lotusCrystalRingStepMinutes() {
+  return lotusFullRingMinutes();
+}
+
+/** Default full-pond threshold (bloom #15 = 575 min under frozen defaults). */
+export const LOTUS_POND_FULL_RING_MINUTES = lotusFullRingMinutes();
+/** Default minutes per crystallized ring after the pond is full (= full ring, 575). */
+export const LOTUS_CRYSTAL_RING_STEP_MINUTES = LOTUS_POND_FULL_RING_MINUTES;
+
+/**
+ * @param {unknown} minutes
+ * @returns {number} finite, non-negative minutes; anything else → 0
+ */
+function normalizeLifetimeMinutes(minutes) {
+  const m = Number(minutes);
+  if (!Number.isFinite(m) || m < 0) return 0;
+  return m;
+}
+
+/**
+ * Crystallized gold rings for a lifetime minute total.
+ * 0..574 → 0, 575..1149 → 0, 1150 → 1, 1725 → 2 (frozen defaults).
+ * Negative / NaN / non-finite → 0.
+ * @param {number} lifetimeMinutes
+ * @returns {number}
+ */
+export function crystallizedRingCount(lifetimeMinutes) {
+  const m = normalizeLifetimeMinutes(lifetimeMinutes);
+  const full = lotusFullRingMinutes();
+  const step = lotusCrystalRingStepMinutes();
+  if (!(step > 0)) return 0;
+  return Math.max(0, Math.floor((m - full) / step));
+}
+
+/**
+ * Progress toward the next crystallized ring.
+ *
+ * - Before the pond is full (mins < full): unlocked: false, ringCount: 0,
+ *   minutesIntoCurrentRing: 0, minutesRemainingForNextRing = minutes left to
+ *   fill the pond plus one full step (e.g. 0 min → 575 + 575 = 1150),
+ *   progressRatio: 0.
+ * - Pond full but no ring yet (575..1149): unlocked: true, ringCount: 0,
+ *   minutesIntoCurrentRing: mins - 575, minutesRemainingForNextRing: 1150 - mins,
+ *   progressRatio: (mins - 575) / 575.
+ * - Afterwards the same pattern repeats per ring; exactly on a ring boundary
+ *   minutesIntoCurrentRing is 0.
+ *
+ * @param {number} lifetimeMinutes
+ * @returns {{
+ *   unlocked: boolean,
+ *   ringCount: number,
+ *   fullRingMinutes: number,
+ *   stepMinutes: number,
+ *   minutesIntoCurrentRing: number,
+ *   minutesRemainingForNextRing: number,
+ *   progressRatio: number
+ * }}
+ */
+export function crystallizedRingProgress(lifetimeMinutes) {
+  const m = normalizeLifetimeMinutes(lifetimeMinutes);
+  const full = lotusFullRingMinutes();
+  const step = lotusCrystalRingStepMinutes();
+  const ringCount = crystallizedRingCount(m);
+  if (m < full || !(step > 0)) {
+    return {
+      unlocked: false,
+      ringCount: 0,
+      fullRingMinutes: full,
+      stepMinutes: step,
+      minutesIntoCurrentRing: 0,
+      minutesRemainingForNextRing: Math.max(0, full - m) + step,
+      progressRatio: 0
+    };
+  }
+  const into = Math.max(0, m - full - ringCount * step);
+  return {
+    unlocked: true,
+    ringCount,
+    fullRingMinutes: full,
+    stepMinutes: step,
+    minutesIntoCurrentRing: into,
+    minutesRemainingForNextRing: Math.max(0, step - into),
+    progressRatio: Math.min(1, into / step)
+  };
+}
+
 /** Vogel / sunflower packing angle (degrees). */
 export const LOTUS_POND_GOLDEN_ANGLE_DEG = 137.5;
 
