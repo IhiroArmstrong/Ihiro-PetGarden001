@@ -59,7 +59,9 @@ export function shouldRunConfideReadHybridClassify(text) {
  *   hasClassifyFn?: boolean,
  *   wideViewport?: boolean,
  *   focusing?: boolean,
- *   generateEnabled?: boolean
+ *   generateEnabled?: boolean,
+ *   companionEntitled?: boolean,
+ *   localAiRepliesEnabled?: boolean
  * }} [opts]
  * @returns {boolean}
  */
@@ -70,13 +72,20 @@ export function mayUseConfideReadHybrid({
   hasClassifyFn = false,
   wideViewport = false,
   focusing = false,
-  generateEnabled = false
+  generateEnabled = false,
+  companionEntitled = false,
+  localAiRepliesEnabled = false
 } = {}) {
   if (regexTool) return false;
   if (route !== CONFIDE_ROUTE.FALLBACK) return false;
   if (!hasBridge || !hasClassifyFn || !wideViewport) return false;
   if (focusing) return false;
   if (!generateEnabled) return false;
+  // PO 2026-12-21 10:43: read-hybrid model classify needs paid Local AI
+  // (Pro or lifetime add-on) and the in-card "Local AI replies" switch on.
+  // Fail closed when the caller omits either flag.
+  if (companionEntitled !== true) return false;
+  if (localAiRepliesEnabled !== true) return false;
   return true;
 }
 
