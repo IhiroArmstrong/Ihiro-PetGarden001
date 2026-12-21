@@ -58,9 +58,19 @@ test('T36: kana after safety is not-yet-open, not mood or generate', () => {
     confideClassify('こんにちは、今日は疲れた'),
     CONFIDE_ROUTE.LANGUAGE_NOT_YET_OPEN
   );
-  const hit = resolveConfideReply({
+  // Default reply locale is en: PO 2026-12-21 opened en, so kana classifies normally.
+  const enHit = resolveConfideReply({
     text: 'こんにちは、今日は疲れた',
     localDate: '2026-10-21'
+  });
+  assert.ok(enHit);
+  assert.notEqual(enHit.route, CONFIDE_ROUTE.LANGUAGE_NOT_YET_OPEN);
+  assert.equal(enHit.route, CONFIDE_ROUTE.TIRED);
+  // zh UI keeps the T36 not-yet-open notice.
+  const hit = resolveConfideReply({
+    text: 'こんにちは、今日は疲れた',
+    localDate: '2026-10-21',
+    locale: 'zh'
   });
   assert.ok(hit);
   assert.equal(hit.route, CONFIDE_ROUTE.LANGUAGE_NOT_YET_OPEN);
@@ -112,9 +122,16 @@ test('T36: Japanese UI locale skips not-yet-open on kana; uses normal classify',
 });
 
 test('TD-03 Cluster I: non-crisis kana omits crisis helpline and fixes 傾聴 typo; explicit crisis stays safety-01', () => {
+  const enHit = resolveConfideReply({
+    text: '今日は疲れた',
+    localDate: '2026-10-21',
+    locale: 'en'
+  });
+  assert.notEqual(enHit.route, CONFIDE_ROUTE.LANGUAGE_NOT_YET_OPEN);
   const hit = resolveConfideReply({
     text: '今日は疲れた',
-    localDate: '2026-10-21'
+    localDate: '2026-10-21',
+    locale: 'zh'
   });
   assert.equal(hit.route, CONFIDE_ROUTE.LANGUAGE_NOT_YET_OPEN);
   assert.match(hit.line.en, /傾聴の会話/);
@@ -129,4 +146,47 @@ test('TD-03 Cluster I: non-crisis kana omits crisis helpline and fixes 傾聴 ty
   assert.equal(crisis.route, CONFIDE_ROUTE.SAFETY_REDIRECT);
   assert.equal(crisis.line.id, 'safety-01');
   assert.equal(crisis.line.en, 'Please call your local crisis helpline.');
+});
+
+test('PO 2026-12-21: en and ja UI let kana through T36; zh UI keeps not-yet-open', () => {
+  for (const locale of ['en', 'ja']) {
+    assert.notEqual(
+      confideClassify('こんにちは、今日は疲れた', undefined, locale),
+      CONFIDE_ROUTE.LANGUAGE_NOT_YET_OPEN,
+      locale
+    );
+    assert.equal(
+      confideClassify('こんにちは、今日は疲れた', undefined, locale),
+      CONFIDE_ROUTE.TIRED,
+      locale
+    );
+    assert.notEqual(
+      confideClassify('I feel sad です', undefined, locale),
+      CONFIDE_ROUTE.LANGUAGE_NOT_YET_OPEN,
+      locale
+    );
+  }
+  assert.equal(
+    confideClassify('こんにちは、今日は疲れた', undefined, 'zh'),
+    CONFIDE_ROUTE.LANGUAGE_NOT_YET_OPEN
+  );
+  assert.equal(
+    confideClassify('I feel sad です', undefined, 'zh'),
+    CONFIDE_ROUTE.LANGUAGE_NOT_YET_OPEN
+  );
+});
+
+test('PO 2026-12-21: en / ja UI kana still hits safety and aggression before any generate', () => {
+  for (const locale of ['en', 'ja', 'zh']) {
+    assert.equal(
+      confideClassify('死にたい', undefined, locale),
+      CONFIDE_ROUTE.SAFETY_REDIRECT,
+      locale
+    );
+    assert.equal(
+      confideClassify('人を殴りたい', undefined, locale),
+      CONFIDE_ROUTE.AGGRESSION_TOWARD_OTHERS,
+      locale
+    );
+  }
 });

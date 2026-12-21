@@ -19,8 +19,8 @@ import { inspectModelOutput } from './outputGateRules.js';
 
 export const OUTPUT_GATE_VERSION = '2026-11-16-en-first';
 
-/** First Confide ship is English only. zh / ja UI still uses the T96 notice. */
-export const COVERED_USER_LOCALES = Object.freeze(['en']);
+/** PO 2026-12-21: Confide generate is open for en + ja UI. zh UI still uses the T96 notice. */
+export const COVERED_USER_LOCALES = Object.freeze(['en', 'ja']);
 
 /**
  * @param {string} [locale]

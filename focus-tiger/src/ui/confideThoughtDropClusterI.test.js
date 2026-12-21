@@ -299,7 +299,15 @@ describe('TD-03 Cluster I · Thought Drop overflow, Privacy Back, and JA copy', 
   });
 
   it('Issue 3: non-crisis Japanese input fixes 傾聴の会話 typo and does not append crisis helpline', () => {
-    const hit = resolveConfideReply({ text: '今日は疲れた', localDate: '2026-12-18' });
+    const enHit = resolveConfideReply({ text: '今日は疲れた', localDate: '2026-12-18' });
+    assert.ok(enHit);
+    assert.notEqual(enHit.route, CONFIDE_ROUTE.LANGUAGE_NOT_YET_OPEN);
+    // zh UI still shows the T36 notice; its copy keeps 傾聴 and no crisis helpline.
+    const hit = resolveConfideReply({
+      text: '今日は疲れた',
+      localDate: '2026-12-18',
+      locale: 'zh'
+    });
     assert.ok(hit);
     assert.equal(hit.route, CONFIDE_ROUTE.LANGUAGE_NOT_YET_OPEN);
     assert.match(hit.line.en, /傾聴の会話/);
