@@ -59,6 +59,7 @@ import { homeClearanceBottomCss } from './homeChromeClearance.js';
 import {
   canOfferReflectionCompanionValidation,
   reflectionAnswersMatchSafety,
+  reflectionCompanionGenerateAllowed,
   reflectionCompanionGenerateReady,
   resolveReflectionCompanionObservation,
   REFLECTION_COMPANION_GENERATE_PURPOSE
@@ -756,6 +757,18 @@ export class TigerReflectionMoment {
         );
         return;
       }
+      // Shipping gate: unpaid, or a UI locale other than en / ja, shows the
+      // fixed observation line without touching the bridge or loading a model.
+      if (!reflectionCompanionGenerateAllowed({ locale })) {
+        this._showReflectionCompanionObservation(
+          resolveReflectionCompanionObservation({
+            answers,
+            locale,
+            generateReady: false
+          })
+        );
+        return;
+      }
       const companion = getDesktopCompanionBridge();
       if (!companion || typeof companion.generate !== 'function') {
         this._showReflectionCompanionObservation(
@@ -773,7 +786,8 @@ export class TigerReflectionMoment {
           : null;
       const generateReady = reflectionCompanionGenerateReady(status, {
         search,
-        widthPx
+        widthPx,
+        locale
       });
       if (!generateReady) {
         this._showReflectionCompanionObservation(
