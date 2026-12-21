@@ -32,7 +32,8 @@ describe('glassGrowthOverlayCardRegistry (A3)', () => {
         proxy === 'input-rhythm' ||
         proxy === 'mindflow-nebula' ||
         proxy === 'presence-field' ||
-        proxy === 'health-shortcut-log'
+        proxy === 'health-shortcut-log' ||
+        proxy === 'desk-start'
       ) {
         continue;
       }
