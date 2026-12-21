@@ -643,3 +643,36 @@ describe('homeLayoutV2JourneyMenu', () => {
     }
   });
 });
+
+describe('home layout v2 journey menu overlay opacity', () => {
+  it('paints the open menu with a near-opaque warm fill so the Practice log card does not bleed through', () => {
+    const previous = globalThis.document;
+    const doc = createDoc();
+    globalThis.document = doc;
+    try {
+      resetHomeLayoutV2JourneyMenuForTests();
+      syncHomeLayoutV2JourneyMenu({
+        doc,
+        practiceDayCount: 3,
+        translate: dict('en')
+      });
+      const css = String(
+        doc.getElementById('ft-home-v2-journey-menu-styles')?.textContent || ''
+      );
+      const menuOnly =
+        /body\.ft-home-layout-v2 \.ft-home-v2-journey-menu \{\s*background:\s*rgba\(255,\s*252,\s*245,\s*(0?\.\d+|1)\);/;
+      const match = css.match(menuOnly);
+      assert.ok(match, 'menu-only near-opaque background rule is present');
+      assert.ok(
+        Number(match[1]) >= 0.96,
+        `menu background alpha ${match[1]} must be >= 0.96`
+      );
+      // The override must come after the shared glass rule so it wins the cascade.
+      const sharedIdx = css.indexOf('.ft-home-v2-journey-explain {');
+      assert.ok(sharedIdx >= 0 && css.search(menuOnly) > sharedIdx);
+    } finally {
+      resetHomeLayoutV2JourneyMenuForTests();
+      globalThis.document = previous;
+    }
+  });
+});
