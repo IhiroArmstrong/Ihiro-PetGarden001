@@ -72,4 +72,5 @@ test('restored checkout: merged sales copy drops legacy Confide and sale-stop wo
 test('locale slices: in-place slice filename preserved', () => {
   const names = LOCALE_SLICES.map((s) => s.filename);
   assert.equal(names.includes('plan-a-option1-support-sale-stop.json'), true);
+  assert.equal(names.includes('pro-addon-checkout-restore.json'), false);
 });
