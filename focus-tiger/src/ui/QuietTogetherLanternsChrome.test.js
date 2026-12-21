@@ -34,3 +34,17 @@ test('debugLanterns preview bypasses presence gates', () => {
   assert.match(src, /readDebugLanternsQueryFlag/);
   assert.match(src, /DEBUG_LANTERNS_GLOBAL_MOCK_COUNT/);
 });
+
+test('yields (hidden) while the Reflection panel is mounted', () => {
+  const rule = src.match(
+    /body:has\(#tiger-reflection-moment\) #quiet-together-lanterns\.quiet-together-lanterns \{([^}]*)\}/
+  );
+  assert.ok(rule, 'expected a Reflection-yield rule for #quiet-together-lanterns');
+  assert.match(rule[1], /visibility:\s*hidden\s*!important/);
+  assert.match(rule[1], /opacity:\s*0\s*!important/);
+  assert.match(rule[1], /pointer-events:\s*none\s*!important/);
+});
+
+test('Reflection yield is injected with the lantern chrome styles', () => {
+  assert.match(src, /style\.id = STYLE_ID;[\s\S]*body:has\(#tiger-reflection-moment\)[\s\S]*document\.head\.appendChild\(style\)/);
+});
