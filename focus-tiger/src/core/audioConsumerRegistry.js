@@ -57,6 +57,11 @@ export const AUDIO_CONSUMERS = Object.freeze([
     gate: 'none'
   }),
   Object.freeze({
+    id: 'yin-required-line-tts',
+    file: 'src/core/yinRequiredLineSpeech.js',
+    gate: 'none'
+  }),
+  Object.freeze({
     id: 'system-tts-bridge',
     file: 'src/core/systemTtsBridge.js',
     gate: 'none'

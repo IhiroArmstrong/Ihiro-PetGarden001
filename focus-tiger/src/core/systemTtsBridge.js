@@ -98,6 +98,81 @@ export function canOfferPracticeVoice({
   return canUseWebSpeech(globalObj);
 }
 
+
+/**
+ * Renderer-side speech lifecycle (lip-sync fallback).
+ *
+ * Every product line goes through {@link speakSystemTts}, so this module emits
+ * active lifecycle events itself instead of relying only on the Electron
+ * bridge's `onStatus('speaking')` (which can be missed or arrive late) or on
+ * word `onRange` events (absent on Web `speechSynthesis`). Events:
+ *   { type: 'speaking' | 'done' | 'error' | 'stopped', utteranceId, source }
+ * `utteranceId` is monotonic; a newer speak (newest-wins) or `stopSystemTts`
+ * ends the previous utterance as `stopped`, and any late settlement of that
+ * older utterance is ignored.
+ */
+
+/** @type {Set<(event: { type: string, utteranceId: number, source: string }) => void>} */
+const lifecycleListeners = new Set();
+let utteranceSeq = 0;
+/** @type {{ id: number, source: 'electron' | 'web', active: boolean } | null} */
+let currentUtterance = null;
+
+/**
+ * @param {(event: { type: 'speaking' | 'done' | 'error' | 'stopped', utteranceId: number, source: 'electron' | 'web' }) => void} listener
+ * @returns {() => void} unsubscribe
+ */
+export function subscribeSystemTtsLifecycle(listener) {
+  if (typeof listener !== 'function') return () => {};
+  lifecycleListeners.add(listener);
+  return () => {
+    lifecycleListeners.delete(listener);
+  };
+}
+
+/** Current active utterance id, or null when nothing dispatched is speaking. */
+export function getActiveSystemTtsUtteranceId() {
+  return currentUtterance && currentUtterance.active ? currentUtterance.id : null;
+}
+
+function emitLifecycle(type, utterance) {
+  const event = { type, utteranceId: utterance.id, source: utterance.source };
+  for (const listener of [...lifecycleListeners]) {
+    try {
+      listener(event);
+    } catch {
+      /* listener errors must not break speech */
+    }
+  }
+}
+
+/** @param {'done' | 'error' | 'stopped'} type */
+function endUtterance(utterance, type) {
+  if (!utterance || !utterance.active) return false;
+  utterance.active = false;
+  // A newer utterance already took over: never tear it down.
+  if (!currentUtterance || currentUtterance.id !== utterance.id) return false;
+  emitLifecycle(type, utterance);
+  return true;
+}
+
+/** @param {'electron' | 'web'} source */
+function beginUtterance(source) {
+  if (currentUtterance && currentUtterance.active) {
+    endUtterance(currentUtterance, 'stopped');
+  }
+  utteranceSeq += 1;
+  currentUtterance = { id: utteranceSeq, source, active: true };
+  emitLifecycle('speaking', currentUtterance);
+  return currentUtterance;
+}
+
+export function resetSystemTtsLifecycleForTests() {
+  lifecycleListeners.clear();
+  currentUtterance = null;
+  utteranceSeq = 0;
+}
+
 /**
  * Single dispatch point for every product speech request.
  *
@@ -140,6 +215,7 @@ export function speakSystemTts({
 
   const bridge = getSystemTtsBridge(globalObj);
   if (bridge && typeof bridge.speak === 'function') {
+    const utterance = beginUtterance('electron');
 
     const stopped =
       typeof bridge.stop === 'function'
@@ -149,12 +225,24 @@ export function speakSystemTts({
         : Promise.resolve();
     void stopped
       .then(() => bridge.speak({ text: body, locale }))
-      .then(() => finish?.())
-      .catch(() => finish?.());
+      .then(
+        (result) => {
+          finish?.();
+          const res = result && typeof result === 'object' ? result : null;
+          if (res && res.superseded) endUtterance(utterance, 'stopped');
+          else if (res && res.ok === false) endUtterance(utterance, 'error');
+          else endUtterance(utterance, 'done');
+        },
+        () => {
+          finish?.();
+          endUtterance(utterance, 'error');
+        }
+      );
     return true;
   }
 
   if (!canUseWebSpeech(globalObj)) return false;
+  let lifecycleUtterance = null;
   try {
     globalObj.speechSynthesis.cancel();
     const utterance = new globalObj.SpeechSynthesisUtterance(body);
@@ -162,13 +250,20 @@ export function speakSystemTts({
     if (typeof _rate === 'number' && Number.isFinite(_rate)) {
       utterance.rate = _rate;
     }
-    if (finish) {
-      utterance.onend = finish;
-      utterance.onerror = finish;
-    }
+    lifecycleUtterance = beginUtterance('web');
+    const mine = lifecycleUtterance;
+    utterance.onend = () => {
+      finish?.();
+      endUtterance(mine, 'done');
+    };
+    utterance.onerror = () => {
+      finish?.();
+      endUtterance(mine, 'error');
+    };
     globalObj.speechSynthesis.speak(utterance);
     return true;
   } catch {
+    if (lifecycleUtterance) endUtterance(lifecycleUtterance, 'error');
     return false;
   }
 }
@@ -180,6 +275,9 @@ export function speakSystemTts({
  * @returns {boolean} true when a stop request was dispatched
  */
 export function stopSystemTts(globalObj = globalThis) {
+  if (currentUtterance && currentUtterance.active) {
+    endUtterance(currentUtterance, 'stopped');
+  }
   const bridge = getSystemTtsBridge(globalObj);
   let dispatched = false;
   if (bridge && typeof bridge.stop === 'function') {
