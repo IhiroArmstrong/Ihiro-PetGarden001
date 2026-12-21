@@ -94,3 +94,96 @@ test('T121: passphrase setup, suggested generator, gentle inline unlock, restore
   assert.match(src, /EMAIL_JOURNEY_FORGOT_WARNING/);
   assert.match(src, /EMAIL_JOURNEY_STATUS_WRONG_PASSPHRASE/);
 });
+
+// ---- T121: Generate one for me clears a stale passphrase validation error ----
+// Minimal DOM stub (no jsdom in this repo), enough for EmailJourneyRestorePanelUI.
+class T121StubEl {
+  constructor(tag) {
+    this.tagName = String(tag).toUpperCase();
+    this.children = [];
+    this.dataset = {};
+    this.style = { cssText: '' };
+    this.hidden = false;
+    this.value = '';
+    this.textContent = '';
+    this.className = '';
+    this.attrs = {};
+    this._listeners = {};
+  }
+  append(...nodes) { this.children.push(...nodes); }
+  appendChild(node) { this.children.push(node); return node; }
+  setAttribute(k, v) { this.attrs[k] = String(v); }
+  getAttribute(k) { return this.attrs[k] ?? null; }
+  removeAttribute(k) { delete this.attrs[k]; }
+  hasAttribute(k) { return k in this.attrs; }
+  addEventListener(type, fn) { (this._listeners[type] ||= []).push(fn); }
+  removeEventListener(type, fn) {
+    this._listeners[type] = (this._listeners[type] || []).filter((x) => x !== fn);
+  }
+  dispatchEvent() { return true; }
+  remove() {}
+  getBoundingClientRect() { return {}; }
+  querySelector() { return null; }
+  querySelectorAll() { return []; }
+  focus() {}
+  get classList() {
+    return { add() {}, remove() {}, toggle() {}, contains() { return false; } };
+  }
+  click() { for (const fn of this._listeners.click || []) fn({ type: 'click' }); }
+}
+
+function t121InstallStubDocument() {
+  const prev = { document: globalThis.document, window: globalThis.window };
+  globalThis.document = {
+    createElement: (tag) => new T121StubEl(tag),
+    getElementById: () => null,
+    querySelector: () => null,
+    addEventListener() {},
+    body: new T121StubEl('body'),
+    head: new T121StubEl('head'),
+    documentElement: new T121StubEl('html')
+  };
+  if (!globalThis.window) globalThis.window = globalThis;
+  return () => {
+    globalThis.document = prev.document;
+    globalThis.window = prev.window;
+  };
+}
+
+test('T121: Generate one for me clears a previous "<8 characters" passphrase error', async () => {
+  const restore = t121InstallStubDocument();
+  try {
+    const { EmailJourneyRestorePanelUI } = await import('./EmailJourneyRestorePanelUI.js');
+    const { t } = await import('../locales/i18n.js');
+    const storage = { getItem: () => null, setItem() {}, removeItem() {} };
+    const ui = new EmailJourneyRestorePanelUI(new T121StubEl('div'), { storage });
+    ui._step = 'setup-passphrase';
+    ui._refreshBound();
+
+    // 1) Trigger the short-passphrase validation error.
+    ui.passphraseInput.value = 'abc';
+    ui.setPassphraseBtn.click();
+    await Promise.resolve();
+    assert.equal(ui.statusEl.hidden, false);
+    assert.equal(ui.statusEl.dataset.kind, 'error');
+    assert.equal(ui.statusEl.textContent, t('EMAIL_JOURNEY_STATUS_PASSPHRASE_SHORT'));
+
+    // 2) Click Generate one for me.
+    ui.generatePassphraseBtn.click();
+
+    // 3) Stale error is cleared; generated passphrase, confirm, and save hint are filled.
+    assert.equal(ui.statusEl.hidden, true);
+    assert.equal(ui.statusEl.textContent, '');
+    assert.equal(ui.statusEl.dataset.kind, undefined);
+    assert.ok(ui.passphraseInput.value.length >= 8);
+    assert.equal(ui.passphraseConfirmInput.value, ui.passphraseInput.value);
+    assert.equal(ui.generatedHintEl.hidden, false);
+    assert.ok(ui.generatedHintEl.textContent.includes(ui.passphraseInput.value));
+    assert.ok(
+      ui.generatedHintEl.textContent.startsWith(t('EMAIL_JOURNEY_PASSPHRASE_GENERATED_HINT'))
+    );
+    ui.destroy();
+  } finally {
+    restore();
+  }
+});

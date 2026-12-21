@@ -542,6 +542,15 @@ export class EmailJourneyRestorePanelUI {
     this.passphraseConfirmInput.value = suggested;
     this.generatedHintEl.hidden = false;
     this.generatedHintEl.textContent = `${t('EMAIL_JOURNEY_PASSPHRASE_GENERATED_HINT')} ${suggested}`;
+    // A freshly generated passphrase replaces whatever the user typed, so a
+    // previous validation error (e.g. "at least 8 characters") no longer applies.
+    this._clearFormStatus();
+  }
+
+  _clearFormStatus() {
+    this.statusEl.hidden = true;
+    this.statusEl.textContent = '';
+    delete this.statusEl.dataset.kind;
   }
 
   async _onSetPassphrase() {
