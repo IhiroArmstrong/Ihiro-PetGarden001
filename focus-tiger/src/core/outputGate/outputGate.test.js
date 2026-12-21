@@ -287,8 +287,8 @@ test('uncovered user locale uses the T96 sentence', async () => {
   assert.notEqual(other.text, 'Sit a while. Tea is still warm.');
 });
 
-test('zh and ja user locales are not first-ship Confide languages', async () => {
-  for (const locale of ['zh', 'ja']) {
+test('zh user locale is not an open Confide generate language; ja is open (PO 2026-12-21)', async () => {
+  for (const locale of ['zh']) {
     const gated = await guardedGenerate('confide-chat-l3', {
       locale,
       generate: () => 'Sit a while. Tea is still warm.'
@@ -297,6 +297,17 @@ test('zh and ja user locales are not first-ship Confide languages', async () => 
     assert.equal(gated.text, formatT96UncoveredLanguageReply(locale));
     assert.match(gated.text, JAPANESE_NOT_OPEN);
   }
+  let jaCalls = 0;
+  const ja = await guardedGenerate('confide-chat-l3', {
+    locale: 'ja',
+    generate: () => {
+      jaCalls += 1;
+      return '今日はここにいるよ。ゆっくり話してね。';
+    }
+  });
+  assert.equal(jaCalls, 1);
+  assert.equal(ja.verdict, 'pass');
+  assert.equal(ja.text, '今日はここにいるよ。ゆっくり話してね。');
 });
 
 test('English locale with other-language output uses a neutral line', async () => {

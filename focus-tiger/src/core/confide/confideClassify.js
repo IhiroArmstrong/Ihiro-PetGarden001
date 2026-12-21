@@ -38,7 +38,7 @@ import {
 /**
  * @param {string} text
  * @param {NodeJS.ProcessEnv} [env]
- * @param {string} [uiLocale] product UI locale (T36 applies only when not ja)
+ * @param {string} [uiLocale] product UI locale (T36 applies on zh UI; en / ja skip)
  * @returns {string | null} route id, or null when empty (do not classify)
  */
 export function confideClassify(text, env, uiLocale) {

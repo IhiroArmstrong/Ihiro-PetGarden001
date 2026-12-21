@@ -4,7 +4,8 @@
  */
 
 /**
- * T36 · after safety / aggression, kana-bearing Confide input is not yet open.
+ * T36 · after safety / aggression, kana-bearing Confide input is not yet open
+ * on zh UI only (PO 2026-12-21 opened en + ja generate).
  * Detector is the same Hiragana/Katakana rule as semantic-crisis skip.
  * Kanji-only Japanese is a known miss; Chinese is not hard-blocked.
  */
@@ -43,11 +44,14 @@ export function isConfideJapaneseNotYetOpenEnabled(env) {
 /**
  * @param {string} text
  * @param {NodeJS.ProcessEnv | null | undefined} [env]
- * @param {string} [uiLocale] product UI locale; ja UI skips T36 on kana input
+ * @param {string} [uiLocale] product UI locale; en / ja UI skips T36 on kana input
+ *   (PO 2026-12-21: generate open for en + ja). zh UI keeps T36. Callers that
+ *   pass no locale (offline evaluators) keep the legacy kana backstop.
  * @returns {boolean}
  */
 export function shouldApplyJapaneseConfideNotYetOpen(text, env, uiLocale) {
-  if (String(uiLocale || '').toLowerCase() === 'ja') return false;
+  const locale = String(uiLocale || '').toLowerCase();
+  if (locale === 'ja' || locale === 'en') return false;
   return (
     isConfideJapaneseNotYetOpenEnabled(env) && looksLikeJapaneseConfideText(text)
   );

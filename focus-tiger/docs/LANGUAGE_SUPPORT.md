@@ -21,17 +21,17 @@ Typed product questions go to Help Center ask cards (T22 / T23). Do not add a ty
 | Buttons, settings, timer, check-in | Open | Open | Open | Static copy |
 | Help Center **articles** | Open | Open | Open | Already translated |
 | Help Center **ask cards** | Open | Not a release blocker | Same | Retrieval is English-shaped. **T37 does not change retrieval.** Parking lot. |
-| Confide mood / generate | Release language | Contrast only; not a hard gate today | **T36: not yet open after safety** | Untested generate is a safety hole |
+| Confide mood / generate | Open (Local AI generate) | **Closed:** Local AI generate stays closed; zh UI gets the not-yet-open notice and the model is not called | Open (Local AI generate) | PO 2026-12-21: Local AI generation is open for the English and Japanese UI; the Chinese UI stays closed |
 | Confide crisis referral | Must work | Must work | Must work | Language gate must not eat safety |
 | Voice do (T10) | Open | Commands not open | Commands not open | English closed set + address |
 | Speak-to-type | Open | Not release | Not release | English dictation |
 
-**Open Japanese Confide generate only when:** Japanese eval set exists, native review re-opens CR-04, and sealed safety does not regress.
+**PO 2026-12-21:** Local AI generation is open for the English and Japanese UI; the Chinese UI stays closed. Safety locks, `l2Sanitize` medical / treatment interception, and the output gate still apply to Japanese replies. *(Superseded condition: Japanese eval set, native review re-opening CR-04, sealed safety not regressing.)*
 
 ## Trigger for “not yet open” (T36 · deterministic, no threshold)
 
 1. Safety / crisis / FORGET first (literal, then existing semantic layer). Japanese explicit self-harm still refers.  
-2. Then language: treat as non-English when the utterance contains Hiragana or Katakana (`[\u3040-\u30ff]`), same detector as `looksLikeJapaneseConfideText`. Mixed English + kana → not yet open. Latin-only (including `Yin`, `Sit`) → English path.  
+2. Then language (**zh UI only** since PO 2026-12-21; when the UI is en or ja, input containing kana no longer enters “not yet open”): treat as non-English when the utterance contains Hiragana or Katakana (`[\u3040-\u30ff]`), same detector as `looksLikeJapaneseConfideText`. Mixed English + kana → not yet open. Latin-only (including `Yin`, `Sit`) → English path.  
 3. First open of Confide: one static notice. Later: only on non-English (Japanese) input. Remember dismiss.  
 4. Copy: English lead + one fixed Japanese sentence. Never “cannot be used”; say **not yet open**.
 
