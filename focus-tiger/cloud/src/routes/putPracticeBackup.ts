@@ -2,14 +2,17 @@ import { errorJson, json } from "../lib/http";
 import { isPlausibleEmail, normalizeEmail } from "../lib/tipKv";
 import { verifyPracticeBackupDeviceToken } from "../lib/practiceBackupDeviceToken";
 import {
-	parsePracticeBackupSnapshot,
-	putPracticeBackupSnapshot,
+	parsePracticeBackupEnvelopeV2,
+	putPracticeBackupEnvelope,
 } from "../lib/practiceBackupKv";
 import type { Env } from "../types";
 
 /**
  * POST /api/practice-backup/put
- * Body: { email, deviceToken, snapshot }
+ * Body: { email, deviceToken, envelope }
+ * T121: envelope must be a zero-knowledge v2 encrypted envelope. Legacy
+ * plaintext snapshots ({ snapshot }) are rejected with 400 invalid_envelope.
+ * Never logs request body or envelope content.
  */
 export async function handlePutPracticeBackup(
 	request: Request,
@@ -24,16 +27,16 @@ export async function handlePutPracticeBackup(
 
 	let email = "";
 	let deviceToken = "";
-	let snapshotRaw: unknown;
+	let envelopeRaw: unknown;
 	try {
 		const body = (await request.json()) as {
 			email?: unknown;
 			deviceToken?: unknown;
-			snapshot?: unknown;
+			envelope?: unknown;
 		};
 		if (typeof body?.email === "string") email = body.email;
 		if (typeof body?.deviceToken === "string") deviceToken = body.deviceToken;
-		snapshotRaw = body?.snapshot;
+		envelopeRaw = body?.envelope;
 	} catch {
 		return errorJson(400, "invalid_json", "JSON body required");
 	}
@@ -55,15 +58,18 @@ export async function handlePutPracticeBackup(
 		return errorJson(401, "unauthorized", "Invalid or expired backup credential");
 	}
 
-	const parsed = parsePracticeBackupSnapshot(snapshotRaw);
+	const parsed = parsePracticeBackupEnvelopeV2(envelopeRaw);
 	if (!parsed.ok) {
-		return errorJson(400, "invalid_snapshot", parsed.reason);
+		if (parsed.tooLarge) {
+			return errorJson(413, "envelope_too_large", "envelope exceeds 96 KiB");
+		}
+		return errorJson(400, "invalid_envelope", parsed.reason);
 	}
 
-	await putPracticeBackupSnapshot(
+	await putPracticeBackupEnvelope(
 		env.PRACTICE_BACKUP_KV,
 		normalized,
-		parsed.snapshot,
+		parsed.envelope,
 	);
-	return json({ ok: true, savedAt: parsed.snapshot.savedAt });
+	return json({ ok: true });
 }

@@ -56,8 +56,8 @@ curl -s http://127.0.0.1:8787/health
 | `POST` | `/api/verify-membership` | `{ email, code }` → OTP 通过后才 lookup；成功可返回 `deviceToken` |
 | `POST` | `/api/practice-backup/request-otp` | `{ email }` → 恒 `{ ok: true }`；**无权益门闩**；`purpose: practice-backup` |
 | `POST` | `/api/practice-backup/verify` | `{ email, code }` → `{ deviceToken }`（~30d） |
-| `POST` | `/api/practice-backup/put` | `{ email, deviceToken, snapshot }` → 写 `PRACTICE_BACKUP_KV` 最新整包 |
-| `POST` | `/api/practice-backup/get` | `{ email, deviceToken }` → `{ snapshot }` |
+| `POST` | `/api/practice-backup/put` | `{ email, deviceToken, envelope }` → 仅接受 T121 v2 加密信封（≤96 KiB UTF-8 字节），旧明文 `snapshot` 返回 400 `invalid_envelope`，超限返回 413 `envelope_too_large`；写 `PRACTICE_BACKUP_KV` 最新整包 |
+| `POST` | `/api/practice-backup/get` | `{ email, deviceToken }` → `{ ok: true, envelope }`（v2 加密信封；无或非 v2 时 `envelope: null`） |
 | `POST` | `/api/practice-backup/delete` | `{ email, code }` 或 `{ email, deviceToken }` → 删云端快照（关闭备份） |
 | `POST` | `/api/newsletter/subscribe` | `{ email, locale? }` → `{ ok: true }` 仅当欢迎信已发过或 Resend 接受；失败 **502** `welcome_unsent`（名单仍写入，无 `welcomeSentAt` 可重发） |
 | `GET`/`POST` | `/api/newsletter/unsubscribe` | `?token=` → HTML 退订页（GET）或 `{ ok: true }`（POST one-click）；从 KV 删除 |

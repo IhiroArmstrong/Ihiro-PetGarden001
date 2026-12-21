@@ -1,12 +1,15 @@
 import { errorJson, json } from "../lib/http";
 import { isPlausibleEmail, normalizeEmail } from "../lib/tipKv";
 import { verifyPracticeBackupDeviceToken } from "../lib/practiceBackupDeviceToken";
-import { getPracticeBackupSnapshot } from "../lib/practiceBackupKv";
+import { getPracticeBackupEnvelope } from "../lib/practiceBackupKv";
 import type { Env } from "../types";
 
 /**
  * POST /api/practice-backup/get
  * Body: { email, deviceToken }
+ * T121: responds { ok: true, envelope } where envelope is the stored v2
+ * encrypted envelope, or null when absent / not a valid v2 envelope.
+ * Never logs envelope content.
  */
 export async function handleGetPracticeBackup(
 	request: Request,
@@ -49,9 +52,9 @@ export async function handleGetPracticeBackup(
 		return errorJson(401, "unauthorized", "Invalid or expired backup credential");
 	}
 
-	const snapshot = await getPracticeBackupSnapshot(
+	const envelope = await getPracticeBackupEnvelope(
 		env.PRACTICE_BACKUP_KV,
 		normalized,
 	);
-	return json({ ok: true, snapshot });
+	return json({ ok: true, envelope });
 }
