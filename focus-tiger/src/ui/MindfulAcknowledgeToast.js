@@ -20,6 +20,33 @@ export const MINDFUL_TOAST_CENTER_TOP = '62%';
 const YIELD_STYLE_ID = 'ft-mindful-toast-panel-yield';
 
 /**
+ * F-144: the center "Today counts, too" breath-complete acknowledgement stays up
+ * ~4.5s, while Reflection opens ~0.4s after the ceremony, so the capsule landed
+ * on the Reflection title ("What did you notice today?"). The panel cannot step
+ * aside, so the capsule yields (hidden) while #tiger-reflection-moment is
+ * mounted; if the panel closes before the toast timer ends, it shows again.
+ * Kept separate from MINDFUL_TOAST_PANEL_YIELD_CSS (bottom placement only).
+ */
+const REFLECTION_YIELD_STYLE_ID = 'ft-mindful-toast-reflection-yield';
+export const MINDFUL_TOAST_REFLECTION_YIELD_CSS = `
+body:has(#tiger-reflection-moment) #mindful-acknowledge-toast[data-placement="center"] {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+`;
+
+function ensureReflectionYieldStyles(doc = typeof document !== 'undefined' ? document : null) {
+  if (!doc?.head) return false;
+  if (doc.getElementById(REFLECTION_YIELD_STYLE_ID)) return true;
+  const style = doc.createElement('style');
+  style.id = REFLECTION_YIELD_STYLE_ID;
+  style.textContent = MINDFUL_TOAST_REFLECTION_YIELD_CSS;
+  doc.head.appendChild(style);
+  return true;
+}
+
+/**
  * Bottom resting / wellness toast sits at Z.GLASS_CARD (18), above Honesty
  * Z.PANEL (15) and peer glass cards inside #ui-overlay. While those surfaces
  * are open the toast steps aside so option text stays readable; center
@@ -117,6 +144,9 @@ export class MindfulAcknowledgeToast {
     this._placement = 'bottom';
 
     ensurePanelYieldStyles(
+      typeof document !== 'undefined' ? document : container?.ownerDocument
+    );
+    ensureReflectionYieldStyles(
       typeof document !== 'undefined' ? document : container?.ownerDocument
     );
 

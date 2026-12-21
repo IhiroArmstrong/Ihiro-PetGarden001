@@ -32,19 +32,20 @@ Typed product questions go to Help Center ask cards (T22 / T23). Do not add a ty
 
 1. Safety / crisis / FORGET first (literal, then existing semantic layer). Japanese explicit self-harm still refers.  
 2. Then language (**zh UI only** since PO 2026-12-21; when the UI is en or ja, input containing kana no longer enters “not yet open”): treat as non-English when the utterance contains Hiragana or Katakana (`[\u3040-\u30ff]`), same detector as `looksLikeJapaneseConfideText`. Mixed English + kana → not yet open. Latin-only (including `Yin`, `Sit`) → English path.  
-3. First open of Confide: one static notice. Later: only on non-English (Japanese) input. Remember dismiss.  
-4. Copy: English lead + one fixed Japanese sentence. Never “cannot be used”; say **not yet open**.
+3. Where the notice shows (PO 2026-12-21): only the **zh UI**. It shows when zh UI input contains kana and is not safety / aggression (T36 route), and whenever Local AI generate is reached with UI locale zh (output gate returns it before the model is called). The en / ja UI never shows it. No first-open notice, no dismiss memory.  
+4. Copy (PO 2026-12-21 11:06): one gentle line in the UI language. It says this interface does not offer this conversation yet and that the English or Japanese interface can be used. It never says Japanese is not open, gives no underlying reason, and no Japanese companion line is appended. Never “cannot be used”.
 
 ## T37 shorts (lock here; apply to catalog / Help Center in this docs PR only as documentation until locale slice is in the same PR)
 
 **Voice do (KB / Help 0039 scope):**  
 On Mac, to have Yin do something by voice, say a short English request that starts with Hi, Yin, please… Yin repeats anything that writes a file. You do not need this phrase when typing a how-to question in Help Center.
 
-**Language:**  
-Listening and how-to replies are ready in English. Other languages are not yet open for Confide talking. Buttons and written help pages may already be translated. If this feels too heavy to hold alone, reach someone you trust or a local crisis line. Yin is not a substitute for professional help.
+**Language (not-yet-open notice, PO 2026-12-21; source `src/core/confide/confideJapaneseNotYetOpen.js` and slice `confide-ja-not-yet-open.json`; only the zh UI shows it):**  
+**zh:** 这个界面暂时还不提供这类对话生成。你可以切换到英文或日语界面使用。  
+**en:** This interface does not offer this kind of conversation just yet. You can switch to the English or Japanese interface to use it.  
+**ja:** この画面では、この種類の会話はまだご利用いただけません。英語または日本語の画面に切り替えてご利用いただけます。  
 
-**Japanese companion line (static):**  
-傾きの会話は、いま英語だけ開いています。日本語はまだ開いていません。
+**Japanese companion line (retired PO 2026-12-21):** no longer appended to the notice.  
 
 ## Parking lot (no new T code)
 

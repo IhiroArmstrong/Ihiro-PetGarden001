@@ -56,6 +56,7 @@ import {
   shouldShowBrandYinWayFirstReflect
 } from '../core/brandYinWayFirstReflectGate.js';
 import { homeClearanceBottomCss } from './homeChromeClearance.js';
+import { createYinRequiredLineSpeech } from '../core/yinRequiredLineSpeech.js';
 import {
   canOfferReflectionCompanionValidation,
   reflectionAnswersMatchSafety,
@@ -211,7 +212,10 @@ export class TigerReflectionMoment {
    * @param {(result: Record<string, string>, hasAnyAnswer: boolean) => void} [options.onDone]
    * @param {import('../core/CalmActionReflectStore.js').CalmActionReflectStore} [options.calmActionReflectStore]
    */
-  constructor(container, { onDone, calmActionReflectStore = null } = {}) {
+  constructor(
+    container,
+    { onDone, calmActionReflectStore = null, yinSpeech = null } = {}
+  ) {
     this.container = container;
     this.onDone = onDone;
     this.calmActionReflectStore = calmActionReflectStore;
@@ -256,6 +260,9 @@ export class TigerReflectionMoment {
     this.companionObservationEl = null;
     this._reflectionCompanionBusy = false;
     this._reflectionCompanionSettled = false;
+    /** Yin speaks the observation line while it is on screen (PO 2026-12-21). */
+    this._yinSpeech = yinSpeech ?? createYinRequiredLineSpeech();
+    this._yinSpokenObservation = null;
     /** @type {readonly string[] | null} */
     this._sessionQuestionKeys = null;
     /** @type {(() => void) | null} */
@@ -726,6 +733,32 @@ export class TigerReflectionMoment {
     this._setCompanionSlotVisible(this.companionObservationEl, true);
     this._reflectionCompanionSettled = true;
     this._setCompanionSlotVisible(this.companionInviteBtn, false);
+    this._speakReflectionCompanionObservation();
+  }
+
+  /** Speak whatever observation text is on screen (generated, fixed, or safety). */
+  _speakReflectionCompanionObservation() {
+    try {
+      const el = this.companionObservationEl;
+      // Reflection already closed / moved on (e.g. late generate result).
+      if (!el || el.hidden || !this.flow || !this.root) return;
+      if (this._awaitingWisdomHold) return;
+      const text = String(el.textContent || '').trim();
+      if (!text || text === this._yinSpokenObservation) return;
+      this._yinSpokenObservation = text;
+      this._yinSpeech?.start?.(text);
+    } catch {
+      /* speech is optional */
+    }
+  }
+
+  _stopYinSpeech() {
+    this._yinSpokenObservation = null;
+    try {
+      this._yinSpeech?.stop?.();
+    } catch {
+      /* speech is optional */
+    }
   }
 
   async _onReflectionCompanionInvite() {
@@ -950,6 +983,7 @@ export class TigerReflectionMoment {
 
   /** Completion landing: Calm Action out, Daily Wisdom in; footer stays for dismiss. */
   _enterWisdomHold() {
+    this._stopYinSpeech();
     this._awaitingWisdomHold = true;
     this._voiceInputChrome?.reset();
     if (this.root) this.root.dataset.wisdomHold = 'true';
@@ -1058,6 +1092,7 @@ export class TigerReflectionMoment {
   }
 
   _finish() {
+    this._stopYinSpeech();
     const flow = this.flow;
     this.flow = null;
     this._sessionIntention = '';
@@ -1105,6 +1140,7 @@ export class TigerReflectionMoment {
   }
 
   _teardownDom() {
+    this._stopYinSpeech();
     this._restoreOverlayAfterNarrowV2();
     this._popEscapeLayer?.();
     this._popEscapeLayer = null;
