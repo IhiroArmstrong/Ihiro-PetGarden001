@@ -17,9 +17,16 @@
  *   <outDir>/report.md
  */
 
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadModelHold } from '../companion/l1Hold.js';
+import { resolvePromptFamilyForModelPath } from '../companion/l2PromptAdapter.js';
+import {
+  L0_MODEL_FILENAME,
+  L0_MODEL_PROFILES
+} from '../companion/l0Config.js';
 import {
   buildReflectionCompanionPrompt,
   L2_MAX_TOKENS
@@ -70,9 +77,43 @@ function printUsage() {
  * Create a live Metal inference session backed by `loadModelHold`.
  * @param {string} modelPath
  */
-async function createMetalEvalSession(modelPath) {
+export const RELEVANCE_EVAL_MODEL_DIR = path.join(
+  os.homedir(),
+  'Library/Application Support/Focus Tiger/companion-l0'
+);
+
+/**
+ * Default GGUF lookup for the eval pack: explicit `--model` always wins; otherwise the
+ * existing chitchat resolver (env / active-profile default). When that default
+ * Gemma GGUF is absent, fall back to another configured profile file that is
+ * actually present in the same directory (e.g. Qwen3-1.7B-Q4_K_M.gguf).
+ *
+ * @param {string | null | undefined} explicitModelPath
+ * @param {{ modelDir?: string, exists?: (p: string) => boolean, resolveDefault?: () => string | null }} [deps]
+ * @returns {string | null}
+ */
+export function resolveRelevanceEvalModelPath(explicitModelPath, deps = {}) {
+  if (explicitModelPath) return explicitModelPath;
+  const resolveDefault = deps.resolveDefault || resolveChitchatModelPath;
+  const primary = resolveDefault();
+  if (primary) return primary;
+  const exists = deps.exists || ((p) => fs.existsSync(p));
+  const modelDir = deps.modelDir || RELEVANCE_EVAL_MODEL_DIR;
+  const order = [
+    L0_MODEL_FILENAME,
+    ...Object.values(L0_MODEL_PROFILES).map((profile) => profile.filename)
+  ];
+  for (const filename of order) {
+    const candidate = path.join(modelDir, filename);
+    if (exists(candidate)) return candidate;
+  }
+  return null;
+}
+
+async function createMetalEvalSession(modelPath, promptFamily = resolvePromptFamilyForModelPath(modelPath)) {
   const hold = await loadModelHold({
     modelPath,
+    promptFamily,
     onProgress: (msg) =>
       process.stderr.write(`[local-ai-relevance-pack] ${msg}\n`)
   });
@@ -91,7 +132,8 @@ async function createMetalEvalSession(modelPath) {
           }
           const prompt = buildReflectionCompanionPrompt({
             answers: s.reflectionAnswers || {},
-            locale: s.lang
+            locale: s.lang,
+            promptFamily
           });
           const raw = await hold.generate(prompt, { maxTokens: L2_MAX_TOKENS });
           const preCleanedRaw = isLeakedModelArtifactOrCoT(raw)
@@ -161,7 +203,8 @@ async function createMetalEvalSession(modelPath) {
       }
 
       const outcome = await processChitchatSend(sample.text, sample.lang, {
-        hold
+        hold,
+        promptFamily
       });
       return {
         route: outcome.route,
@@ -200,7 +243,7 @@ async function main() {
     }
   }
 
-  const modelPath = args.modelPath || resolveChitchatModelPath();
+  const modelPath = resolveRelevanceEvalModelPath(args.modelPath);
   if (!modelPath) {
     process.stderr.write(
       '[local-ai-relevance-pack] Missing GGUF model. Set FT_CHITCHAT_GGUF or pass --model <path>.\n'
@@ -212,8 +255,10 @@ async function main() {
     args.outDir ||
     path.join(DEFAULT_EVAL_OUT_ROOT, `relevance-eval-${Date.now()}`);
 
+  const promptFamily = resolvePromptFamilyForModelPath(modelPath);
+
   process.stderr.write(
-    `[local-ai-relevance-pack] model=${modelPath} scene=${args.scene || 'all'} lang=${args.lang || 'all'} limit=${args.limit ?? 'all'} trials=${args.trials} blind=${blindSamples ? 'yes' : 'no'} timeoutMs=${args.timeoutMs} outDir=${outDir}\n`
+    `[local-ai-relevance-pack] model=${modelPath} promptFamily=${promptFamily} scene=${args.scene || 'all'} lang=${args.lang || 'all'} limit=${args.limit ?? 'all'} trials=${args.trials} blind=${blindSamples ? 'yes' : 'no'} timeoutMs=${args.timeoutMs} outDir=${outDir}\n`
   );
 
   const { summary, paths } = await runRelevanceEvalPack({
@@ -223,9 +268,10 @@ async function main() {
     timeoutMs: args.timeoutMs,
     outDir,
     modelPath,
+    promptFamily,
     trials: args.trials,
     ...(blindSamples ? { samples: blindSamples, blindMode: true } : {}),
-    createSession: () => createMetalEvalSession(modelPath),
+    createSession: () => createMetalEvalSession(modelPath, promptFamily),
     onRowFlushed: (row, index, total) => {
       const r = /** @type {any} */ (row);
       const codes = blindSamples

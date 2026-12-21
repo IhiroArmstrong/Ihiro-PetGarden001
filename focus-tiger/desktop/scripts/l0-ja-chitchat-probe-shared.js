@@ -330,7 +330,10 @@ export async function runChitchatL2Generate(
     locale,
     history,
     memorySummaries: [],
-    patternInsights: []
+    patternInsights: [],
+    ...(ctx.promptFamily || (hold && hold.promptFamily)
+      ? { promptFamily: ctx.promptFamily || hold.promptFamily }
+      : {})
   });
   let raw = '';
   try {

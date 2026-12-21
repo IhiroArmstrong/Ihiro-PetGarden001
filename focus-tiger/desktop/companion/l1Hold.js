@@ -8,7 +8,7 @@
  * Dynamic import so unit tests never load the native addon.
  */
 
-import { L0_PROMPT_FAMILY } from './l0Config.js';
+import { resolveHoldPromptFamily } from './l2PromptAdapter.js';
 import { COMPANION_STOP_TRIGGERS } from './l2Sanitize.js';
 import {
   getLlamaOrMarkNativeDown,
@@ -50,7 +50,7 @@ async function disposeQuietly(model, llama, timeoutMs) {
 }
 
 /**
- * @param {{ modelPath: string, onProgress?: (msg: string) => void }} opts
+ * @param {{ modelPath: string, promptFamily?: 'qwen' | 'gemma', onProgress?: (msg: string) => void }} opts
  */
 export async function loadModelHold(opts) {
   const onProgress = (opts && opts.onProgress) || (() => {});
@@ -102,7 +102,7 @@ export async function loadModelHold(opts) {
         model,
         context,
         chat,
-        promptFamily: L0_PROMPT_FAMILY
+        promptFamily: resolveHoldPromptFamily(opts)
       });
       context = next.context;
       chat = next.chat;
@@ -145,7 +145,8 @@ export async function loadModelHold(opts) {
       await disposeQuietly(model, llama, 8000);
       model = null;
       llama = null;
-    }
+    },
+    promptFamily: resolveHoldPromptFamily(opts)
   };
 }
 

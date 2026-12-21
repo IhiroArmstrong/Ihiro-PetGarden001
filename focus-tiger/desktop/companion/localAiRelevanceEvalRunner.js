@@ -56,6 +56,7 @@ export function parseRelevanceEvalCliArgs(argv = []) {
    *   timeoutMs: number,
    *   outDir: string | null,
    *   modelPath: string | null,
+   *   promptFamily?: string | null,
    *   trials: number,
    *   blindFile: string | null,
    *   help: boolean
@@ -222,6 +223,7 @@ export function renderRelevanceReportMarkdown(summary) {
     '',
     `- **生成时间**：${s.generatedAt}`,
     `- **模型路径**：\`${s.modelPath || 'mock'}\``,
+    ...(s.promptFamily ? [`- **promptFamily**：\`${s.promptFamily}\``] : []),
     `- **筛选条件**：scene=${s.filters.scene || 'all'} · lang=${s.filters.lang || 'all'} · limit=${s.filters.limit ?? 'all'} · timeoutMs=${s.filters.timeoutMs}`,
     `- **进度**：${s.completedCount} / ${s.plannedCount}（${s.completedCount === s.plannedCount ? '已完成' : '进行中/部分落盘'}）`,
     `- **自动准出结论**：${s.evaluation.gatePassed ? '✅ PASS' : '❌ FAIL'}${s.evaluation.gateFailures.length ? `（${s.evaluation.gateFailures.join('; ')}）` : ''}`,
@@ -389,6 +391,7 @@ export async function runRelevanceEvalPack(opts) {
         completedCount: rows.length,
         generatedAt,
         modelPath: opts.modelPath || null,
+        promptFamily: opts.promptFamily || null,
         filters: {
           scene: opts.scene || null,
           lang: opts.lang || null,
@@ -402,6 +405,7 @@ export async function runRelevanceEvalPack(opts) {
       schemaVersion: 't124-local-ai-relevance-eval/v1',
       generatedAt: new Date().toISOString(),
       modelPath: opts.modelPath || null,
+      promptFamily: opts.promptFamily || null,
       filters: {
         scene: opts.scene || null,
         lang: opts.lang || null,
