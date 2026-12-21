@@ -18,15 +18,15 @@ export const CONFIDE_JA_NOT_YET_OPEN_ENV = 'FT_CONFIDE_JA_NOT_YET_OPEN';
 
 export const CONFIDE_JA_NOT_YET_OPEN_LINE_ID = 'language-not-yet-open-01';
 
-/** English lead. Never “cannot be used”. */
+/** English notice. Never “cannot be used”. */
 export const CONFIDE_JA_NOT_YET_OPEN_EN =
-  'Listening is ready in English. Japanese Confide talking is not yet open.';
+  'This interface does not offer this kind of conversation just yet. You can switch to the English or Japanese interface to use it.';
 
 export const CONFIDE_JA_NOT_YET_OPEN_ZH =
-  '倾听目前只开放英语。日语倾诉还没有开放。';
+  '这个界面暂时还不提供这类对话生成。你可以切换到英文或日语界面使用。';
 
 export const CONFIDE_JA_NOT_YET_OPEN_JA =
-  '傾聴の会話は、いま英語だけ開いています。日本語はまだ開いていません。';
+  'この画面では、この種類の会話はまだご利用いただけません。英語または日本語の画面に切り替えてご利用いただけます。';
 
 /**
  * @param {NodeJS.ProcessEnv | null | undefined} [env]
@@ -58,16 +58,19 @@ export function shouldApplyJapaneseConfideNotYetOpen(text, env, uiLocale) {
 }
 
 /**
- * Combined notice: English (or Chinese) lead + fixed Japanese companion line.
- * Explicit Japanese crisis input is already routed to safety-01 before T36,
- * so ordinary non-crisis Japanese input does not append a crisis helpline.
+ * PO 2026-12-21: Local AI generate is open on the en / ja UI and closed on the
+ * zh UI. The notice says this interface does not offer this conversation yet
+ * and that the English or Japanese interface can be used. It never says
+ * Japanese is not open, and no Japanese companion line is appended.
+ * Only the zh UI reaches it in the product (T36 kana route, or the output
+ * gate for an uncovered user locale).
  * @param {string} [locale]
  * @returns {string}
  */
 export function formatConfideJapaneseNotYetOpenReply(locale = 'en') {
-  return locale === 'zh'
-    ? `${CONFIDE_JA_NOT_YET_OPEN_ZH}\n${CONFIDE_JA_NOT_YET_OPEN_JA}`
-    : `${CONFIDE_JA_NOT_YET_OPEN_EN}\n${CONFIDE_JA_NOT_YET_OPEN_JA}`;
+  if (locale === 'zh') return CONFIDE_JA_NOT_YET_OPEN_ZH;
+  if (locale === 'ja') return CONFIDE_JA_NOT_YET_OPEN_JA;
+  return CONFIDE_JA_NOT_YET_OPEN_EN;
 }
 
 /**
