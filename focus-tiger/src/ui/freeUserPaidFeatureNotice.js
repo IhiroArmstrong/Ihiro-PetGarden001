@@ -63,7 +63,9 @@ function injectStyles() {
 #${ROOT_ID} {
   position: fixed;
   left: 50%;
-  bottom: 12%;
+  /* Above the home "Whenever you are ready" line + Begin Practice, over the
+     lower cushion area of the scene; never covers the button or Yin's face. */
+  bottom: 27%;
   transform: translateX(-50%);
   z-index: ${Z.TOAST};
   max-width: min(420px, calc(100vw - 32px));
