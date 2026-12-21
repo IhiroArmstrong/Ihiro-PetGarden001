@@ -11,7 +11,7 @@
 | 轨道 | 何时做 | 产出 | 与 2026-11-16 试包的关系 |
 |---|---|---|---|
 | **A · 签名 → 公证 → 贴票** | 每次要打 **可 Gatekeeper 安装的 DMG** 时 | 本机 `desktop/release/` 下已签、已公证、已贴票的 DMG + `.app` | 试包 submission id `600e233b-a522-4e2f-8624-965026126752` 仅证明流程可走通；**发版周必须新 pack、新 submit** |
-| **B · 存桶 + `/prep/` 更新源** | R2 已建、DNS 已绑 **之后**；与轨道 A 可同周但 **命令与路径分开** | `https://updates.twinsology.com/prep/` 上的 `latest-mac.yml` + DMG（及 blockmap） | 试包 **未** 上传存储桶；对客根 `/` 在公开发布前仍禁止放未公证包 |
+| **B · 存桶 + `/prep/` 更新源** | R2 已建、DNS 已绑 **之后**；与轨道 A 可同周但 **命令与路径分开** | `https://updates.twinsology.com/prep/` 上的 `latest-mac.yml` + 自动更新 zip（及 blockmap）+ DMG | 试包 **未** 上传存储桶；对客根 `/` 在公开发布前仍禁止放未公证包 |
 
 未走完轨道 A，不得把 DMG 写成「客户可装」。未走完轨道 B，不得把「内部 1.0.0→1.0.1 更新」写成已验证。
 
@@ -57,6 +57,7 @@ FT_PREP_SKIP_PACK=1 FT_PREP_SKIP_NOTARIZE=1 npm run prep:sign-notarize-staple   
 | 签名 + 打试包 | `npm run pack:prep` | `release/t95-sign-note.json` → `developerIdSigned` / `hardenedRuntimeVerified` 为真 |
 | 公证 | `npm run notarize:prep` | 终端 `status: Accepted` + `accepted id=…` |
 | 贴票 | `npm run staple:prep` | `stapler staple` 对 DMG 与 `.app` 均成功；`notarized` 为真 |
+| 自动更新产物（F-157） | `staple:prep` 贴票成功后自动执行；也可单跑 `npm run updater:prep` | `release/` 出现 `*-mac*.zip` 与 `latest-mac.yml`，终端 `updater artifacts: ok` |
 | 真界面探针 | `node scripts/probePackagedLlamaGui.js` | `guiProcessLoaded=true` |
 
 **对客发行包**（非 `FT_T95_PACK_PROBE`）用 `npm run pack` 打出 DMG，再执行 **同一套** `notarize:prep` → `staple:prep`，并额外跑 [plan-a-live-ship-release-flags.md](./plan-a-live-ship-release-flags.md) 机械闸。
@@ -89,7 +90,7 @@ spctl --assess --type execute -vv "release/mac-arm64/Samatia.app"
 ### 3.2 上传后检查（桶就绪后每次执行）
 
 1. 浏览器或 `curl -I`：`https://updates.twinsology.com/prep/latest-mac.yml` 返回 200（generic provider）。
-2. yml 内 `path`/`url` 指向的 DMG 可下载，大小与本地 `release/*.dmg` 一致。
+2. yml 内 `files` 必须含 `.zip`（macOS 上 electron-updater 只从 zip 安装更新，只有 DMG 会报 `ERR_UPDATER_ZIP_FILE_NOT_FOUND`）；`path`/`url` 指向的 zip 可下载，大小与本地 `release/*-mac*.zip` 一致。
 3. 旧内部包（较低 version）启动后，在 Idle 见更新芯片 → 下载 → 「Restart to install」（见 Brief §5.2 项 5 与 [task-electron-desktop-updater.md](./task-briefs/task-electron-desktop-updater.md) 分层 C）。
 
 **PO 办理（2026-11-24）**：桶就绪**当天**须在干净 Mac 走完 **V_low → V_high**（不要拖到 12-08 当周才第一次跑）。逐步清单：[t95-prep-update-e2e-rehearsal.md](./t95-prep-update-e2e-rehearsal.md)。
@@ -101,7 +102,7 @@ spctl --assess --type execute -vv "release/mac-arm64/Samatia.app"
 ```text
 轨道 A 完成（本机 release 已贴票）
         ↓
-轨道 B（人工/基础设施：上传 DMG + latest-mac.yml 到 /prep/）
+轨道 B（人工/基础设施：上传 zip + zip.blockmap + latest-mac.yml（+ 首次安装用 DMG）到 /prep/）
         ↓
 壳回归：1.0.0 → 1.0.1 仅命中 /prep/
 ```
