@@ -10,8 +10,8 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { noticingOneLineAllowsDesktopGenerate } from './noticingOneLineGenerateGate.js';
 
-test('Route X keeps generate code but Confide UI must not send it to the bubble', () => {
-  assert.equal(noticingOneLineAllowsDesktopGenerate(), false);
+test('PO 2026-12-21 reopens desktop generate; rollback gate stays wired', () => {
+  assert.equal(noticingOneLineAllowsDesktopGenerate(), true);
   const ui = readFileSync(
     join(dirname(fileURLToPath(import.meta.url)), '../../ui/ConfideToYinUI.js'),
     'utf8'
@@ -20,6 +20,6 @@ test('Route X keeps generate code but Confide UI must not send it to the bubble'
   assert.match(ui, /wantGenerate =\s*noticingOneLineAllowsDesktopGenerate\(\) &&/);
   assert.match(
     ui,
-    /if \(!noticingOneLineAllowsDesktopGenerate\(\)\) \{\s*this\.hideGenerateLayer/
+    /if \(!noticingOneLineAllowsDesktopGenerate\(\) \|\| !this._localAiRepliesEnabled\(\)\) \{\s*this\.hideGenerateLayer/
   );
 });

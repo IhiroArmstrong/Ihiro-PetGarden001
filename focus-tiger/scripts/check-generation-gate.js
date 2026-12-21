@@ -210,7 +210,10 @@ export function diffPromptSites(sites, rows) {
   return { missingFromTable, missingFromCode, anchors };
 }
 
-/** Confide rows that still exist as visible generate code, but must not be reachable in a release pack. */
+/**
+ * Confide rows with visible generate code. PO 2026-12-21 reopened layer 3 Local AI,
+ * so they are release-reachable behind the rollback gate and the four safety locks.
+ */
 export const CONFIDE_RELEASE_UNREACHABLE_PATH_IDS = Object.freeze([
   'confide-observe-l3',
   'confide-chat-l3',
@@ -241,8 +244,8 @@ export function collectReleaseNoGenerateErrors(opts) {
     if (row.visible !== 'yes') {
       errors.push(`${id} visible must stay yes (code remains; gate is dormant)`);
     }
-    if (row.releaseReach !== 'no') {
-      errors.push(`${id} releaseReach must be no`);
+    if (row.releaseReach !== 'gated') {
+      errors.push(`${id} releaseReach must be gated (PO 2026-12-21 reopen, safety locks stay)`);
     }
   }
   const reflection = rows.find((item) => item.pathId === 'reflection-companion');
@@ -259,12 +262,18 @@ export function collectReleaseNoGenerateErrors(opts) {
   if (/\bprocess\.env\b/.test(gateSrc)) {
     errors.push('noticingOneLineGenerateGate must not flip from process.env');
   }
-  if (
-    !/export function noticingOneLineAllowsDesktopGenerate\(\) \{\s*return false;\s*\}/.test(
+  const gateOpen =
+    /export function noticingOneLineAllowsDesktopGenerate\(\) \{\s*return true;\s*\}/.test(
       gateSrc
-    )
-  ) {
-    errors.push('noticingOneLineAllowsDesktopGenerate must return false with no env flip');
+    );
+  const gateClosed =
+    /export function noticingOneLineAllowsDesktopGenerate\(\) \{\s*return false;\s*\}/.test(
+      gateSrc
+    );
+  if (!gateOpen && !gateClosed) {
+    errors.push(
+      'noticingOneLineAllowsDesktopGenerate must be a constant true (PO 2026-12-21) or false (rollback), with no env flip'
+    );
   }
   let uiSrc = '';
   try {
@@ -275,6 +284,43 @@ export function collectReleaseNoGenerateErrors(opts) {
   }
   if (!/wantGenerate =\s*noticingOneLineAllowsDesktopGenerate\(\) &&/.test(uiSrc)) {
     errors.push('Confide send path must AND noticingOneLineAllowsDesktopGenerate()');
+  }
+  const wantBlock = uiSrc.match(/const wantGenerate =[\s\S]*?;\n/);
+  const wantSrc = wantBlock ? wantBlock[0] : '';
+  for (const lock of [
+    'ypeMayUseCompanionGenerate(',
+    '!isConfideSafetyGenerateLatchActive(',
+    '!confideSemanticCrisisBlocksL3Generate('
+  ]) {
+    if (!wantSrc.includes(lock)) {
+      errors.push(`Confide send path wantGenerate must keep safety lock ${lock}`);
+    }
+  }
+  if (!/ypeMayUseCompanionGenerate\(opts\) \{\s*return shouldUseDesktopCompanionGenerate\(opts\);/.test(
+    (() => {
+      try {
+        return readFileSync(join(root, 'src/core/yinPersonalizationEngine.js'), 'utf8');
+      } catch {
+        return '';
+      }
+    })()
+  )) {
+    errors.push('ypeMayUseCompanionGenerate must delegate to shouldUseDesktopCompanionGenerate');
+  }
+  let routeSrc = '';
+  try {
+    routeSrc = readFileSync(join(root, 'src/core/desktopCompanionL2Route.js'), 'utf8');
+  } catch {
+    errors.push('missing desktopCompanionL2Route.js');
+  }
+  for (const routeLock of [
+    'route === CONFIDE_ROUTE.SAFETY_REDIRECT) return false;',
+    'route === CONFIDE_ROUTE.AGGRESSION_TOWARD_OTHERS) return false;',
+    'CONFIDE_EMOTION_BUCKETS.includes(route)) return false;'
+  ]) {
+    if (!routeSrc.includes(routeLock)) {
+      errors.push(`shouldUseDesktopCompanionGenerate must keep route lock: ${routeLock}`);
+    }
   }
   const l3Calls = uiSrc.match(/this\._runL3Generate\s*\(/g) || [];
   if (l3Calls.length !== 2) {

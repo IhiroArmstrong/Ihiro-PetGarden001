@@ -765,7 +765,7 @@
 
 > **用户可见名称**：Chat with Yin / 寅と話す / 和阿寅聊聊。
 
-> **政策**：2026-08-10 检索不生成仍有效；Web / 窄屏 / ≤8GB **仍检索**。**首包（PO 2026-12-12）**：Electron 有 Thought Drop 入口，但 **`noticingOneLineAllowsDesktopGenerate()` 关** → 用户可见回复 **不得** `data-source=generate`（语料 / 安全 / Help 仍开）。L2 短生成全量验收待 PO 翻闸。**历史**：2026-08-18 窄例外曾指 Electron 宽屏 L2；首包暂不执行。与 Support 付费 **零耦合**；Checkout / 第四卡 Pro / 第五卡 Add-on **未接**。  
+> **政策**：2026-08-10 检索不生成仍有效；Web / 窄屏 / ≤8GB **仍检索**。**首包（PO 2026-12-12）**：Electron 有 Thought Drop 入口，但 **`noticingOneLineAllowsDesktopGenerate()` 关** → 用户可见回复 **不得** `data-source=generate`（语料 / 安全 / Help 仍开）。**PO 2026-12-21 书面拍板翻闸**：`noticingOneLineAllowsDesktopGenerate()` 改为 **true**（保留为一键回退闸），第 3 层本机 AI 自动回复恢复；Electron 宽屏 unmatched / 闲聊 fallback 可 `data-source=generate`。卡内「本机 AI 陪伴回复」开关默认开，关掉后回到语料。四道前置安全锁不变：`safety_redirect`、`aggression_toward_others`（及情绪桶）、`confideSemanticCrisisBlocksL3Generate`、`safetyGenerateLatch` 命中时仍 **不得** generate。**历史**：2026-08-18 窄例外曾指 Electron 宽屏 L2；首包暂不执行。与 Support 付费 **零耦合**；Checkout / 第四卡 Pro / 第五卡 Add-on **未接**。  
 > **单元**：`confideClassify` / `confideReplyFlow` / `confideOrchestration` 闸门；Electron：`desktopCompanionL1.test.js` · `desktopCompanionL2Route.test.js`。  
 > **仍须人工**：Slice 0「练了多久」精确数字（合入后）；危机 `safety-01` 英文转介句回归；`depressed`→sad 禁 generate 回归。关单「能聊」已关（2026-08-25）。
 
@@ -799,7 +799,7 @@
 
 **在 L1 壳 ready 之后测**；关单「能聊」须 Electron 人工，**不能**用 Safari 5173 代替。
 
-**首包（PO 2026-12-12）**：`noticingOneLineAllowsDesktopGenerate()` **false** → 本节 **L2 generate 步骤暂停**；unmatched / 闲聊 fallback 须 **`data-source=corpus`**（与 L1 步 2 同闸）。全量 L2 验收待 PO 书面翻 generate 闸。下列步骤保留 **翻闸后** 回归尺子。
+**首包（PO 2026-12-12）**：`noticingOneLineAllowsDesktopGenerate()` **false** → 本节 **L2 generate 步骤暂停**。**PO 2026-12-21 书面翻闸**：该函数改为 **true**，本节 L2 generate 步骤恢复执行（卡内开关默认开）；安全路由 / 语义危机 / 安全闩锁命中时仍须 **`data-source=corpus`** 或安全句，**不得** generate。下列步骤即翻闸后回归尺子。
 
 1. 等 status **ready**（型号行须为 1.7B）→ 输入**对不上情绪桶**的句子（如 `What's the weather like in Beijing this week?`）→ Share **或 Enter** → **0–1 秒内**发送钮 disabled +「正在听」→ **翻闸前** reply **`data-source=corpus`**；**翻闸后**须 **`data-source=generate`**（失败才可见 corpus fallback，**禁止**空白）。**已确认的产品问**（操作问法，如 `What is the observation wing?` / `Sit 按钮在哪` / `How can I do some ground exercise`）在 Help Center 问卡可点时 → **0–1 秒内** **`data-source=help_center_redirect`**（跳转句；**禁止**念卡、**禁止**诚实空态金句、**禁止** generate）。问卡打不开 → 仍走现网短答 / `product_knowledge_honesty`。向量像产品问但没有操作问法（如 `Why should I do some meditation?` / 不想练）→ **generate**，**禁止**跳转、**禁止**诚实空态。  
 2. **关单栏杆**：须接住该句意图；**禁止**不同问题吐同一句套话；连续 **≥3** 次 unmatched 闲聊仍须生成，不得从第 3 句起整段改茶句。同面板长聊：**任意连续两句**可见闲聊答（`generate` 或 corpus fallback）**不得字面相同**——不限第 5 句 / 第 11 句、不限 `Yes.` / 茶句马甲。失败才可见 **另一条** corpus fallback（**禁止**空白、**禁止**连打同一 fallback）。**空观察拒收**：`I think I need a reset.` → **禁止** `Still watching.` / `still.` 作为可见 generate；sanitize 拒收后须 fallback（`desktopCompanionL2Route.test.js`）。**方案 B 打乱配对（#823）**：`有点烦` / `睡不着` / `你想干啥？` / `你想吃啥？` 及夹具另 8 句（`l3ObserveShuffleFixtures.js`）拆开答句后人工重配 **≥8/12**（§12 全量尺子，仅 ok 行）。**观察翼有效计分（Prompt 14）**：emotion+habit 8 句 `scoreObserveWingEffective` **≥6/8**；sanitize / observe_cliche 拒收算 `guard_pass`；ask-yin 4 句不进该分母，shuffle miss 进 gray 表（#874）。两把尺子并存，互不替代。**禁止**可互换幼虎套势（眨眼/挪重心/伸爪子/青苔、第一人称耳/尾/爪、`耳朵一抖` / `尾巴一甩` / `爪子搁地`）当作听见。套话改写的下一刀是语义护栏 Brief，不是再扩字面清单。**闲聊问句（chat 翼）**：`谁是胖墩？` / `What should we do today?` / `小姐姐喜欢吃胖粉吗？` 走 generate 时须当对话回答（不知道就诚实说不知道；**禁止**拍爪子/歪头填空；**禁止**照抄问句；**禁止**编口味账本）。问候/天气仍 `companion_greeting`，不进本翼。

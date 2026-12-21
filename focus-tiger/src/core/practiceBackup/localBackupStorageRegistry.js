@@ -280,6 +280,7 @@ export const LOCAL_BACKUP_RESET_ONLY_KEYS = Object.freeze([
   'focus-tiger.ype-personalization-pack.v1',
   'focus-tiger.idle-yin-tap-hint.v1',
   'focus-tiger.confide-observation.v1',
+  'focus-tiger.thought-drop-local-ai-replies.v1',
   'focus-tiger.session-presence-ring.v1',
   'focus-tiger.seasonal-whisper.v1',
   'focus-tiger.desktop-checkout-pending.v1',

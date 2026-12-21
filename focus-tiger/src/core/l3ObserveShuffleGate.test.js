@@ -231,3 +231,20 @@ describe('L3 observe scheme B shuffle gate', () => {
     );
   });
 });
+
+describe('PO 2026-12-21 reopen: persona answers the specific line and stays non-clinical', () => {
+  it('chat wing asks for a direct answer to this line, 1-2 sentences, no medical role', () => {
+    const prompt = buildCompanionL2Prompt({ text: 'What do you like to eat?', locale: 'en' });
+    assert.match(prompt, /Respond directly to what they just said/);
+    assert.match(prompt, /specific thing, word, or question in THIS line/);
+    assert.match(prompt, /No medical or mental-health advice/);
+    assert.match(prompt, /never speak as a doctor, therapist, or counselor/);
+    assert.match(prompt, /do not lecture/);
+    assert.match(prompt, /quiet companion, not a doctor or therapist/);
+  });
+
+  it('observe wing also carries the non-medical companion stance', () => {
+    const prompt = buildCompanionL2Prompt({ text: 'I keep checking my phone.', locale: 'en' });
+    assert.match(prompt, /quiet companion, not a doctor or therapist/);
+  });
+});

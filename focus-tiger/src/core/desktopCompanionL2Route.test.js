@@ -652,3 +652,31 @@ describe('desktop companion L2 isolation', () => {
     assert.equal(runtime.includes('focus-tiger/src'), false);
   });
 });
+
+describe('PO 2026-12-21 reopen: post-sanitize drops medical / therapy replies', () => {
+  it('returns null for medical, medication, therapy advice and professional self-claims (en / zh / ja)', () => {
+    for (const reply of [
+      'You should ask your doctor about medication.',
+      'Maybe a therapist could help with that.',
+      'As your counselor, I suggest a therapy session.',
+      'I am a therapist, and that sounds like anxiety.',
+      'Consider seeing a psychiatrist for medical advice.',
+      '也许可以考虑心理咨询。',
+      '按时服药会好一些。',
+      '我是你的心理咨询师，别担心。',
+      '薬を飲んで休むといいですよ。',
+      'カウンセリングを受けてみては。',
+      '私はあなたのセラピストです。'
+    ]) {
+      assert.equal(sanitizeCompanionL2Reply(reply), null, reply);
+    }
+  });
+
+  it('keeps ordinary companion replies', () => {
+    assert.equal(
+      sanitizeCompanionL2Reply('The kettle clicked off and the room went quiet.'),
+      'The kettle clicked off and the room went quiet.'
+    );
+    assert.equal(sanitizeCompanionL2Reply('茶还温着，坐一会儿吧。'), '茶还温着，坐一会儿吧。');
+  });
+});

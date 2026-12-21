@@ -45,13 +45,13 @@ test('check mode stays green when product generate is wired', () => {
   assert.equal(report.exitCode, 0);
 });
 
-test('G1: confide visible generate rows are not release-reachable', () => {
+test('G1: confide visible generate rows are release-reachable only behind safety locks (PO 2026-12-21)', () => {
   const rows = parseGenerationSurfaces(doc);
   for (const id of ['confide-observe-l3', 'confide-chat-l3', 'confide-observe-retry']) {
     const row = rows.find((item) => item.pathId === id);
     assert.ok(row, id);
     assert.equal(row.visible, 'yes');
-    assert.equal(row.releaseReach, 'no');
+    assert.equal(row.releaseReach, 'gated');
   }
   const errors = collectReleaseNoGenerateErrors({
     rows,
@@ -60,18 +60,59 @@ test('G1: confide visible generate rows are not release-reachable', () => {
   assert.deepEqual(errors, []);
 });
 
-test('G1 fails when a confide row claims releaseReach yes', () => {
+test('G1 fails when a confide row drops back to releaseReach no', () => {
   const broken = doc.replace(
     '| confide-observe-l3 |',
     '| confide-observe-l3 |'
   ).replace(
-    '| none-until-pr3 | yes | no | desktop/companion/l1Hold.js:113 |',
-    '| none-until-pr3 | yes | yes | desktop/companion/l1Hold.js:113 |'
+    '| none-until-pr3 | yes | gated | desktop/companion/l1Hold.js:113 |',
+    '| none-until-pr3 | yes | no | desktop/companion/l1Hold.js:113 |'
   );
   const rows = parseGenerationSurfaces(broken);
   const errors = collectReleaseNoGenerateErrors({
     rows,
     root: join(here, '../')
   });
-  assert.ok(errors.some((err) => /confide-observe-l3 releaseReach must be no/.test(err)));
+  assert.ok(errors.some((err) => /confide-observe-l3 releaseReach must be gated/.test(err)));
+});
+
+test('G1 fails when a safety lock leaves the Confide send path', async () => {
+  const { mkdtempSync, mkdirSync, writeFileSync, cpSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const root = mkdtempSync(join(tmpdir(), 'ft-gen-gate-'));
+  const src = join(here, '../');
+  for (const rel of [
+    'src/core/confide/noticingOneLineGenerateGate.js',
+    'src/ui/ConfideToYinUI.js',
+    'src/core/yinPersonalizationEngine.js',
+    'src/core/desktopCompanionL2Route.js',
+    'desktop/scripts/pack.js'
+  ]) {
+    mkdirSync(dirname(join(root, rel)), { recursive: true });
+    cpSync(join(src, rel), join(root, rel));
+  }
+  const rows = parseGenerationSurfaces(doc);
+  assert.deepEqual(collectReleaseNoGenerateErrors({ rows, root }), []);
+  const uiPath = join(root, 'src/ui/ConfideToYinUI.js');
+  const ui = readFileSync(uiPath, 'utf8');
+  writeFileSync(uiPath, ui.replace('!isConfideSafetyGenerateLatchActive(', 'false && ('));
+  assert.ok(
+    collectReleaseNoGenerateErrors({ rows, root }).some((err) =>
+      /safety lock !isConfideSafetyGenerateLatchActive/.test(err)
+    )
+  );
+  writeFileSync(uiPath, ui);
+  const routePath = join(root, 'src/core/desktopCompanionL2Route.js');
+  writeFileSync(
+    routePath,
+    readFileSync(routePath, 'utf8').replace(
+      'route === CONFIDE_ROUTE.SAFETY_REDIRECT) return false;',
+      ''
+    )
+  );
+  assert.ok(
+    collectReleaseNoGenerateErrors({ rows, root }).some((err) =>
+      /route lock: route === CONFIDE_ROUTE.SAFETY_REDIRECT/.test(err)
+    )
+  );
 });
