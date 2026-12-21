@@ -15,6 +15,10 @@
  * @see overlaySlotContractRegistry.js
  */
 
+import {
+  getInAppNotificationCenterPanelRef
+} from './inAppNotificationPanelRef.js';
+import { isAnyActiveUserSurfaceOpen } from './firstCardActiveSurfaceYield.js';
 import { computePostSessionOverlayActive } from './SessionUiGate.js';
 import { STATES } from './StateManager.js';
 import { isHonestyPhaseBusy, isHonestyUiBusy } from './sessionChromeSync.js';
@@ -178,7 +182,14 @@ export function buildOverlaySnapshot(input = {}) {
     ),
     emailJourneySitPromptOpen: Boolean(input.emailJourneySitPromptOpen),
     recoverResetPracticeOpen: Boolean(input.recoverResetPracticeOpen),
-    transitionMomentOpen: Boolean(input.transitionMomentOpen)
+    transitionMomentOpen: Boolean(input.transitionMomentOpen),
+    // User-opened panels missing from the snapshot + Preferences / ⋯ menu.
+    activeUserSurfaceOpen:
+      input.activeUserSurfaceOpen === true ||
+      (input.activeUserSurfaceOpen !== false &&
+        isAnyActiveUserSurfaceOpen(globalThis, {
+          getNotificationCenter: getInAppNotificationCenterPanelRef
+        }))
   };
 }
 
@@ -992,6 +1003,8 @@ export function requestOverlaySlot(req) {
  */
 export function canAttemptFirstCard(source, snapshot) {
   if (snapshot.confideOpen) return false;
+  // Yield to any user-opened panel / settings menu (never cover or close it).
+  if (snapshot.activeUserSurfaceOpen) return false;
   const blockers = collectFirstCardBlockers(snapshot, source);
   if (blockers.length) return false;
   if (activeVisualPrimary(snapshot)) return false;
