@@ -7,7 +7,7 @@
 
 | 任务 | 已合并 PR | 进行中 PR |
 |---|---|---|
-| T124 | [#2397](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2397) 2026-12-21 | — |
+| T124 | [#2397](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2397) 2026-12-21<br>[#2400](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2400) 2026-12-21 | — |
 | T123 | [#2381](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2381) 2026-12-21 | — |
 | T122 | [#2384](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2384) 2026-12-21 | — |
 | T121 | [#2382](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2382) 2026-12-21<br>[#2383](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/2383) 2026-12-21 | — |
@@ -97,9 +97,6 @@
 | T34 | [#1367](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/1367) 2026-10-20<br>[#1379](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/1379) 2026-10-22<br>[#1380](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/1380) 2026-10-22<br>[#1381](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/1381) 2026-10-23<br>[#1416](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/1416) 2026-10-24 | — |
 | T33 | [#1370](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/1370) 2026-10-20 | — |
 | T32 | [#1369](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/1369) 2026-10-20<br>[#1416](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/1416) 2026-10-24 | — |
-| T31 | [#1365](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/1365) 2026-10-20 | — |
-| T30 | [#1364](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/1364) 2026-10-20 | — |
-| T29 | [#1362](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/1362) 2026-10-20 | — |
 | T28 | [#1903](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/1903) 2026-11-26 | — |
 | T27 | [#1368](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/1368) 2026-10-20<br>[#1377](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/1377) 2026-10-21 | — |
 | T26 | [#1374](https://github.com/IhiroArmstrong/Ihiro-PetGarden001/pull/1374) 2026-10-21 | — |
