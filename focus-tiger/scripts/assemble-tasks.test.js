@@ -5,6 +5,11 @@
 
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import {
   parseFragment,
   duplicateFeatureErrors,
@@ -165,5 +170,91 @@ describe('evaluateTasksGuard', () => {
       entries: [feature.entry]
     })
     assert.equal(bundled.ok, false)
+  })
+})
+
+describe('--guard uses merge-base when develop advances TASKS.md', () => {
+  const scriptsDir = dirname(fileURLToPath(import.meta.url))
+
+  function git(cwd, args) {
+    return execFileSync('git', args, {
+      cwd,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe']
+    }).trim()
+  }
+
+  function runGuard(cwd, base, head) {
+    const res = spawnSync(
+      process.execPath,
+      [join(cwd, 'focus-tiger', 'scripts', 'assemble-tasks.js'), '--guard'],
+      {
+        cwd,
+        encoding: 'utf8',
+        env: { ...process.env, TASKS_GUARD_BASE: base, TASKS_GUARD_HEAD: head }
+      }
+    )
+    return { code: res.status, out: String(res.stdout) + String(res.stderr) }
+  }
+
+  function write(cwd, rel, text) {
+    const abs = join(cwd, rel)
+    mkdirSync(dirname(abs), { recursive: true })
+    writeFileSync(abs, text)
+  }
+
+  it('passes a branch that did not touch TASKS.md and still refuses one that did', () => {
+    const repo = mkdtempSync(join(tmpdir(), 'assemble-tasks-guard-'))
+    try {
+      git(repo, ['init', '-q', '-b', 'develop'])
+      git(repo, ['config', 'user.email', 'guard@example.com'])
+      git(repo, ['config', 'user.name', 'guard'])
+      git(repo, ['config', 'commit.gpgsign', 'false'])
+      mkdirSync(join(repo, 'focus-tiger', 'scripts'), { recursive: true })
+      for (const name of ['assemble-tasks.js', 'check-queue-governance-docs.js']) {
+        copyFileSync(join(scriptsDir, name), join(repo, 'focus-tiger', 'scripts', name))
+      }
+      write(repo, 'focus-tiger/docs/TASKS.md', tasksDoc())
+      write(repo, 'focus-tiger/docs/task-entries/art-limited-set.md', FEATURE)
+      write(repo, 'focus-tiger/src/app.js', 'export const a = 1\n')
+      git(repo, ['add', '.'])
+      git(repo, ['commit', '-q', '-m', 'base'])
+
+      // PR branch cut here; it only touches another file.
+      git(repo, ['checkout', '-q', '-b', 'feature/untouched-tasks'])
+      write(repo, 'focus-tiger/src/app.js', 'export const a = 2\n')
+      git(repo, ['commit', '-q', '-am', 'feature change'])
+      const untouchedHead = git(repo, ['rev-parse', 'HEAD'])
+
+      // Another PR branch cut from the same point edits TASKS.md itself.
+      git(repo, ['checkout', '-q', '-b', 'feature/edited-tasks', 'develop'])
+      write(
+        repo,
+        'focus-tiger/docs/TASKS.md',
+        tasksDoc().replace('旧段落保持不动。', '旧段落被这个分支改了。')
+      )
+      git(repo, ['commit', '-q', '-am', 'edit TASKS'])
+      const editedHead = git(repo, ['rev-parse', 'HEAD'])
+
+      // develop advances: someone assembles TASKS.md after both branches were cut.
+      git(repo, ['checkout', '-q', 'develop'])
+      write(
+        repo,
+        'focus-tiger/docs/TASKS.md',
+        tasksDoc('\n- art-limited-set：已合 #1099\n')
+      )
+      git(repo, ['commit', '-q', '-am', 'assemble TASKS on develop'])
+      const developTip = git(repo, ['rev-parse', 'HEAD'])
+
+      const pass = runGuard(repo, developTip, untouchedHead)
+      assert.equal(pass.code, 0, pass.out)
+      assert.doesNotMatch(pass.out, /FAILED/)
+
+      const refuse = runGuard(repo, developTip, editedHead)
+      assert.equal(refuse.code, 1, refuse.out)
+      assert.match(refuse.out, /不要改 TASKS\.md 里已有的段落/)
+    } finally {
+      rmSync(repo, { recursive: true, force: true })
+    }
   })
 })
