@@ -76,7 +76,11 @@
 .focus-circle-witness-leave__status:not([hidden]),
 .focus-circle-witness-picker__status:not([hidden]),
 .confide-to-yin__chat-consent-error:not([hidden]),
-.reminder-pref__ics-fail:not(:empty) {
+.reminder-pref__ics-fail:not(:empty),
+.health-shortcut-pref__status:not([hidden]),
+.presence-field-pref__status:not([hidden]),
+.mindflow-nebula-pref__status:not([hidden]),
+.art-collection-panel__notice[data-kind='error']:not([hidden]) {
   box-sizing: border-box;
   padding: var(--samatia-notice-error-padding);
   border: 1px solid var(--samatia-notice-error-border);
