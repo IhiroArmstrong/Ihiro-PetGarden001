@@ -218,7 +218,7 @@ export class PresenceFieldPreferenceUI {
 .presence-field-pref__status {
   margin: 10px 0 0;
   font-size: 12px;
-  color: #8a4a3a;
+  color: var(--samatia-notice-error-text);
 }
 .presence-field-pref__close {
   margin-top: 14px;

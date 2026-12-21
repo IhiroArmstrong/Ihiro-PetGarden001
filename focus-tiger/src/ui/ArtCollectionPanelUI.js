@@ -279,14 +279,12 @@ export class ArtCollectionPanelUI {
         result.reason === 'email_required'
           ? 'ART_COLLECTION_EMAIL_REQUIRED'
           : 'ART_COLLECTION_BUY_ERROR';
-      card.notice.hidden = false;
-      card.notice.textContent = t(key);
+      this._setNotice(card, t(key), 'error');
       return;
     }
     this._busy = true;
     this._setBusy(true);
-    card.notice.hidden = false;
-    card.notice.textContent = t('ART_COLLECTION_BUY_PENDING');
+    this._setNotice(card, t('ART_COLLECTION_BUY_PENDING'), 'info');
     try {
       const data = await postCloudJson('/api/create-art-collection-checkout-session', {
         body: JSON.stringify(
@@ -304,12 +302,16 @@ export class ArtCollectionPanelUI {
     } catch (err) {
       const offline = err instanceof Error && err.message === 'cloud_api_unconfigured';
       const closed = err && typeof err === 'object' && err.body && err.body.code === 'edition_closed';
-      card.notice.textContent = t(
+      this._setNotice(
+        card,
+        t(
         offline
           ? 'ART_COLLECTION_CLOUD_OFFLINE'
           : closed
             ? 'ART_EDITION_CLOSED'
             : 'ART_COLLECTION_BUY_ERROR'
+        ),
+        'error'
       );
       this._busy = false;
       this._setBusy(false);
@@ -352,6 +354,21 @@ export class ArtCollectionPanelUI {
   }
 
   /**
+   * The per-card notice line carries progress, hints and failures. Only failures
+   * get the unified error box (samatia-notice-box.css via data-kind="error");
+   * progress / hints / success keep the plain notice look.
+   * @param {{ notice: HTMLElement }} card
+   * @param {string} text
+   * @param {'error' | 'info' | 'success'} kind
+   */
+  _setNotice(card, text, kind) {
+    card.notice.hidden = false;
+    card.notice.textContent = text;
+    if (kind === 'error') card.notice.dataset.kind = 'error';
+    else delete card.notice.dataset.kind;
+  }
+
+  /**
    * @param {string} setId
    * @param {string} sheetId
    */
@@ -362,20 +379,19 @@ export class ArtCollectionPanelUI {
     this._chosen.set(setId, sheetId);
     this._markChosen(setId);
     card.save.disabled = false;
-    card.notice.hidden = false;
-    card.notice.textContent = t('ART_HD_SAVING');
+    this._setNotice(card, t('ART_HD_SAVING'), 'info');
     let blob = (await readArtHd(sheetId))?.blob || null;
     if (!blob) {
       const refresh = this.handlers.refreshHd || ensureArtSheetHd;
       const ok = await refresh({ receiptId: piece.receiptId, sheetId });
       blob = (await readArtHd(sheetId))?.blob || null;
       if (!ok && !blob) {
-        card.notice.textContent = t('ART_HD_FAILED');
+        this._setNotice(card, t('ART_HD_FAILED'), 'error');
         return;
       }
     }
     if (!blob) {
-      card.notice.textContent = t('ART_HD_FAILED');
+      this._setNotice(card, t('ART_HD_FAILED'), 'error');
       return;
     }
     const filename = `focus-tiger-art-${sheetId}.png`;
@@ -386,7 +402,7 @@ export class ArtCollectionPanelUI {
     a.rel = 'noopener';
     a.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1500);
-    card.notice.textContent = t('ART_HD_SAVED');
+    this._setNotice(card, t('ART_HD_SAVED'), 'success');
   }
 
   /** @param {string} setId */
@@ -431,8 +447,7 @@ export class ArtCollectionPanelUI {
         card.save.disabled = !chosen;
         card.save.textContent = t('ART_CHOSEN_PIECE_SAVE');
         if (!chosen) {
-          card.notice.hidden = false;
-          card.notice.textContent = t('ART_PICK_ONE');
+          this._setNotice(card, t('ART_PICK_ONE'), 'info');
         }
       }
     }
@@ -544,9 +559,6 @@ export class ArtCollectionPanelUI {
         margin: 0;
         font-size: 14px;
         font-weight: 650;
-      }
-      .art-collection-panel__notice {
-        color: #6b3a2a;
       }
       .art-collection-panel__btn {
         justify-self: start;

@@ -213,7 +213,7 @@ export class MindflowNebulaPreferenceUI {
 .mindflow-nebula-pref__status {
   margin: 10px 0 0;
   font-size: 12px;
-  color: #8a4a3a;
+  color: var(--samatia-notice-error-text);
 }
 .mindflow-nebula-pref__close {
   margin-top: 14px;

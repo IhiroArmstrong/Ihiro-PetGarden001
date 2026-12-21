@@ -243,7 +243,7 @@ export class LocalPracticeDataUI {
       .local-practice-data__status[data-kind="error"] { color: #6b2e24; }
       .local-practice-data__heading {
         display: flex; gap: 8px; align-items: flex-start;
-        margin: 0; font-weight: 650; color: #6b2e24;
+        margin: 0; font-weight: 650; color: var(--samatia-notice-error-text);
       }
       .local-practice-data__heading-icon { flex: none; }
       .local-practice-data__lead { margin: 0; }
