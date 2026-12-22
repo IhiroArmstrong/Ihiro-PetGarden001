@@ -33,10 +33,17 @@ export function syncFocusCircleWitnessIdleObserverPeek(sessionState, opts = {}) 
     stopFocusCircleWitnessIdleObserverPeek();
     return false;
   }
+  const safeOpts = opts && typeof opts === 'object' ? opts : {};
+  const delayMs =
+    typeof safeOpts.delayMs === 'number' &&
+    Number.isFinite(safeOpts.delayMs) &&
+    safeOpts.delayMs >= 0
+      ? safeOpts.delayMs
+      : FOCUS_CIRCLE_WITNESS_PEEK_IDLE_MS;
   startFocusCircleWitnessIdleObserverPeek({
-    storage: opts.storage ?? null,
-    delayMs: opts.delayMs ?? FOCUS_CIRCLE_WITNESS_PEEK_IDLE_MS,
-    ...opts
+    ...safeOpts,
+    storage: safeOpts.storage ?? null,
+    delayMs
   });
   return true;
 }

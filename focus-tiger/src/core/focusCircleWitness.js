@@ -59,8 +59,21 @@ let peekTimer = null;
 /** @type {ReturnType<typeof setTimeout> | null} */
 let idleObserverTimer = null;
 let idleObserverActive = false;
+let idleObserverEpoch = 0;
 /** @type {object | null} */
 let idleObserverOpts = null;
+
+function normalizeDelayMs(value, fallback) {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0
+    ? value
+    : fallback;
+}
+
+function normalizeIntervalMs(value, fallback) {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0
+    ? value
+    : fallback;
+}
 let peekInFlight = false;
 let witnessPeekBackoffUntil = 0;
 /** @type {{ traceId: string, phraseKey: string, authorMemberId?: string, hasResponded: boolean, respondPhraseKey?: string } | null} */
@@ -70,7 +83,12 @@ let witnessPromptedThisSession = false;
 let busyProbe = () => false;
 
 function readBusyProbe() {
-  const v = busyProbe();
+  let v;
+  try {
+    v = busyProbe();
+  } catch {
+    return { busy: false, retry: false };
+  }
   if (v && typeof v === 'object') {
     return { busy: Boolean(v.busy), retry: Boolean(v.retry) };
   }
@@ -186,7 +204,7 @@ export function readRespondedTraceIds(storage) {
  */
 export function rememberRespondedTraceId(storage, traceId) {
   const store = storage ?? safeDefaultLocalStorage() ?? null;
-  if (!store || !traceId) return;
+  if (!store || typeof traceId !== 'string' || !traceId) return;
   const ids = readRespondedTraceIds(store);
   if (ids.has(traceId)) return;
   ids.add(traceId);
@@ -228,7 +246,8 @@ export function pickIdleWitnessTrace(traces, respondedIds) {
       typeof row.authorMemberId === 'string' ? row.authorMemberId : '';
     if (!traceId || !phraseKey) continue;
     const hasResponded =
-      Boolean(row.hasResponded) || respondedIds.has(traceId);
+      Boolean(row.hasResponded) ||
+      (typeof respondedIds?.has === 'function' && respondedIds.has(traceId));
     if (hasResponded) continue;
     return {
       traceId,
@@ -297,7 +316,11 @@ export const WITNESS_SUBMIT_FAIL_LOCALE_BY_REASON = Object.freeze({
  */
 export function witnessSubmitErrorLocaleKey(reason) {
   const key =
-    typeof reason === 'string'
+    typeof reason === 'string' &&
+    Object.prototype.hasOwnProperty.call(
+      WITNESS_SUBMIT_FAIL_LOCALE_BY_REASON,
+      reason
+    )
       ? WITNESS_SUBMIT_FAIL_LOCALE_BY_REASON[reason]
       : '';
   return key || 'FOCUS_CIRCLE_WITNESS_SUBMIT_ERROR';
@@ -482,7 +505,7 @@ export async function peekFocusCircleWitness(opts = {}) {
 export function scheduleFocusCircleWitnessPeek(opts = {}) {
   if (Date.now() < witnessPeekBackoffUntil) return;
   if (peekTimer) clearTimeout(peekTimer);
-  const delayMs = opts.delayMs ?? LANTERN_PEEK_IDLE_MS;
+  const delayMs = normalizeDelayMs(opts?.delayMs, LANTERN_PEEK_IDLE_MS);
   peekTimer = setTimeout(() => {
     peekTimer = null;
     void peekFocusCircleWitness(opts);
@@ -496,12 +519,13 @@ function clearIdleObserverTimer() {
 
 export function stopFocusCircleWitnessIdleObserverPeek() {
   idleObserverActive = false;
+  idleObserverEpoch += 1;
   idleObserverOpts = null;
   clearIdleObserverTimer();
 }
 
-async function runIdleObserverPeekTick() {
-  if (!idleObserverActive) return;
+async function runIdleObserverPeekTick(epoch) {
+  if (!idleObserverActive || epoch !== idleObserverEpoch) return;
   if (Date.now() < witnessPeekBackoffUntil) {
     clearIdleObserverTimer();
     const waitMs = Math.max(
@@ -510,18 +534,20 @@ async function runIdleObserverPeekTick() {
     );
     idleObserverTimer = setTimeout(() => {
       idleObserverTimer = null;
-      void runIdleObserverPeekTick();
+      void runIdleObserverPeekTick(epoch);
     }, waitMs);
     return;
   }
   await peekFocusCircleWitness(idleObserverOpts ?? {});
-  if (!idleObserverActive) return;
+  if (!idleObserverActive || epoch !== idleObserverEpoch) return;
   clearIdleObserverTimer();
-  const intervalMs =
-    idleObserverOpts?.intervalMs ?? LANTERN_IDLE_OBSERVER_PEEK_MS;
+  const intervalMs = normalizeIntervalMs(
+    idleObserverOpts?.intervalMs,
+    LANTERN_IDLE_OBSERVER_PEEK_MS
+  );
   idleObserverTimer = setTimeout(() => {
     idleObserverTimer = null;
-    void runIdleObserverPeekTick();
+    void runIdleObserverPeekTick(epoch);
   }, intervalMs);
 }
 
@@ -541,11 +567,12 @@ export function startFocusCircleWitnessIdleObserverPeek(opts = {}) {
   }
   idleObserverActive = true;
   idleObserverOpts = opts;
+  const epoch = idleObserverEpoch;
   clearIdleObserverTimer();
-  const delayMs = opts.delayMs ?? LANTERN_PEEK_IDLE_MS;
+  const delayMs = normalizeDelayMs(opts.delayMs, LANTERN_PEEK_IDLE_MS);
   idleObserverTimer = setTimeout(() => {
     idleObserverTimer = null;
-    void runIdleObserverPeekTick();
+    void runIdleObserverPeekTick(epoch);
   }, delayMs);
 }
 
