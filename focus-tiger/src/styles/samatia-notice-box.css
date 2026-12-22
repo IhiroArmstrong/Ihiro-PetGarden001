@@ -80,6 +80,7 @@
 .health-shortcut-pref__status:not([hidden]),
 .presence-field-pref__status:not([hidden]),
 .mindflow-nebula-pref__status:not([hidden]),
+.custom-rituals-library-panel__share-status[data-share-state='error']:not([hidden]):not(:empty),
 .art-collection-panel__notice[data-kind='error']:not([hidden]) {
   box-sizing: border-box;
   padding: var(--samatia-notice-error-padding);
