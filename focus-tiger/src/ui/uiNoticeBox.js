@@ -93,7 +93,15 @@ const TECHNICAL_RE = new RegExp(
     'helper crashed',
     'speech input failed',
     'probe requires',
-    '^(not listening|tap speak first|already listening)\\.?$'
+    '^(not listening|tap speak first|already listening)\\.?$',
+    // Desktop voice helper fixed English failure sentences (speechProvider mapSpeechFailureReason):
+    // on_device_not_supported / recognizer_unavailable / audio_format_invalid /
+    // audio_tap_empty / audio_engine_start_failed (with or without detail).
+    'on-device [\\w-]+ speech recognition is not available',
+    'speech recognition is unavailable',
+    'the microphone audio format could not be opened',
+    'the microphone opened,? but no audio reached speech recognition',
+    'the microphone engine could not start'
   ].join('|'),
   'i'
 );
