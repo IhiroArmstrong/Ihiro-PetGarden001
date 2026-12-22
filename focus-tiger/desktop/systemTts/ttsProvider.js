@@ -174,7 +174,14 @@ export function createTtsProvider(opts = {}) {
       const seq = ++sessionSeq;
       rangeForwardSeq = onRangeFn ? seq : 0;
 
-      const sample = text || SYSTEM_TTS_PROBE_SAMPLES[locale] || SYSTEM_TTS_PROBE_SAMPLES['en-US'];
+      // Own-property lookup only: a locale like 'constructor' / '__proto__' /
+      // 'toString' must not pick an inherited Object.prototype member and hand a
+      // function/object to the helper as the text to speak.
+      const probeSample =
+        typeof locale === 'string' && Object.hasOwn(SYSTEM_TTS_PROBE_SAMPLES, locale)
+          ? SYSTEM_TTS_PROBE_SAMPLES[locale]
+          : undefined;
+      const sample = text || probeSample || SYSTEM_TTS_PROBE_SAMPLES['en-US'];
       activeLocale = locale;
       lastError = '';
       startLatencyMs = null;
