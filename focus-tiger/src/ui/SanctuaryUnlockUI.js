@@ -43,7 +43,7 @@ import {
   showOverlayBackdrop
 } from './overlayBackdrop.js';
 import { Z } from './zIndexLayers.js';
-
+import { applyNoticeBoxState } from './uiNoticeBox.js';
 const STYLE_ID = 'yin-sanctuary-card-styles-v1';
 const FADE_MS = OVERLAY_BACKDROP_FADE_MS;
 
@@ -275,12 +275,12 @@ export class SanctuaryUnlockUI {
       return;
     }
     if (!getCloudApiBaseUrl()) {
-      this.statusEl.textContent = t('SANCTUARY_CLOUD_OFFLINE');
+      this._setStatusLine(t('SANCTUARY_CLOUD_OFFLINE'), 'error');
       return;
     }
     this._busy = true;
     this.buyBtn.disabled = true;
-    this.statusEl.textContent = t('SANCTUARY_CHECKOUT_PENDING');
+    this._setStatusLine(t('SANCTUARY_CHECKOUT_PENDING'), 'plain');
     let checkoutError = false;
     let checkoutErrorKey = 'SANCTUARY_ERROR_GENERIC';
     try {
@@ -315,7 +315,7 @@ export class SanctuaryUnlockUI {
             userDismissed: this._userDismissed
           }) === 'show-on-open'
         ) {
-          this.statusEl.textContent = t(checkoutErrorKey);
+          this._setStatusLine(t(checkoutErrorKey), 'error');
         }
       } else if (this._open) {
         this._refreshTexts();
@@ -327,7 +327,7 @@ export class SanctuaryUnlockUI {
     if (this._busy) return;
     const email = this.emailInput.value.trim();
     if (!email) {
-      this.statusEl.textContent = t('SANCTUARY_EMAIL_REQUIRED');
+      this._setStatusLine(t('SANCTUARY_EMAIL_REQUIRED'), 'error');
       return;
     }
     this._busy = true;
@@ -337,13 +337,13 @@ export class SanctuaryUnlockUI {
       await postCloudJson('/api/restore/request-otp', {
         body: JSON.stringify({ email, purpose: 'sanctuary' })
       });
-      this.statusEl.textContent = t('SANCTUARY_RESTORE_CODE_SENT');
+      this._setStatusLine(t('SANCTUARY_RESTORE_CODE_SENT'), 'plain');
     } catch (err) {
       const status = /** @type {any} */ (err)?.status;
-      this.statusEl.textContent =
-        status === 429
-          ? t('SANCTUARY_RESTORE_RATE')
-          : t('SANCTUARY_ERROR_GENERIC');
+      this._setStatusLine(
+        status === 429 ? t('SANCTUARY_RESTORE_RATE') : t('SANCTUARY_ERROR_GENERIC'),
+        'error'
+      );
     } finally {
       this._busy = false;
       this.sendCodeBtn.disabled = false;
@@ -356,11 +356,11 @@ export class SanctuaryUnlockUI {
     const email = this.emailInput.value.trim();
     const code = this.codeInput.value.trim();
     if (!email) {
-      this.statusEl.textContent = t('SANCTUARY_EMAIL_REQUIRED');
+      this._setStatusLine(t('SANCTUARY_EMAIL_REQUIRED'), 'error');
       return;
     }
     if (!code) {
-      this.statusEl.textContent = t('SANCTUARY_RESTORE_CODE_REQUIRED');
+      this._setStatusLine(t('SANCTUARY_RESTORE_CODE_REQUIRED'), 'error');
       return;
     }
     this._busy = true;
@@ -376,11 +376,11 @@ export class SanctuaryUnlockUI {
         /** @type {{ unlocked?: unknown }} */ (res).unlocked === true;
       if (unlocked) {
         markSanctuaryFromPayment(this._storage);
-        this.statusEl.textContent = t('SANCTUARY_STATUS_YES');
+        this._setStatusLine(t('SANCTUARY_STATUS_YES'), 'plain');
         this.codeInput.value = '';
         this.handlers.onBadgesChanged?.();
       } else {
-        this.statusEl.textContent = t('SANCTUARY_RESTORE_MISS');
+        this._setStatusLine(t('SANCTUARY_RESTORE_MISS'), 'error');
       }
     } catch (err) {
       const status = /** @type {any} */ (err)?.status;
@@ -392,15 +392,15 @@ export class SanctuaryUnlockUI {
           ? /** @type {any} */ (err).body.error
           : '';
       if (status === 429) {
-        this.statusEl.textContent = t('SANCTUARY_RESTORE_RATE');
+        this._setStatusLine(t('SANCTUARY_RESTORE_RATE'), 'error');
       } else if (
         status === 401 ||
         codeName === 'invalid_or_expired_code' ||
         codeName === 'otp_required'
       ) {
-        this.statusEl.textContent = t('SANCTUARY_RESTORE_CODE_BAD');
+        this._setStatusLine(t('SANCTUARY_RESTORE_CODE_BAD'), 'error');
       } else {
-        this.statusEl.textContent = t('SANCTUARY_ERROR_GENERIC');
+        this._setStatusLine(t('SANCTUARY_ERROR_GENERIC'), 'error');
       }
     } finally {
       this._busy = false;
@@ -478,14 +478,27 @@ export class SanctuaryUnlockUI {
     }
     const ent = readSanctuaryEntitlement(this._storage);
     const via = ent.unlockedVia;
-    this.statusEl.textContent = unlocked
-      ? via === 'preview'
-        ? t('SANCTUARY_STATUS_PREVIEW')
-        : t('SANCTUARY_STATUS_YES')
-      : t('SANCTUARY_STATUS_NO');
+    this._setStatusLine(
+      unlocked
+        ? via === 'preview'
+          ? t('SANCTUARY_STATUS_PREVIEW')
+          : t('SANCTUARY_STATUS_YES')
+        : t('SANCTUARY_STATUS_NO')
+    );
     this.ensoNoteEl.textContent = t('SANCTUARY_ENSO_MARK_NOTE');
     this.ensoNoteEl.hidden = !unlocked;
     this._renderBadges(unlocked ? ent.badgeIds : []);
+  }
+
+  /**
+   * Shared status line; failures / validation prompts get the unified notice box,
+   * loading / success / default status copy clears it (same as MembershipUnlockUI).
+   * @param {string} text
+   * @param {'error' | 'plain'} [tone]
+   */
+  _setStatusLine(text, tone = 'plain') {
+    this.statusEl.textContent = text;
+    applyNoticeBoxState(this.statusEl, { tone: tone === 'error' ? 'error' : 'none' });
   }
 
   _injectStyles() {
