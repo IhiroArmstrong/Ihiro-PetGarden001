@@ -47,7 +47,11 @@ export function applyVoiceProductLexicon(transcript) {
   const raw = String(transcript || '');
   if (!raw.trim()) return raw;
   return raw.replace(/\b([A-Za-z]+)\b/g, (token) => {
-    const mapped = VOICE_PRODUCT_HOMOPHONES[token.toLowerCase()];
-    return mapped || token;
+    const key = token.toLowerCase();
+    // Own keys only: "constructor" must not resolve to Object.prototype.constructor.
+    const mapped = Object.prototype.hasOwnProperty.call(VOICE_PRODUCT_HOMOPHONES, key)
+      ? VOICE_PRODUCT_HOMOPHONES[key]
+      : undefined;
+    return typeof mapped === 'string' && mapped ? mapped : token;
   });
 }

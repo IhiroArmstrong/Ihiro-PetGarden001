@@ -87,7 +87,13 @@ export function normalizeMonetizationFunnelState(raw) {
       /** @type {Record<string, unknown>} */ (o.counts)
     )) {
       const n = Number(v);
-      if (k && Number.isFinite(n) && n > 0) counts[k] = Math.floor(n);
+      if (
+        isAllowedMonetizationFunnelCountKey(k) &&
+        Number.isFinite(n) &&
+        n > 0
+      ) {
+        counts[k] = Math.floor(n);
+      }
     }
   }
   /** @type {MonetizationFunnelEvent[]} */
@@ -196,8 +202,57 @@ function getDefaultStorage() {
  * @param {Storage | null | undefined} storage
  * @returns {MonetizationFunnelState}
  */
+/**
+ * State whose last persist failed (quota / private mode / silent no-op), keyed by
+ * storage object, plus the raw value seen at write time. Reads return it until
+ * storage catches up or is rewritten by someone else.
+ * @type {WeakMap<object, { state: MonetizationFunnelState, rawAtWrite: string | null }>}
+ */
+const unsavedMonetizationFunnel = new WeakMap();
+
+/** @param {unknown} storage */
+function isKeyableMonetizationStorage(storage) {
+  return Boolean(storage) && (typeof storage === 'object' || typeof storage === 'function');
+}
+
+/** @param {Storage} storage */
+function rawMonetizationFunnel(storage) {
+  try {
+    return storage.getItem(MONETIZATION_FUNNEL_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function cloneMonetizationFunnelState(state) {
+  return {
+    counts: { ...state.counts },
+    events: state.events.map((e) => ({ ...e }))
+  };
+}
+
 export function readMonetizationFunnelState(storage) {
   if (!storage) return normalizeMonetizationFunnelState(null);
+  if (isKeyableMonetizationStorage(storage) && unsavedMonetizationFunnel.has(storage)) {
+    const unsaved = unsavedMonetizationFunnel.get(storage);
+    const raw = rawMonetizationFunnel(storage);
+    let stored = null;
+    try {
+      stored = raw ? normalizeMonetizationFunnelState(JSON.parse(raw)) : null;
+    } catch {
+      stored = null;
+    }
+    const covered =
+      stored != null &&
+      Object.entries(unsaved.state.counts).every(
+        ([k, v]) => (stored.counts[k] || 0) >= v
+      );
+    if (covered || raw !== unsaved.rawAtWrite) {
+      unsavedMonetizationFunnel.delete(storage);
+    } else {
+      return cloneMonetizationFunnelState(unsaved.state);
+    }
+  }
   try {
     const raw = storage.getItem(MONETIZATION_FUNNEL_STORAGE_KEY);
     if (!raw) return normalizeMonetizationFunnelState(null);
@@ -213,14 +268,27 @@ export function readMonetizationFunnelState(storage) {
  */
 export function writeMonetizationFunnelState(storage, state) {
   if (!storage) return;
+  const keyable = isKeyableMonetizationStorage(storage);
+  const normalized = normalizeMonetizationFunnelState(state);
+  const serialized = JSON.stringify(normalized);
+  const prevUnsaved = keyable ? unsavedMonetizationFunnel.get(storage) : undefined;
+  const rawBefore = keyable ? rawMonetizationFunnel(storage) : null;
+  let persisted = false;
   try {
-    storage.setItem(
-      MONETIZATION_FUNNEL_STORAGE_KEY,
-      JSON.stringify(normalizeMonetizationFunnelState(state))
-    );
+    storage.setItem(MONETIZATION_FUNNEL_STORAGE_KEY, serialized);
+    persisted = !keyable || rawMonetizationFunnel(storage) === serialized;
   } catch {
-    /* ignore */
+    /* quota / private mode */
   }
+  if (!keyable) return;
+  if (persisted) {
+    unsavedMonetizationFunnel.delete(storage);
+    return;
+  }
+  unsavedMonetizationFunnel.set(storage, {
+    state: cloneMonetizationFunnelState(normalized),
+    rawAtWrite: prevUnsaved ? prevUnsaved.rawAtWrite : rawBefore
+  });
 }
 
 export class MonetizationFunnelStore {
@@ -257,11 +325,18 @@ export class MonetizationFunnelStore {
    */
   record(name, props = {}) {
     if (!name || typeof name !== 'string') return;
+    props = props && typeof props === 'object' ? props : {};
     const track = normalizeMonetizationTrack(props.track);
     const source =
       typeof props.source === 'string' && props.source ? props.source : null;
     const layout = parseMonetizationFunnelLayout(props.layout);
-    const at = this.now().toISOString();
+    let at;
+    try {
+      at = this.now().toISOString();
+    } catch {
+      // Invalid clock: still record the event with the current time.
+      at = new Date().toISOString();
+    }
     const state = this.read();
     for (const key of monetizationFunnelCountKeys(name, { track, layout })) {
       state.counts[key] = (state.counts[key] || 0) + 1;
@@ -271,12 +346,16 @@ export class MonetizationFunnelStore {
       state.events = state.events.slice(-MAX_EVENTS);
     }
     writeMonetizationFunnelState(this.storage, state);
-    this.track(name, {
-      track,
-      source,
-      layout,
-      countKey: monetizationFunnelCountKey(name, track)
-    });
+    try {
+      this.track(name, {
+        track,
+        source,
+        layout,
+        countKey: monetizationFunnelCountKey(name, track)
+      });
+    } catch {
+      /* logging must never break local record */
+    }
     try {
       this.afterRecord?.(name);
     } catch {

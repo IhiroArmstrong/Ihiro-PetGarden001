@@ -4,6 +4,7 @@
  */
 
 import {
+  PRESENCE_SIGNALS_STORAGE_KEY,
   readPresenceSignals,
   writePresenceSignals
 } from './presenceSignalsGate.js';
@@ -57,6 +58,35 @@ export function writeReflectionBundles(storage, bundles) {
 }
 
 /**
+ * Raw snapshot of a storage key, for rolling back a half-applied two-key delete.
+ * @param {Storage} storage
+ * @param {string} key
+ * @returns {string | null}
+ */
+function snapshotRaw(storage, key) {
+  try {
+    return storage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Best-effort restore of a raw snapshot (null = key was absent).
+ * @param {Storage} storage
+ * @param {string} key
+ * @param {string | null} raw
+ */
+function restoreRaw(storage, key, raw) {
+  try {
+    if (raw == null) storage.removeItem(key);
+    else storage.setItem(key, raw);
+  } catch {
+    /* best effort */
+  }
+}
+
+/**
  * @param {object} bundle
  * @param {import('./presenceSignalsGate.js').PresenceSignalEntry[]} entries
  * @returns {import('./presenceSignalsGate.js').PresenceSignalEntry[]}
@@ -83,6 +113,8 @@ export function deletePresenceSession(storage, presenceSessionId) {
   const id = normalizePresenceSessionId(presenceSessionId);
   if (!id || !storage) return { ok: false, reason: 'invalid_session' };
 
+  const prevSignalsRaw = snapshotRaw(storage, PRESENCE_SIGNALS_STORAGE_KEY);
+  const prevBundlesRaw = snapshotRaw(storage, REFLECTION_STORAGE_KEY);
   const state = readPresenceSignals(storage);
   const beforeSignals = state.entries.length;
   const nextSignals = state.entries.filter((row) => row.presenceSessionId !== id);
@@ -92,6 +124,9 @@ export function deletePresenceSession(storage, presenceSessionId) {
   const nextBundles = bundles.filter((row) => row.presenceSessionId !== id);
   const wroteBundles = writeReflectionBundles(storage, nextBundles);
   if (!wroteSignals || !wroteBundles) {
+    // Roll back whichever half landed so a reported failure leaves data unchanged.
+    if (wroteSignals) restoreRaw(storage, PRESENCE_SIGNALS_STORAGE_KEY, prevSignalsRaw);
+    if (wroteBundles) restoreRaw(storage, REFLECTION_STORAGE_KEY, prevBundlesRaw);
     return { ok: false, reason: 'storage_write_failed' };
   }
 
@@ -162,6 +197,8 @@ export function deleteLegacyReflectionSession(storage, bundleCreatedAt) {
   if (!Number.isFinite(createdAt) || !storage) {
     return { ok: false, reason: 'invalid_created_at' };
   }
+  const prevSignalsRaw = snapshotRaw(storage, PRESENCE_SIGNALS_STORAGE_KEY);
+  const prevBundlesRaw = snapshotRaw(storage, REFLECTION_STORAGE_KEY);
   const bundles = readReflectionBundles(storage);
   const bundle = bundles.find(
     (row) => Number(row.createdAt) === createdAt && !row.presenceSessionId
@@ -179,6 +216,9 @@ export function deleteLegacyReflectionSession(storage, bundleCreatedAt) {
     bundles.filter((row) => Number(row.createdAt) !== createdAt)
   );
   if (!wroteSignals || !wroteBundles) {
+    // Roll back whichever half landed so a reported failure leaves data unchanged.
+    if (wroteSignals) restoreRaw(storage, PRESENCE_SIGNALS_STORAGE_KEY, prevSignalsRaw);
+    if (wroteBundles) restoreRaw(storage, REFLECTION_STORAGE_KEY, prevBundlesRaw);
     return { ok: false, reason: 'storage_write_failed' };
   }
   return {

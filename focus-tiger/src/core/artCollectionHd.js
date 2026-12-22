@@ -64,6 +64,15 @@ export function createIdbArtHdCache(db) {
   };
 }
 
+function isBlobLike(blob) {
+  return (
+    !!blob &&
+    typeof blob === 'object' &&
+    typeof blob.size === 'number' &&
+    (typeof Blob === 'undefined' || blob instanceof Blob)
+  );
+}
+
 let defaultCachePromise = null;
 
 export function openArtHdCache(factory = globalThis.indexedDB) {
@@ -138,7 +147,11 @@ export async function readArtHd(artId, cache) {
   const store = cache || (await defaultCache());
   if (!store) return null;
   try {
-    return await store.get(artId);
+    const record = await store.get(artId);
+    // A corrupt row whose bytes are not a Blob would make callers'
+    // URL.createObjectURL throw; treat it as a cache miss so the preview stays.
+    if (!record || !isBlobLike(record.blob)) return null;
+    return record;
   } catch {
     return null;
   }
@@ -181,7 +194,7 @@ export async function cacheIssuedArtHd(input = {}) {
   } catch {
     return { ok: false, reason: 'unavailable' };
   }
-  if (!blob || blob.size < 8) return { ok: false, reason: 'empty' };
+  if (!isBlobLike(blob) || blob.size < 8) return { ok: false, reason: 'empty' };
   try {
     const wrote = await store.put({ artId, receiptId, blob });
     return { ok: true, wrote };

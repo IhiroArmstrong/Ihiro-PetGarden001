@@ -22,7 +22,12 @@ export const COMPANION_UNLOAD_GRACE_MS = 60_000;
  * }} [opts]
  */
 export function createCompanionUnloadScheduler(opts = {}) {
-  const graceMs = Number(opts.graceMs ?? COMPANION_UNLOAD_GRACE_MS);
+  const requestedGraceMs = Number(opts.graceMs ?? COMPANION_UNLOAD_GRACE_MS);
+  // Non-finite / negative delays would make setTimeout fire immediately (no grace).
+  const graceMs =
+    Number.isFinite(requestedGraceMs) && requestedGraceMs >= 0
+      ? requestedGraceMs
+      : COMPANION_UNLOAD_GRACE_MS;
   const setTimer = opts.setTimer ?? ((fn, ms) => setTimeout(fn, ms));
   const clearTimer = opts.clearTimer ?? ((id) => clearTimeout(id));
   const unload = opts.unload ?? (() => {});
@@ -38,10 +43,19 @@ export function createCompanionUnloadScheduler(opts = {}) {
 
   function schedule() {
     if (timerId != null) return;
-    timerId = setTimer(() => {
+    let fired = false;
+    const id = setTimer(() => {
+      fired = true;
       timerId = null;
-      void Promise.resolve(unload()).catch(() => {});
+      try {
+        // unload() is still invoked synchronously; a synchronous throw is isolated too.
+        void Promise.resolve(unload()).catch(() => {});
+      } catch {
+        // ignore synchronous unload failure
+      }
     }, graceMs);
+    // A timer that fired synchronously is no longer scheduled.
+    if (!fired) timerId = id;
   }
 
   function isScheduled() {

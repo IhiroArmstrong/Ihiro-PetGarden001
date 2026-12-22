@@ -129,7 +129,16 @@ export function summarizePracticeDaysForSanctuaryBadges(days) {
  * @returns {number}
  */
 export function computeSanctuaryBadgeTargetCount(summary = {}) {
-  return computePracticeBadgeTargetCount(summary, {
+  const src = summary && typeof summary === 'object' ? summary : {};
+  const safe = { ...src };
+  for (const key of [
+    'practiceDayCount',
+    'lifetimeMinutes',
+    'scoreEligibleLifetimeMinutes'
+  ]) {
+    if (key in safe && !Number.isFinite(Number(safe[key]))) safe[key] = 0;
+  }
+  return computePracticeBadgeTargetCount(safe, {
     min: SANCTUARY_BADGE_MIN,
     max: SANCTUARY_BADGE_MAX,
     requirePractice: false

@@ -119,6 +119,10 @@ export function flushPendingGrowthMetricsApply(canApply = () => true) {
 
 export function resetGrowthMetricsConfigSyncForTests() {
   syncGeneration += 1;
+  clearPendingConfig();
+}
+
+function clearPendingConfig() {
   pendingConfig = null;
   if (flushTimer) {
     clearTimeout(flushTimer);
@@ -181,8 +185,13 @@ export async function prefetchGrowthMetricsConfig(opts = {}) {
     if (parsed) {
       growthMetrics = true;
       if (growthMetricsConfigOverlayMatchesLocalFreeze(parsed)) {
+        // A newer confirmed config supersedes any older deferred overlay.
+        clearPendingConfig();
         markGrowthMetricsCloudOk();
       } else if (canApply()) {
+        // A newer applied config supersedes any older deferred overlay,
+        // otherwise the scheduled flush would overwrite it with stale values.
+        clearPendingConfig();
         setGrowthMetricsConfigOverlay(parsed);
         markGrowthMetricsCloudOk();
       } else {

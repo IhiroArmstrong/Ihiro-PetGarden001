@@ -17,6 +17,8 @@ import { formatIsoWeekLocal } from './coPracticeResearchIsoWeek.js';
 export const CO_PRACTICE_RESEARCH_WEEK_LEDGER_KEY =
   'focus-tiger.co-practice-research-week-ledger.v1';
 
+const ISO_WEEK_KEY_RE = /^\d{4}-W(0[1-9]|[1-4]\d|5[0-3])$/;
+
 /**
  * @typedef {{
  *   confideOpened?: number,
@@ -49,11 +51,7 @@ export function normalizeCoPracticeResearchWeekLedger(raw) {
   /** @type {Record<string, CoPracticeResearchWeekBucket>} */
   const weeks = Object.create(null);
   for (const [weekKey, bucket] of Object.entries(weeksRaw)) {
-    if (
-      weekKey === '__proto__' ||
-      weekKey === 'constructor' ||
-      weekKey === 'prototype'
-    ) {
+    if (!ISO_WEEK_KEY_RE.test(weekKey)) {
       continue;
     }
     if (!bucket || typeof bucket !== 'object' || Array.isArray(bucket)) continue;
@@ -72,7 +70,7 @@ export function normalizeCoPracticeResearchWeekLedger(raw) {
         CO_PRACTICE_RESEARCH_COUNT_CAPS.sitWithYin
       );
     }
-    if (b.route && typeof b.route === 'object') {
+    if (b.route && typeof b.route === 'object' && !Array.isArray(b.route)) {
       /** @type {Record<string, number>} */
       const route = {};
       for (const [k, v] of Object.entries(
@@ -136,10 +134,22 @@ function ensureWeekBucket(ledger, weekKey) {
  * @param {Storage | null | undefined} storage
  * @param {() => Date} [now]
  */
+function resolveIsoWeekKey(now) {
+  try {
+    const d = typeof now === 'function' ? now() : new Date();
+    if (!(d instanceof Date) || Number.isNaN(d.getTime())) return null;
+    const wk = formatIsoWeekLocal(d);
+    return ISO_WEEK_KEY_RE.test(wk) ? wk : null;
+  } catch {
+    return null;
+  }
+}
+
 export function noteCoPracticeResearchConfideOpened(storage, now = () => new Date()) {
   const store = resolveStorage(storage);
   if (!store) return;
-  const weekKey = formatIsoWeekLocal(now());
+  const weekKey = resolveIsoWeekKey(now);
+  if (!weekKey) return;
   const ledger = readCoPracticeResearchWeekLedger(store);
   const bucket = ensureWeekBucket(ledger, weekKey);
   bucket.confideOpened = clampResearchCount(
@@ -158,7 +168,8 @@ export function noteCoPracticeResearchRouteClass(storage, routeClass, now = () =
   if (!isCoPracticeResearchRouteClass(routeClass)) return;
   const store = resolveStorage(storage);
   if (!store) return;
-  const weekKey = formatIsoWeekLocal(now());
+  const weekKey = resolveIsoWeekKey(now);
+  if (!weekKey) return;
   const ledger = readCoPracticeResearchWeekLedger(store);
   const bucket = ensureWeekBucket(ledger, weekKey);
   if (!bucket.route) bucket.route = {};
@@ -178,7 +189,8 @@ export function noteCoPracticeResearchRouteClass(storage, routeClass, now = () =
 export function noteCoPracticeResearchSitWithYin(storage, now = () => new Date()) {
   const store = resolveStorage(storage);
   if (!store) return;
-  const weekKey = formatIsoWeekLocal(now());
+  const weekKey = resolveIsoWeekKey(now);
+  if (!weekKey) return;
   const ledger = readCoPracticeResearchWeekLedger(store);
   const bucket = ensureWeekBucket(ledger, weekKey);
   bucket.sitWithYin = clampResearchCount(

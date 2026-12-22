@@ -28,6 +28,27 @@ import { clearCoPracticeResearchWeeklySchedule } from './coPracticeResearchWeekl
 export const CO_PRACTICE_RESEARCH_LAST_POST_KEY =
   'focus-tiger.co-practice-research-last-post.v1';
 
+/** Per-storage in-flight guard preventing concurrent duplicate POSTs. */
+const inFlightFlushByStorage = new WeakMap();
+let inFlightFlushNullStorage = false;
+
+/**
+ * @param {Storage | null | undefined} storage
+ * @returns {Storage | null}
+ */
+function resolveUploadStorage(storage) {
+  if (storage !== undefined) return storage;
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function isStorageKeyable(storage) {
+  return Boolean(storage) && (typeof storage === 'object' || typeof storage === 'function');
+}
+
 /**
  * @param {Storage | null | undefined} storage
  * @param {'en' | 'ja' | 'zh'} [locale]
@@ -168,34 +189,46 @@ export function probeCoPracticeResearchReceive(opts = {}) {
  * @param {object} [opts]
  */
 export async function flushCoPracticeResearchIngest({
-  storage = globalThis.localStorage,
+  storage,
   postJson = postCloudJson,
   getBaseUrl = getCloudApiBaseUrl,
   search = ''
 } = {}) {
-  if (!shouldPostCoPracticeResearchIngest({ storage, search, receiveConfigured: Boolean(getBaseUrl()) })) {
+  const store = resolveUploadStorage(storage);
+  if (!shouldPostCoPracticeResearchIngest({ storage: store, search, receiveConfigured: Boolean(getBaseUrl()) })) {
     return { ok: false, reason: 'not_consented', skipped: true };
   }
-  const payload = buildCoPracticeResearchUploadPayload({ storage });
+  const payload = buildCoPracticeResearchUploadPayload({ storage: store });
   if (!payload) return { ok: false, reason: 'no_payload', skipped: true };
   const body = serializeCoPracticeResearchPayload(payload);
   try {
-    if (storage?.getItem(CO_PRACTICE_RESEARCH_LAST_POST_KEY) === body) {
+    if (store?.getItem(CO_PRACTICE_RESEARCH_LAST_POST_KEY) === body) {
       return { ok: true, skipped: true, reason: 'unchanged' };
     }
   } catch {
     /* ignore */
   }
+  const keyable = isStorageKeyable(store);
+  if (keyable ? inFlightFlushByStorage.has(store) : inFlightFlushNullStorage) {
+    return { ok: false, skipped: true, reason: 'in_flight' };
+  }
+  if (keyable) inFlightFlushByStorage.set(store, true);
+  else inFlightFlushNullStorage = true;
   try {
     await postJson(CO_PRACTICE_RESEARCH_INGEST_PATH, { body });
-    try {
-      storage?.setItem(CO_PRACTICE_RESEARCH_LAST_POST_KEY, body);
-    } catch {
-      /* ignore */
+    if (hasCoPracticeResearchConsent(store)) {
+      try {
+        store?.setItem(CO_PRACTICE_RESEARCH_LAST_POST_KEY, body);
+      } catch {
+        /* ignore */
+      }
     }
     return { ok: true };
   } catch {
     return { ok: false, reason: 'post_failed' };
+  } finally {
+    if (keyable) inFlightFlushByStorage.delete(store);
+    else inFlightFlushNullStorage = false;
   }
 }
 
@@ -209,7 +242,7 @@ export async function deleteCoPracticeResearchIngest({
   studyId,
   fetchFn = globalThis.fetch,
   getBaseUrl = getCloudApiBaseUrl
-}) {
+} = {}) {
   if (!studyId) {
     return { ok: false, reason: 'no_study_id', skipped: true };
   }
@@ -238,7 +271,8 @@ export async function deleteCoPracticeResearchIngest({
  * @param {object} [opts]
  */
 export async function revokeCoPracticeResearchAndDeleteRemote(opts = {}) {
-  const storage = opts.storage ?? globalThis.localStorage;
+  const safeOpts = opts && typeof opts === 'object' ? opts : {};
+  const storage = resolveUploadStorage(safeOpts.storage);
   const revokeResult = revokeCoPracticeResearchConsent(storage);
   const { studyId, revoked } = revokeResult;
   if (revoked !== true) {
@@ -253,8 +287,8 @@ export async function revokeCoPracticeResearchAndDeleteRemote(opts = {}) {
   if (studyId) {
     deleteResult = await deleteCoPracticeResearchIngest({
       studyId,
-      fetchFn: opts.fetchFn,
-      getBaseUrl: opts.getBaseUrl
+      fetchFn: safeOpts.fetchFn,
+      getBaseUrl: safeOpts.getBaseUrl
     });
   }
   try {

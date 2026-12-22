@@ -59,6 +59,7 @@ export function createGuidedMeditationScriptEngine(opts) {
   let effectiveMs = 0;
   let segmentStartedAt = 0;
   let silenceRemainingMs = 0;
+  let silenceStartedAt = 0;
   let speakTimeoutId = null;
   let silenceTimeoutId = null;
   let generation = 0;
@@ -157,6 +158,7 @@ export function createGuidedMeditationScriptEngine(opts) {
     phase = 'silence';
     silenceRemainingMs = pauseMs;
     segmentStartedAt = now();
+    silenceStartedAt = segmentStartedAt;
     emit();
     if (pauseMs <= 0) {
       advanceStep();
@@ -201,9 +203,11 @@ export function createGuidedMeditationScriptEngine(opts) {
       addElapsed();
       pausedFrom = phase;
       if (phase === 'silence') {
+        // addElapsed() above already moved segmentStartedAt to now(), so measure
+        // the silence elapsed from the stored start before it was overwritten.
         silenceRemainingMs = Math.max(
           0,
-          silenceRemainingMs - (now() - segmentStartedAt)
+          silenceRemainingMs - Math.max(0, now() - silenceStartedAt)
         );
       }
       stopSpeak?.();
@@ -217,6 +221,7 @@ export function createGuidedMeditationScriptEngine(opts) {
       if (pausedFrom === 'silence') {
         phase = 'silence';
         segmentStartedAt = now();
+        silenceStartedAt = segmentStartedAt;
         emit();
         const gen = generation;
         silenceTimeoutId = setTimeoutFn(() => {

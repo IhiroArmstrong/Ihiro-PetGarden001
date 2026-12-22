@@ -25,13 +25,22 @@ export function getViewerTimeZone() {
  * @returns {string}
  */
 export function toLocalDayKey(ms = Date.now(), timeZone = getViewerTimeZone()) {
+  let date;
+  try {
+    date = new Date(ms);
+  } catch {
+    date = new Date(NaN);
+  }
+  // Non-finite / unparsable / out-of-range timestamps must not throw RangeError
+  // into Focus Circle presence / was-here flows: fall back to "now".
+  if (!Number.isFinite(date.getTime())) date = new Date();
   try {
     const parts = new Intl.DateTimeFormat('en-CA', {
       timeZone,
       year: 'numeric',
       month: '2-digit',
       day: '2-digit'
-    }).formatToParts(new Date(ms));
+    }).formatToParts(date);
     const y = parts.find((p) => p.type === 'year')?.value;
     const m = parts.find((p) => p.type === 'month')?.value;
     const d = parts.find((p) => p.type === 'day')?.value;
@@ -39,5 +48,5 @@ export function toLocalDayKey(ms = Date.now(), timeZone = getViewerTimeZone()) {
   } catch {
     // fall through
   }
-  return new Date(ms).toISOString().slice(0, 10);
+  return date.toISOString().slice(0, 10);
 }
