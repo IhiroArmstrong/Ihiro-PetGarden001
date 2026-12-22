@@ -202,11 +202,23 @@ export function noteCoPracticeGiftArtAfterTimedComplete(opts) {
     surfaceEnabled: opts.surfaceEnabled
   });
   if (evaluation.grant && evaluation.pieceId) {
-    persistCoPracticeGiftArtGrant({
+    const persisted = persistCoPracticeGiftArtGrant({
       id: evaluation.pieceId,
       grantedDayKey: dayKey,
       grantedAt: opts.completedAt || Date.now()
     });
+    if (!persisted) {
+      // Quota / disabled storage: the grant is not on disk, so do not report a
+      // grant (callers would open the gift ceremony for a piece never owned).
+      return {
+        bDayAdded,
+        evaluation: {
+          grant: false,
+          reason: 'persist_failed',
+          pieceId: evaluation.pieceId
+        }
+      };
+    }
   }
   return { bDayAdded, evaluation };
 }
