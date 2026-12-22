@@ -28,6 +28,7 @@ import {
 import { saveMustardSeedSealImage } from '../core/saveMustardSeedSealImage.js';
 import {
   formatMemorialSealAttribution,
+  memorialSealLocaleIsJapanese,
   getMemorialSealEntry,
   memorialSealBadgeSrcForEntry,
   memorialSealEntryToVerseCase
@@ -292,7 +293,7 @@ export class MustardSeedSealCardUI {
       badgeSrc: memorialSealBadgeSrcForEntry(entry),
       primaryLines: primary,
       secondaryLines: secondary,
-      attribution: formatMemorialSealAttribution(entry)
+      attribution: formatMemorialSealAttribution(entry, getLocale())
     });
   }
 
@@ -380,6 +381,11 @@ export class MustardSeedSealCardUI {
     this._applyPoemLines(primary, secondary);
     if (mustardSeedSealZhIsPrimaryLocale(locale)) {
       this.attrEl.textContent = `${verse.attributionZh} · ${verse.attributionEn}`;
+    } else if (
+      memorialSealLocaleIsJapanese(locale) &&
+      verse.attributionJa?.trim()
+    ) {
+      this.attrEl.textContent = verse.attributionJa.trim();
     } else {
       this.attrEl.textContent =
         verse.attributionEn?.trim() || verse.attributionZh || '';
