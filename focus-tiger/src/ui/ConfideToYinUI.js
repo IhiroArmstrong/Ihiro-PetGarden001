@@ -2376,7 +2376,9 @@ export class ConfideToYinUI {
       })
       .finally(() => {
         if (epoch !== this._sendEpoch) {
-          this._hideThinkingIndicator();
+          // A newer epoch (close / reopen / watchdog) already owns the
+          // thinking indicator and watchdog; a late settle from the stale
+          // send must not hide the newer send's pending state.
           return;
         }
         this._sending = false;
@@ -2718,8 +2720,8 @@ export class ConfideToYinUI {
         embeddingOk: Boolean(crisisScore?.embeddingOk)
       };
       if (!this._open || epoch !== this._sendEpoch) {
-        this._sending = false;
-        this._syncSendEnabled();
+        // close() / open() / the watchdog already reset _sending for the newer
+        // epoch; clearing it here would unlock Send while a newer send is still pending.
         return;
       }
       const appliedCrisis = applyConfideSemanticCrisis({
@@ -2783,8 +2785,8 @@ export class ConfideToYinUI {
       }
     }
     if (!this._open || epoch !== this._sendEpoch) {
-      this._sending = false;
-      this._syncSendEnabled();
+      // close() / open() / the watchdog already reset _sending for the newer
+      // epoch; clearing it here would unlock Send while a newer send is still pending.
       return;
     }
     const applied = applyConfideStage2Route({
@@ -3096,7 +3098,9 @@ export class ConfideToYinUI {
       })
       .then((outcome) => {
         if (epoch !== this._sendEpoch) {
-          this._hideThinkingIndicator();
+          // A newer epoch (close / reopen / watchdog) already owns the
+          // thinking indicator and watchdog; a late settle from the stale
+          // send must not hide the newer send's pending state.
           return;
         }
         if (outcome === 'l3') return;
@@ -3141,7 +3145,9 @@ export class ConfideToYinUI {
       })
       .then((outcome) => {
         if (epoch !== this._sendEpoch) {
-          this._hideThinkingIndicator();
+          // A newer epoch (close / reopen / watchdog) already owns the
+          // thinking indicator and watchdog; a late settle from the stale
+          // send must not hide the newer send's pending state.
           return;
         }
         if (outcome === 'l3') return;
