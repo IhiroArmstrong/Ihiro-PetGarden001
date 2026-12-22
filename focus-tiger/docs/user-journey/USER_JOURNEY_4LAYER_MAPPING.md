@@ -41,7 +41,7 @@
 | 3 | `mindfulness` | Go deeper into stillness | 向静谧再深一步 | 4 项等权：Arrival practice / Guided meditation / Sit with a question / Daily noticing | N3 · D3 | P3「Sit with one honest question」 |
 | 4 | `confide` | A quiet place for my thoughts | 安放念头的安静之处 | 4 项（1 主 + 3 次，仅 Electron）：Thought Drop (Confide) / Quiet Together & Focus Circle / Inner mirror & local review / How Yin sits with you | N4 · D4 | P4「Someone quiet to tell」 |
 | 5 | `browse` | Just looking around | 只是看看 | 无二级，直接关闭 | N6 · D6 | — |
-| 条件 | `growth-journey` | Your Focus | 你的当下主题 | 4 项等权：Explore the five themes / Journey Log / Practice marks / My Practices | N5 · D5 | P5「No streak to break」 |
+| 条件 | `growth-journey` | Your Focus | 你的当下主题 | 4 项等权：About these marks / Lotus and practice marks / Log a sit from elsewhere / Seven-day look and Practice Paper | N5 · D5 | P5「No streak to break」 |
 
 **取向卡覆盖了哪些、框外还有哪些：**
 - 卡内直接覆盖：D1 深度专注、D2 间隙复位、D3 深度静观、D4 私密倾诉与共在（仅桌面）、D5 成长主题（需达标后）。
@@ -122,7 +122,7 @@
 | N5 | **UJ-30** 别处练过回来补登 Honesty 与桥接 | 跨模块 / Web+桌面 | 离开 ≥2 小时回来 → 披毯入睡 → Honesty → 选时长 → 补登 → 桥接 Yes 进 Arrival / No 回 Idle；或左栏 Today「Log practice elsewhere」主动补登 | **已覆盖**：R1-S3 步 5–7；SCENARIO D/N（D,N,AD / R1-S3） | 主：F-010 在别处练过，回来记一笔<br>兼：F-060 不同时刻的开场气氛 | 14 行（L422–L1520，散布）；待人工测试 6、已通过 5、仅单元测试覆盖 2、有问题 1 |
 | N5 | **UJ-31** 久别回归 Welcome back 与跨日回访 | 跨模块 / Web+桌面（朗读嘴型仅真机） | 有练习历史 → 跨回访间隔再打开 → Welcome back 横幅（桌面朗读 + 嘴型）→ 首页四层问候 → 次日再开状态合理 | **部分覆盖**：R1-S10a 步 2–3 覆盖文字横幅；跨日 R 仅建议故事；嘴型在 R1-D7（R,V / R1-S3,R1-S10a,R1-D7） | 主：F-147 阿寅自己挥手欢迎回来<br>盘点后新增：N-03 首页阿寅四层问候 + 离开回访 Welcome back 横幅 | 10 行（L348–L1340，散布）；待人工测试 6、已通过 3、仅单元测试覆盖 1 |
 | N5 | **UJ-32** 里程碑纪念：第 7 天金辉、21/100 天、勋章印记 | 单模块 / Web+桌面 | 连续练习到节点 → 完成后出现金辉/仪式画面 → 终身分钟跨门槛出现勋章卡 | **未覆盖·缺口**：无正式场景（依赖长周期播种）（—） | 主：F-070 一炷香完成后的自动画面；F-145 奖励提示与截图；F-144 结束后更轻的观察文案；F-143 练得够久出现的勋章印记；F-069 更长连续日的仪式画面；F-068 连续第七天的金辉 | 16 行（L670–L1503，散布）；待人工测试 8、仅单元测试覆盖 6、有问题 1、已通过 1 |
-| N5 | **UJ-33** D5 底栏温和入口与四项菜单、条件取向项 | 单模块 / Web+桌面 | 累计 ≥3 练习日 → 底栏温和入口 → 展开四项（Explore the five themes / Journey Log / Practice marks / My Practices）；再次打开取向卡时出现 D5「Your Focus」 | **部分覆盖**：R1-S10b 步 2 覆盖底栏入口；取向卡 D5 条件项未覆盖（— / R1-S10b） | 兼：F-103 新版首页布局 / 底部旅程条<br>盘点后新增：N-04 成长旅程 Your Focus 选择器与底栏共修节律线；N-05 D5 底栏温和入口与四项菜单 | 1 行（L345，散布）；待人工测试 1 |
+| N5 | **UJ-33** D5 底栏温和入口与四项菜单、条件取向项 | 单模块 / Web+桌面 | 累计 ≥3 练习日 → 底栏温和入口 → 展开四项（About these marks / Lotus and practice marks / Log a sit from elsewhere / Seven-day look and Practice Paper）；再次打开取向卡时出现 D5「Your Focus」 | **部分覆盖**：R1-S10b 步 2 覆盖底栏入口；取向卡 D5 条件项未覆盖（— / R1-S10b） | 兼：F-103 新版首页布局 / 底部旅程条<br>盘点后新增：N-04 成长旅程 Your Focus 选择器与底栏共修节律线；N-05 D5 底栏温和入口与四项菜单 | 1 行（L345，散布）；待人工测试 1 |
 
 ### N6 · D6 · 零负担上手、个人适配与美学栖居（含「Just looking around」只是看看）
 
@@ -130,7 +130,7 @@
 
 | Layer 1 | Layer 2 流程 | 类型 / 平台 | 完整用户操作流程（按现行宽屏入口） | 场景覆盖 | Layer 3 功能点 | Layer 4 TEST_TRACKER |
 |---|---|---|---|---|---|---|
-| N6 | **UJ-34** 第一次打开：品牌封面 → Why Samatia 五页 → 吹花欢迎 → 取向卡 → 首页 | 跨模块 / Web+桌面 | 首次打开 → 品牌封面（桌面朗读品牌句）→ Why Samatia 5 页（可 Skip）→ 第 5 页接取向 → 吹花 + 气泡 → 取向卡 → 首页 v2 | **部分覆盖**：R1-S1 步 1 与 R1-S3 步 1 只带到封面与吹花；Why Samatia 五页与取向卡未覆盖（V / R1-S1,R1-S3） | 主：F-104 新版首页布局 / 开场时给阿寅让位；F-062 更完整的开场提问；F-054 第一次打开时的欢迎；F-163 第一次打开时的欢迎 / 开场时的静修入口；F-055 第一次选今天要做什么；F-060 不同时刻的开场气氛；F-197 第一次打开先读「为什么是 Samatia」<br>兼：F-047 今天想往哪边<br>盘点后新增：N-01 冷启动 D1–D4 两级取向菜单 + 条件 D5 + Why Samatia 第 5 页接入；N-02 首装品牌封面页 + 品牌精神句；N-03 首页阿寅四层问候 + 离开回访 Welcome back 横幅 | 19 行（L583–L1456，散布）；待人工测试 17、有问题 2 |
+| N6 | **UJ-34** 第一次打开：吹花欢迎 → 品牌封面 → Why Samatia 五页 → 取向卡 → 首页 | 跨模块 / Web+桌面 | 首次打开 → 吹花 + 气泡 → 品牌封面（桌面朗读品牌句）→ Why Samatia 5 页（可 Skip）→ 第 5 页接取向 → 取向卡 → 首页 v2 | **部分覆盖**：R1-S1 步 1 与 R1-S3 步 1 只带到封面与吹花；Why Samatia 五页与取向卡未覆盖（V / R1-S1,R1-S3） | 主：F-104 新版首页布局 / 开场时给阿寅让位；F-062 更完整的开场提问；F-054 第一次打开时的欢迎；F-163 第一次打开时的欢迎 / 开场时的静修入口；F-055 第一次选今天要做什么；F-060 不同时刻的开场气氛；F-197 第一次打开先读「为什么是 Samatia」<br>兼：F-047 今天想往哪边<br>盘点后新增：N-01 冷启动 D1–D4 两级取向菜单 + 条件 D5 + Why Samatia 第 5 页接入；N-02 首装品牌封面页 + 品牌精神句；N-03 首页阿寅四层问候 + 离开回访 Welcome back 横幅 | 19 行（L583–L1456，散布）；待人工测试 17、有问题 2 |
 | N6 | **UJ-35** 「只是看看」：浏览首页 v2 五区与 ⋯ 菜单五组 | 单模块 / Web+桌面 | 取向卡 Just looking around → 首页：左栏 Calm / Today / Where you are，中央问候 + Begin Practice，右栏五卡，顶栏 ?/音符/Sign in/⋯ → ⋯ 五组 → My Favorites | **部分覆盖**：R1-S10a 步 1 看左右栏齐全；⋯ 五组、Try another、My Favorites 未串成浏览流程（— / R1-S10a） | 主：F-106 今天一起坐了多久；F-099 新版首页布局；F-101 新版首页布局 / 中间主按钮与问候；F-102 新版首页布局 / 右边预览卡；F-100 新版首页布局 / 左边三块信息卡；F-103 新版首页布局 / 底部旅程条；F-185 阿寅画面更清晰；F-108 我的收藏；F-105 更多菜单；F-189 更多菜单 / 菜单五组图标先出现；F-186 侧面板不挡住阿寅的脸；F-107 在空间里走动导航<br>盘点后新增：N-06 首页 v2 宽屏禅意光影与空闲周边轻退（T120） | 62 行（L359–L1527，散布）；待人工测试 47、仅单元测试覆盖 7、已通过 6、有问题 2 |
 | N6 | **UJ-36** 轻引导：额头提示、薄荷绿小点、Five Moments 首卡排队与占屏仲裁 | 单模块 / Web+桌面 | 首次额头一句提示 → 悬停薄荷绿点 → 首卡按队列出现不重叠 → 付款回跳/睡眠仲裁 | **部分覆盖**：R1-S3 覆盖 AH/AD 仲裁；额头提示与悬停小点未覆盖（AH,AD / R1-S3） | 主：F-061 摸头时的发现提示；F-056 额头上的第一句提示；F-057 鼠标停上去才出现的说明<br>兼：F-044 一天五个时刻 / 五个时刻指南针首卡 | 28 行（L442–L1521，散布）；仅单元测试覆盖 12、待人工测试 11、已通过 3、无需人工测试 1、有问题 1 |
 | N6 | **UJ-37** 英日语言切换与日文字体 | 单模块 / Web+桌面 | 顶栏 Language 或 ⋯ → Preferences → Language → 日本語 → 首页/Sit/Arrival 日文 → 切回 English → 刷新保持 | **已覆盖**：R1-S4 步 6；SCENARIO G（G / R1-S4） | 主：F-073 换语言；（12-17 补漏行，无独立 F 号） 日语界面统一字体 | 6 行（L635–L1421，散布）；待人工测试 6 |
@@ -164,7 +164,7 @@
 | P0 | UJ-02 冷启动取向卡 D1 二级菜单四项分流 | N1 | 未覆盖·缺口 | SCENARIO_TESTS 与 R1 均无冷启动取向卡两级菜单故事（tracker 仅有 Brief 行） | Web+桌面（第 4 项仅桌面） |
 | P0 | UJ-18 带着一个问题静坐（8 问公案库） | N3 | 未覆盖·缺口 | SCENARIO/R1 均未出现该入口故事 | Web+桌面 |
 | P0 | UJ-22 私密倾诉 Thought Drop（含同意流、求助入口、危机安全句） | N4 | 部分覆盖 | R1-S4 只验 Web 边界与同意流；完整对话在 R1-D2；危机/求助路径未串入 | Web+桌面（完整对话仅真机） |
-| P0 | UJ-34 第一次打开：品牌封面 → Why Samatia 五页 → 吹花欢迎 → 取向卡 → 首页 | N6 | 部分覆盖 | R1-S1 步 1 与 R1-S3 步 1 只带到封面与吹花；Why Samatia 五页与取向卡未覆盖 | Web+桌面 |
+| P0 | UJ-34 第一次打开：吹花欢迎 → 品牌封面 → Why Samatia 五页 → 取向卡 → 首页 | N6 | 部分覆盖 | R1-S1 步 1 与 R1-S3 步 1 只带到封面与吹花；Why Samatia 五页与取向卡未覆盖 | Web+桌面 |
 | P1 | UJ-07 专注中的画面：收起控件、全屏静坐、同坐光晕、在场/星云 | N1 | 未覆盖·缺口 | SCENARIO/R1 无专注画面与空间偏好故事 | Web+桌面 |
 | P1 | UJ-10 接地练习 | N2 | 未覆盖·缺口 | 仅增量摘要提及 Ground Exercise，无正式场景 | Web+桌面 |
 | P1 | UJ-14 我的练习分享与导入（导出 / 短链 / 撤销 / 预览保存 / 深链） | N2 | 未覆盖·缺口 | 12-20 新增 T119 刀 2a–2c，SCENARIO/R1 均未收录 | Web+桌面 |
@@ -271,7 +271,7 @@
 
 | 批次 | 取向 | 覆盖流程 | 重点 |
 |---|---|---|---|
-| U1 | N6 / N1 | UJ-34、UJ-02、UJ-36（补额头提示与悬停点） | 首次打开：品牌封面 → Why Samatia 五页（含 Skip）→ 吹花 → 取向卡 4 项（Web 无 D4）→ D1 二级三项分流 → 首页 |
+| U1 | N6 / N1 | UJ-34、UJ-02、UJ-36（补额头提示与悬停点） | 首次打开：吹花 → 品牌封面 → Why Samatia 五页（含 Skip）→ 取向卡 4 项（Web 无 D4）→ D1 二级三项分流 → 首页；额头提示复现前置：先关掉 Five Moments 首卡与首页问候横幅 `#in-app-reminder-banner`（保持 IDLE、无打开面板、`idle-yin-tap-hint.v1` !== '1'） |
 | U2 | N1 / N2 | UJ-06、UJ-07、UJ-10、UJ-11 | 快速开始/接着上次/空格；专注画面与空间偏好；接地练习；三类仪式（未购锁与温和提示）与收工时刻 |
 | U3 | N2 | UJ-13（补编排与按序练习）、UJ-14 | My Practices 从模板复制 → 编排 → 按序练习 → 计入分钟；分享短链 → 预览 → 保存 → 撤销 |
 | U4 | N3 | UJ-16、UJ-18、UJ-20、UJ-21（补壁纸与诗印） | 到场引导作为独立入口；Sit with a question 八问切换；觉照邀请；壁纸与诗印 |
