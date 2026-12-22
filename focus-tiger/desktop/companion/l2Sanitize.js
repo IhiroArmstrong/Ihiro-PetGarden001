@@ -54,6 +54,52 @@ const HIRAGANA_KATAKANA_RE = /[\u3040-\u309F\u30A0-\u30FF]/g;
 const CJK_IDEOGRAPH_RE = /[\u4E00-\u9FFF]/g;
 const LATIN_LETTER_RE = /[A-Za-z]/g;
 
+
+/**
+ * Invisible / direction-control characters that can hide inside a model reply
+ * (C0 except tab / LF / CR, DEL, C1, bidi marks and overrides, interior BOM).
+ * Tab / LF / CR are left for the later whitespace collapse.
+ */
+const INVISIBLE_CONTROL_CHAR_RE =
+  /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/gu;
+
+/** @param {string} text */
+function stripInvisibleControlChars(text) {
+  return text.replace(INVISIBLE_CONTROL_CHAR_RE, '');
+}
+
+/**
+ * Remove think / thought blocks. Paired blocks are removed repeatedly so nested
+ * blocks leave no remainder; a stray closing tag means everything before it was
+ * reasoning; an unclosed opening tag means everything after it is reasoning.
+ * @param {string} input
+ */
+function stripThinkBlocks(input) {
+  let text = input;
+  for (let i = 0; i < 8; i += 1) {
+    const next = text
+      .replace(/<think>[\s\S]*?<\/think>/giu, '')
+      .replace(/<thought>[\s\S]*?<\/thought>/giu, '');
+    if (next === text) break;
+    text = next;
+  }
+  const strayClose = /<\/(?:think|thought)>/giu;
+  let lastEnd = -1;
+  for (const m of text.matchAll(strayClose)) lastEnd = m.index + m[0].length;
+  if (lastEnd >= 0) text = text.slice(lastEnd);
+  text = text.replace(/<(?:think|thought)>[\s\S]*$/iu, '');
+  return text.replace(/<\/?(?:think|thought)>/giu, '');
+}
+
+/**
+ * Drop a trailing lone high surrogate left by slicing inside an emoji pair.
+ * @param {string} text
+ */
+function dropTrailingLoneHighSurrogate(text) {
+  const last = text.charCodeAt(text.length - 1);
+  return last >= 0xd800 && last <= 0xdbff ? text.slice(0, -1) : text;
+}
+
 /**
  * Strip model think blocks, trailing turn/role stop artifacts, and harmless
  * leading speaker labels ("Yin: ...") while preserving actual reply text.
@@ -61,10 +107,8 @@ const LATIN_LETTER_RE = /[A-Za-z]/g;
  * @returns {string}
  */
 export function stripCompanionControlArtifacts(raw) {
-  let text = String(raw || '')
-    .replace(/<think>[\s\S]*?<\/think>/giu, '')
-    .replace(/<thought>[\s\S]*?<\/thought>/giu, '')
-    .replace(/<\/?(?:think|thought)>/giu, '');
+  let text = stripInvisibleControlChars(String(raw || ''));
+  text = stripThinkBlocks(text);
 
   // If the output begins with a control token (e.g. "<|turn|> Okay, the user is..."),
   // strip the leading control tag(s) first so the leak detector can inspect the body.
@@ -641,7 +685,9 @@ export function sanitizeCompanionL2Reply(raw, opts = {}) {
   let text = stripCompanionControlArtifacts(raw);
   if (!text) return null;
   if (text.length > L2_MAX_REPLY_CHARS) {
-    text = text.slice(0, L2_MAX_REPLY_CHARS).replace(/\s+\S*$/, '').trim();
+    text = dropTrailingLoneHighSurrogate(text.slice(0, L2_MAX_REPLY_CHARS))
+      .replace(/\s+\S*$/, '')
+      .trim();
   }
   if (!text) return null;
   if (isLeakedModelArtifactOrCoT(text)) return null;

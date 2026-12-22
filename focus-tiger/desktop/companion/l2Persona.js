@@ -94,6 +94,19 @@ const LANG = {
 };
 
 /**
+ * Reply language name for a locale. Only own keys of LANG count, so inherited
+ * Object.prototype names ('toString', 'constructor', '__proto__', ...) and
+ * non-string values fall back to English instead of leaking into the prompt.
+ * @param {unknown} locale
+ * @returns {string}
+ */
+function replyLanguageForLocale(locale) {
+  return typeof locale === 'string' && Object.hasOwn(LANG, locale)
+    ? LANG[locale]
+    : LANG.en;
+}
+
+/**
  * Drop non-generate Yin exchanges (corpus / facts / forget / suppress and
  * the user turn immediately before each), then keep the last N rows.
  * Rows without `source` stay (legacy tests / untagged generate).
@@ -166,7 +179,7 @@ export function buildReflectionCompanionPrompt({
   locale = 'en',
   promptFamily = L0_PROMPT_FAMILY
 } = {}) {
-  const lang = LANG[locale] || LANG.en;
+  const lang = replyLanguageForLocale(locale);
   const lines = Object.entries(REFLECTION_FIELD_LABELS)
     .map(([field, label]) => {
       const text =
@@ -205,7 +218,7 @@ export function buildCompanionL2Prompt({
   promptFamily = L0_PROMPT_FAMILY,
   observeRetryHint = ''
 } = {}) {
-  const lang = LANG[locale] || LANG.en;
+  const lang = replyLanguageForLocale(locale);
   const memories = Array.isArray(memorySummaries)
     ? memorySummaries
         .map((row) => (typeof row === 'string' ? row.trim() : ''))
