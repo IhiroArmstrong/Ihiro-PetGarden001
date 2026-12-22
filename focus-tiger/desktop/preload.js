@@ -36,8 +36,10 @@ const systemTtsProductAllowed = readSyncFlag('desktop:system-tts-product-allowed
 
 function createVoiceInputBridge() {
   return {
-    getGate: () => ipcRenderer.invoke('desktop:voice-input-gate'),
-    start: () => ipcRenderer.invoke('desktop:voice-input-start'),
+    // Optional `{ locale }` from the renderer is forwarded as-is; the main
+    // process normalizes it against the en-US / ja-JP whitelist.
+    getGate: (options) => ipcRenderer.invoke('desktop:voice-input-gate', options),
+    start: (options) => ipcRenderer.invoke('desktop:voice-input-start', options),
     stop: () => ipcRenderer.invoke('desktop:voice-input-stop'),
     snapshot: () => ipcRenderer.invoke('desktop:voice-input-snapshot'),
     onStatus: (cb) => subscribeChannel('desktop:voice-input-status', cb, true),

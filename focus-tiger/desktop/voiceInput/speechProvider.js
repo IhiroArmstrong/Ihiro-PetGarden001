@@ -11,6 +11,7 @@ import {
   probeMacosOnDeviceGate,
   startMacosSpeechTranscribe
 } from './macosSpeechNative.js';
+import { normalizeVoiceInputLocale } from './voiceInputLocale.js';
 
 /** @typedef {'idle' | 'listening' | 'transcribing' | 'done' | 'error'} VoiceInputStatus */
 
@@ -90,7 +91,22 @@ export function mapSpeechFailureReason(json) {
  */
 export function createSpeechProvider(opts = {}) {
   const allowCloudStt = opts.allowCloudStt === true;
-  const locale = opts.locale || 'en-US';
+  // Construction-time default; a per-call locale (normalized upstream) overrides it.
+  let locale = opts.locale || 'en-US';
+
+  /**
+   * Per-call locale: when a locale is supplied it is normalized against the
+   * en-US / ja-JP whitelist and becomes the active locale; undefined / null /
+   * no argument keeps the current one (backward compatible).
+   * @param {unknown} requested
+   * @returns {string}
+   */
+  function resolveCallLocale(requested) {
+    if (requested !== undefined && requested !== null) {
+      locale = normalizeVoiceInputLocale(requested);
+    }
+    return locale;
+  }
   const platform = opts.platform || process.platform;
   const gateRunner = opts.gateRunner || probeMacosOnDeviceGate;
   const transcribeStarter = opts.transcribeStarter || startMacosSpeechTranscribe;
@@ -105,7 +121,8 @@ export function createSpeechProvider(opts = {}) {
       locale,
       platform,
       status: /** @type {VoiceInputStatus} */ ('error'),
-      async probeOnDeviceGate() {
+      async probeOnDeviceGate(requestedLocale) {
+        resolveCallLocale(requestedLocale);
         return {
           ok: false,
           gatePassed: false,
@@ -114,7 +131,8 @@ export function createSpeechProvider(opts = {}) {
           exitCode: 1
         };
       },
-      async startListening() {
+      async startListening(requestedLocale) {
+        resolveCallLocale(requestedLocale);
         return {
           ok: false,
           status: 'error',
@@ -191,10 +209,11 @@ export function createSpeechProvider(opts = {}) {
     get status() {
       return status;
     },
-    async probeOnDeviceGate() {
-      return gateRunner(locale);
+    async probeOnDeviceGate(requestedLocale) {
+      return gateRunner(resolveCallLocale(requestedLocale));
     },
-    async startListening() {
+    async startListening(requestedLocale) {
+      const callLocale = resolveCallLocale(requestedLocale);
       if (status === 'listening') {
         return { ok: true, status: 'listening', userMessage: 'Already listening.' };
       }
@@ -205,7 +224,7 @@ export function createSpeechProvider(opts = {}) {
       try {
         let gate;
         try {
-          gate = await gateRunner(locale);
+          gate = await gateRunner(callLocale);
         } catch (err) {
           status = 'error';
           lastError = mapSpeechFailureReason({
@@ -228,7 +247,7 @@ export function createSpeechProvider(opts = {}) {
         lastError = '';
         let session;
         try {
-          session = transcribeStarter(locale, 45, {
+          session = transcribeStarter(callLocale, 45, {
             onLevel: (rms) => {
               if (status === 'listening' && onLevel) onLevel(rms);
             }

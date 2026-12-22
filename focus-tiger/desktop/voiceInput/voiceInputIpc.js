@@ -9,6 +9,7 @@
 
 import { systemPreferences } from 'electron';
 import { createSpeechProvider } from './speechProvider.js';
+import { normalizeVoiceInputLocale } from './voiceInputLocale.js';
 
 /**
  * @param {{
@@ -33,13 +34,14 @@ export function attachVoiceInputIpc(deps) {
     win.webContents.send('desktop:voice-input-status', provider.snapshot());
   };
 
-  deps.ipcMain.handle('desktop:voice-input-gate', async () => {
-    const gate = await provider.probeOnDeviceGate();
+  deps.ipcMain.handle('desktop:voice-input-gate', async (_event, options) => {
+    const gate = await provider.probeOnDeviceGate(normalizeVoiceInputLocale(options));
     emitStatus();
     return gate;
   });
 
-  deps.ipcMain.handle('desktop:voice-input-start', async () => {
+  deps.ipcMain.handle('desktop:voice-input-start', async (_event, options) => {
+    const speechLocale = normalizeVoiceInputLocale(options);
     if (process.platform === 'darwin') {
       const mic = systemPreferences.getMediaAccessStatus('microphone');
       if (mic !== 'granted') {
@@ -55,7 +57,7 @@ export function attachVoiceInputIpc(deps) {
         }
       }
     }
-    const result = await provider.startListening();
+    const result = await provider.startListening(speechLocale);
     emitStatus();
     return result;
   });
