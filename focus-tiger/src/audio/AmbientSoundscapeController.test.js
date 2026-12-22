@@ -374,9 +374,10 @@ test('startPreferredTrack never autoplays even if storage says enabled', async (
   assert.equal(ctrl.wantsEnabled(), false);
   assert.equal(ctrl.isAudiblePlaying(), false);
   assert.equal(ctrl.getTrackId(), AMBIENT_TRACK_OFF);
-  // Migrate old default-on → persisted off
+  // Boot stays silent for this session, but must not rewrite the persisted
+  // M-35 master switch (reload used to flip enabled:true → false).
   const stored = JSON.parse(storage.getItem(AMBIENT_PREF_STORAGE_KEY));
-  assert.equal(stored.enabled, false);
+  assert.equal(stored.enabled, true);
   assert.equal(stored.trackId, AMBIENT_TRACK_SINGING_BOWL);
 });
 

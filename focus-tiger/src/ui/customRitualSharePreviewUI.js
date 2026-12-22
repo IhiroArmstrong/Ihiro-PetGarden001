@@ -62,6 +62,16 @@ function stepSummary(step) {
   );
 }
 
+/**
+ * Gentle, non-technical preview hint: the localized "Ignored unknown field: {field}"
+ * template without the internal field name (and its trailing separator).
+ */
+function droppedFieldWarningCopy() {
+  return t('CUSTOM_RITUALS_PREVIEW_WARN_DROPPED_FIELD')
+    .replace(/\s*[:：]?\s*\{field\}\s*/, '')
+    .trim();
+}
+
 function warningCopy(code) {
   if (code === 'stripped_user_ambient') {
     return t('CUSTOM_RITUALS_PREVIEW_WARN_STRIPPED_USER');
@@ -69,17 +79,11 @@ function warningCopy(code) {
   if (code === 'stripped_unknown_ambient') {
     return t('CUSTOM_RITUALS_PREVIEW_WARN_STRIPPED_UNKNOWN');
   }
-  if (String(code).startsWith('dropped_unknown_field:')) {
-    return t('CUSTOM_RITUALS_PREVIEW_WARN_DROPPED_FIELD').replace(
-      '{field}',
-      String(code).slice('dropped_unknown_field:'.length)
-    );
-  }
-  if (String(code).startsWith('dropped_unknown_ritual_field:')) {
-    return t('CUSTOM_RITUALS_PREVIEW_WARN_DROPPED_FIELD').replace(
-      '{field}',
-      String(code).slice('dropped_unknown_ritual_field:'.length)
-    );
+  if (
+    String(code).startsWith('dropped_unknown_field:') ||
+    String(code).startsWith('dropped_unknown_ritual_field:')
+  ) {
+    return droppedFieldWarningCopy();
   }
   return code;
 }
@@ -315,9 +319,13 @@ export class CustomRitualSharePreviewUI {
     this.warningsEl.replaceChildren();
     if (this._warnings.length) {
       this.warningsEl.hidden = false;
+      const shown = new Set();
       for (const code of this._warnings) {
+        const text = warningCopy(code);
+        if (shown.has(text)) continue;
+        shown.add(text);
         const li = document.createElement('li');
-        li.textContent = warningCopy(code);
+        li.textContent = text;
         this.warningsEl.append(li);
       }
     } else {
