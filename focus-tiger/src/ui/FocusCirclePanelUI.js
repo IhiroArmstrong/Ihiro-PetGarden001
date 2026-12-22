@@ -9,6 +9,7 @@
 
 import { t, onLocaleChange } from '../locales/i18n.js';
 import { FocusCircleControlsUI } from './FocusCircleControlsUI.js';
+import { VoiceInputChrome } from './VoiceInputChrome.js';
 import {
   isFocusCirclePassiveShareEnabled,
   setFocusCirclePassiveShareEnabled
@@ -62,6 +63,8 @@ export class FocusCirclePanelUI {
     this._open = false;
     /** @type {(() => void) | null} */
     this._popEscapeLayer = null;
+    /** @type {VoiceInputChrome | null} */
+    this._nicknameVoiceInputChrome = null;
 
     this.root = createGlassCard({
       id: 'focus-circle-panel',
@@ -233,7 +236,25 @@ export class FocusCirclePanelUI {
     this._refreshTexts();
   }
 
+  /** Batch 3 (B6): mount the Speak-to-type mic right under the nickname input. */
+  _mountNicknameVoiceInputChrome() {
+    this._destroyNicknameVoiceInputChrome();
+    // Visibility is gated inside VoiceInputChrome (Electron macOS wide only).
+    this._nicknameVoiceInputChrome = new VoiceInputChrome({
+      textarea: this.nicknameInput,
+      mountParent: this.identitySection,
+      mountBefore: this.badgeFieldset,
+      testIdPrefix: 'focus-circle-identity-voice-input'
+    });
+  }
+
+  _destroyNicknameVoiceInputChrome() {
+    this._nicknameVoiceInputChrome?.destroy();
+    this._nicknameVoiceInputChrome = null;
+  }
+
   destroy() {
+    this._destroyNicknameVoiceInputChrome();
     this._releaseEscapeLayer();
     this._unsubLocale?.();
     globalThis.removeEventListener?.(
@@ -251,6 +272,7 @@ export class FocusCirclePanelUI {
   openPanel() {
     if (this._open) return;
     this._open = true;
+    this._mountNicknameVoiceInputChrome();
     this.root.hidden = false;
     this.controls.refresh();
     this.controls.setStatusPollingActive(true);
@@ -280,6 +302,9 @@ export class FocusCirclePanelUI {
   closePanel() {
     if (!this._open) return;
     this._open = false;
+    // Batch 3 voice input: stop any active capture and drop the mic on close.
+    this._destroyNicknameVoiceInputChrome();
+
     this._releaseEscapeLayer();
     this.controls.setStatusPollingActive(false);
     this.root.style.opacity = '0';

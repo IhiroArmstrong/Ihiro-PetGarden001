@@ -12,6 +12,7 @@ import { t, onLocaleChange } from '../locales/i18n.js';
 import { growthJourneyDetailModel } from '../core/growthJourneyDetail.js';
 import { readGrowthJourneyFocusStage } from '../core/growthJourneyStage.js';
 import { mountHomeLayoutV2YourFocus } from './homeLayoutV2YourFocusPicker.js';
+import { VoiceInputChrome } from './VoiceInputChrome.js';
 import { readJourneyLog } from '../core/journeyLogGate.js';
 import {
   getPracticePaperSentence,
@@ -127,6 +128,8 @@ export class GrowthJourneyDetailUI {
     this._v2WhereScrollPinRaf = 0;
     /** @type {ReturnType<typeof setTimeout> | null} */
     this._hideTimer = null;
+    /** @type {VoiceInputChrome | null} */
+    this._goalsVoiceInputChrome = null;
 
     this.backdrop = createOverlayBackdrop(mountRoot, {
       id: 'growth-journey-detail-backdrop',
@@ -432,6 +435,13 @@ export class GrowthJourneyDetailUI {
       if (!this._open) this.root.hidden = true;
     }, FADE_MS);
     this.handlers.onClose?.();
+    // Batch 3 voice input: stop any active capture and drop the mic when the card closes.
+    this._destroyGoalsVoiceInputChrome();
+  }
+
+  _destroyGoalsVoiceInputChrome() {
+    this._goalsVoiceInputChrome?.destroy();
+    this._goalsVoiceInputChrome = null;
   }
 
   _refresh() {
@@ -522,6 +532,9 @@ export class GrowthJourneyDetailUI {
   }
 
   _refreshGoals() {
+    // Goals are rebuilt on every refresh; destroy the previous mic so its
+    // resize / locale / bridge listeners do not leak.
+    this._destroyGoalsVoiceInputChrome();
     this.goalsEl.replaceChildren();
     const heading = document.createElement('p');
     heading.className = 'growth-journey-detail__goals-title';
@@ -650,6 +663,14 @@ export class GrowthJourneyDetailUI {
 
     form.append(input, addBtn, consentHint);
     this.goalsEl.appendChild(form);
+    // Batch 3 (B5): Speak-to-type mic for the growth goal input. Visibility is
+    // gated inside VoiceInputChrome (Electron macOS wide viewport only).
+    this._goalsVoiceInputChrome = new VoiceInputChrome({
+      textarea: input,
+      mountParent: form,
+      mountBefore: addBtn,
+      testIdPrefix: 'growth-state-goals-voice-input'
+    });
     this.goalsEl.hidden = false;
   }
 
