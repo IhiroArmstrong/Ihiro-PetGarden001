@@ -310,6 +310,8 @@ export function createRitualFlowState(ritualId) {
  * @returns {RitualStepDef | null}
  */
 export function getCurrentStep(state) {
+  if (!state || typeof state !== 'object') return null;
+  if (!Number.isInteger(state.stepIndex) || state.stepIndex < 0) return null;
   const config = getRitualConfig(state.ritualId);
   if (!config) return null;
   return config.steps[state.stepIndex] ?? null;
@@ -320,8 +322,18 @@ export function getCurrentStep(state) {
  * @returns {RitualFlowState}
  */
 export function advanceRitualStep(state) {
+  if (!state || typeof state !== 'object') return state;
   const config = getRitualConfig(state.ritualId);
-  if (!config || state.completed || state.leftEarly) return { ...state };
+  if (
+    !config ||
+    state.completed ||
+    state.leftEarly ||
+    !Number.isInteger(state.stepIndex) ||
+    state.stepIndex < 0 ||
+    state.stepIndex >= config.steps.length
+  ) {
+    return { ...state };
+  }
   const nextIndex = state.stepIndex + 1;
   if (nextIndex >= config.steps.length) {
     return { ...state, completed: true };
@@ -340,6 +352,7 @@ export function advanceRitualStep(state) {
  * @param {RitualFlowState} state
  */
 export function continueWelcome(state) {
+  if (!state || state.completed || state.leftEarly) return state ? { ...state } : state;
   const step = getCurrentStep(state);
   if (!step || step.kind !== 'welcome') return { ...state };
   return advanceRitualStep(state);
@@ -350,6 +363,7 @@ export function continueWelcome(state) {
  * @param {string} chipId
  */
 export function selectRitualChip(state, chipId) {
+  if (!state || state.completed || state.leftEarly) return state ? { ...state } : state;
   const step = getCurrentStep(state);
   if (!step || step.kind !== 'chips') return { ...state };
   const valid = step.options.some((opt) => opt.id === chipId);
@@ -366,6 +380,7 @@ export function selectRitualChip(state, chipId) {
  * @param {RitualFlowState} state
  */
 export function completeRitualBreath(state) {
+  if (!state || state.completed || state.leftEarly) return state ? { ...state } : state;
   const step = getCurrentStep(state);
   if (!step || step.kind !== 'breath') return { ...state };
   return advanceRitualStep(state);
@@ -377,6 +392,7 @@ export function completeRitualBreath(state) {
  * @param {{ skipped?: boolean }} [opts]
  */
 export function advanceRitualPrompt(state, { skipped = false } = {}) {
+  if (!state || state.completed || state.leftEarly) return state ? { ...state } : state;
   const step = getCurrentStep(state);
   if (!step || step.kind !== 'prompts') return { ...state };
   const field = `prompt_${state.promptIndex}`;
@@ -404,6 +420,7 @@ export function advanceRitualPrompt(state, { skipped = false } = {}) {
  * @param {RitualFlowState} state
  */
 export function finishRitualEnd(state) {
+  if (!state || state.completed || state.leftEarly) return state ? { ...state } : state;
   const step = getCurrentStep(state);
   if (!step || step.kind !== 'end') return { ...state };
   return { ...state, completed: true };
@@ -414,6 +431,8 @@ export function finishRitualEnd(state) {
  * @param {RitualFlowState} state
  */
 export function leaveRitualFlow(state) {
+  if (!state || typeof state !== 'object') return state;
+  if (state.completed) return { ...state };
   return { ...state, leftEarly: true, completed: false };
 }
 
@@ -421,5 +440,5 @@ export function leaveRitualFlow(state) {
  * @param {RitualFlowState} state
  */
 export function isRitualFlowDone(state) {
-  return Boolean(state.completed || state.leftEarly);
+  return Boolean(state && (state.completed || state.leftEarly));
 }
