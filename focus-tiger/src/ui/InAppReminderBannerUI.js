@@ -12,7 +12,8 @@ import { t, onLocaleChange } from '../locales/i18n.js';
 import {
   REMINDER_GENTLE_WAITING_MESSAGE_KEY,
   noteInAppReminderBannerDisplayed,
-  shouldNoteInAppReminderBannerDisplayed
+  shouldNoteInAppReminderBannerDisplayed,
+  isInAppReminderBannerPaintedVisible
 } from '../core/reminderPreference.js';
 import { Z } from './zIndexLayers.js';
 import { RETURN_AFTER_GAP_WELCOME_MESSAGE_KEY } from '../core/returnAfterGapWelcome.js';
@@ -32,6 +33,36 @@ const FADE_MS = 280;
  */
 export const HOME_YIN_GREETING_COLD_START_WAIT_MS = 8000;
 const COLD_START_POLL_MS = 250;
+const SEASONAL_WHISPER_POLL_MS = 250;
+const SEASONAL_WHISPER_ID = 'seasonal-theme-whisper';
+
+/**
+ * Mac widescreen (>= 900px): while the seasonal line (#seasonal-theme-whisper,
+ * ~9.5s hold) is on screen, its CSS sets #in-app-reminder-banner to
+ * visibility:hidden. The line only hides the banner visually; it never
+ * dismisses it. Detect the line so a banner that tries to show meanwhile can
+ * wait for it instead of being retracted for good.
+ *
+ * @param {Document | null | undefined} [doc]
+ * @param {{ matchMedia?: Function, innerWidth?: number } | null | undefined} [win]
+ * @returns {boolean}
+ */
+export function isSeasonalWhisperCoveringReminderBanner(
+  doc = globalThis.document,
+  win = globalThis.window
+) {
+  try {
+    const el = doc?.getElementById?.(SEASONAL_WHISPER_ID);
+    if (!el || el.hidden || el.isConnected === false) return false;
+    if (el.classList?.contains('is-visible') !== true) return false;
+    if (typeof win?.matchMedia === 'function') {
+      return win.matchMedia('(min-width: 900px)').matches === true;
+    }
+    return Number(win?.innerWidth) >= 900;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Visible email sit-complete prompt covers the reminder strip (wide or narrow).
@@ -75,6 +106,10 @@ export class InAppReminderBannerUI {
     this._greetingShownMarker = null;
     /** Wait for unseen cards expired: only an on-screen card holds now. */
     this._coldStartWaitExpired = false;
+    /** Banner kept owed while the seasonal line hides it (wide screens). */
+    this._seasonalWhisperHoldTimer = null;
+    this._seasonalWhisperHoldKey = null;
+    this._retractingForSeasonalWhisper = false;
 
     this.element = document.createElement('div');
     this.element.id = 'in-app-reminder-banner';
@@ -113,6 +148,7 @@ export class InAppReminderBannerUI {
    */
   show(messageKey = REMINDER_GENTLE_WAITING_MESSAGE_KEY) {
     const key = messageKey || REMINDER_GENTLE_WAITING_MESSAGE_KEY;
+    this._stopSeasonalWhisperHold();
     if (
       key === RETURN_AFTER_GAP_WELCOME_MESSAGE_KEY &&
       this._coldStartGreetingHeld()
@@ -142,7 +178,19 @@ export class InAppReminderBannerUI {
         !shouldNoteInAppReminderBannerDisplayed(this.element) ||
         isEmailJourneySitCompletePromptCoveringReminder()
       ) {
-        this.hide({ silent: true });
+        // Covered only by the seasonal line (CSS visibility:hidden on wide
+        // screens): keep it owed and show it once the line leaves.
+        const whisperOnly =
+          isSeasonalWhisperCoveringReminderBanner(this.element.ownerDocument) &&
+          !isInAppReminderBannerPaintedVisible(this.element) &&
+          !isEmailJourneySitCompletePromptCoveringReminder();
+        this._retractingForSeasonalWhisper = whisperOnly;
+        try {
+          this.hide({ silent: true });
+        } finally {
+          this._retractingForSeasonalWhisper = false;
+        }
+        if (whisperOnly) this._startSeasonalWhisperHold(key);
         return;
       }
       if (!wasVisible) {
@@ -268,6 +316,7 @@ export class InAppReminderBannerUI {
    *   `silent` 与 `immediate` 同义（忙时/状态切走时不播淡出）。
    */
   hide({ immediate = false, silent = false } = {}) {
+    if (!this._retractingForSeasonalWhisper) this._stopSeasonalWhisperHold();
     if (
       this._visible &&
       this._messageKey === RETURN_AFTER_GAP_WELCOME_MESSAGE_KEY &&
@@ -322,7 +371,38 @@ export class InAppReminderBannerUI {
     }, FADE_MS);
   }
 
+  _startSeasonalWhisperHold(key) {
+    this._seasonalWhisperHoldKey = key;
+    if (this._seasonalWhisperHoldTimer != null) return;
+    this._seasonalWhisperHoldTimer = window.setInterval(
+      () => this._pollSeasonalWhisperHold(),
+      SEASONAL_WHISPER_POLL_MS
+    );
+  }
+
+  _stopSeasonalWhisperHold() {
+    if (this._seasonalWhisperHoldTimer != null) {
+      window.clearInterval(this._seasonalWhisperHoldTimer);
+      this._seasonalWhisperHoldTimer = null;
+    }
+    this._seasonalWhisperHoldKey = null;
+  }
+
+  _pollSeasonalWhisperHold() {
+    try {
+      if (isSeasonalWhisperCoveringReminderBanner(this.element.ownerDocument)) {
+        return;
+      }
+      const key = this._seasonalWhisperHoldKey;
+      this._stopSeasonalWhisperHold();
+      if (key) this.show(key);
+    } catch {
+      this._stopSeasonalWhisperHold();
+    }
+  }
+
   dispose() {
+    this._stopSeasonalWhisperHold();
     this._stopColdStartHold();
     this._stopYinSpeech();
     window.clearTimeout(this._hideTimer);
