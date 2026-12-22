@@ -166,6 +166,10 @@ export class AlwaysOnTopPreferenceUI {
         ? t('ALWAYS_ON_TOP_STATUS_ON')
         : t('ALWAYS_ON_TOP_STATUS_OFF');
     this.statusEl.dataset.state = this._saveFailed ? 'save-failed' : 'ok';
+    // Save failure: unified warm notice-box tokens; normal status stays plain.
+    // classList may be absent on minimal test doubles.
+    this.statusEl.classList?.toggle?.('samatia-notice-box', this._saveFailed === true);
+    this.statusEl.classList?.toggle?.('samatia-notice-error', this._saveFailed === true);
   }
 
   _injectStyles() {

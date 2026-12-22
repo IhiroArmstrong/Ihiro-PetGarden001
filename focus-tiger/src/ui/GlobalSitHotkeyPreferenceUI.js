@@ -55,6 +55,7 @@ export class GlobalSitHotkeyPreferenceUI {
     this._accelerator = DEFAULT_GLOBAL_SIT_ACCELERATOR;
     this._registered = false;
     this._reason = 'ok';
+    this._hydrated = false;
 
     this.root = document.createElement('div');
     this.root.id = 'global-sit-hotkey-preference';
@@ -160,6 +161,7 @@ export class GlobalSitHotkeyPreferenceUI {
     this._accelerator = snap.accelerator;
     this._registered = snap.registered;
     this._reason = snap.registered ? 'ok' : snap.available ? 'register-failed' : 'unavailable';
+    this._hydrated = true;
     this._render();
   }
 
@@ -225,6 +227,14 @@ export class GlobalSitHotkeyPreferenceUI {
     this.closeBtn.textContent = t('GLOBAL_SIT_HOTKEY_CLOSE');
     this.statusEl.textContent = this._statusText();
     this.statusEl.dataset.state = this._reason === 'ok' && this._registered ? 'ok' : 'fail';
+    // Rejected / unregistered / unavailable shortcut: unified warm error notice-box;
+    // registered status stays plain. Before the async hydrate settles the initial
+    // 'ok' + unregistered state is not treated as a failure (no error flash on open).
+    const statusIsError =
+      this._reason !== 'ok' || (this._hydrated === true && !this._registered);
+    // classList may be absent on minimal test doubles.
+    this.statusEl.classList?.toggle?.('samatia-notice-box', statusIsError);
+    this.statusEl.classList?.toggle?.('samatia-notice-error', statusIsError);
   }
 
   _injectStyles() {
