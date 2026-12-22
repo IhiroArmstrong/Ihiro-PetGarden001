@@ -389,6 +389,7 @@ export class CustomRitualsLibraryPanelUI {
     this.root.hidden = false;
     this.root.getBoundingClientRect();
     this.root.classList.add('is-visible');
+    focusPanelOpenTarget(this.closeBtn);
     this.handlers.onOpen?.();
   }
 
@@ -1426,5 +1427,23 @@ export class CustomRitualsLibraryPanelUI {
       }
     `;
     document.head.appendChild(style);
+  }
+}
+
+/**
+ * Move keyboard focus into an aria-modal panel when it opens (same convention as
+ * JourneyLogUI / SupportYinModalUI). Null-safe for minimal DOM stubs.
+ * @param {{ focus?: (opts?: object) => void } | null | undefined} el
+ */
+function focusPanelOpenTarget(el) {
+  if (typeof el?.focus !== 'function') return;
+  try {
+    el.focus({ preventScroll: true });
+  } catch {
+    try {
+      el.focus();
+    } catch {
+      /* focus is best-effort */
+    }
   }
 }
