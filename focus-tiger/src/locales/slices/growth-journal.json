@@ -35,7 +35,7 @@
   },
   "ja": {
     "GROWTH_JOURNAL_ASK_TITLE": "この端末に既定で保存",
-    "GROWTH_JOURNAL_ASK_BODY": "書き留めた文はこの端末に残ります。Privacy で削除できます。この端末のバックアップファイルには入り、クラウドの控えには入りません。",
+    "GROWTH_JOURNAL_ASK_BODY": "書き留めた文はこの端末に残ります。「プライバシー」で削除できます。この端末のバックアップファイルには入り、クラウドの控えには入りません。",
     "GROWTH_JOURNAL_ASK_KEEP": "残す",
     "GROWTH_JOURNAL_ASK_NOT_NOW": "今はしない",
     "GROWTH_JOURNAL_SAVED": "この端末に保存しました。",
