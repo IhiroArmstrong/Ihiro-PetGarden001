@@ -207,6 +207,9 @@ export class ZenCinemaCardUI {
   }
 
   _confirmOpen() {
+    // close() leaves the card mounted for the fade-out and the card keeps
+    // pointer-events:auto, so a second click on Watch must not open YouTube again.
+    if (!this._open) return;
     const film = findZenCinemaFilmById(this._selectedId) || ZEN_CINEMA_FILMS[0];
     if (!film) return;
     openZenCinemaExternal({ id: film.id });
