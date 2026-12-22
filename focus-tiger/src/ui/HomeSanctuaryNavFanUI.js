@@ -60,6 +60,8 @@ export class HomeSanctuaryNavFanUI {
     this._storage = handlers.storage ?? readDefaultLocalStorage();
     this._open = false;
     this._ignoreOpeningPointer = false;
+    /** @type {ReturnType<typeof setTimeout> | null} */
+    this._hideTimer = null;
     /** @type {(() => void) | null} */
     this._popEscapeLayer = null;
 
@@ -194,10 +196,14 @@ export class HomeSanctuaryNavFanUI {
     this.backdrop.classList.remove('is-visible');
     this.root.classList.remove('is-visible');
     const hide = () => {
+      this._hideTimer = null;
+      // Reopened during the 180ms close fade: keep the reopened fan visible.
+      if (this._open) return;
       this.backdrop.hidden = true;
       this.root.hidden = true;
     };
-    setTimeout(hide, 180);
+    if (this._hideTimer) clearTimeout(this._hideTimer);
+    this._hideTimer = setTimeout(hide, 180);
     this._popEscapeLayer?.();
     this._popEscapeLayer = null;
     this.handlers.onClose?.();
@@ -208,6 +214,10 @@ export class HomeSanctuaryNavFanUI {
     this._unsubLocale?.();
     document.removeEventListener('keydown', this._onKeyDown, true);
     window.removeEventListener('resize', this._onResize);
+    if (this._hideTimer) {
+      clearTimeout(this._hideTimer);
+      this._hideTimer = null;
+    }
     this.backdrop.remove();
     this.root.remove();
     this.fab.remove();

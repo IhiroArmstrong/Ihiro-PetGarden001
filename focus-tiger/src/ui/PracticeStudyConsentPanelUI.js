@@ -235,6 +235,9 @@ export class PracticeStudyConsentPanelUI {
   }
 
   async _onJoin() {
+    // The card stays in the DOM for FADE_MS after closePanel(); a tap landing
+    // during that fade must not enroll after the user dismissed the card.
+    if (!this._open) return;
     if (!canEnrollCoPracticeResearch({
       adult: this.adultCheck.input.checked,
       layer1: this.layer1Check.input.checked
@@ -262,6 +265,9 @@ export class PracticeStudyConsentPanelUI {
   }
 
   async _onLeave() {
+    if (!this._open) return;
+    // Ignore re-entry while a confirmed leave (remote delete) is still running.
+    if (this._leavePending) return;
     if (!globalThis.confirm(t('PRACTICE_STUDY_LEAVE_CONFIRM'))) return;
     this._leavePending = true;
     this.statusEl.textContent = t('PRACTICE_STUDY_LEAVE_PENDING');
