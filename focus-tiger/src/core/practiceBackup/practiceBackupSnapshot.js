@@ -633,6 +633,20 @@ export function isPracticeBackupStoreEmpty(storage, key) {
     case 'focus-tiger.session-cues.v1':
     case 'focus-tiger.system-tts-pref.v1':
       return Object.keys(parsed).length === 0;
+    // v10-v11 whitelist keys: without these cases they fell through to the
+    // default (always empty), so a device holding only custom rituals / inbox
+    // rows / a last-home-practice choice looked "completely empty" and local
+    // import skipped the overwrite confirmation.
+    case 'focus-tiger.custom-rituals.v1': {
+      const rituals = parsed.rituals;
+      return !Array.isArray(rituals) || rituals.length === 0;
+    }
+    case 'focus-tiger.in-app-notifications.v1': {
+      const items = parsed.items;
+      return !Array.isArray(items) || items.length === 0;
+    }
+    case 'focus-tiger.last-home-practice.v1':
+      return typeof parsed.kind !== 'string' || !parsed.kind.trim();
     default:
       return true;
   }
