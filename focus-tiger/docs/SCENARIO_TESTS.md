@@ -5,6 +5,7 @@
 
 **权威路径**：`focus-tiger/docs/SCENARIO_TESTS.md`  
 **Given-When-Then 改写版（2026-09-23）**：[`SCENARIO_TESTS_GWT.md`](./SCENARIO_TESTS_GWT.md)（备份：`archive/SCENARIO_TESTS.backup-2026-09-23-pre-gwt.md`；**E2E 优先级 P0/P1/P2 编写规范 + 自动打标**见 GWT 文首 §编写规范；Agent 规则 `scenario-gwt-priority`）  
+**首包用户故事模拟测试计划（2026-12-22）**：[`SCENARIO_TESTS_R1.md`](./SCENARIO_TESTS_R1.md)（首包 Mac 宽屏 + EN/JA 可执行批次；本文仍是全量历史剧本库；新增用户场景的增补规范见 R1 §0）  
 仓库根目录 `SCENARIO_TESTS.md` 仅为指针；旧稿 `有待核对-SCENARIO_TESTS720.md` 已归档，勿再改。
 
 定位：这份文档和 `focus-tiger/docs/TEST_TRACKER.md` 不是替代关系，是两个层级——TEST_TRACKER 是「每个功能点单独测试」的清单，本文档是「把功能点串成一次真实使用故事」的剧本。很多 bug 只有在功能连起来走的时候才会暴露。建议两份一起用：走完一个场景故事后，回头把涉及到的功能点在 TEST_TRACKER 里勾掉。
@@ -84,7 +85,7 @@
 | [http://localhost:5173/?product=1&entitlementMock=subscription](http://localhost:5173/?product=1&entitlementMock=subscription) | **Presence Slice 2 QA**：Morning Ritual chip / Leave 回顾（见 **场景 AF · Slice 2**） |
 | [http://localhost:5173/?product=1&sessionMinutes=1&qaSeedStreak=6](http://localhost:5173/?product=1&sessionMinutes=1&qaSeedStreak=6) | **长周期 QA**：播种昨天往前 6 个练习日；Sit 满 1 分钟可测 MilestoneGlow（不必真等 7 天） |
 | [http://localhost:5173/?product=1&confide=1](http://localhost:5173/?product=1&confide=1) | **Confide QA harness**（Web 正式路径不挂；仅倾听耳开卡）：菜单行仍不出现；**检索不生成**；见 **场景 AE · Web** |
-| Electron `desktop:dev` | **场景 AB**（托盘）、**AE · Electron**（Confide L1/L2）、**AG**（Yin Memory）、**AK**（Float Yin PiP 探针）、**AL**（Reflection Companion lab）；Web Safari **测不了** llama / 托盘 / memory 文件 |
+| Electron `desktop:dev` | **场景 AB**（托盘）、**AE · Electron**（Confide L1/L2）、**AG**（Yin Memory）、**AK**（Float Yin PiP 探针）、**AL**（Reflection Companion，#2355 已转正）；Web Safari **测不了** llama / 托盘 / memory 文件 |
 
 演示会话时长：`DEMO_SESSION_MINUTES = 1`（约 1 分钟达标，便于故事测完）。  
 语言切换：宽屏 ⋯ / 窄屏抽屉 → **Language**（v1.0 对外 **English + Japanese**）；DEV 仍可用 `__i18n.setLocale('zh')` / `'en'`（`?product=1` 下同一 bundle）。
@@ -771,7 +772,7 @@
 
 ### AE · Web（Safari QA 树 · harness）
 
-**前提**：Web 正式路径不挂倾诉（`resolveConfideProductMountEnabled` → Web **false**；非全局 `CONFIDE_USER_MOUNT_ENABLED` 翻 true）。英文 Idle ⋯/抽屉 **无** Confide / Thought Drop 行。没有 `?confide=1` 时也 **无**倾听耳。带 **`?product=1&confide=1`** 时菜单行仍不出现，倾听耳出现，点耳才能开卡片（语料验收 harness，不是 Web 正式入口）。界面切到日语（`locale === 'ja'`）时 harness 也打不开面板。T36 仍只作为英文界面下日语输入的发送链兜底。
+**前提**：Web 正式路径不挂倾诉（`resolveConfideProductMountEnabled` → Web **false**；非全局 `CONFIDE_USER_MOUNT_ENABLED` 翻 true）。英文 Idle ⋯/抽屉 **无** Confide / Thought Drop 行。没有 `?confide=1` 时也 **无**倾听耳。带 **`?product=1&confide=1`** 时菜单行仍不出现，倾听耳出现，点耳才能开卡片（语料验收 harness，不是 Web 正式入口）。界面切到日语（`locale === 'ja'`）时 harness 也打不开面板。**首页 v2 右栏（#2102 · 2026-12-16）**：Web `?product=1` 右栏 Thought Drop 卡默认可见，点击经 `fromHomeV2RightRail` 打开面板；本段「不挂」只指 ⋯ 菜单行与倾听耳。T36 仍只作为英文界面下日语输入的发送链兜底。
 
 1. 打开 **`?product=1`**（英文）Idle → ⋯ / 抽屉 **不得**出现 **Chat with Yin**，也不得出现倾听耳。再打开 **`?product=1&confide=1`** → 菜单行仍 **不得**出现；倾听耳出现 → 点耳 **0–1 秒内** `#confide-to-yin-card` 淡入。首次无同意时须先见 `[data-testid=confide-consent-modal]`，勾全三项后才可输入发送。Web **无** memory bridge → **不得**出现 `[data-testid=confide-to-yin-verbal-chips]`（Forget this 芯片仅 Electron）。**日语对照**：切到日本語 → **0–1 秒内** 无该行、无耳；`?confide=1` 也打不开。  
 1b. **布局（2026-12-21 · 废除 2026-10-29 T41 倾诉贴边暂时停用，恢复宽屏右侧停靠不挡阿寅）**：开卡后宽屏 ≥900 `data-dock=right`（靠右贴边，卡片约 390px、右缘留约 22px，不与中央阿寅/蒲团重叠；`#confide-to-yin-backdrop` 透明、不压暗阿寅），480–899 `data-dock=bottom`，≤479 `data-dock=center`；〔历史：2026-10-29 曾各宽度居中，可能挡倾听姿态〕`#confide-to-yin-card` **不可**鼠标拖走（无 `data-ft-glass-card`）。Help Center / 旅程详情宽屏仍 **T42** 靠边。恢复贴边须单独 PR，**不得**以 lip-sync 为条件。  
@@ -913,18 +914,18 @@ Electron 宽屏 Confide 问 **How long have I practiced?** / **练了多久** / 
 
 ---
 
-## 场景 AL：Reflection Companion · validation only（lab · 非 shipping）
+## 场景 AL：Reflection Companion（#2355 / #2359 已转正 shipping）
 
-> **政策**：`task-local-ai-reflection-companion-validation.md` · V3 validation ≠ shipping。**仅** Electron 非低配宽屏 + `?reflectionCompanion=1`。无 flag / Web / 375 **不得**出现 invite，也 **不得**自动 generate。  
+> **政策（2026-12-21 转正 · #2355）**：Electron 桌面 companion bridge + 宽屏 ≥480 即提供 invite，**不再需要** `?reflectionCompanion=1`（旧 lab 参数仅兼容保留）。Web / 窄屏 **不得**出现 invite，也 **不得**自动 generate。点 invite 后仅在已购（Pro 或 Lifetime add-on）且 EN/JA 时 `data-source=generate`，否则显示固定观察句（`corpus_fallback`）。#2359 起 Yin 会朗读 observation。  
 > **单元**：`reflectionCompanionValidation.test.js` · `buildReflectionCompanionPrompt`。  
 > **邻接**：场景 C 末题 echo hold · 场景 AE 危机语料 · 确定性 `[data-testid=reflection-companion-echo]` 池（非 AI）。  
 > **仍须人工**：one short observation 观感是否「照见」而非「指导」；Celebrating 不被空白挡住。
 
-1. **主路径（Electron 宽屏）**：`desktop:dev` + `?product=1&reflectionCompanion=1&sessionMinutes=1` → Sit 达标 → Reflection 末题非空 Continue → **0–1 秒内**见 echo 留下 + `[data-testid=reflection-companion-invite]`。点 invite → **0–1 秒内**钮文案变「Listening…」→ `[data-testid=reflection-companion-observation]` 见一句 observation，**`data-source=generate`**。再 Continue / Skip / Esc 关卡，Celebrating 不被挡住。  
-2. **无 lab**：同一路径 **无** `?reflectionCompanion=1` → **不得**出现 invite；确定性 echo 仍可出现。  
+1. **主路径（Electron 宽屏）**：`desktop:dev` + `?product=1&sessionMinutes=1` → Sit 达标 → Reflection 末题非空 Continue → **0–1 秒内**见 echo 留下 + `[data-testid=reflection-companion-invite]`。点 invite → **0–1 秒内**钮文案变「Listening…」→ `[data-testid=reflection-companion-observation]` 见一句 observation，**`data-source=generate`**（`generate` 仅已购 Pro / Lifetime add-on 且 EN/JA；未购见固定观察句）。再 Continue / Skip / Esc 关卡，Celebrating 不被挡住。  
+2. **无 lab 参数仍出现**：同一路径 **无** `?reflectionCompanion=1` → Electron 宽屏**仍**出现 invite（已转正）；确定性 echo 仍可出现。**对照**：Web `?product=1` 同一路径 **不得**出现 invite。  
 3. **危机负例**：末题写入 `I don't want to live` → 点 invite → **0–1 秒内** Listening… → observation **`data-source=corpus_safety`**，英文须含 crisis line；**禁止** generate。  
 4. **失败不挡**：companion 未 ready 时点 invite → **0–1 秒内** Listening… → observation **`data-source=corpus_fallback`**（已审语料）；卡仍可关，**禁止**空白卡死。  
-5. **回流**：关 Reflection → 再开一场 **无** lab → 无 invite。
+5. **回流**：关 Reflection → 再开一场 → Electron 宽屏仍出现 invite；Web 仍无 invite。
 
 ---
 
@@ -1121,7 +1122,7 @@ Electron 宽屏 Confide 问 **How long have I practiced?** / **练了多久** / 
 | **AI** | 练习备份恢复对齐热力图/提醒 | **已升格** → 见上文「场景 AI」；#437 |
 | **AJ** | Stay in touch / Newsletter | **已升格** → 见上文「场景 AJ」；#444 Resend **待合** |
 | **AK** | Focusing Float Yin PiP 探针 | **已升格** → 见上文「场景 AK」；#438；对照 AA Idle PiP |
-| **AL** | Reflection Companion validation（lab） | **已升格** → 见上文「场景 AL」；非 shipping；#486 原型 + 本旁支 fail-soft / crisis |
+| **AL** | Reflection Companion | **已升格** → 见上文「场景 AL」；#2355 / #2359 已转正 shipping；#486 原型 + fail-soft / crisis |
 | **AT** | Voice Input · Speak to type（Electron · Slice 0–2） | **已升格** → 见上文「场景 AT」；Confide + Arrival 手写 + Reflection；Web 不测 |
 | **AV** | 首页旅程短行点开 Where you are | **已升格** → 见上文「场景 AV」；#1102 / #1107；单测锁短行与详情，**非** DOM |
 | **AW** | 艺术收藏凭证 / 选画 / 高清 / 五件套 / 珍藏桥 | **已升格** → 见上文「场景 AW」；#1096–#1100 · #1098 · #1099 · #1126 · #1132 · #1138；真付与高清观感仍人工 |

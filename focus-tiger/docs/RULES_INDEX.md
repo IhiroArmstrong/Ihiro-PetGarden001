@@ -160,6 +160,7 @@ cd focus-tiger && npm run rules:doc-sync
 | `feature-conflict-review` | 「实现前冲突扫描见 `FEATURE_CONFLICT_REVIEW.md`」；PR 第三问 / Cursor 规则 / `SCENARIO_TESTS` 文首可一行引用 | 发现冲突仍先实现再问；主张文档改动可跳过扫描后默认执行；在非 SSOT 复述三轴全文；与 `risk-mitigation-playbook` / 已好清单混成同一条 |
 | `scenario-tests-eod-sync` | 「下班前 Git 同步须增量核对 `SCENARIO_TESTS.md` 见 regression-lock 第 7 条 / `PROCESS` Git 同步节奏」；`git-agent-commit` 可一行引用 | 下班前 sync 只 push 不更新场景剧本；整份重写 SCENARIO_TESTS；把 TEST_TRACKER 碎片复制进场景正文 |
 | `scenario-gwt-priority` | 「场景 E2E 优先级 P0/P1/P2 见 `SCENARIO_TESTS_GWT.md` §编写规范 + `generate-scenario-tests-gwt.py`」；`.cursor/rules/focus-tiger-scenario-gwt-priority.mdc` 可一行引用 | 把 0–1 秒补句排期表当 E2E 优先级；手改 GWT 优先级列；新增场景不打五维清单 |
+| `scenario-r1-amendment` | 「首包用户故事场景新增 / 增补规范见 `SCENARIO_TESTS_R1.md` §0」；`.cursor/rules/focus-tiger-scenario-r1-amendment.mdc` / `PROCESS` Git 同步节奏 step 0 可一行引用 | 把纯文案 / 单表单 / 窄屏 / 老用户迁移写进 R1；新增故事缺六字段；单批超过 15 检查点不拆批；凭模拟结论把 TEST_TRACKER 标「已通过」 |
 | `tracker-eod-sync` | 「下班前 Git 同步须拼装 `TEST_TRACKER` 碎片见 regression-lock 第 7 条 / `PROCESS` Git 同步节奏 step 0b」；`git-agent-commit` / `TEST_TRACKER.md`「拼装触发」P1 可一行引用 | 下班前 sync 只 push 不跑 `tracker:assemble`；在功能 PR 里拼装；把碎片直接复制进 `SCENARIO_TESTS` |
 | `background-network` | 「后台网络三问见 `BACKGROUND_NETWORK.md`」；PR 模板 / Cursor 规则可引用三问；PROCESS / Brief 可一行引用 | 主张请求快就可以和动效重叠；主张未变化也可无条件覆盖本地副本；只测请求成败当验收；在非 SSOT 复述三问全文 |
 | `chat-openable-file-links` | 「文件须可点开见 `WORKFLOW.md`」；core / user-action-steps / alwaysApply 摘要可一行引用 | 主张反引号路径就算链接；未明确要求就 `open_resource` / 访达 `open -R`；完整复述旧版四条必须；把代码围栏当打开文件的替代；静默复制到 Desktop 不先问 |
@@ -197,6 +198,7 @@ cd focus-tiger && npm run rules:doc-sync
 | [`.cursor/rules/focus-tiger-interaction-feedback.mdc`](../../.cursor/rules/focus-tiger-interaction-feedback.mdc) | Agent 摘要：可点击交互 PR 必答 0–1s / 沉默白名单（**非** SSOT；全文见 `INTERACTION_FEEDBACK_PRINCIPLES.md`；**glob 注入，非 alwaysApply**） |
 | [`.cursor/rules/focus-tiger-feature-conflict-review.mdc`](../../.cursor/rules/focus-tiger-feature-conflict-review.mdc) | Agent 摘要：实现前冲突扫描（**非** SSOT；全文见 `FEATURE_CONFLICT_REVIEW.md`；**glob 注入，非 alwaysApply**） |
 | [`.cursor/rules/focus-tiger-scenario-gwt-priority.mdc`](../../.cursor/rules/focus-tiger-scenario-gwt-priority.mdc) | Agent 摘要：场景 E2E 优先级 P0/P1/P2 五维打标 + GWT 生成器重跑（**非** SSOT；全文见 `SCENARIO_TESTS_GWT.md` §编写规范；**glob 注入，非 alwaysApply**） |
+| [`.cursor/rules/focus-tiger-scenario-r1-amendment.mdc`](../../.cursor/rules/focus-tiger-scenario-r1-amendment.mdc) | Agent 摘要：首包用户故事场景准入 / 六字段 / 单批上限（**非** SSOT；全文见 `SCENARIO_TESTS_R1.md` §0；**glob 注入，非 alwaysApply**） |
 | [`.cursor/rules/focus-tiger-background-network.mdc`](../../.cursor/rules/focus-tiger-background-network.mdc) | Agent 摘要：非用户点击网络请求须答三问（**非** SSOT；全文见 `BACKGROUND_NETWORK.md`；**glob 注入，非 alwaysApply**） |
 | [`.cursor/rules/focus-tiger-docs.mdc`](../../.cursor/rules/focus-tiger-docs.mdc) | Agent 摘要兜底（**非** SSOT；只摘要 + 指向权威） |
 | [`DEV_WORKFLOW_QUALITY.md`](./DEV_WORKFLOW_QUALITY.md) | 质量工作流**叙事**（why/how）；门禁条文以 regression-lock 为准 |
@@ -211,6 +213,7 @@ cd focus-tiger && npm run rules:doc-sync
 | [`COVERAGE_GAP_AUDIT.md`](./COVERAGE_GAP_AUDIT.md) | **SSOT**：功能模块 vs smoke/e2e 覆盖对照、永不自动化清单、unit\*→smoke 分类（§7）、Honesty/i18n 发布口径 |
 | [`Z_INDEX.md`](./Z_INDEX.md) | **SSOT**：产品 z-index 层叠登记 + Idle 常驻 chrome（遮罩 dim 消费者） |
 | [`SCENARIO_TESTS.md`](./SCENARIO_TESTS.md) | 场景剧本权威 |
+| [`SCENARIO_TESTS_R1.md`](./SCENARIO_TESTS_R1.md) | 首包用户故事模拟测试计划；**SSOT**：新增用户场景增补规范（§0，`scenario-r1-amendment`） |
 | `./scripts/git-sync-safe.sh`（仓库根） | 推送前体检脚本（非政策正文） |
 
 ### B. 产品 / 设计 / 架构权威（语义 SSOT；一般不进 rules-authority 指纹检测）

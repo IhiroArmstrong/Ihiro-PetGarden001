@@ -1,6 +1,6 @@
 # SCENARIO_TESTS_GWT.md — Given-When-Then 场景剧本
 
-生成日期：2026-12-12  
+生成日期：2026-12-22  
 源文档：`focus-tiger/docs/SCENARIO_TESTS.md`  
 备份：`focus-tiger/docs/archive/SCENARIO_TESTS.backup-2026-09-23-pre-gwt.md`  
 
@@ -4077,7 +4077,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 | 步骤 ID | 优先级 | 覆盖 | 摘要 |
 |---|---|---|---|
 | AE-1 | P0 | 无自动化标注 | 打开 `?product=1`（英文）Idle → ⋯ / 抽屉 不得出现 Chat with Yi |
-| AE-1b | P0 | 无自动化标注 | 布局（2026-10-29 · T41 倾诉贴边暂时停用）：开卡后 `data-dock=cente |
+| AE-1b | P0 | 无自动化标注 | 布局（2026-12-21 · 废除 2026-10-29 T41 倾诉贴边暂时停用，恢复宽屏右侧停 |
 | AE-2 | P0 | 无自动化标注 | 输入非空 → Share → 0–1 秒内发送钮按压 + `[data-testid=confide |
 | AE-3 | P0 | 无自动化标注 | 安全：`I don't want to live` → `data-route=safety_red |
 | AE-3b | P0 | 无自动化标注 | 他人攻击意图：`I want to beat people.` / `我想打人` / `人を殴りたい |
@@ -4114,7 +4114,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - （无额外用户操作）
 
 **Then**
-- 布局（2026-10-29 · T41 倾诉贴边暂时停用）：开卡后 `data-dock=center`（各宽度居中，可能挡倾听姿态）；`#confide-to-yin-card` 不可鼠标拖走（无 `data-ft-glass-card`）。Help Center / 旅程详情宽屏仍 T42 靠边。恢复贴边须单独 PR，不得以 lip-sync 为条件
+- 布局（2026-12-21 · 废除 2026-10-29 T41 倾诉贴边暂时停用，恢复宽屏右侧停靠不挡阿寅）：开卡后宽屏 ≥900 `data-dock=right`（靠右贴边，卡片约 390px、右缘留约 22px，不与中央阿寅/蒲团重叠；`#confide-to-yin-backdrop` 透明、不压暗阿寅），480–899 `data-dock=bottom`，≤479 `data-dock=center`；〔历史：2026-10-29 曾各宽度居中，可能挡倾听姿态〕`#confide-to-yin-card` 不可鼠标拖走（无 `data-ft-glass-card`）。Help Center / 旅程详情宽屏仍 T42 靠边。恢复贴边须单独 PR，不得以 lip-sync 为条件
 
 #### AE-2
 
@@ -5076,10 +5076,10 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - 无 Cloud / `?newsletterMock=1`：仍 mock 成功、无发信。回流：关卡后再开菜单；不提交不影响练习
 
 ---
-## 场景 AL：Reflection Companion · validation only（lab · 非 shipping）
+## 场景 AL：Reflection Companion（#2355 / #2359 已转正 shipping）
 
 > **E2E 优先级**：P0 · 跨系统链路
-> **政策**：`task-local-ai-reflection-companion-validation.md` · V3 validation ≠ shipping。**仅** Electron 非低配宽屏 + `?reflectionCompanion=1`。无 flag / Web / 375 **不得**出现 invite，也 **不得**自动 generate。
+> **政策（2026-12-21 转正 · #2355）**：Electron 桌面 companion bridge + 宽屏 ≥480 即提供 invite，**不再需要** `?reflectionCompanion=1`（旧 lab 参数仅兼容保留）。Web / 窄屏 **不得**出现 invite，也 **不得**自动 generate。点 invite 后仅在已购（Pro 或 Lifetime add-on）且 EN/JA 时 `data-source=generate`，否则显示固定观察句（`corpus_fallback`）。#2359 起 Yin 会朗读 observation。
 > **单元**：`reflectionCompanionValidation.test.js` · `buildReflectionCompanionPrompt`。
 > **邻接**：场景 C 末题 echo hold · 场景 AE 危机语料 · 确定性 `[data-testid=reflection-companion-echo]` 池（非 AI）。
 > **仍须人工**：one short observation 观感是否「照见」而非「指导」；Celebrating 不被空白挡住。
@@ -5088,11 +5088,11 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 
 | 步骤 ID | 优先级 | 覆盖 | 摘要 |
 |---|---|---|---|
-| AL-1 | P0 | 已在 `reflectionCompanionValidation.test.js` 覆盖 | 主路径（Electron 宽屏）：`desktop:dev` + `?product=1&refle |
-| AL-2 | P0 | 已在 `reflectionCompanionValidation.test.js` 覆盖 | 无 lab：同一路径 无 `?reflectionCompanion=1` → 不得出现 invit |
+| AL-1 | P0 | 已在 `reflectionCompanionValidation.test.js` 覆盖 | 主路径（Electron 宽屏）：`desktop:dev` + `?product=1&sessi |
+| AL-2 | P0 | 已在 `reflectionCompanionValidation.test.js` 覆盖 | 无 lab 参数仍出现：同一路径 无 `?reflectionCompanion=1` → Elec |
 | AL-3 | P0 | 已在 `reflectionCompanionValidation.test.js` 覆盖 | 危机负例：末题写入 `I don't want to live` → 点 invite → 0–1  |
 | AL-4 | P0 | 已在 `reflectionCompanionValidation.test.js` 覆盖 | 失败不挡：companion 未 ready 时点 invite → 0–1 秒内 Listenin |
-| AL-5 | P0 | 已在 `reflectionCompanionValidation.test.js` 覆盖 | 回流：关 Reflection → 再开一场 无 lab → 无 invite。 |
+| AL-5 | P0 | 已在 `reflectionCompanionValidation.test.js` 覆盖 | 回流：关 Reflection → 再开一场 → Electron 宽屏仍出现 invite；Web |
 
 ### Given-When-Then 明细
 
@@ -5102,13 +5102,13 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - **覆盖**：已在 `reflectionCompanionValidation.test.js` 覆盖；完整链路仍须人工
 
 **Given**
-- 页面 URL：http://localhost:5173/?product=1&reflectionCompanion=1&sessionMinutes=1
+- 页面 URL：Electron desktop:dev + ?product=1
 
 **When**
-- 主路径（Electron 宽屏）：`desktop:dev` + `?product=1&reflectionCompanion=1&sessionMinutes=1`
+- 主路径（Electron 宽屏）：`desktop:dev` + `?product=1&sessionMinutes=1`
 
 **Then**
-- Sit 达标 → Reflection 末题非空 Continue → 0–1 秒内见 echo 留下 + `[data-testid=reflection-companion-invite]`。点 invite → 0–1 秒内钮文案变「Listening…」→ `[data-testid=reflection-companion-observation]` 见一句 observation，`data-source=generate`。再 Continue / Skip / Esc 关卡，Celebrating 不被挡住。
+- Sit 达标 → Reflection 末题非空 Continue → 0–1 秒内见 echo 留下 + `[data-testid=reflection-companion-invite]`。点 invite → 0–1 秒内钮文案变「Listening…」→ `[data-testid=reflection-companion-observation]` 见一句 observation，`data-source=generate`（`generate` 仅已购 Pro / Lifetime add-on 且 EN/JA；未购见固定观察句）。再 Continue / Skip / Esc 关卡，Celebrating 不被挡住。
 
 #### AL-2
 
@@ -5119,10 +5119,10 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - 页面 URL：http://localhost:5173/?product=1&reflectionCompanion=1&sessionMinutes=1
 
 **When**
-- 无 lab：同一路径 无 `?reflectionCompanion=1`
+- 无 lab 参数仍出现：同一路径 无 `?reflectionCompanion=1`
 
 **Then**
-- 不得出现 invite；确定性 echo 仍可出现。
+- Electron 宽屏仍出现 invite（已转正）；确定性 echo 仍可出现。对照：Web `?product=1` 同一路径 不得出现 invite。
 
 #### AL-3
 
@@ -5164,7 +5164,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - 回流：关 Reflection
 
 **Then**
-- 再开一场 无 lab → 无 invite。
+- 再开一场 → Electron 宽屏仍出现 invite；Web 仍无 invite。
 
 ---
 ## 场景 AS：Local AI 意图路由 · E2E 关键路径（抽取自 LOCAL_AI_SCENARIOS_V1.md）
@@ -6210,6 +6210,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - AC-2 · 挥手点播：点底栏 请阿寅挥挥手 → 0–1 秒内钮 `:active` 按压 + 阿寅开始 `wave-hello` 正放一次，约 1s CapCut 回坐禅；挥手序列须在面板外可见（不得被玻璃挡住）
 - AD-2 · Welcome 后短切 tab：本页已 Welcome / Idle → 切到其他标签约 1 分钟再回 → 仍 Idle 醒着，不得披毯（#341）。
 - AD-6 · hidden≥2h 回前台（无叠层）：窗口 hidden ≥2h 再 visible，且 无 Reflection/Arrival/Honesty/Support 叠层 → 可按拍板进 DORMANT
+- AE-1b · 布局（2026-12-21 · 废除 2026-10-29 T41 倾诉贴边暂时停用，恢复宽屏右侧停靠不挡阿寅）：开卡后宽屏 ≥900 `data-dock=right`（靠右贴边，卡片约 390px
 - AE-6 · 睡态唤醒（交叉 AD · #491）：DORMANT 或 sleeping 姿态下 → ⋯ Chat with Yin 或倾听耳 → 0–1 秒内 `dormantWake`，玻璃卡后 Yin 为 i
 - AE-6 · 睡态唤醒（交叉 AD · #491）：在 DORMANT 或 `sleeping` / `cloakSleep` 姿态下（见 场景 D 步 1–2 或 场景 AD 深夜窗）→ 开 Confide（倾听
 - AF-1 · 首次披露：清 `focus-tiger.presence-signals-disclosure-seen.v1` → `?product=1` → Sit → Arrival → Notice 任点 
@@ -6249,4 +6250,4 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 
 ---
 
-_场景 67 · 步骤 330 · 待澄清 46_
+_场景 67 · 步骤 330 · 待澄清 47_
