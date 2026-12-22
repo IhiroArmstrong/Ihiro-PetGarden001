@@ -27,7 +27,16 @@ function getDefaultStorage() {
 
 function nonNegInt(n) {
   const v = Math.floor(Number(n) || 0);
+  // Corrupted persisted values (e.g. 1e309 -> Infinity) must not leak into the balance.
+  if (!Number.isFinite(v)) return 0;
   return v > 0 ? v : 0;
+}
+
+/** Sum that never leaves a finite non-negative integer balance (overflow keeps prev). */
+function addBalance(prev, points) {
+  const base = nonNegInt(prev);
+  const next = base + nonNegInt(points);
+  return Number.isFinite(next) ? next : base;
 }
 
 /** @returns {{ honestyWake: boolean, activeRecover: boolean }} */
@@ -179,7 +188,7 @@ export class FocusCoinsStore {
     const snap = this._read();
     this._write({
       ...snap,
-      balance: snap.balance + nonNegInt(grant?.points),
+      balance: addBalance(snap.balance, grant?.points),
       day: grant?.nextDay
         ? { ...emptyFocusCoinsDayState(), ...grant.nextDay }
         : snap.day,
@@ -318,7 +327,8 @@ export class FocusCoinsStore {
         state.acquiredOn,
         state.ownedIds || []
       ),
-      lifetimeMarks: parseFocusCoinsLifetimeMarks(state.lifetimeMarks)
+      lifetimeMarks: parseFocusCoinsLifetimeMarks(state.lifetimeMarks),
+      balance: nonNegInt(state.balance)
     };
     if (!this.storage) return;
     try {
