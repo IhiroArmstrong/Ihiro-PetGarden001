@@ -13,7 +13,13 @@ export const PRACTICE_DEEP_LINK_EVENT = 'ft-practice-deep-link';
  * @returns {string}
  */
 export function buildPracticeDeepLinkHref(pathname, hash, search) {
-  const params = new URLSearchParams(String(search || '').replace(/^\?/, ''));
+  let text = '';
+  try {
+    text = String(search || '');
+  } catch {
+    // Non-coercible search: keep the page on product=1 with no practice query.
+  }
+  const params = new URLSearchParams(text.replace(/^\?/, ''));
   if (!params.has('product')) params.set('product', '1');
   return `${pathname || '/'}?${params.toString()}${hash || ''}`;
 }
@@ -33,7 +39,12 @@ export function replacePracticeDeepLinkSearch(historyLike, locationLike, search)
     search
   );
   if (typeof historyLike?.replaceState === 'function') {
-    historyLike.replaceState(null, '', href);
+    try {
+      historyLike.replaceState(null, '', href);
+    } catch {
+      // History SecurityError must not stop the caller from dispatching the
+      // in-page practice deep-link event.
+    }
   }
   return href;
 }

@@ -15,7 +15,12 @@ let armedMinutes = null;
  * @param {number} minutes
  */
 export function armPracticeDeepLinkFocusMinutes(minutes) {
-  const value = Number(minutes);
+  let value;
+  try {
+    value = Number(minutes);
+  } catch {
+    value = NaN;
+  }
   armedMinutes = Number.isFinite(value) && value > 0 ? value : null;
 }
 
