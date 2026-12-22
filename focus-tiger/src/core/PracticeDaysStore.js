@@ -118,7 +118,9 @@ export function migratePracticeDaysEntries(rawDays) {
       continue;
     }
     if (totalMinutes == null) continue;
-    byDate.set(date, prev + totalMinutes);
+    const merged = prev + totalMinutes;
+    // Overflow would serialize as null and lose the day's known minutes.
+    byDate.set(date, Number.isFinite(merged) ? merged : Math.max(prev, totalMinutes));
   }
 
   const days = [...byDate.entries()]
@@ -172,7 +174,12 @@ export class PracticeDaysStore {
     if (idx >= 0) {
       const prev = days[idx].totalMinutes;
       const base = prev == null ? 0 : prev;
-      days[idx] = { date: today, totalMinutes: base + delta };
+      const summed = base + delta;
+      days[idx] = {
+        date: today,
+        // Overflow would serialize as null and lose the day's known minutes.
+        totalMinutes: Number.isFinite(summed) ? summed : base
+      };
     } else {
       days.push({ date: today, totalMinutes: delta });
     }

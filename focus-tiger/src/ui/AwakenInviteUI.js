@@ -35,6 +35,8 @@ export class AwakenInviteUI {
     this._holdTimer = null;
     /** @type {ReturnType<typeof setTimeout> | null} */
     this._fadeTimer = null;
+    /** @type {HTMLElement | null} node still fading out after hide() */
+    this._fadingRoot = null;
     this._visible = false;
     /** @type {'pause'|'extend'|null} */
     this._kind = null;
@@ -56,6 +58,9 @@ export class AwakenInviteUI {
   tryShow(kind) {
     if (kind !== 'pause' && kind !== 'extend') return false;
     if (this._visible) this.hide({ immediate: true });
+    // Reopening during the previous fade-out: drop the fading node so two
+    // roots never share the same id while the old one fades.
+    this._removeFadingRoot();
     if (!this.handlers.requestSlot()) return false;
 
     const root = document.createElement('div');
@@ -82,6 +87,8 @@ export class AwakenInviteUI {
     yes.addEventListener('click', (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
+      // Ignore clicks on a card that is already fading out / hidden.
+      if (!this._visible || this.root !== root) return;
       const shownKind = this._kind;
       this.hide({ immediate: true });
       this.handlers.onAccept?.(shownKind);
@@ -94,6 +101,8 @@ export class AwakenInviteUI {
     no.addEventListener('click', (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
+      // Ignore clicks on a card that is already fading out / hidden.
+      if (!this._visible || this.root !== root) return;
       this.hide();
       this.handlers.onDismiss?.('dismiss');
     });
@@ -138,6 +147,9 @@ export class AwakenInviteUI {
    * @param {{ immediate?: boolean }} [opts]
    */
   hide(opts = {}) {
+    // Already fading out with nothing visible: a repeated non-immediate hide
+    // must not cancel the pending removal and strand the fading node.
+    if (!opts.immediate && !this.root && this._fadingRoot) return;
     if (this._holdTimer) {
       clearTimeout(this._holdTimer);
       this._holdTimer = null;
@@ -152,20 +164,33 @@ export class AwakenInviteUI {
     this._visible = false;
     this._kind = null;
     if (wasVisible) this.handlers.releaseSlot?.();
+    if (opts.immediate) this._removeFadingRoot();
     if (!root) return;
     if (opts.immediate) {
       root.remove();
       return;
     }
     root.classList.remove('is-visible');
+    this._fadingRoot = root;
     this._fadeTimer = window.setTimeout(() => {
+      this._fadeTimer = null;
       root.remove();
+      if (this._fadingRoot === root) this._fadingRoot = null;
     }, FADE_MS + 40);
+  }
+
+  /** Remove a node left mid fade-out (reopen / destroy must not orphan it). */
+  _removeFadingRoot() {
+    if (this._fadingRoot) {
+      this._fadingRoot.remove();
+      this._fadingRoot = null;
+    }
   }
 
   destroy() {
     this._unsubLocale?.();
     this.hide({ immediate: true });
+    this._removeFadingRoot();
   }
 
   _refreshCopy() {

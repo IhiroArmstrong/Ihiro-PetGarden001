@@ -977,7 +977,7 @@ export class AmbientSoundscapeUI {
    */
   _syncVolumeChrome() {
     if (!this.volumeInput) return;
-    const pct = Math.round(this.controller.getVolume() * 100);
+    const pct = formatAmbientVolumePercent(this.controller.getVolume());
     this.volumeInput.value = String(pct);
     this.volumeInput.setAttribute('aria-valuenow', String(pct));
     const caption = t('AMBIENT_VOLUME_LABEL');
@@ -992,7 +992,7 @@ export class AmbientSoundscapeUI {
   _syncChimeVolumeChrome() {
     if (!this.chimeVolumeInput) return;
     const live = this.sessionCues ? this.sessionCues.getVolume() : 0.25;
-    const pct = Math.round(live * 100);
+    const pct = formatAmbientVolumePercent(live);
     this.chimeVolumeInput.value = String(pct);
     this.chimeVolumeInput.setAttribute('aria-valuenow', String(pct));
     const caption = t('CHIMES_VOLUME_LABEL');
@@ -1866,4 +1866,15 @@ export class AmbientSoundscapeUI {
       }
     `;
   }
+}
+
+/**
+ * Volume label guard: clamp to 0–100 and never paint "NaN%" / "Infinity%".
+ * @param {unknown} volume 0–1 loudness from the controller
+ * @returns {number}
+ */
+export function formatAmbientVolumePercent(volume) {
+  const n = Number(volume);
+  if (!Number.isFinite(n)) return 0;
+  return Math.round(Math.min(1, Math.max(0, n)) * 100);
 }

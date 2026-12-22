@@ -144,9 +144,10 @@ export class SoftUpdatePromptUI {
     }
     if (patch.revealed !== undefined) {
       this.setRevealed(patch.revealed);
-    } else {
-      this._refreshCopy();
     }
+    // setRevealed only toggles visibility; desktop phase / version / progress
+    // copy must repaint even when the patch also carries revealed.
+    this._refreshCopy();
   }
 
   isRevealed() {

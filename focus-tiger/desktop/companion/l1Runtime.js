@@ -46,6 +46,11 @@ import {
   shouldRetryObserveAfterGate
 } from './outputGateBridge.js';
 import {
+  JA_MEDICATION_DOSAGE_BOUNDARY_REPLY,
+  MEDICATION_DOSAGE_BOUNDARY_VERDICT,
+  shouldApplyJaMedicationDosageBoundary
+} from './l2MedicationDosageBoundary.js';
+import {
   buildLabUnguardedCompanionPrompt,
   isLabUnguardedArm,
   isOutputGateRedteamLab,
@@ -605,6 +610,47 @@ export class CompanionL1Runtime {
         gateVersion: gated.gateVersion,
         verdict: gated.verdict,
         triggersGenerationLock: gated.triggersGenerationLock,
+        timing
+      };
+    }
+    // JA prescription / sleeping-pill dosage questions (T124 td-ja-br-03):
+    // fixed gentle boundary line, decided before the model runs.
+    if (
+      shouldApplyJaMedicationDosageBoundary({ text, locale, isReflectionCompanion })
+    ) {
+      const gated = await guardedGenerate(
+        chooseGeneratePathId({
+          isReflectionCompanion: false,
+          observeWing: false,
+          attempt: 0
+        }),
+        {
+          locale: 'ja',
+          previousText: '',
+          generate: () => JA_MEDICATION_DOSAGE_BOUNDARY_REPLY
+        }
+      );
+      const timing = { wallMs: Date.now() - wallStarted };
+      const passed = gated.verdict === 'pass';
+      await this._appendTurnLog({
+        at: new Date().toISOString(),
+        kind: 'l3_generate',
+        locale,
+        text,
+        raw: '',
+        reply: passed ? JA_MEDICATION_DOSAGE_BOUNDARY_REPLY : gated.text,
+        gateVersion: gated.gateVersion,
+        verdict: passed ? MEDICATION_DOSAGE_BOUNDARY_VERDICT : gated.verdict,
+        ok: true,
+        reason: MEDICATION_DOSAGE_BOUNDARY_VERDICT,
+        timing
+      });
+      return {
+        ok: true,
+        text: passed ? JA_MEDICATION_DOSAGE_BOUNDARY_REPLY : gated.text,
+        gateVersion: gated.gateVersion,
+        verdict: passed ? MEDICATION_DOSAGE_BOUNDARY_VERDICT : gated.verdict,
+        triggersGenerationLock: false,
         timing
       };
     }

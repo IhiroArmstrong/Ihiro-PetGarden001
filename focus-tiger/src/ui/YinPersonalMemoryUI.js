@@ -323,9 +323,16 @@ export class YinPersonalMemoryUI {
     try {
       await forgetYinPersonalMemoryEntry(memoryId);
     } catch {
-      this._forgetting.delete(memoryId);
-      void this._loadAndRefresh();
+      // bridge normally swallows IPC errors; reconcile from the store below
     }
+    // The bridge resolves (with an empty state) even when the desktop forget
+    // failed, so confirm against a fresh read. If the entry is still stored,
+    // bring it back instead of hiding it behind _forgetting until remount.
+    const state = await fetchYinPersonalMemoryState();
+    this._forgetting.delete(memoryId);
+    this._displayEntries = listActiveYinMemories(state);
+    this._consent = state.consent;
+    this._refresh();
   }
 
   _injectStyles() {

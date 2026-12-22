@@ -14,16 +14,96 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const SWIFT_SOURCE = path.join(__dirname, '..', 'native', 'macos-speech-helper.swift');
-const OBJC_TRAP_SOURCE = path.join(__dirname, '..', 'native', 'macos-speech-exception-trap.m');
-const OBJC_TRAP_HEADER = path.join(__dirname, '..', 'native', 'macos-speech-exception-trap.h');
-const PLIST_SOURCE = path.join(__dirname, '..', 'native', 'macos-speech-helper-Info.plist');
-const ENTITLEMENTS_SOURCE = path.join(__dirname, '..', 'entitlements.mac.plist');
+const DESKTOP_DIR = path.join(__dirname, '..');
+const HELPER_APP_NAME = 'FocusTigerSpeechHelper.app';
+const HELPER_BIN_NAME = 'macos-speech-helper';
 const LAB_DIR = '/tmp/ft-l0-lab';
 const MAX_TIMEOUT_MS = 2_147_483_647;
 
+/**
+ * Module-level runtime configuration injected by Electron main.js so pure Node
+ * unit tests can run without importing Electron.
+ * @type {{
+ *   isPackaged: boolean,
+ *   resourcesPath: string,
+ *   desktopDir: string,
+ *   platform?: NodeJS.Platform,
+ *   env?: Record<string, string | undefined>,
+ *   fs?: typeof fs,
+ *   spawnSync?: typeof spawnSync,
+ *   labDir?: string
+ * }}
+ */
+let runtimeConfig = {
+  isPackaged: false,
+  resourcesPath: '',
+  desktopDir: DESKTOP_DIR
+};
+
+/** @type {string | null} */
+let resolvedHelperPath = null;
+
+/** @type {string | null} */
+let lastUnavailableReason = null;
+
 function isPlainObject(val) {
   return Boolean(val) && typeof val === 'object' && !Array.isArray(val);
+}
+
+/**
+ * Configure runtime packaging context (called once at startup from desktop/main.js).
+ * @param {{
+ *   isPackaged?: boolean,
+ *   resourcesPath?: string,
+ *   desktopDir?: string,
+ *   platform?: NodeJS.Platform,
+ *   env?: Record<string, string | undefined>,
+ *   fs?: typeof fs,
+ *   spawnSync?: typeof spawnSync,
+ *   labDir?: string
+ * }} [config]
+ */
+export function configureMacosSpeechHelperRuntime(config = {}) {
+  const nextDesktopDir =
+    typeof config.desktopDir === 'string' && config.desktopDir.trim()
+      ? config.desktopDir.trim()
+      : DESKTOP_DIR;
+  runtimeConfig = {
+    isPackaged: Boolean(config.isPackaged),
+    resourcesPath: typeof config.resourcesPath === 'string' ? config.resourcesPath.trim() : '',
+    desktopDir: nextDesktopDir,
+    ...(config.platform !== undefined ? { platform: config.platform } : {}),
+    ...(config.env !== undefined ? { env: config.env } : {}),
+    ...(config.fs !== undefined ? { fs: config.fs } : {}),
+    ...(config.spawnSync !== undefined ? { spawnSync: config.spawnSync } : {}),
+    ...(typeof config.labDir === 'string' && config.labDir.trim()
+      ? { labDir: config.labDir.trim() }
+      : {})
+  };
+  resolvedHelperPath = null;
+  lastUnavailableReason = null;
+}
+
+/**
+ * Reset module-level runtime configuration and cached helper resolution (for tests).
+ */
+export function resetMacosSpeechHelperRuntimeForTest() {
+  runtimeConfig = {
+    isPackaged: false,
+    resourcesPath: '',
+    desktopDir: DESKTOP_DIR
+  };
+  resolvedHelperPath = null;
+  lastUnavailableReason = null;
+}
+
+/**
+ * Return the stable error code from the most recent failed helper resolution
+ * (e.g. 'helper_prebuilt_missing', 'helper_build_failed', 'platform_not_darwin').
+ * @returns {string | null}
+ */
+export function macosSpeechHelperUnavailableReason() {
+  return lastUnavailableReason;
 }
 
 /**
@@ -36,98 +116,260 @@ function isPlainObject(val) {
  * }}
  */
 export function macosSpeechHelperLayout(labDir = LAB_DIR) {
-  const appDir = path.join(labDir, 'FocusTigerSpeechHelper.app');
+  const appDir = path.join(labDir, HELPER_APP_NAME);
   return {
     appDir,
     macosDir: path.join(appDir, 'Contents', 'MacOS'),
     plistPath: path.join(appDir, 'Contents', 'Info.plist'),
-    binPath: path.join(appDir, 'Contents', 'MacOS', 'macos-speech-helper')
+    binPath: path.join(appDir, 'Contents', 'MacOS', HELPER_BIN_NAME)
   };
+}
+
+/**
+ * Expected path to the prebuilt helper inside a packaged Electron app's resources directory.
+ * @param {string} resourcesPath
+ * @returns {string}
+ */
+export function packagedMacosSpeechHelperPath(resourcesPath) {
+  if (typeof resourcesPath !== 'string' || !resourcesPath.trim()) return '';
+  return path.join(
+    resourcesPath.trim(),
+    'voiceInput',
+    HELPER_APP_NAME,
+    'Contents',
+    'MacOS',
+    HELPER_BIN_NAME
+  );
+}
+
+/**
+ * Expected path to the dev-baked prebuilt helper under desktop/native/prebuilt/.
+ * @param {string} [desktopDir]
+ * @returns {string}
+ */
+export function devPrebuiltMacosSpeechHelperPath(desktopDir = DESKTOP_DIR) {
+  const base = typeof desktopDir === 'string' && desktopDir.trim() ? desktopDir.trim() : DESKTOP_DIR;
+  return path.join(
+    base,
+    'native',
+    'prebuilt',
+    HELPER_APP_NAME,
+    'Contents',
+    'MacOS',
+    HELPER_BIN_NAME
+  );
 }
 
 /**
  * @returns {string}
  */
 export function macosSpeechHelperPath() {
-  return macosSpeechHelperLayout().binPath;
+  return resolvedHelperPath ?? macosSpeechHelperLayout(runtimeConfig.labDir ?? LAB_DIR).binPath;
+}
+
+/**
+ * Check that a file exists on disk, is a regular file, and has execute permission.
+ * @param {string} filePath
+ * @param {typeof fs} [fsImpl]
+ * @returns {boolean}
+ */
+function isExecutableFile(filePath, fsImpl = fs) {
+  if (!filePath || typeof filePath !== 'string') return false;
+  try {
+    const stat = fsImpl.statSync(filePath);
+    if (!stat || typeof stat.isFile !== 'function' || !stat.isFile()) return false;
+    fsImpl.accessSync(filePath, fs.constants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**
  * @param {string[]} files
+ * @param {typeof fs} [fsImpl]
  * @returns {number}
  */
-function newestMtimeMs(files) {
+function newestMtimeMs(files, fsImpl = fs) {
   return Math.max(
     0,
-    ...files.filter((file) => fs.existsSync(file)).map((file) => fs.statSync(file).mtimeMs)
+    ...files
+      .filter((file) => fsImpl.existsSync(file))
+      .map((file) => fsImpl.statSync(file).mtimeMs)
   );
 }
 
 /**
+ * Resolve (and in dev mode, lazily compile if needed) the macOS speech helper binary.
+ *
+ * Loading priority:
+ * 1. Packaged mode (isPackaged === true): ONLY checks
+ *    `<resourcesPath>/voiceInput/FocusTigerSpeechHelper.app/Contents/MacOS/macos-speech-helper`
+ *    for existence + execute permission. Never falls back to swiftc or /tmp; returns
+ *    `helper_prebuilt_missing` when absent or non-executable.
+ * 2. Dev mode (isPackaged !== true):
+ *    a. Optional `FT_SPEECH_HELPER_PATH` env override (if executable).
+ *    b. Dev prebuilt bundle under `desktop/native/prebuilt/FocusTigerSpeechHelper.app/...` (if executable).
+ *    c. Existing swiftc -> /tmp/ft-l0-lab cache build flow.
+ *
+ * @param {{
+ *   isPackaged?: boolean,
+ *   resourcesPath?: string,
+ *   desktopDir?: string,
+ *   platform?: NodeJS.Platform,
+ *   env?: Record<string, string | undefined>,
+ *   fs?: typeof fs,
+ *   spawnSync?: typeof spawnSync,
+ *   labDir?: string
+ * }} [overrides]
+ * @returns {{
+ *   ok: boolean,
+ *   path: string | null,
+ *   source: 'packaged_prebuilt' | 'env_override' | 'dev_prebuilt' | 'dev_swiftc_cache' | null,
+ *   reason: string | null
+ * }}
+ */
+export function resolveMacosSpeechHelper(overrides = {}) {
+  const platform = overrides.platform ?? runtimeConfig.platform ?? process.platform;
+  if (platform !== 'darwin') {
+    return { ok: false, path: null, source: null, reason: 'platform_not_darwin' };
+  }
+
+  const isPackaged =
+    overrides.isPackaged !== undefined ? Boolean(overrides.isPackaged) : runtimeConfig.isPackaged;
+  const resourcesPath =
+    overrides.resourcesPath !== undefined ? String(overrides.resourcesPath || '') : runtimeConfig.resourcesPath;
+  const desktopDir =
+    typeof overrides.desktopDir === 'string' && overrides.desktopDir.trim()
+      ? overrides.desktopDir.trim()
+      : runtimeConfig.desktopDir;
+  const fsImpl = overrides.fs ?? runtimeConfig.fs ?? fs;
+  const spawnSyncImpl = overrides.spawnSync ?? runtimeConfig.spawnSync ?? spawnSync;
+  const env = overrides.env ?? runtimeConfig.env ?? process.env;
+  const labDir =
+    typeof overrides.labDir === 'string' && overrides.labDir.trim()
+      ? overrides.labDir.trim()
+      : runtimeConfig.labDir ?? LAB_DIR;
+
+  if (isPackaged) {
+    const packagedBin = packagedMacosSpeechHelperPath(resourcesPath);
+    if (isExecutableFile(packagedBin, fsImpl)) {
+      return { ok: true, path: packagedBin, source: 'packaged_prebuilt', reason: null };
+    }
+    return { ok: false, path: null, source: null, reason: 'helper_prebuilt_missing' };
+  }
+
+  // Dev / test env override (ignored in packaged builds).
+  const envOverride = typeof env?.FT_SPEECH_HELPER_PATH === 'string' ? env.FT_SPEECH_HELPER_PATH.trim() : '';
+  if (envOverride && isExecutableFile(envOverride, fsImpl)) {
+    return { ok: true, path: envOverride, source: 'env_override', reason: null };
+  }
+
+  // Dev prebuilt bundle under desktop/native/prebuilt/.
+  const devPrebuiltBin = devPrebuiltMacosSpeechHelperPath(desktopDir);
+  if (isExecutableFile(devPrebuiltBin, fsImpl)) {
+    return { ok: true, path: devPrebuiltBin, source: 'dev_prebuilt', reason: null };
+  }
+
+  // Dev fallback: compile on demand with swiftc into labDir (/tmp/ft-l0-lab).
+  const swiftSource = path.join(desktopDir, 'native', 'macos-speech-helper.swift');
+  const objcTrapSource = path.join(desktopDir, 'native', 'macos-speech-exception-trap.m');
+  const objcTrapHeader = path.join(desktopDir, 'native', 'macos-speech-exception-trap.h');
+  const plistSource = path.join(desktopDir, 'native', 'macos-speech-helper-Info.plist');
+  const entitlementsSource = path.join(desktopDir, 'entitlements.mac.plist');
+
+  if (
+    !fsImpl.existsSync(swiftSource) ||
+    !fsImpl.existsSync(plistSource) ||
+    !fsImpl.existsSync(objcTrapSource)
+  ) {
+    return { ok: false, path: null, source: null, reason: 'helper_build_failed' };
+  }
+
+  try {
+    fsImpl.mkdirSync(labDir, { recursive: true });
+    const layout = macosSpeechHelperLayout(labDir);
+    const sourceMtime = newestMtimeMs(
+      [swiftSource, plistSource, entitlementsSource, objcTrapSource, objcTrapHeader],
+      fsImpl
+    );
+    if (fsImpl.existsSync(layout.binPath) && fsImpl.statSync(layout.binPath).mtimeMs >= sourceMtime) {
+      return { ok: true, path: layout.binPath, source: 'dev_swiftc_cache', reason: null };
+    }
+    fsImpl.mkdirSync(layout.macosDir, { recursive: true });
+    fsImpl.copyFileSync(plistSource, layout.plistPath);
+    const compile = spawnSyncImpl(
+      'swiftc',
+      [
+        '-O',
+        '-import-objc-header',
+        objcTrapHeader,
+        '-o',
+        layout.binPath,
+        swiftSource,
+        objcTrapSource,
+        '-Xlinker',
+        '-sectcreate',
+        '-Xlinker',
+        '__TEXT',
+        '-Xlinker',
+        '__info_plist',
+        '-Xlinker',
+        plistSource
+      ],
+      { encoding: 'utf8', timeout: 60_000 }
+    );
+    if (!compile || compile.status !== 0) {
+      return { ok: false, path: null, source: null, reason: 'helper_build_failed' };
+    }
+    if (fsImpl.existsSync(entitlementsSource)) {
+      spawnSyncImpl(
+        'codesign',
+        [
+          '--force',
+          '--sign',
+          '-',
+          '--identifier',
+          'com.twinsology.focus-tiger.speech-helper',
+          '--entitlements',
+          entitlementsSource,
+          layout.appDir
+        ],
+        { encoding: 'utf8', timeout: 30_000 }
+      );
+    }
+    if (fsImpl.existsSync(layout.binPath)) {
+      return { ok: true, path: layout.binPath, source: 'dev_swiftc_cache', reason: null };
+    }
+    return { ok: false, path: null, source: null, reason: 'helper_build_failed' };
+  } catch {
+    return { ok: false, path: null, source: null, reason: 'helper_build_failed' };
+  }
+}
+
+/**
+ * @param {{
+ *   isPackaged?: boolean,
+ *   resourcesPath?: string,
+ *   desktopDir?: string,
+ *   platform?: NodeJS.Platform,
+ *   env?: Record<string, string | undefined>,
+ *   fs?: typeof fs,
+ *   spawnSync?: typeof spawnSync,
+ *   labDir?: string
+ * }} [overrides]
  * @returns {boolean}
  */
-export function ensureMacosSpeechHelperBuilt() {
-  if (process.platform !== 'darwin') return false;
-  if (!fs.existsSync(SWIFT_SOURCE) || !fs.existsSync(PLIST_SOURCE) || !fs.existsSync(OBJC_TRAP_SOURCE)) {
-    return false;
-  }
-  fs.mkdirSync(LAB_DIR, { recursive: true });
-  const layout = macosSpeechHelperLayout();
-  const sourceMtime = newestMtimeMs([
-    SWIFT_SOURCE,
-    PLIST_SOURCE,
-    ENTITLEMENTS_SOURCE,
-    OBJC_TRAP_SOURCE,
-    OBJC_TRAP_HEADER
-  ]);
-  if (fs.existsSync(layout.binPath) && fs.statSync(layout.binPath).mtimeMs >= sourceMtime) {
+export function ensureMacosSpeechHelperBuilt(overrides = {}) {
+  const res = resolveMacosSpeechHelper(overrides);
+  if (res.ok && res.path) {
+    resolvedHelperPath = res.path;
+    lastUnavailableReason = null;
     return true;
   }
-  fs.mkdirSync(layout.macosDir, { recursive: true });
-  fs.copyFileSync(PLIST_SOURCE, layout.plistPath);
-  const compile = spawnSync(
-    'swiftc',
-    [
-      '-O',
-      '-import-objc-header',
-      OBJC_TRAP_HEADER,
-      '-o',
-      layout.binPath,
-      SWIFT_SOURCE,
-      OBJC_TRAP_SOURCE,
-      '-Xlinker',
-      '-sectcreate',
-      '-Xlinker',
-      '__TEXT',
-      '-Xlinker',
-      '__info_plist',
-      '-Xlinker',
-      PLIST_SOURCE
-    ],
-    { encoding: 'utf8', timeout: 60_000 }
-  );
-  if (compile.status !== 0) {
-    throw new Error(
-      compile.stderr?.trim() || compile.stdout?.trim() || 'swiftc_failed'
-    );
-  }
-  if (fs.existsSync(ENTITLEMENTS_SOURCE)) {
-    spawnSync(
-      'codesign',
-      [
-        '--force',
-        '--sign',
-        '-',
-        '--identifier',
-        'com.twinsology.focus-tiger.speech-helper',
-        '--entitlements',
-        ENTITLEMENTS_SOURCE,
-        layout.appDir
-      ],
-      { encoding: 'utf8', timeout: 30_000 }
-    );
-  }
-  return fs.existsSync(layout.binPath);
+  resolvedHelperPath = null;
+  lastUnavailableReason = res.reason || 'helper_build_failed';
+  return false;
 }
 
 /**
@@ -198,11 +440,19 @@ export function runMacosSpeechHelper(args, opts = {}) {
       exitCode: 1
     });
   }
-  if (!ensureBuilt()) {
+  const built =
+    ensureBuilt === ensureMacosSpeechHelperBuilt
+      ? ensureMacosSpeechHelperBuilt({ platform })
+      : ensureBuilt();
+  if (!built) {
+    const reason =
+      ensureBuilt === ensureMacosSpeechHelperBuilt
+        ? macosSpeechHelperUnavailableReason() || 'helper_build_failed'
+        : 'helper_build_failed';
     return Promise.resolve({
       ok: false,
-      json: { ok: false, error: 'helper_build_failed' },
-      stderr: 'helper_build_failed',
+      json: { ok: false, error: reason },
+      stderr: reason,
       exitCode: 1
     });
   }
@@ -359,13 +609,21 @@ export function startMacosSpeechTranscribe(locale = 'en-US', maxSeconds = 30, ho
       })
     };
   }
-  if (!ensureBuilt()) {
+  const built =
+    ensureBuilt === ensureMacosSpeechHelperBuilt
+      ? ensureMacosSpeechHelperBuilt({ platform })
+      : ensureBuilt();
+  if (!built) {
+    const reason =
+      ensureBuilt === ensureMacosSpeechHelperBuilt
+        ? macosSpeechHelperUnavailableReason() || 'helper_build_failed'
+        : 'helper_build_failed';
     return {
       child: null,
       finished: Promise.resolve({
         ok: false,
-        json: { ok: false, error: 'helper_build_failed' },
-        stderr: 'helper_build_failed',
+        json: { ok: false, error: reason },
+        stderr: reason,
         exitCode: 1
       })
     };
@@ -519,11 +777,19 @@ export function startMacosSpeechSpeak(text, locale = 'en-US', rate = null, deps 
       })
     };
   }
-  if (!ensureBuilt()) {
+  const built =
+    ensureBuilt === ensureMacosSpeechHelperBuilt
+      ? ensureMacosSpeechHelperBuilt({ platform })
+      : ensureBuilt();
+  if (!built) {
+    const reason =
+      ensureBuilt === ensureMacosSpeechHelperBuilt
+        ? macosSpeechHelperUnavailableReason() || 'helper_build_failed'
+        : 'helper_build_failed';
     const failed = {
       ok: false,
-      json: { ok: false, error: 'helper_build_failed' },
-      stderr: 'helper_build_failed',
+      json: { ok: false, error: reason },
+      stderr: reason,
       exitCode: 1
     };
     return {

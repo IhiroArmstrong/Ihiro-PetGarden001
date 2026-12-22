@@ -47,6 +47,9 @@ import {
  * @returns {boolean}
  */
 export function computePostSessionOverlayActive(sources) {
+  if (sources == null || typeof sources[Symbol.iterator] !== 'function') {
+    return false;
+  }
   return Array.from(sources).some((s) =>
     typeof s === 'function' ? Boolean(s()) : Boolean(s)
   );
@@ -64,9 +67,9 @@ export function computePostSessionOverlayActive(sources) {
  * @returns {'commit-begin' | 'commit-arrival' | 'reject'}
  */
 export function resolveCompanionModeSelectCommit({
-  canBegin,
-  needsArrivalAction
-}) {
+  canBegin = false,
+  needsArrivalAction = 'ignore'
+} = {}) {
   if (canBegin) return 'commit-begin';
   if (needsArrivalAction === 'start-arrival') return 'commit-arrival';
   return 'reject';
@@ -167,12 +170,13 @@ export class SessionUiGate {
    * @returns {boolean}
    */
   canBeginFocusOnCompanionModeSelect(mode, ext = {}) {
+    const safeExt = ext && typeof ext === 'object' ? ext : {};
     return canBeginFocusOnCompanionModeSelect({
       mode,
       arrivalGateReady: this._arrivalGateReady,
       completionPending: this._completionPending,
-      arrivalOpen: Boolean(ext.arrivalOpen),
-      isFocusing: Boolean(ext.isFocusing)
+      arrivalOpen: Boolean(safeExt.arrivalOpen),
+      isFocusing: Boolean(safeExt.isFocusing)
     });
   }
 
@@ -183,8 +187,9 @@ export class SessionUiGate {
    * @returns {'ignore' | 'toggle'}
    */
   resolveCompanionHintClick(ext = {}) {
+    const safeExt = ext && typeof ext === 'object' ? ext : {};
     return resolveCompanionHintClick({
-      idleVisible: ext.idleChromeVisible !== false,
+      idleVisible: safeExt.idleChromeVisible !== false,
       postSessionOverlay: this._postSessionOverlayActive
     });
   }
@@ -207,7 +212,7 @@ export class SessionUiGate {
    * @param {boolean} gates.hasReachedTarget
    * @returns {'ignore' | 'complete' | 'incomplete'}
    */
-  resolveRiseClickDuringFocus({ state, hasReachedTarget }) {
+  resolveRiseClickDuringFocus({ state, hasReachedTarget } = {}) {
     return resolveRiseClickDuringFocus({
       completionPending: this._completionPending,
       state,
@@ -223,9 +228,10 @@ export class SessionUiGate {
    * @returns {SitIdleAction}
    */
   resolveSitClickWhenIdle(ext = {}) {
+    const safeExt = ext && typeof ext === 'object' ? ext : {};
     if (this._completionPending) return 'ignore';
-    if (ext.isFocusing) return 'ignore';
-    if (ext.microRitualOpen) return 'ignore';
+    if (safeExt.isFocusing) return 'ignore';
+    if (safeExt.microRitualOpen) return 'ignore';
     return 'start-arrival';
   }
 
@@ -238,9 +244,14 @@ export class SessionUiGate {
    * @returns {CompanionNeedsArrivalAction}
    */
   resolveAutoStartNeedsArrival(mode, ext = {}) {
+    const safeExt = ext && typeof ext === 'object' ? ext : {};
     if (!shouldAutoStartFocusOnModeSelect(mode)) return 'ignore';
     if (shouldSkipArrivalOnModeSelect(mode)) return 'ignore';
-    if (this._completionPending || ext.isFocusing || ext.arrivalOpen) {
+    if (
+      this._completionPending ||
+      safeExt.isFocusing ||
+      safeExt.arrivalOpen
+    ) {
       return 'ignore';
     }
     if (this._arrivalGateReady) return 'ignore';
@@ -254,10 +265,11 @@ export class SessionUiGate {
    * @returns {boolean}
    */
   canStartArrivalFromChrome(ext = {}) {
+    const safeExt = ext && typeof ext === 'object' ? ext : {};
     if (this._completionPending) return false;
-    if (ext.isFocusing) return false;
-    if (ext.arrivalOpen) return false;
-    if (ext.microRitualOpen) return false;
+    if (safeExt.isFocusing) return false;
+    if (safeExt.arrivalOpen) return false;
+    if (safeExt.microRitualOpen) return false;
     return true;
   }
 }

@@ -51,7 +51,9 @@ export function normalizeRitualCompletionState(raw) {
     if (!isRitualId(ritualId)) continue;
     const at = typeof r.at === 'string' && r.at ? r.at : '';
     const selections =
-      r.selections && typeof r.selections === 'object'
+      r.selections &&
+      typeof r.selections === 'object' &&
+      !Array.isArray(r.selections)
         ? Object.fromEntries(
             Object.entries(
               /** @type {Record<string, unknown>} */ (r.selections)
@@ -154,8 +156,18 @@ export class RitualCompletionStore {
     if (!isRitualId(ritualId)) return null;
     const entry = {
       ritualId,
-      at: meta.at || this.now().toISOString(),
-      selections: { ...(meta.selections || {}) }
+      // Only non-empty strings survive normalize; anything else falls back to now
+      // instead of being persisted as an empty timestamp.
+      at:
+        typeof meta.at === 'string' && meta.at
+          ? meta.at
+          : this.now().toISOString(),
+      selections:
+        meta.selections &&
+        typeof meta.selections === 'object' &&
+        !Array.isArray(meta.selections)
+          ? { ...meta.selections }
+          : {}
     };
     const prev = this._read().entries.slice();
     prev.push(entry);

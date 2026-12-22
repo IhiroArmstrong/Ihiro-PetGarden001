@@ -191,6 +191,8 @@ export class LocalPracticeDataUI {
     /** @type {import('../core/practiceBackup/practiceBackupSnapshot.js').PracticeBackupSnapshot | null} */
     this._pendingSnapshot = null;
     this._needsOverwriteConfirm = false;
+    this._importInFlight = false;
+    this._destroyed = false;
 
     this._injectStyles();
     this._unsubLocale = onLocaleChange(() => this._refreshStaticCopy());
@@ -198,6 +200,7 @@ export class LocalPracticeDataUI {
   }
 
   destroy() {
+    this._destroyed = true;
     this._unsubLocale?.();
     this.root.remove();
   }
@@ -499,11 +502,26 @@ export class LocalPracticeDataUI {
   }
 
   async _onConfirmImport() {
-    if (!this._pendingSnapshot) return;
-    const result = await importPracticeSnapshotAtomic(
-      this._storage,
-      this._pendingSnapshot
-    );
+    if (!this._pendingSnapshot || this._importInFlight || this._destroyed) return;
+    // In-flight lock: a double click (or Enter repeat) must not import twice
+    // or fire onImported twice while the atomic restore is still running.
+    this._importInFlight = true;
+    this.confirmBtn.disabled = true;
+    this.cancelBtn.disabled = true;
+    let result;
+    try {
+      result = await importPracticeSnapshotAtomic(
+        this._storage,
+        this._pendingSnapshot
+      );
+    } catch {
+      result = { ok: false };
+    } finally {
+      this._importInFlight = false;
+      this.cancelBtn.disabled = false;
+      this._syncConfirmBtn();
+    }
+    if (this._destroyed) return;
     if (!result.ok) {
       this._showImportError(t('LOCAL_DATA_IMPORT_ERR_WRITE'));
       return;

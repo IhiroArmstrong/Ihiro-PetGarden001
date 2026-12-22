@@ -33,6 +33,20 @@ export const YPE_CLOUD_PERSONALIZATION_CONSENT_STORAGE_KEY =
  * @returns {YpeCloudPersonalizationConsentState}
  */
 const revokedConsentStorages = new WeakSet();
+/** Delete queue kept in memory when a revoke could not be persisted at all. */
+const unpersistedPendingDeletes = new WeakMap();
+
+function safeConsentIso(now) {
+  try {
+    const d = typeof now === 'function' ? now() : new Date();
+    if (d instanceof Date && Number.isFinite(d.getTime())) {
+      return d.toISOString();
+    }
+  } catch {
+    /* fall through */
+  }
+  return new Date().toISOString();
+}
 
 export function normalizeYpeCloudPersonalizationConsentState(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
@@ -102,19 +116,42 @@ export function readYpeCloudPersonalizationConsentState(storage) {
   if (!storage) return normalizeYpeCloudPersonalizationConsentState(null);
   try {
     const raw = storage.getItem(YPE_CLOUD_PERSONALIZATION_CONSENT_STORAGE_KEY);
-    if (!raw) return normalizeYpeCloudPersonalizationConsentState(null);
+    if (!raw) {
+      return withUnpersistedPendingDelete(
+        storage,
+        normalizeYpeCloudPersonalizationConsentState(null)
+      );
+    }
     const state = normalizeYpeCloudPersonalizationConsentState(JSON.parse(raw));
     if (
       typeof storage === 'object' &&
       revokedConsentStorages.has(storage) &&
       state.enabled
     ) {
-      return { ...state, enabled: false, ypeProfileId: null };
+      return withUnpersistedPendingDelete(storage, {
+        ...state,
+        enabled: false,
+        ypeProfileId: null
+      });
     }
-    return state;
+    return withUnpersistedPendingDelete(storage, state);
   } catch {
-    return normalizeYpeCloudPersonalizationConsentState(null);
+    return withUnpersistedPendingDelete(
+      storage,
+      normalizeYpeCloudPersonalizationConsentState(null)
+    );
   }
+}
+
+function withUnpersistedPendingDelete(storage, state) {
+  if (!storage || typeof storage !== 'object') return state;
+  const pending = unpersistedPendingDeletes.get(storage);
+  if (!pending || state.pendingDeleteProfileId) return state;
+  return {
+    ...state,
+    pendingDeleteProfileId: pending.ypeProfileId,
+    deleteQueuedAt: state.deleteQueuedAt || pending.deleteQueuedAt
+  };
 }
 
 /**
@@ -136,6 +173,7 @@ export function writeYpeCloudPersonalizationConsentState(storage, state) {
   if (persisted) {
     if (typeof storage === 'object') {
       revokedConsentStorages.delete(storage);
+      unpersistedPendingDeletes.delete(storage);
     }
     return;
   }
@@ -145,8 +183,35 @@ export function writeYpeCloudPersonalizationConsentState(storage, state) {
     } catch {
       /* ignore */
     }
+    // Removing the old blob may have freed quota: retry so the queued
+    // cloud delete (pendingDeleteProfileId) survives the revoke.
+    if (normalized.pendingDeleteProfileId) {
+      try {
+        storage.setItem(YPE_CLOUD_PERSONALIZATION_CONSENT_STORAGE_KEY, serialized);
+        if (
+          storage.getItem(YPE_CLOUD_PERSONALIZATION_CONSENT_STORAGE_KEY) ===
+          serialized
+        ) {
+          if (typeof storage === 'object') {
+            revokedConsentStorages.delete(storage);
+            unpersistedPendingDeletes.delete(storage);
+          }
+          return;
+        }
+      } catch {
+        /* fall through */
+      }
+    }
     if (typeof storage === 'object') {
       revokedConsentStorages.add(storage);
+      if (normalized.pendingDeleteProfileId) {
+        unpersistedPendingDeletes.set(storage, {
+          ypeProfileId: normalized.pendingDeleteProfileId,
+          deleteQueuedAt: normalized.deleteQueuedAt
+        });
+      } else {
+        unpersistedPendingDeletes.delete(storage);
+      }
     }
   }
 }
@@ -177,15 +242,26 @@ export function setYpeCloudPersonalizationConsent(
   now = () => new Date()
 ) {
   const prev = readYpeCloudPersonalizationConsentState(storage);
+  if (enabled && prev.enabled && prev.ypeProfileId) {
+    // Already opted in: keep the active profile instead of orphaning it.
+    return prev;
+  }
   if (enabled) {
     const next = {
       enabled: true,
-      consentedAt: prev.consentedAt || now().toISOString(),
+      consentedAt: prev.consentedAt || safeConsentIso(now),
       ypeProfileId: createYpeProfileId(),
       pendingDeleteProfileId: prev.pendingDeleteProfileId,
       deleteQueuedAt: prev.deleteQueuedAt
     };
     writeYpeCloudPersonalizationConsentState(storage, next);
+    if (storage) {
+      const stored = readYpeCloudPersonalizationConsentState(storage);
+      if (!stored.enabled || stored.ypeProfileId !== next.ypeProfileId) {
+        // Write did not persist: do not report a fake opt-in.
+        return stored;
+      }
+    }
     return next;
   }
 
@@ -197,7 +273,7 @@ export function setYpeCloudPersonalizationConsent(
     pendingDeleteProfileId:
       retiringId || prev.pendingDeleteProfileId || null,
     deleteQueuedAt: retiringId
-      ? now().toISOString()
+      ? safeConsentIso(now)
       : prev.deleteQueuedAt
   };
   writeYpeCloudPersonalizationConsentState(storage, next);
@@ -258,6 +334,9 @@ export function patchYpeCloudPersonalizationSyncMeta(storage, patch = {}) {
 export function clearYpePendingDelete(storage, deletedProfileId) {
   const prev = readYpeCloudPersonalizationConsentState(storage);
   if (prev.pendingDeleteProfileId !== deletedProfileId) return prev;
+  if (storage && typeof storage === 'object') {
+    unpersistedPendingDeletes.delete(storage);
+  }
   const next = {
     ...prev,
     pendingDeleteProfileId: null,

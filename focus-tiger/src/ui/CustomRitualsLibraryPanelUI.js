@@ -54,6 +54,8 @@ import { VoiceInputChrome } from './VoiceInputChrome.js';
 
 const STYLE_ID = 'custom-rituals-library-panel-styles-v1';
 const FADE_MS = 220;
+/** Ignore a repeat "Copy as mine" click on the same starter within this window. */
+const COPY_STARTER_DOUBLE_CLICK_MS = 800;
 
 /**
  * @typedef {'list' | 'editor'} CustomRitualsView
@@ -666,6 +668,17 @@ export class CustomRitualsLibraryPanelUI {
    */
   _copyStarter(starter) {
     if (this._blockIfLocked()) return;
+    // Double-click guard: the copy button stays in the re-rendered list, so a
+    // second click would otherwise create a duplicate copy.
+    const now = Date.now();
+    if (
+      this._lastCopyStarterId === starter.id &&
+      now - (this._lastCopyAt ?? 0) < COPY_STARTER_DOUBLE_CLICK_MS
+    ) {
+      return;
+    }
+    this._lastCopyStarterId = starter.id;
+    this._lastCopyAt = now;
     this._clearError();
     const locale = customRitualLocaleFromUiLocale(getLocale());
     const copyTitle = `${starter.title}${t('CUSTOM_RITUALS_COPY_TITLE_SUFFIX')}`;
@@ -679,6 +692,9 @@ export class CustomRitualsLibraryPanelUI {
   }
 
   _saveEditor() {
+    // A second click after the first save already returned to the list must
+    // not create a new ritual from the stale editor fields.
+    if (this._view !== 'editor') return;
     if (this._blockIfLocked()) return;
     this._clearError();
     const title = this.titleField.value.trim();

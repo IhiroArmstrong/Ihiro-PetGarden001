@@ -175,13 +175,14 @@ describe('L0 GGUF resume download', () => {
     assert.equal(gets, 2);
   });
 
-  it('keeps .part when a source answers 200 instead of 206', async () => {
+  it('restarts from byte 0 when a source answers 200 instead of 206', async () => {
     const dest = tmpDest();
     fs.writeFileSync(l0PartPath(dest), 'AAAA');
     fs.writeFileSync(
       l0MetaPath(dest),
       JSON.stringify({ expectedBytes: 8, url: 'https://example.test/m.gguf' })
     );
+    const getRanges = [];
     const fetchFn = async (_url, init = {}) => {
       if (init.method === 'HEAD') {
         return new Response(null, {
@@ -189,23 +190,25 @@ describe('L0 GGUF resume download', () => {
           headers: { 'content-length': '8' }
         });
       }
+      getRanges.push(new Headers(init.headers || {}).get('range'));
       return new Response(Buffer.from('AAAABBBB'), {
         status: 200,
         headers: { 'content-length': '8' }
       });
     };
-    await assert.rejects(
-      () =>
-        ensureGgufDownloaded(dest, 'https://example.test/m.gguf', {
-          minBytes: 4,
-          fetch: fetchFn,
-          sleep: async () => {}
-        }),
-      /source_no_range/
-    );
-    assert.equal(fs.existsSync(l0PartPath(dest)), true);
-    assert.equal(fs.readFileSync(l0PartPath(dest), 'utf8'), 'AAAA');
-    assert.equal(fs.existsSync(dest), false);
+    // Previously this rejected with source_no_range and kept the .part, so every
+    // later launch failed the same way. It now drops the stale partial once and
+    // re-downloads from byte 0.
+    const row = await ensureGgufDownloaded(dest, 'https://example.test/m.gguf', {
+      minBytes: 4,
+      fetch: fetchFn,
+      sleep: async () => {}
+    });
+    assert.equal(row.downloaded, true);
+    // First GET resumes with Range; after the stale partial is dropped the retry starts at byte 0.
+    assert.deepEqual(getRanges, ['bytes=4-', null]);
+    assert.equal(fs.readFileSync(dest, 'utf8'), 'AAAABBBB');
+    assert.equal(fs.existsSync(l0PartPath(dest)), false);
   });
 
   it('fails over to the next mirror without wiping a compatible partial', async () => {

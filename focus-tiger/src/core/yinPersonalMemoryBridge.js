@@ -24,7 +24,12 @@ import { normalizeYinPersonalMemoryState } from './yinPersonalMemory/yinPersonal
  */
 export function getYinPersonalMemoryBridge(globalObj = globalThis) {
   const shell = getDesktopShellBridge(globalObj);
-  const memory = shell && shell.yinPersonalMemory;
+  let memory;
+  try {
+    memory = shell && shell.yinPersonalMemory;
+  } catch {
+    return null;
+  }
   if (!memory || typeof memory.getState !== 'function') return null;
   if (typeof memory.setConsent !== 'function') return null;
   if (typeof memory.rememberFromConfide !== 'function') return null;

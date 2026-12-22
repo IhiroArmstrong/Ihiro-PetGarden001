@@ -24,9 +24,27 @@ const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
  * @param {string} dateKey
  * @returns {number}
  */
+function isValidDateKey(value) {
+  if (typeof value !== 'string' || !DATE_KEY_RE.test(value)) return false;
+  const [y, m, d] = value.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return (
+    dt.getUTCFullYear() === y &&
+    dt.getUTCMonth() === m - 1 &&
+    dt.getUTCDate() === d
+  );
+}
+
 function dateUtcMs(dateKey) {
   const [y, m, d] = dateKey.split('-').map(Number);
   return Date.UTC(y, m - 1, d);
+}
+
+function extractValidSortedDateKeys(dates) {
+  if (!dates || typeof dates[Symbol.iterator] !== 'function') return [];
+  return [
+    ...new Set([...dates].filter((value) => isValidDateKey(value)))
+  ].sort();
 }
 
 /**
@@ -35,6 +53,7 @@ function dateUtcMs(dateKey) {
  * @returns {number}
  */
 export function growthJourneyDateGapDays(earlier, later) {
+  if (!isValidDateKey(earlier) || !isValidDateKey(later)) return Number.NaN;
   return Math.round((dateUtcMs(later) - dateUtcMs(earlier)) / 86400000);
 }
 
@@ -45,13 +64,7 @@ export function growthJourneyDateGapDays(earlier, later) {
  * @returns {{ kind: 'practiced' | 'paused' | 'returned', date?: string }[]}
  */
 export function growthJourneyRhythmMarks(dates) {
-  const keys = [
-    ...new Set(
-      [...dates].filter(
-        (value) => typeof value === 'string' && DATE_KEY_RE.test(value)
-      )
-    )
-  ].sort();
+  const keys = extractValidSortedDateKeys(dates);
   /** @type {{ kind: 'practiced' | 'paused' | 'returned', date?: string }[]} */
   const marks = [];
   for (let i = 0; i < keys.length; i += 1) {
@@ -74,14 +87,8 @@ export function growthJourneyRhythmMarks(dates) {
  * @returns {string | null} visit id to store after showing once
  */
 export function growthJourneyReturnVisitDayKey(todayKey, practiceDates) {
-  if (!DATE_KEY_RE.test(todayKey)) return null;
-  const keys = [
-    ...new Set(
-      [...practiceDates].filter(
-        (value) => typeof value === 'string' && DATE_KEY_RE.test(value)
-      )
-    )
-  ].sort();
+  if (!isValidDateKey(todayKey)) return null;
+  const keys = extractValidSortedDateKeys(practiceDates);
   if (keys.length === 0) return null;
 
   const last = keys[keys.length - 1];
@@ -102,7 +109,8 @@ export function growthJourneyReturnVisitDayKey(todayKey, practiceDates) {
  * @returns {string}
  */
 export function growthJourneyLifetimeText(minutes, translate) {
-  const total = Math.max(0, Math.floor(Number(minutes) || 0));
+  const raw = Number(minutes);
+  const total = Number.isFinite(raw) ? Math.max(0, Math.floor(raw)) : 0;
   const hours = Math.floor(total / 60);
   const mins = total % 60;
   if (hours <= 0) {
@@ -133,8 +141,11 @@ export function growthJourneyDetailModel({
   focusStage = null,
   practiceDates = [],
   translate
-}) {
-  const line = growthJourneyHomeLineModel(eligibleMinutes, floor, translate);
+} = {}) {
+  const rawEligible = Number(eligibleMinutes);
+  const safeEligibleMinutes =
+    Number.isFinite(rawEligible) && rawEligible > 0 ? rawEligible : 0;
+  const line = growthJourneyHomeLineModel(safeEligibleMinutes, floor, translate);
   const focus = normalizeFocusStage(focusStage);
   return {
     focusStage: focus,

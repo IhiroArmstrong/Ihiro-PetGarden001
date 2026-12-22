@@ -312,8 +312,18 @@ export class WorkEndPreferenceUI {
   _commitTime({ flash }) {
     if (!this.enableInput.checked) return;
     const parsed = parseTimeInputValue(this.timeInput.value);
-    if (!parsed) return;
-    setWorkEndPreference(parsed);
+    if (!parsed) {
+      // Invalid / cleared time: restore the stored value instead of leaving a blank field.
+      this._render();
+      return;
+    }
+    const saved = setWorkEndPreference(parsed);
+    if (saved === false) {
+      // Persistence failed (e.g. storage quota / blocked): never show the "saved" flash.
+      this._savedFlashUntil = 0;
+      this._render();
+      return;
+    }
     if (flash) {
       this._savedFlashUntil = Date.now() + SAVED_FLASH_MS;
     }

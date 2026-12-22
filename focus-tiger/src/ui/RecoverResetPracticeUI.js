@@ -63,6 +63,8 @@ export class RecoverResetPracticeUI {
     this._phaseTimer = null;
     /** @type {ReturnType<typeof setTimeout> | null} */
     this._fadeTimer = null;
+    /** @type {HTMLElement | null} node still fading out after hide() */
+    this._fadingRoot = null;
     this._visible = false;
     /** @type {ResetRoute | null} */
     this._activeRoute = null;
@@ -92,6 +94,9 @@ export class RecoverResetPracticeUI {
     if (route !== RESET_ROUTES.GROUND && route !== RESET_ROUTES.LOOK) return false;
     if (this._visible) this.hide({ immediate: true });
     if (!this.requestSlot()) return false;
+    // Reopening during the previous fade-out: drop the fading node so two
+    // roots never share the same id while the old one fades.
+    this._removeFadingRoot();
 
     const root = document.createElement('div');
     root.id = ROOT_ID;
@@ -146,6 +151,9 @@ export class RecoverResetPracticeUI {
    * @param {{ immediate?: boolean }} [opts]
    */
   hide(opts = {}) {
+    // Already fading out with nothing visible: a repeated non-immediate hide
+    // must not cancel the pending removal and strand the fading node.
+    if (!opts.immediate && !this.root && this._fadingRoot) return;
     this._clearPhaseTimer();
     if (this._fadeTimer) {
       clearTimeout(this._fadeTimer);
@@ -162,20 +170,33 @@ export class RecoverResetPracticeUI {
       this.releaseSlot();
       this.onPracticeEnd?.();
     }
+    if (opts.immediate) this._removeFadingRoot();
     if (!root) return;
     if (opts.immediate) {
       root.remove();
       return;
     }
     root.classList.remove('is-visible');
+    this._fadingRoot = root;
     this._fadeTimer = window.setTimeout(() => {
+      this._fadeTimer = null;
       root.remove();
+      if (this._fadingRoot === root) this._fadingRoot = null;
     }, FADE_MS + 40);
+  }
+
+  /** Remove a node left mid fade-out (reopen / destroy must not orphan it). */
+  _removeFadingRoot() {
+    if (this._fadingRoot) {
+      this._fadingRoot.remove();
+      this._fadingRoot = null;
+    }
   }
 
   destroy() {
     this._unsubLocale?.();
     this.hide({ immediate: true });
+    this._removeFadingRoot();
   }
 
   _finishPractice() {

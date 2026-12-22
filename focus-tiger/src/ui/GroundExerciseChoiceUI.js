@@ -77,6 +77,10 @@ export class GroundExerciseChoiceUI {
   constructor(mountRoot, handlers = {}) {
     this.handlers = handlers;
     this._open = false;
+    /** One choice per open; reset on the next open. */
+    this._choiceLocked = false;
+    /** @type {ReturnType<typeof setTimeout> | null} */
+    this._hideTimer = null;
     /** @type {(() => void) | null} */
     this._popEscapeLayer = null;
 
@@ -133,6 +137,8 @@ export class GroundExerciseChoiceUI {
       return;
     }
     this._open = true;
+    this._choiceLocked = false;
+    this._clearHideTimer();
     this._popEscapeLayer?.();
     this._popEscapeLayer = pushOverlayEscapeLayer({
       id: 'ground-exercise-choice',
@@ -157,13 +163,21 @@ export class GroundExerciseChoiceUI {
     this._popEscapeLayer = null;
     hideOverlayBackdrop(this.backdrop);
     this.root.classList.remove('is-visible');
-    window.setTimeout(() => {
+    this._clearHideTimer();
+    this._hideTimer = window.setTimeout(() => {
+      this._hideTimer = null;
       if (!this._open) this.root.hidden = true;
     }, FADE_MS + 40);
     this.handlers.onClose?.();
   }
 
+  _clearHideTimer() {
+    if (this._hideTimer) window.clearTimeout(this._hideTimer);
+    this._hideTimer = null;
+  }
+
   destroy() {
+    this._clearHideTimer();
     this._unsubLocale?.();
     this._popEscapeLayer?.();
     this._popEscapeLayer = null;
@@ -189,6 +203,8 @@ export class GroundExerciseChoiceUI {
       btn.dataset.testid = `ground-exercise-${choice.route}`;
       btn.innerHTML = `<span class="ground-exercise-choice__emoji" aria-hidden="true">${choice.emoji}</span><span class="ground-exercise-choice__label">${t(choice.labelKey)}</span>`;
       btn.addEventListener('click', () => {
+        if (!this._open || this._choiceLocked) return;
+        this._choiceLocked = true;
         this.handlers.onSelect?.(choice.route);
       });
       this.actions.insertBefore(btn, insertBefore);

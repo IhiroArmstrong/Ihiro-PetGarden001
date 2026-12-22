@@ -201,6 +201,57 @@ function partBytes(destPath) {
 }
 
 /**
+ * A cache node that is not a regular file (a directory left by a crashed
+ * copy, a symlink) can never be served or replaced by rename. A directory at
+ * the dest path used to be renamed to `.part` and then fail with
+ * `model_download_mirror_length_mismatch` on every launch; a directory or
+ * symlink at `.part` failed the same way, or wrote through the symlink.
+ * Drop such nodes (never the symlink target) before reading.
+ *
+ * @param {string} target
+ */
+function dropNonRegularCacheNode(target) {
+  let st;
+  try {
+    st = fs.lstatSync(target);
+  } catch {
+    return;
+  }
+  if (st.isFile()) return;
+  try {
+    fs.rmSync(target, { recursive: true, force: true });
+  } catch {
+    /* best effort */
+  }
+}
+
+/**
+ * When the source ignores Range (responds 200 to a `bytes=N-` request), the
+ * leftover partial is kept for resume, so every later launch sends Range
+ * again and fails with `model_download_source_no_range`.
+ *
+ * `model_download_mirror_length_mismatch` is deliberately NOT retried this
+ * way: it is also raised when a mirror HEAD fails or differs, and dropping a
+ * multi-GB partial on a transient HEAD failure would force a full re-download.
+ */
+function isStalePartialError(err) {
+  return err instanceof Error && err.message === 'model_download_source_no_range';
+}
+
+/**
+ * @param {string} destPath
+ */
+function discardPartialDownload(destPath) {
+  for (const target of [l0PartPath(destPath), l0MetaPath(destPath)]) {
+    try {
+      fs.rmSync(target, { recursive: true, force: true });
+    } catch {
+      /* best effort */
+    }
+  }
+}
+
+/**
  * @param {string} destPath
  * @param {unknown} urlOrUrls
  * @param {{
@@ -221,6 +272,9 @@ export async function ensureGgufDownloaded(destPath, urlOrUrls, opts = {}) {
 
   const dir = path.dirname(destPath);
   fs.mkdirSync(dir, { recursive: true });
+  for (const node of [destPath, l0PartPath(destPath), l0MetaPath(destPath)]) {
+    dropNonRegularCacheNode(node);
+  }
   recoverIncompleteDest(destPath, minBytes);
   trySeedProductionFromSpikeCache(destPath);
   retireLegacyProductionGgufs(destPath);
@@ -249,6 +303,43 @@ export async function ensureGgufDownloaded(destPath, urlOrUrls, opts = {}) {
     }
   }
 
+  try {
+    return await downloadFromUrls(destPath, urls, {
+      onProgress: opts.onProgress,
+      minBytes,
+      expectedSha256: opts.expectedSha256,
+      fetch: fetchFn,
+      sleep: sleepFn
+    });
+  } catch (err) {
+    if (!isStalePartialError(err)) throw err;
+    // Restart once from byte 0 instead of failing forever on the stale partial.
+    discardPartialDownload(destPath);
+    return downloadFromUrls(destPath, urls, {
+      onProgress: opts.onProgress,
+      minBytes,
+      expectedSha256: opts.expectedSha256,
+      fetch: fetchFn,
+      sleep: sleepFn
+    });
+  }
+}
+
+/**
+ * @param {string} destPath
+ * @param {string[]} urls
+ * @param {{
+ *   onProgress?: (info: { received: number, total: number | null }) => void,
+ *   minBytes: number,
+ *   expectedSha256?: string,
+ *   fetch: typeof fetch,
+ *   sleep: (ms: number) => Promise<void>
+ * }} opts
+ */
+async function downloadFromUrls(destPath, urls, opts) {
+  const minBytes = opts.minBytes;
+  const fetchFn = opts.fetch;
+  const sleepFn = opts.sleep;
   let lastError = null;
   for (const url of urls) {
     if (!(await canUseUrlWithExistingPart(destPath, url, fetchFn))) {

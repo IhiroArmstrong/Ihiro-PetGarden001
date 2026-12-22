@@ -150,6 +150,9 @@ export class PracticeImprintCardUI {
     this.root.hidden = false;
     this.backdrop.hidden = false;
     requestAnimationFrame(() => {
+      // Closed again before this frame (e.g. Escape / another overlay): do not
+      // fade the card back in while it is logically closed.
+      if (!this._open) return;
       this.root.classList.add('is-open');
       this.backdrop.classList.add('is-open');
     });

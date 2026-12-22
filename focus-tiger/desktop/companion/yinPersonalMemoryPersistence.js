@@ -9,7 +9,8 @@
  * Not localStorage. Not practice backup. Not turns.jsonl.
  */
 
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile, rename, unlink } from 'node:fs/promises';
+import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import {
   emptyYinPersonalMemoryState,
@@ -67,6 +68,31 @@ export function yinPersonalMemoryFilePath(userDataDir) {
 }
 
 /**
+ * Atomic replace: write a sibling temp file, then rename over the target.
+ * An in-place `writeFile` truncates first, so a crash / kill mid-write (or a
+ * concurrent writer such as backup import) could leave torn JSON, which read
+ * silently treats as an empty state and the next save then persists.
+ * rename also replaces a symlink at the target instead of writing through it.
+ * A failed write removes its temp file and leaves the previous file intact.
+ *
+ * @param {string} filePath
+ * @param {string} contents
+ */
+async function writeFileAtomic(filePath, contents) {
+  const tmpPath = path.join(
+    path.dirname(filePath),
+    '.' + path.basename(filePath) + '.' + process.pid + '.' + randomBytes(6).toString('hex') + '.tmp'
+  );
+  try {
+    await writeFile(tmpPath, contents, 'utf8');
+    await rename(tmpPath, filePath);
+  } catch (err) {
+    await unlink(tmpPath).catch(() => {});
+    throw err;
+  }
+}
+
+/**
  * @param {string} userDataDir
  */
 async function readStateUnlocked(userDataDir) {
@@ -101,7 +127,7 @@ async function writeStateUnlocked(userDataDir, state) {
   } catch {
     /* new file */
   }
-  await writeFile(filePath, serialized, 'utf8');
+  await writeFileAtomic(filePath, serialized);
   return next;
 }
 
