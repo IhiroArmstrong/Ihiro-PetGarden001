@@ -7,8 +7,8 @@
  * Buy Yin a Tea · Tip Jar · glass card (Idle ⋯ / drawer).
  * Badge + memorial copy only. Purchase → Stripe Checkout; restore by email.
  */
-
 import { TEA_GIFT_ART } from '../core/artEditionCatalog.js';
+import { resolveTeaGiftArtCopy } from '../core/teaGiftArtLocaleCopy.js';
 import { applyTeaGiftPicture } from '../core/teaGiftHd.js';
 import { t, getLocale, onLocaleChange } from '../locales/i18n.js';
 import {
@@ -389,14 +389,14 @@ export class TipJarUI {
   _renderTeaGift(tipped) {
     this.giftEl.hidden = !tipped;
     if (!tipped) return;
-    const zh = getLocale() === 'zh';
+    const giftCopy = resolveTeaGiftArtCopy(getLocale());
     this.giftImg.src = TEA_GIFT_ART.previewSrc;
     const grant = this._teaGiftGrant;
     this._teaGiftGrant = null;
     void applyTeaGiftPicture(this.giftImg, grant);
-    this.giftCaption.textContent = zh ? TEA_GIFT_ART.captionZh : TEA_GIFT_ART.captionEn;
-    this.giftName.textContent = zh ? TEA_GIFT_ART.nameZh : TEA_GIFT_ART.nameEn;
-    this.giftStory.textContent = zh ? TEA_GIFT_ART.storyZh : TEA_GIFT_ART.storyEn;
+    this.giftCaption.textContent = giftCopy.caption;
+    this.giftName.textContent = giftCopy.name;
+    this.giftStory.textContent = giftCopy.story;
   }
 
   _refresh() {

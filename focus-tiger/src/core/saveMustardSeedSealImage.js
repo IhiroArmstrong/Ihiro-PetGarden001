@@ -14,8 +14,10 @@ import { downloadCanvasPng, wrapCanvasText } from './dailyZenQuote.js';
 import {
   getMustardSeedSealCase,
   mustardSeedSealBadgeSrc,
-  mustardSeedSealZhIsPrimaryLocale
+  mustardSeedSealZhIsPrimaryLocale,
+  resolveMustardSeedPoemPresentation
 } from './mustardSeedSeal.js';
+import { memorialSealLocaleIsJapanese } from './memorialSealDirectory.js';
 
 /** Upper bound for badge image loading; stalled loads fall back to the frame. */
 export const IMAGE_LOAD_TIMEOUT_MS = 8000;
@@ -174,6 +176,14 @@ export function mustardSeedSealPoemLinesForExport(caseId, locale) {
   if (!verse) {
     return { primaryLines: [], secondaryLines: [] };
   }
+  if (memorialSealLocaleIsJapanese(locale)) {
+    // Same choice as the card: Japanese primary (English if no poemJa), English secondary.
+    const { primary, secondary } = resolveMustardSeedPoemPresentation(
+      verse,
+      'ja'
+    );
+    return { primaryLines: [...primary], secondaryLines: [...secondary] };
+  }
   const zhPrimary = mustardSeedSealZhIsPrimaryLocale(locale);
   return {
     primaryLines: zhPrimary ? verse.poemZh : verse.poemEn,
@@ -216,7 +226,10 @@ export async function saveMustardSeedSealImage(opts = {}) {
     caseId,
     locale
   );
-  const attribution = `${verse.attributionZh} · ${verse.attributionEn}`;
+  const attribution =
+    memorialSealLocaleIsJapanese(locale) && verse.attributionJa?.trim()
+      ? verse.attributionJa.trim()
+      : `${verse.attributionZh} · ${verse.attributionEn}`;
 
   const filename = mustardSeedSealExportFilename(caseId);
   try {

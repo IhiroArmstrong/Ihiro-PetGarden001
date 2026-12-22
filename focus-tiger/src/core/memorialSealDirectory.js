@@ -27,6 +27,7 @@ import { PRACTICE_SCORE_21_THRESHOLD } from './MILESTONE_CATALOG.js';
  *   poemEnExpanded?: readonly string[],
  *   attributionZh: string,
  *   attributionEn: string,
+ *   attributionJa?: string,
  *   menuLabelKey?: string,
  *   cardTitleKey?: string,
  *   badgeDir: string,
@@ -81,6 +82,7 @@ const MUSTARD_SEED_DIRECTORY_ENTRIES = Object.freeze([
     ]),
     attributionZh: '樂五齋詩稿',
     attributionEn: 'Verses of Le Wu Zhai',
+    attributionJa: '楽五斎詩稿',
     badgeDir: MEMORIAL_SEAL_BADGE_PUBLIC_DIR,
     badgeAsset: MEMORIAL_SEAL_DEFAULT_BADGE_FILE,
     toneTag: 'smallness-vastness',
@@ -111,6 +113,7 @@ const MUSTARD_SEED_DIRECTORY_ENTRIES = Object.freeze([
     ]),
     attributionZh: '樂五齋七言歌行',
     attributionEn: 'Song Verse of Le Wu Zhai',
+    attributionJa: '楽五斎七言歌行',
     badgeDir: MEMORIAL_SEAL_BADGE_PUBLIC_DIR,
     badgeAsset: MEMORIAL_SEAL_DEFAULT_BADGE_FILE,
     toneTag: 'smallness-vastness',
@@ -141,6 +144,7 @@ const MUSTARD_SEED_DIRECTORY_ENTRIES = Object.freeze([
     ]),
     attributionZh: '樂五齋詩稿',
     attributionEn: 'Verses of Le Wu Zhai · 0902',
+    attributionJa: '楽五斎詩稿・0902',
     badgeDir: MEMORIAL_SEAL_BADGE_PUBLIC_DIR,
     badgeAsset: MEMORIAL_SEAL_DEFAULT_BADGE_FILE,
     toneTag: 'smallness-vastness',
@@ -171,6 +175,7 @@ const MUSTARD_SEED_DIRECTORY_ENTRIES = Object.freeze([
     ]),
     attributionZh: '長沙景岑禪師',
     attributionEn: 'Chan Master Jingcen of Changsha · Song China',
+    attributionJa: '長沙景岑禅師・宋',
     badgeDir: MEMORIAL_SEAL_BADGE_PUBLIC_DIR,
     badgeAsset: MEMORIAL_SEAL_DEFAULT_BADGE_FILE,
     toneTag: 'imperfection-return',
@@ -201,6 +206,7 @@ const MUSTARD_SEED_DIRECTORY_ENTRIES = Object.freeze([
     ]),
     attributionZh: '無門慧開禪師',
     attributionEn: 'Chan Master Wumen Huikai · Song China',
+    attributionJa: '無門慧開禅師・宋',
     badgeDir: MEMORIAL_SEAL_BADGE_PUBLIC_DIR,
     badgeAsset: MEMORIAL_SEAL_DEFAULT_BADGE_FILE,
     toneTag: 'stillness',
@@ -314,7 +320,8 @@ export function memorialSealEntryToVerseCase(entry) {
     poemJa: entry.poemJa ?? [],
     poemEn: entry.poemEn,
     attributionZh: entry.attributionZh,
-    attributionEn: entry.attributionEn
+    attributionEn: entry.attributionEn,
+    attributionJa: entry.attributionJa ?? ''
   };
 }
 
@@ -329,12 +336,31 @@ export function memorialSealBadgeSrcForEntry(entry) {
 }
 
 /**
+ * @param {string} [locale]
+ * @returns {boolean}
+ */
+export function memorialSealLocaleIsJapanese(locale) {
+  return (
+    String(locale ?? '')
+      .toLowerCase()
+      .split(/[-_]/)[0] === 'ja'
+  );
+}
+
+/**
+ * Without a locale (or for en / zh) the line stays as before: Chinese · English.
+ * For ja / ja-* the Japanese attribution is used when the entry has one.
  * @param {MemorialSealEntry} entry
+ * @param {string} [locale]
  * @returns {string}
  */
-export function formatMemorialSealAttribution(entry) {
+export function formatMemorialSealAttribution(entry, locale) {
   const zh = entry.attributionZh?.trim();
   const en = entry.attributionEn?.trim();
+  const ja = entry.attributionJa?.trim();
+  if (locale !== undefined && memorialSealLocaleIsJapanese(locale) && ja) {
+    return ja;
+  }
   if (zh && en) return `${zh} · ${en}`;
   return en || zh || '';
 }
