@@ -119,9 +119,23 @@ export function normalizeJourneySourcesSeen(raw) {
 }
 
 /**
- * @param {Storage | null | undefined} storage
- * @returns {JourneyLogExtendedState}
+ * Wrap a clock so an invalid / throwing `now` falls back to the current time
+ * instead of aborting the memory sync with RangeError.
+ * @param {unknown} now
+ * @returns {() => Date}
  */
+function safeJourneyClock(now) {
+  return () => {
+    try {
+      const d = typeof now === 'function' ? now() : null;
+      if (d instanceof Date && Number.isFinite(d.getTime())) return d;
+    } catch {
+      // fall through
+    }
+    return new Date();
+  };
+}
+
 /**
  * memories / sourcesSeen whose last persist failed (quota / private mode), keyed by
  * storage object. Reads return this copy until a later write succeeds, so a failed
@@ -134,6 +148,10 @@ function isKeyableJourneyStorage(storage) {
   return Boolean(storage) && (typeof storage === 'object' || typeof storage === 'function');
 }
 
+/**
+ * @param {Storage | null | undefined} storage
+ * @returns {JourneyLogExtendedState}
+ */
 export function readJourneyLogExtended(storage) {
   const base = readJourneyLog(storage);
   if (!storage) {
@@ -181,7 +199,16 @@ export function writeJourneyLogExtended(storage, state) {
     parsed.entries = readJourneyLog(storage).entries;
     parsed.memories = normalizeJourneyPracticeMemories(state.memories);
     parsed.sourcesSeen = normalizeJourneySourcesSeen(state.sourcesSeen);
-    storage.setItem(JOURNEY_LOG_STORAGE_KEY, JSON.stringify(parsed));
+    const payload = JSON.stringify(parsed);
+    storage.setItem(JOURNEY_LOG_STORAGE_KEY, payload);
+    // Detect silent no-op writes (setItem ignored without throwing).
+    let persisted = true;
+    try {
+      persisted = storage.getItem(JOURNEY_LOG_STORAGE_KEY) === payload;
+    } catch {
+      persisted = false;
+    }
+    if (!persisted) throw new Error('journey extras not persisted');
     if (isKeyableJourneyStorage(storage)) unsavedJourneyExtras.delete(storage);
   } catch {
     // quota / private mode: keep the just-written memories in memory
@@ -306,6 +333,7 @@ export function deriveComeBackDatesFromPracticeDays(sortedDayKeys) {
  * @returns {JourneyLogExtendedState}
  */
 export function reconcileJourneyPracticeMemoriesFromHistory(state, deps) {
+  const clock = safeJourneyClock(deps?.now);
   const dayKeys = deps.practiceDaysStore
     .getPracticedDateKeys()
     .slice()
@@ -370,7 +398,7 @@ export function reconcileJourneyPracticeMemoriesFromHistory(state, deps) {
     memories.push({
       kind: 'milestone',
       id: 'first-lotus',
-      at: deps.now().toISOString()
+      at: clock().toISOString()
     });
     changed = true;
   }
@@ -393,8 +421,14 @@ export function reconcileJourneyPracticeMemoriesFromHistory(state, deps) {
  */
 export function syncJourneyPracticeMemories(
   storage,
-  { sourceId, practiceDaysStore, lotusPondStore, now = () => new Date() } = {}
+  opts = {}
 ) {
+  const {
+    sourceId,
+    practiceDaysStore,
+    lotusPondStore,
+    now = () => new Date()
+  } = opts && typeof opts === 'object' ? opts : {};
   if (!storage || !sourceId || !PRACTICE_BASELINE_SOURCE_IDS.includes(sourceId)) {
     return [];
   }
@@ -404,8 +438,9 @@ export function syncJourneyPracticeMemories(
     new PracticeDaysStore({ storage, now });
   const lotus =
     lotusPondStore ?? new LotusPondStore({ storage, now });
-  const todayKey = getLocalDateKey(now());
-  const at = now().toISOString();
+  const clock = safeJourneyClock(now);
+  const todayKey = getLocalDateKey(clock());
+  const at = clock().toISOString();
 
   const initial = readJourneyLogExtended(storage);
   const initialMemoryCount = initial.memories?.length ?? 0;
@@ -414,7 +449,7 @@ export function syncJourneyPracticeMemories(
   let state = reconcileJourneyPracticeMemoriesFromHistory(initial, {
     practiceDaysStore: days,
     lotusPondStore: lotus,
-    now
+    now: clock
   });
 
   const beforeCount = state.memories?.length ?? 0;

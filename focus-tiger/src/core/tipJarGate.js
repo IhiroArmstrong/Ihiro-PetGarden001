@@ -155,9 +155,11 @@ export function readTipStatus(storage) {
 /**
  * @param {Storage | null | undefined} storage
  * @param {TipJarStatus} status
+ * @returns {boolean} false only when a present storage rejected the write
+ *   (quota / private mode); missing storage keeps the legacy no-op result.
  */
 export function writeTipStatus(storage, status) {
-  if (!storage) return;
+  if (!storage) return true;
   try {
     const normalized = normalizeTipStatus(status);
     storage.setItem(
@@ -172,8 +174,10 @@ export function writeTipStatus(storage, status) {
         tipLog: normalized.tipLog
       })
     );
+    return true;
   } catch {
     // ignore quota / private mode
+    return false;
   }
 }
 
@@ -197,7 +201,7 @@ export function hasTipped({
  * @param {object} [opts]
  * @param {string | null} [opts.email]
  * @param {() => Date} [opts.now]
- * @returns {{ newlyAddedIds: string[], tipCount: number, isRepeatTip: boolean }}
+ * @returns {{ newlyAddedIds: string[], tipCount: number, isRepeatTip: boolean, persisted: boolean }}
  */
 export function markTipFromCheckoutReturn(
   storage,
@@ -209,7 +213,7 @@ export function markTipFromCheckoutReturn(
   const tipCount = Math.max(0, prev.tipCount) + 1;
   const award = planTipBadgeAward(storage, prev.badgeIds);
   const tipLog = normalizeTipLog([...prev.tipLog, { at, n: tipCount }]);
-  writeTipStatus(storage, {
+  const persisted = writeTipStatus(storage, {
     tipped: true,
     tipCount,
     lastTippedAt: at,
@@ -218,7 +222,12 @@ export function markTipFromCheckoutReturn(
     badgeIds: award.badgeIds,
     tipLog
   });
-  return { newlyAddedIds: award.newlyAddedIds, tipCount, isRepeatTip };
+  return {
+    newlyAddedIds: award.newlyAddedIds,
+    tipCount,
+    isRepeatTip,
+    persisted
+  };
 }
 
 /**
@@ -350,6 +359,17 @@ export function consumeTipReturnQuery({
   let isRepeatTip = false;
   if (outcome === 'success') {
     const marked = markTipFromCheckoutReturn(storage, { now });
+    if (marked.persisted === false) {
+      // Quota / private-mode write failure: do not report success and keep
+      // `?tip=1` in the URL so the return can be recorded on a later load.
+      return {
+        consumed: false,
+        outcome: null,
+        newlyAddedIds: [],
+        tipCount: 0,
+        isRepeatTip: false
+      };
+    }
     newlyAddedIds = marked.newlyAddedIds;
     tipCount = marked.tipCount;
     isRepeatTip = marked.isRepeatTip;

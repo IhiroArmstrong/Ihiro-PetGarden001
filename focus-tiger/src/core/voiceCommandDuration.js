@@ -31,6 +31,7 @@ const WORD_NUMBERS = Object.freeze({
   ten: 10,
   fifteen: 15,
   twenty: 20,
+  twentyfive: 25,
   thirty: 30,
   forty: 40,
   fortyfive: 45,
@@ -67,6 +68,11 @@ export function parseVoiceCommandDuration(text) {
     return { action: 'refuse', reason: 'unknown' };
   }
 
+  if (hasSplitNumericNotation(text)) {
+    // "2.5 hours", "1,440 minutes", "-5 minutes" or "25-30 minutes" lose their
+    // separator during normalization and would otherwise start a wrong length.
+    return { action: 'refuse', reason: 'ambiguous' };
+  }
   const openEnded = hasOpenEndedMarker(normalized);
   const minutes = extractMinutes(normalized);
   if (minutes === 'ambiguous' || (openEnded && typeof minutes === 'number')) {
@@ -107,6 +113,23 @@ function normalizeUtterance(text) {
     .replace(/[^a-z0-9\s]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+/**
+ * Decimal / grouped numbers, signed numbers and numeric ranges, detected on the
+ * raw utterance because normalization turns "." "," and "-" into spaces.
+ * Hyphens joining a number to a word ("25-minute") are not matched.
+ * @param {unknown} text
+ * @returns {boolean}
+ */
+function hasSplitNumericNotation(text) {
+  const raw = String(text ?? '');
+  return (
+    /\d[.,]\d/.test(raw) ||
+    /(^|[^\d])[.,]\d/.test(raw) ||
+    /(^|[^\p{L}\p{N}_])[-\u2212]\s*\d/u.test(raw) ||
+    /\d\s*[-\u2013\u2014]\s*\d/.test(raw)
+  );
 }
 
 /**

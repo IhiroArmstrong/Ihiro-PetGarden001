@@ -366,6 +366,7 @@ function collidesWithPlaced(leftPct, bottomPct, placed) {
  * @param {typeof LOTUS_POND_SPIRAL} [spiral]
  */
 export function spiralSlots(count = LOTUS_POND_RING_CAPACITY, spiral = LOTUS_POND_SPIRAL) {
+  spiral = resolveSpiralGeometry(spiral);
   const ringCapacity = getLotusRingCapacity();
   const n = Math.min(ringCapacity, Math.max(0, Math.floor(Number(count)) || 0));
   const explicitAngles = ringAnglesForCapacity(ringCapacity);
@@ -432,6 +433,38 @@ export function spiralSlotForBloomIndex(index, spiral = LOTUS_POND_SPIRAL) {
   const i = Math.max(0, Math.floor(Number(index)) || 0);
   const slots = spiralSlots(i + 1, spiral);
   return slots[i] ?? slots[slots.length - 1];
+}
+
+const SPIRAL_NUMERIC_FIELDS = Object.freeze([
+  'originLeftPct',
+  'originBottomPct',
+  'rOuterPct',
+  'yScale',
+  'angleOffsetDeg',
+  'leftMinPct',
+  'leftMaxPct',
+  'bottomMinPct',
+  'bottomMaxPct'
+]);
+
+/**
+ * Missing / null / non-object spirals fall back to the default geometry, and
+ * non-finite numeric fields fall back to the default field, so slot
+ * coordinates are always finite.
+ * @param {unknown} spiral
+ * @returns {typeof LOTUS_POND_SPIRAL}
+ */
+function resolveSpiralGeometry(spiral) {
+  if (!spiral || typeof spiral !== 'object') return LOTUS_POND_SPIRAL;
+  let out = null;
+  for (const field of SPIRAL_NUMERIC_FIELDS) {
+    const v = spiral[field];
+    if (typeof v !== 'number' || !Number.isFinite(v)) {
+      out = out ?? { ...spiral };
+      out[field] = LOTUS_POND_SPIRAL[field];
+    }
+  }
+  return out ?? spiral;
 }
 
 /**
