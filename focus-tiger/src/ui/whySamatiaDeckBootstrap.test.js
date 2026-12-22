@@ -76,6 +76,7 @@ function makeDeps(overrides = {}) {
     playBrowseLookAround: () => log.push(['browse']),
     ensureIdleBaselineAfterWelcome: () => log.push(['baseline']),
     syncInAppReminderBanner: () => log.push(['banner']),
+    scheduleFirstCardOffers: () => log.push(['scheduleFirstCardOffers']),
     ...overrides
   };
   const ui = bootstrapWhySamatiaDeckUI(doc.createElement('div'), deps);
@@ -89,7 +90,7 @@ test('bootstrap returns a WhySamatiaDeckUI wired through the occupancy-sync wrap
   assert.equal(h.isElectron, true);
   assert.deepEqual(
     Object.keys(h).sort(),
-    ['isConfideCtaEnabled', 'isElectron', 'onBrowse', 'onGoalChoice', 'onLiveCta', 'onOpen', 'onSecondarySelect'].sort()
+    ['isConfideCtaEnabled', 'isElectron', 'onBrowse', 'onClose', 'onGoalChoice', 'onLiveCta', 'onOpen', 'onSecondarySelect'].sort()
   );
 });
 
@@ -152,4 +153,31 @@ test('secondary select uses deps handler when provided, otherwise the default wi
 
   const fallback = makeDeps({ handleColdStartGoalSecondarySelect: 'not-a-function' });
   assert.equal(fallback.h.onSecondarySelect('no-such-item', 'browse'), false);
+});
+
+test('onClose re-schedules first-card offers (Compass) and tolerates omitted callback', () => {
+  const { h, log } = makeDeps();
+  h.onClose();
+  assert.deepEqual(log, [['scheduleFirstCardOffers']]);
+
+  const omitted = makeDeps({ scheduleFirstCardOffers: undefined });
+  assert.doesNotThrow(() => omitted.h.onClose());
+  assert.deepEqual(omitted.log, []);
+});
+
+test('Skip / close re-schedules first-card offers once and stays idempotent across repeated close or destroy', () => {
+  const { ui, log } = makeDeps();
+  ui.open();
+  log.length = 0;
+  ui._handleSkip();
+  assert.deepEqual(log, [['scheduleFirstCardOffers']]);
+
+  // Repeated close while already closed must not re-fire.
+  ui.close();
+  ui._handleSkip();
+  assert.deepEqual(log, [['scheduleFirstCardOffers']]);
+
+  // Teardown must not trigger first-card offers.
+  ui.destroy();
+  assert.deepEqual(log, [['scheduleFirstCardOffers']]);
 });
