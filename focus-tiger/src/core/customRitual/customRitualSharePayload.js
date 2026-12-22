@@ -63,6 +63,13 @@ const RITUAL_KEYS = new Set([
   'ambientSoundId',
   'steps'
 ]);
+/**
+ * Transport metadata that share responses / stored records may carry at the top
+ * level (`id` = share code, `editToken` = revoke token, `v` = record version).
+ * Stripped silently: these are known fields, not forward-compat unknowns, so the
+ * preview must not warn "Ignored unknown field: id" on an ordinary deep link.
+ */
+const STRIPPED_TOP_KEYS = new Set(['id', 'editToken', 'v']);
 const STRIPPED_RITUAL_KEYS = new Set([
   'id',
   'origin',
@@ -226,6 +233,7 @@ export function validateCustomRitualSharePayload(raw) {
 
   const src = /** @type {Record<string, unknown>} */ (raw);
   for (const key of extraKeys(src, SHARE_TOP_KEYS)) {
+    if (STRIPPED_TOP_KEYS.has(key)) continue;
     warnings.push(`dropped_unknown_field:${key}`);
   }
   if (src.kind !== CUSTOM_RITUAL_SHARE_KIND) {

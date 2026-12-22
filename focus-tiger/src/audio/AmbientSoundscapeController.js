@@ -658,11 +658,12 @@ export class AmbientSoundscapeController {
 
   /**
    * App 就绪：只同步偏好到 UI，**绝不**自动开播（须用户点音符 / Sound）。
-   * 旧版若曾默认写入 enabled:true，此处一并静音并持久化为关，避免幽灵自动播放。
+   * 冷启动静音只作用于本次会话（`persist: false`）：M-35 背景音乐总开关
+   * `ambient-pref.v1.enabled` 是持久化偏好，重载后不得被启动静音改写成 false。
    * @returns {Promise<void>}
    */
   async startPreferredTrack() {
-    this.mute();
+    this.mute({ persist: false });
     // Boot mute is not a user pause — keep cold-open opt-in silent.
     this._resumePreferredOnOpen = false;
     this._clearSeekPause();
@@ -712,7 +713,11 @@ export class AmbientSoundscapeController {
    * 同步静音：可闻时软暂停（保留 src + currentTime）；否则只关偏好。
    * 下次 unmute / 同曲 setTrack 从断点续播（非从头）。
    */
-  mute() {
+  /**
+   * @param {{ persist?: boolean }} [opts] `persist: false` —— 只静音本次会话，不改写
+   *   ambient-pref.v1（冷启动 / 重载保持静音，但保留用户的背景音乐总开关）。
+   */
+  mute({ persist = true } = {}) {
     this._trackRequestSeq += 1;
     if (this._auditionActive) {
       this.cancelDeepAudition({ reason: 'mute', notify: false });
@@ -748,11 +753,11 @@ export class AmbientSoundscapeController {
       }
       // Keep src + currentTime for seek resume.
       audio.muted = true;
-      this._persistPref();
+      if (persist) this._persistPref();
       return;
     }
 
-    this._persistPref();
+    if (persist) this._persistPref();
   }
 
   /**
