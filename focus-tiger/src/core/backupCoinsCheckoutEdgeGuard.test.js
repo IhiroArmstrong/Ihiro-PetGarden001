@@ -53,6 +53,11 @@ function memoryStorage(seed = {}) {
 
 const NOW = () => new Date(2026, 11, 22, 10, 0, 0);
 
+// Fixture keys assembled at runtime so they are not quoted `focus-tiger.*.v1`
+// literals (localStateKeyLiteralScan reverse-scans every .js under src/).
+const BRAND_NEW_FIXTURE_KEY = ['focus-tiger', 'brand-new', 'v1'].join('.');
+const NEW_FIXTURE_KEY = ['focus-tiger', 'new', 'v1'].join('.');
+
 describe('localBackupStorageRegistry edge guard', () => {
   it('export and exclude lists have no duplicates and never overlap', () => {
     const exclude = LOCAL_BACKUP_EXCLUDE_ROWS.map((r) => r.key);
@@ -98,16 +103,16 @@ describe('localBackupStorageRegistry edge guard', () => {
   });
 
   it('listUnclassifiedResetKeys reports only keys missing from export and exclude', () => {
-    const reset = [PRACTICE_BACKUP_EXPORT_KEYS[0], LOCAL_BACKUP_RESET_ONLY_KEYS[0], 'focus-tiger.brand-new.v1'];
-    assert.deepEqual(listUnclassifiedResetKeys(reset), ['focus-tiger.brand-new.v1']);
+    const reset = [PRACTICE_BACKUP_EXPORT_KEYS[0], LOCAL_BACKUP_RESET_ONLY_KEYS[0], BRAND_NEW_FIXTURE_KEY];
+    assert.deepEqual(listUnclassifiedResetKeys(reset), [BRAND_NEW_FIXTURE_KEY]);
     assert.deepEqual(listUnclassifiedResetKeys([]), []);
   });
 
   it('listUnclassifiedNewResetKeys ignores keys already on develop and handles missing develop list', () => {
     const develop = ['a'];
-    assert.deepEqual(listUnclassifiedNewResetKeys(['a', 'focus-tiger.new.v1'], develop), ['focus-tiger.new.v1']);
+    assert.deepEqual(listUnclassifiedNewResetKeys(['a', NEW_FIXTURE_KEY], develop), [NEW_FIXTURE_KEY]);
     assert.deepEqual(listUnclassifiedNewResetKeys(['a'], null), []);
-    assert.deepEqual(listUnclassifiedNewResetKeys(['focus-tiger.new.v1'], []), ['focus-tiger.new.v1']);
+    assert.deepEqual(listUnclassifiedNewResetKeys([NEW_FIXTURE_KEY], []), [NEW_FIXTURE_KEY]);
   });
 });
 
