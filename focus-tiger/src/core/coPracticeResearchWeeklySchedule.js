@@ -181,6 +181,12 @@ export function createCoPracticeResearchUploadScheduler({
 }) {
   /** @type {ReturnType<typeof schedule> | null} */
   let pending = null;
+  // Bumped by stop(); an upload that resolves after stop() must not re-arm.
+  let generation = 0;
+  // True while runUpload() is in flight; a concurrent start() joins it instead
+  // of opening a second timer chain (duplicate POST + leaked timers).
+  let uploadInFlight = false;
+  let restartAfterFlight = false;
 
   function clearPending() {
     if (pending != null && typeof clearTimeout === 'function') {
@@ -191,6 +197,11 @@ export function createCoPracticeResearchUploadScheduler({
 
   async function tick() {
     clearPending();
+    if (uploadInFlight) {
+      restartAfterFlight = true;
+      return;
+    }
+    const gen = generation;
     if (!isAllowed()) return;
     const consent = readCoPracticeResearchConsent(storage);
     const studyId = consent.studyId;
@@ -211,9 +222,30 @@ export function createCoPracticeResearchUploadScheduler({
     }
 
     const weekKey = formatIsoWeekLocal(new Date());
-    const result = await runUpload();
+    uploadInFlight = true;
+    /** @type {{ ok?: boolean; skipped?: boolean; reason?: string } | undefined} */
+    let result;
+    try {
+      result = await runUpload();
+    } catch {
+      result = { ok: false, reason: 'upload_threw' };
+    } finally {
+      uploadInFlight = false;
+    }
     if (result?.ok) {
       markCoPracticeResearchWeekPosted(storage, weekKey);
+    }
+    if (gen !== generation) {
+      // stop() during the upload: stay stopped unless start() ran afterwards.
+      const restart = restartAfterFlight;
+      restartAfterFlight = false;
+      if (restart) void tick();
+      return;
+    }
+    if (restartAfterFlight) {
+      restartAfterFlight = false;
+      void tick();
+      return;
     }
     pending = schedule(() => {
       void tick();
@@ -225,6 +257,8 @@ export function createCoPracticeResearchUploadScheduler({
   }
 
   function stop() {
+    generation += 1;
+    restartAfterFlight = false;
     clearPending();
   }
 

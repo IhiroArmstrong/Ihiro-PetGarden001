@@ -32,6 +32,41 @@ export {
 } from './membershipPlanId.js';
 
 /**
+ * Default storage that tolerates a throwing localStorage getter
+ * (SecurityError when storage is blocked). Falls back to null.
+ * @returns {Storage | null}
+ */
+function safeDefaultMembershipStorage() {
+  try {
+    return typeof globalThis !== 'undefined'
+      ? globalThis.localStorage ?? null
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Read the current query string without throwing on a bad getSearch.
+ * @param {() => unknown} getSearch
+ * @returns {string}
+ */
+function safeMembershipSearch(getSearch) {
+  try {
+    const v = typeof getSearch === 'function' ? getSearch() : '';
+    if (typeof v === 'string') return v;
+    if (v == null) return '';
+    try {
+      return String(v);
+    } catch {
+      return '';
+    }
+  } catch {
+    return '';
+  }
+}
+
+/**
  * Display-only USD amount for Support / membership cards (`About ${price}`).
  * Stripe recurring Price on the Worker (`STRIPE_MEMBERSHIP_PRICE_ID`) is the
  * billing authority. Amount confirmed 2026-08-15 as **US$6.99 / month**
@@ -104,7 +139,7 @@ function membershipPaymentPersisted(storage, patched, now = () => new Date()) {
  * @returns {Promise<{ consumed: boolean, unlocked: boolean, outcome: 'success' | 'cancel' | 'failed' | null }>}
  */
 export async function confirmMembershipReturnQuery({
-  storage = typeof globalThis !== 'undefined' ? globalThis.localStorage : null,
+  storage = safeDefaultMembershipStorage(),
   getSearch = () =>
     typeof location !== 'undefined' ? location.search || '' : '',
   replaceUrl = (path) => {
@@ -115,7 +150,7 @@ export async function confirmMembershipReturnQuery({
   postJson,
   now = () => new Date()
 } = {}) {
-  const params = new URLSearchParams(getSearch().replace(/^\?/, ''));
+  const params = new URLSearchParams(safeMembershipSearch(getSearch).replace(/^\?/, ''));
   const cancel = params.get('membership') === 'cancel';
   const sessionId = params.get('membership_session') || '';
 
@@ -214,7 +249,7 @@ export async function bootMembershipReturnConfirm(opts = {}) {
  * @returns {boolean}
  */
 export function isMembershipActiveLocally({
-  storage = typeof globalThis !== 'undefined' ? globalThis.localStorage : null,
+  storage = safeDefaultMembershipStorage(),
   now = () => new Date()
 } = {}) {
   return getEntitlementState({ storage, now }).subscription.entitled === true;
@@ -230,7 +265,7 @@ export function isMembershipActiveLocally({
  * @returns {boolean}
  */
 export function hasAdvancedScenesUnlock({
-  storage = typeof globalThis !== 'undefined' ? globalThis.localStorage : null,
+  storage = safeDefaultMembershipStorage(),
   now = () => new Date()
 } = {}) {
   return isEntitled('ritual.morning.access', { storage, now });
@@ -249,7 +284,7 @@ export function hasAdvancedScenesUnlock({
  * @returns {PaidContentUnlockView}
  */
 export function resolvePaidContentUnlockView({
-  storage = typeof globalThis !== 'undefined' ? globalThis.localStorage : null,
+  storage = safeDefaultMembershipStorage(),
   now = () => new Date()
 } = {}) {
   if (!hasAdvancedScenesUnlock({ storage, now })) return 'subscribe';

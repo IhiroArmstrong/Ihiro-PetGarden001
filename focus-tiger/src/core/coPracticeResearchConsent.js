@@ -71,7 +71,9 @@ export function normalizeCoPracticeResearchConsent(raw) {
       typeof o.consentedAt === 'string' && o.consentedAt ? o.consentedAt : null,
     studyId,
     consentVersion:
-      typeof o.consentVersion === 'number' && o.consentVersion >= 1
+      typeof o.consentVersion === 'number' &&
+      Number.isFinite(o.consentVersion) &&
+      o.consentVersion >= 1
         ? Math.floor(o.consentVersion)
         : CO_PRACTICE_RESEARCH_CONSENT_VERSION,
     tier2: o.tier2 === true
