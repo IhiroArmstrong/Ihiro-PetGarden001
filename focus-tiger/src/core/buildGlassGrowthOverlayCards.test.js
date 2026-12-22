@@ -33,8 +33,11 @@ if (process.env[CHILD_FLAG_OFF] === '1') {
   const { mock } = await import('node:test');
   const catalogUrl = new URL('./coPracticeGiftArtCatalog.js', import.meta.url).href;
   const realCatalog = await import(catalogUrl);
+  // Node 20 (CI) reads mocked named exports from `namedExports`; the newer
+  // `exports` key is ignored there and leaves the mocked module with no named
+  // exports. `namedExports` is honoured by both Node 20 and newer Node.
   mock.module(catalogUrl, {
-    exports: { ...realCatalog, CO_PRACTICE_GIFT_ART_SURFACE_ENABLED: false }
+    namedExports: { ...realCatalog, CO_PRACTICE_GIFT_ART_SURFACE_ENABLED: false }
   });
 }
 
