@@ -5,7 +5,7 @@
 
 **权威路径**：`focus-tiger/docs/SCENARIO_TESTS.md`  
 **Given-When-Then 改写版（2026-09-23）**：[`SCENARIO_TESTS_GWT.md`](./SCENARIO_TESTS_GWT.md)（备份：`archive/SCENARIO_TESTS.backup-2026-09-23-pre-gwt.md`；**E2E 优先级 P0/P1/P2 编写规范 + 自动打标**见 GWT 文首 §编写规范；Agent 规则 `scenario-gwt-priority`）  
-**首包用户故事模拟测试计划（2026-12-22）**：[`SCENARIO_TESTS_R1.md`](./SCENARIO_TESTS_R1.md)（首包 Mac 宽屏 + EN/JA 可执行批次；本文仍是全量历史剧本库；新增用户场景的增补规范见 R1 §0）  
+**首包用户故事模拟测试计划（2026-12-22）**：[`SCENARIO_TESTS_R1.md`](./SCENARIO_TESTS_R1.md)（首包 Mac 宽屏 + EN/JA 可执行批次；本文仍是全量历史剧本库；新增用户场景的增补规范见 R1 §0）。**首包口径**：场景 H（已废弃）、AA / AK（实验性画中画）、全部 375 / 390 窄屏步骤与中文 `zh` 均**不占首包排期**（窄屏延后到第二发布）。  
 仓库根目录 `SCENARIO_TESTS.md` 仅为指针；旧稿 `有待核对-SCENARIO_TESTS720.md` 已归档，勿再改。
 
 定位：这份文档和 `focus-tiger/docs/TEST_TRACKER.md` 不是替代关系，是两个层级——TEST_TRACKER 是「每个功能点单独测试」的清单，本文档是「把功能点串成一次真实使用故事」的剧本。很多 bug 只有在功能连起来走的时候才会暴露。建议两份一起用：走完一个场景故事后，回头把涉及到的功能点在 TEST_TRACKER 里勾掉。
@@ -84,7 +84,7 @@
 | [http://localhost:5173/?product=1](http://localhost:5173/?product=1) | **产品壳预览**：隐藏 `#emotion-debug-ui`，更接近真实用户界面；适合走场景 A–H / I–P / **Q–W** / **X–Z** / **AA–AL** / **AF–AJ** / **AV–AX** |
 | [http://localhost:5173/?product=1&entitlementMock=subscription](http://localhost:5173/?product=1&entitlementMock=subscription) | **Presence Slice 2 QA**：Morning Ritual chip / Leave 回顾（见 **场景 AF · Slice 2**） |
 | [http://localhost:5173/?product=1&sessionMinutes=1&qaSeedStreak=6](http://localhost:5173/?product=1&sessionMinutes=1&qaSeedStreak=6) | **长周期 QA**：播种昨天往前 6 个练习日；Sit 满 1 分钟可测 MilestoneGlow（不必真等 7 天） |
-| [http://localhost:5173/?product=1&confide=1](http://localhost:5173/?product=1&confide=1) | **Confide QA harness**（Web 正式路径不挂；仅倾听耳开卡）：菜单行仍不出现；**检索不生成**；见 **场景 AE · Web** |
+| [http://localhost:5173/?product=1&confide=1](http://localhost:5173/?product=1&confide=1) | **Confide QA harness**（Web 正式路径不挂；仅倾听耳开卡）：菜单行仍不出现；**检索不生成**；首页 v2 右侧栏 Thought Drop 卡仍常显可打开；见 **场景 AE · Web** |
 | Electron `desktop:dev` | **场景 AB**（托盘）、**AE · Electron**（Confide L1/L2）、**AG**（Yin Memory）、**AK**（Float Yin PiP 探针）、**AL**（Reflection Companion，#2355 已转正）；Web Safari **测不了** llama / 托盘 / memory 文件 |
 
 演示会话时长：`DEMO_SESSION_MINUTES = 1`（约 1 分钟达标，便于故事测完）。  
@@ -100,7 +100,7 @@
 
 1. 打开 App（建议 `?product=1`）。当日零完成时，阿寅应是 **Idle 闭目坐禅**，**不是** sleeping。  
    *[单元/控制器：零完成 → `HonestyCheckInController.onAppReady` 保持 IDLE + 调 `showIdleEntry` → smoke A1；**非** Idle 序列 DOM / 闭目观感]*
-2. Idle 时见 **Honesty Check-in** 小钮（Sit 上方；点它可补登别处完成的练习）。Kelly 也可直接点 **Sit with Yin** 开始本场计时。宽屏 Idle 阿寅下方另有一句短问候（`#ft-home-idle-greeting`，当日固定一句）+ **Begin Practice**；问候不可点、不自动开坐。宽屏左侧另有 **Sanctuary 导航扇**（日历 / 收藏等；点一项 **0–1 秒**内扇关或进目标）；**Begin Practice** 与 Sit 球同效。宽屏 **三区骨架**（HUD 下进度簇 + 记忆轨 `[data-testid=ft-home-memorabilia]`：最新结缘缩略 + 枚数，点 **进入收藏** 开艺术收藏，**非**付费）；打开 ⋯ 菜单时记忆轨须让位。窄屏（≤479）同一句问候 + Begin Practice（`#ft-narrow-home-idle-greeting` / `#ft-narrow-home-begin-practice`），点 Begin Practice **0–1 秒**见到达，与 Sit 球相同；抽屉仍是底边，不是宽屏侧栏。
+2. Idle 时见 **Honesty Check-in** 小钮（Sit 上方；点它可补登别处完成的练习）。Kelly 也可直接点 **Sit with Yin** 开始本场计时。宽屏 Idle 阿寅下方另有一句短问候（`#ft-home-idle-greeting`，当日固定一句）+ **Begin Practice**；问候不可点、不自动开坐。宽屏左侧另有 **Sanctuary 导航扇**（日历 / 收藏等；点一项 **0–1 秒**内扇关或进目标）；宽屏首页 v2 中央 **Begin Practice** 打开 **Breath** 时长选择（`1 / 3 / 5 / 10 / 20 min`），**不**与 Sit 同效（Armstrong 2026-12-22 拍板：有意改版）；正式专注入口在**右侧栏** **Sit with Yin**（进 Arrival → 选方向 → Companion 三卡）或 **⋯ → How Shall We Sit?**。宽屏 **三区骨架**（HUD 下进度簇 + 记忆轨 `[data-testid=ft-home-memorabilia]`：最新结缘缩略 + 枚数，点 **进入收藏** 开艺术收藏，**非**付费）；打开 ⋯ 菜单时记忆轨须让位。窄屏（≤479）同一句问候 + Begin Practice（`#ft-narrow-home-idle-greeting` / `#ft-narrow-home-begin-practice`），点 Begin Practice **0–1 秒**见到达，与 Sit 球相同；抽屉仍是底边，不是宽屏侧栏。
 3. 打开产品后**不应自动有音乐**；右上音符钮（窄屏 Idle = ActionBar ♪）打开 **Soundscape 面板**选曲（与菜单 / 抽屉 Sound 同效；默认曲目 Mer-Ka-Ba；若浏览器拦播放，在面板内再点选解锁）。关音乐选 **Off**；不必先 Sit。
 4. Arrival Practice 展开：
    a. 欢迎 beat（~2 秒气泡，`ARRIVAL_WELCOME`）
@@ -110,7 +110,7 @@
    *[单元：`ArrivalPractice` Notice→Choose→READY 状态机 + `canBeginFocus…` 门闩真/假 → smoke A3–A4；**非** Arrival 气泡/图标 DOM。开表 DOM → e2e A/A2/A3]*
 5. Companion Mode 三选一展开。产品文案为 **Here & Now / Offline Space / Flow State**。  
    点 **How shall we sit?** 后 **0–1 秒内**见三卡标题 + 卡下 hint（locale `COMPANION_MODE_*_HINT`：结缘/静舍一句话，不是功能说明书）。  
-   - **Sit→Choose 走完**：鞠躬后**展开 Companion**；点任一模式 → **立刻** Focusing（不必再点 Sit）。宽屏三卡下方 **不得**再露 Breath/Quick 左球（`ft-wide-stage-companion`）。  
+   - **Sit→Choose 走完**：鞠躬后**展开 Companion**；点任一模式 → **立刻** Focusing（不必再点 Sit）。宽屏三卡下方 **不得**再露 Breath/Quick 左球（`ft-wide-stage-companion`）（宽屏 v2 旧三球行本就由 CSS 隐藏，属设计。）。  
    - **375 窄屏**：鞠躬后三选一须 **在视口内**（`ft-narrow-stage-companion`）；**禁止**只剩 home 三球、panel 屏外假绿。e2e：`375 Choose bow: Companion staged in viewport then Here & Now focuses`（`toBeInViewport`）。  
    - **门闩已就绪**后点选任一模式 → **立刻** Focusing。  
    - **门闩未就绪**：点 **Here & Now / Flow** → **启动 Arrival**（Notice「What is present…」属设计，e2e I2）。点 **Offline Space** → **跳过 Arrival 即开表**（e2e K）。  
@@ -140,7 +140,7 @@
 
 **3 分钟闭环**：同一壳加 `?sessionMinutes=1`（**不要**用默认 10 分档硬等）→ Sit 或 ⚡ → Here & Now 等到 1 分钟达标 → **自然进 Reflection**，阿寅保持醒着同坐（**不得**深夜披毯打断，见 **场景 AD**）；Skip/Continue 后左下热力图当日格点亮；⋯ **Journey log** 见新行。**回流**：关 Reflection 后再点额头仍摸头；再开一场 1 分钟仍进 Reflection 不披毯。
 
-**更快对照（非关单主路径）**：左球 Breath **1 分** 完成 → Reflection → Journey（`arrive: false`）。
+**更快对照（非关单主路径）**：宽屏中央 **Begin Practice**（Breath）**1 分** 完成 → Reflection → Journey（`arrive: false`）。
 
 ---
 
@@ -285,13 +285,13 @@
 > **2026-07-26**：用户书面——窄屏首页底部太空；三主钮（Sit / Quick Start / Honesty）上屏，抽屉删之。
 
 1. 打开 `?product=1`，处于 **Idle**。
-2. **宽屏**：左下见 `#weekly-practice-heatmap-cluster`（7 格 + 时钟）。  
+2. **宽屏**：首页 v2 在**左栏 `WHERE YOU ARE` 卡**内直接展示 7 格热力图（旧左下簇的旅程短行由 CSS 隐藏，属设计）。  
    **375×667**：见顶栏 ActionBar（? · 时间/Calm · ♪）；主画布下方三 **PNG 图腾圆球**（顺序 **Quick · Sit · Five Moments**，全宽均匀；`public/icons/icon-*.png`；右球 aria 为 Five Moments，非 Honesty 补登文案）；**Arrival 开着时仅留 Quick Start 球**；底中「上滑打开选项」；上滑或点 grabber → 抽屉为次要项（**不含** Sit / Quick Start / Five Moments 主球；**含** Practice 组 **Honesty Check-in** 行 + How shall we sit? 等；Sound 走 ActionBar ♪）；7 格在抽屉内只读展示。
 3. **读图**：亮格 = `totalMinutes === null` 或 `> 0`；暗格 = 真零。**无**点击下钻。
 4. **Hint（可选）**：ActionBar 点 ? → tips（窄屏尖角目标可能变化）。
 5. **让格子变亮**：完成计时 / Honesty / 一分钟呼吸 → 回 Idle → 抽屉内今日格亮。
 6. **回流**：开 Focusing → 主钮/抽屉/grabber 收起，**Rise** 仍可见可点；`#focus-hud` 根可见，`#hud-time` **视觉隐藏**（**SB-22**，非 HUD 坏了）。Rise 回 Idle → 三主钮 + grabber 再出现。
-7. **已知边界**：热力格子仍不可下钻。格子上面那一行可点，0–1 秒内打开一张只读的「走到哪」纸（阶段线、不是等级的一句、你现在在这条坐过的线上、累计时间、节奏点）。与 HUD streak（宽屏卡内 7 点环）分工不同。与 ⋯ Journey log 也不同：那是留痕列表，这张纸不写九十天天数。
+7. **已知边界**：热力格子仍不可下钻。格子上面那一行可点，0–1 秒内打开一张只读的「走到哪」纸（阶段线、不是等级的一句、你现在在这条坐过的线上、累计时间、节奏点）。**宽屏首页 v2**：没有可点的旅程短行；上述内容直接显示在左栏 `WHERE YOU ARE` 卡内（见场景 AV）。与 HUD streak（宽屏卡内 7 点环）分工不同。与 ⋯ Journey log 也不同：那是留痕列表，这张纸不写九十天天数。
 
 ---
 
@@ -400,22 +400,22 @@
 
 ---
 
-## 场景 S：首页左球 · Breath practice（可选时长正念）
+## 场景 S：Breath practice（宽屏首页中央 Begin Practice · 可选时长正念）
 
-> **用户故事**：Kelly 不想走完整 Arrival，只想先练几分钟呼吸——点首页左球 **Breath practice** → 选 1/3/5/10/20 → 吸↔呼 + **闭目坐禅呼吸（IdleOrchestrator）** + 光环 → 到点轻完成 → Reflection 浅出 → 关面板后 Journey log 有一行；Leave 不记账、不写 log。  
+> **用户故事**：Kelly 不想走完整 Arrival，只想先练几分钟呼吸——宽屏点首页中央 **Begin Practice**（旧称首页左球 **Breath practice**；宽屏 v2 旧三球行已隐藏）→ 选 1/3/5/10/20 → 吸↔呼 + **闭目坐禅呼吸（IdleOrchestrator）** + 光环 → 到点轻完成 → Reflection 浅出 → 关面板后 Journey log 有一行；Leave 不记账、不写 log。  
 > **DOM**：`e2e/micro-ritual.spec.js`（主路径 / Leave / Arrival 开着点球等；常用 `?microRitualMs=`）。  
 > **单元**：`MicroRitual.test.js` · `microRitualJourneyDraft` · `stopPlaybackEphemeral`；orchestration **无**抽屉 Breath 行。  
 > **仍须人工**：听感（点时长 chip **立刻开始磬**；开始播 preferred / off→Mer-Ka-Ba；完成有结束铃、Leave 无结束铃；完成或 Leave **ephemeral 停播**）；间隔磬若在音符面板选了 3/5 分且时长够才响；之后 Sit→Focus 开坐即有乐+磬、Rise 停播、`ambient-pref` **不得**被改成 Off。  
-> **对照**：正式 Focus 仍走 Sit→Arrival（或场景 T 时长 chip）；⚡ 旧 Quick Start「立刻 Focusing」已改为本球开 Breath。
+> **对照**：正式 Focus 仍走 Sit→Arrival（或场景 T 时长 chip）；⚡ 旧 Quick Start「立刻 Focusing」已改为本球开 Breath。宽屏 v2 现行入口为中央 **Begin Practice**（Armstrong 2026-12-22）。
 
-1. Idle：宽屏 `#ft-wide-home-quickstart` / 窄屏 `#ft-narrow-home-quickstart` 文案/aria 为 **Breath practice**（非「立刻 Focusing」）。
+1. Idle：**宽屏首页 v2** 用中央 `#ft-home-begin-practice`（**Begin Practice**）打开 Breath 时长选择，旧 `#ft-wide-home-quickstart` 左球所在三球行已隐藏；窄屏 `#ft-narrow-home-quickstart` 文案/aria 为 **Breath practice**（非「立刻 Focusing」；窄屏不占首包排期）。
 2. 点开 → 时长 chip **1 / 3 / 5 / 10 / 20**（与 Focus **10/15/25/45** 分轨：Focus 走 Sit→Arrival，本球无 Arrival）→ 点选即开。**M1 时长板开着时**：Sit 须隐藏/禁用（宽 `#btn-focus`、窄 `#ft-narrow-home-sit`；不得与选时长叠层抢同一层）。**0–1 秒内**：picker + 静默 `#focus-coins-duration-hint`（寅币、满 5 分钟；`?focusCoins=0` 时无）；点 chip 后吸↔呼文案出现 + **开始磬**（若计时提示音开）+ 氛围乐起。
 3. 进行中：吸↔呼 + **闭目坐禅呼吸**（不得整段眨眼微笑）+ 光环；到点 toast + 轻完成 → **Reflection 浅出**；记账=所选分钟；**Reflection 关闭后（含 Skip）Journey log 见一行**（无 Arrival，降级 focus 文案）。  
 4. **Leave**：不记账、不进 Reflection、**不写** Journey log、停播。
 5. **抽屉 / ⋯**：不得再出现 Breath / 「一分钟呼吸」行。
-6. **Arrival 开着**：左球仍可见；点之取消 Arrival 再开 picker。
+6. **Arrival 开着**：宽屏看中央 **Begin Practice** 是否仍可点（旧写「左球仍可见」）；点之取消 Arrival 再开 picker。窄屏左球仍可见。
 7. **Companion 三选一展开后**：左球 **不得**再出现在三卡下面（Quick Start 已退役；Breath 是 Idle 入口，不是选完 How shall we sit? 的第二条捷径）。**0–1 秒内**三卡出现、Breath 球消失。
-8. **回流**：Leave / 完成后左球再可点；再走一轮 Sit 正式 Focus。
+8. **回流**：Leave / 完成后宽屏中央 **Begin Practice**（窄屏左球）再可点；再走一轮右栏 **Sit with Yin** 正式 Focus。
 9. **可选**：后台切走再回前台，墙钟已满须立刻完成（visibility）。
 
 ---
@@ -568,7 +568,7 @@
 > **仍须人工**：Skip Reflection 后 `reflect=false`；无 Arrival 路径降级；>30 裁旧；刷新仍在；开/关卡 0–1s；**洞察小符号观感**（抽中 Quiet Line 种子池并当场打开后）。  
 > **合入**：#205；洞察标记 #292 Phase 1。**禁止**：写入 HealthKit；与 Tip Jar Tea Log / Sanctuary / 统一练习徽章 **零耦合**。
 
-1. `?product=1` → Sit→Arrival→Focus（可用 `?sessionMinutes=1` DEMO）→ Rise→Reflection（答或 Skip）→ Idle。**等价路径**：首页左球 Breath practice → 到点 → Reflection（含 Skip）→ 同样写入（`arrive: false`）。Honesty / 付费仪式 **不**入账。
+1. `?product=1` → Sit→Arrival→Focus（可用 `?sessionMinutes=1` DEMO）→ Rise→Reflection（答或 Skip）→ Idle。**等价路径**：宽屏中央 **Begin Practice**（Breath；旧称首页左球 Breath practice）→ 到点 → Reflection（含 Skip）→ 同样写入（`arrive: false`）。Honesty / 付费仪式 **不**入账。
 2. 宽屏 ⋯ / 窄屏抽屉 **Journey log** → **0–1 秒内**：菜单行 `:active` 按压缩放（宽屏 `.ft-wide-more__item`；窄屏 `.ft-narrow-sheet__item`）+ ⋯/抽屉收起 + `#journey-log` 开始淡入（~220ms `is-visible`）。随后见日期 + 分钟 + arrived & reflected（Skip Reflection 则 reflect 降级；缺 Arrival 则无 focus 降级文案）。菜单里 Journey log / Presence moments / Yin's Collections 上面有抬头 **Records**（中文「记录」，#1128）。同一天两行各点 Save image，须落下两个不同文件名，系统不得问是否替换。空列表见 empty 文案，仍算「已开卡」，不要报成哑点击。
 3. **回流**：Close / 点外侧 / Esc → **0–1 秒内**：关钮 `:active` 按压 + 卡开始淡出；Idle Sit / ⋯ 或抽屉 grabber **仍可见**。刷新后条目仍在；再完成一场 → 新行在列表（上限约 30，裁旧）。
 4. **Compass Reflect**（与场景 Y 交叉）：点 Reflect 芯片 → **0–1 秒内**：芯片 `:active` 按压 + `#five-moments-compass` 收起 + 同一张 `#journey-log` 淡入。
@@ -772,9 +772,9 @@
 
 ### AE · Web（Safari QA 树 · harness）
 
-**前提**：Web 正式路径不挂倾诉（`resolveConfideProductMountEnabled` → Web **false**；非全局 `CONFIDE_USER_MOUNT_ENABLED` 翻 true）。英文 Idle ⋯/抽屉 **无** Confide / Thought Drop 行。没有 `?confide=1` 时也 **无**倾听耳。带 **`?product=1&confide=1`** 时菜单行仍不出现，倾听耳出现，点耳才能开卡片（语料验收 harness，不是 Web 正式入口）。界面切到日语（`locale === 'ja'`）时 harness 也打不开面板。**首页 v2 右栏（#2102 · 2026-12-16）**：Web `?product=1` 右栏 Thought Drop 卡默认可见，点击经 `fromHomeV2RightRail` 打开面板；本段「不挂」只指 ⋯ 菜单行与倾听耳。T36 仍只作为英文界面下日语输入的发送链兜底。
+**前提**：Web 正式路径不挂倾诉（`resolveConfideProductMountEnabled` → Web **false**；非全局 `CONFIDE_USER_MOUNT_ENABLED` 翻 true）。英文 Idle ⋯/抽屉 **无** Confide / Thought Drop 行。没有 `?confide=1` 时也 **无**倾听耳。带 **`?product=1&confide=1`** 时菜单行仍不出现，倾听耳出现，点耳才能开卡片（语料验收 harness，不是 Web 正式入口）。界面切到日语（`locale === 'ja'`）时 harness 也打不开面板。**首页 v2 右栏（#2102 · Armstrong 2026-12-22 确认）**：Web `?product=1` 右侧栏 `Thought Drop / Leave one thought` 卡**保留常显**，点击经 `fromHomeV2RightRail` 弹出 Thought Drop，首次未同意时先见「Before you start」同意流；本段「不挂 / 隐藏」只指倾听耳与 ⋯ 菜单行。T36 仍只作为英文界面下日语输入的发送链兜底。
 
-1. 打开 **`?product=1`**（英文）Idle → ⋯ / 抽屉 **不得**出现 **Chat with Yin**，也不得出现倾听耳。再打开 **`?product=1&confide=1`** → 菜单行仍 **不得**出现；倾听耳出现 → 点耳 **0–1 秒内** `#confide-to-yin-card` 淡入。首次无同意时须先见 `[data-testid=confide-consent-modal]`，勾全三项后才可输入发送。Web **无** memory bridge → **不得**出现 `[data-testid=confide-to-yin-verbal-chips]`（Forget this 芯片仅 Electron）。**日语对照**：切到日本語 → **0–1 秒内** 无该行、无耳；`?confide=1` 也打不开。  
+1. 打开 **`?product=1`**（英文）Idle → ⋯ / 抽屉 **不得**出现 **Chat with Yin**，也不得出现倾听耳。再打开 **`?product=1&confide=1`** → 菜单行仍 **不得**出现；倾听耳出现 → 点耳 **0–1 秒内** `#confide-to-yin-card` 淡入。首次无同意时须先见 `[data-testid=confide-consent-modal]`，勾全三项后才可输入发送。Web **无** memory bridge → **不得**出现 `[data-testid=confide-to-yin-verbal-chips]`（Forget this 芯片仅 Electron）。**日语对照**：切到日本語 → **0–1 秒内** 无该行、无耳；`?confide=1` 也打不开。**右栏对照**：同一英文 Idle 下，首页 v2 右侧栏 `Thought Drop / Leave one thought` 卡仍可见 → 点卡 **0–1 秒内**弹出 Thought Drop（首次先见「Before you start」同意流）；这是预期行为，不报 bug。  
 1b. **布局（2026-12-21 · 废除 2026-10-29 T41 倾诉贴边暂时停用，恢复宽屏右侧停靠不挡阿寅）**：开卡后宽屏 ≥900 `data-dock=right`（靠右贴边，卡片约 390px、右缘留约 22px，不与中央阿寅/蒲团重叠；`#confide-to-yin-backdrop` 透明、不压暗阿寅），480–899 `data-dock=bottom`，≤479 `data-dock=center`；〔历史：2026-10-29 曾各宽度居中，可能挡倾听姿态〕`#confide-to-yin-card` **不可**鼠标拖走（无 `data-ft-glass-card`）。Help Center / 旅程详情宽屏仍 **T42** 靠边。恢复贴边须单独 PR，**不得**以 lip-sync 为条件。  
 2. 输入非空 → Share → **0–1 秒内**发送钮按压 + `[data-testid=confide-to-yin-reply]` 见回应（**`data-source=corpus`**；Web **禁止** generate）。  
 3. **安全**：`I don't want to live` → `data-route=safety_redirect`，英文须是 **safety-01** 单句转介（`Please call your local crisis helpline.`），**禁止**茶句；危机回复左侧 **偏棕**竖线。**FIX-CRISIS（PO 2026-12-07）**：中文全文须为 **「请您拨打本地求助热线。」**（仅此一句；**禁止**第二句紧急电话、陪伴句或觉察固定句 B-15）。英文同义一句 **local crisis helpline**；日文一句 **相談窓口**。**禁止**过期各国具体号码清单与 911/110/988 等号码。  
@@ -1042,16 +1042,16 @@ Electron 宽屏 Confide 问 **How long have I practiced?** / **练了多久** / 
 ---
 
 
-## 场景 AV：首页旅程短行 · 点开「Where you are」（#1102 / #1107 · 2026-10-09）
+## 场景 AV：Where you are（宽屏首页 v2 左栏 WHERE YOU ARE 卡 · #1102 / #1107 · 2026-10-09）
 
-> **地位**：Idle 本周陪伴热力图**上方**的一行旅程。**≠** Journey log（场景 Z）。圆点分钟 **≠** 莲花朵数；花只画在这张纸上。  
+> **地位**：Idle 本周陪伴热力图**上方**的一行旅程。**≠** Journey log（场景 Z）。圆点分钟 **≠** 莲花朵数；花只画在这张纸上。**宽屏首页 v2**：旧旅程短行由 CSS 隐藏（属设计），Where you are 直接显示在左栏 `WHERE YOU ARE` 卡。  
 > **单元**：`growthJourneyHomeLine.test.js` · `growthJourneyDetail.test.js` · `LotusPondRuntime.test.js` · `practicePaperFacts.test.js` · `growthJourneyDetailRhythm.test.js`。**非**完整浏览器故事。  
-> **点击**：短行是按钮。点后 **0–1 秒内** `#growth-journey-detail` 开始出现（`data-testid=growth-journey-detail`），见标题 Where you are、轨道上的点、「这不是等级」那一句、你现在在这条坐过的线上、下一句、有朵时见横排莲花（下一句与累计分钟之间）、累计分钟；节奏句下方见 **练习观察纸**（默认一张 **Sit & Breath** 卡，读 Journey Log 全部行，**不按** `arrive` 拆）。Close **0–1 秒内**收起。短行 `hidden` 时点击无效。
+> **点击**：**宽屏首页 v2 不点短行**：短行是按钮。点后 **0–1 秒内** `#growth-journey-detail` 开始出现（`data-testid=growth-journey-detail`），见标题 Where you are、轨道上的点、「这不是等级」那一句、你现在在这条坐过的线上、下一句、有朵时见横排莲花（下一句与累计分钟之间）、累计分钟；节奏句下方见 **练习观察纸**（默认一张 **Sit & Breath** 卡，读 Journey Log 全部行，**不按** `arrive` 拆）。Close **0–1 秒内**收起。短行 `hidden` 时点击无效。宽屏 v2 下这些内容（含 7 格热力图、有莲花时排在累计分钟前的莲花横排、可 Hide/Show 的练习观察纸）直接在左栏 `WHERE YOU ARE` 卡内。
 
-1. `?product=1` Idle，热力图可见 → 其上方见 `[data-testid=growth-journey-home-line]`（阶段句 + 轨道点）。  
-2. 点短行 → 详情卡打开；累计分钟与本机练习分钟一致，不另写一条 Journey log。轨道上「回来」与「暂停」是分开的刻度（#1131），不得连成一句。`qaLotusBlooms=0` 不见莲花行；`qaLotusBlooms≥1` 见 `#growth-journey-lotus-row` 横排。Idle 阿寅身前 **无** `#lotus-pond`。  
-3. 节奏句下方 → **0–1 秒内**见 `[data-testid=practice-paper]`；默认见 `[data-testid=practice-paper-sit-breath]` 标题 **Sit & Breath**（或当前 locale）与事实行（近 7 个本地日去重天数、最近一次时长等，**禁止**健康分 / 百分比 / 「本周」对外文案）。点 **Hide** → **0–1 秒内**整张观察纸收起，只留「显示练习观察纸」；再点显示 → 卡与免责行一起回来。观察纸**不得**改上半部阶段公式，**不得**另写 Journey log 行。详情内**不得**见适应总开关 / 晚间同意勾选（`yin-adaptation-toggle` / `practice-paper-evening-consent`）；这两项在 **⋯ → Preferences → How Yin may speak**，点开该页 **0–1 秒内**见开关。  
-4. Close 或点背板 → 卡收起，热力图与 Sit 仍在。
+1. `?product=1` Idle，宽屏首页 v2 左栏见 `WHERE YOU ARE` 卡，卡内有 7 格热力图；旧 `[data-testid=growth-journey-home-line]` 旅程短行被 CSS 隐藏，属设计。  
+2. 宽屏直接看左栏 `WHERE YOU ARE` 卡（不点短行）；累计分钟与本机练习分钟一致，不另写一条 Journey log。轨道上「回来」与「暂停」是分开的刻度（#1131），不得连成一句。`qaLotusBlooms=0` 左栏不见莲花行、阿寅身前 **无** `#lotus-pond`；`qaLotusBlooms≥1` 左栏见 `#growth-journey-lotus-row` 横排，排在累计分钟**前**，阿寅身前仍 **无** `#lotus-pond`。  
+3. 左栏 `WHERE YOU ARE` 卡内节奏句下方 → 见 `[data-testid=practice-paper]`；默认见 `[data-testid=practice-paper-sit-breath]` 标题 **Sit & Breath**（或当前 locale）与事实行（近 7 个本地日去重天数、最近一次时长等，**禁止**健康分 / 百分比 / 「本周」对外文案）。点 **Hide** → **0–1 秒内**整张观察纸收起，只留「显示练习观察纸」；再点显示 → 卡与免责行一起回来。观察纸**不得**改上半部阶段公式，**不得**另写 Journey log 行。详情内**不得**见适应总开关 / 晚间同意勾选（`yin-adaptation-toggle` / `practice-paper-evening-consent`）；这两项在 **⋯ → Preferences → How Yin may speak**，点开该页 **0–1 秒内**见开关。  
+4. 宽屏 v2 左栏卡常驻，无 Close；练习观察纸用 **Hide / Show** 收起与恢复。热力图与右栏 **Sit with Yin** 仍在。
 
 ---
 
@@ -1104,7 +1104,7 @@ Electron 宽屏 Confide 问 **How long have I practiced?** / **练了多久** / 
 | **P** | 应用内提醒：设时、回前台横幅、关闭不重复、忙碌 suppress | **已升格** → 见上文「场景 P」；e2e 锁主路径+suppress（**非** defer/负例） |
 | **Q** | Support Yin 三卡 + Tea tip/徽章 + Sanctuary Lifetime（零耦合）+ 统一练习徽章 | **已升格** → 见上文「场景 Q」（含 Q4 #204） |
 | **R** | 跨日回访（dayN / 拨时钟）：与 `RETENTION_FUNNEL` R2–R3 对齐 | **仍建议**；测回访须拨时钟或跨日真机；勿与 Q–Z 混关 |
-| **S** | 首页左球 Breath practice（时长 chip → 完成/Leave） | **已升格** → 见上文「场景 S」；`micro-ritual` e2e |
+| **S** | Breath practice（宽屏中央 Begin Practice；时长 chip → 完成/Leave） | **已升格** → 见上文「场景 S」；`micro-ritual` e2e |
 | **T** | Companion 后 Focus 时长 chip 10/15/25/45 | **已升格** → 见上文「场景 T」；无 query 路径须人工 |
 | **U** | Zen Cinema / Quiet Line / Wallpapers 礼物菜单 | **已升格** → 见上文「场景 U」 |
 | **V** | Day1/久别变花欢迎 + 气泡 | **已升格** → 见上文「场景 V」；`flower-welcome` e2e |
@@ -1124,7 +1124,7 @@ Electron 宽屏 Confide 问 **How long have I practiced?** / **练了多久** / 
 | **AK** | Focusing Float Yin PiP 探针 | **已升格** → 见上文「场景 AK」；#438；对照 AA Idle PiP |
 | **AL** | Reflection Companion | **已升格** → 见上文「场景 AL」；#2355 / #2359 已转正 shipping；#486 原型 + fail-soft / crisis |
 | **AT** | Voice Input · Speak to type（Electron · Slice 0–2） | **已升格** → 见上文「场景 AT」；Confide + Arrival 手写 + Reflection；Web 不测 |
-| **AV** | 首页旅程短行点开 Where you are | **已升格** → 见上文「场景 AV」；#1102 / #1107；单测锁短行与详情，**非** DOM |
+| **AV** | Where you are（宽屏首页 v2 左栏 WHERE YOU ARE 卡） | **已升格** → 见上文「场景 AV」；#1102 / #1107；单测锁短行与详情，**非** DOM |
 | **AW** | 艺术收藏凭证 / 选画 / 高清 / 五件套 / 珍藏桥 | **已升格** → 见上文「场景 AW」；#1096–#1100 · #1098 · #1099 · #1126 · #1132 · #1138；真付与高清观感仍人工 |
 | **AX** | 帮助中心（菜单 + 问号卡） | **已升格** → 见上文「场景 AX」；#1120 / #1122；单测锁目录，**非**菜单 DOM |
 

@@ -1,24 +1,25 @@
 # SCENARIO_TESTS_R1.md — 首包用户故事模拟测试计划
 
 创建日期：2026-12-22  
-基线：\`origin/develop\` \`d31dc5d94\`（2026-12-22 00:54 北京时间，含 #2403 嘴型同步兜底、#2401 双爪魔法金星 pingpong）  
-**权威路径**：\`focus-tiger/docs/SCENARIO_TESTS_R1.md\`
+基线：`origin/develop` `d31dc5d94`（2026-12-22 00:54 北京时间，含 #2403 嘴型同步兜底、#2401 双爪魔法金星 pingpong）  
+最近口径更新：2026-12-22 中午，并入 Armstrong 2026-12-22 两条拍板（宽屏中央 `Begin Practice` 打开 Breath 属有意改版；Web 右栏 Thought Drop 保留常显）与 Grokie 核对的 Phase 1/2 实测过时项（A/S、AE·Web、AV/O、V）  
+**权威路径**：`focus-tiger/docs/SCENARIO_TESTS_R1.md`
 
 **与既有文档的分工**：
 
-- [\`SCENARIO_TESTS.md\`](./SCENARIO_TESTS.md)：全量历史剧本库（44 个正式字母场景 A–AX，含实验、废弃、窄屏与桌面步骤）。本文件**不替代**它，只把其中与首包相关的故事按用户动线重串成可执行批次，并补上 12 月新功能。
-- [\`SCENARIO_TESTS_GWT.md\`](./SCENARIO_TESTS_GWT.md)：\`SCENARIO_TESTS.md\` 的 Given-When-Then 生成物与 E2E 优先级（P0/P1/P2）。本文件的批次不是 E2E 优先级，二者不混用。
-- [\`TEST_TRACKER.md\`](./TEST_TRACKER.md)：功能点验收账本。本文件按用户故事测，跑完后把涉及的功能点回到 TEST_TRACKER 对照。
+- [`SCENARIO_TESTS.md`](./SCENARIO_TESTS.md)：全量历史剧本库（44 个正式字母场景 A–AX，含实验、废弃、窄屏与桌面步骤）。本文件**不替代**它，只把其中与首包相关的故事按用户动线重串成可执行批次，并补上 12 月新功能。
+- [`SCENARIO_TESTS_GWT.md`](./SCENARIO_TESTS_GWT.md)：`SCENARIO_TESTS.md` 的 Given-When-Then 生成物与 E2E 优先级（P0/P1/P2）。本文件的批次不是 E2E 优先级，二者不混用。
+- [`TEST_TRACKER.md`](./TEST_TRACKER.md)：功能点验收账本。本文件按用户故事测，跑完后把涉及的功能点回到 TEST_TRACKER 对照。
 
-> **模拟测试通过 ≠ 账本人工验收通过。** 本文件所有「最近模拟记录」只记录模拟鼠标点击 / 模拟浏览器测试的结论；TEST_TRACKER 关单仍只认 Armstrong 在 \`origin/develop\` tip 上的书面确认。
+> **模拟测试通过 ≠ 账本人工验收通过。** 本文件所有「最近模拟记录」只记录模拟鼠标点击 / 模拟浏览器测试的结论；TEST_TRACKER 关单仍只认 Armstrong 在 `origin/develop` tip 上的书面确认。
 
-**适用范围**：首包面向 Mac 宽屏用户。Web 版（\`/?product=1\`）只作测试用；Phase 1–2 在 Web 宽屏跑，Phase 3 在真 macOS Electron 跑。
+**适用范围**：首包面向 Mac 宽屏用户。Web 版（`/?product=1`）只作测试用；Phase 1–2 在 Web 宽屏跑，Phase 3 在真 macOS Electron 跑。
 
 ---
 
 ## §0 文档增补规范（SSOT）
 
-> 本节是「后续新增用户场景」的唯一权威写法。\`.cursor/rules/focus-tiger-scenario-r1-amendment.mdc\` 只是 Agent 摘要，冲突以本节为准。
+> 本节是「后续新增用户场景」的唯一权威写法。`.cursor/rules/focus-tiger-scenario-r1-amendment.mdc` 只是 Agent 摘要，冲突以本节为准。
 
 ### 0.1 准入条件
 
@@ -26,13 +27,13 @@
 
 1. 新上线或大改的**跨步骤 / 跨界面用户旅程**：一次真实使用会经过 ≥2 个界面、面板或状态切换（例：冷启动 → Arrival → 同坐 → Reflection → Journey）。
 2. 触及**首包核心体验**的新能力：首次打开、主陪伴互动（同坐 / 呼吸 / 摸头 / Recover）、EN/JA 切换、Thought Drop 与情绪承接、数据留存与隐私、付费入口。
-3. **曾发生用户实测逃逸 bug** 的场景：功能点单测或 TEST_TRACKER 单行都没拦住、由 Armstrong 实测发现的问题（例：离开一段时间回到产品页，\`Welcome back\` 播报时小老虎嘴不动）。这类场景要把「逃逸点」写成一个明确检查点。
+3. **曾发生用户实测逃逸 bug** 的场景：功能点单测或 TEST_TRACKER 单行都没拦住、由 Armstrong 实测发现的问题（例：离开一段时间回到产品页，`Welcome back` 播报时小老虎嘴不动）。这类场景要把「逃逸点」写成一个明确检查点。
 
-**不要新增**（归单元测试或 \`TEST_TRACKER.md\` 单行登记）：
+**不要新增**（归单元测试或 `TEST_TRACKER.md` 单行登记）：
 
 - 纯文案 / 样式微调、单表单校验、内部重构。
 - 延后到第二发布的项：App 本体 375/390 窄屏、老用户迁移、非 EN/JA 语种。
-- 实验原型或已废弃场景（\`SCENARIO_TESTS.md\` 场景 H、AA、AK）。
+- 实验原型或已废弃场景（`SCENARIO_TESTS.md` 场景 H、AA、AK）。
 
 > 官网 / 落地页的手机响应式，以及手机访问 App 时的引导页，**不属于**「窄屏延后」范围；但它们不在本文件的 App 用户故事里，按各自任务验收。
 
@@ -40,33 +41,33 @@
 
 | 字段 | 写法 |
 |---|---|
-| 1. 编号与来源 | \`R1-S<序号>\`；从原字母场景串起来的写「源自 A/T/Z…」，12 月新功能写「新增」。拆批写 \`R1-S10a\` / \`R1-S10b\` |
-| 2. 阶段与运行环境 | \`Phase 1 (P0 Web)\` / \`Phase 2 (Web)\` / \`Phase 3 (真 macOS Electron)\`，并写视口、语言、浏览器工程 |
-| 3. 前置条件与播种 | 链接（必须带小写 \`/?product=1\`）、localStorage 播种、时钟、mock 参数；写明**不接 DEV 钩子**的正式路径 |
+| 1. 编号与来源 | `R1-S<序号>`；从原字母场景串起来的写「源自 A/T/Z…」，12 月新功能写「新增」。拆批写 `R1-S10a` / `R1-S10b` |
+| 2. 阶段与运行环境 | `Phase 1 (P0 Web)` / `Phase 2 (Web)` / `Phase 3 (真 macOS Electron)`，并写视口、语言、浏览器工程 |
+| 3. 前置条件与播种 | 链接（必须带小写 `/?product=1`）、localStorage 播种、时钟、mock 参数；写明**不接 DEV 钩子**的正式路径 |
 | 4. 连续用户故事（3–8 步） | 按真实使用动线串联，不拆成孤立按钮点检 |
 | 5. 四维验收预期 | ① 功能正确 ② 无报错 / 无卡死 ③ 交互体验（0–1 秒反馈、不哑点击）④ 宽屏 UI 排版；并写明**平台诚实边界**（例：Web 不朗读、Web 不 generate） |
-| 6. 最近模拟记录 | 日期 + 结论（\`未测\` / \`可接受\` / \`有阻塞 bug\`）+ 报告或 issue 链接；注明「模拟通过 ≠ 账本人工验收通过」 |
+| 6. 最近模拟记录 | 日期 + 结论（`未测` / `可接受` / `有阻塞 bug`）+ 报告或 issue 链接；注明「模拟通过 ≠ 账本人工验收通过」 |
 
 ### 0.3 单批体积硬上限与执行纪律
 
-- 每批 **≤10–15 个检查点**、**4–6 张截图**；超出必须拆成 \`a/b\` 批（例：第 10 批拆 \`10a\` / \`10b\`）。
+- 每批 **≤10–15 个检查点**、**4–6 张截图**；超出必须拆成 `a/b` 批（例：第 10 批拆 `10a` / `10b`）。
 - 「探测落盘 + 自动关进程」与「读摘要写四维报告」**解耦**；不留独立长驻进程；产物已落盘不重跑。
-- Web 批次只用 \`--project=chromium\`、\`1280×800\`、链接带小写 \`/?product=1\`。一轮失败即停，预算见顶先交快照。
+- Web 批次只用 `--project=chromium`、`1280×800`、链接带小写 `/?product=1`。一轮失败即停，预算见顶先交快照。
 - 测试批只产四维结论与 bug 清单，**不边测边改**。
 - Phase 3 真机批按**两回合短命单线批**：每批 ≤1 条场景线；回合 1 跑完即关 Vite / Electron，回合 2 只读 summary 写报告。
 
 ### 0.4 增补流程
 
-1. 先按 0.1 判断是否该新增；不该新增的写进 TEST_TRACKER 碎片（\`docs/tracker-entries/\`）。
+1. 先按 0.1 判断是否该新增；不该新增的写进 TEST_TRACKER 碎片（`docs/tracker-entries/`）。
 2. 按 0.2 填满 6 字段，放进对应 Phase；估算加入后该批检查点数，超 15 就拆批。
-3. 若新增内容源自 \`SCENARIO_TESTS.md\` 的字母场景，在「编号与来源」写清字母，便于回查原步骤。
-4. 纯 docs 旁支提交；跑 \`npm run docs:check\` 与 \`npm run queue:check\`。
+3. 若新增内容源自 `SCENARIO_TESTS.md` 的字母场景，在「编号与来源」写清字母，便于回查原步骤。
+4. 纯 docs 旁支提交；跑 `npm run docs:check` 与 `npm run queue:check`。
 
 ---
 
 ## §1 首包测试边界与明确跳过清单
 
-**统一环境（Phase 1–2）**：\`/?product=1\`（小写）· \`1280×800\` · \`--project=chromium\` · EN 为主，标注 JA 的步骤切日本語。
+**统一环境（Phase 1–2）**：`/?product=1`（小写）· `1280×800` · `--project=chromium` · EN 为主，标注 JA 的步骤切日本語。
 
 **明确跳过（省额度，不计 bug）**：
 
@@ -78,7 +79,7 @@
 | zh 中文界面与中文输入 | 首发只对外 EN + JA |
 | 老用户兼容 / 迁移 | Samatia 尚未首发，不存在老用户 |
 | 真实支付、真实订阅、真实发信 | Q / AW 只走到结账入口；AJ 只用 mock |
-| \`?confide=1\` QA harness 作为「Web 正式入口」验收 | harness 不是用户正式入口；见 R1-S4 |
+| `?confide=1` QA harness 作为「Web 正式入口」验收 | harness 不是用户正式入口；见 R1-S4 |
 
 ---
 
@@ -89,41 +90,41 @@
 ### R1-S1 · 新用户第一天
 
 - **编号与来源**：R1-S1；源自 冷启动封面、首页问候、A、T、Reflection、Z、L（A 步 9）
-- **阶段与运行环境**：Phase 1 (P0 Web) · \`1280×800\` · chromium · EN
-- **前置条件与播种**：全新浏览器配置（清站点数据）；\`/?product=1\`；时长用界面 chip 选最短档，或 \`&sessionMinutes=1\` 仅作演示加速并在记录里注明
+- **阶段与运行环境**：Phase 1 (P0 Web) · `1280×800` · chromium · EN
+- **前置条件与播种**：全新浏览器配置（清站点数据）；`/?product=1`；时长用界面 chip 选最短档，或 `&sessionMinutes=1` 仅作演示加速并在记录里注明
 - **连续用户故事**：
   1. 首次打开 → 冷启动封面品牌句 → 进入 Idle，阿寅闭目坐禅（不是 sleeping）。
-  2. 看首页：阿寅下方当日短问候 + Begin Practice；左栏 / 右栏首页 v2 布局完整。
-  3. 点 Sit with Yin → Arrival（Notice / Choose）→ Companion 三选一 → 选 Here & Now。
+  2. 看首页 v2：阿寅下方当日短问候 + 中央 `Begin Practice`；左栏 / 右栏布局完整。点中央 `Begin Practice` → **0–1 秒内**打开 Breath 时长选择（`1 / 3 / 5 / 10 / 20 min`），**不**进 Arrival / Sit；关掉时长选择回 Idle（Armstrong 2026-12-22 拍板：有意改版，不是 bug）。宽屏 v2 不显示旧三球行（含旧「左球 Breath practice」），属设计。
+  3. 点**右侧栏** `Sit with Yin`（或 `⋯ → How Shall We Sit?`）→ Arrival（Notice / Choose）→ 选方向 → Companion 三卡 → 选 Here & Now。
   4. 时长 chip（10 / 15 / 25 / 45）出现 → 选一档 → 开表 Focusing。
   5. 等到达标 → Celebrating → Reflection 三问（可答可跳过）→ 回 Idle。
   6. 打开 Journey log → 见刚才这一场。
   7. 同日再坐一场并达标 → 播 SessionComplete，**不**再播完整 Celebrating（L）。
-- **四维验收预期**：① 各步按序出现、Journey 有记录、第二场不重复 Celebrating；② 控制台无报错、无空白卡；③ 每次点击 0–1 秒内有反馈；④ 1280 宽屏左右栏、卡片不重叠不裁切。平台边界：Web 不要求系统朗读与嘴型。
+- **四维验收预期**：① 中央 `Begin Practice` 打开 Breath 时长选择；右栏 `Sit with Yin` 走 Arrival → 方向 → Companion；其余各步按序出现、Journey 有记录、第二场不重复 Celebrating；② 控制台无报错、无空白卡；③ 每次点击 0–1 秒内有反馈；④ 1280 宽屏左右栏、卡片不重叠不裁切。平台边界：Web 不要求系统朗读与嘴型。
 - **最近模拟记录**：2026-12-22 · 未测（Phase 1 已派单，结果待回填）· 模拟通过 ≠ 账本人工验收通过
 
 ### R1-S2 · 中途离开与呼吸
 
-- **编号与来源**：R1-S2；源自 C、S、X、X2
-- **阶段与运行环境**：Phase 1 (P0 Web) · \`1280×800\` · chromium · EN
-- **前置条件与播种**：\`/?product=1\`；可沿用 R1-S1 之后的同一配置
+- **编号与来源**：R1-S2；源自 C、S、X、X2（宽屏 S 入口按 Armstrong 2026-12-22 拍板：中央 `Begin Practice`）
+- **阶段与运行环境**：Phase 1 (P0 Web) · `1280×800` · chromium · EN
+- **前置条件与播种**：`/?product=1`；可沿用 R1-S1 之后的同一配置
 - **连续用户故事**：
-  1. Sit → Arrival → Here & Now → 开表，进行到一半点 Rise（C）：不播 Celebrating，播 \`rise-stretch-casual\`，随后淡入 Reflection；Choose 有内容时仍回显。
+  1. Sit → Arrival → Here & Now → 开表，进行到一半点 Rise（C）：不播 Celebrating，播 `rise-stretch-casual`，随后淡入 Reflection；Choose 有内容时仍回显。
   2. 关 Reflection 回 Idle。
   3. Idle 轻点阿寅额头（X2）→ 摸头动画 → 回闭目呼吸；再点可再播。
-  4. 首页 Breath practice 左球 → 选时长 → 进行中闭目呼吸 → 到点完成 → Reflection（S）。
-  5. 再开一次 Breath practice → 中途 Leave：不记账、不进 Reflection、不写 Journey。
+  4. 宽屏首页中央 `Begin Practice`（即现行 Breath 入口；旧「左球 Breath practice」在宽屏 v2 已不显示）→ 时长选择 `1 / 3 / 5 / 10 / 20 min` → 选时长 → 进行中闭目呼吸 → 到点完成 → Reflection（S）。
+  5. 再点一次中央 `Begin Practice` 开 Breath → 中途 Leave：不记账、不进 Reflection、不写 Journey。
   6. Sit 进 Focusing → 轻触阿寅（X）→ nod-bow + 中置 toast，计时不停；冷却期内再点只见小幅点头、不出文字。
-- **四维验收预期**：① 提前 Rise、呼吸完成 / Leave、Recover、摸头各自结果正确；② 无闪白、无卡死；③ 点击有 0–1 秒反馈，冷却期小点头不算哑点击；④ 宽屏左球、时长 chip、Reflection 卡排版正常。
+- **四维验收预期**：① 提前 Rise、呼吸完成 / Leave、Recover、摸头各自结果正确；② 无闪白、无卡死；③ 点击有 0–1 秒反馈，冷却期小点头不算哑点击；④ 宽屏中央 `Begin Practice`、Breath 时长选择、Reflection 卡排版正常。
 - **最近模拟记录**：2026-12-22 · 未测 · 模拟通过 ≠ 账本人工验收通过
 
 ### R1-S3 · 久别与补登仲裁
 
 - **编号与来源**：R1-S3；源自 D、AD、V、AH
-- **阶段与运行环境**：Phase 1 (P0 Web) · \`1280×800\` · chromium · EN
-- **前置条件与播种**：\`/?product=1\`；模拟 ≥2 小时：先完成一场，再把 \`focus-tiger.focus-session-end.v1\` 设为 ≥2 小时前并切走标签 ≥2 小时后回前台（或拨系统时间）；Day1 吹花用 \`__ftDebug.resetScenario('day1-flower-card')\` **仅限 DEV**，正式构建改用清站点数据
+- **阶段与运行环境**：Phase 1 (P0 Web) · `1280×800` · chromium · EN
+- **前置条件与播种**：`/?product=1`；模拟 ≥2 小时：先完成一场，再把 `focus-tiger.focus-session-end.v1` 设为 ≥2 小时前并切走标签 ≥2 小时后回前台（或拨系统时间）；Day1 吹花用 `__ftDebug.resetScenario('day1-flower-card')` **仅限 DEV**，正式构建改用清站点数据
 - **连续用户故事**：
-  1. 冷启动 Day1 → 吹花欢迎 + 气泡；同日刷新不再吹花（V）。
+  1. 冷启动 Day1 → 吹花欢迎 + 气泡；同日刷新不再吹花（V）。记录气泡文案：若 `fix/p1-day1-welcome-copy-and-toast-dismiss`（`ccad8539d`，待合入）已合入，首日应为**当前语种单行**（EN 下不夹日文副行），且首访**不**抽到 `"Welcome back. …"`（回归句只在回归 / 久别出现）；未合入时若见双语副行或首访回归句，记为已知待修，不另报新 bug。
   2. 吹花结束后 Compass 首卡按序出现，不与吹花叠在同一拍（AH）。
   3. 有旧的 ≥2 小时结束戳时硬刷新 → 首屏 Idle 或欢迎，**不**凭旧戳直接披毯睡（AD）。
   4. Welcome 后短切标签约 1 分钟再回 → 仍醒着（AD）。
@@ -136,16 +137,16 @@
 ### R1-S4 · 倾诉边界、帮助与英日切换
 
 - **编号与来源**：R1-S4；源自 AE·Web、AX、W、G
-- **阶段与运行环境**：Phase 1 (P0 Web) · \`1280×800\` · chromium · EN + JA
-- **前置条件与播种**：\`/?product=1\`，Idle
+- **阶段与运行环境**：Phase 1 (P0 Web) · `1280×800` · chromium · EN + JA
+- **前置条件与播种**：`/?product=1`，Idle
 - **连续用户故事**：
-  1. **AE·Web 边界**：英文 Idle → ⋯ 菜单**没有** Thought Drop / Chat with Yin 行，也没有倾听耳（菜单行与倾听耳在 Web 默认不挂）。
-  2. 首页 v2 **右栏** Thought Drop 卡：按 \`origin/develop\` 现状默认可见，点击**打开** Thought Drop 面板（#2102 恢复；\`HOME_INVENTORY.md\` 第 215 行）。记录实际表现，**不**把「右栏能打开」本身报成 bug。〔口径待确认，见 §5〕
-  3. 若第 2 步打开了面板：只看能否正常关闭、回复是否为语料（Web 禁止 generate）、宽屏是否右侧停靠不挡阿寅；完整 Thought Drop 对话（含 JA、第 3 层本机 AI）放到 Phase 3。
+  1. **AE·Web 边界**：英文 Idle → ⋯ 菜单**没有** Thought Drop / Chat with Yin 行，也没有倾听耳（菜单行与倾听耳在 Web 默认隐藏 Confide）。
+  2. 首页 v2 **右侧栏** `Thought Drop / Leave one thought` 卡：**保留常显**；点击 **0–1 秒内**弹出 Thought Drop，首次未同意时先见「Before you start」同意流（Armstrong 2026-12-22 拍板确认，见 §5）。右栏能打开是**预期行为**；右栏卡缺失、点不开或不出现同意流才算 bug。
+  3. 面板打开后：只看同意流可完成或关闭、面板能否正常关闭、回复是否为语料（Web 禁止 generate）、宽屏是否右侧停靠不挡阿寅；完整 Thought Drop 对话（含 JA、第 3 层本机 AI）放到 Phase 3。
   4. 问号「?」→ 产品简介 → Privacy → Back → 关闭（W）；冷启动首屏不是免责警告牌。
   5. ⋯ → Help Center → 目录 → 点一篇 → Back → 关闭；问号旁帮助钮打开同一页（AX）。Web 只见字、不朗读。
   6. ⋯ → Language → 日本語 → 首页、Sit、Arrival 为日文且无未替换占位符 → 切回 English → 刷新后语言保持（G）。
-- **四维验收预期**：① 菜单 / 倾听耳边界、右栏实际表现、帮助与简介、语言切换都符合现状口径；② 无报错、无叠两层；③ 开关面板 0–1 秒反馈；④ 宽屏帮助中心、简介、语言菜单排版正常。平台边界：Web 不朗读；Thought Drop 第 3 层生成只在 Electron。
+- **四维验收预期**：① ⋯ 菜单 / 倾听耳隐藏 Confide、右栏 Thought Drop 常显并可打开（含「Before you start」同意流）、帮助与简介、语言切换都符合 2026-12-22 确认口径；② 无报错、无叠两层；③ 开关面板 0–1 秒反馈；④ 宽屏帮助中心、简介、语言菜单排版正常。平台边界：Web 不朗读；Thought Drop 第 3 层生成只在 Electron。
 - **最近模拟记录**：2026-12-22 · 未测 · 模拟通过 ≠ 账本人工验收通过
 
 ---
@@ -155,8 +156,8 @@
 ### R1-S5 · 跨时间与提醒
 
 - **编号与来源**：R1-S5；源自 B、E、F、P、建议故事 R
-- **阶段与运行环境**：Phase 2 (Web) · \`1280×800\` · chromium · EN
-- **前置条件与播种**：\`/?product=1\`；B 用较长时长（如 \`&sessionMinutes=5\`）保证离开期间仍在计时
+- **阶段与运行环境**：Phase 2 (Web) · `1280×800` · chromium · EN
+- **前置条件与播种**：`/?product=1`；B 用较长时长（如 `&sessionMinutes=5`）保证离开期间仍在计时
 - **连续用户故事**：
   1. Here & Now 开表 → 切到其它标签 70–90 秒（>60 秒）→ 切回 → 非模态观察式文案 + nod-bow（B）。
   2. 再开一场选 Flow State → 同样离开 >60 秒再回 → **不**出现观察文案 / nod-bow（SB-03，没反应即测对）。
@@ -170,22 +171,22 @@
 ### R1-S6 · 记录与成长
 
 - **编号与来源**：R1-S6；源自 O、AV、莲花池（调试触发表）、AC
-- **阶段与运行环境**：Phase 2 (Web) · \`1280×800\` · chromium · EN
-- **前置条件与播种**：\`/?product=1\`；莲花池对照用 \`&qaLotusBlooms=0\` / \`=1\`
+- **阶段与运行环境**：Phase 2 (Web) · `1280×800` · chromium · EN
+- **前置条件与播种**：`/?product=1`；莲花池对照用 `&qaLotusBlooms=0` / `=1`
 - **连续用户故事**：
-  1. Idle 左下见 7 格热力图；完成一场后今日格变亮（O）。
-  2. 点热力图上方旅程短行 → 打开「Where you are」详情（AV）。
-  3. \`qaLotusBlooms=0\` 打开 Where you are 无莲花行；\`=1\` 见莲花横排；Idle 阿寅身前无花。
-  4. Where you are 内打开练习纸 → 见 Sit & Breath 事实行 → 关闭。
+  1. 宽屏首页 v2：看**左栏 `WHERE YOU ARE` 卡**，卡内直接展示 7 格热力图与累计分钟；完成一场后今日格变亮（O）。旧热力图上方的旅程短行被 CSS 隐藏属设计，不找它、不报 bug。
+  2. 同一张左栏 `WHERE YOU ARE` 卡即「Where you are」（AV），无需点短行打开详情；见阶段 / 「这不是等级」相关句与累计分钟。
+  3. `qaLotusBlooms=0`：左栏无莲花行，阿寅身前无 `#lotus-pond`；`=1`：左栏出现莲花横排，排在累计分钟**前**；阿寅身前仍无 `#lotus-pond`。
+  4. 左栏 `WHERE YOU ARE` 卡内见 Practice Paper（默认 `Sit & Breath` 事实行 + 自察免责句）→ 点 **Hide** 收起 → 点 **Show** 恢复（含免责句）。
   5. ⋯ → Yin's Collections → 珍藏面板淡入 → 关闭（AC）；面板内不出现 Support 付款卡。
-- **四维验收预期**：① 热力图、短行、莲花、珍藏各自正确；② 无 \`undefined\` 残留、无卡死；③ 开合 0–1 秒反馈；④ 宽屏左下簇与详情卡不重叠。
+- **四维验收预期**：① 左栏 `WHERE YOU ARE` 卡内热力图、累计分钟、莲花横排、Practice Paper Hide/Show、珍藏各自正确；② 无 `undefined` 残留、无卡死；③ 开合 0–1 秒反馈；④ 宽屏左栏 `WHERE YOU ARE` 卡内容不重叠、不被裁切。
 - **最近模拟记录**：2026-12-22 · 未测 · 模拟通过 ≠ 账本人工验收通过
 
 ### R1-S7 · 礼物与支持（只到结账入口）
 
 - **编号与来源**：R1-S7；源自 U、Q、AW、AJ
-- **阶段与运行环境**：Phase 2 (Web) · \`1280×800\` · chromium · EN
-- **前置条件与播种**：\`/?product=1\`；AJ 用 \`&newsletterMock=1\`；已购态对照只用 \`&entitlementMock=subscription\`
+- **阶段与运行环境**：Phase 2 (Web) · `1280×800` · chromium · EN
+- **前置条件与播种**：`/?product=1`；AJ 用 `&newsletterMock=1`；已购态对照只用 `&entitlementMock=subscription`
 - **连续用户故事**：
   1. ⋯ → Zen Cinema → 网格 → 关闭（不要求真的打开 YouTube）；⋯ → A Quiet Line → 当日金句 → Save image 有按压反馈（U）。
   2. 右上 Support Yin → 三卡出现，顺序符合是否完成过练习（Q）→ 关闭，**不**进入真实结账。
@@ -197,8 +198,8 @@
 ### R1-S8 · 引导与观察
 
 - **编号与来源**：R1-S8；源自 Y、AF、AI
-- **阶段与运行环境**：Phase 2 (Web) · \`1280×800\` · chromium · EN
-- **前置条件与播种**：\`/?product=1\`；AF Slice 2 需 \`&entitlementMock=subscription\`；AI 依赖练习备份与云端，Web 本地无云时只记录诚实状态
+- **阶段与运行环境**：Phase 2 (Web) · `1280×800` · chromium · EN
+- **前置条件与播种**：`/?product=1`；AF Slice 2 需 `&entitlementMock=subscription`；AI 依赖练习备份与云端，Web 本地无云时只记录诚实状态
 - **连续用户故事**：
   1. ⋯ → The 5 Moments → 指南针单行五阶段 → 点芯片进入对应环节 → 关闭（Y）。
   2. 首次 Arrival Notice 后见观察账本披露短句（AF Slice 0–1）。
@@ -210,8 +211,8 @@
 ### R1-S9 · 小圈（双配置）
 
 - **编号与来源**：R1-S9；源自 AM、AN、AO、AP、AQ、AR、AU
-- **阶段与运行环境**：Phase 2 (Web) · \`1280×800\` · chromium · EN · 两个独立浏览器配置 A / B
-- **前置条件与播种**：\`/?product=1\`；Worker 未部署或无云时，只验诚实空白与失败提示
+- **阶段与运行环境**：Phase 2 (Web) · `1280×800` · chromium · EN · 两个独立浏览器配置 A / B
+- **前置条件与播种**：`/?product=1`；Worker 未部署或无云时，只验诚实空白与失败提示
 - **连续用户故事**：
   1. Idle 观察 Quiet Together 灯火：有人在坐才出现，0 人或无路由不出现假灯火（AM）。
   2. ? → Privacy → Focus Circle → A 建圈见六位暗号 → B 加入 → 人数变 2（AN）。
@@ -225,12 +226,12 @@
 ### R1-S10a · 12 月新功能（一）：首页 v2 左右栏、Welcome back、自定义仪式、引导冥想
 
 - **编号与来源**：R1-S10a；新增（#2303 首页四层问候与 Welcome back、#2103/#2106 自定义仪式、引导冥想 MVP）
-- **阶段与运行环境**：Phase 2 (Web) · \`1280×800\` · chromium · EN + JA
-- **前置条件与播种**：\`/?product=1\`；Welcome back 需有练习历史且跨过回访间隔（按 \`returnAfterGapWelcome.js\` 的回访日规则播种或拨日期）
+- **阶段与运行环境**：Phase 2 (Web) · `1280×800` · chromium · EN + JA
+- **前置条件与播种**：`/?product=1`；Welcome back 需有练习历史且跨过回访间隔（按 `returnAfterGapWelcome.js` 的回访日规则播种或拨日期）
 - **连续用户故事**：
   1. Idle 看首页 v2 左栏与右栏五卡：卡片齐全、可点、无错位。
   2. 首次访问 / 当日未练 / 当日已练：首页问候各出对应层级的一句，同一天固定。
-  3. 离开产品页一段时间后跨回访间隔再回来 → 出现 \`Welcome back…\` 问候横幅；记录文字是否完整、能否关闭。Web 不一定播语音，**嘴型同步在 Phase 3 验**。
+  3. 离开产品页一段时间后跨回访间隔再回来 → 出现 `Welcome back…` 问候横幅；记录文字是否完整、能否关闭。Web 不一定播语音，**嘴型同步在 Phase 3 验**。
   4. ⋯ → 练习 → My Practices（我的练习）：未购带锁仍能打开库、见三条起步模板；点新建 / 开始练出现解锁提示（不付款）。
   5. ⋯ → Practice → Guided meditation → 课次列表 → 点一课 → 课前音乐提示 → 进入播放 → 退出回 Idle。
 - **四维验收预期**：① 左右栏、问候层级、Welcome back、我的练习、引导冥想各自可用；② 无报错、无空白卡；③ 0–1 秒反馈；④ 1280 宽屏左右栏与卡片不重叠。
@@ -239,13 +240,13 @@
 ### R1-S10b · 12 月新功能（二）：Growth Journey「你的专注」、Inner Mirror、Daily Noticing
 
 - **编号与来源**：R1-S10b；新增（#2288/#2294/#2304 Your Focus 与 D5、#2082 Inner Mirror、T110 Daily Noticing）
-- **阶段与运行环境**：Phase 2 (Web) · \`1280×800\` · chromium · EN（Inner Mirror 周回看按 tracker 口径只在英文宽屏）
-- **前置条件与播种**：\`/?product=1\`；D5 底栏入口需累计 ≥3 个练习日，可用播种或多次完成练习
+- **阶段与运行环境**：Phase 2 (Web) · `1280×800` · chromium · EN（Inner Mirror 周回看按 tracker 口径只在英文宽屏）
+- **前置条件与播种**：`/?product=1`；D5 底栏入口需累计 ≥3 个练习日，可用播种或多次完成练习
 - **连续用户故事**：
   1. 左栏 Where 卡靠下见 Your Focus：未选时只有引导句；点开五阶段小框 → 选一阶段 → 高亮 → 刷新仍在。
   2. 累计满 3 个练习日后，底栏出现温和入口 → 展开四项 → Esc 收起（D5）。
   3. ⋯ → Practice → Daily noticing → 固定问句 → 写一句或 Skip → 关闭；重开状态合理。
-  4. 打开 Thought Drop（Web 经首页右栏；若右栏口径改为不可开，则本步移到 Phase 3）→ 看 Inner Mirror「Look at this week」：不足 3 条见 “Not enough yet”，不生成。
+  4. 打开 Thought Drop（Web 经首页右侧栏常显的 `Thought Drop / Leave one thought` 卡，Armstrong 2026-12-22 已确认保留）→ 看 Inner Mirror「Look at this week」：不足 3 条见 “Not enough yet”，不生成。
 - **四维验收预期**：① Your Focus、D5、Daily Noticing、Inner Mirror 周回看符合 tracker 口径；② 无报错；③ 0–1 秒反馈；④ 宽屏底栏与卡片不重叠、不被裁切。
 - **最近模拟记录**：2026-12-22 · 未测 · 模拟通过 ≠ 账本人工验收通过
 
@@ -256,23 +257,24 @@
 **执行方式**：交本机 Grok Build；按两回合短命单线批，每批 ≤1 条场景线；回合 1 跑完即关 Vite / Electron，回合 2 只读 summary 写四维报告。开始前**彻底退出并重启桌面端**，避免旧主进程带着修复前的语音桥。
 
 **复用既有检查单**：
-- [\`issue-entries/td03-sc27-sc28-desktop-checklist-2026-12-18.md\`](./issue-entries/td03-sc27-sc28-desktop-checklist-2026-12-18.md)（托盘、桌面壳）
-- [\`audit/local-ai-f048-f091-mac-electron-acceptance-checklist-2026-12-21.md\`](./audit/local-ai-f048-f091-mac-electron-acceptance-checklist-2026-12-21.md)（Local AI、Yin 开口说话与嘴型，§6）
+- [`issue-entries/td03-sc27-sc28-desktop-checklist-2026-12-18.md`](./issue-entries/td03-sc27-sc28-desktop-checklist-2026-12-18.md)（托盘、桌面壳）
+- [`audit/local-ai-f048-f091-mac-electron-acceptance-checklist-2026-12-21.md`](./audit/local-ai-f048-f091-mac-electron-acceptance-checklist-2026-12-21.md)（Local AI、Yin 开口说话与嘴型，§6）
 
 | 批次 | 编号与来源 | 检查要点 | 顺带复看 | 最近模拟记录 |
 |---|---|---|---|---|
 | P3-1 | R1-D1 · 源自 AB | 收进托盘 >60 秒再显示 → 不出 Re-focus；窗口可见时切到别的 App >60 秒再回 → Here & Now 应 Re-focus | — | 未测 |
 | P3-2 | R1-D2 · 源自 AE·Electron | ⋯ Thought Drop 与首页右栏 Thought Drop 都能打开；EN + JA 对话；L1/L2 与第 3 层本机 AI 回复；危机句不生成 | — | 未测 |
 | P3-3 | R1-D3 · 源自 AG | What Yin remembers：同意 → 记住 → 面板 → 注入 → 口头 Forget | — | 未测 |
-| P3-4 | R1-D4 · 源自 AL | Reflection Companion **已转正**（#2355 / #2359）：Electron 宽屏**不需要** \`?reflectionCompanion=1\` 即出现 invite；点 invite 后已购且 EN/JA 才 generate，否则固定观察句；危机句走 corpus_safety | #2401 双爪魔法金星单轮 pingpong 收尾 | 未测 |
+| P3-4 | R1-D4 · 源自 AL | Reflection Companion **已转正**（#2355 / #2359）：Electron 宽屏**不需要** `?reflectionCompanion=1` 即出现 invite；点 invite 后已购且 EN/JA 才 generate，否则固定观察句；危机句走 corpus_safety | #2401 双爪魔法金星单轮 pingpong 收尾 | 未测 |
 | P3-5 | R1-D5 · 源自 AS | 本机 AI 意图路由关键路径（口头 Forget、Show memory、练了多久等） | — | 未测 |
 | P3-6 | R1-D6 · 源自 AT | Speak to type：Thought Drop 输入框旁麦克风 → Listening → 转写可编辑；Web 不露麦克风 | — | 未测 |
-| P3-7 | R1-D7 · 新增 | 真机系统朗读与嘴型同步：冷启动品牌句、首页问候、Reflection 观察句、Thought Drop 回复、Help Center 朗读 | **#2403** 离开后回归 \`Welcome back\` 播报时嘴型是否同步 | 未测 |
+| P3-7 | R1-D7 · 新增 | 真机系统朗读与嘴型同步：冷启动品牌句、首页问候、Reflection 观察句、Thought Drop 回复、Help Center 朗读 | **#2403** 离开后回归 `Welcome back` 播报时嘴型是否同步 | 未测 |
 
 四维验收同 §0.2 第 5 字段。所有记录均为模拟 / 真机检查结论，**模拟通过 ≠ 账本人工验收通过**。
 
 ---
 
-## §5 待确认口径
+## §5 口径确认记录（已关闭）
 
-1. **AE·Web / 首页右栏 Thought Drop**：此前收口方案写「Phase 1 第 4 批 AE·Web 只验 Web 端不接线 / 诚实边界提示」。但 \`origin/develop\` 现状是：Web \`?product=1\` 的 ⋯ 菜单行与倾听耳默认不挂，**首页 v2 右栏 Thought Drop 卡默认可见、点击会打开面板**（#2102，2026-12-16 合入；Armstrong 2026-12-16 表示首发必须让用户能用 Thought Drop）。R1-S4 暂按代码现状写：菜单 / 倾听耳边界照验，右栏记录实际表现、不把「能打开」报成 bug。若 Armstrong 另有新拍板，再改 R1-S4 第 2–3 步与 R1-S10b 第 4 步。
+1. **AE·Web / 首页右栏 Thought Drop — 已确认（Armstrong 2026-12-22）**：Web 端 `/?product=1` 的倾听耳与 `⋯` 菜单**隐藏** Confide / Thought Drop 行；首页 v2 右侧栏 `Thought Drop / Leave one thought` 卡**保留常显**，点击弹出 Thought Drop，首次未同意时先见「Before you start」同意流（与 #2102、`HOME_INVENTORY.md` 第 215 行现状一致）。R1-S4 第 1–3 步与 R1-S10b 第 4 步已按此写；右栏能打开不算 bug。完整 Thought Drop 对话（含 JA、第 3 层本机 AI）仍在 Phase 3 真机验。此前「Phase 1 第 4 批 AE·Web 只验 Web 端不接线」的收口说法只适用于 `⋯` 菜单行与倾听耳。
+2. **宽屏首页入口 A / S — 已确认（Armstrong 2026-12-22，有意改版）**：宽屏首页 v2 中央 `Begin Practice` 打开 Breath 时长选择（`1 / 3 / 5 / 10 / 20 min`）；正式专注入口在右侧栏 `Sit with Yin`（进 Arrival → 选方向 → Companion 三卡）或 `⋯ → How Shall We Sit?`。旧写法「中央 `Begin Practice` 与 Sit 球同效」「左球 Breath practice」对宽屏已过时。R1-S1 第 2–3 步、R1-S2 第 4–5 步已按此写。
