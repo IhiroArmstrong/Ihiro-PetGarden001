@@ -84,7 +84,10 @@ async function resumeConfirmableKind({
       clearDesktopCheckoutPending();
       return 'success';
     }
-    if (byId.outcome === 'cancel') return 'cancel';
+    if (byId.outcome === 'cancel') {
+      clearDesktopCheckoutPending();
+      return 'cancel';
+    }
   }
   const fromUrl = await confirm({
     storage,
@@ -96,8 +99,41 @@ async function resumeConfirmableKind({
     clearDesktopCheckoutPending();
     return 'success';
   }
-  if (fromUrl.outcome === 'cancel') return 'cancel';
+  if (fromUrl.outcome === 'cancel') {
+    clearDesktopCheckoutPending();
+    return 'cancel';
+  }
   return 'idle';
+}
+
+/**
+ * Cancel flag names carried by each kind's Stripe cancel_url.
+ * @type {Readonly<Record<string, readonly string[]>>}
+ */
+const DESKTOP_CHECKOUT_CANCEL_PARAMS = Object.freeze({
+  pro: ['pro'],
+  'companion-addon': ['companion_addon'],
+  sanctuary: ['sanctuary'],
+  membership: ['membership'],
+  'art-collection': ['art'],
+  tea: ['tip', 'tea']
+});
+
+/**
+ * True when the return query is this kind's cancel return.
+ * @param {string | null | undefined} kind
+ * @param {string} search
+ * @returns {boolean}
+ */
+function isDesktopCheckoutCancelReturn(kind, search) {
+  const names =
+    typeof kind === 'string' && Object.hasOwn(DESKTOP_CHECKOUT_CANCEL_PARAMS, kind)
+      ? DESKTOP_CHECKOUT_CANCEL_PARAMS[kind]
+      : null;
+  if (!names) return false;
+  const raw = String(search || '');
+  const params = new URLSearchParams(raw.startsWith('?') ? raw.slice(1) : raw);
+  return names.some((name) => params.get(name) === 'cancel');
 }
 
 /**
@@ -116,6 +152,14 @@ export async function resumePendingDesktopCheckout({
   const kind = pending?.kind || checkoutKindFromSearch(search);
   if (!kind) return 'idle';
   const sessionId = pending?.sessionId || null;
+
+  // A cancel return must not confirm the stored session id first: that could
+  // report success for a checkout the user cancelled, and left the marker
+  // pending so the 2.5s resume tick kept re-confirming it.
+  if (isDesktopCheckoutCancelReturn(kind, search)) {
+    clearDesktopCheckoutPending();
+    return 'cancel';
+  }
 
   if (kind === 'sanctuary' && isSanctuaryUnlocked({ storage })) {
     clearDesktopCheckoutPending();
@@ -202,7 +246,10 @@ export async function resumePendingDesktopCheckout({
       clearDesktopCheckoutPending();
       return 'success';
     }
-    if (tip.outcome === 'cancel') return 'cancel';
+    if (tip.outcome === 'cancel') {
+      clearDesktopCheckoutPending();
+      return 'cancel';
+    }
     return 'idle';
   }
 
