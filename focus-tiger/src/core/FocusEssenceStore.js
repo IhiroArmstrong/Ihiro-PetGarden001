@@ -33,6 +33,13 @@ function nonNegInt(n) {
   return v > 0 ? v : 0;
 }
 
+/** Sum that never leaves a finite non-negative integer total (overflow keeps prev). */
+function addEssence(prev, points) {
+  const base = nonNegInt(prev);
+  const next = base + nonNegInt(points);
+  return Number.isFinite(next) ? next : base;
+}
+
 /**
  * @param {string} dateKey
  */
@@ -121,7 +128,7 @@ export class FocusEssenceStore {
     const snap = this._read();
     this._write({
       ...snap,
-      essenceTotal: snap.essenceTotal + nonNegInt(grant?.points),
+      essenceTotal: addEssence(snap.essenceTotal, grant?.points),
       day: grant?.nextDay
         ? { ...emptyFocusEssenceDayState(), ...grant.nextDay }
         : snap.day,
@@ -173,6 +180,8 @@ export class FocusEssenceStore {
     const today = this._today();
     this._memory = {
       ...state,
+      // Never persist a non-finite total (JSON.stringify would write null -> reload 0).
+      essenceTotal: nonNegInt(state.essenceTotal),
       dateKey: today,
       day: { ...emptyFocusEssenceDayState(), ...state.day },
       session: { ...emptyFocusEssenceSessionState(), ...state.session }
