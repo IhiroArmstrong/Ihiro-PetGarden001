@@ -19,7 +19,9 @@
     "YIN_COIN_ART_BRIDGE": "If you enjoy pieces like this, Yin's Art Collection holds digital art — open it from here.",
     "YIN_COIN_ART_BRIDGE_OPEN": "Open Yin's Art Collection",
     "YIN_COIN_GAP_BALANCE": "Still {n} Focus Coins away.",
-    "YIN_COIN_TAB_BOND": "Bond accents"
+    "YIN_COIN_TAB_BOND": "Bond accents",
+    "CLOUD_PRESENCE_NETWORK_HINT": "Connection is weak. Quiet Together and Circle presence may not update. Your practice is unaffected.",
+    "WALLPAPER_SAVE_NOTE": "Saves a picture to your device. No account, tip, or Pass needed."
   },
   "zh": {
     "CONFIDE_PRACTICE_FACTS_ARRIVE_COMPARE": "最近 {days} 天里共 {recentCount} 次同坐，其中 Arrival {recentArrive} 次；此前 {days} 天里 {priorCount} 次，其中 {priorArrive} 次。",
@@ -41,7 +43,9 @@
     "YIN_COIN_ART_BRIDGE": "若喜欢这类器物，Yin's Art Collection 里有数字艺术品——可从这里打开。",
     "YIN_COIN_ART_BRIDGE_OPEN": "打开 Yin's Art Collection",
     "YIN_COIN_GAP_BALANCE": "还差 {n} 寅币。",
-    "YIN_COIN_TAB_BOND": "结缘点缀"
+    "YIN_COIN_TAB_BOND": "结缘点缀",
+    "CLOUD_PRESENCE_NETWORK_HINT": "当前网络不佳，全球同坐与 Circle 相关显示可能暂时不可用。练习不受影响。",
+    "WALLPAPER_SAVE_NOTE": "保存图片到本机。无需账号、请茶或 Sanctuary。"
   },
   "ja": {
     "CONFIDE_PRACTICE_FACTS_ARRIVE_COMPARE": "この {days} 日は {recentCount} 回のうち 到着 が {recentArrive} 回；その前の {days} 日は {priorCount} 回のうち {priorArrive} 回です。",
@@ -63,6 +67,8 @@
     "YIN_COIN_ART_BRIDGE": "こうした品が好きなら、デジタルの美術品は「寅の芸術コレクション」にあります。ここから開けます。",
     "YIN_COIN_ART_BRIDGE_OPEN": "「寅の芸術コレクション」を開く",
     "YIN_COIN_GAP_BALANCE": "あと {n} 寅コイン。",
-    "YIN_COIN_TAB_BOND": "縁の彩り"
+    "YIN_COIN_TAB_BOND": "縁の彩り",
+    "CLOUD_PRESENCE_NETWORK_HINT": "接続が不安定です。静かな同席の灯と「私の輪」の表示が更新されない場合があります。座る練習には影響しません。",
+    "WALLPAPER_SAVE_NOTE": "端末に画像を保存します。アカウント・お茶・サンクチュアリは不要です。"
   }
 }
