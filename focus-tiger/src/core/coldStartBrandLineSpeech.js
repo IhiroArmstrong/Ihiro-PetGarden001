@@ -18,10 +18,12 @@
  */
 
 import {
+  getActiveSystemTtsUtteranceId,
   getSystemTtsBridge,
   mapLocaleToTtsLocale,
   speakSystemTts,
-  stopSystemTts
+  stopSystemTts,
+  subscribeSystemTtsLifecycle
 } from './systemTtsBridge.js';
 import { isDesktopShellRuntime } from './desktopShell.js';
 
@@ -58,12 +60,68 @@ export function createColdStartBrandLineSpeech(options = {}) {
 
   function stopIfActive() {
     token += 1;
-    if (!active) return;
+    if (!active) {
+      releaseLifecycle();
+      return;
+    }
+    releaseLifecycle();
     active = false;
+    const wasSpeaking = stillSpeaking;
+    stillSpeaking = false;
+    // The line already finished or was superseded: do not cut off other speech.
+    if (!wasSpeaking) return;
     try {
       stop(globalObj);
     } catch {
       /* silent */
+    }
+  }
+
+  /**
+   * Track the utterance this controller dispatched. Once it ends — naturally
+   * (done / error) or because a newer line took over (stopped) — a later
+   * stop() must not call stopSystemTts, which would cut off whatever other line
+   * (e.g. the home greeting or a Confide reply) is speaking by then.
+   */
+  let ownedUtteranceId = null;
+  /** True while the owned utterance has not ended (natural end or superseded). */
+  let stillSpeaking = false;
+  let unsubscribeLifecycle = null;
+
+  function releaseLifecycle() {
+    ownedUtteranceId = null;
+    if (unsubscribeLifecycle) {
+      const off = unsubscribeLifecycle;
+      unsubscribeLifecycle = null;
+      try {
+        off();
+      } catch {
+        /* silent */
+      }
+    }
+  }
+
+  function ownCurrentUtterance(previousId) {
+    releaseLifecycle();
+    let id = null;
+    try {
+      id = getActiveSystemTtsUtteranceId?.() ?? null;
+    } catch {
+      id = null;
+    }
+    // Injected speak stubs do not drive the bridge lifecycle: keep legacy behaviour.
+    if (id == null || id === previousId) return;
+    stillSpeaking = true;
+    ownedUtteranceId = id;
+    try {
+      unsubscribeLifecycle = subscribeSystemTtsLifecycle((event) => {
+        if (!event || event.utteranceId !== ownedUtteranceId) return;
+        if (event.type === 'speaking') return;
+        stillSpeaking = false;
+        releaseLifecycle();
+      });
+    } catch {
+      unsubscribeLifecycle = null;
     }
   }
 
@@ -76,11 +134,20 @@ export function createColdStartBrandLineSpeech(options = {}) {
     } catch {
       /* fall back to the English constant */
     }
+    let previousId = null;
+    try {
+      previousId = getActiveSystemTtsUtteranceId?.() ?? null;
+    } catch {
+      previousId = null;
+    }
     try {
       active = speak({ text, locale: mapLocaleToTtsLocale('en'), globalObj }) === true;
     } catch {
       active = false;
     }
+    stillSpeaking = active;
+    if (active) ownCurrentUtterance(previousId);
+    else releaseLifecycle();
   }
 
   return {
