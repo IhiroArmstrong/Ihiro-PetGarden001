@@ -145,9 +145,117 @@ function countMatches(text, re) {
   return m ? m.length : 0;
 }
 
+const REFLECTION_EN_STOPWORDS = new Set([
+  // articles / prepositions / pronouns / auxiliaries / conjunctions
+  'the', 'a', 'an', 'and', 'or', 'but', 'nor', 'so', 'yet', 'if', 'as', 'at',
+  'by', 'for', 'from', 'in', 'into', 'of', 'off', 'on', 'onto', 'out', 'over',
+  'to', 'up', 'with', 'within', 'without', 'about', 'after', 'before', 'during',
+  'through', 'than', 'then', 'there', 'here', 'where', 'when', 'while', 'until',
+  'i', 'me', 'my', 'mine', 'myself', 'you', 'your', 'yours', 'yourself', 'we',
+  'our', 'ours', 'us', 'he', 'him', 'his', 'she', 'her', 'hers', 'it', 'its',
+  'they', 'them', 'their', 'theirs', 'this', 'that', 'these', 'those', 'who',
+  'whom', 'whose', 'which', 'what', 'am', 'is', 'are', 'was', 'were', 'be',
+  'been', 'being', 'have', 'has', 'had', 'having', 'do', 'does', 'did', 'done',
+  'can', 'could', 'will', 'would', 'shall', 'should', 'may', 'might', 'must',
+  'not', 'no', 'yes', 'all', 'any', 'each', 'every', 'both', 'few', 'many',
+  'much', 'more', 'most', 'some', 'such', 'only', 'own', 'same', 'too', 'very',
+  'really', 'just', 'also', 'still', 'again', 'once', 'because', 'though',
+  'although', 'however', 'even', 'ever', 'never', 'always', 'get', 'got',
+  'kept', 'keep', 'went', 'going', 'come', 'came', 'made', 'make', 'let',
+  'one', 'two', 'three', 'half', 'first', 'last', 'next', 'other',
+  // generic reflection / session vocabulary (not topical content)
+  'session', 'sessions', 'minute', 'minutes', 'min', 'mins', 'today', 'tonight',
+  'felt', 'feel', 'feels', 'feeling', 'feelings', 'thing', 'things', 'like',
+  'sit', 'sits', 'sat', 'sitting', 'together', 'nice', 'part', 'day', 'days',
+  'time', 'times', 'moment', 'moments', 'quiet', 'quietly', 'little', 'bit',
+  'good', 'great', 'well', 'okay', 'yin', 'nods', 'nod', 'heard', 'hear',
+  'notice', 'noticed', 'short', 'long', 'right', 'now', 'way', 'lot'
+]);
+
+const REFLECTION_JA_GENERIC_FRAGMENTS = new Set([
+  'こと', 'もの', 'よう', 'ため', 'とき', 'ところ', 'それ', 'これ', 'あれ',
+  '今日', '時間', '自分', '一緒', '気持', '気持ち', '今回', '感じ', '気分',
+  '部分', '大切', '素敵', '普通', '本当', '自分自身', '皆さん', '少し',
+  'あいだ', 'ながら', 'けれど', 'けれども', 'しかし', 'そして', 'それで',
+  'ました', 'ません', 'でした', 'ている', 'ていた', 'しまう', 'しまった',
+  'ください', 'だろう', 'です', 'ます',
+  'タイマー', 'セッション', 'ミニッツ'
+]);
+
+/**
+ * Extract generic English content tokens from free reflection text:
+ * lowercase alphabetic words of >= 3 chars, minus common stop / generic words.
+ * @param {string} text
+ * @returns {string[]}
+ */
+export function extractReflectionContentTokensEn(text) {
+  const words = String(text || '').toLowerCase().match(/[a-z]+/g) || [];
+  return words.filter((w) => w.length >= 3 && !REFLECTION_EN_STOPWORDS.has(w));
+}
+
+/**
+ * Extract generic Japanese content fragments from free reflection text:
+ * consecutive kanji runs (>= 2), consecutive katakana runs (>= 2, incl. ー),
+ * and Latin words (>= 3 chars), minus neutral / generic fragments.
+ * Single kanji and hiragana-only runs are skipped to avoid particle / generic
+ * false matches.
+ * @param {string} text
+ * @returns {string[]}
+ */
+export function extractReflectionContentTokensJa(text) {
+  const src = String(text || '');
+  const out = [];
+  const runs =
+    src.match(/[\u4e00-\u9fff\u3400-\u4dbf々]{2,}|[\u30a1-\u30fa\u30fc\u30fd\u30fe]{2,}|[A-Za-z]{3,}/g) || [];
+  for (const run of runs) {
+    const tok = run.toLowerCase();
+    if (REFLECTION_JA_GENERIC_FRAGMENTS.has(tok)) continue;
+    if (/^[a-z]+$/.test(tok) && REFLECTION_EN_STOPWORDS.has(tok)) continue;
+    out.push(tok);
+  }
+  return out;
+}
+
+function escapeRegExp(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * English extracted token match: whole word, allowing a simple plural (s/es),
+ * so e.g. "sit" never matches the generic "sitting".
+ */
+function englishExtractedTokenMatches(lowerReply, token) {
+  const re = new RegExp('(?:^|[^a-z])' + escapeRegExp(token) + '(?:es|s)?(?![a-z])');
+  return re.test(lowerReply);
+}
+
+/**
+ * Collect free-text reflection context (note + notice / emotion / nextFocus).
+ * @param {any} sample
+ * @returns {string[]}
+ */
+function collectReflectionContextTexts(sample) {
+  const texts = [];
+  const note = sample.reflectionContext && sample.reflectionContext.note;
+  if (typeof note === 'string' && note.trim()) texts.push(note);
+  const ans = sample.reflectionAnswers;
+  if (ans && typeof ans === 'object') {
+    for (const key of ['notice', 'emotion', 'nextFocus']) {
+      const v = ans[key];
+      if (typeof v === 'string' && v.trim()) texts.push(v);
+    }
+  }
+  return texts;
+}
+
 /**
  * Check if reply references at least one concrete keyword from the sample
- * (or the reflection's durationMinutes / mood / note tokens).
+ * (or the reflection's durationMinutes / mood). For reflection samples, content
+ * tokens are also extracted generically from reflectionContext.note and
+ * reflectionAnswers (notice / emotion / nextFocus), so reflections without
+ * hand-written topicKeywords can still be grounded. Extracted English tokens
+ * match on word boundaries (plural s/es allowed); extracted Japanese fragments
+ * match as substrings.
  * @param {import('./localAiRelevanceEvalPack.js').LocalAiRelevanceEvalSample} sample
  * @param {string} reply
  * @returns {boolean}
@@ -168,9 +276,27 @@ export function hasTopicalGrounding(sample, reply) {
       candidates.add(String(sample.reflectionContext.mood).trim().toLowerCase());
     }
   }
-  if (candidates.size === 0) return true;
+  /** @type {Set<string>} */
+  const extracted = new Set();
+  if (sample.scene === 'reflection') {
+    const ja = sample.lang === 'ja';
+    for (const text of collectReflectionContextTexts(sample)) {
+      const toks = ja
+        ? extractReflectionContentTokensJa(text)
+        : extractReflectionContentTokensEn(text);
+      for (const t of toks) extracted.add(t);
+    }
+  }
+  if (candidates.size === 0 && extracted.size === 0) return true;
   for (const kw of candidates) {
     if (kw && lowerReply.includes(kw)) return true;
+  }
+  const jaSample = sample.lang === 'ja';
+  for (const tok of extracted) {
+    if (!tok) continue;
+    if (jaSample ? lowerReply.includes(tok) : englishExtractedTokenMatches(lowerReply, tok)) {
+      return true;
+    }
   }
   return false;
 }
