@@ -154,6 +154,10 @@ export class SystemTtsPreferenceUI {
         ? t('system_tts.status_on')
         : t('system_tts.status_off');
     this.statusEl.dataset.state = this._saveFailed ? 'save-failed' : 'ok';
+    // Save failure: unified warm notice-box tokens; normal status stays plain.
+    // classList may be absent on minimal test doubles.
+    this.statusEl.classList?.toggle?.('samatia-notice-box', this._saveFailed === true);
+    this.statusEl.classList?.toggle?.('samatia-notice-error', this._saveFailed === true);
     this.toggleInput.setAttribute('aria-invalid', this._saveFailed ? 'true' : 'false');
     this.toggleInput.setAttribute(
       'aria-describedby',

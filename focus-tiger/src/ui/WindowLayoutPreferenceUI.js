@@ -232,6 +232,10 @@ export class WindowLayoutPreferenceUI {
           ? t('WINDOW_LAYOUT_STATUS_COMPANION')
           : t('WINDOW_LAYOUT_STATUS_REGULAR');
     this.statusEl.dataset.state = this._saveFailed ? 'save-failed' : this._layout;
+    // Save failure: unified warm notice-box tokens; normal status stays plain.
+    // classList may be absent on minimal test doubles.
+    this.statusEl.classList?.toggle?.('samatia-notice-box', this._saveFailed === true);
+    this.statusEl.classList?.toggle?.('samatia-notice-error', this._saveFailed === true);
   }
 
   _injectStyles() {
