@@ -83,7 +83,8 @@ export function normalizeSanctuaryEntitlement(raw) {
       ? o.unlockedVia
       : null;
   return {
-    unlocked: Boolean(o.unlocked),
+    // Only a real boolean true unlocks; corrupt "false" / 1 must not grant Lifetime.
+    unlocked: o.unlocked === true,
     unlockedVia,
     unlockedAt:
       typeof o.unlockedAt === 'string' && o.unlockedAt ? o.unlockedAt : null,
@@ -174,6 +175,19 @@ export function shouldStartSanctuaryLifetimeCheckout({ storage = defaultStorage(
   return isSanctuaryUnlocked({ storage }) !== true;
 }
 
+/** Invalid injected clock must not abort a confirmed unlock. */
+function safeUnlockedAtIso(now) {
+  try {
+    const d = typeof now === 'function' ? now() : null;
+    if (d instanceof Date && Number.isFinite(d.getTime())) {
+      return d.toISOString();
+    }
+  } catch {
+    // fall through
+  }
+  return new Date().toISOString();
+}
+
 /**
  * Preview / lab gift only — not a payment path.
  *
@@ -186,12 +200,13 @@ export function markSanctuaryPreview(
   storage,
   { now = () => new Date() } = {}
 ) {
+  const unlockedAt = safeUnlockedAtIso(now);
   const prev = readSanctuaryEntitlement(storage);
   const award = planSanctuaryBadgeAward(storage, prev.badgeIds);
   writeSanctuaryEntitlement(storage, {
     unlocked: true,
     unlockedVia: 'preview',
-    unlockedAt: now().toISOString(),
+    unlockedAt,
     itemId: SANCTUARY_LIFETIME_ITEM_ID,
     badgeIds: award.badgeIds
   });
@@ -210,12 +225,13 @@ export function markSanctuaryFromPayment(
   storage,
   { now = () => new Date() } = {}
 ) {
+  const unlockedAt = safeUnlockedAtIso(now);
   const prev = readSanctuaryEntitlement(storage);
   const award = planSanctuaryBadgeAward(storage, prev.badgeIds);
   writeSanctuaryEntitlement(storage, {
     unlocked: true,
     unlockedVia: 'payment',
-    unlockedAt: now().toISOString(),
+    unlockedAt,
     itemId: SANCTUARY_LIFETIME_ITEM_ID,
     badgeIds: award.badgeIds
   });
