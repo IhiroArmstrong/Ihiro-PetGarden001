@@ -221,6 +221,9 @@ export class PresenceSignalsPanelUI {
     this._statusText = t(key);
     this.statusEl.textContent = this._statusText;
     this.statusEl.hidden = !this._statusText;
+    // Unified warm notice-box tokens (error copy rule, 2026-12-20).
+    this.statusEl.classList?.toggle?.('samatia-notice-box', Boolean(this._statusText));
+    this.statusEl.classList?.toggle?.('samatia-notice-error', Boolean(this._statusText));
   }
 
   /**

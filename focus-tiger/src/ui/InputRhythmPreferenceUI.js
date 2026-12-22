@@ -219,6 +219,14 @@ export class InputRhythmPreferenceUI {
     this.toggleInput.checked = this._snapshot.enabled === true;
     this.toggleInput.disabled = !canUseInputRhythm();
     this.statusEl.textContent = this._statusCopy();
+    // Save failure / permission denied: unified warm notice-box tokens; on/off/pending stay plain.
+    const statusIsError =
+      this._saveFailed === true ||
+      (canUseInputRhythm() && this._snapshot.lastDenied === true);
+    this.statusEl.dataset.state = statusIsError ? 'error' : 'info';
+    // classList may be absent on minimal test doubles.
+    this.statusEl.classList?.toggle?.('samatia-notice-box', statusIsError);
+    this.statusEl.classList?.toggle?.('samatia-notice-error', statusIsError);
     this.settingsBtn.hidden = !this._snapshot.lastDenied && !(
       this._snapshot.enabled && !this._snapshot.authorized
     );
