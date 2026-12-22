@@ -159,7 +159,7 @@ function expectLine(role, text) {
 }
 
 describe('FlowerBlowWelcomeBubbleUI live locale refresh', () => {
-  it('refreshes visible bilingual bubble copy immediately across EN -> JA -> ZH -> EN while preserving first-visit bilingual policy', () => {
+  it('refreshes visible bilingual bubble copy immediately across EN -> JA -> ZH -> EN while keeping first visit single-language', () => {
     const dom = createFakeDom();
     const listeners = new Set();
     const subscribe = (fn) => {
@@ -183,34 +183,34 @@ describe('FlowerBlowWelcomeBubbleUI live locale refresh', () => {
       const initialRoot = bubble.root;
       assert.equal(listeners.size, 1);
       assert.deepEqual(getParagraphs(bubble.root), [
-        expectLine('primary', MOCK_DICT.en.FLOWER_BLOW_WELCOME_1),
-        expectLine('secondary', MOCK_DICT.ja.FLOWER_BLOW_WELCOME_1)
+        expectLine('primary', MOCK_DICT.en.FLOWER_BLOW_WELCOME_1)
       ]);
 
-      // EN -> JA: primary becomes JA, secondary becomes EN (bilingual policy preserved)
+      // EN -> JA: primary becomes JA; first visit stays single-language (no secondary line)
       emitLocale('ja');
       assert.equal(bubble.root, initialRoot);
       assert.equal(bubble.root.children.at(-1).dataset.ftFlowerBlowTail, '1');
       assert.deepEqual(getParagraphs(bubble.root), [
-        expectLine('primary', MOCK_DICT.ja.FLOWER_BLOW_WELCOME_1),
-        expectLine('secondary', MOCK_DICT.en.FLOWER_BLOW_WELCOME_1)
+        expectLine('primary', MOCK_DICT.ja.FLOWER_BLOW_WELCOME_1)
       ]);
 
-      // JA -> ZH: primary becomes ZH, secondary stays EN
+      // JA -> ZH: primary becomes ZH, still no secondary line
       emitLocale('zh');
       assert.equal(bubble.root, initialRoot);
       assert.deepEqual(getParagraphs(bubble.root), [
-        expectLine('primary', MOCK_DICT.zh.FLOWER_BLOW_WELCOME_1),
-        expectLine('secondary', MOCK_DICT.en.FLOWER_BLOW_WELCOME_1)
+        expectLine('primary', MOCK_DICT.zh.FLOWER_BLOW_WELCOME_1)
       ]);
 
-      // ZH -> EN: primary returns to EN, secondary returns to JA
+      // ZH -> EN: primary returns to EN, still no secondary line
       emitLocale('en');
       assert.equal(bubble.root, initialRoot);
       assert.deepEqual(getParagraphs(bubble.root), [
-        expectLine('primary', MOCK_DICT.en.FLOWER_BLOW_WELCOME_1),
-        expectLine('secondary', MOCK_DICT.ja.FLOWER_BLOW_WELCOME_1)
+        expectLine('primary', MOCK_DICT.en.FLOWER_BLOW_WELCOME_1)
       ]);
+      assert.equal(
+        getParagraphs(bubble.root).some((l) => l.role === 'secondary'),
+        false
+      );
 
       bubble.hide({ immediate: true });
       assert.equal(listeners.size, 0);
@@ -281,21 +281,23 @@ describe('FlowerBlowWelcomeBubbleUI live locale refresh', () => {
 
       bubble.show(msg.lines);
       assert.deepEqual(getParagraphs(bubble.root), [
-        expectLine('primary', realTInLocale('en', 'FLOWER_BLOW_WELCOME_1')),
-        expectLine('secondary', realTInLocale('ja', 'FLOWER_BLOW_WELCOME_1'))
+        expectLine('primary', realTInLocale('en', 'FLOWER_BLOW_WELCOME_1'))
       ]);
+      assert.equal(bubble.root.textContent.includes('急がなくていい'), false);
 
       setLocale('ja', { persist: false });
       assert.deepEqual(getParagraphs(bubble.root), [
-        expectLine('primary', realTInLocale('ja', 'FLOWER_BLOW_WELCOME_1')),
-        expectLine('secondary', realTInLocale('en', 'FLOWER_BLOW_WELCOME_1'))
+        expectLine('primary', realTInLocale('ja', 'FLOWER_BLOW_WELCOME_1'))
       ]);
 
       setLocale('en', { persist: false });
       assert.deepEqual(getParagraphs(bubble.root), [
-        expectLine('primary', realTInLocale('en', 'FLOWER_BLOW_WELCOME_1')),
-        expectLine('secondary', realTInLocale('ja', 'FLOWER_BLOW_WELCOME_1'))
+        expectLine('primary', realTInLocale('en', 'FLOWER_BLOW_WELCOME_1'))
       ]);
+      assert.equal(
+        getParagraphs(bubble.root).some((l) => l.role === 'secondary'),
+        false
+      );
 
       bubble.hide({ immediate: true });
     } finally {
