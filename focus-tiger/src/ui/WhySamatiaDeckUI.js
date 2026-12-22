@@ -587,6 +587,8 @@ export class WhySamatiaDeckUI {
   }
 
   _handleSkip() {
+    // close() keeps the card mounted during the fade-out; late clicks / keys must not re-fire.
+    if (!this._open || this._yielded) return;
     if (!this._manual) {
       markColdStartGoalSeen(this._storage);
     }
@@ -723,6 +725,7 @@ export class WhySamatiaDeckUI {
   }
 
   _handleLiveCta(pageIndex) {
+    if (!this._open || this._yielded) return;
     const ctaId = whySamatiaLiveCtaIdForPage(pageIndex);
     if (!ctaId) return;
     if (pageIndex === 3) {
@@ -749,6 +752,7 @@ export class WhySamatiaDeckUI {
   }
 
   _handleGoalChoice(choice) {
+    if (!this._open || this._yielded) return;
     const manual = this._manual;
     if (manual && choice === 'browse') {
       this.close();
@@ -764,6 +768,7 @@ export class WhySamatiaDeckUI {
   }
 
   _handleSecondaryChoice(itemId, direction) {
+    if (!this._open || this._yielded) return;
     this._markColdStartSeenIfAuto();
     markColdStartGoalOptionsVersionSeen(this._storage);
     setColdStartGoalSessionChoice(this._sessionStorage, direction);

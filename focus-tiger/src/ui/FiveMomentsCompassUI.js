@@ -85,6 +85,8 @@ export class FiveMomentsCompassUI {
     this._open = false;
     /** @type {boolean} */
     this._firstRun = false;
+    /** @type {ReturnType<typeof setTimeout> | null} */
+    this._hideTimer = null;
 
     this.backdrop = createOverlayBackdrop(mountRoot, {
       id: 'five-moments-compass-backdrop',
@@ -157,6 +159,7 @@ export class FiveMomentsCompassUI {
       'five-moments-compass__recipe-edit-reset-all';
     this.recipeEditResetAllBtn.dataset.testid = 'ritual-recipe-reset-all';
     this.recipeEditResetAllBtn.addEventListener('click', () => {
+      if (!this._open) return;
       this.handlers.onRecipeResetAll?.();
       this._refreshRecipeEdit();
       this._refreshSittingTemplates();
@@ -260,6 +263,7 @@ export class FiveMomentsCompassUI {
       markFiveMomentsCompassSeen(this._storage);
     }
     this._open = true;
+    this._clearHideTimer();
     this._popEscapeLayer?.();
     ensureOverlayEscapeListener();
     this._popEscapeLayer = pushOverlayEscapeLayer({
@@ -297,13 +301,21 @@ export class FiveMomentsCompassUI {
     this._popEscapeLayer = null;
     hideOverlayBackdrop(this.backdrop);
     this.root.classList.remove('is-visible');
-    window.setTimeout(() => {
+    this._clearHideTimer();
+    this._hideTimer = window.setTimeout(() => {
+      this._hideTimer = null;
       if (!this._open) this.root.hidden = true;
     }, FADE_MS + 40);
     this.handlers.onClose?.();
   }
 
+  _clearHideTimer() {
+    if (this._hideTimer) window.clearTimeout(this._hideTimer);
+    this._hideTimer = null;
+  }
+
   destroy() {
+    this._clearHideTimer();
     this._popEscapeLayer?.();
     this._popEscapeLayer = null;
     this._unsubLocale?.();
@@ -339,6 +351,7 @@ export class FiveMomentsCompassUI {
       btn.textContent = t(FIVE_MOMENT_LABEL_KEYS[id]);
       btn.disabled = !canJump;
       btn.addEventListener('click', () => {
+        if (!this._open) return;
         this.handlers.onMomentSelect?.(id);
       });
       li.appendChild(btn);
@@ -377,6 +390,7 @@ export class FiveMomentsCompassUI {
       const labelKey = SITTING_TEMPLATE_LABEL_KEYS[templateId];
       btn.textContent = labelKey ? t(labelKey) : templateId;
       btn.addEventListener('click', () => {
+        if (!this._open) return;
         if (activeId === templateId) return;
         this.handlers.onSittingTemplateSelect?.(templateId);
         this._refreshSittingTemplates();
@@ -425,6 +439,7 @@ export class FiveMomentsCompassUI {
         btn.classList.add('is-selected');
       }
       btn.addEventListener('click', () => {
+        if (!this._open) return;
         if (!focusOpen && focusMinutes === min) return;
         this.handlers.onRecipeFocusSelect?.(min);
         this._refreshRecipeEdit();
@@ -439,6 +454,7 @@ export class FiveMomentsCompassUI {
     openBtn.textContent = t('RITUAL_RECIPE_EDIT_FOCUS_OPEN');
     if (focusOpen) openBtn.classList.add('is-selected');
     openBtn.addEventListener('click', () => {
+      if (!this._open) return;
       if (focusOpen) return;
       this.handlers.onRecipeFocusSelect?.('open');
       this._refreshRecipeEdit();
@@ -478,6 +494,7 @@ export class FiveMomentsCompassUI {
           : (recipe?.moments?.[momentId]?.promptId ?? null);
       select.value = current ?? '';
       select.addEventListener('change', () => {
+        if (!this._open) return;
         const pid = select.value || null;
         this.handlers.onRecipePromptSelect?.(momentId, pid);
         this._refreshRecipeEdit();
@@ -489,6 +506,7 @@ export class FiveMomentsCompassUI {
       resetBtn.dataset.testid = `ritual-recipe-reset-${momentId}`;
       resetBtn.textContent = t('RITUAL_RECIPE_EDIT_RESET_MOMENT');
       resetBtn.addEventListener('click', () => {
+        if (!this._open) return;
         this.handlers.onRecipeResetMoment?.(momentId);
         this._refreshRecipeEdit();
         this._refreshSittingTemplates();

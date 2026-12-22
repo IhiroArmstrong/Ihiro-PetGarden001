@@ -41,6 +41,7 @@ export class FocusSitAdjustUI {
     this.pauseBtn.className = 'focus-sit-adjust__btn';
     this.pauseBtn.dataset.testid = 'focus-sit-pause';
     this.pauseBtn.addEventListener('click', () => {
+      if (!this.root || this.root.hidden) return;
       if (this._paused) this.handlers.onResume?.();
       else this.handlers.onPause?.();
     });
@@ -49,7 +50,10 @@ export class FocusSitAdjustUI {
     this.addBtn.type = 'button';
     this.addBtn.className = 'focus-sit-adjust__btn';
     this.addBtn.dataset.testid = 'focus-sit-add-five';
-    this.addBtn.addEventListener('click', () => this.handlers.onAddFive?.());
+    this.addBtn.addEventListener('click', () => {
+      if (!this.root || this.root.hidden || this.addBtn.hidden) return;
+      this.handlers.onAddFive?.();
+    });
 
     this.statusEl = document.createElement('p');
     this.statusEl.className = 'focus-sit-adjust__status';

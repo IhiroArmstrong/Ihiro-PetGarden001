@@ -212,6 +212,8 @@ export function rememberFocusCircleIdentityPeekMap(raw) {
   const o = /** @type {Record<string, unknown>} */ (raw);
   const next = {};
   for (const [memberId, row] of Object.entries(o)) {
+    // A "__proto__" key from a JSON body would otherwise replace next's prototype.
+    if (memberId === '__proto__' || memberId === 'constructor' || memberId === 'prototype') continue;
     if (!row || typeof row !== 'object') continue;
     const r = /** @type {Record<string, unknown>} */ (row);
     const nickname = normalizeFocusCircleNickname(r.nickname);

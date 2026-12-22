@@ -44,6 +44,8 @@ export class TransitionMomentUI {
     this._fadeTimer = null;
     /** @type {string | null} */
     this._activeQuoteId = null;
+    /** @type {HTMLElement | null} node still fading out after close() */
+    this._fadingRoot = null;
 
     this._injectStyles();
     this._unsubLocale = onLocaleChange(() => {
@@ -76,6 +78,7 @@ export class TransitionMomentUI {
     }
 
     this.close({ immediate: true });
+    this._removeFadingRoot();
 
     const root = document.createElement('button');
     root.type = 'button';
@@ -141,21 +144,34 @@ export class TransitionMomentUI {
       this.handlers.releaseSlot?.();
       this.handlers.onClose?.();
     }
+    if (opts.immediate) this._removeFadingRoot();
     if (!root) return;
     if (opts.immediate) {
       root.remove();
       return;
     }
     root.classList.remove('is-visible');
+    this._fadingRoot = root;
     this._fadeTimer = window.setTimeout(() => {
+      this._fadeTimer = null;
       root.remove();
+      if (this._fadingRoot === root) this._fadingRoot = null;
     }, FADE_MS + 40);
+  }
+
+  /** Remove a node left mid fade-out (reopen / destroy must not orphan it). */
+  _removeFadingRoot() {
+    if (this._fadingRoot) {
+      this._fadingRoot.remove();
+      this._fadingRoot = null;
+    }
   }
 
   destroy() {
     this._unsubLocale?.();
     this._clearTimers();
     this.close({ immediate: true });
+    this._removeFadingRoot();
   }
 
   _clearTimers() {

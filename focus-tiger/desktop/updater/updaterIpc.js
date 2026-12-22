@@ -28,17 +28,32 @@ export function attachDesktopUpdaterIpc(deps) {
     deps.ipcMain.removeHandler?.(ch);
   }
 
+  const runtime = deps.runtime;
+  const unavailableSnapshot = () => ({
+    enabled: false,
+    phase: 'idle',
+    version: '',
+    progressPercent: null,
+    error: '',
+    skippedVersion: '',
+    urgency: 'optional'
+  });
+  const callRuntime = (method, fallback) => {
+    if (!runtime || typeof runtime[method] !== 'function') return fallback();
+    return runtime[method]();
+  };
+
   deps.ipcMain.handle('desktop:updater-get-state', () =>
-    deps.runtime.getSnapshot()
+    callRuntime('getSnapshot', unavailableSnapshot)
   );
-  deps.ipcMain.handle('desktop:updater-check', () => deps.runtime.checkForUpdates());
+  deps.ipcMain.handle('desktop:updater-check', () => callRuntime('checkForUpdates', unavailableSnapshot));
   deps.ipcMain.handle('desktop:updater-download', () =>
-    deps.runtime.downloadUpdate()
+    callRuntime('downloadUpdate', unavailableSnapshot)
   );
   deps.ipcMain.handle('desktop:updater-quit-and-install', () =>
-    deps.runtime.quitAndInstall()
+    callRuntime('quitAndInstall', () => false)
   );
-  deps.ipcMain.handle('desktop:updater-skip', () => deps.runtime.skipVersion());
+  deps.ipcMain.handle('desktop:updater-skip', () => callRuntime('skipVersion', unavailableSnapshot));
 
   deps.ipcMain.handle('desktop:updater-fake-state', (_event, payload) => {
     if (!deps.isDevMode()) {
@@ -50,8 +65,11 @@ export function attachDesktopUpdaterIpc(deps) {
       safePayload && typeof safePayload.phase === 'string' && safePayload.phase.trim()
         ? safePayload.phase.trim()
         : 'available';
-    deps.runtime.applyFakePhase(phase);
-    return deps.runtime.getSnapshot();
+    if (!runtime || typeof runtime.applyFakePhase !== 'function') {
+      return unavailableSnapshot();
+    }
+    runtime.applyFakePhase(phase);
+    return callRuntime('getSnapshot', unavailableSnapshot);
   });
 
   return () => {

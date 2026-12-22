@@ -52,6 +52,10 @@ export class ContextualTeaTipBubbleUI {
     this._holdTimer = null;
     /** @type {ReturnType<typeof setTimeout> | null} */
     this._fadeTimer = null;
+    /** @type {ReturnType<typeof setTimeout> | null} */
+    this._delayTimer = null;
+    /** True while a hide() fade-out is running (buttons still in the DOM). */
+    this._closing = false;
     this._visible = false;
     /** @type {string | null} */
     this._reason = null;
@@ -86,7 +90,9 @@ export class ContextualTeaTipBubbleUI {
     }
     const delayMs = Math.max(0, Number(opts.delayMs) || 0);
     if (delayMs > 0) {
-      window.setTimeout(() => {
+      this._clearDelayTimer();
+      this._delayTimer = window.setTimeout(() => {
+        this._delayTimer = null;
         this._showNow(reason, opts.now);
       }, delayMs);
       return true;
@@ -99,6 +105,13 @@ export class ContextualTeaTipBubbleUI {
    * @param {Date | number} [now]
    * @returns {boolean}
    */
+  _clearDelayTimer() {
+    if (this._delayTimer != null) {
+      window.clearTimeout(this._delayTimer);
+      this._delayTimer = null;
+    }
+  }
+
   _showNow(reason, now = Date.now()) {
     const busy = Boolean(this.handlers.isBusy?.());
     if (
@@ -134,6 +147,7 @@ export class ContextualTeaTipBubbleUI {
     cta.className = 'contextual-tea-tip__cta';
     cta.dataset.testid = 'contextual-tea-tip-cta';
     cta.addEventListener('click', () => {
+      if (this._closing || this.root !== root) return;
       this.hide({ immediate: true });
       this.handlers.onBuyTea?.();
     });
@@ -143,6 +157,7 @@ export class ContextualTeaTipBubbleUI {
     dismiss.className = 'contextual-tea-tip__dismiss';
     dismiss.dataset.testid = 'contextual-tea-tip-dismiss';
     dismiss.addEventListener('click', () => {
+      if (this._closing || this.root !== root) return;
       markContextualTeaTipDismissed(this._storage);
       this.handlers.onDismiss?.();
       this.hide();
@@ -153,6 +168,7 @@ export class ContextualTeaTipBubbleUI {
     this.container.appendChild(root);
     this.root = root;
     this._visible = true;
+    this._closing = false;
     this._paintCopy();
 
     requestAnimationFrame(() => {
@@ -186,6 +202,8 @@ export class ContextualTeaTipBubbleUI {
    * @param {{ immediate?: boolean }} [opts]
    */
   hide(opts = {}) {
+    // An explicit hide also cancels an offer still waiting on its delay.
+    this._clearDelayTimer();
     if (this._holdTimer) {
       clearTimeout(this._holdTimer);
       this._holdTimer = null;
@@ -205,15 +223,19 @@ export class ContextualTeaTipBubbleUI {
       this.root = null;
       this._visible = false;
       this._reason = null;
+      this._closing = false;
       return;
     }
+    this._closing = true;
     root.classList.remove('is-visible');
     this._fadeTimer = setTimeout(() => {
+      this._fadeTimer = null;
       root.remove();
       if (this.root === root) {
         this.root = null;
         this._visible = false;
         this._reason = null;
+        this._closing = false;
       }
     }, FADE_MS);
   }

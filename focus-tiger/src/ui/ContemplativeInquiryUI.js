@@ -319,6 +319,9 @@ export class ContemplativeInquiryUI {
     btn.addEventListener('click', (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
+      // close() keeps the card mounted (pointer-events:auto) during the fade-out;
+      // late clicks / keys must not change steps, write memory or restart the sit timer.
+      if (!this._open) return;
       onClick();
     });
     return btn;
@@ -487,6 +490,7 @@ export class ContemplativeInquiryUI {
         row.addEventListener('click', (ev) => {
           ev.preventDefault();
           ev.stopPropagation();
+          if (!this._open) return;
           this._selectQuestion(item.id);
           this._step = 'question';
           this._renderStep();
@@ -622,6 +626,7 @@ export class ContemplativeInquiryUI {
     btn.addEventListener('click', (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
+      if (!this._open) return;
       void this._onSitMusicToggle();
     });
     this._sitMusicBtn = btn;

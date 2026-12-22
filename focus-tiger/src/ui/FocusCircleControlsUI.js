@@ -39,6 +39,9 @@ export class FocusCircleControlsUI {
   constructor(mountRoot) {
     this.mountRoot = mountRoot;
     this._statusPollingActive = false;
+    /** True while a create / join / leave / beside request is in flight. */
+    this._busy = false;
+    this._destroyed = false;
 
     this.root = document.createElement('div');
     this.root.className = 'focus-circle-controls';
@@ -178,6 +181,7 @@ export class FocusCircleControlsUI {
   }
 
   destroy() {
+    this._destroyed = true;
     this.setStatusPollingActive(false);
     this._unsubLocale?.();
     globalThis.removeEventListener?.(
@@ -271,6 +275,8 @@ export class FocusCircleControlsUI {
   }
 
   _setBusy(busy) {
+    this._busy = Boolean(busy);
+    if (this._destroyed) return;
     const disabled = Boolean(busy);
     this.createBtn.disabled = disabled;
     this.joinBtn.disabled = disabled;
@@ -356,6 +362,7 @@ export class FocusCircleControlsUI {
   }
 
   async _handleBesideIssue() {
+    if (this._busy || this._destroyed) return;
     this._setBusy(true);
     this._setStatus('PRIVACY_SHEET_FOCUS_CIRCLE_WORKING', true);
     try {
@@ -384,6 +391,7 @@ export class FocusCircleControlsUI {
   }
 
   async _handleBesideRevoke(code) {
+    if (this._busy || this._destroyed) return;
     this._setBusy(true);
     this._setStatus('PRIVACY_SHEET_FOCUS_CIRCLE_WORKING', true);
     try {
@@ -404,6 +412,7 @@ export class FocusCircleControlsUI {
   }
 
   async _handleBesideJoin() {
+    if (this._busy || this._destroyed) return;
     this._setBusy(true);
     this._setStatus('PRIVACY_SHEET_FOCUS_CIRCLE_WORKING', true);
     try {
@@ -439,6 +448,7 @@ export class FocusCircleControlsUI {
   }
 
   async _handleCreate() {
+    if (this._busy || this._destroyed) return;
     this._setBusy(true);
     this._setStatus('PRIVACY_SHEET_FOCUS_CIRCLE_WORKING', true);
     try {
@@ -464,6 +474,7 @@ export class FocusCircleControlsUI {
   }
 
   async _handleJoin() {
+    if (this._busy || this._destroyed) return;
     const code = this.joinInput.value ?? '';
     this._setBusy(true);
     this._setStatus('PRIVACY_SHEET_FOCUS_CIRCLE_WORKING', true);
@@ -500,6 +511,7 @@ export class FocusCircleControlsUI {
   }
 
   async _handleLeave() {
+    if (this._busy || this._destroyed) return;
     this._setBusy(true);
     this._setStatus('PRIVACY_SHEET_FOCUS_CIRCLE_WORKING', true);
     try {

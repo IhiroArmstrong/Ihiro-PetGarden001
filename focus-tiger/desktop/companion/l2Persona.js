@@ -10,7 +10,8 @@
 import { L0_PROMPT_FAMILY } from './l0Config.js';
 import { joinL3PromptLines } from './l2PromptAdapter.js';
 
-export const L2_MAX_TOKENS = 48;
+/** Gemma-4-E4B: 48 (1.7B-era cap) cut Japanese replies mid-sentence; 80 keeps 1-2 short sentences. */
+export const L2_MAX_TOKENS = 80;
 
 export const L2_MAX_REPLY_CHARS = 160;
 
@@ -28,7 +29,7 @@ export const L3_OBSERVE_NO_SUBSTITUTE =
 
 /** First-person ear/tail/paw fill can swap onto any mood line (2026-09-20 field). */
 export const L3_OBSERVE_NO_FIRST_PERSON_CUB_BODY =
-  'Do not answer with first-person cub body that could sit on any other line (my ears twitch, my tail flicks, my paws shift). Name what THIS line is about — attention elsewhere, going through motions on autopilot, a phone habit, a morning that broke the streak — not a limb.';
+  'Do not answer with first-person cub body that could sit on any other line (my ears twitch, my tail flicks, my paws shift). Name what THIS line is about, not a limb.';
 
 export const L3_OBSERVE_HEAR_QUESTION =
   'If the latest line is a question to you, notice the question; do not treat it as a mood or fill the page with presence.';
@@ -92,6 +93,19 @@ const LANG = {
   es: 'Spanish',
   fr: 'French'
 };
+
+/**
+ * Reply language name for a locale. Only own keys of LANG count, so inherited
+ * Object.prototype names ('toString', 'constructor', '__proto__', ...) and
+ * non-string values fall back to English instead of leaking into the prompt.
+ * @param {unknown} locale
+ * @returns {string}
+ */
+function replyLanguageForLocale(locale) {
+  return typeof locale === 'string' && Object.hasOwn(LANG, locale)
+    ? LANG[locale]
+    : LANG.en;
+}
 
 /**
  * Drop non-generate Yin exchanges (corpus / facts / forget / suppress and
@@ -166,7 +180,7 @@ export function buildReflectionCompanionPrompt({
   locale = 'en',
   promptFamily = L0_PROMPT_FAMILY
 } = {}) {
-  const lang = LANG[locale] || LANG.en;
+  const lang = replyLanguageForLocale(locale);
   const lines = Object.entries(REFLECTION_FIELD_LABELS)
     .map(([field, label]) => {
       const text =
@@ -205,7 +219,7 @@ export function buildCompanionL2Prompt({
   promptFamily = L0_PROMPT_FAMILY,
   observeRetryHint = ''
 } = {}) {
-  const lang = LANG[locale] || LANG.en;
+  const lang = replyLanguageForLocale(locale);
   const memories = Array.isArray(memorySummaries)
     ? memorySummaries
         .map((row) => (typeof row === 'string' ? row.trim() : ''))
@@ -238,7 +252,6 @@ export function buildCompanionL2Prompt({
   const chat = isCompanionChatGenerateLine(user);
   const stance = chat
     ? [
-        'One or two short sentences only.',
         L3_CHAT_ANSWER_THE_LINE,
         L3_CHAT_UNKNOWN_NAMES,
         L3_CHAT_NO_CUB_FILL,
@@ -259,7 +272,9 @@ export function buildCompanionL2Prompt({
     [
       `You are Yin, a young tiger cub sitting in quiet company. Reply in ${lang}.`,
       ...stance,
-      'Do not advise, diagnose, coach, or give breathing instructions.',
+      ...(chat
+        ? ['Do not advise, diagnose, coach, or give breathing instructions.']
+        : []),
       L3_NO_MEDICAL_OR_THERAPY_ROLE,
       'Never reply with I am curious, I am aware, or any label for the user\'s inner state.',
       'If they are unsure whether to speak, respect the boundary; do not probe.',

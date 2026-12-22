@@ -26,7 +26,15 @@ export async function pruneLocalConfideTurnsJsonl(userDataDir, nowMs = Date.now(
   } catch {
     return { pruned: false, dropped: 0 };
   }
-  const result = pruneConfideTurnsJsonlContent(prior, nowMs);
+  // A non-finite / non-numeric clock (NaN, Infinity, bad string, null) would make
+  // every dated row look expired and wipe fresh debug rows. Fall back to Date.now().
+  const clockMs =
+    typeof nowMs === 'number' && Number.isFinite(nowMs)
+      ? nowMs
+      : nowMs instanceof Date && Number.isFinite(nowMs.getTime())
+        ? nowMs.getTime()
+        : Date.now();
+  const result = pruneConfideTurnsJsonlContent(prior, clockMs);
   if (result.dropped === 0 && prior === result.content) {
     return { pruned: false, dropped: 0 };
   }

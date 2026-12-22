@@ -34,10 +34,17 @@ export function syncLanternIdleObserverPeek(sessionState, opts = {}) {
     stopLanternIdleObserverPeek();
     return false;
   }
+  const safeOpts = opts && typeof opts === 'object' ? opts : {};
+  const delayMs =
+    typeof safeOpts.delayMs === 'number' &&
+    Number.isFinite(safeOpts.delayMs) &&
+    safeOpts.delayMs >= 0
+      ? safeOpts.delayMs
+      : LANTERN_PEEK_IDLE_MS;
   startLanternIdleObserverPeek({
-    storage: opts.storage ?? null,
-    delayMs: opts.delayMs ?? LANTERN_PEEK_IDLE_MS,
-    ...opts
+    ...safeOpts,
+    storage: safeOpts.storage ?? null,
+    delayMs
   });
   return true;
 }

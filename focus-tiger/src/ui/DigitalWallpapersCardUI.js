@@ -48,6 +48,8 @@ export class DigitalWallpapersCardUI {
     this.handlers = handlers;
     this._open = false;
     this._saving = false;
+    /** Bumped on every open() / close(); a save that settles for an older session must not close a newer one. */
+    this._openEpoch = 0;
     /** @type {string} */
     this._selectedId = DIGITAL_WALLPAPER_STILLS[0]?.id || '';
 
@@ -102,6 +104,8 @@ export class DigitalWallpapersCardUI {
 
       btn.append(img, cap);
       btn.addEventListener('click', () => {
+        // close() keeps the card mounted (pointer-events:auto) during the fade-out.
+        if (!this._open) return;
         this._select(still.id);
       });
       this.gridEl.appendChild(btn);
@@ -126,6 +130,8 @@ export class DigitalWallpapersCardUI {
       'digital-wallpapers-card__btn digital-wallpapers-card__btn--primary';
     this.saveBtn.dataset.testid = 'digital-wallpapers-save';
     this.saveBtn.addEventListener('click', () => {
+      // A click landing during the fade-out must not start a download the user dismissed.
+      if (!this._open) return;
       void this._confirmSave();
     });
 
@@ -170,6 +176,7 @@ export class DigitalWallpapersCardUI {
   open() {
     if (this._open) return;
     this._open = true;
+    this._openEpoch += 1;
     if (!findDigitalWallpaperById(this._selectedId)) {
       this._select(DIGITAL_WALLPAPER_STILLS[0]?.id || '');
     }
@@ -185,6 +192,7 @@ export class DigitalWallpapersCardUI {
   close() {
     if (!this._open) return;
     this._open = false;
+    this._openEpoch += 1;
     hideOverlayBackdrop(this.backdrop);
     this.root.classList.remove('is-visible');
     window.setTimeout(() => {
@@ -213,14 +221,17 @@ export class DigitalWallpapersCardUI {
   }
 
   async _confirmSave() {
-    if (this._saving || !this._selectedId) return;
+    if (this._saving || !this._selectedId || !this._open) return;
     this._saving = true;
     this.saveBtn.disabled = true;
+    const epoch = this._openEpoch;
     try {
       const saveFn = this.handlers.saveImage || saveDigitalWallpaperImage;
       const info = await saveFn({ id: this._selectedId });
       this.handlers.onSaved?.(info);
-      if (info?.ok) this.close();
+      // Only close the session the save was started from; the user may have
+      // closed it and reopened the card while the save was in flight.
+      if (info?.ok && this._open && epoch === this._openEpoch) this.close();
     } finally {
       this._saving = false;
       this.saveBtn.disabled = false;
