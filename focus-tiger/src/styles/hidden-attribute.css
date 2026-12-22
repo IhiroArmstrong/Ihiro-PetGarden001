@@ -1,0 +1,25 @@
+/**
+ * Focus Tiger™ is a product of Twinsology.
+ * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
+ */
+
+/*
+ * Global [hidden] guard.
+ *
+ * The UA stylesheet's [hidden] { display: none } loses to any author rule that
+ * sets display (flex / grid / block / inline-flex ...) on the same element, so
+ * panels hidden through el.hidden = true can stay painted (e.g. the empty
+ * art-bridge row in Yin's Collections). This rule makes the hidden attribute
+ * win everywhere.
+ *
+ * Exceptions: three chrome roots intentionally fade out with an opacity
+ * transition while [hidden] is set, and rely on staying in layout
+ * (display: flex) during the fade. They are excluded by class name:
+ *   .focus-circle-presence   (src/ui/FocusCirclePresenceChrome.js)
+ *   .focus-circle-witness    (src/ui/FocusCircleWitnessChrome.js)
+ *   .quiet-together-lanterns (src/ui/QuietTogetherLanternsChrome.js)
+ * src/ui/hiddenAttributeGuard.test.js guards this list against drift.
+ */
+[hidden]:not(.focus-circle-presence):not(.focus-circle-witness):not(.quiet-together-lanterns) {
+  display: none !important;
+}
