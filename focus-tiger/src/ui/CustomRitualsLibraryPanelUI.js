@@ -50,6 +50,7 @@ import {
   showOverlayBackdrop
 } from './overlayBackdrop.js';
 import { Z } from './zIndexLayers.js';
+import { VoiceInputChrome } from './VoiceInputChrome.js';
 
 const STYLE_ID = 'custom-rituals-library-panel-styles-v1';
 const FADE_MS = 220;
@@ -80,6 +81,10 @@ export class CustomRitualsLibraryPanelUI {
     this._draftSteps = [];
     this._pendingDelete = false;
     this._shareBusy = false;
+    /** @type {VoiceInputChrome | null} */
+    this._titleVoiceInputChrome = null;
+    /** @type {VoiceInputChrome[]} */
+    this._stepVoiceInputChromes = [];
     this._createShare = handlers.createShare ?? createCustomRitualCloudShare;
     this._revokeShare = handlers.revokeShare ?? revokeCustomRitualCloudShare;
 
@@ -347,6 +352,16 @@ export class CustomRitualsLibraryPanelUI {
     this.root.append(this.headerEl, this.bodyEl, this.footerEl);
     mountRoot.appendChild(this.root);
 
+    // Voice input Batch 2 (B3): same Speak-to-type mic as Confide / Arrival.
+    // VoiceInputChrome self-gates via canShowVoiceInputChrome (Electron macOS
+    // wide only) and keeps en-US dictation; hidden chrome takes no layout.
+    this._titleVoiceInputChrome = new VoiceInputChrome({
+      textarea: this.titleField,
+      mountParent: this.editorView,
+      mountBefore: this.ambientSelect,
+      testIdPrefix: 'custom-rituals-title-voice-input'
+    });
+
     this._injectStyles();
     this._unsubLocale = onLocaleChange(() => this._refreshTexts());
     this._buildAmbientOptions();
@@ -385,7 +400,19 @@ export class CustomRitualsLibraryPanelUI {
     window.setTimeout(() => {
       if (!this._open) this.root.hidden = true;
     }, FADE_MS);
+    // Stop any in-flight dictation; step mics are torn down, the persistent
+    // title mic is only reset (it is reused when the editor reopens).
+    this._titleVoiceInputChrome?.reset();
+    this._destroyStepVoiceInputChromes();
     this.handlers.onClose?.();
+  }
+
+  /** Destroy every step-prompt VoiceInputChrome from the previous step render. */
+  _destroyStepVoiceInputChromes() {
+    for (const chrome of this._stepVoiceInputChromes) {
+      chrome.destroy();
+    }
+    this._stepVoiceInputChromes = [];
   }
 
   _hasAccess() {
@@ -458,6 +485,8 @@ export class CustomRitualsLibraryPanelUI {
     this._view = 'list';
     this._editingId = null;
     this._draftSteps = [];
+    this._destroyStepVoiceInputChromes();
+    this._titleVoiceInputChrome?.reset();
     this._pendingDelete = false;
     this.deleteBar.hidden = true;
     this._clearError();
@@ -469,6 +498,7 @@ export class CustomRitualsLibraryPanelUI {
   }
 
   _showSharePreviewHost() {
+    this._destroyStepVoiceInputChromes();
     this._view = 'preview';
     this.listView.hidden = true;
     this.editorView.hidden = true;
@@ -854,6 +884,9 @@ export class CustomRitualsLibraryPanelUI {
   }
 
   _renderStepsEditor() {
+    // Tear down mics bound to the old step textareas before the rows go away
+    // (add / move / locale refresh / reopen all funnel through here).
+    this._destroyStepVoiceInputChromes();
     this.stepsHeading.textContent = t('CUSTOM_RITUALS_STEPS_HEADING');
     this.stepsEl.replaceChildren();
     this._draftSteps.forEach((step, index) => {
@@ -1005,7 +1038,19 @@ export class CustomRitualsLibraryPanelUI {
       ta.addEventListener('input', () => {
         this._draftSteps[index] = { kind: 'prompt', text: ta.value };
       });
-      nodes.push(ta);
+      // Voice input Batch 2 (B4): mic under each prompt textarea. The chrome
+      // writes the transcript and dispatches input, so the listener above
+      // syncs _draftSteps. Tracked for destroy on re-render / close / destroy.
+      const promptWrap = document.createElement('div');
+      promptWrap.className = 'custom-rituals-library-panel__step-prompt';
+      promptWrap.append(ta);
+      const stepChrome = new VoiceInputChrome({
+        textarea: ta,
+        mountParent: promptWrap,
+        testIdPrefix: 'custom-rituals-step-voice-input-' + index
+      });
+      this._stepVoiceInputChromes.push(stepChrome);
+      nodes.push(promptWrap);
     }
     return nodes;
   }
@@ -1088,6 +1133,9 @@ export class CustomRitualsLibraryPanelUI {
   }
 
   destroy() {
+    this._titleVoiceInputChrome?.destroy();
+    this._titleVoiceInputChrome = null;
+    this._destroyStepVoiceInputChromes();
     this._popEscapeLayer?.();
     this._popEscapeLayer = null;
     this._unsubLocale?.();
@@ -1299,6 +1347,17 @@ export class CustomRitualsLibraryPanelUI {
       }
       .custom-rituals-library-panel__num-field {
         font-size: 0.8rem;
+      }
+      .custom-rituals-library-panel__step-prompt {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        width: 100%;
+        min-width: 0;
+      }
+      .custom-rituals-library-panel__step-prompt .voice-input-chrome,
+      .custom-rituals-library-panel__editor-view > .voice-input-chrome {
+        margin: 6px 0 0;
       }
       .custom-rituals-library-panel__icon-btn {
         appearance: none;
