@@ -1,0 +1,47 @@
+{
+  "en": {
+    "VOICE_INPUT_SPEAK_TO_TYPE": "Speak to type",
+    "VOICE_INPUT_SPEAK_TO_TYPE_ARIA": "Speak to type in English",
+    "VOICE_INPUT_SPEAK_AGAIN": "Speak again",
+    "VOICE_INPUT_SPEAK_AGAIN_ARIA": "Speak again in English",
+    "VOICE_INPUT_LISTENING": "Listening…",
+    "VOICE_INPUT_TRANSCRIBING": "Transcribing…",
+    "VOICE_INPUT_STOP": "Stop",
+    "VOICE_INPUT_STOP_ARIA": "Stop listening",
+    "VOICE_INPUT_ERROR_GENERIC": "Voice input didn’t work. Try again or type instead.",
+    "VOICE_INPUT_ERROR_NO_SPEECH": "No speech was heard. Try again or type instead.",
+    "VOICE_INPUT_TRUNCATED": "Your speech was longer than this box allows. Only the first 280 characters were kept — say a shorter line or type the rest.",
+    "VOICE_INPUT_ERROR_ON_DEVICE_UNAVAILABLE": "On-device speech recognition is not available on this Mac. Try typing instead.",
+    "VOICE_INPUT_ERROR_PERMISSION": "Microphone or speech recognition permission was denied. Allow it in System Settings or type instead."
+  },
+  "zh": {
+    "VOICE_INPUT_SPEAK_TO_TYPE": "Speak to type",
+    "VOICE_INPUT_SPEAK_TO_TYPE_ARIA": "Speak to type in English",
+    "VOICE_INPUT_SPEAK_AGAIN": "Speak again",
+    "VOICE_INPUT_SPEAK_AGAIN_ARIA": "Speak again in English",
+    "VOICE_INPUT_LISTENING": "Listening…",
+    "VOICE_INPUT_TRANSCRIBING": "Transcribing…",
+    "VOICE_INPUT_STOP": "Stop",
+    "VOICE_INPUT_STOP_ARIA": "Stop listening",
+    "VOICE_INPUT_ERROR_GENERIC": "Voice input didn’t work. Try again or type instead.",
+    "VOICE_INPUT_ERROR_NO_SPEECH": "No speech was heard. Try again or type instead.",
+    "VOICE_INPUT_TRUNCATED": "Your speech was longer than this box allows. Only the first 280 characters were kept — say a shorter line or type the rest.",
+    "VOICE_INPUT_ERROR_ON_DEVICE_UNAVAILABLE": "On-device speech recognition is not available on this Mac. Try typing instead.",
+    "VOICE_INPUT_ERROR_PERMISSION": "Microphone or speech recognition permission was denied. Allow it in System Settings or type instead."
+  },
+  "ja": {
+    "VOICE_INPUT_SPEAK_TO_TYPE": "音声で入力",
+    "VOICE_INPUT_SPEAK_TO_TYPE_ARIA": "音声で入力する",
+    "VOICE_INPUT_SPEAK_AGAIN": "もう一度話す",
+    "VOICE_INPUT_SPEAK_AGAIN_ARIA": "もう一度音声で入力する",
+    "VOICE_INPUT_LISTENING": "聞き取り中…",
+    "VOICE_INPUT_TRANSCRIBING": "文字に変換中…",
+    "VOICE_INPUT_STOP": "停止",
+    "VOICE_INPUT_STOP_ARIA": "聞き取りを停止",
+    "VOICE_INPUT_ERROR_GENERIC": "音声入力がうまくいきませんでした。もう一度お試しいただくか、入力でお試しください。",
+    "VOICE_INPUT_ERROR_NO_SPEECH": "音声が聞き取れませんでした。もう一度お試しいただくか、入力でお試しください。",
+    "VOICE_INPUT_TRUNCATED": "音声がこの欄の上限を超えました。先頭の280文字だけを残しています。短めに話すか、残りは入力してください。",
+    "VOICE_INPUT_ERROR_ON_DEVICE_UNAVAILABLE": "この Mac では、この言語のオフライン音声認識を利用できません。入力でお試しください。",
+    "VOICE_INPUT_ERROR_PERMISSION": "マイクまたは音声認識の許可がありません。システム設定で許可するか、入力でお試しください。"
+  }
+}

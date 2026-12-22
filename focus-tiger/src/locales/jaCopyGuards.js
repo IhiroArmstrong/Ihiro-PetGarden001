@@ -45,8 +45,6 @@ export function isJaProperNounAllowlisted(key) {
   if (key === 'BRAND_HUMAN_WITHIN_TAGLINE') return true;
   // Legal / brand colophon stays English in every locale (indie About tone).
   if (String(key).startsWith('HINT_APP_PURPOSE_COLOPHON_')) return true;
-  // Voice Input V1: English-only Speak to type chrome (Brief task-voice-input-v1).
-  if (String(key).startsWith('VOICE_INPUT_')) return true;
   // Voice Command Routing: English-only command mic (Brief task-voice-command-routing).
   if (String(key).startsWith('VOICE_COMMAND_')) return true;
   // Bilingual first-visit lines: EN primary + shared JA subtitle (same in en/ja).
