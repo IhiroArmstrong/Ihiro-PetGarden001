@@ -300,7 +300,7 @@
     },
     {
       "id": "KB-FUNC-0017",
-      "shortAnswerEn": "On-device Local AI runs in the Samatia desktop app on Mac or Windows — not in this browser. You can still practice and open Thought Drop where the product allows; short quiet lines may appear, but browser-side model download and generation are not shipped.",
+      "shortAnswerEn": "On-device Local AI runs on your Mac in the Samatia desktop app. You can still practice and open Thought Drop; short quiet lines may appear, and there is no separate browser version.",
       "keywords": [
         "网页不能聊",
         "浏览器没有本地 AI",
@@ -1071,7 +1071,7 @@
       "helpCenterVisible": true,
       "helpSectionId": "start",
       "helpCenterOrder": 48,
-      "shortAnswerEn": "Samatia runs in Safari on iPhone and iPad. There is no App Store or TestFlight app in this release — open the website in Safari. You can add it to your Home Screen for a full-screen shortcut.\n\nPractice data stays on that device. The desktop app and another browser on the same account do not share the same local store.\n\nA native iOS app is planned for a later phase after we validate paid conversion and retention on Mac — not permanently shelved. This release stays Safari-only; we will update this article when timing is set.",
+      "shortAnswerEn": "Samatia's first release is a macOS desktop app only. There is no browser or Safari web version to open, and no iPhone or iPad app in this release.\n\nPractice data stays on this Mac, inside the desktop app.",
       "keywords": [
         "Safari on iPhone",
         "no App Store app",
@@ -1142,7 +1142,7 @@
       "helpCenterVisible": true,
       "helpSectionId": "start",
       "helpCenterOrder": 52,
-      "shortAnswerEn": "Open More (⋯) or the drawer → Preferences → Keep in front (Mac or Windows desktop app only).\n\nThe companion window can stay above other apps. Off by default.\n\nSafari and the website never pin themselves. Yin only points here.",
+      "shortAnswerEn": "Open More (⋯) or the drawer → Preferences → Keep in front (Mac or Windows desktop app only).\n\nThe companion window can stay above other apps. Off by default.\n\nYin only points here.",
       "keywords": [
         "Keep in front",
         "始终在最前",
@@ -1170,7 +1170,7 @@
       "helpCenterVisible": true,
       "helpSectionId": "start",
       "helpCenterOrder": 54,
-      "shortAnswerEn": "Open More (⋯) or the drawer → Preferences → Focus rhythm (Mac desktop app only).\n\nOff by default. When on, this Mac may notice typing cadence and backspaces — not your words, window titles, or a score.\n\nSafari and the website never listen. Yin only points here.",
+      "shortAnswerEn": "Open More (⋯) or the drawer → Preferences → Focus rhythm (Mac desktop app only).\n\nOff by default. When on, this Mac may notice typing cadence and backspaces — not your words, window titles, or a score.\n\nYin only points here.",
       "keywords": [
         "Focus rhythm",
         "专注节律",
@@ -1312,7 +1312,7 @@
       "helpCenterVisible": true,
       "helpSectionId": "data",
       "helpCenterOrder": 61,
-      "shortAnswerEn": "On the home top bar, tap Sign in (after login you see your email initial). Hidden on Setapp or Mac App Store builds, or when the cloud backup switch is off.\n\nOptional: bring practice-day records to another computer or browser. Thought Drop words (not open to guests in this release) and everything else stay on this device only.\n\nEnter email → Continue to send a code → verify → set a backup passphrase (at least 8 characters, or generate one) to encrypt practice-day snapshots on your device before upload (zero-knowledge; we cannot read them or recover a lost passphrase), or enter your existing passphrase on a new device to decrypt and restore. When signed in, you can unlock saving after restart, check save status, sign out on this device, or delete the cloud copy with a second code (also used to reset if you forget your passphrase).\n\nYin only points here.",
+      "shortAnswerEn": "On the home top bar, tap Sign in (after login you see your email initial). Hidden on Setapp or Mac App Store builds, or when the cloud backup switch is off.\n\nOptional: bring practice-day records to another computer. Thought Drop words (not open to guests in this release) and everything else stay on this device only.\n\nEnter email → Continue to send a code → verify → set a backup passphrase (at least 8 characters, or generate one) to encrypt practice-day snapshots on your device before upload (zero-knowledge; we cannot read them or recover a lost passphrase), or enter your existing passphrase on a new device to decrypt and restore. When signed in, you can unlock saving after restart, check save status, sign out on this device, or delete the cloud copy with a second code (also used to reset if you forget your passphrase).\n\nYin only points here.",
       "keywords": [
         "Sign in with email",
         "Sign in on the home screen",
