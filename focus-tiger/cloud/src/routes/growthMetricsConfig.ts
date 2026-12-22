@@ -4,7 +4,7 @@ import {
 	GROWTH_METRICS_SCHEMA_VERSION,
 	REMINDER_CADENCE_FIELDS,
 } from "../lib/growthMetricsConfigKv.ts";
-import type { GrowthMetricsConfigResponse } from "../types";
+import type { Env, GrowthMetricsConfigResponse } from "../types";
 
 /**
  * Growth metrics remote params overlay. schemaVersion 1 = freeze table by default.
@@ -18,7 +18,7 @@ export async function handleGrowthMetricsConfig(
 		try {
 			await request.json();
 		} catch {
-			return json({ error: "invalid_json" }, { status: 400 });
+			return json({ error: "invalid_json" }, 400);
 		}
 	}
 

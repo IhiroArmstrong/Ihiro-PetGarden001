@@ -5,6 +5,7 @@
 
 import { json } from "../lib/http.ts";
 import { readGuidedMeditationCatalog } from "../lib/guidedMeditationCatalogFreeze.ts";
+import type { Env } from "../types.ts";
 
 /**
  * Read-only Guided Meditation catalog overlay.
@@ -18,7 +19,7 @@ export async function handleGuidedMeditationCatalog(
 		try {
 			await request.json();
 		} catch {
-			return json({ error: "invalid_json" }, { status: 400 });
+			return json({ error: "invalid_json" }, 400);
 		}
 	}
 	const catalog = await readGuidedMeditationCatalog(env.TASTE_LAYER_KV);

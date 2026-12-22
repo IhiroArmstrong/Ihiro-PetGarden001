@@ -14,7 +14,8 @@ export type ArtCollectionWork = {
 	unitAmount: number;
 	name: string;
 	/** Private object stem. Not a public URL. */
-	hdId: string;
+	hdId?: string;
+	/** Edition sets have no single private object; absent means no whole-set HD download. */
 };
 
 function work(id: string, name: string, hdId: string): ArtCollectionWork {
