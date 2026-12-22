@@ -36,11 +36,13 @@ export function isCoPracticeResearchLabUploadQuery(search = '') {
  *   labUploadEnabled?: boolean
  * }} opts
  */
-export function canUploadCoPracticeResearchPayload({
-  consented = false,
-  receiveConfigured = false,
-  labUploadEnabled = false
-} = {}) {
+export function canUploadCoPracticeResearchPayload(opts = {}) {
+  const safe = opts && typeof opts === 'object' ? opts : {};
+  const {
+    consented = false,
+    receiveConfigured = false,
+    labUploadEnabled = false
+  } = safe;
   void labUploadEnabled;
   return Boolean(consented) && Boolean(receiveConfigured);
 }

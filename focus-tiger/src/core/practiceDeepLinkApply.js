@@ -30,7 +30,13 @@ import {
  * @returns {URLSearchParams}
  */
 function searchParamsFromUnknown(raw) {
-  const text = String(raw ?? '').trim();
+  let text;
+  try {
+    text = String(raw ?? '').trim();
+  } catch {
+    // A search-like object whose coercion throws is treated as "no query".
+    return new URLSearchParams();
+  }
   if (!text) return new URLSearchParams();
   const query = text.startsWith('?') ? text.slice(1) : text;
   return new URLSearchParams(query);
@@ -41,7 +47,14 @@ function searchParamsFromUnknown(raw) {
  * @returns {PracticeDeepLinkClassified}
  */
 export function classifyPracticeDeepLinkSearch(search) {
-  if (checkoutKindFromSearch(search)) {
+  let checkoutKind;
+  try {
+    checkoutKind = checkoutKindFromSearch(search);
+  } catch {
+    // Unreadable search cannot be trusted as a practice link: ignore.
+    return { kind: 'none' };
+  }
+  if (checkoutKind) {
     return { kind: 'checkout' };
   }
   const startRaw = searchParamsFromUnknown(search).get(
@@ -81,7 +94,10 @@ export function resolvePracticeDeepLinkApply({
   deferColdStart,
   alreadyOnSitPath,
   sitAction
-}) {
+} = {}) {
+  if (!classified || typeof classified !== 'object') {
+    return { action: 'ignore' };
+  }
   if (classified.kind === 'none' || classified.kind === 'checkout') {
     return { action: 'ignore' };
   }
@@ -89,6 +105,11 @@ export function resolvePracticeDeepLinkApply({
     return {
       action: uiReady ? 'toast-discard' : 'discard-silent'
     };
+  }
+
+  // Only a real Sit classification may start arrival; unknown kinds never apply.
+  if (classified.kind !== 'sit') {
+    return { action: 'ignore' };
   }
 
   const intent = classified.intent;

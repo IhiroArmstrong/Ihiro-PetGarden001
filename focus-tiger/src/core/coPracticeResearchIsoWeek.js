@@ -27,8 +27,12 @@ export function formatIsoWeekLocal(date) {
 export function localWeekBoundsFromKey(weekKey, anchor = new Date()) {
   const match = /^(\d{4})-W(\d{2})$/.exec(String(weekKey || ''));
   if (!match) {
-    const wk = formatIsoWeekLocal(anchor);
-    return localWeekBoundsFromKey(wk, anchor);
+    // An invalid anchor (e.g. Invalid Date) formats to a non-matching label,
+    // so recursing on it overflowed the stack. Fall back to "now".
+    const safeAnchor =
+      anchor instanceof Date && Number.isFinite(anchor.getTime()) ? anchor : new Date();
+    const wk = formatIsoWeekLocal(safeAnchor);
+    return localWeekBoundsFromKey(wk, safeAnchor);
   }
   const year = Number(match[1]);
   const week = Number(match[2]);

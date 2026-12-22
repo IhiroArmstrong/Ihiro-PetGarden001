@@ -19,9 +19,13 @@ export const DESKTOP_COMPANION_WIDE_MIN_PX = 480;
  * @returns {null | object}
  */
 export function getDesktopCompanionBridge(globalObj = globalThis) {
-  const shell = getDesktopShellBridge(globalObj);
-  const companion = shell && shell.companion;
-  return companion && typeof companion === 'object' ? companion : null;
+  try {
+    const shell = getDesktopShellBridge(globalObj);
+    const companion = shell && shell.companion;
+    return companion && typeof companion === 'object' ? companion : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -104,7 +108,9 @@ const DESKTOP_COMPANION_MODEL_DISPLAY = Object.freeze({
 export function desktopCompanionModelLabel(status) {
   const id = typeof status?.modelId === 'string' ? status.modelId.trim() : '';
   if (!id) return '';
-  return DESKTOP_COMPANION_MODEL_DISPLAY[id] ?? '';
+  return Object.hasOwn(DESKTOP_COMPANION_MODEL_DISPLAY, id)
+    ? DESKTOP_COMPANION_MODEL_DISPLAY[id]
+    : '';
 }
 
 /**
