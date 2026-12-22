@@ -1724,11 +1724,21 @@ export class FocusCoinsPanelUI {
       .yin-coin-panel__ceremonial-text {
         margin: 0;
       }
+      /* Same [hidden]-vs-display:flex gap: the hidden ceremonial card kept
+         its layout box (padding + border) at the bottom of the panel. */
+      .yin-coin-panel__ceremonial[hidden] {
+        display: none !important;
+      }
       .yin-coin-panel__ceremonial.is-visible {
         opacity: 1;
       }
       .yin-coin-panel__ceremonial--bridge {
         pointer-events: auto;
+      }
+      /* P2: the later display:flex beat the native [hidden], so a new user
+         saw an empty bordered bridge box with two blank pill buttons. */
+      .yin-coin-panel__art-bridge[hidden] {
+        display: none !important;
       }
       .yin-coin-panel__art-bridge {
         display: flex;

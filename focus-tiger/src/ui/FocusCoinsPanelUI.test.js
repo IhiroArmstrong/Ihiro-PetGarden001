@@ -226,3 +226,59 @@ test('row 3: note click must not outside-dismiss Collections', () => {
     /_onDocPointer[\s\S]*shouldIgnoreOutsideDismissTarget\(event\.target\)/
   );
 });
+
+/**
+ * Static cascade check (no DOM lib in node:test): within the injected panel
+ * stylesheet, any author `display` on `.cls` beats the UA `[hidden]` rule, so
+ * `.cls[hidden]` needs its own `display: none` declared with !important or at
+ * least equal specificity later in the sheet.
+ */
+function hiddenIsOverriddenByDisplay(css, cls) {
+  const escaped = cls.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const setsDisplay = new RegExp(
+    `(?:^|[,{}\\s])${escaped}(?:\\s*,[^{]*)?\\s*\\{[^}]*display:\\s*(?!none)[a-z-]+`,
+    'm'
+  );
+  if (!setsDisplay.test(css)) return false;
+  const guard = new RegExp(
+    `${escaped}\\[hidden\\]\\s*\\{[^}]*display:\\s*none`,
+    'm'
+  );
+  return !guard.test(css);
+}
+
+test('art bridge stays hidden for a new user (no unlocked art) and its [hidden] is not beaten by display:flex', () => {
+  // Built hidden; only _presentArtBridge() may reveal it when the gate says so.
+  assert.match(src, /this\.artBridge\.className = 'yin-coin-panel__art-bridge';\s*this\.artBridge\.hidden = true;/);
+  assert.match(
+    src,
+    /_presentArtBridge\(\) \{[\s\S]*?if \(!show\) \{\s*this\.artBridge\.hidden = true;\s*return;\s*\}/  );
+  // The show path still reveals it once art is unlocked / the bridge is due.
+  assert.match(src, /_fillArtBridgeCopy\(\);\s*this\.artBridge\.hidden = false;/);
+  // Later author rule sets display:flex on the bridge ...
+  assert.match(src, /\.yin-coin-panel__art-bridge \{\s*display: flex;/);
+  // ... so the [hidden] guard must exist, otherwise the empty bordered box
+  // with two blank pill buttons shows above the tab bar.
+  assert.match(
+    src,
+    /\.yin-coin-panel__art-bridge\[hidden\] \{\s*display: none !important;\s*\}/
+  );
+  assert.equal(hiddenIsOverriddenByDisplay(src, '.yin-coin-panel__art-bridge'), false);
+});
+
+test('every Collections element toggled via .hidden keeps [hidden] effective against author display rules', () => {
+  const toggled = [
+    '.yin-coin-panel',
+    '.yin-coin-panel__detail',
+    '.yin-coin-panel__tab-pane',
+    '.yin-coin-panel__art-bridge',
+    '.yin-coin-panel__ceremonial'
+  ];
+  for (const cls of toggled) {
+    assert.equal(
+      hiddenIsOverriddenByDisplay(src, cls),
+      false,
+      `${cls} sets display but has no [hidden] { display: none } guard`
+    );
+  }
+});
