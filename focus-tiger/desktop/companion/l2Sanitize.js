@@ -101,6 +101,30 @@ function dropTrailingLoneHighSurrogate(text) {
 }
 
 /**
+ * Cap an over-long reply at L2_MAX_REPLY_CHARS.
+ * Text with spaces keeps the existing word-boundary cut. Spaceless text
+ * (Japanese / Chinese) has no word boundary, so prefer ending on the last
+ * sentence-closing punctuation (。！？!?) inside the limit when that keeps at
+ * least half of the budget; otherwise fall back to the hard cut.
+ * @param {string} text
+ * @returns {string}
+ */
+function cutCompanionReplyToCharLimit(text) {
+  const sliced = dropTrailingLoneHighSurrogate(text.slice(0, L2_MAX_REPLY_CHARS));
+  if (/\s/u.test(sliced.trim())) {
+    return sliced.replace(/\s+\S*$/, '').trim();
+  }
+  let end = -1;
+  for (const mark of ['。', '！', '？', '!', '?']) {
+    end = Math.max(end, sliced.lastIndexOf(mark));
+  }
+  if (end >= 0 && end + 1 >= Math.floor(L2_MAX_REPLY_CHARS / 2)) {
+    return sliced.slice(0, end + 1).trim();
+  }
+  return sliced.trim();
+}
+
+/**
  * Strip model think blocks, trailing turn/role stop artifacts, and harmless
  * leading speaker labels ("Yin: ...") while preserving actual reply text.
  * @param {unknown} raw
@@ -602,6 +626,40 @@ export function isContentWordParrotReply(raw, userText) {
   return true;
 }
 
+const JA_GREETING_OPENER_RE =
+  /^(?:おはようございます|おはよう|こんにちは|こんばんは|やあ)(?:[、。！!\s]|$)/u;
+const JA_GREETING_USER_RE = /おはよう|こんにちは|こんばんは/u;
+const JA_KANA_RE = /[\u3040-\u30ff]/u;
+
+/**
+ * td-ja-cp-01: 「おはよう、今日は元気？」 naturally gets 「おはよう、元気だよ。」.
+ * The kanji content words of such a reply ({元気}) all come from the user line,
+ * so the content-word parrot check dropped a normal greeting answer.
+ * Narrow exemption: Japanese locale, the user line is a greeting, the reply
+ * opens with a greeting, is a short statement (not a question), and is not the
+ * user's own line echoed back. Everything else keeps the parrot check.
+ * @param {string} reply
+ * @param {unknown} userText
+ * @param {unknown} locale
+ * @returns {boolean}
+ */
+export function isNaturalJapaneseGreetingReply(reply, userText, locale) {
+  if (locale !== 'ja') return false;
+  const user = String(userText || '').trim();
+  const text = String(reply || '').trim();
+  if (!user || !text) return false;
+  if (!JA_GREETING_USER_RE.test(user) || !JA_KANA_RE.test(user)) return false;
+  if (!JA_GREETING_OPENER_RE.test(text)) return false;
+  if (/[?？]\s*$/u.test(text)) return false;
+  if ([...text].length > 40) return false;
+  const compact = (v) =>
+    normalizeCompanionL2Reply(v).replace(/[\s'",.!?。！？、]/gu, '');
+  const replyC = compact(text);
+  const userC = compact(user);
+  if (!replyC || replyC === userC || userC.includes(replyC)) return false;
+  return true;
+}
+
 /**
  * Character-bigram overlap with the current user line (separate from echo).
  * @param {unknown} raw
@@ -685,9 +743,7 @@ export function sanitizeCompanionL2Reply(raw, opts = {}) {
   let text = stripCompanionControlArtifacts(raw);
   if (!text) return null;
   if (text.length > L2_MAX_REPLY_CHARS) {
-    text = dropTrailingLoneHighSurrogate(text.slice(0, L2_MAX_REPLY_CHARS))
-      .replace(/\s+\S*$/, '')
-      .trim();
+    text = cutCompanionReplyToCharLimit(text);
   }
   if (!text) return null;
   if (isLeakedModelArtifactOrCoT(text)) return null;
@@ -700,7 +756,13 @@ export function sanitizeCompanionL2Reply(raw, opts = {}) {
   if (isGenericCubTheaterReply(text)) return null;
   if (isEchoOfUserLine(text, opts.userText)) return null;
   if (isHighOverlapWithUserLine(text, opts.userText)) return null;
-  if (!opts.isReflectionCompanion && isContentWordParrotReply(text, opts.userText)) return null;
+  if (
+    !opts.isReflectionCompanion &&
+    isContentWordParrotReply(text, opts.userText) &&
+    !isNaturalJapaneseGreetingReply(text, opts.userText, opts.locale)
+  ) {
+    return null;
+  }
   const prior = Array.isArray(opts.priorReplies) ? opts.priorReplies : [];
   const normalized = normalizeCompanionL2Reply(text);
   if (
