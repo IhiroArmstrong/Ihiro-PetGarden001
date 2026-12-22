@@ -244,6 +244,8 @@ import {
 import { buildInnerMirrorWeeklyReview } from '../core/innerMirror/innerMirrorWeeklyReview.js';
 
 const STYLE_ID = 'confide-to-yin-card-styles-v4';
+/** U5 P2: breathing room kept under the Inner Mirror tail after scrolling it clear of the footer. */
+const INNER_MIRROR_TAIL_GAP_PX = 8;
 const FADE_MS = OVERLAY_BACKDROP_FADE_MS;
 
 export class ConfideToYinUI {
@@ -1875,6 +1877,44 @@ export class ConfideToYinUI {
     requestAnimationFrame(run);
   }
 
+  /**
+   * U5 P2: after Leave, Forget / Correct appear and push "Look at this week"
+   * down; after Correct, the prefilled correction box (plus its mic and Save)
+   * appears below. At 1280x800 those land past the bottom of the scrollable
+   * body, clipped right above the Cancel / Share / Close footer. Scroll the
+   * body so the end of the Inner Mirror block sits inside the body viewport.
+   * @returns {void}
+   */
+  _scrollInnerMirrorTailIntoView() {
+    const run = () => {
+      const body = this.bodyEl;
+      const wrap = this.innerMirrorWrap;
+      if (!this._open || !body || !wrap || wrap.hidden) return;
+      if (typeof wrap.getBoundingClientRect !== 'function') return;
+      const bodyRect = body.getBoundingClientRect();
+      let tailBottom = wrap.getBoundingClientRect().bottom;
+      const save = this.innerMirrorCorrectSaveBtn;
+      if (
+        save &&
+        !save.hidden &&
+        this.innerMirrorCorrectVoiceSlot &&
+        !this.innerMirrorCorrectVoiceSlot.hidden &&
+        typeof save.getBoundingClientRect === 'function'
+      ) {
+        tailBottom = Math.max(tailBottom, save.getBoundingClientRect().bottom);
+      }
+      const overflowBottom = tailBottom - bodyRect.bottom;
+      if (overflowBottom > 0) {
+        body.scrollTop += overflowBottom + INNER_MIRROR_TAIL_GAP_PX;
+      }
+    };
+    if (typeof requestAnimationFrame !== 'function') {
+      run();
+      return;
+    }
+    requestAnimationFrame(run);
+  }
+
   _onInnerMirrorChangeSave() {
     if (this._innerMirrorSaving) return;
     this._innerMirrorSaving = true;
@@ -1981,6 +2021,7 @@ export class ConfideToYinUI {
     this.innerMirrorCorrectBtn.hidden = false;
     this.innerMirrorStatus.textContent = t('INNER_MIRROR_LEFT');
     if (this._innerMirrorWeeklyOpen) this._renderInnerMirrorWeekly();
+    this._scrollInnerMirrorTailIntoView();
   }
 
   _onInnerMirrorForget() {
@@ -2003,8 +2044,9 @@ export class ConfideToYinUI {
     this._setInnerMirrorCorrectInputHidden(false);
     this.innerMirrorCorrectSaveBtn.hidden = false;
     this.innerMirrorCorrectInput.value = this._innerMirrorPendingText || '';
-    this.innerMirrorCorrectInput.focus();
+    this.innerMirrorCorrectInput.focus({ preventScroll: true });
     if (this._innerMirrorWeeklyOpen) this._scrollInnerMirrorWeeklyIntoView();
+    else this._scrollInnerMirrorTailIntoView();
   }
 
   _onInnerMirrorCorrectSave() {
@@ -3401,6 +3443,8 @@ export class ConfideToYinUI {
         overflow-x: hidden;
         overflow-y: auto;
         overscroll-behavior: contain;
+        padding-bottom: 8px;
+        box-sizing: border-box;
       }
       .confide-to-yin__blurb {
         margin: 0 0 12px;
