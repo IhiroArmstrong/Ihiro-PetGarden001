@@ -3,7 +3,7 @@
  * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
  */
 
-import { t, onLocaleChange } from '../locales/i18n.js';
+import { t, onLocaleChange, getLocale } from '../locales/i18n.js';
 import {
   EDGE_RECALL_HIT_PX,
   WIDE_STAGE_CLASS,
@@ -61,6 +61,11 @@ import {
   signedInPracticeEmailFromStorage
 } from './secondaryMenuRowRender.js';
 import { attachSecondaryMenuFavoriteHeart } from './secondaryMenuFavoriteHeart.js';
+import {
+  createMenuFavoritesEmptyState,
+  shouldShowMenuFavoritesEmptyState
+} from './menuFavoritesEmptyState.js';
+import { readMenuFavoritesState } from '../core/menuFavoritesStore.js';
 import {
   injectMenuFavoritesSection,
   shouldInjectMenuFavoritesForList,
@@ -1586,6 +1591,18 @@ export class WideIdleMoreMenu {
         onToggled: () => this._refreshItems()
       });
       host.appendChild(li);
+    }
+    if (
+      shouldShowMenuFavoritesEmptyState({
+        radialListOnly,
+        activeListGroup: this._activeListGroup,
+        entries,
+        favoriteIds: readMenuFavoritesState(storage).itemIds
+      })
+    ) {
+      this.listEl.appendChild(
+        createMenuFavoritesEmptyState(document, getLocale())
+      );
     }
     if (radialListOnly) void this._hydratePrefToggles();
   }

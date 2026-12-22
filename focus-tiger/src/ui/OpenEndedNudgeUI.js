@@ -101,7 +101,8 @@ export class OpenEndedNudgeUI {
     });
 
     const fail = document.createElement('p');
-    fail.className = 'open-ended-nudge__fail';
+    // Unified warm notice-box tokens for the save-failure line (error copy rule, 2026-12-20).
+    fail.className = 'open-ended-nudge__fail samatia-notice-box samatia-notice-error';
     fail.dataset.testid = 'open-ended-nudge-save-fail';
     fail.hidden = true;
     fail.textContent = t('focus_duration.nudge_save_fail');
