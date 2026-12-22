@@ -48,8 +48,22 @@ function safePositiveInt(value, fallback = 1) {
   return Math.floor(n);
 }
 
+/**
+ * Playback safety ceiling for breath rounds. Saved / imported rituals are not
+ * upper-bounded by the schema, and every round expands into phase objects, so an
+ * absurd finite value (e.g. 5e7) exhausted memory and crashed the renderer.
+ * 10,000 rounds is far beyond any real practice.
+ */
+export const CUSTOM_RITUAL_PLAYBACK_MAX_BREATH_ROUNDS = 10_000;
+
+/** Upper bound on interval bells replayed by a single tick (catch-up after a jump). */
+const MAX_INTERVAL_BELLS_PER_TICK = 3;
+
 export function expandBreathPhases(step) {
-  const rounds = safePositiveInt(step?.rounds, 1);
+  const rounds = Math.min(
+    safePositiveInt(step?.rounds, 1),
+    CUSTOM_RITUAL_PLAYBACK_MAX_BREATH_ROUNDS
+  );
   /** @type {{ phase: 'inhale' | 'hold' | 'exhale' | 'wait', sec: number }[]} */
   const phases = [];
   for (let i = 0; i < rounds; i += 1) {
@@ -225,15 +239,24 @@ export function createCustomRitualPlayback(ritual, hooks = {}) {
     const interval = Number.isFinite(rawInterval) && rawInterval > 0 ? rawInterval : 0;
     if (interval > 0 && durationSec > 0) {
       const due = Math.floor(elapsedSec / interval);
-      while (silenceBellsFired < due && silenceBellsFired * interval < durationSec) {
-        silenceBellsFired += 1;
-        if (silenceBellsFired * interval < durationSec) {
+      // Interval bells only ring at k * interval strictly before the step end.
+      const lastRingIndex = Math.ceil(durationSec / interval) - 1;
+      const target = Math.min(due, lastRingIndex);
+      if (Number.isFinite(target) && target > silenceBellsFired) {
+        // Jump the counter instead of looping: a tiny fractional interval or a
+        // huge saved duration made this loop run billions of times and froze.
+        const missed = target - silenceBellsFired;
+        const rings = Math.min(missed, MAX_INTERVAL_BELLS_PER_TICK);
+        silenceBellsFired = target;
+        for (let i = 0; i < rings; i += 1) {
           try {
             hooks.onBell?.('interval');
           } catch {
             // silent
           }
         }
+      } else if (!Number.isFinite(target) && due > silenceBellsFired) {
+        silenceBellsFired = due;
       }
     }
     if (elapsedSec >= durationSec) {
