@@ -7,12 +7,14 @@
  * Shared Speak-to-type chrome for text fields (Slice 1+: Confide, later Arrival / Reflection).
  */
 
-import { t, onLocaleChange } from '../locales/i18n.js';
+import { t, onLocaleChange, getLocale } from '../locales/i18n.js';
 import {
   applyVoiceTranscriptToField,
   canShowVoiceInputChrome,
   getVoiceInputBridge,
   voiceTranscriptNeedsTruncationNotice,
+  voiceInputBridgeLocaleOptions,
+  localizeVoiceInputDesktopMessage,
   withVoiceCaptureDiagnostics
 } from '../core/voiceInputBridge.js';
 import { voiceLevelUnit } from '../core/voiceLevelMeter.js';
@@ -167,7 +169,9 @@ export class VoiceInputChrome {
         // Transcript is applied in _onStop(); status events only sync chrome state.
         this._setState('idle');
       } else if (status === 'error') {
-        this._errorMessage = String(snapshot.error || t('VOICE_INPUT_ERROR_GENERIC'));
+        this._errorMessage = snapshot.error
+          ? this._localizeBridgeMessage(snapshot.error)
+          : t('VOICE_INPUT_ERROR_GENERIC');
         this._setState('error');
       }
     });
@@ -203,10 +207,14 @@ export class VoiceInputChrome {
   }
 
   async _warmGateOnce() {
-    if (this._gateWarmed || !this._bridge || typeof this._bridge.getGate !== 'function') return;
+    if (!this._bridge || typeof this._bridge.getGate !== 'function') return;
+    // Re-probe when the UI language (and so the dictation locale) changed since the last warm-up.
+    const locale = this._speechLocaleOptions().locale;
+    if (this._gateWarmed && this._gateWarmedLocale === locale) return;
     this._gateWarmed = true;
+    this._gateWarmedLocale = locale;
     try {
-      await this._bridge.getGate();
+      await this._bridge.getGate(this._speechLocaleOptions());
     } catch {
       this._gateWarmed = false;
     }
@@ -270,6 +278,21 @@ export class VoiceInputChrome {
     this.onInputApplied?.();
   }
 
+  /** Dictation locale for the current UI language, resolved when Speak is pressed. */
+  _speechLocaleOptions() {
+    return voiceInputBridgeLocaleOptions(getLocale());
+  }
+
+  /**
+   * @param {unknown} message desktop bridge userMessage / status error (English sentences)
+   * @returns {string}
+   */
+  _localizeBridgeMessage(message) {
+    const mapped = localizeVoiceInputDesktopMessage(message, getLocale());
+    if ('text' in mapped) return mapped.text;
+    return withVoiceCaptureDiagnostics(t(mapped.key), mapped.diagnostics);
+  }
+
   async _onSpeak() {
     if (!this._bridge || typeof this._bridge.start !== 'function') return;
     stopSystemTts();
@@ -279,16 +302,17 @@ export class VoiceInputChrome {
     this._setState('listening');
     let result;
     try {
-      result = await this._bridge.start();
+      result = await this._bridge.start(this._speechLocaleOptions());
     } catch {
       this._errorMessage = t('VOICE_INPUT_ERROR_GENERIC');
       this._setState('error');
       return;
     }
     if (!result || result.ok !== true) {
-      this._errorMessage = String(
-        (result && result.userMessage) || t('VOICE_INPUT_ERROR_GENERIC')
-      );
+      this._errorMessage =
+        result && result.userMessage
+          ? this._localizeBridgeMessage(result.userMessage)
+          : t('VOICE_INPUT_ERROR_GENERIC');
       this._setState('error');
     }
   }
@@ -300,9 +324,10 @@ export class VoiceInputChrome {
     try {
       const result = await this._bridge.stop();
       if (!result || result.ok !== true) {
-        this._errorMessage = String(
-          (result && result.userMessage) || t('VOICE_INPUT_ERROR_GENERIC')
-        );
+        this._errorMessage =
+          result && result.userMessage
+            ? this._localizeBridgeMessage(result.userMessage)
+            : t('VOICE_INPUT_ERROR_GENERIC');
         this._setState('error');
         return;
       }
@@ -476,7 +501,9 @@ export class VoiceInputChrome {
  * Join a kept base text with a new dictation result.
  * - Empty / whitespace-only base: just the transcript.
  * - Base already ending in whitespace / newline: concatenate directly.
- * - Otherwise separate with one space.
+ * - Otherwise separate with one space, except when the join is between
+ *   Japanese characters / Japanese punctuation (Japanese does not use spaces):
+ *   「今日は」+「晴れ」→「今日は晴れ」,「今日は。」+「明日」→「今日は。明日」.
  * @param {string} base
  * @param {string} spoken
  * @returns {string}
@@ -487,7 +514,28 @@ export function joinVoiceBaseAndTranscript(base, spoken) {
   if (!s) return b;
   if (!b.trim()) return s;
   if (/\s$/.test(b)) return b + s;
+  const last = Array.from(b).pop() || '';
+  const first = Array.from(s)[0] || '';
+  if (isJapaneseJoinChar(last) && (isJapaneseJoinChar(first) || isJapaneseLeadingPunctuation(first))) {
+    return b + s;
+  }
+  if (isJapaneseTrailingPunctuation(last) && isJapaneseJoinChar(first)) return b + s;
   return b + ' ' + s;
+}
+
+/** Hiragana, katakana (incl. prolonged mark), CJK ideographs, half-width katakana. */
+const JAPANESE_CHAR_RE = /[\u3040-\u30FF\u3400-\u9FFF\uFF66-\uFF9F]/;
+const JAPANESE_TRAILING_PUNCT_RE = /[。、！？!?…‥・」』）)\]】〉》]/;
+const JAPANESE_LEADING_PUNCT_RE = /[。、！？…‥・「『（(【〈《]/;
+
+function isJapaneseJoinChar(ch) {
+  return JAPANESE_CHAR_RE.test(ch);
+}
+function isJapaneseTrailingPunctuation(ch) {
+  return JAPANESE_TRAILING_PUNCT_RE.test(ch);
+}
+function isJapaneseLeadingPunctuation(ch) {
+  return JAPANESE_LEADING_PUNCT_RE.test(ch);
 }
 
 // Imported at end of file so line numbers above stay unchanged.

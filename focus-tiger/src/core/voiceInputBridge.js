@@ -126,3 +126,63 @@ export function applyVoiceTranscriptToField(el, transcript, maxLength = Infinity
   el.dispatchEvent(new Event('input', { bubbles: true }));
   return { truncated };
 }
+
+/** Dictation locale used when the UI language is not Japanese (Voice Input V1: English). */
+export const VOICE_INPUT_SPEECH_LOCALE_EN = 'en-US';
+/** Dictation locale for the Japanese UI (on-device SFSpeechRecognizer ja-JP). */
+export const VOICE_INPUT_SPEECH_LOCALE_JA = 'ja-JP';
+
+/**
+ * Map the UI locale to the dictation locale passed to the native voice bridge.
+ * ja / ja-JP / ja_JP → ja-JP; everything else (en, zh, unknown) → en-US.
+ *
+ * @param {unknown} uiLocale
+ * @returns {'en-US' | 'ja-JP'}
+ */
+export function resolveVoiceInputSpeechLocale(uiLocale) {
+  const raw = String(uiLocale || '').trim().toLowerCase().replace(/_/g, '-');
+  if (raw === 'ja' || raw.startsWith('ja-')) return VOICE_INPUT_SPEECH_LOCALE_JA;
+  return VOICE_INPUT_SPEECH_LOCALE_EN;
+}
+
+/**
+ * Options object the renderer passes to bridge.getGate() / bridge.start().
+ * Older desktop bridges ignore the extra argument, so this stays backward compatible.
+ *
+ * @param {unknown} uiLocale
+ * @returns {{ locale: 'en-US' | 'ja-JP' }}
+ */
+export function voiceInputBridgeLocaleOptions(uiLocale) {
+  return { locale: resolveVoiceInputSpeechLocale(uiLocale) };
+}
+
+const CAPTURE_DIAGNOSTICS_SUFFIX_RE = /\s*(\((?=[^)]*(?:buffers=|peak=|\d+Hz))[^)]*\))\s*$/i;
+
+/**
+ * Japanese UI: desktop bridge failures arrive as fixed English sentences.
+ * Map the known ones to localized keys; any other Latin-only message falls back
+ * to the generic Japanese error so English never leaks into the ja UI.
+ * English / zh UI keep the desktop message unchanged.
+ *
+ * @param {unknown} message
+ * @param {unknown} uiLocale
+ * @returns {{ text: string } | { key: string, diagnostics: string }}
+ */
+export function localizeVoiceInputDesktopMessage(message, uiLocale) {
+  const text = String(message || '').trim();
+  if (resolveVoiceInputSpeechLocale(uiLocale) !== VOICE_INPUT_SPEECH_LOCALE_JA) return { text };
+  if (!text) return { key: 'VOICE_INPUT_ERROR_GENERIC', diagnostics: '' };
+  if (/[\u3040-\u309F\u30A0-\u30FF\u3400-\u9FFF]/.test(text)) return { text };
+  const m = text.match(CAPTURE_DIAGNOSTICS_SUFFIX_RE);
+  const diagnostics = m ? m[1] : '';
+  const core = m ? text.slice(0, m.index).trim() : text;
+  let key = 'VOICE_INPUT_ERROR_GENERIC';
+  if (/on-device .*speech recognition is not available/i.test(core)) {
+    key = 'VOICE_INPUT_ERROR_ON_DEVICE_UNAVAILABLE';
+  } else if (/permission was denied/i.test(core)) {
+    key = 'VOICE_INPUT_ERROR_PERMISSION';
+  } else if (/^no speech was heard/i.test(core)) {
+    key = 'VOICE_INPUT_ERROR_NO_SPEECH';
+  }
+  return { key, diagnostics };
+}
