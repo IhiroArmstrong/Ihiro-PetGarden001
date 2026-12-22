@@ -56,7 +56,13 @@ export function mountMicroRitualUI(
   state.microRitualUI = new RitualUI(overlayRoot, {
     ...handlers,
     onComplete: () => {
-      notifyBreathMicroIfLive();
+      try {
+        notifyBreathMicroIfLive();
+      } catch {
+        // Inbox enqueue is best-effort: a failing notification hook must not
+        // skip the product completion (MicroRitualUI has already marked the
+        // ritual completed and would otherwise never reach hide()).
+      }
       prevComplete?.();
     }
   });

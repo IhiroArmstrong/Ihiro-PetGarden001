@@ -32,8 +32,18 @@ export function attachGlobalSitHotkey(deps) {
   let registered = false;
 
   const fire = () => {
-    deps.showMainWindow();
-    deps.navigatePractice(globalSitPracticeUrl());
+    // Runs inside the OS shortcut callback: an exception here must not escape
+    // into the main process, and a failing show must not skip navigation.
+    try {
+      deps.showMainWindow();
+    } catch {
+      /* ignore */
+    }
+    try {
+      deps.navigatePractice(globalSitPracticeUrl());
+    } catch {
+      /* ignore */
+    }
   };
 
   const applyRegister = (previousAccelerator) => {
@@ -71,6 +81,23 @@ export function attachGlobalSitHotkey(deps) {
         registered,
         reason: checked.reason,
         saved: false,
+        available: platform === 'darwin'
+      };
+    }
+    if (registered && checked.accelerator === current) {
+      // Re-saving the accelerator that is already registered: registering it
+      // again fails in Electron (already taken by ourselves), which used to be
+      // reported as register-failed. Treat it as a no-op success.
+      const resaved = saveGlobalSitHotkeyPrefs(userDataDir, {
+        accelerator: current
+      });
+      const persisted = resaved.ok === true && resaved.saved === true;
+      return {
+        ok: true,
+        accelerator: current,
+        registered: true,
+        reason: persisted ? 'ok' : resaved.reason || 'ok',
+        saved: persisted,
         available: platform === 'darwin'
       };
     }

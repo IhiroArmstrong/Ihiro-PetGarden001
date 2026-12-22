@@ -46,6 +46,7 @@ export function formatSpeechCaptureDiagnostics(json) {
  * @returns {string}
  */
 export function mapSpeechFailureReason(json) {
+  if (!isObject(json)) json = {};
   const error = String(json.error || 'unknown');
   switch (error) {
     case 'speech_authorization_denied':
@@ -85,6 +86,7 @@ export function mapSpeechFailureReason(json) {
  * }} [opts]
  */
 export function createSpeechProvider(opts = {}) {
+  if (!isObject(opts)) opts = {};
   const allowCloudStt = opts.allowCloudStt === true;
   // Construction-time default; a per-call locale (normalized upstream) overrides it.
   let locale = opts.locale || 'en-US';
@@ -154,6 +156,13 @@ export function createSpeechProvider(opts = {}) {
   let listeningStartedAt = 0;
   /** True while startListening is awaiting the gate / helper spawn. */
   let startInFlight = false;
+  /** Set when stopListening arrives while startListening still awaits the gate. */
+  let cancelPendingStart = false;
+
+  function cancelledStartResult() {
+    status = 'idle';
+    return { ok: false, status: 'idle', userMessage: 'Not listening.' };
+  }
 
   /**
    * Attach a rejection handler immediately so a helper failure while still
@@ -216,17 +225,24 @@ export function createSpeechProvider(opts = {}) {
         return { ok: false, status, userMessage: 'Already listening.' };
       }
       startInFlight = true;
+      cancelPendingStart = false;
       try {
         let gate;
         try {
           gate = await gateRunner(callLocale);
         } catch (err) {
+          if (cancelPendingStart) return cancelledStartResult();
           status = 'error';
           lastError = mapSpeechFailureReason({
             error: 'recognizer_unavailable',
             detail: err instanceof Error ? err.message : String(err)
           });
           return { ok: false, status: 'error', userMessage: lastError };
+        }
+        if (cancelPendingStart) {
+          // Stop was requested while the on-device gate was still probing:
+          // never spawn the microphone helper after the user cancelled.
+          return cancelledStartResult();
         }
         if (!gate || !gate.gatePassed) {
           status = 'error';
@@ -267,12 +283,22 @@ export function createSpeechProvider(opts = {}) {
 
         activeChild = session.child;
         activeFinished = settleFinished(session.finished);
+        if (cancelPendingStart) {
+          signalStop(activeChild);
+          activeChild = null;
+          activeFinished = null;
+          return cancelledStartResult();
+        }
         return { ok: true, status: 'listening', gate };
       } finally {
         startInFlight = false;
       }
     },
     async stopListening() {
+      if (startInFlight && status !== 'listening') {
+        cancelPendingStart = true;
+        return { ok: false, status: 'idle', userMessage: 'Not listening.' };
+      }
       if (status !== 'listening' || !activeChild || !activeFinished) {
         return {
           ok: false,
@@ -334,6 +360,7 @@ export function createSpeechProvider(opts = {}) {
  * @param {{ allowCloudStt?: boolean }} opts
  */
 export function assertConfideSpeechProvider(opts = {}) {
+  if (!isObject(opts)) opts = {};
   if (opts.allowCloudStt === true) {
     throw new Error('confide_cloud_stt_forbidden');
   }

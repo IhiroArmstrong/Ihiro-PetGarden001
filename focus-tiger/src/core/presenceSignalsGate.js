@@ -324,7 +324,8 @@ export function appendPresenceSignal(storage, partial, opts = {}) {
 
   const prev = readPresenceSignals(storage);
   const entries = normalizePresenceSignalEntries([...prev.entries, row]);
-  writePresenceSignals(storage, { entries });
+  // Honest result: a row that was not persisted (missing storage / quota) is not reported as recorded.
+  if (!writePresenceSignals(storage, { entries })) return null;
   return row;
 }
 

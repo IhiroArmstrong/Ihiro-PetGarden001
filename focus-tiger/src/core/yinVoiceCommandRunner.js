@@ -27,7 +27,21 @@ import {
  *   switchLanguage: () => { changed: boolean, undo: () => void }
  * }} deps
  */
+/** One operating command at a time: a second command while one is in flight is dropped. */
+let operatingCommandInFlight = false;
+
 export async function runYinVoiceCommand(decision, deps) {
+  if (!decision || typeof decision !== 'object') return;
+  if (operatingCommandInFlight) return;
+  operatingCommandInFlight = true;
+  try {
+    await runYinVoiceCommandOnce(decision, deps);
+  } finally {
+    operatingCommandInFlight = false;
+  }
+}
+
+async function runYinVoiceCommandOnce(decision, deps) {
   const userText = decision.display || decision.raw || '';
   if (decision.command === 'backup') {
     deps.show(userText, 'YIN_VOICE_BACKUP_RECAP');

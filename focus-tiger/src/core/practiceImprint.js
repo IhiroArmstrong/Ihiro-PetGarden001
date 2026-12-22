@@ -130,7 +130,9 @@ function readStoredPracticeImprintState(storage) {
         ? Object.fromEntries(
             Object.entries(parsed.awardedAt).filter(
               ([id, value]) =>
-                isPracticeImprintCatalogId(id) && typeof value === 'string'
+                isPracticeImprintCatalogId(id) &&
+                typeof value === 'string' &&
+                Number.isFinite(Date.parse(value))
             )
           )
         : {};
@@ -255,6 +257,10 @@ export function practiceImprintBadgeSrc(
  * @returns {string}
  */
 export function formatPracticeImprintSeasonPhrase(date, locale) {
+  // Corrupt persisted awardedAt (or a missing date) must not render "NaN".
+  if (!(date instanceof Date) || !Number.isFinite(date.getTime())) {
+    date = new Date();
+  }
   const year = date.getFullYear();
   const month = date.getMonth();
   const seasonZh = month < 3 ? '冬' : month < 6 ? '春' : month < 9 ? '夏' : '秋';
