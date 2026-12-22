@@ -10,6 +10,12 @@ import {
 	type StripeInvoice,
 	type StripeSubscription,
 } from "../lib/stripe";
+import { normalizeEmail as normalizeTipEmail, writeTip } from "../lib/tipKv";
+import {
+	normalizeEmail as normalizeSanctuaryEmail,
+	writeSanctuary,
+} from "../lib/sanctuaryKv";
+import { writeCompanionAddon } from "../lib/companionAddonKv";
 import { findArtCollectionWork } from "../lib/artCollectionCatalog";
 import {
 	grantArtPurchase,
