@@ -290,19 +290,38 @@ export function listArtCollectionHdIds() {
 }
 
 /**
- * @param {'en' | 'zh' | string} locale
- * @param {{ nameEn: string, nameZh: string }} sheetRow
- * @returns {string}
+ * Japanese text when the row carries it; rows without Japanese keep English,
+ * exactly as before.
+ * @param {string} locale
+ * @param {string | undefined} ja
+ * @returns {boolean}
  */
-export function artSheetName(locale, sheetRow) {
-  return locale === 'zh' ? sheetRow.nameZh : sheetRow.nameEn;
+function useJapanese(locale, ja) {
+  return (
+    String(locale ?? '').toLowerCase().startsWith('ja') &&
+    typeof ja === 'string' &&
+    ja.trim() !== ''
+  );
 }
 
 /**
- * @param {'en' | 'zh' | string} locale
- * @param {{ storyEn: string, storyZh: string }} sheetRow
+ * @param {'en' | 'zh' | 'ja' | string} locale
+ * @param {{ nameEn: string, nameZh: string, nameJa?: string }} sheetRow
+ * @returns {string}
+ */
+export function artSheetName(locale, sheetRow) {
+  if (locale === 'zh') return sheetRow.nameZh;
+  if (useJapanese(locale, sheetRow.nameJa)) return sheetRow.nameJa;
+  return sheetRow.nameEn;
+}
+
+/**
+ * @param {'en' | 'zh' | 'ja' | string} locale
+ * @param {{ storyEn: string, storyZh: string, storyJa?: string }} sheetRow
  * @returns {string}
  */
 export function artSheetStory(locale, sheetRow) {
-  return locale === 'zh' ? sheetRow.storyZh : sheetRow.storyEn;
+  if (locale === 'zh') return sheetRow.storyZh;
+  if (useJapanese(locale, sheetRow.storyJa)) return sheetRow.storyJa;
+  return sheetRow.storyEn;
 }
