@@ -19,6 +19,10 @@ import {
   GLASS_SHADOW
 } from './glassPanelStyles.js';
 import { Z } from './zIndexLayers.js';
+import {
+  ensureOverlayEscapeListener,
+  pushOverlayEscapeLayer
+} from '../core/overlayEscapeStack.js';
 
 const STYLE_ID = 'co-practice-gift-art-card-styles-v1';
 const FADE_MS = 220;
@@ -93,12 +97,28 @@ export class CoPracticeGiftArtCardUI {
     this.root.hidden = false;
     this.backdrop.hidden = false;
     this._fillCopy();
+    this._pushEscapeLayer();
     this.handlers.onOpen?.();
+  }
+
+  _pushEscapeLayer() {
+    this._releaseEscapeLayer();
+    ensureOverlayEscapeListener();
+    this._popEscapeLayer = pushOverlayEscapeLayer({
+      id: 'co-practice-gift-art-card',
+      dismiss: () => this.close()
+    });
+  }
+
+  _releaseEscapeLayer() {
+    this._popEscapeLayer?.();
+    this._popEscapeLayer = null;
   }
 
   close() {
     if (!this._open) return;
     this._open = false;
+    this._releaseEscapeLayer();
     this.root.hidden = true;
     this.backdrop.hidden = true;
     this.handlers.onClose?.();

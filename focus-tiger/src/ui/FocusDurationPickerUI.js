@@ -28,6 +28,10 @@ import {
 } from './focusCoinsDurationHint.js';
 import { VoiceCommandChrome } from './VoiceCommandChrome.js';
 import { Z } from './zIndexLayers.js';
+import {
+  ensureOverlayEscapeListener,
+  pushOverlayEscapeLayer
+} from '../core/overlayEscapeStack.js';
 
 const PANEL_CSS = [
   'position:absolute',
@@ -149,11 +153,28 @@ export class FocusDurationPickerUI {
     this.phase = 'pick';
     this._render();
     this._fadeIn();
+    this._pushEscapeLayer();
+  }
+
+  /** Esc during the pick phase leaves quietly, same as the Leave button. */
+  _pushEscapeLayer() {
+    this._releaseEscapeLayer();
+    ensureOverlayEscapeListener();
+    this._popEscapeLayer = pushOverlayEscapeLayer({
+      id: 'focus-duration-picker',
+      dismiss: () => this.leave()
+    });
+  }
+
+  _releaseEscapeLayer() {
+    this._popEscapeLayer?.();
+    this._popEscapeLayer = null;
   }
 
   /** 安静离开：不写偏好、不开表。 */
   leave() {
     if (this.phase === 'hidden') return;
+    this._releaseEscapeLayer();
     this.phase = 'hidden';
     this._teardown();
     this.handlers.onLeave?.();
@@ -161,6 +182,7 @@ export class FocusDurationPickerUI {
 
   hide() {
     if (this.phase === 'hidden') return;
+    this._releaseEscapeLayer();
     this.phase = 'hidden';
     if (!this.root) return;
     this.root.style.opacity = '0';
@@ -171,6 +193,7 @@ export class FocusDurationPickerUI {
   }
 
   dispose() {
+    this._releaseEscapeLayer();
     this._unsubLocale?.();
     this.voiceCommandChrome?.destroy();
     this.voiceCommandChrome = null;
@@ -182,12 +205,14 @@ export class FocusDurationPickerUI {
    */
   selectDuration(minutes) {
     const mins = normalizeFocusDurationMinutes(minutes);
+    this._releaseEscapeLayer();
     this.phase = 'hidden';
     this._teardown();
     this.handlers.onDurationSelected?.(mins);
   }
 
   selectOpenEnded() {
+    this._releaseEscapeLayer();
     this.phase = 'hidden';
     this._teardown();
     this.handlers.onOpenEndedSelected?.();

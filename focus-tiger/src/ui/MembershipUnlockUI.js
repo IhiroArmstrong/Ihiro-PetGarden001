@@ -38,6 +38,10 @@ import {
 import { getMonetizationFunnelStore } from '../core/monetizationIntentFunnel.js';
 import { resolveCheckoutErrorOverlay } from '../core/checkoutErrorOverlayPolicy.js';
 import { Z } from './zIndexLayers.js';
+import {
+  ensureOverlayEscapeListener,
+  pushOverlayEscapeLayer
+} from '../core/overlayEscapeStack.js';
 import { applyNoticeBoxState } from './uiNoticeBox.js';
 
 const STYLE_ID = 'yin-membership-card-styles-v2';
@@ -190,15 +194,7 @@ export class MembershipUnlockUI {
       'yin-membership__btn yin-membership__btn--ghost';
     this.restoreBackBtn.dataset.testid = 'yin-membership-restore-back';
     this.restoreBackBtn.addEventListener('click', () => {
-      const unlockView = resolvePaidContentUnlockView({ storage: this._storage });
-      if (unlockView === 'subscribe') {
-        this._view = 'subscribe';
-      } else {
-        this._view = 'active';
-        this._activeKind =
-          unlockView === 'sanctuary-active' ? 'sanctuary' : 'membership';
-      }
-      this._refreshTexts();
+      this._leaveRestoreView();
     });
 
     this.restoreRow = document.createElement('div');
@@ -267,15 +263,6 @@ export class MembershipUnlockUI {
     );
     mountRoot.append(this.backdrop, this.root);
 
-    this._onKeyDown = (event) => {
-      if (!this._open) return;
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        this.close();
-      }
-    };
-    document.addEventListener('keydown', this._onKeyDown);
-
     this._onDocPointer = (event) => {
       if (!this._open) return;
       if (this._view === 'restore') return;
@@ -321,12 +308,53 @@ export class MembershipUnlockUI {
       this._focusTimer = null;
       if (this._open) this.root.focus({ preventScroll: true });
     }, 0);
+    this._pushEscapeLayer();
     this.handlers.onOpen?.();
+  }
+
+  /**
+   * Esc goes through overlayEscapeStack (topmost layer only). On the restore
+   * view it steps back to subscribe / active like the Back button, keeping the
+   * modal open; the next Esc closes the modal.
+   */
+  _pushEscapeLayer() {
+    this._releaseEscapeLayer();
+    ensureOverlayEscapeListener();
+    this._popEscapeLayer = pushOverlayEscapeLayer({
+      id: 'yin-membership-card',
+      dismiss: () => {
+        if (!this._open) return;
+        if (this._view === 'restore') {
+          this._leaveRestoreView();
+          return;
+        }
+        this.close();
+      }
+    });
+  }
+
+  _releaseEscapeLayer() {
+    this._popEscapeLayer?.();
+    this._popEscapeLayer = null;
+  }
+
+  /** Same target as restoreBackBtn: back to subscribe, or active when entitled. */
+  _leaveRestoreView() {
+    const unlockView = resolvePaidContentUnlockView({ storage: this._storage });
+    if (unlockView === 'subscribe') {
+      this._view = 'subscribe';
+    } else {
+      this._view = 'active';
+      this._activeKind =
+        unlockView === 'sanctuary-active' ? 'sanctuary' : 'membership';
+    }
+    this._refreshTexts();
   }
 
   close() {
     if (!this._open) return;
     this._open = false;
+    this._releaseEscapeLayer();
     this._userDismissed = true;
     this._checkoutArmedAt = 0;
     if (this._focusTimer != null) {
@@ -345,8 +373,8 @@ export class MembershipUnlockUI {
   }
 
   destroy() {
+    this._releaseEscapeLayer();
     this._unsubLocale?.();
-    document.removeEventListener('keydown', this._onKeyDown);
     document.removeEventListener('pointerdown', this._onDocPointer, true);
     this.backdrop.remove();
     this.root.remove();
