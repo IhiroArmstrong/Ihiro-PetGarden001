@@ -174,7 +174,12 @@ export class NewsletterCaptureUI {
     if (this._open) return;
     this._open = true;
     this._success = false;
-    this._busy = false;
+    // A subscribe started before a close/Escape may still be in flight; keep the
+    // in-flight lock so reopening cannot fire a duplicate subscribe.
+    if (!this._busy) {
+      this.submitBtn.disabled = false;
+      this.emailInput.disabled = false;
+    }
     this.emailInput.value = '';
     showOverlayBackdrop(this.backdrop);
     this.root.hidden = false;
@@ -235,6 +240,7 @@ export class NewsletterCaptureUI {
         return;
       }
       markNewsletterSubmitted(this._storage);
+      this._busy = false;
       this._success = true;
       this._setFeedback(t('NEWSLETTER_FEEDBACK_OK'), 'ok');
       this.formEl.hidden = true;
