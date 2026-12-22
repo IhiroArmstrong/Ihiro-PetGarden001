@@ -99,15 +99,17 @@ export class DailyCompletionStore {
 
   /** @returns {CompletionSession[]} */
   getTodaySessions() {
-    return [...this._getTodayState().sessions];
+    // Copy rows too: with no storage (or a failed write) reads hand back memory rows.
+    return this._getTodayState().sessions.map((session) => ({ ...session }));
   }
 
   /** Sum of today's completed session minutes (Honesty + timed; no source split). */
   getTodayTotalMinutes() {
-    return this.getTodaySessions().reduce(
-      (sum, session) => sum + (Number(session.durationMinutes) || 0),
-      0
-    );
+    return this.getTodaySessions().reduce((sum, session) => {
+      const next = sum + (Number(session.durationMinutes) || 0);
+      // Keep the shared-sitting total finite even if huge stored values overflow.
+      return Number.isFinite(next) ? next : sum;
+    }, 0);
   }
 
   /** @returns {DailyCompletionState} */
