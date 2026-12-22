@@ -31,3 +31,10 @@ updated: 2026-12-22
 回归对照：把两个源文件换回基线版本后，新增单测中 5 例失败（Confide 3 例、FocusDuration 2 例）；修复后 23/23 通过。
 
 未改 `ISSUE_LEDGER.md`。未标已验，待人工确认。
+
+## 追加修正（PR #2498 test:pr-smoke 红灯）
+
+- 现象：develop 后来合入的 `src/ui/uiPureHelpersWave10EdgeGuard.test.js:368` 失败，`10 !== 15`。该用例在第一轮 `selectDuration(bad)` 关闭选择器后，不再 `open()` 就直接程序化调用 `selectDuration(ok)`，期望仍然生效。
+- 根因：本分支为修「淡出期间点 chip 仍开表」给 `selectDuration` / `selectOpenEnded` 加了 `phase !== 'pick'` 直接返回，范围过宽，把已拆除（`root === null`）后的程序化调用也拦掉了；产品默认回退值仍是 `FOCUS_DURATION_DEFAULT_MINUTES = 10`，没有写错。
+- 修法：守卫收窄为 `phase !== 'pick' && this.root`。淡出期间根节点仍挂着（260ms），chip 点击照旧被忽略；选择 / 离开 / dispose 后根节点已拆除，程序化调用恢复原有行为。
+- 本分支单测同步：淡出 chip 点击仍断言不触发回调；「连续选择只触发一次」改为「拆除后重复程序化选择会再次触发」（原「只触发一次」是过宽守卫的副作用）。断言数不降，无 `.skip`。
