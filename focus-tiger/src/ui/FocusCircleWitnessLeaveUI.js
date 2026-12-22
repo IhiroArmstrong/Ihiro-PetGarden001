@@ -73,6 +73,16 @@ export class FocusCircleWitnessLeaveUI {
     this._respondOpen = false;
     this._pickerSlotHeld = false;
     this._submitting = false;
+    /** Leave strip is fading out after skip / completion. */
+    this._leaveFading = false;
+    /** Bumped whenever the leave strip is removed or remounted. */
+    this._leaveGen = 0;
+    /** One leave-picker acquisition at a time (double click on Leave). */
+    this._openingLeavePicker = false;
+    /** Picker is fading out after cancel. */
+    this._pickerDismissing = false;
+    /** @type {ReturnType<typeof setTimeout> | null} */
+    this._leaveFadeTimer = null;
     /** Invalidates a pending fade-out removal once the picker DOM changes. */
     this._pickerGen = 0;
     this._injectStyles();
@@ -133,19 +143,34 @@ export class FocusCircleWitnessLeaveUI {
     if (!this._leaveRoot) return;
     const root = this._leaveRoot;
     if (immediate) {
+      this._clearLeaveFadeTimer();
+      this._leaveGen += 1;
       root.remove();
       this._leaveRoot = null;
       this._leaveVisible = false;
+      this._leaveFading = false;
       this.handlers.releaseLeaveSlot?.();
       return;
     }
+    if (this._leaveFading) return;
+    this._leaveFading = true;
+    const gen = this._leaveGen;
     root.classList.remove('is-visible');
-    window.setTimeout(() => {
+    this._leaveFadeTimer = window.setTimeout(() => {
+      this._leaveFadeTimer = null;
       root.remove();
-      if (this._leaveRoot === root) this._leaveRoot = null;
+      // A newer strip (or an immediate hide) superseded this fade-out.
+      if (gen !== this._leaveGen || this._leaveRoot !== root) return;
+      this._leaveRoot = null;
       this._leaveVisible = false;
+      this._leaveFading = false;
       this.handlers.releaseLeaveSlot?.();
     }, 280);
+  }
+
+  _clearLeaveFadeTimer() {
+    if (this._leaveFadeTimer) window.clearTimeout(this._leaveFadeTimer);
+    this._leaveFadeTimer = null;
   }
 
   hideRespondPicker({ immediate = false } = {}) {
@@ -168,6 +193,7 @@ export class FocusCircleWitnessLeaveUI {
 
   _mountLeaveStrip() {
     this.hideLeave({ immediate: true });
+    this._leaveGen += 1;
     const root = document.createElement('div');
     root.id = LEAVE_ROOT_ID;
     root.className = 'focus-circle-witness-leave';
@@ -187,6 +213,7 @@ export class FocusCircleWitnessLeaveUI {
     leaveBtn.className = 'focus-circle-witness-leave__leave';
     leaveBtn.dataset.testid = 'focus-circle-witness-leave-btn';
     leaveBtn.addEventListener('click', () => {
+      if (this._leaveFading) return;
       this._openLeavePicker();
     });
 
@@ -195,6 +222,7 @@ export class FocusCircleWitnessLeaveUI {
     skipBtn.className = 'focus-circle-witness-leave__skip';
     skipBtn.dataset.testid = 'focus-circle-witness-skip-btn';
     skipBtn.addEventListener('click', () => {
+      if (this._leaveFading) return;
       this.hideLeave();
     });
 
@@ -204,18 +232,31 @@ export class FocusCircleWitnessLeaveUI {
     this._leaveRoot = root;
     this._leaveVisible = true;
     this._paintLeaveCopy();
-    requestAnimationFrame(() => root.classList.add('is-visible'));
+    requestAnimationFrame(() => {
+      if (this._leaveRoot === root && !this._leaveFading) {
+        root.classList.add('is-visible');
+      }
+    });
   }
 
   _openLeavePicker() {
-    if (!this._leaveVisible) return;
-    void this._openLeavePickerAsync();
+    if (!this._leaveVisible || this._leaveFading || this._openingLeavePicker) return;
+    this._openingLeavePicker = true;
+    void this._openLeavePickerAsync().finally(() => {
+      this._openingLeavePicker = false;
+    });
   }
 
   async _openLeavePickerAsync() {
     // Tier27 respond picker cannot coexist with Tier26 leave occupancy.
+    const gen = this._leaveGen;
     this.handlers.releaseLeaveSlot?.();
     const acquired = await this._acquireRespondSlotWithRetry();
+    if (gen !== this._leaveGen || !this._leaveVisible || this._leaveFading) {
+      // Strip left / was replaced while waiting for the slot: do not pop a picker.
+      if (acquired) this.handlers.releaseRespondSlot?.();
+      return;
+    }
     if (!acquired) {
       if (!this.handlers.requestLeaveSlot?.()) {
         this.hideLeave({ immediate: true });
@@ -349,6 +390,7 @@ export class FocusCircleWitnessLeaveUI {
 
   _removePickerDom() {
     this._pickerGen += 1;
+    this._pickerDismissing = false;
     this._pickerRoot?.remove();
     this._pickerRoot = null;
     this._pickerMode = null;
@@ -378,9 +420,12 @@ export class FocusCircleWitnessLeaveUI {
     // A respond picker (or a new leave picker) can replace this DOM while the
     // fade-out is pending; the stale removal must not tear the new picker down.
     const gen = this._pickerGen;
+    if (!immediate && this._pickerDismissing) return;
+    this._pickerDismissing = true;
 
     const finish = () => {
       if (gen !== this._pickerGen || this._pickerRoot !== root) return;
+      this._pickerDismissing = false;
       this._removePickerDom();
       if (mode === 'respond') {
         this._respondOpen = false;
@@ -435,7 +480,8 @@ export class FocusCircleWitnessLeaveUI {
    * @param {HTMLButtonElement} btn
    */
   async _submitPhrase(mode, phraseKey, btn) {
-    if (this._submitting) return;
+    if (this._submitting || this._pickerDismissing) return;
+    if (!this._pickerRoot || !this._pickerRoot.contains(btn)) return;
     this._submitting = true;
     this._showPickerError(t('FOCUS_CIRCLE_WITNESS_SUBMIT_PENDING'));
     const buttons = this._pickerRoot?.querySelectorAll('button') ?? [];
