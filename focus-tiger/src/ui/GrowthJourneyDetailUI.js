@@ -85,6 +85,8 @@ import {
 
 const STYLE_ID = 'growth-journey-detail-styles-v1';
 const FADE_MS = 220;
+/** Consecutive frames with scrollTop === pin before the Where scroll pin burst stops. */
+const WHERE_SCROLL_PIN_STABLE_FRAMES = 10;
 
 const HOME_V2_WHERE_INLINE_ORDER = Object.freeze([
   'notLevelEl',
@@ -126,6 +128,10 @@ export class GrowthJourneyDetailUI {
     this._v2WhereScrollPinTop = 0;
     /** @type {number} */
     this._v2WhereScrollPinRaf = 0;
+    /** @type {number} */
+    this._v2WhereScrollPinStableFrames = 0;
+    /** @type {(() => void) | null} */
+    this._v2WhereVisibilityListener = null;
     /** @type {ReturnType<typeof setTimeout> | null} */
     this._hideTimer = null;
     /** @type {VoiceInputChrome | null} */
@@ -322,16 +328,74 @@ export class GrowthJourneyDetailUI {
       if (top > 2) this._startV2WhereScrollPinLoop();
     };
     host.addEventListener?.('scroll', this._v2WhereScrollListener, { passive: true });
+    if (!this._v2WhereVisibilityListener && typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+      this._v2WhereVisibilityListener = () => {
+        if (document.hidden === true) {
+          // Stop the burst right away; keep the pin so returning can re-arm it.
+          if (this._v2WhereScrollPinRaf && typeof cancelAnimationFrame === 'function') {
+            cancelAnimationFrame(this._v2WhereScrollPinRaf);
+          }
+          this._v2WhereScrollPinRaf = 0;
+          this._v2WhereScrollPinStableFrames = 0;
+          return;
+        }
+        const current = this._v2WhereScrollHost;
+        if (!current) return;
+        const pin = rememberWhereCardScrollTop(this._v2WhereScrollPinTop || heldWhereCardScrollTop());
+        if (pin <= 2) return;
+        this._v2WhereScrollPinTop = pin;
+        if (current.scrollTop !== pin) applyWhereCardScrollTop(current, pin);
+        this._startV2WhereScrollPinLoop();
+      };
+      document.addEventListener('visibilitychange', this._v2WhereVisibilityListener);
+    }
+  }
+
+  /**
+   * P2 idle rAF: the pin used to reschedule itself every frame forever once the
+   * user scrolled the v2 Where card, burning ~60fps while idle / hidden.
+   * Now it is a bounded burst: it stops as soon as the host is gone, detached or
+   * hidden, when the pin is <= 2, or after WHERE_SCROLL_PIN_STABLE_FRAMES
+   * consecutive frames where scrollTop already equals the pin. It is re-armed by
+   * `_restoreV2WhereScroll`, a new user `scroll`, or the document becoming visible.
+   */
+  _isV2WhereScrollHostInactive(host) {
+    if (!host) return true;
+    if (host.isConnected === false) return true;
+    if (host.hidden === true) return true;
+    if (typeof document !== 'undefined' && document.hidden === true) return true;
+    // Collapsed by an ancestor (e.g. the Where card hidden while a session runs).
+    for (let node = host; node; node = node.parentElement) {
+      if (node.hidden === true) return true;
+    }
+    return false;
   }
 
   _startV2WhereScrollPinLoop() {
+    // A fresh trigger restarts the stable-frame budget of a running burst.
+    this._v2WhereScrollPinStableFrames = 0;
     if (this._v2WhereScrollPinRaf) return;
+    if (typeof requestAnimationFrame !== 'function') return;
+    const pin0 = rememberWhereCardScrollTop(this._v2WhereScrollPinTop);
+    if (pin0 <= 2 || this._isV2WhereScrollHostInactive(this._v2WhereScrollHost)) return;
     const tick = () => {
       this._v2WhereScrollPinRaf = 0;
       const host = this._v2WhereScrollHost;
       const pin = rememberWhereCardScrollTop(this._v2WhereScrollPinTop);
-      if (!host || pin <= 2) return;
-      if (host.scrollTop !== pin) applyWhereCardScrollTop(host, pin);
+      if (pin <= 2 || this._isV2WhereScrollHostInactive(host)) {
+        this._v2WhereScrollPinStableFrames = 0;
+        return;
+      }
+      if (host.scrollTop !== pin) {
+        applyWhereCardScrollTop(host, pin);
+        this._v2WhereScrollPinStableFrames = 0;
+      } else {
+        this._v2WhereScrollPinStableFrames = (this._v2WhereScrollPinStableFrames || 0) + 1;
+        if (this._v2WhereScrollPinStableFrames >= WHERE_SCROLL_PIN_STABLE_FRAMES) {
+          this._v2WhereScrollPinStableFrames = 0;
+          return;
+        }
+      }
       this._v2WhereScrollPinRaf = requestAnimationFrame(tick);
     };
     this._v2WhereScrollPinRaf = requestAnimationFrame(tick);
@@ -352,6 +416,12 @@ export class GrowthJourneyDetailUI {
       host.removeEventListener?.('scroll', this._v2WhereScrollListener);
     }
     this._v2WhereScrollListener = null;
+    if (this._v2WhereVisibilityListener) {
+      if (typeof document !== 'undefined') {
+        document.removeEventListener?.('visibilitychange', this._v2WhereVisibilityListener);
+      }
+      this._v2WhereVisibilityListener = null;
+    }
   }
 
   /**
