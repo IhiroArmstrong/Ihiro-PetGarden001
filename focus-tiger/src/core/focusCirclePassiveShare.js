@@ -22,7 +22,12 @@ export function normalizeFocusCirclePassiveSharePreference(raw) {
     return { sharePassiveMarks: true };
   }
   const o = /** @type {Record<string, unknown>} */ (raw);
-  if (o.sharePassiveMarks === false) return { sharePassiveMarks: false };
+  if (
+    Object.prototype.hasOwnProperty.call(o, 'sharePassiveMarks') &&
+    o.sharePassiveMarks === false
+  ) {
+    return { sharePassiveMarks: false };
+  }
   return { sharePassiveMarks: true };
 }
 
@@ -67,6 +72,7 @@ export function setFocusCirclePassiveShareEnabled(
   sharePassiveMarks,
   opts = {}
 ) {
+  const safeOpts = opts && typeof opts === 'object' ? opts : {};
   const store = storage ?? getDefaultStorage();
   const next = { sharePassiveMarks: Boolean(sharePassiveMarks) };
   if (!store) {
@@ -84,14 +90,15 @@ export function setFocusCirclePassiveShareEnabled(
     return { ...previous, persisted: false };
   }
   const dispatch =
-    opts.dispatch ??
-    ((name) => {
-      try {
-        globalThis.dispatchEvent?.(new Event(name));
-      } catch {
-        // non-DOM tests
-      }
-    });
-  dispatch(FOCUS_CIRCLE_PASSIVE_SHARE_EVENT);
+    typeof safeOpts.dispatch === 'function'
+      ? safeOpts.dispatch
+      : (name) => {
+          globalThis.dispatchEvent?.(new Event(name));
+        };
+  try {
+    dispatch(FOCUS_CIRCLE_PASSIVE_SHARE_EVENT);
+  } catch {
+    // listener / non-DOM dispatch failure must not undo or throw after persisted write
+  }
   return { ...next, persisted: true };
 }

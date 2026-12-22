@@ -66,9 +66,17 @@ export async function ensureArtSheetHd({
   const id = String(sheetId || '').trim();
   const sessionId = String(receiptId || '').trim();
   if (!id || !sessionId.startsWith('cs_')) return false;
-  const body = await postJson('/api/confirm-art-collection-session', {
-    body: JSON.stringify({ sessionId })
-  });
+  let body;
+  try {
+    body = await postJson('/api/confirm-art-collection-session', {
+      body: JSON.stringify({ sessionId })
+    });
+  } catch {
+    // Offline / network / server error: report "not refreshed" instead of
+    // rejecting into the save-button click handler (which would otherwise
+    // stay on the "saving" notice).
+    return false;
+  }
   const record = body && typeof body === 'object' ? body : {};
   const downloads = Array.isArray(record.downloads) ? record.downloads : [];
   if (!downloads.length) return false;

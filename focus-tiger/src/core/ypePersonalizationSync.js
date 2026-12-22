@@ -42,6 +42,27 @@ let lastSignalsFingerprint = null;
 let ingestInFlight = false;
 let deleteInFlight = false;
 let consentEpoch = 0;
+let ingestRetryAfterFlight = false;
+let deleteRetryAfterFlight = false;
+let ingestFlightEpoch = 0;
+
+function safeSyncDate(now) {
+  try {
+    const d = typeof now === 'function' ? now() : new Date();
+    if (d instanceof Date && Number.isFinite(d.getTime())) return d;
+  } catch {
+    /* fall through */
+  }
+  return new Date();
+}
+
+function readBaseUrlSafe(getBaseUrl) {
+  try {
+    return typeof getBaseUrl === 'function' ? getBaseUrl() : '';
+  } catch {
+    return '';
+  }
+}
 
 function defaultLocalStorage() {
   try {
@@ -78,6 +99,9 @@ export function resetYpePersonalizationSyncForTests() {
   lastSignalsFingerprint = null;
   ingestInFlight = false;
   deleteInFlight = false;
+  ingestRetryAfterFlight = false;
+  ingestFlightEpoch = consentEpoch;
+  deleteRetryAfterFlight = false;
   busyProbe = () => false;
 }
 
@@ -116,7 +140,14 @@ export async function flushYpePersonalizationIngest({
   getBaseUrl = getCloudApiBaseUrl,
   now = () => new Date()
 } = {}) {
-  if (ingestInFlight) return { ok: false, reason: 'in_flight', skipped: true };
+  if (ingestInFlight) {
+    // Remember so the in-flight request re-runs this once it settles
+    // (e.g. opt-out → opt-in again while the stale upload is still pending).
+    // Only a consent change since the flight started needs a re-run; a plain
+    // concurrent duplicate call stays deduplicated.
+    if (consentEpoch !== ingestFlightEpoch) ingestRetryAfterFlight = true;
+    return { ok: false, reason: 'in_flight', skipped: true };
+  }
   if (!isYpeCloudPersonalizationConsentEnabled(storage)) {
     return { ok: false, reason: 'consent_off', skipped: true };
   }
@@ -125,7 +156,14 @@ export async function flushYpePersonalizationIngest({
     return { ok: false, reason: 'no_profile', skipped: true };
   }
 
-  const { busy, retry } = readBusyProbe();
+  let busy = false;
+  let retry = false;
+  try {
+    ({ busy, retry } = readBusyProbe());
+  } catch {
+    busy = false;
+    retry = false;
+  }
   if (busy) {
     if (retry) {
       if (busyRetryTimer) clearTimeout(busyRetryTimer);
@@ -143,7 +181,7 @@ export async function flushYpePersonalizationIngest({
     return { ok: false, reason: 'busy', skipped: true };
   }
 
-  const t = now().getTime();
+  const t = safeSyncDate(now).getTime();
   if (!force && t - lastIngestAttemptMs < YPE_PERSONALIZATION_MIN_GAP_MS) {
     return { ok: false, reason: 'throttled', skipped: true };
   }
@@ -154,7 +192,7 @@ export async function flushYpePersonalizationIngest({
     return { ok: true, reason: 'unchanged', skipped: true };
   }
 
-  if (!getBaseUrl()) {
+  if (!readBaseUrlSafe(getBaseUrl)) {
     patchYpeCloudPersonalizationSyncMeta(storage, {
       ingestError: 'cloud_api_unconfigured'
     });
@@ -164,13 +202,14 @@ export async function flushYpePersonalizationIngest({
   ingestInFlight = true;
   lastIngestAttemptMs = t;
   const epoch = consentEpoch;
+  ingestFlightEpoch = consentEpoch;
   try {
     const consent = readYpeCloudPersonalizationConsentState(storage);
     const body = {
       schemaVersion: YPE_PERSONALIZATION_INGEST_SCHEMA_VERSION,
       ypeProfileId: profileId,
       consentedAt: consent.consentedAt,
-      uploadedAt: now().toISOString(),
+      uploadedAt: safeSyncDate(now).toISOString(),
       signals: built.signals,
       windowCompletionCount: built.windowCompletionCount
     };
@@ -210,6 +249,18 @@ export async function flushYpePersonalizationIngest({
     return { ok: false, reason: msg };
   } finally {
     ingestInFlight = false;
+    if (ingestRetryAfterFlight) {
+      ingestRetryAfterFlight = false;
+      if (isYpeCloudPersonalizationConsentEnabled(storage)) {
+        void flushYpePersonalizationIngest({
+          storage,
+          force,
+          postJson,
+          getBaseUrl,
+          now
+        });
+      }
+    }
   }
 }
 
@@ -223,7 +274,10 @@ export async function flushYpePersonalizationDelete({
   getBaseUrl = getCloudApiBaseUrl,
   now = () => new Date()
 } = {}) {
-  if (deleteInFlight) return { ok: false, reason: 'in_flight', skipped: true };
+  if (deleteInFlight) {
+    deleteRetryAfterFlight = true;
+    return { ok: false, reason: 'in_flight', skipped: true };
+  }
   const state = readYpeCloudPersonalizationConsentState(storage);
   const targetId = state.pendingDeleteProfileId;
   if (!targetId) {
@@ -232,7 +286,7 @@ export async function flushYpePersonalizationDelete({
 
   discardCachedPersonalizationPack(storage);
 
-  if (!getBaseUrl()) {
+  if (!readBaseUrlSafe(getBaseUrl)) {
     patchYpeCloudPersonalizationSyncMeta(storage, {
       deleteError: 'cloud_api_unconfigured'
     });
@@ -240,6 +294,7 @@ export async function flushYpePersonalizationDelete({
   }
 
   deleteInFlight = true;
+  let deletedOk = false;
   try {
     await postJson(YPE_PERSONALIZATION_DELETE_PATH, {
       body: JSON.stringify({
@@ -249,9 +304,10 @@ export async function flushYpePersonalizationDelete({
     });
     clearYpePendingDelete(storage, targetId);
     patchYpeCloudPersonalizationSyncMeta(storage, {
-      deleteAt: now().toISOString(),
+      deleteAt: safeSyncDate(now).toISOString(),
       deleteError: null
     });
+    deletedOk = true;
     return { ok: true, deleted: true };
   } catch (err) {
     const msg =
@@ -264,6 +320,21 @@ export async function flushYpePersonalizationDelete({
     return { ok: false, reason: msg };
   } finally {
     deleteInFlight = false;
+    if (deleteRetryAfterFlight) {
+      deleteRetryAfterFlight = false;
+      const pending =
+        readYpeCloudPersonalizationConsentState(storage).pendingDeleteProfileId;
+      // A newer revoke queued a different profile while this one was deleting.
+      if (deletedOk && pending && pending !== targetId) {
+        void flushYpePersonalizationDelete({
+          storage,
+          force,
+          postJson,
+          getBaseUrl,
+          now
+        });
+      }
+    }
   }
 }
 
