@@ -203,7 +203,8 @@ test('backup privacy copy names restore purpose, not a bald never-lost disclaime
     }
   }
   assert.match(enDict.JOURNEY_LOG_BACKUP_PRIVACY, /restore/i);
-  assert.match(enDict.JOURNEY_LOG_BACKUP_PRIVACY, /cleared|browser or phone/i);
+  assert.match(enDict.JOURNEY_LOG_BACKUP_PRIVACY, /reset|reinstalled/i);
+  assert.doesNotMatch(enDict.JOURNEY_LOG_BACKUP_PRIVACY, /browser or phone/i);
   assert.match(enDict.JOURNEY_LOG_BACKUP_PRIVACY, /not yet uploaded/i);
   assert.match(enDict.JOURNEY_LOG_BACKUP_PRIVACY, /turn backup off/i);
   assert.match(jaDict.JOURNEY_LOG_BACKUP_PRIVACY, /戻/);

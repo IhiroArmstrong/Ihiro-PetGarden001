@@ -1,0 +1,14 @@
+{
+  "en": {
+    "IMMERSIVE_PIP_HINT": "Experimental desktop floating window. Not available on every system.",
+    "JOURNEY_LOG_BACKUP_PRIVACY": "Optional. After you agree, we quietly snapshot this device’s practice trail (journey, practice days, milestones, ownership marks, rituals, mustard-seed seal) — not while you sit. That snapshot can restore your trail if this Mac is later reset or the app is reinstalled. Sittings not yet uploaded, or after you turn backup off (that deletes the cloud copy), would not be there to restore."
+  },
+  "zh": {
+    "IMMERSIVE_PIP_HINT": "实验性桌面浮动小窗。并非所有浏览器或壳都支持。",
+    "JOURNEY_LOG_BACKUP_PRIVACY": "可选。同意后，我们会为本机练习痕迹（旅程、练习日、里程碑、永久拥有标记、仪式、芥子须弥印）静默做云端快照，打坐中不发送。作用是：浏览器或本机被清空时，能恢复最近一次备份。尚未上传的练习，或你关闭备份（会删除云端副本）之后，云端没有可恢复的内容。"
+  },
+  "ja": {
+    "IMMERSIVE_PIP_HINT": "実験的なデスクトップ浮き小窓。すべての環境で使えるわけではありません。",
+    "JOURNEY_LOG_BACKUP_PRIVACY": "任意です。同意後、この端末の練習のあと（旅・練習日・節目・所有印・儀式・芥子）だけを静かに雲へ控え——坐っている間は送りません。役目は、このMacを初期化したりアプリを入れ直したりしても、いちばん新しい控えから戻せるようにすること。まだ送っていない練習や、オフにして雲の控えを消したあとは、雲からは戻せません。"
+  }
+}
