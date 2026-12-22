@@ -225,14 +225,27 @@ export async function ensureGgufDownloaded(destPath, urlOrUrls, opts = {}) {
   trySeedProductionFromSpikeCache(destPath);
   retireLegacyProductionGgufs(destPath);
 
+  let cachedCorrupt = false;
   if (fs.existsSync(destPath)) {
     const bytes = fs.statSync(destPath).size;
     const meta = readDownloadMeta(destPath);
     if (isGgufDownloadComplete(bytes, meta?.expectedBytes, minBytes)) {
       if (opts.expectedSha256) {
-        verifyGgufSha256(destPath, opts.expectedSha256);
+        try {
+          verifyGgufSha256(destPath, opts.expectedSha256);
+        } catch (err) {
+          if (!(err instanceof Error && err.message === 'model_sha256_mismatch')) {
+            throw err;
+          }
+          // A complete-sized but corrupt cache would otherwise fail every
+          // launch with no way to recover; drop it and download again.
+          discardCorruptCachedDest(destPath);
+          cachedCorrupt = true;
+        }
       }
-      return { path: destPath, bytes, downloaded: false };
+      if (!cachedCorrupt) {
+        return { path: destPath, bytes, downloaded: false };
+      }
     }
   }
 
@@ -278,6 +291,16 @@ export async function ensureGgufDownloaded(destPath, urlOrUrls, opts = {}) {
   throw lastError instanceof Error
     ? lastError
     : new Error(String(lastError || 'model_download_failed'));
+}
+
+function discardCorruptCachedDest(destPath) {
+  for (const p of [destPath, l0PartPath(destPath)]) {
+    try {
+      if (fs.existsSync(p)) fs.unlinkSync(p);
+    } catch {
+      /* best effort cleanup */
+    }
+  }
 }
 
 function recoverIncompleteDest(destPath, minBytes) {
