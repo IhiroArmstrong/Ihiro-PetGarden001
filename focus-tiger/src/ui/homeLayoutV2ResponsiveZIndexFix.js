@@ -244,6 +244,16 @@ export function homeLayoutV2ResponsiveZIndexCss() {
       max-width: calc(var(--ft-v2-center-w, 50vw) - 16px) !important;
       z-index: ${Z.DOCK} !important;
     }
+    /* P1 UI polish: while the "How Shall We Sit?" three-card panel is open, widen the
+       centred dock inside the v2 centre column so each card description fits without truncation. */
+    body.ft-home-v2-design-freeze.ft-home-v2-desktop #session-start-dock:has(.session-start-dock__panel:not([hidden])),
+    body.ft-home-v2-design-freeze.ft-home-v2-tablet #session-start-dock:has(.session-start-dock__panel:not([hidden])) {
+      left: calc(
+        var(--ft-v2-center-edge) +
+          (var(--ft-v2-center-w) - min(600px, calc(var(--ft-v2-center-w) - 24px))) / 2
+      ) !important;
+      width: min(600px, calc(var(--ft-v2-center-w, 50vw) - 24px)) !important;
+    }
     body:has(#onboarding-privacy-sheet:not([hidden])) #ft-narrow-home-ctas,
     body:has(#onboarding-privacy-sheet:not([hidden])) #ft-narrow-home-begin-practice,
     body:has(#onboarding-privacy-sheet:not([hidden])) #ft-narrow-home-idle-greeting,

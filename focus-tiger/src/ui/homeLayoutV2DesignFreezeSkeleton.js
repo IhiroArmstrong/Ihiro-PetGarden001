@@ -240,6 +240,17 @@ function injectDesignFreezeStyles() {
       padding-bottom: 12px;
       scroll-padding-bottom: 12px;
     }
+    /* P1 UI polish: at 1280x800 the Where scroll viewport ended ~6px into the
+       "What you want to practice" heading, leaving only the tops of its glyphs.
+       Reclaim the spare bottom padding (card 14px -> 6px, body 14px -> 2px) so the
+       viewport ends in the gap under that heading: the heading is fully readable and
+       the next line is not sliced. Scrolled-to-end breathing room stays on the inner scroll. */
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop #${HOME_V2_SKELETON_LEFT_WHERE_ID} {
+      padding-bottom: 6px;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop #${HOME_V2_SKELETON_LEFT_WHERE_ID} .ft-home-v2-design-card__body.ft-home-v2-design-card__body {
+      padding-bottom: 2px;
+    }
     body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_SKELETON_LEFT_CALM_ID} .ft-home-v2-design-card__title {
       display: none;
     }
