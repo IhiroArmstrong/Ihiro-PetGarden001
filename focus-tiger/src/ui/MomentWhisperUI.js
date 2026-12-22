@@ -134,6 +134,8 @@ export class MomentWhisperUI {
     this._holdTimer = null;
     /** @type {ReturnType<typeof setTimeout> | null} */
     this._fadeTimer = null;
+    /** @type {HTMLElement | null} Node still in the DOM while its fade-out runs. */
+    this._fadingRoot = null;
     this._visible = false;
     /** @type {string | null} */
     this._baseTopCss = null;
@@ -273,25 +275,41 @@ export class MomentWhisperUI {
       clearTimeout(this._holdTimer);
       this._holdTimer = null;
     }
-    if (this._fadeTimer) {
-      clearTimeout(this._fadeTimer);
-      this._fadeTimer = null;
-    }
     this._stopPlacementWatch();
     const root = this.root;
     this.root = null;
     this._visible = false;
     this._activeKey = null;
     this._activeObservationalText = null;
-    if (!root) return;
+    if (!root) {
+      // A previous hide() is still fading its node out. A plain hide() lets that
+      // fade finish; an immediate hide() (e.g. a new session starting) must not
+      // cancel the removal and strand the faded capsule in the DOM.
+      if (opts.immediate) this._finishFade();
+      return;
+    }
+    this._finishFade();
     if (opts.immediate) {
       root.remove();
       return;
     }
     root.classList.remove('is-visible');
+    this._fadingRoot = root;
     this._fadeTimer = window.setTimeout(() => {
+      this._fadeTimer = null;
+      this._fadingRoot = null;
       root.remove();
     }, FADE_MS + 40);
+  }
+
+  /** Remove a node left fading out by an earlier hide(), and cancel its timer. */
+  _finishFade() {
+    if (this._fadeTimer) {
+      clearTimeout(this._fadeTimer);
+      this._fadeTimer = null;
+    }
+    this._fadingRoot?.remove();
+    this._fadingRoot = null;
   }
 
   /**

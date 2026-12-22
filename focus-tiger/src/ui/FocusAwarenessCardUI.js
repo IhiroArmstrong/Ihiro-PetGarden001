@@ -128,6 +128,7 @@ export class FocusAwarenessCardUI {
     line.addEventListener('click', (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
+      if (!this._isLiveCard(root)) return;
       this.hide();
     });
 
@@ -141,6 +142,7 @@ export class FocusAwarenessCardUI {
     mic.addEventListener('click', (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
+      if (!this._isLiveCard(root)) return;
       revealAwarenessMicrophoneNote(root, root.ownerDocument);
       this._restartHold();
     });
@@ -159,6 +161,7 @@ export class FocusAwarenessCardUI {
       if (target?.closest?.('[data-testid="focus-awareness-mic-note"]')) return;
       ev.preventDefault();
       ev.stopPropagation();
+      if (!this._isLiveCard(root)) return;
       this.hide();
     });
 
@@ -175,6 +178,11 @@ export class FocusAwarenessCardUI {
 
     this._restartHold();
     return true;
+  }
+
+  /** @param {HTMLElement} root */
+  _isLiveCard(root) {
+    return this._visible && this.root === root;
   }
 
   _restartHold() {

@@ -213,9 +213,16 @@ export class LotusPondStore {
       );
     }
 
-    const nextMinutes = previousMinutes + add;
-    const nextScoreEligible =
+    // Guard overflow: Infinity would serialize as null and wipe the pond on reload.
+    const summedMinutes = previousMinutes + add;
+    const nextMinutes = Number.isFinite(summedMinutes)
+      ? summedMinutes
+      : previousMinutes;
+    const summedScoreEligible =
       state.scoreEligibleLifetimeMinutes + eligibleAdd;
+    const nextScoreEligible = Number.isFinite(summedScoreEligible)
+      ? summedScoreEligible
+      : state.scoreEligibleLifetimeMinutes;
     this._write({
       lifetimeMinutes: nextMinutes,
       scoreEligibleLifetimeMinutes: nextScoreEligible,

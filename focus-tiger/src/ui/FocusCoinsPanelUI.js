@@ -57,6 +57,20 @@ import { mountYinCoinPanelHoverHelp } from './yinCoinPanelHoverHelp.js';
 
 const STYLE_ID = 'yin-coin-panel-styles-v10';
 const FADE_MS = OVERLAY_BACKDROP_FADE_MS;
+
+/**
+ * Balance label guard: never paint "NaN" / "Infinity" / negative coins.
+ * Missing balance keeps the legacy "0"; non-finite or negative shows "0";
+ * fractional balances floor like the store's non-negative integer rule.
+ * @param {unknown} balance
+ * @returns {string}
+ */
+export function formatFocusCoinBalanceForDisplay(balance) {
+  if (balance === undefined || balance === null) return '0';
+  const n = Number(balance);
+  if (!Number.isFinite(n) || n < 0) return '0';
+  return String(Math.floor(n));
+}
 const CEREMONIAL_MS = 2400;
 
 /** @type {readonly ['bond', 'titles', 'scroll', 'imprints']} */
@@ -537,7 +551,7 @@ export class FocusCoinsPanelUI {
     this.notForSaleEl.textContent = t('YIN_COIN_NOT_FOR_SALE');
     this.balanceEl.textContent = t('YIN_COIN_BALANCE').replaceAll(
       '{n}',
-      String(ctx.balance ?? 0)
+      formatFocusCoinBalanceForDisplay(ctx.balance)
     );
     this.closeBtn.textContent = t('YIN_COIN_CLOSE');
     this.waveBtn.textContent = t('YIN_COIN_WAVE_PLAY');

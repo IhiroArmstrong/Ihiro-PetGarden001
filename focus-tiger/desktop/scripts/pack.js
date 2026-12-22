@@ -51,6 +51,7 @@ function runDesktopNode(script, extraEnv = {}) {
 
 runDesktopNode(path.join(desktopDir, 'scripts/assertInstalledElectron.js'));
 runDesktopNode(path.join(desktopDir, 'scripts/bakeLlamaBinaryForPack.js'));
+runDesktopNode(path.join(desktopDir, 'scripts/bakeSpeechHelperForPack.js'));
 
 /** Invite DMG default: cloud gate OFF. Later open-gate pack: VITE_FT_PRACTICE_BACKUP_CLOUD=1. */
 const inviteCloudGateOff = process.env.VITE_FT_PRACTICE_BACKUP_CLOUD !== '1';

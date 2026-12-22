@@ -14,6 +14,7 @@
     "prep:sign-notarize-staple": "node scripts/runPrepSignNotarizeStaple.js",
     "shell:check": "node scripts/assertInstalledElectron.js",
     "llama:bake": "node scripts/bakeLlamaBinaryForPack.js",
+    "speech:bake": "node scripts/bakeSpeechHelperForPack.js",
     "companion:l0": "node scripts/l0-bench.js",
     "companion:spike-17b": "node scripts/l0-spike-17b.js",
     "companion:tool-call": "node scripts/l0-tool-call-probe.js",
@@ -97,6 +98,13 @@
       }
     ],
     "extraResources": [
+      {
+        "from": "native/prebuilt",
+        "to": "voiceInput",
+        "filter": [
+          "**/*"
+        ]
+      },
       {
         "from": "../public/sprites",
         "to": "sprites"

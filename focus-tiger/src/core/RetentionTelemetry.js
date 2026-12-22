@@ -80,6 +80,28 @@ export function calendarDaysBetween(firstOpenDateKey, openDateKey) {
   return Math.round((b - a) / 86_400_000);
 }
 
+/** 合法 YYYY-MM-DD 本地日键（且为真实存在的日期）。 */
+function isValidDateKey(key) {
+  return typeof key === 'string' && calendarDaysBetween(key, key) === 0;
+}
+
+/**
+ * 存量日键损坏（如 'garbage' / '2026-02-30'）时：有合法 firstOpenAt 则按其本地日重建，
+ * 否则置 null 让下次 noteAppOpen 重新落首次打开，避免 dayN 回访永远算不出。
+ * @param {unknown} key
+ * @param {unknown} firstOpenAt
+ * @returns {string | null}
+ */
+function normalizeStoredDateKey(key, firstOpenAt) {
+  if (typeof key !== 'string') return null;
+  if (isValidDateKey(key)) return key;
+  if (Number.isFinite(firstOpenAt)) {
+    const rebuilt = getLocalDateKey(new Date(/** @type {number} */ (firstOpenAt)));
+    if (isValidDateKey(rebuilt)) return rebuilt;
+  }
+  return null;
+}
+
 function getDefaultStorage() {
   try {
     return globalThis.localStorage ?? null;
@@ -148,7 +170,7 @@ export class RetentionFunnelStore {
    */
   noteAppOpen() {
     const state = this._read();
-    const nowDate = this.now();
+    const nowDate = this._readClock();
     const openAt = nowDate.getTime();
     const openDateKey = getLocalDateKey(nowDate);
     /** @type {string[]} */
@@ -208,7 +230,7 @@ export class RetentionFunnelStore {
       return false;
     }
 
-    const nowDate = this.now();
+    const nowDate = this._readClock();
     const completeAt = nowDate.getTime();
     // 若尚未记首次打开（极端：完成早于 noteAppOpen），补戳以免 seconds 无意义
     let firstOpenAt = state.firstOpenAt;
@@ -248,6 +270,22 @@ export class RetentionFunnelStore {
     this.track(RETENTION_EVENTS.DORMANT_BRIDGE_DECLINED, {});
   }
 
+  /**
+   * 读取注入时钟；抛错 / 非 Date / Invalid Date 一律回退到当前本地时刻，
+   * 避免写出 NaN 时间戳（落盘成 null 后下次启动重复打 app_first_open）或让启动流程抛错。
+   * @returns {Date}
+   */
+  _readClock() {
+    let value;
+    try {
+      value = this.now();
+    } catch {
+      value = null;
+    }
+    if (value instanceof Date && Number.isFinite(value.getTime())) return value;
+    return new Date();
+  }
+
   /** @returns {RetentionFunnelState} */
   getState() {
     const state = this._read();
@@ -278,10 +316,10 @@ export class RetentionFunnelStore {
         this._memoryState = {
           firstOpenAt:
             Number.isFinite(parsed.firstOpenAt) ? parsed.firstOpenAt : null,
-          firstOpenDateKey:
-            typeof parsed.firstOpenDateKey === 'string'
-              ? parsed.firstOpenDateKey
-              : null,
+          firstOpenDateKey: normalizeStoredDateKey(
+            parsed.firstOpenDateKey,
+            parsed.firstOpenAt
+          ),
           firstSessionCompleteAt: Number.isFinite(parsed.firstSessionCompleteAt)
             ? parsed.firstSessionCompleteAt
             : null,

@@ -95,6 +95,8 @@ export class TodayDirectionOptionsBannerUI {
     this.ctaBtn.addEventListener('click', (event) => {
       event.preventDefault();
       event.stopPropagation();
+      // hide() keeps the banner mounted for the fade-out with pointer-events:auto.
+      if (!this._visible) return;
       this.handlers.onCta?.();
     });
 
@@ -105,6 +107,7 @@ export class TodayDirectionOptionsBannerUI {
     this.dismissBtn.addEventListener('click', (event) => {
       event.preventDefault();
       event.stopPropagation();
+      if (!this._visible) return;
       this.handlers.onDismiss?.();
     });
 

@@ -55,6 +55,8 @@ export class AwakenCheckInUI {
     this._holdTimer = null;
     /** @type {ReturnType<typeof setTimeout> | null} */
     this._fadeTimer = null;
+    /** @type {HTMLElement | null} Node still in the DOM while its fade-out runs. */
+    this._fadingRoot = null;
     this._visible = false;
     /** @type {'mid' | 'end' | null} */
     this._phase = null;
@@ -80,7 +82,8 @@ export class AwakenCheckInUI {
     const sessionId =
       typeof opts.sessionId === 'string' && opts.sessionId ? opts.sessionId : '';
     if (!sessionId) return false;
-    if (this._visible) this.hide({ immediate: true });
+    // Also clears a node still fading out from the previous hide().
+    this.hide({ immediate: true });
 
     /** @type {HTMLElement | null} */
     let parent = this.overlayContainer;
@@ -118,6 +121,7 @@ export class AwakenCheckInUI {
       btn.addEventListener('click', (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
+        if (!this._visible || this.root !== root) return;
         btn.classList.add('is-selected');
         recordAwakenCheckIn(label, { sessionId, phase });
         this.hide({ immediate: true });
@@ -138,6 +142,7 @@ export class AwakenCheckInUI {
     skip.addEventListener('click', (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
+      if (!this._visible || this.root !== root) return;
       this.hide();
       this.handlers.onClose?.('dismiss', phase);
       this.nextPracticeUI.afterEndCheckIn({
@@ -186,10 +191,6 @@ export class AwakenCheckInUI {
       clearTimeout(this._holdTimer);
       this._holdTimer = null;
     }
-    if (this._fadeTimer) {
-      clearTimeout(this._fadeTimer);
-      this._fadeTimer = null;
-    }
     const root = this.root;
     const phase = this._phase;
     this.root = null;
@@ -198,15 +199,33 @@ export class AwakenCheckInUI {
     this._phase = null;
     this._sessionId = null;
     if (wasVisible && phase === 'mid') this.handlers.releaseMidSlot?.();
-    if (!root) return;
+    if (!root) {
+      // Already fading out: keep the fade removal unless the caller wants it gone now.
+      if (opts.immediate) this._finishFade();
+      return;
+    }
+    this._finishFade();
     if (opts.immediate) {
       root.remove();
       return;
     }
     root.classList.remove('is-visible');
+    this._fadingRoot = root;
     this._fadeTimer = window.setTimeout(() => {
+      this._fadeTimer = null;
+      this._fadingRoot = null;
       root.remove();
     }, FADE_MS + 40);
+  }
+
+  /** Remove a node left fading out by an earlier hide(), and cancel its timer. */
+  _finishFade() {
+    if (this._fadeTimer) {
+      clearTimeout(this._fadeTimer);
+      this._fadeTimer = null;
+    }
+    this._fadingRoot?.remove();
+    this._fadingRoot = null;
   }
 
   destroy() {

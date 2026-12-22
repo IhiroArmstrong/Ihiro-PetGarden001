@@ -41,7 +41,7 @@
 | child-read-hybrid | `l1Child.js` 收到 `classify-read-tool ` 后调用 `session.generate` | desktop/companion/l1Child.js:538 |
 | lab-spike17-generate | `l0Spike17Probe.js` 实验循环调用 `session.generate`。仍落到同文件的 `chat.prompt`，不挂界面。 | desktop/companion/l0Spike17Probe.js:173 |
 | lab-observe-shuffle | `l0-observe-shuffle-screen.js` 调用 `hold.generate`。实验脚本，不挂界面。 | desktop/scripts/l0-observe-shuffle-screen.js:105 |
-| lab-ja-chitchat | `l0-ja-chitchat-probe-shared.js` 调用 `hold.generate`。实验脚本，不挂界面。日语闲聊的产品路径仍是 `confide-chat-l3`。 | desktop/scripts/l0-ja-chitchat-probe-shared.js:340 |
+| lab-ja-chitchat | `l0-ja-chitchat-probe-shared.js` 调用 `hold.generate`。实验脚本，不挂界面。日语闲聊的产品路径仍是 `confide-chat-l3`。 | desktop/scripts/l0-ja-chitchat-probe-shared.js:358 |
 | lab-confide-latency | `l0-confide-latency-probe.js` 调用 `hold.generate`。实验脚本，不挂界面。 | desktop/scripts/l0-confide-latency-probe.js:72 |
 | lab-local-ai-relevance-pack | `audit-local-ai-relevance-pack.js` 调用 `hold.generate`（T124 相关性评测脚本，不挂界面；反思路径走 `guardedGenerate`）。 | desktop/scripts/audit-local-ai-relevance-pack.js:138 |
 ## 流式

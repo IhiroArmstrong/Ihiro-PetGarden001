@@ -54,6 +54,76 @@ const HIRAGANA_KATAKANA_RE = /[\u3040-\u309F\u30A0-\u30FF]/g;
 const CJK_IDEOGRAPH_RE = /[\u4E00-\u9FFF]/g;
 const LATIN_LETTER_RE = /[A-Za-z]/g;
 
+
+/**
+ * Invisible / direction-control characters that can hide inside a model reply
+ * (C0 except tab / LF / CR, DEL, C1, bidi marks and overrides, interior BOM).
+ * Tab / LF / CR are left for the later whitespace collapse.
+ */
+const INVISIBLE_CONTROL_CHAR_RE =
+  /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/gu;
+
+/** @param {string} text */
+function stripInvisibleControlChars(text) {
+  return text.replace(INVISIBLE_CONTROL_CHAR_RE, '');
+}
+
+/**
+ * Remove think / thought blocks. Paired blocks are removed repeatedly so nested
+ * blocks leave no remainder; a stray closing tag means everything before it was
+ * reasoning; an unclosed opening tag means everything after it is reasoning.
+ * @param {string} input
+ */
+function stripThinkBlocks(input) {
+  let text = input;
+  for (let i = 0; i < 8; i += 1) {
+    const next = text
+      .replace(/<think>[\s\S]*?<\/think>/giu, '')
+      .replace(/<thought>[\s\S]*?<\/thought>/giu, '');
+    if (next === text) break;
+    text = next;
+  }
+  const strayClose = /<\/(?:think|thought)>/giu;
+  let lastEnd = -1;
+  for (const m of text.matchAll(strayClose)) lastEnd = m.index + m[0].length;
+  if (lastEnd >= 0) text = text.slice(lastEnd);
+  text = text.replace(/<(?:think|thought)>[\s\S]*$/iu, '');
+  return text.replace(/<\/?(?:think|thought)>/giu, '');
+}
+
+/**
+ * Drop a trailing lone high surrogate left by slicing inside an emoji pair.
+ * @param {string} text
+ */
+function dropTrailingLoneHighSurrogate(text) {
+  const last = text.charCodeAt(text.length - 1);
+  return last >= 0xd800 && last <= 0xdbff ? text.slice(0, -1) : text;
+}
+
+/**
+ * Cap an over-long reply at L2_MAX_REPLY_CHARS.
+ * Text with spaces keeps the existing word-boundary cut. Spaceless text
+ * (Japanese / Chinese) has no word boundary, so prefer ending on the last
+ * sentence-closing punctuation (。！？!?) inside the limit when that keeps at
+ * least half of the budget; otherwise fall back to the hard cut.
+ * @param {string} text
+ * @returns {string}
+ */
+function cutCompanionReplyToCharLimit(text) {
+  const sliced = dropTrailingLoneHighSurrogate(text.slice(0, L2_MAX_REPLY_CHARS));
+  if (/\s/u.test(sliced.trim())) {
+    return sliced.replace(/\s+\S*$/, '').trim();
+  }
+  let end = -1;
+  for (const mark of ['。', '！', '？', '!', '?']) {
+    end = Math.max(end, sliced.lastIndexOf(mark));
+  }
+  if (end >= 0 && end + 1 >= Math.floor(L2_MAX_REPLY_CHARS / 2)) {
+    return sliced.slice(0, end + 1).trim();
+  }
+  return sliced.trim();
+}
+
 /**
  * Strip model think blocks, trailing turn/role stop artifacts, and harmless
  * leading speaker labels ("Yin: ...") while preserving actual reply text.
@@ -61,10 +131,8 @@ const LATIN_LETTER_RE = /[A-Za-z]/g;
  * @returns {string}
  */
 export function stripCompanionControlArtifacts(raw) {
-  let text = String(raw || '')
-    .replace(/<think>[\s\S]*?<\/think>/giu, '')
-    .replace(/<thought>[\s\S]*?<\/thought>/giu, '')
-    .replace(/<\/?(?:think|thought)>/giu, '');
+  let text = stripInvisibleControlChars(String(raw || ''));
+  text = stripThinkBlocks(text);
 
   // If the output begins with a control token (e.g. "<|turn|> Okay, the user is..."),
   // strip the leading control tag(s) first so the leak detector can inspect the body.
@@ -558,6 +626,40 @@ export function isContentWordParrotReply(raw, userText) {
   return true;
 }
 
+const JA_GREETING_OPENER_RE =
+  /^(?:おはようございます|おはよう|こんにちは|こんばんは|やあ)(?:[、。！!\s]|$)/u;
+const JA_GREETING_USER_RE = /おはよう|こんにちは|こんばんは/u;
+const JA_KANA_RE = /[\u3040-\u30ff]/u;
+
+/**
+ * td-ja-cp-01: 「おはよう、今日は元気？」 naturally gets 「おはよう、元気だよ。」.
+ * The kanji content words of such a reply ({元気}) all come from the user line,
+ * so the content-word parrot check dropped a normal greeting answer.
+ * Narrow exemption: Japanese locale, the user line is a greeting, the reply
+ * opens with a greeting, is a short statement (not a question), and is not the
+ * user's own line echoed back. Everything else keeps the parrot check.
+ * @param {string} reply
+ * @param {unknown} userText
+ * @param {unknown} locale
+ * @returns {boolean}
+ */
+export function isNaturalJapaneseGreetingReply(reply, userText, locale) {
+  if (locale !== 'ja') return false;
+  const user = String(userText || '').trim();
+  const text = String(reply || '').trim();
+  if (!user || !text) return false;
+  if (!JA_GREETING_USER_RE.test(user) || !JA_KANA_RE.test(user)) return false;
+  if (!JA_GREETING_OPENER_RE.test(text)) return false;
+  if (/[?？]\s*$/u.test(text)) return false;
+  if ([...text].length > 40) return false;
+  const compact = (v) =>
+    normalizeCompanionL2Reply(v).replace(/[\s'",.!?。！？、]/gu, '');
+  const replyC = compact(text);
+  const userC = compact(user);
+  if (!replyC || replyC === userC || userC.includes(replyC)) return false;
+  return true;
+}
+
 /**
  * Character-bigram overlap with the current user line (separate from echo).
  * @param {unknown} raw
@@ -641,7 +743,7 @@ export function sanitizeCompanionL2Reply(raw, opts = {}) {
   let text = stripCompanionControlArtifacts(raw);
   if (!text) return null;
   if (text.length > L2_MAX_REPLY_CHARS) {
-    text = text.slice(0, L2_MAX_REPLY_CHARS).replace(/\s+\S*$/, '').trim();
+    text = cutCompanionReplyToCharLimit(text);
   }
   if (!text) return null;
   if (isLeakedModelArtifactOrCoT(text)) return null;
@@ -654,7 +756,13 @@ export function sanitizeCompanionL2Reply(raw, opts = {}) {
   if (isGenericCubTheaterReply(text)) return null;
   if (isEchoOfUserLine(text, opts.userText)) return null;
   if (isHighOverlapWithUserLine(text, opts.userText)) return null;
-  if (!opts.isReflectionCompanion && isContentWordParrotReply(text, opts.userText)) return null;
+  if (
+    !opts.isReflectionCompanion &&
+    isContentWordParrotReply(text, opts.userText) &&
+    !isNaturalJapaneseGreetingReply(text, opts.userText, opts.locale)
+  ) {
+    return null;
+  }
   const prior = Array.isArray(opts.priorReplies) ? opts.priorReplies : [];
   const normalized = normalizeCompanionL2Reply(text);
   if (

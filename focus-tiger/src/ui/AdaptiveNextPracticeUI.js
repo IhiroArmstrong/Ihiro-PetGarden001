@@ -82,6 +82,8 @@ export class AdaptiveNextPracticeUI {
     this.root = null;
     /** @type {ReturnType<typeof setTimeout> | null} */
     this._fadeTimer = null;
+    /** @type {HTMLElement | null} node still fading out after hide() */
+    this._fadingRoot = null;
     this._visible = false;
     /** @type {{ practiceId: string, minutes: number | null, invite: boolean } | null} */
     this._offer = null;
@@ -99,8 +101,11 @@ export class AdaptiveNextPracticeUI {
    * @param {{ reason: string, phase: string, label?: string | null }} evt
    */
   afterEndCheckIn(evt) {
-    if (evt.phase !== 'end') return false;
+    if (!evt || evt.phase !== 'end') return false;
     this.hide({ immediate: true });
+    // Reopening during the previous fade-out: drop the fading node so two
+    // roots never share the same id while the old one fades.
+    this._removeFadingRoot();
     const storage = readDefaultLocalStorage();
     const state = readAdaptiveNextPracticeState();
     const shorter = shouldSuggestLowerFocusDuration(storage)
@@ -133,6 +138,9 @@ export class AdaptiveNextPracticeUI {
    * @param {{ immediate?: boolean }} [opts]
    */
   hide(opts = {}) {
+    // Already fading out with nothing visible: a repeated non-immediate hide
+    // must not cancel the pending removal and strand the fading node.
+    if (!opts.immediate && !this.root && this._fadingRoot) return;
     if (this._fadeTimer) {
       clearTimeout(this._fadeTimer);
       this._fadeTimer = null;
@@ -141,20 +149,33 @@ export class AdaptiveNextPracticeUI {
     this.root = null;
     this._visible = false;
     this._offer = null;
+    if (opts.immediate) this._removeFadingRoot();
     if (!root) return;
     if (opts.immediate) {
       root.remove();
       return;
     }
     root.classList.remove('is-visible');
+    this._fadingRoot = root;
     this._fadeTimer = window.setTimeout(() => {
+      this._fadeTimer = null;
       root.remove();
+      if (this._fadingRoot === root) this._fadingRoot = null;
     }, FADE_MS + 40);
+  }
+
+  /** Remove a node left mid fade-out (reopen / destroy must not orphan it). */
+  _removeFadingRoot() {
+    if (this._fadingRoot) {
+      this._fadingRoot.remove();
+      this._fadingRoot = null;
+    }
   }
 
   destroy() {
     this._unsubLocale?.();
     this.hide({ immediate: true });
+    this._removeFadingRoot();
   }
 
   /**
@@ -186,6 +207,8 @@ export class AdaptiveNextPracticeUI {
     chip.addEventListener('click', (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
+      // Ignore clicks on a card that is already fading out / hidden.
+      if (!this._visible || this.root !== root) return;
       this._accept(offer);
     });
     actions.appendChild(chip);
@@ -197,6 +220,8 @@ export class AdaptiveNextPracticeUI {
     skip.addEventListener('click', (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
+      // Ignore clicks on a card that is already fading out / hidden.
+      if (!this._visible || this.root !== root) return;
       recordInviteOutcome(
         ADAPTIVE_NEXT_INVITE_KIND,
         INVITE_OUTCOME_VALUES.DISMISSED

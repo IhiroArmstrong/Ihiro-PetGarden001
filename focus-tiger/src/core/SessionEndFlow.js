@@ -104,16 +104,23 @@ export class SessionEndFlow {
       // 全部跳过则不落任何记录；只保存非空答案。
       if (!hasAnyAnswer) return;
       const storage = resolveSafeLocalStorage();
-      const rawNow = this.now();
-      const createdAt = Number.isFinite(rawNow) ? rawNow : Date.now();
-      const written = appendReflectionPresenceSignals(storage, result, {
+      const rawNow = typeof this.now === 'function' ? this.now() : Date.now();
+      const createdAt =
+        Number.isFinite(rawNow) && !Number.isNaN(new Date(rawNow).getTime())
+          ? rawNow
+          : Date.now();
+      const safeResult =
+        result && typeof result === 'object' && !Array.isArray(result)
+          ? result
+          : {};
+      const written = appendReflectionPresenceSignals(storage, safeResult, {
         now: () => new Date(createdAt),
         at: new Date(createdAt).toISOString()
       });
       const entry = {
         createdAt,
         presenceSessionId: written.presenceSessionId,
-        ...result
+        ...safeResult
       };
       const saved = trimReflections(
         getStorage(REFLECTION_STORAGE_KEY, []),
@@ -148,12 +155,16 @@ export class SessionEndFlow {
         : null;
     this._pendingTimer = timers.setTimeout(() => {
       this._pendingTimer = null;
-      this.reflectionMoment.open({
-        intention: echo,
-        intentionSource,
-        sessionDurationLine,
-        elapsedSeconds
-      });
+      try {
+        this.reflectionMoment?.open?.({
+          intention: echo,
+          intentionSource,
+          sessionDurationLine,
+          elapsedSeconds
+        });
+      } catch (err) {
+        console.error('[SessionEndFlow] reflectionMoment.open failed:', err);
+      }
     }, pauseMs);
   }
 
