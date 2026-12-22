@@ -23,6 +23,10 @@ import {
   GLASS_SHADOW
 } from './glassPanelStyles.js';
 import { Z } from './zIndexLayers.js';
+import {
+  ensureOverlayEscapeListener,
+  pushOverlayEscapeLayer
+} from '../core/overlayEscapeStack.js';
 
 const STYLE_ID = 'always-on-top-preference-styles-v1';
 
@@ -114,15 +118,32 @@ export class AlwaysOnTopPreferenceUI {
     this._expanded = true;
     this.root.hidden = false;
     this.panel.hidden = false;
+    this._pushEscapeLayer();
     this.handlers.onOpen?.();
     void this._hydrate().then(() => {
       this.toggleInput.focus({ preventScroll: true });
     });
   }
 
+  /** Esc closes this panel (topmost registered layer only). */
+  _pushEscapeLayer() {
+    this._releaseEscapeLayer();
+    ensureOverlayEscapeListener();
+    this._popEscapeLayer = pushOverlayEscapeLayer({
+      id: 'always-on-top-preference-panel',
+      dismiss: () => this.closePanel()
+    });
+  }
+
+  _releaseEscapeLayer() {
+    this._popEscapeLayer?.();
+    this._popEscapeLayer = null;
+  }
+
   closePanel() {
     if (!this._expanded) return;
     this._expanded = false;
+    this._releaseEscapeLayer();
     this.panel.hidden = true;
     this.root.hidden = true;
     this.handlers.onClose?.();
