@@ -33,6 +33,8 @@ export class CalmActionArriveCardUI {
     this._holdTimer = null;
     /** @type {ReturnType<typeof setTimeout> | null} */
     this._fadeTimer = null;
+    /** @type {HTMLElement | null} node still fading out after hide() */
+    this._fadingRoot = null;
     this._visible = false;
     /** @type {string | null} */
     this._activeQuoteId = null;
@@ -63,6 +65,7 @@ export class CalmActionArriveCardUI {
     if (!entry?.text) return false;
 
     this.hide({ immediate: true });
+    this._removeFadingRoot();
     this._showTimer = window.setTimeout(() => {
       this._showTimer = null;
       this._render(entry);
@@ -85,6 +88,8 @@ export class CalmActionArriveCardUI {
     root.addEventListener('click', (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
+      // Ignore clicks on a card that is already fading out / hidden.
+      if (!this._visible || this.root !== root) return;
       this.hide();
     });
 
@@ -102,6 +107,9 @@ export class CalmActionArriveCardUI {
    * @param {{ immediate?: boolean }} [opts]
    */
   hide(opts = {}) {
+    // Already fading out with nothing visible: a repeated non-immediate hide
+    // must not cancel the pending removal and strand the fading node.
+    if (!opts.immediate && !this.root && this._fadingRoot) return;
     if (this._showTimer) {
       clearTimeout(this._showTimer);
       this._showTimer = null;
@@ -118,20 +126,33 @@ export class CalmActionArriveCardUI {
     this.root = null;
     this._visible = false;
     this._activeQuoteId = null;
+    if (opts.immediate) this._removeFadingRoot();
     if (!root) return;
     if (opts.immediate) {
       root.remove();
       return;
     }
     root.classList.remove('is-visible');
+    this._fadingRoot = root;
     this._fadeTimer = window.setTimeout(() => {
+      this._fadeTimer = null;
       root.remove();
+      if (this._fadingRoot === root) this._fadingRoot = null;
     }, FADE_MS + 40);
+  }
+
+  /** Remove a node left mid fade-out (reopen / destroy must not orphan it). */
+  _removeFadingRoot() {
+    if (this._fadingRoot) {
+      this._fadingRoot.remove();
+      this._fadingRoot = null;
+    }
   }
 
   destroy() {
     this._unsubLocale?.();
     this.hide({ immediate: true });
+    this._removeFadingRoot();
   }
 
   _injectStyles() {
