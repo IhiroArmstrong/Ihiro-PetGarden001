@@ -41,6 +41,7 @@ export function normalizeArtPurchaseEmail(email) {
  * }}
  */
 export function requestArtPurchase(input = {}) {
+  if (!input || typeof input !== 'object') input = {};
   const set = findArtEditionSet(String(input.sheetId || ''));
   if (!set) {
     return { ok: false, reason: 'unknown_sheet', wroteOwnership: false };
@@ -59,6 +60,7 @@ export function requestArtPurchase(input = {}) {
  * @returns {{ ok: false, status: 403 | 404, bytes: null }}
  */
 export function resolveArtHd(input = {}) {
+  if (!input || typeof input !== 'object') input = {};
   const sheet = findArtSheet(String(input.sheetId || ''));
   if (!sheet) return { ok: false, status: 404, bytes: null };
   const rows = Array.isArray(input.ownership) ? input.ownership : [];
