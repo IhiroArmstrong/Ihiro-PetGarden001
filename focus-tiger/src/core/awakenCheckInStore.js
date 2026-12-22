@@ -65,13 +65,30 @@ export function countMidCheckInsToday(rows, reference = new Date()) {
 }
 
 /**
+ * A non-finite `ts` (Infinity / NaN) serializes to `null`, and
+ * `normalizeCheckInRows` then drops the row on the next read, silently losing
+ * the check-in while the write reports success. Fall back to now, mirroring
+ * `recordIntention`.
+ * @param {object} entry
+ */
+function sanitizeCheckInEntryTs(entry) {
+  if (!entry || typeof entry !== 'object' || typeof entry.ts !== 'number') {
+    return entry;
+  }
+  if (Number.isFinite(entry.ts) && Number.isFinite(new Date(entry.ts).getTime())) {
+    return entry;
+  }
+  return { ...entry, ts: Date.now() };
+}
+
+/**
  * @param {object} entry
  * @param {string} [key]
  * @returns {boolean} whether persist succeeded
  */
 export function appendAwakenCheckIn(entry, key = AWAKEN_CHECKIN_STORAGE_KEY) {
   const rows = normalizeCheckInRows(getStorage(key, []));
-  rows.push(entry);
+  rows.push(sanitizeCheckInEntryTs(entry));
   const trimmed =
     rows.length > AWAKEN_CHECKIN_MAX_ENTRIES
       ? rows.slice(-AWAKEN_CHECKIN_MAX_ENTRIES)
@@ -88,7 +105,11 @@ export function appendAwakenCheckIn(entry, key = AWAKEN_CHECKIN_STORAGE_KEY) {
  * @param {number} [meta.ts]
  */
 export function recordAwakenCheckIn(label, meta) {
-  const ts = Number(meta.ts) || Date.now();
+  const rawTs = Number(meta.ts) || Date.now();
+  const ts =
+    Number.isFinite(rawTs) && Number.isFinite(new Date(rawTs).getTime())
+      ? rawTs
+      : Date.now();
   return appendAwakenCheckIn({
     sessionId: meta.sessionId,
     ts,
