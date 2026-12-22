@@ -155,6 +155,41 @@ function setOpen(root, open) {
 }
 
 /**
+ * R1-S10b P3: at 1280x800 the left Where card scroll ends around the third
+ * stage, so Steady / Integrated stay below the fold when the picker opens.
+ * Scroll the opened picker into its scroll container (guarded for DOM stubs
+ * without scrollIntoView; honours prefers-reduced-motion).
+ *
+ * @param {HTMLElement} root
+ */
+export function revealYourFocusPicker(root) {
+  const picker = root?.querySelector?.('.ft-your-focus-picker');
+  if (!picker || typeof picker.scrollIntoView !== 'function') return false;
+  let reduce = false;
+  try {
+    const win = picker.ownerDocument?.defaultView ?? globalThis;
+    reduce = win?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true;
+  } catch {
+    reduce = false;
+  }
+  try {
+    picker.scrollIntoView({
+      block: 'nearest',
+      inline: 'nearest',
+      behavior: reduce ? 'auto' : 'smooth'
+    });
+    return true;
+  } catch {
+    try {
+      picker.scrollIntoView(false);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+}
+
+/**
  * @param {HTMLElement} root
  */
 function closePicker(root) {
@@ -296,7 +331,18 @@ export function mountHomeLayoutV2YourFocus(host, opts = {}) {
 
     summary.addEventListener('click', (event) => {
       event.stopPropagation();
-      setOpen(root, !root.classList.contains('is-open'));
+      const willOpen = !root.classList.contains('is-open');
+      setOpen(root, willOpen);
+      if (willOpen) {
+        const reveal = () => {
+          if (root.classList.contains('is-open')) revealYourFocusPicker(root);
+        };
+        if (typeof requestAnimationFrame === 'function') {
+          requestAnimationFrame(reveal);
+        } else {
+          reveal();
+        }
+      }
     });
     picker.addEventListener('click', (event) => {
       const btn = event.target?.closest?.('button[data-focus-stage]');
