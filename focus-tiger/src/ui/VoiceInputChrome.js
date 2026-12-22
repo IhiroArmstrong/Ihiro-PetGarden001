@@ -32,7 +32,8 @@ export class VoiceInputChrome {
    *   mountBefore?: HTMLElement | null,
    *   testIdPrefix?: string,
    *   onInputApplied?: () => void
-   *   onTranscriptCommitted?: (transcript: string) => void
+   *   onTranscriptCommitted?: (transcript: string) => void,
+   *   clearOnSpeak?: boolean
    * }} opts
    */
   constructor({
@@ -41,9 +42,13 @@ export class VoiceInputChrome {
     mountBefore = null,
     testIdPrefix = 'voice-input',
     onInputApplied,
-    onTranscriptCommitted
+    onTranscriptCommitted,
+    clearOnSpeak = true
   }) {
     this.textarea = textarea;
+    /** When false, Speak keeps the existing text and appends the transcript after it. */
+    this.clearOnSpeak = clearOnSpeak !== false;
+    this._captureBaseText = '';
     this.onInputApplied = onInputApplied;
     this.onTranscriptCommitted = onTranscriptCommitted;
     this._bridge = getVoiceInputBridge();
@@ -255,6 +260,11 @@ export class VoiceInputChrome {
   }
 
   _clearFieldForNewCapture() {
+    if (!this.clearOnSpeak) {
+      // Keep the prefilled / typed text; remember it as the base for this capture.
+      this._captureBaseText = String(this.textarea.value || '');
+      return;
+    }
     this.textarea.value = '';
     this.textarea.dispatchEvent(new Event('input', { bubbles: true }));
     this.onInputApplied?.();
@@ -305,11 +315,13 @@ export class VoiceInputChrome {
         this._setState('error');
         return;
       }
-      const { truncated } = applyVoiceTranscriptToField(
-        this.textarea,
-        transcript,
-        this.textarea.maxLength > 0 ? this.textarea.maxLength : Infinity
-      );
+      const maxLength = this.textarea.maxLength > 0 ? this.textarea.maxLength : Infinity;
+      let truncated;
+      if (this.clearOnSpeak) {
+        ({ truncated } = applyVoiceTranscriptToField(this.textarea, transcript, maxLength));
+      } else {
+        truncated = this._appendTranscriptToBase(transcript, maxLength);
+      }
       this._hasTranscript = true;
       if (
         voiceTranscriptNeedsTruncationNotice({
@@ -326,6 +338,28 @@ export class VoiceInputChrome {
       this._errorMessage = t('VOICE_INPUT_ERROR_GENERIC');
       this._setState('error');
     }
+  }
+
+  /**
+   * clearOnSpeak: false — write base text + transcript. Always composed from the
+   * base captured at Speak time, so re-applying never duplicates the transcript.
+   * @param {string} transcript
+   * @param {number} maxLength
+   * @returns {boolean} whether the combined text was cut to maxLength
+   */
+  _appendTranscriptToBase(transcript, maxLength) {
+    const base = String(this._captureBaseText ?? '');
+    // Reuse the shared lexicon + trim path on a scratch field.
+    const scratch = { value: '', dispatchEvent() {} };
+    applyVoiceTranscriptToField(scratch, transcript, Infinity);
+    const spoken = String(scratch.value || '');
+    if (!spoken) return false;
+    const combined = joinVoiceBaseAndTranscript(base, spoken);
+    const capped =
+      Number.isFinite(maxLength) && maxLength > 0 ? combined.slice(0, maxLength) : combined;
+    this.textarea.value = capped;
+    this.textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    return capped.length < combined.length;
   }
 
   async _cancelActiveSession() {
@@ -436,6 +470,24 @@ export class VoiceInputChrome {
     `;
     document.head.appendChild(style);
   }
+}
+
+/**
+ * Join a kept base text with a new dictation result.
+ * - Empty / whitespace-only base: just the transcript.
+ * - Base already ending in whitespace / newline: concatenate directly.
+ * - Otherwise separate with one space.
+ * @param {string} base
+ * @param {string} spoken
+ * @returns {string}
+ */
+export function joinVoiceBaseAndTranscript(base, spoken) {
+  const b = String(base || '');
+  const s = String(spoken || '');
+  if (!s) return b;
+  if (!b.trim()) return s;
+  if (/\s$/.test(b)) return b + s;
+  return b + ' ' + s;
 }
 
 // Imported at end of file so line numbers above stay unchanged.

@@ -523,6 +523,20 @@ export class ConfideToYinUI {
     this.innerMirrorCorrectInput.rows = 2;
     this.innerMirrorCorrectInput.maxLength = 280;
 
+    // Voice slot wraps the prefilled Correct box so the mic follows its
+    // show / hide (the textarea itself keeps its own hidden flag).
+    this.innerMirrorCorrectVoiceSlot = document.createElement('div');
+    this.innerMirrorCorrectVoiceSlot.className = 'confide-to-yin__inner-mirror-voice-slot';
+    this.innerMirrorCorrectVoiceSlot.hidden = true;
+    this.innerMirrorCorrectVoiceSlot.appendChild(this.innerMirrorCorrectInput);
+    this._innerMirrorCorrectVoiceChrome = new VoiceInputChrome({
+      textarea: this.innerMirrorCorrectInput,
+      mountParent: this.innerMirrorCorrectVoiceSlot,
+      testIdPrefix: 'inner-mirror-correct-voice-input',
+      // The box is prefilled with the remembered sentence: keep it, append.
+      clearOnSpeak: false
+    });
+
     this.innerMirrorCorrectSaveBtn = document.createElement('button');
     this.innerMirrorCorrectSaveBtn.type = 'button';
     this.innerMirrorCorrectSaveBtn.className =
@@ -584,10 +598,19 @@ export class ConfideToYinUI {
       this.innerMirrorChangeSaveBtn
     );
 
+    // Mounted after the weekly panel is assembled so the mic lands
+    // between the change box and its Save button.
+    this._innerMirrorChangeVoiceChrome = new VoiceInputChrome({
+      textarea: this.innerMirrorChangeInput,
+      mountParent: this.innerMirrorWeeklyPanel,
+      mountBefore: this.innerMirrorChangeSaveBtn,
+      testIdPrefix: 'inner-mirror-change-voice-input'
+    });
+
     this.innerMirrorWrap.append(
       this.innerMirrorStatus,
       this.innerMirrorActions,
-      this.innerMirrorCorrectInput,
+      this.innerMirrorCorrectVoiceSlot,
       this.innerMirrorCorrectSaveBtn,
       this.innerMirrorWeeklyOpenBtn,
       this.innerMirrorWeeklyPanel
@@ -912,6 +935,8 @@ export class ConfideToYinUI {
     this.root.hidden = false;
     this.inputEl.value = '';
     this._voiceInputChrome?.reset();
+    this._innerMirrorCorrectVoiceChrome?.reset();
+    this._innerMirrorChangeVoiceChrome?.reset();
     this._stopConfideTts();
     this.userEl.hidden = true;
     this.userEl.textContent = '';
@@ -1143,6 +1168,10 @@ export class ConfideToYinUI {
     this._unsubCompanion?.();
     this._unsubLocale?.();
     this._voiceInputChrome?.destroy();
+    this._innerMirrorCorrectVoiceChrome?.destroy();
+    this._innerMirrorCorrectVoiceChrome = null;
+    this._innerMirrorChangeVoiceChrome?.destroy();
+    this._innerMirrorChangeVoiceChrome = null;
     this.backdrop.remove();
     this.root.remove();
   }
@@ -1861,7 +1890,19 @@ export class ConfideToYinUI {
       return;
     }
     this.innerMirrorChangeInput.value = '';
+    this._innerMirrorChangeVoiceChrome?.reset();
     this._renderInnerMirrorWeekly();
+  }
+
+  /**
+   * Show / hide the Inner Mirror Correct box together with its voice slot.
+   * Hiding also resets the mic so a capture started there does not linger.
+   * @param {boolean} hidden
+   */
+  _setInnerMirrorCorrectInputHidden(hidden) {
+    this.innerMirrorCorrectInput.hidden = hidden;
+    if (this.innerMirrorCorrectVoiceSlot) this.innerMirrorCorrectVoiceSlot.hidden = hidden;
+    if (hidden) this._innerMirrorCorrectVoiceChrome?.reset();
   }
 
   _hideInnerMirrorActions() {
@@ -1869,7 +1910,7 @@ export class ConfideToYinUI {
     this.innerMirrorWrap.hidden = true;
     this.innerMirrorForgetBtn.hidden = true;
     this.innerMirrorCorrectBtn.hidden = true;
-    this.innerMirrorCorrectInput.hidden = true;
+    this._setInnerMirrorCorrectInputHidden(true);
     this.innerMirrorCorrectSaveBtn.hidden = true;
     this.innerMirrorLeaveBtn.hidden = false;
     this.innerMirrorLeaveBtn.disabled = false;
@@ -1883,6 +1924,8 @@ export class ConfideToYinUI {
     if (this.innerMirrorWeeklyBody) this.innerMirrorWeeklyBody.textContent = '';
     if (this.innerMirrorChangeList) this.innerMirrorChangeList.textContent = '';
     if (this.innerMirrorChangeInput) this.innerMirrorChangeInput.value = '';
+    this._innerMirrorCorrectVoiceChrome?.reset();
+    this._innerMirrorChangeVoiceChrome?.reset();
   }
 
   _innerMirrorStorage() {
@@ -1957,7 +2000,7 @@ export class ConfideToYinUI {
   }
 
   _onInnerMirrorCorrectStart() {
-    this.innerMirrorCorrectInput.hidden = false;
+    this._setInnerMirrorCorrectInputHidden(false);
     this.innerMirrorCorrectSaveBtn.hidden = false;
     this.innerMirrorCorrectInput.value = this._innerMirrorPendingText || '';
     this.innerMirrorCorrectInput.focus();
@@ -1974,7 +2017,7 @@ export class ConfideToYinUI {
     });
     this._innerMirrorSaving = false;
     if (result.reason === 'crisis') {
-      this.innerMirrorCorrectInput.hidden = true;
+      this._setInnerMirrorCorrectInputHidden(true);
       this.innerMirrorCorrectSaveBtn.hidden = true;
       this.innerMirrorStatus.textContent = t('INNER_MIRROR_CRISIS_BLOCK');
       return;
@@ -1983,7 +2026,7 @@ export class ConfideToYinUI {
       this.innerMirrorStatus.textContent = t('INNER_MIRROR_SAVE_ERROR');
       return;
     }
-    this.innerMirrorCorrectInput.hidden = true;
+    this._setInnerMirrorCorrectInputHidden(true);
     this.innerMirrorCorrectSaveBtn.hidden = true;
     this.innerMirrorStatus.textContent = t('INNER_MIRROR_CORRECTED');
     if (this._innerMirrorWeeklyOpen) this._renderInnerMirrorWeekly();
