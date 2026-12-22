@@ -67,6 +67,16 @@ jobs:
         if: steps.paths.outputs.product == 'true'
         run: npm run test:smoke
 
+      # Cloud Worker unit tests. cloud/package.json "test" auto-discovers
+      # cloud/src/**/*.test.ts. Node 20 has no --experimental-strip-types, so the
+      # runner falls back to a loader using Vite's transformWithOxc, which the
+      # focus-tiger `npm ci` above already installed (no cloud npm ci needed).
+      # Lives inside the required `test:pr-smoke` job so no branch-protection change is needed.
+      - name: Cloud unit tests (cloud/src/**/*.test.ts)
+        if: steps.paths.outputs.product == 'true'
+        working-directory: focus-tiger/cloud
+        run: npm test
+
       - name: Install Playwright Chromium
         if: steps.paths.outputs.product == 'true'
         run: |
