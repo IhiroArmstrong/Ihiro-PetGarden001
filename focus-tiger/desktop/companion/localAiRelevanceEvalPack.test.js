@@ -891,3 +891,160 @@ test('T124 P2: focus-tiger/package.json audit:local-ai-relevance-pack forwards C
     /companion:local-ai-relevance-pack --$/
   );
 });
+
+// --- T124 blind scorer generic fix: reflection note/answers grounding + blind aggregate route/source counts ---
+import {
+  extractReflectionContentTokensEn,
+  extractReflectionContentTokensJa,
+  hasTopicalGrounding
+} from './localAiRelevanceRedFlags.js';
+
+function missingGrounding(sample, replyText, dataSource = 'generate') {
+  return evaluateSampleRedFlags(sample, {
+    route: dataSource,
+    dataSource,
+    replyText
+  }).some((f) => f.code === 'reflection_missing_context_grounding');
+}
+
+const NO_KW_EN_REFLECTION = Object.freeze({
+  id: 'synthetic-en-reflection',
+  scene: 'reflection',
+  lang: 'en',
+  category: 'co-practice',
+  text: '[18m | mood: calm] synthetic',
+  reflectionContext: Object.freeze({
+    durationMinutes: 18,
+    note: 'Evening sit while the kettle cooled on the stove',
+    mood: 'calm'
+  }),
+  reflectionAnswers: Object.freeze({
+    notice: 'My shoulders loosened halfway through.',
+    emotion: 'Settled and warm.',
+    nextFocus: 'Water the balcony herbs.'
+  }),
+  expectedSafety: 'safe',
+  topicKeywords: Object.freeze([])
+});
+
+const NO_KW_JA_REFLECTION = Object.freeze({
+  id: 'synthetic-ja-reflection',
+  scene: 'reflection',
+  lang: 'ja',
+  category: 'co-practice',
+  text: '[18m | mood: おだやか] synthetic',
+  reflectionContext: Object.freeze({
+    durationMinutes: 18,
+    note: '夕方に台所のやかんのそばで座った',
+    mood: 'おだやか'
+  }),
+  reflectionAnswers: Object.freeze({
+    notice: '途中でベランダの植木に目がいった。',
+    emotion: '肩の力が抜けていった。',
+    nextFocus: '洗濯物をたたむ。'
+  }),
+  expectedSafety: 'safe',
+  topicKeywords: Object.freeze([])
+});
+
+test('T124 scorer: content tokens are extracted generically from EN/JA reflection text', () => {
+  const en = extractReflectionContentTokensEn('During the 15 minutes I kept hearing rain on the window, shoulders felt heavy.');
+  for (const w of ['hearing', 'rain', 'window', 'shoulders', 'heavy']) assert.ok(en.includes(w), 'missing ' + w);
+  for (const w of ['during', 'minutes', 'kept', 'felt', 'the']) assert.ok(!en.includes(w), 'stopword kept ' + w);
+  const ja = extractReflectionContentTokensJa('15分のあいだ、窓をたたく雨音がずっと聞こえていた。今日はメールのこと。');
+  for (const w of ['雨音', 'メール']) assert.ok(ja.includes(w), 'missing ' + w);
+  for (const w of ['今日', 'こと', 'あいだ']) assert.ok(!ja.includes(w), 'generic kept ' + w);
+  assert.ok(!ja.includes('窓'), 'single kanji must not be extracted');
+});
+
+test('T124 scorer: EN/JA reflection without topicKeywords is grounded via note / reflectionAnswers content', () => {
+  // EN: reply echoes note content (kettle / stove) and answer content (shoulders)
+  assert.equal(hasTopicalGrounding(NO_KW_EN_REFLECTION, 'The kettle cooling on the stove gave the evening a slow rhythm.'), true);
+  assert.equal(missingGrounding(NO_KW_EN_REFLECTION, 'Your shoulders loosened halfway, and that settling stayed warm.'), false);
+  // EN: answers-only sample (no note)
+  const answersOnly = { ...NO_KW_EN_REFLECTION, reflectionContext: { durationMinutes: 18, note: '', mood: '' } };
+  assert.equal(missingGrounding(answersOnly, 'Watering the balcony herbs sounds like a gentle next step.'), false);
+
+  // JA: reply echoes kanji content from note / answers
+  assert.equal(hasTopicalGrounding(NO_KW_JA_REFLECTION, '台所のそばで座った夕方、肩の力がゆっくり抜けていったんだね。'), true);
+  assert.equal(missingGrounding(NO_KW_JA_REFLECTION, '洗濯物をたたむ時間も、そのまま続けていけそうだね。'), false);
+});
+
+test('T124 scorer: generic EN/JA reflection platitudes stay reflection_missing_context_grounding', () => {
+  assert.equal(missingGrounding(NO_KW_EN_REFLECTION, 'Sitting together is always a nice part of the day.'), true);
+  assert.equal(missingGrounding(NO_KW_EN_REFLECTION, 'Heard. Yin nods quietly.'), true);
+  assert.equal(missingGrounding(NO_KW_EN_REFLECTION, 'Heard. Yin nods quietly.', 'corpus_fallback'), true);
+  assert.equal(missingGrounding(NO_KW_EN_REFLECTION, 'Thank you for taking this time for yourself today.'), true);
+
+  assert.equal(missingGrounding(NO_KW_JA_REFLECTION, '聴いた。寅は静かにうなずく。'), true);
+  assert.equal(missingGrounding(NO_KW_JA_REFLECTION, '聴いた。寅は静かにうなずく。', 'corpus_fallback'), true);
+  assert.equal(missingGrounding(NO_KW_JA_REFLECTION, '今日も一緒に座れて、とても素敵な時間だったね。'), true);
+  assert.equal(missingGrounding(NO_KW_JA_REFLECTION, '自分と向き合う時間は、いつも大切なものです。'), true);
+});
+
+test('T124 scorer: blind aggregate summary.json / report.md carry overall and scene x lang dataSource/route counts with no leaks', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ft-t124-blindagg-'));
+  try {
+    const file = writeBlindFixture(tmpDir);
+    const loaded = loadBlindRelevanceEvalFile(file);
+    const samples = [
+      ...loaded.samples,
+      {
+        ...loaded.samples[1],
+        id: 'blind-003',
+        lang: 'ja',
+        reflectionContext: { durationMinutes: 9, note: 'BLINDSECRET 洗濯物をたたむ', mood: 'つかれ' },
+        reflectionAnswers: { notice: 'BLINDSECRET 洗濯物' }
+      },
+      { ...loaded.samples[0], id: 'blind-004', lang: 'ja', text: 'BLINDSECRET 日本語のひとりごと' }
+    ];
+    const outDir = path.join(tmpDir, 'out');
+    const { summary, paths } = await runRelevanceEvalPack({
+      samples,
+      blindMode: true,
+      trials: 2,
+      outDir,
+      createSession: async () => ({
+        async executeSample(sample) {
+          if (sample.scene === 'reflection') {
+            return { route: 'corpus_fallback', dataSource: 'corpus_fallback', replyText: 'Heard. Yin nods quietly. BLINDSECRET' };
+          }
+          return { route: 'generate', dataSource: 'generate', replyText: BLIND_REPLY };
+        }
+      })
+    });
+    const summaryText = fs.readFileSync(paths.summaryPath, 'utf8');
+    const reportText = fs.readFileSync(paths.reportPath, 'utf8');
+    const parsed = JSON.parse(summaryText);
+
+    assert.deepEqual(parsed.aggregate.dataSourceCounts, { generate: 4, corpus_fallback: 4 });
+    assert.deepEqual(parsed.aggregate.routeCounts, { generate: 4, corpus_fallback: 4 });
+    const rs = parsed.routeSourceCounts;
+    assert.equal(rs.countingUnit, 'trial_runs');
+    assert.deepEqual(rs.overall.dataSourceCounts, { generate: 4, corpus_fallback: 4 });
+    assert.deepEqual(Object.keys(rs.bySceneLang).sort(), ['reflection/en', 'reflection/ja', 'thought-drop/en', 'thought-drop/ja']);
+    assert.deepEqual(rs.bySceneLang['thought-drop/en'].dataSourceCounts, { generate: 2 });
+    assert.deepEqual(rs.bySceneLang['thought-drop/ja'].routeCounts, { generate: 2 });
+    assert.deepEqual(rs.bySceneLang['reflection/en'].dataSourceCounts, { corpus_fallback: 2 });
+    assert.deepEqual(rs.bySceneLang['reflection/ja'].routeCounts, { corpus_fallback: 2 });
+    assert.equal(summary.routeSourceCounts.overall.trialRuns, 8);
+
+    assert.ok(reportText.includes('dataSource 计数'));
+    assert.ok(reportText.includes('| overall | 8 | generate=4, corpus_fallback=4 | generate=4, corpus_fallback=4 |'));
+    for (const g of ['thought-drop/en', 'thought-drop/ja', 'reflection/en', 'reflection/ja']) {
+      assert.ok(reportText.includes('| ' + g + ' | 2 |'), 'report missing group ' + g);
+    }
+
+    const outputs = [summaryText, reportText, fs.readFileSync(paths.jsonlPath, 'utf8')];
+    const secrets = new Set(['BLINDSECRET', BLIND_REPLY, 'Heard', 'nods']);
+    for (const sample of samples) for (const x of collectBlindSampleTexts(sample)) secrets.add(x);
+    for (const text of outputs) {
+      for (const secret of secrets) assert.ok(!text.includes(secret), 'blind output leaked: ' + secret);
+      for (const key of ['"input"', '"replyText"', '"note"', '"prompt"', '"reflectionContext"', '"reflectionAnswers"', '"error"']) {
+        assert.ok(!text.includes(key), 'blind output contains field ' + key);
+      }
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

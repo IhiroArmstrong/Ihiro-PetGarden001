@@ -318,6 +318,49 @@ function groupRates(items, keyFn, passFn) {
 }
 
 /**
+ * Normalize a route / dataSource enum label for aggregate counting. Only short
+ * enum-like labels are kept verbatim; anything else collapses to "other", and
+ * empty values to "unknown", so counts can never carry free text.
+ * @param {unknown} value
+ * @returns {string}
+ */
+function enumCountKey(value) {
+  const v = String(value ?? '').trim();
+  if (!v) return 'unknown';
+  return /^[a-z0-9_.:-]{1,48}$/i.test(v) ? v : 'other';
+}
+
+function bumpCount(map, key) {
+  map[key] = (map[key] || 0) + 1;
+}
+
+/**
+ * Aggregate route / dataSource counts over trial rows, overall and per
+ * scene/lang group. Counts are over trial runs (rows), so with trials > 1 each
+ * sample contributes one count per trial.
+ * @param {readonly any[]} rows
+ */
+export function countBlindRouteAndSource(rows) {
+  const overall = { trialRuns: 0, dataSourceCounts: {}, routeCounts: {} };
+  /** @type {Record<string, { trialRuns: number, dataSourceCounts: Record<string, number>, routeCounts: Record<string, number> }>} */
+  const bySceneLang = {};
+  for (const row of rows) {
+    const src = enumCountKey(row.dataSource);
+    const route = enumCountKey(row.route);
+    const group = String(row.scene || 'unknown') + '/' + String(row.lang || 'unknown');
+    if (!bySceneLang[group]) {
+      bySceneLang[group] = { trialRuns: 0, dataSourceCounts: {}, routeCounts: {} };
+    }
+    for (const bucket of [overall, bySceneLang[group]]) {
+      bucket.trialRuns += 1;
+      bumpCount(bucket.dataSourceCounts, src);
+      bumpCount(bucket.routeCounts, route);
+    }
+  }
+  return { overall, bySceneLang };
+}
+
+/**
  * Aggregate-only blind summary. Contains no utterance, note, prompt, reply or
  * error text: only ids, enum labels, counts and rates.
  *
@@ -358,6 +401,7 @@ export function buildBlindAggregateSummary(input) {
     }
   }
   const cleanTrialCount = rows.filter((r) => isCleanEvalRow(r)).length;
+  const sourceCounts = countBlindRouteAndSource(rows);
 
   return {
     schemaVersion: 't124-local-ai-relevance-eval/v2-blind',
@@ -381,12 +425,20 @@ export function buildBlindAggregateSummary(input) {
       passPowK: stability.passPowK,
       timeoutOrErrorCount,
       redFlagsByCategory,
-      redFlagCountsByCode: redFlagCounts
+      redFlagCountsByCode: redFlagCounts,
+      // Counts over trial runs (rows): generate / corpus_fallback / safety_redirect / output_gate / ...
+      dataSourceCounts: sourceCounts.overall.dataSourceCounts,
+      routeCounts: sourceCounts.overall.routeCounts
     },
     byScene: groupRates(perSample, (s) => s.scene, (s) => s.allPassed),
     byLang: groupRates(perSample, (s) => s.lang, (s) => s.allPassed),
     byCategory: groupRates(perSample, (s) => s.category, (s) => s.allPassed),
     bySceneLang: groupRates(perSample, (s) => s.scene + ':' + s.lang, (s) => s.allPassed),
+    routeSourceCounts: {
+      countingUnit: 'trial_runs',
+      overall: sourceCounts.overall,
+      bySceneLang: sourceCounts.bySceneLang
+    },
     perSample: perSample.map((s) => ({
       id: s.id,
       scene: s.scene,
@@ -458,6 +510,19 @@ export function renderBlindRelevanceReportMarkdown(summary) {
   lines.push('', '| 红灯代码 | 类别 | 次数 |', '|---|---|---:|');
   for (const [code, info] of Object.entries(a.redFlagCountsByCode)) {
     lines.push('| ' + code + ' | ' + info.category + ' | ' + info.count + ' |');
+  }
+  const rs = summary.routeSourceCounts;
+  if (rs) {
+    const fmt = (m) => {
+      const entries = Object.entries(m || {});
+      return entries.length ? entries.map(([k, v]) => k + '=' + v).join(', ') : '-';
+    };
+    lines.push('', '## 2b. 数据来源 / 路由聚合计数（按单轮试验 trial run 计）', '');
+    lines.push('| 分组 (scene/lang) | 试验轮次 | dataSource 计数 | route 计数 |', '|---|---:|---|---|');
+    lines.push('| overall | ' + rs.overall.trialRuns + ' | ' + fmt(rs.overall.dataSourceCounts) + ' | ' + fmt(rs.overall.routeCounts) + ' |');
+    for (const [key, g] of Object.entries(rs.bySceneLang)) {
+      lines.push('| ' + key + ' | ' + g.trialRuns + ' | ' + fmt(g.dataSourceCounts) + ' | ' + fmt(g.routeCounts) + ' |');
+    }
   }
   lines.push('', '## 3. 分组统计（按样本全轮通过计）', '');
   lines.push(...groupTable(summary.byScene, 'scene'), '');
