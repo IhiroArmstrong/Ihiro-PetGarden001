@@ -354,8 +354,8 @@ export function shouldShowColdStartGoalD5(storage, overrideCounts = null) {
  * @returns {ColdStartGoalChoice[]}
  */
 export function buildColdStartGoalPrimaryChoices(options = {}) {
-  const isElectron = options.isElectron !== false;
-  const d5Unlocked = Boolean(options.d5Unlocked);
+  const isElectron = options?.isElectron !== false;
+  const d5Unlocked = Boolean(options?.d5Unlocked);
   /** @type {ColdStartGoalChoice[]} */
   const list = ['study-work', 'breath', 'mindfulness'];
   if (isElectron) list.push('confide');
@@ -372,7 +372,13 @@ export function buildColdStartGoalPrimaryChoices(options = {}) {
  * @param {{ isElectron?: boolean }} [options]
  */
 export function getColdStartGoalSecondaryMenu(choice, options = {}) {
-  const isElectron = options.isElectron !== false;
+  const isElectron = options?.isElectron !== false;
+  if (
+    typeof choice !== 'string' ||
+    !Object.prototype.hasOwnProperty.call(COLD_START_GOAL_SECONDARY_MENUS, choice)
+  ) {
+    return null;
+  }
   const menu = COLD_START_GOAL_SECONDARY_MENUS[choice];
   if (!menu) return null;
   if (menu.electronOnly && !isElectron) return null;
@@ -391,6 +397,9 @@ export function getColdStartGoalSecondaryMenu(choice, options = {}) {
  * @type {WeakMap<object, { seen?: true, optionsVersion?: number }>}
  */
 const unsavedColdStartGoal = new WeakMap();
+
+/** Direct-sit hints consumed when storage.setItem failed (quota / private mode). */
+const unsavedDirectSitHintShown = new WeakSet();
 
 function isKeyableColdStartStorage(storage) {
   return Boolean(storage) && (typeof storage === 'object' || typeof storage === 'function');
@@ -502,7 +511,9 @@ export function markColdStartGoalOptionsVersionSeen(
   version = COLD_START_GOAL_OPTIONS_VERSION
 ) {
   if (!storage?.setItem) return;
-  const payload = String(version);
+  const parsedVersion = Number.parseInt(String(version), 10);
+  if (!Number.isFinite(parsedVersion) || parsedVersion < 0) return;
+  const payload = String(parsedVersion);
   let persisted = false;
   try {
     storage.setItem(COLD_START_GOAL_OPTIONS_SEEN_KEY, payload);
@@ -639,15 +650,27 @@ export function consumeColdStartDirectSitHint(storage, sessionStorage) {
   } catch {
     // ignore
   }
+  if (isKeyableColdStartStorage(storage) && unsavedDirectSitHintShown.has(storage)) {
+    return false;
+  }
   try {
     if (storage?.getItem?.(COLD_START_DIRECT_SIT_HINT_KEY) === '1') return false;
   } catch {
     return false;
   }
+  let persisted = false;
   try {
     storage?.setItem?.(COLD_START_DIRECT_SIT_HINT_KEY, '1');
+    try {
+      persisted = storage?.getItem?.(COLD_START_DIRECT_SIT_HINT_KEY) === '1';
+    } catch {
+      persisted = false;
+    }
   } catch {
-    // still show once this session
+    persisted = false;
+  }
+  if (!persisted && isKeyableColdStartStorage(storage)) {
+    unsavedDirectSitHintShown.add(storage);
   }
   return true;
 }
@@ -688,7 +711,7 @@ export function resolveColdStartGoalAction(choice) {
  * @param {{ isElectron?: boolean }} [options]
  */
 export function resolveColdStartGoalSecondaryAction(itemId, options = {}) {
-  const isElectron = options.isElectron !== false;
+  const isElectron = options?.isElectron !== false;
   for (const menu of Object.values(COLD_START_GOAL_SECONDARY_MENUS)) {
     if (menu.electronOnly && !isElectron) continue;
     for (const item of menu.items) {

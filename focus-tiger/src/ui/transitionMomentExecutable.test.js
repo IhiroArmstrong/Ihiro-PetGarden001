@@ -378,16 +378,17 @@ test('recipe quote id unknown to the pool: locale change keeps current text', ()
   assert.equal(whispers()[0].textContent, 'Custom.');
 });
 
-test('observation: reopening while the previous whisper is fading leaves the fading node behind', () => {
+test('reopening while the previous whisper is fading removes the fading node right away (no orphan left behind)', () => {
   const { ui } = mount();
   ui.tryOpen();
   ui.close(); // fade starts; this.root is nulled while the node stays mounted
   const fading = whispers()[0];
-  assert.equal(ui.tryOpen(), true); // close({ immediate: true }) returns early: no root, fade timer untouched
-  assert.equal(whispers().length, 2);
-  assert.equal(fading.classList.contains('is-visible'), false);
+  assert.equal(ui.tryOpen(), true); // reopen drops the node still fading out
+  assert.equal(whispers().length, 1, 'only the reopened whisper is mounted');
+  assert.equal(fading.isConnected, false, 'old fading node was removed on reopen');
+  assert.equal(whispers()[0] === fading, false);
   mock.timers.tick(FADE_MS + 40);
-  assert.equal(whispers().length, 1, 'old fading node is removed by its own fade timer');
+  assert.equal(whispers().length, 1, 'reopened whisper stays after the old fade window');
   assert.equal(ui.isOpen(), true);
 });
 
@@ -403,12 +404,15 @@ test('destroy unsubscribes and removes immediately', () => {
   assert.equal(whispers().length, 0);
 });
 
-test('observation: destroy() during fade cancels the fade timer, so the fading node is never removed', () => {
+test('destroy() during fade removes the fading node right away, leaving nothing behind', () => {
   const { ui } = mount();
   ui.tryOpen();
   ui.close();
+  const fading = whispers()[0];
   assert.equal(whispers().length, 1);
   ui.destroy();
+  assert.equal(whispers().length, 0);
+  assert.equal(fading.isConnected, false);
   mock.timers.tick(FADE_MS + 40);
-  assert.equal(whispers().length, 1);
+  assert.equal(whispers().length, 0);
 });

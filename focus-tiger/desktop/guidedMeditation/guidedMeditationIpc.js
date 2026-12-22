@@ -72,12 +72,21 @@ export function registerGuidedMeditationIpc(ipcMain, deps) {
         expectedSha256,
         expectedBytes: Number.isFinite(expectedBytes) ? expectedBytes : undefined,
         onProgress: (info) => {
-          event.sender.send('desktop:guided-meditation-progress', {
-            lessonId,
-            kind,
-            received: info.received,
-            total: info.total
-          });
+          // Progress is best-effort: a renderer that reloaded, closed or was
+          // destroyed mid-download makes sender.send throw, and that throw
+          // would otherwise abort the download itself.
+          try {
+            const sender = event?.sender;
+            if (!sender || sender.isDestroyed?.()) return;
+            sender.send('desktop:guided-meditation-progress', {
+              lessonId,
+              kind,
+              received: info.received,
+              total: info.total
+            });
+          } catch {
+            /* ignore progress delivery failures */
+          }
         }
       });
       return {

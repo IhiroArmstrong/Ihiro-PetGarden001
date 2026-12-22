@@ -20,6 +20,23 @@ import {
   normalizeCompanionRhythmMilestone
 } from './growthJourneyStage.js';
 
+/**
+ * Non-finite minutes (Infinity / NaN) or values whose coercion throws
+ * (Symbol, throwing valueOf) read as 0 instead of pinning Long companion
+ * or crashing the home line paint.
+ * @param {unknown} minutes
+ * @returns {unknown}
+ */
+function finiteMinutesOrZero(minutes) {
+  let n;
+  try {
+    n = Number(minutes);
+  } catch {
+    return 0;
+  }
+  return Number.isFinite(n) ? n : 0;
+}
+
 const MILESTONE_START_MINUTES = Object.freeze({
   first_steps: COMPANION_RHYTHM_MILESTONE_1_MINUTES,
   settling_in: COMPANION_RHYTHM_MILESTONE_2_MINUTES,
@@ -35,7 +52,7 @@ const MILESTONE_START_MINUTES = Object.freeze({
  * @returns {number}
  */
 export function companionRhythmTrackPosition(minutes, furthest) {
-  const n = Math.max(0, Number(minutes) || 0);
+  const n = Math.max(0, Number(finiteMinutesOrZero(minutes)) || 0);
   const computed = companionRhythmMilestoneForMinutes(n);
   const shown = laterCompanionRhythmMilestone(computed, furthest);
   const segments = COMPANION_RHYTHM_MILESTONES.length - 1;
@@ -93,15 +110,16 @@ export function companionRhythmLabelKey(id) {
  * }}
  */
 export function growthJourneyHomeLineModel(minutes, floor, translate) {
+  const safeMinutes = finiteMinutesOrZero(minutes);
   const furthest = resolveCompanionRhythmMark(floor);
-  const fromMinutes = companionRhythmMilestoneForMinutes(minutes);
+  const fromMinutes = companionRhythmMilestoneForMinutes(safeMinutes);
   const milestone = laterCompanionRhythmMilestone(fromMinutes, furthest);
   const text = milestone ? translate(companionRhythmLabelKey(milestone)) : '';
   return {
     milestone,
     text,
     cardSentence: text,
-    position: companionRhythmTrackPosition(minutes, furthest)
+    position: companionRhythmTrackPosition(safeMinutes, furthest)
   };
 }
 

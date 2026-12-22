@@ -50,11 +50,34 @@ function defaultLocalStorage() {
 }
 let sittingSnapshot = null;
 let peekInFlight = false;
+/** Bumped when the client is disabled so a late in-flight peek cannot revive it. */
+let peekEpoch = 0;
+/** Session id whose heartbeat is in flight (per-session overlap lock). */
+let heartbeatInFlightFor = null;
 
 let busyProbe = () => false;
 
+/** One-shot delay: finite and >= 0, otherwise the default. */
+function normalizeDelayMs(value, fallback) {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0
+    ? value
+    : fallback;
+}
+
+/** Repeating interval: finite and > 0, otherwise the default (0 would tight-loop). */
+function normalizeIntervalMs(value, fallback) {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0
+    ? value
+    : fallback;
+}
+
 function readBusyProbe() {
-  const v = busyProbe();
+  let v;
+  try {
+    v = busyProbe();
+  } catch {
+    return { busy: false, retry: false };
+  }
   if (v && typeof v === 'object') {
     return { busy: Boolean(v.busy), retry: Boolean(v.retry) };
   }
@@ -107,7 +130,11 @@ function newSessionId() {
 function parseSitting(body) {
   if (!body || typeof body !== 'object') return null;
   if (body.schemaVersion !== LANTERN_PRESENCE_SCHEMA_VERSION) return null;
-  const n = Number(body.sitting);
+  const raw = body.sitting;
+  if (typeof raw !== 'number' && (typeof raw !== 'string' || !raw.trim())) {
+    return null;
+  }
+  const n = Number(raw);
   if (!Number.isFinite(n) || n < 0) return null;
   return Math.min(Math.floor(n), 9999);
 }
@@ -130,6 +157,8 @@ export function resetLanternPresenceForTests() {
   sessionId = null;
   sittingSnapshot = null;
   peekInFlight = false;
+  peekEpoch += 1;
+  heartbeatInFlightFor = null;
   busyProbe = () => false;
 }
 
@@ -201,6 +230,7 @@ export async function peekLanternPresence(opts = {}) {
     })
   ) {
     sittingSnapshot = null;
+    peekEpoch += 1;
     return { ok: false, reason: 'disabled', skipped: true };
   }
   const { busy, retry } = readBusyProbe();
@@ -214,6 +244,7 @@ export async function peekLanternPresence(opts = {}) {
     return { ok: false, reason: 'busy', skipped: true };
   }
   peekInFlight = true;
+  const epoch = peekEpoch;
   try {
     const result = await postLanternPresence({
       postJson: opts.postJson,
@@ -221,6 +252,17 @@ export async function peekLanternPresence(opts = {}) {
       action: 'peek'
     });
     if (!result.ok) return result;
+    if (
+      epoch !== peekEpoch ||
+      !isLanternPresenceClientEnabled({
+        search: opts.search ?? globalThis.location?.search ?? '',
+        storage: opts.storage ?? defaultLocalStorage(),
+        cloudBaseUrl: opts.getBaseUrl?.() ?? getCloudApiBaseUrl()
+      })
+    ) {
+      sittingSnapshot = null;
+      return { ok: false, reason: 'disabled', skipped: true };
+    }
     const remembered = rememberSitting(result.sitting);
     return { ...result, changed: remembered.changed };
   } finally {
@@ -234,7 +276,7 @@ export async function peekLanternPresence(opts = {}) {
  */
 export function scheduleLanternPeek(opts = {}) {
   if (peekTimer) clearTimeout(peekTimer);
-  const delayMs = opts.delayMs ?? LANTERN_PEEK_IDLE_MS;
+  const delayMs = normalizeDelayMs(opts?.delayMs, LANTERN_PEEK_IDLE_MS);
   peekTimer = setTimeout(() => {
     peekTimer = null;
     void peekLanternPresence(opts);
@@ -258,8 +300,10 @@ async function runIdleObserverPeekTick(gen) {
   await peekLanternPresence(idleObserverOpts ?? {});
   if (!idleObserverActive || gen !== idleObserverGen) return;
   clearIdleObserverTimer();
-  const intervalMs =
-    idleObserverOpts?.intervalMs ?? LANTERN_IDLE_OBSERVER_PEEK_MS;
+  const intervalMs = normalizeIntervalMs(
+    idleObserverOpts?.intervalMs,
+    LANTERN_IDLE_OBSERVER_PEEK_MS
+  );
   idleObserverTimer = setTimeout(() => {
     idleObserverTimer = null;
     void runIdleObserverPeekTick(gen);
@@ -276,16 +320,16 @@ export function startLanternIdleObserverPeek(opts = {}) {
   idleObserverActive = true;
   idleObserverOpts = opts;
   clearIdleObserverTimer();
-  const delayMs = opts.delayMs ?? LANTERN_PEEK_IDLE_MS;
+  const delayMs = normalizeDelayMs(opts?.delayMs, LANTERN_PEEK_IDLE_MS);
   idleObserverTimer = setTimeout(() => {
     idleObserverTimer = null;
     void runIdleObserverPeekTick(gen);
   }, delayMs);
 }
 
-async function sendHeartbeat(opts = {}) {
-  const activeSessionId = sessionId;
-  if (!activeSessionId) return;
+async function sendHeartbeat(opts = {}, activeSessionId = sessionId) {
+  if (!activeSessionId || sessionId !== activeSessionId) return;
+  if (heartbeatInFlightFor === activeSessionId) return;
   if (
     !isLanternPresenceClientEnabled({
       search: opts.search ?? globalThis.location?.search ?? '',
@@ -295,14 +339,19 @@ async function sendHeartbeat(opts = {}) {
   ) {
     return;
   }
-  const result = await postLanternPresence({
-    postJson: opts.postJson,
-    getBaseUrl: opts.getBaseUrl,
-    action: 'heartbeat',
-    sessionId: activeSessionId
-  });
-  if (sessionId !== activeSessionId) return;
-  if (result.ok) rememberSitting(result.sitting);
+  heartbeatInFlightFor = activeSessionId;
+  try {
+    const result = await postLanternPresence({
+      postJson: opts.postJson,
+      getBaseUrl: opts.getBaseUrl,
+      action: 'heartbeat',
+      sessionId: activeSessionId
+    });
+    if (sessionId !== activeSessionId) return;
+    if (result.ok) rememberSitting(result.sitting);
+  } finally {
+    if (heartbeatInFlightFor === activeSessionId) heartbeatInFlightFor = null;
+  }
 }
 
 /**
@@ -320,13 +369,18 @@ export function startLanternHeartbeat(opts = {}) {
     return;
   }
   sessionId = newSessionId();
-  const delayMs = opts.joinDelayMs ?? LANTERN_JOIN_DELAY_MS;
+  const activeSessionId = sessionId;
+  const delayMs = normalizeDelayMs(opts.joinDelayMs, LANTERN_JOIN_DELAY_MS);
+  const heartbeatMs = normalizeIntervalMs(
+    opts.heartbeatMs,
+    LANTERN_HEARTBEAT_MS
+  );
   joinTimer = setTimeout(() => {
     joinTimer = null;
-    void sendHeartbeat(opts);
+    void sendHeartbeat(opts, activeSessionId);
     heartbeatTimer = setInterval(() => {
-      void sendHeartbeat(opts);
-    }, opts.heartbeatMs ?? LANTERN_HEARTBEAT_MS);
+      void sendHeartbeat(opts, activeSessionId);
+    }, heartbeatMs);
   }, delayMs);
 }
 
@@ -351,7 +405,8 @@ export async function stopLanternHeartbeat(opts = {}) {
     action: 'leave',
     sessionId: id
   });
-  if (result.ok) rememberSitting(result.sitting);
+  // A new Sit may have started while leave was in flight; keep its snapshot.
+  if (result.ok && sessionId === null) rememberSitting(result.sitting);
   return result;
 }
 
