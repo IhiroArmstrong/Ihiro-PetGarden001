@@ -291,6 +291,21 @@ export function homeLayoutV2ResponsiveZIndexCss() {
       pointer-events: none !important;
       opacity: 0 !important;
     }
+    /* U1 P2 Wide duration picker: #focus-duration-picker also lives in
+       #ui-overlay, which is only lifted to z 15 (Z.PANEL) while the picker is
+       mounted, still below #ft-wide-home-ctas / #session-start-dock (z16). So
+       the home greeting and Begin Practice paint over the semi-transparent
+       picker and can take its clicks. While the picker is mounted, make the
+       wide home greeting + Begin Practice unpainted, same as the Reflection
+       rule above. Keeps the glass fill as designed; no z-index change.
+       The picker leaves the DOM on close, so :has() stops matching and the
+       home CTAs return by themselves. */
+    body.ft-home-layout-v2:has(#focus-duration-picker) #ft-wide-home-ctas #ft-home-begin-practice,
+    body.ft-home-layout-v2:has(#focus-duration-picker) #ft-wide-home-ctas #ft-home-idle-greeting {
+      visibility: hidden !important;
+      pointer-events: none !important;
+      opacity: 0 !important;
+    }
     /*
      * 375 phone: #email-journey-restore-panel (Sign in) is a body child at glass
      * z 18/19, while the narrow home CTAs (greeting, Begin Practice, 3 balls)
