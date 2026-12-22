@@ -28,6 +28,16 @@ export function emptyCoPracticeGiftArtState() {
 }
 
 /**
+ * Non-finite timestamps (Infinity / NaN) would serialize to null and the grant
+ * would be dropped on the next read, so fall back to "now" instead.
+ * @param {unknown} value
+ */
+function finiteGrantedAtOrNow(value) {
+  const n = Number(value);
+  return Number.isFinite(n) && n ? n : Date.now();
+}
+
+/**
  * @param {unknown} raw
  * @returns {CoPracticeGiftArtState}
  */
@@ -39,13 +49,21 @@ export function normalizeCoPracticeGiftArtState(raw) {
     : [];
   const unique = [...new Set(bDays)].sort();
   const grants = Array.isArray(raw.grants)
-    ? raw.grants.filter(
-        (row) =>
-          row &&
-          typeof row.id === 'string' &&
-          typeof row.grantedDayKey === 'string' &&
-          typeof row.grantedAt === 'number'
-      )
+    ? raw.grants
+        .filter(
+          (row) =>
+            row &&
+            typeof row.id === 'string' &&
+            typeof row.grantedDayKey === 'string' &&
+            (typeof row.grantedAt === 'number' || row.grantedAt === null)
+        )
+        .map((row) =>
+          Number.isFinite(row.grantedAt) ? row : {
+            id: row.id,
+            grantedDayKey: row.grantedDayKey,
+            grantedAt: 0
+          }
+        )
     : [];
   return { bDays: unique, grants };
 }
@@ -68,8 +86,8 @@ export function writeCoPracticeGiftArtState(
   key = CO_PRACTICE_GIFT_ART_STORAGE_KEY
 ) {
   try {
-    setStorage(key, normalizeCoPracticeGiftArtState(state));
-    return true;
+    // setStorage swallows quota / disabled-storage errors and reports false.
+    return setStorage(key, normalizeCoPracticeGiftArtState(state)) === true;
   } catch {
     return false;
   }
@@ -103,13 +121,19 @@ export function persistCoPracticeGiftArtGrant(
   grant,
   key = CO_PRACTICE_GIFT_ART_STORAGE_KEY
 ) {
-  if (!grant || typeof grant.id !== 'string') return false;
+  if (
+    !grant ||
+    typeof grant.id !== 'string' ||
+    typeof grant.grantedDayKey !== 'string'
+  ) {
+    return false;
+  }
   const state = readCoPracticeGiftArtState(key);
   if (state.grants.some((row) => row.id === grant.id)) return false;
   state.grants.push({
     id: grant.id,
     grantedDayKey: grant.grantedDayKey,
-    grantedAt: Number(grant.grantedAt) || Date.now()
+    grantedAt: finiteGrantedAtOrNow(grant.grantedAt)
   });
   return writeCoPracticeGiftArtState(state, key);
 }
