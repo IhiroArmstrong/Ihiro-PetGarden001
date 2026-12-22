@@ -34,6 +34,7 @@ const FADE_MS = 280;
 export const HOME_YIN_GREETING_COLD_START_WAIT_MS = 8000;
 const COLD_START_POLL_MS = 250;
 const SEASONAL_WHISPER_POLL_MS = 250;
+const EMAIL_PROMPT_POLL_MS = 250;
 const SEASONAL_WHISPER_ID = 'seasonal-theme-whisper';
 
 /**
@@ -71,7 +72,7 @@ export function isSeasonalWhisperCoveringReminderBanner(
  * @param {Document | null | undefined} [doc]
  * @returns {boolean}
  */
-function isEmailJourneySitCompletePromptCoveringReminder(
+export function isEmailJourneySitCompletePromptCoveringReminder(
   doc = globalThis.document
 ) {
   try {
@@ -110,6 +111,11 @@ export class InAppReminderBannerUI {
     this._seasonalWhisperHoldTimer = null;
     this._seasonalWhisperHoldKey = null;
     this._retractingForSeasonalWhisper = false;
+    /** Banner kept owed while the email sit-complete (backup) prompt covers it. */
+    this._emailPromptHoldTimer = null;
+    this._emailPromptHoldKey = null;
+    /** True while this banner hides itself because the backup prompt covers it. */
+    this._retractingForEmailPrompt = false;
 
     this.element = document.createElement('div');
     this.element.id = 'in-app-reminder-banner';
@@ -149,6 +155,7 @@ export class InAppReminderBannerUI {
   show(messageKey = REMINDER_GENTLE_WAITING_MESSAGE_KEY) {
     const key = messageKey || REMINDER_GENTLE_WAITING_MESSAGE_KEY;
     this._stopSeasonalWhisperHold();
+    this._stopEmailPromptHold();
     if (
       key === RETURN_AFTER_GAP_WELCOME_MESSAGE_KEY &&
       this._coldStartGreetingHeld()
@@ -191,6 +198,15 @@ export class InAppReminderBannerUI {
           this._retractingForSeasonalWhisper = false;
         }
         if (whisperOnly) this._startSeasonalWhisperHold(key);
+        // Covered by the backup prompt: keep it owed and show it once the
+        // prompt closes / yields (the prompt's own resync may find the
+        // greeting no longer eligible, so the banner re-shows it itself).
+        if (isEmailJourneySitCompletePromptCoveringReminder(this.element.ownerDocument)) {
+          this._startEmailPromptHold(key);
+          if (key === RETURN_AFTER_GAP_WELCOME_MESSAGE_KEY) {
+            this._clearGreetingShownMarkerIfOwn();
+          }
+        }
         return;
       }
       if (!wasVisible) {
@@ -316,6 +332,34 @@ export class InAppReminderBannerUI {
    *   `silent` 与 `immediate` 同义（忙时/状态切走时不播淡出）。
    */
   hide({ immediate = false, silent = false } = {}) {
+    if (
+      !this._retractingForEmailPrompt &&
+      isEmailJourneySitCompletePromptCoveringReminder(this.element.ownerDocument) &&
+      (this._visible || this._seasonalWhisperHoldKey || this._emailPromptHoldKey)
+    ) {
+      // The backup prompt mounted over a shown banner (it calls
+      // banner.hide) or a sync hid it while the prompt is up: keep it owed.
+      const owedKey =
+        this._emailPromptHoldKey ||
+        (this._visible ? this._messageKey : null) ||
+        this._seasonalWhisperHoldKey;
+      this._retractingForEmailPrompt = true;
+      try {
+        this.hide({ immediate, silent });
+      } finally {
+        this._retractingForEmailPrompt = false;
+      }
+      if (owedKey) {
+        this._startEmailPromptHold(owedKey);
+        // Release the "shown" marker now so the reminder sync that runs when
+        // the prompt closes still finds the greeting eligible.
+        if (owedKey === RETURN_AFTER_GAP_WELCOME_MESSAGE_KEY) {
+          this._clearGreetingShownMarkerIfOwn();
+        }
+      }
+      return;
+    }
+    if (!this._retractingForEmailPrompt) this._stopEmailPromptHold();
     if (!this._retractingForSeasonalWhisper) this._stopSeasonalWhisperHold();
     if (
       this._visible &&
@@ -388,6 +432,58 @@ export class InAppReminderBannerUI {
     this._seasonalWhisperHoldKey = null;
   }
 
+  _startEmailPromptHold(key) {
+    this._emailPromptHoldKey = key;
+    if (this._emailPromptHoldTimer != null) return;
+    this._emailPromptHoldTimer = window.setInterval(
+      () => this._pollEmailPromptHold(),
+      EMAIL_PROMPT_POLL_MS
+    );
+  }
+
+  _stopEmailPromptHold() {
+    if (this._emailPromptHoldTimer != null) {
+      window.clearInterval(this._emailPromptHoldTimer);
+      this._emailPromptHoldTimer = null;
+    }
+    this._emailPromptHoldKey = null;
+  }
+
+  _pollEmailPromptHold() {
+    try {
+      const doc = this.element.ownerDocument;
+      if (isEmailJourneySitCompletePromptCoveringReminder(doc)) return;
+      const key = this._emailPromptHoldKey;
+      this._stopEmailPromptHold();
+      if (!key || this._visible) return;
+      // Greeting already recorded as shown (it was on screen before the
+      // prompt covered it): undo that marker so the replay is a real show,
+      // not immediately re-hidden by the next reminder sync.
+      if (key === RETURN_AFTER_GAP_WELCOME_MESSAGE_KEY) {
+        this._clearGreetingShownMarkerIfOwn();
+      }
+      this.show(key);
+    } catch {
+      this._stopEmailPromptHold();
+    }
+  }
+
+  _clearGreetingShownMarkerIfOwn() {
+    try {
+      const storage = globalThis.localStorage ?? null;
+      if (
+        storage &&
+        this._greetingShownMarker &&
+        storage.getItem(RETURN_AFTER_GAP_WELCOME_SHOWN_STORAGE_KEY) ===
+          this._greetingShownMarker
+      ) {
+        storage.removeItem(RETURN_AFTER_GAP_WELCOME_SHOWN_STORAGE_KEY);
+      }
+    } catch {
+      // ignore
+    }
+  }
+
   _pollSeasonalWhisperHold() {
     try {
       if (isSeasonalWhisperCoveringReminderBanner(this.element.ownerDocument)) {
@@ -402,6 +498,7 @@ export class InAppReminderBannerUI {
   }
 
   dispose() {
+    this._stopEmailPromptHold();
     this._stopSeasonalWhisperHold();
     this._stopColdStartHold();
     this._stopYinSpeech();
