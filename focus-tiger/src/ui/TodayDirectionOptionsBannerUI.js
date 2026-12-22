@@ -14,6 +14,53 @@ import { Z } from './zIndexLayers.js';
 const FADE_MS = 280;
 const HOME_V2_BANNER_VISIBLE_BODY_CLASS = 'ft-home-v2-direction-banner-visible';
 
+/** Phase 1 P2：提示条无人操作时自动收起的停留时长。 */
+export const TODAY_DIRECTION_OPTIONS_BANNER_AUTO_DISMISS_MS = 10000;
+
+const OVERLAY_OR_MENU_SELECTOR = [
+  '[role="dialog"]',
+  '[aria-modal="true"]',
+  '[role="menu"]',
+  '#ft-wide-more-menu',
+  '#ft-wide-more-radial'
+].join(', ');
+
+function isElementShown(el) {
+  for (let node = el; node; node = node.parentElement) {
+    if (node.hidden === true) return false;
+    if (node.getAttribute?.('aria-hidden') === 'true') return false;
+    const style = node.style;
+    if (style && (style.display === 'none' || style.visibility === 'hidden')) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * 页面上是否有已打开的浮层 / 模态框 / 菜单（提示条自身除外）。
+ * @param {Document | null | undefined} doc
+ * @param {HTMLElement | null | undefined} selfEl
+ * @returns {boolean}
+ */
+export function hasOpenOverlayOrMenu(doc, selfEl = null) {
+  if (!doc || typeof doc.querySelectorAll !== 'function') return false;
+  const narrowShell = doc.getElementById?.('ft-narrow-idle-shell');
+  if (narrowShell?.classList?.contains?.('is-sheet-open')) return true;
+  if (doc.body?.classList?.contains?.('ft-wide-more-radial-open')) return true;
+  let nodes;
+  try {
+    nodes = doc.querySelectorAll(OVERLAY_OR_MENU_SELECTOR);
+  } catch {
+    return false;
+  }
+  for (const el of nodes) {
+    if (selfEl && (el === selfEl || selfEl.contains?.(el))) continue;
+    if (isElementShown(el)) return true;
+  }
+  return false;
+}
+
 export class TodayDirectionOptionsBannerUI {
   /**
    * @param {HTMLElement} overlayRoot
@@ -25,6 +72,10 @@ export class TodayDirectionOptionsBannerUI {
     this.handlers = handlers;
     this._visible = false;
     this._hideTimer = null;
+    this._autoDismissTimer = null;
+    /** 本页会话内已自动收起 / 因浮层收起：sync 再调 show() 也不再弹出。 */
+    this._suppressedForSession = false;
+    this._overlayObserver = null;
 
     this.element = document.createElement('div');
     this.element.id = 'today-direction-options-banner';
@@ -70,6 +121,13 @@ export class TodayDirectionOptionsBannerUI {
   }
 
   show() {
+    if (this._suppressedForSession) return;
+    if (hasOpenOverlayOrMenu(document, this.element)) {
+      // 浮层 / 菜单已打开：不在其上方弹出，本会话不再提示。
+      this._suppressedForSession = true;
+      if (this._visible) this.hide({ silent: true });
+      return;
+    }
     window.clearTimeout(this._hideTimer);
     this._hideTimer = null;
     this._refreshCopy();
@@ -81,6 +139,50 @@ export class TodayDirectionOptionsBannerUI {
     requestAnimationFrame(() => {
       this.element.classList.add('is-visible');
     });
+    // 重复触发：重置自动收起计时，避免旧 timer 提前收起或泄漏。
+    this._armAutoDismiss();
+    this._watchOverlays();
+  }
+
+  _armAutoDismiss() {
+    this._clearAutoDismiss();
+    this._autoDismissTimer = window.setTimeout(() => {
+      this._autoDismissTimer = null;
+      if (!this._visible) return;
+      this._suppressedForSession = true;
+      this.hide();
+    }, TODAY_DIRECTION_OPTIONS_BANNER_AUTO_DISMISS_MS);
+  }
+
+  _clearAutoDismiss() {
+    if (this._autoDismissTimer != null) {
+      window.clearTimeout(this._autoDismissTimer);
+      this._autoDismissTimer = null;
+    }
+  }
+
+  _watchOverlays() {
+    if (this._overlayObserver || typeof MutationObserver !== 'function') return;
+    const doc = document;
+    if (!doc?.body && !doc?.documentElement) return;
+    this._overlayObserver = new MutationObserver(() => {
+      if (!this._visible) return;
+      if (hasOpenOverlayOrMenu(doc, this.element)) {
+        this._suppressedForSession = true;
+        this.hide({ silent: true });
+      }
+    });
+    this._overlayObserver.observe(doc.body || doc.documentElement, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['hidden', 'aria-hidden', 'style', 'class', 'open']
+    });
+  }
+
+  _unwatchOverlays() {
+    this._overlayObserver?.disconnect?.();
+    this._overlayObserver = null;
   }
 
   /**
@@ -89,6 +191,8 @@ export class TodayDirectionOptionsBannerUI {
   hide({ immediate = false, silent = false } = {}) {
     window.clearTimeout(this._hideTimer);
     this._hideTimer = null;
+    this._clearAutoDismiss();
+    this._unwatchOverlays();
     const wasVisible = this._visible;
     this._visible = false;
     document.body?.classList?.remove?.(HOME_V2_BANNER_VISIBLE_BODY_CLASS);
@@ -110,6 +214,8 @@ export class TodayDirectionOptionsBannerUI {
 
   dispose() {
     window.clearTimeout(this._hideTimer);
+    this._clearAutoDismiss();
+    this._unwatchOverlays();
     this._unsubLocale();
     this.element.remove();
   }

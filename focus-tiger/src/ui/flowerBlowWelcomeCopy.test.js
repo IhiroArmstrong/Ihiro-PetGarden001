@@ -70,52 +70,46 @@ describe('flowerBlowWelcomeCopy', () => {
     assert.equal(msg.copyKey, 'FLOWER_BLOW_WELCOME_2');
   });
 
-  it('bilingual: current locale is primary, other is secondary (en)', () => {
+  it('first visit (bilingual flag): single line in current locale, no secondary line (en)', () => {
     const msg = resolveFlowerBlowWelcomeMessage({
       bilingual: true,
       locale: 'en',
-      copyKey: 'FLOWER_BLOW_WELCOME_2',
+      copyKey: 'FLOWER_BLOW_WELCOME_1',
       tInLocale
     });
     assert.equal(msg.bilingual, true);
     assert.equal(msg.primaryLocale, 'en');
-    assert.deepEqual(msg.lines, [
-      { text: 'EN2', role: 'primary' },
-      { text: 'JA2', role: 'secondary' }
-    ]);
+    assert.deepEqual(msg.lines, [{ text: 'EN1', role: 'primary' }]);
+    assert.equal(msg.lines.some((l) => l.role === 'secondary'), false);
     assert.deepEqual(getFlowerBlowWelcomeLinesMeta(msg.lines), {
-      copyKey: 'FLOWER_BLOW_WELCOME_2',
+      copyKey: 'FLOWER_BLOW_WELCOME_1',
       bilingual: true,
       tInLocale
     });
   });
 
-  it('bilingual: current locale is primary, other is secondary (ja)', () => {
+  it('first visit (bilingual flag): single line in current locale, no secondary line (ja)', () => {
     const msg = resolveFlowerBlowWelcomeMessage({
       bilingual: true,
       locale: 'ja',
-      copyKey: 'FLOWER_BLOW_WELCOME_2',
+      copyKey: 'FLOWER_BLOW_WELCOME_1',
       tInLocale
     });
     assert.equal(msg.primaryLocale, 'ja');
-    assert.deepEqual(msg.lines, [
-      { text: 'JA2', role: 'primary' },
-      { text: 'EN2', role: 'secondary' }
-    ]);
+    assert.deepEqual(msg.lines, [{ text: 'JA1', role: 'primary' }]);
+    assert.equal(msg.lines.length, 1);
   });
 
-  it('bilingual: zh uses zh as primary and en as secondary', () => {
+  it('first visit (bilingual flag): zh uses zh only, no secondary line', () => {
     const msg = resolveFlowerBlowWelcomeMessage({
       bilingual: true,
       locale: 'zh',
-      copyKey: 'FLOWER_BLOW_WELCOME_2',
+      copyKey: 'FLOWER_BLOW_WELCOME_1',
       tInLocale
     });
     assert.equal(msg.primaryLocale, 'zh');
-    assert.deepEqual(msg.lines, [
-      { text: 'ZH2', role: 'primary' },
-      { text: 'EN2', role: 'secondary' }
-    ]);
+    assert.deepEqual(msg.lines, [{ text: 'ZH1', role: 'primary' }]);
+    assert.equal(msg.lines.length, 1);
   });
 
   it('follows locale when not bilingual (en / ja / zh)', () => {
