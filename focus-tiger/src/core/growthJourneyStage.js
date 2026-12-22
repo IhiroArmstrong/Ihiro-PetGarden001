@@ -99,8 +99,13 @@ export function growthJourneyStageIndex(stage) {
  * @param {unknown} minutes
  * @returns {string}
  */
+function normalizeNonNegativeFiniteMinutes(minutes) {
+  const n = Number(minutes);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
 export function stageForEligibleMinutes(minutes) {
-  const n = Math.max(0, Number(minutes) || 0);
+  const n = normalizeNonNegativeFiniteMinutes(minutes);
   if (n >= GROWTH_JOURNEY_INTEGRATED_MINUTES) return 'integrated';
   if (n >= GROWTH_JOURNEY_STEADY_MINUTES) return 'steady';
   if (n >= GROWTH_JOURNEY_PRACTICE_MINUTES) return 'practice';
@@ -138,7 +143,7 @@ export function displayGrowthJourneyStage(computed, floor) {
  * @returns {number}
  */
 export function growthJourneyTrackPosition(minutes, floor) {
-  const n = Math.max(0, Number(minutes) || 0);
+  const n = normalizeNonNegativeFiniteMinutes(minutes);
   const computed = stageForEligibleMinutes(n);
   const shown = displayGrowthJourneyStage(computed, floor);
   const segments = GROWTH_JOURNEY_STAGES.length - 1;
@@ -268,7 +273,8 @@ export function mergeGrowthJourneyStageFloorFromLotus(storage, lotusValue) {
   const local = readGrowthJourneyStageFloor(storage);
   if (!incoming && !local) return null;
   const merged = laterGrowthJourneyStage(local ?? 'begin', incoming ?? 'begin');
-  return commitGrowthJourneyStageFloor(storage, merged);
+  if (merged === local) return local;
+  return commitGrowthJourneyStageFloor(storage, merged) ?? local;
 }
 
 /**
@@ -315,7 +321,7 @@ export function growthJourneyStageFloorFromMilestone(milestone) {
  * @returns {string | null}
  */
 export function companionRhythmMilestoneForMinutes(minutes) {
-  const n = Math.max(0, Number(minutes) || 0);
+  const n = normalizeNonNegativeFiniteMinutes(minutes);
   if (n >= COMPANION_RHYTHM_MILESTONE_4_MINUTES) return 'long_companion';
   if (n >= COMPANION_RHYTHM_MILESTONE_3_MINUTES) return 'regular_pace';
   if (n >= COMPANION_RHYTHM_MILESTONE_2_MINUTES) return 'settling_in';

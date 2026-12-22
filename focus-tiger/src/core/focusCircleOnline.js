@@ -44,39 +44,64 @@ export const FOCUS_CIRCLE_ONLINE_INTERVAL_MS = 15_000;
  * @param {typeof postFocusCircle} [opts.postCircle]
  * @param {() => boolean} [opts.isHidden]
  * @param {typeof setTimeout} [opts.setTimer]
+ * @param {typeof clearTimeout} [opts.clearTimer]
  * @param {typeof setInterval} [opts.setIntervalTimer]
+ * @param {typeof clearInterval} [opts.clearIntervalTimer]
  * @param {EventTarget} [opts.target]
  */
 export function startFocusCircleOnlinePresence(opts = {}) {
-  const storage = opts.storage ?? safeDefaultLocalStorage();
-  const postCircle = opts.postCircle ?? postFocusCircle;
-  const startDelayMs = opts.startDelayMs ?? FOCUS_CIRCLE_ONLINE_START_DELAY_MS;
-  const intervalMs = opts.intervalMs ?? FOCUS_CIRCLE_ONLINE_INTERVAL_MS;
-  const isHidden = opts.isHidden ?? (() => globalThis.document?.hidden === true);
-  const setTimer = opts.setTimer ?? globalThis.setTimeout.bind(globalThis);
-  const setIntervalTimer = opts.setIntervalTimer ?? globalThis.setInterval.bind(globalThis);
-  const target = opts.target ?? globalThis;
+  const safeOpts = opts && typeof opts === 'object' ? opts : {};
+  const storage = safeOpts.storage ?? safeDefaultLocalStorage();
+  const postCircle = safeOpts.postCircle ?? postFocusCircle;
+  const rawStartDelay = Number(safeOpts.startDelayMs);
+  const startDelayMs =
+    safeOpts.startDelayMs !== undefined &&
+    Number.isFinite(rawStartDelay) &&
+    rawStartDelay >= 0
+      ? rawStartDelay
+      : FOCUS_CIRCLE_ONLINE_START_DELAY_MS;
+  const rawInterval = Number(safeOpts.intervalMs);
+  const intervalMs =
+    safeOpts.intervalMs !== undefined &&
+    Number.isFinite(rawInterval) &&
+    rawInterval > 0
+      ? rawInterval
+      : FOCUS_CIRCLE_ONLINE_INTERVAL_MS;
+  const isHidden = safeOpts.isHidden ?? (() => globalThis.document?.hidden === true);
+  const setTimer = safeOpts.setTimer ?? globalThis.setTimeout.bind(globalThis);
+  const clearTimer = safeOpts.clearTimer ?? globalThis.clearTimeout?.bind(globalThis);
+  const setIntervalTimer =
+    safeOpts.setIntervalTimer ?? globalThis.setInterval.bind(globalThis);
+  const clearIntervalTimer =
+    safeOpts.clearIntervalTimer ?? globalThis.clearInterval?.bind(globalThis);
+  const target = safeOpts.target ?? globalThis;
 
-  let intervalId = 0;
+  let startId = null;
+  let intervalId = null;
   let stopped = false;
+  let heartbeatInFlight = false;
 
   const beat = async (action) => {
     if (stopped) return;
-    if (!isFocusCircleClientEnabled({ search: opts.search ?? '' })) return;
+    if (action === 'online_heartbeat' && heartbeatInFlight) return;
+    if (!isFocusCircleClientEnabled({ search: safeOpts.search ?? '' })) return;
     const membership = readFocusCircleMembership(storage);
     if (!membership) return;
     if (action === 'online_heartbeat' && isHidden()) return;
+    if (action === 'online_heartbeat') heartbeatInFlight = true;
     let result;
     try {
       result = await postCircle({
         action,
         circleId: membership.circleId,
         memberId: membership.memberId,
-        search: opts.search
+        search: safeOpts.search
       });
     } catch {
       // Injected / unexpected rejection must not surface as an unhandled rejection.
       return;
+    } finally {
+      if (action === 'online_heartbeat') heartbeatInFlight = false;
     }
     if (stopped) return;
     if (action !== 'online_heartbeat' || !result?.ok || !result.membership) return;
@@ -99,9 +124,10 @@ export function startFocusCircleOnlinePresence(opts = {}) {
   const onPageHide = () => {
     void beat('online_leave');
   };
-  target.addEventListener?.('pagehide', onPageHide);
+  target?.addEventListener?.('pagehide', onPageHide);
 
-  const startId = setTimer(() => {
+  startId = setTimer(() => {
+    startId = null;
     if (stopped) return;
     void beat('online_heartbeat');
     intervalId = setIntervalTimer(() => {
@@ -110,9 +136,16 @@ export function startFocusCircleOnlinePresence(opts = {}) {
   }, startDelayMs);
 
   return () => {
+    if (stopped) return;
     stopped = true;
-    globalThis.clearTimeout?.(startId);
-    if (intervalId) globalThis.clearInterval?.(intervalId);
-    target.removeEventListener?.('pagehide', onPageHide);
+    if (startId !== null) {
+      clearTimer?.(startId);
+      startId = null;
+    }
+    if (intervalId !== null) {
+      clearIntervalTimer?.(intervalId);
+      intervalId = null;
+    }
+    target?.removeEventListener?.('pagehide', onPageHide);
   };
 }

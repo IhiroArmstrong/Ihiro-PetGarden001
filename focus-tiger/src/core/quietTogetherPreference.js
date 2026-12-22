@@ -69,8 +69,9 @@ export function setQuietTogetherEnabled(storage, enabled, opts = {}) {
   } catch {
     // quota / private mode
   }
+  const safeOpts = opts && typeof opts === 'object' ? opts : {};
   const dispatch =
-    opts.dispatch ??
+    safeOpts.dispatch ??
     ((name) => {
       try {
         globalThis.dispatchEvent?.(new Event(name));

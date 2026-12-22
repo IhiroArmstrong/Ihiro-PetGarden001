@@ -17,6 +17,7 @@ import { isTrayHideReason } from '../../desktop/trayPolicy.js';
  * @returns {boolean}
  */
 export function isAttentionAway(state = {}) {
-  if (isTrayHideReason(state.hideReason)) return false;
-  return !state.windowFocused || !state.documentVisible;
+  const s = state && typeof state === 'object' ? state : {};
+  if (isTrayHideReason(s.hideReason)) return false;
+  return !s.windowFocused || !s.documentVisible;
 }

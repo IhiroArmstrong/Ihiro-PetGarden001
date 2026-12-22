@@ -221,6 +221,9 @@ export function backupConfirmWindow(speechEndedAt, now) {
   if (speechEndedAt == null || now == null) {
     return { open: false, timedOut: false };
   }
+  if (!Number.isFinite(Number(speechEndedAt)) || !Number.isFinite(Number(now))) {
+    return { open: false, timedOut: false };
+  }
   const elapsed = now - speechEndedAt;
   if (elapsed < 0) return { open: false, timedOut: false };
   return {

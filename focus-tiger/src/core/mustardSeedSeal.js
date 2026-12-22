@@ -213,7 +213,11 @@ export function getMustardSeedSealCase(id) {
  */
 export function listRevealedMustardSeedCaseIds(state) {
   const raw = Array.isArray(state?.revealedCaseIds)
-    ? state.revealedCaseIds.filter((id) => getMustardSeedSealCase(id))
+    ? [
+        ...new Set(
+          state.revealedCaseIds.filter((id) => getMustardSeedSealCase(id))
+        )
+      ]
     : [];
   if (raw.length > 0) return raw;
   if (state?.revealed === true) return [MUSTARD_SEED_SEAL_CASE_SUMERU];
@@ -438,7 +442,16 @@ export function readMustardSeedSealState(storage) {
  * @returns {ReturnType<typeof emptySealState>}
  */
 export function markMustardSeedSealRevealed(storage, opts = {}) {
-  const now = opts.now?.() ?? new Date();
+  opts = opts && typeof opts === 'object' ? opts : {};
+  let now;
+  try {
+    now = typeof opts.now === 'function' ? opts.now() : new Date();
+  } catch {
+    now = new Date();
+  }
+  if (!(now instanceof Date) || !Number.isFinite(now.getTime())) {
+    now = new Date();
+  }
   const prev = readMustardSeedSealState(storage);
   const nextPending = nextUnrevealedMustardSeedCase(prev);
   const caseId =

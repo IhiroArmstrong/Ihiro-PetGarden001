@@ -69,8 +69,28 @@ export function isWasHereEligibleSession(elapsedSeconds) {
  * @param {Storage | null | undefined} storage
  * @param {string} dayKey
  */
+let inFlightMarkDays = new WeakMap();
+let unpersistedMarkedDays = new WeakMap();
+
+function getStorageDaySet(map, storage) {
+  if (!storage || typeof storage !== 'object') return null;
+  let set = map.get(storage);
+  if (!set) {
+    set = new Set();
+    map.set(storage, set);
+  }
+  return set;
+}
+
+function normalizeEpochMs(value) {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0
+    ? Math.floor(value)
+    : Date.now();
+}
+
 function readLocalMarkDayKey(storage, dayKey) {
   if (!storage) return null;
+  if (unpersistedMarkedDays.get(storage)?.has(dayKey)) return dayKey;
   try {
     const raw = storage.getItem(FOCUS_CIRCLE_WAS_HERE_MARK_STORAGE_KEY);
     if (!raw) return null;
@@ -88,13 +108,20 @@ function readLocalMarkDayKey(storage, dayKey) {
  */
 function rememberLocalMarkDayKey(storage, dayKey) {
   if (!storage) return;
+  const serialized = JSON.stringify({ dayKey, markedAt: Date.now() });
   try {
-    storage.setItem(
-      FOCUS_CIRCLE_WAS_HERE_MARK_STORAGE_KEY,
-      JSON.stringify({ dayKey, markedAt: Date.now() })
-    );
+    storage.setItem(FOCUS_CIRCLE_WAS_HERE_MARK_STORAGE_KEY, serialized);
   } catch {
-    // quota
+    // quota / private mode: keep in memory for the current session
+    getStorageDaySet(unpersistedMarkedDays, storage)?.add(dayKey);
+    return;
+  }
+  try {
+    if (storage.getItem(FOCUS_CIRCLE_WAS_HERE_MARK_STORAGE_KEY) === serialized) {
+      unpersistedMarkedDays.get(storage)?.delete(dayKey);
+    }
+  } catch {
+    // ignore read-back failure
   }
 }
 
@@ -117,13 +144,14 @@ export async function postFocusCircleWasHereMark({
   if (!membership) {
     return { ok: false, reason: 'no_membership', skipped: true };
   }
+  const safeMarkedAtMs = normalizeEpochMs(markedAtMs);
   const payload = {
     schemaVersion: FOCUS_CIRCLE_SCHEMA_VERSION,
     action: 'was_here_mark',
     circleId: circleId || membership.circleId,
     memberId: memberId || membership.memberId,
     markerDayKey,
-    markedAtMs
+    markedAtMs: safeMarkedAtMs
   };
   try {
     const body = await withFocusCircleRequestTimeout(
@@ -172,22 +200,34 @@ export function maybeWasHereMark(opts = {}) {
   if (!isFocusCirclePassiveShareEnabled(storage)) {
     return { skipped: true, reason: 'passive_share_off' };
   }
-  const dayKey = toLocalDayKey(opts.nowMs ?? Date.now(), opts.timeZone);
+  const safeNowMs = normalizeEpochMs(opts.nowMs);
+  const dayKey = toLocalDayKey(safeNowMs, opts.timeZone);
   if (readLocalMarkDayKey(storage, dayKey)) {
     return { skipped: true, reason: 'already_marked_today' };
   }
+  const inFlightSet = getStorageDaySet(inFlightMarkDays, storage);
+  if (inFlightSet?.has(dayKey)) {
+    return { skipped: true, reason: 'in_flight' };
+  }
+  inFlightSet?.add(dayKey);
   void postFocusCircleWasHereMark({
     ...opts,
     storage,
-    markerDayKey: dayKey
-  }).then((result) => {
-    if (result.ok) rememberLocalMarkDayKey(storage, dayKey);
-  });
+    markerDayKey: dayKey,
+    markedAtMs: normalizeEpochMs(opts.markedAtMs ?? safeNowMs)
+  })
+    .then((result) => {
+      if (result.ok) rememberLocalMarkDayKey(storage, dayKey);
+    })
+    .finally(() => {
+      inFlightSet?.delete(dayKey);
+    });
   return { skipped: false, scheduled: true };
 }
 
 export function resetFocusCircleWasHereForTests() {
-  // stateless module; tests use storage resets
+  inFlightMarkDays = new WeakMap();
+  unpersistedMarkedDays = new WeakMap();
 }
 
 export { getViewerTimeZone, toLocalDayKey };
