@@ -38,13 +38,10 @@ export function mapTtsFailureReason(json) {
     case 'speak_never_started':
       return 'Speech did not start within the expected window.';
     case 'helper_crashed':
-      return json.detail
-        ? `Speech helper crashed (${json.detail}).`
-        : 'Speech helper crashed before finishing.';
+      // Low-level `detail` stays diagnostic-only; never shown to the user.
+      return 'Speech helper crashed before finishing.';
     default:
-      return json.detail
-        ? `${error}: ${String(json.detail)}`
-        : `System TTS failed (${error}).`;
+      return 'System TTS failed. Please try again.';
   }
 }
 

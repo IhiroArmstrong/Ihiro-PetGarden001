@@ -8,6 +8,42 @@ import {
   removeGuidedMeditationCacheEntry
 } from './guidedMeditationDownload.js';
 
+/** Only the catalog media host (src/core/guidedMeditationLessons.js) may be fetched. */
+export const GUIDED_MEDITATION_DOWNLOAD_HOSTS = Object.freeze(['media.twinsology.com']);
+
+/**
+ * Renderer-supplied download URL must be https on an allowlisted host,
+ * without embedded credentials or a non-default port.
+ *
+ * @param {unknown} rawUrl
+ * @returns {boolean}
+ */
+export function isAllowedGuidedMeditationDownloadUrl(rawUrl) {
+  if (typeof rawUrl !== 'string' || !rawUrl.trim()) return false;
+  try {
+    const url = new URL(rawUrl.trim());
+    if (url.protocol !== 'https:') return false;
+    if (url.username || url.password) return false;
+    if (url.port && url.port !== '443') return false;
+    return GUIDED_MEDITATION_DOWNLOAD_HOSTS.includes(url.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
+const STABLE_DETAIL_RE = /^[a-z][a-z0-9_]{0,95}$/;
+
+/**
+ * Keep stable snake_case codes; replace raw exception text with `fallback`.
+ * @param {unknown} err
+ * @param {string} fallback
+ * @returns {string}
+ */
+export function stableGuidedMeditationDetail(err, fallback) {
+  const msg = err instanceof Error ? err.message : '';
+  return STABLE_DETAIL_RE.test(msg) ? msg : fallback;
+}
+
 /**
  * @param {import('electron').IpcMain} ipcMain
  * @param {{ getUserDataDir: () => string }} deps
@@ -22,6 +58,9 @@ export function registerGuidedMeditationIpc(ipcMain, deps) {
     const expectedBytes = Number(payload?.expectedBytes);
     if (!lessonId || !url || !objectHash) {
       return { ok: false, detail: 'guided_meditation_fetch_invalid' };
+    }
+    if (!isAllowedGuidedMeditationDownloadUrl(url)) {
+      return { ok: false, detail: 'guided_meditation_url_blocked' };
     }
     try {
       const result = await ensureGuidedMeditationCached({
@@ -49,7 +88,7 @@ export function registerGuidedMeditationIpc(ipcMain, deps) {
     } catch (err) {
       return {
         ok: false,
-        detail: err instanceof Error ? err.message : 'guided_meditation_fetch_failed'
+        detail: stableGuidedMeditationDetail(err, 'guided_meditation_fetch_failed')
       };
     }
   });
@@ -66,7 +105,7 @@ export function registerGuidedMeditationIpc(ipcMain, deps) {
     } catch (err) {
       return {
         ok: false,
-        detail: err instanceof Error ? err.message : 'guided_meditation_remove_failed'
+        detail: stableGuidedMeditationDetail(err, 'guided_meditation_remove_failed')
       };
     }
     return { ok: true };

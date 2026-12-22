@@ -33,6 +33,7 @@ import {
   isAllowedCloudApiPath,
   isAllowedDesktopCloudMethod,
   isAllowedExternalUrl,
+  stableCloudErrorDetail,
   isDesktopCheckoutReturnUrl
 } from './ipcGuard.js';
 import { classifyDesktopDeepLink } from './practiceDeepLinkDispatch.js';
@@ -41,7 +42,8 @@ import {
   HIDE_REASON_TRAY,
   shouldQuitOnWindowClose,
   DESKTOP_DISPLAY_NAME,
-  trayMenuLabels
+  trayMenuLabels,
+  resolveTrayIconPath
 } from './trayPolicy.js';
 import { attachCompanionL1Ipc } from './companion/l1Ipc.js';
 import { appendConfideObservationLog } from './companion/confideObservationLog.js';
@@ -175,6 +177,34 @@ function installDevSignalQuit() {
 
 installDevSignalQuit();
 
+/** Loopback http externals are a dev/test convenience only (never packaged). */
+function externalUrlPolicy() {
+  return { allowLocalHttp: !app.isPackaged };
+}
+
+/**
+ * Last-resort main-process guards: log a short, code-like summary and keep the
+ * tray process alive instead of surfacing Electron's technical error dialog.
+ */
+function describeMainProcessFailure(value) {
+  if (value instanceof Error) return `${value.name || 'Error'}: ${value.message || ''}`;
+  return typeof value === 'string' ? value : typeof value;
+}
+process.on('uncaughtException', (err) => {
+  try {
+    console.error('[desktop] uncaughtException:', describeMainProcessFailure(err));
+  } catch {
+    /* logging must never throw */
+  }
+});
+process.on('unhandledRejection', (reason) => {
+  try {
+    console.error('[desktop] unhandledRejection:', describeMainProcessFailure(reason));
+  } catch {
+    /* logging must never throw */
+  }
+});
+
 function cloudApiBase() {
   return String(
     process.env.FT_CLOUD_API_BASE_URL || DEFAULT_CLOUD_API_BASE
@@ -220,7 +250,13 @@ function safeResolveUnder(root, rel) {
  */
 async function serveCustomProtocol(request) {
   const url = new URL(request.url);
-  let pathname = decodeURIComponent(url.pathname || '/');
+  let pathname;
+  try {
+    pathname = decodeURIComponent(url.pathname || '/');
+  } catch {
+    // Malformed percent-encoding must not reject the protocol handler.
+    return new Response('Bad request', { status: 400 });
+  }
   if (!pathname || pathname === '/') pathname = '/index.html';
 
   /** @type {string | null} */
@@ -246,7 +282,11 @@ async function serveCustomProtocol(request) {
 }
 
 function trayIconImage() {
-  const iconPath = path.join(__dirname, '..', 'public', 'icons', 'pwa-192.png');
+  const iconPath = resolveTrayIconPath({
+    desktopDir: __dirname,
+    isPackaged: app.isPackaged
+  });
+  if (!iconPath) return nativeImage.createEmpty();
   const image = nativeImage.createFromPath(iconPath);
   if (image.isEmpty()) return nativeImage.createEmpty();
   return image.resize({ width: 18, height: 18 });
@@ -670,23 +710,26 @@ function createMainWindow() {
   });
 
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (isAllowedExternalUrl(url)) {
+    if (isAllowedExternalUrl(url, externalUrlPolicy())) {
       void shell.openExternal(url);
     }
     return { action: 'deny' };
   });
 
-  win.webContents.on('will-navigate', (event, url) => {
+  const guardNavigation = (event, url) => {
     if (isDevMode()) {
       if (url.startsWith('http://127.0.0.1:5173')) return;
     } else if (url.startsWith(`${DESKTOP_CUSTOM_ORIGIN}/`) || url === DESKTOP_CUSTOM_ORIGIN) {
       return;
     }
     event.preventDefault();
-    if (isAllowedExternalUrl(url)) {
+    if (isAllowedExternalUrl(url, externalUrlPolicy())) {
       void shell.openExternal(url);
     }
-  });
+  };
+  win.webContents.on('will-navigate', guardNavigation);
+  // Server-side / meta redirects follow the same same-origin rule.
+  win.webContents.on('will-redirect', guardNavigation);
 
   if (isSystemTtsProbeMode()) {
     void win.loadFile(systemTtsProbeHtmlPath());
@@ -705,7 +748,7 @@ if (gotSingleInstanceLock) {
   protocol.handle('focus-tiger', (request) => serveCustomProtocol(request));
 
   ipcMain.handle('desktop:open-external', async (_event, url) => {
-    if (!isAllowedExternalUrl(url)) {
+    if (!isAllowedExternalUrl(url, externalUrlPolicy())) {
       throw new Error('external_url_blocked');
     }
     await shell.openExternal(url);
@@ -747,23 +790,27 @@ if (gotSingleInstanceLock) {
         json = null;
       }
       if (!res.ok) {
-        const detail =
-          json && typeof json === 'object' && 'detail' in json
-            ? String(json.detail || '')
-            : `HTTP ${res.status}`;
+        // Stable code only (server snake_case detail kept); no raw HTTP status text.
         return {
           ok: false,
           status: res.status,
-          detail: detail || `HTTP ${res.status}`,
+          detail: stableCloudErrorDetail(
+            json && typeof json === 'object' ? json.detail : '',
+            'cloud_http_error'
+          ),
           body: json
         };
       }
       return { ok: true, body: json };
     } catch (err) {
+      console.warn(
+        '[desktop] cloud-post network failure:',
+        err instanceof Error ? err.message : String(err)
+      );
       return {
         ok: false,
         status: 0,
-        detail: err instanceof Error ? err.message : 'cloud_network_error',
+        detail: 'cloud_network_error',
         body: null
       };
     }

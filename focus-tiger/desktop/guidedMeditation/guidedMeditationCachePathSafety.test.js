@@ -210,7 +210,8 @@ describe('guided meditation cache path safety', () => {
       lessonId: '..',
       objectHash: '..',
       kind: 'audio',
-      url: 'https://example.test/a.m4a'
+      // Allowlisted host so the request reaches the cache-path check (P2-11 URL guard).
+      url: 'https://media.twinsology.com/v1/a.m4a'
     });
     assert.deepEqual(fetched, {
       ok: false,

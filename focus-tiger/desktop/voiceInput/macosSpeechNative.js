@@ -376,11 +376,26 @@ export function startMacosSpeechTranscribe(locale = 'en-US', maxSeconds = 30, ho
       ? Math.round(maxSeconds)
       : 30;
 
-  const child = spawnFn(
-    macosSpeechHelperPath(),
-    ['transcribe', '--locale', locale, '--max-seconds', String(safeMaxSeconds)],
-    { stdio: ['pipe', 'pipe', 'pipe'] }
-  );
+  let child;
+  try {
+    child = spawnFn(
+      macosSpeechHelperPath(),
+      ['transcribe', '--locale', locale, '--max-seconds', String(safeMaxSeconds)],
+      { stdio: ['pipe', 'pipe', 'pipe'] }
+    );
+  } catch (err) {
+    // Synchronous spawn failure (e.g. invalid args / EAGAIN) must not escape.
+    const msg = err instanceof Error ? err.message : String(err || 'spawn_failed');
+    return {
+      child: null,
+      finished: Promise.resolve({
+        ok: false,
+        json: { ok: false, error: 'helper_crashed', detail: msg },
+        stderr: msg,
+        exitCode: 1
+      })
+    };
+  }
   let stdout = '';
   let stderr = '';
   const onLevel = typeof hooks.onLevel === 'function' ? hooks.onLevel : null;
@@ -523,9 +538,26 @@ export function startMacosSpeechSpeak(text, locale = 'en-US', rate = null, deps 
     args.push('--rate', String(rate));
   }
 
-  const child = spawnFn(macosSpeechHelperPath(), args, {
-    stdio: ['pipe', 'pipe', 'pipe']
-  });
+  let child;
+  try {
+    child = spawnFn(macosSpeechHelperPath(), args, {
+      stdio: ['pipe', 'pipe', 'pipe']
+    });
+  } catch (err) {
+    // Synchronous spawn failure must not escape into the IPC handler.
+    const msg = err instanceof Error ? err.message : String(err || 'spawn_failed');
+    const failed = {
+      ok: false,
+      json: { ok: false, error: 'helper_crashed', detail: msg },
+      stderr: msg,
+      exitCode: 1
+    };
+    return {
+      child: null,
+      started: Promise.resolve({ ok: false, error: 'helper_crashed', detail: msg }),
+      finished: Promise.resolve(failed)
+    };
+  }
   let stdout = '';
   let stderr = '';
   child.stdin?.on?.('error', () => {});

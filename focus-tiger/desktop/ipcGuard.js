@@ -87,14 +87,16 @@ export function desktopCloudFetchBody(method, body) {
  * Stripe Checkout is https. Local wrangler Stripe test pages may be http on loopback.
  *
  * @param {unknown} rawUrl
+ * @param {{ allowLocalHttp?: boolean }} [options] loopback http only when explicitly allowed (dev)
  * @returns {boolean}
  */
-export function isAllowedExternalUrl(rawUrl) {
+export function isAllowedExternalUrl(rawUrl, options = {}) {
   if (typeof rawUrl !== 'string' || !rawUrl.trim()) return false;
   try {
     const url = new URL(rawUrl);
     if (url.protocol === 'https:') return true;
     if (
+      options?.allowLocalHttp === true &&
       url.protocol === 'http:' &&
       (url.hostname === '127.0.0.1' || url.hostname === 'localhost')
     ) {
@@ -135,4 +137,19 @@ export function isDesktopCheckoutReturnUrl(rawUrl) {
 export function desktopCheckoutReturnSearch(rawUrl) {
   if (!isDesktopCheckoutReturnUrl(rawUrl)) return '';
   return new URL(String(rawUrl)).search || '';
+}
+
+/**
+ * Stable IPC error detail: keep a server-provided snake_case code (renderer
+ * flows branch on codes such as `wrong_passphrase`), otherwise use `fallback`.
+ * Never returns raw `HTTP ${status}`, exception text, or stacks.
+ *
+ * @param {unknown} detail
+ * @param {string} fallback
+ * @returns {string}
+ */
+export function stableCloudErrorDetail(detail, fallback) {
+  const text = typeof detail === 'string' ? detail.trim() : '';
+  if (/^[a-z][a-z0-9_]{0,63}$/.test(text)) return text;
+  return fallback;
 }

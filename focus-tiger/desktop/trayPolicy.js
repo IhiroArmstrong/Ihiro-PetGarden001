@@ -137,3 +137,23 @@ export function saveProductLocalePrefs(userDataDir, prefs) {
 export function resolveTrayMenuLocale(input = {}) {
   return normalizeProductLocale(input.productLocale);
 }
+
+/**
+ * P1-2: tray icon location. Packaged builds ship `../dist` as `<app>/dist`
+ * next to main.js (build.files from ../dist → dist); dev reads `public/`.
+ * Returns null when the file is missing so callers can degrade gracefully.
+ *
+ * @param {{ desktopDir: string, isPackaged: boolean, existsSync?: (p: string) => boolean }} opts
+ * @returns {string | null}
+ */
+export function resolveTrayIconPath(opts) {
+  const exists = opts.existsSync ?? fs.existsSync;
+  const candidate = opts.isPackaged
+    ? path.join(opts.desktopDir, 'dist', 'icons', 'pwa-192.png')
+    : path.join(opts.desktopDir, '..', 'public', 'icons', 'pwa-192.png');
+  try {
+    return exists(candidate) ? candidate : null;
+  } catch {
+    return null;
+  }
+}

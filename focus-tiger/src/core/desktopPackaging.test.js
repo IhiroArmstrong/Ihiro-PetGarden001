@@ -176,7 +176,21 @@ describe('desktop IPC allowlists', () => {
 
   it('allows https externals and loopback http only', () => {
     assert.equal(isAllowedExternalUrl('https://checkout.stripe.com/c/pay/x'), true);
-    assert.equal(isAllowedExternalUrl('http://127.0.0.1:4242/ok'), true);
+    // P2-12: loopback http only when dev explicitly allows it; default = packaged.
+    assert.equal(isAllowedExternalUrl('http://127.0.0.1:4242/ok'), false);
+    assert.equal(isAllowedExternalUrl('http://localhost:4242/ok'), false);
+    assert.equal(
+      isAllowedExternalUrl('http://127.0.0.1:4242/ok', { allowLocalHttp: true }),
+      true
+    );
+    assert.equal(
+      isAllowedExternalUrl('http://localhost:4242/ok', { allowLocalHttp: true }),
+      true
+    );
+    assert.equal(
+      isAllowedExternalUrl('http://evil.example/phish', { allowLocalHttp: true }),
+      false
+    );
     assert.equal(isAllowedExternalUrl('http://evil.example/phish'), false);
     assert.equal(isAllowedExternalUrl('file:///tmp/x'), false);
   });
