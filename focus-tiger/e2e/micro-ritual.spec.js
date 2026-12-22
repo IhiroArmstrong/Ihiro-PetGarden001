@@ -84,6 +84,9 @@ test('micro ritual: entry → pick → breath → complete → record + toast + 
       placement: null,
       visibleBeforeReflection: false,
       peakOpacityBeforeReflection: 0,
+      shownBeforeReflection: false,
+      shownBeforeReflectionAt: null,
+      reflectionMountedAt: null,
       boxBeforeReflection: null,
       reflectionSeen: false,
       samplesDuringReflectionWhileShown: 0,
@@ -93,9 +96,55 @@ test('micro ritual: entry → pick → breath → complete → record + toast + 
     window.__microRitualToastYield = rec;
     const overlaps = (a, b) =>
       a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+    const now = () => Math.round(performance.now());
+    const reflectionMounted = () => Boolean(document.getElementById('tiger-reflection-moment'));
+    // 同步记录 Reflection 首次挂载时刻（MutationObserver 回调 / rAF 采样都会调用）
+    const noteReflection = () => {
+      if (reflectionMounted() && rec.reflectionMountedAt == null) {
+        rec.reflectionMountedAt = now();
+        rec.reflectionSeen = true;
+      }
+    };
+    // 产品 show() 会同步写入文案、data-placement="center" 与 inline opacity:1，
+    // 随后才开始 260ms 淡入。只要这一刻 Reflection 尚未挂载，即证明 toast 在
+    // Reflection 之前已被触发显示；不依赖 rAF 恰好采到 computed opacity >= 0.99 的帧
+    // （高负载下帧间隔 150–280ms，末次采样可能仍在淡入途中，峰值仅 0.91–0.97）。
+    const noteShownBeforeReflection = () => {
+      if (rec.shownBeforeReflection || reflectionMounted()) return;
+      const toast = document.getElementById('mindful-acknowledge-toast');
+      if (!toast || !MSG.test(toast.textContent ?? '')) return;
+      if (toast.getAttribute('data-placement') !== 'center') return;
+      if (toast.style.opacity !== '1') return;
+      const cs = getComputedStyle(toast);
+      const box = toast.getBoundingClientRect();
+      if (cs.visibility === 'hidden' || !(box.width > 0 && box.height > 0)) return;
+      rec.triggered = true;
+      rec.placement = 'center';
+      rec.shownBeforeReflection = true;
+      rec.shownBeforeReflectionAt = now();
+      rec.visibleBeforeReflection = true;
+      if (!rec.boxBeforeReflection) {
+        rec.boxBeforeReflection = { y: box.y, height: box.height, source: 'shown' };
+      }
+    };
+    // MutationObserver 在 DOM 变更后的微任务中同步回调，不受帧率影响：
+    // 观测 toast 文案/属性变化与 #tiger-reflection-moment 的挂载先后。
+    rec.observer = new MutationObserver(() => {
+      noteShownBeforeReflection();
+      noteReflection();
+    });
+    rec.observer.observe(document.documentElement, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      characterData: true,
+      attributeFilter: ['style', 'data-placement', 'class', 'hidden']
+    });
     const sample = () => {
       const toast = document.getElementById('mindful-acknowledge-toast');
       const reflection = document.getElementById('tiger-reflection-moment');
+      noteShownBeforeReflection();
+      noteReflection();
       if (reflection) rec.reflectionSeen = true;
       if (toast && MSG.test(toast.textContent ?? '')) {
         rec.triggered = true;
@@ -107,7 +156,8 @@ test('micro ritual: entry → pick → breath → complete → record + toast + 
           rec.peakOpacityBeforeReflection = Math.max(rec.peakOpacityBeforeReflection, op);
           if (op >= 0.99 && cs.visibility !== 'hidden' && box.width > 0 && box.height > 0) {
             rec.visibleBeforeReflection = true;
-            rec.boxBeforeReflection = { y: box.y, height: box.height };
+            // 淡入完成后的稳定位置优先用于位置断言
+            rec.boxBeforeReflection = { y: box.y, height: box.height, source: 'settled' };
           }
         } else if (toast.style.opacity === '1') {
           // toast 仍在 4.5s 显示窗口内（inline opacity 由 show()/hide() 写入）
@@ -148,7 +198,16 @@ test('micro ritual: entry → pick → breath → complete → record + toast + 
   const toastRecBefore = await page.evaluate(() => window.__microRitualToastYield);
   expect(toastRecBefore.triggered).toBe(true);
   expect(toastRecBefore.placement).toBe('center');
-  expect(toastRecBefore.peakOpacityBeforeReflection).toBeGreaterThanOrEqual(0.99);
+  // 不再要求 Reflection 前某一帧 computed opacity >= 0.99（260ms 淡入 vs ~500ms 挂载，
+  // 高负载下末帧可能停在 0.91–0.97）；改为锁定 show() 在 Reflection 挂载前已同步生效。
+  // peakOpacityBeforeReflection 仅保留作诊断。
+  expect(toastRecBefore.shownBeforeReflection).toBe(true);
+  expect(toastRecBefore.shownBeforeReflectionAt).not.toBeNull();
+  if (toastRecBefore.reflectionMountedAt != null) {
+    expect(toastRecBefore.shownBeforeReflectionAt).toBeLessThan(
+      toastRecBefore.reflectionMountedAt
+    );
+  }
   const toastBox = toastRecBefore.boxBeforeReflection;
   expect(toastBox).toBeTruthy();
   // 中置偏低：胸口/蒲团一带（避开脸；非底栏夹缝）
@@ -206,6 +265,7 @@ test('micro ritual: entry → pick → breath → complete → record + toast + 
   const toastRecAfter = await page.evaluate(() => {
     const rec = window.__microRitualToastYield;
     cancelAnimationFrame(rec.raf);
+    rec.observer?.disconnect();
     const toast = document.getElementById('mindful-acknowledge-toast');
     const reflection = document.getElementById('tiger-reflection-moment');
     const cs = toast ? getComputedStyle(toast) : null;
