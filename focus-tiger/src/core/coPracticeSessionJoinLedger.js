@@ -36,7 +36,9 @@ let sessionIdSequence = 0;
  */
 export function mintCoPracticeSessionId(startedAtMs = Date.now()) {
   sessionIdSequence += 1;
-  return `sit-${startedAtMs}-${sessionIdSequence}`;
+  const tsNum = Number(startedAtMs);
+  const ts = Number.isFinite(tsNum) ? Math.floor(tsNum) : Date.now();
+  return `sit-${ts}-${sessionIdSequence}`;
 }
 
 /** @returns {string | null} */
@@ -62,7 +64,8 @@ export function normalizeSessionDurationOfferRows(rows) {
       (row.actualCompletedMinutes == null ||
         (typeof row.actualCompletedMinutes === 'number' &&
           Number.isFinite(row.actualCompletedMinutes))) &&
-      (row.completedAt == null || typeof row.completedAt === 'number')
+      (row.completedAt == null ||
+        (typeof row.completedAt === 'number' && Number.isFinite(row.completedAt)))
   );
 }
 
@@ -179,10 +182,11 @@ export function completeCoPracticeTimedSession({
     endCoPracticeTimedSessionActive();
     return false;
   }
+  const completedTs = Number(completedAt);
   rows[idx] = {
     ...rows[idx],
     actualCompletedMinutes: actual,
-    completedAt: Number(completedAt) || Date.now()
+    completedAt: Number.isFinite(completedTs) && completedTs > 0 ? completedTs : Date.now()
   };
   const ok = writeSessionDurationOfferRows(rows, key);
   endCoPracticeTimedSessionActive();
@@ -232,23 +236,30 @@ export function countCoPracticeBJoinDaySketches(
   durationRows = readSessionDurationOfferRows(),
   { dayKeyFromTs = (ts) => getLocalDateKey(new Date(ts)) } = {}
 ) {
+  if (!Array.isArray(inviteRows) || !Array.isArray(durationRows)) return 0;
   /** @type {Map<string, { completedAt: number }>} */
   const completedBySession = new Map();
   for (const row of durationRows) {
+    if (!row || typeof row !== 'object') continue;
     if (row.actualCompletedMinutes == null) continue;
+    if (typeof row.sessionId !== 'string' || !row.sessionId) continue;
+    const completedAtNum = Number(row.completedAt);
     completedBySession.set(row.sessionId, {
-      completedAt: Number(row.completedAt) || 0
+      completedAt: Number.isFinite(completedAtNum) && completedAtNum > 0 ? completedAtNum : 0
     });
   }
   /** @type {Set<string>} */
   const days = new Set();
   for (const inv of inviteRows) {
+    if (!inv || typeof inv !== 'object') continue;
     if (!inv.sessionId || typeof inv.sessionId !== 'string') continue;
     if (!B_JOIN_KINDS.has(inv.kind)) continue;
     if (inv.outcome !== INVITE_OUTCOME_VALUES.ACCEPTED) continue;
     const completed = completedBySession.get(inv.sessionId);
     if (!completed) continue;
-    const ts = completed.completedAt || inv.ts;
+    const fallbackTs = Number(inv.ts);
+    const ts = completed.completedAt || (Number.isFinite(fallbackTs) && fallbackTs > 0 ? fallbackTs : NaN);
+    if (!Number.isFinite(ts)) continue;
     days.add(dayKeyFromTs(ts));
   }
   return days.size;
@@ -280,13 +291,29 @@ export function evaluateCoPracticeRhythmStableProxy(
       hitRatio: null
     };
   }
+  const safeSampleSize = Number.isFinite(Number(sampleSize))
+    ? Math.floor(Number(sampleSize))
+    : 10;
+  if (!Array.isArray(durationRows) || safeSampleSize <= 0) {
+    return {
+      available: true,
+      hitCount: 0,
+      sampleCount: 0,
+      hitRatio: null
+    };
+  }
   const completed = durationRows
     .filter(
       (row) =>
+        row &&
+        typeof row === 'object' &&
         row.source === SESSION_DURATION_SOURCE_TIMED &&
-        row.actualCompletedMinutes != null
+        typeof row.offeredDefaultMinutes === 'number' &&
+        Number.isFinite(row.offeredDefaultMinutes) &&
+        typeof row.actualCompletedMinutes === 'number' &&
+        Number.isFinite(row.actualCompletedMinutes)
     )
-    .slice(-sampleSize);
+    .slice(-safeSampleSize);
   if (completed.length === 0) {
     return {
       available: true,

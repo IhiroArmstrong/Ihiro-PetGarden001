@@ -45,18 +45,18 @@ export function normalizeFocusCirclePeerTraces(traces) {
   /** @type {FocusCirclePeerTraceRow[]} */
   const out = [];
   for (const row of traces) {
-    if (!row || typeof row !== 'object') continue;
+    if (!row || typeof row !== 'object' || Array.isArray(row)) continue;
     const traceId = typeof row.traceId === 'string' ? row.traceId : '';
     const phraseKey = typeof row.phraseKey === 'string' ? row.phraseKey : '';
     const authorMemberId =
       typeof row.authorMemberId === 'string' ? row.authorMemberId : '';
-    if (!traceId || !phraseKey || !authorMemberId) continue;
+    if (!traceId.trim() || !phraseKey.trim() || !authorMemberId.trim()) continue;
     out.push({
       traceId,
       phraseKey,
       authorMemberId,
       hasResponded: Boolean(row.hasResponded),
-      ...(typeof row.respondPhraseKey === 'string'
+      ...(typeof row.respondPhraseKey === 'string' && row.respondPhraseKey.trim()
         ? { respondPhraseKey: row.respondPhraseKey }
         : {})
     });
@@ -71,6 +71,7 @@ export function normalizeFocusCirclePeerTraces(traces) {
  * @returns {FocusCirclePeerTraceRow[]}
  */
 export function sortFocusCirclePeerTracesForPanel(traces) {
+  if (!Array.isArray(traces)) return [];
   return [...traces].reverse();
 }
 
@@ -82,14 +83,23 @@ export function sortFocusCirclePeerTracesForPanel(traces) {
  * @param {string} [opts.search]
  * @returns {{ leaveLine: string, respondLine: string | null }}
  */
-export function formatFocusCirclePeerTraceLines({
-  trace,
-  t,
-  storage = safeDefaultLocalStorage(),
-  search = typeof globalThis.location?.search === 'string'
-    ? globalThis.location.search
-    : ''
-}) {
+export function formatFocusCirclePeerTraceLines(opts = {}) {
+  const safeOpts = opts && typeof opts === 'object' ? opts : {};
+  const trace = safeOpts.trace;
+  if (!trace || typeof trace !== 'object') {
+    return { leaveLine: '', respondLine: null };
+  }
+  const rawT = safeOpts.t;
+  const t = typeof rawT === 'function' ? (key) => String(rawT(key) ?? '') : (key) => String(key ?? '');
+  const storage =
+    safeOpts.storage === undefined ? safeDefaultLocalStorage() : safeOpts.storage;
+  const search =
+    typeof safeOpts.search === 'string'
+      ? safeOpts.search
+      : typeof globalThis.location?.search === 'string'
+        ? globalThis.location.search
+        : '';
+
   const membership = readFocusCircleMembership(storage);
   const identityEnabled = isFocusCircleIdentityClientEnabled({ storage, search });
   const anonLabel = t('FOCUS_CIRCLE_IDENTITY_ANON_LABEL');
@@ -98,23 +108,26 @@ export function formatFocusCirclePeerTraceLines({
       ? readHiddenMemberIds(storage, membership.circleId)
       : new Set();
   const displayName = identityEnabled
-    ? resolveFocusCircleDisplayName({
-        anonLabel,
-        memberId: trace.authorMemberId,
-        identities: getFocusCircleIdentityPeekMap(),
-        hiddenMemberIds,
-        t
-      })
+    ? String(
+        resolveFocusCircleDisplayName({
+          anonLabel,
+          memberId: trace.authorMemberId,
+          identities: getFocusCircleIdentityPeekMap(),
+          hiddenMemberIds,
+          t
+        }) ?? anonLabel
+      )
     : anonLabel;
   const phraseText = t(trace.phraseKey);
-  const leaveLine = t('FOCUS_CIRCLE_PEER_TRACES_LEAVE_LINE')
-    .replace('{name}', displayName)
-    .replace('{phrase}', phraseText);
+  const leaveLine = t('FOCUS_CIRCLE_PEER_TRACES_LEAVE_LINE').replace(
+    /\{name\}|\{phrase\}/g,
+    (token) => (token === '{name}' ? displayName : phraseText)
+  );
   const respondLine =
     trace.hasResponded && trace.respondPhraseKey
       ? t('FOCUS_CIRCLE_PEER_TRACES_RESPOND_LINE').replace(
           '{phrase}',
-          t(trace.respondPhraseKey)
+          () => t(trace.respondPhraseKey)
         )
       : null;
   return { leaveLine, respondLine };

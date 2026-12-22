@@ -36,7 +36,13 @@ export const PRACTICE_DEEP_LINK_BREATH_MINUTES = Object.freeze([1]);
  * @returns {URLSearchParams}
  */
 function searchParamsFromUnknown(raw) {
-  const text = String(raw ?? '').trim();
+  let text;
+  try {
+    text = String(raw ?? '').trim();
+  } catch {
+    // A search-like object whose coercion throws is treated as "no query".
+    return new URLSearchParams();
+  }
   if (!text) return new URLSearchParams();
   const query = text.startsWith('?') ? text.slice(1) : text;
   return new URLSearchParams(query);
@@ -104,6 +110,11 @@ export function parsePracticeDeepLink(search) {
  * @returns {PracticeDeepLinkIntent | null}
  */
 export function parsePracticeDeepLinkUnlessCheckout(search) {
-  if (isCheckoutReturnSearch(search)) return null;
+  try {
+    if (isCheckoutReturnSearch(search)) return null;
+  } catch {
+    // Unreadable search cannot be trusted as a practice link: discard.
+    return null;
+  }
   return parsePracticeDeepLink(search);
 }

@@ -75,7 +75,12 @@ export function buildYpePersonalizationSignals(
   now = () => new Date()
 ) {
   const companionStyle = readYpeCompanionStyle(storage);
-  const rawToday = typeof now === 'function' ? now() : new Date();
+  let rawToday;
+  try {
+    rawToday = typeof now === 'function' ? now() : new Date();
+  } catch {
+    rawToday = null;
+  }
   const today =
     rawToday instanceof Date && !Number.isNaN(rawToday.getTime())
       ? rawToday

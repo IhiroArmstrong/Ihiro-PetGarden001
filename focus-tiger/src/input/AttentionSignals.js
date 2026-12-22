@@ -23,14 +23,15 @@ export class AttentionSignals {
    * @param {() => void} [options.onResume]
    * @param {(event: {durationMs: number, displayEligible: boolean}) => void} options.onReturn
    */
-  constructor({
-    windowRef = globalThis.window,
-    documentRef = globalThis.document,
-    now = () => Date.now(),
-    onAway,
-    onResume,
-    onReturn
-  }) {
+  constructor(options) {
+    const {
+      windowRef = globalThis.window,
+      documentRef = globalThis.document,
+      now = () => Date.now(),
+      onAway,
+      onResume,
+      onReturn
+    } = options && typeof options === 'object' ? options : {};
     this.windowRef = windowRef;
     this.documentRef = documentRef;
     this.now = now;
@@ -111,7 +112,7 @@ export class AttentionSignals {
     if (this.hideReason === HIDE_REASON_TRAY) {
       if (this.awayStartedAt !== null) {
         this.awayStartedAt = null;
-        this.onResume?.();
+        this._notify(this.onResume);
       }
       return;
     }
@@ -123,20 +124,60 @@ export class AttentionSignals {
     });
 
     if (isAway && this.awayStartedAt === null) {
-      this.awayStartedAt = this.now();
-      this.onAway?.();
+      this._markAwayStart();
+      this._notify(this.onAway);
       return;
     }
     if (isAway || this.awayStartedAt === null) return;
 
-    const durationMs = Math.max(0, this.now() - this.awayStartedAt);
+    const rawDurationMs = this._readNow() - this.awayStartedAt;
+    // A non-finite clock reading must not produce a NaN/Infinity duration
+    // (NaN slips past the < threshold check and would be logged).
+    const durationMs = Number.isFinite(rawDurationMs)
+      ? Math.max(0, rawDurationMs)
+      : 0;
     this.awayStartedAt = null;
-    this.onResume?.();
+    this._notify(this.onResume);
     if (durationMs < DISTRACTION_LOG_THRESHOLD_MS) return;
 
-    this.onReturn?.({
+    this._notify(this.onReturn, {
       durationMs,
       displayEligible: durationMs > REFOCUS_DISPLAY_THRESHOLD_MS
     });
+  }
+
+  /** @returns {number} */
+  _readNow() {
+    try {
+      return Number(this.now());
+    } catch {
+      return NaN;
+    }
+  }
+
+  /**
+   * Record the away start; fall back to 0 only when the clock is unusable so a
+   * later finite reading still yields a sane non-negative duration.
+   */
+  _markAwayStart() {
+    const t = this._readNow();
+    this.awayStartedAt = Number.isFinite(t) ? t : 0;
+  }
+
+  /**
+   * Listener callbacks are product code; one throwing callback must not break
+   * the DOM event dispatch or skip the state transition already applied.
+   *
+   * @param {Function | undefined} fn
+   * @param {unknown} [arg]
+   */
+  _notify(fn, arg) {
+    if (typeof fn !== 'function') return;
+    try {
+      if (arguments.length > 1) fn(arg);
+      else fn();
+    } catch {
+      /* isolate callback errors */
+    }
   }
 }

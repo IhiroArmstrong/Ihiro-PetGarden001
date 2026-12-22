@@ -73,12 +73,113 @@ test('micro ritual: entry → pick → breath → complete → record + toast + 
     })
     .toMatch(/^00:0[1-9]$|^00:[1-5]\d$/);
 
+  // F-144 让路语义：Reflection（#tiger-reflection-moment）一挂载，
+  // MINDFUL_TOAST_REFLECTION_YIELD_CSS 就把中置 toast 置为 opacity:0 / visibility:hidden。
+  // 在呼吸结束前挂逐帧记录器，记下 toast 触发时（Reflection 挂载前）是否可见、
+  // 以及 Reflection 挂载期间 toast 是否已让路，避免事后轮询 computed opacity 偶发失败。
+  await page.evaluate(() => {
+    const MSG = /Today counts, too|今天，也算数|きょうも、数えられます/i;
+    const rec = {
+      triggered: false,
+      placement: null,
+      visibleBeforeReflection: false,
+      peakOpacityBeforeReflection: 0,
+      shownBeforeReflection: false,
+      shownBeforeReflectionAt: null,
+      reflectionMountedAt: null,
+      boxBeforeReflection: null,
+      reflectionSeen: false,
+      samplesDuringReflectionWhileShown: 0,
+      yieldedDuringReflection: false,
+      overlapDuringReflection: false
+    };
+    window.__microRitualToastYield = rec;
+    const overlaps = (a, b) =>
+      a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+    const now = () => Math.round(performance.now());
+    const reflectionMounted = () => Boolean(document.getElementById('tiger-reflection-moment'));
+    // 同步记录 Reflection 首次挂载时刻（MutationObserver 回调 / rAF 采样都会调用）
+    const noteReflection = () => {
+      if (reflectionMounted() && rec.reflectionMountedAt == null) {
+        rec.reflectionMountedAt = now();
+        rec.reflectionSeen = true;
+      }
+    };
+    // 产品 show() 会同步写入文案、data-placement="center" 与 inline opacity:1，
+    // 随后才开始 260ms 淡入。只要这一刻 Reflection 尚未挂载，即证明 toast 在
+    // Reflection 之前已被触发显示；不依赖 rAF 恰好采到 computed opacity >= 0.99 的帧
+    // （高负载下帧间隔 150–280ms，末次采样可能仍在淡入途中，峰值仅 0.91–0.97）。
+    const noteShownBeforeReflection = () => {
+      if (rec.shownBeforeReflection || reflectionMounted()) return;
+      const toast = document.getElementById('mindful-acknowledge-toast');
+      if (!toast || !MSG.test(toast.textContent ?? '')) return;
+      if (toast.getAttribute('data-placement') !== 'center') return;
+      if (toast.style.opacity !== '1') return;
+      const cs = getComputedStyle(toast);
+      const box = toast.getBoundingClientRect();
+      if (cs.visibility === 'hidden' || !(box.width > 0 && box.height > 0)) return;
+      rec.triggered = true;
+      rec.placement = 'center';
+      rec.shownBeforeReflection = true;
+      rec.shownBeforeReflectionAt = now();
+      rec.visibleBeforeReflection = true;
+      if (!rec.boxBeforeReflection) {
+        rec.boxBeforeReflection = { y: box.y, height: box.height, source: 'shown' };
+      }
+    };
+    // MutationObserver 在 DOM 变更后的微任务中同步回调，不受帧率影响：
+    // 观测 toast 文案/属性变化与 #tiger-reflection-moment 的挂载先后。
+    rec.observer = new MutationObserver(() => {
+      noteShownBeforeReflection();
+      noteReflection();
+    });
+    rec.observer.observe(document.documentElement, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      characterData: true,
+      attributeFilter: ['style', 'data-placement', 'class', 'hidden']
+    });
+    const sample = () => {
+      const toast = document.getElementById('mindful-acknowledge-toast');
+      const reflection = document.getElementById('tiger-reflection-moment');
+      noteShownBeforeReflection();
+      noteReflection();
+      if (reflection) rec.reflectionSeen = true;
+      if (toast && MSG.test(toast.textContent ?? '')) {
+        rec.triggered = true;
+        rec.placement = toast.getAttribute('data-placement');
+        const cs = getComputedStyle(toast);
+        const box = toast.getBoundingClientRect();
+        if (!reflection) {
+          const op = Number(cs.opacity);
+          rec.peakOpacityBeforeReflection = Math.max(rec.peakOpacityBeforeReflection, op);
+          if (op >= 0.99 && cs.visibility !== 'hidden' && box.width > 0 && box.height > 0) {
+            rec.visibleBeforeReflection = true;
+            // 淡入完成后的稳定位置优先用于位置断言
+            rec.boxBeforeReflection = { y: box.y, height: box.height, source: 'settled' };
+          }
+        } else if (toast.style.opacity === '1') {
+          // toast 仍在 4.5s 显示窗口内（inline opacity 由 show()/hide() 写入）
+          rec.samplesDuringReflectionWhileShown += 1;
+          const shown = cs.visibility !== 'hidden' && Number(cs.opacity) > 0.05;
+          if (!shown) rec.yieldedDuringReflection = true;
+          if (shown && overlaps(box, reflection.getBoundingClientRect())) {
+            rec.overlapDuringReflection = true;
+          }
+        }
+      }
+      rec.raf = requestAnimationFrame(sample);
+    };
+    rec.raf = requestAnimationFrame(sample);
+  });
+
   await expect(ritual).toBeHidden({ timeout: 12_000 });
   await page.waitForFunction(
     () => {
       const text =
         document.getElementById('mindful-acknowledge-toast')?.textContent ?? '';
-      return /Today counts, too|今天，也算数/i.test(text);
+      return /Today counts, too|今天，也算数|きょうも、数えられます/i.test(text);
     },
     undefined,
     { timeout: 15_000 }
@@ -88,21 +189,26 @@ test('micro ritual: entry → pick → breath → complete → record + toast + 
     'data-placement',
     'center'
   );
+  // toast 确实触发且以中置确认样式显示过（Reflection 挂载前逐帧记录）
   await expect
-    .poll(async () => {
-      return page.locator('#mindful-acknowledge-toast').evaluate((el) => {
-        const s = getComputedStyle(el);
-        return {
-          opacity: Number(s.opacity),
-          top: s.top,
-          zIndex: Number(s.zIndex)
-        };
-      });
-    }, { timeout: 3_000 })
-    .toMatchObject({
-      opacity: 1
-    });
-  const toastBox = await page.locator('#mindful-acknowledge-toast').boundingBox();
+    .poll(() => page.evaluate(() => window.__microRitualToastYield?.visibleBeforeReflection), {
+      timeout: 3_000
+    })
+    .toBe(true);
+  const toastRecBefore = await page.evaluate(() => window.__microRitualToastYield);
+  expect(toastRecBefore.triggered).toBe(true);
+  expect(toastRecBefore.placement).toBe('center');
+  // 不再要求 Reflection 前某一帧 computed opacity >= 0.99（260ms 淡入 vs ~500ms 挂载，
+  // 高负载下末帧可能停在 0.91–0.97）；改为锁定 show() 在 Reflection 挂载前已同步生效。
+  // peakOpacityBeforeReflection 仅保留作诊断。
+  expect(toastRecBefore.shownBeforeReflection).toBe(true);
+  expect(toastRecBefore.shownBeforeReflectionAt).not.toBeNull();
+  if (toastRecBefore.reflectionMountedAt != null) {
+    expect(toastRecBefore.shownBeforeReflectionAt).toBeLessThan(
+      toastRecBefore.reflectionMountedAt
+    );
+  }
+  const toastBox = toastRecBefore.boxBeforeReflection;
   expect(toastBox).toBeTruthy();
   // 中置偏低：胸口/蒲团一带（避开脸；非底栏夹缝）
   expect(toastBox.y).toBeGreaterThan(320);
@@ -145,6 +251,55 @@ test('micro ritual: entry → pick → breath → complete → record + toast + 
   await expect(page.locator('#tiger-reflection-moment')).toBeVisible({
     timeout: 8_000
   });
+
+  // F-144：Reflection 挂载后，中置「Today counts, too」须让路（隐藏），不与 Reflection 叠压
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          () => window.__microRitualToastYield?.samplesDuringReflectionWhileShown ?? 0
+        ),
+      { timeout: 3_000 }
+    )
+    .toBeGreaterThan(0);
+  const toastRecAfter = await page.evaluate(() => {
+    const rec = window.__microRitualToastYield;
+    cancelAnimationFrame(rec.raf);
+    rec.observer?.disconnect();
+    const toast = document.getElementById('mindful-acknowledge-toast');
+    const reflection = document.getElementById('tiger-reflection-moment');
+    const cs = toast ? getComputedStyle(toast) : null;
+    return {
+      ...rec,
+      yieldStyleInjected: Boolean(document.getElementById('ft-mindful-toast-reflection-yield')),
+      nowReflectionMounted: Boolean(reflection),
+      nowToastShown: toast?.style.opacity === '1',
+      nowVisibility: cs?.visibility ?? null,
+      nowOpacity: cs ? Number(cs.opacity) : null
+    };
+  });
+  expect(toastRecAfter.yieldStyleInjected).toBe(true);
+  expect(toastRecAfter.reflectionSeen).toBe(true);
+  expect(toastRecAfter.yieldedDuringReflection).toBe(true);
+  expect(toastRecAfter.overlapDuringReflection).toBe(false);
+  expect(toastRecAfter.nowReflectionMounted).toBe(true);
+  if (toastRecAfter.nowToastShown) {
+    // visibility:hidden 立即生效；opacity 带 260ms 过渡（visibility:hidden 期间过渡可能暂挂），
+    // 故 visibility 立即断言，opacity 轮询等待过渡落到 0。
+    expect(toastRecAfter.nowVisibility).toBe('hidden');
+    await expect
+      .poll(
+        () =>
+          page.locator('#mindful-acknowledge-toast').evaluate((el) => {
+            const reflectionUp = Boolean(document.getElementById('tiger-reflection-moment'));
+            // Reflection 已关闭或 toast 自身计时结束时不再要求让路态
+            if (!reflectionUp || el.style.opacity !== '1') return 0;
+            return Number(getComputedStyle(el).opacity);
+          }),
+        { timeout: 3_000 }
+      )
+      .toBe(0);
+  }
 
   // Skip all → wisdom-hold → Continue commits Journey Log (arrive=false; chip minutes).
   await dismissReflectionViaWisdomHold(page);

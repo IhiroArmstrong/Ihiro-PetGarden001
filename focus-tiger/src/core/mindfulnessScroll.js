@@ -49,6 +49,47 @@ export function currentQuietLineOrFallback(storage, translate) {
 }
 
 /**
+ * Leading YYYY-MM-DD of a journey timestamp, or '' when it is not a real
+ * calendar day (corrupt storage must not paint e.g. zzzz / 2026-02-30).
+ * @param {unknown} at
+ * @returns {string}
+ */
+function scrollDayKeyOrEmpty(at) {
+  if (typeof at !== 'string') return '';
+  const day = at.slice(0, 10);
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  if (!m) return '';
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const date = Number(m[3]);
+  const probe = new Date(Date.UTC(year, month - 1, date));
+  if (
+    probe.getUTCFullYear() !== year ||
+    probe.getUTCMonth() !== month - 1 ||
+    probe.getUTCDate() !== date
+  ) {
+    return '';
+  }
+  return day;
+}
+
+/**
+ * Stored save rows keep their string id, but display fields are normalized so
+ * corrupt rows never render object strings / NaN in the saved-history list.
+ * @param {{ id: string } & Record<string, unknown>} row
+ */
+function normalizeMindfulnessScrollSaveRow(row) {
+  const out = { ...row };
+  if ('from' in out) out.from = scrollDayKeyOrEmpty(out.from);
+  if ('to' in out) out.to = scrollDayKeyOrEmpty(out.to);
+  if ('lifetimeMinutes' in out) {
+    const minutes = Number(out.lifetimeMinutes);
+    out.lifetimeMinutes = Number.isFinite(minutes) && minutes > 0 ? minutes : 0;
+  }
+  return out;
+}
+
+/**
  * @param {Storage | null | undefined} storage
  * @param {{ score?: number, lifetimeMinutes?: number }} aggregate
  * @param {(key: string) => string} [translate]
@@ -61,7 +102,7 @@ export function buildMindfulnessScrollDraft(storage, aggregate, translate) {
   let to = '';
   for (const entry of entries) {
     sittingMinutes += Math.max(0, Number(entry?.minutes) || 0);
-    const day = String(entry?.at || '').slice(0, 10);
+    const day = scrollDayKeyOrEmpty(entry?.at);
     if (!day) continue;
     if (!from || day < from) from = day;
     if (!to || day > to) to = day;
@@ -102,7 +143,9 @@ function readStoredMindfulnessScrollHistory(storage) {
   if (!raw) return [];
   const parsed = JSON.parse(raw);
   const rows = Array.isArray(parsed?.saves) ? parsed.saves : [];
-  return rows.filter((row) => row && typeof row.id === 'string');
+  return rows
+    .filter((row) => row && typeof row.id === 'string')
+    .map((row) => normalizeMindfulnessScrollSaveRow(row));
 }
 
 /**
@@ -210,6 +253,16 @@ export function paintMindfulnessScroll(ctx, draft, labels) {
 }
 
 /**
+ * Injected save clock when it is a valid Date; otherwise the current time.
+ * @param {unknown} now
+ * @returns {Date}
+ */
+function scrollSaveClock(now) {
+  if (now instanceof Date && Number.isFinite(now.getTime())) return now;
+  return new Date();
+}
+
+/**
  * @param {{
  *   draft: ReturnType<typeof buildMindfulnessScrollDraft>,
  *   title: string,
@@ -230,6 +283,7 @@ export async function saveMindfulnessScroll(opts) {
       : null);
   if (!createCanvas) return { ok: false, reason: 'no-canvas' };
   const canvas = createCanvas();
+  if (!canvas) return { ok: false, reason: 'no-canvas' };
   canvas.width = 720;
   canvas.height = 1280;
   const ctx = canvas.getContext('2d');
@@ -238,7 +292,8 @@ export async function saveMindfulnessScroll(opts) {
     title: opts.title,
     subtitle: opts.subtitle
   });
-  const day = (opts.now || new Date()).toISOString().slice(0, 10);
+  const nowDate = scrollSaveClock(opts.now);
+  const day = nowDate.toISOString().slice(0, 10);
   const id = `scroll-${day}-${draft.lifetimeMinutes}-${draft.score}`;
   const filename = `focus-tiger-mindfulness-scroll-${day}.png`;
   const download = opts.download || downloadCanvasPng;
@@ -246,7 +301,7 @@ export async function saveMindfulnessScroll(opts) {
   if (!saved) return { ok: false, reason: 'download-failed' };
   appendMindfulnessScrollSave(opts.storage, {
     id,
-    savedAt: (opts.now || new Date()).toISOString(),
+    savedAt: nowDate.toISOString(),
     from: draft.from,
     to: draft.to,
     lifetimeMinutes: draft.lifetimeMinutes

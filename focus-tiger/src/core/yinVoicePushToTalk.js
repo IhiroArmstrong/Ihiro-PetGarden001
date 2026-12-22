@@ -56,16 +56,31 @@ export function routePushToTalkTranscript({
  */
 export function createPushToTalkToggle({ start, stop, onTranscript }) {
   let phase = /** @type {'idle' | 'listening'} */ ('idle');
-  return async function toggle() {
+  /** Presses are serialized: a press that lands while start()/stop() is still in flight waits for it. */
+  let tail = Promise.resolve();
+
+  async function runToggle() {
     const next = nextPushToTalkPhase(phase);
     if (next === 'listening') {
       phase = 'listening';
-      await start();
+      try {
+        await start();
+      } catch (err) {
+        // Listening never began: fall back to idle so the next press starts again.
+        phase = 'idle';
+        throw err;
+      }
       return;
     }
     phase = 'idle';
     const result = await stop();
     const raw = String(result?.transcript || '').trim();
     if (raw) onTranscript(raw);
+  }
+
+  return function toggle() {
+    const run = tail.then(runToggle);
+    tail = run.catch(() => {});
+    return run;
   };
 }
