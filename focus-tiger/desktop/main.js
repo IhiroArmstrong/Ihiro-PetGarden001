@@ -50,6 +50,7 @@ import { appendConfideObservationLog } from './companion/confideObservationLog.j
 import { createDesktopUpdaterRuntime } from './updater/updaterRuntime.js';
 import { attachDesktopUpdaterIpc } from './updater/updaterIpc.js';
 import { attachVoiceInputIpc } from './voiceInput/voiceInputIpc.js';
+import { configureMacosSpeechHelperRuntime } from './voiceInput/macosSpeechNative.js';
 import { attachSystemTtsIpc } from './systemTts/systemTtsIpc.js';
 import { createFloatingMarkerRuntime } from './floatingMarker/floatingMarkerNative.js';
 import {
@@ -745,6 +746,10 @@ function createMainWindow() {
 
 if (gotSingleInstanceLock) {
   app.whenReady().then(async () => {
+  configureMacosSpeechHelperRuntime({
+    isPackaged: app.isPackaged,
+    resourcesPath: process.resourcesPath
+  });
   protocol.handle('focus-tiger', (request) => serveCustomProtocol(request));
 
   ipcMain.handle('desktop:open-external', async (_event, url) => {
