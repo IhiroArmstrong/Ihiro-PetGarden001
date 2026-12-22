@@ -171,9 +171,17 @@ export function createFloatingMarkerRuntime(opts) {
       return;
     }
     const { binPath } = floatingMarkerHelperLayout();
-    child = spawn(binPath, ['--embedded', `--parent-pid=${process.pid}`], {
-      stdio: ['pipe', 'pipe', 'pipe']
-    });
+    let spawned;
+    try {
+      spawned = spawn(binPath, ['--embedded', `--parent-pid=${process.pid}`], {
+        stdio: ['pipe', 'pipe', 'pipe']
+      });
+    } catch (err) {
+      log(err instanceof Error ? err.message : String(err));
+      child = null;
+      return;
+    }
+    child = spawned;
     const rl = readline.createInterface({ input: child.stdout });
     rl.on('line', (line) => {
       try {
@@ -184,8 +192,15 @@ export function createFloatingMarkerRuntime(opts) {
       }
     });
     child.on('exit', () => {
-      child = null;
+      if (child === spawned) child = null;
     });
+    // Spawn failures (e.g. ENOENT) emit 'error'; without a listener that would
+    // become an uncaught exception in the Electron main process.
+    child.on('error', (err) => {
+      log(err instanceof Error ? err.message : String(err));
+      if (child === spawned) child = null;
+    });
+    child.stdin?.on?.('error', () => {});
     sendConfigure();
   }
 

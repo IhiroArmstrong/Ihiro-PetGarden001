@@ -64,17 +64,12 @@ export function mapSpeechFailureReason(json) {
     case 'audio_tap_empty':
       return 'The microphone opened, but no audio reached speech recognition.';
     case 'audio_engine_start_failed':
-      return json.detail
-        ? `The microphone engine could not start (${json.detail}).`
-        : 'The microphone engine could not start.';
+      // Low-level `detail` stays diagnostic-only; never shown to the user.
+      return 'The microphone engine could not start.';
     case 'helper_crashed':
-      return json.detail
-        ? `Speech helper crashed (${json.detail}).`
-        : 'Speech helper crashed before returning text.';
+      return 'Speech helper crashed before returning text.';
     default:
-      return json.detail
-        ? `${error}: ${String(json.detail)}`
-        : `Speech input failed (${error}).`;
+      return 'Speech input failed. Please try again.';
   }
 }
 

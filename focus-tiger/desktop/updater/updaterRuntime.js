@@ -184,8 +184,12 @@ export function createDesktopUpdaterRuntime(deps) {
 
   function onUpdaterError(err) {
     if (disposed) return;
-    const message =
-      err instanceof Error ? err.message : String(err || 'update_error');
+    // Stable code only — raw updater / network exception text stays in the log.
+    console.warn(
+      '[desktop] updater error:',
+      err instanceof Error ? err.message : String(err || 'update_error')
+    );
+    const message = 'update_failed';
     if (snapshot.phase === 'idle' && !snapshot.version) {
       return;
     }

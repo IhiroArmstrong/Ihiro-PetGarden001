@@ -51,7 +51,18 @@ describe('speechProvider', () => {
       detail: 'exit_134'
     });
     assert.match(message, /Speech helper crashed/i);
-    assert.match(message, /exit_134/);
+    // P2-6: low-level detail must not leak into user-facing copy.
+    assert.doesNotMatch(message, /exit_134/);
+    const engine = mapSpeechFailureReason({
+      error: 'audio_engine_start_failed',
+      detail: 'AVAudioEngine err -10868'
+    });
+    assert.equal(engine, 'The microphone engine could not start.');
+    const unknown = mapSpeechFailureReason({
+      error: 'spawn ENOENT',
+      detail: '/Applications/Samatia.app/helper stderr'
+    });
+    assert.equal(unknown, 'Speech input failed. Please try again.');
   });
 
   it('refuses start when on-device gate fails (no silent cloud fallback)', async () => {
