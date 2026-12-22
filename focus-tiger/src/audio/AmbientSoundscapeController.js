@@ -311,6 +311,10 @@ export class AmbientSoundscapeController {
     this._playbackEpoch = 0;
     /** 每次新的选曲意图或停播递增；作废仍在等待用户曲目 IndexedDB 读取的 setTrack */
     this._trackRequestSeq = 0;
+    /** Monotonic owner of the latest element play() request (built-in setTrack path). */
+    this._playOwnerSeq = 0;
+    /** Audition generation: bumped by every audition start / cancel / finish. */
+    this._auditionSeq = 0;
     /** 浏览器拦截自动播放后，等待用户在静音按钮上再试 */
     this._needsGestureUnlock = false;
     /** After note-mute, next note-open resumes preferred (opt-in stays silent otherwise). */
@@ -1007,6 +1011,8 @@ export class AmbientSoundscapeController {
     this._wantEnabled = true;
     const epoch = this._playbackEpoch;
     const player = this._audio;
+    this._playOwnerSeq += 1;
+    const playOwner = this._playOwnerSeq;
     player.muted = false;
     player.loop = true;
     this._applyLiveVolume();
@@ -1022,10 +1028,20 @@ export class AmbientSoundscapeController {
     }
 
     if (epoch !== this._playbackEpoch || this._trackId !== id) {
-      try {
-        player.pause();
-      } catch {
-        /* ignore */
+      // A newer selection that started its own play() on the same element owns
+      // it now; pausing here would silence that newer track.
+      const newerOwns =
+        playOwner !== this._playOwnerSeq &&
+        player === this._audio &&
+        Boolean(this._trackId) &&
+        this._trackId !== AMBIENT_TRACK_OFF &&
+        this._wantEnabled;
+      if (!newerOwns) {
+        try {
+          player.pause();
+        } catch {
+          /* ignore */
+        }
       }
       return;
     }
@@ -1068,6 +1084,8 @@ export class AmbientSoundscapeController {
     }
 
     this.cancelDeepAudition({ reason: 'restart', notify: false });
+    this._auditionSeq += 1;
+    const auditionSeq = this._auditionSeq;
     this._prefBeforeAudition = {
       preferred: this._preferredTrackId,
       remember: this._rememberPanelTrack
@@ -1077,6 +1095,11 @@ export class AmbientSoundscapeController {
     this._onAuditionEnded = typeof onEnded === 'function' ? onEnded : null;
 
     await this.setTrack(id, { persist: false, allowAudition: true });
+    if (auditionSeq !== this._auditionSeq) {
+      // Superseded by a newer audition / cancel / replacement while play() was
+      // pending: never touch the newer audition's state or timers.
+      return { started: false, reason: 'superseded' };
+    }
     if (this._trackId !== id || !this._isAudiblePlaying()) {
       // play failed / gesture — clear audition state without claiming success
       this._auditionActive = false;
@@ -1104,6 +1127,8 @@ export class AmbientSoundscapeController {
    * @param {{ reason?: string, notify?: boolean }} [opts]
    */
   cancelDeepAudition({ reason = 'cancel', notify = true } = {}) {
+    // Invalidate an audition still awaiting its play() even when no state/timer exists yet.
+    this._auditionSeq += 1;
     if (!this._auditionActive && !this._auditionTimer && !this._auditionFadeTimer) {
       return;
     }
