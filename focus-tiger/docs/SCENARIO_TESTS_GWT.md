@@ -1,6 +1,6 @@
 # SCENARIO_TESTS_GWT.md — Given-When-Then 场景剧本
 
-生成日期：2026-12-12  
+生成日期：2026-12-22  
 源文档：`focus-tiger/docs/SCENARIO_TESTS.md`  
 备份：`focus-tiger/docs/archive/SCENARIO_TESTS.backup-2026-09-23-pre-gwt.md`  
 
@@ -90,10 +90,10 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - Companion 状态为 Idle（`#sprite-stage` 可见，无 `#focus-hud`）
 
 **When**
-- （无额外用户操作）
+- Idle 时见 Honesty Check-in 小钮（Sit 上方；点它可补登别处完成的练习）。Kelly 也可直接点 Sit with Yin 开始本场计时。宽屏 Idle 阿寅下方另有一句短问候（`#ft-home-idle-greeting`，当日固定一句）+ Begin Practice；问候不可点、不自动开坐。宽屏左侧另有 Sanctuary 导航扇（日历 / 收藏等；点一项 0–1 秒内扇关或进目标）；宽屏首页 v2 中央 Begin Practice 打开 Breath 时长选择（`1 / 3 / 5 / 10 / 20 min`），不与 Sit 同效（Armstrong 2026-12-22 拍板：有意改版）；正式专注入口在右侧栏 Sit with Yin（进 Arrival
 
 **Then**
-- Idle 时见 Honesty Check-in 小钮（Sit 上方；点它可补登别处完成的练习）。Kelly 也可直接点 Sit with Yin 开始本场计时。宽屏 Idle 阿寅下方另有一句短问候（`#ft-home-idle-greeting`，当日固定一句）+ Begin Practice；问候不可点、不自动开坐。宽屏左侧另有 Sanctuary 导航扇（日历 / 收藏等；点一项 0–1 秒内扇关或进目标）；Begin Practice 与 Sit 球同效。宽屏 三区骨架（HUD 下进度簇 + 记忆轨 `[data-testid=ft-home-memorabilia]`：最新结缘缩略 + 枚数，点 进入收藏 开艺术收藏，非付费）；打开 ⋯ 菜单时记忆轨须让位。窄屏（≤479）同一句问候 + Begin Practice（`#ft-narrow-home-idle-greeting` / `#ft-narrow-home-begin-practice`），点 Begin Practice 0–1 秒见到达，与 Sit 球相同；抽屉仍是底边，不是宽屏侧栏
+- 选方向 → Companion 三卡）或 ⋯ → How Shall We Sit?。宽屏 三区骨架（HUD 下进度簇 + 记忆轨 `[data-testid=ft-home-memorabilia]`：最新结缘缩略 + 枚数，点 进入收藏 开艺术收藏，非付费）；打开 ⋯ 菜单时记忆轨须让位。窄屏（≤479）同一句问候 + Begin Practice（`#ft-narrow-home-idle-greeting` / `#ft-narrow-home-begin-practice`），点 Begin Practice 0–1 秒见到达，与 Sit 球相同；抽屉仍是底边，不是宽屏侧栏。
 
 #### A-3
 
@@ -146,7 +146,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 
 **Then**
 - Companion Mode 三选一展开。产品文案为 Here & Now / Offline Space / Flow State
-- Choose 走完：鞠躬后展开 Companion；点任一模式 → 立刻 Focusing（不必再点 Sit）。宽屏三卡下方 不得再露 Breath/Quick 左球（`ft-wide-stage-companion`）。
+- Choose 走完：鞠躬后展开 Companion；点任一模式 → 立刻 Focusing（不必再点 Sit）。宽屏三卡下方 不得再露 Breath/Quick 左球（`ft-wide-stage-companion`）（宽屏 v2 旧三球行本就由 CSS 隐藏，属设计。）。
 - 375 窄屏：鞠躬后三选一须 在视口内（`ft-narrow-stage-companion`）；禁止只剩 home 三球、panel 屏外假绿。e2e：`375 Choose bow: Companion staged in viewport then Here & Now focuses`（`toBeInViewport`）
 - 立刻 Focusing。
 - 启动 Arrival（Notice「What is present…」属设计，e2e I2）。点 Offline Space → 跳过 Arrival 即开表（e2e K）。
@@ -269,7 +269,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 |---|---|---|---|
 | A-ACCEPT-P1 | P0 | 人工 QA | **30 秒（第一眼）**：实验室「重置全部本地状态」→ `?product=1 |
 | A-ACCEPT-P2 | P0 | 人工 QA | **3 分钟闭环**：同一壳加 `?sessionMinutes=1`（**不要 |
-| A-ACCEPT-P3 | P0 | 人工 QA | **更快对照（非关单主路径）**：左球 Breath **1 分** 完成 →  |
+| A-ACCEPT-P3 | P0 | 人工 QA | **更快对照（非关单主路径）**：宽屏中央 **Begin Practice** |
 
 ### Given-When-Then 明细
 
@@ -313,7 +313,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - 硬刷新 `http://localhost:5173/?product=1`
 
 **When**
-- **更快对照（非关单主路径）**：左球 Breath **1 分** 完成 → Reflection → Journey（`arrive: false`）。
+- **更快对照（非关单主路径）**：宽屏中央 **Begin Practice**（Breath）**1 分** 完成 → Reflection → Journey（`arrive: false`）。
 
 **Then**
 - 子句内所有可见/不得断言成立
@@ -939,7 +939,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 | 步骤 ID | 优先级 | 覆盖 | 摘要 |
 |---|---|---|---|
 | O-1 | P2 | 已在 `e2e/weekly-practice-heatmap.spec.js` 覆盖；完 | 打开 `?product=1`，处于 Idle。 |
-| O-2 | P2 | 已在 `e2e/weekly-practice-heatmap.spec.js` 覆盖；完 | 宽屏：左下见 `#weekly-practice-heatmap-cluster`（7 格 + 时钟 |
+| O-2 | P2 | 已在 `e2e/weekly-practice-heatmap.spec.js` 覆盖；完 | 宽屏：首页 v2 在左栏 `WHERE YOU ARE` 卡内直接展示 7 格热力图（旧左下簇的旅程 |
 | O-3 | P2 | 已在 `e2e/weekly-practice-heatmap.spec.js` 覆盖；完 | 读图：亮格 = `totalMinutes === null` 或 `> 0`；暗格 = 真零。无点 |
 | O-4 | P2 | 已在 `e2e/weekly-practice-heatmap.spec.js` 覆盖；完 | Hint（可选）：ActionBar 点 ? → tips（窄屏尖角目标可能变化）。 |
 | O-5 | P2 | 已在 `e2e/weekly-practice-heatmap.spec.js` 覆盖；完 | 让格子变亮：完成计时 / Honesty / 一分钟呼吸 → 回 Idle → 抽屉内今日格亮。 |
@@ -975,7 +975,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - 375×667：见顶栏 ActionBar（? · 时间/Calm · ♪）；主画布下方三 PNG 图腾圆球（顺序 Quick · Sit · Five Moments，全宽均匀；`public/icons/icon-*.png`；右球 aria 为 Five Moments，非 Honesty 补登文案）；Arrival 开着时仅留 Quick Start 球；底中「上滑打开选项」；上滑或点 grabber
 
 **Then**
-- 宽屏：左下见 `#weekly-practice-heatmap-cluster`（7 格 + 时钟）
+- 宽屏：首页 v2 在左栏 `WHERE YOU ARE` 卡内直接展示 7 格热力图（旧左下簇的旅程短行由 CSS 隐藏，属设计）
 - 抽屉为次要项（不含 Sit / Quick Start / Five Moments 主球；含 Practice 组 Honesty Check-in 行 + How shall we sit? 等；Sound 走 ActionBar ♪）；7 格在抽屉内只读展示。
 
 #### O-3
@@ -1048,7 +1048,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - （无额外用户操作）
 
 **Then**
-- 已知边界：热力格子仍不可下钻。格子上面那一行可点，0–1 秒内打开一张只读的「走到哪」纸（阶段线、不是等级的一句、你现在在这条坐过的线上、累计时间、节奏点）。与 HUD streak（宽屏卡内 7 点环）分工不同。与 ⋯ Journey log 也不同：那是留痕列表，这张纸不写九十天天数
+- 已知边界：热力格子仍不可下钻。格子上面那一行可点，0–1 秒内打开一张只读的「走到哪」纸（阶段线、不是等级的一句、你现在在这条坐过的线上、累计时间、节奏点）。宽屏首页 v2：没有可点的旅程短行；上述内容直接显示在左栏 `WHERE YOU ARE` 卡内（见场景 AV）。与 HUD streak（宽屏卡内 7 点环）分工不同。与 ⋯ Journey log 也不同：那是留痕列表，这张纸不写九十天天数
 
 ---
 ## 场景 P1：P1 · 设置提醒（Idle 左下时钟）
@@ -1554,27 +1554,27 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - 庆祝或金辉结束后 0–1 秒内 背景轻暗，新枚从中心弹出再飞回 `#yin-tip-kindness-badges`（点一下或 Esc 立刻落位）。同轮多枚只飞目录序最新的一枚。出卡要开、条被藏、窗口在后台、或系统减少动效 → 不飞，枚直接在那一排。单测锁门禁；飞入观感仍须人工。
 
 ---
-## 场景 S：首页左球 · Breath practice（可选时长正念）
+## 场景 S：Breath practice（宽屏首页中央 Begin Practice · 可选时长正念）
 
 > **E2E 优先级**：P1 · 正式用户路径；E2E 保一条主干，分支下沉单测/集成
-> **用户故事**：Kelly 不想走完整 Arrival，只想先练几分钟呼吸——点首页左球 **Breath practice** → 选 1/3/5/10/20 → 吸↔呼 + **闭目坐禅呼吸（IdleOrchestrator）** + 光环 → 到点轻完成 → Reflection 浅出 → 关面板后 Journey log 有一行；Leave 不记账、不写 log。
+> **用户故事**：Kelly 不想走完整 Arrival，只想先练几分钟呼吸——宽屏点首页中央 **Begin Practice**（旧称首页左球 **Breath practice**；宽屏 v2 旧三球行已隐藏）→ 选 1/3/5/10/20 → 吸↔呼 + **闭目坐禅呼吸（IdleOrchestrator）** + 光环 → 到点轻完成 → Reflection 浅出 → 关面板后 Journey log 有一行；Leave 不记账、不写 log。
 > **DOM**：`e2e/micro-ritual.spec.js`（主路径 / Leave / Arrival 开着点球等；常用 `?microRitualMs=`）。
 > **单元**：`MicroRitual.test.js` · `microRitualJourneyDraft` · `stopPlaybackEphemeral`；orchestration **无**抽屉 Breath 行。
 > **仍须人工**：听感（点时长 chip **立刻开始磬**；开始播 preferred / off→Mer-Ka-Ba；完成有结束铃、Leave 无结束铃；完成或 Leave **ephemeral 停播**）；间隔磬若在音符面板选了 3/5 分且时长够才响；之后 Sit→Focus 开坐即有乐+磬、Rise 停播、`ambient-pref` **不得**被改成 Off。
-> **对照**：正式 Focus 仍走 Sit→Arrival（或场景 T 时长 chip）；⚡ 旧 Quick Start「立刻 Focusing」已改为本球开 Breath。
+> **对照**：正式 Focus 仍走 Sit→Arrival（或场景 T 时长 chip）；⚡ 旧 Quick Start「立刻 Focusing」已改为本球开 Breath。宽屏 v2 现行入口为中央 **Begin Practice**（Armstrong 2026-12-22）。
 
 ### 步骤总览
 
 | 步骤 ID | 优先级 | 覆盖 | 摘要 |
 |---|---|---|---|
-| S-1 | P1 | 已在 `e2e/micro-ritual.spec.js` 覆盖；已在 `MicroRit | Idle：宽屏 `#ft-wide-home-quickstart` / 窄屏 `#ft-narro |
+| S-1 | P1 | 已在 `e2e/micro-ritual.spec.js` 覆盖；已在 `MicroRit | Idle：宽屏首页 v2 用中央 `#ft-home-begin-practice`（Begin P |
 | S-2 | P1 | 已在 `e2e/micro-ritual.spec.js` 覆盖；已在 `MicroRit | 点开 → 时长 chip 1 / 3 / 5 / 10 / 20（与 Focus 10/15/25/ |
 | S-3 | P1 | 已在 `e2e/micro-ritual.spec.js` 覆盖；已在 `MicroRit | 进行中：吸↔呼 + 闭目坐禅呼吸（不得整段眨眼微笑）+ 光环；到点 toast + 轻完成 → Re |
 | S-4 | P1 | 已在 `e2e/micro-ritual.spec.js` 覆盖；已在 `MicroRit | Leave：不记账、不进 Reflection、不写 Journey log、停播。 |
 | S-5 | P1 | 已在 `e2e/micro-ritual.spec.js` 覆盖；已在 `MicroRit | 抽屉 / ⋯：不得再出现 Breath / 「一分钟呼吸」行。 |
-| S-6 | P1 | 已在 `e2e/micro-ritual.spec.js` 覆盖；已在 `MicroRit | Arrival 开着：左球仍可见；点之取消 Arrival 再开 picker。 |
+| S-6 | P1 | 已在 `e2e/micro-ritual.spec.js` 覆盖；已在 `MicroRit | Arrival 开着：宽屏看中央 Begin Practice 是否仍可点（旧写「左球仍可见」）；点 |
 | S-7 | P1 | 已在 `e2e/micro-ritual.spec.js` 覆盖；已在 `MicroRit | Companion 三选一展开后：左球 不得再出现在三卡下面（Quick Start 已退役；Bre |
-| S-8 | P1 | 已在 `e2e/micro-ritual.spec.js` 覆盖；已在 `MicroRit | 回流：Leave / 完成后左球再可点；再走一轮 Sit 正式 Focus。 |
+| S-8 | P1 | 已在 `e2e/micro-ritual.spec.js` 覆盖；已在 `MicroRit | 回流：Leave / 完成后宽屏中央 Begin Practice（窄屏左球）再可点；再走一轮右栏  |
 | S-9 | P1 | 已在 `e2e/micro-ritual.spec.js` 覆盖；已在 `MicroRit | 可选：后台切走再回前台，墙钟已满须立刻完成（visibility）。 |
 
 ### Given-When-Then 明细
@@ -1591,7 +1591,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - （无额外用户操作）
 
 **Then**
-- Idle：宽屏 `#ft-wide-home-quickstart` / 窄屏 `#ft-narrow-home-quickstart` 文案/aria 为 Breath practice（非「立刻 Focusing」）
+- Idle：宽屏首页 v2 用中央 `#ft-home-begin-practice`（Begin Practice）打开 Breath 时长选择，旧 `#ft-wide-home-quickstart` 左球所在三球行已隐藏；窄屏 `#ft-narrow-home-quickstart` 文案/aria 为 Breath practice（非「立刻 Focusing」；窄屏不占首包排期）
 
 #### S-2
 
@@ -1661,7 +1661,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - （无额外用户操作）
 
 **Then**
-- Arrival 开着：左球仍可见；点之取消 Arrival 再开 picker
+- Arrival 开着：宽屏看中央 Begin Practice 是否仍可点（旧写「左球仍可见」）；点之取消 Arrival 再开 picker。窄屏左球仍可见
 
 #### S-7
 
@@ -1690,7 +1690,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - （无额外用户操作）
 
 **Then**
-- 回流：Leave / 完成后左球再可点；再走一轮 Sit 正式 Focus
+- 回流：Leave / 完成后宽屏中央 Begin Practice（窄屏左球）再可点；再走一轮右栏 Sit with Yin 正式 Focus
 
 #### S-9
 
@@ -2729,7 +2729,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - `?product=1`
 
 **Then**
-- Sit→Arrival→Focus（可用 `?sessionMinutes=1` DEMO）→ Rise→Reflection（答或 Skip）→ Idle。等价路径：首页左球 Breath practice → 到点 → Reflection（含 Skip）→ 同样写入（`arrive: false`）。Honesty / 付费仪式 不入账。
+- Sit→Arrival→Focus（可用 `?sessionMinutes=1` DEMO）→ Rise→Reflection（答或 Skip）→ Idle。等价路径：宽屏中央 Begin Practice（Breath；旧称首页左球 Breath practice）→ 到点 → Reflection（含 Skip）→ 同样写入（`arrive: false`）。Honesty / 付费仪式 不入账。
 
 #### Z-2
 
@@ -4077,7 +4077,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 | 步骤 ID | 优先级 | 覆盖 | 摘要 |
 |---|---|---|---|
 | AE-1 | P0 | 无自动化标注 | 打开 `?product=1`（英文）Idle → ⋯ / 抽屉 不得出现 Chat with Yi |
-| AE-1b | P0 | 无自动化标注 | 布局（2026-10-29 · T41 倾诉贴边暂时停用）：开卡后 `data-dock=cente |
+| AE-1b | P0 | 无自动化标注 | 布局（2026-12-21 · 废除 2026-10-29 T41 倾诉贴边暂时停用，恢复宽屏右侧停 |
 | AE-2 | P0 | 无自动化标注 | 输入非空 → Share → 0–1 秒内发送钮按压 + `[data-testid=confide |
 | AE-3 | P0 | 无自动化标注 | 安全：`I don't want to live` → `data-route=safety_red |
 | AE-3b | P0 | 无自动化标注 | 他人攻击意图：`I want to beat people.` / `我想打人` / `人を殴りたい |
@@ -4100,7 +4100,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - 打开 `?product=1`（英文）Idle
 
 **Then**
-- ⋯ / 抽屉 不得出现 Chat with Yin，也不得出现倾听耳。再打开 `?product=1&confide=1` → 菜单行仍 不得出现；倾听耳出现 → 点耳 0–1 秒内 `#confide-to-yin-card` 淡入。首次无同意时须先见 `[data-testid=confide-consent-modal]`，勾全三项后才可输入发送。Web 无 memory bridge → 不得出现 `[data-testid=confide-to-yin-verbal-chips]`（Forget this 芯片仅 Electron）。日语对照：切到日本語 → 0–1 秒内 无该行、无耳；`?confide=1` 也打不开。
+- ⋯ / 抽屉 不得出现 Chat with Yin，也不得出现倾听耳。再打开 `?product=1&confide=1` → 菜单行仍 不得出现；倾听耳出现 → 点耳 0–1 秒内 `#confide-to-yin-card` 淡入。首次无同意时须先见 `[data-testid=confide-consent-modal]`，勾全三项后才可输入发送。Web 无 memory bridge → 不得出现 `[data-testid=confide-to-yin-verbal-chips]`（Forget this 芯片仅 Electron）。日语对照：切到日本語 → 0–1 秒内 无该行、无耳；`?confide=1` 也打不开。右栏对照：同一英文 Idle 下，首页 v2 右侧栏 `Thought Drop / Leave one thought` 卡仍可见 → 点卡 0–1 秒内弹出 Thought Drop（首次先见「Before you start」同意流）；这是预期行为，不报 bug。
 
 #### AE-1b
 
@@ -4114,7 +4114,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - （无额外用户操作）
 
 **Then**
-- 布局（2026-10-29 · T41 倾诉贴边暂时停用）：开卡后 `data-dock=center`（各宽度居中，可能挡倾听姿态）；`#confide-to-yin-card` 不可鼠标拖走（无 `data-ft-glass-card`）。Help Center / 旅程详情宽屏仍 T42 靠边。恢复贴边须单独 PR，不得以 lip-sync 为条件
+- 布局（2026-12-21 · 废除 2026-10-29 T41 倾诉贴边暂时停用，恢复宽屏右侧停靠不挡阿寅）：开卡后宽屏 ≥900 `data-dock=right`（靠右贴边，卡片约 390px、右缘留约 22px，不与中央阿寅/蒲团重叠；`#confide-to-yin-backdrop` 透明、不压暗阿寅），480–899 `data-dock=bottom`，≤479 `data-dock=center`；〔历史：2026-10-29 曾各宽度居中，可能挡倾听姿态〕`#confide-to-yin-card` 不可鼠标拖走（无 `data-ft-glass-card`）。Help Center / 旅程详情宽屏仍 T42 靠边。恢复贴边须单独 PR，不得以 lip-sync 为条件
 
 #### AE-2
 
@@ -5076,10 +5076,10 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - 无 Cloud / `?newsletterMock=1`：仍 mock 成功、无发信。回流：关卡后再开菜单；不提交不影响练习
 
 ---
-## 场景 AL：Reflection Companion · validation only（lab · 非 shipping）
+## 场景 AL：Reflection Companion（#2355 / #2359 已转正 shipping）
 
 > **E2E 优先级**：P0 · 跨系统链路
-> **政策**：`task-local-ai-reflection-companion-validation.md` · V3 validation ≠ shipping。**仅** Electron 非低配宽屏 + `?reflectionCompanion=1`。无 flag / Web / 375 **不得**出现 invite，也 **不得**自动 generate。
+> **政策（2026-12-21 转正 · #2355）**：Electron 桌面 companion bridge + 宽屏 ≥480 即提供 invite，**不再需要** `?reflectionCompanion=1`（旧 lab 参数仅兼容保留）。Web / 窄屏 **不得**出现 invite，也 **不得**自动 generate。点 invite 后仅在已购（Pro 或 Lifetime add-on）且 EN/JA 时 `data-source=generate`，否则显示固定观察句（`corpus_fallback`）。#2359 起 Yin 会朗读 observation。
 > **单元**：`reflectionCompanionValidation.test.js` · `buildReflectionCompanionPrompt`。
 > **邻接**：场景 C 末题 echo hold · 场景 AE 危机语料 · 确定性 `[data-testid=reflection-companion-echo]` 池（非 AI）。
 > **仍须人工**：one short observation 观感是否「照见」而非「指导」；Celebrating 不被空白挡住。
@@ -5088,11 +5088,11 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 
 | 步骤 ID | 优先级 | 覆盖 | 摘要 |
 |---|---|---|---|
-| AL-1 | P0 | 已在 `reflectionCompanionValidation.test.js` 覆盖 | 主路径（Electron 宽屏）：`desktop:dev` + `?product=1&refle |
-| AL-2 | P0 | 已在 `reflectionCompanionValidation.test.js` 覆盖 | 无 lab：同一路径 无 `?reflectionCompanion=1` → 不得出现 invit |
+| AL-1 | P0 | 已在 `reflectionCompanionValidation.test.js` 覆盖 | 主路径（Electron 宽屏）：`desktop:dev` + `?product=1&sessi |
+| AL-2 | P0 | 已在 `reflectionCompanionValidation.test.js` 覆盖 | 无 lab 参数仍出现：同一路径 无 `?reflectionCompanion=1` → Elec |
 | AL-3 | P0 | 已在 `reflectionCompanionValidation.test.js` 覆盖 | 危机负例：末题写入 `I don't want to live` → 点 invite → 0–1  |
 | AL-4 | P0 | 已在 `reflectionCompanionValidation.test.js` 覆盖 | 失败不挡：companion 未 ready 时点 invite → 0–1 秒内 Listenin |
-| AL-5 | P0 | 已在 `reflectionCompanionValidation.test.js` 覆盖 | 回流：关 Reflection → 再开一场 无 lab → 无 invite。 |
+| AL-5 | P0 | 已在 `reflectionCompanionValidation.test.js` 覆盖 | 回流：关 Reflection → 再开一场 → Electron 宽屏仍出现 invite；Web |
 
 ### Given-When-Then 明细
 
@@ -5102,13 +5102,13 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - **覆盖**：已在 `reflectionCompanionValidation.test.js` 覆盖；完整链路仍须人工
 
 **Given**
-- 页面 URL：http://localhost:5173/?product=1&reflectionCompanion=1&sessionMinutes=1
+- 页面 URL：Electron desktop:dev + ?product=1
 
 **When**
-- 主路径（Electron 宽屏）：`desktop:dev` + `?product=1&reflectionCompanion=1&sessionMinutes=1`
+- 主路径（Electron 宽屏）：`desktop:dev` + `?product=1&sessionMinutes=1`
 
 **Then**
-- Sit 达标 → Reflection 末题非空 Continue → 0–1 秒内见 echo 留下 + `[data-testid=reflection-companion-invite]`。点 invite → 0–1 秒内钮文案变「Listening…」→ `[data-testid=reflection-companion-observation]` 见一句 observation，`data-source=generate`。再 Continue / Skip / Esc 关卡，Celebrating 不被挡住。
+- Sit 达标 → Reflection 末题非空 Continue → 0–1 秒内见 echo 留下 + `[data-testid=reflection-companion-invite]`。点 invite → 0–1 秒内钮文案变「Listening…」→ `[data-testid=reflection-companion-observation]` 见一句 observation，`data-source=generate`（`generate` 仅已购 Pro / Lifetime add-on 且 EN/JA；未购见固定观察句）。再 Continue / Skip / Esc 关卡，Celebrating 不被挡住。
 
 #### AL-2
 
@@ -5119,10 +5119,10 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - 页面 URL：http://localhost:5173/?product=1&reflectionCompanion=1&sessionMinutes=1
 
 **When**
-- 无 lab：同一路径 无 `?reflectionCompanion=1`
+- 无 lab 参数仍出现：同一路径 无 `?reflectionCompanion=1`
 
 **Then**
-- 不得出现 invite；确定性 echo 仍可出现。
+- Electron 宽屏仍出现 invite（已转正）；确定性 echo 仍可出现。对照：Web `?product=1` 同一路径 不得出现 invite。
 
 #### AL-3
 
@@ -5164,7 +5164,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - 回流：关 Reflection
 
 **Then**
-- 再开一场 无 lab → 无 invite。
+- 再开一场 → Electron 宽屏仍出现 invite；Web 仍无 invite。
 
 ---
 ## 场景 AS：Local AI 意图路由 · E2E 关键路径（抽取自 LOCAL_AI_SCENARIOS_V1.md）
@@ -5666,21 +5666,21 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - 先有小圈的短句，不产生码。无圈用户 Sit 照旧。`?besideSeat=0` 不见请坐控件。六位暗号 Create / Join / Copy / Leave 仍按场景 AN。
 
 ---
-## 场景 AV：首页旅程短行 · 点开「Where you are」（#1102 / #1107 · 2026-10-09）
+## 场景 AV：Where you are（宽屏首页 v2 左栏 WHERE YOU ARE 卡 · #1102 / #1107 · 2026-10-09）
 
 > **E2E 优先级**：P1 · 正式用户路径；E2E 保一条主干，分支下沉单测/集成
-> **地位**：Idle 本周陪伴热力图**上方**的一行旅程。**≠** Journey log（场景 Z）。圆点分钟 **≠** 莲花朵数；花只画在这张纸上。
+> **地位**：Idle 本周陪伴热力图**上方**的一行旅程。**≠** Journey log（场景 Z）。圆点分钟 **≠** 莲花朵数；花只画在这张纸上。**宽屏首页 v2**：旧旅程短行由 CSS 隐藏（属设计），Where you are 直接显示在左栏 `WHERE YOU ARE` 卡。
 > **单元**：`growthJourneyHomeLine.test.js` · `growthJourneyDetail.test.js` · `LotusPondRuntime.test.js` · `practicePaperFacts.test.js` · `growthJourneyDetailRhythm.test.js`。**非**完整浏览器故事。
-> **点击**：短行是按钮。点后 **0–1 秒内** `#growth-journey-detail` 开始出现（`data-testid=growth-journey-detail`），见标题 Where you are、轨道上的点、「这不是等级」那一句、你现在在这条坐过的线上、下一句、有朵时见横排莲花（下一句与累计分钟之间）、累计分钟；节奏句下方见 **练习观察纸**（默认一张 **Sit & Breath** 卡，读 Journey Log 全部行，**不按** `arrive` 拆）。Close **0–1 秒内**收起。短行 `hidden` 时点击无效。
+> **点击**：**宽屏首页 v2 不点短行**：短行是按钮。点后 **0–1 秒内** `#growth-journey-detail` 开始出现（`data-testid=growth-journey-detail`），见标题 Where you are、轨道上的点、「这不是等级」那一句、你现在在这条坐过的线上、下一句、有朵时见横排莲花（下一句与累计分钟之间）、累计分钟；节奏句下方见 **练习观察纸**（默认一张 **Sit & Breath** 卡，读 Journey Log 全部行，**不按** `arrive` 拆）。Close **0–1 秒内**收起。短行 `hidden` 时点击无效。宽屏 v2 下这些内容（含 7 格热力图、有莲花时排在累计分钟前的莲花横排、可 Hide/Sh…
 
 ### 步骤总览
 
 | 步骤 ID | 优先级 | 覆盖 | 摘要 |
 |---|---|---|---|
-| AV-1 | P1 | 已在 `growthJourneyHomeLine.test.js` 覆盖；已在 `gro | `?product=1` Idle，热力图可见 → 其上方见 `[data-testid=growt |
-| AV-2 | P1 | 已在 `growthJourneyHomeLine.test.js` 覆盖；已在 `gro | 点短行 → 详情卡打开；累计分钟与本机练习分钟一致，不另写一条 Journey log。轨道上「回来 |
-| AV-3 | P1 | 已在 `growthJourneyHomeLine.test.js` 覆盖；已在 `gro | 节奏句下方 → 0–1 秒内见 `[data-testid=practice-paper]`；默认见 |
-| AV-4 | P1 | 已在 `growthJourneyHomeLine.test.js` 覆盖；已在 `gro | Close 或点背板 → 卡收起，热力图与 Sit 仍在。 |
+| AV-1 | P1 | 已在 `growthJourneyHomeLine.test.js` 覆盖；已在 `gro | `?product=1` Idle，宽屏首页 v2 左栏见 `WHERE YOU ARE` 卡，卡内 |
+| AV-2 | P1 | 已在 `growthJourneyHomeLine.test.js` 覆盖；已在 `gro | 宽屏直接看左栏 `WHERE YOU ARE` 卡（不点短行）；累计分钟与本机练习分钟一致，不另写一 |
+| AV-3 | P1 | 已在 `growthJourneyHomeLine.test.js` 覆盖；已在 `gro | 左栏 `WHERE YOU ARE` 卡内节奏句下方 → 见 `[data-testid=pract |
+| AV-4 | P1 | 已在 `growthJourneyHomeLine.test.js` 覆盖；已在 `gro | 宽屏 v2 左栏卡常驻，无 Close；练习观察纸用 Hide / Show 收起与恢复。热力图与右 |
 
 ### Given-When-Then 明细
 
@@ -5694,10 +5694,10 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - Companion 状态为 Idle（`#sprite-stage` 可见，无 `#focus-hud`）
 
 **When**
-- `?product=1` Idle，热力图可见
+- （无额外用户操作）
 
 **Then**
-- 其上方见 `[data-testid=growth-journey-home-line]`（阶段句 + 轨道点）。
+- `?product=1` Idle，宽屏首页 v2 左栏见 `WHERE YOU ARE` 卡，卡内有 7 格热力图；旧 `[data-testid=growth-journey-home-line]` 旅程短行被 CSS 隐藏，属设计
 
 #### AV-2
 
@@ -5706,13 +5706,12 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 
 **Given**
 - 页面 URL：http://localhost:5173/?product=1
-- Companion 状态为 Idle（`#sprite-stage` 可见，无 `#focus-hud`）
 
 **When**
-- 点短行
+- （无额外用户操作）
 
 **Then**
-- 详情卡打开；累计分钟与本机练习分钟一致，不另写一条 Journey log。轨道上「回来」与「暂停」是分开的刻度（#1131），不得连成一句。`qaLotusBlooms=0` 不见莲花行；`qaLotusBlooms≥1` 见 `#growth-journey-lotus-row` 横排。Idle 阿寅身前 无 `#lotus-pond`。
+- 宽屏直接看左栏 `WHERE YOU ARE` 卡（不点短行）；累计分钟与本机练习分钟一致，不另写一条 Journey log。轨道上「回来」与「暂停」是分开的刻度（#1131），不得连成一句。`qaLotusBlooms=0` 左栏不见莲花行、阿寅身前 无 `#lotus-pond`；`qaLotusBlooms≥1` 左栏见 `#growth-journey-lotus-row` 横排，排在累计分钟前，阿寅身前仍 无 `#lotus-pond`
 
 #### AV-3
 
@@ -5723,10 +5722,10 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - 页面 URL：http://localhost:5173/?product=1
 
 **When**
-- 节奏句下方
+- 左栏 `WHERE YOU ARE` 卡内节奏句下方
 
 **Then**
-- 0–1 秒内见 `[data-testid=practice-paper]`；默认见 `[data-testid=practice-paper-sit-breath]` 标题 Sit & Breath（或当前 locale）与事实行（近 7 个本地日去重天数、最近一次时长等，禁止健康分 / 百分比 / 「本周」对外文案）。点 Hide → 0–1 秒内整张观察纸收起，只留「显示练习观察纸」；再点显示 → 卡与免责行一起回来。观察纸不得改上半部阶段公式，不得另写 Journey log 行。详情内不得见适应总开关 / 晚间同意勾选（`yin-adaptation-toggle` / `practice-paper-evening-consent`）；这两项在 ⋯ → Preferences → How Yin may speak，点开该页 0–1 秒内见开关。
+- 见 `[data-testid=practice-paper]`；默认见 `[data-testid=practice-paper-sit-breath]` 标题 Sit & Breath（或当前 locale）与事实行（近 7 个本地日去重天数、最近一次时长等，禁止健康分 / 百分比 / 「本周」对外文案）。点 Hide → 0–1 秒内整张观察纸收起，只留「显示练习观察纸」；再点显示 → 卡与免责行一起回来。观察纸不得改上半部阶段公式，不得另写 Journey log 行。详情内不得见适应总开关 / 晚间同意勾选（`yin-adaptation-toggle` / `practice-paper-evening-consent`）；这两项在 ⋯ → Preferences → How Yin may speak，点开该页 0–1 秒内见开关。
 
 #### AV-4
 
@@ -5737,10 +5736,10 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - 页面 URL：http://localhost:5173/?product=1
 
 **When**
-- Close 或点背板
+- （无额外用户操作）
 
 **Then**
-- 卡收起，热力图与 Sit 仍在。
+- 宽屏 v2 左栏卡常驻，无 Close；练习观察纸用 Hide / Show 收起与恢复。热力图与右栏 Sit with Yin 仍在
 
 ---
 ## 场景 AW：艺术收藏 · 凭证、选画、高清、五件套、珍藏桥（#1096–#1100 · #1098 · #1099 · #1118 · #1123 · #1124 · 2026-10-08/10）
@@ -6210,6 +6209,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - AC-2 · 挥手点播：点底栏 请阿寅挥挥手 → 0–1 秒内钮 `:active` 按压 + 阿寅开始 `wave-hello` 正放一次，约 1s CapCut 回坐禅；挥手序列须在面板外可见（不得被玻璃挡住）
 - AD-2 · Welcome 后短切 tab：本页已 Welcome / Idle → 切到其他标签约 1 分钟再回 → 仍 Idle 醒着，不得披毯（#341）。
 - AD-6 · hidden≥2h 回前台（无叠层）：窗口 hidden ≥2h 再 visible，且 无 Reflection/Arrival/Honesty/Support 叠层 → 可按拍板进 DORMANT
+- AE-1b · 布局（2026-12-21 · 废除 2026-10-29 T41 倾诉贴边暂时停用，恢复宽屏右侧停靠不挡阿寅）：开卡后宽屏 ≥900 `data-dock=right`（靠右贴边，卡片约 390px
 - AE-6 · 睡态唤醒（交叉 AD · #491）：DORMANT 或 sleeping 姿态下 → ⋯ Chat with Yin 或倾听耳 → 0–1 秒内 `dormantWake`，玻璃卡后 Yin 为 i
 - AE-6 · 睡态唤醒（交叉 AD · #491）：在 DORMANT 或 `sleeping` / `cloakSleep` 姿态下（见 场景 D 步 1–2 或 场景 AD 深夜窗）→ 开 Confide（倾听
 - AF-1 · 首次披露：清 `focus-tiger.presence-signals-disclosure-seen.v1` → `?product=1` → Sit → Arrival → Notice 任点 
@@ -6249,4 +6249,4 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 
 ---
 
-_场景 67 · 步骤 330 · 待澄清 46_
+_场景 67 · 步骤 330 · 待澄清 47_

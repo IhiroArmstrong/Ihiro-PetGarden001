@@ -1,0 +1,20 @@
+---
+description: 首包用户故事模拟测试计划 SCENARIO_TESTS_R1 的新增 / 增补规则（改 SCENARIO_TESTS_R1、SCENARIO_TESTS 或 TEST_TRACKER 时挂载）
+globs: "focus-tiger/docs/SCENARIO_TESTS_R1.md,focus-tiger/docs/SCENARIO_TESTS.md,focus-tiger/docs/TEST_TRACKER.md"
+alwaysApply: false
+---
+
+# Focus Tiger · 首包用户故事场景增补（Agent 摘要）
+
+> **SSOT**：`focus-tiger/docs/SCENARIO_TESTS_R1.md` §0「文档增补规范」（`RULES_INDEX` → `scenario-r1-amendment`）。本文件只摘要，不另立规则。  
+> **分工**：`SCENARIO_TESTS.md` = 全量历史剧本库；`SCENARIO_TESTS_R1.md` = 首包 Mac 宽屏 + EN/JA 可执行用户故事批次；`TEST_TRACKER.md` = 功能点验收账本。  
+> **E2E 优先级** P0/P1/P2 仍按 `scenario-gwt-priority`，与本文件批次无关。
+
+## 强制（本会话）
+
+1. **准入**：跨步骤 / 跨界面（≥2 个界面或状态）用户旅程、触及首包核心体验的新能力、曾发生用户实测逃逸 bug 的场景 → 在 R1 对应批次新增或扩展故事。纯文案 / 样式微调、单表单校验、内部重构、App 375/390 窄屏、老用户迁移、非 EN/JA → 不进 R1，登记 TEST_TRACKER 碎片。
+2. **格式**：每条故事填满 6 字段——编号与来源（`R1-S<n>`）· 阶段与运行环境 · 前置条件与播种 · 连续用户故事（3–8 步）· 四维验收预期（含平台诚实边界）· 最近模拟记录（日期 + 结论）。
+3. **体积**：每批 ≤10–15 检查点、4–6 张截图；超出拆 `a/b` 批。Web 批次只用 `--project=chromium`、`1280×800`、小写 `/?product=1`。
+4. **口径**：写 **「模拟测试通过 ≠ 账本人工验收通过」**；不得凭模拟结论把 TEST_TRACKER 标「已通过」。
+5. **平台边界**：写预期前先对 `origin/develop` 代码或权威文档核实现状（例：Web ⋯ 菜单行与倾听耳默认不挂，但首页 v2 右栏 Thought Drop 可打开），不要按旧句写预期。
+6. 若同时改了 `SCENARIO_TESTS.md` 的场景标题或步骤，按 `scenario-gwt-priority` 决定是否重跑 `python3 focus-tiger/scripts/generate-scenario-tests-gwt.py`。
