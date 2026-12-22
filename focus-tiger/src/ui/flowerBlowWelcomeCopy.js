@@ -48,7 +48,7 @@ export function getFlowerBlowWelcomeLinesMeta(lines) {
 }
 
 /**
- * @param {() => number | { random?: () => number, avoidKey?: string | null }} [randomOrOpts]
+ * @param {() => number | { random?: () => number, avoidKey?: string | null, pool?: readonly string[] }} [randomOrOpts]
  * @returns {string}
  */
 export function pickFlowerBlowWelcomeCopyKey(randomOrOpts = Math.random) {
@@ -63,10 +63,14 @@ export function pickFlowerBlowWelcomeCopyKey(randomOrOpts = Math.random) {
   const avoidKey =
     typeof opts.avoidKey === 'string' && opts.avoidKey ? opts.avoidKey : null;
 
-  const pool =
-    avoidKey && FLOWER_BLOW_WELCOME_COPY_KEYS.length > 1
-      ? FLOWER_BLOW_WELCOME_COPY_KEYS.filter((k) => k !== avoidKey)
+  const basePool =
+    Array.isArray(opts.pool) && opts.pool.length
+      ? opts.pool
       : FLOWER_BLOW_WELCOME_COPY_KEYS;
+  const pool =
+    avoidKey && basePool.length > 1
+      ? basePool.filter((k) => k !== avoidKey)
+      : basePool;
   const i = Math.min(pool.length - 1, Math.floor(random() * pool.length));
   return pool[i];
 }
@@ -99,8 +103,23 @@ export function splitFlowerBlowBubbleSentences(text) {
 }
 
 /**
+ * 回归专属文案（「Welcome back.」/「おかえりなさい。」/「欢迎回来。」）。
+ * 只给已有历史访问的回归场景；首次造访（bilingual === true，即 firstBubbleDone 为 false）不得抽到。
+ */
+export const FLOWER_BLOW_WELCOME_RETURNING_COPY_KEY = 'FLOWER_BLOW_WELCOME_2';
+
+/** 首次造访文案池：观察式池去掉回归专属句。 */
+export const FLOWER_BLOW_WELCOME_FIRST_VISIT_COPY_KEYS = Object.freeze(
+  FLOWER_BLOW_WELCOME_COPY_KEYS.filter(
+    (k) => k !== FLOWER_BLOW_WELCOME_RETURNING_COPY_KEY
+  )
+);
+
+/**
  * @param {object} opts
- * @param {boolean} [opts.bilingual] 首次造访：双语文叠显（当前 locale 为主字）
+ * @param {boolean} [opts.bilingual] 首次造访（firstBubbleDone 为 false）：只用初见文案池。
+ *   Phase 1 P2（2026-12-22）：不再双语文叠显，各 locale 只显示当前语言一行，
+ *   取代 FLOWER_BLOW_WELCOME_DESIGN.md 旧「首次造访 EN + JA 双语叠显」策略。
  * @param {string} [opts.locale] 用户 locale（默认 en）
  * @param {string} [opts.copyKey] 可注入固定键（Lab 复测）
  * @param {string | null} [opts.avoidCopyKey] 轮换：尽量避开上次键
@@ -124,36 +143,35 @@ export function resolveFlowerBlowWelcomeMessage({
   if (typeof tInLocale !== 'function') {
     throw new Error('resolveFlowerBlowWelcomeMessage: tInLocale required');
   }
-  const key =
+  const firstVisit = bilingual === true;
+  let key =
     typeof copyKey === 'string' && copyKey
       ? copyKey
-      : pickFlowerBlowWelcomeCopyKey({ random, avoidKey: avoidCopyKey });
-  const primaryLocale = normalizeFlowerBlowLocale(locale);
-
-  if (bilingual) {
-    const secondaryLocale = primaryLocale === 'en' ? 'ja' : 'en';
-    const primaryText = tInLocale(primaryLocale, key);
-    const secondaryText = tInLocale(secondaryLocale, key);
-    /** @type {Array<{ text: string, role: 'primary' | 'secondary' }>} */
-    const lines = [];
-    if (primaryText) lines.push({ text: primaryText, role: 'primary' });
-    if (secondaryText) lines.push({ text: secondaryText, role: 'secondary' });
-    LINES_META.set(lines, { copyKey: key, bilingual: true, tInLocale });
-    return {
-      copyKey: key,
-      bilingual: true,
-      primaryLocale,
-      lines
-    };
+      : pickFlowerBlowWelcomeCopyKey({
+          random,
+          avoidKey: avoidCopyKey,
+          pool: firstVisit
+            ? FLOWER_BLOW_WELCOME_FIRST_VISIT_COPY_KEYS
+            : FLOWER_BLOW_WELCOME_COPY_KEYS
+        });
+  if (firstVisit && key === FLOWER_BLOW_WELCOME_RETURNING_COPY_KEY) {
+    // 注入的回归句在首次造访时换成初见句
+    key = pickFlowerBlowWelcomeCopyKey({
+      random,
+      avoidKey: avoidCopyKey,
+      pool: FLOWER_BLOW_WELCOME_FIRST_VISIT_COPY_KEYS
+    });
   }
+  const primaryLocale = normalizeFlowerBlowLocale(locale);
 
   const text = tInLocale(primaryLocale, key);
   /** @type {Array<{ text: string, role: 'primary' | 'secondary' }>} */
   const lines = text ? [{ text, role: 'primary' }] : [];
-  LINES_META.set(lines, { copyKey: key, bilingual: false, tInLocale });
+  // 单语：始终只输出当前 locale 一行（首次造访也不再叠对照语言副行）。
+  LINES_META.set(lines, { copyKey: key, bilingual: firstVisit, tInLocale });
   return {
     copyKey: key,
-    bilingual: false,
+    bilingual: firstVisit,
     primaryLocale,
     lines
   };
