@@ -47,6 +47,9 @@ export function handleLockedDeepTrackAudition(deps) {
         paint();
         return;
       }
+      // A newer audition / cancel replaced this request while it was starting:
+      // the newer request owns the UI and notice.
+      if (result?.reason === 'superseded') return;
       showFreeUserPaidFeatureNotice();
     });
 }
