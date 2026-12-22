@@ -228,10 +228,16 @@ export async function flushMonetizationFunnelUpload({
       });
       return { ok: true };
     } catch (err) {
-      const msg =
-        err && typeof err === 'object' && 'message' in err
-          ? String(/** @type {{ message?: unknown }} */ (err).message || 'error')
-          : 'error';
+      let msg = 'error';
+      try {
+        if (err && typeof err === 'object' && 'message' in err) {
+          msg = String(
+            /** @type {{ message?: unknown }} */ (err).message || 'error'
+          );
+        }
+      } catch {
+        // throwing message getter: keep generic reason
+      }
       patchMonetizationFunnelUploadMeta(storage, {
         error: msg.slice(0, 120)
       });
