@@ -24,6 +24,10 @@ import {
   createGlassCard
 } from './glassPanelStyles.js';
 import { Z } from './zIndexLayers.js';
+import {
+  ensureOverlayEscapeListener,
+  pushOverlayEscapeLayer
+} from '../core/overlayEscapeStack.js';
 
 const STYLE_ID = 'practice-study-consent-panel-ui-v1';
 const FADE_MS = 220;
@@ -174,8 +178,23 @@ export class PracticeStudyConsentPanelUI {
   }
 
   destroy() {
+    this._releaseEscapeLayer();
     this._unsubLocale?.();
     this.root.remove();
+  }
+
+  _pushEscapeLayer() {
+    this._releaseEscapeLayer();
+    ensureOverlayEscapeListener();
+    this._popEscapeLayer = pushOverlayEscapeLayer({
+      id: 'practice-study-consent-panel',
+      dismiss: () => this.closePanel()
+    });
+  }
+
+  _releaseEscapeLayer() {
+    this._popEscapeLayer?.();
+    this._popEscapeLayer = null;
   }
 
   isOpen() {
@@ -191,12 +210,14 @@ export class PracticeStudyConsentPanelUI {
     this.root.getBoundingClientRect();
     this.root.style.opacity = '1';
     this.root.style.transform = 'translate(-50%, 0)';
+    this._pushEscapeLayer();
     this.handlers.onOpen?.();
   }
 
   closePanel() {
     if (!this._open) return;
     this._open = false;
+    this._releaseEscapeLayer();
     this.root.style.opacity = '0';
     this.root.style.transform = 'translate(-50%, 8px)';
     window.setTimeout(() => {
