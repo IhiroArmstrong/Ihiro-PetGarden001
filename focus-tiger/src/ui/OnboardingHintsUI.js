@@ -3482,7 +3482,8 @@ export class OnboardingHintsUI {
         overflow-y: auto;
         padding: 16px 16px 12px;
         color: #3a5348;
-        background: ${GLASS_FILL};
+        /* P1 UI polish: near-opaque cream so Yin / speech bubbles do not bleed through the ? card text. */
+        background: rgba(255, 252, 245, 0.96);
         ${GLASS_BLUR_CSS};
         border: ${GLASS_BORDER};
         border-radius: ${GLASS_RADIUS};

@@ -853,10 +853,11 @@ export class CompanionModePicker {
           font-size: 12px;
         }
         .session-start-dock__option-hint {
-          display: -webkit-box;
-          -webkit-box-orient: vertical;
-          -webkit-line-clamp: 2;
-          overflow: hidden;
+          /* P1 UI polish: no 2-line clamp - descriptions must stay fully readable (EN/JA). */
+          display: block;
+          overflow: visible;
+          white-space: normal;
+          overflow-wrap: anywhere;
           font-size: 10px;
           line-height: 1.35;
         }
