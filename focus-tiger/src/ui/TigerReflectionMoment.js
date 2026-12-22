@@ -388,7 +388,7 @@ export class TigerReflectionMoment {
       `border-radius:${GLASS_RADIUS}`,
       // P1 UI polish: Reflection prose sits over Yin; near-opaque cream of the same
       // glass hue so Yin / bubbles no longer bleed through the card text.
-      'background:rgba(255,252,245,.96)',
+      'background:rgba(255,252,245,.90)',
       GLASS_BLUR_CSS,
       `box-shadow:${GLASS_SHADOW}`,
       'color:#2c1f14',
