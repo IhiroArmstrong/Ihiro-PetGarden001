@@ -91,6 +91,9 @@ export interface Env {
 	 */
 	PRACTICE_BACKUP_WRITES_DISABLED?: string;
 
+	/** Plan A option 1: set false/0 to pause new Pro / companion add-on checkout (410). */
+	PLAN_A_OPTION1_NEW_CHECKOUT_ENABLED?: string;
+
 	/** Resend From header, e.g. "Yin <restore@twinsology.com>". */
 	RESEND_FROM?: string;
 	/** Newsletter welcome From — hello@ only; never fall back to RESEND_FROM. */

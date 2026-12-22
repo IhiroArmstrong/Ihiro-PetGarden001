@@ -1,5 +1,6 @@
 import { errorJson, json } from "./lib/http";
 import { preflightResponse, resolveAllowedOrigin, withCors } from "./lib/cors";
+import type { Env } from "./types";
 import {
 	enforceRateLimit,
 	RATE_LIMIT_PER_MINUTE,

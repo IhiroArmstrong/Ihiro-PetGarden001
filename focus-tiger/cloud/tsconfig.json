@@ -2,11 +2,12 @@
 	"compilerOptions": {
 		"target": "es2022",
 		"lib": ["es2022"],
-		"module": "es2022",
+		"module": "esnext",
 		"moduleResolution": "Bundler",
 		"resolveJsonModule": true,
 		"allowJs": false,
 		"noEmit": true,
+		"allowImportingTsExtensions": true,
 		"isolatedModules": true,
 		"allowSyntheticDefaultImports": true,
 		"forceConsistentCasingInFileNames": true,
