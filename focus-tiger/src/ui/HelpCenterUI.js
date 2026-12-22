@@ -354,7 +354,7 @@ export class HelpCenterUI {
   close() {
     if (!this._open) return;
     this._cancelOperatingListen('cancel');
-    stopSystemTts();
+    stopSystemTts(); this._askSubmitEpoch += 1; this._askSearching = false; // close drops in-flight ask search
     this._open = false;
     this._activeArticleId = null;
     this.root.hidden = true;
