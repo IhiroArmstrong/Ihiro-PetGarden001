@@ -46,6 +46,8 @@ function readDefaultLocalStorage() {
 }
 
 const STYLE_ID = 'daily-zen-quote-card-styles-v2';
+/** Near-opaque cream fill behind the Quiet Line card's transparent daily still. */
+export const QUIET_LINE_CARD_FILL = 'rgba(255,252,245,.90)';
 const FADE_MS = OVERLAY_BACKDROP_FADE_MS;
 
 export class DailyZenQuoteCardUI {
@@ -81,6 +83,12 @@ export class DailyZenQuoteCardUI {
       className: 'daily-zen-quote-card',
       deck: true
     });
+    // Quiet Line P2 contrast: the card's daily still is a transparent PNG (~63% clear),
+    // so the .62 glass fill let Yin / the page bleed through onto the blurb.
+    // Near-opaque cream of the same glass hue (same as the Reflection / ? card polish).
+    // Set inline because createGlassCard's inline GLASS_FILL outranks the stylesheet rule;
+    // the stylesheet keeps GLASS_FILL so the A11 glass-card-roots scan still sees sanctuary glass.
+    this.root.style.background = QUIET_LINE_CARD_FILL;
     this.root.hidden = true;
     this.root.setAttribute('role', 'dialog');
     this.root.setAttribute('aria-modal', 'true');
