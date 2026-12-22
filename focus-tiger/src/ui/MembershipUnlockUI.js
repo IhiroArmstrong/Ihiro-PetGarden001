@@ -721,11 +721,12 @@ export class MembershipUnlockUI {
         background: rgba(44, 31, 20, 0.14);
         ${GLASS_BLUR_CSS};
         opacity: 0;
-        pointer-events: auto;
+        pointer-events: none;
         transition: opacity ${FADE_MS}ms ease;
       }
       .yin-membership-backdrop.is-visible {
         opacity: 1;
+        pointer-events: auto;
       }
       .yin-membership-backdrop[hidden] {
         display: none !important;
@@ -748,12 +749,13 @@ export class MembershipUnlockUI {
         border-radius: ${GLASS_RADIUS};
         box-shadow: ${GLASS_SHADOW};
         opacity: 0;
-        pointer-events: auto;
+        pointer-events: none;
         transition: opacity ${FADE_MS}ms ease, transform ${FADE_MS}ms ease;
       }
       .yin-membership.is-visible {
         opacity: 1;
         transform: translate(-50%, -50%);
+        pointer-events: auto;
       }
       .yin-membership--active .yin-membership__actions {
         margin-bottom: 0;

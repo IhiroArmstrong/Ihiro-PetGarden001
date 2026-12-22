@@ -51,17 +51,37 @@ let peekTimer = null;
 /** @type {ReturnType<typeof setTimeout> | null} */
 let idleObserverTimer = null;
 let idleObserverActive = false;
+let idleObserverEpoch = 0;
 /** @type {object | null} */
 let idleObserverOpts = null;
 let sittingOthersSnapshot = null;
 let hereTodayOthersSnapshot = null;
 let peekInFlight = false;
+let heartbeatInFlight = false;
+let heartbeatEpoch = 0;
 let contributing = false;
 
 let busyProbe = () => false;
 
+function normalizeDelayMs(value, fallback) {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0
+    ? value
+    : fallback;
+}
+
+function normalizeIntervalMs(value, fallback) {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0
+    ? value
+    : fallback;
+}
+
 function readBusyProbe() {
-  const v = busyProbe();
+  let v;
+  try {
+    v = busyProbe();
+  } catch {
+    return { busy: false, retry: false };
+  }
   if (v && typeof v === 'object') {
     return { busy: Boolean(v.busy), retry: Boolean(v.retry) };
   }
@@ -87,11 +107,20 @@ export function isFocusCirclePresenceClientEnabled({
   return Boolean(readFocusCircleMembership(storage));
 }
 
+function parseNonNegativeCount(raw) {
+  if (typeof raw !== 'number' && (typeof raw !== 'string' || !raw.trim())) {
+    return null;
+  }
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < 0) return null;
+  return n;
+}
+
 function parseSittingOthers(body) {
   if (!body || typeof body !== 'object') return null;
   if (body.schemaVersion !== FOCUS_CIRCLE_SCHEMA_VERSION) return null;
-  const n = Number(body.sittingOthers);
-  if (!Number.isFinite(n) || n < 0) return null;
+  const n = parseNonNegativeCount(body.sittingOthers);
+  if (n == null) return null;
   return Math.min(Math.floor(n), 7);
 }
 
@@ -99,8 +128,8 @@ function parseHereTodayOthers(body) {
   if (!body || typeof body !== 'object') return null;
   if (body.schemaVersion !== FOCUS_CIRCLE_SCHEMA_VERSION) return null;
   if (!('hereTodayOthers' in body)) return null;
-  const n = Number(body.hereTodayOthers);
-  if (!Number.isFinite(n) || n < 0) return null;
+  const n = parseNonNegativeCount(body.hereTodayOthers);
+  if (n == null) return null;
   return n >= 1 ? 1 : 0;
 }
 
@@ -134,6 +163,8 @@ export function resetFocusCirclePresenceForTests() {
   joinTimer = null;
   peekTimer = null;
   heartbeatTimer = null;
+  heartbeatInFlight = false;
+  heartbeatEpoch += 1;
   sittingOthersSnapshot = null;
   hereTodayOthersSnapshot = null;
   peekInFlight = false;
@@ -245,6 +276,7 @@ export async function peekFocusCirclePresence(opts = {}) {
     })
   ) {
     sittingOthersSnapshot = null;
+    hereTodayOthersSnapshot = null;
     return { ok: false, reason: 'disabled', skipped: true };
   }
   const { busy, retry } = readBusyProbe();
@@ -280,7 +312,7 @@ export async function peekFocusCirclePresence(opts = {}) {
  */
 export function scheduleFocusCirclePeek(opts = {}) {
   if (peekTimer) clearTimeout(peekTimer);
-  const delayMs = opts.delayMs ?? LANTERN_PEEK_IDLE_MS;
+  const delayMs = normalizeDelayMs(opts?.delayMs, LANTERN_PEEK_IDLE_MS);
   peekTimer = setTimeout(() => {
     peekTimer = null;
     void peekFocusCirclePresence(opts);
@@ -294,20 +326,23 @@ function clearIdleObserverTimer() {
 
 export function stopFocusCircleIdleObserverPeek() {
   idleObserverActive = false;
+  idleObserverEpoch += 1;
   idleObserverOpts = null;
   clearIdleObserverTimer();
 }
 
-async function runIdleObserverPeekTick() {
-  if (!idleObserverActive) return;
+async function runIdleObserverPeekTick(epoch) {
+  if (!idleObserverActive || epoch !== idleObserverEpoch) return;
   await peekFocusCirclePresence(idleObserverOpts ?? {});
-  if (!idleObserverActive) return;
+  if (!idleObserverActive || epoch !== idleObserverEpoch) return;
   clearIdleObserverTimer();
-  const intervalMs =
-    idleObserverOpts?.intervalMs ?? LANTERN_IDLE_OBSERVER_PEEK_MS;
+  const intervalMs = normalizeIntervalMs(
+    idleObserverOpts?.intervalMs,
+    LANTERN_IDLE_OBSERVER_PEEK_MS
+  );
   idleObserverTimer = setTimeout(() => {
     idleObserverTimer = null;
-    void runIdleObserverPeekTick();
+    void runIdleObserverPeekTick(epoch);
   }, intervalMs);
 }
 
@@ -327,15 +362,17 @@ export function startFocusCircleIdleObserverPeek(opts = {}) {
   }
   idleObserverActive = true;
   idleObserverOpts = opts;
+  const epoch = idleObserverEpoch;
   clearIdleObserverTimer();
-  const delayMs = opts.delayMs ?? LANTERN_PEEK_IDLE_MS;
+  const delayMs = normalizeDelayMs(opts.delayMs, LANTERN_PEEK_IDLE_MS);
   idleObserverTimer = setTimeout(() => {
     idleObserverTimer = null;
-    void runIdleObserverPeekTick();
+    void runIdleObserverPeekTick(epoch);
   }, delayMs);
 }
 
-async function sendHeartbeat(opts = {}) {
+async function sendHeartbeat(opts = {}, epoch = heartbeatEpoch) {
+  if (heartbeatInFlight || epoch !== heartbeatEpoch) return;
   if (
     !isFocusCirclePresenceClientEnabled({
       search: opts.search ?? globalThis.location?.search ?? '',
@@ -345,12 +382,17 @@ async function sendHeartbeat(opts = {}) {
   ) {
     return;
   }
-  const result = await postFocusCirclePresence({
-    ...opts,
-    action: 'presence_heartbeat'
-  });
-  if (result.ok) {
-    rememberPresencePeek(result.sittingOthers, result.hereTodayOthers);
+  heartbeatInFlight = true;
+  try {
+    const result = await postFocusCirclePresence({
+      ...opts,
+      action: 'presence_heartbeat'
+    });
+    if (result.ok && epoch === heartbeatEpoch) {
+      rememberPresencePeek(result.sittingOthers, result.hereTodayOthers);
+    }
+  } finally {
+    heartbeatInFlight = false;
   }
 }
 
@@ -369,13 +411,19 @@ export function startFocusCircleHeartbeat(opts = {}) {
   ) {
     return;
   }
-  const delayMs = opts.joinDelayMs ?? LANTERN_JOIN_DELAY_MS;
+  const epoch = heartbeatEpoch;
+  const delayMs = normalizeDelayMs(opts.joinDelayMs, LANTERN_JOIN_DELAY_MS);
+  const heartbeatMs = normalizeIntervalMs(
+    opts.heartbeatMs,
+    LANTERN_HEARTBEAT_MS
+  );
   joinTimer = setTimeout(() => {
     joinTimer = null;
-    void sendHeartbeat(opts);
+    if (epoch !== heartbeatEpoch) return;
+    void sendHeartbeat(opts, epoch);
     heartbeatTimer = setInterval(() => {
-      void sendHeartbeat(opts);
-    }, opts.heartbeatMs ?? LANTERN_HEARTBEAT_MS);
+      void sendHeartbeat(opts, epoch);
+    }, heartbeatMs);
   }, delayMs);
 }
 
@@ -384,6 +432,7 @@ function stopFocusCircleHeartbeatTimers() {
   if (heartbeatTimer) clearInterval(heartbeatTimer);
   joinTimer = null;
   heartbeatTimer = null;
+  heartbeatEpoch += 1;
 }
 
 /**

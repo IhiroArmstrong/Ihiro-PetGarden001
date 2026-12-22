@@ -135,9 +135,15 @@ describe('focusCircleDayKey · defaults and fallbacks', () => {
     assert.equal(toLocalDayKey(null, 'UTC'), '1970-01-01');
   });
 
-  it('throws RangeError for non-finite / unparsable ms (observation, current behavior)', () => {
+  it('falls back to today for non-finite / unparsable ms instead of throwing RangeError', () => {
     for (const bad of [NaN, Infinity, -Infinity, 'abc', 8.64e15 + 1]) {
-      assert.throws(() => toLocalDayKey(bad, 'UTC'), RangeError, String(bad));
+      const before = new Date().toISOString().slice(0, 10);
+      let key;
+      assert.doesNotThrow(() => {
+        key = toLocalDayKey(bad, 'UTC');
+      }, String(bad));
+      const after = new Date().toISOString().slice(0, 10);
+      assert.ok(key === before || key === after, String(bad) + ' -> ' + key);
     }
   });
 

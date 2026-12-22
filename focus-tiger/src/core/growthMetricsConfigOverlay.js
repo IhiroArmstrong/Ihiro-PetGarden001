@@ -193,7 +193,11 @@ function parseLotusStairFields(o) {
  * @returns {number | null}
  */
 export function normalizeReminderCadenceValue(field, value) {
-  const range = REMINDER_CADENCE_FIELD_RANGES[field];
+  const range =
+    typeof field === 'string' &&
+    Object.prototype.hasOwnProperty.call(REMINDER_CADENCE_FIELD_RANGES, field)
+      ? REMINDER_CADENCE_FIELD_RANGES[field]
+      : null;
   if (!range) return null;
   if (typeof value !== 'number' || !Number.isInteger(value)) return null;
   if (value < range.min || value > range.max) return null;

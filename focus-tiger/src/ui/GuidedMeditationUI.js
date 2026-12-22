@@ -340,6 +340,7 @@ export class GuidedMeditationUI {
   }
 
   destroy() {
+    this._releaseEphemeralMusic();
     this._unsubLocale?.();
     this._unsubCatalog?.();
     this._unsubCatalog = null;
@@ -390,11 +391,22 @@ export class GuidedMeditationUI {
 
   async _confirmLessonWithMusic() {
     const lessonId = this._pendingLessonId;
-    if (!lessonId) return;
-    const started = await this.handlers.onRequestMusic?.();
-    if (started) this._ephemeralMusicStarted = true;
-    this.prestartEl.hidden = true;
-    this._openLesson(lessonId);
+    if (!lessonId || this._musicConfirmPending) return;
+    this._musicConfirmPending = true;
+    try {
+      const started = await this.handlers.onRequestMusic?.();
+      // The user may have closed the panel or left the music prompt while
+      // music was starting; never open a lesson on a stale confirmation.
+      if (!this._open || this._pendingLessonId !== lessonId || this.prestartEl.hidden) {
+        if (started) this.handlers.onReleaseEphemeralMusic?.();
+        return;
+      }
+      if (started) this._ephemeralMusicStarted = true;
+      this.prestartEl.hidden = true;
+      this._openLesson(lessonId);
+    } finally {
+      this._musicConfirmPending = false;
+    }
   }
 
   _confirmLessonWithoutMusic() {

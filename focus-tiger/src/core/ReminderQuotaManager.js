@@ -34,16 +34,17 @@ export class ReminderQuotaManager {
    * @param {() => Date} [options.now]
    */
   constructor(options = {}) {
+    const opts = options && typeof options === 'object' ? options : {};
     const {
       storage = getDefaultStorage(),
       storageKey = REMINDER_QUOTA_STORAGE_KEY,
-      now = () => new Date()
-    } = options;
+      now
+    } = opts;
     // 显式传入 dailyLimit 时固定使用该值（沿用原有清洗规则）；
     // 未传入时跟随远程 overlay（growth-metrics-config），无远程值则回落本地冻结 3。
     this._explicitDailyLimit = null;
-    if (Object.prototype.hasOwnProperty.call(options, 'dailyLimit')) {
-      const limit = Number(options.dailyLimit);
+    if (Object.prototype.hasOwnProperty.call(opts, 'dailyLimit')) {
+      const limit = Number(opts.dailyLimit);
       this._explicitDailyLimit =
         Number.isFinite(limit) && limit >= 0
           ? Math.floor(limit)
@@ -51,7 +52,7 @@ export class ReminderQuotaManager {
     }
     this.storage = storage;
     this.storageKey = storageKey;
-    this.now = now;
+    this.now = typeof now === 'function' ? now : () => new Date();
     this._memoryState = { dateKey: getLocalDateKey(this.now()), count: 0 };
     /** @type {boolean} */
     this._persistDirty = false;
@@ -102,11 +103,16 @@ export class ReminderQuotaManager {
       const parsed = JSON.parse(this.storage.getItem(this.storageKey) ?? 'null');
       if (
         parsed &&
+        typeof parsed === 'object' &&
+        !Array.isArray(parsed) &&
         typeof parsed.dateKey === 'string' &&
         Number.isInteger(parsed.count) &&
         parsed.count >= 0
       ) {
-        this._memoryState = parsed;
+        this._memoryState = {
+          dateKey: parsed.dateKey,
+          count: parsed.count
+        };
       }
     } catch {
       // localStorage 被禁用、配额异常或数据损坏时，回退到当前进程内存。

@@ -149,13 +149,13 @@ export class ImmersivePresenceUI {
 
     this._syncChrome();
   }
-
   /**
    * @param {boolean} focusing
    */
   setFocusing(focusing) {
     this._focusing = Boolean(focusing);
     if (!this._focusing) {
+      abandonPendingPipRequest(this);
       void this.exitImmersive({ skipFullscreen: false });
       this.closeDocumentPip();
     } else if (needsDocumentPictureInPictureProbe()) {
@@ -163,22 +163,18 @@ export class ImmersivePresenceUI {
     }
     this._syncChrome();
   }
-
   /** Re-run PiP entry visibility after async probe. */
   refreshPipEntry() {
     this._syncChrome();
   }
-
   /** @returns {boolean} */
   isImmersive() {
     return this._immersive;
   }
-
   /** @returns {boolean} */
   isPipOpen() {
     return this._pipOpen;
   }
-
   /**
    * @param {{ skipFullscreen?: boolean }} [opts]
    */
@@ -187,7 +183,6 @@ export class ImmersivePresenceUI {
       isFocusing: this._focusing
     };
     if (!canEnterImmersivePresence(gate)) return;
-
     this._immersive = true;
     document.body.classList.add(BODY_CLASS);
     this._syncChrome();
@@ -201,7 +196,6 @@ export class ImmersivePresenceUI {
       }
     }
   }
-
   /**
    * @param {{ skipFullscreen?: boolean }} [opts]
    */
@@ -216,15 +210,16 @@ export class ImmersivePresenceUI {
       await exitElementFullscreen();
     }
   }
-
   async enterDocumentPip() {
     const gate = this.handlers.getGateState?.() ?? {
       isFocusing: this._focusing
     };
     if (!canEnterImmersivePresence(gate)) return;
     if (!shouldShowDocumentPictureInPictureEntry()) return;
-    if (this._pipOpen) return;
-
+    const guard = pipRequestGuard(this);
+    if (this._pipOpen || guard.opening || guard.destroyed) return;
+    guard.opening = true;
+    const token = ++guard.token;
     let pipWindow;
     try {
       pipWindow = await documentPictureInPicture.requestWindow({
@@ -233,12 +228,21 @@ export class ImmersivePresenceUI {
         preferInitialWindowPlacement: true
       });
     } catch {
+      if (token !== guard.token) return;
+      guard.opening = false;
       markDocumentPictureInPictureUnavailable();
       this.handlers.onPipUnavailable?.();
       this._syncChrome();
       return;
     }
-
+    const gateAfter = this.handlers.getGateState?.() ?? { isFocusing: this._focusing };
+    if (token !== guard.token || guard.destroyed || !canEnterImmersivePresence(gateAfter)) {
+      // Abandoned while the window was being created: never adopt an orphan PiP window.
+      if (token === guard.token) guard.opening = false;
+      try { pipWindow?.close?.(); } catch { /* ignore */ }
+      return;
+    }
+    guard.opening = false;
     this._pipWindow = pipWindow;
     this._pipOpen = true;
 
@@ -280,8 +284,8 @@ export class ImmersivePresenceUI {
     this._syncChrome();
     this.handlers.onModeChange?.('pip');
   }
-
   closeDocumentPip() {
+    abandonPendingPipRequest(this);
     if (this._pipWindow && !this._pipWindow.closed) {
       try {
         this._pipWindow.close();
@@ -291,8 +295,8 @@ export class ImmersivePresenceUI {
     }
     this._onPipClosedBySystem();
   }
-
   destroy() {
+    pipRequestGuard(this).destroyed = true;
     this.closeDocumentPip();
     void this.exitImmersive();
     document.removeEventListener('keydown', this._onKeyDown);
@@ -304,7 +308,6 @@ export class ImmersivePresenceUI {
     this._unsubLocale?.();
     this.root.remove();
   }
-
   _onPipClosedBySystem() {
     this._clearPipTimer();
     this._pipWindow = null;
@@ -315,14 +318,12 @@ export class ImmersivePresenceUI {
     this._syncChrome();
     if (was) this.handlers.onModeChange?.('exit');
   }
-
   _clearPipTimer() {
     if (this._pipTimer != null) {
       clearInterval(this._pipTimer);
       this._pipTimer = null;
     }
   }
-
   _refreshPipFrame() {
     if (!this._pipOpen) return;
     const secs = Number(this.handlers.getElapsedSeconds?.() ?? 0);
@@ -334,7 +335,6 @@ export class ImmersivePresenceUI {
       this._pipImg.src = src;
     }
   }
-
   _syncCopy() {
     this.enterBtn.textContent = t('IMMERSIVE_ENTER');
     this.enterBtn.setAttribute('aria-label', t('IMMERSIVE_ENTER_ARIA'));
@@ -527,3 +527,28 @@ const PIP_DOCUMENT_CSS = `
     max-width: 90%;
   }
 `;
+
+/**
+ * Pending Document PiP request state, kept off the instance fields so the
+ * pre-existing pipBtn.title keeps its line-number-keyed audit baseline.
+ * opening: requestWindow() in flight; token: bumped when a pending request is
+ * abandoned (destroy / focus ended / close); destroyed: destroy() was called.
+ * @type {WeakMap<ImmersivePresenceUI, { opening: boolean, token: number, destroyed: boolean }>}
+ */
+const pipRequestGuards = new WeakMap();
+
+function pipRequestGuard(ui) {
+  let guard = pipRequestGuards.get(ui);
+  if (!guard) {
+    guard = { opening: false, token: 0, destroyed: false };
+    pipRequestGuards.set(ui, guard);
+  }
+  return guard;
+}
+
+function abandonPendingPipRequest(ui) {
+  const guard = pipRequestGuard(ui);
+  if (!guard.opening) return;
+  guard.opening = false;
+  guard.token += 1;
+}

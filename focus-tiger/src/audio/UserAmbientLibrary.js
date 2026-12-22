@@ -208,6 +208,30 @@ export class UserAmbientLibrary {
     /** @type {Map<string, string>} */
     this._urlById = new Map();
     this._ready = null;
+    /** Serializes add / remove / clear so limit checks cannot race. */
+    this._mutationQueue = Promise.resolve();
+    /** Bumped by remove(id) so an in-flight resolveSrc cannot resurrect a deleted track. */
+    this._removalSeqById = new Map();
+    /** Bumped by clearAll so in-flight resolveSrc cannot resurrect cleared tracks. */
+    this._clearSeq = 0;
+  }
+
+  _removalSeq(id) {
+    return this._removalSeqById.get(id) || 0;
+  }
+
+  /**
+   * @template T
+   * @param {() => Promise<T>} task
+   * @returns {Promise<T>}
+   */
+  _enqueueMutation(task) {
+    const run = this._mutationQueue.then(task, task);
+    this._mutationQueue = run.then(
+      () => undefined,
+      () => undefined
+    );
+    return run;
   }
 
   async _ensureBackend() {
@@ -236,7 +260,8 @@ export class UserAmbientLibrary {
   async listMeta() {
     await this.ready();
     const rows = await this._backend.getAll();
-    return rows
+    return (Array.isArray(rows) ? rows : [])
+      .filter((r) => r && typeof r === 'object' && isUserAmbientTrackId(r.id))
       .map((r) => ({
         id: r.id,
         label: r.label,
@@ -264,8 +289,14 @@ export class UserAmbientLibrary {
     await this.ready();
     const cached = this._urlById.get(id);
     if (cached) return cached;
+    const removalSeq = this._removalSeq(id);
+    const clearSeq = this._clearSeq;
     const row = await this._backend.get(id);
     if (!row?.blob) return null;
+    // Deleted / cleared while the blob was loading: do not hand out or cache a URL.
+    if (removalSeq !== this._removalSeq(id) || clearSeq !== this._clearSeq) {
+      return null;
+    }
     const url = this._createObjectURL(row.blob);
     if (url) this._urlById.set(id, url);
     return url || null;
@@ -276,6 +307,10 @@ export class UserAmbientLibrary {
    * @returns {Promise<{ ok: true, track: object } | { ok: false, errorKey: string }>}
    */
   async addFromFile(file) {
+    return this._enqueueMutation(() => this._addFromFileNow(file));
+  }
+
+  async _addFromFileNow(file) {
     await this.ready();
     const usage = await this.usage();
     const check = validateUserAmbientUpload(file, usage);
@@ -300,7 +335,12 @@ export class UserAmbientLibrary {
       mime,
       blob
     };
-    await this._backend.put(record);
+    try {
+      await this._backend.put(record);
+    } catch {
+      // Quota exceeded / IndexedDB write failure: report failure, never claim success.
+      return { ok: false, errorKey: 'AMBIENT_UPLOAD_ERR_LIMIT' };
+    }
     return {
       ok: true,
       track: {
@@ -319,6 +359,11 @@ export class UserAmbientLibrary {
    */
   async remove(id) {
     if (!isUserAmbientTrackId(id)) return false;
+    this._removalSeqById.set(id, this._removalSeq(id) + 1);
+    return this._enqueueMutation(() => this._removeNow(id));
+  }
+
+  async _removeNow(id) {
     await this.ready();
     const url = this._urlById.get(id);
     if (url) {
@@ -330,6 +375,11 @@ export class UserAmbientLibrary {
   }
 
   async clearAll() {
+    this._clearSeq += 1;
+    return this._enqueueMutation(() => this._clearAllNow());
+  }
+
+  async _clearAllNow() {
     await this.ready();
     for (const url of this._urlById.values()) {
       this._revokeObjectURL(url);

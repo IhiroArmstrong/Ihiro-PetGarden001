@@ -340,11 +340,17 @@ export class FocusSession {
     if (this.startedAtMs === null) return 0;
     const nowMs = this._now();
     if (!Number.isFinite(nowMs) || !Number.isFinite(this.startedAtMs)) return 0;
-    let paused = this.pausedAccumulatedMs;
+    let paused = Number.isFinite(this.pausedAccumulatedMs)
+      ? this.pausedAccumulatedMs
+      : 0;
     if (this._pauseStartedAtMs !== null) {
-      paused += nowMs - this._pauseStartedAtMs;
+      const activePauseDelta = nowMs - this._pauseStartedAtMs;
+      if (Number.isFinite(activePauseDelta)) {
+        paused += activePauseDelta;
+      }
     }
-    let elapsedMs = Math.max(0, nowMs - this.startedAtMs - paused);
+    const rawElapsedMs = nowMs - this.startedAtMs - paused;
+    let elapsedMs = Number.isFinite(rawElapsedMs) ? Math.max(0, rawElapsedMs) : 0;
     if (this.isOpenEnded()) {
       elapsedMs = Math.min(elapsedMs, OPEN_ENDED_HARD_CAP_MS);
     }

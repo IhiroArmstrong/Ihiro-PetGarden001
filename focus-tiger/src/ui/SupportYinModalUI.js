@@ -498,6 +498,9 @@ export class SupportYinModalUI {
    */
   async _runCheckout(kind) {
     if (this._busy) return;
+    // Closed (including the fade-out window): a keyboard / programmatic click
+    // on a CTA must not start a checkout for a modal the user already dismissed.
+    if (!this._open) return;
     if (kind === 'sanctuary' && this.sanctuaryCard.classList.contains('is-settled')) {
       return;
     }

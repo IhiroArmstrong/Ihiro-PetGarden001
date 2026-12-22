@@ -255,6 +255,22 @@ async function postBeside(opts) {
 }
 
 /**
+ * Seated-figure count for a snapshot written after beside_issue / beside_revoke.
+ * Prefer the server count; when the response omits it, keep the stored count
+ * instead of silently resetting the pale-gold figures to 0.
+ * @param {unknown} body
+ * @param {Storage | null | undefined} storage
+ */
+function resolveBesideSeatedCountForWrite(body, storage) {
+  const raw = body && typeof body === 'object' ? body.besideSeatedCount : undefined;
+  if (raw != null) {
+    const seated = Number(raw);
+    if (Number.isFinite(seated)) return Math.max(0, Math.floor(seated));
+  }
+  return readBesideSnapshot(storage)?.besideSeatedCount ?? 0;
+}
+
+/**
  * @param {object} [opts]
  */
 export async function issueBesideSeat(opts = {}) {
@@ -282,7 +298,8 @@ export async function issueBesideSeat(opts = {}) {
     invitedWasHereName:
       typeof result.body.invitedWasHereName === 'string'
         ? result.body.invitedWasHereName
-        : null
+        : null,
+    besideSeatedCount: resolveBesideSeatedCountForWrite(result.body, storage)
   });
   return { ok: true, besideCode, skipped: false };
 }
@@ -315,7 +332,8 @@ export async function revokeBesideSeat(opts = {}) {
     invitedWasHereName:
       typeof result.body?.invitedWasHereName === 'string'
         ? result.body.invitedWasHereName
-        : null
+        : null,
+    besideSeatedCount: resolveBesideSeatedCountForWrite(result.body, storage)
   });
   return { ok: true, skipped: false };
 }

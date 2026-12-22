@@ -120,6 +120,52 @@ export function guidedMeditationCacheDestPath(
 }
 
 /**
+ * A cache node that is not a regular file (a directory left by a crashed
+ * copy, a dangling entry) can never be served or overwritten by rename, so
+ * the lesson would fail on every launch. Drop such nodes before reading.
+ *
+ * @param {string} target
+ */
+function dropNonRegularCacheNode(target) {
+  let st;
+  try {
+    st = fs.lstatSync(target);
+  } catch {
+    return;
+  }
+  if (st.isFile()) return;
+  try {
+    fs.rmSync(target, { recursive: true, force: true });
+  } catch {
+    /* best effort */
+  }
+}
+
+/**
+ * The shared resume downloader keeps `.part` for Range resume. When the
+ * source ignores Range (responds 200 to a `bytes=N-` request) or the leftover
+ * partial no longer matches the remote length, it reports these codes and
+ * leaves the partial in place, so every later attempt repeats the failure.
+ */
+const STALE_PARTIAL_CODES = new Set([
+  'model_download_source_no_range',
+  'model_download_mirror_length_mismatch'
+]);
+
+/**
+ * @param {string} destPath
+ */
+function discardPartialDownload(destPath) {
+  for (const target of [l0PartPath(destPath), `${destPath}.meta.json`]) {
+    try {
+      fs.rmSync(target, { recursive: true, force: true });
+    } catch {
+      /* best effort */
+    }
+  }
+}
+
+/**
  * @param {string} filePath
  * @returns {string}
  */
@@ -181,6 +227,8 @@ export async function ensureGuidedMeditationCached(opts) {
   if (existing) return existing;
 
   const job = (async () => {
+    dropNonRegularCacheNode(destPath);
+    dropNonRegularCacheNode(l0PartPath(destPath));
     const minBytes =
       Number.isFinite(Number(opts.expectedBytes)) && Number(opts.expectedBytes) > 0
         ? Number(opts.expectedBytes)
@@ -198,7 +246,7 @@ export async function ensureGuidedMeditationCached(opts) {
       }
     }
     const fetchFn = opts.fetch || fetch;
-    const dl = await ensureGgufDownloaded(destPath, opts.url, {
+    const downloadOpts = {
       onProgress: opts.onProgress,
       minBytes,
       fetch: (...args) =>
@@ -209,7 +257,17 @@ export async function ensureGuidedMeditationCached(opts) {
             'user-agent': USER_AGENT
           }
         })
-    });
+    };
+    let dl;
+    try {
+      dl = await ensureGgufDownloaded(destPath, opts.url, downloadOpts);
+    } catch (err) {
+      const code = err instanceof Error ? err.message : '';
+      if (!STALE_PARTIAL_CODES.has(code)) throw err;
+      // Restart once from byte 0 instead of failing forever on the stale partial.
+      discardPartialDownload(destPath);
+      dl = await ensureGgufDownloaded(destPath, opts.url, downloadOpts);
+    }
     verifyGuidedMeditationSha256(destPath, opts.expectedSha256 || '');
     return {
       path: dl.path,

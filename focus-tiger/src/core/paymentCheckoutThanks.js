@@ -28,7 +28,10 @@ export const PAYMENT_THANKS_EMOTIONS = Object.freeze({
  * @returns {string}
  */
 export function emotionKeyForPaymentThanks(kind) {
-  return PAYMENT_THANKS_EMOTIONS[kind];
+  if (typeof kind !== 'string') return undefined;
+  return Object.prototype.hasOwnProperty.call(PAYMENT_THANKS_EMOTIONS, kind)
+    ? PAYMENT_THANKS_EMOTIONS[kind]
+    : undefined;
 }
 
 /**

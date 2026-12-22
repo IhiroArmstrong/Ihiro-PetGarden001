@@ -67,6 +67,7 @@ describe('speechProvider', () => {
 
   it('refuses start when on-device gate fails (no silent cloud fallback)', async () => {
     const provider = createSpeechProvider({
+      platform: 'darwin',
       gateRunner: async () => ({
         ok: false,
         gatePassed: false,
@@ -87,6 +88,7 @@ describe('speechProvider', () => {
       stdin: { destroyed: false, write() {}, end() {} }
     };
     const provider = createSpeechProvider({
+      platform: 'darwin',
       gateRunner: async () => ({
         ok: true,
         gatePassed: true,
@@ -130,6 +132,7 @@ describe('speechProvider', () => {
     /** @type {((rms: number) => void) | null} */
     let pushLevel = null;
     const provider = createSpeechProvider({
+      platform: 'darwin',
       onLevel: (rms) => levels.push(rms),
       gateRunner: async () => ({
         ok: true,
@@ -162,6 +165,7 @@ describe('speechProvider', () => {
 
   it('forwards hypothesisShrunk when the helper kept a dropped prefix', async () => {
     const provider = createSpeechProvider({
+      platform: 'darwin',
       gateRunner: async () => ({
         ok: true,
         gatePassed: true,
@@ -191,6 +195,7 @@ describe('speechProvider', () => {
 
   it('returns ok with empty transcript when recognition yields no speech', async () => {
     const provider = createSpeechProvider({
+      platform: 'darwin',
       gateRunner: async () => ({
         ok: true,
         gatePassed: true,

@@ -335,18 +335,18 @@ test('re-invoking tryShowAfterActiveRecover while visible replaces the old card 
   assert.equal(container.children.length, 1);
 });
 
-test('observation: re-invoking tryShowAfterActiveRecover while the previous card is fading leaves the fading node behind', () => {
+test('regression: re-invoking tryShowAfterActiveRecover while the previous card is fading drops the fading node', () => {
   const { ui, container } = mount();
   ui.tryShowAfterActiveRecover();
   mock.timers.tick(SHOW_DELAY_MS);
   ui.hide(); // fade starts; this.root becomes null while the node stays mounted
-  ui.tryShowAfterActiveRecover(); // hide({ immediate: true }) clears the fade timer but has no root to remove
+  ui.tryShowAfterActiveRecover(); // hide({ immediate: true }) now also drops the fading node
   mock.timers.tick(SHOW_DELAY_MS);
-  assert.equal(container.children.length, 2, 'fading node is orphaned next to the new card');
+  assert.equal(container.children.length, 1, 'fading node removed; only the new card remains');
   assert.equal(ui.isVisible(), true);
   mock.timers.tick(HOLD_MS);
   mock.timers.tick(FADE_MS + 100);
-  assert.equal(container.children.length, 1, 'orphan stays; the new card faded out and was removed');
+  assert.equal(container.children.length, 0, 'no orphan stays; the new card faded out and was removed');
 });
 
 test('locale change re-resolves quote text while visible (en -> ja); hidden ignores', () => {

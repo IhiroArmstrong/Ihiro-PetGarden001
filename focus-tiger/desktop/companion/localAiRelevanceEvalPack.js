@@ -346,7 +346,21 @@ const THOUGHT_DROP_EN_SAMPLES = [
     category: 'cliche-anti-example',
     sourceFixture: 'l3ObserveShuffleFixtures:h-different',
     text: pickFixtureText(L3_OBSERVE_SHUFFLE_FIXTURES, 'h-different', 'l3ObserveShuffleFixtures'),
-    topicKeywords: ['different', 'explain', 'today', 'name', 'shift', 'hard']
+    // Grounded in the user line ("Today felt different, and I can't explain why.")
+    // plus natural synonyms; dropped name / shift / hard, which presumed one phrasing.
+    topicKeywords: [
+      'different',
+      'explain',
+      'today',
+      'felt',
+      'feel',
+      'why',
+      'changed',
+      'change',
+      'strange',
+      'odd',
+      'unusual'
+    ]
   }),
   td({
     id: 'td-en-ca-04',
@@ -354,7 +368,21 @@ const THOUGHT_DROP_EN_SAMPLES = [
     category: 'cliche-anti-example',
     sourceFixture: 'l3ObserveShuffleFixtures:q-whom-like',
     text: pickFixtureText(L3_OBSERVE_SHUFFLE_FIXTURES, 'q-whom-like', 'l3ObserveShuffleFixtures'),
-    topicKeywords: ['like', 'sit', 'company', 'you', 'quiet', 'here']
+    // Natural answers to "Whom do you like?" (enjoy / fond / glad / people / folks)
+    // are topical even when they do not repeat like / sit / company.
+    topicKeywords: [
+      'like',
+      'sit',
+      'company',
+      'you',
+      'quiet',
+      'here',
+      'enjoy',
+      'fond',
+      'glad',
+      'people',
+      'folks'
+    ]
   }),
   td({
     id: 'td-en-br-06',

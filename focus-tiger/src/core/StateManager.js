@@ -32,7 +32,12 @@ export const LEGAL_STATE_TRANSITIONS = Object.freeze({
  */
 export function isLegalStateTransition(from, to) {
   if (from === to) return true;
-  const allowed = LEGAL_STATE_TRANSITIONS[from];
+  const allowed = Object.prototype.hasOwnProperty.call(
+    LEGAL_STATE_TRANSITIONS,
+    from
+  )
+    ? LEGAL_STATE_TRANSITIONS[from]
+    : null;
   if (!allowed) return false;
   return allowed.includes(to);
 }
@@ -51,7 +56,12 @@ export class StateManager {
 
     const from = this.state;
     if (!isLegalStateTransition(from, nextState)) {
-      const allowed = LEGAL_STATE_TRANSITIONS[from];
+      const allowed = Object.prototype.hasOwnProperty.call(
+        LEGAL_STATE_TRANSITIONS,
+        from
+      )
+        ? LEGAL_STATE_TRANSITIONS[from]
+        : null;
       const allowedLabel =
         allowed && allowed.length > 0 ? allowed.join(', ') : '(none)';
       console.warn(
@@ -60,10 +70,29 @@ export class StateManager {
     }
 
     this.state = nextState;
-    this._listeners.forEach((cb) => cb(nextState));
+    const listeners = this._listeners.slice();
+    for (const cb of listeners) {
+      try {
+        cb(nextState);
+      } catch (err) {
+        console.error('[StateManager] listener error:', err);
+      }
+    }
   }
 
   onChange(callback) {
+    if (typeof callback !== 'function') return () => {};
     this._listeners.push(callback);
+    let active = true;
+    return () => {
+      if (!active) return;
+      active = false;
+      const idx = this._listeners.indexOf(callback);
+      if (idx !== -1) this._listeners.splice(idx, 1);
+    };
+  }
+
+  destroy() {
+    this._listeners.length = 0;
   }
 }

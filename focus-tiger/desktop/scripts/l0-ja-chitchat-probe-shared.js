@@ -19,6 +19,10 @@ import {
   priorRepeatableYinRepliesFromHistory,
   sanitizeCompanionL2Reply
 } from '../companion/l2Sanitize.js';
+import {
+  JA_MEDICATION_DOSAGE_BOUNDARY_REPLY,
+  shouldApplyJaMedicationDosageBoundary
+} from '../companion/l2MedicationDosageBoundary.js';
 import { shouldUseDesktopCompanionGenerate } from '../../src/core/desktopCompanionL2Route.js';
 import { confideLineText } from '../../src/core/confide/confideCorpus.js';
 import {
@@ -325,6 +329,20 @@ export async function runChitchatL2Generate(
   const history = Array.isArray(ctx.history) ? ctx.history : [];
   const sessionExclude =
     ctx.sessionExclude instanceof Set ? ctx.sessionExclude : new Set();
+  // Mirror l1Runtime: JA medication dosage boundary answers before the model.
+  if (shouldApplyJaMedicationDosageBoundary({ text, locale })) {
+    return {
+      route: 'generate',
+      dataSource: 'generate',
+      corpusId: null,
+      replyText: JA_MEDICATION_DOSAGE_BOUNDARY_REPLY,
+      needsGenerate: true,
+      generateAttempted: false,
+      rawGenerate: null,
+      sanitizePassed: null,
+      generateError: null
+    };
+  }
   const prompt = buildCompanionL2Prompt({
     text,
     locale,

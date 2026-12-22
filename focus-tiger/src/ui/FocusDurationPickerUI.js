@@ -204,6 +204,11 @@ export class FocusDurationPickerUI {
    * @param {number} minutes
    */
   selectDuration(minutes) {
+    // hide() leaves the chips mounted for the 260ms fade-out; a click landing
+    // then must not start a session the caller already dismissed. Once the
+    // picker has torn down (root === null) there is no fade-out chip left, so
+    // programmatic selectDuration / selectOpenEnded stay callable.
+    if (this.phase !== 'pick' && this.root) return;
     const mins = normalizeFocusDurationMinutes(minutes);
     this._releaseEscapeLayer();
     this.phase = 'hidden';
@@ -212,6 +217,7 @@ export class FocusDurationPickerUI {
   }
 
   selectOpenEnded() {
+    if (this.phase !== 'pick' && this.root) return;
     this._releaseEscapeLayer();
     this.phase = 'hidden';
     this._teardown();

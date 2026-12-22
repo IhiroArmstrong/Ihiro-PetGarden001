@@ -23,14 +23,14 @@ export function attachVoiceInputIpc(deps) {
     locale: 'en-US',
     onLevel: (rms) => {
       const win = deps.getMainWindow?.();
-      if (!win || win.isDestroyed() || win.webContents.isDestroyed()) return;
+      if (!win || win.isDestroyed() || !win.webContents || win.webContents.isDestroyed()) return;
       win.webContents.send('desktop:voice-input-level', { rms: Number(rms) });
     }
   });
 
   const emitStatus = () => {
     const win = deps.getMainWindow?.();
-    if (!win || win.isDestroyed() || win.webContents.isDestroyed()) return;
+    if (!win || win.isDestroyed() || !win.webContents || win.webContents.isDestroyed()) return;
     win.webContents.send('desktop:voice-input-status', provider.snapshot());
   };
 

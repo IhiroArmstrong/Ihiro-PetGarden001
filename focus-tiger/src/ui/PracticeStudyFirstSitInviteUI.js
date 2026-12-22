@@ -41,6 +41,8 @@ export class PracticeStudyFirstSitInviteUI {
     this._holdTimer = null;
     /** @type {ReturnType<typeof setTimeout> | null} */
     this._fadeTimer = null;
+    /** @type {HTMLElement | null} Node still in the DOM while its fade-out runs. */
+    this._fadingRoot = null;
     this._visible = false;
     this._injectStyles();
     this._unsubLocale = onLocaleChange(() => {
@@ -55,7 +57,8 @@ export class PracticeStudyFirstSitInviteUI {
 
   /** @returns {boolean} */
   tryShow() {
-    if (this._visible) this.hide({ immediate: true });
+    // Also clears a node still fading out from the previous hide().
+    this.hide({ immediate: true });
     if (!this.handlers.requestSlot()) return false;
 
     const root = document.createElement('div');
@@ -81,6 +84,7 @@ export class PracticeStudyFirstSitInviteUI {
     learn.addEventListener('click', (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
+      if (!this._visible || this.root !== root) return;
       this.hide({ immediate: true });
       this.handlers.onLearn?.();
     });
@@ -92,6 +96,7 @@ export class PracticeStudyFirstSitInviteUI {
     notNow.addEventListener('click', (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
+      if (!this._visible || this.root !== root) return;
       this.hide();
       this.handlers.onDismiss?.('dismiss');
     });
@@ -122,16 +127,17 @@ export class PracticeStudyFirstSitInviteUI {
       clearTimeout(this._holdTimer);
       this._holdTimer = null;
     }
-    if (this._fadeTimer) {
-      clearTimeout(this._fadeTimer);
-      this._fadeTimer = null;
-    }
     const root = this.root;
     this.root = null;
     const wasVisible = this._visible;
     this._visible = false;
     if (wasVisible) this.handlers.releaseSlot?.();
-    if (!root) return;
+    if (!root) {
+      // Already fading out: keep the fade removal unless the caller wants it gone now.
+      if (opts.immediate) this._finishFade();
+      return;
+    }
+    this._finishFade();
     if (opts.immediate) {
       root.remove();
       return;
@@ -142,9 +148,22 @@ export class PracticeStudyFirstSitInviteUI {
         globalThis.__inAppReminder?.sync?.();
       });
     }
+    this._fadingRoot = root;
     this._fadeTimer = window.setTimeout(() => {
+      this._fadeTimer = null;
+      this._fadingRoot = null;
       root.remove();
     }, FADE_MS + 40);
+  }
+
+  /** Remove a node left fading out by an earlier hide(), and cancel its timer. */
+  _finishFade() {
+    if (this._fadeTimer) {
+      clearTimeout(this._fadeTimer);
+      this._fadeTimer = null;
+    }
+    this._fadingRoot?.remove();
+    this._fadingRoot = null;
   }
 
   destroy() {

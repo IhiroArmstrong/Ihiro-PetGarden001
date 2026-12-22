@@ -19,16 +19,26 @@ export const LOCAL_APP_VERSION = String(
 ).trim();
 
 /**
+ * @param {unknown} value
+ * @returns {string}
+ */
+function manifestIdText(value) {
+  if (typeof value === 'string') return value.trim();
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  return '';
+}
+
+/**
  * @param {unknown} raw
  * @returns {AppVersionManifest | null}
  */
 export function parseVersionManifest(raw) {
   if (!raw || typeof raw !== 'object') return null;
-  const buildId = String(/** @type {{ buildId?: unknown }} */ (raw).buildId || '').trim();
+  const rawBuildId = /** @type {{ buildId?: unknown }} */ (raw).buildId;
+  // 只接受字符串 / 有限数字；对象、数组、布尔被 String() 变成 "[object Object]" 等会被当成新 build。
+  const buildId = manifestIdText(rawBuildId);
   if (!buildId) return null;
-  const version = String(
-    /** @type {{ version?: unknown }} */ (raw).version || ''
-  ).trim();
+  const version = manifestIdText(/** @type {{ version?: unknown }} */ (raw).version);
   return {
     buildId,
     version: version || buildId

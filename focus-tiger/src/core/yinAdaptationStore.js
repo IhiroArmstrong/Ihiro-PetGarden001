@@ -104,17 +104,62 @@ export function normalizeYinAdaptationState(raw) {
   return base;
 }
 
+/**
+ * State whose last write failed (quota / storage unavailable), per key.
+ * `setStorage` swallows write errors, so without this the next read would
+ * fall back to the stale stored value and silently drop the change
+ * (e.g. dismiss streaks / pause / "forget" / disable). `raw` is the stored
+ * string at failure time; an external change (backup restore, other window)
+ * drops the unsaved copy.
+ * @type {Map<string, { raw: string | null, state: object }>}
+ */
+const unsavedYinAdaptationStates = new Map();
+
+function readRawYinAdaptation(key) {
+  try {
+    return globalThis.localStorage?.getItem(key) ?? null;
+  } catch {
+    return undefined;
+  }
+}
+
+function cloneYinAdaptationState(state) {
+  return JSON.parse(JSON.stringify(state));
+}
+
 export function readYinAdaptationState(key = YIN_ADAPTATION_STORAGE_KEY) {
+  const unsaved = unsavedYinAdaptationStates.get(key);
+  if (unsaved) {
+    const raw = readRawYinAdaptation(key);
+    if (raw === undefined || raw === unsaved.raw) {
+      return normalizeYinAdaptationState(cloneYinAdaptationState(unsaved.state));
+    }
+    unsavedYinAdaptationStates.delete(key);
+  }
   return normalizeYinAdaptationState(getStorage(key, null));
 }
 
 export function writeYinAdaptationState(state, key = YIN_ADAPTATION_STORAGE_KEY) {
+  const rawBefore = readRawYinAdaptation(key);
+  let ok = false;
   try {
-    setStorage(key, state);
-    return true;
+    ok = setStorage(key, state) === true;
   } catch {
-    return false;
+    ok = false;
   }
+  if (ok) {
+    unsavedYinAdaptationStates.delete(key);
+    return true;
+  }
+  try {
+    unsavedYinAdaptationStates.set(key, {
+      raw: rawBefore === undefined ? null : rawBefore,
+      state: cloneYinAdaptationState(state)
+    });
+  } catch {
+    /* non-serializable state: nothing to keep */
+  }
+  return false;
 }
 
 export function isYinAdaptationEnabled(key = YIN_ADAPTATION_STORAGE_KEY) {
