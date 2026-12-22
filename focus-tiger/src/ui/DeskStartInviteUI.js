@@ -43,6 +43,8 @@ export class DeskStartInviteUI {
     /** @type {ReturnType<typeof setTimeout> | null} */
     this._fadeTimer = null;
     this._visible = false;
+    /** @type {HTMLElement | null} Root left in the DOM for the fade-out after hide(). */
+    this._fadingRoot = null;
     this._injectStyles();
     this._unsubLocale = onLocaleChange(() => {
       if (this._visible && this.root) this._refreshCopy();
@@ -84,6 +86,7 @@ export class DeskStartInviteUI {
     yes.addEventListener('click', (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
+      if (!this._isCurrentRoot(root)) return;
       this.hide({ immediate: true });
       this.handlers.onAccept?.();
     });
@@ -95,6 +98,7 @@ export class DeskStartInviteUI {
     no.addEventListener('click', (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
+      if (!this._isCurrentRoot(root)) return;
       this.hide();
       this.handlers.onDismiss?.('dismiss');
     });
@@ -119,6 +123,22 @@ export class DeskStartInviteUI {
   }
 
   /**
+   * The fading root stays mounted (pointer-events:auto) for FADE_MS after hide();
+   * its buttons must not accept or dismiss again, nor cancel the fade timer.
+   * @param {HTMLElement} root
+   */
+  _isCurrentRoot(root) {
+    return this._visible && this.root === root;
+  }
+
+  _dropFadingRoot() {
+    if (this._fadingRoot) {
+      this._fadingRoot.remove();
+      this._fadingRoot = null;
+    }
+  }
+
+  /**
    * @param {{ immediate?: boolean }} [opts]
    */
   hide(opts = {}) {
@@ -135,14 +155,19 @@ export class DeskStartInviteUI {
     const wasVisible = this._visible;
     this._visible = false;
     if (wasVisible) this.handlers.releaseSlot?.();
-    if (!root) return;
     if (opts.immediate) {
-      root.remove();
+      root?.remove();
+      this._dropFadingRoot();
       return;
     }
+    if (!root) return;
+    this._dropFadingRoot();
     root.classList.remove('is-visible');
+    this._fadingRoot = root;
     this._fadeTimer = window.setTimeout(() => {
       root.remove();
+      if (this._fadingRoot === root) this._fadingRoot = null;
+      this._fadeTimer = null;
     }, FADE_MS + 40);
   }
 
