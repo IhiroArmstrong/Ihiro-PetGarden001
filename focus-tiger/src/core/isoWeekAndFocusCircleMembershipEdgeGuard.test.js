@@ -182,11 +182,20 @@ describe('focusCircleDayKey edge guard', () => {
     assert.equal(toLocalDayKey(Date.UTC(2026, 0, 5, 12), 'Not/AZone'), '2026-01-05');
   });
 
-  it('non-finite / out-of-range ms: documented existing behavior (throws RangeError), not reachable from production callers', () => {
-    // Existing focusCircleDayKey.test.js locks this as an observation. All production
-    // callers use the default Date.now(); maybeWasHereMark is called without nowMs.
+  it('non-finite / out-of-range ms: falls back to today without throwing (post-#2523 contract)', () => {
+    // #2523 changed toLocalDayKey so non-finite / unparsable / out-of-range ms no longer
+    // throw RangeError but fall back to the current day (locked by focusCircleDayKey.test.js
+    // and dayKeyHomeLinePracticeDeepLinkEdgeGuard.test.js). null is still epoch 0.
     for (const bad of [NaN, Infinity, -Infinity, 8.64e15 + 1, 'abc']) {
-      assert.throws(() => toLocalDayKey(bad, 'UTC'), RangeError, String(bad));
+      const before = toLocalDayKey(Date.now(), 'UTC');
+      let key;
+      assert.doesNotThrow(() => {
+        key = toLocalDayKey(bad, 'UTC');
+      }, String(bad));
+      const after = toLocalDayKey(Date.now(), 'UTC');
+      assert.equal(typeof key, 'string', String(bad));
+      assert.match(key, /^\d{4}-\d{2}-\d{2}$/, String(bad) + ' -> ' + key);
+      assert.ok(key === before || key === after, String(bad) + ' -> ' + key + ' (today ' + before + '/' + after + ')');
     }
     assert.equal(toLocalDayKey(null, 'UTC'), '1970-01-01');
   });
