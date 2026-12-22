@@ -98,6 +98,8 @@ export class LocalPracticeDataPanelUI {
       dismiss: () => this.closePanel()
     });
     this.root.hidden = false;
+    // Interactive only while open: the close fade must not accept stray clicks.
+    this.root.style.pointerEvents = 'auto';
     this.root.getBoundingClientRect();
     this.root.style.opacity = '1';
     this.root.style.transform = 'translate(-50%, 0)';
@@ -112,6 +114,7 @@ export class LocalPracticeDataPanelUI {
     this._open = false;
     this._popEscapeLayer?.();
     this._popEscapeLayer = null;
+    this.root.style.pointerEvents = 'none';
     if (opts.immediate) {
       this.root.hidden = true;
       this.root.style.opacity = '0';
@@ -153,6 +156,7 @@ export class LocalPracticeDataPanelUI {
         transform: translate(-50%, 8px);
         transition: opacity ${FADE_MS}ms ease, transform ${FADE_MS}ms ease;
         opacity: 0;
+        pointer-events: none;
         max-height: min(78vh, calc(100dvh - 120px));
         overflow: auto;
         color: #4a3a28;
@@ -181,6 +185,7 @@ export class LocalPracticeDataPanelUI {
       body.ft-wide-stage-local-backup .local-practice-data-panel,
       body.ft-narrow-stage-local-backup .local-practice-data-panel {
         opacity: 1;
+        pointer-events: auto;
         transform: translate(-50%, 0);
       }
     `;
