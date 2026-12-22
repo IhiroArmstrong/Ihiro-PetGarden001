@@ -142,3 +142,24 @@ test('membership + focus circle error states use the unified box', () => {
   assert.match(read('MembershipUnlockUI.js'), /_setStatusLine\(t\('MEMBERSHIP_ERROR_GENERIC'\), 'error'\)/);
   assert.match(read('FocusCircleControlsUI.js'), /tone: \/ERROR\/\.test/);
 });
+
+test('ritual share-status error line is covered by the shared error notice box', () => {
+  const css = read('../styles/samatia-notice-box.css');
+  const sel = ".custom-rituals-library-panel__share-status[data-share-state='error']:not([hidden]):not(:empty)";
+  const start = css.indexOf('Panels upgraded purely by selector');
+  const ruleStart = css.indexOf(sel, start);
+  assert.ok(ruleStart > start, 'share-status error selector is in the shared selector list');
+  const open = css.indexOf('{', ruleStart);
+  const rule = css.slice(open, css.indexOf('}', open));
+  for (const decl of [
+    'background: var(--samatia-notice-error-bg);',
+    'border: 1px solid var(--samatia-notice-error-border);',
+    'border-radius: var(--samatia-notice-error-radius);',
+    'padding: var(--samatia-notice-error-padding);',
+    'color: var(--samatia-notice-error-text);'
+  ]) {
+    assert.ok(rule.includes(decl), `shared rule should declare ${decl}`);
+  }
+  // non-error states (pending / success) are not boxed
+  assert.doesNotMatch(css, /\.custom-rituals-library-panel__share-status(?!\[data-share-state='error'\])/);
+});
