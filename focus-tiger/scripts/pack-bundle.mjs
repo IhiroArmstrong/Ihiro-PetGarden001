@@ -1,0 +1,425 @@
+#!/usr/bin/env node
+/**
+ * Focus Tiger™ is a product of Twinsology.
+ * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
+ */
+
+/**
+ * Unified bundle packing entry and bundle directory verifier.
+ *
+ *   npm run bundle:pack -- [--base <ref>] [--out-dir <dir>] [--max-bundle-mb <N>]
+ *                          [--max-idle-branches <N>] [--tmp-shots-dir <dir>] [--slug <name>]
+ *   npm run bundle:verify -- [<dir>]
+ *
+ * Pack (strict order):
+ *   1. run scripts/check-bundle-prepush.mjs; on failure exit non-zero and write nothing.
+ *   2. zero-conflict pre-check against every other *.bundle in --out-dir.
+ *   3. git bundle create <base>..<branch>, git bundle verify; if the bundle is
+ *      larger than --max-bundle-mb and has more than one commit, delete it and fail.
+ *   4. write <slug>.gate.json receipt.
+ *
+ * Verify dir (--verify-dir [dir], default /workspace/next-batch-bundles):
+ *   every *.bundle must pass git bundle verify, have a matching <slug>.gate.json
+ *   whose headSha and bundleSha256 match, and no two bundles may share a file.
+ */
+
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  unlinkSync,
+  writeFileSync
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+export const PKG_ROOT = join(__dirname, '..');
+export const PREPUSH_SCRIPT = join(__dirname, 'check-bundle-prepush.mjs');
+export const DEFAULT_OUT_DIR = '/workspace/next-batch-bundles';
+export const DEFAULT_BASE = 'origin/develop';
+export const DEFAULT_MAX_BUNDLE_MB = 5;
+
+export function parseArgs(argv) {
+  const out = {
+    base: DEFAULT_BASE,
+    outDir: DEFAULT_OUT_DIR,
+    maxBundleMb: DEFAULT_MAX_BUNDLE_MB,
+    maxIdleBranches: undefined,
+    tmpShotsDir: undefined,
+    slug: undefined,
+    verifyDir: undefined,
+    verifyMode: false,
+    help: false
+  };
+  const need = (i, flag) => {
+    const v = argv[i + 1];
+    if (v === undefined || v.startsWith('--')) throw new Error(flag + ' requires a value');
+    return v;
+  };
+  for (let i = 0; i < argv.length; i += 1) {
+    const a = argv[i];
+    const eq = (flag) => (a.startsWith(flag + '=') ? a.slice(flag.length + 1) : undefined);
+    if (a === '--help' || a === '-h') out.help = true;
+    else if (a === '--verify-dir') {
+      out.verifyMode = true;
+      const v = argv[i + 1];
+      if (v !== undefined && !v.startsWith('--')) {
+        out.verifyDir = v;
+        i += 1;
+      }
+    } else if (eq('--verify-dir') !== undefined) {
+      out.verifyMode = true;
+      out.verifyDir = eq('--verify-dir');
+      if (!out.verifyDir) throw new Error('--verify-dir requires a directory');
+    } else if (a === '--base') { out.base = need(i, a); i += 1; }
+    else if (eq('--base') !== undefined) { out.base = eq('--base') || (() => { throw new Error('--base requires a value'); })(); }
+    else if (a === '--out-dir') { out.outDir = need(i, a); i += 1; }
+    else if (eq('--out-dir') !== undefined) { out.outDir = eq('--out-dir'); if (!out.outDir) throw new Error('--out-dir requires a value'); }
+    else if (a === '--slug') { out.slug = need(i, a); i += 1; }
+    else if (eq('--slug') !== undefined) { out.slug = eq('--slug'); if (!out.slug) throw new Error('--slug requires a value'); }
+    else if (a === '--max-idle-branches') { out.maxIdleBranches = need(i, a); i += 1; }
+    else if (eq('--max-idle-branches') !== undefined) { out.maxIdleBranches = eq('--max-idle-branches'); }
+    else if (a === '--tmp-shots-dir') { out.tmpShotsDir = need(i, a); i += 1; }
+    else if (eq('--tmp-shots-dir') !== undefined) { out.tmpShotsDir = eq('--tmp-shots-dir'); if (!out.tmpShotsDir) throw new Error('--tmp-shots-dir requires a value'); }
+    else if (a === '--max-bundle-mb' || eq('--max-bundle-mb') !== undefined) {
+      const v = a === '--max-bundle-mb' ? need(i, a) : eq('--max-bundle-mb');
+      if (a === '--max-bundle-mb') i += 1;
+      const n = Number(v);
+      if (!/^\d+(\.\d+)?$/.test(String(v).trim()) || !Number.isFinite(n) || n <= 0) {
+        throw new Error('--max-bundle-mb must be a positive number, got "' + v + '"');
+      }
+      out.maxBundleMb = n;
+    } else throw new Error('unknown argument: ' + a);
+  }
+  if (out.verifyMode && !out.verifyDir) out.verifyDir = DEFAULT_OUT_DIR;
+  if (out.slug !== undefined && !/^[A-Za-z0-9._-]+$/.test(out.slug)) throw new Error('--slug may only contain letters, digits, dot, underscore, dash');
+  return out;
+}
+
+export function slugForBranch(branch) {
+  return String(branch).replace(/\//g, '-');
+}
+
+function run(cmd, args, opts = {}) {
+  const r = spawnSync(cmd, args, { encoding: 'utf8', ...opts });
+  return {
+    code: r.error ? 1 : r.status == null ? 1 : r.status,
+    stdout: r.stdout || '',
+    stderr: r.stderr || (r.error ? r.error.message : '')
+  };
+}
+
+function git(args, cwd) {
+  return run('git', args, { cwd });
+}
+
+function gitOut(args, cwd) {
+  const r = git(args, cwd);
+  if (r.code !== 0) throw new Error('git ' + args.join(' ') + ' failed: ' + (r.stderr || r.stdout).trim());
+  return r.stdout.trim();
+}
+
+export function sha256File(path) {
+  return createHash('sha256').update(readFileSync(path)).digest('hex');
+}
+
+/** Parse 'PASS  <id>' / 'FAIL  <id>' lines from check-bundle-prepush output. */
+export function parsePrepushResults(text) {
+  const passed = [];
+  const failed = [];
+  for (const line of String(text || '').split('\n')) {
+    const m = /^(PASS|FAIL)\s+(\S+)/.exec(line.trim());
+    if (!m) continue;
+    (m[1] === 'PASS' ? passed : failed).push(m[2]);
+  }
+  return { passed, failed };
+}
+
+export function parseBundleHeads(text) {
+  return String(text || '')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .map((l) => {
+      const [sha, ref] = l.split(/\s+/);
+      return { sha, ref };
+    });
+}
+
+export function parseBundlePrerequisites(verifyText) {
+  const out = [];
+  const lines = String(verifyText || '').split('\n');
+  for (let i = 0; i < lines.length; i += 1) {
+    if (/requires (this|these) ref/.test(lines[i])) {
+      for (let j = i + 1; j < lines.length; j += 1) {
+        const m = /^([0-9a-f]{40,64})\b/.exec(lines[j].trim());
+        if (!m) break;
+        out.push(m[1]);
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Read a bundle's head SHA and changed files without touching the current repo.
+ * Uses a throwaway bare repo whose alternates point at repoCwd's object store.
+ */
+export function inspectBundle(bundlePath, { repoCwd = process.cwd() } = {}) {
+  const abs = resolve(bundlePath);
+  const commonDir = resolve(repoCwd, gitOut(['rev-parse', '--git-common-dir'], repoCwd));
+  const tmp = mkdtempSync(join(tmpdir(), 'pack-bundle-inspect-'));
+  try {
+    const bare = join(tmp, 'b.git');
+    const init = git(['init', '-q', '--bare', bare]);
+    if (init.code !== 0) throw new Error('git init --bare failed: ' + init.stderr.trim());
+    mkdirSync(join(bare, 'objects', 'info'), { recursive: true });
+    writeFileSync(join(bare, 'objects', 'info', 'alternates'), join(commonDir, 'objects') + '\n');
+    const verify = git(['bundle', 'verify', abs], bare);
+    if (verify.code !== 0) throw new Error('git bundle verify failed: ' + (verify.stderr || verify.stdout).trim());
+    const heads = parseBundleHeads(git(['bundle', 'list-heads', abs], bare).stdout);
+    if (!heads.length) throw new Error('bundle has no heads');
+    const unbundle = git(['bundle', 'unbundle', abs], bare);
+    if (unbundle.code !== 0) throw new Error('git bundle unbundle failed: ' + (unbundle.stderr || unbundle.stdout).trim());
+    const prereqs = parseBundlePrerequisites(verify.stdout + '\n' + verify.stderr);
+    const headSha = heads[0].sha;
+    let files;
+    if (prereqs.length) {
+      files = gitOut(['diff', '--name-only', ...prereqs, headSha], bare);
+    } else {
+      files = gitOut(['ls-tree', '-r', '--name-only', headSha], bare);
+    }
+    return {
+      headSha,
+      ref: heads[0].ref,
+      prerequisites: prereqs,
+      changedFiles: files.split('\n').map((s) => s.trim()).filter(Boolean).sort()
+    };
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+export function findOverlaps(ownFiles, others) {
+  const own = new Set(ownFiles);
+  const conflicts = [];
+  for (const o of others) {
+    const shared = o.changedFiles.filter((f) => own.has(f)).sort();
+    if (shared.length) conflicts.push({ bundle: o.bundle, files: shared });
+  }
+  return conflicts;
+}
+
+function listBundles(dir) {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).filter((n) => n.endsWith('.bundle') && statSync(join(dir, n)).isFile()).sort();
+}
+
+export function packBundle(opts, { cwd = process.cwd(), log = console.log, err = console.error, prepushScript = PREPUSH_SCRIPT } = {}) {
+  let branch;
+  let baseSha;
+  let headSha;
+  try {
+    branch = gitOut(['rev-parse', '--abbrev-ref', 'HEAD'], cwd);
+    if (branch === 'HEAD') throw new Error('detached HEAD: check out a branch before packing');
+    baseSha = gitOut(['rev-parse', '--verify', opts.base + '^{commit}'], cwd);
+    headSha = gitOut(['rev-parse', 'HEAD'], cwd);
+  } catch (e) {
+    err('[bundle:pack] ' + e.message);
+    return 2;
+  }
+  const slug = opts.slug || slugForBranch(branch);
+  const outDir = resolve(opts.outDir);
+  const bundlePath = join(outDir, slug + '.bundle');
+  const gatePath = join(outDir, slug + '.gate.json');
+
+  // 1. prepush gate
+  const prepushArgs = [prepushScript, '--base', opts.base];
+  if (opts.maxIdleBranches !== undefined) prepushArgs.push('--max-idle-branches', String(opts.maxIdleBranches));
+  if (opts.tmpShotsDir !== undefined) prepushArgs.push('--tmp-shots-dir', String(opts.tmpShotsDir));
+  log('[bundle:pack] step 1/4: check:bundle-prepush');
+  const pre = run(process.execPath, prepushArgs, { cwd: PKG_ROOT });
+  if (pre.stdout) log(pre.stdout.trimEnd());
+  if (pre.stderr) err(pre.stderr.trimEnd());
+  const preResults = parsePrepushResults(pre.stdout + '\n' + pre.stderr);
+  if (pre.code !== 0) {
+    err('[bundle:pack] BLOCKED — check:bundle-prepush failed (exit ' + pre.code + '); no .bundle or .gate.json written');
+    return 1;
+  }
+
+  // 2. zero-conflict pre-check
+  log('[bundle:pack] step 2/4: zero-conflict check against ' + outDir);
+  let changedFiles;
+  try {
+    changedFiles = gitOut(['diff', '--name-only', baseSha + '..' + headSha], cwd).split('\n').map((s) => s.trim()).filter(Boolean).sort();
+  } catch (e) {
+    err('[bundle:pack] ' + e.message);
+    return 1;
+  }
+  const others = [];
+  for (const name of listBundles(outDir)) {
+    if (name === slug + '.bundle') continue;
+    try {
+      const info = inspectBundle(join(outDir, name), { repoCwd: cwd });
+      others.push({ bundle: name, changedFiles: info.changedFiles });
+    } catch (e) {
+      err('[bundle:pack] BLOCKED — cannot inspect ' + name + ': ' + e.message + '; no .bundle written');
+      return 1;
+    }
+  }
+  const conflicts = findOverlaps(changedFiles, others);
+  if (conflicts.length) {
+    err('[bundle:pack] BLOCKED — file overlap with existing bundle(s) in ' + outDir + ':');
+    for (const c of conflicts) {
+      err('  - ' + c.bundle);
+      for (const f of c.files) err('      ' + f);
+    }
+    err('[bundle:pack] no .bundle or .gate.json written');
+    return 1;
+  }
+  log('[bundle:pack] zero-conflict OK — compared with ' + others.length + ' other bundle(s), 0 overlapping files');
+
+  // 3. create + verify + size/squash check
+  log('[bundle:pack] step 3/4: create and verify ' + bundlePath);
+  mkdirSync(outDir, { recursive: true });
+  const create = git(['bundle', 'create', bundlePath, baseSha + '..' + branch], cwd);
+  if (create.code !== 0) {
+    err('[bundle:pack] git bundle create failed: ' + (create.stderr || create.stdout).trim());
+    if (existsSync(bundlePath)) unlinkSync(bundlePath);
+    return 1;
+  }
+  const verify = git(['bundle', 'verify', bundlePath], cwd);
+  if (verify.code !== 0) {
+    err('[bundle:pack] git bundle verify failed: ' + (verify.stderr || verify.stdout).trim());
+    unlinkSync(bundlePath);
+    return 1;
+  }
+  const bundleBytes = statSync(bundlePath).size;
+  const commitCount = Number(gitOut(['rev-list', '--count', baseSha + '..' + headSha], cwd));
+  const limitBytes = opts.maxBundleMb * 1024 * 1024;
+  if (bundleBytes > limitBytes && commitCount > 1) {
+    unlinkSync(bundlePath);
+    err(
+      '[bundle:pack] BLOCKED — bundle is ' + bundleBytes + ' bytes (> ' + opts.maxBundleMb + ' MB) and has ' + commitCount +
+        ' commits; deleted ' + basename(bundlePath) + '. 请先 squash 为单提交再出包'
+    );
+    return 1;
+  }
+  log('[bundle:pack] bundle OK — ' + bundleBytes + ' bytes, ' + commitCount + ' commit(s), git bundle verify passed');
+
+  // 4. receipt
+  const receipt = {
+    branch,
+    base: opts.base,
+    baseSha,
+    headSha,
+    bundleSha256: sha256File(bundlePath),
+    bundleBytes,
+    commitCount,
+    changedFiles,
+    passedChecks: preResults.passed,
+    generatedAt: new Date().toISOString()
+  };
+  writeFileSync(gatePath, JSON.stringify(receipt, null, 2) + '\n');
+  log('[bundle:pack] step 4/4: wrote ' + gatePath);
+  log('[bundle:pack] OK — ' + slug + '.bundle + ' + slug + '.gate.json');
+  return 0;
+}
+
+export function verifyDir(dir, { repoCwd = process.cwd(), log = console.log, err = console.error } = {}) {
+  const abs = resolve(dir);
+  if (!existsSync(abs) || !statSync(abs).isDirectory()) {
+    err('[bundle:verify] not a directory: ' + abs);
+    return 1;
+  }
+  const bundles = listBundles(abs);
+  const problems = [];
+  const infos = [];
+  if (!bundles.length) problems.push('no .bundle files in ' + abs);
+  for (const name of bundles) {
+    const bundlePath = join(abs, name);
+    const slug = name.slice(0, -'.bundle'.length);
+    const gatePath = join(abs, slug + '.gate.json');
+    const verify = git(['bundle', 'verify', bundlePath], repoCwd);
+    if (verify.code !== 0) problems.push(name + ': git bundle verify failed: ' + (verify.stderr || verify.stdout).trim().split('\n')[0]);
+    let info = null;
+    try {
+      info = inspectBundle(bundlePath, { repoCwd });
+      infos.push({ bundle: name, changedFiles: info.changedFiles });
+    } catch (e) {
+      problems.push(name + ': cannot read bundle contents: ' + e.message);
+    }
+    if (!existsSync(gatePath)) {
+      problems.push(name + ': missing receipt ' + slug + '.gate.json');
+      continue;
+    }
+    let gate;
+    try {
+      gate = JSON.parse(readFileSync(gatePath, 'utf8'));
+    } catch (e) {
+      problems.push(slug + '.gate.json: invalid JSON: ' + e.message);
+      continue;
+    }
+    const heads = parseBundleHeads(git(['bundle', 'list-heads', bundlePath], repoCwd).stdout).map((h) => h.sha);
+    if (!gate.headSha || !heads.includes(gate.headSha)) {
+      problems.push(name + ': headSha mismatch — receipt ' + gate.headSha + ', bundle ' + (heads.join(', ') || '(none)'));
+    }
+    const actualSha = sha256File(bundlePath);
+    if (gate.bundleSha256 !== actualSha) {
+      problems.push(name + ': bundleSha256 mismatch — receipt ' + gate.bundleSha256 + ', actual ' + actualSha);
+    }
+    if (info && Array.isArray(gate.changedFiles)) {
+      const a = [...gate.changedFiles].sort().join('\n');
+      const b = info.changedFiles.join('\n');
+      if (a !== b) problems.push(name + ': changedFiles in receipt do not match the bundle contents');
+    }
+    log('[bundle:verify] checked ' + name);
+  }
+  for (let i = 0; i < infos.length; i += 1) {
+    for (let j = i + 1; j < infos.length; j += 1) {
+      const set = new Set(infos[i].changedFiles);
+      const shared = infos[j].changedFiles.filter((f) => set.has(f));
+      if (shared.length) {
+        problems.push('file overlap between ' + infos[i].bundle + ' and ' + infos[j].bundle + ': ' + shared.join(', '));
+      }
+    }
+  }
+  if (problems.length) {
+    err('[bundle:verify] REJECTED — ' + problems.length + ' problem(s) in ' + abs + ':');
+    for (const p of problems) err('  - ' + p);
+    return 1;
+  }
+  log('[bundle:verify] OK — ' + bundles.length + ' bundle(s) in ' + abs + ' verified, receipts match, pairwise zero file overlap');
+  return 0;
+}
+
+export function main(argv = process.argv.slice(2)) {
+  let opts;
+  try {
+    opts = parseArgs(argv);
+  } catch (e) {
+    console.error('[bundle:pack] ' + e.message);
+    return 2;
+  }
+  if (opts.help) {
+    console.log(
+      'usage: node scripts/pack-bundle.mjs [--base <ref>] [--out-dir <dir>] [--max-bundle-mb <N>]\n' +
+        '                                  [--max-idle-branches <N>] [--tmp-shots-dir <dir>] [--slug <name>]\n' +
+        '       node scripts/pack-bundle.mjs --verify-dir [<dir>]'
+    );
+    return 0;
+  }
+  if (opts.verifyMode) return verifyDir(opts.verifyDir);
+  return packBundle(opts);
+}
+
+const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) process.exit(main());

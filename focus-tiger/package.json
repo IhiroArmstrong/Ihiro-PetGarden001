@@ -18,6 +18,8 @@
     "lint:co-practice-research-ci": "node --test scripts/check-co-practice-research-ci.test.js && node scripts/check-co-practice-research-ci.js",
     "check:test-weakening": "node scripts/check-test-weakening.mjs",
     "check:bundle-prepush": "node scripts/check-bundle-prepush.mjs",
+    "bundle:pack": "node scripts/pack-bundle.mjs",
+    "bundle:verify": "node scripts/pack-bundle.mjs --verify-dir",
     "lint:test-weakening": "node --test scripts/check-test-weakening.test.js",
     "test:confide-acceptance": "node scripts/run-confide-acceptance.js",
     "test:confide-generate-failure-fallback": "node scripts/run-confide-generate-failure-fallback.js",

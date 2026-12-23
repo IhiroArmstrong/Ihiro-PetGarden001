@@ -1,0 +1,291 @@
+/**
+ * Focus Tiger™ is a product of Twinsology.
+ * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
+ */
+
+/**
+ * Unit tests for scripts/pack-bundle.mjs using real temporary git repos.
+ * The pre-push gate is replaced by a tiny stand-in script (PREPUSH override is
+ * not exposed on the CLI; tests copy pack-bundle.mjs next to a stub gate) so the
+ * results do not depend on the shared repo's branch state.
+ */
+import { describe, it, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, appendFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { inspectBundle, parseArgs, slugForBranch } from './pack-bundle.mjs';
+
+const SCRIPT_DIR = fileURLToPath(new URL('.', import.meta.url));
+
+let root;
+let toolsDir;
+let repo;
+let baseSha;
+
+function env() {
+  const e = { ...process.env };
+  for (const k of Object.keys(e)) if (k.startsWith('GIT_')) delete e[k];
+  delete e.BUNDLE_PREPUSH_MAX_IDLE_BRANCHES;
+  delete e.BUNDLE_PREPUSH_TMP_SHOTS_DIR;
+  e.GIT_CONFIG_NOSYSTEM = '1';
+  e.HOME = root;
+  return e;
+}
+function git(cwd, ...args) {
+  const r = spawnSync('git', args, { cwd, encoding: 'utf8', env: env() });
+  assert.equal(r.status, 0, 'git ' + args.join(' ') + ': ' + r.stderr);
+  return r.stdout.trim();
+}
+function pack(cwd, args) {
+  return spawnSync(process.execPath, [join(toolsDir, 'pack-bundle.mjs'), ...args], { cwd, encoding: 'utf8', env: env() });
+}
+function write(cwd, file, text) {
+  const p = join(cwd, file);
+  mkdirSync(join(p, '..'), { recursive: true });
+  writeFileSync(p, text);
+}
+function commit(cwd, file, text, msg) {
+  write(cwd, file, text);
+  git(cwd, 'add', file);
+  git(cwd, 'commit', '-q', '-m', msg);
+}
+
+/** Fresh clone-like repo on branch 'feat/x' with N commits on top of base. */
+function makeRepo(name, branch, commits) {
+  const dir = join(root, name);
+  git(root, 'clone', '-q', repo, dir);
+  git(dir, 'config', 'user.email', 'test@example.com');
+  git(dir, 'config', 'user.name', 'Test');
+  git(dir, 'config', 'commit.gpgsign', 'false');
+  git(dir, 'checkout', '-q', '-b', branch);
+  commits.forEach((c, i) => commit(dir, c[0], c[1], 'c' + i));
+  return dir;
+}
+
+/** Bundle another branch's changes into outDir as <slug>.bundle (foreign bundle). */
+function foreignBundle(dir, slug, outDir) {
+  mkdirSync(outDir, { recursive: true });
+  const branch = git(dir, 'rev-parse', '--abbrev-ref', 'HEAD');
+  git(dir, 'bundle', 'create', join(outDir, slug + '.bundle'), baseSha + '..' + branch);
+}
+
+before(() => {
+  root = mkdtempSync(join(tmpdir(), 'pack-bundle-test-'));
+  toolsDir = join(root, 'tools');
+  mkdirSync(toolsDir);
+  copyFileSync(join(SCRIPT_DIR, 'pack-bundle.mjs'), join(toolsDir, 'pack-bundle.mjs'));
+  writeFileSync(
+    join(toolsDir, 'check-bundle-prepush.mjs'),
+    [
+      "import { writeFileSync } from 'node:fs';",
+      "const fail = process.env.STUB_PREPUSH_FAIL === '1';",
+      "console.log('[check:bundle-prepush] running 2 lightweight gates');",
+      "console.log('PASS  check:idle-local-branch-cap  (0.0s)');",
+      "console.log((fail ? 'FAIL' : 'PASS') + '  docs:check  (0.0s)');",
+      "if (process.env.STUB_PREPUSH_ARGS) writeFileSync(process.env.STUB_PREPUSH_ARGS, JSON.stringify(process.argv.slice(2)));",
+      "process.exit(fail ? 1 : 0);"
+    ].join('\n')
+  );
+  repo = join(root, 'origin-repo');
+  git(root, 'init', '-q', '-b', 'develop', repo);
+  git(repo, 'config', 'user.email', 'test@example.com');
+  git(repo, 'config', 'user.name', 'Test');
+  git(repo, 'config', 'commit.gpgsign', 'false');
+  commit(repo, 'README.md', 'base\n', 'init');
+  baseSha = git(repo, 'rev-parse', 'HEAD');
+});
+
+after(() => {
+  if (root) rmSync(root, { recursive: true, force: true });
+});
+
+describe('pack-bundle args', () => {
+  it('parses defaults, overrides and --verify-dir forms', () => {
+    const d = parseArgs([]);
+    assert.equal(d.base, 'origin/develop');
+    assert.equal(d.outDir, '/workspace/next-batch-bundles');
+    assert.equal(d.maxBundleMb, 5);
+    assert.equal(d.verifyMode, false);
+    assert.equal(parseArgs(['--verify-dir']).verifyDir, '/workspace/next-batch-bundles');
+    assert.equal(parseArgs(['--verify-dir', '/x']).verifyDir, '/x');
+    assert.equal(parseArgs(['--verify-dir=/y']).verifyDir, '/y');
+    const p = parseArgs(['--base', 'abc', '--out-dir=/o', '--max-bundle-mb', '0.001', '--max-idle-branches', '9', '--tmp-shots-dir', '/s', '--slug', 'a-b']);
+    assert.deepEqual([p.base, p.outDir, p.maxBundleMb, p.maxIdleBranches, p.tmpShotsDir, p.slug], ['abc', '/o', 0.001, '9', '/s', 'a-b']);
+    assert.throws(() => parseArgs(['--max-bundle-mb', '-1']), /positive/);
+    assert.throws(() => parseArgs(['--nope']), /unknown/);
+    assert.equal(slugForBranch('feat/bundle-prepush-idle-branch-cap'), 'feat-bundle-prepush-idle-branch-cap');
+  });
+});
+
+describe('bundle:pack', () => {
+  it('happy path emits .bundle (branch ref) + .gate.json with all required fields', () => {
+    const dir = makeRepo('happy', 'feat/happy-path', [['a.txt', 'a\n']]);
+    const out = join(root, 'out-happy');
+    const argsFile = join(root, 'stub-args.json');
+    const r = spawnSync(
+      process.execPath,
+      [join(toolsDir, 'pack-bundle.mjs'), '--base', 'develop', '--out-dir', out, '--max-idle-branches', '9', '--tmp-shots-dir', '/nowhere'],
+      { cwd: dir, encoding: 'utf8', env: { ...env(), STUB_PREPUSH_ARGS: argsFile } }
+    );
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.deepEqual(JSON.parse(readFileSync(argsFile, 'utf8')), ['--base', 'develop', '--max-idle-branches', '9', '--tmp-shots-dir', '/nowhere']);
+    const bundle = join(out, 'feat-happy-path.bundle');
+    assert.ok(existsSync(bundle));
+    assert.match(git(dir, 'bundle', 'list-heads', bundle), /refs\/heads\/feat\/happy-path$/);
+    const gate = JSON.parse(readFileSync(join(out, 'feat-happy-path.gate.json'), 'utf8'));
+    for (const k of ['branch', 'base', 'headSha', 'bundleSha256', 'bundleBytes', 'commitCount', 'changedFiles', 'passedChecks', 'generatedAt']) {
+      assert.ok(k in gate, k);
+    }
+    assert.equal(gate.branch, 'feat/happy-path');
+    assert.equal(gate.base, 'develop');
+    assert.equal(gate.baseSha, baseSha);
+    assert.equal(gate.headSha, git(dir, 'rev-parse', 'HEAD'));
+    assert.match(gate.headSha, /^[0-9a-f]{40}$/);
+    assert.equal(gate.bundleSha256, createHash('sha256').update(readFileSync(bundle)).digest('hex'));
+    assert.equal(gate.bundleBytes, readFileSync(bundle).length);
+    assert.equal(gate.commitCount, 1);
+    assert.deepEqual(gate.changedFiles, ['a.txt']);
+    assert.deepEqual(gate.passedChecks, ['check:idle-local-branch-cap', 'docs:check']);
+    assert.ok(!Number.isNaN(Date.parse(gate.generatedAt)));
+    const info = inspectBundle(bundle, { repoCwd: dir });
+    assert.deepEqual(info.changedFiles, ['a.txt']);
+  });
+
+  it('blocks packing when prepush fails and writes nothing', () => {
+    const dir = makeRepo('prefail', 'feat/prefail', [['p.txt', 'p\n']]);
+    const out = join(root, 'out-prefail');
+    const r = spawnSync(process.execPath, [join(toolsDir, 'pack-bundle.mjs'), '--base', 'develop', '--out-dir', out], {
+      cwd: dir,
+      encoding: 'utf8',
+      env: { ...env(), STUB_PREPUSH_FAIL: '1' }
+    });
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /check:bundle-prepush failed/);
+    assert.ok(!existsSync(join(out, 'feat-prefail.bundle')));
+    assert.ok(!existsSync(join(out, 'feat-prefail.gate.json')));
+  });
+
+  it('blocks packing on file overlap with another bundle in --out-dir', () => {
+    const other = makeRepo('other', 'feat/other', [['shared.txt', 'o\n'], ['only-other.txt', 'o\n']]);
+    const dir = makeRepo('mine', 'feat/mine', [['shared.txt', 'm\n']]);
+    const out = join(root, 'out-conflict');
+    foreignBundle(other, 'feat-other', out);
+    const r = pack(dir, ['--base', 'develop', '--out-dir', out]);
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /file overlap/);
+    assert.match(r.stderr, /feat-other\.bundle/);
+    assert.match(r.stderr, /shared\.txt/);
+    assert.ok(!existsSync(join(out, 'feat-mine.bundle')));
+    assert.ok(!existsSync(join(out, 'feat-mine.gate.json')));
+  });
+
+  it('ignores its own previous bundle of the same slug during the conflict check', () => {
+    const dir = makeRepo('repack', 'feat/repack', [['r.txt', 'r\n']]);
+    const out = join(root, 'out-repack');
+    assert.equal(pack(dir, ['--base', 'develop', '--out-dir', out]).status, 0);
+    const again = pack(dir, ['--base', 'develop', '--out-dir', out]);
+    assert.equal(again.status, 0, again.stdout + again.stderr);
+  });
+
+  it('deletes an oversized multi-commit bundle, then succeeds once squashed to one commit', () => {
+    const dir = makeRepo('big', 'feat/big', [
+      ['big.bin', Array.from({ length: 4000 }, () => Math.random().toString(36).slice(2)).join('')],
+      ['big2.txt', 'second\n']
+    ]);
+    const out = join(root, 'out-big');
+    const r = pack(dir, ['--base', 'develop', '--out-dir', out, '--max-bundle-mb', '0.001']);
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /squash/);
+    assert.ok(!existsSync(join(out, 'feat-big.bundle')), 'oversized bundle must be deleted');
+    assert.ok(!existsSync(join(out, 'feat-big.gate.json')));
+    git(dir, 'reset', '-q', '--soft', baseSha);
+    git(dir, 'commit', '-q', '-m', 'squashed');
+    assert.equal(git(dir, 'rev-list', '--count', baseSha + '..HEAD'), '1');
+    const ok = pack(dir, ['--base', 'develop', '--out-dir', out, '--max-bundle-mb', '0.001']);
+    assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+    assert.ok(existsSync(join(out, 'feat-big.bundle')));
+    const gate = JSON.parse(readFileSync(join(out, 'feat-big.gate.json'), 'utf8'));
+    assert.equal(gate.commitCount, 1);
+    assert.ok(gate.bundleBytes > 0.001 * 1024 * 1024);
+  });
+});
+
+describe('bundle:verify --verify-dir', () => {
+  function buildDir(name) {
+    const out = join(root, name);
+    const a = makeRepo(name + '-a', 'feat/' + name + '-a', [['fa.txt', 'a\n']]);
+    const b = makeRepo(name + '-b', 'feat/' + name + '-b', [['fb.txt', 'b\n']]);
+    assert.equal(pack(a, ['--base', 'develop', '--out-dir', out]).status, 0);
+    assert.equal(pack(b, ['--base', 'develop', '--out-dir', out]).status, 0);
+    return { out, aName: 'feat-' + name + '-a', bName: 'feat-' + name + '-b', a, b };
+  }
+  const verify = (cwd, dir) => pack(cwd, ['--verify-dir', dir]);
+
+  it('passes on a clean directory of valid bundles and receipts', () => {
+    const d = buildDir('vok');
+    const r1 = verify(d.a, d.out);
+    assert.equal(r1.status, 0, r1.stdout + r1.stderr);
+    assert.match(r1.stdout, /pairwise zero file overlap/);
+    const r2 = pack(d.a, ['--verify-dir=' + d.out]);
+    assert.equal(r2.status, 0, r2.stdout + r2.stderr);
+  });
+
+  it('rejects a missing receipt', () => {
+    const d = buildDir('vmissing');
+    rmSync(join(d.out, d.aName + '.gate.json'));
+    const r = verify(d.a, d.out);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /missing receipt/);
+  });
+
+  it('rejects a tampered bundleSha256 and a tampered bundle', () => {
+    const d = buildDir('vsha');
+    const gp = join(d.out, d.aName + '.gate.json');
+    const gate = JSON.parse(readFileSync(gp, 'utf8'));
+    gate.bundleSha256 = 'f'.repeat(64);
+    writeFileSync(gp, JSON.stringify(gate));
+    const r = verify(d.a, d.out);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /bundleSha256 mismatch/);
+
+    const d2 = buildDir('vsha2');
+    appendFileSync(join(d2.out, d2.bName + '.bundle'), 'x');
+    assert.equal(verify(d2.a, d2.out).status, 1);
+  });
+
+  it('rejects a headSha mismatch', () => {
+    const d = buildDir('vhead');
+    const gp = join(d.out, d.bName + '.gate.json');
+    const gate = JSON.parse(readFileSync(gp, 'utf8'));
+    gate.headSha = baseSha;
+    writeFileSync(gp, JSON.stringify(gate));
+    const r = verify(d.a, d.out);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /headSha mismatch/);
+  });
+
+  it('rejects two bundles that overlap on a file', () => {
+    const out = join(root, 'voverlap');
+    const a = makeRepo('voverlap-a', 'feat/voverlap-a', [['same.txt', 'a\n']]);
+    const b = makeRepo('voverlap-b', 'feat/voverlap-b', [['same.txt', 'b\n'], ['b-only.txt', 'b\n']]);
+    assert.equal(pack(a, ['--base', 'develop', '--out-dir', out]).status, 0);
+    // b cannot be packed into the same dir (conflict pre-check), so pack elsewhere and copy in.
+    const other = join(root, 'voverlap-other');
+    assert.equal(pack(b, ['--base', 'develop', '--out-dir', other]).status, 0);
+    copyFileSync(join(other, 'feat-voverlap-b.bundle'), join(out, 'feat-voverlap-b.bundle'));
+    copyFileSync(join(other, 'feat-voverlap-b.gate.json'), join(out, 'feat-voverlap-b.gate.json'));
+    const r = verify(a, out);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /file overlap between/);
+    assert.match(r.stderr, /same\.txt/);
+  });
+
+  it('rejects a missing directory', () => {
+    const d = buildDir('vnodir');
+    assert.equal(verify(d.a, join(root, 'does-not-exist')).status, 1);
+  });
+});

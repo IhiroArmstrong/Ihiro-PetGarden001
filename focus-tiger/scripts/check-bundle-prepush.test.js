@@ -11,7 +11,7 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,6 +28,10 @@ import {
   parseIdleBranchCap,
   parseWorktreeBranches,
   resolveIdleBranchCap,
+  resolveTmpShotsDir,
+  checkTmpShotsClean,
+  TMP_SHOTS_DIR_ENV,
+  TMP_SHOTS_CLEANUP_HINT,
   runSteps
 } from './check-bundle-prepush.mjs';
 
@@ -42,7 +46,8 @@ const STEP_IDS = [
   'check:z-index',
   'test:jaCopyGuards',
   'test:samatiaUserFacingResidualScan',
-  'test:glassGrowthOverlayCardRegistry'
+  'test:glassGrowthOverlayCardRegistry',
+  'check:tmp-shots-clean'
 ];
 
 describe('check-bundle-prepush', () => {
@@ -99,7 +104,7 @@ describe('check-bundle-prepush', () => {
         : { status: 0, stdout: '', stderr: '' };
     };
     const summary = runSteps(buildSteps(), { spawn, log: () => {} });
-    assert.equal(calls.length, 9);
+    assert.equal(calls.length, 10);
     assert.deepEqual(summary.failed.map((f) => f.id), ['docs:check']);
     assert.match(formatSummary(summary), /FAILED/);
     assert.match(formatSummary(summary), /docs:check \(exit 1\)/);
@@ -114,7 +119,7 @@ describe('check-bundle-prepush', () => {
     assert.equal(err.failed.length, 1);
     const ok = runSteps(buildSteps(), { spawn: () => ({ status: 0 }), log: () => {} });
     assert.equal(ok.failed.length, 0);
-    assert.match(formatSummary(ok), /OK — 9\/9 checks passed/);
+    assert.match(formatSummary(ok), /OK — 10\/10 checks passed/);
   });
 
   it('CLI exits non-zero on bad args and zero on --help without running gates', () => {
@@ -268,5 +273,121 @@ describe('idle local branch cap', () => {
     const r = runCli(notRepo, []);
     assert.equal(r.status, 1);
     assert.match(r.stderr, /git for-each-ref failed/);
+  });
+});
+
+describe('tmp shots clean', () => {
+  let root;
+  before(() => {
+    root = mkdtempSync(join(tmpdir(), 'tmp-shots-clean-'));
+  });
+  after(() => {
+    if (root) rmSync(root, { recursive: true, force: true });
+  });
+  const mk = (name) => {
+    const d = join(root, name);
+    mkdirSync(d, { recursive: true });
+    return d;
+  };
+  const touch = (dir, rel) => {
+    const p = join(dir, rel);
+    mkdirSync(join(p, '..'), { recursive: true });
+    writeFileSync(p, 'x');
+  };
+  const runCli = (args, extraEnv = {}) => {
+    const env = { ...process.env };
+    delete env[TMP_SHOTS_DIR_ENV];
+    return spawnSync(process.execPath, [SCRIPT, '--tmp-shots-clean', ...args], { encoding: 'utf8', env: { ...env, ...extraEnv } });
+  };
+
+  it('passes when the shots directory does not exist', () => {
+    const missing = join(root, 'does-not-exist');
+    const res = checkTmpShotsClean({ dir: missing });
+    assert.ok(res.ok);
+    const r = runCli(['--tmp-shots-dir', missing]);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /does not exist/);
+  });
+
+  it('passes when every task subdirectory has <= 2 images, counting nested files', () => {
+    const d = mk('ok');
+    touch(d, 'task-a/1.png');
+    touch(d, 'task-a/2.JPG');
+    touch(d, 'task-b/nested/deep/1.webp');
+    touch(d, 'task-b/2.jpeg');
+    mkdirSync(join(d, 'task-empty'), { recursive: true });
+    const r = runCli(['--tmp-shots-dir=' + d]);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /OK/);
+  });
+
+  it('fails and lists task subdirectories with more than 2 images, including nested ones', () => {
+    const d = mk('bad');
+    touch(d, 'task-ok/1.png');
+    touch(d, 'task-many/1.png');
+    touch(d, 'task-many/2.png');
+    touch(d, 'task-many/3.png');
+    touch(d, 'task-nested/a/1.png');
+    touch(d, 'task-nested/b/2.jpg');
+    touch(d, 'task-nested/3.webp');
+    touch(d, 'task-nested/c/4.PNG');
+    const r = runCli(['--tmp-shots-dir', d]);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /task-many: 3 images/);
+    assert.match(r.stderr, /task-nested: 4 images/);
+    assert.ok(!r.stderr.includes('task-ok'));
+    assert.ok(r.stderr.includes(TMP_SHOTS_CLEANUP_HINT));
+    assert.equal(TMP_SHOTS_CLEANUP_HINT, '请先清理多余临时截图，每个任务目录仅保留 1–2 张代表图');
+  });
+
+  it('ignores non-image files', () => {
+    const d = mk('nonimg');
+    touch(d, 'task/1.png');
+    touch(d, 'task/summary.md');
+    touch(d, 'task/log.txt');
+    touch(d, 'task/data.json');
+    touch(d, 'task/video.mp4');
+    touch(d, 'task/png-notes.txt');
+    const r = runCli(['--tmp-shots-dir', d]);
+    assert.equal(r.status, 0, r.stderr);
+  });
+
+  it('counts images lying directly in the shots root as (root)', () => {
+    const d = mk('rootloose');
+    touch(d, 'a.png');
+    touch(d, 'b.png');
+    touch(d, 'c.png');
+    const r = runCli(['--tmp-shots-dir', d]);
+    assert.equal(r.status, 1);
+    assert.ok(r.stderr.includes("(root): 3 images"));
+  });
+
+  it('resolves the shots dir: CLI > env > default, and the env override works from the CLI', () => {
+    assert.equal(resolveTmpShotsDir({ env: {} }), '/workspace/_tmp-shots');
+    assert.equal(resolveTmpShotsDir({ env: { [TMP_SHOTS_DIR_ENV]: '' } }), '/workspace/_tmp-shots');
+    assert.equal(resolveTmpShotsDir({ env: { [TMP_SHOTS_DIR_ENV]: '/env' } }), '/env');
+    assert.equal(resolveTmpShotsDir({ cliDir: '/cli', env: { [TMP_SHOTS_DIR_ENV]: '/env' } }), '/cli');
+    assert.equal(parseArgs(['--tmp-shots-dir', '/cli']).tmpShotsDir, '/cli');
+    assert.equal(parseArgs(['--tmp-shots-dir=/cli2']).tmpShotsDir, '/cli2');
+    assert.throws(() => parseArgs(['--tmp-shots-dir']), /requires/);
+
+    const bad = mk('envbad');
+    for (const n of ['1.png', '2.png', '3.png']) touch(bad, 'task/' + n);
+    const viaEnv = runCli([], { [TMP_SHOTS_DIR_ENV]: bad });
+    assert.equal(viaEnv.status, 1);
+    assert.match(viaEnv.stderr, /task: 3 images/);
+    const ok = mk('cliok');
+    touch(ok, 'task/1.png');
+    const cliWins = runCli(['--tmp-shots-dir', ok], { [TMP_SHOTS_DIR_ENV]: bad });
+    assert.equal(cliWins.status, 0, cliWins.stderr);
+  });
+
+  it('forwards --tmp-shots-dir only to the tmp shots step, which is the last of 10 steps', () => {
+    const steps = buildSteps({ tmpShotsDir: '/x' });
+    assert.equal(steps.length, 10);
+    assert.equal(steps[9].id, 'check:tmp-shots-clean');
+    assert.deepEqual(steps[9].args, ['scripts/check-bundle-prepush.mjs', '--tmp-shots-clean', '--tmp-shots-dir', '/x']);
+    assert.deepEqual(buildSteps()[9].args, ['scripts/check-bundle-prepush.mjs', '--tmp-shots-clean']);
+    for (const s of steps.slice(0, 9)) assert.ok(!s.args.includes('--tmp-shots-dir'), s.id);
   });
 });
