@@ -35,7 +35,7 @@ import {
   getVoiceInputBridge,
   withVoiceCaptureDiagnostics
 } from '../core/voiceInputBridge.js';
-import { formatUserFriendlyError } from './uiNoticeBox.js';
+import { applyNoticeBoxState, formatUserFriendlyError } from './uiNoticeBox.js';
 import { voiceLevelUnit } from '../core/voiceLevelMeter.js';
 import { downloadPracticeExport } from '../core/practiceBackup/practiceBackupLocalIo.js';
 import { canSubmitConfideText } from '../core/confide/confideClassify.js';
@@ -1838,6 +1838,7 @@ export class ConfideToYinUI {
     this.innerMirrorAskBtn.textContent = review.ask || t('INNER_MIRROR_ASK_ONCE');
     const moments = readInnerMirrorState(this._innerMirrorStorage()).changeMoments || [];
     this.innerMirrorChangeList.textContent = moments.map((row) => row.text).join('\n');
+    applyNoticeBoxState(this.innerMirrorChangeList, { tone: 'none' });
     this.innerMirrorWeeklyPanel.hidden = !this._innerMirrorWeeklyOpen;
   }
 
@@ -1927,6 +1928,7 @@ export class ConfideToYinUI {
       this.innerMirrorChangeList.textContent = t(
         result.reason === 'crisis' ? 'INNER_MIRROR_CRISIS_BLOCK' : 'INNER_MIRROR_CHANGE_ERROR'
       );
+      applyNoticeBoxState(this.innerMirrorChangeList, { tone: 'error' });
       return;
     }
     this.innerMirrorChangeInput.value = '';
@@ -1955,6 +1957,7 @@ export class ConfideToYinUI {
     this.innerMirrorLeaveBtn.hidden = false;
     this.innerMirrorLeaveBtn.disabled = false;
     this.innerMirrorStatus.textContent = '';
+    applyNoticeBoxState(this.innerMirrorStatus, { tone: 'none' });
     this._innerMirrorEntryId = null;
     this._innerMirrorPendingText = null;
     this._innerMirrorSaving = false;
@@ -1963,6 +1966,7 @@ export class ConfideToYinUI {
     if (this.innerMirrorAskBtn) this.innerMirrorAskBtn.hidden = true;
     if (this.innerMirrorWeeklyBody) this.innerMirrorWeeklyBody.textContent = '';
     if (this.innerMirrorChangeList) this.innerMirrorChangeList.textContent = '';
+    applyNoticeBoxState(this.innerMirrorChangeList, { tone: 'none' });
     if (this.innerMirrorChangeInput) this.innerMirrorChangeInput.value = '';
     this._innerMirrorCorrectVoiceChrome?.reset();
     this._innerMirrorChangeVoiceChrome?.reset();
@@ -1993,6 +1997,7 @@ export class ConfideToYinUI {
     this.innerMirrorWrap.hidden = false;
     this.innerMirrorLeaveBtn.hidden = false;
     this.innerMirrorStatus.textContent = '';
+    applyNoticeBoxState(this.innerMirrorStatus, { tone: 'none' });
   }
 
   _onInnerMirrorLeave() {
@@ -2012,6 +2017,7 @@ export class ConfideToYinUI {
       this.innerMirrorStatus.textContent = t(
         written.reason === 'crisis' ? 'INNER_MIRROR_CRISIS_BLOCK' : 'INNER_MIRROR_SAVE_ERROR'
       );
+      applyNoticeBoxState(this.innerMirrorStatus, { tone: 'error' });
       if (written.reason === 'crisis') this.innerMirrorLeaveBtn.hidden = true;
       return;
     }
@@ -2020,6 +2026,7 @@ export class ConfideToYinUI {
     this.innerMirrorForgetBtn.hidden = false;
     this.innerMirrorCorrectBtn.hidden = false;
     this.innerMirrorStatus.textContent = t('INNER_MIRROR_LEFT');
+    applyNoticeBoxState(this.innerMirrorStatus, { tone: 'none' });
     if (this._innerMirrorWeeklyOpen) this._renderInnerMirrorWeekly();
     this._scrollInnerMirrorTailIntoView();
   }
@@ -2033,11 +2040,13 @@ export class ConfideToYinUI {
     this._innerMirrorSaving = false;
     if (!result.ok) {
       this.innerMirrorStatus.textContent = t('INNER_MIRROR_FORGET_ERROR');
+      applyNoticeBoxState(this.innerMirrorStatus, { tone: 'error' });
       return;
     }
     this._hideInnerMirrorActions();
     this.innerMirrorWrap.hidden = false;
     this.innerMirrorStatus.textContent = t('INNER_MIRROR_FORGOTTEN');
+    applyNoticeBoxState(this.innerMirrorStatus, { tone: 'none' });
   }
 
   _onInnerMirrorCorrectStart() {
@@ -2062,15 +2071,18 @@ export class ConfideToYinUI {
       this._setInnerMirrorCorrectInputHidden(true);
       this.innerMirrorCorrectSaveBtn.hidden = true;
       this.innerMirrorStatus.textContent = t('INNER_MIRROR_CRISIS_BLOCK');
+      applyNoticeBoxState(this.innerMirrorStatus, { tone: 'error' });
       return;
     }
     if (!result.ok) {
       this.innerMirrorStatus.textContent = t('INNER_MIRROR_SAVE_ERROR');
+      applyNoticeBoxState(this.innerMirrorStatus, { tone: 'error' });
       return;
     }
     this._setInnerMirrorCorrectInputHidden(true);
     this.innerMirrorCorrectSaveBtn.hidden = true;
     this.innerMirrorStatus.textContent = t('INNER_MIRROR_CORRECTED');
+    applyNoticeBoxState(this.innerMirrorStatus, { tone: 'none' });
     if (this._innerMirrorWeeklyOpen) this._renderInnerMirrorWeekly();
   }
 
@@ -2080,6 +2092,7 @@ export class ConfideToYinUI {
     this.journalConsentActions.hidden = true;
     this.journalConsentStatus.hidden = true;
     this.journalConsentStatus.textContent = '';
+    applyNoticeBoxState(this.journalConsentStatus, { tone: 'none' });
     if (this.journalConsentTitle) this.journalConsentTitle.hidden = false;
     if (this.journalConsentCopy) this.journalConsentCopy.hidden = false;
     this._growthJournalSaving = false;
@@ -2115,6 +2128,7 @@ export class ConfideToYinUI {
     this.journalConsentSkipBtn.disabled = true;
     this.journalConsentStatus.hidden = false;
     this.journalConsentStatus.textContent = t('GROWTH_JOURNAL_SAVED');
+    applyNoticeBoxState(this.journalConsentStatus, { tone: 'none' });
     if (result.showPolicyNotice) {
       this.journalConsentTitle.hidden = false;
       this.journalConsentCopy.hidden = false;
@@ -2152,6 +2166,7 @@ export class ConfideToYinUI {
         if (!written.ok) {
           this.journalConsentStatus.hidden = false;
           this.journalConsentStatus.textContent = t('GROWTH_JOURNAL_SAVE_ERROR');
+          applyNoticeBoxState(this.journalConsentStatus, { tone: 'error' });
           this.journalConsentKeepBtn.disabled = false;
           this.journalConsentSkipBtn.disabled = false;
           this._growthJournalSaving = false;
@@ -2161,6 +2176,7 @@ export class ConfideToYinUI {
         this.journalConsentActions.hidden = true;
         this.journalConsentStatus.hidden = false;
         this.journalConsentStatus.textContent = t('GROWTH_JOURNAL_SAVED');
+        applyNoticeBoxState(this.journalConsentStatus, { tone: 'none' });
         this.journalConsentWrap.hidden = false;
       } else {
         writeGrowthJournalConsent(storage, 'declined');
@@ -2168,10 +2184,12 @@ export class ConfideToYinUI {
         this.journalConsentActions.hidden = true;
         this.journalConsentStatus.hidden = false;
         this.journalConsentStatus.textContent = t('GROWTH_JOURNAL_SKIPPED');
+        applyNoticeBoxState(this.journalConsentStatus, { tone: 'none' });
       }
     } catch {
       this.journalConsentStatus.hidden = false;
       this.journalConsentStatus.textContent = t('GROWTH_JOURNAL_SAVE_ERROR');
+      applyNoticeBoxState(this.journalConsentStatus, { tone: 'error' });
       this.journalConsentKeepBtn.disabled = false;
       this.journalConsentSkipBtn.disabled = false;
     }
