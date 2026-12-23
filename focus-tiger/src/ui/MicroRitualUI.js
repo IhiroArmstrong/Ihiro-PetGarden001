@@ -275,6 +275,9 @@ export class MicroRitualUI {
     this._unsubscribeLocale();
     this._unbindVisibility();
     this._clearTimers();
+    this._startedAt = null;
+    this._completionFired = false;
+    this.phase = 'hidden';
     this.hideIdleEntry();
     this.idleEntryBtn?.remove();
     this.idleEntryBtn = null;
