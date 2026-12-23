@@ -325,6 +325,8 @@ test('CLI arg parser handles --scene, --lang, --limit, --timeout-ms, --out-dir a
     modelPath: null,
     trials: 1,
     blindFile: null,
+    mode: 'local-ai',
+    surface: 'both',
     help: false
   });
 

@@ -45,7 +45,7 @@ export const DEFAULT_EVAL_OUT_ROOT = '/tmp/ft-l0-lab';
 /**
  * Parse CLI arguments for `audit:local-ai-relevance-pack`.
  * Supports: --scene, --lang, --limit, --timeout-ms, --out-dir, --model,
- * --trials, --blind-file, --help
+ * --trials, --blind-file, --mode, --surface, --help
  * @param {readonly string[]} argv
  */
 export function parseRelevanceEvalCliArgs(argv = []) {
@@ -59,6 +59,8 @@ export function parseRelevanceEvalCliArgs(argv = []) {
    *   promptFamily?: string | null,
    *   trials: number,
    *   blindFile: string | null,
+   *   mode: 'local-ai' | 'corpus',
+   *   surface: 'electron' | 'web' | 'both',
    *   help: boolean
    * }} */
   const parsed = {
@@ -70,6 +72,8 @@ export function parseRelevanceEvalCliArgs(argv = []) {
     modelPath: null,
     trials: DEFAULT_EVAL_TRIALS,
     blindFile: null,
+    mode: 'local-ai',
+    surface: 'both',
     help: false
   };
 
@@ -133,6 +137,18 @@ export function parseRelevanceEvalCliArgs(argv = []) {
         throw new Error('Invalid --blind-file: path is empty.');
       }
       parsed.blindFile = raw;
+    } else if (arg === '--mode') {
+      const val = next().trim().toLowerCase();
+      if (val !== 'local-ai' && val !== 'corpus') {
+        throw new Error(`Invalid --mode "${val}". Expected one of: local-ai, corpus`);
+      }
+      parsed.mode = /** @type {'local-ai' | 'corpus'} */ (val);
+    } else if (arg === '--surface') {
+      const val = next().trim().toLowerCase();
+      if (val !== 'electron' && val !== 'web' && val !== 'both') {
+        throw new Error(`Invalid --surface "${val}". Expected one of: electron, web, both`);
+      }
+      parsed.surface = /** @type {'electron' | 'web' | 'both'} */ (val);
     } else if (arg.startsWith('--')) {
       throw new Error(`Unknown CLI option: ${arg}`);
     }
