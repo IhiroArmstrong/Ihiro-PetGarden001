@@ -131,6 +131,30 @@ function placementCss(placement) {
   ].join(';');
 }
 
+/**
+ * Honesty bridge -> Arrival: the center "Quiet time elsewhere counts, too."
+ * acknowledgement (HONESTY_CHECKIN_RECORDED, ~4.5s) is still up when the user
+ * taps Yes on the bridge, so it landed on Arrival's "What is present right now?"
+ * and the first row of emotion buttons. Arrival mounts `#arrival-practice`
+ * (removed again on hide), so the toast watches for that mount and dismisses a
+ * visible center acknowledgement right away, clearing its auto-hide timer.
+ * Bottom toasts are untouched (they already yield via panel CSS).
+ */
+export const MINDFUL_TOAST_ARRIVAL_DISMISS_SELECTOR = '#arrival-practice';
+
+function isElementNode(node) {
+  return Boolean(node) && node.nodeType === 1;
+}
+
+function nodeContainsArrival(node) {
+  if (!isElementNode(node)) return false;
+  if (node.id === 'arrival-practice') return true;
+  return (
+    typeof node.querySelector === 'function' &&
+    Boolean(node.querySelector(MINDFUL_TOAST_ARRIVAL_DISMISS_SELECTOR))
+  );
+}
+
 export class MindfulAcknowledgeToast {
   /**
    * @param {HTMLElement} container
@@ -157,6 +181,45 @@ export class MindfulAcknowledgeToast {
     this.element.dataset.placement = 'bottom';
     this.element.style.cssText = `${BASE_CSS};${placementCss('bottom')}`;
     container.appendChild(this.element);
+    this._arrivalObserver = null;
+    this._observeArrivalMount(
+      typeof document !== 'undefined' ? document : container?.ownerDocument
+    );
+  }
+
+  _observeArrivalMount(doc) {
+    const Observer =
+      typeof MutationObserver === 'function' ? MutationObserver : null;
+    const target = doc?.body || doc?.documentElement || null;
+    if (!Observer || !target) return;
+    this._arrivalObserver = new Observer((records) => {
+      for (const record of records || []) {
+        for (const node of record.addedNodes || []) {
+          if (nodeContainsArrival(node)) {
+            this.dismissCenterAcknowledgement();
+            return;
+          }
+        }
+      }
+    });
+    this._arrivalObserver.observe(target, { childList: true, subtree: true });
+  }
+
+  /** True while the toast is shown (opacity 1) and its auto-hide timer is pending. */
+  isVisible() {
+    return this.element.style.opacity === '1';
+  }
+
+  /**
+   * Hide immediately and cancel the pending auto-hide timer.
+   * Only a visible center acknowledgement is dismissed.
+   */
+  dismissCenterAcknowledgement() {
+    if (this._placement !== 'center' || !this.isVisible()) return false;
+    window.clearTimeout(this.hideTimer);
+    this.hideTimer = null;
+    this.hide();
+    return true;
   }
 
   /**
@@ -195,6 +258,8 @@ export class MindfulAcknowledgeToast {
   }
 
   dispose() {
+    this._arrivalObserver?.disconnect();
+    this._arrivalObserver = null;
     window.clearTimeout(this.hideTimer);
     this.element.remove();
   }

@@ -237,6 +237,8 @@ export class DailyZenQuoteCardUI {
       const info = await saveFn({ backdropImage: backdropReady });
       this.handlers.onSaved?.(info);
       if (info?.ok) this.close();
+    } catch {
+      // Save failed (canvas / download error): keep the card open, no raw error.
     } finally {
       this._saving = false;
       this.saveBtn.disabled = false;

@@ -46,6 +46,11 @@ export function bootstrapWhySamatiaDeckUI(mountRoot, deps) {
       onOpen: () => {
         deps.ensureIdleBaselineAfterWelcome();
         deps.syncInAppReminderBanner();
+      },
+      onClose: () => {
+        if (typeof deps.scheduleFirstCardOffers === 'function') {
+          deps.scheduleFirstCardOffers();
+        }
       }
     })
   );

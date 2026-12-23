@@ -3040,7 +3040,7 @@ async function init() {
     handleColdStartGoalSelect,
     playBrowseLookAround,
     ensureIdleBaselineAfterWelcome,
-    syncInAppReminderBanner
+    syncInAppReminderBanner, scheduleFirstCardOffers
   });
   window.__whySamatiaDeck = whySamatiaDeckUI;
   // Cold-start Why Samatia deck: automatic first-run only (Brief task-why-samatia-story-and-7-guides).

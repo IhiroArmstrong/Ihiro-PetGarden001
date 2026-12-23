@@ -72,8 +72,15 @@ export function isInhalePhase(
   elapsedMs,
   phaseMs = MICRO_RITUAL_BREATH_PHASE_MS
 ) {
-  const phase = Math.max(1, Number(phaseMs) || MICRO_RITUAL_BREATH_PHASE_MS);
-  const t = Math.max(0, Number(elapsedMs) || 0);
+  const rawPhase = Number(phaseMs);
+  const phase = Math.max(
+    1,
+    Number.isFinite(rawPhase) && rawPhase !== 0
+      ? rawPhase
+      : MICRO_RITUAL_BREATH_PHASE_MS
+  );
+  const rawElapsed = Number(elapsedMs);
+  const t = Number.isFinite(rawElapsed) && rawElapsed > 0 ? rawElapsed : 0;
   return Math.floor(t / phase) % 2 === 0;
 }
 
@@ -91,7 +98,8 @@ export function shouldCompleteMicroRitualByWallClock(
 ) {
   if (startedAtMs == null || !Number.isFinite(startedAtMs)) return false;
   const dur = Number(durationMs);
-  if (!(dur > 0)) return false;
+  if (!Number.isFinite(dur) || dur <= 0) return false;
+  if (!Number.isFinite(nowMs)) return false;
   return nowMs - startedAtMs >= dur;
 }
 

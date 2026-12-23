@@ -52,8 +52,147 @@ export function homeV2TodayMinutesDisplayValue(completedMinutes, liveSessionMinu
   });
   const total = done + live;
   if (total <= 0) return 0;
-  if (total < 1) return 1;
-  return Math.round(total);
+  return Math.floor(total);
+}
+
+/**
+ * @typedef {{
+ *   bankedLive: number,
+ *   recentEndedLive: number,
+ *   activeLive: number
+ * }} HomeV2HeldLiveState
+ */
+
+/**
+ * Track unrecorded incomplete-sit minutes separately from the active session so:
+ * - heatmap / locale resyncs omitting `liveSessionMinutes` preserve live time;
+ * - Rising early from a Sit (e.g. 5m of 10m) holds those minutes;
+ * - completing a subsequent Breath (e.g. 1m) reconciles only the Breath session
+ *   against `todayMinutes` increase instead of wiping the prior incomplete Sit;
+ * - day rollover (`todayMinutes < lastTodayMinutes`) resets all held live time.
+ *
+ * @param {{
+ *   incomingLive?: number | null,
+ *   state?: Partial<HomeV2HeldLiveState> | null,
+ *   heldLive?: number,
+ *   todayMinutes?: number,
+ *   lastTodayMinutes?: number
+ * }} input
+ * @returns {HomeV2HeldLiveState & { totalLive: number }}
+ */
+export function resolveHomeV2HeldLiveState({
+  incomingLive,
+  state,
+  heldLive = 0,
+  todayMinutes = 0,
+  lastTodayMinutes = 0
+} = {}) {
+  const prevBanked = Math.max(0, Number(state?.bankedLive) || 0);
+  const prevRecentEnded = Math.max(
+    0,
+    Number(state ? state.recentEndedLive : 0) || 0
+  );
+  const prevActive = Math.max(
+    0,
+    Number(state ? state.activeLive : heldLive) || 0
+  );
+  const today = Math.max(0, Number(todayMinutes) || 0);
+  const lastToday = Math.max(0, Number(lastTodayMinutes) || 0);
+  const liveOmitted = incomingLive == null;
+  const live = liveOmitted ? 0 : Math.max(0, Number(incomingLive) || 0);
+
+  if (today < lastToday) {
+    const activeLive = liveOmitted ? 0 : live;
+    return {
+      bankedLive: 0,
+      recentEndedLive: 0,
+      activeLive,
+      totalLive: activeLive
+    };
+  }
+
+  if (today > lastToday) {
+    let remainingDelta = today - lastToday;
+    let activeLive = prevActive;
+    let recentEndedLive = prevRecentEnded;
+
+    if (activeLive > 0) {
+      const used = Math.min(activeLive, remainingDelta);
+      activeLive -= used;
+      remainingDelta -= used;
+    }
+    if (remainingDelta > 0 && recentEndedLive > 0) {
+      const used = Math.min(recentEndedLive, remainingDelta);
+      recentEndedLive -= used;
+      remainingDelta -= used;
+    }
+    if (!liveOmitted && live > 0) {
+      activeLive = live;
+    } else if (!liveOmitted && live === 0 && activeLive > 0) {
+      recentEndedLive += activeLive;
+      activeLive = 0;
+    }
+    const bankedLive = prevBanked;
+    return {
+      bankedLive,
+      recentEndedLive,
+      activeLive,
+      totalLive: bankedLive + recentEndedLive + activeLive
+    };
+  }
+
+  if (liveOmitted) {
+    return {
+      bankedLive: prevBanked,
+      recentEndedLive: prevRecentEnded,
+      activeLive: prevActive,
+      totalLive: prevBanked + prevRecentEnded + prevActive
+    };
+  }
+
+  if (live > 0) {
+    if (prevActive === 0 && prevRecentEnded > 0) {
+      const bankedLive = prevBanked + prevRecentEnded;
+      return {
+        bankedLive,
+        recentEndedLive: 0,
+        activeLive: live,
+        totalLive: bankedLive + live
+      };
+    }
+    if (prevActive > 0 && live + 0.25 < prevActive) {
+      const bankedLive = prevBanked + prevActive;
+      return {
+        bankedLive,
+        recentEndedLive: prevRecentEnded,
+        activeLive: live,
+        totalLive: bankedLive + prevRecentEnded + live
+      };
+    }
+    return {
+      bankedLive: prevBanked,
+      recentEndedLive: prevRecentEnded,
+      activeLive: live,
+      totalLive: prevBanked + prevRecentEnded + live
+    };
+  }
+
+  if (prevActive > 0) {
+    const recentEndedLive = prevRecentEnded + prevActive;
+    return {
+      bankedLive: prevBanked,
+      recentEndedLive,
+      activeLive: 0,
+      totalLive: prevBanked + recentEndedLive
+    };
+  }
+
+  return {
+    bankedLive: prevBanked,
+    recentEndedLive: prevRecentEnded,
+    activeLive: 0,
+    totalLive: prevBanked + prevRecentEnded
+  };
 }
 
 /**
@@ -64,29 +203,15 @@ export function homeV2TodayMinutesDisplayValue(completedMinutes, liveSessionMinu
  *
  * @param {{
  *   incomingLive?: number | null,
+ *   state?: Partial<HomeV2HeldLiveState> | null,
  *   heldLive?: number,
  *   todayMinutes?: number,
  *   lastTodayMinutes?: number
  * }} input
  * @returns {number}
  */
-export function resolveHomeV2HeldLiveMinutes({
-  incomingLive,
-  heldLive = 0,
-  todayMinutes = 0,
-  lastTodayMinutes = 0
-} = {}) {
-  const held = Math.max(0, Number(heldLive) || 0);
-  const today = Math.max(0, Number(todayMinutes) || 0);
-  const lastToday = Math.max(0, Number(lastTodayMinutes) || 0);
-  const liveOmitted = incomingLive == null;
-  const live = liveOmitted ? 0 : Math.max(0, Number(incomingLive) || 0);
-  if (today !== lastToday) {
-    return liveOmitted ? 0 : live;
-  }
-  if (liveOmitted) return held;
-  if (live > 0) return live;
-  return held;
+export function resolveHomeV2HeldLiveMinutes(input = {}) {
+  return resolveHomeV2HeldLiveState(input).totalLive;
 }
 
 /**
