@@ -33,6 +33,6 @@ test('growth journey Where card shows not-level and here copy on home v2', async
   const here = whereScroll.getByTestId('growth-journey-detail-here');
   await expect(here).toBeVisible();
   await expect(here).toContainText(
-    /在这条|on the line of minutes|この端末で座った時間の線/i
+    /这条线记着|This line follows the minutes|この線は、この端末で座った分数/i
   );
 });

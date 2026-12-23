@@ -19,7 +19,7 @@ export const JOURNEY_DAILY_CARD_STILL =
 /** Independent of the Daily Wisdom pool (English defaults for tests). */
 export const JOURNEY_DAILY_CARD_FALLBACK_LINES = Object.freeze([
   'A quiet day, kept.',
-  'Minutes sat. Nothing extra.',
+  'A quiet moment, kept.',
   'This day stayed with Yin.',
   'One sitting, written down.'
 ]);
