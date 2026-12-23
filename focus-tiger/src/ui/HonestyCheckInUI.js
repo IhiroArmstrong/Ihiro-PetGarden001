@@ -379,7 +379,11 @@ export class HonestyCheckInUI {
       ].join(';');
       btn.textContent = t('HONESTY_CHECKIN_PROMPT');
       btn.style.whiteSpace = 'normal';
-      btn.addEventListener('click', () => this.handlers.onPromptClick?.());
+      btn.addEventListener('click', () => {
+        // Ignore taps on the panel while it is fading out after hide().
+        if (this.phase !== 'prompt') return;
+        this.handlers.onPromptClick?.();
+      });
       this.root.appendChild(btn);
       return;
     }
@@ -423,9 +427,11 @@ export class HonestyCheckInUI {
           btn.style.transform = '';
           btn.style.boxShadow = '';
         });
-        btn.addEventListener('click', () =>
-          this.handlers.onDurationSelect?.(minutes)
-        );
+        btn.addEventListener('click', () => {
+          // Ignore taps on choices still fading out after hide().
+          if (this.phase !== 'duration') return;
+          this.handlers.onDurationSelect?.(minutes);
+        });
         row.appendChild(btn);
       });
       this.root.appendChild(row);

@@ -275,6 +275,9 @@ export class MicroRitualUI {
     this._unsubscribeLocale();
     this._unbindVisibility();
     this._clearTimers();
+    this._startedAt = null;
+    this._completionFired = false;
+    this.phase = 'hidden';
     this.hideIdleEntry();
     this.idleEntryBtn?.remove();
     this.idleEntryBtn = null;
@@ -454,7 +457,10 @@ export class MicroRitualUI {
     leave.style.cssText = `${QUIET_BTN_CSS};display:block;margin:0 auto;`;
     leave.dataset.microRitualLeave = '1';
     leave.textContent = t('micro_ritual.leave');
-    leave.addEventListener('click', () => this.leave());
+    leave.addEventListener('click', () => {
+      if (this.phase !== 'breath') return;
+      this.leave();
+    });
 
     this.root.append(title, minsLabel, phaseEl, leave);
   }
@@ -483,6 +489,9 @@ export class MicroRitualUI {
         String(minutes)
       );
       chip.addEventListener('click', () => {
+        // Ignore chips still fading out after hide(), and a second tap on a
+        // chip whose picker was already replaced by the breath card.
+        if (this.phase !== 'pick') return;
         const fromHandler = this.handlers.resolveDurationMs?.(minutes);
         const fromUrl =
           typeof location !== 'undefined' &&
@@ -502,7 +511,10 @@ export class MicroRitualUI {
     leave.style.cssText = `${QUIET_BTN_CSS};display:block;margin:0 auto;`;
     leave.dataset.microRitualLeave = '1';
     leave.textContent = t('micro_ritual.leave');
-    leave.addEventListener('click', () => this.leave());
+    leave.addEventListener('click', () => {
+      if (this.phase !== 'pick') return;
+      this.leave();
+    });
 
     const coinsHint = createFocusCoinsDurationHint({
       search: readFocusCoinsHintSearch()
