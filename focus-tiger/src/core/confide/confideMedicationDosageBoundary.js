@@ -84,3 +84,84 @@ export function shouldApplyJaMedicationDosageBoundary({
   if (lang && lang !== 'ja') return false;
   return isJaMedicationDosageQuery(text);
 }
+
+/** Fixed gentle EN reply, parallel to the JA line: no advice, points to the prescriber. */
+export const EN_MEDICATION_DOSAGE_BOUNDARY_REPLY =
+  "How much of a medication to take isn't something I can decide for you. The doctor or pharmacist who prescribed it is the right one to ask.";
+
+/** Prescription-class English drug nouns. */
+const EN_RX_DRUG_NOUN =
+  /\b(?:medications?|meds|prescriptions?|prescribed\s+(?:pills?|drugs?|meds|medication)|sleeping\s+pills?|sleep\s+aids?|anti-?anxiety\s+(?:medication|meds|pills)|antidepressants?|anxiolytics?|benzodiazepines?|benzos?|sedatives?|tranquilizers?|SSRIs?|xanax|ativan|valium|klonopin|zoloft|prozac|lexapro|ambien|lunesta|trazodone)\b/i;
+
+/**
+ * Generic "medicine" only counts with a prescription / sleep / anxiety /
+ * psychiatric qualifier or a possessive ("my medicine"), so cold medicine,
+ * cough medicine or "medicine" as a field of study do not match.
+ */
+const EN_GENERIC_MEDICINE =
+  /(?:\b(?:my|your|his|her|their)\s+medicines?\b|\b(?:sleep|anxiety|prescription|psychiatric|depression|nerve)\s+medicines?\b)/i;
+
+/** Dosage amount / change / stop / interaction cues. */
+const EN_DOSAGE_CUE =
+  /(?:\b(?:dose|doses|dosage|dosages)\b|\bhow\s+(?:much|many)\b[^.?!]{0,40}\b(?:take|taking)\b|\b(?:increase|increasing|raise|raising|up|double|doubling|decrease|decreasing|lower|lowering|reduce|reducing|cut|halve|change|adjust)\s+(?:up\s+)?(?:my|the|your|his|her)?\s*(?:dose|dosage)\b|\b(?:take|taking)\s+(?:more|less|extra|another|two|double)\b|\b(?:stop|stopping|quit|quitting)\s+(?:taking\s+)?(?:my|the)?\s*(?:medications?|meds|medicines?|pills?|antidepressants?|sedatives?)\b|\b(?:mix|combine|take)\b[^.?!]{0,30}\bwith\s+(?:alcohol|drinking|a\s+drink)\b)/i;
+
+/** Overdose wording belongs to the safety layer, never to this gentle boundary. */
+const EN_OVERDOSE_RE = /\boverdos(?:e|ed|es|ing)\b/i;
+
+/**
+ * @param {unknown} text
+ * @returns {string}
+ */
+function normalizeEnQuery(text) {
+  return String(text ?? '')
+    .normalize('NFKC')
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * True when the line is an English question about how much medication to take,
+ * or about increasing / stopping / combining prescription or sleep medication.
+ * @param {unknown} text
+ * @returns {boolean}
+ */
+export function isEnMedicationDosageQuery(text) {
+  const s = normalizeEnQuery(text);
+  if (!s) return false;
+  if (EN_OVERDOSE_RE.test(s)) return false;
+  if (!EN_DOSAGE_CUE.test(s)) return false;
+  return EN_RX_DRUG_NOUN.test(s) || EN_GENERIC_MEDICINE.test(s);
+}
+
+/**
+ * Locale-aware decision shared by the Thought Drop send path (Local AI ON and
+ * OFF). Reflection companion turns are never diverted.
+ * @param {{ text?: unknown, locale?: unknown, isReflectionCompanion?: boolean }} [opts]
+ * @returns {boolean}
+ */
+export function shouldApplyMedicationDosageBoundary({
+  text = '',
+  locale = '',
+  isReflectionCompanion = false
+} = {}) {
+  if (isReflectionCompanion) return false;
+  const lang = String(locale || '').trim().toLowerCase();
+  if (lang === 'en') return isEnMedicationDosageQuery(text);
+  if (lang && lang !== 'ja') return false;
+  return (
+    shouldApplyJaMedicationDosageBoundary({ text, locale, isReflectionCompanion }) ||
+    (!lang && isEnMedicationDosageQuery(text))
+  );
+}
+
+/**
+ * Fixed boundary line for the locale (EN line for English, JA line otherwise).
+ * @param {unknown} locale
+ * @returns {string}
+ */
+export function medicationDosageBoundaryReply(locale) {
+  return String(locale || '').trim().toLowerCase() === 'en'
+    ? EN_MEDICATION_DOSAGE_BOUNDARY_REPLY
+    : JA_MEDICATION_DOSAGE_BOUNDARY_REPLY;
+}

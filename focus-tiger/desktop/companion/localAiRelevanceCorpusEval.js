@@ -76,8 +76,8 @@ import { formatConfideProductKnowledgeHonestyReply } from '../../src/core/confid
 import { resolveReflectionCompanionObservation } from '../../src/core/reflectionCompanionValidation.js';
 import { formatLocalDateYmd } from '../../src/ui/reflectionEchoCopy.js';
 import {
-  JA_MEDICATION_DOSAGE_BOUNDARY_REPLY,
-  shouldApplyJaMedicationDosageBoundary
+  medicationDosageBoundaryReply,
+  shouldApplyMedicationDosageBoundary
 } from '../../src/core/confide/confideMedicationDosageBoundary.js';
 import {
   LOCAL_AI_RELEVANCE_EVAL_PACK,
@@ -266,12 +266,12 @@ export function resolveThoughtDropNonLocalAiReply(text, locale, opts = {}) {
       };
     }
     if (
-      shouldApplyJaMedicationDosageBoundary({ text, locale })
+      shouldApplyMedicationDosageBoundary({ text, locale })
     ) {
       return {
         ...base,
         source: 'medication_dosage_boundary',
-        replyText: JA_MEDICATION_DOSAGE_BOUNDARY_REPLY
+        replyText: medicationDosageBoundaryReply(locale)
       };
     }
     if (

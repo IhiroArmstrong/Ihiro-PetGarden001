@@ -123,8 +123,8 @@ import { formatConfideHelpCenterAskRedirectReply } from '../core/confide/confide
 import { buildKbCatalogNearReviewShadowTurnLog } from '../core/confide/confideKbCatalogNearReview.js';
 import { resolveConfideFactFirstSpeak } from '../core/confide/confideFactFirstSpeak.js';
 import {
-  JA_MEDICATION_DOSAGE_BOUNDARY_REPLY,
-  shouldApplyJaMedicationDosageBoundary
+  medicationDosageBoundaryReply,
+  shouldApplyMedicationDosageBoundary
 } from '../core/confide/confideMedicationDosageBoundary.js';
 import {
   formatHelpCenterExcerpt
@@ -3378,18 +3378,18 @@ export class ConfideToYinUI {
       );
       return 'sync';
     }
-    // JA prescription / sleeping-pill dosage questions: the fixed gentle boundary
+    // JA / EN prescription / sleeping-pill dosage questions: the fixed gentle boundary
     // line (#2488) must also show when Local AI replies are OFF, where the
     // desktop generate step that applies it never runs.
     if (
       hit.route !== CONFIDE_ROUTE.SAFETY_REDIRECT &&
       hit.route !== CONFIDE_ROUTE.AGGRESSION_TOWARD_OTHERS &&
-      shouldApplyJaMedicationDosageBoundary({ text, locale })
+      shouldApplyMedicationDosageBoundary({ text, locale })
     ) {
       this._showReply(
         {
           route: hit.route,
-          text: JA_MEDICATION_DOSAGE_BOUNDARY_REPLY,
+          text: medicationDosageBoundaryReply(locale),
           source: 'medication_dosage_boundary'
         },
         text
