@@ -58,7 +58,7 @@ test('ContemplativeInquiryUI never stores null storage (callees would re-read lo
 
 test('FocusCircleWitnessLeaveUI pending picker fade-out is invalidated when picker DOM changes', () => {
   const src = read('FocusCircleWitnessLeaveUI.js');
-  assert.match(src, /_removePickerDom\(\) \{\s*this\._pickerGen \+= 1;/);
+  assert.match(src, /_removePickerDom\(\) \{\s*(?:this\._releaseEscapeLayer\('picker'\);\s*)?this\._pickerGen \+= 1;/);
   assert.match(
     src,
     /const gen = this\._pickerGen;[\s\S]*?const finish = \(\) => \{\s*if \(gen !== this\._pickerGen \|\| this\._pickerRoot !== root\) return;/
