@@ -43,7 +43,7 @@
 | lab-observe-shuffle | `l0-observe-shuffle-screen.js` 调用 `hold.generate`。实验脚本，不挂界面。 | desktop/scripts/l0-observe-shuffle-screen.js:105 |
 | lab-ja-chitchat | `l0-ja-chitchat-probe-shared.js` 调用 `hold.generate`。实验脚本，不挂界面。日语闲聊的产品路径仍是 `confide-chat-l3`。 | desktop/scripts/l0-ja-chitchat-probe-shared.js:358 |
 | lab-confide-latency | `l0-confide-latency-probe.js` 调用 `hold.generate`。实验脚本，不挂界面。 | desktop/scripts/l0-confide-latency-probe.js:72 |
-| lab-local-ai-relevance-pack | `audit-local-ai-relevance-pack.js` 调用 `hold.generate`（T124 相关性评测脚本，不挂界面；反思路径走 `guardedGenerate`）。 | desktop/scripts/audit-local-ai-relevance-pack.js:138 |
+| lab-local-ai-relevance-pack | `audit-local-ai-relevance-pack.js` 调用 `hold.generate`（T124 相关性评测脚本，不挂界面；反思路径走 `guardedGenerate`）。 | desktop/scripts/audit-local-ai-relevance-pack.js:145 |
 ## 流式
 
 `l1Hold.js` 113–119 的 `onTextChunk` 只记下第一个 token 的时间，不把半句交给界面。界面在整段 `prompt()` 返回之后才拿到字符串。等待时用的是已有的「正在听」占位（`_showPendingReply`），不是未过闸的半句。今天没有把未完成 token 画出来的路径。

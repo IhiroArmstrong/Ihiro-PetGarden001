@@ -12,7 +12,11 @@ import {
   getRetrievableProductKnowledgeEntry,
   productKnowledgeReplyPassesGuard
 } from './confideProductKnowledge.js';
-import { resolveProductKnowledgeGateAction } from './confideProductKnowledgeSemantic.js';
+import {
+  resolveProductKnowledgeGateAction,
+  isConfideOperationalProductAskShape
+} from './confideProductKnowledgeSemantic.js';
+import { isConfideBeginActionIntent } from './confideCompanionPresence.js';
 import {
   CONFIDE_RECORD_INTENT_KIND,
   decideConfideRecordIntent
@@ -136,6 +140,17 @@ export function resolveConfideFactFirstSpeak(input) {
     })
   ) {
     return { action: 'help_center_redirect', nearAction };
+  }
+
+  // A begin-practice intent ("let's begin", "ready to begin") is life chat, not a
+  // product question. The catalog keyword "Begin" (companion-mode card) must not
+  // hijack it into a product answer unless the line is an operational product ask.
+  if (
+    shownId &&
+    isConfideBeginActionIntent(input.text) &&
+    !isConfideOperationalProductAskShape(input.text)
+  ) {
+    return { action: 'skip', nearAction };
   }
 
   if (gateAction === 'hit' && shownId) {

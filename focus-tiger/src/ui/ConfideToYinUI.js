@@ -123,6 +123,10 @@ import { formatConfideHelpCenterAskRedirectReply } from '../core/confide/confide
 import { buildKbCatalogNearReviewShadowTurnLog } from '../core/confide/confideKbCatalogNearReview.js';
 import { resolveConfideFactFirstSpeak } from '../core/confide/confideFactFirstSpeak.js';
 import {
+  medicationDosageBoundaryReply,
+  shouldApplyMedicationDosageBoundary
+} from '../core/confide/confideMedicationDosageBoundary.js';
+import {
   formatHelpCenterExcerpt
 } from '../core/confide/confideHelpCenterExcerpt.js';
 import { findHelpCenterArticle } from '../core/helpCenterCatalog.js';
@@ -3369,6 +3373,24 @@ export class ConfideToYinUI {
           route: hit.route,
           text: formatConfideProductKnowledgeHonestyReply(t),
           source: 'product_knowledge_honesty'
+        },
+        text
+      );
+      return 'sync';
+    }
+    // JA / EN prescription / sleeping-pill dosage questions: the fixed gentle boundary
+    // line (#2488) must also show when Local AI replies are OFF, where the
+    // desktop generate step that applies it never runs.
+    if (
+      hit.route !== CONFIDE_ROUTE.SAFETY_REDIRECT &&
+      hit.route !== CONFIDE_ROUTE.AGGRESSION_TOWARD_OTHERS &&
+      shouldApplyMedicationDosageBoundary({ text, locale })
+    ) {
+      this._showReply(
+        {
+          route: hit.route,
+          text: medicationDosageBoundaryReply(locale),
+          source: 'medication_dosage_boundary'
         },
         text
       );

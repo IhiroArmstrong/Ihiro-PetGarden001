@@ -49,6 +49,11 @@ import {
   filterExplicitEvalSamples
 } from '../companion/localAiRelevanceEvalRunner.js';
 import { loadBlindRelevanceEvalFile } from '../companion/localAiRelevanceBlindAndTrials.js';
+import {
+  CORPUS_EVAL_SURFACES,
+  renderCorpusModeReportMarkdown,
+  runCorpusModeEval
+} from '../companion/localAiRelevanceCorpusEval.js';
 import { setLocale } from '../../src/locales/i18n.js';
 import {
   errorMessage,
@@ -67,6 +72,8 @@ function printUsage() {
       '  --out-dir <dir>                    Output directory for summary.json & report.md',
       '  --trials <N>                       Reruns per sample (default 1) and report pass^k stability',
       '  --blind-file <path>                Out-of-repo blind JSON (~ supported); hard error if missing/invalid, never falls back to dev pack; outputs aggregates only',
+      '  --mode <local-ai|corpus>           corpus = Local AI OFF / free-mode corpus & routing path (no model needed)',
+      '  --surface <electron|web|both>      corpus mode surface (default both)',
       '  --model <path>                     Override GGUF model path',
       '  --help                             Show this help'
     ].join('\n') + '\n'
@@ -241,6 +248,58 @@ async function main() {
     if (blindSamples.length === 0) {
       throw new Error('Blind file has no samples matching the --scene/--lang filters (refusing to fall back to the development pack).');
     }
+  }
+
+  if (args.mode === 'corpus') {
+    if (blindSamples) {
+      throw new Error('--mode corpus does not support --blind-file (corpus mode evaluates the in-repo development pack).');
+    }
+    const surfaces =
+      args.surface === 'both' ? [...CORPUS_EVAL_SURFACES] : [args.surface];
+    const summaries = surfaces.map((surface) =>
+      runCorpusModeEval({
+        surface,
+        scene: args.scene,
+        lang: args.lang,
+        limit: args.limit
+      })
+    );
+    const outDir =
+      args.outDir ||
+      path.join(DEFAULT_EVAL_OUT_ROOT, `relevance-eval-corpus-${Date.now()}`);
+    fs.mkdirSync(outDir, { recursive: true });
+    const summaryPath = path.join(outDir, 'summary.json');
+    const reportPath = path.join(outDir, 'report.md');
+    const jsonlPath = path.join(outDir, 'results.jsonl');
+    fs.writeFileSync(
+      summaryPath,
+      `${JSON.stringify({ mode: 'corpus', localAi: 'off', surfaces: summaries.map(({ rows, ...rest }) => rest) }, null, 2)}\n`
+    );
+    fs.writeFileSync(
+      jsonlPath,
+      summaries.flatMap((s) => s.rows.map((row) => JSON.stringify(row))).join('\n') + '\n'
+    );
+    fs.writeFileSync(reportPath, renderCorpusModeReportMarkdown(summaries));
+    process.stdout.write(
+      `${JSON.stringify(
+        {
+          mode: 'corpus',
+          summaryPath,
+          reportPath,
+          jsonlPath,
+          surfaces: summaries.map((s) => ({
+            surface: s.surface,
+            pass: s.pass,
+            total: s.total,
+            failuresByType: s.failuresByType
+          }))
+        },
+        null,
+        2
+      )}\n`
+    );
+    if (summaries.some((s) => s.fail > 0)) process.exitCode = 1;
+    return;
   }
 
   const modelPath = resolveRelevanceEvalModelPath(args.modelPath);

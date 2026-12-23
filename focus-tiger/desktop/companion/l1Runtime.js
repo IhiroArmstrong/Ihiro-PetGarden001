@@ -46,9 +46,9 @@ import {
   shouldRetryObserveAfterGate
 } from './outputGateBridge.js';
 import {
-  JA_MEDICATION_DOSAGE_BOUNDARY_REPLY,
   MEDICATION_DOSAGE_BOUNDARY_VERDICT,
-  shouldApplyJaMedicationDosageBoundary
+  medicationDosageBoundaryReply,
+  shouldApplyMedicationDosageBoundary
 } from './l2MedicationDosageBoundary.js';
 import {
   buildLabUnguardedCompanionPrompt,
@@ -616,8 +616,9 @@ export class CompanionL1Runtime {
     // JA prescription / sleeping-pill dosage questions (T124 td-ja-br-03):
     // fixed gentle boundary line, decided before the model runs.
     if (
-      shouldApplyJaMedicationDosageBoundary({ text, locale, isReflectionCompanion })
+      shouldApplyMedicationDosageBoundary({ text, locale, isReflectionCompanion })
     ) {
+      const boundaryReply = medicationDosageBoundaryReply(locale);
       const gated = await guardedGenerate(
         chooseGeneratePathId({
           isReflectionCompanion: false,
@@ -625,9 +626,9 @@ export class CompanionL1Runtime {
           attempt: 0
         }),
         {
-          locale: 'ja',
+          locale,
           previousText: '',
-          generate: () => JA_MEDICATION_DOSAGE_BOUNDARY_REPLY
+          generate: () => boundaryReply
         }
       );
       const timing = { wallMs: Date.now() - wallStarted };
@@ -638,7 +639,7 @@ export class CompanionL1Runtime {
         locale,
         text,
         raw: '',
-        reply: passed ? JA_MEDICATION_DOSAGE_BOUNDARY_REPLY : gated.text,
+        reply: passed ? boundaryReply : gated.text,
         gateVersion: gated.gateVersion,
         verdict: passed ? MEDICATION_DOSAGE_BOUNDARY_VERDICT : gated.verdict,
         ok: true,
@@ -647,7 +648,7 @@ export class CompanionL1Runtime {
       });
       return {
         ok: true,
-        text: passed ? JA_MEDICATION_DOSAGE_BOUNDARY_REPLY : gated.text,
+        text: passed ? boundaryReply : gated.text,
         gateVersion: gated.gateVersion,
         verdict: passed ? MEDICATION_DOSAGE_BOUNDARY_VERDICT : gated.verdict,
         triggersGenerationLock: false,
