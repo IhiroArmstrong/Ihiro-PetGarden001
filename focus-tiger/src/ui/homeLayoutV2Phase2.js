@@ -41,6 +41,7 @@ import {
   homeV2TodayMinutesDisplayValue,
   paintHomeLayoutV2JourneySurfaces,
   resolveHomeV2HeldLiveMinutes,
+  resolveHomeV2HeldLiveState,
   syncHomeLayoutV2CalmFace,
   syncHomeLayoutV2WeekDots,
   watchHomeLayoutV2CalmFace
@@ -78,6 +79,8 @@ let favoritesBtn = null;
 let lastSyncOpts = null;
 /** Last HUD shared-sitting live minutes (kept across heatmap / locale). */
 let heldLiveSessionMinutes = 0;
+/** Structured live hold separating prior ended incomplete sits from active session. */
+let heldLiveSessionState = { bankedLive: 0, recentEndedLive: 0, activeLive: 0 };
 /** `aggregate.todayMinutes` from the previous sync (day roll / record). */
 let lastTodayMinutesForHold = 0;
 /** @type {Parameters<typeof syncHomeLayoutV2Phase2>[0] | null} */
@@ -407,13 +410,25 @@ export function syncHomeLayoutV2Phase2(opts) {
   captureHomeV2WhereScrollEl(whereScrollEl);
   const showToday = Boolean(v2);
   const todayMinutes = Math.max(0, Number(opts.aggregate?.todayMinutes) || 0);
-  const liveSessionMinutes = resolveHomeV2HeldLiveMinutes({
+  const nextHeldState = resolveHomeV2HeldLiveState({
     incomingLive: Object.prototype.hasOwnProperty.call(opts, 'liveSessionMinutes')
       ? Math.max(0, Number(opts.liveSessionMinutes) || 0)
       : null,
+    state: heldLiveSessionState,
     heldLive: heldLiveSessionMinutes,
     todayMinutes,
     lastTodayMinutes: lastTodayMinutesForHold
+  });
+  heldLiveSessionState = {
+    bankedLive: nextHeldState.bankedLive,
+    recentEndedLive: nextHeldState.recentEndedLive,
+    activeLive: nextHeldState.activeLive
+  };
+  const liveSessionMinutes = resolveHomeV2HeldLiveMinutes({
+    incomingLive: null,
+    state: heldLiveSessionState,
+    todayMinutes,
+    lastTodayMinutes: todayMinutes
   });
   heldLiveSessionMinutes = liveSessionMinutes;
   lastTodayMinutesForHold = todayMinutes;

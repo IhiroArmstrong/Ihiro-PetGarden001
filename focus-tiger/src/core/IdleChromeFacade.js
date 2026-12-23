@@ -86,12 +86,13 @@ export class IdleChromeFacade {
    * @returns {void}
    */
   setHandlers(handlers) {
+    if (this._destroyed) return;
     this._handlers = { ...this._handlers, ...handlers };
     // Pass the whole bag. A copied name list dropped newer menu callbacks
     // (Yin's Art Collection, sanctuary nav, voice). The menu still closed,
     // then the shell called a missing function and nothing appeared.
-    this.narrow.setHandlers(this._handlers);
-    this.wide.setHandlers(this._handlers);
+    this.narrow.setHandlers?.(this._handlers);
+    this.wide.setHandlers?.(this._handlers);
   }
 
   /**
@@ -102,17 +103,22 @@ export class IdleChromeFacade {
    * @returns {void}
    */
   applyShellProjection(projection) {
+    if (this._destroyed || !projection || typeof projection !== 'object') return;
     const { narrow, wide } = projection;
-    this.narrow.setIdle(narrow.idle);
-    this.narrow.setSuppressed(narrow.suppressed, {
-      keepQuickStart: Boolean(narrow.keepQuickStart),
-      honestyBridgeActive: Boolean(narrow.honestyBridgeActive)
-    });
-    this.wide.setIdle(wide.idle);
-    this.wide.setSuppressed(wide.suppressed, {
-      keepQuickStart: Boolean(wide.keepQuickStart),
-      honestyBridgeActive: Boolean(wide.honestyBridgeActive)
-    });
+    if (narrow && typeof narrow === 'object') {
+      this.narrow.setIdle?.(Boolean(narrow.idle));
+      this.narrow.setSuppressed?.(Boolean(narrow.suppressed), {
+        keepQuickStart: Boolean(narrow.keepQuickStart),
+        honestyBridgeActive: Boolean(narrow.honestyBridgeActive)
+      });
+    }
+    if (wide && typeof wide === 'object') {
+      this.wide.setIdle?.(Boolean(wide.idle));
+      this.wide.setSuppressed?.(Boolean(wide.suppressed), {
+        keepQuickStart: Boolean(wide.keepQuickStart),
+        honestyBridgeActive: Boolean(wide.honestyBridgeActive)
+      });
+    }
   }
 
   /**
@@ -120,6 +126,7 @@ export class IdleChromeFacade {
    * @returns {void}
    */
   syncMuteVisual(state) {
+    if (this._destroyed) return;
     this.narrow.syncMuteVisual?.(state);
   }
 
@@ -130,6 +137,7 @@ export class IdleChromeFacade {
 
   /** Open ⋯ sheet (wide) or narrow drawer — Electron blank right-click. */
   openSecondaryMenu() {
+    if (this._destroyed) return;
     if (this.isNarrow()) {
       this.narrow.openSheet?.();
       return;
@@ -150,22 +158,8 @@ export class IdleChromeFacade {
   clearAllStageClasses() {
     if (typeof document === 'undefined' || !document.body?.classList) return;
     document.body.classList.remove(
-      NARROW_STAGE_CLASS.companion,
-      NARROW_STAGE_CLASS.reminder,
-      NARROW_STAGE_CLASS.workEnd,
-      NARROW_STAGE_CLASS.sound,
-      NARROW_STAGE_CLASS.language,
-      NARROW_STAGE_CLASS.localBackup,
-      NARROW_STAGE_CLASS.quietTogether,
-      NARROW_STAGE_CLASS.focusCircle,
-      WIDE_STAGE_CLASS.companion,
-      WIDE_STAGE_CLASS.reminder,
-      WIDE_STAGE_CLASS.workEnd,
-      WIDE_STAGE_CLASS.sound,
-      WIDE_STAGE_CLASS.language,
-      WIDE_STAGE_CLASS.localBackup,
-      WIDE_STAGE_CLASS.quietTogether,
-      WIDE_STAGE_CLASS.focusCircle
+      ...Object.values(NARROW_STAGE_CLASS),
+      ...Object.values(WIDE_STAGE_CLASS)
     );
   }
 
@@ -177,8 +171,11 @@ export class IdleChromeFacade {
     this._resizeTarget?.removeEventListener?.('resize', this._onResize);
     this._mq = null;
     this._resizeTarget = null;
-    this.narrow.destroy?.();
-    this.wide.destroy?.();
+    try {
+      this.narrow.destroy?.();
+    } finally {
+      this.wide.destroy?.();
+    }
   }
 
   /**

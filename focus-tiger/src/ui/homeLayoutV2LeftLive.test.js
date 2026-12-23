@@ -18,6 +18,7 @@ import {
   homeV2TodayMinutesDisplayValue,
   paintHomeLayoutV2JourneySurfaces,
   resolveHomeV2HeldLiveMinutes,
+  resolveHomeV2HeldLiveState,
   syncHomeLayoutV2CalmFace,
   syncHomeLayoutV2WeekDots
 } from './homeLayoutV2LeftLive.js';
@@ -189,8 +190,12 @@ describe('Today minutes and practice days', () => {
     assert.equal(formatHomeV2TodayMinutes(1, dict('en')), '1 min');
     assert.equal(formatHomeV2TodayMinutes(12, dict('en')), '12 min');
     assert.equal(homeV2TodayMinutesDisplayValue(0, 0), 0);
-    assert.equal(homeV2TodayMinutesDisplayValue(0, 0.4), 1);
-    assert.equal(homeV2TodayMinutesDisplayValue(2, 0.5), 3);
+    assert.equal(homeV2TodayMinutesDisplayValue(0, 3 / 60), 0);
+    assert.equal(homeV2TodayMinutesDisplayValue(0, 0.4), 0);
+    assert.equal(homeV2TodayMinutesDisplayValue(0, 0.99), 0);
+    assert.equal(homeV2TodayMinutesDisplayValue(0, 1), 1);
+    assert.equal(homeV2TodayMinutesDisplayValue(2, 0.5), 2);
+    assert.equal(homeV2TodayMinutesDisplayValue(2, 1), 3);
     assert.equal(formatHomeV2PracticeDays(1, dict('zh')), '练习 1 天');
     assert.equal(formatHomeV2PracticeDays(1, dict('ja')), '練習 1 日');
   });
@@ -217,7 +222,8 @@ describe('Today minutes and practice days', () => {
       lastTodayMinutes: 0
     });
     assert.equal(afterLeave, 0.4);
-    assert.equal(homeV2TodayMinutesDisplayValue(0, afterLeave), 1);
+    assert.equal(homeV2TodayMinutesDisplayValue(0, afterLeave), 0);
+    assert.equal(homeV2TodayMinutesDisplayValue(0, 5), 5);
     const afterComplete = resolveHomeV2HeldLiveMinutes({
       incomingLive: 0,
       heldLive: afterLeave,
@@ -232,6 +238,98 @@ describe('Today minutes and practice days', () => {
       lastTodayMinutes: 12
     });
     assert.equal(newDay, 0);
+  });
+
+  it('does not inflate TODAY at 3s focusing and accumulates 5m Rise + 1m Breath without regressing', () => {
+    let st = resolveHomeV2HeldLiveState({
+      incomingLive: 3 / 60,
+      state: { bankedLive: 0, recentEndedLive: 0, activeLive: 0 },
+      todayMinutes: 0,
+      lastTodayMinutes: 0
+    });
+    assert.equal(homeV2TodayMinutesDisplayValue(0, st.totalLive), 0);
+
+    st = resolveHomeV2HeldLiveState({
+      incomingLive: 5,
+      state: st,
+      todayMinutes: 0,
+      lastTodayMinutes: 0
+    });
+    assert.equal(homeV2TodayMinutesDisplayValue(0, st.totalLive), 5);
+    st = resolveHomeV2HeldLiveState({
+      incomingLive: 0,
+      state: st,
+      todayMinutes: 0,
+      lastTodayMinutes: 0
+    });
+    assert.equal(homeV2TodayMinutesDisplayValue(0, st.totalLive), 5);
+
+    st = resolveHomeV2HeldLiveState({
+      incomingLive: 3 / 60,
+      state: st,
+      todayMinutes: 0,
+      lastTodayMinutes: 0
+    });
+    assert.equal(homeV2TodayMinutesDisplayValue(0, st.totalLive), 5);
+    st = resolveHomeV2HeldLiveState({
+      incomingLive: 1,
+      state: st,
+      todayMinutes: 0,
+      lastTodayMinutes: 0
+    });
+    assert.equal(homeV2TodayMinutesDisplayValue(0, st.totalLive), 6);
+
+    st = resolveHomeV2HeldLiveState({
+      incomingLive: 0,
+      state: st,
+      todayMinutes: 1,
+      lastTodayMinutes: 0
+    });
+    assert.equal(st.bankedLive, 5);
+    assert.equal(st.activeLive, 0);
+    assert.equal(homeV2TodayMinutesDisplayValue(1, st.totalLive), 6);
+
+    st = resolveHomeV2HeldLiveState({
+      incomingLive: null,
+      state: st,
+      todayMinutes: 1,
+      lastTodayMinutes: 1
+    });
+    assert.equal(homeV2TodayMinutesDisplayValue(1, st.totalLive), 6);
+
+    st = resolveHomeV2HeldLiveState({
+      incomingLive: null,
+      state: st,
+      todayMinutes: 0,
+      lastTodayMinutes: 1
+    });
+    assert.equal(st.totalLive, 0);
+    assert.equal(homeV2TodayMinutesDisplayValue(0, st.totalLive), 0);
+  });
+
+  it('normal 10m Sit completion reconciles without double-counting', () => {
+    let st = resolveHomeV2HeldLiveState({
+      incomingLive: 10,
+      state: { bankedLive: 0, recentEndedLive: 0, activeLive: 0 },
+      todayMinutes: 0,
+      lastTodayMinutes: 0
+    });
+    assert.equal(homeV2TodayMinutesDisplayValue(0, st.totalLive), 10);
+    st = resolveHomeV2HeldLiveState({
+      incomingLive: 0,
+      state: st,
+      todayMinutes: 0,
+      lastTodayMinutes: 0
+    });
+    assert.equal(homeV2TodayMinutesDisplayValue(0, st.totalLive), 10);
+    st = resolveHomeV2HeldLiveState({
+      incomingLive: null,
+      state: st,
+      todayMinutes: 10,
+      lastTodayMinutes: 0
+    });
+    assert.equal(st.totalLive, 0);
+    assert.equal(homeV2TodayMinutesDisplayValue(10, st.totalLive), 10);
   });
 });
 

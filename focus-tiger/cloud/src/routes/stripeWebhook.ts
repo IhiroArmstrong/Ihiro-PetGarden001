@@ -262,7 +262,24 @@ async function handleCheckoutSessionCompleted(
 	let tipCount = 1;
 	if (existingRaw) {
 		try {
-			const prev = JSON.parse(existingRaw) as { tipCount?: number };
+			const prev = JSON.parse(existingRaw) as {
+				tipCount?: number;
+				receiptId?: unknown;
+			};
+			// Stripe may redeliver checkout.session.completed for the same
+			// session under a new event id; the same receipt must not count twice.
+			if (
+				receiptId !== "unknown" &&
+				typeof prev.receiptId === "string" &&
+				prev.receiptId === receiptId
+			) {
+				return json({
+					received: true,
+					stored: true,
+					duplicate: true,
+					product: "tip",
+				});
+			}
 			const n = Number(prev.tipCount);
 			if (Number.isFinite(n) && n > 0) tipCount = Math.floor(n) + 1;
 		} catch {

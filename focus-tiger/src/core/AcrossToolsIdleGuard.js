@@ -28,7 +28,7 @@ export class AcrossToolsIdleGuard {
       Number.isFinite(thresholdMs) && thresholdMs > 0
         ? thresholdMs
         : ACROSS_TOOLS_IDLE_THRESHOLD_MS;
-    this.now = now;
+    this.now = typeof now === 'function' ? now : () => Date.now();
     this.documentRef = documentRef;
     this.windowRef = windowRef;
     this._active = false;
@@ -42,19 +42,23 @@ export class AcrossToolsIdleGuard {
 
     this._onActivity = () => {
       if (!this._active) return;
-      this._lastActivityAt = this.now();
+      const ts = this.now();
+      if (Number.isFinite(ts)) {
+        this._lastActivityAt = ts;
+      }
     };
   }
 
   /**
    * @param {{ onIdle: () => void }} options
    */
-  start({ onIdle }) {
+  start({ onIdle } = {}) {
     this.stop();
     this._active = true;
     this._fired = false;
-    this._onIdle = onIdle;
-    this._lastActivityAt = this.now();
+    this._onIdle = typeof onIdle === 'function' ? onIdle : null;
+    const ts = this.now();
+    this._lastActivityAt = Number.isFinite(ts) ? ts : null;
 
     const doc = this.documentRef;
     const win = this.windowRef;
@@ -84,9 +88,13 @@ export class AcrossToolsIdleGuard {
   }
 
   _tick() {
-    if (!this._active || this._fired || this._lastActivityAt == null) return;
+    if (!this._active || this._fired) return;
     const now = this.now();
     if (!Number.isFinite(now)) return;
+    if (this._lastActivityAt == null || !Number.isFinite(this._lastActivityAt)) {
+      this._lastActivityAt = now;
+      return;
+    }
     if (now < this._lastActivityAt) {
       this._lastActivityAt = now;
       return;
