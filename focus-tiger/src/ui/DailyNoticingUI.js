@@ -36,6 +36,8 @@ import { Z } from './zIndexLayers.js';
 const STYLE_ID = 'daily-noticing-card-styles-v2';
 const ROOT_ID = 'daily-noticing-card';
 const FADE_MS = OVERLAY_BACKDROP_FADE_MS;
+/** Double-click window: a second "Another" within this span is treated as a repeat click. */
+export const DAILY_NOTICING_ANOTHER_REPEAT_GUARD_MS = 350;
 
 /**
  * 375 phone home v2: #daily-noticing-card lives inside #ui-overlay (z10), below
@@ -80,6 +82,8 @@ export class DailyNoticingUI {
     this._crisisRouted = false;
     this._crisisLineText = '';
     this._helpOpen = false;
+    /** Ignore a repeat "Another" activation that lands right after a prompt swap. */
+    this._lastAnotherAt = -Infinity;
     this._popEscapeLayer = null;
     /** @type {VoiceInputChrome | null} */
     this._voiceInputChrome = null;
@@ -201,6 +205,8 @@ export class DailyNoticingUI {
     btn.addEventListener('click', (event) => {
       event.preventDefault();
       event.stopPropagation();
+      // Fade-out / closed card: a late activation must not persist or advance.
+      if (!this._open) return;
       onClick(event);
     });
     return btn;
@@ -313,6 +319,9 @@ export class DailyNoticingUI {
     if (this._promptIndex < this._promptOrder.length - 1) {
       this.actions.appendChild(
         this._btn('DAILY_NOTICING_ANOTHER', 'daily-noticing-another', 'secondary', () => {
+          const now = Date.now();
+          if (now - this._lastAnotherAt < DAILY_NOTICING_ANOTHER_REPEAT_GUARD_MS) return;
+          this._lastAnotherAt = now;
           this._promptIndex += 1;
           this._renderStep();
         })
