@@ -60,6 +60,8 @@ export class HomeThreeZoneUI {
     this.wide = options.wide || null;
     this._unsubLocale = null;
     this._clusterTries = 0;
+    this._clusterRaf = 0;
+    this._destroyed = false;
     this.root = null;
     this.headingEl = null;
     this.listEl = null;
@@ -91,6 +93,7 @@ export class HomeThreeZoneUI {
 
   /** @returns {void} */
   sync() {
+    if (this._destroyed) return;
     applyHomeLayoutV2Chrome();
     const park =
       typeof document !== 'undefined' &&
@@ -110,7 +113,10 @@ export class HomeThreeZoneUI {
     const cluster = document.getElementById('weekly-practice-heatmap-cluster');
     if (show && !cluster && this._clusterTries < 30) {
       this._clusterTries += 1;
-      requestAnimationFrame(() => this.sync());
+      this._clusterRaf = requestAnimationFrame(() => {
+        this._clusterRaf = 0;
+        this.sync();
+      });
     } else if (cluster) {
       this._clusterTries = 0;
     }
@@ -122,6 +128,13 @@ export class HomeThreeZoneUI {
 
   /** @returns {void} */
   destroy() {
+    this._destroyed = true;
+    if (this._clusterRaf) {
+      if (typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(this._clusterRaf);
+      }
+      this._clusterRaf = 0;
+    }
     if (this._onHomeLayoutV2Chrome) {
       document.removeEventListener(
         'focus-tiger:home-layout-v2-chrome',

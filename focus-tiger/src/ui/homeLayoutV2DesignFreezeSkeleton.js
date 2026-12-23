@@ -251,6 +251,21 @@ function injectDesignFreezeStyles() {
     body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop #${HOME_V2_SKELETON_LEFT_WHERE_ID} .ft-home-v2-design-card__body.ft-home-v2-design-card__body {
       padding-bottom: 2px;
     }
+    /* R1-S2 & R1-S4(JA) 1280x800: reclaim vertical slack in desktop left-rail cards
+       and Where goals spacing so the first line under "What you want to practice" /
+       「練習したいこと」("No goals yet." / 「まだ目標はありません。」) fits cleanly
+       above the scroll fold with zero horizontal clipping. */
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop #${HOME_V2_SKELETON_LEFT_CALM_ID},
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop #${HOME_V2_SKELETON_LEFT_TODAY_ID} {
+      padding: 10px 16px;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop #${HOME_V2_SKELETON_LEFT_WHERE_ID} .growth-journey-detail__goals {
+      margin-top: 8px;
+      padding-top: 8px;
+    }
+    body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop #${HOME_V2_SKELETON_LEFT_WHERE_ID} .growth-journey-detail__goals-title {
+      margin-bottom: 4px;
+    }
     body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_SKELETON_LEFT_CALM_ID} .ft-home-v2-design-card__title {
       display: none;
     }

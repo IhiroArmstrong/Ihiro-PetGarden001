@@ -1434,9 +1434,9 @@ export class OnboardingHintsUI {
 
 
   dispose() {
-    this._unsubLocale();
-    window.removeEventListener('resize', this._onReposition);
-    window.removeEventListener('scroll', this._onReposition, true);
+    this._cancelPurposeHoverHide(); this._popPurposeEscape?.(); this._popPurposeEscape = null;
+    window.removeEventListener('resize', this._onReposition); this._unsubLocale(); if (typeof window.removeEventListener === 'function') window.removeEventListener('ft:open-privacy-sheet', this._onOpenPrivacySheetEvent);
+    window.removeEventListener('scroll', this._onReposition, true); document.body?.classList?.remove('ft-purpose-pinned'); this.unpinHelpChromeAboveOverlay(); for (const ph of this._helpPinPlaceholders) ph.remove(); this._helpPinPlaceholders = [];
     if (this._onDocPointer) {
       document.removeEventListener('pointerdown', this._onDocPointer, true);
     }
@@ -1452,10 +1452,10 @@ export class OnboardingHintsUI {
     this._badgeIds.clear();
     this._clickExpandedIds.clear();
     this.purposeCard?.remove();
-    this.purposeCard = null;
+    this.purposeBackdrop?.remove(); this.purposeBackdrop = null; this.privacySheet?.remove(); this.privacySheet = null; this.wellnessDetailCard?.remove(); this.wellnessDetailCard = null; this.wellnessFirstCard?.remove(); this.wellnessFirstCard = null; this.purposeCard = null;
     this._catalogChip?.remove();
     this._catalogChip = null;
-    this.helpBtn.remove();
+    this.helpBtn.remove(); this.helpCenterBtn?.remove();
   }
 
   /**

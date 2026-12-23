@@ -32,12 +32,20 @@ const EASE_INVITE_IDS = new Set([
   ADAPTIVE_NEXT_PRACTICE_IDS.SAME_DURATION
 ]);
 
+const VALID_PRACTICE_IDS = new Set(Object.values(ADAPTIVE_NEXT_PRACTICE_IDS));
+
+function toPositiveFiniteMinutes(value) {
+  if (value == null || value === '' || typeof value === 'boolean') return null;
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
 /**
  * @param {unknown} raw
- * @returns {{ lastOfferId: string | null, lastOfferTs: number, lastLabel: string | null, lastMinutes: number | null }}
+ * @returns {{ lastOfferId: string | null, lastOfferTs: number, lastLabel: string | null, lastMinutes: number | null, pendingSitMinutes: number | null }}
  */
 export function normalizeAdaptiveNextPracticeState(raw) {
-  if (!raw || typeof raw !== 'object') {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return {
       lastOfferId: null,
       lastOfferTs: 0,
@@ -47,18 +55,16 @@ export function normalizeAdaptiveNextPracticeState(raw) {
     };
   }
   const id =
-    typeof raw.lastOfferId === 'string' && raw.lastOfferId
+    typeof raw.lastOfferId === 'string' && VALID_PRACTICE_IDS.has(raw.lastOfferId)
       ? raw.lastOfferId
       : null;
   const ts = Number(raw.lastOfferTs);
-  const minutes = Number(raw.lastMinutes);
-  const pending = Number(raw.pendingSitMinutes);
   return {
     lastOfferId: id,
-    lastOfferTs: Number.isFinite(ts) ? ts : 0,
+    lastOfferTs: Number.isFinite(ts) && ts > 0 ? ts : 0,
     lastLabel: typeof raw.lastLabel === 'string' ? raw.lastLabel : null,
-    lastMinutes: Number.isFinite(minutes) ? minutes : null,
-    pendingSitMinutes: Number.isFinite(pending) ? pending : null
+    lastMinutes: toPositiveFiniteMinutes(raw.lastMinutes),
+    pendingSitMinutes: toPositiveFiniteMinutes(raw.pendingSitMinutes)
   };
 }
 
@@ -119,8 +125,7 @@ export function writeAdaptiveNextPracticeState(
     ...patch
   };
   try {
-    setStorage(key, next);
-    return true;
+    return Boolean(setStorage(key, next));
   } catch {
     return false;
   }
@@ -138,19 +143,20 @@ export function writeAdaptiveNextPracticeState(
  * @returns {{ practiceId: string, minutes: number | null, invite: boolean } | null}
  */
 export function selectAdaptiveNextPractice(input = {}) {
-  if (input.adaptationEnabled !== true) return null;
-  if (input.invitePaused === true) return null;
+  const safeInput = input && typeof input === 'object' ? input : {};
+  if (safeInput.adaptationEnabled !== true) return null;
+  if (safeInput.invitePaused === true) return null;
 
-  const catalog = input.catalog && typeof input.catalog === 'object'
-    ? input.catalog
+  const catalog = safeInput.catalog && typeof safeInput.catalog === 'object'
+    ? safeInput.catalog
     : {};
-  const reason = input.reason === 'pick' ? 'pick' : input.reason === 'timeout' ? 'timeout' : 'dismiss';
+  const reason = safeInput.reason === 'pick' ? 'pick' : safeInput.reason === 'timeout' ? 'timeout' : 'dismiss';
 
   if (reason !== 'pick') {
-    return echoLastOffer(catalog, input.lastOffer);
+    return echoLastOffer(catalog, safeInput.lastOffer);
   }
 
-  const label = input.endLabel;
+  const label = safeInput.endLabel;
   if (label === 'tired') {
     const shorter = Number(catalog.shorterMinutes);
     if (Number.isFinite(shorter) && shorter > 0) {
@@ -171,13 +177,11 @@ export function selectAdaptiveNextPractice(input = {}) {
   }
 
   if (label === 'ease') {
-    if (input.hourlyInviteUsed === true) return null;
+    if (safeInput.hourlyInviteUsed === true) return null;
     if (catalog.continueSlot === true) {
       return {
         practiceId: ADAPTIVE_NEXT_PRACTICE_IDS.CONTINUE_SLOT,
-        minutes: Number.isFinite(Number(catalog.sameDurationMinutes))
-          ? Number(catalog.sameDurationMinutes)
-          : null,
+        minutes: toPositiveFiniteMinutes(catalog.sameDurationMinutes),
         invite: true
       };
     }
@@ -204,7 +208,7 @@ export function selectAdaptiveNextPractice(input = {}) {
     return null;
   }
 
-  return echoLastOffer(catalog, input.lastOffer);
+  return echoLastOffer(catalog, safeInput.lastOffer);
 }
 
 /**
@@ -213,7 +217,7 @@ export function selectAdaptiveNextPractice(input = {}) {
  */
 function echoLastOffer(catalog, lastOffer) {
   const id = lastOffer?.lastOfferId;
-  if (!id) return null;
+  if (typeof id !== 'string' || !VALID_PRACTICE_IDS.has(id)) return null;
   if (id === ADAPTIVE_NEXT_PRACTICE_IDS.DESK_ANCHOR && catalog.deskAnchor !== true) {
     return null;
   }
@@ -229,10 +233,9 @@ function echoLastOffer(catalog, lastOffer) {
   ) {
     return null;
   }
-  const minutes = Number(lastOffer.lastMinutes);
   return {
     practiceId: id,
-    minutes: Number.isFinite(minutes) ? minutes : null,
+    minutes: toPositiveFiniteMinutes(lastOffer.lastMinutes),
     invite: false
   };
 }
@@ -242,11 +245,13 @@ function echoLastOffer(catalog, lastOffer) {
  * @param {number} [now]
  */
 export function isAdaptiveNextHourlyInviteUsed(state, now = Date.now()) {
+  if (!Number.isFinite(now)) return false;
   const snap = normalizeAdaptiveNextPracticeState(state);
   if (!snap.lastOfferId || !EASE_INVITE_IDS.has(snap.lastOfferId)) return false;
   if (snap.lastLabel !== 'ease') return false;
   if (!snap.lastOfferTs) return false;
-  return now - snap.lastOfferTs < ADAPTIVE_NEXT_HOURLY_MS;
+  const elapsed = now - snap.lastOfferTs;
+  return elapsed >= 0 && elapsed < ADAPTIVE_NEXT_HOURLY_MS;
 }
 
 /**

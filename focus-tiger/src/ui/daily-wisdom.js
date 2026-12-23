@@ -93,7 +93,10 @@ export class DailyWisdomElement extends LitElement {
    * @param {Map<string, unknown>} changed
    */
   updated(changed) {
-    if (changed.has('locale') && changed.get('locale') !== undefined) {
+    // Refresh on every locale override change, including the first override
+    // from the initial unset value (old value undefined) and clearing the
+    // override back to undefined (then follows the app locale).
+    if (changed.has('locale')) {
       this._refresh();
     }
   }

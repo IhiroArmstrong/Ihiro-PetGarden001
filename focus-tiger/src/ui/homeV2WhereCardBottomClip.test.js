@@ -34,4 +34,19 @@ describe('wide Where you are card bottom clip', () => {
       /#\$\{HOME_V2_SKELETON_LEFT_WHERE_ID\} \.ft-home-v2-design-card__body \{[\s\S]*?padding-top: 28px;[\s\S]*?padding-bottom: 6px;/
     );
   });
+
+  it('desktop reclaims left-rail card and goals heading slack so the first goals line is not clipped at 1280x800', () => {
+    assert.match(
+      src,
+      /\.ft-home-v2-desktop #\$\{HOME_V2_SKELETON_LEFT_CALM_ID\},\s*body\.\$\{HOME_V2_SKELETON_BODY_CLASS\}\.ft-home-v2-desktop #\$\{HOME_V2_SKELETON_LEFT_TODAY_ID\} \{\s*padding: 10px 16px;/
+    );
+    assert.match(
+      src,
+      /\.ft-home-v2-desktop #\$\{HOME_V2_SKELETON_LEFT_WHERE_ID\} \.growth-journey-detail__goals \{\s*margin-top: 8px;\s*padding-top: 8px;/
+    );
+    assert.match(
+      src,
+      /\.ft-home-v2-desktop #\$\{HOME_V2_SKELETON_LEFT_WHERE_ID\} \.growth-journey-detail__goals-title \{\s*margin-bottom: 4px;/
+    );
+  });
 });
