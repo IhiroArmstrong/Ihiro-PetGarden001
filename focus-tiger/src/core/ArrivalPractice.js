@@ -30,7 +30,8 @@ export const ARRIVAL_NOTICE_DISCLOSURE_EXTRA_MS = 1600;
  * @param {{ hasDisclosure?: boolean }} [opts]
  * @returns {number}
  */
-export function arrivalNoticeReplyDwellMs({ hasDisclosure = false } = {}) {
+export function arrivalNoticeReplyDwellMs(opts) {
+  const hasDisclosure = Boolean(opts?.hasDisclosure);
   return (
     ARRIVAL_NOTICE_REPLY_MS +
     (hasDisclosure ? ARRIVAL_NOTICE_DISCLOSURE_EXTRA_MS : 0)
@@ -122,12 +123,15 @@ export function selectArrivalNotice(state, noticeId) {
  * @param {ArrivalPracticeState} state
  * @param {{ text: string, source: 'icon' | 'typed' }} choice
  */
-export function selectArrivalChoose(state, { text, source }) {
+export function selectArrivalChoose(state, choice) {
+  const text = choice?.text;
+  const source = choice?.source;
   const trimmed = String(text ?? '').trim();
+  const validSource = source === 'icon' || source === 'typed' ? source : null;
   return {
     ...state,
     chooseText: trimmed,
-    chooseSource: trimmed ? source : null,
+    chooseSource: trimmed ? validSource : null,
     step: ARRIVAL_STEPS.READY
   };
 }
