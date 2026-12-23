@@ -10,9 +10,17 @@
  *
  *   npm run check:bundle-prepush
  *   npm run check:bundle-prepush -- --base origin/develop
+ *   npm run check:bundle-prepush -- --max-idle-branches 8
  *
  * `--base <ref>` is forwarded to check-test-weakening only. With no args the
  * weakening check uses its own default (origin/develop...HEAD).
+ *
+ * The first gate, `check:idle-local-branch-cap`, is pure local (no network, no
+ * `gh`): it counts local branches other than `develop`, `main` and any branch
+ * checked out by a worktree, and fails when that idle count exceeds the cap
+ * (default 5). Override with `--max-idle-branches <N>` or the env var
+ * `BUNDLE_PREPUSH_MAX_IDLE_BRANCHES` (CLI wins). Internally the gate re-invokes
+ * this script with `--idle-branch-cap`, which runs only that check.
  *
  * `tasks:check` (assemble-tasks.js) already runs the task-fragment guard, and
  * `assemble-tasks.js --guard` runs that same guard alone, so it is not repeated.
@@ -26,12 +34,20 @@ import { fileURLToPath } from 'node:url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 export const PKG_ROOT = join(__dirname, '..');
 
+export const DEFAULT_MAX_IDLE_BRANCHES = 5;
+export const IDLE_BRANCH_CAP_ENV = 'BUNDLE_PREPUSH_MAX_IDLE_BRANCHES';
+export const IDLE_BRANCH_CLEANUP_HINT =
+  '请先按 GitHub 已合入 PR 分支名执行 git branch -D 清理后再出包';
+const PROTECTED_BRANCHES = new Set(['develop', 'main']);
+
 export function parseArgs(argv) {
-  const out = { base: undefined, help: false };
+  const out = { base: undefined, maxIdleBranches: undefined, idleOnly: false, help: false };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === '--help' || a === '-h') {
       out.help = true;
+    } else if (a === '--idle-branch-cap') {
+      out.idleOnly = true;
     } else if (a === '--base') {
       const v = argv[i + 1];
       if (!v || v.startsWith('--')) throw new Error('--base requires a git ref');
@@ -41,6 +57,13 @@ export function parseArgs(argv) {
       const v = a.slice('--base='.length);
       if (!v) throw new Error('--base requires a git ref');
       out.base = v;
+    } else if (a === '--max-idle-branches') {
+      const v = argv[i + 1];
+      if (v === undefined || v.startsWith('--')) throw new Error('--max-idle-branches requires a non-negative integer');
+      out.maxIdleBranches = parseIdleBranchCap(v, '--max-idle-branches');
+      i += 1;
+    } else if (a.startsWith('--max-idle-branches=')) {
+      out.maxIdleBranches = parseIdleBranchCap(a.slice('--max-idle-branches='.length), '--max-idle-branches');
     } else {
       throw new Error(`unknown argument: ${a}`);
     }
@@ -48,11 +71,90 @@ export function parseArgs(argv) {
   return out;
 }
 
+/** Parse a cap: must be a non-negative integer written in decimal digits. */
+export function parseIdleBranchCap(value, source = 'cap') {
+  const v = String(value ?? '').trim();
+  if (!/^\d+$/.test(v)) throw new Error(`${source} must be a non-negative integer, got "${value}"`);
+  const n = Number(v);
+  if (!Number.isSafeInteger(n)) throw new Error(`${source} is too large: "${value}"`);
+  return n;
+}
+
+/** CLI value > env var > default 5. Throws on an invalid env value. */
+export function resolveIdleBranchCap({ cliCap, env = process.env } = {}) {
+  if (cliCap !== undefined) return cliCap;
+  const raw = env[IDLE_BRANCH_CAP_ENV];
+  if (raw !== undefined && String(raw).trim() !== '') return parseIdleBranchCap(raw, IDLE_BRANCH_CAP_ENV);
+  return DEFAULT_MAX_IDLE_BRANCHES;
+}
+
+/** Branch short names currently checked out by any worktree (porcelain output). */
+export function parseWorktreeBranches(porcelain) {
+  const out = new Set();
+  for (const line of String(porcelain || '').split('\n')) {
+    const m = /^branch refs\/heads\/(.+)$/.exec(line.trim());
+    if (m) out.add(m[1]);
+  }
+  return out;
+}
+
+/** Local branches minus develop/main minus branches checked out in any worktree. */
+export function computeIdleBranches(localBranches, worktreeBranches) {
+  return localBranches.filter((b) => b && !PROTECTED_BRANCHES.has(b) && !worktreeBranches.has(b));
+}
+
+function defaultGit(args, cwd) {
+  const r = spawnSync('git', args, { cwd, encoding: 'utf8', env: process.env });
+  if (r.error) return { ok: false, stdout: '', stderr: r.error.message };
+  return { ok: r.status === 0, stdout: r.stdout || '', stderr: r.stderr || '' };
+}
+
+/**
+ * Pure-local idle local branch cap check. `git` is injectable for unit tests.
+ * Returns { ok, code, idle, cap, message }.
+ */
+export function checkIdleLocalBranches({ cap = DEFAULT_MAX_IDLE_BRANCHES, cwd = process.cwd(), git = defaultGit } = {}) {
+  const refs = git(['for-each-ref', '--format=%(refname:short)', 'refs/heads/'], cwd);
+  if (!refs.ok) {
+    return { ok: false, code: 1, idle: [], cap, message: `[idle-local-branch-cap] git for-each-ref failed: ${refs.stderr.trim()}` };
+  }
+  const wt = git(['worktree', 'list', '--porcelain'], cwd);
+  if (!wt.ok) {
+    return { ok: false, code: 1, idle: [], cap, message: `[idle-local-branch-cap] git worktree list failed: ${wt.stderr.trim()}` };
+  }
+  const local = refs.stdout.split('\n').map((l) => l.trim()).filter(Boolean);
+  const active = parseWorktreeBranches(wt.stdout);
+  const idle = computeIdleBranches(local, active);
+  if (idle.length > cap) {
+    const lines = [
+      `[idle-local-branch-cap] FAIL — idle local branches ${idle.length} > cap ${cap}`,
+      ...idle.map((b) => `  - ${b}`),
+      IDLE_BRANCH_CLEANUP_HINT
+    ];
+    return { ok: false, code: 1, idle, cap, message: lines.join('\n') };
+  }
+  return {
+    ok: true,
+    code: 0,
+    idle,
+    cap,
+    message: `[idle-local-branch-cap] OK — idle local branches ${idle.length} <= cap ${cap}`
+  };
+}
+
 /** Ordered list of lightweight gates. `files` are checked for existence on disk. */
-export function buildSteps({ base } = {}) {
+export function buildSteps({ base, maxIdleBranches } = {}) {
+  const idleArgs = ['scripts/check-bundle-prepush.mjs', '--idle-branch-cap'];
+  if (maxIdleBranches !== undefined) idleArgs.push('--max-idle-branches', String(maxIdleBranches));
   const weakeningArgs = ['scripts/check-test-weakening.mjs'];
   if (base) weakeningArgs.push('--base', base);
   return [
+    {
+      id: 'check:idle-local-branch-cap',
+      command: process.execPath,
+      args: idleArgs,
+      files: ['scripts/check-bundle-prepush.mjs']
+    },
     {
       id: 'check:test-weakening',
       command: process.execPath,
@@ -147,15 +249,28 @@ export function main(argv = process.argv.slice(2)) {
   let opts;
   try {
     opts = parseArgs(argv);
+    opts.cap = resolveIdleBranchCap({ cliCap: opts.maxIdleBranches });
   } catch (e) {
     console.error(`[check:bundle-prepush] ${e.message}`);
     return 2;
   }
   if (opts.help) {
-    console.log('usage: node scripts/check-bundle-prepush.mjs [--base <ref>]');
+    console.log(
+      'usage: node scripts/check-bundle-prepush.mjs [--base <ref>] [--max-idle-branches <N>]\n' +
+        `  idle branch cap default ${DEFAULT_MAX_IDLE_BRANCHES}; env ${IDLE_BRANCH_CAP_ENV} also overrides it`
+    );
     return 0;
   }
-  const steps = buildSteps({ base: opts.base });
+  if (opts.idleOnly) {
+    const res = checkIdleLocalBranches({ cap: opts.cap });
+    if (res.ok) {
+      console.log(res.message);
+      return 0;
+    }
+    console.error(res.message);
+    return res.code;
+  }
+  const steps = buildSteps({ base: opts.base, maxIdleBranches: opts.maxIdleBranches });
   const missing = missingFiles(steps);
   if (missing.length) {
     console.error(`[check:bundle-prepush] missing gate files:\n  ${missing.join('\n  ')}`);
