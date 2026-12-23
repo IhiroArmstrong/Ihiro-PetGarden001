@@ -11,6 +11,7 @@
 import { t, onLocaleChange } from '../locales/i18n.js';
 import { growthJourneyDetailModel } from '../core/growthJourneyDetail.js';
 import { readGrowthJourneyFocusStage } from '../core/growthJourneyStage.js';
+import { paintGrowthJourneyLocalNotes } from '../core/growthJourneyLocalNotes.js';
 import { mountHomeLayoutV2YourFocus } from './homeLayoutV2YourFocusPicker.js';
 import { VoiceInputChrome } from './VoiceInputChrome.js';
 import { readJourneyLog } from '../core/journeyLogGate.js';
@@ -98,7 +99,8 @@ const HOME_V2_WHERE_INLINE_ORDER = Object.freeze([
   'rhythmEl',
   'goalsEl',
   'notebookEl',
-  'paperEl'
+  'paperEl',
+  'localNotesEl'
 ]);
 
 export class GrowthJourneyDetailUI {
@@ -225,6 +227,12 @@ export class GrowthJourneyDetailUI {
 
     this._paperExpanded = false;
 
+    // Read-only local notes (Inner Mirror change moments + recent daily noticing).
+    this.localNotesEl = document.createElement('section');
+    this.localNotesEl.className = 'growth-journey-detail__local-notes';
+    this.localNotesEl.dataset.testid = 'growth-journey-local-notes';
+    this.localNotesEl.hidden = true;
+
     this.closeBtn = document.createElement('button');
     this.closeBtn.type = 'button';
     this.closeBtn.className = 'growth-journey-detail__close';
@@ -249,6 +257,9 @@ export class GrowthJourneyDetailUI {
       this.paperEl,
       this.closeBtn
     );
+    // Placed below the practice paper without touching the literal append list;
+    this.root.appendChild(this.localNotesEl);
+    this.root.insertBefore(this.localNotesEl, this.closeBtn);
     mountRoot.appendChild(this.root);
 
     this._onKeyDown = (event) => {
@@ -598,6 +609,8 @@ export class GrowthJourneyDetailUI {
     this._refreshGoals();
     this._refreshNotebook();
     this._refreshPaper(practiceDates);
+    // Re-read local storage on every refresh so deleted records disappear.
+    paintGrowthJourneyLocalNotes(this.localNotesEl, this._storage(), t, document);
     this._restoreV2WhereScroll(v2Scroll);
   }
 
@@ -1397,6 +1410,51 @@ export class GrowthJourneyDetailUI {
         cursor: pointer;
         text-decoration: underline;
         text-underline-offset: 2px;
+      }
+      .growth-journey-detail__local-notes {
+        margin: 10px 0 0;
+        padding-top: 8px;
+        border-top: 1px solid rgba(44, 31, 20, 0.12);
+        max-width: 100%;
+      }
+      .growth-journey-detail__local-notes[hidden] {
+        display: none;
+      }
+      .growth-journey-detail__local-notes-title {
+        margin: 0 0 2px;
+        font-size: 0.86rem;
+        font-weight: 600;
+      }
+      .growth-journey-detail__local-notes-local {
+        margin: 0 0 6px;
+        font-size: 0.74rem;
+        opacity: 0.7;
+      }
+      .growth-journey-detail__local-notes-group {
+        margin: 6px 0 0;
+      }
+      .growth-journey-detail__local-notes-group-title {
+        margin: 0 0 2px;
+        font-size: 0.76rem;
+        font-weight: 600;
+        opacity: 0.8;
+      }
+      .growth-journey-detail__local-notes-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .growth-journey-detail__local-notes-item {
+        margin: 0 0 4px;
+        font-size: 0.82rem;
+        line-height: 1.4;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .growth-journey-detail__local-notes-day {
+        margin-right: 6px;
+        font-size: 0.72rem;
+        opacity: 0.65;
       }
       .growth-journey-detail__close {
         appearance: none;
