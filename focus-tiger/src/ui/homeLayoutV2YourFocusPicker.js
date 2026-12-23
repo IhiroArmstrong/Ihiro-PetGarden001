@@ -90,6 +90,19 @@ function injectStyles(doc = document) {
       font-size: 0.72rem;
       color: rgba(74, 58, 40, 0.68);
     }
+    /* Selected stage lifestyle blurb stays on the summary. Wraps inside the
+       left column; the root stays flex:0 0 auto so the card scroll is unchanged. */
+    .ft-your-focus-root .ft-your-focus-current-blurb {
+      display: block;
+      margin-top: 4px;
+      max-width: 100%;
+      font-size: 0.74rem;
+      line-height: 1.35;
+      font-weight: 400;
+      color: rgba(74, 58, 40, 0.78);
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
     .ft-your-focus-picker {
       display: none;
       margin-top: 8px;
@@ -230,7 +243,12 @@ function summaryHtml(translate, focusStage) {
   }
   const title = translate(`GROWTH_JOURNEY_FOCUS_TITLE_${focusStage.toUpperCase()}`);
   const sub = translate(`GROWTH_JOURNEY_FOCUS_SUB_${focusStage.toUpperCase()}`);
-  return `<span class="ft-your-focus-current-title">${title}</span><span class="ft-your-focus-current-sub">${sub}</span>`;
+  const blurb = translate(`GROWTH_JOURNEY_FOCUS_BLURB_${focusStage.toUpperCase()}`);
+  const blurbHtml =
+    typeof blurb === 'string' && blurb.trim() && !blurb.startsWith('GROWTH_JOURNEY_FOCUS_BLURB_')
+      ? `<span class="ft-your-focus-current-blurb">${blurb}</span>`
+      : '';
+  return `<span class="ft-your-focus-current-title">${title}</span><span class="ft-your-focus-current-sub">${sub}</span>${blurbHtml}`;
 }
 
 /**
