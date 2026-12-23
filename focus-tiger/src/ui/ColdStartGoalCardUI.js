@@ -19,6 +19,7 @@ import {
   shouldShowColdStartGoalD5
 } from '../core/coldStartGoalGate.js';
 import { handleColdStartGoalOrientationSecondary } from './coldStartGoalOrientationWiring.js';
+import { tColdStartFlowCopy } from './coldStartFlowMenuCopy.js';
 import { OVERLAY_OUTSIDE_DISMISS } from '../core/overlaySlotContractRegistry.js';
 import {
   GLASS_BLUR_CSS,
@@ -356,14 +357,14 @@ export class ColdStartGoalCardUI {
           const label = document.createElement('span');
           label.className = 'cold-start-goal-card__option-label';
           label.textContent = isConfideWaiting && item.waitingLabelKey
-            ? t(item.waitingLabelKey)
-            : t(item.labelKey);
+            ? tColdStartFlowCopy(item.waitingLabelKey)
+            : tColdStartFlowCopy(item.labelKey);
           btn.appendChild(label);
 
           if (item.subtitleKey) {
             const sub = document.createElement('span');
             sub.className = 'cold-start-goal-card__option-hint';
-            sub.textContent = t(item.subtitleKey);
+            sub.textContent = tColdStartFlowCopy(item.subtitleKey);
             btn.appendChild(sub);
           }
 

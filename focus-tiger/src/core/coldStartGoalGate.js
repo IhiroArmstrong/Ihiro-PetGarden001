@@ -123,33 +123,33 @@ export const COLD_START_GOAL_SECONDARY_MENUS = Object.freeze({
     titleKey: 'COLD_START_ORIENT_D1_LABEL',
     items: Object.freeze([
       Object.freeze({
-        id: 'd1-direct-sit',
-        labelKey: 'COLD_START_ORIENT_D1_ITEM_1',
-        subtitleKey: 'COLD_START_ORIENT_D1_ITEM_1_SUB',
+        id: 'd1-full-sit',
+        labelKey: 'COLD_START_FLOW_D1_FULL_SIT_LABEL',
+        subtitleKey: 'COLD_START_FLOW_D1_FULL_SIT_SUB',
         primary: true,
-        electronOnly: false,
-        action: Object.freeze({ type: 'direct-sit', mode: 'acrossTools', minutes: 25 })
-      }),
-      Object.freeze({
-        id: 'd1-companion-mode',
-        labelKey: 'COLD_START_ORIENT_D1_ITEM_2',
-        subtitleKey: null,
-        primary: false,
         electronOnly: false,
         action: Object.freeze({ type: 'companion-mode' })
       }),
       Object.freeze({
-        id: 'd1-duration',
-        labelKey: 'COLD_START_ORIENT_D1_ITEM_3',
-        subtitleKey: null,
+        id: 'd1-direct-sit',
+        labelKey: 'COLD_START_FLOW_D1_DIRECT_25_LABEL',
+        subtitleKey: 'COLD_START_FLOW_D1_DIRECT_25_SUB',
         primary: false,
         electronOnly: false,
-        action: Object.freeze({ type: 'duration-picker' })
+        action: Object.freeze({ type: 'direct-sit', mode: 'acrossTools', minutes: 25 })
+      }),
+      Object.freeze({
+        id: 'd1-focus-space',
+        labelKey: 'COLD_START_FLOW_D1_FOCUS_SPACE_LABEL',
+        subtitleKey: 'COLD_START_FLOW_D1_FOCUS_SPACE_SUB',
+        primary: false,
+        electronOnly: false,
+        action: Object.freeze({ type: 'focus-space-preferences' })
       }),
       Object.freeze({
         id: 'd1-desktop-shortcuts',
-        labelKey: 'COLD_START_ORIENT_D1_ITEM_4',
-        subtitleKey: null,
+        labelKey: 'COLD_START_FLOW_D1_DESKTOP_SHORTCUTS_LABEL',
+        subtitleKey: 'COLD_START_FLOW_D1_DESKTOP_SHORTCUTS_SUB',
         primary: false,
         electronOnly: true,
         action: Object.freeze({ type: 'desktop-shortcuts' })
@@ -163,32 +163,40 @@ export const COLD_START_GOAL_SECONDARY_MENUS = Object.freeze({
     items: Object.freeze([
       Object.freeze({
         id: 'd2-micro-ritual',
-        labelKey: 'COLD_START_ORIENT_D2_ITEM_1',
-        subtitleKey: null,
+        labelKey: 'COLD_START_FLOW_D2_BREATH_RESET_LABEL',
+        subtitleKey: 'COLD_START_FLOW_D2_BREATH_RESET_SUB',
         primary: false,
         electronOnly: false,
         action: Object.freeze({ type: 'micro-ritual', minutes: 1 })
       }),
       Object.freeze({
+        id: 'd2-grounding',
+        labelKey: 'COLD_START_FLOW_D2_GROUNDING_LABEL',
+        subtitleKey: 'COLD_START_FLOW_D2_GROUNDING_SUB',
+        primary: false,
+        electronOnly: false,
+        action: Object.freeze({ type: 'ground-exercise' })
+      }),
+      Object.freeze({
         id: 'd2-transition-ritual',
-        labelKey: 'COLD_START_ORIENT_D2_ITEM_2',
-        subtitleKey: null,
+        labelKey: 'COLD_START_FLOW_D2_TRANSITION_RITUAL_LABEL',
+        subtitleKey: 'COLD_START_FLOW_D2_TRANSITION_RITUAL_SUB',
         primary: false,
         electronOnly: false,
         action: Object.freeze({ type: 'transition-ritual' })
       }),
       Object.freeze({
         id: 'd2-five-moments',
-        labelKey: 'COLD_START_ORIENT_D2_ITEM_3',
-        subtitleKey: null,
+        labelKey: 'COLD_START_FLOW_D2_FIVE_MOMENTS_LABEL',
+        subtitleKey: 'COLD_START_FLOW_D2_FIVE_MOMENTS_SUB',
         primary: false,
         electronOnly: false,
         action: Object.freeze({ type: 'five-moments' })
       }),
       Object.freeze({
         id: 'd2-my-practices',
-        labelKey: 'COLD_START_ORIENT_D2_ITEM_4',
-        subtitleKey: null,
+        labelKey: 'COLD_START_FLOW_D2_MY_PRACTICES_LABEL',
+        subtitleKey: 'COLD_START_FLOW_D2_MY_PRACTICES_SUB',
         primary: false,
         electronOnly: false,
         action: Object.freeze({ type: 'my-practices' })
@@ -202,35 +210,43 @@ export const COLD_START_GOAL_SECONDARY_MENUS = Object.freeze({
     items: Object.freeze([
       Object.freeze({
         id: 'd3-arrival',
-        labelKey: 'COLD_START_ORIENT_D3_ITEM_1',
-        subtitleKey: null,
+        labelKey: 'COLD_START_FLOW_D3_ARRIVAL_LABEL',
+        subtitleKey: 'COLD_START_FLOW_D3_ARRIVAL_SUB',
         primary: false,
         electronOnly: false,
         action: Object.freeze({ type: 'arrival' })
       }),
       Object.freeze({
         id: 'd3-guided-meditation',
-        labelKey: 'COLD_START_ORIENT_D3_ITEM_2',
-        subtitleKey: null,
+        labelKey: 'COLD_START_FLOW_D3_GUIDED_MEDITATION_LABEL',
+        subtitleKey: 'COLD_START_FLOW_D3_GUIDED_MEDITATION_SUB',
         primary: false,
         electronOnly: false,
         action: Object.freeze({ type: 'guided-meditation' })
       }),
       Object.freeze({
         id: 'd3-inquiry',
-        labelKey: 'COLD_START_ORIENT_D3_ITEM_3',
-        subtitleKey: null,
+        labelKey: 'COLD_START_FLOW_D3_INQUIRY_LABEL',
+        subtitleKey: 'COLD_START_FLOW_D3_INQUIRY_SUB',
         primary: false,
         electronOnly: false,
         action: Object.freeze({ type: 'contemplative-inquiry' })
       }),
       Object.freeze({
         id: 'd3-daily-noticing',
-        labelKey: 'COLD_START_ORIENT_D3_ITEM_4',
-        subtitleKey: null,
+        labelKey: 'COLD_START_FLOW_D3_DAILY_NOTICING_LABEL',
+        subtitleKey: 'COLD_START_FLOW_D3_DAILY_NOTICING_SUB',
         primary: false,
         electronOnly: false,
         action: Object.freeze({ type: 'daily-noticing' })
+      }),
+      Object.freeze({
+        id: 'd3-zen-gifts',
+        labelKey: 'COLD_START_FLOW_D3_ZEN_GIFTS_LABEL',
+        subtitleKey: 'COLD_START_FLOW_D3_ZEN_GIFTS_SUB',
+        primary: false,
+        electronOnly: false,
+        action: Object.freeze({ type: 'zen-gifts' })
       })
     ])
   }),
@@ -242,33 +258,41 @@ export const COLD_START_GOAL_SECONDARY_MENUS = Object.freeze({
     items: Object.freeze([
       Object.freeze({
         id: 'd4-thought-drop',
-        labelKey: 'COLD_START_ORIENT_D4_ITEM_1',
-        subtitleKey: 'COLD_START_ORIENT_D4_ITEM_1_SUB',
+        labelKey: 'COLD_START_FLOW_D4_CONFIDE_LABEL',
+        subtitleKey: 'COLD_START_FLOW_D4_CONFIDE_SUB',
         waitingLabelKey: 'COLD_START_ORIENT_D4_ITEM_1_WAITING',
         primary: true,
         electronOnly: true,
         action: Object.freeze({ type: 'confide' })
       }),
       Object.freeze({
-        id: 'd4-quiet-together',
-        labelKey: 'COLD_START_ORIENT_D4_ITEM_2',
-        subtitleKey: null,
-        primary: false,
-        electronOnly: true,
-        action: Object.freeze({ type: 'quiet-together' })
-      }),
-      Object.freeze({
         id: 'd4-inner-mirror',
-        labelKey: 'COLD_START_ORIENT_D4_ITEM_3',
-        subtitleKey: 'COLD_START_ORIENT_D4_ITEM_3_SUB',
+        labelKey: 'COLD_START_FLOW_D4_INNER_MIRROR_LABEL',
+        subtitleKey: 'COLD_START_FLOW_D4_INNER_MIRROR_SUB',
         primary: false,
         electronOnly: true,
         action: Object.freeze({ type: 'inner-mirror' })
       }),
       Object.freeze({
+        id: 'd4-yin-memory',
+        labelKey: 'COLD_START_FLOW_D4_YIN_MEMORY_LABEL',
+        subtitleKey: 'COLD_START_FLOW_D4_YIN_MEMORY_SUB',
+        primary: false,
+        electronOnly: true,
+        action: Object.freeze({ type: 'yin-memory' })
+      }),
+      Object.freeze({
+        id: 'd4-quiet-together',
+        labelKey: 'COLD_START_FLOW_D4_QUIET_TOGETHER_LABEL',
+        subtitleKey: 'COLD_START_FLOW_D4_QUIET_TOGETHER_SUB',
+        primary: false,
+        electronOnly: true,
+        action: Object.freeze({ type: 'quiet-together' })
+      }),
+      Object.freeze({
         id: 'd4-co-practice',
-        labelKey: 'COLD_START_ORIENT_D4_ITEM_4',
-        subtitleKey: null,
+        labelKey: 'COLD_START_FLOW_D4_CO_PRACTICE_LABEL',
+        subtitleKey: 'COLD_START_FLOW_D4_CO_PRACTICE_SUB',
         primary: false,
         electronOnly: true,
         action: Object.freeze({ type: 'co-practice-contract' })
