@@ -27,6 +27,10 @@ import {
   GLASS_SHADOW
 } from './glassPanelStyles.js';
 import { Z } from './zIndexLayers.js';
+import {
+  ensureOverlayEscapeListener,
+  pushOverlayEscapeLayer
+} from '../core/overlayEscapeStack.js';
 
 const STYLE_ID = 'global-sit-hotkey-preference-styles-v1';
 
@@ -141,15 +145,43 @@ export class GlobalSitHotkeyPreferenceUI {
     this._expanded = true;
     this.root.hidden = false;
     this.panel.hidden = false;
+    this._pushEscapeLayer();
     this.handlers.onOpen?.();
     void this._hydrate().then(() => {
       this.captureBtn.focus({ preventScroll: true });
     });
   }
 
+  /**
+   * Esc closes this panel (topmost registered layer only). While recording a
+   * shortcut, Esc only cancels recording: the stack calls dismiss() without
+   * popping, so leaving the panel open keeps this layer on the stack.
+   */
+  _pushEscapeLayer() {
+    this._releaseEscapeLayer();
+    ensureOverlayEscapeListener();
+    this._popEscapeLayer = pushOverlayEscapeLayer({
+      id: 'global-sit-hotkey-preference-panel',
+      dismiss: () => {
+        if (this._capturing) {
+          this._stopCapture();
+          this._render();
+          return;
+        }
+        this.closePanel();
+      }
+    });
+  }
+
+  _releaseEscapeLayer() {
+    this._popEscapeLayer?.();
+    this._popEscapeLayer = null;
+  }
+
   closePanel() {
     if (!this._expanded) return;
     this._stopCapture();
+    this._releaseEscapeLayer();
     this._expanded = false;
     this.panel.hidden = true;
     this.root.hidden = true;
@@ -183,6 +215,9 @@ export class GlobalSitHotkeyPreferenceUI {
     if (!this._capturing) return;
     if (event.key === 'Escape') {
       event.preventDefault();
+      // If this capture listener runs before the overlay stack listener, keep
+      // the same Esc from also reaching the stack and closing the panel.
+      event.stopImmediatePropagation?.();
       this._stopCapture();
       this._render();
       return;

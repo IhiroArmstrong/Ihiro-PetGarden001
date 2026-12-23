@@ -48,6 +48,10 @@ import {
 } from '../core/supportModalLead.js';
 import { supportPaidCardPresentation } from '../core/supportPaidCardPresentation.js';
 import { Z } from './zIndexLayers.js';
+import {
+  ensureOverlayEscapeListener,
+  pushOverlayEscapeLayer
+} from '../core/overlayEscapeStack.js';
 
 const STYLE_ID = 'yin-support-modal-styles-v7';
 const FADE_MS = 220;
@@ -317,14 +321,8 @@ export class SupportYinModalUI {
 
     mountRoot.append(this.fab, this.backdrop, this.root);
 
-    this._onKeyDown = (event) => {
-      if (!this._open) return;
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        this.close();
-      }
-    };
-    document.addEventListener('keydown', this._onKeyDown);
+    // Escape is arbitrated by overlayEscapeStack (capture phase, topmost layer
+    // only) so a Support modal stacked over another panel closes alone.
 
     this._injectStyles();
     this._unsubLocale = onLocaleChange(() => this._refreshTexts());
@@ -455,15 +453,32 @@ export class SupportYinModalUI {
     this.backdrop.classList.add('is-visible');
     this.root.classList.add('is-visible');
     this.fab.setAttribute('aria-expanded', 'true');
+    this._pushEscapeLayer();
     this._refreshTexts();
     this.closeBtn.focus({ preventScroll: true });
     getMonetizationFunnelStore().supportOpen('fab', this._funnelLayout());
     this.handlers.onOpen?.();
   }
 
+  /** Esc closes only this modal (topmost registered layer). */
+  _pushEscapeLayer() {
+    this._releaseEscapeLayer();
+    ensureOverlayEscapeListener();
+    this._popEscapeLayer = pushOverlayEscapeLayer({
+      id: 'yin-support-modal',
+      dismiss: () => this.close()
+    });
+  }
+
+  _releaseEscapeLayer() {
+    this._popEscapeLayer?.();
+    this._popEscapeLayer = null;
+  }
+
   close() {
     if (!this._open) return;
     this._open = false;
+    this._releaseEscapeLayer();
     this.backdrop.classList.remove('is-visible');
     this.root.classList.remove('is-visible');
     this.fab.setAttribute('aria-expanded', 'false');
@@ -487,7 +502,7 @@ export class SupportYinModalUI {
 
   destroy() {
     this._unsubLocale?.();
-    document.removeEventListener('keydown', this._onKeyDown);
+    this._releaseEscapeLayer();
     this.fab.remove();
     this.backdrop.remove();
     this.root.remove();

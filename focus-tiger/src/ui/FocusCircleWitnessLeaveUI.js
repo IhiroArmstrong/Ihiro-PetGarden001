@@ -31,6 +31,10 @@ import {
   GLASS_SHADOW
 } from './glassPanelStyles.js';
 import { Z } from './zIndexLayers.js';
+import {
+  ensureOverlayEscapeListener,
+  pushOverlayEscapeLayer
+} from '../core/overlayEscapeStack.js';
 
 const LEAVE_ROOT_ID = 'focus-circle-witness-leave';
 const PICKER_ROOT_ID = 'focus-circle-witness-picker';
@@ -138,9 +142,58 @@ export class FocusCircleWitnessLeaveUI {
     return true;
   }
 
+  /**
+   * Escape layers (overlayEscapeStack): the leave strip and the phrase picker
+   * are separate layers so Esc only ever dismisses the topmost one.
+   * The stack calls dismiss() without popping, so each dismiss path pops.
+   * @param {'leave' | 'picker'} kind
+   */
+  _pushEscapeLayer(kind) {
+    this._releaseEscapeLayer(kind);
+    ensureOverlayEscapeListener();
+    const pop = pushOverlayEscapeLayer({
+      id:
+        kind === 'picker'
+          ? 'focus-circle-witness-picker'
+          : 'focus-circle-witness-leave',
+      dismiss: () => this._dismissFromEscape(kind)
+    });
+    if (kind === 'picker') this._popPickerEscapeLayer = pop;
+    else this._popLeaveEscapeLayer = pop;
+  }
+
+  /** @param {'leave' | 'picker'} kind */
+  _releaseEscapeLayer(kind) {
+    if (kind === 'picker') {
+      this._popPickerEscapeLayer?.();
+      this._popPickerEscapeLayer = null;
+    } else {
+      this._popLeaveEscapeLayer?.();
+      this._popLeaveEscapeLayer = null;
+    }
+  }
+
+  /** @param {'leave' | 'picker'} kind */
+  _dismissFromEscape(kind) {
+    if (kind === 'picker') {
+      if (!this._pickerRoot) {
+        this._releaseEscapeLayer('picker');
+        return;
+      }
+      // Same path as the picker's Cancel button.
+      this._dismissPicker({ restoreLeave: this._pickerMode === 'leave' });
+      return;
+    }
+    // Leave strip: same as Skip. While its picker is open the strip layer sits
+    // underneath, so it is not reached until the picker is gone.
+    if (!this._leaveRoot || this._leaveFading || this._pickerRoot) return;
+    this.hideLeave();
+  }
+
   hideLeave({ immediate = false } = {}) {
     this.cancelScheduledOffer();
     if (!this._leaveRoot) return;
+    this._releaseEscapeLayer('leave');
     const root = this._leaveRoot;
     if (immediate) {
       this._clearLeaveFadeTimer();
@@ -231,6 +284,7 @@ export class FocusCircleWitnessLeaveUI {
     this.container.appendChild(root);
     this._leaveRoot = root;
     this._leaveVisible = true;
+    this._pushEscapeLayer('leave');
     this._paintLeaveCopy();
     requestAnimationFrame(() => {
       if (this._leaveRoot === root && !this._leaveFading) {
@@ -372,6 +426,7 @@ export class FocusCircleWitnessLeaveUI {
 
     this._pickerRoot = root;
     this._pickerMode = mode;
+    this._pushEscapeLayer('picker');
     if (mode === 'respond') this._respondOpen = true;
     this._paintPickerCopy();
     requestAnimationFrame(() => root.classList.add('is-visible'));
@@ -389,6 +444,7 @@ export class FocusCircleWitnessLeaveUI {
   }
 
   _removePickerDom() {
+    this._releaseEscapeLayer('picker');
     this._pickerGen += 1;
     this._pickerDismissing = false;
     this._pickerRoot?.remove();

@@ -221,13 +221,22 @@ describe('SupportYinModalUI edge guard', () => {
     assert.match(css, /\.yin-support-modal \{[\s\S]*?pointer-events: none;/);
   });
 
-  it('destroy removes fab / backdrop / modal and the document keydown listener', () => {
+  it('destroy removes fab / backdrop / modal and releases its overlayEscapeStack layer', async () => {
+    const { peekOverlayEscapeStackIds, resetOverlayEscapeStackForTests } = await import(
+      '../core/overlayEscapeStack.js'
+    );
+    resetOverlayEscapeStackForTests();
     const before = env.doc.listenerCount('keydown');
     const ui = make();
-    assert.equal(env.doc.listenerCount('keydown'), before + 1);
-    ui.open();
-    ui.destroy();
+    // Escape moved to the shared overlayEscapeStack capture listener (added on open);
+    // the modal no longer owns a document keydown listener.
     assert.equal(env.doc.listenerCount('keydown'), before);
+    ui.open();
+    assert.equal(env.doc.listenerCount('keydown'), before + 1);
+    assert.deepEqual(peekOverlayEscapeStackIds(), ['yin-support-modal']);
+    ui.destroy();
+    assert.deepEqual(peekOverlayEscapeStackIds(), []);
+    resetOverlayEscapeStackForTests();
     assert.equal(ui.fab.isConnected, false);
     assert.equal(ui.root.isConnected, false);
     assert.equal(ui.backdrop.isConnected, false);
