@@ -135,6 +135,27 @@ export const OVERLAY_UI_SURFACE = Object.freeze([
   glassCard('CompanionModePicker.js'),
   glassCard('ColdStartGoalCardUI.js'),
   glassCard('WhySamatiaDeckUI.js'),
+  surface({
+    file: 'ColdStartOpeningStageUI.js',
+    slotRequest: deriveSlot(),
+    zIndexFloor: bodyMin(OVERLAY_UI_KNOWN_OCCLUDERS.ONBOARDING_HINT),
+    mount: 'body',
+    mutationFeedback: mutationStates({
+      pending: Object.freeze({ mode: 'na', reason: 'seen-flag-written-on-curtain' }),
+      success: Object.freeze({ mode: 'na', reason: 'seen-flag-written-on-curtain' }),
+      fail: Object.freeze({ mode: 'na', reason: 'seen-flag-written-on-curtain' })
+    }),
+    e2eOverlap: Object.freeze({
+      mode: 'token',
+      files: Object.freeze(['src/ui/ColdStartOpeningStageUI.test.js']),
+      tokens: Object.freeze(['cold-start-opening-stage', 'ft-opening-stage-active'])
+    }),
+    trackerCoverage: Object.freeze({
+      mode: 'token',
+      files: Object.freeze(['docs/issue-entries/feat-cold-start-opening-stage.md']),
+      tokens: Object.freeze(['cold-start-opening-stage'])
+    })
+  }),
   glassCard('FiveMomentsCompassUI.js'),
   glassCard('GroundExerciseChoiceUI.js'),
   surface({

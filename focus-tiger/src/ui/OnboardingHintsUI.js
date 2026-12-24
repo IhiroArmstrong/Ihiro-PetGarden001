@@ -473,7 +473,7 @@ export class OnboardingHintsUI {
    * @param {() => void} [options.onPurposeClose]
    * @param {() => void} [options.onTodayDirection]
    * @param {() => void} [options.onHelpCenter]
-   * @param {() => void} [options.onWhySamatia]
+   * @param {() => void} [options.onWhySamatia] @param {() => void} [options.onReplayOpening]
    * @param {Storage | null} [options.storage]
    */
   constructor(
@@ -488,7 +488,7 @@ export class OnboardingHintsUI {
       onHelpCenter = null,
       onHelpCenterChrome = null,
       onHelpCenterClose = null,
-      onWhySamatia = null,
+      onWhySamatia = null, onReplayOpening = null,
       storage = null
     } = {}
   ) {
@@ -501,7 +501,7 @@ export class OnboardingHintsUI {
     this.onHelpCenter = onHelpCenter;
     this.onHelpCenterChrome = onHelpCenterChrome;
     this.onHelpCenterClose = onHelpCenterClose;
-    this.onWhySamatia = onWhySamatia;
+    this.onWhySamatia = onWhySamatia; this.onReplayOpening = onReplayOpening;
     if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
       window.addEventListener('ft:open-privacy-sheet', this._onOpenPrivacySheetEvent);
     }
@@ -2156,6 +2156,17 @@ export class OnboardingHintsUI {
       this._openWhySamatiaFromPurpose();
     });
 
+    const replayOpening = document.createElement('button');
+    replayOpening.type = 'button';
+    replayOpening.className =
+      'onboarding-app-purpose__row onboarding-app-purpose__replay-opening';
+    replayOpening.dataset.testid = 'onboarding-purpose-replay-opening';
+    replayOpening.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      this._openReplayOpeningFromPurpose();
+    });
+
     const actions = document.createElement('div');
     actions.className = 'onboarding-app-purpose__actions';
 
@@ -2196,7 +2207,7 @@ export class OnboardingHintsUI {
 
     colophon.append(colophonMark, colophonByline, colophonCopy);
 
-    links.append(helpCenter, whySamatia, wellness, privacy, todayDirection);
+    links.append(helpCenter, whySamatia, wellness, privacy, todayDirection, replayOpening);
     actions.append(dismiss);
     card.append(brand, desktopRam, voiceAccess, webAccess, links, colophon, actions);
     this.mountRoot.appendChild(card);
@@ -2218,6 +2229,7 @@ export class OnboardingHintsUI {
     this._purposeTodayDirectionEl = todayDirection;
     this._purposeHelpCenterEl = helpCenter;
     this._purposeWhySamatiaEl = whySamatia;
+    this._purposeReplayOpeningEl = replayOpening;
     this._purposePrivacyEl = privacy;
     this._purposeDismissEl = dismiss;
     this._purposeColophonMarkEl = colophonMark;
@@ -2326,6 +2338,19 @@ export class OnboardingHintsUI {
         this._purposeWhySamatiaEl.setAttribute(
           'aria-label',
           t('HINT_APP_PURPOSE_WHY_SAMATIA_LINK_ARIA')
+        );
+      }
+    }
+    if (this._purposeReplayOpeningEl) {
+      const showReplay = typeof this.onReplayOpening === 'function';
+      this._purposeReplayOpeningEl.hidden = !showReplay;
+      if (showReplay) {
+        this._purposeReplayOpeningEl.textContent = t(
+          'HINT_APP_PURPOSE_REPLAY_OPENING_LINK'
+        );
+        this._purposeReplayOpeningEl.setAttribute(
+          'aria-label',
+          t('HINT_APP_PURPOSE_REPLAY_OPENING_LINK_ARIA')
         );
       }
     }
@@ -3051,6 +3076,14 @@ export class OnboardingHintsUI {
     this._hidePurposeCard();
     window.requestAnimationFrame(() => {
       this.onWhySamatia?.();
+    });
+  }
+
+  _openReplayOpeningFromPurpose() {
+    if (typeof this.onReplayOpening !== 'function') return;
+    this._hidePurposeCard();
+    window.requestAnimationFrame(() => {
+      this.onReplayOpening?.();
     });
   }
 

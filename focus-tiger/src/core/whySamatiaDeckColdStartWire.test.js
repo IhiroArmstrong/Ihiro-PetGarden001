@@ -14,18 +14,23 @@ const mainSrc = readFileSync(
   'utf8'
 );
 
-test('first-run cold start opens Why Samatia deck instead of standalone goal card', () => {
+test('first-run cold start opens frameless opening stage instead of Why Samatia cover card', () => {
   assert.match(mainSrc, /function maybeOfferColdStartGoalCard\(\)/);
-  assert.match(mainSrc, /closeGrowthOverlayCards\(\{ except: 'why-samatia-deck' \}\)/);
-  assert.match(mainSrc, /whySamatiaDeckUI\?\.open\(\)/);
+  assert.match(mainSrc, /coldStartOpeningStageUI\?\.open\(\)/);
   assert.match(mainSrc, /whySamatiaDeckUI\.open\(\{\s*manual:\s*true\s*\}\)/);
+  assert.match(
+    mainSrc,
+    /onReplayOpening:\s*\(\)\s*=>\s*\{\s*closeGrowthOverlayCards\(\);\s*coldStartOpeningStageUI\?\.open\(\{\s*manual:\s*true\s*\}\);\s*\}/
+  );
   const offerBlock = mainSrc.slice(
     mainSrc.indexOf('function maybeOfferColdStartGoalCard'),
     mainSrc.indexOf('function maybeOfferFiveMomentsCompassFirstCard')
   );
   assert.doesNotMatch(offerBlock, /coldStartGoalCardUI\.open\(\)/);
+  assert.doesNotMatch(offerBlock, /whySamatiaDeckUI\?\.open\(\)/);
 });
 
-test('overlay snapshot treats deck as coldStartGoalOpen for arbitration', () => {
+test('overlay snapshot treats opening stage and deck as coldStartGoalOpen for arbitration', () => {
+  assert.match(mainSrc, /__coldStartOpeningStage\?\.isOpen/);
   assert.match(mainSrc, /__whySamatiaDeck\?\.isOpen/);
 });

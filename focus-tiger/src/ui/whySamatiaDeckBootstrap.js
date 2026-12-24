@@ -6,6 +6,7 @@
 import { dispatchWhySamatiaDeckLiveCta } from '../core/whySamatiaDeckColdStartHandlers.js';
 import { handleColdStartGoalOrientationSecondary } from './coldStartGoalOrientationWiring.js';
 import { WhySamatiaDeckUI } from './WhySamatiaDeckUI.js';
+export { bootstrapColdStartOpeningStageUI } from './coldStartOpeningStageBootstrap.js';
 
 /**
  * @param {HTMLElement} mountRoot

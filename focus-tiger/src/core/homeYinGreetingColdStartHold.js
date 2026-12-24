@@ -28,6 +28,7 @@ export { COLD_START_GOAL_SEEN_KEY, FIVE_MOMENTS_COMPASS_SEEN_KEY };
 
 /** First-card roots that cover the home greeting on cold start. */
 export const COLD_START_FIRST_CARD_IDS = Object.freeze([
+  'cold-start-opening-stage',
   'why-samatia-deck-card',
   'five-moments-compass',
   'cold-start-goal-card',
