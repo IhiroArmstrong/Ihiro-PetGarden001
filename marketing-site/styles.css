@@ -857,6 +857,15 @@ iframe {
   .legal-links a:hover {
     text-decoration: underline;
   }
+
+  .orientation-tab:hover {
+    border-color: rgba(181, 98, 58, 0.7);
+  }
+
+  .hero-see-companion a:hover,
+  .on-device-privacy-more a:hover {
+    text-decoration: underline;
+  }
 }
 
 /* Touch targets >= 44px on coarse pointers only; desktop keeps its text-link sizes. */
@@ -907,5 +916,172 @@ iframe {
 @media (max-width: 480px) {
   .hero-manifesto-sub {
     text-wrap: balance;
+  }
+}
+
+/* Western Mac P0: hero value line, trust badges, orientation tabs, privacy block. */
+.hero-mac-value {
+  margin: 0.65rem auto 0;
+  max-width: 32rem;
+  font-size: 1.05rem;
+  line-height: 1.55;
+  color: var(--color-ink);
+}
+
+.hero-trust-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem 0.6rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hero-trust-badges li {
+  padding: 0.28rem 0.75rem;
+  border: 1px solid rgba(181, 98, 58, 0.28);
+  border-radius: 999px;
+  background: rgba(255, 252, 245, 0.55);
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--color-ink);
+}
+
+.hero-see-companion {
+  margin: 0.85rem 0 0;
+  font-size: 0.95rem;
+}
+
+.hero-see-companion a {
+  color: var(--color-accent);
+}
+
+.orientations,
+.on-device-privacy {
+  margin: 3rem auto 0;
+  max-width: 42rem;
+  text-align: center;
+}
+
+.orientations-heading,
+.on-device-privacy-heading {
+  margin: 0 0 0.6rem;
+  font-size: clamp(1.35rem, 3.4vw, 1.7rem);
+  font-weight: 600;
+}
+
+.orientations-lead,
+.on-device-privacy-lead {
+  margin: 0 auto 1.1rem;
+  max-width: 34rem;
+  line-height: 1.6;
+  color: var(--color-ink-muted);
+}
+
+.orientation-tablist {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.orientation-tab {
+  appearance: none;
+  font-family: inherit;
+  font-size: 0.95rem;
+  line-height: 1.35;
+  color: var(--color-ink);
+  background: rgba(255, 252, 245, 0.62);
+  border: 1px solid rgba(181, 98, 58, 0.32);
+  border-radius: 999px;
+  padding: 0.55rem 0.95rem;
+  cursor: pointer;
+}
+
+.orientation-tab[aria-selected="true"] {
+  color: #fffaf4;
+  background: linear-gradient(180deg, var(--color-cta-top), var(--color-cta-bottom));
+  border-color: transparent;
+}
+
+.orientation-tab:focus-visible,
+.orientation-panel:focus-visible {
+  outline: 2px solid rgba(181, 98, 58, 0.7);
+  outline-offset: 2px;
+}
+
+.orientation-panel {
+  margin-top: 0.9rem;
+  padding: 1.1rem 1.15rem 1.2rem;
+  border-radius: 1rem;
+  background: rgba(255, 252, 245, 0.62);
+  border: 1px solid rgba(181, 98, 58, 0.16);
+  text-align: left;
+}
+
+.orientation-panel h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1.08rem;
+}
+
+.orientation-panel p {
+  margin: 0.25rem 0 0;
+  line-height: 1.55;
+}
+
+.orientation-sub {
+  color: var(--color-ink-muted);
+}
+
+.orientation-tabs.is-enhanced .orientation-panel[hidden] {
+  display: none;
+}
+
+.on-device-privacy-list {
+  margin: 0 auto;
+  padding: 1rem 1.15rem 1rem 2rem;
+  max-width: 38rem;
+  text-align: left;
+  border-radius: 1rem;
+  background: rgba(255, 252, 245, 0.62);
+  border: 1px solid rgba(181, 98, 58, 0.16);
+  line-height: 1.55;
+}
+
+.on-device-privacy-list li + li {
+  margin-top: 0.55rem;
+}
+
+.on-device-privacy-more {
+  margin: 0.9rem 0 0;
+}
+
+.on-device-privacy-more a {
+  color: var(--color-accent);
+}
+
+
+@media (pointer: coarse) {
+  .orientation-tab {
+    min-height: 44px;
+  }
+
+  .hero-see-companion a,
+  .on-device-privacy-more a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 480px) {
+  .orientation-tablist {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .orientation-tab {
+    width: 100%;
   }
 }
