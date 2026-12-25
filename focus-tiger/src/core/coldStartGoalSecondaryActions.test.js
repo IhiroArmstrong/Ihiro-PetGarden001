@@ -17,7 +17,9 @@ describe('coldStartGoalSecondaryActions', () => {
       beginMicroRitualMinutes: (m) => calls.push(`micro-ritual:${m}`),
       openCompanionModePicker: () => calls.push('companion-mode'),
       openDurationPicker: () => calls.push('duration-picker'),
+      openFocusSpacePreferences: () => calls.push('focus-space-preferences'),
       openDesktopShortcuts: () => calls.push('desktop-shortcuts'),
+      openGroundExercise: () => calls.push('ground-exercise'),
       openTransitionRitual: () => calls.push('transition-ritual'),
       openFiveMomentsCompass: () => calls.push('five-moments'),
       openMyPractices: () => calls.push('my-practices'),
@@ -25,9 +27,11 @@ describe('coldStartGoalSecondaryActions', () => {
       openGuidedMeditation: () => calls.push('guided-meditation'),
       openContemplativeInquiry: () => calls.push('contemplative-inquiry'),
       openDailyNoticing: () => calls.push('daily-noticing'),
+      openZenGifts: () => calls.push('zen-gifts'),
       openConfide: () => calls.push('confide'),
       openQuietTogether: () => calls.push('quiet-together'),
       openInnerMirror: () => calls.push('inner-mirror'),
+      openYinMemory: () => calls.push('yin-memory'),
       openCoPracticeContract: () => calls.push('co-practice-contract'),
       openGrowthJourneyDetail: () => calls.push('growth-journey-detail'),
       openJourneyLog: () => calls.push('journey-log'),
@@ -35,22 +39,32 @@ describe('coldStartGoalSecondaryActions', () => {
       activateD5JourneyItem: (item) => calls.push(`d5-journey:${item}`)
     };
 
+    assert.equal(dispatchColdStartGoalSecondaryItem('d1-full-sit', deps), true);
     assert.equal(dispatchColdStartGoalSecondaryItem('d1-direct-sit', deps), true);
+    assert.equal(dispatchColdStartGoalSecondaryItem('d1-focus-space', deps), true);
     assert.equal(dispatchColdStartGoalSecondaryItem('d1-desktop-shortcuts', deps), true);
     assert.equal(dispatchColdStartGoalSecondaryItem('d2-micro-ritual', deps), true);
+    assert.equal(dispatchColdStartGoalSecondaryItem('d2-grounding', deps), true);
     assert.equal(dispatchColdStartGoalSecondaryItem('d2-transition-ritual', deps), true);
     assert.equal(dispatchColdStartGoalSecondaryItem('d3-arrival', deps), true);
+    assert.equal(dispatchColdStartGoalSecondaryItem('d3-zen-gifts', deps), true);
     assert.equal(dispatchColdStartGoalSecondaryItem('d4-thought-drop', deps), true);
+    assert.equal(dispatchColdStartGoalSecondaryItem('d4-yin-memory', deps), true);
     assert.equal(dispatchColdStartGoalSecondaryItem('d5-journey-explain', deps), true);
     assert.equal(dispatchColdStartGoalSecondaryItem('unknown-item', deps), false);
 
     assert.deepEqual(calls, [
+      'companion-mode',
       'direct-sit:acrossTools:25',
+      'focus-space-preferences',
       'desktop-shortcuts',
       'micro-ritual:1',
+      'ground-exercise',
       'transition-ritual',
       'arrival',
+      'zen-gifts',
       'confide',
+      'yin-memory',
       'd5-journey:explain'
     ]);
   });

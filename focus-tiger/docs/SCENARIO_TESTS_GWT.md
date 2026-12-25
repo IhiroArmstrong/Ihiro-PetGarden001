@@ -5150,7 +5150,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - 失败不挡：companion 未 ready 时点 invite
 
 **Then**
-- 0–1 秒内 Listening… → observation `data-source=corpus_fallback`（已审语料）；卡仍可关，禁止空白卡死。
+- 0–1 秒内 Listening… → observation `data-source=corpus_fallback`（已审语料）；卡仍可关，禁止空白卡死。（2026-12-23 补充：idle 但可以启动时，应先启动再生成；只有加载失败或超时才 fallback。）
 
 #### AL-5
 

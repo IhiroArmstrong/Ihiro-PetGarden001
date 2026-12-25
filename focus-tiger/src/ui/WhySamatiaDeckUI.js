@@ -4,6 +4,7 @@
  */
 
 import { handleColdStartGoalOrientationSecondary } from './coldStartGoalOrientationWiring.js';
+import { tColdStartFlowCopy } from './coldStartFlowMenuCopy.js';
 import { t, onLocaleChange } from '../locales/i18n.js';
 import {
   COLD_START_GOAL_PRIMARY_COPY_KEYS,
@@ -824,13 +825,13 @@ export class WhySamatiaDeckUI {
           const label = document.createElement('span');
           label.className = 'why-samatia-deck__option-label';
           label.textContent = isConfideWaiting && item.waitingLabelKey
-            ? t(item.waitingLabelKey)
-            : t(item.labelKey);
+            ? tColdStartFlowCopy(item.waitingLabelKey)
+            : tColdStartFlowCopy(item.labelKey);
           btn.appendChild(label);
           if (item.subtitleKey) {
             const hint = document.createElement('span');
             hint.className = 'why-samatia-deck__option-hint';
-            hint.textContent = t(item.subtitleKey);
+            hint.textContent = tColdStartFlowCopy(item.subtitleKey);
             btn.appendChild(hint);
           }
           btn.disabled = isConfideWaiting;

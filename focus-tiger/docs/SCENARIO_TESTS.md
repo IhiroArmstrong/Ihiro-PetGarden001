@@ -924,7 +924,7 @@ Electron 宽屏 Confide 问 **How long have I practiced?** / **练了多久** / 
 1. **主路径（Electron 宽屏）**：`desktop:dev` + `?product=1&sessionMinutes=1` → Sit 达标 → Reflection 末题非空 Continue → **0–1 秒内**见 echo 留下 + `[data-testid=reflection-companion-invite]`。点 invite → **0–1 秒内**钮文案变「Listening…」→ `[data-testid=reflection-companion-observation]` 见一句 observation，**`data-source=generate`**（`generate` 仅已购 Pro / Lifetime add-on 且 EN/JA；未购见固定观察句）。再 Continue / Skip / Esc 关卡，Celebrating 不被挡住。  
 2. **无 lab 参数仍出现**：同一路径 **无** `?reflectionCompanion=1` → Electron 宽屏**仍**出现 invite（已转正）；确定性 echo 仍可出现。**对照**：Web `?product=1` 同一路径 **不得**出现 invite。  
 3. **危机负例**：末题写入 `I don't want to live` → 点 invite → **0–1 秒内** Listening… → observation **`data-source=corpus_safety`**，英文须含 crisis line；**禁止** generate。  
-4. **失败不挡**：companion 未 ready 时点 invite → **0–1 秒内** Listening… → observation **`data-source=corpus_fallback`**（已审语料）；卡仍可关，**禁止**空白卡死。  
+4. **失败不挡**：companion 未 ready 时点 invite → **0–1 秒内** Listening… → observation **`data-source=corpus_fallback`**（已审语料）；卡仍可关，**禁止**空白卡死。（2026-12-23 补充：idle 但可以启动时，应先启动再生成；只有加载失败或超时才 fallback。）  
 5. **回流**：关 Reflection → 再开一场 → Electron 宽屏仍出现 invite；Web 仍无 invite。
 
 ---

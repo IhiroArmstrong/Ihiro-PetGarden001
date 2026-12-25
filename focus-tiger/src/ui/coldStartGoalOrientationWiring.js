@@ -21,6 +21,7 @@ import { markColdStartGoalOptionsVersionSeen } from '../core/coldStartGoalGate.j
 import { openThoughtDropMemoryPanel } from './openThoughtDropMemoryPanel.js';
 import { getActiveFocusDurationPicker } from './FocusDurationPickerUI.js';
 import { activateHomeLayoutV2JourneyMenuItem } from './homeLayoutV2JourneyMenu.js';
+import { mountPathStepGuideForSecondaryItem } from './PathStepGuideDisclosure.js';
 
 function win() {
   return typeof window !== 'undefined' ? window : null;
@@ -73,7 +74,7 @@ export function handleColdStartGoalOrientationSecondary(itemId, direction) {
   }
   const w = win();
   const session = getColdStartGoalSessionRuntime();
-  return dispatchColdStartGoalSecondaryItem(itemId, {
+  const dispatched = dispatchColdStartGoalSecondaryItem(itemId, {
     isElectron: () => isDesktopShellRuntime(),
     beginDirectSit: (mode, minutes) => session?.beginDirectSit(mode, minutes),
     beginMicroRitualMinutes: (minutes) =>
@@ -86,11 +87,28 @@ export function handleColdStartGoalOrientationSecondary(itemId, direction) {
       closeGrowthCards();
       getActiveFocusDurationPicker()?.open?.();
     },
+    openFocusSpacePreferences: () => {
+      closeGrowthCards();
+      const wide = idleStores()?.wide;
+      if (typeof wide?.openPreferencesCatalog === 'function') {
+        wide.openPreferencesCatalog();
+      } else if (typeof wide?.openMenuGroup === 'function') {
+        wide.openMenuGroup('MENU_GROUP_PREFERENCES');
+      } else if (typeof wide?.openFullMoreMenu === 'function') {
+        wide.openFullMoreMenu();
+      } else {
+        wide?.openMenu?.({ homeRailListOnly: false });
+      }
+    },
     openDesktopShortcuts: () => {
       closeGrowthCards();
       const wide = idleStores()?.wide;
       if (typeof wide?.openFullMoreMenu === 'function') wide.openFullMoreMenu();
       else wide?.openMenu?.({ homeRailListOnly: false });
+    },
+    openGroundExercise: () => {
+      closeGrowthCards({ except: 'ground-exercise' });
+      w?.__groundExerciseChoice?.open?.();
     },
     openTransitionRitual: () => proxyMenu('ritual-work-transition'),
     openFiveMomentsCompass: () => {
@@ -111,6 +129,15 @@ export function handleColdStartGoalOrientationSecondary(itemId, direction) {
       closeGrowthCards({ except: 'daily-noticing' });
       w?.__dailyNoticingCard?.open?.();
     },
+    openZenGifts: () => {
+      closeGrowthCards();
+      const wide = idleStores()?.wide;
+      if (typeof wide?.openMenuGroup === 'function') {
+        wide.openMenuGroup('MENU_GROUP_INSPIRATION');
+      } else {
+        proxyMenu('quote');
+      }
+    },
     openConfide: () => {
       closeGrowthCards({ except: 'confide' });
       w?.__confideToYin?.open?.();
@@ -122,6 +149,11 @@ export function handleColdStartGoalOrientationSecondary(itemId, direction) {
       else panel?.open?.();
     },
     openInnerMirror: () =>
+      openThoughtDropMemoryPanel({
+        closeOthers: () => closeGrowthCards({ except: 'yin-memory' }),
+        memoryUi: w?.__yinPersonalMemory
+      }),
+    openYinMemory: () =>
       openThoughtDropMemoryPanel({
         closeOthers: () => closeGrowthCards({ except: 'yin-memory' }),
         memoryUi: w?.__yinPersonalMemory
@@ -139,4 +171,13 @@ export function handleColdStartGoalOrientationSecondary(itemId, direction) {
     activateD5JourneyItem: (journeyItemId) =>
       activateHomeLayoutV2JourneyMenuItem(journeyItemId)
   });
+
+  if (dispatched) {
+    try {
+      mountPathStepGuideForSecondaryItem(itemId);
+    } catch {
+      // Non-fatal: landing surface may not be mounted in headless/unit tests
+    }
+  }
+  return dispatched;
 }
