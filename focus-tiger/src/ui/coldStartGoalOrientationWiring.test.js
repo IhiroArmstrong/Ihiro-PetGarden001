@@ -561,7 +561,7 @@ test('works when localStorage is absent', () => {
 test('D1 focus space falls back to MENU_GROUP_PREFERENCES and mounts collapsed step guide on landing surface', () => {
   installWide({ openMenuGroup: recorder('wide.openMenuGroup') });
   const menuHost = doc.createElement('div');
-  menuHost.id = 'wide-more-menu';
+  menuHost.id = 'ft-wide-more-menu';
   doc.body.appendChild(menuHost);
   assert.equal(handleColdStartGoalOrientationSecondary('d1-focus-space', 'focus'), true);
   assert.deepEqual(calls, [

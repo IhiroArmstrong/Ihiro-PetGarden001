@@ -27,7 +27,9 @@ export const PATH_STEP_GUIDE_CATALOG = Object.freeze({
   // D1 Focus without the noise (4 flows)
   'd1-full-sit': Object.freeze({
     direction: 'study-work',
-    targetIds: Object.freeze(['companion-mode-picker', 'focus-duration-picker']),
+    // The sit chooser ("How Shall We Sit?") is the panel inside #session-start-dock.
+    // 'companion-mode-picker' is only an Escape-layer id, never a DOM id.
+    targetIds: Object.freeze(['session-start-dock']),
     stepKeys: Object.freeze([
       'PATH_STEP_GUIDE_D1_FULL_SIT_1',
       'PATH_STEP_GUIDE_D1_FULL_SIT_2',
@@ -36,7 +38,9 @@ export const PATH_STEP_GUIDE_CATALOG = Object.freeze({
   }),
   'd1-direct-sit': Object.freeze({
     direction: 'study-work',
-    targetIds: Object.freeze(['focus-controls', 'session-status-bar', 'ui-overlay']),
+    // Direct sit starts the session at once and lands on the focusing overlay.
+    // ('focus-controls' / 'session-status-bar' never existed as DOM ids.)
+    targetIds: Object.freeze(['ui-overlay']),
     stepKeys: Object.freeze([
       'PATH_STEP_GUIDE_D1_DIRECT_25_1',
       'PATH_STEP_GUIDE_D1_DIRECT_25_2',
@@ -45,7 +49,7 @@ export const PATH_STEP_GUIDE_CATALOG = Object.freeze({
   }),
   'd1-focus-space': Object.freeze({
     direction: 'study-work',
-    targetIds: Object.freeze(['wide-more-menu', 'ft-wide-more-menu']),
+    targetIds: Object.freeze(['ft-wide-more-menu']),
     stepKeys: Object.freeze([
       'PATH_STEP_GUIDE_D1_FOCUS_SPACE_1',
       'PATH_STEP_GUIDE_D1_FOCUS_SPACE_2',
@@ -54,7 +58,7 @@ export const PATH_STEP_GUIDE_CATALOG = Object.freeze({
   }),
   'd1-desktop-shortcuts': Object.freeze({
     direction: 'study-work',
-    targetIds: Object.freeze(['wide-more-menu', 'ft-wide-more-menu']),
+    targetIds: Object.freeze(['ft-wide-more-menu']),
     stepKeys: Object.freeze([
       'PATH_STEP_GUIDE_D1_DESKTOP_SHORTCUTS_1',
       'PATH_STEP_GUIDE_D1_DESKTOP_SHORTCUTS_2',
@@ -148,7 +152,7 @@ export const PATH_STEP_GUIDE_CATALOG = Object.freeze({
   }),
   'd3-zen-gifts': Object.freeze({
     direction: 'mindfulness',
-    targetIds: Object.freeze(['wide-more-menu', 'ft-wide-more-menu', 'daily-zen-quote-card']),
+    targetIds: Object.freeze(['ft-wide-more-menu', 'daily-zen-quote-card']),
     stepKeys: Object.freeze([
       'PATH_STEP_GUIDE_D3_ZEN_GIFTS_1',
       'PATH_STEP_GUIDE_D3_ZEN_GIFTS_2',
@@ -310,6 +314,11 @@ function injectStyles(doc) {
     .ft-path-step-guide__item {
       opacity: 0.88;
     }
+    /* Inside the sit chooser card: full card width, tucked under the options. */
+    .session-start-dock__panel > .ft-path-step-guide {
+      width: 100%;
+      margin: 0;
+    }
   `;
   doc.head.appendChild(style);
 }
@@ -359,6 +368,32 @@ export class PathStepGuideDisclosure {
 
     this._refreshTexts();
     this._unsubLocale = onLocaleChange(() => this._refreshTexts());
+    this._destroyed = false;
+    this._panelObserver = null;
+    this._keepInsideSitPanel();
+  }
+
+  /**
+   * The sit chooser panel rebuilds its children (replaceChildren) on locale
+   * change or option-state updates, which would silently drop an inline guide.
+   * While the chooser stays open, put the same guide node back (keeping its
+   * expanded / collapsed state). Once the chooser is closed (panel hidden) or
+   * the guide is destroyed, do not re-attach, so closing cleans up for good.
+   */
+  _keepInsideSitPanel() {
+    const host = this._host;
+    const Observer = this._doc?.defaultView?.MutationObserver
+      || (typeof MutationObserver === 'function' ? MutationObserver : null);
+    if (!Observer || typeof host?.classList?.contains !== 'function') return;
+    if (!host.classList.contains('session-start-dock__panel')) return;
+    if (typeof host.nodeType !== 'number') return;
+    this._panelObserver = new Observer(() => {
+      if (this._destroyed) return;
+      if (this.root.parentNode === host) return;
+      if (host.hidden || host.isConnected === false) return;
+      host.appendChild(this.root);
+    });
+    this._panelObserver.observe(host, { childList: true });
   }
 
   /** @returns {boolean} */
@@ -415,6 +450,9 @@ export class PathStepGuideDisclosure {
   }
 
   destroy() {
+    this._destroyed = true;
+    this._panelObserver?.disconnect?.();
+    this._panelObserver = null;
     this._unsubLocale?.();
     this._unsubLocale = null;
     this.root.remove();
@@ -422,6 +460,27 @@ export class PathStepGuideDisclosure {
       activeMountedGuide = null;
     }
   }
+}
+
+
+/** Dock whose inner chooser panel hosts the D1 full-sit step guide. */
+export const SESSION_START_DOCK_ID = 'session-start-dock';
+const SESSION_START_DOCK_PANEL_SELECTOR = '.session-start-dock__panel';
+
+/**
+ * Some landing surfaces are wrappers around the actual card. The sit chooser
+ * lives in the panel inside the session start dock; mounting on the dock
+ * wrapper would drop the guide below the Sit / hint buttons and keep it
+ * visible after the chooser closes. Prefer the inner panel so the guide sits
+ * inside the card and hides together with it.
+ *
+ * @param {HTMLElement} host
+ * @returns {HTMLElement}
+ */
+export function resolvePathStepGuideMountHost(host) {
+  if (host?.id !== SESSION_START_DOCK_ID) return host;
+  const panel = host.querySelector?.(SESSION_START_DOCK_PANEL_SELECTOR) || null;
+  return panel || host;
 }
 
 /**
@@ -463,6 +522,7 @@ export function mountPathStepGuideForSecondaryItem(itemId, opts = {}) {
     }
   }
   if (!host) return null;
+  host = resolvePathStepGuideMountHost(host);
 
   clearMountedPathStepGuide();
   // Also remove any stale disclosure node inside the same host
