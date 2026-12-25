@@ -31,6 +31,8 @@ const CSS = `
   font-size: 13px;
   line-height: 1.45;
   box-sizing: border-box;
+  /* #ui-overlay is pointer-events: none; re-enable hits so Close / Don't show again work while sitting. */
+  pointer-events: auto;
 }
 .${STEPPED_HINT_STRIP_CLASS}[hidden] { display: none; }
 .${STEPPED_HINT_STRIP_CLASS} .ft-cssh-step { opacity: 0.7; font-size: 12px; }
@@ -46,6 +48,208 @@ const CSS = `
   padding: 2px 4px;
 }
 `;
+
+
+/** Wide-screen clearance (1440x900 home v2). Kept out of the stylesheet on purpose:
+ * the strip stays in normal flow; only a visual translate + wider single-line layout
+ * is applied, and only while the strip actually intersects a control. */
+export const WIDE_CLEARANCE_MIN_WIDTH = 1100;
+const CLEARANCE_GAP = 8;
+
+function toRect(r) {
+  if (!r) return null;
+  const left = Number(r.left);
+  const top = Number(r.top);
+  const right = r.right != null ? Number(r.right) : left + Number(r.width || 0);
+  const bottom = r.bottom != null ? Number(r.bottom) : top + Number(r.height || 0);
+  if (![left, top, right, bottom].every(Number.isFinite)) return null;
+  if (right - left <= 0 || bottom - top <= 0) return null;
+  return { left, top, right, bottom, width: right - left, height: bottom - top };
+}
+
+export function rectsOverlap(a, b, gap = 0) {
+  const ra = toRect(a);
+  const rb = toRect(b);
+  if (!ra || !rb) return false;
+  return (
+    ra.left < rb.right + gap &&
+    ra.right > rb.left - gap &&
+    ra.top < rb.bottom + gap &&
+    ra.bottom > rb.top - gap
+  );
+}
+
+function unionRect(a, b) {
+  const ra = toRect(a);
+  const rb = toRect(b);
+  if (!ra) return rb;
+  if (!rb) return ra;
+  return toRect({
+    left: Math.min(ra.left, rb.left),
+    top: Math.min(ra.top, rb.top),
+    right: Math.max(ra.right, rb.right),
+    bottom: Math.max(ra.bottom, rb.bottom)
+  });
+}
+
+/**
+ * Home: move the bottom hint below Begin Practice, above the journey strip.
+ * @returns {null | { dx: number, dy: number, mode: 'home-below-begin' | 'home-above-begin' }}
+ */
+export function computeHomeClearanceShift({ hint, begin, journey, greeting } = {}) {
+  const h = toRect(hint);
+  const b = toRect(begin);
+  if (!h || !b) return null;
+  if (!rectsOverlap(h, b, 2)) return null;
+  const j = toRect(journey);
+  const belowTop = b.bottom + CLEARANCE_GAP;
+  const fitsBelow = !j || belowTop + h.height <= j.top - CLEARANCE_GAP;
+  let targetTop = belowTop;
+  let mode = 'home-below-begin';
+  if (!fitsBelow) {
+    const g = toRect(greeting);
+    const aboveTop = b.top - CLEARANCE_GAP - h.height;
+    if (!g || aboveTop >= g.bottom + 4) {
+      targetTop = aboveTop;
+      mode = 'home-above-begin';
+    }
+  }
+  const dx = (b.left + b.right) / 2 - (h.left + h.right) / 2;
+  return { dx, dy: targetTop - h.top, mode };
+}
+
+/** Height of the fixed home v2 top bar (homeLayoutV2TopBar.js HOME_V2_TOPBAR_HEIGHT_PX). */
+export const SITTING_TOPBAR_FALLBACK_BOTTOM = 48;
+
+/**
+ * Sitting: the band above the Pause / Add 5 min row lies inside the fixed 48px
+ * top bar, whose brand / tools children take pointer events, so a strip parked
+ * there cannot be closed. Place the hint below the controls row instead, as long
+ * as it stays clear of the top bar.
+ * Call after the strip has been widened to a single line when possible.
+ * @returns {null | { dx: number, dy: number, mode: 'sit-below-controls' }}
+ */
+export function computeSittingClearanceShift({ hint, controls, topbarBottom = SITTING_TOPBAR_FALLBACK_BOTTOM } = {}) {
+  const h = toRect(hint);
+  const c = toRect(controls);
+  if (!h || !c) return null;
+  const barBottom = Number.isFinite(topbarBottom) ? topbarBottom : SITTING_TOPBAR_FALLBACK_BOTTOM;
+  const overlapsControls = rectsOverlap(h, c, 2);
+  const underTopbar = h.top < barBottom + 2;
+  if (!overlapsControls && !underTopbar) return null;
+  const belowTop = c.bottom + CLEARANCE_GAP;
+  // Controls row itself sits under the top bar: nowhere safe below it either.
+  if (belowTop < barBottom + 2 && !overlapsControls) return null;
+  const dx = (c.left + c.right) / 2 - (h.left + h.right) / 2;
+  return { dx, dy: belowTop - h.top, mode: 'sit-below-controls' };
+}
+
+function sittingTopbarBottom(doc) {
+  const bar = shownRect(doc, '#ft-home-v2-skeleton-topbar');
+  return bar ? bar.bottom : SITTING_TOPBAR_FALLBACK_BOTTOM;
+}
+
+function isShown(el) {
+  if (!el || el.hidden) return false;
+  const r = toRect(el.getBoundingClientRect?.());
+  if (!r) return false;
+  const view = el.ownerDocument?.defaultView;
+  const cs = view?.getComputedStyle?.(el);
+  if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) return false;
+  if (r.right < 0 || r.bottom < 0) return false;
+  return true;
+}
+
+function shownRect(doc, selector) {
+  const el = doc.querySelector?.(selector);
+  return isShown(el) ? toRect(el.getBoundingClientRect()) : null;
+}
+
+const CLEARANCE_PROPS = ['max-width', 'width', 'flex-wrap', 'transform', 'margin-left', 'margin-right'];
+
+function clearClearance(root) {
+  if (!root?.style || !root.dataset?.csshClearance) return;
+  for (const prop of CLEARANCE_PROPS) root.style.removeProperty(prop);
+  delete root.dataset.csshClearance;
+}
+
+function widenForOneLine(root, win) {
+  const vw = win.innerWidth || 1440;
+  root.style.setProperty('max-width', `${Math.min(780, vw - 48)}px`);
+  root.style.setProperty('width', 'max-content');
+  root.style.setProperty('flex-wrap', 'nowrap');
+}
+
+export function applyWideClearance(root) {
+  const doc = root?.ownerDocument;
+  const win = doc?.defaultView;
+  if (!doc || !win || !root.isConnected || root.hidden) return null;
+  clearClearance(root);
+  if ((win.innerWidth || 0) < WIDE_CLEARANCE_MIN_WIDTH) return null;
+  if (!isShown(root)) return null;
+
+  const begin = shownRect(doc, '#ft-home-begin-practice');
+  let hint = toRect(root.getBoundingClientRect());
+  if (begin && rectsOverlap(hint, begin, 2)) {
+    widenForOneLine(root, win);
+    hint = toRect(root.getBoundingClientRect());
+    const shift = computeHomeClearanceShift({
+      hint,
+      begin,
+      journey: shownRect(doc, '.ft-home-v2-journey-strip'),
+      greeting: shownRect(doc, '#ft-home-idle-greeting')
+    });
+    if (shift) {
+      root.style.setProperty('transform', `translate(${shift.dx.toFixed(1)}px, ${shift.dy.toFixed(1)}px)`);
+      root.dataset.csshClearance = shift.mode;
+      return shift;
+    }
+    clearClearance(root);
+    return null;
+  }
+
+  const controls =
+    unionRect(
+      shownRect(doc, '[data-testid="focus-sit-pause"]'),
+      shownRect(doc, '[data-testid="focus-sit-add-five"]')
+    ) || shownRect(doc, '#focus-sit-adjust');
+  if (controls && root.dataset?.hintId === 'd1-rise') {
+    const topbarBottom = sittingTopbarBottom(doc);
+    if (rectsOverlap(hint, controls, 2) || hint.top < topbarBottom + 2) {
+      widenForOneLine(root, win);
+      hint = toRect(root.getBoundingClientRect());
+      const shift = computeSittingClearanceShift({ hint, controls, topbarBottom });
+      if (shift) {
+        root.style.setProperty('transform', `translate(${shift.dx.toFixed(1)}px, ${shift.dy.toFixed(1)}px)`);
+        root.dataset.csshClearance = shift.mode;
+        return shift;
+      }
+      root.dataset.csshClearance = 'sit-widened';
+      return { dx: 0, dy: 0, mode: 'sit-widened' };
+    }
+  }
+  return null;
+}
+
+function bindWideClearance(root) {
+  const win = root?.ownerDocument?.defaultView;
+  if (!win || typeof win.addEventListener !== 'function') return () => {};
+  const run = () => {
+    try {
+      applyWideClearance(root);
+    } catch {
+      /* layout is best-effort; never break the hint */
+    }
+  };
+  queueMicrotask(run);
+  win.requestAnimationFrame?.(() => win.requestAnimationFrame?.(run));
+  const timers = [win.setTimeout(run, 150), win.setTimeout(run, 700)];
+  win.addEventListener('resize', run);
+  return () => {
+    win.removeEventListener('resize', run);
+    for (const t of timers) win.clearTimeout(t);
+  };
+}
 
 function ensureStyle(doc) {
   if (!doc || doc.getElementById?.(STYLE_ID)) return;
@@ -106,8 +310,10 @@ export function createSteppedHintStrip(doc, opts) {
     closeBtn.textContent = steppedHintText('CSSH_DISMISS', locale);
     closeBtn.setAttribute('aria-label', steppedHintText('CSSH_DISMISS', locale));
     muteBtn.textContent = steppedHintText('CSSH_DONT_SHOW_AGAIN', locale);
+    if (root.isConnected) applyWideClearance(root);
   }
   render();
+  const releaseClearance = bindWideClearance(root);
 
   closeBtn.addEventListener('click', () => opts.onDismiss?.(opts.hintId));
   muteBtn.addEventListener('click', () => opts.onDontShowAgain?.(opts.hintId));
@@ -125,8 +331,10 @@ export function createSteppedHintStrip(doc, opts) {
     setContent(next) {
       Object.assign(opts, next);
       render();
+      applyWideClearance(root);
     },
     destroy() {
+      releaseClearance();
       if (typeof unsubscribe === 'function') unsubscribe();
       root.remove?.();
     }
