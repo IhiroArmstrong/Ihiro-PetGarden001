@@ -411,4 +411,35 @@ describe('ColdStartOpeningStageUI state machine & boundaries', () => {
       'オープニングをもう一度見る'
     );
   });
+
+  it('drops the wide-home body flex gap while the opening stage is active so #app fills the viewport', () => {
+    const src = readFileSync(join(here, 'ColdStartOpeningStageUI.js'), 'utf8');
+    // body.ft-wide-home-ctas inherits a column flex gap: 10px from .ft-wide-home-ctas,
+    // which shrank #app to viewport - 10px and exposed a 10px bottom strip under night dim.
+    const rule = new RegExp(
+      `body\\.\\$\{COLD_START_OPENING_BODY_CLASS\}\\.ft-wide-home-ctas\\s*\\{[^}]*gap:\\s*0;[^}]*\\}`
+    );
+    assert.match(src, rule);
+    const wideMenuSrc = readFileSync(join(here, 'WideIdleMoreMenu.js'), 'utf8');
+    assert.match(wideMenuSrc, /classList\.toggle\('ft-wide-home-ctas'/);
+
+    const env = installDom();
+    try {
+      const ui = new ColdStartOpeningStageUI(env.doc.body, {
+        storage: memoryStorage(),
+        mediaAdapter: fakeAdapter(),
+        brandLineSpeech: fakeSpeech(),
+        subscribeTtsLifecycle: () => () => {}
+      });
+      const style = env.doc.getElementById('cold-start-opening-stage-style');
+      assert.ok(style, 'opening stage style injected');
+      assert.match(
+        style.textContent,
+        new RegExp(`body\\.${COLD_START_OPENING_BODY_CLASS}\\.ft-wide-home-ctas`)
+      );
+      ui.destroy?.();
+    } finally {
+      env.restore();
+    }
+  });
 });
