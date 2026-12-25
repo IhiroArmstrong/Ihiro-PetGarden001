@@ -4,7 +4,10 @@
  */
 
 import { createSpriteOpeningMediaAdapter } from '../core/coldStartOpeningStageConfig.js';
-import { markColdStartGoalSeen } from '../core/coldStartGoalGate.js';
+import {
+  markColdStartGoalSeen,
+  shouldOfferColdStartGoalCard
+} from '../core/coldStartGoalGate.js';
 import { ColdStartOpeningStageUI } from './ColdStartOpeningStageUI.js';
 
 /**
@@ -177,6 +180,301 @@ export function watchPracticeStartedForOpeningStage(options = {}) {
 }
 
 /**
+ * Delayed first-run opening stage vs. panels the user already opened.
+ *
+ * main.js offers the opening stage from maybeOfferColdStartGoalCard():
+ *   closeGrowthOverlayCards();   // closes every open glass card first
+ *   coldStartOpeningStageUI?.open();
+ * so by the time the wrapped open() runs, a panel the user opened (Why
+ * Samatia from the top bar "?", Help Center, Sign in, Support, ...) has
+ * already been closed by the offer itself. The guard therefore
+ * 1. holds back close() / closePanel() on user-openable panels while the
+ *    first-run opening is still pending, and
+ * 2. when the non-manual open() runs in the same synchronous turn, checks
+ *    whether a user panel is visible (or was about to be closed by the offer).
+ *    If so the opening stage yields (does not open, does not mark seen) and
+ *    the held closes are dropped, so the user's panel stays open. Otherwise
+ *    the held closes run unchanged in a microtask.
+ * Manual "?" replay ({ manual: true }) is never guarded.
+ */
+
+/** Window globals of panels a user can open before the opening stage appears. */
+export const OPENING_STAGE_USER_PANEL_GLOBALS = Object.freeze([
+  '__whySamatiaDeck',
+  '__helpCenter',
+  '__supportYin',
+  '__emailJourneyRestorePanel',
+  '__localPracticeDataPanel',
+  '__coldStartGoalCard',
+  '__coPracticeContractPanel',
+  '__focusCirclePanel',
+  '__quietTogetherPanel',
+  '__practiceStudyConsentPanel',
+  '__yinPersonalMemory',
+  '__practiceMarksPanel',
+  '__practiceImprintCard',
+  '__customRitualsLibraryPanel',
+  '__journeyLog',
+  '__presenceSignalsPanel',
+  '__yinCoinPanel',
+  '__confideToYin',
+  '__dailyNoticingCard',
+  '__zenCinemaCard',
+  '__dailyZenQuoteCard',
+  '__contemplativeInquiryCard',
+  '__mustardSeedCard',
+  '__digitalWallpapersCard',
+  '__artCollectionPanel',
+  '__sanctuaryUnlock',
+  '__membershipUnlock',
+  '__tipJar',
+  '__newsletterCapture',
+  '__languagePreference',
+  '__growthJourneyDetail',
+  '__fiveMomentsCompass',
+  '__groundExerciseChoice',
+  '__guidedMeditation'
+]);
+
+const PANEL_CLOSE_METHODS = Object.freeze(['close', 'closePanel']);
+
+/** Dialog / modal / menu surfaces that count as a user-opened panel. */
+export const OPENING_STAGE_USER_PANEL_SELECTOR = [
+  '[role="dialog"]',
+  '[aria-modal="true"]',
+  '#why-samatia-deck-card',
+  '#help-center',
+  '#yin-support-modal',
+  '#email-journey-restore-panel',
+  '#ft-wide-more-menu'
+].join(',');
+
+/**
+ * Panels that show / hide only through hidden (they never carry
+ * .is-visible / .open), so a missing visibility class is not "closed".
+ */
+const HIDDEN_ATTRIBUTE_ONLY_PANEL_IDS = Object.freeze([
+  'help-center',
+  'email-journey-restore-panel',
+  'local-practice-data-panel',
+  'ft-wide-more-menu'
+]);
+
+const OPENING_STAGE_ROOT_ID = 'cold-start-opening-stage';
+
+function classTokens(el) {
+  const raw =
+    typeof el.className === 'string'
+      ? el.className
+      : (el.className?.baseVal ?? el.getAttribute?.('class') ?? '');
+  return String(raw || '')
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
+function panelIdentity(el) {
+  const ids = [el.id, el.dataset?.testid, el.getAttribute?.('data-testid')];
+  return ids.filter(Boolean).map(String);
+}
+
+function isOpeningStageNode(el) {
+  if (panelIdentity(el).includes(OPENING_STAGE_ROOT_ID)) return true;
+  try {
+    return Boolean(el.closest?.('#' + OPENING_STAGE_ROOT_ID));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Visible = connected, not the opening stage itself, no hidden /
+ * aria-hidden="true" / inline or computed display:none / visibility:hidden /
+ * opacity:0 on itself or an ancestor, and — unless the panel only uses
+ * hidden — carrying .is-visible or .open.
+ * @param {Element} el
+ */
+export function isUserPanelElementVisible(el) {
+  if (!el || el.nodeType !== 1 || el.isConnected === false) return false;
+  if (isOpeningStageNode(el)) return false;
+  const view = el.ownerDocument?.defaultView;
+  let node = el;
+  while (node && node.nodeType === 1) {
+    if (node.hidden === true) return false;
+    if (typeof node.hasAttribute === 'function' && node.hasAttribute('hidden')) {
+      return false;
+    }
+    if (node.getAttribute?.('aria-hidden') === 'true') return false;
+    const inline = node.style;
+    if (
+      inline &&
+      (inline.display === 'none' ||
+        inline.visibility === 'hidden' ||
+        (inline.opacity !== '' &&
+          inline.opacity != null &&
+          Number(inline.opacity) === 0))
+    ) {
+      return false;
+    }
+    if (view && typeof view.getComputedStyle === 'function') {
+      try {
+        const cs = view.getComputedStyle(node);
+        if (cs) {
+          if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+          if (
+            cs.opacity !== '' &&
+            cs.opacity != null &&
+            Number(cs.opacity) === 0
+          ) {
+            return false;
+          }
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+    node = node.parentElement;
+  }
+  const tokens = classTokens(el);
+  if (tokens.includes('is-visible') || tokens.includes('open')) return true;
+  const identity = panelIdentity(el);
+  return identity.some((id) => HIDDEN_ATTRIBUTE_ONLY_PANEL_IDS.includes(id));
+}
+
+/**
+ * @param {Document | null | undefined} doc
+ * @returns {boolean} true when a user-opened panel / modal / menu is visible.
+ */
+export function isAnyUserPanelVisible(doc) {
+  if (!doc || typeof doc.querySelectorAll !== 'function') return false;
+  let nodes = [];
+  try {
+    nodes = Array.from(
+      doc.querySelectorAll(OPENING_STAGE_USER_PANEL_SELECTOR)
+    );
+  } catch {
+    nodes = [];
+  }
+  if (nodes.some((el) => isUserPanelElementVisible(el))) return true;
+  const classes = doc.body?.classList;
+  if (
+    classes &&
+    typeof classes.contains === 'function' &&
+    (classes.contains('ft-wide-more-open') ||
+      classes.contains('ft-pref-sheet-embed'))
+  ) {
+    return true;
+  }
+  if (typeof doc.querySelector === 'function') {
+    try {
+      if (doc.querySelector('.ft-narrow-idle-shell.is-sheet-open')) return true;
+    } catch {
+      /* ignore */
+    }
+  }
+  return false;
+}
+
+function panelIsOpen(ui) {
+  for (const key of ['isOpen', 'isPanelOpen']) {
+    const fn = ui?.[key];
+    if (typeof fn === 'function') {
+      try {
+        if (fn.call(ui) === true) return true;
+      } catch {
+        /* treat as closed */
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Hold back programmatic closes of user panels while the first-run opening
+ * stage is still pending, so the wrapped open() can decide whether the offer
+ * that closed them must yield.
+ */
+function createPanelCloseHold({ scope, storage }) {
+  /** @type {Array<() => void>} */
+  let held = [];
+  let flushScheduled = false;
+  let yielding = false;
+  const wrapped = new WeakSet();
+
+  const firstRunPending = () => {
+    try {
+      return shouldOfferColdStartGoalCard(storage);
+    } catch {
+      return false;
+    }
+  };
+
+  const flush = () => {
+    flushScheduled = false;
+    const pending = held;
+    held = [];
+    const drop = yielding;
+    yielding = false;
+    if (drop) return;
+    for (const run of pending) {
+      try {
+        run();
+      } catch {
+        /* a panel close failing must not break others */
+      }
+    }
+  };
+
+  const scheduleFlush = () => {
+    if (flushScheduled) return;
+    flushScheduled = true;
+    queueMicrotask(flush);
+  };
+
+  const wrapPanel = (ui) => {
+    if (!ui || (typeof ui !== 'object' && typeof ui !== 'function')) return;
+    for (const method of PANEL_CLOSE_METHODS) {
+      const original = ui[method];
+      if (typeof original !== 'function' || wrapped.has(original)) continue;
+      const replacement = function (...args) {
+        if (!yielding && panelIsOpen(ui) && firstRunPending()) {
+          held.push(() => original.apply(this, args));
+          scheduleFlush();
+          return undefined;
+        }
+        return original.apply(this, args);
+      };
+      wrapped.add(replacement);
+      try {
+        ui[method] = replacement;
+      } catch {
+        /* frozen instance: fall back to visible-panel detection only */
+      }
+    }
+  };
+
+  const install = () => {
+    if (!scope) return;
+    for (const key of OPENING_STAGE_USER_PANEL_GLOBALS) {
+      try {
+        wrapPanel(scope[key]);
+      } catch {
+        /* ignore */
+      }
+    }
+  };
+
+  return {
+    install,
+    heldCount: () => held.length,
+    /** Non-manual opening refused: keep the held panels open. */
+    dropHeldCloses() {
+      if (held.length) yielding = true;
+    }
+  };
+}
+
+
+/**
  * @param {HTMLElement} mountRoot
  * @param {object} deps
  * @returns {ColdStartOpeningStageUI}
@@ -204,11 +502,46 @@ export function bootstrapColdStartOpeningStageUI(mountRoot, deps) {
     doc: deps.document,
     storage: deps.storage
   });
+  const panelScope =
+    deps.window !== undefined
+      ? deps.window
+      : typeof window !== 'undefined'
+        ? window
+        : typeof globalThis !== 'undefined'
+          ? globalThis
+          : null;
+  const panelDoc = () =>
+    deps.document ??
+    mountRoot?.ownerDocument ??
+    (typeof document !== 'undefined' ? document : null);
+  const closeHold = createPanelCloseHold({
+    scope: panelScope,
+    storage: deps.storage !== undefined ? deps.storage : defaultStorage()
+  });
+  closeHold.install();
+  // Panels created after this bootstrap (e.g. Support) are wrapped before any
+  // user interaction or delayed first-card offer can run.
+  queueMicrotask(() => closeHold.install());
+
   const originalOpen = ui.open.bind(ui);
   ui.open = (options = {}) => {
+    closeHold.install();
     // First-run offer only: never cover home after a ritual / practice started.
     // "?" menu replay passes { manual: true } and stays available.
-    if (!options?.manual && practiceWatch.check()) return;
+    if (!options?.manual && practiceWatch.check()) {
+      closeHold.dropHeldCloses();
+      return;
+    }
+    // First-run offer only: never close / cover a panel the user already
+    // opened (Why Samatia, Help Center, Preferences, Sign in, Support, ...).
+    // Not marked seen, so the opening can still be offered after it closes.
+    if (
+      !options?.manual &&
+      (closeHold.heldCount() > 0 || isAnyUserPanelVisible(panelDoc()))
+    ) {
+      closeHold.dropHeldCloses();
+      return;
+    }
     return originalOpen(options);
   };
   ui.practiceStartedWatch = practiceWatch;
