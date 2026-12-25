@@ -22,6 +22,9 @@ import {
 } from './yinPersonalMemoryPersistence.js';
 import {
   COMPANION_MAIN_ENTITLEMENT_DENIED_REASON,
+  consumeSenderFreeLocalAiTrialAfterSuccess,
+  isCompanionLocalModelCached,
+  senderCompanionLocalAiAccess,
   senderHasCompanionEntitlement
 } from './companionMainEntitlementGate.js';
 import {
@@ -93,10 +96,22 @@ export function attachCompanionL1Ipc(deps) {
   // never trust entitlement flags in the payload. Refusal uses an existing
   // product-level reason so the renderer falls back to fixed copy.
   deps.ipcMain.handle('desktop:companion-generate', async (event, payload) => {
-    if (!(await senderHasCompanionEntitlement(event?.sender))) {
+    // Paid senders unchanged. Free senders may pass on one of their first 3
+    // local AI trials, only after an explicit opt-in and only when the model
+    // is already cached (so generate → ensureReady never starts the download).
+    const access = await senderCompanionLocalAiAccess(event?.sender, {
+      isModelCached: () =>
+        isCompanionLocalModelCached({ userDataDir: deps.app.getPath('userData') })
+    });
+    if (access?.allowed !== true) {
       return { ok: false, reason: COMPANION_MAIN_ENTITLEMENT_DENIED_REASON };
     }
-    return runtime.generate(payload && typeof payload === 'object' ? payload : {});
+    const result = await runtime.generate(payload && typeof payload === 'object' ? payload : {});
+    // Burn a free trial only when a real local AI reply succeeded.
+    if (access.via === 'trial' && result && typeof result === 'object' && result.ok === true) {
+      await consumeSenderFreeLocalAiTrialAfterSuccess(event?.sender, access, result);
+    }
+    return result;
   });
   deps.ipcMain.handle('desktop:companion-classify-read-tool', async (event, payload) => {
     if (!(await senderHasCompanionEntitlement(event?.sender))) {

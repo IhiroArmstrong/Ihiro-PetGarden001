@@ -17,6 +17,11 @@ import {
   COMPANION_ADDON_LIFETIME_SKU
 } from './entitlement/companionAddonSku.js';
 import { isClientQaHarnessAllowed } from './clientQaHarnessGate.js';
+import {
+  FREE_LOCAL_AI_TRIAL_LIMIT,
+  consumeFreeLocalAiTrial,
+  readFreeLocalAiTrialState
+} from './freeLocalAiTrialCounter.js';
 
 export const COMPANION_ENTITLEMENT_STORAGE_KEY =
   'focus-tiger.companion-entitlement.v1';
@@ -205,4 +210,141 @@ export function isLifetimeActiveForAddonOffer({
   now = () => new Date()
 } = {}) {
   return getEntitlementState({ storage, now }).lifetimeActive === true;
+}
+
+export { FREE_LOCAL_AI_TRIAL_LIMIT };
+
+/** Existing user-facing paid tier title key (merged locale value: "Samatia Pro"). */
+export const FREE_LOCAL_AI_TRIAL_UPGRADE_TITLE_KEY = 'SUPPORT_PRO_TITLE';
+
+/**
+ * Gentle upgrade guidance after the 3 free local AI trials are used.
+ * Structured only: no error, no interruption; fixed companion copy continues.
+ */
+export const FREE_LOCAL_AI_TRIAL_EXHAUSTED_GUIDANCE = Object.freeze({
+  kind: 'upgrade',
+  productName: 'Samatia Pro',
+  titleKey: FREE_LOCAL_AI_TRIAL_UPGRADE_TITLE_KEY,
+  gentle: true,
+  blocking: false
+});
+
+/**
+ * Decide whether this user may use real on-device local AI right now, adding
+ * the free-user first-3-trials hook on top of the unchanged paid rule.
+ *
+ * - Paid (isCompanionEntitled: Pro incl. grace, or lifetime companion add-on):
+ *   unchanged, via 'paid', never consumes a trial.
+ * - Free, trials left, explicit opt-in, model ready: via 'trial', allowed;
+ *   consume one trial only after the real generation succeeds.
+ * - Free, trials left, explicit opt-in, model not ready / downloading:
+ *   not allowed (fixed companion fallback), mayStartDownload true so the
+ *   user-initiated flow may start the download. No trial burned.
+ * - Free without explicit opt-in: not allowed, mayStartDownload false
+ *   (never a silent download).
+ * - Free, 3 trials used: not allowed, trialExhausted true, gentle
+ *   Samatia Pro upgrade guidance, fixed companion fallback continues.
+ *
+ * isCompanionEntitled() itself is not changed, so existing callers keep
+ * their paid-only behaviour (and never start a download for free users).
+ *
+ * @param {object} [opts]
+ * @param {Storage | null} [opts.storage]
+ * @param {() => Date} [opts.now]
+ * @param {string} [opts.search]
+ * @param {boolean} [opts.qaHarnessAllowed]
+ * @param {boolean} [opts.userInitiatedLocalAiTrial] explicit "try local AI" action in this call
+ * @param {boolean} [opts.modelReady] local model downloaded and ready
+ * @param {string | null} [opts.modelPhase] optional status phase ('downloading', ...)
+ */
+export function resolveCompanionLocalAiAccess({
+  storage = getSafeLocalStorage(),
+  now = () => new Date(),
+  search = typeof location !== 'undefined' ? location.search : '',
+  qaHarnessAllowed = isClientQaHarnessAllowed(),
+  userInitiatedLocalAiTrial = false,
+  modelReady = false,
+  modelPhase = null
+} = {}) {
+  let paid = false;
+  try {
+    paid = isCompanionEntitled({ storage, now, search, qaHarnessAllowed }) === true;
+  } catch {
+    paid = false;
+  }
+  const trial = readFreeLocalAiTrialState(storage);
+  const remaining = FREE_LOCAL_AI_TRIAL_LIMIT - trial.used;
+  const base = {
+    trialLimit: FREE_LOCAL_AI_TRIAL_LIMIT,
+    trialsUsed: trial.used,
+    trialsRemaining: remaining,
+    trialExhausted: false,
+    consumeTrialOnSuccess: false,
+    mayStartDownload: false,
+    fallback: null,
+    upgradeGuidance: null
+  };
+  if (paid) {
+    return { ...base, allowed: true, via: 'paid', mayStartDownload: true };
+  }
+  if (remaining <= 0) {
+    return {
+      ...base,
+      allowed: false,
+      via: 'trial-exhausted',
+      trialExhausted: true,
+      fallback: 'fixed-companion',
+      upgradeGuidance: FREE_LOCAL_AI_TRIAL_EXHAUSTED_GUIDANCE
+    };
+  }
+  const optedIn = userInitiatedLocalAiTrial === true || trial.optedIn === true;
+  if (!optedIn) {
+    return { ...base, allowed: false, via: 'trial-not-opted-in', fallback: 'fixed-companion' };
+  }
+  if (modelReady !== true) {
+    return {
+      ...base,
+      allowed: false,
+      via: modelPhase === 'downloading' ? 'trial-model-downloading' : 'trial-model-not-ready',
+      mayStartDownload: true,
+      fallback: 'fixed-companion'
+    };
+  }
+  return {
+    ...base,
+    allowed: true,
+    via: 'trial',
+    consumeTrialOnSuccess: true
+  };
+}
+
+/**
+ * Call after a real local AI generation succeeded. Burns one trial only when
+ * the decision was a free trial (consumeTrialOnSuccess). Paid users, fixed
+ * fallbacks and failed generations never burn a trial.
+ *
+ * @param {ReturnType<typeof resolveCompanionLocalAiAccess> | null | undefined} access
+ * @param {object} [opts]
+ * @param {Storage | null} [opts.storage]
+ * @param {boolean} [opts.generationSucceeded]
+ * @returns {{ consumed: boolean, trialsRemaining: number }}
+ */
+export function consumeCompanionLocalAiTrialAfterSuccess(
+  access,
+  { storage = getSafeLocalStorage(), generationSucceeded = false } = {}
+) {
+  if (
+    generationSucceeded === true &&
+    access &&
+    typeof access === 'object' &&
+    access.via === 'trial' &&
+    access.consumeTrialOnSuccess === true
+  ) {
+    const r = consumeFreeLocalAiTrial(storage);
+    return { consumed: r.consumed, trialsRemaining: r.remaining };
+  }
+  return {
+    consumed: false,
+    trialsRemaining: FREE_LOCAL_AI_TRIAL_LIMIT - readFreeLocalAiTrialState(storage).used
+  };
 }

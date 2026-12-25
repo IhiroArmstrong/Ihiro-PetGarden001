@@ -132,14 +132,14 @@ describe('companionMainEntitlementGate · snapshot decision matches renderer isC
     assert.equal(companionEntitledFromStorageSnapshot(snap(raw), now), true);
   });
 
-  test('read script only reads the two keys and returns raw strings', () => {
+  test('read script only reads the entitlement and trial keys and returns raw strings', () => {
     const r = runReadScript({
       [ENTITLEMENT_CACHE_STORAGE_KEY]: proCache(),
       [COMPANION_ENTITLEMENT_STORAGE_KEY]: ADDON,
       other: 'x'
     });
-    assert.deepEqual(r, { ok: true, entitlementCache: proCache(), companionEntitlement: ADDON });
-    assert.deepEqual(runReadScript({}), { ok: true, entitlementCache: null, companionEntitlement: null });
+    assert.deepEqual(r, { ok: true, entitlementCache: proCache(), companionEntitlement: ADDON, freeLocalAiTrials: null });
+    assert.deepEqual(runReadScript({}), { ok: true, entitlementCache: null, companionEntitlement: null, freeLocalAiTrials: null });
     assert.deepEqual(runReadScript({}, { throws: true }), { ok: false });
     assert.equal(/setItem|removeItem|clear\(/.test(COMPANION_MAIN_ENTITLEMENT_READ_SCRIPT), false);
   });
