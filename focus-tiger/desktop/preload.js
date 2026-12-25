@@ -116,7 +116,15 @@ if (companionAllowed) {
       ipcRenderer.invoke('desktop:companion-semantic-crisis-score', payload),
     appendTurnLog: (payload) =>
       ipcRenderer.invoke('desktop:companion-append-turn-log', payload),
-    onStatus: (cb) => subscribeChannel('desktop:companion-status', cb, true)
+    onStatus: (cb) => subscribeChannel('desktop:companion-status', cb, true),
+    getDownloadStatus: () => ipcRenderer.invoke('desktop:companion-download-status'),
+    checkDownloadDiskSpace: () =>
+      ipcRenderer.invoke('desktop:companion-download-check-disk'),
+    startDownload: () => ipcRenderer.invoke('desktop:companion-download-start'),
+    pauseDownload: () => ipcRenderer.invoke('desktop:companion-download-pause'),
+    resumeDownload: () => ipcRenderer.invoke('desktop:companion-download-resume'),
+    onDownloadStatus: (cb) =>
+      subscribeChannel('desktop:companion-download-status', cb, true)
   };
   desktopShell.yinPersonalMemory = {
     getState: () => ipcRenderer.invoke('desktop:yin-personal-memory-get'),

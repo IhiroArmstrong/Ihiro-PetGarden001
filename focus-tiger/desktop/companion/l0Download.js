@@ -11,7 +11,17 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { L0_MODEL_FILENAME, L0_MODEL_MIN_BYTES } from './l0Config.js';
+import {
+  L0_MODEL_EXPECTED_BYTES,
+  L0_MODEL_FILENAME,
+  L0_MODEL_MIN_BYTES
+} from './l0Config.js';
+import {
+  L0_DISK_SAFETY_MARGIN_BYTES,
+  L0DiskSpaceError,
+  assertDownloadDiskSpace,
+  isDiskSpaceError
+} from './l0DiskSpace.js';
 import {
   retireLegacyProductionGgufs,
   trySeedProductionFromSpikeCache
@@ -19,6 +29,40 @@ import {
 import { verifyGgufSha256 } from './l0GgufSha256.js';
 
 export const L0_DOWNLOAD_ATTEMPTS_PER_URL = 5;
+export const L0_DOWNLOAD_PAUSED_CODE = 'DOWNLOAD_PAUSED';
+
+export class L0DownloadPausedError extends Error {
+  /**
+   * @param {{ downloadedBytes?: number, totalBytes?: number | null }} [info]
+   */
+  constructor(info = {}) {
+    super(L0_DOWNLOAD_PAUSED_CODE);
+    this.name = 'L0DownloadPausedError';
+    this.code = L0_DOWNLOAD_PAUSED_CODE;
+    this.state = 'paused';
+    this.downloadedBytes = Math.max(0, Number(info?.downloadedBytes) || 0);
+    const total = Number(info?.totalBytes);
+    this.totalBytes = Number.isFinite(total) && total > 0 ? total : null;
+  }
+}
+
+/**
+ * @param {unknown} err
+ * @returns {boolean}
+ */
+export function isDownloadPausedError(err) {
+  if (!err || typeof err !== 'object') return false;
+  if (err instanceof L0DownloadPausedError) return true;
+  return /** @type {{ code?: unknown }} */ (err).code === L0_DOWNLOAD_PAUSED_CODE;
+}
+
+/**
+ * @param {AbortSignal | undefined} signal
+ * @returns {boolean}
+ */
+function isPauseSignal(signal) {
+  return Boolean(signal && signal.aborted);
+}
 export const L0_DOWNLOAD_RETRY_DELAYS_MS = [2000, 4000, 8000, 16000, 32000];
 
 const PROGRESS_STEP_BYTES = 8 * 1024 * 1024;
@@ -269,6 +313,7 @@ export async function ensureGgufDownloaded(destPath, urlOrUrls, opts = {}) {
   const minBytes = opts.minBytes ?? L0_MODEL_MIN_BYTES;
   const fetchFn = opts.fetch || fetch;
   const sleepFn = opts.sleep || defaultSleep;
+  const onStateChange = typeof opts.onStateChange === 'function' ? opts.onStateChange : null;
 
   const dir = path.dirname(destPath);
   fs.mkdirSync(dir, { recursive: true });
@@ -285,6 +330,7 @@ export async function ensureGgufDownloaded(destPath, urlOrUrls, opts = {}) {
     const meta = readDownloadMeta(destPath);
     if (isGgufDownloadComplete(bytes, meta?.expectedBytes, minBytes)) {
       if (opts.expectedSha256) {
+        onStateChange?.({ state: 'verifying', downloadedBytes: bytes, totalBytes: bytes });
         try {
           verifyGgufSha256(destPath, opts.expectedSha256);
         } catch (err) {
@@ -298,30 +344,73 @@ export async function ensureGgufDownloaded(destPath, urlOrUrls, opts = {}) {
         }
       }
       if (!cachedCorrupt) {
+        onStateChange?.({ state: 'ready', downloadedBytes: bytes, totalBytes: bytes });
         return { path: destPath, bytes, downloaded: false };
       }
     }
   }
 
-  try {
-    return await downloadFromUrls(destPath, urls, {
-      onProgress: opts.onProgress,
-      minBytes,
-      expectedSha256: opts.expectedSha256,
-      fetch: fetchFn,
-      sleep: sleepFn
+  const existingPart = partBytes(destPath);
+  const metaBefore = readDownloadMeta(destPath);
+  const resolvedExpectedBytes =
+    Number.isFinite(Number(opts.expectedBytes)) && Number(opts.expectedBytes) > 0
+      ? Number(opts.expectedBytes)
+      : metaBefore?.expectedBytes ??
+        (minBytes >= L0_MODEL_MIN_BYTES ? L0_MODEL_EXPECTED_BYTES : minBytes);
+  const resolvedSafetyMargin =
+    opts.safetyMarginBytes !== undefined
+      ? opts.safetyMarginBytes
+      : resolvedExpectedBytes >= 100_000_000
+        ? L0_DISK_SAFETY_MARGIN_BYTES
+        : 0;
+
+  if (opts.skipDiskCheck !== true) {
+    onStateChange?.({
+      state: 'checking_disk',
+      downloadedBytes: existingPart,
+      totalBytes: resolvedExpectedBytes
     });
+    try {
+      await assertDownloadDiskSpace(destPath, {
+        expectedBytes: resolvedExpectedBytes,
+        existingPartBytes: existingPart,
+        safetyMarginBytes: resolvedSafetyMargin,
+        getAvailableDiskBytes: opts.getAvailableDiskBytes,
+        statfsSync: opts.statfsSync
+      });
+    } catch (err) {
+      if (err instanceof L0DiskSpaceError) {
+        onStateChange?.({
+          state: 'insufficient_space',
+          code: err.code,
+          requiredBytes: err.requiredBytes,
+          availableBytes: err.availableBytes,
+          downloadedBytes: existingPart,
+          totalBytes: resolvedExpectedBytes
+        });
+      }
+      throw err;
+    }
+  }
+
+  const dlOpts = {
+    onProgress: opts.onProgress,
+    onStateChange,
+    signal: opts.signal,
+    minBytes,
+    expectedBytes: resolvedExpectedBytes,
+    expectedSha256: opts.expectedSha256,
+    fetch: fetchFn,
+    sleep: sleepFn
+  };
+
+  try {
+    return await downloadFromUrls(destPath, urls, dlOpts);
   } catch (err) {
     if (!isStalePartialError(err)) throw err;
     // Restart once from byte 0 instead of failing forever on the stale partial.
     discardPartialDownload(destPath);
-    return downloadFromUrls(destPath, urls, {
-      onProgress: opts.onProgress,
-      minBytes,
-      expectedSha256: opts.expectedSha256,
-      fetch: fetchFn,
-      sleep: sleepFn
-    });
+    return downloadFromUrls(destPath, urls, dlOpts);
   }
 }
 
@@ -347,10 +436,25 @@ async function downloadFromUrls(destPath, urls, opts) {
       continue;
     }
     for (let attempt = 0; attempt < L0_DOWNLOAD_ATTEMPTS_PER_URL; attempt++) {
+      if (isPauseSignal(opts.signal)) {
+        const pausedBytes = partBytes(destPath);
+        opts.onStateChange?.({
+          state: 'paused',
+          downloadedBytes: pausedBytes,
+          totalBytes: opts.expectedBytes ?? null
+        });
+        throw new L0DownloadPausedError({
+          downloadedBytes: pausedBytes,
+          totalBytes: opts.expectedBytes ?? null
+        });
+      }
       try {
         const result = await downloadAttempt(destPath, url, {
           onProgress: opts.onProgress,
+          onStateChange: opts.onStateChange,
+          signal: opts.signal,
           minBytes,
+          expectedBytes: opts.expectedBytes,
           expectedSha256: opts.expectedSha256,
           fetch: fetchFn
         });
@@ -365,6 +469,9 @@ async function downloadFromUrls(destPath, urls, opts) {
         lastError = new Error(`model_download_incomplete_${result.bytes}`);
       } catch (err) {
         lastError = err;
+        if (isDownloadPausedError(err) || isDiskSpaceError(err)) {
+          throw err;
+        }
         const code = err instanceof Error ? err.message : String(err);
         if (
           code === 'model_download_source_no_range' ||
@@ -472,7 +579,38 @@ async function downloadAttempt(destPath, url, opts) {
   };
   if (startAt > 0) headers.range = `bytes=${startAt}-`;
 
-  const res = await opts.fetch(url, { headers, redirect: 'follow' });
+  if (isPauseSignal(opts.signal)) {
+    opts.onStateChange?.({
+      state: 'paused',
+      downloadedBytes: startAt,
+      totalBytes: meta?.expectedBytes ?? headLength ?? opts.expectedBytes ?? null
+    });
+    throw new L0DownloadPausedError({
+      downloadedBytes: startAt,
+      totalBytes: meta?.expectedBytes ?? headLength ?? opts.expectedBytes ?? null
+    });
+  }
+  const fetchInit = opts.signal
+    ? { headers, redirect: 'follow', signal: opts.signal }
+    : { headers, redirect: 'follow' };
+  let res;
+  try {
+    res = await opts.fetch(url, fetchInit);
+  } catch (err) {
+    if (isPauseSignal(opts.signal)) {
+      const pausedTotal = meta?.expectedBytes ?? headLength ?? opts.expectedBytes ?? null;
+      opts.onStateChange?.({
+        state: 'paused',
+        downloadedBytes: startAt,
+        totalBytes: pausedTotal
+      });
+      throw new L0DownloadPausedError({
+        downloadedBytes: startAt,
+        totalBytes: pausedTotal
+      });
+    }
+    throw err;
+  }
   if (res.status === 416) {
     const expected = meta?.expectedBytes || headLength;
     if (isGgufDownloadComplete(startAt, expected, opts.minBytes)) {
@@ -516,10 +654,37 @@ async function downloadAttempt(destPath, url, opts) {
   let received = startAt;
   let lastLogged = startAt;
   let streamFailed = false;
+  const numericTotal = Number.isFinite(total) ? total : null;
+  opts.onStateChange?.({
+    state: 'downloading',
+    downloadedBytes: received,
+    totalBytes: numericTotal
+  });
+
+  const onAbort = () => {
+    void reader.cancel().catch(() => {});
+  };
+  if (opts.signal) {
+    if (opts.signal.aborted) onAbort();
+    else opts.signal.addEventListener('abort', onAbort, { once: true });
+  }
+
   try {
     for (;;) {
       if (fileError) throw fileError;
+      if (isPauseSignal(opts.signal)) {
+        throw new L0DownloadPausedError({
+          downloadedBytes: received,
+          totalBytes: numericTotal
+        });
+      }
       const { done, value } = await reader.read();
+      if (isPauseSignal(opts.signal)) {
+        throw new L0DownloadPausedError({
+          downloadedBytes: received,
+          totalBytes: numericTotal
+        });
+      }
       if (done) break;
       if (fileError) throw fileError;
       received += value.byteLength;
@@ -531,30 +696,92 @@ async function downloadAttempt(destPath, url, opts) {
         lastLogged = received;
         opts.onProgress?.({
           received,
-          total: Number.isFinite(total) ? total : null
+          total: numericTotal
+        });
+        opts.onStateChange?.({
+          state: 'downloading',
+          downloadedBytes: received,
+          totalBytes: numericTotal
         });
       }
     }
   } catch (err) {
     streamFailed = true;
     await reader.cancel().catch(() => {});
+    if (isPauseSignal(opts.signal) || isDownloadPausedError(err)) {
+      const pausedErr = new L0DownloadPausedError({
+        downloadedBytes: received,
+        totalBytes: numericTotal
+      });
+      opts.onStateChange?.({
+        state: 'paused',
+        downloadedBytes: received,
+        totalBytes: numericTotal
+      });
+      throw pausedErr;
+    }
+    if (isDiskSpaceError(err)) {
+      const spaceErr = new L0DiskSpaceError({
+        requiredBytes: numericTotal ?? opts.expectedBytes ?? opts.minBytes,
+        availableBytes: null
+      });
+      opts.onStateChange?.({
+        state: 'insufficient_space',
+        code: spaceErr.code,
+        requiredBytes: spaceErr.requiredBytes,
+        availableBytes: spaceErr.availableBytes,
+        downloadedBytes: received,
+        totalBytes: numericTotal
+      });
+      throw spaceErr;
+    }
     throw err;
   } finally {
+    if (opts.signal) {
+      opts.signal.removeEventListener('abort', onAbort);
+    }
     try {
       await closeWriteStream(file, fileError);
     } catch (closeErr) {
       if (!streamFailed) throw closeErr;
     }
   }
-  if (fileError) throw fileError;
+  if (fileError) {
+    if (isDiskSpaceError(fileError)) {
+      const spaceErr = new L0DiskSpaceError({
+        requiredBytes: numericTotal ?? opts.expectedBytes ?? opts.minBytes,
+        availableBytes: null
+      });
+      opts.onStateChange?.({
+        state: 'insufficient_space',
+        code: spaceErr.code,
+        requiredBytes: spaceErr.requiredBytes,
+        availableBytes: spaceErr.availableBytes,
+        downloadedBytes: received,
+        totalBytes: numericTotal
+      });
+      throw spaceErr;
+    }
+    throw fileError;
+  }
 
   const bytes = fs.existsSync(partPath) ? fs.statSync(partPath).size : received;
   const expected = Number.isFinite(total) ? total : readDownloadMeta(destPath)?.expectedBytes;
   if (!isGgufDownloadComplete(bytes, expected, opts.minBytes)) {
     throw new Error(`model_download_incomplete_${bytes}`);
   }
+  opts.onStateChange?.({
+    state: 'verifying',
+    downloadedBytes: bytes,
+    totalBytes: Number.isFinite(expected) ? expected : bytes
+  });
   verifyPartSha256OrDiscard(partPath, opts.expectedSha256);
   finalizePart(destPath, bytes, expected, url, res.headers.get('etag'));
+  opts.onStateChange?.({
+    state: 'ready',
+    downloadedBytes: bytes,
+    totalBytes: Number.isFinite(expected) ? expected : bytes
+  });
   return { bytes, expectedBytes: expected };
 }
 
