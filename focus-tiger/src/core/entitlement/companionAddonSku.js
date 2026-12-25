@@ -13,7 +13,7 @@ import { PLAN_A_OPTION1_STOP_NEW_CHECKOUT } from '../supportPaidCardPresentation
  * `isEntitled` / FEATURE_CATALOG. Putting this id in the catalog would let
  * the global lifetime ∪ subscription union grant companion without the add-on.
  *
- * Non-Lifetime / Membership users still unlock companion via Focus Tiger Pro
+ * Non-Lifetime / Membership users still unlock companion via Samatia Pro
  * (US$12.99/mo). Stripe Price is recorded; Checkout is not wired.
  *
  * @see docs/FREE_PAID_MATRIX.md A6

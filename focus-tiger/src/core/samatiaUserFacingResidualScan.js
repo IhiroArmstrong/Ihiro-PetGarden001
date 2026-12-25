@@ -153,3 +153,63 @@ export function scanSamatiaUserFacingResiduals(focusTigerRoot, relPaths) {
   }
   return hits;
 }
+
+/**
+ * Legacy paid-tier display name (old English "Focus Tiger" + " Pro", and the Japanese katakana form).
+ * Internal ids such as focus-tiger-pro / FOCUS_TIGER_PRO_PLAN_ID are not matched.
+ */
+export const SAMATIA_LEGACY_PRO_DISPLAY_NAME_RES =
+  /Focus[\s_-]*Tiger\s*Pro|フォーカス[・\s]?タイガー\s*Pro/i;
+
+const PRO_DISPLAY_SCAN_ROOTS = Object.freeze(['src', 'desktop']);
+const PRO_DISPLAY_SCAN_EXT = /\.(js|mjs|cjs|ts|json|html|plist)$/;
+const PRO_DISPLAY_SCAN_SKIP_DIRS = new Set(['node_modules', 'dist']);
+/**
+ * Base dictionaries are frozen hotspots (docs:check forbids editing them outside a
+ * standalone alignment PR). Their SUPPORT_PRO_TITLE is legacy draft copy that the
+ * samatia-display-name slice overrides at merge time, so the user-facing check for
+ * them runs on the merged dictionaries instead (see the residual scan test).
+ */
+export const SAMATIA_PRO_DISPLAY_BASE_LOCALE_EXEMPT = Object.freeze([
+  'src/locales/en.json',
+  'src/locales/zh.json',
+  'src/locales/ja.json'
+]);
+
+/**
+ * Walk src/ and desktop/ and report any legacy Pro display name.
+ * @param {string} focusTigerRoot absolute path to focus-tiger/
+ * @returns {SamatiaResidualHit[]}
+ */
+export function scanSamatiaProDisplayNameResiduals(focusTigerRoot) {
+  /** @type {SamatiaResidualHit[]} */
+  const hits = [];
+  /** @param {string} absDir @param {string} relDir */
+  const walk = (absDir, relDir) => {
+    for (const entry of fs.readdirSync(absDir, { withFileTypes: true })) {
+      const rel = relDir + '/' + entry.name;
+      const abs = path.join(absDir, entry.name);
+      if (entry.isDirectory()) {
+        if (PRO_DISPLAY_SCAN_SKIP_DIRS.has(entry.name)) continue;
+        walk(abs, rel);
+        continue;
+      }
+      if (!entry.isFile() || !PRO_DISPLAY_SCAN_EXT.test(entry.name)) continue;
+      if (SAMATIA_PRO_DISPLAY_BASE_LOCALE_EXEMPT.includes(rel)) continue;
+      const lines = fs.readFileSync(abs, 'utf8').split('\n');
+      lines.forEach((line, index) => {
+        if (!SAMATIA_LEGACY_PRO_DISPLAY_NAME_RES.test(line)) return;
+        hits.push({ file: rel, line: index + 1, snippet: line.trim().slice(0, 160) });
+      });
+    }
+  };
+  for (const root of PRO_DISPLAY_SCAN_ROOTS) {
+    const abs = path.join(focusTigerRoot, root);
+    if (!fs.existsSync(abs)) {
+      hits.push({ file: root, line: 0, snippet: '[missing dir]' });
+      continue;
+    }
+    walk(abs, root);
+  }
+  return hits;
+}

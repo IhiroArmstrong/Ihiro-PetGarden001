@@ -21,7 +21,7 @@ import { isClientQaHarnessAllowed } from './clientQaHarnessGate.js';
 export const COMPANION_ENTITLEMENT_STORAGE_KEY =
   'focus-tiger.companion-entitlement.v1';
 
-/** Stripe / Worker plan id for Focus Tiger Pro (B-track + companion). */
+/** Stripe / Worker plan id for Samatia Pro (B-track + companion). Internal id stays focus-tiger-pro. */
 export const FOCUS_TIGER_PRO_PLAN_ID = 'focus-tiger-pro';
 
 /** Display-only USD for Support cards. */
