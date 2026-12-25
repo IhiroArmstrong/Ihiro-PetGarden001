@@ -18,7 +18,7 @@
  */
 
 import { t, getLocale, onLocaleChange } from '../locales/i18n.js';
-import { isDesktopShellRuntime } from '../core/desktopShell.js';
+import { isDesktopShellRuntime } from '../core/desktopShell.js'; import { createSettingsLocalModelDownloadBannerHost } from './settingsLocalModelDownloadBanner.js';
 import {
   GLASS_BLUR_CSS,
   GLASS_BORDER,
@@ -1451,7 +1451,7 @@ export class OnboardingHintsUI {
     this._badges.clear();
     this._badgeIds.clear();
     this._clickExpandedIds.clear();
-    this.purposeCard?.remove();
+    this.purposeCard?.remove(); this._settingsLocalModelBannerHost?.dispose(); this._settingsLocalModelBannerHost = null;
     this.purposeBackdrop?.remove(); this.purposeBackdrop = null; this.privacySheet?.remove(); this.privacySheet = null; this.wellnessDetailCard?.remove(); this.wellnessDetailCard = null; this.wellnessFirstCard?.remove(); this.wellnessFirstCard = null; this.purposeCard = null;
     this._catalogChip?.remove();
     this._catalogChip = null;
@@ -2793,6 +2793,11 @@ export class OnboardingHintsUI {
     this._privacyBackEl = back;
     this._privacyYpeOptInEl = ypeOptIn;
     this._privacyYpeOptInCheck = ypeOptInCheck;
+    // Settings host for the local Gemma download status banner (read-only mount).
+    this._settingsLocalModelBannerHost = createSettingsLocalModelDownloadBannerHost({
+      body,
+      getLocale: () => getLocale()
+    });
     this._privacyYpeOptInText = ypeOptInText;
     this._privacyYpeOptInHint = ypeOptInHint;
     this._privacyYpeOptInDetail = ypeOptInDetail;
@@ -2980,6 +2985,7 @@ export class OnboardingHintsUI {
         t('PRIVACY_SHEET_WELLNESS_LINK_ARIA')
       );
     }
+    this._settingsLocalModelBannerHost?.refreshLocale();
   }
 
   _openPrivacySheetStandalone({ onClose = null } = {}) {
@@ -2989,6 +2995,7 @@ export class OnboardingHintsUI {
     this._privacyReturnCallback = typeof onClose === 'function' ? onClose : null;
     this._showPrivacyBackdrop();
     this.privacySheet.hidden = false;
+    this._settingsLocalModelBannerHost?.open();
     try {
       this._privacyBackEl.focus({ preventScroll: true });
     } catch {
@@ -3007,6 +3014,7 @@ export class OnboardingHintsUI {
     this.privacySheet.hidden = false;
     if (this._privacyBodyEl) this._privacyBodyEl.scrollTop = 0;
     this._privacyOpenedFromPurpose = true;
+    this._settingsLocalModelBannerHost?.open();
     this.onPurposeOpen?.();
     try {
       this._privacyBackEl.focus({ preventScroll: true });
@@ -3017,6 +3025,7 @@ export class OnboardingHintsUI {
 
   _closePrivacySheetToPurpose() {
     if (this.privacySheet) this.privacySheet.hidden = true;
+    this._settingsLocalModelBannerHost?.close();
     if (this._privacyOpenedFromPurpose) {
       this._privacyOpenedFromPurpose = false;
       this._showPurposeCard();
@@ -3034,6 +3043,7 @@ export class OnboardingHintsUI {
 
   _hidePrivacySheet() {
     if (this.privacySheet) this.privacySheet.hidden = true;
+    this._settingsLocalModelBannerHost?.close();
     this._privacyOpenedFromPurpose = false;
     this._privacyReturnCallback = null;
   }
