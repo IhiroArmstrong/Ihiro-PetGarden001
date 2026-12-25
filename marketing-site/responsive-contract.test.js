@@ -71,4 +71,26 @@ describe('marketing-site B1 responsive contract', () => {
   it('never links straight to a DMG download', () => {
     for (const p of pages) assert.doesNotMatch(html[p], /\.dmg\b/i, p);
   });
+
+  it('lays the hero out in two calm columns on Mac widescreen so the CTA and trust badges clear the fold', () => {
+    const wide = block(css, '@media (min-width: 1024px) {\n  .page:has(> .hero)');
+    assert.match(wide, /\.hero\s*\{[^}]*display:\s*grid/);
+    assert.match(wide, /grid-template-columns:\s*minmax\(0,\s*20rem\)\s*minmax\(0,\s*36rem\)/);
+    assert.match(wide, /\.hero > \.hero-yin\s*\{[^}]*grid-column:\s*1/);
+    // Narrow screens keep the original stacked hero.
+    const narrow = css.slice(0, css.indexOf('@media (min-width: 1024px) {\n  .page:has(> .hero)'));
+    assert.doesNotMatch(narrow, /\.hero\s*\{[^}]*display:\s*grid/);
+  });
+
+  it('keeps the early-access CTA copy and adds no DMG link or absolute-privacy claim', () => {
+    assert.match(html['index.html'], /class="cta-primary"[^>]*>Get early access</);
+    assert.match(html['ja.html'], /class="cta-primary"[^>]*>早期アクセスを申し込む</);
+    for (const p of ['index.html', 'ja.html']) {
+      assert.doesNotMatch(html[p], /\.dmg\b/i, p);
+      assert.doesNotMatch(html[p], /completely private/i, p);
+    }
+    const badges = html['index.html'].match(/<ul class="hero-trust-badges"[\s\S]*?<\/ul>/);
+    assert.ok(badges);
+    assert.equal((badges[0].match(/<li>/g) || []).length, 3);
+  });
 });
