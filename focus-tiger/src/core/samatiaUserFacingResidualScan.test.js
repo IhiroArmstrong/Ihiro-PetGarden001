@@ -13,8 +13,11 @@ import {
   scanSamatiaA2UserFacingResiduals,
   scanSamatiaBUserFacingResiduals,
   scanSamatiaCUserFacingResiduals,
-  scanSamatiaDUserFacingResiduals
+  scanSamatiaDUserFacingResiduals,
+  scanSamatiaProDisplayNameResiduals,
+  SAMATIA_LEGACY_PRO_DISPLAY_NAME_RES
 } from './samatiaUserFacingResidualScan.js';
+import { readFileSync } from 'node:fs';
 import { DESKTOP_DISPLAY_NAME } from '../../desktop/trayPolicy.js';
 import desktopPackage from '../../desktop/package.json' with { type: 'json' };
 import { retrieveProductKnowledge } from './confide/confideProductKnowledge.js';
@@ -102,4 +105,40 @@ test('T87-D: Checkout hardcoded copy scan has no legacy public product name', ()
     [],
     hits.map((h) => `${h.file}:${h.line} ${h.snippet}`).join('\n')
   );
+});
+
+test('Pack 3A: src/ and desktop/ carry no legacy Pro display name', () => {
+  const hits = scanSamatiaProDisplayNameResiduals(focusTigerRoot);
+  assert.deepEqual(
+    hits,
+    [],
+    hits.map((h) => h.file + ':' + h.line + ' ' + h.snippet).join('\n')
+  );
+});
+
+test('Pack 3A: Pro display-name guard matches legacy spellings but not internal ids', () => {
+  const legacyEn = ['Focus', 'Tiger', 'Pro'].join(' ');
+  const legacyJa = ['フォーカス・タイガー', 'Pro'].join(' ');
+  assert.equal(SAMATIA_LEGACY_PRO_DISPLAY_NAME_RES.test('"SUPPORT_PRO_TITLE": "' + legacyEn + '"'), true);
+  assert.equal(SAMATIA_LEGACY_PRO_DISPLAY_NAME_RES.test('"SUPPORT_PRO_TITLE": "' + legacyJa + '"'), true);
+  assert.equal(SAMATIA_LEGACY_PRO_DISPLAY_NAME_RES.test(legacyEn.toLowerCase()), true);
+  assert.equal(SAMATIA_LEGACY_PRO_DISPLAY_NAME_RES.test("planId: 'focus-tiger-pro'"), false);
+  assert.equal(SAMATIA_LEGACY_PRO_DISPLAY_NAME_RES.test('FOCUS_TIGER_PRO_PLAN_ID'), false);
+  assert.equal(SAMATIA_LEGACY_PRO_DISPLAY_NAME_RES.test('"SUPPORT_PRO_TITLE": "Samatia Pro"'), false);
+});
+
+test('Pack 3A: merged (user-facing) SUPPORT_PRO_TITLE is Samatia Pro in en/zh/ja', async () => {
+  const { mergeLocalePack } = await import('../locales/mergeLocaleSlices.js');
+  const { LOCALE_SLICES } = await import('../locales/localeSliceModules.js');
+  const bases = {};
+  for (const locale of ['en', 'zh', 'ja']) {
+    bases[locale] = JSON.parse(
+      readFileSync(path.join(focusTigerRoot, 'src', 'locales', locale + '.json'), 'utf8')
+    );
+  }
+  const { dictionaries, errors } = mergeLocalePack(bases, LOCALE_SLICES);
+  assert.equal(errors.length, 0, errors.join('; '));
+  for (const locale of ['en', 'zh', 'ja']) {
+    assert.equal(dictionaries[locale].SUPPORT_PRO_TITLE, 'Samatia Pro', locale);
+  }
 });
