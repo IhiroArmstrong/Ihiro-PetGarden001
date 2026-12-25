@@ -764,7 +764,7 @@ export class WhySamatiaDeckUI {
       return;
     }
     this._markColdStartSeenIfAuto();
-    setColdStartGoalSessionChoice(this._sessionStorage, choice);
+    setColdStartGoalSessionChoice(this._sessionStorage, choice, this._storage);
     if (choice === 'browse') {
       this.handlers.onBrowse?.();
     }
@@ -776,7 +776,7 @@ export class WhySamatiaDeckUI {
     if (!this._open || this._yielded) return;
     this._markColdStartSeenIfAuto();
     markColdStartGoalOptionsVersionSeen(this._storage);
-    setColdStartGoalSessionChoice(this._sessionStorage, direction);
+    setColdStartGoalSessionChoice(this._sessionStorage, direction, this._storage);
     this.close();
     if (typeof this.handlers.onSecondarySelect === 'function') {
       this.handlers.onSecondarySelect(itemId, direction);

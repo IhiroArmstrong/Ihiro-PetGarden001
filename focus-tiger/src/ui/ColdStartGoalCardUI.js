@@ -263,7 +263,7 @@ export class ColdStartGoalCardUI {
     if (!manual) {
       markColdStartGoalSeen(this._storage);
     }
-    setColdStartGoalSessionChoice(this._sessionStorage, choice);
+    setColdStartGoalSessionChoice(this._sessionStorage, choice, this._storage);
     this.close();
     this.handlers.onChoice?.(choice);
   }
@@ -279,7 +279,7 @@ export class ColdStartGoalCardUI {
       markColdStartGoalSeen(this._storage);
     }
     markColdStartGoalOptionsVersionSeen(this._storage);
-    setColdStartGoalSessionChoice(this._sessionStorage, direction);
+    setColdStartGoalSessionChoice(this._sessionStorage, direction, this._storage);
     this.close();
     if (typeof this.handlers.onSecondarySelect === 'function') {
       this.handlers.onSecondarySelect(itemId, direction);

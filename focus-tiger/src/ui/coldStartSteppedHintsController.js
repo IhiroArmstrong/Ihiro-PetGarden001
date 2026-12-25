@@ -10,7 +10,8 @@
  * through stable DOM markers, so main.js and the orientation-card modules
  * (#2579) stay untouched:
  * - focusing: #btn-focus label equals the localized "Rise" label
- * - orientation direction: session key written by the orientation card
+ * - orientation direction: persisted local key written by the orientation card
+ *   (legacy session-only value migrated on read)
  * - panels: #custom-rituals-library-panel, #reminder-preference,
  *   #desk-start-preference, #awaken-invite / #awaken-check-in,
  *   #tiger-reflection-moment
@@ -99,7 +100,10 @@ export function createColdStartSteppedHintsController(win, deps = {}) {
   let scheduled = false;
 
   function direction() {
-    return readOrientationDirection(safeStorage(win, 'sessionStorage'));
+    return readOrientationDirection(
+      safeStorage(win, 'sessionStorage'),
+      safeStorage(win, 'localStorage')
+    );
   }
 
   function completedPractices() {

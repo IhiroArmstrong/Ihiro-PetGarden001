@@ -7,8 +7,10 @@
  * Cold-start goal card — first-run seen gate + session-only choice + D1–D5 two-level SSOT.
  * Brief: docs/task-briefs/task-cold-start-goal-d1-d4-refresh.md (v1.2)
  *
- * Seen flag (localStorage) prevents re-showing; choice (sessionStorage) drives
- * first-session navigation only — not a persistent profile field.
+ * Seen flag (localStorage) prevents re-showing; choice is persisted in
+ * localStorage (same key name) so it survives refresh / next day, and is still
+ * mirrored to sessionStorage for this-tab readers. A legacy session-only value
+ * is migrated into localStorage on read when local has no valid choice.
  */
 
 import { readJourneyLog } from './journeyLogGate.js';
@@ -44,14 +46,22 @@ export const COLD_START_GOAL_OPTIONS_SEEN_KEY =
 export const COLD_START_GOAL_RESET_LOCAL_KEYS = Object.freeze([
   COLD_START_GOAL_SEEN_KEY,
   COLD_START_GOAL_OPTIONS_SEEN_KEY,
-  COLD_START_DIRECT_SIT_HINT_KEY
+  COLD_START_DIRECT_SIT_HINT_KEY,
+  COLD_START_GOAL_SESSION_KEY
 ]);
 
-/** This-tab choice; DEV / scenario reset must drop it with the seen flag. */
+/** This-tab choice mirror; DEV / scenario reset must drop it with the seen flag. */
 export const COLD_START_GOAL_RESET_SESSION_KEYS = Object.freeze([
   COLD_START_GOAL_SESSION_KEY,
   COLD_START_DIRECT_SIT_PENDING_KEY
 ]);
+
+/**
+ * Persisted orientation choice lives in localStorage under the same key name as
+ * the legacy session value. DEV / scenario reset must drop it too, otherwise the
+ * next read would migrate the (cleared) choice straight back.
+ */
+export const COLD_START_GOAL_CHOICE_LOCAL_KEY = COLD_START_GOAL_SESSION_KEY;
 
 /** @typedef {'study-work' | 'breath' | 'mindfulness' | 'confide' | 'browse' | 'growth-journey'} ColdStartGoalChoice */
 
@@ -627,40 +637,104 @@ export function shouldOfferColdStartGoalCard(storage) {
 }
 
 /**
+ * Record the orientation choice: mirrored to sessionStorage (this tab) and,
+ * when a localStorage is given, persisted so it survives refresh / next day.
+ * Invalid choices are ignored and never overwrite a stored choice.
+ *
  * @param {Storage | null | undefined} sessionStorage
  * @param {ColdStartGoalChoice} choice
+ * @param {Storage | null | undefined} [localStorage] persistent store (optional)
  * @returns {void}
  */
-export function setColdStartGoalSessionChoice(sessionStorage, choice) {
-  if (!sessionStorage?.setItem) return;
+export function setColdStartGoalSessionChoice(sessionStorage, choice, localStorage) {
   if (!COLD_START_GOAL_ALL_CHOICES.includes(choice)) return;
+  if (sessionStorage?.setItem) {
+    try {
+      sessionStorage.setItem(COLD_START_GOAL_SESSION_KEY, choice);
+    } catch {
+      // ignore
+    }
+  }
+  if (localStorage?.setItem) {
+    try {
+      localStorage.setItem(COLD_START_GOAL_CHOICE_LOCAL_KEY, choice);
+    } catch {
+      // quota / private mode: session mirror still holds the choice for this tab
+    }
+  }
+}
+
+/**
+ * @param {Storage | null | undefined} storage
+ * @param {string} key
+ * @returns {{ ok: boolean, raw: string | null }}
+ */
+function safeReadChoiceRaw(storage, key) {
+  if (!storage?.getItem) return { ok: false, raw: null };
   try {
-    sessionStorage.setItem(COLD_START_GOAL_SESSION_KEY, choice);
+    const raw = storage.getItem(key);
+    return { ok: true, raw: typeof raw === 'string' ? raw : null };
+  } catch {
+    return { ok: false, raw: null };
+  }
+}
+
+function safeRemoveChoice(storage, key) {
+  try {
+    storage?.removeItem?.(key);
   } catch {
     // ignore
   }
 }
 
 /**
+ * Read the orientation choice.
+ *
+ * Without `localStorage` (legacy call shape): session-only read, unchanged.
+ * With `localStorage`:
+ * 1. a valid persisted local choice wins (a stale session value never overwrites it);
+ * 2. otherwise a valid legacy session value is returned and migrated into localStorage;
+ * 3. legacy `focus` / `calm` and corrupt values are dropped and read as null.
+ * Never throws.
+ *
  * @param {Storage | null | undefined} sessionStorage
+ * @param {Storage | null | undefined} [localStorage]
  * @returns {ColdStartGoalChoice | null}
  */
-export function getColdStartGoalSessionChoice(sessionStorage) {
-  if (!sessionStorage?.getItem) return null;
-  try {
-    const raw = sessionStorage.getItem(COLD_START_GOAL_SESSION_KEY);
-    if (COLD_START_GOAL_ALL_CHOICES.includes(raw)) return raw;
-    if (COLD_START_GOAL_LEGACY_CHOICES.includes(raw)) {
-      try {
-        sessionStorage.removeItem(COLD_START_GOAL_SESSION_KEY);
-      } catch {
-        // ignore
-      }
-    }
-    return null;
-  } catch {
-    return null;
+export function getColdStartGoalSessionChoice(sessionStorage, localStorage) {
+  const session = safeReadChoiceRaw(sessionStorage, COLD_START_GOAL_SESSION_KEY);
+  const sessionValid = COLD_START_GOAL_ALL_CHOICES.includes(session.raw);
+  if (session.ok && COLD_START_GOAL_LEGACY_CHOICES.includes(session.raw)) {
+    safeRemoveChoice(sessionStorage, COLD_START_GOAL_SESSION_KEY);
   }
+
+  if (!localStorage?.getItem) {
+    return sessionValid ? session.raw : null;
+  }
+
+  const local = safeReadChoiceRaw(localStorage, COLD_START_GOAL_CHOICE_LOCAL_KEY);
+  if (local.ok && COLD_START_GOAL_ALL_CHOICES.includes(local.raw)) {
+    return local.raw;
+  }
+  if (
+    local.ok &&
+    local.raw != null &&
+    local.raw !== '' &&
+    !sessionValid
+  ) {
+    // corrupt / legacy local value with nothing valid to migrate: drop it
+    safeRemoveChoice(localStorage, COLD_START_GOAL_CHOICE_LOCAL_KEY);
+  }
+  if (!sessionValid) return null;
+  if (local.ok && localStorage?.setItem) {
+    // migrate legacy session-only choice (also replaces a corrupt local value)
+    try {
+      localStorage.setItem(COLD_START_GOAL_CHOICE_LOCAL_KEY, session.raw);
+    } catch {
+      // ignore: still return the session value for this read
+    }
+  }
+  return session.raw;
 }
 
 /**

@@ -101,6 +101,7 @@
 | `focus-tiger.flower-welcome-flag.v1` | `flowerWelcomeGate` | 吹花产品路径开关（`0`/`1`）；亦可用 `?flowerWelcome=0\|1` |
 | `focus-tiger.cold-start-goal-seen.v1` | `coldStartGoalGate` | 冷启动四选卡已读（`'1'`）；二次打开不再出卡；DEV 重置清 |
 | `focus-tiger.cold-start-goal-options-seen.v1` | `coldStartGoalGate` | 用户已知晓的四选卡选项集合版本（number string）；`COLD_START_GOAL_OPTIONS_VERSION` bump 时用于轻横幅 gate；与 seen 分工 |
+| `focus-tiger.cold-start-goal-choice.v1` | `coldStartGoalGate` / `coldStartSteppedHintsState` | 需求取向选择（D1–D5 / browse）。localStorage 持久保存，刷新或次日仍可读；同名 sessionStorage 仍镜像写入，旧的仅 session 值在读取时若 local 无有效值则迁入 local。DEV / 场景重置清；不进练习备份（reset-only） |
 | `focus-tiger.cold-start-stepped-hints.v1` | `coldStartSteppedHintsState` / `coldStartSteppedHintsController` | 新用户取向逐步轻提示、坐中/跨天情境轻提示与「只是看看」首页一句话的状态：已静音 id、已见情境 id、落地进度、justLookingSeen。localStorage；DEV 重置清；不进练习备份（reset-only） |
 | `focus-tiger.home-sanctuary-nav-seen.v1` | `homeSanctuaryNavGate` | 栖居总导航扇形（Home/Calendar/Collection）已首次打开（`'1'`）；控制指南针蓝脉冲 |
 | `focus-tiger.collections-art-bridge-seen.v1` | `collectionsArtBridgeGate` | 阿寅的珍藏第一次结缘器物后，成功卡上的艺术品入口已展示（`'1'`）；一生一次；不进练习备份 |

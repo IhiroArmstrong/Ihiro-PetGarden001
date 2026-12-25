@@ -224,6 +224,7 @@ export const LOCAL_BACKUP_RESET_ONLY_KEYS = Object.freeze([
   'focus-tiger.cold-start-goal-options-seen.v1',
   'focus-tiger.cold-start-direct-sit-hint.v1',
   'focus-tiger.cold-start-direct-sit-pending.v1',
+  'focus-tiger.cold-start-goal-choice.v1',
   'focus-tiger.cold-start-stepped-hints.v1',
   'focus-tiger.home-sanctuary-nav-seen.v1',
   'focus-tiger.collections-art-bridge-seen.v1',

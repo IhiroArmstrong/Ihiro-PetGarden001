@@ -14,6 +14,8 @@
  * for this page, and never throws.
  */
 
+import { getColdStartGoalSessionChoice } from './coldStartGoalGate.js';
+
 export const COLD_START_STEPPED_HINTS_KEY = 'focus-tiger.cold-start-stepped-hints.v1';
 export const COLD_START_GOAL_SESSION_CHOICE_KEY = 'focus-tiger.cold-start-goal-choice.v1';
 
@@ -195,11 +197,18 @@ export function canShowContextualHint(store, hintId, ctx = {}) {
 }
 
 /**
- * Read the orientation direction chosen in this tab (session storage).
+ * Read the orientation direction. Session-only when `localStorage` is omitted
+ * (legacy call shape). With `localStorage`, the persisted local choice wins and
+ * a legacy session-only value is migrated into localStorage (see
+ * getColdStartGoalSessionChoice).
  * @param {Storage | null | undefined} sessionStorage
+ * @param {Storage | null | undefined} [localStorage]
  * @returns {string | null}
  */
-export function readOrientationDirection(sessionStorage) {
+export function readOrientationDirection(sessionStorage, localStorage) {
+  if (localStorage && typeof localStorage.getItem === 'function') {
+    return getColdStartGoalSessionChoice(sessionStorage, localStorage);
+  }
   if (!sessionStorage || typeof sessionStorage.getItem !== 'function') return null;
   try {
     const raw = sessionStorage.getItem(COLD_START_GOAL_SESSION_CHOICE_KEY);
