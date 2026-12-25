@@ -170,6 +170,7 @@ import {
   hasDesktopCompanionBridge,
   shouldCloseDesktopCompanionGenerateLayer
 } from '../core/desktopCompanionGate.js';
+import { createLocalModelDownloadStatusBanner } from './LocalModelDownloadStatusBanner.js';
 import { VoiceInputChrome } from './VoiceInputChrome.js';
 import {
   fetchYinPersonalMemoryState,
@@ -253,6 +254,34 @@ const STYLE_ID = 'confide-to-yin-card-styles-v4';
 const INNER_MIRROR_TAIL_GAP_PX = 8;
 const FADE_MS = OVERLAY_BACKDROP_FADE_MS;
 
+/**
+ * Download-controller states in which the inline local-model banner is shown
+ * inside Confide. `idle` (not started) and `ready` (finished) take no space.
+ */
+export const CONFIDE_LOCAL_MODEL_BANNER_VISIBLE_STATES = Object.freeze([
+  'checking_disk',
+  'downloading',
+  'paused',
+  'verifying',
+  'insufficient_space',
+  'error'
+]);
+
+/**
+ * @param {unknown} snapshot
+ * @returns {boolean}
+ */
+export function confideLocalModelBannerShouldShow(snapshot) {
+  const state =
+    snapshot && typeof snapshot === 'object'
+      ? /** @type {{ state?: unknown }} */ (snapshot).state
+      : null;
+  return (
+    typeof state === 'string' &&
+    CONFIDE_LOCAL_MODEL_BANNER_VISIBLE_STATES.includes(state)
+  );
+}
+
 export class ConfideToYinUI {
   /**
    * @param {HTMLElement} mountRoot
@@ -279,6 +308,10 @@ export class ConfideToYinUI {
     this._unsubCompanion = null;
     this._generateLayerOpen = false;
     this._companionStatus = null;
+    /** @type {ReturnType<typeof createLocalModelDownloadStatusBanner> | null} */
+    this._localModelBanner = null;
+    this._localModelBannerSlot = null;
+    this._localModelBannerEpoch = 0;
     this._sending = false;
     this._sendEpoch = 0;
     this._voiceRawForSend = null;
@@ -385,6 +418,13 @@ export class ConfideToYinUI {
     this.progressEl.hidden = true;
 
     this.statusWrap.append(this.statusEl, this.modelEl, this.progressEl);
+
+    // Pack 1B: inline local-model download status banner (mounted only while
+    // Confide is open and only when the desktop download bridge exists).
+    this._localModelBannerSlot = document.createElement('div');
+    this._localModelBannerSlot.className = 'confide-to-yin__local-model-banner-slot';
+    this._localModelBannerSlot.dataset.testid = 'confide-local-model-download-banner-slot';
+    this._localModelBannerSlot.hidden = true;
 
     this.memoryConsentWrap = document.createElement('div');
     this.memoryConsentWrap.className = 'confide-to-yin__memory-consent';
@@ -863,6 +903,7 @@ export class ConfideToYinUI {
       this.consentWrap,
       this.chipWrap,
       this.statusWrap,
+      this._localModelBannerSlot,
       this.memoryConsentWrap,
       this.inputWrap,
       this.userEl,
@@ -972,6 +1013,7 @@ export class ConfideToYinUI {
     this._collapseHelpResourcesPanel();
     this._syncHelpEntryVisibility();
     this._syncGenerateLayerForViewport({ ensure: true });
+    this._mountLocalModelDownloadBanner();
     void this._refreshMemoryState().then(() => {
       if (!this._open) return;
       if (hasValidConfideConsent()) this._maybeOfferMemoryConsentOnOpen();
@@ -1005,6 +1047,7 @@ export class ConfideToYinUI {
     this.hideGenerateLayer({ unload: false });
     this._voiceInputChrome?.reset();
     this._stopConfideTts();
+    this._teardownLocalModelDownloadBanner();
     hideOverlayBackdrop(this.backdrop);
     this.root.classList.remove('is-visible');
     window.setTimeout(() => {
@@ -1018,9 +1061,11 @@ export class ConfideToYinUI {
    */
   bindDesktopCompanion(companion) {
     this._unsubCompanion?.();
+    this._teardownLocalModelDownloadBanner();
     this._companion = companion && typeof companion === 'object' ? companion : null;
     if (!this._companion || typeof this._companion.onStatus !== 'function') {
       this._unsubCompanion = null;
+      if (this._open) this._mountLocalModelDownloadBanner();
       return;
     }
     this._unsubCompanion = this._companion.onStatus((payload) => {
@@ -1036,6 +1081,7 @@ export class ConfideToYinUI {
         .catch(() => {});
     }
     void this._refreshMemoryState();
+    if (this._open) this._mountLocalModelDownloadBanner();
   }
 
   /**
@@ -1167,7 +1213,96 @@ export class ConfideToYinUI {
     this.progressEl.value = percent;
   }
 
+  /**
+   * Mount the standalone download banner into the Confide body.
+   * Read-only against the bridge: only `getDownloadStatus` / `onDownloadStatus`
+   * are called here, so opening Confide never starts the 4.22 GB download.
+   * Pause / resume / retry reach the bridge only from an explicit button click
+   * inside the banner. No bridge (web) or no download API: nothing is mounted.
+   */
+  _mountLocalModelDownloadBanner() {
+    if (this._localModelBanner || !this._localModelBannerSlot) return;
+    const bridge = this._companion;
+    if (!bridge || typeof bridge !== 'object') return;
+    const canRead =
+      typeof bridge.getDownloadStatus === 'function' ||
+      typeof bridge.onDownloadStatus === 'function';
+    if (!canRead) return;
+    const slot = this._localModelBannerSlot;
+    slot.hidden = true;
+    this._localModelBannerEpoch += 1;
+    const epoch = this._localModelBannerEpoch;
+    const syncVisibility = (snapshot) => {
+      // Ignore late status reads/pushes that land after close, rebind or destroy.
+      if (epoch !== this._localModelBannerEpoch || !this._localModelBanner) return;
+      slot.hidden = !(this._open && confideLocalModelBannerShouldShow(snapshot));
+    };
+    const readOnlyBridge = {
+      getDownloadStatus:
+        typeof bridge.getDownloadStatus === 'function'
+          ? async () => {
+              const snap = await bridge.getDownloadStatus();
+              syncVisibility(snap);
+              return snap;
+            }
+          : undefined,
+      onDownloadStatus:
+        typeof bridge.onDownloadStatus === 'function'
+          ? (cb) =>
+              bridge.onDownloadStatus((snap) => {
+                syncVisibility(snap);
+                cb(snap);
+              })
+          : undefined,
+      pauseDownload:
+        typeof bridge.pauseDownload === 'function'
+          ? () => bridge.pauseDownload()
+          : undefined,
+      resumeDownload:
+        typeof bridge.resumeDownload === 'function'
+          ? () => bridge.resumeDownload()
+          : undefined,
+      // Retry is only offered for error / insufficient_space, and only on click.
+      startDownload:
+        typeof bridge.startDownload === 'function'
+          ? () => bridge.startDownload()
+          : undefined
+    };
+    try {
+      this._localModelBanner = createLocalModelDownloadStatusBanner({
+        container: slot,
+        locale: getLocale(),
+        bridge: readOnlyBridge
+      });
+    } catch {
+      this._localModelBanner = null;
+      slot.hidden = true;
+    }
+  }
+
+  _teardownLocalModelDownloadBanner() {
+    const banner = this._localModelBanner;
+    this._localModelBanner = null;
+    this._localModelBannerEpoch += 1;
+    if (banner && typeof banner.destroy === 'function') {
+      try {
+        banner.destroy();
+      } catch {
+        /* best effort */
+      }
+    }
+    const slot = this._localModelBannerSlot;
+    if (!slot) return;
+    slot.hidden = true;
+    if (typeof slot.replaceChildren === 'function') {
+      slot.replaceChildren();
+    } else if (Array.isArray(slot.children)) {
+      slot.children = [];
+    }
+  }
+
   destroy() {
+    this._teardownLocalModelDownloadBanner();
     document.removeEventListener('keydown', this._onKeyDown);
     if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
       window.removeEventListener('resize', this._onResize);
@@ -1197,6 +1332,7 @@ export class ConfideToYinUI {
     this.sendBtn.textContent = t('CONFIDE_PANEL_SEND');
     this.cancelBtn.textContent = t('CONFIDE_PANEL_CANCEL');
     this.closeBtn.textContent = t('CONFIDE_PANEL_CLOSE');
+    this._localModelBanner?.setLocale?.(getLocale());
     this.memoryConsentCopy.textContent = t('YIN_MEMORY_CONSENT_BLURB');
     this.memoryConsentTitle.textContent = t('YIN_MEMORY_CONSENT_TITLE');
     this.memoryConsentAllowBtn.textContent = t('YIN_MEMORY_CONSENT_ALLOW');
@@ -3738,6 +3874,13 @@ export class ConfideToYinUI {
       }
       .confide-to-yin__desktop-status[hidden] {
         display: none;
+      }
+      .confide-to-yin__local-model-banner-slot {
+        margin: 0 0 12px;
+      }
+      .confide-to-yin__local-model-banner-slot[hidden] {
+        display: none !important;
+        margin: 0;
       }
       .confide-to-yin__desktop-status-copy {
         margin: 0;
