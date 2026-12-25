@@ -65,6 +65,7 @@ import {
 import { L0_SEMANTIC_SHADOW_TIMEOUT_MS } from './l0EmbeddingConfig.js';
 import { resolveCompanionL0ModelDir } from './l0ModelDir.js';
 import { retrieveYpeMemoriesForL3Generate } from './yinPersonalMemoryPersistence.js';
+import { sanitizeLocalCompanionContextLines } from './localCompanionContextSanitize.js';
 import {
   buildSemanticLiveTurnLogRecord,
   buildSemanticShadowTurnLogRecord
@@ -715,6 +716,9 @@ export class CompanionL1Runtime {
               patternInsights: Array.isArray(payload.patternInsights)
                 ? payload.patternInsights
                 : [],
+              localCompanionContext: sanitizeLocalCompanionContextLines(
+                payload.localCompanionContext
+              ),
               observeRetryHint: attempt > 0 ? L3_OBSERVE_RETRY_AVOID_CLICHE : ''
             });
       }

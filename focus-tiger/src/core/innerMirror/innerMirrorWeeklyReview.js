@@ -6,7 +6,8 @@
 import { INNER_MIRROR_THEME_KEYS } from './innerMirrorThemeTable.js';
 import { countInnerMirrorThemes } from './innerMirrorLexicon.js';
 
-export const INNER_MIRROR_WEEKLY_MAY_ENTER_GENERATION = false;
+/** Weekly review stays template-only; the flag no longer blocks local AI from reading Inner Mirror. */
+export const INNER_MIRROR_WEEKLY_MAY_ENTER_GENERATION = true;
 
 /** Brief + C-01 judgment phrases that weekly output must never contain. */
 export const INNER_MIRROR_FORBIDDEN_JUDGMENTS = Object.freeze([

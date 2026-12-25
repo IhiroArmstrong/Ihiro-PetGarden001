@@ -236,6 +236,7 @@ import {
   appendGrowthJournalEntry
 } from '../core/growthJournal/growthJournalStore.js';
 import { rememberLocalSentence } from '../core/localSentence/localSentencePolicy.js';
+import { collectLocalCompanionContextLines } from '../core/confide/localCompanionContext.js';
 import { shouldShowInnerMirrorLeave } from '../core/innerMirror/innerMirrorMount.js';
 import { isInnerMirrorCrisisRoute } from '../core/innerMirror/innerMirrorCrisis.js';
 import {
@@ -2337,6 +2338,9 @@ export class ConfideToYinUI {
         locale,
         history,
         companionStyle: readYpeCompanionStyle(
+          typeof localStorage !== 'undefined' ? localStorage : null
+        ),
+        localCompanionContext: collectLocalCompanionContextLines(
           typeof localStorage !== 'undefined' ? localStorage : null
         ),
         patternInsights: ypeInsightsForGenerate(
