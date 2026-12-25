@@ -101,6 +101,7 @@
 | `focus-tiger.flower-welcome-flag.v1` | `flowerWelcomeGate` | 吹花产品路径开关（`0`/`1`）；亦可用 `?flowerWelcome=0\|1` |
 | `focus-tiger.cold-start-goal-seen.v1` | `coldStartGoalGate` | 冷启动四选卡已读（`'1'`）；二次打开不再出卡；DEV 重置清 |
 | `focus-tiger.cold-start-goal-options-seen.v1` | `coldStartGoalGate` | 用户已知晓的四选卡选项集合版本（number string）；`COLD_START_GOAL_OPTIONS_VERSION` bump 时用于轻横幅 gate；与 seen 分工 |
+| `focus-tiger.cold-start-stepped-hints.v1` | `coldStartSteppedHintsState` / `coldStartSteppedHintsController` | 新用户取向逐步轻提示、坐中/跨天情境轻提示与「只是看看」首页一句话的状态：已静音 id、已见情境 id、落地进度、justLookingSeen。localStorage；DEV 重置清；不进练习备份（reset-only） |
 | `focus-tiger.home-sanctuary-nav-seen.v1` | `homeSanctuaryNavGate` | 栖居总导航扇形（Home/Calendar/Collection）已首次打开（`'1'`）；控制指南针蓝脉冲 |
 | `focus-tiger.collections-art-bridge-seen.v1` | `collectionsArtBridgeGate` | 阿寅的珍藏第一次结缘器物后，成功卡上的艺术品入口已展示（`'1'`）；一生一次；不进练习备份 |
 | `focus-tiger.tip-jar.v1` | `tipJarGate` | Buy Yin a Tea 本地 tip 状态：`{ tipped, tipCount, lastTippedAt, email?, source?, badgeIds[], tipLog[] }`；`badgeIds` = 善意/练习徽章（付费起 3，免费练习起 1，只增不减；练习上涨可 sync）；`tipLog` = 茶室留痕；**不**解锁内容；与 Sanctuary **零耦合** |
