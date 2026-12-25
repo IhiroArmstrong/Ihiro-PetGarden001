@@ -219,11 +219,21 @@ export function clearSessionDurationOfferRecords(
   return false;
 }
 
-const B_JOIN_KINDS = new Set([
-  INVITE_OUTCOME_KINDS.AWAY,
-  INVITE_OUTCOME_KINDS.EXTEND,
-  INVITE_OUTCOME_KINDS.LONG_SIT
-]);
+// Built on first use, not at module evaluation. adaptiveNextPractice.js reads
+// growthStateV1, which closes a cycle back through FocusSession into this ledger
+// while inviteOutcomeStore is still evaluating, so INVITE_OUTCOME_KINDS is in TDZ
+// if this set is built at top level.
+let bJoinKinds = null;
+function getBJoinKinds() {
+  if (bJoinKinds === null) {
+    bJoinKinds = new Set([
+      INVITE_OUTCOME_KINDS.AWAY,
+      INVITE_OUTCOME_KINDS.EXTEND,
+      INVITE_OUTCOME_KINDS.LONG_SIT
+    ]);
+  }
+  return bJoinKinds;
+}
 
 /**
  * @param {object[]} [inviteRows]
@@ -253,7 +263,7 @@ export function countCoPracticeBJoinDaySketches(
   for (const inv of inviteRows) {
     if (!inv || typeof inv !== 'object') continue;
     if (!inv.sessionId || typeof inv.sessionId !== 'string') continue;
-    if (!B_JOIN_KINDS.has(inv.kind)) continue;
+    if (!getBJoinKinds().has(inv.kind)) continue;
     if (inv.outcome !== INVITE_OUTCOME_VALUES.ACCEPTED) continue;
     const completed = completedBySession.get(inv.sessionId);
     if (!completed) continue;

@@ -5,10 +5,20 @@
 
 /**
  * T107 — pick the next practice from a closed catalog after T52 end check-in.
+ * Wired to T108 (`readGrowthStateV1`), Your Focus, local journal / Inner Mirror notes,
+ * T70 desk-start preference, and T85 local helpfulness feedback.
  * Deterministic. No model. Never auto-starts.
  */
 
 import { getStorage, setStorage } from '../utils/Storage.js';
+import { getDeskStartPreference } from './deskStartPreference.js';
+import { growthJourneyLocalNotesModel } from './growthJourneyLocalNotes.js';
+import { readGrowthJourneyFocusStage } from './growthJourneyStage.js';
+import { readGrowthStateV1 } from './growthState/growthStateV1.js';
+import {
+  isLowLocalHelpfulness,
+  readLocalHelpfulness
+} from './localHelpfulnessStore.js';
 
 export const ADAPTIVE_NEXT_PRACTICE_STORAGE_KEY =
   'focus-tiger.adaptive-next-practice.v1';
@@ -34,10 +44,218 @@ const EASE_INVITE_IDS = new Set([
 
 const VALID_PRACTICE_IDS = new Set(Object.values(ADAPTIVE_NEXT_PRACTICE_IDS));
 
+const VALID_FOCUS_STAGES = new Set([
+  'begin',
+  'notice',
+  'practice',
+  'steady',
+  'integrated'
+]);
+
+const GROUND_HINT_RE =
+  /\b(ground|grounding|body|breathe?|steady|calm|settle|anchor)\b|接地|落地|呼吸|身体|稳|安定|落ち着|グラウンディング|地面/i;
+const QUESTION_HINT_RE =
+  /\b(question|inquir|reflect|notice|noticing|wonder|curious|meaning)\b|问题|觉察|反思|追问|观察|問い|気づき|内省/i;
+const DESK_HINT_RE =
+  /\b(desk|work|morning|start|study|deep\s+work)\b|开桌|伏案|工作|学习|上班|早晨|仕事|机|デスク|朝/i;
+
+const BACKREF_GOAL_MAX_LEN = 48;
+
 function toPositiveFiniteMinutes(value) {
   if (value == null || value === '' || typeof value === 'boolean') return null;
   const n = Number(value);
   return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+function truncateGoalForBackRef(text) {
+  const clean = String(text ?? '').replace(/\s+/g, ' ').trim();
+  if (!clean) return '';
+  if (clean.length <= BACKREF_GOAL_MAX_LEN) return clean;
+  return `${clean.slice(0, BACKREF_GOAL_MAX_LEN - 1).trimEnd()}…`;
+}
+
+/**
+ * Read local co-practice signals (T108 growth-state.v1, Your Focus, local journal /
+ * Inner Mirror notes, T70 desk-start anchor, T85 local helpfulness) without any consent popup.
+ * @param {{ storage?: Storage | null, now?: Date }} [opts]
+ */
+export function readAdaptiveCoPracticeContext(opts = {}) {
+  const storage = opts.storage ?? null;
+  let growthState = null;
+  try {
+    growthState = readGrowthStateV1({ storage, now: opts.now });
+  } catch {
+    growthState = null;
+  }
+
+  const activeGoals = Array.isArray(growthState?.authorizedGoals)
+    ? growthState.authorizedGoals.filter(
+        (g) => g && g.status === 'active' && typeof g.text === 'string' && g.text.trim()
+      )
+    : [];
+  const primaryGoal = activeGoals.length > 0 ? activeGoals[0].text.trim() : null;
+  const recentEndLabels = Array.isArray(growthState?.arrivalMood?.recentEndLabels)
+    ? growthState.arrivalMood.recentEndLabels.filter(
+        (l) => l === 'ease' || l === 'restless' || l === 'tired'
+      )
+    : [];
+
+  let focusStage = null;
+  try {
+    const rawStage = readGrowthJourneyFocusStage(storage);
+    focusStage = VALID_FOCUS_STAGES.has(rawStage) ? rawStage : null;
+  } catch {
+    focusStage = null;
+  }
+
+  let recentDiaryCount = 0;
+  let latestDiaryText = null;
+  let recentChangeCount = 0;
+  let latestChangeText = null;
+  try {
+    const notes = growthJourneyLocalNotesModel(storage, { diaryLimit: 3 });
+    recentDiaryCount = notes.diary.length;
+    latestDiaryText = notes.diary[0]?.text ?? null;
+    recentChangeCount = notes.changes.length;
+    latestChangeText = notes.changes[0]?.text ?? null;
+  } catch {
+    /* ignore */
+  }
+
+  let hasDeskStartAnchor = false;
+  try {
+    hasDeskStartAnchor = Boolean(getDeskStartPreference({ storage }));
+  } catch {
+    hasDeskStartAnchor = false;
+  }
+
+  let helpfulnessRecord = null;
+  try {
+    helpfulnessRecord = readLocalHelpfulness(storage);
+  } catch {
+    helpfulnessRecord = null;
+  }
+
+  return {
+    primaryGoal,
+    activeGoalCount: activeGoals.length,
+    focusStage,
+    recentEndLabels,
+    recentDiaryCount,
+    latestDiaryText,
+    recentChangeCount,
+    latestChangeText,
+    hasDeskStartAnchor,
+    helpfulnessScore: helpfulnessRecord?.score ?? null,
+    lowHelpfulness: isLowLocalHelpfulness(helpfulnessRecord),
+    adaptationSuppressed:
+      growthState !== null && growthState.adaptationSummary === null
+  };
+}
+
+/**
+ * @param {unknown} raw
+ * @returns {{
+ *   primaryGoal: string | null,
+ *   focusStage: string | null,
+ *   recentEndLabels: string[],
+ *   recentDiaryCount: number,
+ *   latestDiaryText: string | null,
+ *   recentChangeCount: number,
+ *   latestChangeText: string | null,
+ *   hasDeskStartAnchor: boolean,
+ *   helpfulnessScore: number | null,
+ *   lowHelpfulness: boolean,
+ *   adaptationSuppressed: boolean
+ * }}
+ */
+function normalizeCoPracticeContext(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return {
+      primaryGoal: null,
+      focusStage: null,
+      recentEndLabels: [],
+      recentDiaryCount: 0,
+      latestDiaryText: null,
+      recentChangeCount: 0,
+      latestChangeText: null,
+      hasDeskStartAnchor: false,
+      helpfulnessScore: null,
+      lowHelpfulness: false,
+      adaptationSuppressed: false
+    };
+  }
+  const obj = /** @type {Record<string, unknown>} */ (raw);
+  const primaryGoal =
+    typeof obj.primaryGoal === 'string' && obj.primaryGoal.trim()
+      ? obj.primaryGoal.trim()
+      : null;
+  const focusStage =
+    typeof obj.focusStage === 'string' && VALID_FOCUS_STAGES.has(obj.focusStage)
+      ? obj.focusStage
+      : null;
+  const recentEndLabels = Array.isArray(obj.recentEndLabels)
+    ? obj.recentEndLabels.filter(
+        (l) => l === 'ease' || l === 'restless' || l === 'tired'
+      )
+    : [];
+  const helpfulnessScore =
+    typeof obj.helpfulnessScore === 'number' &&
+    Number.isInteger(obj.helpfulnessScore) &&
+    obj.helpfulnessScore >= 1 &&
+    obj.helpfulnessScore <= 5
+      ? obj.helpfulnessScore
+      : null;
+  return {
+    primaryGoal,
+    focusStage,
+    recentEndLabels,
+    recentDiaryCount: Math.max(0, Number(obj.recentDiaryCount) || 0),
+    latestDiaryText:
+      typeof obj.latestDiaryText === 'string' && obj.latestDiaryText.trim()
+        ? obj.latestDiaryText.trim()
+        : null,
+    recentChangeCount: Math.max(0, Number(obj.recentChangeCount) || 0),
+    latestChangeText:
+      typeof obj.latestChangeText === 'string' && obj.latestChangeText.trim()
+        ? obj.latestChangeText.trim()
+        : null,
+    hasDeskStartAnchor: obj.hasDeskStartAnchor === true,
+    helpfulnessScore,
+    lowHelpfulness:
+      obj.lowHelpfulness === true ||
+      (helpfulnessScore !== null && helpfulnessScore <= 2),
+    adaptationSuppressed: obj.adaptationSuppressed === true
+  };
+}
+
+/**
+ * Resolve one gentle, observational back-reference sentence descriptor for the UI.
+ * @param {unknown} context
+ * @param {'ease' | 'restless' | 'tired' | null | undefined} endLabel
+ * @returns {{ key: string, goal?: string, focusTitleKey?: string } | null}
+ */
+export function resolveAdaptiveObservationalBackRef(context, endLabel) {
+  const ctx = normalizeCoPracticeContext(context);
+  if (ctx.primaryGoal) {
+    return {
+      key: 'ADAPTIVE_NEXT_BACKREF_GOAL',
+      goal: truncateGoalForBackRef(ctx.primaryGoal)
+    };
+  }
+  if (ctx.focusStage) {
+    return {
+      key: 'ADAPTIVE_NEXT_BACKREF_FOCUS',
+      focusTitleKey: `GROWTH_JOURNEY_FOCUS_TITLE_${ctx.focusStage.toUpperCase()}`
+    };
+  }
+  if (ctx.recentDiaryCount > 0 || ctx.recentChangeCount > 0) {
+    return { key: 'ADAPTIVE_NEXT_BACKREF_NOTES' };
+  }
+  if (endLabel === 'ease') return { key: 'ADAPTIVE_NEXT_BACKREF_EASE' };
+  if (endLabel === 'restless') return { key: 'ADAPTIVE_NEXT_BACKREF_RESTLESS' };
+  if (endLabel === 'tired') return { key: 'ADAPTIVE_NEXT_BACKREF_TIRED' };
+  return null;
 }
 
 /**
@@ -77,14 +295,14 @@ export function readAdaptiveNextPracticeState(
   return normalizeAdaptiveNextPracticeState(getStorage(key, null));
 }
 
+/** Keys whose one-shot pending minutes were consumed but could not be cleared in storage. */
+const consumedPendingKeys = new Set();
+
 /**
  * One-shot sit length for the next `FocusSession.start` (suggestion, not a manual pick).
  * @param {number | null} minutes
  * @param {string} [key]
  */
-/** Keys whose one-shot pending minutes were consumed but could not be cleared in storage. */
-const consumedPendingKeys = new Set();
-
 export function queueAdaptiveNextSitMinutes(
   minutes,
   key = ADAPTIVE_NEXT_PRACTICE_STORAGE_KEY
@@ -140,12 +358,16 @@ export function writeAdaptiveNextPracticeState(
  * @param {'pick' | 'dismiss' | 'timeout'} input.reason
  * @param {{ continueSlot?: boolean, sameDurationMinutes?: number | null, shorterMinutes?: number | null, pauseFirst?: boolean, ground?: boolean, sitWithQuestion?: boolean, deskAnchor?: boolean }} input.catalog
  * @param {{ lastOfferId?: string | null, lastMinutes?: number | null }} [input.lastOffer]
+ * @param {ReturnType<typeof readAdaptiveCoPracticeContext>} [input.coPracticeContext]
  * @returns {{ practiceId: string, minutes: number | null, invite: boolean } | null}
  */
 export function selectAdaptiveNextPractice(input = {}) {
   const safeInput = input && typeof input === 'object' ? input : {};
   if (safeInput.adaptationEnabled !== true) return null;
   if (safeInput.invitePaused === true) return null;
+
+  const ctx = normalizeCoPracticeContext(safeInput.coPracticeContext);
+  if (ctx.adaptationSuppressed === true) return null;
 
   const catalog = safeInput.catalog && typeof safeInput.catalog === 'object'
     ? safeInput.catalog
@@ -156,13 +378,61 @@ export function selectAdaptiveNextPractice(input = {}) {
     return echoLastOffer(catalog, safeInput.lastOffer);
   }
 
+  const lastOfferId =
+    typeof safeInput.lastOffer?.lastOfferId === 'string'
+      ? safeInput.lastOffer.lastOfferId
+      : null;
+  const signalText = [
+    ctx.primaryGoal || '',
+    ctx.latestDiaryText || '',
+    ctx.latestChangeText || ''
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const deskAnchorAvailable = catalog.deskAnchor === true;
+  const hasLocalNotes = ctx.recentDiaryCount > 0 || ctx.recentChangeCount > 0;
   const label = safeInput.endLabel;
+
   if (label === 'tired') {
+    if (
+      ctx.lowHelpfulness &&
+      lastOfferId === ADAPTIVE_NEXT_PRACTICE_IDS.SHORTER_DURATION &&
+      catalog.pauseFirst !== false
+    ) {
+      return {
+        practiceId: ADAPTIVE_NEXT_PRACTICE_IDS.PAUSE_FIRST,
+        minutes: null,
+        invite: false
+      };
+    }
     const shorter = Number(catalog.shorterMinutes);
     if (Number.isFinite(shorter) && shorter > 0) {
       return {
         practiceId: ADAPTIVE_NEXT_PRACTICE_IDS.SHORTER_DURATION,
         minutes: shorter,
+        invite: false
+      };
+    }
+    if (
+      deskAnchorAvailable &&
+      lastOfferId === ADAPTIVE_NEXT_PRACTICE_IDS.PAUSE_FIRST
+    ) {
+      return {
+        practiceId: ADAPTIVE_NEXT_PRACTICE_IDS.DESK_ANCHOR,
+        minutes: null,
+        invite: false
+      };
+    }
+    if (
+      catalog.ground !== false &&
+      lastOfferId === ADAPTIVE_NEXT_PRACTICE_IDS.PAUSE_FIRST &&
+      (ctx.focusStage === 'begin' ||
+        ctx.focusStage === 'steady' ||
+        ctx.lowHelpfulness)
+    ) {
+      return {
+        practiceId: ADAPTIVE_NEXT_PRACTICE_IDS.GROUND,
+        minutes: null,
         invite: false
       };
     }
@@ -178,6 +448,37 @@ export function selectAdaptiveNextPractice(input = {}) {
 
   if (label === 'ease') {
     if (safeInput.hourlyInviteUsed === true) return null;
+
+    if (
+      deskAnchorAvailable &&
+      (DESK_HINT_RE.test(signalText) ||
+        ctx.focusStage === 'practice' ||
+        lastOfferId === ADAPTIVE_NEXT_PRACTICE_IDS.CONTINUE_SLOT ||
+        lastOfferId === ADAPTIVE_NEXT_PRACTICE_IDS.SAME_DURATION)
+    ) {
+      return {
+        practiceId: ADAPTIVE_NEXT_PRACTICE_IDS.DESK_ANCHOR,
+        minutes: null,
+        invite: false
+      };
+    }
+
+    if (
+      catalog.sitWithQuestion !== false &&
+      (ctx.focusStage === 'notice' ||
+        ctx.focusStage === 'integrated' ||
+        QUESTION_HINT_RE.test(signalText) ||
+        hasLocalNotes ||
+        (ctx.lowHelpfulness &&
+          lastOfferId === ADAPTIVE_NEXT_PRACTICE_IDS.CONTINUE_SLOT))
+    ) {
+      return {
+        practiceId: ADAPTIVE_NEXT_PRACTICE_IDS.SIT_WITH_QUESTION,
+        minutes: null,
+        invite: false
+      };
+    }
+
     if (catalog.continueSlot === true) {
       return {
         practiceId: ADAPTIVE_NEXT_PRACTICE_IDS.CONTINUE_SLOT,
@@ -197,6 +498,50 @@ export function selectAdaptiveNextPractice(input = {}) {
   }
 
   if (label === 'restless') {
+    const restlessCount = ctx.recentEndLabels.filter((l) => l === 'restless').length;
+    const repeatedRestless =
+      restlessCount >= 2 ||
+      (ctx.recentEndLabels.length > 0 &&
+        ctx.recentEndLabels[ctx.recentEndLabels.length - 1] === 'restless');
+    const groundSignal =
+      repeatedRestless ||
+      ctx.focusStage === 'begin' ||
+      ctx.focusStage === 'steady' ||
+      GROUND_HINT_RE.test(signalText) ||
+      ctx.lowHelpfulness;
+
+    if (
+      catalog.ground !== false &&
+      groundSignal &&
+      lastOfferId !== ADAPTIVE_NEXT_PRACTICE_IDS.GROUND
+    ) {
+      return {
+        practiceId: ADAPTIVE_NEXT_PRACTICE_IDS.GROUND,
+        minutes: null,
+        invite: false
+      };
+    }
+
+    if (
+      catalog.sitWithQuestion !== false &&
+      (ctx.focusStage === 'notice' || QUESTION_HINT_RE.test(signalText)) &&
+      (hasLocalNotes || Boolean(ctx.primaryGoal))
+    ) {
+      return {
+        practiceId: ADAPTIVE_NEXT_PRACTICE_IDS.SIT_WITH_QUESTION,
+        minutes: null,
+        invite: false
+      };
+    }
+
+    if (deskAnchorAvailable && DESK_HINT_RE.test(signalText)) {
+      return {
+        practiceId: ADAPTIVE_NEXT_PRACTICE_IDS.DESK_ANCHOR,
+        minutes: null,
+        invite: false
+      };
+    }
+
     const same = Number(catalog.sameDurationMinutes);
     if (Number.isFinite(same) && same > 0) {
       return {
@@ -205,6 +550,8 @@ export function selectAdaptiveNextPractice(input = {}) {
         invite: false
       };
     }
+    // No restless signal and no valid same-duration minutes: keep the prior
+    // contract and offer nothing (edge guard expects null, not a ground fallback).
     return null;
   }
 

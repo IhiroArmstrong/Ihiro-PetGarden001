@@ -16,6 +16,8 @@ import {
   ADAPTIVE_NEXT_PRACTICE_STORAGE_KEY,
   adaptiveNextCopyKey,
   isAdaptiveNextHourlyInviteUsed,
+  readAdaptiveCoPracticeContext,
+  resolveAdaptiveObservationalBackRef,
   selectAdaptiveNextPractice
 } from './adaptiveNextPractice.js';
 
@@ -220,5 +222,177 @@ describe('T107 adaptive next practice', () => {
       }
     }
     assert.notEqual(slice.ja.ADAPTIVE_NEXT_PROMPT, slice.en.ADAPTIVE_NEXT_PROMPT);
+  });
+});
+
+describe('T107 + T108 + T85 co-practice closed-loop selection', () => {
+  it('readAdaptiveCoPracticeContext gathers T108 goals, Your Focus, local notes, desk-start, and T85 helpfulness without consent popups', async () => {
+    const { GROWTH_STATE_STORAGE_KEY } = await import('./growthState/growthStateStore.js');
+    const { GROWTH_JOURNEY_FOCUS_STAGE_KEY } = await import('./growthJourneyStage.js');
+    const { GROWTH_JOURNAL_STORAGE_KEY } = await import('./growthJournal/growthJournalStore.js');
+    const { DESK_START_PREFERENCE_STORAGE_KEY } = await import('./deskStartPreference.js');
+    const { LOCAL_HELPFULNESS_STORAGE_KEY } = await import('./localHelpfulnessStore.js');
+    const { AWAKEN_CHECKIN_STORAGE_KEY } = await import('./awakenCheckInStore.js');
+
+    const map = new Map([
+      [
+        GROWTH_STATE_STORAGE_KEY,
+        JSON.stringify({
+          v: 1,
+          goalsConsentAt: null,
+          goals: [
+            { id: 'g1', text: 'Stay grounded during afternoon work', status: 'active', createdAt: 100 }
+          ],
+          derivedSuppress: { adaptation: false }
+        })
+      ],
+      [GROWTH_JOURNEY_FOCUS_STAGE_KEY, 'steady'],
+      [
+        GROWTH_JOURNAL_STORAGE_KEY,
+        JSON.stringify({
+          v: 1,
+          entries: [{ id: 'd1', source: 'diary', at: '2026-12-25T08:00:00.000Z', text: 'Noticed shoulders tensing.' }]
+        })
+      ],
+      [DESK_START_PREFERENCE_STORAGE_KEY, JSON.stringify({ hour: 9, minute: 15 })],
+      [
+        LOCAL_HELPFULNESS_STORAGE_KEY,
+        JSON.stringify({ score: 2, dateKey: '2026-12-25', at: '2026-12-25T08:30:00.000Z' })
+      ],
+      [
+        AWAKEN_CHECKIN_STORAGE_KEY,
+        JSON.stringify([{ sessionId: 's1', ts: Date.now(), phase: 'end', label: 'restless' }])
+      ]
+    ]);
+    const storage = {
+      getItem: (k) => (map.has(k) ? map.get(k) : null),
+      setItem: (k, v) => map.set(k, String(v)),
+      removeItem: (k) => map.delete(k)
+    };
+
+    const ctx = readAdaptiveCoPracticeContext({ storage });
+    assert.equal(ctx.primaryGoal, 'Stay grounded during afternoon work');
+    assert.equal(ctx.focusStage, 'steady');
+    assert.equal(ctx.recentDiaryCount, 1);
+    assert.equal(ctx.hasDeskStartAnchor, true);
+    assert.equal(ctx.helpfulnessScore, 2);
+    assert.equal(ctx.lowHelpfulness, true);
+    assert.deepEqual(ctx.recentEndLabels, ['restless']);
+  });
+
+  it('selects GROUND on restless when steady/begin focus, repeated restless, grounding goal, or low helpfulness', () => {
+    const byFocus = selectAdaptiveNextPractice({
+      adaptationEnabled: true,
+      endLabel: 'restless',
+      reason: 'pick',
+      catalog: CATALOG,
+      coPracticeContext: { focusStage: 'steady' }
+    });
+    assert.equal(byFocus?.practiceId, ADAPTIVE_NEXT_PRACTICE_IDS.GROUND);
+    assert.equal(byFocus?.invite, false);
+
+    const byRepeatedRestless = selectAdaptiveNextPractice({
+      adaptationEnabled: true,
+      endLabel: 'restless',
+      reason: 'pick',
+      catalog: CATALOG,
+      coPracticeContext: { recentEndLabels: ['restless', 'restless'] }
+    });
+    assert.equal(byRepeatedRestless?.practiceId, ADAPTIVE_NEXT_PRACTICE_IDS.GROUND);
+
+    const byLowHelpfulness = selectAdaptiveNextPractice({
+      adaptationEnabled: true,
+      endLabel: 'restless',
+      reason: 'pick',
+      catalog: CATALOG,
+      coPracticeContext: { helpfulnessScore: 1, lowHelpfulness: true }
+    });
+    assert.equal(byLowHelpfulness?.practiceId, ADAPTIVE_NEXT_PRACTICE_IDS.GROUND);
+  });
+
+  it('selects SIT_WITH_QUESTION on ease when notice/integrated focus or local noticing notes exist', () => {
+    const byNotes = selectAdaptiveNextPractice({
+      adaptationEnabled: true,
+      endLabel: 'ease',
+      reason: 'pick',
+      catalog: CATALOG,
+      coPracticeContext: { recentDiaryCount: 1, latestDiaryText: 'Noticed quiet curiosity.' }
+    });
+    assert.equal(byNotes?.practiceId, ADAPTIVE_NEXT_PRACTICE_IDS.SIT_WITH_QUESTION);
+    assert.equal(byNotes?.invite, false);
+
+    const byFocus = selectAdaptiveNextPractice({
+      adaptationEnabled: true,
+      endLabel: 'ease',
+      reason: 'pick',
+      catalog: CATALOG,
+      coPracticeContext: { focusStage: 'notice' }
+    });
+    assert.equal(byFocus?.practiceId, ADAPTIVE_NEXT_PRACTICE_IDS.SIT_WITH_QUESTION);
+  });
+
+  it('selects DESK_ANCHOR only when desk-start time is configured (catalog.deskAnchor === true)', () => {
+    const withoutDeskTime = selectAdaptiveNextPractice({
+      adaptationEnabled: true,
+      endLabel: 'ease',
+      reason: 'pick',
+      catalog: { ...CATALOG, deskAnchor: false },
+      coPracticeContext: { focusStage: 'practice', primaryGoal: 'Start morning desk work calmly' }
+    });
+    assert.notEqual(withoutDeskTime?.practiceId, ADAPTIVE_NEXT_PRACTICE_IDS.DESK_ANCHOR);
+
+    const withDeskTime = selectAdaptiveNextPractice({
+      adaptationEnabled: true,
+      endLabel: 'ease',
+      reason: 'pick',
+      catalog: { ...CATALOG, deskAnchor: true },
+      coPracticeContext: { focusStage: 'practice', primaryGoal: 'Start morning desk work calmly' }
+    });
+    assert.equal(withDeskTime?.practiceId, ADAPTIVE_NEXT_PRACTICE_IDS.DESK_ANCHOR);
+    assert.equal(withDeskTime?.invite, false);
+  });
+
+  it('T85 low helpfulness softens repeated tired shorter-duration into pause-first; missing helpfulness acts as skip', () => {
+    const missingHelp = selectAdaptiveNextPractice({
+      adaptationEnabled: true,
+      endLabel: 'tired',
+      reason: 'pick',
+      catalog: CATALOG,
+      lastOffer: { lastOfferId: ADAPTIVE_NEXT_PRACTICE_IDS.SHORTER_DURATION },
+      coPracticeContext: { helpfulnessScore: null, lowHelpfulness: false }
+    });
+    assert.equal(missingHelp?.practiceId, ADAPTIVE_NEXT_PRACTICE_IDS.SHORTER_DURATION);
+
+    const lowHelp = selectAdaptiveNextPractice({
+      adaptationEnabled: true,
+      endLabel: 'tired',
+      reason: 'pick',
+      catalog: CATALOG,
+      lastOffer: { lastOfferId: ADAPTIVE_NEXT_PRACTICE_IDS.SHORTER_DURATION },
+      coPracticeContext: { helpfulnessScore: 2, lowHelpfulness: true }
+    });
+    assert.equal(lowHelp?.practiceId, ADAPTIVE_NEXT_PRACTICE_IDS.PAUSE_FIRST);
+  });
+
+  it('resolveAdaptiveObservationalBackRef follows goal > focus > notes > endLabel priority', () => {
+    assert.deepEqual(
+      resolveAdaptiveObservationalBackRef(
+        { primaryGoal: 'Pause before replying', focusStage: 'notice', recentDiaryCount: 2 },
+        'ease'
+      ),
+      { key: 'ADAPTIVE_NEXT_BACKREF_GOAL', goal: 'Pause before replying' }
+    );
+    assert.deepEqual(
+      resolveAdaptiveObservationalBackRef({ focusStage: 'steady', recentDiaryCount: 1 }, 'restless'),
+      { key: 'ADAPTIVE_NEXT_BACKREF_FOCUS', focusTitleKey: 'GROWTH_JOURNEY_FOCUS_TITLE_STEADY' }
+    );
+    assert.deepEqual(
+      resolveAdaptiveObservationalBackRef({ recentDiaryCount: 1 }, 'ease'),
+      { key: 'ADAPTIVE_NEXT_BACKREF_NOTES' }
+    );
+    assert.deepEqual(
+      resolveAdaptiveObservationalBackRef({}, 'tired'),
+      { key: 'ADAPTIVE_NEXT_BACKREF_TIRED' }
+    );
   });
 });
