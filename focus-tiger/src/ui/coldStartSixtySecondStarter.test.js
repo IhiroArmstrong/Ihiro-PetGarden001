@@ -296,3 +296,34 @@ test('Why Samatia page 5 level-2 submenu also gets the entry; copy slice is EN/Z
   assert.match(boot, /coldStartSixtySecondStarterBootstrap\.js/);
   assert.equal(typeof t, 'function');
 });
+
+test('#2606: a new user with only a saved D1–D4 orientation sees an orientation-aligned back-reference', async () => {
+  const labels = {
+    'study-work': 'COLD_START_ORIENT_D1_LABEL',
+    breath: 'COLD_START_ORIENT_D2_LABEL',
+    mindfulness: 'COLD_START_ORIENT_D3_LABEL',
+    confide: 'COLD_START_ORIENT_D4_LABEL'
+  };
+  for (const [id, labelKey] of Object.entries(labels)) {
+    const { doc } = installDom();
+    setLocale('en');
+    globalThis.localStorage.setItem(COLD_START_GOAL_CHOICE_LOCAL_KEY, id);
+    const card = showSixtySecondStarterReflection(doc, { storage: globalThis.localStorage });
+    const back = byTestId(card, 'cold-start-sixty-starter-backref');
+    assert.ok(back, `back-reference shown for ${id}`);
+    assert.equal(back.dataset.backrefKey, 'ADAPTIVE_NEXT_BACKREF_FOCUS');
+    assert.equal(back.textContent, t('ADAPTIVE_NEXT_BACKREF_FOCUS').replace(/\{\{focus\}\}/g, t(labelKey)));
+    assert.ok(back.textContent.includes(t(labelKey)), `names the ${id} orientation`);
+    assert.doesNotMatch(back.textContent, /\{\{/);
+  }
+});
+
+test('#2606: browse or corrupt orientation keeps the fresh-device reflection (no back-reference)', async () => {
+  for (const raw of ['browse', 'growth-journey', '{bad']) {
+    const { doc } = installDom();
+    setLocale('en');
+    globalThis.localStorage.setItem(COLD_START_GOAL_CHOICE_LOCAL_KEY, raw);
+    const card = showSixtySecondStarterReflection(doc, { storage: globalThis.localStorage });
+    assert.equal(byTestId(card, 'cold-start-sixty-starter-backref'), null, raw);
+  }
+});

@@ -61,6 +61,42 @@ const DESK_HINT_RE =
 
 const BACKREF_GOAL_MAX_LEN = 48;
 
+/**
+ * #2606 persisted cold-start orientation (same key/raw-string contract as
+ * coldStartGoalGate.js). Read directly and read-only, so no migration side
+ * effect and no new import edge.
+ */
+export const ADAPTIVE_ORIENTATION_STORAGE_KEY =
+  'focus-tiger.cold-start-goal-choice.v1';
+
+/**
+ * D1–D4 → existing localized orientation label key. `browse` and D5
+ * `growth-journey` are intentionally absent.
+ */
+export const ADAPTIVE_ORIENTATION_LABEL_KEYS = Object.freeze({
+  'study-work': 'COLD_START_ORIENT_D1_LABEL',
+  breath: 'COLD_START_ORIENT_D2_LABEL',
+  mindfulness: 'COLD_START_ORIENT_D3_LABEL',
+  confide: 'COLD_START_ORIENT_D4_LABEL'
+});
+
+/**
+ * @param {unknown} storage
+ * @returns {'study-work' | 'breath' | 'mindfulness' | 'confide' | null}
+ */
+export function readAdaptiveOrientationChoice(storage) {
+  try {
+    const raw = storage?.getItem?.(ADAPTIVE_ORIENTATION_STORAGE_KEY);
+    if (typeof raw !== 'string') return null;
+    const id = raw.trim();
+    return Object.prototype.hasOwnProperty.call(ADAPTIVE_ORIENTATION_LABEL_KEYS, id)
+      ? id
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 function toPositiveFiniteMinutes(value) {
   if (value == null || value === '' || typeof value === 'boolean') return null;
   const n = Number(value);
@@ -149,7 +185,8 @@ export function readAdaptiveCoPracticeContext(opts = {}) {
     helpfulnessScore: helpfulnessRecord?.score ?? null,
     lowHelpfulness: isLowLocalHelpfulness(helpfulnessRecord),
     adaptationSuppressed:
-      growthState !== null && growthState.adaptationSummary === null
+      growthState !== null && growthState.adaptationSummary === null,
+    orientation: readAdaptiveOrientationChoice(storage)
   };
 }
 
@@ -182,7 +219,8 @@ function normalizeCoPracticeContext(raw) {
       hasDeskStartAnchor: false,
       helpfulnessScore: null,
       lowHelpfulness: false,
-      adaptationSuppressed: false
+      adaptationSuppressed: false,
+      orientation: null
     };
   }
   const obj = /** @type {Record<string, unknown>} */ (raw);
@@ -225,7 +263,12 @@ function normalizeCoPracticeContext(raw) {
     lowHelpfulness:
       obj.lowHelpfulness === true ||
       (helpfulnessScore !== null && helpfulnessScore <= 2),
-    adaptationSuppressed: obj.adaptationSuppressed === true
+    adaptationSuppressed: obj.adaptationSuppressed === true,
+    orientation:
+      typeof obj.orientation === 'string' &&
+      Object.prototype.hasOwnProperty.call(ADAPTIVE_ORIENTATION_LABEL_KEYS, obj.orientation)
+        ? obj.orientation
+        : null
   };
 }
 
@@ -255,6 +298,17 @@ export function resolveAdaptiveObservationalBackRef(context, endLabel) {
   if (endLabel === 'ease') return { key: 'ADAPTIVE_NEXT_BACKREF_EASE' };
   if (endLabel === 'restless') return { key: 'ADAPTIVE_NEXT_BACKREF_RESTLESS' };
   if (endLabel === 'tired') return { key: 'ADAPTIVE_NEXT_BACKREF_TIRED' };
+  // #2606: a brand-new user with only a saved D1–D4 orientation still gets an
+  // observational line tied to what they chose. Lowest priority, so every
+  // existing goal / focus / notes / end-label result is unchanged.
+  const orientationLabelKey =
+    typeof ctx.orientation === 'string' &&
+    Object.prototype.hasOwnProperty.call(ADAPTIVE_ORIENTATION_LABEL_KEYS, ctx.orientation)
+      ? ADAPTIVE_ORIENTATION_LABEL_KEYS[ctx.orientation]
+      : null;
+  if (orientationLabelKey) {
+    return { key: 'ADAPTIVE_NEXT_BACKREF_FOCUS', focusTitleKey: orientationLabelKey };
+  }
   return null;
 }
 
