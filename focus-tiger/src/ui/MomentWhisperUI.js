@@ -40,6 +40,12 @@ export const WELCOME_BUBBLE_ID = 'flower-blow-welcome-bubble';
 /** Air between the welcome bubble (incl. its 6px tail) and the whisper capsule. */
 export const WHISPER_BELOW_BUBBLE_GAP_PX = 8;
 
+/** Cold-start stepped hint strip. Read-only; owned by ColdStartSteppedHintStrip.js. */
+export const STEPPED_HINT_STRIP_SELECTOR = '.ft-cold-start-stepped-hint';
+
+/** Air between the stepped hint strip and the whisper capsule. */
+export const WHISPER_BELOW_STEPPED_HINT_GAP_PX = 8;
+
 /** Tail of the welcome bubble sticks out below its border box. */
 const WELCOME_BUBBLE_TAIL_PX = 6;
 
@@ -51,6 +57,9 @@ const EPSILON_PX = 0.5;
  * 1. Never sit inside the home v2 top bar: top >= topBarBottom + gap.
  * 2. While the welcome speech bubble is visible and the capsule would overlap
  *    it (including its tail), move the capsule just below the bubble.
+ * 3. While the cold-start stepped hint strip is visible and the capsule would
+ *    overlap it (Arrival notice: "Don't show again" sits in that strip), move
+ *    the capsule just below the strip. Read-only lookup; the strip is not moved.
  *
  * @param {{
  *   baseTop: number,
@@ -58,7 +67,8 @@ const EPSILON_PX = 0.5;
  *   left: number,
  *   right: number,
  *   topBarBottom?: number | null,
- *   bubble?: { top: number, bottom: number, left: number, right: number } | null
+ *   bubble?: { top: number, bottom: number, left: number, right: number } | null,
+ *   steppedHint?: { top: number, bottom: number, left: number, right: number } | null
  * }} input
  * @returns {{ top: number, shiftedBelowBubble: boolean }}
  */
@@ -85,6 +95,19 @@ export function resolveMomentWhisperTop(input) {
     if (overlapsX && overlapsY) {
       top = Math.max(top, bubbleBottom + WHISPER_BELOW_BUBBLE_GAP_PX);
       shiftedBelowBubble = true;
+    }
+  }
+  const hint = input.steppedHint;
+  if (hint) {
+    const height = Number.isFinite(input.height) ? input.height : 0;
+    const overlapsX =
+      input.right > hint.left + EPSILON_PX &&
+      input.left < hint.right - EPSILON_PX;
+    const overlapsY =
+      top + height > hint.top + EPSILON_PX &&
+      top < hint.bottom - EPSILON_PX;
+    if (overlapsX && overlapsY) {
+      top = Math.max(top, hint.bottom + WHISPER_BELOW_STEPPED_HINT_GAP_PX);
     }
   }
   return { top, shiftedBelowBubble };
@@ -354,13 +377,19 @@ export class MomentWhisperUI {
       ? /** @type {Element} */ (bubbleEl).getBoundingClientRect()
       : null;
 
+    const hintEl = document.querySelector(STEPPED_HINT_STRIP_SELECTOR);
+    const steppedHint = isRendered(hintEl)
+      ? /** @type {Element} */ (hintEl).getBoundingClientRect()
+      : null;
+
     const { top, shiftedBelowBubble } = resolveMomentWhisperTop({
       baseTop: layoutTop,
       height: rect.height,
       left: rect.left,
       right: rect.right,
       topBarBottom,
-      bubble
+      bubble,
+      steppedHint
     });
     if (Math.abs(top - layoutTop) > EPSILON_PX) {
       const baseStyleTop = Number.isFinite(styleTop) ? styleTop : 0;
