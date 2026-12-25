@@ -171,6 +171,10 @@ import {
   shouldCloseDesktopCompanionGenerateLayer
 } from '../core/desktopCompanionGate.js';
 import { createLocalModelDownloadStatusBanner } from './LocalModelDownloadStatusBanner.js';
+import {
+  createConfideFreeLocalAiTrialNotice,
+  requestConfideLocalAiTrialDownload
+} from './ConfideFreeLocalAiTrialNotice.js';
 import { VoiceInputChrome } from './VoiceInputChrome.js';
 import {
   fetchYinPersonalMemoryState,
@@ -425,6 +429,14 @@ export class ConfideToYinUI {
     this._localModelBannerSlot.className = 'confide-to-yin__local-model-banner-slot';
     this._localModelBannerSlot.dataset.testid = 'confide-local-model-download-banner-slot';
     this._localModelBannerSlot.hidden = true;
+
+    // Free-user first 3 local AI trials strip (hidden for paid users).
+    this._freeLocalAiTrialSlot = document.createElement('div');
+    this._freeLocalAiTrialSlot.className = 'confide-to-yin__free-local-ai-trial-slot';
+    this._freeLocalAiTrialSlot.dataset.testid = 'confide-free-local-ai-trial-slot';
+    this._freeLocalAiTrialSlot.hidden = true;
+    /** @type {ReturnType<typeof createConfideFreeLocalAiTrialNotice> | null} */
+    this._freeLocalAiTrialNotice = null;
 
     this.memoryConsentWrap = document.createElement('div');
     this.memoryConsentWrap.className = 'confide-to-yin__memory-consent';
@@ -900,6 +912,7 @@ export class ConfideToYinUI {
       this.chipWrap,
       this.statusWrap,
       this._localModelBannerSlot,
+      this._freeLocalAiTrialSlot,
       this.memoryConsentWrap,
       this.inputWrap,
       this.userEl,
@@ -1010,6 +1023,7 @@ export class ConfideToYinUI {
     this._syncHelpEntryVisibility();
     this._syncGenerateLayerForViewport({ ensure: true });
     this._mountLocalModelDownloadBanner();
+    this._mountFreeLocalAiTrialNotice();
     void this._refreshMemoryState().then(() => {
       if (!this._open) return;
       if (hasValidConfideConsent()) this._maybeOfferMemoryConsentOnOpen();
@@ -1044,6 +1058,7 @@ export class ConfideToYinUI {
     this._voiceInputChrome?.reset();
     this._stopConfideTts();
     this._teardownLocalModelDownloadBanner();
+    this._teardownFreeLocalAiTrialNotice();
     hideOverlayBackdrop(this.backdrop);
     this.root.classList.remove('is-visible');
     window.setTimeout(() => {
@@ -1062,6 +1077,7 @@ export class ConfideToYinUI {
     if (!this._companion || typeof this._companion.onStatus !== 'function') {
       this._unsubCompanion = null;
       if (this._open) this._mountLocalModelDownloadBanner();
+      if (this._open) this._freeLocalAiTrialNotice?.refresh?.();
       return;
     }
     this._unsubCompanion = this._companion.onStatus((payload) => {
@@ -1078,6 +1094,7 @@ export class ConfideToYinUI {
     }
     void this._refreshMemoryState();
     if (this._open) this._mountLocalModelDownloadBanner();
+    if (this._open) this._freeLocalAiTrialNotice?.refresh?.();
   }
 
   /**
@@ -1297,8 +1314,93 @@ export class ConfideToYinUI {
     }
   }
 
+  /**
+   * Mount the free-user local AI trial strip while Confide is open.
+   * Read-only on mount: it never starts the model download. Only the explicit
+   * opt-in click inside the strip records opt-in and starts the download.
+   */
+  _mountFreeLocalAiTrialNotice() {
+    if (!this._freeLocalAiTrialSlot) return;
+    if (this._freeLocalAiTrialNotice) {
+      this._freeLocalAiTrialNotice.refresh?.();
+      return;
+    }
+    try {
+      this._freeLocalAiTrialNotice = createConfideFreeLocalAiTrialNotice({
+        container: this._freeLocalAiTrialSlot,
+        locale: getLocale(),
+        isPaid: () => this._localAiPaidEntitled(),
+        getBridge: () => this._companion,
+        onRequestDownload: async (bridge) => {
+          await requestConfideLocalAiTrialDownload(bridge);
+          // The download banner follows status pushes; re-read so it shows promptly.
+          this._mountLocalModelDownloadBanner();
+          const b = this._localModelBanner;
+          if (
+            b &&
+            typeof b.update === 'function' &&
+            bridge &&
+            typeof bridge.getDownloadStatus === 'function'
+          ) {
+            try {
+              const snap = await bridge.getDownloadStatus();
+              b.update(snap);
+              if (this._localModelBannerSlot && this._localModelBanner === b) {
+                this._localModelBannerSlot.hidden = !(
+                  this._open && confideLocalModelBannerShouldShow(snap)
+                );
+              }
+            } catch {
+              /* best effort */
+            }
+          }
+        }
+      });
+    } catch {
+      this._freeLocalAiTrialNotice = null;
+      this._freeLocalAiTrialSlot.hidden = true;
+    }
+  }
+
+  _teardownFreeLocalAiTrialNotice() {
+    const notice = this._freeLocalAiTrialNotice;
+    this._freeLocalAiTrialNotice = null;
+    if (notice && typeof notice.destroy === 'function') {
+      try {
+        notice.destroy();
+      } catch {
+        /* best effort */
+      }
+    }
+    if (this._freeLocalAiTrialSlot) this._freeLocalAiTrialSlot.hidden = true;
+  }
+
+  /**
+   * Re-read the trial counter after a reply so remaining count / exhausted
+   * guidance update immediately.
+   * @param {unknown} [result] generate result, may carry trialExhausted
+   */
+  _refreshFreeLocalAiTrialNotice(result) {
+    const notice = this._freeLocalAiTrialNotice;
+    if (!notice) return;
+    try {
+      if (
+        result &&
+        typeof result === 'object' &&
+        /** @type {{ trialExhausted?: unknown }} */ (result).trialExhausted === true
+      ) {
+        notice.noteTrialExhausted?.();
+        return;
+      }
+      notice.refresh?.();
+    } catch {
+      /* non-blocking */
+    }
+  }
+
   destroy() {
     this._teardownLocalModelDownloadBanner();
+    this._teardownFreeLocalAiTrialNotice();
     document.removeEventListener('keydown', this._onKeyDown);
     if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
       window.removeEventListener('resize', this._onResize);
@@ -1328,6 +1430,7 @@ export class ConfideToYinUI {
     this.sendBtn.textContent = t('CONFIDE_PANEL_SEND');
     this.closeBtn.textContent = t('CONFIDE_PANEL_CLOSE');
     this._localModelBanner?.setLocale?.(getLocale());
+    this._freeLocalAiTrialNotice?.setLocale?.(getLocale());
     this.memoryConsentCopy.textContent = t('YIN_MEMORY_CONSENT_BLURB');
     this.memoryConsentTitle.textContent = t('YIN_MEMORY_CONSENT_TITLE');
     this.memoryConsentAllowBtn.textContent = t('YIN_MEMORY_CONSENT_ALLOW');
@@ -1662,6 +1765,7 @@ export class ConfideToYinUI {
       source: shown.source
     });
     this._scrollReplyIntoView();
+    this._refreshFreeLocalAiTrialNotice();
     this._speakConfideReplyThenAckGesture(shown);
     this._maybeScheduleSemanticShadow({
       text: asked,
@@ -2554,6 +2658,7 @@ export class ConfideToYinUI {
     )
       .then((result) => {
         if (!this._open || epoch !== this._sendEpoch) return;
+        this._refreshFreeLocalAiTrialNotice(result);
         if (result?.ok && result.text && result.gateVersion) {
           this._generateFailStreak = nextGenerateFailStreak(
             this._generateFailStreak,
@@ -3940,6 +4045,10 @@ export class ConfideToYinUI {
       }
       .confide-to-yin__local-model-banner-slot {
         margin: 0 0 12px;
+      }
+      .confide-to-yin__free-local-ai-trial-slot[hidden] {
+        display: none !important;
+        margin: 0;
       }
       .confide-to-yin__local-model-banner-slot[hidden] {
         display: none !important;
