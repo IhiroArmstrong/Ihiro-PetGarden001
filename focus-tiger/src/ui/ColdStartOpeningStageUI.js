@@ -580,6 +580,16 @@ export class ColdStartOpeningStageUI {
         transition: opacity 0.42s ease !important;
       }
 
+      /* Wide home marks <body> with .ft-wide-home-ctas, whose rule is a column
+         flex with gap: 10px. #app and the in-flow #ft-home-v2-center then get a
+         10px flex gap, so #app (height: 100%) shrinks to viewport - 10px. The
+         late-night dim puts filter on #app, which also traps the fixed
+         #sprite-overlay inside it, leaving a 10px undimmed strip at the bottom.
+         While the opening stage is up, drop that gap so #app fills the viewport. */
+      body.${COLD_START_OPENING_BODY_CLASS}.ft-wide-home-ctas {
+        gap: 0;
+      }
+
       .cold-start-opening-stage {
         position: fixed;
         inset: 0;
