@@ -1,14 +1,17 @@
 {
   "en": {
     "STABLE_COMPANION_L2_FACT": "You often choose {mode}.",
-    "STABLE_COMPANION_NOT_QUITE": "Not quite"
+    "STABLE_COMPANION_NOT_QUITE": "Not quite",
+    "REFLECTION_LOCAL_MODEL_COLD_START_HINT": "Waking Yin on this Mac for the first time takes about 20–30 seconds. Yin is right here with you in the meantime."
   },
   "zh": {
     "STABLE_COMPANION_L2_FACT": "你常选 {mode}。",
-    "STABLE_COMPANION_NOT_QUITE": "不是这样"
+    "STABLE_COMPANION_NOT_QUITE": "不是这样",
+    "REFLECTION_LOCAL_MODEL_COLD_START_HINT": "第一次唤醒这台 Mac 上的阿寅大约需要 20–30 秒。这段时间里，阿寅一直陪着你。"
   },
   "ja": {
     "STABLE_COMPANION_L2_FACT": "よく {mode} を選んでいます。",
-    "STABLE_COMPANION_NOT_QUITE": "ちょっと違う"
+    "STABLE_COMPANION_NOT_QUITE": "ちょっと違う",
+    "REFLECTION_LOCAL_MODEL_COLD_START_HINT": "このMacの寅を初めて起こすには、20〜30秒ほどかかります。そのあいだも、寅はそばにいます。"
   }
 }

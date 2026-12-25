@@ -87,6 +87,21 @@ export {
 
 const FADE_MS = 260;
 
+export const REFLECTION_LOCAL_MODEL_COLD_START_HINT_KEY =
+  'REFLECTION_LOCAL_MODEL_COLD_START_HINT';
+
+/**
+ * Local model is not ready yet and is not held by an active focus session, so
+ * the invite click is about to wake it (ensureReady, or generate on a bridge
+ * without ensureReady). That first wake can take ~20–30 seconds.
+ * @param {{ phase?: string, focusing?: boolean } | null | undefined} status
+ * @returns {boolean}
+ */
+export function reflectionLocalModelNeedsColdStart(status) {
+  if (status?.focusing === true) return false;
+  return status?.phase !== 'ready';
+}
+
 /** C.3 — Continue primary pill (warm accent, 13px scale). */
 const CONTINUE_PRIMARY_CSS = [
   'padding:7px 18px',
@@ -498,6 +513,24 @@ export class TigerReflectionMoment {
       void this._onReflectionCompanionInvite();
     });
 
+    // Gentle expectation line under "Listening…" while the local model wakes.
+    this.companionColdStartHintEl = document.createElement('p');
+    this.companionColdStartHintEl.dataset.testid =
+      'reflection-companion-cold-start-hint';
+    this.companionColdStartHintEl.setAttribute('aria-live', 'polite');
+    this.companionColdStartHintEl.hidden = true;
+    this.companionColdStartHintEl.style.cssText = [
+      'display:none',
+      'margin:-6px 0 12px',
+      'padding:0 6px',
+      'font-size:12px',
+      'line-height:1.5',
+      'font-weight:400',
+      'color:#7a6248',
+      'text-align:center',
+      'opacity:0.9'
+    ].join(';');
+
     this._injectCompanionSlotStyles();
 
     this.questionBlockEl = document.createElement('div');
@@ -589,6 +622,7 @@ export class TigerReflectionMoment {
     this.questionBlockEl.appendChild(this.companionEchoEl);
     this.questionBlockEl.appendChild(this.companionObservationEl);
     this.questionBlockEl.appendChild(this.companionInviteBtn);
+    this.questionBlockEl.appendChild(this.companionColdStartHintEl);
     this.root.appendChild(this.questionBlockEl);
     this.root.appendChild(footer);
     const healthStorage = safeDefaultLocalStorage();
@@ -694,6 +728,14 @@ export class TigerReflectionMoment {
         getLocale()
       );
     }
+    if (
+      this.companionColdStartHintEl &&
+      !this.companionColdStartHintEl.hidden
+    ) {
+      this.companionColdStartHintEl.textContent = t(
+        REFLECTION_LOCAL_MODEL_COLD_START_HINT_KEY
+      );
+    }
     this._syncReflectionCompanionOffer();
     this._syncHealthShortcutButton();
   }
@@ -710,6 +752,9 @@ export class TigerReflectionMoment {
       !this._reflectionCompanionSettled &&
       canOfferReflectionCompanionValidation({ search, widthPx });
     this._setCompanionSlotVisible(this.companionInviteBtn, offer);
+    if (!offer || !this._reflectionCompanionBusy) {
+      this._setReflectionColdStartHintVisible(false);
+    }
     if (offer) {
       this.companionInviteBtn.textContent = this._reflectionCompanionBusy
         ? t('REFLECTION_COMPANION_VALIDATION_GENERATING')
@@ -730,7 +775,25 @@ export class TigerReflectionMoment {
     el.style.display = on ? 'block' : 'none';
   }
 
+  /**
+   * Show or hide the cold-start expectation line under the invite button.
+   * Never shows once the observation has settled or Reflection has closed.
+   * @param {boolean} visible
+   */
+  _setReflectionColdStartHintVisible(visible) {
+    const el = this.companionColdStartHintEl;
+    if (!el) return;
+    const on =
+      Boolean(visible) &&
+      Boolean(this.root) &&
+      Boolean(this.flow) &&
+      !this._reflectionCompanionSettled;
+    if (on) el.textContent = t(REFLECTION_LOCAL_MODEL_COLD_START_HINT_KEY);
+    this._setCompanionSlotVisible(el, on);
+  }
+
   _showReflectionCompanionObservation(resolved) {
+    this._setReflectionColdStartHintVisible(false);
     if (!this.companionObservationEl || !resolved?.text) return;
     this.companionObservationEl.textContent = resolved.text;
     this.companionObservationEl.dataset.source = resolved.source;
@@ -837,7 +900,9 @@ export class TigerReflectionMoment {
       // (ensureReady waits for ready or its own timeout), then re-read status.
       // Focusing is never interrupted; it keeps the fixed observation line.
       if (!generateReady && status?.focusing !== true) {
+        const coldStart = reflectionLocalModelNeedsColdStart(status);
         if (typeof companion.ensureReady === 'function') {
+          if (coldStart) this._setReflectionColdStartHintVisible(true);
           try {
             await companion.ensureReady();
           } catch {
@@ -856,8 +921,11 @@ export class TigerReflectionMoment {
             widthPx,
             locale
           });
+          // Model is ready (or gave up): the cold-start wait is over either way.
+          this._setReflectionColdStartHintVisible(false);
         } else {
           // Bridge without ensureReady: generate() starts the model itself.
+          if (coldStart) this._setReflectionColdStartHintVisible(true);
           generateReady = true;
         }
       }
@@ -891,6 +959,7 @@ export class TigerReflectionMoment {
       );
     } finally {
       this._reflectionCompanionBusy = false;
+      this._setReflectionColdStartHintVisible(false);
       this._syncReflectionCompanionOffer();
     }
   }
@@ -927,7 +996,8 @@ export class TigerReflectionMoment {
     style.textContent = `
       #tiger-reflection-moment [data-testid="reflection-companion-echo"][hidden],
       #tiger-reflection-moment [data-testid="reflection-companion-observation"][hidden],
-      #tiger-reflection-moment [data-testid="reflection-companion-invite"][hidden] {
+      #tiger-reflection-moment [data-testid="reflection-companion-invite"][hidden],
+      #tiger-reflection-moment [data-testid="reflection-companion-cold-start-hint"][hidden] {
         display: none !important;
       }
     `;
@@ -1143,6 +1213,7 @@ export class TigerReflectionMoment {
     this._awaitingWisdomHold = false;
     this._reflectionCompanionBusy = false;
     this._reflectionCompanionSettled = false;
+    this._setReflectionColdStartHintVisible(false);
     this._popEscapeLayer?.();
     this._popEscapeLayer = null;
 
@@ -1192,6 +1263,7 @@ export class TigerReflectionMoment {
     this.companionEchoEl = null;
     this.companionObservationEl = null;
     this.companionInviteBtn = null;
+    this.companionColdStartHintEl = null;
     this.questionBlockEl = null;
     this.questionEl = null;
     this.inputEl = null;
