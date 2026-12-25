@@ -1,0 +1,26 @@
+{
+  "en": {
+    "COLD_START_SIXTY_STARTER_LABEL": "Sit with Yin for 1 minute",
+    "COLD_START_SIXTY_STARTER_HINT": "A short breath sit. Skip it anytime.",
+    "COLD_START_SIXTY_STARTER_START": "Start",
+    "COLD_START_SIXTY_STARTER_SKIP": "Skip",
+    "COLD_START_SIXTY_STARTER_REFLECTION": "Take a quiet moment to notice how this one minute with Yin felt.",
+    "COLD_START_SIXTY_STARTER_CLOSE": "Close"
+  },
+  "zh": {
+    "COLD_START_SIXTY_STARTER_LABEL": "先和阿寅坐 1 分钟",
+    "COLD_START_SIXTY_STARTER_HINT": "一段很短的呼吸小坐，随时可以跳过。",
+    "COLD_START_SIXTY_STARTER_START": "开始",
+    "COLD_START_SIXTY_STARTER_SKIP": "跳过",
+    "COLD_START_SIXTY_STARTER_REFLECTION": "静静回想一下，刚才和阿寅坐的这一分钟，是什么感觉。",
+    "COLD_START_SIXTY_STARTER_CLOSE": "关闭"
+  },
+  "ja": {
+    "COLD_START_SIXTY_STARTER_LABEL": "まず阿寅と1分だけ坐る",
+    "COLD_START_SIXTY_STARTER_HINT": "短い呼吸の坐りです。いつでもスキップできます。",
+    "COLD_START_SIXTY_STARTER_START": "はじめる",
+    "COLD_START_SIXTY_STARTER_SKIP": "スキップ",
+    "COLD_START_SIXTY_STARTER_REFLECTION": "阿寅と坐ったこの1分がどんな感じだったか、静かに振り返ってみましょう。",
+    "COLD_START_SIXTY_STARTER_CLOSE": "閉じる"
+  }
+}

@@ -205,6 +205,7 @@
 | **5** | `src/ui/NarrowIdleShell.js` | 窄屏抽屉打开时 ♪ / ? 相对 sheet(2)+backdrop(1) 的局部叠层 |
 | **31** | `src/ui/JourneyLogUI.js` | Journey Log 遮罩（面板 32；高于普通玻璃卡 18） |
 | **42** | `src/ui/VoiceCommandUndoToast.js` | 语音开坐撤销条（高于中置 toast 40，避免被「也算数」盖住） |
+| **36** | `src/ui/coldStartSixtySecondStarter.js` | `.cold-start-sixty-starter-reflection` 60 秒起手式结束后的 Reflection 小卡（挂 `body`，非模态；`Z.NAV_FAN`，低于中置 toast 40） |
 
 ### ui-kit 变量（未在主产品硬编码数值）
 
