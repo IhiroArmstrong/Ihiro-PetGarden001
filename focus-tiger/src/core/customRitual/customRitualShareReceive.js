@@ -36,6 +36,29 @@ export function parseCustomRitualShareInput(raw) {
   if (!text) return { ok: false, reason: 'empty' };
   if (isCustomRitualShareId(text)) return { ok: true, shareId: text };
 
+  // Copied share text may carry an extra line (e.g. the website backlink).
+  // Try the whole text first; if that fails, try each non-empty line on its own.
+  if (/[\r\n]/.test(text)) {
+    const whole = parseCustomRitualShareSingleLine(text);
+    if (whole.ok) return whole;
+    for (const line of text.split(/\r?\n/)) {
+      const piece = line.trim();
+      if (!piece) continue;
+      if (isCustomRitualShareId(piece)) return { ok: true, shareId: piece };
+      const parsedLine = parseCustomRitualShareSingleLine(piece);
+      if (parsedLine.ok) return parsedLine;
+    }
+    return { ok: false, reason: 'invalid' };
+  }
+  return parseCustomRitualShareSingleLine(text);
+}
+
+/**
+ * @param {string} text single-line share link, query, or code
+ * @returns {{ ok: true, shareId: string } | { ok: false, reason: string }}
+ */
+function parseCustomRitualShareSingleLine(text) {
+
   let params = null;
   try {
     if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(text)) {

@@ -173,6 +173,11 @@ export class CustomRitualSharePreviewUI {
     this.warningsEl.dataset.testid = 'custom-rituals-share-preview-warnings';
     this.warningsEl.hidden = true;
 
+    this.siteBacklinkEl = document.createElement('p');
+    this.siteBacklinkEl.className = 'custom-rituals-library-panel__share-hint';
+    this.siteBacklinkEl.dataset.testid = 'custom-rituals-share-preview-site-backlink';
+    this.siteBacklinkEl.hidden = true;
+
     this.actionsEl = document.createElement('div');
     this.actionsEl.className = 'custom-rituals-library-panel__editor-actions';
 
@@ -199,6 +204,7 @@ export class CustomRitualSharePreviewUI {
       this.stepsHeading,
       this.stepsEl,
       this.warningsEl,
+      this.siteBacklinkEl,
       this.actionsEl
     );
     this.refreshTexts();
@@ -212,6 +218,7 @@ export class CustomRitualSharePreviewUI {
     this.pasteOpenBtn.textContent = t('CUSTOM_RITUALS_IMPORT_OPEN');
     this.stepsHeading.textContent = t('CUSTOM_RITUALS_PREVIEW_STEPS');
     this.saveBtn.textContent = t('CUSTOM_RITUALS_SAVE_TO_LIBRARY');
+    this.siteBacklinkEl.textContent = t('CUSTOM_RITUALS_SHARE_SITE_BACKLINK');
     this.cancelBtn.textContent = t('CUSTOM_RITUALS_PREVIEW_CLOSE');
     if (this._payload) this._renderPayload();
   }
@@ -232,6 +239,7 @@ export class CustomRitualSharePreviewUI {
     this.stepsHeading.hidden = true;
     this.stepsEl.hidden = true;
     this.warningsEl.hidden = true;
+    this.siteBacklinkEl.hidden = true;
     this.saveBtn.hidden = true;
   }
 
@@ -261,6 +269,7 @@ export class CustomRitualSharePreviewUI {
       this.stepsHeading.hidden = true;
       this.stepsEl.hidden = true;
       this.warningsEl.hidden = true;
+      this.siteBacklinkEl.hidden = true;
       return;
     }
     await this._load({ shareId: parsed.shareId });
@@ -287,6 +296,7 @@ export class CustomRitualSharePreviewUI {
         this.stepsHeading.hidden = true;
         this.stepsEl.hidden = true;
         this.warningsEl.hidden = true;
+        this.siteBacklinkEl.hidden = true;
         return;
       }
       this._payload = result.payload;
@@ -299,6 +309,8 @@ export class CustomRitualSharePreviewUI {
   }
 
   _renderPayload() {
+    this.siteBacklinkEl.textContent = t('CUSTOM_RITUALS_SHARE_SITE_BACKLINK');
+    this.siteBacklinkEl.hidden = false;
     const ritual = this._payload?.ritual;
     if (!ritual) return;
     this.pasteRow.hidden = true;
