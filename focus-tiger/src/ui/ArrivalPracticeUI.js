@@ -120,6 +120,13 @@ export function arrivalTabletLayerCss() {
         box-sizing: border-box;
       }
     }
+    /* #ui-overlay is pointer-events:none. The stepped hint sits inside it and
+       never opts back in, so "Don't show again" cannot be clicked during Arrival.
+       Re-enable hits only while Arrival is mounted; do not move or restyle the strip. */
+    body:has(#arrival-practice) .ft-cold-start-stepped-hint,
+    body:has(#arrival-practice) .ft-cold-start-stepped-hint button {
+      pointer-events: auto;
+    }
   `;
 }
 
@@ -206,6 +213,8 @@ export class ArrivalPracticeUI {
       const target = /** @type {Node} */ (event.target);
       if (this.root?.contains(target)) return;
       if (shouldIgnoreOutsideDismissTarget(event.target)) return;
+      // stepped hint is a real control, not blank space; pointerdown must not cancel Notice
+      if (target instanceof Element && target.closest(".ft-cold-start-stepped-hint")) return;
       // 首页左球（Breath practice）：须走 onQuickStart，勿先被外侧取消吃掉
       // （窄屏宿主是 #ft-narrow-home-quickstart，dock #quick-start-focus 可能已 park）
       if (
