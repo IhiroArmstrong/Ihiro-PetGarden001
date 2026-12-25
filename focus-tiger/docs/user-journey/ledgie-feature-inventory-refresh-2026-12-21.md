@@ -85,7 +85,7 @@
 | F-171 统一密码账号 / 商店渠道云登录 | 仅计划 | 未实现 | 表第 108 行 | 无 |
 | F-169 锁屏小组件 | 仅计划 | 未实现 | 表第 154 行 | 无 |
 | F-084 七日小格 hover 详情 / 下钻 | 仅计划 | 未见实现 | 表第 110 行 | 无 |
-| F-138 记住—响应读层 | 仅计划·Brief 待点头 | **表可能已过时**：TASKS 记录 T73 记住—响应两刀已合入（#1530 / #1539，修正 #1541） | `docs/TASKS.md:797-803` | 无新变化；建议下次改表时核对 |
+| F-138 记住—响应读层 | 已合入（T73） | T73 记住—响应两刀已合入（#1530 / #1539，修正 #1541）。2026-12-25 状态对齐：不再写「仅计划·Brief 待点头」 | `docs/TASKS.md` t73 两刀已合 | 2026-12-25 已按 origin/develop 39190f77a 改正 |
 | F-145 RewardToast / Screenshot | 仅计划（空桩） | 仍是空桩，`RewardToast.js` 只有 12 行，没有调用方 | `src/ui/RewardToast.js` | 无 |
 | F-144 SessionComplete 非模态观察式文案 | 仅计划 | 未见实现 | 表第 188 行 | 无 |
 | F-147 无互动约 10 分钟自主 welcomeBack 挥手 | 仅计划 | 仍停接线 | `src/core/EmotionController.js:552-559` | 无 |
@@ -138,7 +138,7 @@ F-150 内在镜子周回看；F-151 本机成长日记；F-079 站内消息跨�
 
 | 项 | 状态 | 依据 | 变化 |
 |---|---|---|---|
-| F-166 用户自设开桌锚点 | 搁置 · Brief 待点头 | `task-entries/t70-user-set-desk-start-anchor.md` | 无 |
+| F-166 用户自设开桌锚点 | 已合入（T70 · #2380，2026-12-21） | `src/core/deskStartPreference.js`、`src/ui/deskStartAnchorWire.js`；PR #2380 | 2026-12-25 状态对齐：不再写「搁置」 |
 | F-136 90 天预注册 / 共修 90 天对照 | 搁置 · 未排期 | 表第 175 行；`task-entries/t85-co-practice-research-tier2-survey.md` | 无 |
 | F-133 练习研究开关；90 天实验 | 开关已上线；实验搁置 | 表第 179 行 | 无 |
 | 内在镜子刀 2 之后的月回看等（T109 l2） | 搁置 · 不进首包 | `docs/TASKS.md:610` | 无 |
