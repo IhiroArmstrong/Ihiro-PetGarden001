@@ -17,7 +17,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync,
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { inspectBundle, parseArgs, slugForBranch } from './pack-bundle.mjs';
+import { inspectBundle, parseArgs, requiresSmokeCheck, slugForBranch } from './pack-bundle.mjs';
 
 const SCRIPT_DIR = fileURLToPath(new URL('.', import.meta.url));
 
@@ -31,6 +31,8 @@ function env() {
   for (const k of Object.keys(e)) if (k.startsWith('GIT_')) delete e[k];
   delete e.BUNDLE_PREPUSH_MAX_IDLE_BRANCHES;
   delete e.BUNDLE_PREPUSH_TMP_SHOTS_DIR;
+  delete e.BUNDLE_PREPUSH_DIST_SCAN_ROOT;
+  delete e.BUNDLE_PACK_SMOKE_CMD;
   e.GIT_CONFIG_NOSYSTEM = '1';
   e.HOME = root;
   return e;
@@ -287,5 +289,234 @@ describe('bundle:verify --verify-dir', () => {
   it('rejects a missing directory', () => {
     const d = buildDir('vnodir');
     assert.equal(verify(d.a, join(root, 'does-not-exist')).status, 1);
+  });
+});
+
+describe('bundle:pack smoke gate', () => {
+  function smokeStub(name, exitCode) {
+    const marker = join(root, name + '.marker');
+    const script = join(root, name + '-smoke.cjs');
+    writeFileSync(
+      script,
+      "require('node:fs').writeFileSync(" + JSON.stringify(marker) + ", 'ran');\nprocess.exit(" + exitCode + ");\n"
+    );
+    return { marker, cmd: JSON.stringify(process.execPath) + ' ' + JSON.stringify(script) };
+  }
+  const packEnv = (cwd, args, extraEnv = {}) =>
+    spawnSync(process.execPath, [join(toolsDir, 'pack-bundle.mjs'), ...args], { cwd, encoding: 'utf8', env: { ...env(), ...extraEnv } });
+
+  for (const area of ['src', 'desktop', 'cloud']) {
+    it('code change under focus-tiger/' + area + '/ runs the smoke command and records smoke: "pass"', () => {
+      const dir = makeRepo('smoke-' + area, 'feat/smoke-' + area, [['focus-tiger/' + area + '/x.js', 'x\n']]);
+      const out = join(root, 'out-smoke-' + area);
+      const stub = smokeStub('pass-' + area, 0);
+      const r = packEnv(dir, ['--base', 'develop', '--out-dir', out], { BUNDLE_PACK_SMOKE_CMD: stub.cmd });
+      assert.equal(r.status, 0, r.stdout + r.stderr);
+      assert.ok(existsSync(stub.marker), 'smoke runner must be invoked');
+      const gate = JSON.parse(readFileSync(join(out, 'feat-smoke-' + area + '.gate.json'), 'utf8'));
+      assert.equal(gate.smoke, 'pass');
+      assert.ok(existsSync(join(out, 'feat-smoke-' + area + '.bundle')));
+    });
+  }
+
+  it('accepts --smoke-cmd as the stand-in smoke command', () => {
+    const dir = makeRepo('smoke-cli', 'feat/smoke-cli', [['focus-tiger/src/cli.js', 'x\n']]);
+    const out = join(root, 'out-smoke-cli');
+    const stub = smokeStub('cli', 0);
+    const r = pack(dir, ['--base', 'develop', '--out-dir', out, '--smoke-cmd', stub.cmd]);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.ok(existsSync(stub.marker));
+    assert.equal(JSON.parse(readFileSync(join(out, 'feat-smoke-cli.gate.json'), 'utf8')).smoke, 'pass');
+  });
+
+  it('blocks packing when the smoke command fails and writes no .bundle or .gate.json', () => {
+    const dir = makeRepo('smoke-fail', 'feat/smoke-fail', [['focus-tiger/src/bad.js', 'x\n']]);
+    const out = join(root, 'out-smoke-fail');
+    const stub = smokeStub('fail', 3);
+    const r = packEnv(dir, ['--base', 'develop', '--out-dir', out], { BUNDLE_PACK_SMOKE_CMD: stub.cmd });
+    assert.notEqual(r.status, 0);
+    assert.ok(existsSync(stub.marker));
+    assert.match(r.stderr, /test:smoke failed/);
+    assert.ok(!existsSync(join(out, 'feat-smoke-fail.bundle')));
+    assert.ok(!existsSync(join(out, 'feat-smoke-fail.gate.json')));
+  });
+
+  it('docs-only / scripts-only changes skip the smoke command and record smoke: "skipped-docs-only"', () => {
+    const dir = makeRepo('smoke-docs', 'docs/smoke-docs', [
+      ['focus-tiger/docs/note.md', 'n\n'],
+      ['focus-tiger/scripts/tool.mjs', 't\n'],
+      ['marketing-site/index.html', '<p>x</p>\n']
+    ]);
+    const out = join(root, 'out-smoke-docs');
+    const stub = smokeStub('docs', 1);
+    const r = packEnv(dir, ['--base', 'develop', '--out-dir', out], { BUNDLE_PACK_SMOKE_CMD: stub.cmd });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.ok(!existsSync(stub.marker), 'smoke runner must not be invoked for docs-only changes');
+    assert.equal(JSON.parse(readFileSync(join(out, 'docs-smoke-docs.gate.json'), 'utf8')).smoke, 'skipped-docs-only');
+  });
+
+  it('requiresSmokeCheck only matches focus-tiger/src, desktop and cloud prefixes', () => {
+    assert.equal(requiresSmokeCheck(['focus-tiger/src/a.js']), true);
+    assert.equal(requiresSmokeCheck(['focus-tiger/desktop/main.js']), true);
+    assert.equal(requiresSmokeCheck(['focus-tiger/cloud/worker.js']), true);
+    assert.equal(requiresSmokeCheck(['focus-tiger/docs/a.md', 'focus-tiger/scripts/a.mjs', 'focus-tiger/srcx/a.js']), false);
+    assert.equal(requiresSmokeCheck([]), false);
+  });
+
+  it('forwards --dist-scan-root to check-bundle-prepush', () => {
+    const dir = makeRepo('scanfwd', 'feat/scanfwd', [['s.txt', 's\n']]);
+    const out = join(root, 'out-scanfwd');
+    const argsFile = join(root, 'stub-args-scan.json');
+    const r = packEnv(dir, ['--base', 'develop', '--out-dir', out, '--dist-scan-root', '/scan'], { STUB_PREPUSH_ARGS: argsFile });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.deepEqual(JSON.parse(readFileSync(argsFile, 'utf8')), ['--base', 'develop', '--dist-scan-root', '/scan']);
+    const r2 = packEnv(dir, ['--base', 'develop', '--out-dir', out, '--dist-scan-root=/scan2'], { STUB_PREPUSH_ARGS: argsFile });
+    assert.equal(r2.status, 0, r2.stdout + r2.stderr);
+    assert.deepEqual(JSON.parse(readFileSync(argsFile, 'utf8')), ['--base', 'develop', '--dist-scan-root', '/scan2']);
+  });
+
+  it('temporarily links missing sparse asset dirs from the main repo and removes the links afterwards', () => {
+    const main = join(root, 'sparse-main');
+    git(root, 'clone', '-q', repo, main);
+    git(main, 'config', 'user.email', 'test@example.com');
+    git(main, 'config', 'user.name', 'Test');
+    git(main, 'config', 'commit.gpgsign', 'false');
+    const dir = join(root, 'sparse');
+    git(main, 'worktree', 'add', '-q', '-b', 'feat/sparse', dir, baseSha);
+    commit(dir, 'focus-tiger/src/sp.js', 'x\n', 'c0');
+    mkdirSync(join(dir, 'focus-tiger', 'public', 'brand'), { recursive: true });
+    for (const d of ['sprites', 'audio']) mkdirSync(join(main, 'focus-tiger', 'public', d), { recursive: true });
+    // 'ui' is absent from the main repo too, so only sprites and audio can be borrowed; ui must not block here
+    // because the check only fails when a missing dir cannot be borrowed. Make ui exist in main as well.
+    mkdirSync(join(main, 'focus-tiger', 'public', 'ui'), { recursive: true });
+    const out = join(root, 'out-sparse');
+    const seen = join(root, 'sparse-seen.txt');
+    const script = join(root, 'sparse-smoke.cjs');
+    writeFileSync(
+      script,
+      "const fs=require('node:fs');const p=require('node:path');\n" +
+        "const ft=" + JSON.stringify(join(dir, 'focus-tiger', 'public')) + ";\n" +
+        "const r=['sprites','audio','ui'].map(d=>d+':'+fs.lstatSync(p.join(ft,d)).isSymbolicLink());\n" +
+        "fs.writeFileSync(" + JSON.stringify(seen) + ", r.join(','));\n"
+    );
+    const r = packEnv(dir, ['--base', 'develop', '--out-dir', out], {
+      BUNDLE_PACK_SMOKE_CMD: JSON.stringify(process.execPath) + ' ' + JSON.stringify(script)
+    });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.equal(readFileSync(seen, 'utf8'), 'sprites:true,audio:true,ui:true');
+    for (const d of ['sprites', 'audio', 'ui']) {
+      assert.ok(!existsSync(join(dir, 'focus-tiger', 'public', d)), d + ' temp link must be removed');
+      assert.ok(existsSync(join(main, 'focus-tiger', 'public', d)), 'main repo asset must stay');
+    }
+    assert.equal(git(dir, 'status', '--porcelain'), '');
+  });
+
+  it('removes temporary asset links even when the smoke command fails', () => {
+    const main2 = join(root, 'sparse-fail-main');
+    git(root, 'clone', '-q', repo, main2);
+    git(main2, 'config', 'user.email', 'test@example.com');
+    git(main2, 'config', 'user.name', 'Test');
+    git(main2, 'config', 'commit.gpgsign', 'false');
+    for (const d of ['sprites', 'audio', 'ui']) mkdirSync(join(main2, 'focus-tiger', 'public', d), { recursive: true });
+    const dir = join(root, 'sparse-fail');
+    git(main2, 'worktree', 'add', '-q', '-b', 'feat/sparse-fail', dir, baseSha);
+    commit(dir, 'focus-tiger/desktop/sp.js', 'x\n', 'c0');
+    mkdirSync(join(dir, 'focus-tiger', 'public', 'brand'), { recursive: true });
+    mkdirSync(join(dir, 'focus-tiger', 'public', 'brand'), { recursive: true });
+    const out = join(root, 'out-sparse-fail');
+    const stub = smokeStub('sparse-fail', 1);
+    const r = packEnv(dir, ['--base', 'develop', '--out-dir', out], { BUNDLE_PACK_SMOKE_CMD: stub.cmd });
+    assert.notEqual(r.status, 0);
+    for (const d of ['sprites', 'audio', 'ui']) assert.ok(!existsSync(join(dir, 'focus-tiger', 'public', d)), d);
+    assert.ok(!existsSync(join(out, 'feat-sparse-fail.bundle')));
+  });
+
+  it('records only the branch files when the base advanced past the merge-base (three-dot diff)', () => {
+    const dir = makeRepo('advanced-base', 'docs/advanced-base', [['focus-tiger/docs/advanced.md', 'doc\n']]);
+    // origin/develop moves on after the branch forked, touching focus-tiger/src/.
+    git(dir, 'checkout', '-q', 'develop');
+    commit(dir, 'focus-tiger/src/advanced-later.js', 'later\n', 'develop advances');
+    const advancedBase = git(dir, 'rev-parse', 'HEAD');
+    git(dir, 'checkout', '-q', 'docs/advanced-base');
+    assert.equal(git(dir, 'merge-base', 'develop', 'HEAD'), baseSha);
+    assert.notEqual(advancedBase, baseSha);
+    // Sanity: the old two-dot diff would have picked up the base-side src change.
+    assert.ok(git(dir, 'diff', '--name-only', 'develop..HEAD').split('\n').includes('focus-tiger/src/advanced-later.js'));
+
+    const out = join(root, 'out-advanced-base');
+    const stub = smokeStub('advanced-base', 1);
+    const r = packEnv(dir, ['--base', 'develop', '--out-dir', out], { BUNDLE_PACK_SMOKE_CMD: stub.cmd });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.ok(!existsSync(stub.marker), 'smoke runner must not be invoked for a docs-only branch');
+    const gate = JSON.parse(readFileSync(join(out, 'docs-advanced-base.gate.json'), 'utf8'));
+    assert.equal(gate.baseSha, advancedBase);
+    assert.deepEqual(gate.changedFiles, ['focus-tiger/docs/advanced.md']);
+    assert.equal(gate.smoke, 'skipped-docs-only');
+    const info = inspectBundle(join(out, 'docs-advanced-base.bundle'), { repoCwd: dir });
+    assert.deepEqual(info.changedFiles, ['focus-tiger/docs/advanced.md']);
+    const v = pack(dir, ['--verify-dir', out]);
+    assert.equal(v.status, 0, v.stdout + v.stderr);
+  });
+});
+
+describe('bundle:verify smoke receipt field', () => {
+  const verify = (cwd, dir) => pack(cwd, ['--verify-dir', dir]);
+  function editGate(out, slug, fn) {
+    const gp = join(out, slug + '.gate.json');
+    const gate = JSON.parse(readFileSync(gp, 'utf8'));
+    fn(gate);
+    writeFileSync(gp, JSON.stringify(gate, null, 2));
+  }
+
+  it('accepts smoke: "pass" for a code bundle and smoke: "skipped-docs-only" for a docs bundle', () => {
+    const out = join(root, 'vsmoke-ok');
+    const code = makeRepo('vsmoke-code', 'feat/vsmoke-code', [['focus-tiger/src/v.js', 'v\n']]);
+    const docs = makeRepo('vsmoke-docs', 'docs/vsmoke-docs', [['focus-tiger/docs/v.md', 'v\n']]);
+    const stub = join(root, 'vsmoke-pass.cjs');
+    writeFileSync(stub, 'process.exit(0);\n');
+    const cmd = JSON.stringify(process.execPath) + ' ' + JSON.stringify(stub);
+    const rc = spawnSync(process.execPath, [join(toolsDir, 'pack-bundle.mjs'), '--base', 'develop', '--out-dir', out, '--smoke-cmd', cmd], {
+      cwd: code,
+      encoding: 'utf8',
+      env: env()
+    });
+    assert.equal(rc.status, 0, rc.stdout + rc.stderr);
+    assert.equal(pack(docs, ['--base', 'develop', '--out-dir', out]).status, 0);
+    assert.equal(JSON.parse(readFileSync(join(out, 'feat-vsmoke-code.gate.json'), 'utf8')).smoke, 'pass');
+    assert.equal(JSON.parse(readFileSync(join(out, 'docs-vsmoke-docs.gate.json'), 'utf8')).smoke, 'skipped-docs-only');
+    const r = verify(code, out);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+  });
+
+  it('rejects a missing smoke field and an invalid smoke value', () => {
+    const out = join(root, 'vsmoke-missing');
+    const docs = makeRepo('vsmoke-missing-docs', 'docs/vsmoke-missing', [['focus-tiger/docs/m.md', 'm\n']]);
+    assert.equal(pack(docs, ['--base', 'develop', '--out-dir', out]).status, 0);
+    editGate(out, 'docs-vsmoke-missing', (g) => delete g.smoke);
+    let r = verify(docs, out);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /smoke must be "pass" or "skipped-docs-only"/);
+    assert.match(r.stderr, /\(missing\)/);
+    editGate(out, 'docs-vsmoke-missing', (g) => {
+      g.smoke = 'failed';
+    });
+    r = verify(docs, out);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /"failed"/);
+  });
+
+  it('rejects a code bundle whose receipt claims skipped-docs-only', () => {
+    const out = join(root, 'vsmoke-lie');
+    const code = makeRepo('vsmoke-lie-code', 'feat/vsmoke-lie', [['focus-tiger/cloud/v.js', 'v\n']]);
+    const stub = join(root, 'vsmoke-lie-pass.cjs');
+    writeFileSync(stub, 'process.exit(0);\n');
+    const rc = pack(code, ['--base', 'develop', '--out-dir', out, '--smoke-cmd', JSON.stringify(process.execPath) + ' ' + JSON.stringify(stub)]);
+    assert.equal(rc.status, 0, rc.stdout + rc.stderr);
+    editGate(out, 'feat-vsmoke-lie', (g) => {
+      g.smoke = 'skipped-docs-only';
+    });
+    const r = verify(code, out);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /must be "pass"/);
   });
 });

@@ -32,7 +32,12 @@ import {
   checkTmpShotsClean,
   TMP_SHOTS_DIR_ENV,
   TMP_SHOTS_CLEANUP_HINT,
-  runSteps
+  runSteps,
+  DIST_SCAN_ROOT_ENV,
+  DIST_CLEANUP_HINT,
+  resolveDistScanRoot,
+  resolveDistPackageRoot,
+  checkDistClean
 } from './check-bundle-prepush.mjs';
 
 const SCRIPT = fileURLToPath(new URL('./check-bundle-prepush.mjs', import.meta.url));
@@ -47,7 +52,8 @@ const STEP_IDS = [
   'test:jaCopyGuards',
   'test:samatiaUserFacingResidualScan',
   'test:glassGrowthOverlayCardRegistry',
-  'check:tmp-shots-clean'
+  'check:tmp-shots-clean',
+  'check:dist-clean'
 ];
 
 describe('check-bundle-prepush', () => {
@@ -104,7 +110,7 @@ describe('check-bundle-prepush', () => {
         : { status: 0, stdout: '', stderr: '' };
     };
     const summary = runSteps(buildSteps(), { spawn, log: () => {} });
-    assert.equal(calls.length, 10);
+    assert.equal(calls.length, 11);
     assert.deepEqual(summary.failed.map((f) => f.id), ['docs:check']);
     assert.match(formatSummary(summary), /FAILED/);
     assert.match(formatSummary(summary), /docs:check \(exit 1\)/);
@@ -119,7 +125,7 @@ describe('check-bundle-prepush', () => {
     assert.equal(err.failed.length, 1);
     const ok = runSteps(buildSteps(), { spawn: () => ({ status: 0 }), log: () => {} });
     assert.equal(ok.failed.length, 0);
-    assert.match(formatSummary(ok), /OK — 10\/10 checks passed/);
+    assert.match(formatSummary(ok), /OK — 11\/11 checks passed/);
   });
 
   it('CLI exits non-zero on bad args and zero on --help without running gates', () => {
@@ -382,12 +388,131 @@ describe('tmp shots clean', () => {
     assert.equal(cliWins.status, 0, cliWins.stderr);
   });
 
-  it('forwards --tmp-shots-dir only to the tmp shots step, which is the last of 10 steps', () => {
+  it('forwards --tmp-shots-dir only to the tmp shots step, which is step 10 of 11', () => {
     const steps = buildSteps({ tmpShotsDir: '/x' });
-    assert.equal(steps.length, 10);
+    assert.equal(steps.length, 11);
     assert.equal(steps[9].id, 'check:tmp-shots-clean');
     assert.deepEqual(steps[9].args, ['scripts/check-bundle-prepush.mjs', '--tmp-shots-clean', '--tmp-shots-dir', '/x']);
     assert.deepEqual(buildSteps()[9].args, ['scripts/check-bundle-prepush.mjs', '--tmp-shots-clean']);
     for (const s of steps.slice(0, 9)) assert.ok(!s.args.includes('--tmp-shots-dir'), s.id);
+  });
+});
+
+describe('check:dist-clean', () => {
+  let root;
+  before(() => {
+    root = mkdtempSync(join(tmpdir(), 'dist-clean-'));
+  });
+  after(() => {
+    if (root) rmSync(root, { recursive: true, force: true });
+  });
+  const mk = (name) => {
+    const d = join(root, name);
+    mkdirSync(d, { recursive: true });
+    return d;
+  };
+  const runCli = (args, extraEnv = {}) => {
+    const env = { ...process.env };
+    delete env[DIST_SCAN_ROOT_ENV];
+    return spawnSync(process.execPath, [SCRIPT, '--dist-clean', ...args], { encoding: 'utf8', env: { ...env, ...extraEnv } });
+  };
+
+  it('passes when neither the package dist nor any wt-*/focus-tiger/dist exists', () => {
+    const pkg = mk('clean-pkg');
+    const scan = mk('clean-scan');
+    mkdirSync(join(scan, 'wt-a', 'focus-tiger'), { recursive: true });
+    mkdirSync(join(scan, 'other-wt-b', 'focus-tiger', 'dist'), { recursive: true });
+    const r = runCli(['--dist-root', pkg, '--dist-scan-root', scan]);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /\[dist-clean\] OK/);
+  });
+
+  it('blocks when the current focus-tiger/dist exists, printing the path and the cleanup hint', () => {
+    const pkg = mk('own-pkg');
+    mkdirSync(join(pkg, 'dist'));
+    const scan = mk('own-scan');
+    const r = runCli(['--dist-root', pkg, '--dist-scan-root', scan]);
+    assert.equal(r.status, 1);
+    assert.ok(r.stderr.includes(join(pkg, 'dist')), r.stderr);
+    assert.ok(r.stderr.includes(DIST_CLEANUP_HINT));
+    assert.equal(DIST_CLEANUP_HINT, '请先删除残留的 dist/ 目录后再出包');
+  });
+
+  it('blocks when <scan-root>/wt-foo/focus-tiger/dist exists and lists every offending path', () => {
+    const pkg = mk('scan-pkg');
+    const scan = mk('scan-root');
+    mkdirSync(join(scan, 'wt-foo', 'focus-tiger', 'dist'), { recursive: true });
+    mkdirSync(join(scan, 'wt-bar', 'focus-tiger', 'dist', 'assets'), { recursive: true });
+    mkdirSync(join(scan, 'wt-clean', 'focus-tiger'), { recursive: true });
+    const r = runCli(['--dist-root=' + pkg, '--dist-scan-root=' + scan]);
+    assert.equal(r.status, 1);
+    assert.ok(r.stderr.includes(join(scan, 'wt-foo', 'focus-tiger', 'dist')));
+    assert.ok(r.stderr.includes(join(scan, 'wt-bar', 'focus-tiger', 'dist')));
+    assert.ok(!r.stderr.includes('wt-clean'));
+    assert.ok(r.stderr.includes(DIST_CLEANUP_HINT));
+  });
+
+  it('skips the scan cleanly when the scan root does not exist', () => {
+    const pkg = mk('noscan-pkg');
+    const r = runCli(['--dist-root', pkg, '--dist-scan-root', join(root, 'missing-scan-root')]);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /scan skipped/);
+  });
+
+  it('resolves --cwd to <cwd>/focus-tiger when present, else <cwd> itself', () => {
+    const repo = mk('cwd-repo');
+    mkdirSync(join(repo, 'focus-tiger', 'dist'), { recursive: true });
+    assert.equal(resolveDistPackageRoot({ cwd: repo }), join(repo, 'focus-tiger'));
+    const ft = mk('cwd-ft');
+    assert.equal(resolveDistPackageRoot({ cwd: ft }), ft);
+    assert.equal(resolveDistPackageRoot({ distRoot: '/d', cwd: repo }), '/d');
+    assert.equal(resolveDistPackageRoot({}), PKG_ROOT);
+    const scan = mk('cwd-scan');
+    const r = runCli(['--cwd', repo, '--dist-scan-root', scan]);
+    assert.equal(r.status, 1);
+    assert.ok(r.stderr.includes(join(repo, 'focus-tiger', 'dist')));
+    const ok = runCli(['--cwd=' + ft, '--dist-scan-root', scan]);
+    assert.equal(ok.status, 0, ok.stderr);
+  });
+
+  it('resolves the scan root: CLI > env > default /workspace', () => {
+    assert.equal(resolveDistScanRoot({ env: {} }), '/workspace');
+    assert.equal(resolveDistScanRoot({ env: { [DIST_SCAN_ROOT_ENV]: '' } }), '/workspace');
+    assert.equal(resolveDistScanRoot({ env: { [DIST_SCAN_ROOT_ENV]: '/env' } }), '/env');
+    assert.equal(resolveDistScanRoot({ cliDir: '/cli', env: { [DIST_SCAN_ROOT_ENV]: '/env' } }), '/cli');
+    assert.equal(parseArgs(['--dist-scan-root', '/cli']).distScanRoot, '/cli');
+    assert.equal(parseArgs(['--dist-scan-root=/cli2']).distScanRoot, '/cli2');
+    assert.equal(parseArgs(['--dist-root=/p', '--cwd', '/c']).distRoot, '/p');
+    assert.equal(parseArgs(['--cwd=/c']).cwd, '/c');
+    assert.throws(() => parseArgs(['--dist-scan-root']), /requires/);
+    assert.throws(() => parseArgs(['--dist-root']), /requires/);
+
+    const pkg = mk('env-pkg');
+    const bad = mk('env-scan');
+    mkdirSync(join(bad, 'wt-env', 'focus-tiger', 'dist'), { recursive: true });
+    const viaEnv = runCli(['--dist-root', pkg], { [DIST_SCAN_ROOT_ENV]: bad });
+    assert.equal(viaEnv.status, 1);
+    assert.ok(viaEnv.stderr.includes(join(bad, 'wt-env', 'focus-tiger', 'dist')));
+    const clean = mk('env-clean-scan');
+    const cliWins = runCli(['--dist-root', pkg, '--dist-scan-root', clean], { [DIST_SCAN_ROOT_ENV]: bad });
+    assert.equal(cliWins.status, 0, cliWins.stderr);
+  });
+
+  it('adds check:dist-clean as step 11 and forwards dist overrides only to it', () => {
+    const steps = buildSteps({ distScanRoot: '/s', distRoot: '/p', cwd: '/c' });
+    assert.equal(steps.length, 11);
+    assert.equal(steps[10].id, 'check:dist-clean');
+    assert.deepEqual(steps[10].args, [
+      'scripts/check-bundle-prepush.mjs',
+      '--dist-clean',
+      '--dist-root',
+      '/p',
+      '--cwd',
+      '/c',
+      '--dist-scan-root',
+      '/s'
+    ]);
+    assert.deepEqual(buildSteps()[10].args, ['scripts/check-bundle-prepush.mjs', '--dist-clean']);
+    for (const s of steps.slice(0, 10)) assert.ok(!s.args.includes('--dist-scan-root'), s.id);
   });
 });

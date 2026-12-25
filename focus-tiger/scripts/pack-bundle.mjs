@@ -27,12 +27,14 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
   rmSync,
   statSync,
+  symlinkSync,
   unlinkSync,
   writeFileSync
 } from 'node:fs';
@@ -47,6 +49,126 @@ export const DEFAULT_OUT_DIR = '/workspace/next-batch-bundles';
 export const DEFAULT_BASE = 'origin/develop';
 export const DEFAULT_MAX_BUNDLE_MB = 5;
 
+/** Paths whose change makes a bundle a code change that must pass 'npm run test:smoke'. */
+export const SMOKE_REQUIRED_PREFIXES = ['focus-tiger/src/', 'focus-tiger/desktop/', 'focus-tiger/cloud/'];
+export const SMOKE_CMD_ENV = 'BUNDLE_PACK_SMOKE_CMD';
+export const SMOKE_PASS = 'pass';
+export const SMOKE_SKIPPED = 'skipped-docs-only';
+export const SPARSE_ASSET_DIRS = ['sprites', 'audio', 'ui'];
+
+/** True when any changed path is under focus-tiger/src, focus-tiger/desktop or focus-tiger/cloud. */
+export function requiresSmokeCheck(changedFiles) {
+  return (changedFiles || []).some((f) => SMOKE_REQUIRED_PREFIXES.some((p) => String(f).startsWith(p)));
+}
+
+function lexists(p) {
+  try {
+    lstatSync(p);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The focus-tiger directory of the worktree being packed (repo root or focus-tiger itself). */
+export function focusTigerRootOf(cwd) {
+  const abs = resolve(cwd);
+  if (basename(abs) === 'focus-tiger') return abs;
+  if (existsSync(join(abs, 'focus-tiger'))) return join(abs, 'focus-tiger');
+  return abs;
+}
+
+/** Shared main repository root: parent of the git common dir. */
+export function mainRepoRootOf(cwd) {
+  const common = resolve(cwd, gitOut(['rev-parse', '--git-common-dir'], cwd));
+  return basename(common) === '.git' ? dirname(common) : common;
+}
+
+/**
+ * Temporarily symlink sparse-excluded public asset dirs (sprites/audio/ui) that are
+ * missing from this worktree, borrowing them read-only from the shared main repo.
+ * Returns { created, missing, mainRepo }. Caller must call restoreAssetLinks(created) in finally.
+ */
+export function linkMissingAssetDirs(ftRoot, cwd) {
+  const created = [];
+  const missing = [];
+  // Only a sparse checkout keeps public/ but drops sprites/audio/ui.
+  if (!existsSync(join(ftRoot, 'public'))) return { created, missing, mainRepo: undefined };
+  const absent = SPARSE_ASSET_DIRS.filter((d) => !lexists(join(ftRoot, 'public', d)));
+  if (!absent.length) return { created, missing, mainRepo: undefined };
+  let mainRepo;
+  try {
+    mainRepo = mainRepoRootOf(cwd);
+  } catch {
+    mainRepo = undefined;
+  }
+  for (const d of absent) {
+    const candidates = mainRepo ? [join(mainRepo, 'focus-tiger', 'public', d), join(mainRepo, 'public', d)] : [];
+    const src = candidates.find((c) => existsSync(c) && resolve(c) !== resolve(join(ftRoot, 'public', d)));
+    if (!src) {
+      missing.push(d);
+      continue;
+    }
+    mkdirSync(join(ftRoot, 'public'), { recursive: true });
+    symlinkSync(src, join(ftRoot, 'public', d), 'dir');
+    created.push(join(ftRoot, 'public', d));
+  }
+  return { created, missing, mainRepo };
+}
+
+export function restoreAssetLinks(created) {
+  for (const p of created || []) {
+    try {
+      if (lstatSync(p).isSymbolicLink()) unlinkSync(p);
+    } catch {
+      /* already gone */
+    }
+  }
+}
+
+/**
+ * Run the browserless smoke suite for a code-change bundle.
+ * 'smokeCmd' (CLI --smoke-cmd) or env BUNDLE_PACK_SMOKE_CMD replaces 'npm run test:smoke'
+ * (run through the shell) for isolated tests.
+ * Returns { ok, code, smoke, message }.
+ */
+export function runSmokeGate({ cwd, smokeCmd, env = process.env, log = console.log } = {}) {
+  const ftRoot = focusTigerRootOf(cwd);
+  let links = { created: [], missing: [] };
+  try {
+    links = linkMissingAssetDirs(ftRoot, cwd);
+    if (links.missing.length) {
+      return {
+        ok: false,
+        code: 1,
+        message:
+          '[bundle:pack] BLOCKED — sparse worktree is missing focus-tiger/public/{' + links.missing.join(',') +
+          '} and the shared main repo' + (links.mainRepo ? ' (' + links.mainRepo + ')' : '') +
+          ' does not have them either; cannot run npm run test:smoke. 请先确认主仓 focus-tiger/public 素材存在，或临时软链缺失素材目录后再出包'
+      };
+    }
+    if (links.created.length) log('[bundle:pack] smoke: temporarily linked ' + links.created.length + ' sparse asset dir(s) from the main repo');
+    const override = smokeCmd !== undefined && String(smokeCmd).trim() !== '' ? String(smokeCmd) : env[SMOKE_CMD_ENV];
+    let r;
+    if (override !== undefined && String(override).trim() !== '') {
+      log('[bundle:pack] smoke: running override command');
+      r = spawnSync(String(override), { cwd: ftRoot, encoding: 'utf8', shell: true, env, stdio: ['ignore', 'pipe', 'pipe'] });
+    } else {
+      log('[bundle:pack] smoke: running npm run test:smoke in ' + ftRoot);
+      r = spawnSync('npm', ['run', 'test:smoke'], { cwd: ftRoot, encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'pipe'] });
+    }
+    const code = r.error ? 1 : r.status == null ? 1 : r.status;
+    const output = ((r.stdout || '') + '\n' + (r.stderr || '') + (r.error ? '\n' + r.error.message : '')).trimEnd();
+    if (code !== 0) {
+      const tailLines = output.split('\n').slice(-40).join('\n');
+      return { ok: false, code, message: tailLines + '\n[bundle:pack] BLOCKED — npm run test:smoke failed (exit ' + code + '); no .bundle or .gate.json written' };
+    }
+    return { ok: true, code: 0, smoke: SMOKE_PASS, message: '[bundle:pack] smoke OK — npm run test:smoke passed' };
+  } finally {
+    restoreAssetLinks(links.created);
+  }
+}
+
 export function parseArgs(argv) {
   const out = {
     base: DEFAULT_BASE,
@@ -55,6 +177,8 @@ export function parseArgs(argv) {
     maxIdleBranches: undefined,
     tmpShotsDir: undefined,
     slug: undefined,
+    distScanRoot: undefined,
+    smokeCmd: undefined,
     verifyDir: undefined,
     verifyMode: false,
     help: false
@@ -88,6 +212,10 @@ export function parseArgs(argv) {
     else if (a === '--max-idle-branches') { out.maxIdleBranches = need(i, a); i += 1; }
     else if (eq('--max-idle-branches') !== undefined) { out.maxIdleBranches = eq('--max-idle-branches'); }
     else if (a === '--tmp-shots-dir') { out.tmpShotsDir = need(i, a); i += 1; }
+    else if (a === '--dist-scan-root') { out.distScanRoot = need(i, a); i += 1; }
+    else if (eq('--dist-scan-root') !== undefined) { out.distScanRoot = eq('--dist-scan-root'); if (!out.distScanRoot) throw new Error('--dist-scan-root requires a value'); }
+    else if (a === '--smoke-cmd') { out.smokeCmd = need(i, a); i += 1; }
+    else if (eq('--smoke-cmd') !== undefined) { out.smokeCmd = eq('--smoke-cmd'); if (!out.smokeCmd) throw new Error('--smoke-cmd requires a value'); }
     else if (eq('--tmp-shots-dir') !== undefined) { out.tmpShotsDir = eq('--tmp-shots-dir'); if (!out.tmpShotsDir) throw new Error('--tmp-shots-dir requires a value'); }
     else if (a === '--max-bundle-mb' || eq('--max-bundle-mb') !== undefined) {
       const v = a === '--max-bundle-mb' ? need(i, a) : eq('--max-bundle-mb');
@@ -245,6 +373,7 @@ export function packBundle(opts, { cwd = process.cwd(), log = console.log, err =
   const prepushArgs = [prepushScript, '--base', opts.base];
   if (opts.maxIdleBranches !== undefined) prepushArgs.push('--max-idle-branches', String(opts.maxIdleBranches));
   if (opts.tmpShotsDir !== undefined) prepushArgs.push('--tmp-shots-dir', String(opts.tmpShotsDir));
+  if (opts.distScanRoot !== undefined) prepushArgs.push('--dist-scan-root', String(opts.distScanRoot));
   log('[bundle:pack] step 1/4: check:bundle-prepush');
   const pre = run(process.execPath, prepushArgs, { cwd: PKG_ROOT });
   if (pre.stdout) log(pre.stdout.trimEnd());
@@ -259,7 +388,7 @@ export function packBundle(opts, { cwd = process.cwd(), log = console.log, err =
   log('[bundle:pack] step 2/4: zero-conflict check against ' + outDir);
   let changedFiles;
   try {
-    changedFiles = gitOut(['diff', '--name-only', baseSha + '..' + headSha], cwd).split('\n').map((s) => s.trim()).filter(Boolean).sort();
+    changedFiles = gitOut(['diff', '--name-only', baseSha + '...' + headSha], cwd).split('\n').map((s) => s.trim()).filter(Boolean).sort();
   } catch (e) {
     err('[bundle:pack] ' + e.message);
     return 1;
@@ -286,6 +415,23 @@ export function packBundle(opts, { cwd = process.cwd(), log = console.log, err =
     return 1;
   }
   log('[bundle:pack] zero-conflict OK — compared with ' + others.length + ' other bundle(s), 0 overlapping files');
+
+  // 2b. code-change smoke gate
+  let smoke;
+  if (requiresSmokeCheck(changedFiles)) {
+    log('[bundle:pack] smoke gate: code change under focus-tiger/{src,desktop,cloud}; npm run test:smoke is required');
+    const sm = runSmokeGate({ cwd, smokeCmd: opts.smokeCmd, log });
+    if (!sm.ok) {
+      err(sm.message);
+      err('[bundle:pack] no .bundle or .gate.json written');
+      return 1;
+    }
+    log(sm.message);
+    smoke = SMOKE_PASS;
+  } else {
+    smoke = SMOKE_SKIPPED;
+    log('[bundle:pack] smoke gate: no change under focus-tiger/{src,desktop,cloud}; npm run test:smoke skipped (smoke: skipped-docs-only)');
+  }
 
   // 3. create + verify + size/squash check
   log('[bundle:pack] step 3/4: create and verify ' + bundlePath);
@@ -326,6 +472,7 @@ export function packBundle(opts, { cwd = process.cwd(), log = console.log, err =
     commitCount,
     changedFiles,
     passedChecks: preResults.passed,
+    smoke,
     generatedAt: new Date().toISOString()
   };
   writeFileSync(gatePath, JSON.stringify(receipt, null, 2) + '\n');
@@ -376,6 +523,13 @@ export function verifyDir(dir, { repoCwd = process.cwd(), log = console.log, err
     if (gate.bundleSha256 !== actualSha) {
       problems.push(name + ': bundleSha256 mismatch — receipt ' + gate.bundleSha256 + ', actual ' + actualSha);
     }
+    if (gate.smoke !== SMOKE_PASS && gate.smoke !== SMOKE_SKIPPED) {
+      problems.push(
+        name + ': smoke must be "pass" or "skipped-docs-only", receipt has ' + (gate.smoke === undefined ? '(missing)' : JSON.stringify(gate.smoke))
+      );
+    } else if (info && requiresSmokeCheck(info.changedFiles) && gate.smoke !== SMOKE_PASS) {
+      problems.push(name + ': bundle changes focus-tiger/{src,desktop,cloud} but receipt smoke is "' + gate.smoke + '" (must be "pass")');
+    }
     if (info && Array.isArray(gate.changedFiles)) {
       const a = [...gate.changedFiles].sort().join('\n');
       const b = info.changedFiles.join('\n');
@@ -412,7 +566,8 @@ export function main(argv = process.argv.slice(2)) {
   if (opts.help) {
     console.log(
       'usage: node scripts/pack-bundle.mjs [--base <ref>] [--out-dir <dir>] [--max-bundle-mb <N>]\n' +
-        '                                  [--max-idle-branches <N>] [--tmp-shots-dir <dir>] [--slug <name>]\n' +
+        '                                  [--max-idle-branches <N>] [--tmp-shots-dir <dir>] [--dist-scan-root <dir>]\n' +
+        '                                  [--smoke-cmd <cmd>] [--slug <name>]\n' +
         '       node scripts/pack-bundle.mjs --verify-dir [<dir>]'
     );
     return 0;
