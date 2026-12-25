@@ -6,43 +6,61 @@
 /**
  * Unit tests for scripts/check-bundle-prepush.mjs.
  * The repo gates themselves are not spawned here; the runner is injected.
+ * The idle local branch cap tests use real temporary git repos and worktrees.
  */
-import { describe, it } from 'node:test';
+import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  IDLE_BRANCH_CAP_ENV,
+  IDLE_BRANCH_CLEANUP_HINT,
   PKG_ROOT,
   buildSteps,
+  checkIdleLocalBranches,
+  computeIdleBranches,
   formatSummary,
   missingFiles,
   parseArgs,
+  parseIdleBranchCap,
+  parseWorktreeBranches,
+  resolveIdleBranchCap,
+  resolveTmpShotsDir,
+  checkTmpShotsClean,
+  TMP_SHOTS_DIR_ENV,
+  TMP_SHOTS_CLEANUP_HINT,
   runSteps
 } from './check-bundle-prepush.mjs';
 
 const SCRIPT = fileURLToPath(new URL('./check-bundle-prepush.mjs', import.meta.url));
+
+const STEP_IDS = [
+  'check:idle-local-branch-cap',
+  'check:test-weakening',
+  'docs:check',
+  'tasks:check',
+  'audit:b1-architecture-gate',
+  'check:z-index',
+  'test:jaCopyGuards',
+  'test:samatiaUserFacingResidualScan',
+  'test:glassGrowthOverlayCardRegistry',
+  'check:tmp-shots-clean'
+];
 
 describe('check-bundle-prepush', () => {
   it('lists the curated gates and every referenced file exists on disk', () => {
     const steps = buildSteps();
     assert.deepEqual(
       steps.map((s) => s.id),
-      [
-        'check:test-weakening',
-        'docs:check',
-        'tasks:check',
-        'audit:b1-architecture-gate',
-        'check:z-index',
-        'test:jaCopyGuards',
-        'test:samatiaUserFacingResidualScan',
-        'test:glassGrowthOverlayCardRegistry'
-      ]
+      STEP_IDS
     );
     assert.deepEqual(missingFiles(steps), []);
     for (const s of steps) for (const f of s.files) assert.ok(existsSync(join(PKG_ROOT, f)), f);
-    const weakening = steps[0];
+    assert.deepEqual(steps[0].args, ['scripts/check-bundle-prepush.mjs', '--idle-branch-cap']);
+    const weakening = steps[1];
     assert.deepEqual(weakening.args, ['scripts/check-test-weakening.mjs']);
   });
 
@@ -59,8 +77,22 @@ describe('check-bundle-prepush', () => {
     assert.throws(() => parseArgs(['--base']), /requires/);
     assert.throws(() => parseArgs(['--nope']), /unknown/);
     const steps = buildSteps({ base: 'origin/develop' });
-    assert.deepEqual(steps[0].args, ['scripts/check-test-weakening.mjs', '--base', 'origin/develop']);
-    for (const s of steps.slice(1)) assert.ok(!s.args.includes('--base'), s.id);
+    assert.deepEqual(steps[1].args, ['scripts/check-test-weakening.mjs', '--base', 'origin/develop']);
+    for (const s of steps.filter((x) => x.id !== 'check:test-weakening')) assert.ok(!s.args.includes('--base'), s.id);
+  });
+
+  it('parses --max-idle-branches and forwards it only to the idle branch cap gate', () => {
+    assert.equal(parseArgs([]).maxIdleBranches, undefined);
+    assert.equal(parseArgs(['--max-idle-branches', '8']).maxIdleBranches, 8);
+    assert.equal(parseArgs(['--max-idle-branches=0']).maxIdleBranches, 0);
+    assert.equal(parseArgs(['--base', 'x', '--max-idle-branches', '7']).base, 'x');
+    for (const bad of ['-1', '1.5', 'abc', '', '5x']) {
+      assert.throws(() => parseArgs([`--max-idle-branches=${bad}`]), /non-negative integer/, bad);
+    }
+    assert.throws(() => parseArgs(['--max-idle-branches']), /requires/);
+    const steps = buildSteps({ maxIdleBranches: 8 });
+    assert.deepEqual(steps[0].args, ['scripts/check-bundle-prepush.mjs', '--idle-branch-cap', '--max-idle-branches', '8']);
+    for (const s of steps.slice(1)) assert.ok(!s.args.includes('--max-idle-branches'), s.id);
   });
 
   it('aggregates pass/fail and keeps running after a failure', () => {
@@ -72,7 +104,7 @@ describe('check-bundle-prepush', () => {
         : { status: 0, stdout: '', stderr: '' };
     };
     const summary = runSteps(buildSteps(), { spawn, log: () => {} });
-    assert.equal(calls.length, 8);
+    assert.equal(calls.length, 10);
     assert.deepEqual(summary.failed.map((f) => f.id), ['docs:check']);
     assert.match(formatSummary(summary), /FAILED/);
     assert.match(formatSummary(summary), /docs:check \(exit 1\)/);
@@ -87,14 +119,275 @@ describe('check-bundle-prepush', () => {
     assert.equal(err.failed.length, 1);
     const ok = runSteps(buildSteps(), { spawn: () => ({ status: 0 }), log: () => {} });
     assert.equal(ok.failed.length, 0);
-    assert.match(formatSummary(ok), /OK — 8\/8 checks passed/);
+    assert.match(formatSummary(ok), /OK — 10\/10 checks passed/);
   });
 
   it('CLI exits non-zero on bad args and zero on --help without running gates', () => {
     const bad = spawnSync(process.execPath, [SCRIPT, '--nope'], { encoding: 'utf8' });
     assert.equal(bad.status, 2);
+    const badCap = spawnSync(process.execPath, [SCRIPT, '--max-idle-branches', '-2'], { encoding: 'utf8' });
+    assert.equal(badCap.status, 2);
     const help = spawnSync(process.execPath, [SCRIPT, '--help'], { encoding: 'utf8' });
     assert.equal(help.status, 0);
     assert.match(help.stdout, /--base/);
+    assert.match(help.stdout, /--max-idle-branches/);
+  });
+});
+
+describe('idle local branch cap', () => {
+  let root;
+  let main;
+  let linked;
+  let single;
+
+  const gitEnv = () => {
+    const env = { ...process.env };
+    for (const k of Object.keys(env)) if (k.startsWith('GIT_')) delete env[k];
+    delete env[IDLE_BRANCH_CAP_ENV];
+    env.GIT_CONFIG_NOSYSTEM = '1';
+    env.HOME = root;
+    return env;
+  };
+  const git = (cwd, ...args) => {
+    const r = spawnSync('git', args, { cwd, encoding: 'utf8', env: gitEnv() });
+    assert.equal(r.status, 0, `git ${args.join(' ')}: ${r.stderr}`);
+    return r.stdout;
+  };
+  const runCli = (cwd, args, extraEnv = {}) =>
+    spawnSync(process.execPath, [SCRIPT, '--idle-branch-cap', ...args], {
+      cwd,
+      encoding: 'utf8',
+      env: { ...gitEnv(), ...extraEnv }
+    });
+
+  before(() => {
+    root = mkdtempSync(join(tmpdir(), 'idle-branch-cap-'));
+    main = join(root, 'main-repo');
+    git(root, 'init', '-q', '-b', 'develop', main);
+    git(main, 'config', 'user.email', 'test@example.com');
+    git(main, 'config', 'user.name', 'Test');
+    git(main, 'config', 'commit.gpgsign', 'false');
+    writeFileSync(join(main, 'README.md'), 'x\n');
+    git(main, 'add', 'README.md');
+    git(main, 'commit', '-q', '-m', 'init');
+    git(main, 'branch', 'main');
+    // 7 idle branches: old/a..old/e, feature/x, feature/y
+    for (const b of ['old/a', 'old/b', 'old/c', 'old/d', 'old/e', 'feature/x', 'feature/y']) git(main, 'branch', b);
+    // active worktree branches: wt/one (linked here), wt/two (linked elsewhere)
+    linked = join(root, 'linked-wt');
+    git(main, 'worktree', 'add', '-q', '-b', 'wt/one', linked);
+    git(main, 'worktree', 'add', '-q', '-b', 'wt/two', join(root, 'linked-wt-2'));
+
+    // independent single-branch repo, like CI
+    single = join(root, 'single');
+    git(root, 'init', '-q', '-b', 'ci-branch', single);
+    git(single, 'config', 'user.email', 'test@example.com');
+    git(single, 'config', 'user.name', 'Test');
+    git(single, 'config', 'commit.gpgsign', 'false');
+    writeFileSync(join(single, 'a.txt'), 'a\n');
+    git(single, 'add', 'a.txt');
+    git(single, 'commit', '-q', '-m', 'init');
+  });
+
+  after(() => {
+    if (root) rmSync(root, { recursive: true, force: true });
+  });
+
+  const IDLE = ['feature/x', 'feature/y', 'old/a', 'old/b', 'old/c', 'old/d', 'old/e'];
+
+  it('excludes develop, main and every branch checked out by a worktree', () => {
+    const res = checkIdleLocalBranches({ cwd: main, cap: 99 });
+    assert.deepEqual([...res.idle].sort(), IDLE);
+    assert.ok(res.ok);
+    const active = parseWorktreeBranches(git(main, 'worktree', 'list', '--porcelain'));
+    assert.deepEqual([...active].sort(), ['develop', 'wt/one', 'wt/two']);
+    assert.deepEqual(
+      computeIdleBranches(['develop', 'main', 'wt/one', 'a', 'b'], new Set(['wt/one'])),
+      ['a', 'b']
+    );
+  });
+
+  it('blocks when idle count > 5 with default cap, lists idle branches and prints the cleanup hint', () => {
+    const r = runCli(main, []);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /FAIL — idle local branches 7 > cap 5/);
+    for (const b of IDLE) assert.ok(r.stderr.includes(`  - ${b}`), b);
+    for (const b of ['develop', 'main', 'wt/one', 'wt/two']) assert.ok(!r.stderr.includes(`  - ${b}`), b);
+    assert.ok(r.stderr.includes('请先按 GitHub 已合入 PR 分支名执行 git branch -D 清理后再出包'));
+    assert.equal(IDLE_BRANCH_CLEANUP_HINT, '请先按 GitHub 已合入 PR 分支名执行 git branch -D 清理后再出包');
+  });
+
+  it('passes when idle count <= 5 (relaxed cap, and exactly at the cap)', () => {
+    const relaxed = runCli(main, ['--max-idle-branches', '7']);
+    assert.equal(relaxed.status, 0, relaxed.stderr);
+    assert.match(relaxed.stdout, /OK — idle local branches 7 <= cap 7/);
+    const atCap = checkIdleLocalBranches({ cwd: main, cap: 7 });
+    assert.ok(atCap.ok);
+    const overCap = checkIdleLocalBranches({ cwd: main, cap: 6 });
+    assert.equal(overCap.ok, false);
+  });
+
+  it('running inside a linked worktree still sees the shared main repo local branches', () => {
+    const fromLinked = checkIdleLocalBranches({ cwd: linked, cap: 5 });
+    const fromMain = checkIdleLocalBranches({ cwd: main, cap: 5 });
+    assert.deepEqual([...fromLinked.idle].sort(), IDLE);
+    assert.deepEqual(fromLinked.idle, fromMain.idle);
+    const r = runCli(linked, []);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /idle local branches 7 > cap 5/);
+    assert.ok(r.stderr.includes('  - old/c'));
+  });
+
+  it('supports cap override via env var, and CLI wins over env', () => {
+    const envOk = runCli(main, [], { [IDLE_BRANCH_CAP_ENV]: '10' });
+    assert.equal(envOk.status, 0, envOk.stderr);
+    const envBlock = runCli(main, [], { [IDLE_BRANCH_CAP_ENV]: '6' });
+    assert.equal(envBlock.status, 1);
+    assert.match(envBlock.stderr, /cap 6/);
+    const cliWins = runCli(main, ['--max-idle-branches=7'], { [IDLE_BRANCH_CAP_ENV]: '1' });
+    assert.equal(cliWins.status, 0, cliWins.stderr);
+    const cliEq = runCli(main, ['--max-idle-branches=6'], { [IDLE_BRANCH_CAP_ENV]: '99' });
+    assert.equal(cliEq.status, 1);
+    const badEnv = runCli(main, [], { [IDLE_BRANCH_CAP_ENV]: 'lots' });
+    assert.equal(badEnv.status, 2);
+    assert.match(badEnv.stderr, /BUNDLE_PREPUSH_MAX_IDLE_BRANCHES must be a non-negative integer/);
+  });
+
+  it('resolves cap precedence: CLI > env > default 5; blank env falls back to default', () => {
+    assert.equal(resolveIdleBranchCap({ env: {} }), 5);
+    assert.equal(resolveIdleBranchCap({ env: { [IDLE_BRANCH_CAP_ENV]: '' } }), 5);
+    assert.equal(resolveIdleBranchCap({ env: { [IDLE_BRANCH_CAP_ENV]: '9' } }), 9);
+    assert.equal(resolveIdleBranchCap({ cliCap: 3, env: { [IDLE_BRANCH_CAP_ENV]: '9' } }), 3);
+    assert.equal(parseIdleBranchCap('0'), 0);
+    assert.throws(() => parseIdleBranchCap('-1'), /non-negative integer/);
+  });
+
+  it('passes immediately in an independent single-branch workspace (like CI)', () => {
+    const r = runCli(single, ['--max-idle-branches', '0']);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /OK — idle local branches 0 <= cap 0/);
+  });
+
+  it('fails closed when git cannot list branches', () => {
+    const notRepo = mkdtempSync(join(root, 'not-a-repo-'));
+    const r = runCli(notRepo, []);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /git for-each-ref failed/);
+  });
+});
+
+describe('tmp shots clean', () => {
+  let root;
+  before(() => {
+    root = mkdtempSync(join(tmpdir(), 'tmp-shots-clean-'));
+  });
+  after(() => {
+    if (root) rmSync(root, { recursive: true, force: true });
+  });
+  const mk = (name) => {
+    const d = join(root, name);
+    mkdirSync(d, { recursive: true });
+    return d;
+  };
+  const touch = (dir, rel) => {
+    const p = join(dir, rel);
+    mkdirSync(join(p, '..'), { recursive: true });
+    writeFileSync(p, 'x');
+  };
+  const runCli = (args, extraEnv = {}) => {
+    const env = { ...process.env };
+    delete env[TMP_SHOTS_DIR_ENV];
+    return spawnSync(process.execPath, [SCRIPT, '--tmp-shots-clean', ...args], { encoding: 'utf8', env: { ...env, ...extraEnv } });
+  };
+
+  it('passes when the shots directory does not exist', () => {
+    const missing = join(root, 'does-not-exist');
+    const res = checkTmpShotsClean({ dir: missing });
+    assert.ok(res.ok);
+    const r = runCli(['--tmp-shots-dir', missing]);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /does not exist/);
+  });
+
+  it('passes when every task subdirectory has <= 2 images, counting nested files', () => {
+    const d = mk('ok');
+    touch(d, 'task-a/1.png');
+    touch(d, 'task-a/2.JPG');
+    touch(d, 'task-b/nested/deep/1.webp');
+    touch(d, 'task-b/2.jpeg');
+    mkdirSync(join(d, 'task-empty'), { recursive: true });
+    const r = runCli(['--tmp-shots-dir=' + d]);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /OK/);
+  });
+
+  it('fails and lists task subdirectories with more than 2 images, including nested ones', () => {
+    const d = mk('bad');
+    touch(d, 'task-ok/1.png');
+    touch(d, 'task-many/1.png');
+    touch(d, 'task-many/2.png');
+    touch(d, 'task-many/3.png');
+    touch(d, 'task-nested/a/1.png');
+    touch(d, 'task-nested/b/2.jpg');
+    touch(d, 'task-nested/3.webp');
+    touch(d, 'task-nested/c/4.PNG');
+    const r = runCli(['--tmp-shots-dir', d]);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /task-many: 3 images/);
+    assert.match(r.stderr, /task-nested: 4 images/);
+    assert.ok(!r.stderr.includes('task-ok'));
+    assert.ok(r.stderr.includes(TMP_SHOTS_CLEANUP_HINT));
+    assert.equal(TMP_SHOTS_CLEANUP_HINT, '请先清理多余临时截图，每个任务目录仅保留 1–2 张代表图');
+  });
+
+  it('ignores non-image files', () => {
+    const d = mk('nonimg');
+    touch(d, 'task/1.png');
+    touch(d, 'task/summary.md');
+    touch(d, 'task/log.txt');
+    touch(d, 'task/data.json');
+    touch(d, 'task/video.mp4');
+    touch(d, 'task/png-notes.txt');
+    const r = runCli(['--tmp-shots-dir', d]);
+    assert.equal(r.status, 0, r.stderr);
+  });
+
+  it('counts images lying directly in the shots root as (root)', () => {
+    const d = mk('rootloose');
+    touch(d, 'a.png');
+    touch(d, 'b.png');
+    touch(d, 'c.png');
+    const r = runCli(['--tmp-shots-dir', d]);
+    assert.equal(r.status, 1);
+    assert.ok(r.stderr.includes("(root): 3 images"));
+  });
+
+  it('resolves the shots dir: CLI > env > default, and the env override works from the CLI', () => {
+    assert.equal(resolveTmpShotsDir({ env: {} }), '/workspace/_tmp-shots');
+    assert.equal(resolveTmpShotsDir({ env: { [TMP_SHOTS_DIR_ENV]: '' } }), '/workspace/_tmp-shots');
+    assert.equal(resolveTmpShotsDir({ env: { [TMP_SHOTS_DIR_ENV]: '/env' } }), '/env');
+    assert.equal(resolveTmpShotsDir({ cliDir: '/cli', env: { [TMP_SHOTS_DIR_ENV]: '/env' } }), '/cli');
+    assert.equal(parseArgs(['--tmp-shots-dir', '/cli']).tmpShotsDir, '/cli');
+    assert.equal(parseArgs(['--tmp-shots-dir=/cli2']).tmpShotsDir, '/cli2');
+    assert.throws(() => parseArgs(['--tmp-shots-dir']), /requires/);
+
+    const bad = mk('envbad');
+    for (const n of ['1.png', '2.png', '3.png']) touch(bad, 'task/' + n);
+    const viaEnv = runCli([], { [TMP_SHOTS_DIR_ENV]: bad });
+    assert.equal(viaEnv.status, 1);
+    assert.match(viaEnv.stderr, /task: 3 images/);
+    const ok = mk('cliok');
+    touch(ok, 'task/1.png');
+    const cliWins = runCli(['--tmp-shots-dir', ok], { [TMP_SHOTS_DIR_ENV]: bad });
+    assert.equal(cliWins.status, 0, cliWins.stderr);
+  });
+
+  it('forwards --tmp-shots-dir only to the tmp shots step, which is the last of 10 steps', () => {
+    const steps = buildSteps({ tmpShotsDir: '/x' });
+    assert.equal(steps.length, 10);
+    assert.equal(steps[9].id, 'check:tmp-shots-clean');
+    assert.deepEqual(steps[9].args, ['scripts/check-bundle-prepush.mjs', '--tmp-shots-clean', '--tmp-shots-dir', '/x']);
+    assert.deepEqual(buildSteps()[9].args, ['scripts/check-bundle-prepush.mjs', '--tmp-shots-clean']);
+    for (const s of steps.slice(0, 9)) assert.ok(!s.args.includes('--tmp-shots-dir'), s.id);
   });
 });
