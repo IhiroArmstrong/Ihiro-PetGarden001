@@ -46,8 +46,8 @@ function memoryStorage() {
 }
 
 describe('innerMirror store', () => {
-  it('does not enter generation', () => {
-    assert.equal(INNER_MIRROR_MAY_ENTER_GENERATION, false);
+  it('may enter on-device local AI companion generation', () => {
+    assert.equal(INNER_MIRROR_MAY_ENTER_GENERATION, true);
   });
 
   it('Thought Drop card wires leave / forget / correct', () => {

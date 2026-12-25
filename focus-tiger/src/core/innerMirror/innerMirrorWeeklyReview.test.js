@@ -59,8 +59,8 @@ function leaveMany(storage, n, text) {
 }
 
 describe('innerMirror weekly review', () => {
-  it('does not enter generation', () => {
-    assert.equal(INNER_MIRROR_WEEKLY_MAY_ENTER_GENERATION, false);
+  it('weekly review itself stays template-only and may be read by local AI', () => {
+    assert.equal(INNER_MIRROR_WEEKLY_MAY_ENTER_GENERATION, true);
     const src = readFileSync(fileURLToPath(import.meta.url).replace('.test.js', '.js'), 'utf8');
     assert.doesNotMatch(src, /\.generate\s*\(/);
     assert.doesNotMatch(src, /prompt\s*\(/);

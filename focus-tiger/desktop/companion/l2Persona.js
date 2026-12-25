@@ -9,6 +9,7 @@
 
 import { L0_PROMPT_FAMILY } from './l0Config.js';
 import { joinL3PromptLines } from './l2PromptAdapter.js';
+import { sanitizeLocalCompanionContextLines } from '../../src/core/confide/localCompanionContext.js';
 
 /** Gemma-4-E4B: 48 (1.7B-era cap) cut Japanese replies mid-sentence; 80 keeps 1-2 short sentences. */
 export const L2_MAX_TOKENS = 80;
@@ -155,7 +156,8 @@ export function historyForGeneratePrompt(
  *   locale?: string,
  *   history?: Array<{ role?: string, text?: string, source?: string }>,
  *   memorySummaries?: string[],
- *   patternInsights?: Array<{ id?: string, claim?: string, evidence?: object }>
+ *   patternInsights?: Array<{ id?: string, claim?: string, evidence?: object }>,
+ *   localCompanionContext?: string[]
  * }} [opts]
  * @returns {string}
  */
@@ -216,6 +218,7 @@ export function buildCompanionL2Prompt({
   history = [],
   memorySummaries = [],
   patternInsights = [],
+  localCompanionContext = [],
   promptFamily = L0_PROMPT_FAMILY,
   observeRetryHint = ''
 } = {}) {
@@ -239,6 +242,13 @@ export function buildCompanionL2Prompt({
   const insightBlock =
     insightLines.length > 0
       ? `Practice-log observations already counted on this device (do not invent other statistics; do not diagnose):\n${insightLines.join('\n')}`
+      : '';
+  const localContextLines = sanitizeLocalCompanionContextLines(localCompanionContext);
+  const localContextBlock =
+    localContextLines.length > 0
+      ? `What they have noted or chosen on this device (use gently only if relevant; do not quote it back at length; do not invent facts; do not diagnose or judge progress):\n${localContextLines
+          .map((line) => `- ${line}`)
+          .join('\n')}`
       : '';
   const turns = historyForGeneratePrompt(history)
     .map((row) => {
@@ -283,6 +293,7 @@ export function buildCompanionL2Prompt({
       L3_NO_INVENTED_DEVICE_OR_PRODUCT_FACTS,
       memoryBlock,
       insightBlock,
+      localContextBlock,
       turns ? `Recent turns:\n${turns}` : '',
       `User: ${user}`,
       'Yin:'

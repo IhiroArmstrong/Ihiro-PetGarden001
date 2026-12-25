@@ -110,29 +110,32 @@ describe('T106 growth journal', () => {
     assert.equal(readGrowthJournalConsent(storage).status, 'granted');
     assert.equal(isPracticeBackupExportKey(GROWTH_JOURNAL_STORAGE_KEY), false);
     assert.equal(isPracticeBackupExportKey(GROWTH_JOURNAL_CONSENT_KEY), false);
-    assert.equal(GROWTH_JOURNAL_MAY_ENTER_GENERATION, false);
+    assert.equal(GROWTH_JOURNAL_MAY_ENTER_GENERATION, true);
   });
 
-  it('generation and backup consumers must not import the journal store', () => {
+  it('backup export must not import the journal store; local AI context may read it', () => {
     const here = dirname(fileURLToPath(import.meta.url));
     const core = join(here, '..');
-    const files = [
-      join(core, 'confide/confideReplyFlow.js'),
-      join(core, 'confide/noticingOneLineGenerateGate.js'),
-      join(core, 'confide/confideReadHybrid.js'),
-      join(core, 'practiceBackup/practiceBackupSnapshot.js')
-    ];
-    for (const file of files) {
-      const src = readFileSync(file, 'utf8');
-      assert.equal(
-        src.includes('growthJournalStore'),
-        false,
-        `${file} must not import growth journal`
-      );
-    }
+    const backup = readFileSync(
+      join(core, 'practiceBackup/practiceBackupSnapshot.js'),
+      'utf8'
+    );
+    assert.equal(
+      backup.includes('growthJournalStore'),
+      false,
+      'practiceBackupSnapshot.js must not import growth journal'
+    );
+    assert.equal(GROWTH_JOURNAL_MAY_ENTER_GENERATION, true);
+    const feed = readFileSync(
+      join(core, 'confide/localCompanionContext.js'),
+      'utf8'
+    );
+    assert.match(feed, /growthJournalStore/);
+    assert.match(feed, /listLocalDiaryEntries/);
     const ui = readFileSync(join(here, '../../ui/ConfideToYinUI.js'), 'utf8');
     assert.match(ui, /rememberLocalSentence/);
     assert.match(ui, /confide-growth-journal-keep/);
+    assert.match(ui, /collectLocalCompanionContextLines/);
   });
 });
 

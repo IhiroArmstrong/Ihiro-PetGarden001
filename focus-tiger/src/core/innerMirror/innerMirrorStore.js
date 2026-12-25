@@ -18,7 +18,8 @@ import { getLiveInAppNotificationService } from '../inAppNotificationLiveService
 import { wireInnerMirrorNotification } from '../inAppNotificationWiring.js';
 
 export const INNER_MIRROR_STORAGE_KEY = 'focus-tiger.inner-mirror.v1';
-export const INNER_MIRROR_MAY_ENTER_GENERATION = false;
+/** On-device local AI companion replies may use a bounded Inner Mirror summary. */
+export const INNER_MIRROR_MAY_ENTER_GENERATION = true;
 
 function resolveStorage(storage) {
   if (storage) return storage;

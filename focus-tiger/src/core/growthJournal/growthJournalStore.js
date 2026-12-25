@@ -5,7 +5,8 @@
 
 /**
  * T106 · On-device growth journal (Thought Drop originals).
- * Store only. Never feed generation / cloud backup / git.
+ * Store. May feed a bounded summary into on-device local AI companion replies
+ * (Armstrong 2026-12-25 co-practice decision). Never cloud backup / git.
  */
 
 import { CONFIDE_ROUTE } from '../confide/confideRoutes.js';
@@ -14,8 +15,8 @@ export const GROWTH_JOURNAL_STORAGE_KEY = 'focus-tiger.growth-journal.v1';
 export const GROWTH_JOURNAL_CONSENT_KEY =
   'focus-tiger.growth-journal-consent.v1';
 export const GROWTH_JOURNAL_MAX_ENTRIES = 200;
-/** Product invariant: journal text must not enter any generate prompt. */
-export const GROWTH_JOURNAL_MAY_ENTER_GENERATION = false;
+/** On-device local AI companion replies may use a bounded journal summary (no consent dialog). */
+export const GROWTH_JOURNAL_MAY_ENTER_GENERATION = true;
 
 /**
  * @typedef {'unset' | 'granted' | 'declined'} GrowthJournalConsentStatus
