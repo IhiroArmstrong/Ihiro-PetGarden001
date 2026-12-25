@@ -30,9 +30,9 @@ describe('preferences center catalog', () => {
     assert.deepEqual(
       account.rows.map((r) => r.proxy),
       [
+        'local-backup',
         'newsletter',
         'help-center',
-        'local-backup',
         'practice-study'
       ]
     );

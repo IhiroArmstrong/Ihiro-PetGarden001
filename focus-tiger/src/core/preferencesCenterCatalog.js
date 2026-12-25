@@ -209,6 +209,15 @@ export function listPreferenceCenterSubgroups(visibility, deps = {}) {
     {
       labelKey: 'PREF_CENTER_GROUP_ACCOUNT',
       rows: [
+        {
+          // Pack 3B: local Backup & restore leads Account & Support so a Mac
+          // user finds one-click local export / import at a glance.
+          proxy: 'local-backup',
+          labelKey: 'LOCAL_BACKUP_MENU_LABEL',
+          hintKey: 'PREF_CENTER_HINT_BACKUP',
+          kind: 'page',
+          icon: '▭'
+        },
         visibility.newsletterSubmitted
           ? {
               proxy: 'newsletter',
@@ -231,13 +240,6 @@ export function listPreferenceCenterSubgroups(visibility, deps = {}) {
           hintKey: 'PREF_CENTER_HINT_HELP',
           kind: 'page',
           icon: '？'
-        },
-        {
-          proxy: 'local-backup',
-          labelKey: 'LOCAL_BACKUP_MENU_LABEL',
-          hintKey: 'PREF_CENTER_HINT_BACKUP',
-          kind: 'page',
-          icon: '▭'
         },
         {
           proxy: 'practice-study',

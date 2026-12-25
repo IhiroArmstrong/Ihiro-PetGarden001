@@ -21,13 +21,14 @@
     "PREF_CENTER_HINT_STAY_IN_TOUCH": "Occasional notes, never a drip campaign",
     "PREF_CENTER_HINT_EMAIL_RESTORE": "Save or restore this journey with email",
     "PREF_CENTER_HINT_HELP": "Walkthroughs for sitting with Yin",
-    "PREF_CENTER_HINT_BACKUP": "Export or import a file on this device",
+    "PREF_CENTER_HINT_BACKUP": "Save a copy of your practice on this Mac, or restore one",
     "PREF_CENTER_HINT_STUDY": "Optional co-practice research",
     "PREF_CENTER_HINT_SUBSCRIPTION": "Membership and advanced rituals",
     "PREF_CENTER_STATUS_OFF": "Off",
     "PREF_CENTER_STATUS_ON": "On",
     "PREF_CENTER_CLOSE": "Close",
-    "PREF_CENTER_BACK": "Back to Preferences"
+    "PREF_CENTER_BACK": "Back to Preferences",
+    "LOCAL_BACKUP_PANEL_BLURB": "Save a copy of your practice as a file on this Mac, or bring back a copy you saved earlier. It includes practice records, check-ins, reflections, Yin's memory, and preferences. Nothing is uploaded."
   },
   "zh": {
     "PREF_CENTER_GROUP_EXPERIENCE": "01 · 你的体验",
@@ -51,13 +52,14 @@
     "PREF_CENTER_HINT_STAY_IN_TOUCH": "偶尔通信，不是连催邮件",
     "PREF_CENTER_HINT_EMAIL_RESTORE": "用邮箱保存或找回这段旅程",
     "PREF_CENTER_HINT_HELP": "和寅一起坐的说明",
-    "PREF_CENTER_HINT_BACKUP": "在本机导出或导入文件",
+    "PREF_CENTER_HINT_BACKUP": "在这台 Mac 上保存一份练习备份，或从备份恢复",
     "PREF_CENTER_HINT_STUDY": "可选的共修研究",
     "PREF_CENTER_HINT_SUBSCRIPTION": "会员与进阶仪式",
     "PREF_CENTER_STATUS_OFF": "关",
     "PREF_CENTER_STATUS_ON": "开",
     "PREF_CENTER_CLOSE": "关闭",
-    "PREF_CENTER_BACK": "返回偏好设置"
+    "PREF_CENTER_BACK": "返回偏好设置",
+    "LOCAL_BACKUP_PANEL_BLURB": "把练习存成这台 Mac 上的一个文件，或从之前保存的文件恢复。包含练习记录、观察打卡、反思、阿寅记忆与偏好。不会上传到任何地方。"
   },
   "ja": {
     "PREF_CENTER_GROUP_EXPERIENCE": "01 · 体験",
@@ -81,12 +83,13 @@
     "PREF_CENTER_HINT_STAY_IN_TOUCH": "たまの便り。連日の催促ではない",
     "PREF_CENTER_HINT_EMAIL_RESTORE": "メールで旅路を保存・復元",
     "PREF_CENTER_HINT_HELP": "寅と坐るための案内",
-    "PREF_CENTER_HINT_BACKUP": "この端末でファイルを書き出し・読み込み",
+    "PREF_CENTER_HINT_BACKUP": "このMacに実践の控えを保存、または控えから戻す",
     "PREF_CENTER_HINT_STUDY": "任意の共修リサーチ",
     "PREF_CENTER_HINT_SUBSCRIPTION": "メンバーシップと高度な儀礼",
     "PREF_CENTER_STATUS_OFF": "オフ",
     "PREF_CENTER_STATUS_ON": "オン",
     "PREF_CENTER_CLOSE": "閉じる",
-    "PREF_CENTER_BACK": "設定に戻る"
+    "PREF_CENTER_BACK": "設定に戻る",
+    "LOCAL_BACKUP_PANEL_BLURB": "実践の控えをこのMacのファイルとして保存したり、前に保存した控えから戻したりできます。実践の記録、気づきの記録、振り返り、寅の記憶、設定が含まれます。どこにもアップロードされません。"
   }
 }
