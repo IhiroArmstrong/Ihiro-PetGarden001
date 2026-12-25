@@ -23,10 +23,13 @@ test('Stay in touch has Cancel and does not close on outside pointer', () => {
   assert.doesNotMatch(src, /_onDocPointer/);
 });
 
-test('Confide has Cancel on the left of Share / Close', () => {
+test('Confide footer has one Close next to Share and no duplicate Cancel', () => {
   const src = readUi('ConfideToYinUI.js');
-  assert.match(src, /confide-to-yin-cancel/);
-  assert.match(src, /CONFIDE_PANEL_CANCEL/);
+  assert.doesNotMatch(src, /confide-to-yin-cancel/);
+  assert.doesNotMatch(src, /CONFIDE_PANEL_CANCEL/);
+  assert.match(src, /confide-to-yin-close/);
+  assert.match(src, /this\.closeBtn\.addEventListener\('click', \(\) => this\.close\(\)\);/);
+  assert.match(src, /this\.actionEnd\.append\(this\.sendBtn, this\.closeBtn\);/);
   assert.match(src, /confide-to-yin__actions-end/);
   assert.match(src, /shouldSubmitConfideOnEnter/);
 });
