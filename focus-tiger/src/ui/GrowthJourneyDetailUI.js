@@ -541,6 +541,10 @@ export class GrowthJourneyDetailUI {
     this.closeBtn.textContent = t('GROWTH_JOURNEY_CLOSE');
     this.notLevelEl.textContent = model.notALevel;
     this.hereEl.textContent = model.here;
+    // Home left-rail Where card hides the minute track, so the sitting-line
+    // sentence repeats the not-a-level sentence (same device minutes + Your Focus).
+    // Keep that sentence on the detail dialog, where the track is visible.
+    this.hereEl.hidden = Boolean(this._v2WhereScrollHost);
     this.trackHintEl.textContent = t('COMPANION_RHYTHM_HEADING');
     this.nextEl.textContent = '';
     this.nextEl.hidden = true;
