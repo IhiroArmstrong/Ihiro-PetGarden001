@@ -20,8 +20,12 @@ import {
   PathStepGuideDisclosure,
   clearMountedPathStepGuide,
   getPathStepGuideDefinition,
-  mountPathStepGuideForSecondaryItem
+  mountPathStepGuideForSecondaryItem,
+  resolvePathStepGuideMountHost
 } from './PathStepGuideDisclosure.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 function makeFakeEl(tag = 'div', id = '') {
   const listeners = new Map();
@@ -247,5 +251,187 @@ describe('PathStepGuideDisclosure (shared optional 3–5 step guide)', () => {
 
     clearMountedPathStepGuide();
     assert.equal(doc.getElementById('confide-to-yin-card').children.length, 0);
+  });
+});
+
+/** Minimal element tree with class-selector lookup, for the sit dock. */
+function makeTreeEl(tag = 'div', id = '') {
+  const el = makeFakeEl(tag, id);
+  el.hidden = false;
+  el.classList = {
+    contains(cls) {
+      return String(el.className || '').split(/\s+/).includes(cls);
+    }
+  };
+  el.querySelector = (sel) => {
+    const stack = [...el.children];
+    while (stack.length) {
+      const node = stack.shift();
+      if (sel === '[data-testid="path-step-guide"]' && node.dataset?.testid === 'path-step-guide') return node;
+      if (sel.startsWith('.') && node.classList?.contains(sel.slice(1))) return node;
+      stack.push(...(node.children || []));
+    }
+    return null;
+  };
+  el.querySelectorAll = (sel) => {
+    const out = [];
+    const stack = [...el.children];
+    while (stack.length) {
+      const node = stack.shift();
+      if (sel === '[data-testid="path-step-guide"]' && node.dataset?.testid === 'path-step-guide') out.push(node);
+      stack.push(...(node.children || []));
+    }
+    return out;
+  };
+  return el;
+}
+
+function makeSitDockDoc() {
+  const head = makeTreeEl('head');
+  const dock = makeTreeEl('div', 'session-start-dock');
+  dock.className = 'session-start-dock';
+  const panel = makeTreeEl('div');
+  panel.className = 'session-start-dock__panel';
+  const hint = makeTreeEl('button');
+  hint.className = 'session-start-dock__hint';
+  dock.appendChild(panel);
+  dock.appendChild(hint);
+  const duration = makeTreeEl('div', 'focus-duration-picker');
+  return {
+    head,
+    dock,
+    panel,
+    duration,
+    createElement(tag) {
+      return makeTreeEl(tag);
+    },
+    getElementById(id) {
+      if (id === 'session-start-dock') return dock;
+      if (id === 'focus-duration-picker') return duration;
+      return null;
+    }
+  };
+}
+
+describe('d1-full-sit step guide mounts inside the sit chooser panel', () => {
+  it('targets #session-start-dock and mounts inside .session-start-dock__panel, not the dock wrapper', () => {
+    setLocale('en');
+    clearMountedPathStepGuide();
+    const def = getPathStepGuideDefinition('d1-full-sit');
+    assert.deepEqual([...def.targetIds], ['session-start-dock']);
+    assert.equal(def.targetIds.includes('companion-mode-picker'), false);
+
+    const doc = makeSitDockDoc();
+    assert.equal(resolvePathStepGuideMountHost(doc.dock), doc.panel);
+
+    const guide = mountPathStepGuideForSecondaryItem('d1-full-sit', { doc });
+    assert.ok(guide, 'guide should find the sit dock');
+    assert.equal(guide.root.parentNode, doc.panel);
+    assert.equal(doc.panel.children.length, 1);
+    assert.equal(doc.dock.children.includes(guide.root), false);
+    assert.equal(doc.duration.children.length, 0);
+    assert.equal(guide.isExpanded(), false);
+
+    guide.toggleBtn.click();
+    assert.equal(guide.isExpanded(), true);
+    assert.equal(guide.listEl.hidden, false);
+    guide.toggleBtn.click();
+    assert.equal(guide.isExpanded(), false);
+    assert.equal(guide.listEl.hidden, true);
+
+    // Closing the chooser hides the panel; the guide stays inside it (hidden with it).
+    doc.panel.hidden = true;
+    assert.equal(guide.root.parentNode, doc.panel);
+
+    clearMountedPathStepGuide();
+    assert.equal(doc.panel.children.length, 0);
+    assert.equal(doc.dock.querySelectorAll('[data-testid="path-step-guide"]').length, 0);
+  });
+
+  it('falls back to the dock itself when the panel is absent, and replaces a prior guide cleanly', () => {
+    setLocale('en');
+    clearMountedPathStepGuide();
+    const doc = makeSitDockDoc();
+    doc.dock.children = doc.dock.children.filter((c) => c !== doc.panel);
+    const guide = mountPathStepGuideForSecondaryItem('d1-full-sit', { doc });
+    assert.ok(guide);
+    assert.equal(guide.root.parentNode, doc.dock);
+    clearMountedPathStepGuide();
+    assert.equal(doc.dock.querySelectorAll('[data-testid="path-step-guide"]').length, 0);
+  });
+});
+
+describe('PathStepGuideDisclosure targetIds audit guard', () => {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const srcRoot = path.resolve(here, '..');
+  const ftRoot = path.resolve(srcRoot, '..');
+
+  function collectSources(dir, out) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (entry.name === 'node_modules' || entry.name === 'dist') continue;
+        collectSources(full, out);
+      } else if (/\.(js|mjs)$/.test(entry.name) && !/\.test\./.test(entry.name) && !/helper/.test(entry.name)) {
+        out.push(full);
+      }
+    }
+    return out;
+  }
+
+  function escapeRe(value) {
+    return value.replace(/[.*+?^\${}()|[\]\\]/g, '\\$&');
+  }
+
+  it('every configured targetId resolves to a real DOM id or data-testid in product source', () => {
+    const files = collectSources(srcRoot, []);
+    files.push(path.join(ftRoot, 'index.html'));
+    const sources = files
+      .filter((f) => !f.endsWith('PathStepGuideDisclosure.js'))
+      .map((f) => fs.readFileSync(f, 'utf8'));
+
+    const defines = (id) => {
+      const e = escapeRe(id);
+      const literal = [
+        new RegExp("\\bid\\s*=\\s*['\"`]" + e + "['\"`]"),
+        new RegExp("\\.id\\s*=\\s*['\"`]" + e + "['\"`]"),
+        new RegExp("setAttribute\\(\\s*['\"]id['\"]\\s*,\\s*['\"]" + e + "['\"]"),
+        new RegExp("\\bid:\\s*['\"]" + e + "['\"]"),
+        new RegExp("data-testid\\s*=\\s*['\"]" + e + "['\"]"),
+        new RegExp("dataset\\.testid\\s*=\\s*['\"]" + e + "['\"]"),
+        new RegExp("setAttribute\\(\\s*['\"]data-testid['\"]\\s*,\\s*['\"]" + e + "['\"]")
+      ];
+      for (const src of sources) {
+        if (literal.some((re) => re.test(src))) return true;
+        const constRe = new RegExp("\\b([A-Z][A-Z0-9_]*)\\s*=\\s*['\"]" + e + "['\"]", 'g');
+        let m;
+        while ((m = constRe.exec(src))) {
+          const name = escapeRe(m[1]);
+          const use = new RegExp(
+            "(\\bid:\\s*" + name + "\\b|\\.id\\s*=\\s*" + name + "\\b|dataset\\.testid\\s*=\\s*" + name + "\\b|setAttribute\\(\\s*['\"](?:id|data-testid)['\"]\\s*,\\s*" + name + "\\b|\\bid\\s*=\\s*" + name + "\\b)"
+          );
+          if (use.test(src)) return true;
+          const ternary = new RegExp("\\.id\\s*=\\s*[^;\\n]*:\\s*" + name + "\\b");
+          if (ternary.test(src)) return true;
+        }
+      }
+      return false;
+    };
+
+    const missing = [];
+    for (const [itemId, def] of Object.entries(PATH_STEP_GUIDE_CATALOG)) {
+      assert.ok(def.targetIds.length >= 1, itemId + ' has no targetIds');
+      for (const id of def.targetIds) {
+        if (!defines(id)) missing.push(itemId + ' -> ' + id);
+      }
+    }
+    assert.deepEqual(missing, [], 'stale PathStepGuide targetIds: ' + missing.join(', '));
+  });
+
+  it('d1-direct-sit no longer lists ids that never existed', () => {
+    const def = getPathStepGuideDefinition('d1-direct-sit');
+    assert.equal(def.targetIds.includes('focus-controls'), false);
+    assert.equal(def.targetIds.includes('session-status-bar'), false);
+    assert.ok(def.targetIds.includes('ui-overlay'));
   });
 });
