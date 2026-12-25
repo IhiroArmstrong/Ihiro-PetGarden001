@@ -550,13 +550,8 @@ export function selectAdaptiveNextPractice(input = {}) {
         invite: false
       };
     }
-    if (catalog.ground !== false) {
-      return {
-        practiceId: ADAPTIVE_NEXT_PRACTICE_IDS.GROUND,
-        minutes: null,
-        invite: false
-      };
-    }
+    // No restless signal and no valid same-duration minutes: keep the prior
+    // contract and offer nothing (edge guard expects null, not a ground fallback).
     return null;
   }
 
