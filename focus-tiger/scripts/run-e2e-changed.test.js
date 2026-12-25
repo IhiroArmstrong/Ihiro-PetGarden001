@@ -10,7 +10,9 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   collectSpecTargets,
-  evaluateLocalChangedBudget
+  evaluateLocalChangedBudget,
+  hasExplicitProjectArg,
+  withDefaultChromiumProject
 } from './run-e2e-changed.js';
 
 describe('collectSpecTargets', () => {
@@ -91,4 +93,37 @@ describe('evaluateLocalChangedBudget', () => {
     assert.equal(d.reason, 'run-e2e-local');
     assert.equal(d.bypassWarn, true);
   });
+});
+
+describe('withDefaultChromiumProject', () => {
+  it('injects --project=chromium when no project flag is passed', () => {
+    assert.deepEqual(withDefaultChromiumProject(['e2e/foo.spec.js']), [
+      'e2e/foo.spec.js',
+      '--project=chromium'
+    ]);
+    assert.deepEqual(
+      withDefaultChromiumProject(['e2e/foo.spec.js', '--grep', 'Arrival']),
+      ['e2e/foo.spec.js', '--grep', 'Arrival', '--project=chromium']
+    );
+  });
+
+  it('does not treat a --grep value that merely mentions project as a project flag', () => {
+    assert.equal(hasExplicitProjectArg(['e2e/foo.spec.js', '--grep', 'project']), false);
+  });
+
+  for (const explicit of [
+    ['--project=chromium'],
+    ['--project', 'chromium'],
+    ['--project=local-acceptance'],
+    ['--project', 'local-acceptance'],
+    ['-p=chromium'],
+    ['-p', 'chromium'],
+    ['-p', 'local-acceptance']
+  ]) {
+    it(`keeps explicit ${explicit.join(' ')} without duplicating`, () => {
+      const argv = ['e2e/foo.spec.js', ...explicit];
+      assert.equal(hasExplicitProjectArg(argv), true);
+      assert.deepEqual(withDefaultChromiumProject(argv), argv);
+    });
+  }
 });

@@ -114,6 +114,32 @@ export function evaluateLocalChangedBudget(argv, env = process.env) {
   };
 }
 
+/**
+ * Default single-project gate: did the caller explicitly choose a project?
+ * Recognizes `--project=x`, `--project x`, `-p=x`, `-p x`.
+ * @param {string[]} argv
+ * @returns {boolean}
+ */
+export function hasExplicitProjectArg(argv) {
+  for (const a of argv) {
+    if (a === '--') return false;
+    if (a === '--project' || a === '-p') return true;
+    if (a.startsWith('--project=') || a.startsWith('-p=')) return true;
+  }
+  return false;
+}
+
+/**
+ * Inject `--project=chromium` unless the caller passed `--project` / `-p`.
+ * Prevents a bare local run from falling into other registered projects.
+ * @param {string[]} argv
+ * @returns {string[]}
+ */
+export function withDefaultChromiumProject(argv) {
+  if (hasExplicitProjectArg(argv)) return [...argv];
+  return [...argv, '--project=chromium'];
+}
+
 function main(argv = process.argv.slice(2)) {
   if (argv.length === 0) {
     console.error(
@@ -148,7 +174,7 @@ function main(argv = process.argv.slice(2)) {
     console.warn(BYPASS_WARN);
   }
 
-  const result = spawnSync('npx', ['playwright', 'test', ...argv], {
+  const result = spawnSync('npx', ['playwright', 'test', ...withDefaultChromiumProject(argv)], {
     cwd: ROOT,
     stdio: 'inherit',
     shell: process.platform === 'win32'

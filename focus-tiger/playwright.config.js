@@ -6,6 +6,61 @@
 // @ts-check
 import { defineConfig, devices } from '@playwright/test';
 
+const LOCAL_ACCEPTANCE = 'local-acceptance';
+
+/**
+ * Does one `--project` value select the `local-acceptance` project?
+ * Mirrors Playwright's project filter: case-insensitive, `*` wildcard.
+ * @param {string} value
+ */
+function projectValueSelectsLocalAcceptance(value) {
+  const v = String(value).toLocaleLowerCase();
+  if (!v.includes('*')) return v === LOCAL_ACCEPTANCE;
+  const re = new RegExp(
+    '^' +
+      v
+        .split('*')
+        .map((part) => part.replace(/[|\\{}()[\]^$+?.]/g, '\\$&'))
+        .join('.*') +
+      '$'
+  );
+  return re.test(LOCAL_ACCEPTANCE);
+}
+
+/**
+ * Local E2E default single-project gate (Armstrong 2026-12-24).
+ * `local-acceptance` (video: on, trace: on) is registered only when the CLI
+ * explicitly asks for it (`--project=local-acceptance`, `--project local-acceptance`,
+ * `-p local-acceptance`, `-p=local-acceptance`, or a `*` wildcard that matches it)
+ * or when `FT_E2E_LOCAL_ACCEPTANCE=1`. Otherwise a bare `playwright test` only
+ * has the `chromium` project.
+ * @param {string[]} [argv]
+ * @param {Record<string, string | undefined>} [env]
+ */
+export function shouldRegisterLocalAcceptance(
+  argv = process.argv,
+  env = process.env
+) {
+  if (env.FT_E2E_LOCAL_ACCEPTANCE === '1') return true;
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--') break;
+    if (typeof a !== 'string') continue;
+    if (a.startsWith('--project=') || a.startsWith('-p=')) {
+      if (projectValueSelectsLocalAcceptance(a.slice(a.indexOf('=') + 1)))
+        return true;
+      continue;
+    }
+    if (a === '--project' || a === '-p') {
+      // `--project <project-name...>` is variadic: read until the next flag.
+      for (let j = i + 1; j < argv.length && !argv[j].startsWith('-'); j++) {
+        if (projectValueSelectsLocalAcceptance(argv[j])) return true;
+      }
+    }
+  }
+  return false;
+}
+
 /**
  * 浏览器冒烟（DOM / 入口）。不替代序列观感人工测。
  * 跑：npm run test:e2e
@@ -61,8 +116,10 @@ export default defineConfig({
       }
     },
     // 本地留证。CI 不列入：与 chromium 抢同一 :5199，冒烟会打开超时。
-    // 本地：playwright test … --project=local-acceptance
-    ...(process.env.CI
+    // 默认不注册（本地无参 playwright test 只跑 chromium 单项目）。
+    // 本地留证：npm run test:e2e:local-acceptance（--project=local-acceptance）
+    // 或 FT_E2E_LOCAL_ACCEPTANCE=1。
+    ...(process.env.CI || !shouldRegisterLocalAcceptance()
       ? []
       : [
           {
