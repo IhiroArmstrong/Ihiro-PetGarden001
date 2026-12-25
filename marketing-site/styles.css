@@ -1085,3 +1085,43 @@ iframe {
     width: 100%;
   }
 }
+
+/* Mac widescreen (e.g. 1440x900): the hero becomes a calm two-column stage —
+   Yin on the left, the headline, value line, early-access CTA and trust badges
+   on the right — so the primary CTA and the three trust badges sit above the
+   fold without scrolling. Narrower screens keep the stacked layout above. */
+@media (min-width: 1024px) {
+  .page:has(> .hero) {
+    width: min(66rem, 100%);
+    padding-top: 2.5rem;
+  }
+
+  .page:has(> .hero) > :not(.hero) {
+    width: min(42rem, 100%);
+  }
+
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 20rem) minmax(0, 36rem);
+    justify-content: center;
+    align-content: center;
+    column-gap: clamp(2.5rem, 5vw, 4.5rem);
+  }
+
+  .hero > * {
+    grid-column: 2;
+  }
+
+  .hero > .hero-yin {
+    grid-column: 1;
+    grid-row: 1 / span 20;
+    align-self: center;
+    justify-self: center;
+    width: min(19rem, 100%);
+    margin: 0;
+  }
+
+  .hero > .studio {
+    margin-top: 0.25rem;
+  }
+}
