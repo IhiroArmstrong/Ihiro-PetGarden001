@@ -1,0 +1,298 @@
+/**
+ * Focus Tiger™ is a product of Twinsology.
+ * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
+ */
+
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { test } from 'node:test';
+import { installDom } from './edgeGuardDomHarness.helper.mjs';
+import { setLocale, t } from '../locales/i18n.js';
+import { COLD_START_GOAL_CHOICE_LOCAL_KEY } from '../core/coldStartGoalGate.js';
+import {
+  STARTER_ENTRY_TESTID,
+  STARTER_REFLECTION_TESTID,
+  createSixtySecondStarterController,
+  directionFromSecondaryId,
+  findSecondaryMenuSurfaces,
+  showSixtySecondStarterReflection,
+  syncSixtySecondStarterEntries,
+  tSixtySecondStarterCopy
+} from './coldStartSixtySecondStarter.js';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const read = (rel) => readFileSync(join(here, rel), 'utf8');
+
+function descendants(root) {
+  const out = [];
+  const walk = (el) => {
+    for (const c of el?.children || []) {
+      out.push(c);
+      walk(c);
+    }
+  };
+  walk(root);
+  return out;
+}
+const byTestId = (root, id) => descendants(root).find((el) => el.dataset?.testid === id) ?? null;
+const entries = (doc) => descendants(doc.body).filter((el) => el.dataset?.testid === STARTER_ENTRY_TESTID);
+
+function sessionStore() {
+  const map = new Map();
+  return {
+    getItem: (k) => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => map.set(k, String(v)),
+    removeItem: (k) => map.delete(k)
+  };
+}
+
+async function mountCard(doc) {
+  const { ColdStartGoalCardUI } = await import('./ColdStartGoalCardUI.js');
+  const selected = [];
+  const ui = new ColdStartGoalCardUI(doc.body, {
+    storage: globalThis.localStorage,
+    sessionStorage: globalThis.sessionStorage,
+    isElectron: () => true,
+    onSecondarySelect: (itemId, direction) => selected.push([itemId, direction])
+  });
+  globalThis.window.__coldStartGoalCard = ui;
+  ui.open({ manual: false });
+  return { ui, selected };
+}
+
+test('starter entry appears only after an orientation is chosen (level 2), above the secondary choices', async () => {
+  const { doc } = installDom();
+  globalThis.sessionStorage = sessionStore();
+  setLocale('en');
+  const controller = createSixtySecondStarterController({ document: doc, window: globalThis.window });
+  const { ui } = await mountCard(doc);
+
+  controller.sync();
+  assert.equal(entries(doc).length, 0, 'no entry on level 1');
+
+  ui.optionsEl.children.find((b) => b.dataset.choice === 'breath').click();
+  controller.sync();
+  const found = entries(doc);
+  assert.equal(found.length, 1);
+  const card = doc.getElementById('cold-start-goal-card');
+  const kids = Array.from(card.children);
+  assert.ok(kids.indexOf(found[0]) < kids.indexOf(ui.optionsEl), 'entry sits above the options');
+  assert.equal(found[0].dataset.direction, 'breath');
+  assert.equal(byTestId(found[0], 'cold-start-sixty-starter-start').textContent, 'Start');
+  assert.match(byTestId(found[0], 'cold-start-sixty-starter-start').parentNode.children[0].textContent, /Sit with Yin for 1 minute/);
+
+  // Back to level 1 removes the entry.
+  ui.backBtn.click();
+  controller.sync();
+  assert.equal(entries(doc).length, 0);
+  ui.destroy();
+});
+
+test('skip hides only the entry and leaves the secondary choices usable', async () => {
+  const { doc } = installDom();
+  globalThis.sessionStorage = sessionStore();
+  setLocale('en');
+  const controller = createSixtySecondStarterController({ document: doc, window: globalThis.window });
+  const { ui, selected } = await mountCard(doc);
+  ui.optionsEl.children.find((b) => b.dataset.choice === 'study-work').click();
+  controller.sync();
+  assert.equal(entries(doc).length, 1);
+
+  byTestId(entries(doc)[0], 'cold-start-sixty-starter-skip').click();
+  controller.sync();
+  assert.equal(entries(doc).length, 0, 'skip removes the entry');
+  assert.equal(ui.isOpen(), true, 'menu stays open after skip');
+
+  const secondary = ui.optionsEl.children.filter((b) => b.dataset.secondaryId);
+  assert.ok(secondary.length >= 3);
+  assert.ok(secondary.every((b) => !b.disabled));
+  secondary[1].click();
+  assert.deepEqual(selected, [[secondary[1].dataset.secondaryId, 'study-work']]);
+  assert.equal(ui.isOpen(), false);
+  ui.destroy();
+});
+
+test('start runs the existing 1-minute micro-ritual, persists the orientation, and never touches model download or local AI', async () => {
+  const { doc } = installDom();
+  globalThis.sessionStorage = sessionStore();
+  setLocale('en');
+  const calls = [];
+  const runtime = {
+    beginMicroRitualMinutes: (minutes) => {
+      calls.push(minutes);
+      const panel = doc.createElement('div');
+      panel.id = 'micro-ritual';
+      doc.body.appendChild(panel);
+    },
+    beginDirectSit: () => calls.push('direct-sit')
+  };
+  let closed = 0;
+  const controller = createSixtySecondStarterController({
+    document: doc,
+    window: globalThis.window,
+    getRuntime: () => runtime
+  });
+  const { ui } = await mountCard(doc);
+  const realClose = ui.close.bind(ui);
+  ui.close = () => {
+    closed += 1;
+    realClose();
+  };
+  ui.optionsEl.children.find((b) => b.dataset.choice === 'mindfulness').click();
+  controller.sync();
+  byTestId(entries(doc)[0], 'cold-start-sixty-starter-start').click();
+
+  assert.deepEqual(calls, [1]);
+  assert.equal(controller.isPending(), true);
+  assert.equal(closed, 1);
+  assert.equal(globalThis.localStorage.getItem(COLD_START_GOAL_CHOICE_LOCAL_KEY), 'mindfulness');
+
+  const src = read('./coldStartSixtySecondStarter.js') + read('./coldStartSixtySecondStarterBootstrap.js');
+  assert.doesNotMatch(src, /startDownload|beginDownload|modelDownload|gemma|Gemma|localAi|LocalAI|companionModel|generate\(/);
+  assert.match(src, /beginMicroRitualMinutes\(SIXTY_SECOND_STARTER_MINUTES\)/);
+  ui.destroy();
+});
+
+test('start keeps the menu when the micro-ritual is blocked', async () => {
+  const { doc } = installDom();
+  globalThis.sessionStorage = sessionStore();
+  const controller = createSixtySecondStarterController({
+    document: doc,
+    window: globalThis.window,
+    getRuntime: () => ({ beginMicroRitualMinutes: () => {} })
+  });
+  const { ui } = await mountCard(doc);
+  ui.optionsEl.children.find((b) => b.dataset.choice === 'breath').click();
+  controller.sync();
+  byTestId(entries(doc)[0], 'cold-start-sixty-starter-start').click();
+  assert.equal(controller.isPending(), false);
+  assert.equal(ui.isOpen(), true);
+  ui.destroy();
+});
+
+test('completion shows one Reflection sentence then the #2589 observational back-reference; leaving early shows nothing', async () => {
+  const { doc } = installDom();
+  globalThis.sessionStorage = sessionStore();
+  setLocale('en');
+  const runtime = {
+    beginMicroRitualMinutes: () => {
+      const panel = doc.createElement('div');
+      panel.id = 'micro-ritual';
+      doc.body.appendChild(panel);
+    }
+  };
+  const controller = createSixtySecondStarterController({
+    document: doc,
+    window: globalThis.window,
+    getRuntime: () => runtime
+  });
+
+  // Fake micro-ritual instance with the production handler shape.
+  const log = [];
+  const proto = {
+    selectDurationAndStart(minutes) {
+      log.push(['start', minutes]);
+      this.handlers.onBreathStart?.();
+    }
+  };
+  controller.installHook(proto);
+  const ritual = Object.create(proto);
+  ritual.handlers = {
+    onComplete: () => log.push(['complete']),
+    onLeave: () => log.push(['leave'])
+  };
+
+  const { ui } = await mountCard(doc);
+  ui.optionsEl.children.find((b) => b.dataset.choice === 'breath').click();
+  controller.sync();
+
+  // A micro-ritual not started from the starter never shows the starter reflection.
+  ritual.selectDurationAndStart(1);
+  ritual.handlers.onComplete();
+  assert.equal(byTestId(doc.body, STARTER_REFLECTION_TESTID), null);
+
+  byTestId(entries(doc)[0], 'cold-start-sixty-starter-start').click();
+  ritual.selectDurationAndStart(1);
+  ritual.handlers.onComplete();
+  const card = byTestId(doc.body, STARTER_REFLECTION_TESTID);
+  assert.ok(card, 'reflection card shown after completion');
+  const line = byTestId(card, 'cold-start-sixty-starter-reflection-line');
+  assert.equal(line.textContent, tSixtySecondStarterCopy('COLD_START_SIXTY_STARTER_REFLECTION'));
+  assert.equal(controller.isPending(), false);
+  assert.ok(log.some((x) => x[0] === 'complete'), 'original completion handler still runs');
+
+  // Leaving early (skip during the sit) clears the pending starter without a reflection.
+  byTestId(card, 'cold-start-sixty-starter-reflection-close').click();
+  assert.equal(byTestId(doc.body, STARTER_REFLECTION_TESTID), null);
+  ui.open({ manual: true });
+  ui.optionsEl.children.find((b) => b.dataset.choice === 'breath').click();
+  controller.sync();
+  byTestId(entries(doc)[0], 'cold-start-sixty-starter-start').click();
+  ritual.selectDurationAndStart(1);
+  ritual.handlers.onLeave();
+  ritual.handlers.onComplete();
+  assert.equal(byTestId(doc.body, STARTER_REFLECTION_TESTID), null);
+  ui.destroy();
+});
+
+test('observational back-reference reuses resolveAdaptiveObservationalBackRef output', async () => {
+  const { doc } = installDom();
+  const src = read('./coldStartSixtySecondStarter.js');
+  assert.match(src, /resolveAdaptiveObservationalBackRef/);
+  assert.match(src, /readAdaptiveCoPracticeContext/);
+  // Fresh device: resolver returns null, so only the Reflection sentence shows.
+  const card = showSixtySecondStarterReflection(doc, { storage: globalThis.localStorage });
+  assert.ok(card);
+  assert.equal(byTestId(card, 'cold-start-sixty-starter-backref'), null);
+  assert.equal(
+    byTestId(card, 'cold-start-sixty-starter-reflection-line').textContent,
+    tSixtySecondStarterCopy('COLD_START_SIXTY_STARTER_REFLECTION')
+  );
+  assert.match(tSixtySecondStarterCopy('COLD_START_SIXTY_STARTER_REFLECTION', 'zh'), /阿寅/);
+  assert.match(tSixtySecondStarterCopy('COLD_START_SIXTY_STARTER_REFLECTION', 'ja'), /阿寅/);
+});
+
+test('Why Samatia page 5 level-2 submenu also gets the entry; copy slice is EN/ZH/JA', async () => {
+  const { doc } = installDom();
+  const deck = doc.createElement('div');
+  deck.id = 'why-samatia-deck-card';
+  const panel = doc.createElement('section');
+  const back = doc.createElement('button');
+  back.className = 'why-samatia-deck__p5-back';
+  back.hidden = true;
+  const options = doc.createElement('div');
+  options.className = 'why-samatia-deck__options';
+  options.dataset.testid = 'why-samatia-deck-p5-options';
+  panel.append(back, options);
+  deck.appendChild(panel);
+  doc.body.appendChild(deck);
+
+  const controller = createSixtySecondStarterController({ document: doc, window: globalThis.window });
+  controller.sync();
+  assert.equal(findSecondaryMenuSurfaces(doc).length, 0);
+
+  back.hidden = false;
+  const item = doc.createElement('button');
+  item.dataset.secondaryId = 'd4-quiet-together';
+  options.appendChild(item);
+  controller.sync();
+  assert.equal(entries(doc).length, 1);
+  assert.equal(entries(doc)[0].parentNode, panel);
+  assert.equal(entries(doc)[0].dataset.direction, 'confide');
+  assert.equal(directionFromSecondaryId('d5-five-themes'), 'growth-journey');
+
+  const slice = JSON.parse(read('../locales/slices/cold-start-sixty-second-starter.json'));
+  for (const loc of ['en', 'zh', 'ja']) {
+    assert.deepEqual(Object.keys(slice[loc]).sort(), Object.keys(slice.en).sort());
+  }
+  for (const key of Object.keys(slice.en)) {
+    assert.notEqual(slice.ja[key], slice.en[key]);
+    assert.doesNotMatch(slice.ja[key], /[A-Za-z]/);
+  }
+  assert.doesNotMatch(JSON.stringify(slice), /completely private|完全私有|完全プライベート/i);
+  const boot = read('../../index.html');
+  assert.match(boot, /coldStartSixtySecondStarterBootstrap\.js/);
+  assert.equal(typeof t, 'function');
+});
