@@ -146,3 +146,51 @@ test('library-full save fails with LIBRARY_LIMIT and does not add a row', () => 
   assert.equal(blocked.reason, CUSTOM_RITUAL_REJECT.LIBRARY_LIMIT);
   assert.equal(readCustomRitualLibrary(storage).rituals.length, 50);
 });
+
+
+test('T119 regression: copied two-line share text and its single-line flattened paste both resolve', async () => {
+  const { readFileSync } = await import('node:fs');
+  const slice = JSON.parse(
+    readFileSync(new URL('../../locales/slices/custom-rituals-library.json', import.meta.url), 'utf8')
+  );
+  const shareUrl = 'http://127.0.0.1:5174/?product=1&practiceShare=AbCdefghij';
+  for (const locale of ['en', 'zh', 'ja']) {
+    const backlink = slice[locale].CUSTOM_RITUALS_SHARE_SITE_BACKLINK;
+    const copied = shareUrl + '\n' + backlink;
+    assert.deepEqual(parseCustomRitualShareInput(copied), { ok: true, shareId: 'AbCdefghij' }, locale + ' two-line');
+    // <input type="text"> replaces the newline with a space.
+    const flattened = copied.replace(/\r?\n/g, ' ');
+    assert.equal(flattened.includes('\n'), false);
+    assert.deepEqual(
+      parseCustomRitualShareInput(flattened),
+      { ok: true, shareId: 'AbCdefghij' },
+      locale + ' flattened'
+    );
+  }
+  assert.deepEqual(
+    parseCustomRitualShareInput(
+      'focus-tiger://app/?practiceShare=AbCdefghij ' + slice.ja.CUSTOM_RITUALS_SHARE_SITE_BACKLINK
+    ),
+    { ok: true, shareId: 'AbCdefghij' }
+  );
+  assert.deepEqual(
+    parseCustomRitualShareInput('AbCdefghij ' + slice.zh.CUSTOM_RITUALS_SHARE_SITE_BACKLINK),
+    { ok: true, shareId: 'AbCdefghij' }
+  );
+});
+
+test('T119 regression: invalid paste inputs are still rejected', () => {
+  for (const bad of [
+    'https://twinsology.com',
+    'More about Samatia: https://twinsology.com',
+    'https://twinsology.com More about Samatia: https://twinsology.com',
+    'hello world foo',
+    'nope still nope',
+    'http://127.0.0.1:5174/?product=1&practiceShare=AbCdefghij garbage',
+    'short More about Samatia: https://twinsology.com',
+    'https://example.com/?practiceShare=bad! More about Samatia: https://twinsology.com',
+    '?start=sit&min=5'
+  ]) {
+    assert.equal(parseCustomRitualShareInput(bad).ok, false, bad);
+  }
+});
