@@ -53,11 +53,17 @@ export function dispatchColdStartGoalSecondaryItem(itemId, deps) {
     case 'duration-picker':
       deps.openDurationPicker?.();
       return true;
+    case 'focus-space-preferences':
+      deps.openFocusSpacePreferences?.();
+      return true;
     case 'desktop-shortcuts':
       deps.openDesktopShortcuts?.();
       return true;
     case 'micro-ritual':
       deps.beginMicroRitualMinutes?.(action.minutes);
+      return true;
+    case 'ground-exercise':
+      deps.openGroundExercise?.();
       return true;
     case 'transition-ritual':
       deps.openTransitionRitual?.();
@@ -80,6 +86,9 @@ export function dispatchColdStartGoalSecondaryItem(itemId, deps) {
     case 'daily-noticing':
       deps.openDailyNoticing?.();
       return true;
+    case 'zen-gifts':
+      deps.openZenGifts?.();
+      return true;
     case 'confide':
       deps.openConfide?.();
       return true;
@@ -88,6 +97,9 @@ export function dispatchColdStartGoalSecondaryItem(itemId, deps) {
       return true;
     case 'inner-mirror':
       deps.openInnerMirror?.();
+      return true;
+    case 'yin-memory':
+      deps.openYinMemory?.();
       return true;
     case 'co-practice-contract':
       deps.openCoPracticeContract?.();

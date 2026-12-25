@@ -203,33 +203,42 @@ describe('coldStartGoalGate', () => {
     const d1Electron = getColdStartGoalSecondaryMenu('study-work', { isElectron: true });
     assert.equal(d1Electron?.layout, 'primary-plus-secondary');
     assert.equal(d1Electron?.items.length, 4);
+    assert.equal(d1Electron?.items[0].id, 'd1-full-sit');
     assert.equal(d1Electron?.items[0].primary, true);
-    assert.deepEqual(d1Electron?.items[0].action, {
+    assert.deepEqual(d1Electron?.items[0].action, { type: 'companion-mode' });
+    assert.deepEqual(d1Electron?.items[1].action, {
       type: 'direct-sit',
       mode: 'acrossTools',
       minutes: 25
     });
+    assert.deepEqual(d1Electron?.items[2].action, { type: 'focus-space-preferences' });
+    assert.equal(d1Electron?.items[3].electronOnly, true);
 
     const d1Web = getColdStartGoalSecondaryMenu('study-work', { isElectron: false });
     assert.equal(d1Web?.items.length, 3);
 
     const d2 = getColdStartGoalSecondaryMenu('breath', { isElectron: true });
     assert.equal(d2?.layout, 'equal');
-    assert.equal(d2?.items.length, 4);
+    assert.equal(d2?.items.length, 5);
     assert.ok(d2?.items.every((item) => item.primary === false));
     assert.deepEqual(d2?.items[0].action, { type: 'micro-ritual', minutes: 1 });
+    assert.deepEqual(d2?.items[1].action, { type: 'ground-exercise' });
 
     const d3 = getColdStartGoalSecondaryMenu('mindfulness', { isElectron: true });
     assert.equal(d3?.layout, 'equal');
-    assert.equal(d3?.items.length, 4);
+    assert.equal(d3?.items.length, 5);
     assert.ok(d3?.items.every((item) => item.primary === false));
+    assert.deepEqual(d3?.items[4].action, { type: 'zen-gifts' });
 
     const d4Electron = getColdStartGoalSecondaryMenu('confide', { isElectron: true });
     assert.equal(d4Electron?.layout, 'primary-plus-secondary');
+    assert.equal(d4Electron?.items.length, 5);
     assert.equal(d4Electron?.items[0].primary, true);
     assert.deepEqual(d4Electron?.items[0].action, { type: 'confide' });
+    assert.deepEqual(d4Electron?.items[2].action, { type: 'yin-memory' });
     assert.equal(getColdStartGoalSecondaryMenu('confide', { isElectron: false }), null);
     assert.equal(resolveColdStartGoalSecondaryAction('d4-thought-drop', { isElectron: false }), null);
+    assert.equal(resolveColdStartGoalSecondaryAction('d4-yin-memory', { isElectron: false }), null);
 
     const d5 = getColdStartGoalSecondaryMenu(COLD_START_GOAL_D5_CHOICE, { isElectron: true });
     assert.equal(d5?.layout, 'equal');

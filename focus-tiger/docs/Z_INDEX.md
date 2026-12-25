@@ -188,6 +188,8 @@
 | **18** | `src/core/customRitual/customRitualPlaybackHud.js` | `#custom-ritual-playback` 自定义练习 P1c 坐姿步骤条（`var(--z-glass-card)`；高于 `#session-start-dock` 16，不进 Support 付款路径） |
 | **16** | `src/ui/QuietTogetherPanelUI.js` | `.quiet-together-panel` Quiet Together 面板 |
 | **18** | `src/ui/ColdStartGoalCardUI.js` | `.cold-start-goal-card` 冷启动目标卡 |
+| **25** | `src/ui/ColdStartGoalLegacyBackupTrialUI.js` | `#cold-start-goal-legacy-backup-backdrop` 原版取向卡备份试运行遮罩（`overlayBackdrop` · `BLANK_CLOSES`；盖在帮助中心之上） |
+| **26** | `src/ui/ColdStartGoalLegacyBackupTrialUI.js` | `#cold-start-goal-legacy-backup-card` 原版取向卡备份试运行卡（仅 Help Center 搜索入口打开；须高于帮助中心 17/18，关闭后回到帮助中心） |
 | **18** | `src/ui/WhySamatiaDeckUI.js` | `.why-samatia-deck-card` 冷启动 Why Samatia 五页小册 |
 | **18 / 19** | `src/ui/YinPersonalMemoryUI.js` | `.yin-personal-memory` 阿寅私人记忆面板（18）；从 Thought Drop 点开时置顶为 `GLASS_CARD_FRONT`（19），仍低于 Support 遮罩 25 |
 | **18 / 19** | `src/ui/PracticeImprintCardUI.js` | 练习印记卡遮罩（18）+ 卡本体（19） |

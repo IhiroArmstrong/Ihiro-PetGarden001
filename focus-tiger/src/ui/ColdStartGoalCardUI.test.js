@@ -259,10 +259,10 @@ test('ColdStartGoalCardUI two-level flow, D5 unlock threshold, tiers, and Web D4
     assert.equal(ui.optionsEl.children.length, 5);
     assert.equal(storage.getItem(COLD_START_GOAL_SEEN_KEY), null);
 
-    // Click D2 -> equal 4 items
+    // Click D2 -> equal 5 flow items
     ui.optionsEl.children[1].click();
     assert.equal(ui.optionsEl.dataset.layout, 'equal');
-    assert.equal(ui.optionsEl.children.length, 4);
+    assert.equal(ui.optionsEl.children.length, 5);
     assert.ok(ui.optionsEl.children.every((b) => b.dataset.tier === 'equal'));
     ui.backBtn.click();
 
@@ -280,7 +280,7 @@ test('ColdStartGoalCardUI two-level flow, D5 unlock threshold, tiers, and Web D4
     assert.equal(storage.getItem(COLD_START_GOAL_SEEN_KEY), '1');
     assert.equal(storage.getItem(COLD_START_GOAL_OPTIONS_SEEN_KEY), '3');
     assert.equal(sessionStorage.getItem(COLD_START_GOAL_SESSION_KEY), 'study-work');
-    assert.deepEqual(selected, [['d1-direct-sit', 'study-work']]);
+    assert.deepEqual(selected, [['d1-full-sit', 'study-work']]);
 
     // After >=3 practices, manual reopen reveals D5 (6 items)
     storage.setItem(
