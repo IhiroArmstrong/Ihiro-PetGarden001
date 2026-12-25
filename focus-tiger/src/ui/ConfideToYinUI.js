@@ -878,12 +878,8 @@ export class ConfideToYinUI {
     this.sendBtn.dataset.testid = 'confide-to-yin-send';
     this.sendBtn.addEventListener('click', () => this._onSend());
 
-    this.cancelBtn = document.createElement('button');
-    this.cancelBtn.type = 'button';
-    this.cancelBtn.className = 'confide-to-yin__btn confide-to-yin__btn--ghost';
-    this.cancelBtn.dataset.testid = 'confide-to-yin-cancel';
-    this.cancelBtn.addEventListener('click', () => this.close());
-
+    // Cancel duplicated Close (both only called close()), so the footer keeps
+    // a single Close next to Share.
     this.closeBtn = document.createElement('button');
     this.closeBtn.type = 'button';
     this.closeBtn.className = 'confide-to-yin__btn confide-to-yin__btn--ghost';
@@ -893,7 +889,7 @@ export class ConfideToYinUI {
     this.actionEnd = document.createElement('div');
     this.actionEnd.className = 'confide-to-yin__actions-end';
     this.actionEnd.append(this.sendBtn, this.closeBtn);
-    this.actions.append(this.cancelBtn, this.actionEnd);
+    this.actions.append(this.actionEnd);
     this.bodyEl = document.createElement('div');
     this.bodyEl.className = 'confide-to-yin__body';
     this.bodyEl.append(
@@ -1330,7 +1326,6 @@ export class ConfideToYinUI {
     this._renderVerbalHintChips();
     this.inputEl.placeholder = t('CONFIDE_PANEL_PLACEHOLDER');
     this.sendBtn.textContent = t('CONFIDE_PANEL_SEND');
-    this.cancelBtn.textContent = t('CONFIDE_PANEL_CANCEL');
     this.closeBtn.textContent = t('CONFIDE_PANEL_CLOSE');
     this._localModelBanner?.setLocale?.(getLocale());
     this.memoryConsentCopy.textContent = t('YIN_MEMORY_CONSENT_BLURB');
@@ -1460,7 +1455,6 @@ export class ConfideToYinUI {
     this.inputWrap.hidden = needed;
     this.inputEl.disabled = needed;
     this.sendBtn.hidden = needed;
-    if (this.cancelBtn) this.cancelBtn.hidden = needed;
     if (this.closeBtn) this.closeBtn.hidden = needed;
     if (this.actions) this.actions.hidden = needed;
     if (this.secondaryLinks) this.secondaryLinks.hidden = needed;
@@ -1747,24 +1741,93 @@ export class ConfideToYinUI {
   /** @returns {void} */
   _scrollReplyIntoView() {
     // Since the overflow-clipping fix, `.confide-to-yin__body` is the scroll
-    // container; the root is overflow: hidden. Scroll the body so the reply
-    // and the in-card help-resources link come into view.
-    const scrollToEnd = () => {
+    // container; the root is overflow: hidden. Bring the reply into view
+    // without jumping to the bottom of the body: scrolling to scrollHeight
+    // pushed past the reply and left the top disclaimer sliced in half under
+    // the title.
+    const scrollToReply = () => {
       const body = this.bodyEl;
       if (body && body.scrollHeight > body.clientHeight) {
-        body.scrollTop = body.scrollHeight;
+        this._scrollBodyToReply(body);
         return;
       }
       this.root.scrollTop = this.root.scrollHeight;
     };
     if (typeof requestAnimationFrame !== 'function') {
-      scrollToEnd();
+      scrollToReply();
       return;
     }
     requestAnimationFrame(() => {
       if (!this._open) return;
-      scrollToEnd();
+      scrollToReply();
     });
+  }
+
+  /**
+   * Scroll the body the minimum amount that shows the reply (or the pending
+   * thinking line). If that lands inside the top disclaimer (blurb + local-AI
+   * note), snap so the disclaimer is either fully shown or fully scrolled away,
+   * never cut mid-line under the title. A reply taller than the body keeps its
+   * first line in view.
+   * @param {HTMLElement} body
+   * @returns {void}
+   */
+  _scrollBodyToReply(body) {
+    const target =
+      this.thinkingEl && this.thinkingEl.hidden === false
+        ? this.thinkingEl
+        : this.replyEl && this.replyEl.hidden === false
+          ? this.replyEl
+          : this.userEl && this.userEl.hidden === false
+            ? this.userEl
+            : null;
+    if (
+      !target ||
+      typeof target.getBoundingClientRect !== 'function' ||
+      typeof body.getBoundingClientRect !== 'function'
+    ) {
+      return;
+    }
+    const bodyRect = body.getBoundingClientRect();
+    const viewH = body.clientHeight;
+    const maxScroll = Math.max(0, body.scrollHeight - viewH);
+    const current = body.scrollTop;
+    const boxOf = (el) => {
+      const r = el.getBoundingClientRect();
+      return {
+        top: r.top - bodyRect.top + current,
+        bottom: r.bottom - bodyRect.top + current
+      };
+    };
+    const targetBox = boxOf(target);
+    const targetH = targetBox.bottom - targetBox.top;
+    let next = current;
+    if (targetH > viewH) {
+      next = targetBox.top;
+    } else if (targetBox.bottom > current + viewH) {
+      next = targetBox.bottom - viewH;
+    } else if (targetBox.top < current) {
+      next = targetBox.top;
+    }
+
+    let introBottom = 0;
+    for (const el of [this.blurbEl, this.localAiNoteEl]) {
+      if (!el || el.hidden || typeof el.getBoundingClientRect !== 'function') continue;
+      introBottom = Math.max(introBottom, boxOf(el).bottom);
+    }
+    const replyReadableAt = (scroll) => {
+      if (targetH > viewH) {
+        return targetBox.top >= scroll - 0.5 && targetBox.top < scroll + viewH;
+      }
+      return (
+        targetBox.top >= scroll - 0.5 && targetBox.bottom <= scroll + viewH + 0.5
+      );
+    };
+    if (introBottom > 0 && next > 0.5 && next < introBottom - 0.5) {
+      if (replyReadableAt(0)) next = 0;
+      else if (replyReadableAt(introBottom)) next = introBottom;
+    }
+    body.scrollTop = Math.min(maxScroll, Math.max(0, next));
   }
 
 
@@ -4075,6 +4138,7 @@ export class ConfideToYinUI {
         display: flex;
         gap: 8px;
         align-items: center;
+        margin-left: auto;
       }
       .confide-to-yin__btn {
         appearance: none;

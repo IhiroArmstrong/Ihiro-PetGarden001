@@ -18,12 +18,13 @@ describe('Confide reply auto-scroll targets the body scroll container', () => {
     assert.match(src, /this\.root\.append\(this\.titleEl, this\.bodyEl, this\.actions\);/);
   });
 
-  it('_scrollReplyIntoView scrolls bodyEl when it overflows', () => {
+  it('_scrollReplyIntoView scrolls bodyEl to the reply, not to the bottom', () => {
     const start = src.indexOf('_scrollReplyIntoView() {');
     assert.ok(start > 0);
     const block = src.slice(start, src.indexOf('\n  }\n', start));
     assert.match(block, /const body = this\.bodyEl;/);
     assert.match(block, /body\.scrollHeight > body\.clientHeight/);
-    assert.match(block, /body\.scrollTop = body\.scrollHeight;/);
+    assert.match(block, /this\._scrollBodyToReply\(body\);/);
+    assert.doesNotMatch(block, /body\.scrollTop = body\.scrollHeight;/);
   });
 });

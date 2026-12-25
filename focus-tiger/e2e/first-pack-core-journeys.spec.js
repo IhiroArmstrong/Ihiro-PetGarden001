@@ -149,10 +149,10 @@ test('J3 Thought Drop opens composer without overlap and closes cleanly', async 
   }
 
   const input = page.getByTestId('confide-to-yin-input');
-  const cancel = page.getByTestId('confide-to-yin-cancel');
   const send = page.getByTestId('confide-to-yin-send');
   const close = page.getByTestId('confide-to-yin-close');
-  const boxes = await boxesOf([input, cancel, send, close]);
+  await expect(page.getByTestId('confide-to-yin-cancel')).toHaveCount(0);
+  const boxes = await boxesOf([input, send, close]);
   expectNoPairwiseOverlap(boxes, 'Thought Drop composer');
   const inputBox = boxes[0];
   for (const b of boxes.slice(1)) {
