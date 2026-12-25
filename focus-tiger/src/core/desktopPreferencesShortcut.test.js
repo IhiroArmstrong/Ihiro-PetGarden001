@@ -34,14 +34,14 @@ describe('resolvePrimaryPreferenceProxy', () => {
     );
   });
 
-  it('falls back to newsletter before backup', () => {
+  it('falls back to backup before newsletter', () => {
     assert.equal(
       resolvePrimaryPreferenceProxy({
         reminderAvailable: false,
         languagePickerAvailable: false,
         newsletterSubmitted: false
       }),
-      'newsletter'
+      'local-backup'
     );
   });
 

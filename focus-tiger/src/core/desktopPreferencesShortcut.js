@@ -9,14 +9,13 @@
 
 import { shouldOfferLanguagePicker } from '../locales/localePreference.js';
 import { isDesktopShellRuntime } from './desktopShell.js';
-import { hasSubmittedNewsletter } from './newsletter/newsletterCaptureGate.js';
 
 /** ⌘+, shortcut candidates in menu order (subset of Preferences group). */
 export const DESKTOP_PREFERENCES_SHORTCUT_CANDIDATES = Object.freeze([
   'reminder',
   'language',
-  'newsletter',
-  'local-backup'
+  'local-backup',
+  'newsletter'
 ]);
 
 /**
@@ -38,12 +37,10 @@ export function resolvePrimaryPreferenceProxy(deps = {}) {
     );
   const languagePickerAvailable =
     deps.languagePickerAvailable ?? shouldOfferLanguagePicker();
-  const newsletterSubmitted =
-    deps.newsletterSubmitted ?? hasSubmittedNewsletter();
-
   if (reminderAvailable) return 'reminder';
   if (languagePickerAvailable) return 'language';
-  if (!newsletterSubmitted) return 'newsletter';
+  // Pack 3B moved Backup & restore ahead of newsletter in Preferences.
+  // Backup is always listed, so it is the next candidate after language.
   return 'local-backup';
 }
 
