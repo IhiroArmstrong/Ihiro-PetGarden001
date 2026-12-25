@@ -101,12 +101,127 @@ function injectStyles() {
   document.head.appendChild(style);
 }
 
+
+/**
+ * Auto-dismiss when the user moves on to another panel/control.
+ *
+ * The notice sits at Z.TOAST (40), above business panels (PANEL 15 / dialogs),
+ * so if it is left alone and the user opens e.g. Quiet Together it covers the
+ * panel text. Listeners are attached synchronously while the triggering event
+ * is still dispatching, in the capture phase: that event has already passed
+ * capture on document, so the click that *shows* the notice never dismisses it.
+ * Later outside pointer presses / activation keys dismiss it; presses inside
+ * the notice (e.g. the Support Yin link) are ignored.
+ */
+const DIALOG_SELECTOR = '[role="dialog"], [role="alertdialog"], [aria-modal="true"]';
+const ACTIVATION_KEYS = new Set(['Enter', ' ', 'Spacebar']);
+
+/** @type {null | (() => void)} */
+let detachAutoDismiss = null;
+
+function isInsideNotice(target) {
+  const root = document.getElementById(ROOT_ID);
+  if (!root || !target) return false;
+  return target === root || (typeof root.contains === 'function' && root.contains(target));
+}
+
+function isVisibleDialog(el) {
+  if (!el || el.nodeType !== 1 || el.id === ROOT_ID) return false;
+  if (el.hidden === true) return false;
+  if (el.getAttribute?.('aria-hidden') === 'true') return false;
+  if (el.hasAttribute?.('inert')) return false;
+  try {
+    const cs = typeof getComputedStyle === 'function' ? getComputedStyle(el) : null;
+    if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) return false;
+  } catch {
+    /* ignore */
+  }
+  return true;
+}
+
+function collectVisibleDialogs() {
+  const set = new Set();
+  if (typeof document.querySelectorAll !== 'function') return set;
+  for (const el of document.querySelectorAll(DIALOG_SELECTOR)) {
+    if (isVisibleDialog(el)) set.add(el);
+  }
+  return set;
+}
+
+function detachAutoDismissListeners() {
+  if (!detachAutoDismiss) return;
+  const fn = detachAutoDismiss;
+  detachAutoDismiss = null;
+  try {
+    fn();
+  } catch {
+    /* ignore */
+  }
+}
+
+function attachAutoDismissListeners() {
+  detachAutoDismissListeners();
+  const doc = document;
+
+  const onPointerDown = (ev) => {
+    if (!doc.getElementById(ROOT_ID)) return;
+    if (isInsideNotice(ev.target)) return;
+    hideFreeUserPaidFeatureNotice();
+  };
+  const onKeyDown = (ev) => {
+    if (!ACTIVATION_KEYS.has(ev.key)) return;
+    if (!doc.getElementById(ROOT_ID)) return;
+    if (isInsideNotice(ev.target)) return;
+    hideFreeUserPaidFeatureNotice();
+  };
+  doc.addEventListener('pointerdown', onPointerDown, true);
+  doc.addEventListener('keydown', onKeyDown, true);
+
+  // Panels opened without a pointer/key gesture (programmatic open): dismiss
+  // when a dialog that was not visible at baseline becomes visible.
+  /** @type {MutationObserver | null} */
+  let observer = null;
+  const baselineTimer = setTimeout(() => {
+    if (!doc.getElementById(ROOT_ID)) return;
+    if (typeof MutationObserver !== 'function' || !doc.body) return;
+    const baseline = collectVisibleDialogs();
+    observer = new MutationObserver(() => {
+      if (!doc.getElementById(ROOT_ID)) return;
+      for (const el of collectVisibleDialogs()) {
+        if (!baseline.has(el)) {
+          hideFreeUserPaidFeatureNotice();
+          return;
+        }
+      }
+      // Forget dialogs that closed so reopening one counts as newly opened.
+      for (const el of baseline) {
+        if (!isVisibleDialog(el)) baseline.delete(el);
+      }
+    });
+    observer.observe(doc.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['hidden', 'aria-hidden', 'style', 'class', 'inert']
+    });
+  }, 0);
+
+  detachAutoDismiss = () => {
+    clearTimeout(baselineTimer);
+    doc.removeEventListener('pointerdown', onPointerDown, true);
+    doc.removeEventListener('keydown', onKeyDown, true);
+    observer?.disconnect();
+    observer = null;
+  };
+}
+
 /** @type {ReturnType<typeof setTimeout> | null} */
 let hideTimer = null;
 /** @type {null | (() => void)} */
 let unsubLocale = null;
 
 export function hideFreeUserPaidFeatureNotice() {
+  detachAutoDismissListeners();
   if (hideTimer) {
     clearTimeout(hideTimer);
     hideTimer = null;
@@ -183,6 +298,8 @@ export function showFreeUserPaidFeatureNotice(opts = {}) {
   unsubLocale = onLocaleChange(() => {
     if (document.getElementById(ROOT_ID)) paintNotice(root);
   });
+
+  attachAutoDismissListeners();
 
   const ms = opts.visibleMs ?? DEFAULT_VISIBLE_MS;
   if (ms > 0) {
