@@ -1709,7 +1709,11 @@ export class WideIdleMoreMenu {
         display: none !important;
       }
 
-      .ft-wide-home-ctas {
+      /* Scope to the CTA host id: body also carries the state class
+         ft-wide-home-ctas, and a bare class rule would turn body into a
+         flex column whose 10px gap shrinks #app, exposing a light strip at
+         the bottom of the wide home under late-night dim. */
+      #ft-wide-home-ctas {
         display: flex;
         flex-direction: column;
         justify-content: flex-end;
