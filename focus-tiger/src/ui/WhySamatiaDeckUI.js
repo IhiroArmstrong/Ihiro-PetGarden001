@@ -616,6 +616,10 @@ export class WhySamatiaDeckUI {
 
   _syncPageVisibility() {
     const onCover = this._onCover;
+    this.root.classList.toggle(
+      'is-p5-submenu',
+      !onCover && this._page === 4 && Boolean(this._p5ActiveDirection)
+    );
     this.coverPanel.hidden = !onCover;
     this.viewport.hidden = onCover;
     this.dotsEl.hidden = onCover;
@@ -841,6 +845,7 @@ export class WhySamatiaDeckUI {
           });
           options.appendChild(btn);
         }
+        this._syncP5SubmenuLayout();
         return;
       }
       this._p5ActiveDirection = null;
@@ -883,6 +888,7 @@ export class WhySamatiaDeckUI {
       });
       options.appendChild(btn);
     }
+    this._syncP5SubmenuLayout();
   }
 
   _refreshLiveCtaState() {
@@ -920,6 +926,19 @@ export class WhySamatiaDeckUI {
     }
     this._refreshLiveCtaState();
     this._syncPageVisibility();
+    this._syncP5SubmenuLayout();
+  }
+
+  /**
+   * Secondary submenu on booklet page 5: mark the card so CSS can give the
+   * submenu more vertical room, and start the viewport at the top so the
+   * first rows are not scrolled away.
+   */
+  _syncP5SubmenuLayout() {
+    const onSubmenu =
+      !this._onCover && this._page === 4 && Boolean(this._p5ActiveDirection);
+    this.root.classList.toggle('is-p5-submenu', onSubmenu);
+    if (onSubmenu && this.viewport) this.viewport.scrollTop = 0;
   }
 
   _injectStyles() {
@@ -954,6 +973,12 @@ export class WhySamatiaDeckUI {
         display: flex;
         flex-direction: column;
         gap: 10px;
+      }
+      .why-samatia-deck-card.is-p5-submenu {
+        max-height: min(88vh, 680px);
+        gap: 6px;
+        padding-top: 10px;
+        padding-bottom: 8px;
       }
       .why-samatia-deck-card.is-visible {
         opacity: 1;
@@ -1033,10 +1058,17 @@ export class WhySamatiaDeckUI {
         outline-offset: 2px;
       }
       .why-samatia-deck__viewport {
-        flex: 1;
+        flex: 1 1 auto;
         min-height: 0;
-        overflow: auto;
+        overflow-x: hidden;
+        overflow-y: auto;
         touch-action: pan-y;
+      }
+      .why-samatia-deck-card.is-p5-submenu .why-samatia-deck__body {
+        margin-bottom: 8px;
+      }
+      .why-samatia-deck-card.is-p5-submenu .why-samatia-deck__options {
+        gap: 6px;
       }
       .why-samatia-deck__title {
         margin: 0 0 8px;
@@ -1125,6 +1157,7 @@ export class WhySamatiaDeckUI {
       .why-samatia-deck__dots {
         display: flex;
         justify-content: center;
+        flex-shrink: 0;
         gap: 8px;
         padding-top: 4px;
       }

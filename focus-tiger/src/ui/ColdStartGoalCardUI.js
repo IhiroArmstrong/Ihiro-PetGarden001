@@ -441,7 +441,9 @@ export class ColdStartGoalCardUI {
         z-index: ${Z.GLASS_CARD};
         width: min(420px, calc(100vw - 32px));
         max-height: min(74vh, 560px);
-        overflow: auto;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
         transform: translate(-50%, 10px);
         padding: 18px 18px 16px;
         box-sizing: border-box;
@@ -499,7 +501,17 @@ export class ColdStartGoalCardUI {
       .cold-start-goal-card__options {
         display: flex;
         flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
         gap: 8px;
+      }
+      .cold-start-goal-card[data-level='2'] {
+        max-height: min(88vh, 680px);
+      }
+      .cold-start-goal-card__back {
+        flex-shrink: 0;
       }
       .cold-start-goal-card__option-label {
         display: block;
