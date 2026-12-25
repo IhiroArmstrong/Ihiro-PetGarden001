@@ -11,6 +11,7 @@
 import os from 'node:os';
 import { isCompanionL1Allowed } from './l1Capability.js';
 import { CompanionL1Runtime } from './l1Runtime.js';
+import { createL0DownloadController } from './l0DownloadController.js';
 import {
   forgetYinPersonalMemoryEntry,
   readYinPersonalMemoryState,
@@ -54,7 +55,35 @@ export function attachCompanionL1Ipc(deps) {
     event.returnValue = runtime.allowed;
   });
 
+  const downloadController = createL0DownloadController({
+    userDataDir: deps.app.getPath('userData'),
+    onSnapshot: (snapshot) => {
+      const win = deps.getMainWindow?.();
+      if (!win || win.isDestroyed()) return;
+      try {
+        win.webContents?.send?.('desktop:companion-download-status', snapshot);
+      } catch {
+        /* best effort push */
+      }
+    }
+  });
+
   deps.ipcMain.handle('desktop:companion-status', () => runtime.snapshot());
+  deps.ipcMain.handle('desktop:companion-download-status', () =>
+    downloadController.getSnapshot()
+  );
+  deps.ipcMain.handle('desktop:companion-download-check-disk', () =>
+    downloadController.checkDiskSpace()
+  );
+  deps.ipcMain.handle('desktop:companion-download-start', () =>
+    downloadController.start()
+  );
+  deps.ipcMain.handle('desktop:companion-download-pause', () =>
+    downloadController.pause()
+  );
+  deps.ipcMain.handle('desktop:companion-download-resume', () =>
+    downloadController.resume()
+  );
   deps.ipcMain.handle('desktop:companion-ensure', () => runtime.ensureReady());
   deps.ipcMain.handle('desktop:companion-unload', () => runtime.unload());
   deps.ipcMain.handle('desktop:companion-set-focusing', (_event, focusing) =>
