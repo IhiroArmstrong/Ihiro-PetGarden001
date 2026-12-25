@@ -19,15 +19,14 @@ import {
   matchesLegacyBackupHelpSearch
 } from './coldStartGoalLegacyBackupHelpEntry.js';
 import {
+  COLD_START_LEGACY_BACKUP_BASE_SHA,
+  LEGACY_BACKUP_D5_CHOICE,
+  LEGACY_BACKUP_PRIMARY_CHOICES,
   LEGACY_BACKUP_SECONDARY_MENUS,
   buildLegacyBackupPrimaryChoices,
   getLegacyBackupSecondaryMenu
 } from '../core/coldStartGoalLegacyBackupSnapshot.js';
-import {
-  COLD_START_GOAL_SECONDARY_MENUS,
-  buildColdStartGoalPrimaryChoices,
-  getColdStartGoalSecondaryMenu
-} from '../core/coldStartGoalGate.js';
+import { COLD_START_GOAL_SECONDARY_MENUS } from '../core/coldStartGoalGate.js';
 import { setLocale } from '../locales/i18n.js';
 import { legacyBackupText } from './coldStartGoalLegacyBackupCopy.js';
 import {
@@ -280,30 +279,208 @@ test('web shell hides D1 item 4 and the whole D4 direction, as in the original',
   assert.equal(getLegacyBackupSecondaryMenu('confide', { isElectron: false }), null);
 });
 
-test('snapshot equals the ac8afe6c8 production definitions at backup time', () => {
-  for (const isElectron of [true, false]) {
-    for (const d5Unlocked of [true, false]) {
-      assert.deepEqual(
-        buildLegacyBackupPrimaryChoices({ isElectron, d5Unlocked }),
-        buildColdStartGoalPrimaryChoices({ isElectron, d5Unlocked })
-      );
+// Frozen ac8afe6c8 structure, written out explicitly. #2579 upgraded the live
+// D1–D4 menus to flow menus, so the backup is locked against its own definition
+// instead of against the live production menus.
+const FROZEN_LEGACY_MENUS = {
+  'study-work': {
+    layout: 'primary-plus-secondary',
+    titleKey: 'CSGLB_D1_LABEL',
+    electronOnly: false,
+    items: [
+      ['d1-direct-sit', 'CSGLB_D1_ITEM_1', 'CSGLB_D1_ITEM_1_SUB', true, false, { type: 'direct-sit', mode: 'acrossTools', minutes: 25 }],
+      ['d1-companion-mode', 'CSGLB_D1_ITEM_2', null, false, false, { type: 'companion-mode' }],
+      ['d1-duration', 'CSGLB_D1_ITEM_3', null, false, false, { type: 'duration-picker' }],
+      ['d1-desktop-shortcuts', 'CSGLB_D1_ITEM_4', null, false, true, { type: 'desktop-shortcuts' }]
+    ]
+  },
+  breath: {
+    layout: 'equal',
+    titleKey: 'CSGLB_D2_LABEL',
+    electronOnly: false,
+    items: [
+      ['d2-micro-ritual', 'CSGLB_D2_ITEM_1', null, false, false, { type: 'micro-ritual', minutes: 1 }],
+      ['d2-transition-ritual', 'CSGLB_D2_ITEM_2', null, false, false, { type: 'transition-ritual' }],
+      ['d2-five-moments', 'CSGLB_D2_ITEM_3', null, false, false, { type: 'five-moments' }],
+      ['d2-my-practices', 'CSGLB_D2_ITEM_4', null, false, false, { type: 'my-practices' }]
+    ]
+  },
+  mindfulness: {
+    layout: 'equal',
+    titleKey: 'CSGLB_D3_LABEL',
+    electronOnly: false,
+    items: [
+      ['d3-arrival', 'CSGLB_D3_ITEM_1', null, false, false, { type: 'arrival' }],
+      ['d3-guided-meditation', 'CSGLB_D3_ITEM_2', null, false, false, { type: 'guided-meditation' }],
+      ['d3-inquiry', 'CSGLB_D3_ITEM_3', null, false, false, { type: 'contemplative-inquiry' }],
+      ['d3-daily-noticing', 'CSGLB_D3_ITEM_4', null, false, false, { type: 'daily-noticing' }]
+    ]
+  },
+  confide: {
+    layout: 'primary-plus-secondary',
+    titleKey: 'CSGLB_D4_LABEL',
+    electronOnly: true,
+    items: [
+      ['d4-thought-drop', 'CSGLB_D4_ITEM_1', 'CSGLB_D4_ITEM_1_SUB', true, true, { type: 'confide' }],
+      ['d4-quiet-together', 'CSGLB_D4_ITEM_2', null, false, true, { type: 'quiet-together' }],
+      ['d4-inner-mirror', 'CSGLB_D4_ITEM_3', 'CSGLB_D4_ITEM_3_SUB', false, true, { type: 'inner-mirror' }],
+      ['d4-co-practice', 'CSGLB_D4_ITEM_4', null, false, true, { type: 'co-practice-contract' }]
+    ]
+  },
+  'growth-journey': {
+    layout: 'equal',
+    titleKey: 'CSGLB_D5_LABEL',
+    electronOnly: false,
+    items: [
+      ['d5-journey-explain', 'CSGLB_D5_ITEM_EXPLAIN', null, false, false, { type: 'd5-journey-item', item: 'explain' }],
+      ['d5-journey-lotus', 'CSGLB_D5_ITEM_LOTUS', null, false, false, { type: 'd5-journey-item', item: 'lotus' }],
+      ['d5-journey-honesty', 'CSGLB_D5_ITEM_HONESTY', null, false, false, { type: 'd5-journey-item', item: 'honesty' }],
+      ['d5-journey-paper', 'CSGLB_D5_ITEM_PAPER', null, false, false, { type: 'd5-journey-item', item: 'paper' }]
+    ]
+  }
+};
+
+function frozenRow([id, labelKey, subtitleKey, primary, electronOnly, action]) {
+  return { id, labelKey, subtitleKey, primary, electronOnly, action };
+}
+
+test('frozen ac8afe6c8 backup snapshot locks its own primary choices, D1–D5 menus and immutability', () => {
+  assert.equal(COLD_START_LEGACY_BACKUP_BASE_SHA, 'ac8afe6c8');
+  assert.deepEqual(
+    [...LEGACY_BACKUP_PRIMARY_CHOICES],
+    ['study-work', 'breath', 'mindfulness', 'confide', 'browse']
+  );
+  assert.equal(LEGACY_BACKUP_D5_CHOICE, 'growth-journey');
+
+  // Primary choices: Web hides D4 (confide); D5 only after the practice threshold.
+  assert.deepEqual(buildLegacyBackupPrimaryChoices({ isElectron: true, d5Unlocked: false }), [
+    'study-work',
+    'breath',
+    'mindfulness',
+    'confide',
+    'browse'
+  ]);
+  assert.deepEqual(buildLegacyBackupPrimaryChoices({ isElectron: true, d5Unlocked: true }), [
+    'study-work',
+    'breath',
+    'mindfulness',
+    'confide',
+    'browse',
+    'growth-journey'
+  ]);
+  assert.deepEqual(buildLegacyBackupPrimaryChoices({ isElectron: false, d5Unlocked: false }), [
+    'study-work',
+    'breath',
+    'mindfulness',
+    'browse'
+  ]);
+  assert.deepEqual(buildLegacyBackupPrimaryChoices({ isElectron: false, d5Unlocked: true }), [
+    'study-work',
+    'breath',
+    'mindfulness',
+    'browse',
+    'growth-journey'
+  ]);
+  assert.deepEqual(buildLegacyBackupPrimaryChoices(), buildLegacyBackupPrimaryChoices({ isElectron: true }));
+
+  // Secondary menus: exact frozen D1–D5 structure.
+  assert.deepEqual(Object.keys(LEGACY_BACKUP_SECONDARY_MENUS), Object.keys(FROZEN_LEGACY_MENUS));
+  assert.equal(Object.keys(LEGACY_BACKUP_SECONDARY_MENUS).length, 5);
+  for (const [direction, want] of Object.entries(FROZEN_LEGACY_MENUS)) {
+    const menu = LEGACY_BACKUP_SECONDARY_MENUS[direction];
+    assert.equal(menu.direction, direction, direction);
+    assert.equal(menu.layout, want.layout, direction);
+    assert.equal(menu.titleKey, want.titleKey, direction);
+    assert.equal(Boolean(menu.electronOnly), want.electronOnly, direction);
+    assert.equal(menu.items.length, want.items.length, direction);
+    assert.deepEqual(
+      menu.items.map((i) => ({
+        id: i.id,
+        labelKey: i.labelKey,
+        subtitleKey: i.subtitleKey,
+        primary: i.primary,
+        electronOnly: i.electronOnly,
+        action: { ...i.action }
+      })),
+      want.items.map(frozenRow),
+      direction
+    );
+  }
+  assert.deepEqual(
+    Object.values(LEGACY_BACKUP_SECONDARY_MENUS).map((m) => m.layout),
+    ['primary-plus-secondary', 'equal', 'equal', 'primary-plus-secondary', 'equal']
+  );
+
+  // Desktop vs Web filtering of the frozen menus.
+  for (const direction of Object.keys(FROZEN_LEGACY_MENUS)) {
+    const want = FROZEN_LEGACY_MENUS[direction];
+    const desktop = getLegacyBackupSecondaryMenu(direction, { isElectron: true });
+    if (want.electronOnly) {
+      assert.equal(getLegacyBackupSecondaryMenu(direction, { isElectron: false }), null, direction);
     }
-    for (const direction of Object.keys(COLD_START_GOAL_SECONDARY_MENUS)) {
-      const live = getColdStartGoalSecondaryMenu(direction, { isElectron });
-      const snap = getLegacyBackupSecondaryMenu(direction, { isElectron });
-      if (!live) {
-        assert.equal(snap, null, direction);
-        continue;
-      }
-      assert.equal(snap.layout, live.layout, direction);
+    assert.equal(desktop.layout, want.layout, direction);
+    assert.deepEqual(
+      desktop.items.map((i) => i.id),
+      want.items.map((row) => row[0]),
+      direction
+    );
+    const web = getLegacyBackupSecondaryMenu(direction, { isElectron: false });
+    if (!want.electronOnly) {
       assert.deepEqual(
-        snap.items.map((i) => [i.id, i.primary, i.electronOnly, i.action]),
-        live.items.map((i) => [i.id, i.primary, i.electronOnly, i.action]),
+        web.items.map((i) => i.id),
+        want.items.filter((row) => !row[4]).map((row) => row[0]),
         direction
       );
     }
   }
-  assert.equal(Object.keys(LEGACY_BACKUP_SECONDARY_MENUS).length, 5);
+  assert.deepEqual(
+    getLegacyBackupSecondaryMenu('study-work', { isElectron: false }).items.map((i) => i.id),
+    ['d1-direct-sit', 'd1-companion-mode', 'd1-duration']
+  );
+  assert.equal(getLegacyBackupSecondaryMenu('browse', { isElectron: true }), null);
+  assert.equal(getLegacyBackupSecondaryMenu('unknown-direction', { isElectron: true }), null);
+  assert.equal(getLegacyBackupSecondaryMenu(undefined, { isElectron: true }), null);
+
+  // Immutability.
+  assert.equal(Object.isFrozen(LEGACY_BACKUP_PRIMARY_CHOICES), true);
+  assert.equal(Object.isFrozen(LEGACY_BACKUP_SECONDARY_MENUS), true);
+  for (const menu of Object.values(LEGACY_BACKUP_SECONDARY_MENUS)) {
+    assert.equal(Object.isFrozen(menu), true, menu.direction);
+    assert.equal(Object.isFrozen(menu.items), true, menu.direction);
+    for (const row of menu.items) {
+      assert.equal(Object.isFrozen(row), true, row.id);
+      assert.equal(Object.isFrozen(row.action), true, row.id);
+    }
+  }
+  assert.throws(() => {
+    LEGACY_BACKUP_SECONDARY_MENUS['study-work'].items.push({ id: 'intruder' });
+  }, TypeError);
+  assert.throws(() => {
+    LEGACY_BACKUP_SECONDARY_MENUS['study-work'].layout = 'equal';
+  }, TypeError);
+
+  // Independence: the backup neither shares objects with, nor imports, the live menus,
+  // so later live upgrades (e.g. #2579 flow menus) cannot change the frozen snapshot.
+  const snapshotSource = readFileSync(
+    join(here, '../core/coldStartGoalLegacyBackupSnapshot.js'),
+    'utf8'
+  );
+  assert.equal(/^\s*import\b/m.test(snapshotSource), false, 'snapshot module has no imports');
+  assert.equal(/from\s+['"][^'"]*coldStartGoalGate/.test(snapshotSource), false);
+  assert.equal(/from\s+['"][^'"]*d5JourneyMenuSsot/.test(snapshotSource), false);
+  for (const direction of Object.keys(LEGACY_BACKUP_SECONDARY_MENUS)) {
+    const liveMenu = COLD_START_GOAL_SECONDARY_MENUS[direction];
+    assert.notEqual(LEGACY_BACKUP_SECONDARY_MENUS[direction], liveMenu, direction);
+    assert.notEqual(LEGACY_BACKUP_SECONDARY_MENUS[direction].items, liveMenu?.items, direction);
+  }
+  assert.deepEqual(
+    LEGACY_BACKUP_SECONDARY_MENUS['study-work'].items.map((i) => i.id),
+    ['d1-direct-sit', 'd1-companion-mode', 'd1-duration', 'd1-desktop-shortcuts']
+  );
+  assert.deepEqual(
+    LEGACY_BACKUP_SECONDARY_MENUS.confide.items.map((i) => i.id),
+    ['d4-thought-drop', 'd4-quiet-together', 'd4-inner-mirror', 'd4-co-practice']
+  );
 });
 
 test('snapshot copy keys resolve to frozen en / zh / ja text', async () => {
