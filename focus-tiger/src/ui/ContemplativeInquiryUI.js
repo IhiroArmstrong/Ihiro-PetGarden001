@@ -121,7 +121,19 @@ export class ContemplativeInquiryUI {
     this.actions = document.createElement('div');
     this.actions.className = 'contemplative-inquiry-card__actions';
 
-    this.root.append(this.titleEl, this.bodyEl, this.actions);
+    // Question-stage Close: same dismiss path as Escape (close()). Hidden on other steps.
+    this.questionCloseBtn = this._btn(
+      t('CI_EX1_CLOSE'),
+      'contemplative-inquiry-question-close',
+      () => {
+        this.close();
+      },
+      'ghost'
+    );
+    this.questionCloseBtn.classList.add('contemplative-inquiry-card__question-close');
+    this.questionCloseBtn.hidden = true;
+
+    this.root.append(this.questionCloseBtn, this.titleEl, this.bodyEl, this.actions);
     mountRoot.appendChild(this.root);
 
     this._injectStyles();
@@ -327,8 +339,18 @@ export class ContemplativeInquiryUI {
     return btn;
   }
 
+  _syncQuestionClose() {
+    const show = this._step === 'question';
+    const label = t('CI_EX1_CLOSE');
+    this.questionCloseBtn.hidden = !show;
+    this.questionCloseBtn.textContent = label;
+    this.questionCloseBtn.setAttribute('aria-label', label);
+    this.root.classList.toggle('has-question-close', show);
+  }
+
   _renderStep() {
     this._syncSitSurface();
+    this._syncQuestionClose();
     this.titleEl.textContent = t('CI_EX1_MENU_LABEL');
     this.actions.replaceChildren();
     const mem = readContemplativeInquiryMemory(this._storage);
@@ -731,6 +753,30 @@ export class ContemplativeInquiryUI {
       }
       .contemplative-inquiry-card.is-sitting-picture .contemplative-inquiry-card__btn--ghost {
         opacity: 0.55;
+      }
+      .contemplative-inquiry-card__question-close {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        padding: 4px 11px;
+        font-size: 0.74rem;
+        line-height: 1.3;
+        background: rgba(255, 252, 246, 0.55);
+        border-color: rgba(196, 165, 116, 0.32);
+        color: rgba(58, 46, 34, 0.88);
+      }
+      .contemplative-inquiry-card__question-close[hidden] {
+        display: none;
+      }
+      .contemplative-inquiry-card__question-close:hover {
+        background: rgba(255, 252, 246, 0.88);
+      }
+      .contemplative-inquiry-card__question-close:focus-visible {
+        outline: 2px solid rgba(164, 122, 62, 0.7);
+        outline-offset: 2px;
+      }
+      .contemplative-inquiry-card.has-question-close .contemplative-inquiry-card__title {
+        padding-right: 64px;
       }
       .contemplative-inquiry-card__title {
         margin: 0 0 8px;
