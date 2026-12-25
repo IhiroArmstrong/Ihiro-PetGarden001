@@ -60,6 +60,27 @@ function syncOptionsBanner() {
 }
 
 /**
+ * D5 flow "five themes and My Practices": open the left-column Your Focus
+ * picker (five themes) if it is closed. Uses the existing summary button so
+ * the picker's own open / reveal behaviour stays intact.
+ * @param {Document | null} doc
+ * @returns {boolean}
+ */
+export function openHomeYourFocusPicker(doc) {
+  const root = doc?.getElementById?.('ft-home-v2-your-focus');
+  if (!root) return false;
+  const summary = root.querySelector?.('.ft-your-focus-summary');
+  if (!summary || typeof summary.click !== 'function') return false;
+  if (summary.getAttribute?.('aria-expanded') !== 'true') summary.click();
+  try {
+    root.scrollIntoView?.({ block: 'nearest' });
+  } catch {
+    // ignore
+  }
+  return true;
+}
+
+/**
  * Secondary destination chosen on the standalone card or Why Samatia P5.
  * @param {string} itemId
  * @param {string} direction
@@ -168,8 +189,19 @@ export function handleColdStartGoalOrientationSecondary(itemId, direction) {
       w?.__journeyLog?.open?.();
     },
     openPracticeMarks: () => proxyMenu('practice-marks'),
-    activateD5JourneyItem: (journeyItemId) =>
-      activateHomeLayoutV2JourneyMenuItem(journeyItemId)
+    activateD5JourneyItem: (journeyItemId) => {
+      // D5 flow "seven-day look and Practice Paper": the paper lives inside the
+      // growth journey detail, so open that detail first, then reveal the paper.
+      if (journeyItemId === 'paper') {
+        closeGrowthCards({ except: 'growth-journey' });
+        w?.__growthJourneyDetail?.open?.();
+      }
+      activateHomeLayoutV2JourneyMenuItem(journeyItemId);
+    },
+    openYourFocus: () => {
+      closeGrowthCards();
+      openHomeYourFocusPicker(w?.document ?? null);
+    }
   });
 
   if (dispatched) {

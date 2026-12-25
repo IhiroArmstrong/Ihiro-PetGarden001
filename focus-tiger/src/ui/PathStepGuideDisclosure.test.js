@@ -90,7 +90,7 @@ function makeFakeDoc(hostIds = []) {
 }
 
 describe('D1–D4 flow-oriented secondary menus & copy guard', () => {
-  it('exposes exact item counts (D1=4, D2=5, D3=5, D4=5), keeps D5 untouched, browse direct, and excludes D7', () => {
+  it('exposes exact item counts (D1=4, D2=5, D3=5, D4=5), D5 flow menu has 4 items, browse direct, and excludes D7', () => {
     const primaryElectron = buildColdStartGoalPrimaryChoices({ isElectron: true, d5Unlocked: false });
     assert.deepEqual(primaryElectron, ['study-work', 'breath', 'mindfulness', 'confide', 'browse']);
     assert.equal(primaryElectron.includes('help'), false);
@@ -122,10 +122,16 @@ describe('D1–D4 flow-oriented secondary menus & copy guard', () => {
     assert.equal(d4Desktop?.items[0].primary, true);
     assert.equal(getColdStartGoalSecondaryMenu('confide', { isElectron: false }), null);
 
-    // D5 untouched (4 journey items)
-    const d5 = getColdStartGoalSecondaryMenu(COLD_START_GOAL_D5_CHOICE, { isElectron: true });
-    assert.equal(d5?.items.length, 4);
-    assert.equal(d5?.items[0].id, 'd5-journey-explain');
+    // D5 flow-oriented menu (4 flows, equal weight, available on Web and desktop)
+    for (const isElectron of [true, false]) {
+      const d5 = getColdStartGoalSecondaryMenu(COLD_START_GOAL_D5_CHOICE, { isElectron });
+      assert.equal(d5?.layout, 'equal');
+      assert.deepEqual(
+        d5?.items.map((item) => item.id),
+        ['d5-marks-and-lotus', 'd5-seven-day-paper', 'd5-log-elsewhere', 'd5-five-themes']
+      );
+      assert.ok(d5?.items.every((item) => item.primary === false && Boolean(item.subtitleKey)));
+    }
   });
 
   it('slice has zero UJ IDs, full EN/ZH/JA parity, and pure Japanese copy in JA', () => {
@@ -150,7 +156,7 @@ describe('D1–D4 flow-oriented secondary menus & copy guard', () => {
 });
 
 describe('PathStepGuideDisclosure (shared optional 3–5 step guide)', () => {
-  it('covers every D1–D4 secondary menu item with 3–5 steps and omits D5', () => {
+  it('covers every D1–D5 secondary menu item with 3–5 steps', () => {
     const d1ToD4Ids = [];
     for (const dir of ['study-work', 'breath', 'mindfulness', 'confide']) {
       const menu = getColdStartGoalSecondaryMenu(dir, { isElectron: true });
@@ -165,7 +171,24 @@ describe('PathStepGuideDisclosure (shared optional 3–5 step guide)', () => {
       assert.ok(def.targetIds.length >= 1, `${id} must declare landing targetIds`);
     }
 
-    assert.equal(Object.keys(PATH_STEP_GUIDE_CATALOG).length, 19);
+    const d5 = getColdStartGoalSecondaryMenu(COLD_START_GOAL_D5_CHOICE, { isElectron: true });
+    for (const item of d5.items) {
+      const def = getPathStepGuideDefinition(item.id);
+      assert.ok(def, `missing step guide for ${item.id}`);
+      assert.equal(def.direction, COLD_START_GOAL_D5_CHOICE);
+      assert.ok(def.stepKeys.length >= 3 && def.stepKeys.length <= 5, `${item.id} must have 3–5 steps`);
+      assert.ok(def.targetIds.length >= 1, `${item.id} must declare landing targetIds`);
+      for (const key of [...def.stepKeys, item.labelKey, item.subtitleKey]) {
+        for (const locale of ['en', 'zh', 'ja']) {
+          const val = COLD_START_FLOW_MENU_GUIDE_SLICE[locale][key];
+          assert.equal(typeof val, 'string', `${locale}.${key}`);
+          assert.doesNotMatch(val, /\bUJ[-_\s]?\d+/i);
+        }
+      }
+    }
+
+    assert.equal(Object.keys(PATH_STEP_GUIDE_CATALOG).length, 23);
+    // Retired feature-point D5 ids have no guide on the live card.
     assert.equal(getPathStepGuideDefinition('d5-journey-explain'), null);
     assert.equal(getPathStepGuideDefinition('unknown'), null);
   });

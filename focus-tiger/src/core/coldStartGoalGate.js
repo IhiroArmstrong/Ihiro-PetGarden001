@@ -13,11 +13,7 @@
 
 import { readJourneyLog } from './journeyLogGate.js';
 import { PracticeDaysStore } from './PracticeDaysStore.js';
-import {
-  D5_JOURNEY_MENU_ITEMS,
-  d5OrientationItemId,
-  isD5JourneyUnlocked
-} from './d5JourneyMenuSsot.js';
+import { isD5JourneyUnlocked } from './d5JourneyMenuSsot.js';
 
 export const COLD_START_GOAL_SEEN_KEY =
   'focus-tiger.cold-start-goal-seen.v1';
@@ -303,20 +299,46 @@ export const COLD_START_GOAL_SECONDARY_MENUS = Object.freeze({
     direction: COLD_START_GOAL_D5_CHOICE,
     layout: 'equal',
     titleKey: 'COLD_START_ORIENT_D5_LABEL',
-    // Same four items (order + copy keys) as the bottom journey-strip D5 menu.
-    items: Object.freeze(
-      D5_JOURNEY_MENU_ITEMS.map((row) =>
-        Object.freeze({
-          id: d5OrientationItemId(row.id),
-          journeyItemId: row.id,
-          labelKey: row.labelKey,
-          subtitleKey: null,
-          primary: false,
-          electronOnly: false,
-          action: Object.freeze({ type: 'd5-journey-item', item: row.id })
-        })
-      )
-    )
+    // Flow-oriented D5 menu (Plan A, 2026-12-24). The bottom journey-strip menu
+    // keeps its own four feature items from d5JourneyMenuSsot.js; only the
+    // shared unlock threshold (>= 3 practices OR >= 3 practice days) is reused.
+    items: Object.freeze([
+      Object.freeze({
+        id: 'd5-marks-and-lotus',
+        journeyItemId: 'explain',
+        labelKey: 'COLD_START_FLOW_D5_MARKS_LOTUS_LABEL',
+        subtitleKey: 'COLD_START_FLOW_D5_MARKS_LOTUS_SUB',
+        primary: false,
+        electronOnly: false,
+        action: Object.freeze({ type: 'd5-journey-item', item: 'explain' })
+      }),
+      Object.freeze({
+        id: 'd5-seven-day-paper',
+        journeyItemId: 'paper',
+        labelKey: 'COLD_START_FLOW_D5_SEVEN_DAY_PAPER_LABEL',
+        subtitleKey: 'COLD_START_FLOW_D5_SEVEN_DAY_PAPER_SUB',
+        primary: false,
+        electronOnly: false,
+        action: Object.freeze({ type: 'd5-journey-item', item: 'paper' })
+      }),
+      Object.freeze({
+        id: 'd5-log-elsewhere',
+        journeyItemId: 'honesty',
+        labelKey: 'COLD_START_FLOW_D5_LOG_ELSEWHERE_LABEL',
+        subtitleKey: 'COLD_START_FLOW_D5_LOG_ELSEWHERE_SUB',
+        primary: false,
+        electronOnly: false,
+        action: Object.freeze({ type: 'd5-journey-item', item: 'honesty' })
+      }),
+      Object.freeze({
+        id: 'd5-five-themes',
+        labelKey: 'COLD_START_FLOW_D5_FIVE_THEMES_LABEL',
+        subtitleKey: 'COLD_START_FLOW_D5_FIVE_THEMES_SUB',
+        primary: false,
+        electronOnly: false,
+        action: Object.freeze({ type: 'your-focus' })
+      })
+    ])
   })
 });
 

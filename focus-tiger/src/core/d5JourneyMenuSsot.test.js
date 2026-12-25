@@ -14,7 +14,6 @@ import { describe, it } from 'node:test';
 import journeySlice from '../locales/slices/growth-journey-your-focus.json' with { type: 'json' };
 import {
   D5_JOURNEY_MENU_ITEMS,
-  d5JourneyItemIdFromOrientationId,
   isD5JourneyUnlocked
 } from './d5JourneyMenuSsot.js';
 import {
@@ -33,7 +32,7 @@ const EXPECTED_KEYS = [
 ];
 
 describe('D5 menu + threshold SSOT', () => {
-  it('orientation card D5 menu is the same four items, order and copy keys as the journey strip', () => {
+  it('journey strip keeps its four feature items; orientation card D5 uses four flow items', () => {
     assert.deepEqual(
       D5_JOURNEY_MENU_ITEMS.map((row) => row.labelKey),
       EXPECTED_KEYS
@@ -41,20 +40,35 @@ describe('D5 menu + threshold SSOT', () => {
     for (const isElectron of [true, false]) {
       const menu = getColdStartGoalSecondaryMenu(COLD_START_GOAL_D5_CHOICE, { isElectron });
       assert.equal(menu?.items.length, 4);
+      assert.equal(menu?.layout, 'equal');
+      assert.deepEqual(
+        menu.items.map((item) => item.id),
+        ['d5-marks-and-lotus', 'd5-seven-day-paper', 'd5-log-elsewhere', 'd5-five-themes']
+      );
       assert.deepEqual(
         menu.items.map((item) => item.labelKey),
-        EXPECTED_KEYS
+        [
+          'COLD_START_FLOW_D5_MARKS_LOTUS_LABEL',
+          'COLD_START_FLOW_D5_SEVEN_DAY_PAPER_LABEL',
+          'COLD_START_FLOW_D5_LOG_ELSEWHERE_LABEL',
+          'COLD_START_FLOW_D5_FIVE_THEMES_LABEL'
+        ]
       );
-      assert.deepEqual(
-        menu.items.map((item) => d5JourneyItemIdFromOrientationId(item.id)),
-        ['explain', 'lotus', 'honesty', 'paper']
-      );
-      for (const item of menu.items) {
-        assert.deepEqual(resolveColdStartGoalSecondaryAction(item.id, { isElectron }), {
-          type: 'd5-journey-item',
-          item: item.journeyItemId
-        });
-      }
+      assert.deepEqual(resolveColdStartGoalSecondaryAction('d5-marks-and-lotus', { isElectron }), {
+        type: 'd5-journey-item',
+        item: 'explain'
+      });
+      assert.deepEqual(resolveColdStartGoalSecondaryAction('d5-seven-day-paper', { isElectron }), {
+        type: 'd5-journey-item',
+        item: 'paper'
+      });
+      assert.deepEqual(resolveColdStartGoalSecondaryAction('d5-log-elsewhere', { isElectron }), {
+        type: 'd5-journey-item',
+        item: 'honesty'
+      });
+      assert.deepEqual(resolveColdStartGoalSecondaryAction('d5-five-themes', { isElectron }), {
+        type: 'your-focus'
+      });
     }
   });
 
@@ -100,7 +114,18 @@ describe('D5 menu + threshold SSOT', () => {
         true
       );
     }
-    assert.deepEqual(calls, ['explain', 'lotus', 'honesty', 'paper']);
+    assert.deepEqual(calls, ['explain', 'paper', 'honesty']);
+    const focusCalls = [];
+    assert.equal(
+      dispatchColdStartGoalSecondaryItem('d5-five-themes', {
+        isElectron: () => false,
+        openYourFocus: () => focusCalls.push('your-focus')
+      }),
+      true
+    );
+    assert.deepEqual(focusCalls, ['your-focus']);
     assert.equal(dispatchColdStartGoalSecondaryItem('d5-your-focus', {}), false);
+    // Retired feature-point ids no longer resolve on the live orientation card.
+    assert.equal(dispatchColdStartGoalSecondaryItem('d5-journey-lotus', {}), false);
   });
 });

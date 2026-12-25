@@ -50,7 +50,7 @@ describe('coldStartGoalSecondaryActions', () => {
     assert.equal(dispatchColdStartGoalSecondaryItem('d3-zen-gifts', deps), true);
     assert.equal(dispatchColdStartGoalSecondaryItem('d4-thought-drop', deps), true);
     assert.equal(dispatchColdStartGoalSecondaryItem('d4-yin-memory', deps), true);
-    assert.equal(dispatchColdStartGoalSecondaryItem('d5-journey-explain', deps), true);
+    assert.equal(dispatchColdStartGoalSecondaryItem('d5-marks-and-lotus', deps), true);
     assert.equal(dispatchColdStartGoalSecondaryItem('unknown-item', deps), false);
 
     assert.deepEqual(calls, [
