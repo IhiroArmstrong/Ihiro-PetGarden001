@@ -638,12 +638,13 @@ const SEEN_BOTH = () =>
   });
 
 describe('homeYinGreetingColdStartHold edge guard', () => {
-  it('first-card id list is frozen and covers the four cold-start surfaces', () => {
+  it('first-card id list is frozen and covers the five cold-start surfaces', () => {
     assert.equal(Object.isFrozen(COLD_START_FIRST_CARD_IDS), true);
     assert.deepEqual(
       [...COLD_START_FIRST_CARD_IDS].sort(),
       [
         'cold-start-goal-card',
+        'cold-start-opening-stage',
         'five-moments-compass',
         'flower-blow-welcome-bubble',
         'why-samatia-deck-card'
