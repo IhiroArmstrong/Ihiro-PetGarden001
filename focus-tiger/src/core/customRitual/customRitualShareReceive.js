@@ -48,9 +48,38 @@ export function parseCustomRitualShareInput(raw) {
       const parsedLine = parseCustomRitualShareSingleLine(piece);
       if (parsedLine.ok) return parsedLine;
     }
+    // A multi-line paste can still be flattened per line by some inputs.
+    return parseFlattenedSharePaste(text);
+  }
+  const single = parseCustomRitualShareSingleLine(text);
+  if (single.ok) return single;
+  // A single-line <input type="text"> turns the copied newline into a space, so
+  // "<shareUrl>\nMore about Samatia: https://twinsology.com" arrives as
+  // "<shareUrl> More about Samatia: https://twinsology.com".
+  return parseFlattenedSharePaste(text);
+}
+
+/**
+ * Recover the leading share link / code from copied share text whose line break
+ * was flattened into whitespace, but only when the trailing text is the website
+ * backlink line (it points at twinsology.com). Anything else stays rejected.
+ *
+ * @param {string} text
+ * @returns {{ ok: true, shareId: string } | { ok: false, reason: string }}
+ */
+function parseFlattenedSharePaste(text) {
+  const flat = text.replace(/\s+/g, ' ').trim();
+  const spaceIndex = flat.indexOf(' ');
+  if (spaceIndex <= 0) return { ok: false, reason: 'invalid' };
+  const head = flat.slice(0, spaceIndex);
+  const tail = flat.slice(spaceIndex + 1);
+  if (!/twinsology\.com/i.test(tail)) return { ok: false, reason: 'invalid' };
+  // The trailing backlink must not itself carry a share link.
+  if (tail.includes(CUSTOM_RITUAL_SHARE_QUERY_PARAM + '=')) {
     return { ok: false, reason: 'invalid' };
   }
-  return parseCustomRitualShareSingleLine(text);
+  if (isCustomRitualShareId(head)) return { ok: true, shareId: head };
+  return parseCustomRitualShareSingleLine(head);
 }
 
 /**
