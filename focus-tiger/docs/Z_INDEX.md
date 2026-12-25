@@ -166,6 +166,7 @@
 | **34** | `src/ui/InAppReminderBannerUI.js` | 窄屏 Idle/park：Reminder 横幅抬到 ActionBar 之下可见（防被壳顶栏盖住） |
 | **34** | `src/ui/FocusCircleWitnessLeaveUI.js` | Rise 留痕底条 `#focus-circle-witness-leave`（挂 `body`；玻璃底；Tier26） |
 | **35** | `src/ui/FocusCircleWitnessLeaveUI.js` | 留痕/回应短语 picker（自底条向上展开 · `#focus-circle-witness-picker` / `#focus-circle-witness-respond-shell`；Tier27；挂 `body`） |
+| **36** | `src/ui/ColdStartOpeningStageUI.js` | `#cold-start-opening-stage` 首次冷启动无框开场表演舞台（`Z.NAV_FAN` / `var(--z-nav-fan)`；全屏透明舞台 + 右下角极淡 Skip，高于常驻 Idle chrome，低于 toast） |
 | **40** | `src/ui/MindfulAcknowledgeToast.js` | 「也算数」类 toast · 中置/窄屏抬高层（Honesty 桥接等同带） |
 | **40** | `src/ui/freeUserPaidFeatureNotice.js` | 免费用户付费功能温和提示（Support Yin 链接；与中置 toast 同层） |
 | **100** | `index.html` | `#loading-mask` 启动加载遮罩（最高产品层，加载完移除） |

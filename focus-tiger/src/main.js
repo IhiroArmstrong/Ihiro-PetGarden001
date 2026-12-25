@@ -245,7 +245,7 @@ import {
 import { isGuidedMeditationAvailable } from './core/guidedMeditationScriptCatalog.js';
 import { ColdStartGoalCardUI } from './ui/ColdStartGoalCardUI.js';
 import { createColdStartGoalSessionRuntime } from './core/coldStartGoalSessionRuntime.js';
-import { bootstrapWhySamatiaDeckUI } from './ui/whySamatiaDeckBootstrap.js';
+import { bootstrapWhySamatiaDeckUI, bootstrapColdStartOpeningStageUI } from './ui/whySamatiaDeckBootstrap.js';
 import { CoPracticeContinueSlotChrome } from './ui/CoPracticeContinueSlotChrome.js';
 import { HomeSanctuaryNavFanUI } from './ui/HomeSanctuaryNavFanUI.js';
 import { JourneyLogUI } from './ui/JourneyLogUI.js';
@@ -2799,7 +2799,7 @@ async function init() {
   );
   window.__contemplativeInquiryCard = contemplativeInquiryUI;
   /** @type {import('./ui/WhySamatiaDeckUI.js').WhySamatiaDeckUI | null} */
-  let whySamatiaDeckUI = null;
+  let whySamatiaDeckUI = null; let coldStartOpeningStageUI = null;
   confideToYinUI.bindDesktopCompanion(getDesktopCompanionBridge());
   if (isDesktopShellRuntime()) {
     bindDesktopCompanionShellUnload(
@@ -3043,12 +3043,10 @@ async function init() {
     syncInAppReminderBanner, scheduleFirstCardOffers
   });
   window.__whySamatiaDeck = whySamatiaDeckUI;
-  // Cold-start Why Samatia deck: automatic first-run only (Brief task-why-samatia-story-and-7-guides).
-  // Manual「重新选择今日方向」仍走 coldStartGoalCardUI.open({ manual: true })。
-  // P5 四选一与 resolveColdStartGoalAction 同源；deck 与 coldStartGoalOpen 仲裁共用 COLD_START_GOAL。
-  // Skip / 活 CTA / P5 选择均写 markColdStartGoalSeen（与旧首卡门闩一致）。
-  // 实现细节见 WhySamatiaDeckUI.js 与 whySamatiaDeckBootstrap.js。
-  // Depends on merged docs Brief PR #2151。
+  coldStartOpeningStageUI = bootstrapColdStartOpeningStageUI(document.body, { withIdleOverlayOccupancySync, emotionController, ensureIdleBaselineAfterWelcome, syncInAppReminderBanner });
+  window.__coldStartOpeningStage = coldStartOpeningStageUI;
+  // Cold-start frameless opening stage (PO 2026-12-25 Option A):
+  // plays once on first cold start; ? menu retains manual 5-page Why Samatia + Replay opening.
   // （main.js 行数须与 b1 基线一致：只抽到 core/ui，不在此文件堆逻辑。）
   /**
    * Compass chips jump to existing Arrive / Focus / Recover / Transition / Reflect
@@ -4050,6 +4048,7 @@ window.__showFreeUserPaidFeatureNotice = showFreeUserPaidFeatureNotice;
         window.__groundExerciseChoice?.isOpen?.() === true,
       guidedMeditationOpen: window.__guidedMeditation?.isOpen?.() === true, customRitualsLibraryOpen: window.__customRitualsLibraryPanel?.isOpen?.() === true, customRitualOpen: window.__customRitualPlayback?.isOpen?.() === true,
       coldStartGoalOpen:
+        window.__coldStartOpeningStage?.isOpen?.() === true ||
         window.__whySamatiaDeck?.isOpen?.() === true ||
         window.__coldStartGoalCard?.isOpen?.() === true,
       mustardSeedOpen: window.__mustardSeedCard?.isOpen?.() === true,
@@ -5187,6 +5186,7 @@ window.__showFreeUserPaidFeatureNotice = showFreeUserPaidFeatureNotice;
       helpCenterUI.close();
     },
     onWhySamatia: () => { closeGrowthOverlayCards({ except: 'why-samatia-deck' }); whySamatiaDeckUI.open({ manual: true }); },
+    onReplayOpening: () => { closeGrowthOverlayCards(); coldStartOpeningStageUI?.open({ manual: true }); },
     onWellnessFirstDismiss: () => {
       scheduleFirstCardOffers();
     }
@@ -6946,8 +6946,8 @@ window.__showFreeUserPaidFeatureNotice = showFreeUserPaidFeatureNotice;
     if (!allowed) {
       return false;
     }
-    closeGrowthOverlayCards({ except: 'why-samatia-deck' });
-    whySamatiaDeckUI?.open();
+    closeGrowthOverlayCards();
+    coldStartOpeningStageUI?.open();
     return true;
   }
 
@@ -6959,7 +6959,7 @@ window.__showFreeUserPaidFeatureNotice = showFreeUserPaidFeatureNotice;
       typeof localStorage !== 'undefined' ? localStorage : null;
     if (!shouldOfferFiveMomentsCompassFirstCard(storage)) return;
     if (bootAmbientHints.onboardingHints?.isWellnessFirstCardOpen?.()) return;
-    if (whySamatiaDeckUI?.isOpen?.()) return;
+    if (coldStartOpeningStageUI?.isOpen?.() || whySamatiaDeckUI?.isOpen?.()) return;
     if (coldStartGoalCardUI?.isOpen?.()) return;
     if (
       !wellnessFirstConsumedThisPage &&

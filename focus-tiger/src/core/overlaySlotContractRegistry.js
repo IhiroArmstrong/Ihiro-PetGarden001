@@ -766,7 +766,8 @@ export const OVERLAY_UI_POINTER_HIT_TEST_REQUIRED = Object.freeze([
   'FocusCircleWitnessLeaveUI.js',
   'OnboardingHintsUI.js',
   'ColdStartGoalCardUI.js',
-  'WhySamatiaDeckUI.js'
+  'WhySamatiaDeckUI.js',
+  'ColdStartOpeningStageUI.js'
 ]);
 
 export const OVERLAY_UI_FILE_SOURCES = Object.freeze({
@@ -782,6 +783,7 @@ export const OVERLAY_UI_FILE_SOURCES = Object.freeze({
   'CompanionModePicker.js': [OVERLAY_SOURCES.COMPANION_PICKER],
   'ColdStartGoalCardUI.js': [OVERLAY_SOURCES.COLD_START_GOAL],
   'WhySamatiaDeckUI.js': [OVERLAY_SOURCES.COLD_START_GOAL],
+  'ColdStartOpeningStageUI.js': [OVERLAY_SOURCES.COLD_START_GOAL],
   'FiveMomentsCompassUI.js': [OVERLAY_SOURCES.GROWTH_COMPASS],
   'GroundExerciseChoiceUI.js': [OVERLAY_SOURCES.GROUND_EXERCISE_CHOICE],
   'GuidedMeditationUI.js': [OVERLAY_SOURCES.GUIDED_MEDITATION],

@@ -73,6 +73,7 @@ const NON_IDLE_ELEMENT_SELECTORS = Object.freeze([
 ]);
 
 const PROD_WINDOW_OVERLAY_OPEN_KEYS = Object.freeze([
+  '__coldStartOpeningStage',
   '__whySamatiaDeck',
   '__coldStartGoalCard',
   '__confideToYin',
