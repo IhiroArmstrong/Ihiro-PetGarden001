@@ -4,7 +4,8 @@
  */
 
 /**
- * T107 suggestion chips inside Reflection (no new overlay z).
+ * T107 suggestion chips + observational back-reference + T85 local helpfulness
+ * inside Reflection (no new overlay z, no extra consent popup).
  */
 
 import { t, onLocaleChange } from '../locales/i18n.js';
@@ -14,7 +15,9 @@ import {
   adaptiveNextCopyKey,
   isAdaptiveNextHourlyInviteUsed,
   queueAdaptiveNextSitMinutes,
+  readAdaptiveCoPracticeContext,
   readAdaptiveNextPracticeState,
+  resolveAdaptiveObservationalBackRef,
   selectAdaptiveNextPractice,
   writeAdaptiveNextPracticeState
 } from '../core/adaptiveNextPractice.js';
@@ -24,6 +27,13 @@ import {
   INVITE_OUTCOME_VALUES,
   recordInviteOutcome
 } from '../core/inviteOutcomeStore.js';
+import {
+  LOCAL_HELPFULNESS_MAX_SCORE,
+  LOCAL_HELPFULNESS_MIN_SCORE,
+  markLocalHelpfulnessSkippedToday,
+  shouldPromptLocalHelpfulness,
+  writeLocalHelpfulnessScore
+} from '../core/localHelpfulnessStore.js';
 import {
   applyInviteOutcomeForAdaptation,
   isInviteKindAdaptationPaused,
@@ -38,6 +48,15 @@ function readDefaultLocalStorage() {
     return typeof localStorage !== 'undefined' ? localStorage ?? null : null;
   } catch {
     return null;
+  }
+}
+
+function isFocusSessionActive() {
+  try {
+    if (document.body?.classList?.contains('focusing')) return true;
+    return globalThis.window?.__focusSession?.isRunning?.() === true;
+  } catch {
+    return false;
   }
 }
 
@@ -87,6 +106,8 @@ export class AdaptiveNextPracticeUI {
     this._visible = false;
     /** @type {{ practiceId: string, minutes: number | null, invite: boolean } | null} */
     this._offer = null;
+    /** @type {{ key: string, goal?: string, focusTitleKey?: string } | null} */
+    this._backRef = null;
     this._injectStyles();
     this._unsubLocale = onLocaleChange(() => {
       if (this._visible && this.root) this._refreshCopy();
@@ -108,16 +129,19 @@ export class AdaptiveNextPracticeUI {
     this._removeFadingRoot();
     const storage = readDefaultLocalStorage();
     const state = readAdaptiveNextPracticeState();
+    const coPracticeContext = readAdaptiveCoPracticeContext({ storage });
     const shorter = shouldSuggestLowerFocusDuration(storage)
       ? resolveAdaptedFocusDurationHighlightMinutes(storage)
       : null;
+    const endLabel =
+      evt.label === 'ease' || evt.label === 'restless' || evt.label === 'tired'
+        ? evt.label
+        : null;
     const offer = selectAdaptiveNextPractice({
       adaptationEnabled: isYinAdaptationEnabled(),
       invitePaused: isInviteKindAdaptationPaused(ADAPTIVE_NEXT_INVITE_KIND),
       hourlyInviteUsed: isAdaptiveNextHourlyInviteUsed(state),
-      endLabel: evt.label === 'ease' || evt.label === 'restless' || evt.label === 'tired'
-        ? evt.label
-        : null,
+      endLabel,
       reason: evt.reason === 'pick' ? 'pick' : evt.reason === 'timeout' ? 'timeout' : 'dismiss',
       catalog: {
         continueSlot: Boolean(resolveCoPracticeContinueSlot(storage)),
@@ -126,12 +150,13 @@ export class AdaptiveNextPracticeUI {
         pauseFirst: true,
         ground: true,
         sitWithQuestion: true,
-        deskAnchor: false
+        deskAnchor: coPracticeContext.hasDeskStartAnchor
       },
-      lastOffer: state
+      lastOffer: state,
+      coPracticeContext
     });
     if (!offer) return false;
-    return this._show(offer, evt.label || null);
+    return this._show(offer, endLabel, coPracticeContext);
   }
 
   /**
@@ -149,6 +174,7 @@ export class AdaptiveNextPracticeUI {
     this.root = null;
     this._visible = false;
     this._offer = null;
+    this._backRef = null;
     if (opts.immediate) this._removeFadingRoot();
     if (!root) return;
     if (opts.immediate) {
@@ -181,9 +207,16 @@ export class AdaptiveNextPracticeUI {
   /**
    * @param {{ practiceId: string, minutes: number | null, invite: boolean }} offer
    * @param {string | null} label
+   * @param {ReturnType<typeof readAdaptiveCoPracticeContext> | null} [coPracticeContext]
    */
-  _show(offer, label) {
+  _show(offer, label, coPracticeContext = null) {
     if (!document.getElementById('tiger-reflection-moment')) return false;
+
+    const storage = readDefaultLocalStorage();
+    const backRef = resolveAdaptiveObservationalBackRef(
+      coPracticeContext,
+      label === 'ease' || label === 'restless' || label === 'tired' ? label : null
+    );
 
     const root = document.createElement('div');
     root.id = ROOT_ID;
@@ -191,6 +224,13 @@ export class AdaptiveNextPracticeUI {
     root.dataset.testid = ROOT_ID;
     root.dataset.practiceId = offer.practiceId;
     root.setAttribute('role', 'group');
+
+    if (backRef) {
+      const backRefEl = document.createElement('p');
+      backRefEl.className = 'adaptive-next-practice__backref';
+      backRefEl.dataset.testid = 'adaptive-next-practice-backref';
+      root.appendChild(backRefEl);
+    }
 
     const prompt = document.createElement('p');
     prompt.className = 'adaptive-next-practice__prompt';
@@ -235,10 +275,62 @@ export class AdaptiveNextPracticeUI {
     actions.appendChild(skip);
     root.appendChild(actions);
 
+    if (shouldPromptLocalHelpfulness({ storage, focusing: isFocusSessionActive() })) {
+      const helpfulnessWrap = document.createElement('div');
+      helpfulnessWrap.className = 'adaptive-next-practice__helpfulness';
+      helpfulnessWrap.dataset.testid = 'adaptive-next-practice-helpfulness';
+
+      const q = document.createElement('p');
+      q.className = 'adaptive-next-practice__helpfulness-q';
+      q.dataset.testid = 'adaptive-next-practice-helpfulness-question';
+      helpfulnessWrap.appendChild(q);
+
+      const rateRow = document.createElement('div');
+      rateRow.className = 'adaptive-next-practice__helpfulness-actions';
+
+      for (
+        let score = LOCAL_HELPFULNESS_MIN_SCORE;
+        score <= LOCAL_HELPFULNESS_MAX_SCORE;
+        score += 1
+      ) {
+        const rateBtn = document.createElement('button');
+        rateBtn.type = 'button';
+        rateBtn.className = 'adaptive-next-practice__helpfulness-rate';
+        rateBtn.dataset.score = String(score);
+        rateBtn.dataset.testid = `adaptive-helpfulness-rate-${score}`;
+        rateBtn.textContent = String(score);
+        rateBtn.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          if (!this._visible || this.root !== root) return;
+          writeLocalHelpfulnessScore(score, { storage: readDefaultLocalStorage() });
+          helpfulnessWrap.remove();
+        });
+        rateRow.appendChild(rateBtn);
+      }
+
+      const skipHelp = document.createElement('button');
+      skipHelp.type = 'button';
+      skipHelp.className = 'adaptive-next-practice__helpfulness-skip';
+      skipHelp.dataset.testid = 'adaptive-helpfulness-skip';
+      skipHelp.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (!this._visible || this.root !== root) return;
+        markLocalHelpfulnessSkippedToday();
+        helpfulnessWrap.remove();
+      });
+      rateRow.appendChild(skipHelp);
+
+      helpfulnessWrap.appendChild(rateRow);
+      root.appendChild(helpfulnessWrap);
+    }
+
     if (!mountIntoReflectionAfterFooter(root)) return false;
     this.root = root;
     this._visible = true;
     this._offer = offer;
+    this._backRef = backRef;
     writeAdaptiveNextPracticeState({
       lastOfferId: offer.practiceId,
       lastOfferTs: Date.now(),
@@ -289,17 +381,45 @@ export class AdaptiveNextPracticeUI {
     }
     if (offer.practiceId === ADAPTIVE_NEXT_PRACTICE_IDS.SIT_WITH_QUESTION) {
       document.querySelector('[data-proxy="contemplative-inquiry"]')?.click();
+      return;
+    }
+    if (offer.practiceId === ADAPTIVE_NEXT_PRACTICE_IDS.DESK_ANCHOR) {
+      document.getElementById('desk-start-preference-toggle')?.click();
     }
   }
 
   _refreshCopy() {
     if (!this.root || !this._offer) return;
+    const backRefEl = this.root.querySelector('.adaptive-next-practice__backref');
+    if (backRefEl && this._backRef) {
+      let line = t(this._backRef.key);
+      if (this._backRef.goal) {
+        line = line.replace(/\{\{goal\}\}/g, this._backRef.goal);
+      }
+      if (this._backRef.focusTitleKey) {
+        line = line.replace(/\{\{focus\}\}/g, t(this._backRef.focusTitleKey));
+      }
+      backRefEl.textContent = line;
+    }
     const prompt = this.root.querySelector('.adaptive-next-practice__prompt');
     const chip = this.root.querySelector('.adaptive-next-practice__chip');
     const skip = this.root.querySelector('.adaptive-next-practice__skip');
     if (prompt) prompt.textContent = t('ADAPTIVE_NEXT_PROMPT');
     if (chip) chip.textContent = t(adaptiveNextCopyKey(this._offer.practiceId));
     if (skip) skip.textContent = t('ADAPTIVE_NEXT_NOT_NOW');
+
+    const helpQ = this.root.querySelector('.adaptive-next-practice__helpfulness-q');
+    if (helpQ) helpQ.textContent = t('ADAPTIVE_HELPFULNESS_QUESTION');
+    const helpSkip = this.root.querySelector('.adaptive-next-practice__helpfulness-skip');
+    if (helpSkip) helpSkip.textContent = t('ADAPTIVE_HELPFULNESS_SKIP');
+    const rateBtns = this.root.querySelectorAll('.adaptive-next-practice__helpfulness-rate');
+    for (const btn of rateBtns) {
+      const score = btn.dataset?.score || btn.textContent || '';
+      btn.setAttribute(
+        'aria-label',
+        t('ADAPTIVE_HELPFULNESS_RATE_LABEL').replace(/\{\{score\}\}/g, score)
+      );
+    }
   }
 
   _injectStyles() {
@@ -320,6 +440,12 @@ export class AdaptiveNextPracticeUI {
       .adaptive-next-practice.is-visible {
         opacity: 1;
         transform: translateY(0);
+      }
+      .adaptive-next-practice__backref {
+        margin: 0 0 6px;
+        font-size: 0.78rem;
+        line-height: 1.45;
+        opacity: 0.85;
       }
       .adaptive-next-practice__prompt {
         margin: 0 0 8px;
@@ -352,6 +478,50 @@ export class AdaptiveNextPracticeUI {
         border-color: transparent;
         text-decoration: underline;
         text-underline-offset: 2px;
+      }
+      .adaptive-next-practice__helpfulness {
+        margin: 10px 0 0;
+        padding: 8px 0 0;
+        border-top: 1px dashed rgba(139, 115, 85, 0.16);
+      }
+      .adaptive-next-practice__helpfulness-q {
+        margin: 0 0 6px;
+        font-size: 0.75rem;
+        line-height: 1.4;
+        opacity: 0.84;
+      }
+      .adaptive-next-practice__helpfulness-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        justify-content: center;
+        align-items: center;
+      }
+      .adaptive-next-practice__helpfulness-rate {
+        margin: 0;
+        min-width: 26px;
+        height: 24px;
+        padding: 0 6px;
+        border-radius: 999px;
+        border: 1px solid rgba(139, 115, 85, 0.26);
+        background: rgba(255, 252, 245, 0.65);
+        color: inherit;
+        font: inherit;
+        font-size: 0.74rem;
+        cursor: pointer;
+      }
+      .adaptive-next-practice__helpfulness-skip {
+        margin: 0 0 0 4px;
+        padding: 2px 6px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        font-size: 0.74rem;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+        cursor: pointer;
+        opacity: 0.8;
       }
     `;
     document.head.appendChild(style);

@@ -8,7 +8,16 @@
     "ADAPTIVE_NEXT_GROUND": "Feel the ground",
     "ADAPTIVE_NEXT_SIT_QUESTION": "Sit with a question",
     "ADAPTIVE_NEXT_DESK_ANCHOR": "When you sit down to work",
-    "ADAPTIVE_NEXT_NOT_NOW": "Not now"
+    "ADAPTIVE_NEXT_NOT_NOW": "Not now",
+    "ADAPTIVE_NEXT_BACKREF_GOAL": "Keeping in mind what you wanted to practice: “{{goal}}”.",
+    "ADAPTIVE_NEXT_BACKREF_FOCUS": "Staying close to your current focus: {{focus}}.",
+    "ADAPTIVE_NEXT_BACKREF_NOTES": "Noting what you recently wrote on this device—no rush to carry it all at once.",
+    "ADAPTIVE_NEXT_BACKREF_EASE": "You noted that sit felt at ease.",
+    "ADAPTIVE_NEXT_BACKREF_RESTLESS": "You noted some restlessness just now—a gentler step is welcome.",
+    "ADAPTIVE_NEXT_BACKREF_TIRED": "You noted feeling tired just now—keeping it light is enough.",
+    "ADAPTIVE_HELPFULNESS_QUESTION": "Did this companionship help you keep practicing? (stays on this device)",
+    "ADAPTIVE_HELPFULNESS_SKIP": "Skip",
+    "ADAPTIVE_HELPFULNESS_RATE_LABEL": "Rate helpfulness {{score}} of 5"
   },
   "zh": {
     "ADAPTIVE_NEXT_PROMPT": "若你愿意，下一步可以很小：",
@@ -19,7 +28,16 @@
     "ADAPTIVE_NEXT_GROUND": "感受地面",
     "ADAPTIVE_NEXT_SIT_QUESTION": "带着问题坐一会儿",
     "ADAPTIVE_NEXT_DESK_ANCHOR": "伏案时再问一声",
-    "ADAPTIVE_NEXT_NOT_NOW": "先不用"
+    "ADAPTIVE_NEXT_NOT_NOW": "先不用",
+    "ADAPTIVE_NEXT_BACKREF_GOAL": "记着你想练习的方向：“{{goal}}”。",
+    "ADAPTIVE_NEXT_BACKREF_FOCUS": "顺着你选定的起点「{{focus}}」，按自己的节奏来就好。",
+    "ADAPTIVE_NEXT_BACKREF_NOTES": "你最近在这台设备上记下的觉察，慢慢消化就好，不必一次做完。",
+    "ADAPTIVE_NEXT_BACKREF_EASE": "刚才那一段坐下来，你感觉比较顺。",
+    "ADAPTIVE_NEXT_BACKREF_RESTLESS": "刚才感觉有些浮躁，换个轻一点的步骤也很好。",
+    "ADAPTIVE_NEXT_BACKREF_TIRED": "刚才觉得有些疲惫，先放轻一点就够了。",
+    "ADAPTIVE_HELPFULNESS_QUESTION": "这次陪伴有没有帮你接着练？（仅保存在本机）",
+    "ADAPTIVE_HELPFULNESS_SKIP": "跳过",
+    "ADAPTIVE_HELPFULNESS_RATE_LABEL": "帮助感评分 {{score}} / 5"
   },
   "ja": {
     "ADAPTIVE_NEXT_PROMPT": "よければ、次は小さな一歩でも：",
@@ -30,6 +48,15 @@
     "ADAPTIVE_NEXT_GROUND": "地面を感じる",
     "ADAPTIVE_NEXT_SIT_QUESTION": "問いを抱いて坐る",
     "ADAPTIVE_NEXT_DESK_ANCHOR": "机に着いたとき",
-    "ADAPTIVE_NEXT_NOT_NOW": "いまはしない"
+    "ADAPTIVE_NEXT_NOT_NOW": "いまはしない",
+    "ADAPTIVE_NEXT_BACKREF_GOAL": "あなたが練習したいと書いたこと「{{goal}}」を、そっと心に留めています。",
+    "ADAPTIVE_NEXT_BACKREF_FOCUS": "選んだテーマ「{{focus}}」に沿って、無理のない歩幅で大丈夫です。",
+    "ADAPTIVE_NEXT_BACKREF_NOTES": "最近この端末に書き留めた気づきは、急がず少しずつで大丈夫です。",
+    "ADAPTIVE_NEXT_BACKREF_EASE": "さきほどの坐りは、少し落ち着いた感覚でしたね。",
+    "ADAPTIVE_NEXT_BACKREF_RESTLESS": "さきほどは少し落ち着かない感覚でしたね。軽やかな一歩でも大丈夫です。",
+    "ADAPTIVE_NEXT_BACKREF_TIRED": "さきほどは少し疲れを感じていましたね。軽めで十分です。",
+    "ADAPTIVE_HELPFULNESS_QUESTION": "今回の伴走は、続ける助けになりましたか？（この端末のみに保存）",
+    "ADAPTIVE_HELPFULNESS_SKIP": "スキップ",
+    "ADAPTIVE_HELPFULNESS_RATE_LABEL": "役立ち度 {{score}} / 5"
   }
 }
