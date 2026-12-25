@@ -823,15 +823,44 @@ export class TigerReflectionMoment {
         );
         return;
       }
-      const status =
+      let status =
         typeof companion.getStatus === 'function'
           ? await companion.getStatus()
           : null;
-      const generateReady = reflectionCompanionGenerateReady(status, {
+      let generateReady = reflectionCompanionGenerateReady(status, {
         search,
         widthPx,
         locale
       });
+      // Paid en/ja, not focusing: a fresh desktop session sits at phase idle
+      // because nothing starts the model before this click. Start it now
+      // (ensureReady waits for ready or its own timeout), then re-read status.
+      // Focusing is never interrupted; it keeps the fixed observation line.
+      if (!generateReady && status?.focusing !== true) {
+        if (typeof companion.ensureReady === 'function') {
+          try {
+            await companion.ensureReady();
+          } catch {
+            /* load failure: re-read below, then fixed observation */
+          }
+          try {
+            status =
+              typeof companion.getStatus === 'function'
+                ? await companion.getStatus()
+                : null;
+          } catch {
+            status = null;
+          }
+          generateReady = reflectionCompanionGenerateReady(status, {
+            search,
+            widthPx,
+            locale
+          });
+        } else {
+          // Bridge without ensureReady: generate() starts the model itself.
+          generateReady = true;
+        }
+      }
       if (!generateReady) {
         this._showReflectionCompanionObservation(
           resolveReflectionCompanionObservation({
