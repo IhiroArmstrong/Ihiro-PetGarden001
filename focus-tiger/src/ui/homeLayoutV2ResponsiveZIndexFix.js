@@ -390,6 +390,20 @@ export function homeLayoutV2ResponsiveZIndexCss() {
       pointer-events: none !important;
       opacity: 0 !important;
     }
+    /* Wide desktop sitting: #session-start-dock rests at bottom 36px, and the
+       dock's 20px flex gap below Rise (#btn-focus) leaves Rise bottom ~5px
+       under the top edge of #ft-home-v2-journey (top 839px at 1440x900).
+       Lift the dock by 18px while Focusing so Rise clears the journey strip
+       top by ~13px, and lift the Fullscreen companion / Float Yin row by the
+       same 18px so it keeps its >= 12px clearance above Rise.
+       Desktop only: phone/narrow already yield the strip (SC-04), tablet and
+       idle home keep their existing offsets. */
+    body.ft-home-layout-v2.ft-home-v2-desktop:not(.ft-narrow-shell):has(#focus-sit-adjust:not([hidden])) #session-start-dock {
+      bottom: max(54px, calc(46px + env(safe-area-inset-bottom, 0px))) !important;
+    }
+    body.ft-home-layout-v2.ft-home-v2-desktop:not(.ft-narrow-shell):has(#focus-sit-adjust:not([hidden])) .immersive-presence {
+      bottom: calc(132px + env(safe-area-inset-bottom, 0px)) !important;
+    }
     /* —— FIX-12: 375 narrow home CTA layout (trailing block, phone band only) ——
        1) The 3 quick balls lay icon + caption in a row inside a fixed 72/83px box,
           so captions get squeezed into slivers and spill over neighbour circles.
