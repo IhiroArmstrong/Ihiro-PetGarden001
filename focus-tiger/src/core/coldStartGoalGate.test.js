@@ -267,3 +267,96 @@ describe('coldStartGoalGate', () => {
     setColdStartGoalSessionChoice(null, 'mindfulness');
   });
 });
+
+describe('cold-start goal choice localStorage persistence', () => {
+  const K = COLD_START_GOAL_SESSION_KEY;
+
+  function throwingStorage() {
+    const boom = () => {
+      throw new Error('storage blocked');
+    };
+    return { getItem: boom, setItem: boom, removeItem: boom };
+  }
+
+  it('persists across a simulated new session (local kept, session cleared)', () => {
+    const local = makeStorage();
+    const session = makeStorage();
+    setColdStartGoalSessionChoice(session, 'mindfulness', local);
+    assert.equal(session.getItem(K), 'mindfulness');
+    assert.equal(local.getItem(K), 'mindfulness');
+
+    const freshSession = makeStorage();
+    assert.equal(getColdStartGoalSessionChoice(freshSession, local), 'mindfulness');
+  });
+
+  it('migrates a legacy session-only value into localStorage when local is absent', () => {
+    const local = makeStorage();
+    const session = makeStorage({ [K]: 'breath' });
+    assert.equal(getColdStartGoalSessionChoice(session, local), 'breath');
+    assert.equal(local.getItem(K), 'breath');
+    // survives the next session
+    assert.equal(getColdStartGoalSessionChoice(makeStorage(), local), 'breath');
+  });
+
+  it('does not overwrite an existing local value with a stale session value', () => {
+    const local = makeStorage({ [K]: 'confide' });
+    const session = makeStorage({ [K]: 'browse' });
+    assert.equal(getColdStartGoalSessionChoice(session, local), 'confide');
+    assert.equal(local.getItem(K), 'confide');
+  });
+
+  it('invalid or corrupt stored values fall back safely', () => {
+    // corrupt local, valid session -> migrate session over corrupt local
+    const local = makeStorage({ [K]: '{not-a-choice' });
+    const session = makeStorage({ [K]: 'study-work' });
+    assert.equal(getColdStartGoalSessionChoice(session, local), 'study-work');
+    assert.equal(local.getItem(K), 'study-work');
+
+    // corrupt local, no session -> null and corrupt value dropped
+    const local2 = makeStorage({ [K]: '42' });
+    assert.equal(getColdStartGoalSessionChoice(makeStorage(), local2), null);
+    assert.equal(local2.getItem(K), null);
+
+    // legacy local value, legacy session value -> null
+    const local3 = makeStorage({ [K]: 'focus' });
+    const session3 = makeStorage({ [K]: 'calm' });
+    assert.equal(getColdStartGoalSessionChoice(session3, local3), null);
+
+    // invalid write never overwrites a stored choice
+    const local4 = makeStorage({ [K]: 'breath' });
+    setColdStartGoalSessionChoice(makeStorage(), 'bogus', local4);
+    assert.equal(local4.getItem(K), 'breath');
+  });
+
+  it('storage exceptions do not throw', () => {
+    const bad = throwingStorage();
+    assert.doesNotThrow(() => setColdStartGoalSessionChoice(bad, 'breath', bad));
+    assert.equal(getColdStartGoalSessionChoice(bad, bad), null);
+    assert.equal(getColdStartGoalSessionChoice(null, bad), null);
+    assert.equal(getColdStartGoalSessionChoice(undefined, undefined), null);
+
+    // local blocked but session holds a valid choice: still readable this tab
+    const session = makeStorage({ [K]: 'breath' });
+    assert.equal(getColdStartGoalSessionChoice(session, bad), 'breath');
+
+    // session blocked but local persisted: persisted choice still readable
+    const local = makeStorage({ [K]: 'confide' });
+    assert.equal(getColdStartGoalSessionChoice(bad, local), 'confide');
+
+    // session write blocked, local write works
+    const local2 = makeStorage();
+    setColdStartGoalSessionChoice(bad, 'browse', local2);
+    assert.equal(local2.getItem(K), 'browse');
+  });
+
+  it('legacy two-argument call shape stays session-only', () => {
+    const session = makeStorage();
+    setColdStartGoalSessionChoice(session, 'breath');
+    assert.equal(getColdStartGoalSessionChoice(session), 'breath');
+  });
+
+  it('cold-start reset local keys include the persisted choice', async () => {
+    const { COLD_START_GOAL_RESET_LOCAL_KEYS } = await import('./coldStartGoalGate.js');
+    assert.ok(COLD_START_GOAL_RESET_LOCAL_KEYS.includes(K));
+  });
+});
