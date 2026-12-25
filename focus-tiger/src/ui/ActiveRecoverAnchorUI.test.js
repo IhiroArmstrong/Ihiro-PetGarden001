@@ -46,3 +46,34 @@ test('recover hint contrast stays readable on the glow (not robe-grey ghost alph
   assert.equal(src.includes('0.38'), false);
   assert.equal(src.includes('0.34'), false);
 });
+
+test('recover hint wears a restrained warm-paper frosted pill so it reads over the robe', () => {
+  const hintBlock = src.slice(
+    src.indexOf('.active-recover-anchor__hint {'),
+    src.indexOf('@media (max-width: 479px)')
+  );
+  assert.match(hintBlock, /background:\s*rgba\(\s*255,\s*252,\s*245,\s*0\.8\d?\s*\)/);
+  assert.match(hintBlock, /backdrop-filter:\s*blur\(/);
+  assert.match(hintBlock, /border-radius:\s*999px/);
+  assert.match(hintBlock, /border:\s*1px solid rgba\(/);
+  assert.match(hintBlock, /width:\s*max-content/);
+  // Pill must not steal taps from Yin: the hint stays click-through.
+  assert.match(hintBlock, /pointer-events:\s*none/);
+  // Placement intent unchanged: near Yin at top 50%, centered.
+  assert.match(hintBlock, /top:\s*50%/);
+  assert.match(hintBlock, /left:\s*50%/);
+  assert.match(hintBlock, /transform:\s*translateX\(-50%\)/);
+  // No new fixed layer, so Z_INDEX.md stays untouched.
+  assert.equal(src.includes('position: fixed'), false);
+});
+
+test('recover hit target geometry is unchanged by the hint pill', () => {
+  const hitBlock = src.slice(
+    src.indexOf('.active-recover-anchor__hit {'),
+    src.indexOf('.active-recover-anchor.is-cooldown .active-recover-anchor__hit {')
+  );
+  assert.match(hitBlock, /top:\s*46%/);
+  assert.match(hitBlock, /width:\s*min\(220px, 52vw\)/);
+  assert.match(hitBlock, /height:\s*min\(260px, 38vh\)/);
+  assert.match(hitBlock, /pointer-events:\s*auto/);
+});

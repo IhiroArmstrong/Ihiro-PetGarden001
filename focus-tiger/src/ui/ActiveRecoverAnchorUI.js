@@ -203,14 +203,23 @@ export class ActiveRecoverAnchorUI {
         transform: translateX(-50%);
         margin: 0;
         max-width: min(320px, calc(100vw - 48px));
-        padding: 0 8px;
+        width: max-content;
+        padding: 4px 12px;
+        border-radius: 999px;
+        background: rgba(255, 252, 245, 0.82);
+        -webkit-backdrop-filter: blur(10px) saturate(1.05);
+        backdrop-filter: blur(10px) saturate(1.05);
+        border: 1px solid rgba(120, 96, 64, 0.16);
+        box-shadow:
+          0 1px 2px rgba(62, 46, 32, 0.06),
+          0 4px 14px rgba(62, 46, 32, 0.08);
         text-align: center;
         font-family: var(--font-family, "Nunito", system-ui, sans-serif);
         font-size: 12px;
         font-weight: 500;
         letter-spacing: 0.02em;
         line-height: 1.35;
-        color: rgba(62, 46, 32, 0.78);
+        color: rgba(62, 46, 32, 0.9);
         text-shadow:
           0 0 10px rgba(255, 244, 214, 0.72),
           0 1px 0 rgba(255, 248, 230, 0.4);
@@ -225,7 +234,7 @@ export class ActiveRecoverAnchorUI {
         .active-recover-anchor__hint {
           top: 50%;
           font-size: 11px;
-          color: rgba(62, 46, 32, 0.78);
+          color: rgba(62, 46, 32, 0.9);
         }
       }
     `;
