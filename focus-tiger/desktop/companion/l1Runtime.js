@@ -65,7 +65,7 @@ import {
 import { L0_SEMANTIC_SHADOW_TIMEOUT_MS } from './l0EmbeddingConfig.js';
 import { resolveCompanionL0ModelDir } from './l0ModelDir.js';
 import { retrieveYpeMemoriesForL3Generate } from './yinPersonalMemoryPersistence.js';
-import { sanitizeLocalCompanionContextLines } from '../../src/core/confide/localCompanionContext.js';
+import { sanitizeLocalCompanionContextLines } from './localCompanionContextSanitize.js';
 import {
   buildSemanticLiveTurnLogRecord,
   buildSemanticShadowTurnLogRecord

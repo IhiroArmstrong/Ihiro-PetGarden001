@@ -9,7 +9,7 @@
 
 import { L0_PROMPT_FAMILY } from './l0Config.js';
 import { joinL3PromptLines } from './l2PromptAdapter.js';
-import { sanitizeLocalCompanionContextLines } from '../../src/core/confide/localCompanionContext.js';
+import { sanitizeLocalCompanionContextLines } from './localCompanionContextSanitize.js';
 
 /** Gemma-4-E4B: 48 (1.7B-era cap) cut Japanese replies mid-sentence; 80 keeps 1-2 short sentences. */
 export const L2_MAX_TOKENS = 80;
