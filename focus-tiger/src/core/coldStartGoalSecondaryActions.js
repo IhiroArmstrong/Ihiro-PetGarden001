@@ -35,6 +35,7 @@ import { resolveColdStartGoalSecondaryAction } from './coldStartGoalGate.js';
  *   openJourneyLog: () => void,
  *   openPracticeMarks: () => void,
  *   activateD5JourneyItem?: (journeyItemId: string) => void,
+ *   openYourFocus?: () => void,
  * }} deps
  * @returns {boolean}
  */
@@ -112,6 +113,9 @@ export function dispatchColdStartGoalSecondaryItem(itemId, deps) {
       return true;
     case 'd5-journey-item':
       deps.activateD5JourneyItem?.(action.item);
+      return true;
+    case 'your-focus':
+      deps.openYourFocus?.();
       return true;
     case 'practice-marks':
       deps.openPracticeMarks?.();

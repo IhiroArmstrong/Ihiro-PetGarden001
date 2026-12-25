@@ -621,11 +621,18 @@ describe('homeLayoutV2JourneyMenu', () => {
     try {
       resetHomeLayoutV2JourneyMenuForTests();
       syncHomeLayoutV2JourneyMenu({ doc, practiceDayCount: 3, translate: dict('en') });
+      // The orientation card D5 now lists four flow items (Plan A); the strip
+      // keeps its own four feature items, and the flow items reuse the strip
+      // item behaviour through journeyItemId.
       const menu = getColdStartGoalSecondaryMenu(COLD_START_GOAL_D5_CHOICE, { isElectron: false });
       const stripMenu = doc.querySelector(`[data-testid="${JOURNEY_MENU_TESTID}"]`);
       assert.deepEqual(
         stripMenu.children.map((b) => b.textContent),
-        menu.items.map((item) => slice.en[item.labelKey])
+        ['About these marks', 'Lotus and practice marks', 'Log a sit from elsewhere', 'Seven-day look and Practice Paper']
+      );
+      assert.deepEqual(
+        menu.items.map((item) => item.journeyItemId ?? null),
+        ['explain', 'paper', 'honesty', null]
       );
 
       assert.equal(activateHomeLayoutV2JourneyMenuItem('explain', { doc, translate: dict('en') }), true);

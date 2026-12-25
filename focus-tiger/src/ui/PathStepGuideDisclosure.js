@@ -5,7 +5,7 @@
 
 /**
  * Shared optional 3–5 step guide disclosure ("See the steps along this path")
- * rendered inline on D1–D4 landing surfaces.
+ * rendered inline on D1–D5 landing surfaces.
  *
  * Design rules:
  * - Collapsed by default and NEVER auto-opens.
@@ -20,9 +20,8 @@ import { tColdStartFlowCopy } from './coldStartFlowMenuCopy.js';
 const STYLE_ID = 'ft-path-step-guide-styles-v1';
 
 /**
- * SSOT mapping every D1–D4 flow-menu itemId to its landing-surface host IDs
+ * SSOT mapping every D1–D5 flow-menu itemId to its landing-surface host IDs
  * and 3–5 plain-language step keys.
- * D5 items are intentionally omitted (untouched in Product Knife 1).
  */
 export const PATH_STEP_GUIDE_CATALOG = Object.freeze({
   // D1 Focus without the noise (4 flows)
@@ -201,6 +200,49 @@ export const PATH_STEP_GUIDE_CATALOG = Object.freeze({
       'PATH_STEP_GUIDE_D4_CO_PRACTICE_1',
       'PATH_STEP_GUIDE_D4_CO_PRACTICE_2',
       'PATH_STEP_GUIDE_D4_CO_PRACTICE_3'
+    ])
+  }),
+
+  // D5 Your Focus (4 flows)
+  'd5-marks-and-lotus': Object.freeze({
+    direction: 'growth-journey',
+    targetIds: Object.freeze([
+      'ft-home-v2-journey-explain',
+      'practice-imprint-card',
+      'growth-journey-detail',
+      'ft-home-v2-journey-strip'
+    ]),
+    stepKeys: Object.freeze([
+      'PATH_STEP_GUIDE_D5_MARKS_LOTUS_1',
+      'PATH_STEP_GUIDE_D5_MARKS_LOTUS_2',
+      'PATH_STEP_GUIDE_D5_MARKS_LOTUS_3'
+    ])
+  }),
+  'd5-seven-day-paper': Object.freeze({
+    direction: 'growth-journey',
+    targetIds: Object.freeze(['growth-journey-detail', 'ft-home-v2-journey-strip']),
+    stepKeys: Object.freeze([
+      'PATH_STEP_GUIDE_D5_SEVEN_DAY_PAPER_1',
+      'PATH_STEP_GUIDE_D5_SEVEN_DAY_PAPER_2',
+      'PATH_STEP_GUIDE_D5_SEVEN_DAY_PAPER_3'
+    ])
+  }),
+  'd5-log-elsewhere': Object.freeze({
+    direction: 'growth-journey',
+    targetIds: Object.freeze(['honesty-check-in', 'ft-home-v2-journey-strip']),
+    stepKeys: Object.freeze([
+      'PATH_STEP_GUIDE_D5_LOG_ELSEWHERE_1',
+      'PATH_STEP_GUIDE_D5_LOG_ELSEWHERE_2',
+      'PATH_STEP_GUIDE_D5_LOG_ELSEWHERE_3'
+    ])
+  }),
+  'd5-five-themes': Object.freeze({
+    direction: 'growth-journey',
+    targetIds: Object.freeze(['ft-home-v2-your-focus']),
+    stepKeys: Object.freeze([
+      'PATH_STEP_GUIDE_D5_FIVE_THEMES_1',
+      'PATH_STEP_GUIDE_D5_FIVE_THEMES_2',
+      'PATH_STEP_GUIDE_D5_FIVE_THEMES_3'
     ])
   })
 });
@@ -394,7 +436,7 @@ export function clearMountedPathStepGuide() {
 
 /**
  * Mount a collapsed-by-default step guide disclosure inline onto the landing
- * surface corresponding to a D1–D4 secondary menu item.
+ * surface corresponding to a D1–D5 secondary menu item.
  *
  * @param {string} itemId
  * @param {{ doc?: Document, host?: HTMLElement | null }} [opts]
@@ -408,7 +450,12 @@ export function mountPathStepGuideForSecondaryItem(itemId, opts = {}) {
   let host = opts.host || null;
   if (!host && doc?.getElementById) {
     for (const id of def.targetIds) {
-      const candidate = doc.getElementById(id);
+      // Some landing surfaces (e.g. the journey-strip note card) only carry a
+      // data-testid, so fall back to that when no element has the id.
+      const candidate =
+        doc.getElementById(id) ||
+        doc.querySelector?.('[data-testid="' + id + '"]') ||
+        null;
       if (candidate) {
         host = candidate;
         break;

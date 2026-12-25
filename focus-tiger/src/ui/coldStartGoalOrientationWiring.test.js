@@ -478,15 +478,79 @@ test('D4 inner mirror: without desktop memory bridge it does not open; with brid
   delete globalThis.__yinPersonalMemory;
 });
 
-test('D5 journey items activate the matching bottom journey-strip entry', () => {
+test('D5 flow items route to the matching journey-strip entry, journey detail, or Your Focus', () => {
   const strip = doc.createElement('div');
   strip.className = 'ft-home-v2-journey-strip';
   doc.body.appendChild(strip);
   // Without a strip handler registry the activation is a safe no-op but still reports handled.
-  assert.equal(handleColdStartGoalOrientationSecondary('d5-journey-explain', 'growth'), true);
+  assert.equal(handleColdStartGoalOrientationSecondary('d5-marks-and-lotus', 'growth-journey'), true);
+  assert.equal(handleColdStartGoalOrientationSecondary('d5-log-elsewhere', 'growth-journey'), true);
   doc.body.removeChild(strip);
-  assert.equal(handleColdStartGoalOrientationSecondary('d5-journey-lotus', 'growth'), true);
-  assert.equal(handleColdStartGoalOrientationSecondary('d5-journey-unknown', 'growth'), false);
+  // Retired feature-point ids no longer resolve on the live orientation card.
+  assert.equal(handleColdStartGoalOrientationSecondary('d5-journey-lotus', 'growth-journey'), false);
+  assert.equal(handleColdStartGoalOrientationSecondary('d5-journey-unknown', 'growth-journey'), false);
+});
+
+test('D5 seven-day flow opens the growth journey detail and mounts a collapsed step guide there', () => {
+  const detail = doc.createElement('div');
+  detail.id = 'growth-journey-detail';
+  doc.body.appendChild(detail);
+  const prev = globalThis.__growthJourneyDetail;
+  globalThis.__growthJourneyDetail = { open: recorder('growthJourneyDetail.open') };
+  try {
+    assert.equal(handleColdStartGoalOrientationSecondary('d5-seven-day-paper', 'growth-journey'), true);
+  } finally {
+    if (prev === undefined) delete globalThis.__growthJourneyDetail;
+    else globalThis.__growthJourneyDetail = prev;
+  }
+  assert.ok(calls.some((c) => c[0] === 'growthJourneyDetail.open'), 'journey detail should open');
+  const guideEl = detail.querySelector('.ft-path-step-guide');
+  assert.ok(guideEl, 'step guide should mount inline on the journey detail');
+  assert.equal(guideEl.dataset.expanded, 'false');
+  assert.equal(guideEl.dataset.pathId, 'd5-seven-day-paper');
+  doc.body.removeChild(detail);
+});
+
+test('D5 marks flow mounts its collapsed step guide on the journey-strip note card (data-testid host)', () => {
+  const strip = doc.createElement('div');
+  strip.className = 'ft-home-v2-journey-strip';
+  const explain = doc.createElement('div');
+  explain.setAttribute('data-testid', 'ft-home-v2-journey-explain');
+  strip.appendChild(explain);
+  doc.body.appendChild(strip);
+  assert.equal(handleColdStartGoalOrientationSecondary('d5-marks-and-lotus', 'growth-journey'), true);
+  const guideEl = explain.querySelector('.ft-path-step-guide');
+  assert.ok(guideEl, 'step guide should mount on the marks note card');
+  assert.equal(guideEl.dataset.expanded, 'false');
+  doc.body.removeChild(strip);
+});
+
+test('D5 five-themes flow opens the left-column Your Focus picker and mounts a collapsed step guide', () => {
+  const root = doc.createElement('div');
+  root.id = 'ft-home-v2-your-focus';
+  const summary = doc.createElement('button');
+  summary.className = 'ft-your-focus-summary';
+  summary.setAttribute('aria-expanded', 'false');
+  let clicks = 0;
+  summary.addEventListener('click', () => {
+    clicks += 1;
+    summary.setAttribute('aria-expanded', 'true');
+  });
+  root.appendChild(summary);
+  doc.body.appendChild(root);
+
+  assert.equal(handleColdStartGoalOrientationSecondary('d5-five-themes', 'growth-journey'), true);
+  assert.equal(clicks, 1);
+  assert.equal(summary.getAttribute('aria-expanded'), 'true');
+  const guideEl = root.querySelector('.ft-path-step-guide');
+  assert.ok(guideEl, 'step guide should mount on the Your Focus block');
+  assert.equal(guideEl.dataset.expanded, 'false');
+
+  // Already open: do not toggle it closed.
+  assert.equal(handleColdStartGoalOrientationSecondary('d5-five-themes', 'growth-journey'), true);
+  assert.equal(clicks, 1);
+  assert.equal(summary.getAttribute('aria-expanded'), 'true');
+  doc.body.removeChild(root);
 });
 
 test('works when localStorage is absent', () => {
