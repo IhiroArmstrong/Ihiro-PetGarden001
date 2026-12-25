@@ -26,6 +26,7 @@ import {
   revokeCustomRitualCloudShare
 } from '../core/customRitual/customRitualShareClient.js';
 import { CustomRitualSharePreviewUI } from './customRitualSharePreviewUI.js';
+import { buildCustomRitualShareClipboardText } from '../core/customRitual/customRitualShareSiteBacklink.js';
 import {
   buildUserCopyFromRitual,
   customRitualLocaleFromUiLocale,
@@ -867,17 +868,46 @@ export class CustomRitualsLibraryPanelUI {
   }
 
   /**
+   * Legacy copy path: a readonly input cannot hold a line break, so copy the
+   * multi-line share text from a temporary offscreen textarea instead.
+   *
+   * @param {string} text
+   */
+  _copyShareTextFallback(text) {
+    if (!text.includes('\n')) {
+      this.shareUrlInput.select();
+      document.execCommand?.('copy');
+      return;
+    }
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.append(area);
+    try {
+      area.select();
+      document.execCommand?.('copy');
+    } finally {
+      area.remove();
+    }
+  }
+
+  /**
    * @param {boolean} [announce]
    */
   async _copyShareUrl(announce = true) {
     const url = this.shareUrlInput.value.trim();
     if (!url) return;
+    const text = buildCustomRitualShareClipboardText(
+      url,
+      t('CUSTOM_RITUALS_SHARE_SITE_BACKLINK')
+    );
     try {
       if (globalThis.navigator?.clipboard?.writeText) {
-        await globalThis.navigator.clipboard.writeText(url);
+        await globalThis.navigator.clipboard.writeText(text);
       } else {
-        this.shareUrlInput.select();
-        document.execCommand?.('copy');
+        this._copyShareTextFallback(text);
       }
       if (announce) this._setShareFeedback('success', t('CUSTOM_RITUALS_SHARE_COPIED'));
     } catch {
