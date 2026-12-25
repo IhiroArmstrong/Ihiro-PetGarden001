@@ -14,6 +14,11 @@ import {
   FOCUS_DURATION_OPTIONS_MINUTES,
   normalizeFocusDurationMinutes
 } from '../core/focusDuration.js';
+import { resolvePrefStateReadModel } from '../core/prefStateResolver.js';
+import {
+  readPersistedOrientationChoice,
+  resolveOrientationDefaultFocusMinutes
+} from '../core/orientationHomeDefaults.js';
 import {
   GLASS_BLUR_CSS,
   GLASS_BORDER,
@@ -103,6 +108,36 @@ function injectV2OverlayLiftStyles() {
     }
   `;
   document.head.appendChild(style);
+}
+
+
+/**
+ * Orientation preselection for the chip highlight.
+ * Applies only when the read door says the highlight is still the product
+ * default (no stored duration pref, no tired / stable / habitual override)
+ * and the incoming preferred value is that same highlight. An injected
+ * preferredMinutes that differs from the read model is left alone.
+ * Never writes the duration preference.
+ *
+ * @param {number} preferredMinutes
+ * @returns {number}
+ */
+function applyOrientationDefaultHighlight(preferredMinutes) {
+  try {
+    const model = resolvePrefStateReadModel();
+    if (!model?.highlightUsesProductDefault) return preferredMinutes;
+    if (preferredMinutes !== model.highlightFocusMinutes) return preferredMinutes;
+    const local =
+      typeof localStorage !== 'undefined' ? localStorage : null;
+    const session =
+      typeof sessionStorage !== 'undefined' ? sessionStorage : null;
+    return resolveOrientationDefaultFocusMinutes(
+      readPersistedOrientationChoice(local, session),
+      preferredMinutes
+    );
+  } catch {
+    return preferredMinutes;
+  }
 }
 
 /** @type {FocusDurationPickerUI | null} */
@@ -313,8 +348,10 @@ export class FocusDurationPickerUI {
     row.style.cssText =
       'display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin-bottom:14px;';
 
-    const preferred = normalizeFocusDurationMinutes(
-      this.handlers.preferredMinutes?.() ?? 25
+    const preferred = applyOrientationDefaultHighlight(
+      normalizeFocusDurationMinutes(
+        this.handlers.preferredMinutes?.() ?? 25
+      )
     );
     const preferredMode = this.handlers.preferredMode?.() ?? 'fixed';
     const showOpenEnded = this.handlers.showOpenEnded?.() === true;
