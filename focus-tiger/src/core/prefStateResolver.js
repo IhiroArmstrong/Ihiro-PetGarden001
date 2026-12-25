@@ -26,6 +26,10 @@ import {
   shouldSuggestLowerFocusDuration
 } from './yinAdaptationStore.js';
 import { resolveStableFocusFixedMinutes } from './stablePrefsStore.js';
+import {
+  readPersistedOrientationChoice,
+  resolveOrientationDefaultFocusMinutes
+} from './orientationHomeDefaults.js';
 
 export const PREF_STATE_READ_STORAGE_KEY = 'focus-tiger.pref-state-read.v1';
 
@@ -334,6 +338,8 @@ export function resolvePrefStateReadModel(storage) {
   const stableFixed = resolveStableFocusFixedMinutes(store);
   /** @type {number} */
   let highlightFocusMinutes = FOCUS_DURATION_DEFAULT_MINUTES;
+  /** True only on the product-default branch (no tired / stable / habitual / stored pref). */
+  let highlightUsesProductDefault = false;
   if (tiredSuggestsShorter) {
     highlightFocusMinutes = resolveAdaptedFocusDurationHighlightMinutes(store);
   } else if (stableFixed != null) {
@@ -343,7 +349,12 @@ export function resolvePrefStateReadModel(storage) {
   } else if (hasStoredFocusDurationPreference(store)) {
     highlightFocusMinutes = lastStoredFocusMinutes;
   } else {
-    highlightFocusMinutes = FOCUS_DURATION_DEFAULT_MINUTES;
+    highlightUsesProductDefault = true;
+    // Orientation suggestion only while nothing personal is stored. Never written back.
+    highlightFocusMinutes = resolveOrientationDefaultFocusMinutes(
+      readPersistedOrientationChoice(store),
+      FOCUS_DURATION_DEFAULT_MINUTES
+    );
   }
 
   const workEnd = getWorkEndPreference({ storage: store ?? undefined });
@@ -360,6 +371,7 @@ export function resolvePrefStateReadModel(storage) {
       ? { hour: workEnd.hour, minute: workEnd.minute }
       : null,
     hasStoredFocusDurationPreference: hasStoredFocusDurationPreference(store),
+    highlightUsesProductDefault,
     highlightAcceptedCount: ledger.highlightAcceptedCount,
     highlightRewrittenCount: ledger.highlightRewrittenCount,
     habitualHighlightConsent: consentView.habitualHighlightConsent,
