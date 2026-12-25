@@ -33,9 +33,9 @@ const zh = Object.freeze({
   GROWTH_JOURNEY_FOCUS_TITLE_INTEGRATED: 'Integrated',
   GROWTH_JOURNEY_FOCUS_SUB_INTEGRATED: 'Living the Practice',
   GROWTH_JOURNEY_FOCUS_BLURB_INTEGRATED: '让觉察和内在成长自然融入生活。',
-  GROWTH_JOURNEY_DETAIL_HERE: '你现在在这条坐过的线上。',
+  GROWTH_JOURNEY_DETAIL_HERE: '这条线记着你在这台设备上坐过的分钟。Your Focus 是你自己选择的方向。',
   GROWTH_JOURNEY_NOT_A_LEVEL:
-    '这不是等级，只标这台机器上坐过多少。',
+    '这不是等级。它记下你在这台设备上坐了多久。Your Focus 是你自己选择的方向。',
   GROWTH_JOURNEY_LIFETIME_MINUTES: '累计 {minutes} 分钟',
   GROWTH_JOURNEY_LIFETIME_HOURS: '累计 {hours} 小时 {minutes} 分钟'
 });
@@ -55,8 +55,8 @@ describe('growthJourneyDetail', () => {
     assert.equal(model.focusStage, null);
     assert.equal(model.milestone, null);
     assert.equal(model.nextStep, '');
-    assert.equal(model.here, '你现在在这条坐过的线上。');
-    assert.equal(model.notALevel, '这不是等级，只标这台机器上坐过多少。');
+    assert.equal(model.here, '这条线记着你在这台设备上坐过的分钟。Your Focus 是你自己选择的方向。');
+    assert.equal(model.notALevel, '这不是等级。它记下你在这台设备上坐了多久。Your Focus 是你自己选择的方向。');
     assert.equal(model.lifetimeText, '累计 0 分钟');
     assert.equal(model.stages.length, 4);
     assert.equal(model.stages[0].label, '初坐');
