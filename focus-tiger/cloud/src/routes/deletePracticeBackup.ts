@@ -35,7 +35,7 @@ export async function handleDeletePracticeBackup(
 		};
 		if (typeof body?.email === "string") email = body.email;
 		if (typeof body?.code === "string") code = body.code;
-		else if (typeof body?.code === "number") code = String(body.code);
+		else if (typeof body?.code === "number" && Number.isInteger(body.code) && body.code >= 0 && body.code <= 999999) code = String(body.code).padStart(6, "0");
 		if (typeof body?.deviceToken === "string") deviceToken = body.deviceToken;
 	} catch {
 		return errorJson(400, "invalid_json", "JSON body required");

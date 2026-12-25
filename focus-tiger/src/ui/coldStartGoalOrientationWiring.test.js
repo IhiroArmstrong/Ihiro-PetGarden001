@@ -283,12 +283,12 @@ test('banner sync and idle store errors are swallowed', () => {
   registerHomeLayoutV2Phase2IdleStores({
     get closeGrowthOverlayCards() { throw new Error('stores'); }
   });
-  assert.equal(handleColdStartGoalOrientationSecondary('d1-companion-mode', 'focus'), true);
+  assert.equal(handleColdStartGoalOrientationSecondary('d1-full-sit', 'focus'), true);
   registerHomeLayoutV2Phase2IdleStores({
     wide: {},
     closeGrowthOverlayCards: () => { throw new Error('close'); }
   });
-  assert.equal(handleColdStartGoalOrientationSecondary('d1-companion-mode', 'focus'), true);
+  assert.equal(handleColdStartGoalOrientationSecondary('d1-full-sit', 'focus'), true);
   assert.equal(handleColdStartGoalOrientationSecondary('d3-arrival', 'focus'), true);
   delete globalThis.__todayDirectionOptionsBanner;
 });
@@ -304,16 +304,50 @@ test('D1 direct sit forwards acrossTools / 25 to the session runtime; missing ru
   assert.deepEqual(calls, [['beginDirectSit', 'acrossTools', 25]]);
 });
 
-test('D1 companion mode and duration picker close growth cards then open', () => {
-  installWide();
+test('D1 full sit opens companion mode picker and D1 focus space opens preferences catalog', () => {
+  installWide({ openPreferencesCatalog: recorder('wide.openPreferencesCatalog') });
   globalThis.__companionModePicker = { open: recorder('companion.open') };
-  assert.equal(handleColdStartGoalOrientationSecondary('d1-companion-mode', 'focus'), true);
-  assert.equal(handleColdStartGoalOrientationSecondary('d1-duration', 'focus'), true);
+  assert.equal(handleColdStartGoalOrientationSecondary('d1-full-sit', 'focus'), true);
+  assert.equal(handleColdStartGoalOrientationSecondary('d1-focus-space', 'focus'), true);
   assert.deepEqual(calls, [
     ['closeGrowthOverlayCards', undefined],
     ['companion.open'],
-    ['closeGrowthOverlayCards', undefined]
+    ['closeGrowthOverlayCards', undefined],
+    ['wide.openPreferencesCatalog']
   ]);
+});
+
+test('D2 grounding, D3 zen gifts, and D4 yin memory route to production handles', () => {
+  desktop(true);
+  installWide({ openMenuGroup: recorder('wide.openMenuGroup') });
+  globalThis.__groundExerciseChoice = { open: recorder('ground.open') };
+  globalThis.desktopShell = {
+    isDesktop: true,
+    yinPersonalMemory: {
+      getState() {},
+      setConsent() {},
+      rememberFromConfide() {},
+      recordOptOut() {},
+      suppressPostRecallFromConfide() {},
+      forget() {}
+    }
+  };
+  globalThis.__yinPersonalMemory = { open: recorder('memory.open') };
+
+  assert.equal(handleColdStartGoalOrientationSecondary('d2-grounding', 'breath'), true);
+  assert.equal(handleColdStartGoalOrientationSecondary('d3-zen-gifts', 'mindfulness'), true);
+  assert.equal(handleColdStartGoalOrientationSecondary('d4-yin-memory', 'confide'), true);
+  assert.deepEqual(calls, [
+    ['closeGrowthOverlayCards', { except: 'ground-exercise' }],
+    ['ground.open'],
+    ['closeGrowthOverlayCards', undefined],
+    ['wide.openMenuGroup', 'MENU_GROUP_INSPIRATION'],
+    ['closeGrowthOverlayCards', { except: 'yin-memory' }],
+    ['memory.open']
+  ]);
+
+  delete globalThis.__groundExerciseChoice;
+  delete globalThis.__yinPersonalMemory;
 });
 
 test('D1 desktop shortcuts is Electron-only; prefers openFullMoreMenu, falls back to openMenu', () => {
@@ -460,10 +494,18 @@ test('works when localStorage is absent', () => {
   assert.equal(handleColdStartGoalOrientationSecondary('unknown', 'focus'), false);
 });
 
-test('D1 duration picker opens the active production picker instance when one exists', () => {
-  installWide();
-  const picker = new FocusDurationPickerUI();
-  picker.open = recorder('durationPicker.open');
-  assert.equal(handleColdStartGoalOrientationSecondary('d1-duration', 'focus'), true);
-  assert.deepEqual(calls, [['closeGrowthOverlayCards', undefined], ['durationPicker.open']]);
+test('D1 focus space falls back to MENU_GROUP_PREFERENCES and mounts collapsed step guide on landing surface', () => {
+  installWide({ openMenuGroup: recorder('wide.openMenuGroup') });
+  const menuHost = doc.createElement('div');
+  menuHost.id = 'wide-more-menu';
+  doc.body.appendChild(menuHost);
+  assert.equal(handleColdStartGoalOrientationSecondary('d1-focus-space', 'focus'), true);
+  assert.deepEqual(calls, [
+    ['closeGrowthOverlayCards', undefined],
+    ['wide.openMenuGroup', 'MENU_GROUP_PREFERENCES']
+  ]);
+  const guideEl = menuHost.querySelector('.ft-path-step-guide');
+  assert.ok(guideEl, 'step guide should mount inline on landing surface');
+  assert.equal(guideEl.dataset.expanded, 'false');
+  doc.body.removeChild(menuHost);
 });

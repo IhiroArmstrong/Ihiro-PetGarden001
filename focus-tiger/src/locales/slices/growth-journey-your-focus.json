@@ -37,7 +37,11 @@
     "JOURNEY_MENU_ITEM_PAPER": "Seven-day look and Practice Paper",
     "JOURNEY_MENU_EXPLAIN_TITLE": "These marks are not levels",
     "JOURNEY_MENU_EXPLAIN_BODY": "The four marks on this bar are soft notes of time sitting together on this device. They are not levels, they do not score you, and they do not hurry you. Your Focus on the left is a separate choice.",
-    "JOURNEY_MENU_EXPLAIN_MARKS": "First steps 35m · Settling in 6h · Regular pace 12h · Long companion 36h"
+    "JOURNEY_MENU_EXPLAIN_MARKS": "First steps 35m · Settling in 6h · Regular pace 12h · Long companion 36h",
+    "GROWTH_JOURNEY_LOCAL_NOTES_HEADING": "What you noted",
+    "GROWTH_JOURNEY_LOCAL_NOTES_LOCAL_ONLY": "Kept only on this device. Shown as you wrote it.",
+    "GROWTH_JOURNEY_LOCAL_NOTES_CHANGES": "Changes you marked",
+    "GROWTH_JOURNEY_LOCAL_NOTES_DIARY": "Recent daily noticing"
   },
   "zh": {
     "YOUR_FOCUS_HEADING": "Your Focus",
@@ -77,7 +81,11 @@
     "JOURNEY_MENU_ITEM_PAPER": "七日回顾与练习观察纸",
     "JOURNEY_MENU_EXPLAIN_TITLE": "这些刻度不是等级",
     "JOURNEY_MENU_EXPLAIN_BODY": "底栏这四个刻度，只是本机一起坐过的时间的柔和标记。它们不是等级，不打分，也不催促。左侧自选的 Your Focus 是另一件事，彼此独立。",
-    "JOURNEY_MENU_EXPLAIN_MARKS": "初坐 35 分钟 · 渐熟 6 小时 · 常伴 12 小时 · 久伴 36 小时"
+    "JOURNEY_MENU_EXPLAIN_MARKS": "初坐 35 分钟 · 渐熟 6 小时 · 常伴 12 小时 · 久伴 36 小时",
+    "GROWTH_JOURNEY_LOCAL_NOTES_HEADING": "你记下的",
+    "GROWTH_JOURNEY_LOCAL_NOTES_LOCAL_ONLY": "只保存在本机，按你写下的原样显示。",
+    "GROWTH_JOURNEY_LOCAL_NOTES_CHANGES": "你标记的改变",
+    "GROWTH_JOURNEY_LOCAL_NOTES_DIARY": "最近的每日觉察"
   },
   "ja": {
     "YOUR_FOCUS_HEADING": "いまのテーマ",
@@ -117,6 +125,10 @@
     "JOURNEY_MENU_ITEM_PAPER": "七日のふりかえりと観察紙",
     "JOURNEY_MENU_EXPLAIN_TITLE": "この目盛は段階ではありません",
     "JOURNEY_MENU_EXPLAIN_BODY": "下の帯にある四つの目盛は、この端末で一緒に坐った時間のやわらかい印です。段階でも、採点でも、急かすものでもありません。左の「いまのテーマ」とは別の選択です。",
-    "JOURNEY_MENU_EXPLAIN_MARKS": "はじめの歩み 35分 · なじむ頃 6時間 · いつもの時間 12時間 · 長い歩み 36時間"
+    "JOURNEY_MENU_EXPLAIN_MARKS": "はじめの歩み 35分 · なじむ頃 6時間 · いつもの時間 12時間 · 長い歩み 36時間",
+    "GROWTH_JOURNEY_LOCAL_NOTES_HEADING": "あなたが書き留めたこと",
+    "GROWTH_JOURNEY_LOCAL_NOTES_LOCAL_ONLY": "この端末にだけ保存され、書いたままの言葉で表示されます。",
+    "GROWTH_JOURNEY_LOCAL_NOTES_CHANGES": "あなたが記した変化",
+    "GROWTH_JOURNEY_LOCAL_NOTES_DIARY": "最近の毎日の気づき"
   }
 }
