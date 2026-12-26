@@ -82,8 +82,9 @@ export async function handleCreateMembershipCheckoutSession(
 			planId,
 		});
 		return json({ url: session.url, sessionId: session.id });
-	} catch (err) {
-		const detail = err instanceof Error ? err.message : "checkout_failed";
-		return errorJson(502, "stripe_error", detail);
+	} catch {
+		// Never forward Stripe / network error text (may echo key fragments,
+		// price ids or request internals). Keep the public code + status.
+		return errorJson(502, "stripe_error", "Checkout is temporarily unavailable");
 	}
 }

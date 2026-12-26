@@ -43,12 +43,17 @@ export async function handleMembershipEntitlement(
 		return errorJson(401, "invalid_token", "deviceToken required");
 	}
 
-	const verified = await verifyMembershipDeviceToken({
-		kv: env.OTP_KV,
-		pepper: (env.RESTORE_OTP_PEPPER || "").trim(),
-		email,
-		deviceToken,
-	});
+	let verified;
+	try {
+		verified = await verifyMembershipDeviceToken({
+			kv: env.OTP_KV,
+			pepper: (env.RESTORE_OTP_PEPPER || "").trim(),
+			email,
+			deviceToken,
+		});
+	} catch {
+		return errorJson(503, "storage_unavailable", "Membership status is temporarily unavailable");
+	}
 	if (!verified.ok) {
 		if (verified.reason === "misconfigured") {
 			return errorJson(503, "misconfigured", "RESTORE_OTP_PEPPER not configured");
@@ -56,10 +61,12 @@ export async function handleMembershipEntitlement(
 		return errorJson(401, "invalid_token", "device token invalid or expired");
 	}
 
-	const record = await readMembership(
-		env.MEMBERSHIP_KV,
-		normalizeEmail(email),
-	);
+	let record;
+	try {
+		record = await readMembership(env.MEMBERSHIP_KV, normalizeEmail(email));
+	} catch {
+		return errorJson(503, "storage_unavailable", "Membership status is temporarily unavailable");
+	}
 	if (!record || !isMembershipWithinVerifyWindow(record.periodEndsAt)) {
 		return json({
 			active: false,

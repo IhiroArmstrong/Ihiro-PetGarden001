@@ -12,6 +12,14 @@ import {
 } from "../lib/stripe";
 import type { Env } from "../types";
 
+/** Stripe Subscription ids: `sub_` + ASCII letters / digits / `_` (≤ 255 chars). */
+const SUBSCRIPTION_ID_RE = /^sub_[A-Za-z0-9_]{1,251}$/;
+/** Stripe Customer ids: `cus_` + ASCII letters / digits / `_` (≤ 255 chars). */
+const CUSTOMER_ID_RE = /^cus_[A-Za-z0-9_]{1,251}$/;
+
+const STRIPE_UNAVAILABLE_DETAIL = "Billing portal is temporarily unavailable";
+const STORAGE_UNAVAILABLE_DETAIL = "Billing portal is temporarily unavailable";
+
 /**
  * POST /api/create-membership-portal-session
  * Body: { email, deviceToken }
@@ -57,12 +65,17 @@ export async function handleCreateMembershipPortalSession(
 		return errorJson(401, "invalid_token", "deviceToken required");
 	}
 
-	const verified = await verifyMembershipDeviceToken({
-		kv: env.OTP_KV,
-		pepper: (env.RESTORE_OTP_PEPPER || "").trim(),
-		email,
-		deviceToken,
-	});
+	let verified;
+	try {
+		verified = await verifyMembershipDeviceToken({
+			kv: env.OTP_KV,
+			pepper: (env.RESTORE_OTP_PEPPER || "").trim(),
+			email,
+			deviceToken,
+		});
+	} catch {
+		return errorJson(503, "storage_unavailable", STORAGE_UNAVAILABLE_DETAIL);
+	}
 	if (!verified.ok) {
 		if (verified.reason === "misconfigured") {
 			return errorJson(503, "misconfigured", "RESTORE_OTP_PEPPER not configured");
@@ -70,12 +83,19 @@ export async function handleCreateMembershipPortalSession(
 		return errorJson(401, "invalid_token", "device token invalid or expired");
 	}
 
-	const record = await readMembership(
-		env.MEMBERSHIP_KV,
-		normalizeEmail(email),
-	);
+	let record;
+	try {
+		record = await readMembership(env.MEMBERSHIP_KV, normalizeEmail(email));
+	} catch {
+		return errorJson(503, "storage_unavailable", STORAGE_UNAVAILABLE_DETAIL);
+	}
 	if (!record?.subscriptionId) {
 		return errorJson(404, "not_found", "No membership subscription for email");
+	}
+	if (!SUBSCRIPTION_ID_RE.test(record.subscriptionId.trim())) {
+		// Corrupt stored id: never forward it into a Stripe URL path.
+		// Same 502 stripe_error the previous invalid_subscription_id path returned.
+		return errorJson(502, "stripe_error", STRIPE_UNAVAILABLE_DETAIL);
 	}
 
 	let customerId: string | null = null;
@@ -85,11 +105,14 @@ export async function handleCreateMembershipPortalSession(
 			subscriptionId: record.subscriptionId,
 		});
 		customerId = customerIdFromStripeObject(sub);
-	} catch (err) {
-		const detail = err instanceof Error ? err.message : "retrieve_failed";
-		return errorJson(502, "stripe_error", detail);
+	} catch {
+		// Never forward Stripe / network error text to the client.
+		return errorJson(502, "stripe_error", STRIPE_UNAVAILABLE_DETAIL);
 	}
 	if (!customerId) {
+		return errorJson(502, "stripe_error", "subscription missing customer");
+	}
+	if (!CUSTOMER_ID_RE.test(customerId)) {
 		return errorJson(502, "stripe_error", "subscription missing customer");
 	}
 
@@ -100,8 +123,8 @@ export async function handleCreateMembershipPortalSession(
 			returnUrl: portalReturn,
 		});
 		return json({ url: session.url });
-	} catch (err) {
-		const detail = err instanceof Error ? err.message : "portal_failed";
-		return errorJson(502, "stripe_error", detail);
+	} catch {
+		// Never forward Stripe / network error text to the client.
+		return errorJson(502, "stripe_error", STRIPE_UNAVAILABLE_DETAIL);
 	}
 }
