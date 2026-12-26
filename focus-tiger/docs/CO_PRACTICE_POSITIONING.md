@@ -70,7 +70,7 @@ Focus Tiger 仍然是一只陪你练习专注和觉察的小老虎。可以再�
 | 晚间练习事实（可选同意 · 练习纸中性句） | **已实现** | **T62** #1459。滚动 7 日去重；默认关；**不进** T54 分享 | 仅当用户开同意且观察纸有句时；不得说睡眠诊断或 Yin 看出熬夜 |
 | 作息提醒（Yin 判断熬夜并开口） | **未实现 / 不做** | 盘点 [`late-night-behavior-inventory.md`](./late-night-behavior-inventory.md)。深夜披毯与 0–6 免责不是睡眠诊断。**不是** T62 事实句 | 不得说 Yin 看出你熬夜 |
 | 共修纪念画（练到点发一张非货架画） | **已实现** | **T68** #1490 运行时 + 开关开。方向锁 [`CO_PRACTICE_GIFT_ART.md`](./CO_PRACTICE_GIFT_ART.md)。仅第 1 档可发；非货架 | 不得说晋级礼、适配礼、懂你所以给你画 |
-| 共修契约面（一处看清开口与开关） | **已实现** | **T63** #1463；[`task-co-practice-contract-surface.md`](./task-briefs/task-co-practice-contract-surface.md) | 可说成长旅程详情有说明与开关入口；不得说分级干涉或 Yin 懂你 |
+| 共修契约面（一处看清开口与开关） | **已实现** | **T63** #1463；[`task-co-practice-contract-surface.md`](./task-briefs/task-co-practice-contract-surface.md) | 可说 Preferences → How Yin may speak 有说明与开关入口（#1737 起入口已从成长旅程详情迁出；旧口径「成长旅程详情」为历史）；不得说分级干涉或 Yin 懂你 |
 | 问号简介写「不是禅师」+「一起练习」 | **已实现** | **T64** #1460；[`task-co-practice-copy-align.md`](./task-briefs/task-co-practice-copy-align.md) | 可说问号简介已对齐 C-11；不得超卖未实现能力 |
 | 观察纸看见近七日顺 / 乱 / 倦 | **已实现** | **T65** [`task-practice-paper-check-in-rhythm.md`](./task-briefs/task-practice-paper-check-in-rhythm.md)；只读 T52 结束打卡，不打分 | 仍禁止说「觉察曲线」或成长分数 |
 | 小型互惠：不愧疚、易原谅 | **已实现（部分）** | **C-04**；归来问候不带账；**T58** 拒绝后停几天。盘点 **T69** | 可说一起坐、不催。不得说需要你喂养或照料 |
