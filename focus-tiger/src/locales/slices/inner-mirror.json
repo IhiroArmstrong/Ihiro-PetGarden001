@@ -24,7 +24,18 @@
     "INNER_MIRROR_LABEL_AVOID": "wanting to step away",
     "INNER_MIRROR_LABEL_UNSPOKEN": "not saying it",
     "INNER_MIRROR_LABEL_FRICTION": "friction",
-    "INNER_MIRROR_LABEL_PAUSE": "wanting a pause"
+    "INNER_MIRROR_LABEL_PAUSE": "wanting a pause",
+    "INNER_MIRROR_MONTHLY_OPEN": "Look at this month",
+    "INNER_MIRROR_MONTHLY_TITLE": "Month in view",
+    "INNER_MIRROR_MONTHLY_MODE_CALENDAR": "This month",
+    "INNER_MIRROR_MONTHLY_MODE_ROLLING30": "Last 30 days",
+    "INNER_MIRROR_MONTHLY_WINDOW_CALENDAR": "{start} – {end}",
+    "INNER_MIRROR_MONTHLY_WINDOW_ROLLING": "{start} – {end}",
+    "INNER_MIRROR_MONTHLY_ENTRIES": "Lines left: {count}",
+    "INNER_MIRROR_MONTHLY_ACTIVE_DAYS": "Days with a line: {days}",
+    "INNER_MIRROR_MONTHLY_THEMES": "Often mentioned",
+    "INNER_MIRROR_MONTHLY_LINE": "In this stretch, {count} of the lines you left mention “{name}.”",
+    "INNER_MIRROR_MONTHLY_NOT_ENOUGH": "Not enough here yet to look back. What you leave stays on this computer."
   },
   "zh": {
     "INNER_MIRROR_LEAVE": "留下",
@@ -51,7 +62,18 @@
     "INNER_MIRROR_LABEL_AVOID": "想躲开",
     "INNER_MIRROR_LABEL_UNSPOKEN": "说不出口",
     "INNER_MIRROR_LABEL_FRICTION": "起了摩擦",
-    "INNER_MIRROR_LABEL_PAUSE": "想停一下"
+    "INNER_MIRROR_LABEL_PAUSE": "想停一下",
+    "INNER_MIRROR_MONTHLY_OPEN": "看这个月",
+    "INNER_MIRROR_MONTHLY_TITLE": "月回看",
+    "INNER_MIRROR_MONTHLY_MODE_CALENDAR": "这个月",
+    "INNER_MIRROR_MONTHLY_MODE_ROLLING30": "近 30 天",
+    "INNER_MIRROR_MONTHLY_WINDOW_CALENDAR": "{start} – {end}",
+    "INNER_MIRROR_MONTHLY_WINDOW_ROLLING": "{start} – {end}",
+    "INNER_MIRROR_MONTHLY_ENTRIES": "留下的句子：{count}",
+    "INNER_MIRROR_MONTHLY_ACTIVE_DAYS": "有留下句子的天数：{days}",
+    "INNER_MIRROR_MONTHLY_THEMES": "常写到的",
+    "INNER_MIRROR_MONTHLY_LINE": "这段时间里，你留下的句子有 {count} 次写到「{name}」。",
+    "INNER_MIRROR_MONTHLY_NOT_ENOUGH": "这段时间留下的还不够，先不回看。留下的内容只在这台电脑上。"
   },
   "ja": {
     "INNER_MIRROR_LEAVE": "残す",
@@ -78,6 +100,17 @@
     "INNER_MIRROR_LABEL_AVOID": "避けたい",
     "INNER_MIRROR_LABEL_UNSPOKEN": "言えなかった",
     "INNER_MIRROR_LABEL_FRICTION": "摩擦",
-    "INNER_MIRROR_LABEL_PAUSE": "いったん止まりたい"
+    "INNER_MIRROR_LABEL_PAUSE": "いったん止まりたい",
+    "INNER_MIRROR_MONTHLY_OPEN": "この一か月を見る",
+    "INNER_MIRROR_MONTHLY_TITLE": "月のふりかえり",
+    "INNER_MIRROR_MONTHLY_MODE_CALENDAR": "今月",
+    "INNER_MIRROR_MONTHLY_MODE_ROLLING30": "この30日",
+    "INNER_MIRROR_MONTHLY_WINDOW_CALENDAR": "{start} から {end} まで",
+    "INNER_MIRROR_MONTHLY_WINDOW_ROLLING": "{start} から {end} まで",
+    "INNER_MIRROR_MONTHLY_ENTRIES": "残した文：{count}",
+    "INNER_MIRROR_MONTHLY_ACTIVE_DAYS": "文を残した日：{days}",
+    "INNER_MIRROR_MONTHLY_THEMES": "よく出てきたこと",
+    "INNER_MIRROR_MONTHLY_LINE": "この期間で、残した文に「{name}」が{count}回ありました。",
+    "INNER_MIRROR_MONTHLY_NOT_ENOUGH": "この期間は、まだふりかえるほど残っていません。残した内容はこのコンピュータの中だけにあります。"
   }
 }
