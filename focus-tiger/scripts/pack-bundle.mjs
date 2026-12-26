@@ -55,6 +55,12 @@ export const SMOKE_CMD_ENV = 'BUNDLE_PACK_SMOKE_CMD';
 export const SMOKE_PASS = 'pass';
 export const SMOKE_SKIPPED = 'skipped-docs-only';
 export const SPARSE_ASSET_DIRS = ['sprites', 'audio', 'ui'];
+/**
+ * spawnSync captures at most 1 MiB of child output by default; 'npm run test:smoke' already
+ * prints ~2.1 MiB, so the default trips ENOBUFS and the smoke gate fails spuriously.
+ * Every child process started by bundle:pack / bundle:verify gets this 64 MiB buffer.
+ */
+export const DEFAULT_MAX_BUFFER_BYTES = 64 * 1024 * 1024;
 
 /** True when any changed path is under focus-tiger/src, focus-tiger/desktop or focus-tiger/cloud. */
 export function requiresSmokeCheck(changedFiles) {
@@ -152,10 +158,10 @@ export function runSmokeGate({ cwd, smokeCmd, env = process.env, log = console.l
     let r;
     if (override !== undefined && String(override).trim() !== '') {
       log('[bundle:pack] smoke: running override command');
-      r = spawnSync(String(override), { cwd: ftRoot, encoding: 'utf8', shell: true, env, stdio: ['ignore', 'pipe', 'pipe'] });
+      r = spawnSync(String(override), { cwd: ftRoot, encoding: 'utf8', maxBuffer: DEFAULT_MAX_BUFFER_BYTES, shell: true, env, stdio: ['ignore', 'pipe', 'pipe'] });
     } else {
       log('[bundle:pack] smoke: running npm run test:smoke in ' + ftRoot);
-      r = spawnSync('npm', ['run', 'test:smoke'], { cwd: ftRoot, encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'pipe'] });
+      r = spawnSync('npm', ['run', 'test:smoke'], { cwd: ftRoot, encoding: 'utf8', maxBuffer: DEFAULT_MAX_BUFFER_BYTES, env, stdio: ['ignore', 'pipe', 'pipe'] });
     }
     const code = r.error ? 1 : r.status == null ? 1 : r.status;
     const output = ((r.stdout || '') + '\n' + (r.stderr || '') + (r.error ? '\n' + r.error.message : '')).trimEnd();
@@ -237,7 +243,7 @@ export function slugForBranch(branch) {
 }
 
 function run(cmd, args, opts = {}) {
-  const r = spawnSync(cmd, args, { encoding: 'utf8', ...opts });
+  const r = spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: DEFAULT_MAX_BUFFER_BYTES, ...opts });
   return {
     code: r.error ? 1 : r.status == null ? 1 : r.status,
     stdout: r.stdout || '',
