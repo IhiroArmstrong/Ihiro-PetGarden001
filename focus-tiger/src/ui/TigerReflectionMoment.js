@@ -66,6 +66,7 @@ import {
   REFLECTION_COMPANION_GENERATE_PURPOSE
 } from '../core/reflectionCompanionValidation.js';
 import { getDesktopCompanionBridge } from '../core/desktopCompanionGate.js';
+import { collectLocalCompanionContextLines } from '../core/confide/localCompanionContext.js';
 import { VoiceInputChrome } from './VoiceInputChrome.js';
 import { Z } from './zIndexLayers.js';
 import { showFreeUserPaidFeatureNotice } from './freeUserPaidFeatureNotice.js';
@@ -224,6 +225,29 @@ export function reflectionDisplayQuestionIndex({
 } = {}) {
   if (isDone && questionCount > 0) return questionCount - 1;
   return Number(stepIndex) || 0;
+}
+
+/**
+ * Gap B: bounded on-device co-practice context (journal, daily noticing, Inner
+ * Mirror, consented goals, Your Focus, cold-start orientation) for the
+ * Reflection Companion prompt. Read-only; any storage error degrades to [] so
+ * Reflection itself never breaks. Desktop re-sanitizes before building the prompt.
+ * @param {unknown} [storage]
+ * @returns {string[]}
+ */
+export function readReflectionCoPracticeContextLines(storage) {
+  try {
+    const store =
+      storage === undefined
+        ? typeof localStorage !== 'undefined'
+          ? localStorage
+          : null
+        : storage;
+    const lines = collectLocalCompanionContextLines(store);
+    return Array.isArray(lines) ? lines : [];
+  } catch {
+    return [];
+  }
 }
 
 export class TigerReflectionMoment {
@@ -958,7 +982,8 @@ export class TigerReflectionMoment {
         generateResult = await companion.generate({
           purpose: REFLECTION_COMPANION_GENERATE_PURPOSE,
           reflectionAnswers: answers,
-          locale
+          locale,
+          localCompanionContext: readReflectionCoPracticeContextLines()
         });
       } catch {
         generateResult = { ok: false };

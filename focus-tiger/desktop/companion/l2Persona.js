@@ -180,7 +180,8 @@ const REFLECTION_FIELD_LABELS = {
 export function buildReflectionCompanionPrompt({
   answers = {},
   locale = 'en',
-  promptFamily = L0_PROMPT_FAMILY
+  promptFamily = L0_PROMPT_FAMILY,
+  localCompanionContext = []
 } = {}) {
   const lang = replyLanguageForLocale(locale);
   const lines = Object.entries(REFLECTION_FIELD_LABELS)
@@ -195,6 +196,16 @@ export function buildReflectionCompanionPrompt({
     lines.length > 0
       ? lines.join('\n')
       : 'The user completed reflection but left no written answers.';
+  // Gap B: optional co-practice context. Same caps as the Confide prompt
+  // (12 lines / 160 chars per line / 1200 chars total); empty or malformed
+  // input yields no block, so the prompt is byte-identical to before.
+  const localContextLines = sanitizeLocalCompanionContextLines(localCompanionContext);
+  const localContextBlock =
+    localContextLines.length > 0
+      ? `What they have noted or chosen on this device (background only; use gently only if it clearly relates to their reflection; do not quote it back at length; do not invent facts; do not diagnose or judge progress):\n${localContextLines
+          .map((line) => `- ${line}`)
+          .join('\n')}`
+      : '';
   const lengthHint =
     locale === 'ja'
       ? 'Keep it to 1 short sentence (under 55 Japanese characters).'
@@ -205,9 +216,10 @@ export function buildReflectionCompanionPrompt({
       'The user already saw their own reflection. They invited you to offer ONE short observation — a second mirror.',
       `${lengthHint} Pick up one concrete detail from their words (such as the duration, feeling, or moment they wrote). Observe what is already in their words; do not advise, diagnose, coach, score progress, or add action steps.`,
       'Output only Yin\'s spoken line: no speaker prefix, no Markdown, no stage directions, no special tags. Do not mention being an AI or a model.',
+      localContextBlock,
       `Their reflection (this session only — do not invent other facts):\n${block}`,
       'Yin (one short observation):'
-    ],
+    ].filter(Boolean),
     promptFamily
   );
 }
