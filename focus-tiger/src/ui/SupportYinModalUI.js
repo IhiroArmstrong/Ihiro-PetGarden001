@@ -20,7 +20,6 @@ import {
   isMembershipActiveLocally
 } from '../core/membershipCheckout.js';
 import { FOCUS_TIGER_PRO_PRICE_DISPLAY } from '../core/proCheckout.js';
-import { COMPANION_ADDON_LIFETIME_PRICE_USD } from '../core/companionAddonCheckout.js';
 import {
   getCloudApiBaseUrl,
   openCheckoutUrl,
@@ -259,36 +258,6 @@ export class SupportYinModalUI {
     this.proImg = pro.imgEl;
     this.proCheckoutStatusEl = pro.checkoutStatusEl;
 
-    const companionAddon = this._buildCard({
-      testId: 'yin-support-companion-addon-card',
-      imgSrc: MEMBERSHIP_PREVIEW_SRC,
-      imgAltKey: 'SUPPORT_COMPANION_ADDON_IMG_ALT',
-      titleKey: 'SUPPORT_COMPANION_ADDON_TITLE',
-      blurbKey: 'SUPPORT_COMPANION_ADDON_BLURB',
-      benefitKeys: [
-        'SUPPORT_COMPANION_ADDON_BENEFIT_1',
-        'SUPPORT_COMPANION_ADDON_BENEFIT_2',
-        'SUPPORT_COMPANION_ADDON_BENEFIT_3'
-      ],
-      priceKey: 'SUPPORT_COMPANION_ADDON_PRICE',
-      priceValue: String(COMPANION_ADDON_LIFETIME_PRICE_USD),
-      ctaKey: 'SUPPORT_COMPANION_ADDON_CTA',
-      ctaTestId: 'yin-support-companion-addon-cta',
-      ctaVariant: 'beige',
-      checkoutStatusTestId: 'yin-support-companion-addon-checkout-status',
-      onCta: () => {
-        void this._runCheckout('companion-addon');
-      }
-    });
-    this.companionAddonCard = companionAddon.card;
-    this.companionAddonTitle = companionAddon.titleEl;
-    this.companionAddonBlurb = companionAddon.blurbEl;
-    this.companionAddonBenefits = companionAddon.benefitEls;
-    this.companionAddonPrice = companionAddon.priceEl;
-    this.companionAddonCta = companionAddon.ctaBtn;
-    this.companionAddonImg = companionAddon.imgEl;
-    this.companionAddonCheckoutStatusEl = companionAddon.checkoutStatusEl;
-
     this.closeBtn = document.createElement('button');
     this.closeBtn.type = 'button';
     this.closeBtn.className = 'yin-support-modal__close';
@@ -520,12 +489,6 @@ export class SupportYinModalUI {
       return;
     }
     if (
-      kind === 'companion-addon' &&
-      this.companionAddonCard.classList.contains('is-settled')
-    ) {
-      return;
-    }
-    if (
       kind === 'membership' &&
       this.membershipCard.classList.contains('is-settled')
     ) {
@@ -583,8 +546,6 @@ export class SupportYinModalUI {
     this.proCta.disabled = busy;
     this.sanctuaryCta.disabled =
       busy || this.sanctuaryCard.classList.contains('is-settled');
-    this.companionAddonCta.disabled =
-      busy || this.companionAddonCard.classList.contains('is-settled');
   }
 
   /**
@@ -746,22 +707,6 @@ export class SupportYinModalUI {
     );
     this.proCta.textContent = t('SUPPORT_PRO_CTA');
 
-    this.companionAddonImg.alt = t('SUPPORT_COMPANION_ADDON_IMG_ALT');
-    this.companionAddonTitle.textContent = t('SUPPORT_COMPANION_ADDON_TITLE');
-    this.companionAddonBlurb.textContent = t('SUPPORT_COMPANION_ADDON_BLURB');
-    this.companionAddonBenefits.forEach((el) => {
-      el.textContent = t(el.dataset.key);
-    });
-    this.companionAddonPrice.textContent = formatSupportPrice(
-      t('SUPPORT_COMPANION_ADDON_PRICE'),
-      String(COMPANION_ADDON_LIFETIME_PRICE_USD)
-    );
-    this.companionAddonCta.textContent = this.companionAddonCard.classList.contains(
-      'is-settled'
-    )
-      ? t('SUPPORT_COMPANION_ADDON_CTA_OWNED')
-      : t('SUPPORT_COMPANION_ADDON_CTA');
-
     this._syncPaidCardVisibility();
 
     const showDesktopRam = isDesktopShellRuntime();
@@ -782,7 +727,7 @@ export class SupportYinModalUI {
       isDesktopShell: isDesktopShellRuntime()
     });
     this.proCard.hidden = !p.showPro;
-    this.companionAddonCard.hidden = !p.showAddon;
+    // $29.99 companion add-on card retired: Sanctuary Lifetime includes Local AI.
     this._setCardSettled(
       this.sanctuaryCard,
       this.sanctuaryCta,
@@ -796,13 +741,6 @@ export class SupportYinModalUI {
       p.membershipSettled,
       'SUPPORT_MEMBERSHIP_CTA_OWNED',
       'SUPPORT_MEMBERSHIP_CTA'
-    );
-    this._setCardSettled(
-      this.companionAddonCard,
-      this.companionAddonCta,
-      p.addonSettled,
-      'SUPPORT_COMPANION_ADDON_CTA_OWNED',
-      'SUPPORT_COMPANION_ADDON_CTA'
     );
     this.webLocalAiNote.hidden = !p.showWebLocalAiNote;
   }
@@ -839,7 +777,6 @@ export class SupportYinModalUI {
       ? [this.teaCard, this.sanctuaryCard, this.membershipCard]
       : [this.sanctuaryCard, this.membershipCard, this.teaCard];
     if (!this.proCard.hidden) cards.push(this.proCard);
-    if (!this.companionAddonCard.hidden) cards.push(this.companionAddonCard);
     this.grid.replaceChildren(...cards);
     const preferTea = supportModalSuggestedHost(leadWithTea) === 'tea';
     const sanctuarySettled = this.sanctuaryCard.classList.contains('is-settled');

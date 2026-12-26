@@ -48,7 +48,7 @@ const STYLE_ID = 'yin-sanctuary-card-styles-v1';
 const FADE_MS = OVERLAY_BACKDROP_FADE_MS;
 
 /** Display price (USD). Stripe Lifetime Price ID lives on the Worker. */
-export const SANCTUARY_LIFETIME_PRICE_USD = '89.99';
+export const SANCTUARY_LIFETIME_PRICE_USD = '99.99';
 
 export class SanctuaryUnlockUI {
   /**

@@ -109,7 +109,7 @@ describe('SupportYinModalUI helpers', () => {
       'utf8'
     );
     assert.match(src, /membership-meditation-preview\.png/);
-    assert.equal((src.match(/ctaVariant:\s*'beige'/g) || []).length, 5);
+    assert.equal((src.match(/ctaVariant:\s*'beige'/g) || []).length, 4);
     assert.doesNotMatch(src, /ctaVariant:\s*'cushion'/);
     assert.match(src, /yin-support-card__art/);
     assert.match(src, /MEMBERSHIP_PRICE_DISPLAY/);
@@ -149,7 +149,9 @@ describe('SupportYinModalUI helpers', () => {
     );
     assert.doesNotMatch(src, /window\.alert/);
     assert.match(src, /yin-support-pro-checkout-status/);
-    assert.match(src, /yin-support-companion-addon-checkout-status/);
+    // $29.99 companion add-on card retired: Sanctuary Lifetime includes Local AI.
+    assert.doesNotMatch(src, /yin-support-companion-addon-card/);
+    assert.doesNotMatch(src, /yin-support-companion-addon-cta/);
     assert.match(src, /_showInlineCheckoutError/);
     assert.match(src, /yin-support-card__checkout-status/);
     assert.match(src, /SUPPORT_PRO_ERROR/);

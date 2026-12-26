@@ -18,7 +18,14 @@ const supportUiPath = path.join(
 describe('supportPaidCardParallelListContract (A9 registry)', () => {
   it('Support modal declares a card testId per checkout kind', () => {
     const src = fs.readFileSync(supportUiPath, 'utf8');
-    for (const row of listCommerceProductsWithSupportCard()) {
+    // $29.99 companion add-on card retired: Sanctuary Lifetime includes Local AI.
+    const rows = listCommerceProductsWithSupportCard();
+    assert.ok(rows.some((row) => row.supportModalCheckoutKind === 'companion-addon'));
+    assert.equal(src.includes('yin-support-companion-addon-card'), false);
+    assert.equal(src.includes("_runCheckout('companion-addon')"), false);
+    for (const row of rows.filter(
+      (row) => row.supportModalCheckoutKind !== 'companion-addon'
+    )) {
       const kind = row.supportModalCheckoutKind;
       assert.match(
         src,

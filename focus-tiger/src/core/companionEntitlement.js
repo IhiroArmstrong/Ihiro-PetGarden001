@@ -5,7 +5,8 @@
 
 /**
  * Desktop on-device companion purchase gate (separate from FEATURE_CATALOG).
- * Pro subscription OR Lifetime add-on unlocks generate; Base / Membership alone does not.
+ * Pro subscription OR Lifetime companion add-on OR Sanctuary Lifetime unlocks generate;
+ * Base / Membership alone does not.
  *
  * @see companionAddonSku.js · task-desktop-on-device-companion.md
  */
@@ -195,7 +196,9 @@ export function isCompanionEntitled({
   if (qaHarnessAllowed && isCompanionEntitledMockSearch(search)) return true;
   return (
     isProSubscriptionActive({ storage, now, search, qaHarnessAllowed }) ||
-    isCompanionAddonActive({ storage })
+    isCompanionAddonActive({ storage }) ||
+    // Sanctuary Lifetime now includes on-device Local AI.
+    getEntitlementState({ storage, now }).lifetimeActive === true
   );
 }
 
