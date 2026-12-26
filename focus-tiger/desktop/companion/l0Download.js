@@ -618,6 +618,16 @@ async function downloadAttempt(destPath, url, opts) {
       finalizePart(destPath, startAt, expected, url, res.headers.get('etag'));
       return { bytes: startAt, expectedBytes: expected };
     }
+    // A .part larger than the whole model can never be resumed: every Range
+    // request starts past the end and gets 416 again, so retries (and every
+    // later launch) loop on range_unsatisfiable. Drop only that oversized
+    // partial; a shorter partial that meets a 416 is kept as before.
+    const knownTotal = [expected, headLength, opts.expectedBytes]
+      .map(Number)
+      .find((n) => Number.isFinite(n) && n > 0);
+    if (knownTotal !== undefined && startAt > knownTotal) {
+      discardPartialDownload(destPath);
+    }
     throw new Error('model_download_range_unsatisfiable');
   }
   const resumable = res.status === 206;
@@ -768,6 +778,13 @@ async function downloadAttempt(destPath, url, opts) {
   const bytes = fs.existsSync(partPath) ? fs.statSync(partPath).size : received;
   const expected = Number.isFinite(total) ? total : readDownloadMeta(destPath)?.expectedBytes;
   if (!isGgufDownloadComplete(bytes, expected, opts.minBytes)) {
+    // More bytes on disk than the model size means the partial is corrupt
+    // (e.g. a source that ignored Content-Length). Keeping it would make the
+    // next Range resume start past the end (HTTP 416) on every retry.
+    const expectedNum = Number(expected);
+    if (Number.isFinite(expectedNum) && expectedNum > 0 && bytes > expectedNum) {
+      discardPartialDownload(destPath);
+    }
     throw new Error(`model_download_incomplete_${bytes}`);
   }
   opts.onStateChange?.({

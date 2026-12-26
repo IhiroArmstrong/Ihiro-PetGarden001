@@ -76,7 +76,47 @@ export function sanitizeDownloadErrorCode(err) {
     return 'DOWNLOAD_NETWORK_ERROR';
   }
   if (msg.includes('no_url')) return 'DOWNLOAD_CONFIG_ERROR';
+  if (isNetworkTransportError(err)) return 'DOWNLOAD_NETWORK_ERROR';
   return 'DOWNLOAD_FAILED';
+}
+
+const NETWORK_TRANSPORT_CODES = new Set([
+  'ECONNRESET',
+  'ECONNREFUSED',
+  'ECONNABORTED',
+  'ETIMEDOUT',
+  'ENOTFOUND',
+  'EAI_AGAIN',
+  'ENETUNREACH',
+  'ENETDOWN',
+  'EHOSTUNREACH',
+  'EPIPE',
+  'UND_ERR_SOCKET',
+  'UND_ERR_CONNECT_TIMEOUT',
+  'UND_ERR_HEADERS_TIMEOUT',
+  'UND_ERR_BODY_TIMEOUT'
+]);
+
+const NETWORK_TRANSPORT_MESSAGE =
+  /\b(ECONNRESET|ECONNREFUSED|ECONNABORTED|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|ENETUNREACH|ENETDOWN|EHOSTUNREACH|EPIPE)\b|socket hang up|other side closed|terminated|timed? ?out/i;
+
+/**
+ * Mid-stream disconnects surface as plain errors such as "read ECONNRESET"
+ * or "terminated" (undici), and timeouts as AbortError / TimeoutError.
+ * Classify them as network errors so the state stays a retryable error with
+ * the resumable .part kept. Only the controlled code leaves the controller.
+ *
+ * @param {unknown} err
+ * @param {number} [depth]
+ * @returns {boolean}
+ */
+function isNetworkTransportError(err, depth = 0) {
+  if (!err || typeof err !== 'object' || depth > 3) return false;
+  const e = /** @type {{ code?: unknown, name?: unknown, message?: unknown, cause?: unknown }} */ (err);
+  if (typeof e.code === 'string' && NETWORK_TRANSPORT_CODES.has(e.code)) return true;
+  if (e.name === 'AbortError' || e.name === 'TimeoutError') return true;
+  if (typeof e.message === 'string' && NETWORK_TRANSPORT_MESSAGE.test(e.message)) return true;
+  return isNetworkTransportError(e.cause, depth + 1);
 }
 
 /**
