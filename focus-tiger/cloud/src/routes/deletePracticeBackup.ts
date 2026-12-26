@@ -1,12 +1,17 @@
 import { errorJson, json } from "../lib/http";
 import { isPlausibleEmail, normalizeEmail } from "../lib/tipKv";
 import { consumeRestoreOtp } from "../lib/restoreOtp";
+import { peekPracticeBackupOtpMatches } from "./verifyPracticeBackup";
 import {
 	revokePracticeBackupDeviceToken,
 	verifyPracticeBackupDeviceToken,
 } from "../lib/practiceBackupDeviceToken";
 import { deletePracticeBackupSnapshot } from "../lib/practiceBackupKv";
 import type { Env } from "../types";
+
+function storageUnavailable(): Response {
+	return errorJson(503, "storage_unavailable", "Backup is temporarily unavailable");
+}
 
 /**
  * POST /api/practice-backup/delete
@@ -58,37 +63,65 @@ export async function handleDeletePracticeBackup(
 	}
 
 	if (hasCode) {
-		const otp = await consumeRestoreOtp({
-			kv: env.OTP_KV,
-			pepper,
-			purpose: "practice-backup",
-			email: normalized,
-			code,
-		});
-		if (!otp.ok) {
-			if (otp.reason === "misconfigured") {
+		// Check the code without consuming it; the snapshot is deleted first and
+		// the one-time code is consumed only after that succeeds, so a KV fault
+		// during deletion does not burn a valid code.
+		let matches: boolean;
+		try {
+			matches = await peekPracticeBackupOtpMatches({
+				kv: env.OTP_KV,
+				pepper,
+				email: normalized,
+				code,
+			});
+		} catch {
+			return storageUnavailable();
+		}
+		if (!matches) {
+			let otp;
+			try {
+				otp = await consumeRestoreOtp({
+					kv: env.OTP_KV,
+					pepper,
+					purpose: "practice-backup",
+					email: normalized,
+					code,
+				});
+			} catch {
+				return storageUnavailable();
+			}
+			if (!otp.ok && otp.reason === "misconfigured") {
 				return errorJson(
 					503,
 					"misconfigured",
 					"RESTORE_OTP_PEPPER not configured",
 				);
 			}
-			if (otp.reason === "missing_code") {
+			if (!otp.ok && otp.reason === "missing_code") {
 				return errorJson(400, "otp_required", "Backup code required");
 			}
-			return errorJson(
-				401,
-				"invalid_or_expired_code",
-				"Backup code invalid or expired",
-			);
+			if (!otp.ok) {
+				return errorJson(
+					401,
+					"invalid_or_expired_code",
+					"Backup code invalid or expired",
+				);
+			}
+			// The check missed but consume accepted the code (it changed in between):
+			// it is already consumed, so continue with the deletion.
 		}
 	} else {
-		const auth = await verifyPracticeBackupDeviceToken({
-			kv: env.OTP_KV,
-			pepper,
-			email: normalized,
-			deviceToken,
-		});
+		let auth;
+		try {
+			auth = await verifyPracticeBackupDeviceToken({
+				kv: env.OTP_KV,
+				pepper,
+				email: normalized,
+				deviceToken,
+			});
+		} catch {
+			return storageUnavailable();
+		}
 		if (!auth.ok) {
 			if (auth.reason === "misconfigured") {
 				return errorJson(
@@ -105,17 +138,56 @@ export async function handleDeletePracticeBackup(
 		}
 	}
 
-	const deleted = await deletePracticeBackupSnapshot(
-		env.PRACTICE_BACKUP_KV,
-		normalized,
-	);
+	let deleted: boolean;
+	try {
+		deleted = await deletePracticeBackupSnapshot(
+			env.PRACTICE_BACKUP_KV,
+			normalized,
+		);
+	} catch {
+		return storageUnavailable();
+	}
+
+	if (hasCode) {
+		let otp;
+		try {
+			otp = await consumeRestoreOtp({
+				kv: env.OTP_KV,
+				pepper,
+				purpose: "practice-backup",
+				email: normalized,
+				code,
+			});
+		} catch {
+			return storageUnavailable();
+		}
+		if (!otp.ok) {
+			if (otp.reason === "misconfigured") {
+				return errorJson(
+					503,
+					"misconfigured",
+					"RESTORE_OTP_PEPPER not configured",
+				);
+			}
+			return errorJson(
+				401,
+				"invalid_or_expired_code",
+				"Backup code invalid or expired",
+			);
+		}
+	}
+
 
 	if (hasToken) {
-		await revokePracticeBackupDeviceToken({
-			kv: env.OTP_KV,
-			pepper,
-			deviceToken,
-		});
+		try {
+			await revokePracticeBackupDeviceToken({
+				kv: env.OTP_KV,
+				pepper,
+				deviceToken,
+			});
+		} catch {
+			return storageUnavailable();
+		}
 	}
 
 	return json({ ok: true, deleted });
