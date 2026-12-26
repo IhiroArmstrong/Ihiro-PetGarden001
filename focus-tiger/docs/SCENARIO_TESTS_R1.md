@@ -2,7 +2,7 @@
 
 创建日期：2026-12-22  
 基线：`origin/develop` `d31dc5d94`（2026-12-22 00:54 北京时间，含 #2403 嘴型同步兜底、#2401 双爪魔法金星 pingpong）  
-最近口径更新：2026-12-22 中午，并入 Armstrong 2026-12-22 两条拍板（宽屏中央 `Begin Practice` 打开 Breath 属有意改版；Web 右栏 Thought Drop 保留常显）与 Grokie 核对的 Phase 1/2 实测过时项（A/S、AE·Web、AV/O、V）  
+最近口径更新：2026-12-26 补录 12-23～12-26 首包增量（R1-S11a～R1-S12c 与 Phase 3 P3-8～P3-12，均未测、未标已验）；此前 2026-12-22 中午，并入 Armstrong 2026-12-22 两条拍板（宽屏中央 `Begin Practice` 打开 Breath 属有意改版；Web 右栏 Thought Drop 保留常显）与 Grokie 核对的 Phase 1/2 实测过时项（A/S、AE·Web、AV/O、V）  
 **权威路径**：`focus-tiger/docs/SCENARIO_TESTS_R1.md`
 
 **与既有文档的分工**：
@@ -250,6 +250,76 @@
 - **四维验收预期**：① Your Focus、D5、Daily Noticing、Inner Mirror 周回看符合 tracker 口径；② 无报错；③ 0–1 秒反馈；④ 宽屏底栏与卡片不重叠、不被裁切。
 - **最近模拟记录**：2026-12-22 · 未测 · 模拟通过 ≠ 账本人工验收通过
 
+### R1-S11a · 12-23～12-26 首包增量（一）：冷启动取向、可跳过 60 秒起手式、取向预选时长与延迟开场让位
+
+- **编号与来源**：R1-S11a；新增（#2606 取向持久化、#2607 可跳过 60 秒起手式、#2619 取向预选坐禅时长、#2620 仪式 / 练习开始后不再补弹开场舞台、#2632 延迟开场不关不盖用户已打开的面板）
+- **阶段与运行环境**：Phase 2 (Web) 可先跑 · `1280×800` · chromium · EN + JA；宽屏遮挡复看与真机确认放 Phase 3（Mac 宽屏 `1440×900`）
+- **前置条件与播种**：全新浏览器配置（清站点数据）；`/?product=1`；不接 DEV 钩子。取向持久化键 `focus-tiger.cold-start-goal-choice.v1`，开场已看标记 `focus-tiger.cold-start-goal-seen.v1`，只读核对、不手写
+- **连续用户故事**：
+  1. 首次打开 → 冷启动开场舞台 → 选一条需求取向（D1–D4）→ 进入二级菜单：二级选项上方出现轻入口 `Sit with Yin for 1 minute`，不挡原有二级选项；刷新后取向仍在（#2606）。
+  2. 点 `Skip`：入口消失，二级选项照常可点；返回上一级再进入可重新出现。
+  3. 另一次点 `Sit with Yin for 1 minute` → 现有 1 分钟呼吸小坐 → 自然结束 → 非模态 Reflection 小卡（一句 Reflection + 观察式回指，可关闭）；中途离开则不出小卡。全程不触发 4.22 GB 模型下载。
+  4. 回首页 → 右栏 `Sit with Yin` → 时长 chip（10 / 15 / 25 / 45）：用户从未手动保存时长时，按取向温和预选高亮（D1 25、D3 15、D2 / D4 10；无取向 / `browse` 保持 10）。手动点过任一 chip 后再进，高亮跟用户选择，不被取向覆盖（#2619）。呼吸练习仍是自己的 1 分钟默认。
+  5. 新配置首次访问，开场舞台出现前（约 4 秒内）进入 Morning Ritual → `Leave` 或 `Done` 回首页：延迟开场舞台**不**再补弹盖住首页（#2620）。
+  6. 新配置首次访问，6–8 秒内主动打开 `?` → Why Samatia（或 Help Center、Preferences、Support）：延迟开场到点时**不**关掉、**不**盖住该面板；用户关掉面板后开场舞台仍可按原流程出现（#2632）。`?` 菜单手动重播开场不受影响。
+- **四维验收预期**：① 起手式入口可开始可跳过、取向刷新保持、时长预选与手动偏好保护、开场不补弹不抢面板；② 无报错、无叠层互抢；③ 入口与 Skip 0–1 秒反馈；④ 宽屏二级菜单、Reflection 小卡、时长 chip 不重叠不裁切。平台边界：Web 不要求朗读。
+- **最近模拟记录**：2026-12-26 · 未测（本条为补录，结果待回填）· 模拟通过 ≠ 账本人工验收通过
+
+### R1-S11b · 12-23～12-26 首包增量（二）：免费用户前 3 次本机 Local AI 试用（Thought Drop 与 Reflection）
+
+- **编号与来源**：R1-S11b；新增（#2627 免费前 3 次试用钩子、#2628 Thought Drop 试用条、#2629 Reflection 试用入口）
+- **阶段与运行环境**：Phase 3 (真 macOS Electron) 为主（第 3 层本机生成只在 Electron）；入口展示可在 Phase 2 Web 先看 · EN + JA
+- **前置条件与播种**：免费用户（无 Pro、无终身陪伴加购、无 Sanctuary 解锁）；清站点数据，试用键 `samatia.free-local-ai-trials.v1` 不存在；Thought Drop 经首页右栏 `Thought Drop / Leave one thought` 卡打开并完成「Before you start」同意流；不接 DEV 钩子
+- **连续用户故事**：
+  1. 打开 Thought Drop：下载横幅之后出现轻量按钮 `Try local AI once (first 3 free)`；只打开面板、不点按钮时，**不**开始 4.22 GB 下载。
+  2. 主动点该按钮 → 记录 opt-in 并开始下载，下载横幅显示进度；下载中发送照常得到固定陪伴回应。
+  3. 模型就绪后连续发送，观察是否得到真实本机生成回复，以及剩余次数是否按 `3/3 → 2/3 → 1/3` 递减（只有生成成功才扣 1 次）。
+  4. 坐一场 → Rise → Reflection：免费用户在问题区冷启动提示下方见 `Try an on-device AI response (first 3 free)`；打开 Reflection 本身不下载；点它才 opt-in / 开始或续传下载。Thought Drop 与 Reflection 共用同一计数。
+  5. 3 次用完后的下一次：出现温和、不阻塞的 Samatia Pro 引导（`See Samatia Pro` 打开 Support Yin），回复回退为原本的固定陪伴句，不报硬错误、不打断发送。
+  6. 付费用户（Pro 或终身陪伴加购）打开两处：不显示试用条。
+- **四维验收预期**：① 入口、opt-in、下载只由点击触发、剩余次数、第 4 次温和升级与固定句回退正确；② 无报错、无卡死；③ 点击 0–1 秒反馈；④ 试用条与横幅不挤掉免责声明、不遮输入区。**现状核对（`origin/develop` `b4436cb47`）**：主进程 `desktop:companion-generate` 已按试用放行，但渲染层 Thought Drop（`ConfideToYinUI._localAiPaidEntitled()`）与 Reflection（`reflectionCompanionGenerateAllowed()`）仍只认 `isCompanionEntitled()`，免费用户 opt-in 后可能仍拿不到 generate 调用。第 3–4 步若只见固定句，如实记为「试用生成未接通渲染层」，不写成通过，也不另报为新 bug 前先对照此条。平台边界：Web 不 generate、不下载。
+- **最近模拟记录**：2026-12-26 · 未测 · 模拟通过 ≠ 账本人工验收通过
+
+### R1-S12a · 12-23～12-26 首包增量（三）：设置页 Privacy 本机 AI 下载状态横幅 + Reflection 共修上下文与取向回指
+
+- **编号与来源**：R1-S12a；新增（#2636 设置页 Privacy 本机 AI 下载状态横幅、#2633 #2606 取向进入共修上下文与观察式回指、#2635 Reflection Companion 接入本机共修上下文）
+- **阶段与运行环境**：Phase 3 (真 macOS Electron) · Mac 宽屏 · EN + JA（Web 无桌面桥时设置页不挂横幅，属预期）
+- **前置条件与播种**：桌面端彻底退出后重启；免费或付费均可；不接 DEV 钩子
+- **连续用户故事**：
+  1. `?` 用途卡 → Privacy，或 Preferences → How Yin may speak → Privacy → 打开 Privacy 说明页：第 1 节「1. How AI inference handles your input」说明段之后出现本机模型下载状态横幅；打开设置页本身**不**开始下载、不触发磁盘检查。
+  2. 横幅按真实状态显示：磁盘体检、未下载（`idle`，带用户主动点击的开始下载按钮）、下载进度、暂停 / 断点续传、就绪（`ready`）。开始 / 暂停 / 继续只在点横幅按钮时发生。
+  3. 关闭 Privacy 说明页 → 横幅销毁；再打开只挂一份，不重复。切日本語后横幅文案同步。
+  4. 新用户选取向 D1–D4 后走 60 秒起手式并自然结束：没有授权目标 / Your Focus / 本机记录时，Reflection 小卡的观察式回指显示对应取向标签；选 `browse` 时不出现取向回指（#2633）。
+  5. 已有日记 / Daily Noticing / Inner Mirror / 授权目标记录的用户，在 Electron 宽屏邀请 Reflection Companion 并得到生成回复：回复可自然呼应这些本机记录与开场所选取向，但不逐字复述、不编造；危机句仍走 corpus_safety（#2635）。
+- **四维验收预期**：① 横幅位置、状态、只读打开、关闭清理、取向回指、Reflection 共修上下文正确；② 无报错、无重复横幅；③ 横幅按钮 0–1 秒反馈；④ 宽屏 Privacy 说明页横幅不挤乱正文排版。平台边界：Web 不挂设置页横幅、不 generate。
+- **最近模拟记录**：2026-12-26 · 未测 · 模拟通过 ≠ 账本人工验收通过
+
+### R1-S12b · 12-23～12-26 首包增量（四）：Sanctuary Lifetime 含本地 AI、$99.99 与 Support 四卡
+
+- **编号与来源**：R1-S12b；新增（Sanctuary Lifetime 含本地 AI、Support 去掉 $29.99 AI Add-on 第五卡、Sanctuary 改价 $99.99；口径对应待合入包 `feat-sanctuary-lifetime-includes-local-ai-99` `0ebbe8b53`，派单称 #2634 口径）
+- **阶段与运行环境**：Phase 2 (Web) 看 Support 面板 · `1280×800` · chromium · EN + JA；Sanctuary 用户本地 AI 放行在 Phase 3 真机确认
+- **前置条件与播种**：`/?product=1`；只走到结账入口，不真实支付；已购态对照只用 mock 参数
+- **连续用户故事**：
+  1. 右上 Support Yin → 面板出现 **4 张卡**：Sanctuary Lifetime、Yin Membership、Samatia Pro、Buy Yin a Tea（Pro 卡仍按既有规则在已拥有时隐藏）；**不**再出现 $29.99 AI Add-on 卡。
+  2. Sanctuary Lifetime 卡显示 `$99.99`，权益句写明包含本机 Local AI（EN “On-device Local AI companion included” / JA “端末内の Local AI コンパニオンを含む”）。
+  3. 点 Sanctuary 卡 CTA → 只到结账入口即返回，不付款。
+  4. Phase 3：Sanctuary Lifetime 已解锁用户使用 Thought Drop / Reflection 本机 AI → 按付费放行，不消耗免费试用次数。
+- **四维验收预期**：① 四卡、无加购卡、$99.99、含本地 AI 权益句、Sanctuary 放行正确；② 无报错；③ 0–1 秒反馈；④ 宽屏四卡排版整齐。**现状核对**：截至 `origin/develop` `b4436cb47`，该包**尚未合入**，develop 上 Sanctuary 仍为 `$89.99`，Support 仍有 $29.99 AI Add-on 第五卡。合入前执行本条时按现状记录「口径未合入」，不判 bug；合入后按本条验收。
+- **最近模拟记录**：2026-12-26 · 未测（口径待合入）· 模拟通过 ≠ 账本人工验收通过
+
+### R1-S12c · 12-23～12-26 首包增量（五）：日文官网四条需求取向标签（UJ-50，官网单独验收）
+
+- **编号与来源**：R1-S12c；新增（#2630 日文官网 `ja.html` 四取向标签区；对应 UJ-50「从官网认识并下载」）
+- **阶段与运行环境**：官网静态页（非 App 内）· `1440×900` · chromium · JA，并与英文 `index.html` 对照
+- **前置条件与播种**：本地起静态服务打开 `marketing-site/ja.html`；不需要 `/?product=1`
+- **连续用户故事**：
+  1. 打开 `ja.html` → 滚到 Why Samatia 之后、Growth Journey 之前：出现 `#orientations` 四条需求取向标签区。
+  2. 依次点 4 个标签：对应面板切换，`aria-controls` 指向正确面板，键盘可操作。
+  3. 对照 App 内取向卡日文：标题「今日は、ここでどう過ごしますか？」与四条标签 / 副标题口径一致，无未替换占位符。
+  4. 全页无 `.dmg` 链接；英文页 `#orientations` 行为不变。
+- **四维验收预期**：① 四标签四面板、切换、日文口径正确；② 无报错；③ 切换即时；④ 宽屏标签与面板排版正常。边界：按 §0.1，官网不在 App 用户故事批次内，本条只作首包增量登记，验收仍按官网任务单独进行。
+- **最近模拟记录**：2026-12-26 · 未测 · 模拟通过 ≠ 账本人工验收通过
+
 ---
 
 ## §4 Phase 3 — 真 macOS Electron 桌面场景检查单
@@ -269,6 +339,11 @@
 | P3-5 | R1-D5 · 源自 AS | 本机 AI 意图路由关键路径（口头 Forget、Show memory、练了多久等） | — | 未测 |
 | P3-6 | R1-D6 · 源自 AT | Speak to type：Thought Drop 输入框旁麦克风 → Listening → 转写可编辑；Web 不露麦克风 | — | 未测 |
 | P3-7 | R1-D7 · 新增 | 真机系统朗读与嘴型同步：冷启动品牌句、首页问候、Reflection 观察句、Thought Drop 回复、Help Center 朗读 | **#2403** 离开后回归 `Welcome back` 播报时嘴型是否同步 | 未测 |
+| P3-8 | R1-S11a · 新增（#2606 / #2607 / #2619 / #2620 / #2632） | 真机首次启动：选取向 → 二级菜单 `Sit with Yin for 1 minute` 可开始可跳过，自然结束后 Reflection 小卡；取向刷新保持；未存时长偏好时按取向预选（D1 25 / D3 15 / D2·D4 10），手动偏好不被覆盖；仪式 / 练习开始后回首页不补弹开场；用户已打开 Why Samatia / Help Center / Preferences / Support 时延迟开场不关不盖该面板 | R1-S11a | 未测 |
+| P3-9 | R1-S11b · 新增（#2627 / #2628 / #2629） | 免费用户 Thought Drop 与 Reflection 试用入口；只打开不下载，点试用才开始 4.22 GB 下载；模型就绪后是否得到真实本机回复与剩余次数递减（渲染层仍只认 `isCompanionEntitled()`，若只见固定句如实记录）；两处共用计数；第 4 次温和 Samatia Pro 引导 + 固定句回退；付费用户不显示试用条 | R1-S11b | 未测 |
+| P3-10 | R1-S12a · 新增（#2636） | 设置 → Privacy 说明页第 1 节 AI 说明后出现下载状态横幅：磁盘体检、进度、暂停 / 断点续传、就绪；打开设置不静默下载；关闭再开不重复挂载；JA 文案同步 | R1-S12a 第 1–3 步 | 未测 |
+| P3-11 | R1-S12a · 新增（#2633 / #2635） | 仅存取向时 60 秒起手式回顾卡显示取向回指；Reflection Companion 生成回复可呼应本机日记 / 觉察 / 内在镜子 / 目标与开场取向，不编造；危机句仍走 corpus_safety | R1-S12a 第 4–5 步 | 未测 |
+| P3-12 | R1-S12b · 新增（Sanctuary Lifetime 含本地 AI、$99.99、Support 四卡；待合入包 `0ebbe8b53`） | Support Yin 只见 4 张卡、无 $29.99 AI Add-on；Sanctuary 显示 $99.99 并写明含本机 Local AI；Sanctuary 已解锁用户本机 AI 按付费放行、不扣试用。合入前 develop 仍为 $89.99 + 第五卡，按「口径未合入」记录 | 顺带复看 R1-S12c 日文官网四取向（#2630 / UJ-50，官网单独验收） | 未测 |
 
 四维验收同 §0.2 第 5 字段。所有记录均为模拟 / 真机检查结论，**模拟通过 ≠ 账本人工验收通过**。
 
