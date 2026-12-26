@@ -19,6 +19,13 @@ import type { Env } from "../types";
 
 const FOCUS_TIGER_PRO_PLAN_ID = "focus-tiger-pro";
 
+/** Stripe Checkout Session ids: `cs_` + ASCII letters / digits / `_` (≤ 255 chars). */
+const CHECKOUT_SESSION_ID_RE = /^cs_[A-Za-z0-9_]{1,252}$/;
+
+function isCheckoutSessionId(id: string): boolean {
+	return CHECKOUT_SESSION_ID_RE.test(id);
+}
+
 /**
  * POST /api/confirm-pro-session
  * Body: { sessionId: string }
@@ -42,7 +49,7 @@ export async function handleConfirmProSession(
 	} catch {
 		return errorJson(400, "invalid_json", "JSON body required");
 	}
-	if (!sessionId.startsWith("cs_")) {
+	if (!isCheckoutSessionId(sessionId)) {
 		return errorJson(400, "invalid_session", "sessionId must be a Checkout Session id");
 	}
 
@@ -52,9 +59,9 @@ export async function handleConfirmProSession(
 			secretKey: secret,
 			sessionId,
 		});
-	} catch (err) {
-		const detail = err instanceof Error ? err.message : "retrieve_failed";
-		return errorJson(502, "stripe_error", detail);
+	} catch {
+		// Never forward Stripe / network error text to the client.
+		return errorJson(502, "stripe_error", "Could not confirm the purchase right now");
 	}
 
 	if (!isProProductMetadata(session.metadata)) {
@@ -63,6 +70,19 @@ export async function handleConfirmProSession(
 
 	if (session.mode && session.mode !== "subscription") {
 		return errorJson(403, "not_subscription", "Expected subscription Checkout mode");
+	}
+
+	// Unlock only for a settled Checkout: "paid", or "no_payment_required"
+	// (trial / fully discounted subscription). Missing or "unpaid" never unlocks.
+	if (
+		session.payment_status !== "paid" &&
+		session.payment_status !== "no_payment_required"
+	) {
+		return json({
+			active: false,
+			unlocked: false,
+			reason: "not_paid",
+		});
 	}
 
 	const subscriptionId = subscriptionIdFromCheckoutSession(session);
@@ -80,9 +100,9 @@ export async function handleConfirmProSession(
 			secretKey: secret,
 			subscriptionId,
 		});
-	} catch (err) {
-		const detail = err instanceof Error ? err.message : "retrieve_subscription_failed";
-		return errorJson(502, "stripe_error", detail);
+	} catch {
+		// Never forward Stripe / network error text to the client.
+		return errorJson(502, "stripe_error", "Could not confirm the purchase right now");
 	}
 
 	if (!isActiveMembershipSubscriptionStatus(subscription.status)) {
@@ -110,38 +130,43 @@ export async function handleConfirmProSession(
 	}
 
 	let email: string | null = null;
-	if (emailRaw) {
-		email = normalizeEmail(emailRaw);
-		const existing = await readMembership(env.MEMBERSHIP_KV, email);
-		const needsWrite =
-			!existing ||
-			existing.receiptId !== session.id ||
-			existing.periodEndsAt !== periodEndsAt ||
-			existing.subscriptionId !== subscriptionId ||
-			existing.planId !== planId ||
-			Boolean(existing.lastPaymentFailedAt);
-		if (needsWrite) {
-			await upsertActiveMembership(env.MEMBERSHIP_KV, email, {
-				active: true,
-				periodEndsAt,
-				planId,
-				receiptId: session.id,
+	let deviceToken: string | null = null;
+	try {
+		if (emailRaw) {
+			email = normalizeEmail(emailRaw);
+			const existing = await readMembership(env.MEMBERSHIP_KV, email);
+			const needsWrite =
+				!existing ||
+				existing.receiptId !== session.id ||
+				existing.periodEndsAt !== periodEndsAt ||
+				existing.subscriptionId !== subscriptionId ||
+				existing.planId !== planId ||
+				Boolean(existing.lastPaymentFailedAt);
+			if (needsWrite) {
+				await upsertActiveMembership(env.MEMBERSHIP_KV, email, {
+					active: true,
+					periodEndsAt,
+					planId,
+					receiptId: session.id,
+					subscriptionId,
+				});
+			} else if (existing) {
+				await upsertActiveMembership(env.MEMBERSHIP_KV, email, existing);
+			}
+		}
+
+		if (email && env.OTP_KV) {
+			const minted = await mintMembershipDeviceToken({
+				kv: env.OTP_KV,
+				pepper: (env.RESTORE_OTP_PEPPER || "").trim(),
+				email,
 				subscriptionId,
 			});
-		} else if (existing) {
-			await upsertActiveMembership(env.MEMBERSHIP_KV, email, existing);
+			if (minted.ok) deviceToken = minted.deviceToken;
 		}
-	}
-
-	let deviceToken: string | null = null;
-	if (email && env.OTP_KV) {
-		const minted = await mintMembershipDeviceToken({
-			kv: env.OTP_KV,
-			pepper: (env.RESTORE_OTP_PEPPER || "").trim(),
-			email,
-			subscriptionId,
-		});
-		if (minted.ok) deviceToken = minted.deviceToken;
+	} catch {
+		// KV failure: controlled 503 so the client can retry confirm later.
+		return errorJson(503, "storage_unavailable", "Membership record is temporarily unavailable");
 	}
 
 	return json({
