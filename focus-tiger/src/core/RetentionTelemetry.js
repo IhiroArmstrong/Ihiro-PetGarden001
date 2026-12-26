@@ -11,6 +11,7 @@
  */
 
 import { getLocalDateKey } from '../utils/localDate.js';
+import { noteMonetizationFunnelAppLaunch } from './monetizationFunnelSteps34Callsites.js';
 
 export const RETENTION_FUNNEL_STORAGE_KEY = 'focus-tiger.retention-funnel.v1';
 
@@ -169,6 +170,13 @@ export class RetentionFunnelStore {
    * @returns {{ firstOpen: boolean, returnEvents: string[] }}
    */
   noteAppOpen() {
+    // Funnel steps 3-4: app_first_launch (once) + practice / local-AI trial
+    // observers. Best-effort; never affects retention bookkeeping.
+    try {
+      noteMonetizationFunnelAppLaunch({ storage: this.storage });
+    } catch {
+      /* ignore */
+    }
     const state = this._read();
     const nowDate = this._readClock();
     const openAt = nowDate.getTime();
