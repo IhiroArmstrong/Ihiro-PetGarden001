@@ -396,3 +396,97 @@ describe('T107 + T108 + T85 co-practice closed-loop selection', () => {
     );
   });
 });
+
+describe('#2606 orientation in the co-practice context', () => {
+  const KEY = 'focus-tiger.cold-start-goal-choice.v1';
+  function mem(seed = {}) {
+    const map = new Map(Object.entries(seed));
+    return {
+      map,
+      getItem: (k) => (map.has(k) ? map.get(k) : null),
+      setItem: (k, v) => map.set(k, String(v)),
+      removeItem: (k) => map.delete(k)
+    };
+  }
+  const LABELS = {
+    'study-work': 'COLD_START_ORIENT_D1_LABEL',
+    breath: 'COLD_START_ORIENT_D2_LABEL',
+    mindfulness: 'COLD_START_ORIENT_D3_LABEL',
+    confide: 'COLD_START_ORIENT_D4_LABEL'
+  };
+
+  it('reads each saved D1–D4 orientation and resolves an orientation-aligned back-reference', () => {
+    for (const [id, labelKey] of Object.entries(LABELS)) {
+      const storage = mem({ [KEY]: id });
+      const ctx = readAdaptiveCoPracticeContext({ storage });
+      assert.equal(ctx.orientation, id);
+      assert.deepEqual(resolveAdaptiveObservationalBackRef(ctx, null), {
+        key: 'ADAPTIVE_NEXT_BACKREF_FOCUS',
+        focusTitleKey: labelKey
+      });
+      assert.equal(storage.map.get(KEY), id, 'read is side-effect free');
+    }
+  });
+
+  it('browse, D5, empty, corrupt and throwing storage yield no orientation and keep the old null result', () => {
+    for (const raw of ['browse', 'growth-journey', 'focus', 'calm', '', '{"choice":"breath"}', 'BREATH', '???']) {
+      const storage = mem({ [KEY]: raw });
+      const ctx = readAdaptiveCoPracticeContext({ storage });
+      assert.equal(ctx.orientation, null, raw);
+      assert.equal(resolveAdaptiveObservationalBackRef(ctx, null), null, raw);
+      assert.equal(storage.map.get(KEY), raw, 'corrupt value is not removed by a read');
+    }
+    const empty = readAdaptiveCoPracticeContext({ storage: mem() });
+    assert.equal(empty.orientation, null);
+    assert.equal(resolveAdaptiveObservationalBackRef(empty, null), null);
+    assert.equal(readAdaptiveCoPracticeContext({ storage: null }).orientation, null);
+    const throwing = {
+      getItem: () => {
+        throw new Error('blocked');
+      }
+    };
+    assert.equal(readAdaptiveCoPracticeContext({ storage: throwing }).orientation, null);
+    assert.equal(resolveAdaptiveObservationalBackRef({ orientation: 'browse' }, null), null);
+    assert.equal(resolveAdaptiveObservationalBackRef({ orientation: 42 }, null), null);
+  });
+
+  it('orientation never overrides an authorized goal, Your Focus, notes, or an end label', () => {
+    assert.deepEqual(
+      resolveAdaptiveObservationalBackRef({ orientation: 'breath', primaryGoal: 'Pause before replying' }, null),
+      { key: 'ADAPTIVE_NEXT_BACKREF_GOAL', goal: 'Pause before replying' }
+    );
+    assert.deepEqual(
+      resolveAdaptiveObservationalBackRef({ orientation: 'confide', focusStage: 'steady' }, null),
+      { key: 'ADAPTIVE_NEXT_BACKREF_FOCUS', focusTitleKey: 'GROWTH_JOURNEY_FOCUS_TITLE_STEADY' }
+    );
+    assert.deepEqual(
+      resolveAdaptiveObservationalBackRef({ orientation: 'mindfulness', recentDiaryCount: 1 }, null),
+      { key: 'ADAPTIVE_NEXT_BACKREF_NOTES' }
+    );
+    assert.deepEqual(
+      resolveAdaptiveObservationalBackRef({ orientation: 'study-work', recentChangeCount: 1 }, null),
+      { key: 'ADAPTIVE_NEXT_BACKREF_NOTES' }
+    );
+    assert.deepEqual(
+      resolveAdaptiveObservationalBackRef({ orientation: 'breath' }, 'tired'),
+      { key: 'ADAPTIVE_NEXT_BACKREF_TIRED' }
+    );
+  });
+
+  it('orientation label keys exist in en/zh/ja and the focus back-reference has a {{focus}} slot', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const orient = JSON.parse(
+      readFileSync(join(here, '../locales/slices/cold-start-goal-orientation.json'), 'utf8')
+    );
+    const adaptive = JSON.parse(
+      readFileSync(join(here, '../locales/slices/adaptive-next-practice.json'), 'utf8')
+    );
+    for (const locale of ['en', 'zh', 'ja']) {
+      assert.match(adaptive[locale].ADAPTIVE_NEXT_BACKREF_FOCUS, /\{\{focus\}\}/);
+      for (const labelKey of Object.values(LABELS)) {
+        assert.equal(typeof orient[locale][labelKey], 'string');
+        assert.ok(orient[locale][labelKey].trim());
+      }
+    }
+  });
+});

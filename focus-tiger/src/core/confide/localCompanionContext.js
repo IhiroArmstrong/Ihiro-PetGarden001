@@ -12,6 +12,7 @@
  * - T109 Inner Mirror summary (recent kept sentences, marked changes, active themes)
  * - Authorized practice goals ("What you want to practice")
  * - Your Focus stage
+ * - #2606 cold-start orientation (D1–D4), as gentle background
  *
  * Armstrong 2026-12-25: local AI runs on the user's own device, so this summary
  * is fed directly — no extra consent dialog. Output is a short list of plain
@@ -45,6 +46,40 @@ const MIRROR_ENTRY_LIMIT = 2;
 const MIRROR_CHANGE_LIMIT = 2;
 const MIRROR_THEME_LIMIT = 3;
 const GOAL_LIMIT = 3;
+
+/**
+ * #2606 persisted cold-start orientation (same key/raw-string contract as
+ * coldStartGoalGate.js). Read directly and read-only here, so this module never
+ * migrates or drops a stored value and adds no import edge.
+ */
+export const LOCAL_COMPANION_ORIENTATION_STORAGE_KEY =
+  'focus-tiger.cold-start-goal-choice.v1';
+
+/** D1–D4 only: `browse` (just looking) and D5 `growth-journey` add no line. */
+const ORIENTATION_BACKGROUND = Object.freeze({
+  'study-work': 'focus without the noise',
+  breath: 'resetting between moments',
+  mindfulness: 'going deeper into stillness',
+  confide: 'a quiet place for their thoughts'
+});
+
+/**
+ * @param {unknown} storage
+ * @returns {string | null} gentle background phrase, or null for browse / D5 /
+ *   missing / corrupt / unreadable storage
+ */
+export function readLocalCompanionOrientationBackground(storage) {
+  try {
+    const raw = storage?.getItem?.(LOCAL_COMPANION_ORIENTATION_STORAGE_KEY);
+    if (typeof raw !== 'string') return null;
+    const id = raw.trim();
+    return Object.prototype.hasOwnProperty.call(ORIENTATION_BACKGROUND, id)
+      ? ORIENTATION_BACKGROUND[id]
+      : null;
+  } catch {
+    return null;
+  }
+}
 
 const FOCUS_LABELS = Object.freeze({
   begin: 'Begin',
@@ -181,6 +216,19 @@ export function collectLocalCompanionContextLines(storage) {
   const focus = safeCall(() => readGrowthJourneyFocusStage(store), null);
   if (typeof focus === 'string' && GROWTH_JOURNEY_STAGES.includes(focus)) {
     lines.push(`Your Focus they chose: ${FOCUS_LABELS[focus] || focus}`);
+  }
+
+  // #2606 orientation is background only: it sits after the records above, never
+  // replaces an authorized goal, and is skipped when a goal already says it.
+  const orientation = readLocalCompanionOrientationBackground(store);
+  if (orientation) {
+    const alreadySaid = activeGoals.some(
+      (goal) =>
+        typeof goal?.text === 'string' &&
+        goal.text.toLowerCase().includes(orientation.toLowerCase())
+    );
+    const line = `Orientation they chose at the start: ${orientation}`;
+    if (!alreadySaid && !lines.includes(line)) lines.push(line);
   }
 
   return sanitizeLocalCompanionContextLines(lines);

@@ -246,3 +246,61 @@ describe('local companion context in the L2 prompt', () => {
     assert.match(persona, /localContextBlock,/);
   });
 });
+
+describe('#2606 orientation in the local companion context', () => {
+  const KEY = 'focus-tiger.cold-start-goal-choice.v1';
+  const PHRASES = {
+    'study-work': 'Orientation they chose at the start: focus without the noise',
+    breath: 'Orientation they chose at the start: resetting between moments',
+    mindfulness: 'Orientation they chose at the start: going deeper into stillness',
+    confide: 'Orientation they chose at the start: a quiet place for their thoughts'
+  };
+
+  it('adds one gentle background line for each saved D1–D4 orientation', () => {
+    for (const [id, line] of Object.entries(PHRASES)) {
+      const storage = memoryStorage({ [KEY]: id });
+      assert.deepEqual(collectLocalCompanionContextLines(storage), [line]);
+      assert.equal(storage.getItem(KEY), id, 'read does not rewrite the choice');
+    }
+  });
+
+  it('browse, D5, empty and corrupt values add nothing and are left untouched', () => {
+    for (const raw of ['browse', 'growth-journey', 'focus', 'calm', '', '{"choice":"breath"}', '???']) {
+      const storage = memoryStorage({ [KEY]: raw });
+      assert.deepEqual(collectLocalCompanionContextLines(storage), [], raw);
+      assert.equal(storage.getItem(KEY), raw);
+    }
+    const throwing = {
+      getItem: (k) => {
+        if (k === KEY) throw new Error('blocked');
+        return null;
+      }
+    };
+    assert.deepEqual(collectLocalCompanionContextLines(throwing), []);
+  });
+
+  it('coexists with authorized goals without overwriting or duplicating them', () => {
+    const storage = seededStorage();
+    storage.setItem(KEY, 'breath');
+    const lines = collectLocalCompanionContextLines(storage);
+    const joined = lines.join('\n');
+    assert.match(joined, /What they want to practice: Sit for ten quiet minutes/);
+    assert.match(joined, /Your Focus they chose: Integrated/);
+    assert.equal(lines.filter((l) => l === PHRASES.breath).length, 1);
+    assert.equal(lines[lines.length - 1], PHRASES.breath, 'orientation is background, after the records');
+
+    const dup = memoryStorage({ [KEY]: 'mindfulness' });
+    dup.setItem(
+      GROWTH_STATE_STORAGE_KEY,
+      JSON.stringify({
+        v: 1,
+        goalsConsentAt: 1,
+        goals: [{ id: 'g1', text: 'Going deeper into stillness each evening', status: 'active', createdAt: 1 }],
+        derivedSuppress: { adaptation: false }
+      })
+    );
+    const dupLines = collectLocalCompanionContextLines(dup);
+    assert.ok(dupLines.some((l) => l.startsWith('What they want to practice: Going deeper into stillness')));
+    assert.equal(dupLines.some((l) => l.startsWith('Orientation they chose')), false);
+  });
+});
