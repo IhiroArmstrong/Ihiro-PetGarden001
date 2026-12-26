@@ -288,6 +288,44 @@ function mergeLotusPond(localVal, cloudVal) {
   };
 }
 
+
+/**
+ * @param {unknown} val
+ * @returns {number | null}
+ */
+function readYourFocusUpdatedAt(val) {
+  if (!val || typeof val !== 'object' || Array.isArray(val)) return null;
+  const updatedAt = /** @type {{ updatedAt?: unknown }} */ (val).updatedAt;
+  if (
+    typeof updatedAt === 'number' &&
+    Number.isFinite(updatedAt) &&
+    Number.isInteger(updatedAt) &&
+    updatedAt > 0
+  ) {
+    return updatedAt;
+  }
+  return null;
+}
+
+/**
+ * Your Focus is a single user choice. When both sides carry a valid
+ * `updatedAt`, the newer choice wins; a tie keeps the cloud value.
+ * If only one side or neither side has a valid timestamp (legacy
+ * records), keep the previous cloud-wins behavior.
+ *
+ * @param {unknown} localVal
+ * @param {unknown} cloudVal
+ * @returns {unknown}
+ */
+function mergeYourFocusStage(localVal, cloudVal) {
+  const localUpdatedAt = readYourFocusUpdatedAt(localVal);
+  const cloudUpdatedAt = readYourFocusUpdatedAt(cloudVal);
+  if (localUpdatedAt != null && cloudUpdatedAt != null) {
+    return localUpdatedAt > cloudUpdatedAt ? localVal : cloudVal;
+  }
+  return cloudVal;
+}
+
 /**
  * Merge one cloud whitelist store. Cloud `null` keeps the local value.
  *
@@ -299,7 +337,7 @@ function mergeLotusPond(localVal, cloudVal) {
 export function mergePracticeBackupCloudStoreValue(storeKey, localVal, cloudVal) {
   if (cloudVal == null) return localVal ?? null;
   if (storeKey === 'focus-tiger.growth-journey-focus-stage.v1') {
-    return cloudVal;
+    return mergeYourFocusStage(localVal, cloudVal);
   }
   if (localVal == null) return cloudVal;
   switch (storeKey) {
