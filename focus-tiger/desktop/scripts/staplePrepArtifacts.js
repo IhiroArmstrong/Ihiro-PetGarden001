@@ -16,14 +16,23 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   findPackagedMacApp,
-  findReleaseDmg,
   stapleArtifactsWithXcrun
 } from '../../src/core/packSignatureInspect.js';
+import { resolveReleaseDmg } from './findReleaseDmg.js';
 
 const desktopDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const releaseDir = path.join(desktopDir, 'release');
 
-const dmg = process.argv[2] || findReleaseDmg(releaseDir);
+let dmg;
+try {
+  dmg = resolveReleaseDmg(releaseDir, process.argv[2]);
+} catch (err) {
+  if (err && err.code === 'FT_AMBIGUOUS_RELEASE_DMG') {
+    console.error(`staple prep: ${err.message}`);
+    process.exit(1);
+  }
+  throw err;
+}
 const app = process.argv[3] || findPackagedMacApp(releaseDir);
 
 if (!dmg) {

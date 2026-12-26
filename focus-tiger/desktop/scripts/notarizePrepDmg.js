@@ -15,15 +15,24 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  findReleaseDmg,
   parseNotarytoolWaitOutput
 } from '../../src/core/packSignatureInspect.js';
+import { resolveReleaseDmg } from './findReleaseDmg.js';
 
 const desktopDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const releaseDir = path.join(desktopDir, 'release');
 const profile = process.env.FT_NOTARY_PROFILE || 'samatia-notary';
 
-const dmg = process.argv[2] || findReleaseDmg(releaseDir);
+let dmg;
+try {
+  dmg = resolveReleaseDmg(releaseDir, process.argv[2]);
+} catch (err) {
+  if (err && err.code === 'FT_AMBIGUOUS_RELEASE_DMG') {
+    console.error(`notarize prep: ${err.message}`);
+    process.exit(1);
+  }
+  throw err;
+}
 if (!dmg || !existsSync(dmg)) {
   console.error('notarize prep: no DMG in desktop/release');
   process.exit(1);
