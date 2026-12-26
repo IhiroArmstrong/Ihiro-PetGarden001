@@ -8,7 +8,10 @@ import {
   markColdStartGoalSeen,
   shouldOfferColdStartGoalCard
 } from '../core/coldStartGoalGate.js';
-import { ColdStartOpeningStageUI } from './ColdStartOpeningStageUI.js';
+import {
+  ColdStartOpeningStageUI,
+  COLD_START_OPENING_PENDING_BODY_CLASS
+} from './ColdStartOpeningStageUI.js';
 
 /**
  * Practice / ritual surfaces that only exist (or are only un-hidden) while the
@@ -509,6 +512,168 @@ export function offerOrientationCardAfterOpeningStage(info, options = {}) {
   }
 }
 
+
+/** Home chrome the opening stage hides. Kept inert until that stage opens. */
+export const OPENING_STAGE_PENDING_CHROME_SELECTOR = [
+  '#ui-overlay',
+  '#ft-home-v2-skeleton-topbar',
+  '#ft-home-v2-left',
+  '#ft-home-v2-right',
+  '#ft-home-v2-skeleton-journey-ghost',
+  '#ft-home-v2-journey',
+  '.ft-home-v2-journey-strip',
+  '#ft-home-v2-skeleton-center-markers',
+  '#ft-home-v2-center-stage',
+  '.ft-home-v2-center-stage__face',
+  '.ft-home-v2-center-stage__dock',
+  '.ft-home-v2-design-card',
+  '.ft-home-v2-topbar',
+  '.ft-home-v2-left-col',
+  '.ft-home-v2-right-col',
+  '.ft-home-v2-rail',
+  '.ft-home-v2-dock',
+  '.ft-home-v2-side-col',
+  '.ft-wide-more-wrap',
+  '.ft-wide-stage-controls',
+  '.narrow-idle-shell',
+  '.onboarding-hint-chip',
+  '.onboarding-hint-bubble',
+  '.home-yin-greeting-banner',
+  '.in-app-reminder-banner',
+  '.ambient-sound-fab',
+  '.reminder-pref',
+  '.work-end-pref',
+  '.desk-start-pref',
+  '[data-testid="home-v2-topbar"]',
+  '[data-testid="home-v2-left-column"]',
+  '[data-testid="home-v2-right-column"]',
+  '[data-testid="home-v2-bottom-dock"]'
+].join(',');
+
+/** Same product-shell test as main.js productChrome. */
+export function isProductChromeSearch(search) {
+  try {
+    const params = new URLSearchParams(search ?? '');
+    return params.get('product') === '1' || params.get('mode') === 'product';
+  } catch {
+    return false;
+  }
+}
+
+function eventTargetInPendingChrome(target) {
+  if (!target || typeof target.closest !== 'function') return false;
+  try {
+    return Boolean(target.closest(OPENING_STAGE_PENDING_CHROME_SELECTOR));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The first-run opening is offered only after the welcome sequence (about
+ * 6.5s) plus the idle dissolve, and a blocked offer retries every 4s. Until
+ * it opens, home chrome would otherwise be visible and clickable, so the
+ * later stage interrupts whatever the user started. While the opening is
+ * still owed on the product shell, hide and ignore that chrome. Release when
+ * the stage opens (it hides the chrome itself) or when the opening is no
+ * longer owed.
+ */
+/**
+ * Playwright smoke builds set `FT_QA_BOOT=1` (inlined as `VITE_FT_QA_BOOT`).
+ * Those specs open a fresh `/?product=1` and use home chrome before the
+ * delayed opening stage. Shipped desktop / production builds do not set it,
+ * so a real first visit still holds the chrome.
+ * `import.meta.env.X` is written without `env?.` so Vite define inlines it.
+ * Node `--test` has no `import.meta.env` and is treated as a shipped build.
+ */
+export function isOpeningPendingHoldQaBootBuild(flag) {
+  if (flag !== undefined) return flag === '1' || flag === true;
+  try {
+    return import.meta.env.VITE_FT_QA_BOOT === '1';
+  } catch {
+    return false;
+  }
+}
+
+function installOpeningPendingHold({ ui, doc, storage, search, practiceWatch, qaBoot }) {
+  const body = doc?.body;
+  const noop = { release() {}, sync() {}, active: () => false };
+  if (!body?.classList) return noop;
+  if (!isProductChromeSearch(search)) return noop;
+  if (isOpeningPendingHoldQaBootBuild(qaBoot)) return noop;
+
+  let timer = null;
+  let listening = false;
+
+  const owed = () => {
+    try {
+      if (practiceWatch?.started === true) return false;
+      return shouldOfferColdStartGoalCard(storage);
+    } catch {
+      return false;
+    }
+  };
+
+  const stageOpen = () => {
+    try {
+      return ui?.isOpen?.() === true;
+    } catch {
+      return false;
+    }
+  };
+
+  const onEvent = (event) => {
+    if (!body.classList.contains(COLD_START_OPENING_PENDING_BODY_CLASS)) return;
+    if (!eventTargetInPendingChrome(event?.target)) return;
+    event.preventDefault?.();
+    event.stopPropagation?.();
+    event.stopImmediatePropagation?.();
+  };
+
+  const stopListening = () => {
+    if (!listening || typeof doc.removeEventListener !== 'function') return;
+    for (const type of ['click', 'pointerdown', 'keydown']) {
+      doc.removeEventListener(type, onEvent, true);
+    }
+    listening = false;
+  };
+
+  const release = () => {
+    body.classList.remove(COLD_START_OPENING_PENDING_BODY_CLASS);
+    stopListening();
+    if (timer != null) {
+      clearInterval(timer);
+      timer = null;
+    }
+  };
+
+  const sync = () => {
+    if (stageOpen() || !owed()) {
+      release();
+      return;
+    }
+    body.classList.add(COLD_START_OPENING_PENDING_BODY_CLASS);
+  };
+
+  if (!owed() || stageOpen()) return { release, sync, active: () => false };
+
+  sync();
+  if (typeof doc.addEventListener === 'function') {
+    for (const type of ['click', 'pointerdown', 'keydown']) {
+      doc.addEventListener(type, onEvent, true);
+    }
+    listening = true;
+  }
+  timer = setInterval(sync, 400);
+  timer?.unref?.();
+
+  return {
+    release,
+    sync,
+    active: () => body.classList.contains(COLD_START_OPENING_PENDING_BODY_CLASS)
+  };
+}
+
 /**
  * @param {HTMLElement} mountRoot
  * @param {object} deps
@@ -601,5 +766,25 @@ export function bootstrapColdStartOpeningStageUI(mountRoot, deps) {
       });
     };
   }
+  const pendingSearch =
+    deps.search !== undefined
+      ? deps.search
+      : (panelScope && panelScope.location && panelScope.location.search) ||
+        (typeof location !== 'undefined' ? location.search : '');
+  const pendingHold = installOpeningPendingHold({
+    ui,
+    doc: panelDoc(),
+    storage: deps.storage !== undefined ? deps.storage : defaultStorage(),
+    search: pendingSearch,
+    practiceWatch,
+    qaBoot: deps.qaBoot
+  });
+  const openBeforePendingSync = ui.open;
+  ui.open = (options = {}) => {
+    const result = openBeforePendingSync(options);
+    pendingHold.sync?.();
+    return result;
+  };
+  ui.openingPendingHold = pendingHold;
   return ui;
 }
