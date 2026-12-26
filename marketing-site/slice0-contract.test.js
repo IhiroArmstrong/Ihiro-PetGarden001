@@ -137,7 +137,8 @@ describe('marketing-site Slice 1 contract', () => {
     assert.doesNotMatch(privacy, /not open to guests/i);
     assert.match(privacy, /専門的ケアの代替ではありません/);
     assert.match(privacy, /精神的健康に関する評価・診断・治療は行いません/);
-    assert.match(privacy, /初期状態で当該入口を出しません/);
+    assert.doesNotMatch(privacy, /初期状態で当該入口を出しません/);
+    assert.match(privacy, /日本語 UI[\s\S]*でも、Mac アプリの Thought Drop（一念）の入口は利用できます/);
     assert.doesNotMatch(privacy, /\bConfide\b/);
     assert.match(wellness, /privacy\.html#thought-drop-consent/);
   });
