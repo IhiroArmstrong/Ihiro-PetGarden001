@@ -54,6 +54,7 @@ export const SMOKE_REQUIRED_PREFIXES = ['focus-tiger/src/', 'focus-tiger/desktop
 export const SMOKE_CMD_ENV = 'BUNDLE_PACK_SMOKE_CMD';
 export const SMOKE_PASS = 'pass';
 export const SMOKE_SKIPPED = 'skipped-docs-only';
+export const STANDARD_SMOKE_COMMAND = 'npm run test:smoke';
 export const SPARSE_ASSET_DIRS = ['sprites', 'audio', 'ui'];
 /**
  * spawnSync captures at most 1 MiB of child output by default; 'npm run test:smoke' already
@@ -169,7 +170,15 @@ export function runSmokeGate({ cwd, smokeCmd, env = process.env, log = console.l
       const tailLines = output.split('\n').slice(-40).join('\n');
       return { ok: false, code, message: tailLines + '\n[bundle:pack] BLOCKED — npm run test:smoke failed (exit ' + code + '); no .bundle or .gate.json written' };
     }
-    return { ok: true, code: 0, smoke: SMOKE_PASS, message: '[bundle:pack] smoke OK — npm run test:smoke passed' };
+    const recorded =
+      override !== undefined && String(override).trim() !== '' ? String(override) : STANDARD_SMOKE_COMMAND;
+    return {
+      ok: true,
+      code: 0,
+      smoke: SMOKE_PASS,
+      smokeCommand: recorded,
+      message: '[bundle:pack] smoke OK — npm run test:smoke passed'
+    };
   } finally {
     restoreAssetLinks(links.created);
   }
@@ -424,6 +433,7 @@ export function packBundle(opts, { cwd = process.cwd(), log = console.log, err =
 
   // 2b. code-change smoke gate
   let smoke;
+  let smokeCommand = null;
   if (requiresSmokeCheck(changedFiles)) {
     log('[bundle:pack] smoke gate: code change under focus-tiger/{src,desktop,cloud}; npm run test:smoke is required');
     const sm = runSmokeGate({ cwd, smokeCmd: opts.smokeCmd, log });
@@ -434,6 +444,7 @@ export function packBundle(opts, { cwd = process.cwd(), log = console.log, err =
     }
     log(sm.message);
     smoke = SMOKE_PASS;
+    smokeCommand = sm.smokeCommand || STANDARD_SMOKE_COMMAND;
   } else {
     smoke = SMOKE_SKIPPED;
     log('[bundle:pack] smoke gate: no change under focus-tiger/{src,desktop,cloud}; npm run test:smoke skipped (smoke: skipped-docs-only)');
@@ -479,6 +490,7 @@ export function packBundle(opts, { cwd = process.cwd(), log = console.log, err =
     changedFiles,
     passedChecks: preResults.passed,
     smoke,
+    smokeCommand,
     generatedAt: new Date().toISOString()
   };
   writeFileSync(gatePath, JSON.stringify(receipt, null, 2) + '\n');
@@ -535,6 +547,16 @@ export function verifyDir(dir, { repoCwd = process.cwd(), log = console.log, err
       );
     } else if (info && requiresSmokeCheck(info.changedFiles) && gate.smoke !== SMOKE_PASS) {
       problems.push(name + ': bundle changes focus-tiger/{src,desktop,cloud} but receipt smoke is "' + gate.smoke + '" (must be "pass")');
+    }
+    if (gate.smoke === SMOKE_PASS) {
+      if (!Object.prototype.hasOwnProperty.call(gate, 'smokeCommand')) {
+        log('[bundle:verify] WARNING — ' + name + ': legacy receipt has no smokeCommand; accepted for backward compatibility');
+      } else if (gate.smokeCommand !== STANDARD_SMOKE_COMMAND) {
+        problems.push(
+          name + ': smoke is "pass" but smokeCommand is ' + JSON.stringify(gate.smokeCommand) +
+            ' (must be ' + JSON.stringify(STANDARD_SMOKE_COMMAND) + '; --smoke-cmd / BUNDLE_PACK_SMOKE_CMD cannot replace the standard smoke)'
+        );
+      }
     }
     if (info && Array.isArray(gate.changedFiles)) {
       const a = [...gate.changedFiles].sort().join('\n');

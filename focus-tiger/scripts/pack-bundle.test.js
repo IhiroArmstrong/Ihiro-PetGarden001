@@ -484,6 +484,11 @@ describe('bundle:verify smoke receipt field', () => {
     assert.equal(pack(docs, ['--base', 'develop', '--out-dir', out]).status, 0);
     assert.equal(JSON.parse(readFileSync(join(out, 'feat-vsmoke-code.gate.json'), 'utf8')).smoke, 'pass');
     assert.equal(JSON.parse(readFileSync(join(out, 'docs-vsmoke-docs.gate.json'), 'utf8')).smoke, 'skipped-docs-only');
+    // The stand-in --smoke-cmd is recorded as smokeCommand; normalize it so this
+    // case still asserts that smoke: "pass" itself is accepted.
+    editGate(out, 'feat-vsmoke-code', (g) => {
+      g.smokeCommand = 'npm run test:smoke';
+    });
     const r = verify(code, out);
     assert.equal(r.status, 0, r.stdout + r.stderr);
   });
