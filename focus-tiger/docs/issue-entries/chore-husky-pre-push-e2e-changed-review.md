@@ -1,8 +1,8 @@
 ---
 ledger: pre-push e2e:changed 合入后须观测映射命中与假绿
 kind: progress
-status: 跟进中
-updated: 2026-12-12
+status: 已解决
+updated: 2026-12-26
 ---
 
 ## 背景
@@ -51,3 +51,39 @@ updated: 2026-12-12
 ## 完成标准
 
 本旁路 `status` 改为 **已解决** 当且仅当：**2026-12-26 复核三项均有书面结论**（可贴在 issue #2058 或 governance PR），且无需立刻开跟进 PR；若开映射补全 PR，在本文件追加链接即可，总表一行不改。
+
+## 复核结论（2026-12-26 · PO 14:44 拍板方案 A）
+
+观察窗：**2026-12-12 18:52**（`#2057` 合入）→ **2026-12-26 14:21**。
+
+口径补充：2026-12-17 `#2115` 已把「映射不明」的本机回退从全量 `test:e2e:smoke` 降为轻量启动检查 `e2e/product-shell.smoke.spec.js`（本机仅跑启动冒烟，完整冒烟由 GitHub CI `test:pr-smoke` 兜底）。下文「回退」即指这一启动冒烟回退。
+
+### 1. 映射命中率
+
+观察窗内共 **575** 次提交：79 次跳过（docs-only 等无可映射产品路径）、**16** 次命中 changed（**3.2%**）、**480** 次回退（**96.8%**，按命中 + 回退 = 496 计）。回退占绝大多数，按预定判据应补路由表、不先调钩子时序。
+
+**结论：** 本分支已补齐高频目录的 `PUSH_E2E_SPEC_ROUTES` 映射路由（**不动钩子时序**，不改 `.husky/pre-push`）：
+
+- `src/ui/` 下 Confide* 与 `TigerReflectionMoment`、`src/core/confide/`（含 `productKnowledgeCatalog.json`）、`src/locales/slices/confide-*` → `e2e/scenario-a.companion.spec.js`；
+- `src/ui/` 其余尚未映射的文件（含 `OnboardingHintsUI.js`、`CustomRitualsLibraryPanelUI.js`、`WhySamatiaDeckUI.js`、`HelpCenterUI.js`）→ `e2e/product-shell.smoke.spec.js`；
+- `src/core/practiceBackup/`、`src/core/customRitual/`、`src/core/ritualRecipe/` → `e2e/product-shell.smoke.spec.js`；
+- `src/locales/` 其余字典与切片（含 `help-center.json`）→ `e2e/product-shell.smoke.spec.js`；
+- `desktop/**`、`cloud/**` → `e2e/product-shell.smoke.spec.js`。
+
+新增兜底路由用否定前瞻跳过已被旧路由映射的文件，旧映射的 spec 集合不变；所有路由指向的 spec 都在 `test:e2e:smoke` 列表内，pre-push 叠加 smoke grep 后仍会选中真实用例。单测逐条核对每个路由 spec 在 `focus-tiger/e2e/` 下存在且含有效用例。
+
+### 2. pre-push 绿、CI 红（假绿）
+
+同期 `PR smoke` 共 **785** 次：706 绿、78 红、1 运行中，总失败率 **9.9%**。78 次红里 **77** 次是逻辑 / 单测 / 防弱化 / Cloud 检查失败，浏览器 E2E 仅 **1** 次失败（run `50966796440`，`glass-card-visual-guardrail`）。
+
+**结论：** 未超过「每 10 次 push 1 次」阈值，**无需**切回 `FT_PRE_PUSH_E2E_MODE=smoke`。
+
+### 3. #2058 付款契约间歇红
+
+785 次 `PR smoke` 中 `payment-click-contract` **0** 次失败；抽查 73 次绿跑的 flaky 列表 **0** 次复现。
+
+**结论：** `#2057` 端口清理见效，支持关闭 Issue `#2058`（观察窗 2026-12-12 → 2026-12-26）。是否关闭由 PO 决定，本记录不代为关闭。
+
+### 关单
+
+三项均已有书面结论，本旁路 `status` 改为 **已解决**，总表对应行状态同步为 **已解决**（PO 2026-12-26 方案 A）。

@@ -83,6 +83,49 @@ export const PUSH_E2E_SPEC_ROUTES = Object.freeze([
     pathRe:
       '^focus-tiger/(src/ui/PracticeMarks|src/ui/practiceMarks|src/ui/idleBadgePack|src/ui/TipKindnessBadges|src/ui/idleSecondaryPanels|src/locales/slices/practice-marks-panel\\.json|src/locales/localeSliceModules|e2e/practice-marks-records-entry\\.smoke)',
     spec: 'e2e/practice-marks-records-entry.smoke.spec.js'
+  }),
+  // High-frequency paths that used to fall back (2026-12-12 → 2026-12-26
+  // observation: 480/496 mapped-or-fallback pushes fell back). Every spec
+  // below is in the `test:e2e:smoke` list, so the pre-push smoke grep still
+  // selects real tests. Fallbacks skip files an earlier route already maps,
+  // so existing mappings keep their exact spec set.
+  Object.freeze({
+    id: 'confide-companion',
+    pathRe:
+      '^focus-tiger/(src/ui/[Cc]onfide|src/core/confide/|src/ui/TigerReflectionMoment|src/locales/slices/confide-)',
+    spec: 'e2e/scenario-a.companion.spec.js'
+  }),
+  Object.freeze({
+    id: 'ui-startup-fallback',
+    pathRe:
+      '^focus-tiger/src/ui/(?!(?:.*companion|[Cc]onfide|TigerReflectionMoment|productShell|SupportYinModalUI|.*(?:Membership|Sanctuary|TipJar)|glass|WideIdleMoreMenu|NarrowIdleShell|outsideDismissGuard|homeLayoutV2|PracticeMarks|practiceMarks|idleBadgePack|TipKindnessBadges|idleSecondaryPanels))',
+    spec: 'e2e/product-shell.smoke.spec.js'
+  }),
+  Object.freeze({
+    id: 'core-practice-backup',
+    pathRe: '^focus-tiger/src/core/practiceBackup/',
+    spec: 'e2e/product-shell.smoke.spec.js'
+  }),
+  Object.freeze({
+    id: 'core-rituals',
+    pathRe: '^focus-tiger/src/core/(?:customRitual|ritualRecipe)/',
+    spec: 'e2e/product-shell.smoke.spec.js'
+  }),
+  Object.freeze({
+    id: 'locales-startup-fallback',
+    pathRe:
+      '^focus-tiger/src/locales/(?!.*companion|localeSliceModules|slices/menu-|slices/practice-marks-panel\.json|slices/confide-)',
+    spec: 'e2e/product-shell.smoke.spec.js'
+  }),
+  Object.freeze({
+    id: 'desktop-startup-fallback',
+    pathRe: '^focus-tiger/desktop/',
+    spec: 'e2e/product-shell.smoke.spec.js'
+  }),
+  Object.freeze({
+    id: 'cloud-startup-fallback',
+    pathRe: '^focus-tiger/cloud/',
+    spec: 'e2e/product-shell.smoke.spec.js'
   })
 ]);
 
