@@ -27,13 +27,13 @@ test('source default false-only file fails', () => {
   assert.equal(result.ok, false);
 });
 
-test('invite pack mode is default; only =1 is open-gate', () => {
-  assert.equal(isInvitePackCloudGateOff({}), true);
+test('first-pack default is cloud ON; only explicit =0 is cloud-disabled', () => {
+  assert.equal(isInvitePackCloudGateOff({}), false);
   assert.equal(isInvitePackCloudGateOff({ VITE_FT_PRACTICE_BACKUP_CLOUD: '0' }), true);
   assert.equal(isInvitePackCloudGateOff({ VITE_FT_PRACTICE_BACKUP_CLOUD: '1' }), false);
 });
 
-test('minified dist with gate OFF is required for invite pack', () => {
+test('minified dist with gate OFF is still detected for explicit cloud-disabled pack', () => {
   const hits = findCloudGateInlines(
     [
       {
@@ -68,4 +68,17 @@ test('open-gate dist must not include OFF inlines', () => {
   );
   assert.equal(off.length, 0);
   assert.equal(on.length, 1);
+});
+
+test('desktop pack defaults the cloud gate ON and keeps explicit =0 off', async () => {
+  const { readFileSync } = await import('node:fs');
+  const path = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const packSrc = readFileSync(
+    path.join(path.dirname(fileURLToPath(import.meta.url)), '../desktop/scripts/pack.js'),
+    'utf8'
+  );
+  assert.match(packSrc, /const cloudGateOff = process\.env\.VITE_FT_PRACTICE_BACKUP_CLOUD === '0'/);
+  assert.match(packSrc, /VITE_FT_PRACTICE_BACKUP_CLOUD: cloudGateOff \? '0' : '1'/);
+  assert.doesNotMatch(packSrc, /VITE_FT_PRACTICE_BACKUP_CLOUD !== '1'/);
 });

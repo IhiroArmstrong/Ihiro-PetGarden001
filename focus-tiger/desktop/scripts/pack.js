@@ -53,11 +53,15 @@ runDesktopNode(path.join(desktopDir, 'scripts/assertInstalledElectron.js'));
 runDesktopNode(path.join(desktopDir, 'scripts/bakeLlamaBinaryForPack.js'));
 runDesktopNode(path.join(desktopDir, 'scripts/bakeSpeechHelperForPack.js'));
 
-/** Invite DMG default: cloud gate OFF. Later open-gate pack: VITE_FT_PRACTICE_BACKUP_CLOUD=1. */
-const inviteCloudGateOff = process.env.VITE_FT_PRACTICE_BACKUP_CLOUD !== '1';
+/**
+ * First-pack default (F-170 / T121): encrypted cloud backup ON.
+ * Explicit VITE_FT_PRACTICE_BACKUP_CLOUD=0 still packs an offline / cloud-disabled build.
+ * Always write '0' or '1' so dist inlines the chosen gate and the verifier sees it.
+ */
+const cloudGateOff = process.env.VITE_FT_PRACTICE_BACKUP_CLOUD === '0';
 const packBuildEnv = {
   ...process.env,
-  ...(inviteCloudGateOff ? { VITE_FT_PRACTICE_BACKUP_CLOUD: '0' } : {})
+  VITE_FT_PRACTICE_BACKUP_CLOUD: cloudGateOff ? '0' : '1'
 };
 
 const vite = spawnSync('npm', ['run', 'build'], {

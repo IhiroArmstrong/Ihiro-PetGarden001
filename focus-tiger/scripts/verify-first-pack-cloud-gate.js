@@ -5,9 +5,9 @@
  */
 
 /**
- * Invite DMG (default pack): packed dist must inline the cloud gate OFF.
- * Source default stays ON so D1–D4 remain in git for a later public open.
- * Open-gate pack: set VITE_FT_PRACTICE_BACKUP_CLOUD=1 (dist must not inline OFF).
+ * First-pack default (F-170 / T121): packed dist must inline the cloud gate ON.
+ * Source fallback stays ON. Explicit VITE_FT_PRACTICE_BACKUP_CLOUD=0 is the
+ * offline / cloud-disabled pack (dist must inline OFF and must not inline ON).
  *
  * Usage: node scripts/verify-first-pack-cloud-gate.js [--require-dist]
  */
@@ -41,11 +41,13 @@ export const OPEN_DIST_CLOUD_ON_TOKENS = [
 ];
 
 /**
- * Invite pack unless the opener explicitly requests a public cloud-on build.
+ * Cloud-disabled pack only when the builder explicitly sets =0.
+ * Omitted or =1 is the first-pack default: cloud ON.
+ * Name kept so existing release guards still find this branch.
  * @param {NodeJS.ProcessEnv} [env]
  */
 export function isInvitePackCloudGateOff(env = process.env) {
-  return env.VITE_FT_PRACTICE_BACKUP_CLOUD !== '1';
+  return env.VITE_FT_PRACTICE_BACKUP_CLOUD === '0';
 }
 
 /**
@@ -137,8 +139,8 @@ if (isCli) {
     }
     console.log(
       inviteOff
-        ? 'verify-first-pack-cloud-gate: OK (source fallback true; invite pack; dist not present)'
-        : 'verify-first-pack-cloud-gate: OK (source fallback true; open-gate pack; dist not present)'
+        ? 'verify-first-pack-cloud-gate: OK (source fallback true; cloud-disabled pack; dist not present)'
+        : 'verify-first-pack-cloud-gate: OK (source fallback true; first-pack default cloud ON; dist not present)'
     );
     process.exit(0);
   }
@@ -156,18 +158,18 @@ if (isCli) {
   if (inviteOff) {
     if (inviteEnvHits.length === 0 && offHits.length === 0) {
       console.error(
-        'verify-first-pack-cloud-gate: invite pack dist must inline VITE_FT_PRACTICE_BACKUP_CLOUD:"0"'
+        'verify-first-pack-cloud-gate: cloud-disabled pack dist must inline VITE_FT_PRACTICE_BACKUP_CLOUD:"0"'
       );
       process.exit(1);
     }
     if (openEnvHits.length > 0) {
       console.error(
-        'verify-first-pack-cloud-gate: invite pack dist must not inline VITE_FT_PRACTICE_BACKUP_CLOUD:"1"'
+        'verify-first-pack-cloud-gate: cloud-disabled pack dist must not inline VITE_FT_PRACTICE_BACKUP_CLOUD:"1"'
       );
       process.exit(1);
     }
     console.log(
-      'verify-first-pack-cloud-gate: OK (invite pack; cloud env inlined 0)'
+      'verify-first-pack-cloud-gate: OK (cloud-disabled pack; cloud env inlined 0)'
     );
     process.exit(0);
   }
@@ -183,6 +185,6 @@ if (isCli) {
     process.exit(1);
   }
   console.log(
-    'verify-first-pack-cloud-gate: OK (open-gate pack; cloud env inlined 1)'
+    'verify-first-pack-cloud-gate: OK (first-pack default; cloud env inlined 1)'
   );
 }
