@@ -53,13 +53,27 @@ export async function handleVerifyMembership(
 	}
 
 	const normalized = normalizeEmail(email);
-	const otp = await consumeRestoreOtp({
-		kv: env.OTP_KV,
-		pepper: (env.RESTORE_OTP_PEPPER || "").trim(),
-		purpose: "membership",
-		email: normalized,
-		code,
-	});
+	// Read the entitlement before consuming the one-time code, so a KV
+	// outage does not burn a valid code the user would then have to re-request.
+	let record;
+	try {
+		record = await readMembership(env.MEMBERSHIP_KV, normalized);
+	} catch {
+		return errorJson(503, "storage_unavailable", "Restore is temporarily unavailable");
+	}
+
+	let otp;
+	try {
+		otp = await consumeRestoreOtp({
+			kv: env.OTP_KV,
+			pepper: (env.RESTORE_OTP_PEPPER || "").trim(),
+			purpose: "membership",
+			email: normalized,
+			code,
+		});
+	} catch {
+		return errorJson(503, "storage_unavailable", "Restore is temporarily unavailable");
+	}
 	if (!otp.ok) {
 		if (otp.reason === "misconfigured") {
 			return errorJson(503, "misconfigured", "RESTORE_OTP_PEPPER not configured");
@@ -74,7 +88,6 @@ export async function handleVerifyMembership(
 		);
 	}
 
-	const record = await readMembership(env.MEMBERSHIP_KV, normalized);
 	if (!record) {
 		return json({ active: false, unlocked: false });
 	}
@@ -91,13 +104,19 @@ export async function handleVerifyMembership(
 	}
 
 	let deviceToken: string | null = null;
-	const minted = await mintMembershipDeviceToken({
-		kv: env.OTP_KV,
-		pepper: (env.RESTORE_OTP_PEPPER || "").trim(),
-		email: normalized,
-		subscriptionId: record.subscriptionId,
-	});
-	if (minted.ok) deviceToken = minted.deviceToken;
+	try {
+		const minted = await mintMembershipDeviceToken({
+			kv: env.OTP_KV,
+			pepper: (env.RESTORE_OTP_PEPPER || "").trim(),
+			email: normalized,
+			subscriptionId: record.subscriptionId,
+		});
+		if (minted.ok) deviceToken = minted.deviceToken;
+	} catch {
+		// Code already consumed and membership verified: answer with
+		// deviceToken null (same as mint not ok) instead of a 500.
+		deviceToken = null;
+	}
 
 	return json({
 		active: true,

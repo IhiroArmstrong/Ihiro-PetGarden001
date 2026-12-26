@@ -17,6 +17,13 @@ import {
 import { mintMembershipDeviceToken } from "../lib/membershipDeviceToken.ts";
 import type { Env } from "../types.ts";
 
+/** Stripe Checkout Session ids: `cs_` + ASCII letters / digits / `_` (≤ 255 chars). */
+const CHECKOUT_SESSION_ID_RE = /^cs_[A-Za-z0-9_]{1,252}$/;
+/** Stripe Subscription ids: `sub_` + ASCII letters / digits / `_` (≤ 255 chars). */
+const SUBSCRIPTION_ID_RE = /^sub_[A-Za-z0-9_]{1,251}$/;
+
+const STRIPE_UNAVAILABLE_DETAIL = "Could not confirm the membership right now";
+
 /**
  * POST /api/confirm-membership-session
  * Body: { sessionId: string }
@@ -48,7 +55,7 @@ export async function handleConfirmMembershipSession(
 	} catch {
 		return errorJson(400, "invalid_json", "JSON body required");
 	}
-	if (!sessionId.startsWith("cs_")) {
+	if (!CHECKOUT_SESSION_ID_RE.test(sessionId)) {
 		return errorJson(400, "invalid_session", "sessionId must be a Checkout Session id");
 	}
 
@@ -58,9 +65,9 @@ export async function handleConfirmMembershipSession(
 			secretKey: secret,
 			sessionId,
 		});
-	} catch (err) {
-		const detail = err instanceof Error ? err.message : "retrieve_failed";
-		return errorJson(502, "stripe_error", detail);
+	} catch {
+		// Never forward Stripe / network error text to the client.
+		return errorJson(502, "stripe_error", STRIPE_UNAVAILABLE_DETAIL);
 	}
 
 	const product = session.metadata?.product;
@@ -73,7 +80,7 @@ export async function handleConfirmMembershipSession(
 	}
 
 	const subscriptionId = subscriptionIdFromCheckoutSession(session);
-	if (!subscriptionId) {
+	if (!subscriptionId || !SUBSCRIPTION_ID_RE.test(subscriptionId)) {
 		return json({
 			active: false,
 			unlocked: false,
@@ -87,9 +94,21 @@ export async function handleConfirmMembershipSession(
 			secretKey: secret,
 			subscriptionId,
 		});
-	} catch (err) {
-		const detail = err instanceof Error ? err.message : "retrieve_subscription_failed";
-		return errorJson(502, "stripe_error", detail);
+	} catch {
+		// Never forward Stripe / network error text to the client.
+		return errorJson(502, "stripe_error", STRIPE_UNAVAILABLE_DETAIL);
+	}
+
+	// A Checkout Session Stripe reports as unpaid must not unlock, even if the
+	// subscription object already reads active. Trials report
+	// "no_payment_required" and a missing field keeps the subscription-status gate.
+	if (session.payment_status === "unpaid") {
+		return json({
+			active: false,
+			unlocked: false,
+			reason: "not_active",
+			status: subscription.status || null,
+		});
 	}
 
 	if (!isActiveMembershipSubscriptionStatus(subscription.status)) {
@@ -108,48 +127,59 @@ export async function handleConfirmMembershipSession(
 
 	const planId = normalizeMembershipPlanId(session.metadata?.planId);
 
-	let emailRaw = emailFromCheckoutSession(session);
-	if (!emailRaw) {
-		emailRaw = await emailFromSubscription({
-			secretKey: secret,
-			subscription,
-		});
-	}
-
 	let email: string | null = null;
-	if (emailRaw) {
-		email = normalizeEmail(emailRaw);
-		const existing = await readMembership(env.MEMBERSHIP_KV, email);
-		const needsWrite =
-			!existing ||
-			existing.receiptId !== session.id ||
-			existing.periodEndsAt !== periodEndsAt ||
-			existing.subscriptionId !== subscriptionId ||
-			Boolean(existing.lastPaymentFailedAt);
-		if (needsWrite) {
-			await upsertActiveMembership(env.MEMBERSHIP_KV, email, {
-				active: true,
-				periodEndsAt,
-				planId,
-				receiptId: session.id,
-				subscriptionId,
-				// clear lastPaymentFailedAt on successful confirm
+	try {
+		let emailRaw = emailFromCheckoutSession(session);
+		if (!emailRaw) {
+			emailRaw = await emailFromSubscription({
+				secretKey: secret,
+				subscription,
 			});
-		} else {
-			// Ensure reverse index exists even when record fields unchanged.
-			await upsertActiveMembership(env.MEMBERSHIP_KV, email, existing);
 		}
+
+		if (emailRaw) {
+			email = normalizeEmail(emailRaw);
+			const existing = await readMembership(env.MEMBERSHIP_KV, email);
+			const needsWrite =
+				!existing ||
+				existing.receiptId !== session.id ||
+				existing.periodEndsAt !== periodEndsAt ||
+				existing.subscriptionId !== subscriptionId ||
+				Boolean(existing.lastPaymentFailedAt);
+			if (needsWrite) {
+				await upsertActiveMembership(env.MEMBERSHIP_KV, email, {
+					active: true,
+					periodEndsAt,
+					planId,
+					receiptId: session.id,
+					subscriptionId,
+					// clear lastPaymentFailedAt on successful confirm
+				});
+			} else {
+				// Ensure reverse index exists even when record fields unchanged.
+				await upsertActiveMembership(env.MEMBERSHIP_KV, email, existing);
+			}
+		}
+	} catch {
+		// KV failure: controlled 503 so the client can retry confirm later.
+		return errorJson(503, "storage_unavailable", "Membership record is temporarily unavailable");
 	}
 
 	let deviceToken: string | null = null;
 	if (email && env.OTP_KV) {
-		const minted = await mintMembershipDeviceToken({
-			kv: env.OTP_KV,
-			pepper: (env.RESTORE_OTP_PEPPER || "").trim(),
-			email,
-			subscriptionId,
-		});
-		if (minted.ok) deviceToken = minted.deviceToken;
+		try {
+			const minted = await mintMembershipDeviceToken({
+				kv: env.OTP_KV,
+				pepper: (env.RESTORE_OTP_PEPPER || "").trim(),
+				email,
+				subscriptionId,
+			});
+			if (minted.ok) deviceToken = minted.deviceToken;
+		} catch {
+			// Token store unavailable: membership is already confirmed; answer
+			// like the no-OTP_KV path (deviceToken null) instead of a 500.
+			deviceToken = null;
+		}
 	}
 
 	return json({

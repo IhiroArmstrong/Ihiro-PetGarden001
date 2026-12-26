@@ -583,7 +583,7 @@ describe("create-membership-portal-session", () => {
 		);
 		res = await handleCreateMembershipPortalSession(post({ email: EMAIL, deviceToken: token }), env as never);
 		assert.equal(res.status, 502);
-		assert.equal((await readJson(res)).detail, "portal not configured");
+		assert.equal((await readJson(res)).detail, "Billing portal is temporarily unavailable");
 
 		stubStripe(() => "throw");
 		res = await handleCreateMembershipPortalSession(post({ email: EMAIL, deviceToken: token }), env as never);
