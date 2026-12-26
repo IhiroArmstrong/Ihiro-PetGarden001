@@ -305,6 +305,9 @@ export class ConfideToYinUI {
     this.handlers = handlers;
     this._open = false;
     this._sessionExclude = new Set();
+    // True while the visible reply is a crisis safety-gate hit.
+    this._crisisSafetyGateActive = false;
+    this._helpResourcesAutoExpandedForCrisis = false;
     this._semanticCrisisGenerateAttestation =
       createConfideSemanticCrisisGenerateAttestation();
     this._safetyGenerateLatch = getConfideSafetyGenerateLatchState();
@@ -1020,6 +1023,8 @@ export class ConfideToYinUI {
     this._sending = false;
     this._syncChatConsentUi();
     this._syncSendEnabled();
+    this._crisisSafetyGateActive = false;
+    this._helpResourcesAutoExpandedForCrisis = false;
     this._collapseHelpResourcesPanel();
     this._syncHelpEntryVisibility();
     this._syncGenerateLayerForViewport({ ensure: true });
@@ -1054,6 +1059,8 @@ export class ConfideToYinUI {
     this._hideGrowthJournalAsk();
     this._hideInnerMirrorActions();
     this._pendingGrowthJournalText = null;
+    this._crisisSafetyGateActive = false;
+    this._helpResourcesAutoExpandedForCrisis = false;
     this._collapseHelpResourcesPanel();
     this.hideGenerateLayer({ unload: false });
     this._voiceInputChrome?.reset();
@@ -1079,6 +1086,7 @@ export class ConfideToYinUI {
       this._unsubCompanion = null;
       if (this._open) this._mountLocalModelDownloadBanner();
       if (this._open) this._freeLocalAiTrialNotice?.refresh?.();
+      if (this._open) this._syncFreeLocalAiTrialNoticeForCrisis();
       return;
     }
     this._unsubCompanion = this._companion.onStatus((payload) => {
@@ -1096,6 +1104,7 @@ export class ConfideToYinUI {
     void this._refreshMemoryState();
     if (this._open) this._mountLocalModelDownloadBanner();
     if (this._open) this._freeLocalAiTrialNotice?.refresh?.();
+    if (this._open) this._syncFreeLocalAiTrialNoticeForCrisis();
   }
 
   /**
@@ -1375,6 +1384,7 @@ export class ConfideToYinUI {
     if (!this._freeLocalAiTrialSlot) return;
     if (this._freeLocalAiTrialNotice) {
       this._freeLocalAiTrialNotice.refresh?.();
+      this._syncFreeLocalAiTrialNoticeForCrisis();
       return;
     }
     try {
@@ -1416,6 +1426,7 @@ export class ConfideToYinUI {
           }
         }
       });
+      this._syncFreeLocalAiTrialNoticeForCrisis();
     } catch {
       this._freeLocalAiTrialNotice = null;
       this._freeLocalAiTrialSlot.hidden = true;
@@ -1456,6 +1467,59 @@ export class ConfideToYinUI {
     } catch {
       /* non-blocking */
     }
+    this._syncFreeLocalAiTrialNoticeForCrisis();
+  }
+
+  /**
+   * Crisis safety-gate hit: hide the free local AI trial strip (offer,
+   * remaining and exhausted/upgrade states) and block its opt-in click.
+   */
+  _syncFreeLocalAiTrialNoticeForCrisis() {
+    const suppressed = this._crisisSafetyGateActive === true;
+    const notice = this._freeLocalAiTrialNotice;
+    try {
+      if (notice && typeof notice.setSuppressed === 'function') {
+        notice.setSuppressed(suppressed);
+      } else if (suppressed && this._freeLocalAiTrialSlot) {
+        this._freeLocalAiTrialSlot.hidden = true;
+      }
+    } catch {
+      if (suppressed && this._freeLocalAiTrialSlot) {
+        this._freeLocalAiTrialSlot.hidden = true;
+      }
+    }
+  }
+
+  /**
+   * @param {unknown} route reply route just rendered
+   * @returns {boolean}
+   */
+  _isCrisisSafetyGateRoute(route) {
+    return (
+      route === CONFIDE_ROUTE.SAFETY_REDIRECT || route === CONFIDE_ROUTE.SAFETY_CARE
+    );
+  }
+
+  /**
+   * Crisis hit: reveal the in-card help resources so the concrete guidance is
+   * visible without an extra click. Does not record a help-entry open (that
+   * telemetry counts explicit user opens). A later non-crisis reply collapses
+   * it again only if this method expanded it.
+   */
+  _syncHelpResourcesForCrisis() {
+    if (this._crisisSafetyGateActive) {
+      if (!resolveConfideHelpEntryEnabled()) return;
+      if (!this.helpResourcesPanel || this._helpResourcesExpanded) return;
+      this._helpResourcesExpanded = true;
+      this._helpResourcesAutoExpandedForCrisis = true;
+      this.helpResourcesPanel.hidden = false;
+      this.helpResourcesLink?.setAttribute?.('aria-expanded', 'true');
+      return;
+    }
+    if (this._helpResourcesAutoExpandedForCrisis) {
+      this._helpResourcesAutoExpandedForCrisis = false;
+      this._collapseHelpResourcesPanel();
+    }
   }
 
   destroy() {
@@ -1491,6 +1555,7 @@ export class ConfideToYinUI {
     this.closeBtn.textContent = t('CONFIDE_PANEL_CLOSE');
     this._localModelBanner?.setLocale?.(getLocale());
     this._freeLocalAiTrialNotice?.setLocale?.(getLocale());
+    this._syncFreeLocalAiTrialNoticeForCrisis();
     this.memoryConsentCopy.textContent = t('YIN_MEMORY_CONSENT_BLURB');
     this.memoryConsentTitle.textContent = t('YIN_MEMORY_CONSENT_TITLE');
     this.memoryConsentAllowBtn.textContent = t('YIN_MEMORY_CONSENT_ALLOW');
@@ -1762,6 +1827,7 @@ export class ConfideToYinUI {
     if (shown.route === CONFIDE_ROUTE.SAFETY_REDIRECT) {
       armConfideSafetyGenerateLatch(this._safetyGenerateLatch);
     }
+    this._crisisSafetyGateActive = this._isCrisisSafetyGateRoute(shown.route);
     const asked = typeof userText === 'string' ? userText.trim() : '';
     this.userEl.textContent = asked;
     this.userEl.hidden = !asked;
@@ -1826,6 +1892,7 @@ export class ConfideToYinUI {
     });
     this._scrollReplyIntoView();
     this._refreshFreeLocalAiTrialNotice();
+    this._syncHelpResourcesForCrisis();
     this._speakConfideReplyThenAckGesture(shown);
     this._maybeScheduleSemanticShadow({
       text: asked,
@@ -2124,6 +2191,7 @@ export class ConfideToYinUI {
 
   _toggleHelpResourcesPanel() {
     if (!resolveConfideHelpEntryEnabled()) return;
+    this._helpResourcesAutoExpandedForCrisis = false;
     this._helpResourcesExpanded = !this._helpResourcesExpanded;
     if (this.helpResourcesPanel) {
       this.helpResourcesPanel.hidden = !this._helpResourcesExpanded;
