@@ -24,6 +24,6 @@ export function planAOption1NewCheckoutDisabledJson() {
 	return errorJson(
 		410,
 		PLAN_A_NEW_CHECKOUT_ERROR,
-		"New Pro and companion add-on checkout are not open right now.",
+		"New checkout is not open right now.",
 	);
 }

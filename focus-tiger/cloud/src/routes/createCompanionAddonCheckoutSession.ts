@@ -22,7 +22,7 @@ export async function handleCreateCompanionAddonCheckoutSession(
 		return errorJson(
 			503,
 			"misconfigured",
-			"Companion add-on Checkout is not configured (missing price or URLs)",
+			"Checkout is not configured (missing price or URLs)",
 		);
 	}
 

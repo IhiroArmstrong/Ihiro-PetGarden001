@@ -51,7 +51,7 @@ export async function handleConfirmCompanionAddonSession(
 		return errorJson(
 			403,
 			"not_companion_addon",
-			"Session is not a Companion add-on purchase",
+			"Session is not a matching one-time purchase",
 		);
 	}
 
