@@ -743,13 +743,44 @@ export class GrowthJourneyDetailUI {
         grantGrowthGoalsConsent();
       }
       clearConsentHint();
-      const result = addAuthorizedGrowthGoal(input.value);
-      if (!result.ok) return;
+      let result;
+      try {
+        result = addAuthorizedGrowthGoal(input.value);
+      } catch {
+        result = { ok: false, reason: 'persist-failed' };
+      }
+      if (!result?.ok) {
+        // Empty input stays quiet (unchanged). Every other refusal gets a
+        // gentle, non-technical notice; raw reasons are never shown.
+        if (result?.reason === 'empty') return;
+        const full = result?.reason === 'full';
+        addNotice.textContent = t(
+          full ? 'GROWTH_GOAL_ADD_LIMIT_NOTICE' : 'GROWTH_GOAL_ADD_SAVE_FAILED_NOTICE'
+        );
+        addNotice.dataset.reason = full ? 'full' : 'persist-failed';
+        addNotice.hidden = false;
+        return;
+      }
+      clearAddNotice();
       input.value = '';
       this._refresh();
     });
 
-    form.append(input, addBtn, consentHint);
+    // P2-1: gentle feedback when adding is refused (limit reached / save failed).
+    const addNotice = document.createElement('p');
+    addNotice.className =
+      'growth-journey-detail__goals-consent-hint growth-journey-detail__goals-add-notice';
+    addNotice.dataset.testid = 'growth-state-goals-add-notice';
+    addNotice.setAttribute('role', 'status');
+    addNotice.hidden = true;
+    const clearAddNotice = () => {
+      addNotice.hidden = true;
+      addNotice.textContent = '';
+      delete addNotice.dataset.reason;
+    };
+    input.addEventListener('input', clearAddNotice);
+
+    form.append(input, addBtn, consentHint, addNotice);
     this.goalsEl.appendChild(form);
     // Batch 3 (B5): Speak-to-type mic for the growth goal input. Visibility is
     // gated inside VoiceInputChrome (Electron macOS wide viewport only).

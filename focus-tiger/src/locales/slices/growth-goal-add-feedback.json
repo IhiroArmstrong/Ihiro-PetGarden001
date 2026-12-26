@@ -1,0 +1,14 @@
+{
+  "en": {
+    "GROWTH_GOAL_ADD_LIMIT_NOTICE": "You already have 5 goals in progress. Mark one done or remove one before adding another.",
+    "GROWTH_GOAL_ADD_SAVE_FAILED_NOTICE": "This goal couldn't be saved just now. Your existing goals weren't changed. You can try again in a moment."
+  },
+  "zh": {
+    "GROWTH_GOAL_ADD_LIMIT_NOTICE": "进行中的目标已经有 5 条了。先完成或删除一条，再添加新的吧。",
+    "GROWTH_GOAL_ADD_SAVE_FAILED_NOTICE": "这一条暂时没能保存，已有的目标没有改动。稍后再试一次就好。"
+  },
+  "ja": {
+    "GROWTH_GOAL_ADD_LIMIT_NOTICE": "進行中の目標は5つまでです。どれかを完了にするか削除してから、もう一度追加してください。",
+    "GROWTH_GOAL_ADD_SAVE_FAILED_NOTICE": "いまは保存できませんでした。これまでの目標はそのまま残っています。少し時間をおいて、もう一度お試しください。"
+  }
+}
