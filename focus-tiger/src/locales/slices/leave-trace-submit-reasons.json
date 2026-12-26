@@ -2,7 +2,7 @@
   "en": {
     "FOCUS_CIRCLE_WITNESS_SUBMIT_PENDING": "Leaving that trace…",
     "FOCUS_CIRCLE_WITNESS_SUBMIT_NOT_MEMBER": "This device is not in that circle anymore. Rejoin, then try again.",
-    "FOCUS_CIRCLE_WITNESS_SUBMIT_KV": "The circle notebook is not on this server. Try again later.",
+    "FOCUS_CIRCLE_WITNESS_SUBMIT_KV": "The circle notebook is temporarily unavailable. Try again later.",
     "FOCUS_CIRCLE_WITNESS_SUBMIT_TIMEOUT": "That took too long. The picker is still here — try again.",
     "FOCUS_CIRCLE_WITNESS_SUBMIT_RATE": "Too many traces just now. Wait a moment, then try again.",
     "FOCUS_CIRCLE_WITNESS_SUBMIT_NOT_READY": "Circle cloud is not ready on this device yet.",
