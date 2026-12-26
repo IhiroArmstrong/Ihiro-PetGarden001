@@ -51,6 +51,15 @@ import {
   shouldDegenerateWideMenuRadialForButton,
   wideMoreMenuGroupForProxy
 } from '../core/wideMenuRadialLayout.js';
+import {
+  DEFAULT_EXPANDED_FLAT_MENU_GROUPS,
+  FOCUS_CIRCLE_ENTRY_LABEL_KEY,
+  FOCUS_CIRCLE_ENTRY_PROXY,
+  FOCUS_CIRCLE_SIDE_NAV_SHORTCUT_CLASS,
+  FOCUS_CIRCLE_SIDE_NAV_SHORTCUT_TESTID,
+  isFocusCircleSideNavAnchorGroup,
+  shouldRenderFocusCircleSideNavShortcut
+} from './focusCircleEntryVisibility.js';
 import { Z } from './zIndexLayers.js';
 import { HomeThreeZoneUI } from './HomeThreeZoneUI.js';
 import {
@@ -93,10 +102,8 @@ const WIDE_MORE_ROOT_TITLE = 'Samatia';
 
 const STYLE_ID = 'ft-wide-idle-more-styles-v16';
 const DEFAULT_EXPANDED_MENU_GROUP = 'MENU_GROUP_PRACTICE';
-const DEFAULT_EXPANDED_MENU_GROUPS = [
-  DEFAULT_EXPANDED_MENU_GROUP,
-  'MENU_GROUP_RECORDS'
-];
+// Queue #14: You are not alone starts expanded so My circle is visible (flat ⋯).
+const DEFAULT_EXPANDED_MENU_GROUPS = DEFAULT_EXPANDED_FLAT_MENU_GROUPS;
 const WIDE_MQ = '(min-width: 480px)';
 /** Match narrow home totems (`NarrowIdleShell` HOME_CTA_PX). */
 const HOME_CTA_PX = 72;
@@ -1283,7 +1290,42 @@ export class WideIdleMoreMenu {
         this._openRadialGroup(groupKey);
       });
       this.radialRoot.appendChild(btn);
+      if (
+        isFocusCircleSideNavAnchorGroup(groupKey) &&
+        shouldRenderFocusCircleSideNavShortcut({
+          menuFlat: this._menuFlat,
+          homeRailListOnly: this._homeRailListOnly
+        })
+      ) {
+        this.radialRoot.appendChild(this._createFocusCircleSideNavShortcut());
+      }
     }
+  }
+
+  /**
+   * Queue #14: quiet "My circle" row under You are not alone on the side nav,
+   * so the Focus Circle entry is visible before that group is opened.
+   * Reuses the existing menu label and the same proxy path as the group row.
+   * @returns {HTMLButtonElement}
+   */
+  _createFocusCircleSideNavShortcut() {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = FOCUS_CIRCLE_SIDE_NAV_SHORTCUT_CLASS;
+    btn.dataset.proxy = FOCUS_CIRCLE_ENTRY_PROXY;
+    btn.dataset.testid = FOCUS_CIRCLE_SIDE_NAV_SHORTCUT_TESTID;
+    btn.textContent = t(FOCUS_CIRCLE_ENTRY_LABEL_KEY);
+    btn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      this._activateFocusCircleSideNavShortcut();
+    });
+    return btn;
+  }
+
+  /** @returns {void} */
+  _activateFocusCircleSideNavShortcut() {
+    this.closeMenu();
+    requestAnimationFrame(() => this._proxy(FOCUS_CIRCLE_ENTRY_PROXY));
   }
 
   /** @returns {void} */
@@ -1324,6 +1366,18 @@ export class WideIdleMoreMenu {
   _handleMenuKeyDown(event) {
     if (!this._menuOpen || this._menuFlat) return;
     if (!this._activeListGroup) {
+      // Enter / Space on the quiet My circle row activates it, not a group row.
+      if (event.key === 'Enter' || event.key === ' ') {
+        const active = document.activeElement;
+        if (
+          active?.classList?.contains(FOCUS_CIRCLE_SIDE_NAV_SHORTCUT_CLASS) &&
+          this.radialRoot?.contains(active)
+        ) {
+          event.preventDefault();
+          this._activateFocusCircleSideNavShortcut();
+          return;
+        }
+      }
       if (
         event.key === 'ArrowRight' ||
         event.key === 'ArrowLeft' ||
@@ -2043,6 +2097,28 @@ export class WideIdleMoreMenu {
       }
       .ft-wide-more-radial__icon:active {
         transform: scale(0.99);
+      }
+      .ft-wide-more-sidenav__circle-entry {
+        display: block;
+        width: calc(100% - 50px);
+        margin: -4px 0 0 50px;
+        padding: 5px 12px;
+        border: 0;
+        border-radius: 10px;
+        background: transparent;
+        color: rgba(74, 58, 40, 0.72);
+        font: inherit;
+        font-size: 0.82rem;
+        font-weight: 500;
+        line-height: 1.3;
+        text-align: left;
+        cursor: pointer;
+        pointer-events: auto;
+      }
+      .ft-wide-more-sidenav__circle-entry:hover,
+      .ft-wide-more-sidenav__circle-entry:focus-visible {
+        background: rgba(255, 252, 245, 0.95);
+        color: rgba(74, 58, 40, 0.92);
       }
       @media (prefers-reduced-motion: reduce) {
         .ft-wide-more-radial__icon {
