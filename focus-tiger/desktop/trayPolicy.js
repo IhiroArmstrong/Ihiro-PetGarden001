@@ -147,11 +147,16 @@ export function resolveTrayMenuLocale(input = {}) {
  * @returns {string | null}
  */
 export function resolveTrayIconPath(opts) {
-  const exists = opts.existsSync ?? fs.existsSync;
-  const candidate = opts.isPackaged
-    ? path.join(opts.desktopDir, 'dist', 'icons', 'pwa-192.png')
-    : path.join(opts.desktopDir, '..', 'public', 'icons', 'pwa-192.png');
+  // Missing / non-object options or a non-string desktopDir degrade to null
+  // (callers already treat null as "no icon") instead of throwing.
   try {
+    if (!opts || typeof opts !== 'object') return null;
+    const desktopDir = opts.desktopDir;
+    if (typeof desktopDir !== 'string') return null;
+    const exists = opts.existsSync ?? fs.existsSync;
+    const candidate = opts.isPackaged
+      ? path.join(desktopDir, 'dist', 'icons', 'pwa-192.png')
+      : path.join(desktopDir, '..', 'public', 'icons', 'pwa-192.png');
     return exists(candidate) ? candidate : null;
   } catch {
     return null;
