@@ -47,6 +47,18 @@ const CSS = `
   text-decoration: underline;
   padding: 2px 4px;
 }
+/* T15c P2-1: inside the Reflection card the d3-awaken strip is only ~420px wide.
+   Beside the wrapped description, Close / Don't show again sit vertically centred
+   on its second line ("...simply let it"), reading as part of that line.
+   Give the description its own full-width row and put the two links on a
+   separate row below it. Scoped to d3-awaken so home / sitting clearance
+   (which widens other strips to one line) is unchanged. */
+.${STEPPED_HINT_STRIP_CLASS}[data-hint-id="d3-awaken"] .ft-cssh-text {
+  flex: 1 1 100%;
+}
+.${STEPPED_HINT_STRIP_CLASS}[data-hint-id="d3-awaken"] .ft-cssh-dismiss {
+  margin-left: auto;
+}
 `;
 
 
