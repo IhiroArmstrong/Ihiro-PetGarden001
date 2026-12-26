@@ -11,6 +11,7 @@ import { postCloudJson, getCloudApiBaseUrl } from '../cloudApiClient.js';
 import {
   serializePracticeBackupCloudSnapshot,
   parsePracticeBackupCloudSnapshotClient,
+  dispatchPracticeDataImported,
   isPracticeBackupWhitelistCompletelyEmpty,
   writePracticeBackupStoresRaw,
   writePracticeBackupCloudStoresRaw,
@@ -158,7 +159,7 @@ export function normalizeSnapshotStoresForApply(snapshot, opts = {}) {
         stores[key] = val;
       }
     } catch {
-      stores[key] = null;
+      throw new Error(`invalid_store:${key}`);
     }
   }
   const withLotus = backfillLotusPondStoreForImport(stores);
@@ -532,13 +533,15 @@ function bodyHasUnsupportedEnvelope(body) {
  */
 async function applyCloudSnapshotAtomically(storage, snapshot, opts, afterApply) {
   if (!storage) {
-    applyPracticeBackupCloudSnapshot(storage, snapshot, opts);
+    const res = applyPracticeBackupCloudSnapshot(storage, snapshot, opts);
     await afterApply(storage);
-    return { ok: true };
+    return { ok: true, wrote: res?.wrote ?? 0 };
   }
   const { view, state, before } = journalCloudRestoreWrites(storage);
+  let appliedWrote = 0;
   try {
-    applyPracticeBackupCloudSnapshot(view, snapshot, opts);
+    const res = applyPracticeBackupCloudSnapshot(view, snapshot, opts);
+    appliedWrote = res?.wrote ?? 0;
     await afterApply(view);
   } catch (err) {
     state.failed = true;
@@ -548,7 +551,7 @@ async function applyCloudSnapshotAtomically(storage, snapshot, opts, afterApply)
     rollbackCloudRestoreRaw(storage, before);
     return { ok: false, reason: gentlePracticeBackupStorageFailureReason(state.error) };
   }
-  return { ok: true };
+  return { ok: true, wrote: Math.max(appliedWrote, before.size) };
 }
 
 /**
@@ -663,6 +666,9 @@ export async function maybeRestorePracticeBackupOnBoot(opts = {}) {
         lastRestoreAt: new Date().toISOString()
       });
     }
+    if (applied.wrote > 0) {
+      dispatchPracticeDataImported(opts.eventTarget);
+    }
     return { ok: true };
   } catch (err) {
     const msg = gentlePracticeBackupRestoreFailureReason(err);
@@ -774,6 +780,9 @@ export async function pullAndMergePracticeBackup(opts = {}) {
       ...readPracticeBackupOptIn(storage),
       lastRestoreAt: new Date().toISOString()
     });
+    if (applied.wrote > 0) {
+      dispatchPracticeDataImported(opts.eventTarget);
+    }
     const notifService = getLiveInAppNotificationService();
     wireEmailRestoreNotification(notifService);
     wireBackupInboxSyncNotification(notifService, importedCount, opts.now instanceof Date ? opts.now : new Date());

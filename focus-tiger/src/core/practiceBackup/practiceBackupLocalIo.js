@@ -10,7 +10,12 @@
 import {
   serializePracticeBackupSnapshot,
   parsePracticeBackupSnapshotClient,
+  PRACTICE_DATA_IMPORTED_EVENT,
+  dispatchPracticeDataImported,
   isPracticeBackupWhitelistCompletelyEmpty,
+  isValidLocalSentenceBackupPayload,
+  subscribePracticeDataImported,
+  validatePracticeBackupStoreValue,
   isPracticeBackupStoreEmpty,
   PRACTICE_BACKUP_SCHEMA_VERSION,
   PRACTICE_BACKUP_STORE_KEYS,
@@ -40,6 +45,7 @@ import { reconcileEntitlementAfterPracticeRestore } from './practiceBackupEntitl
 import { normalizeSnapshotStoresForApply } from './practiceBackupSync.js';
 import {
   LOCAL_SENTENCE_STORAGE_KEY,
+  readLocalSentenceBackup,
   writeLocalSentenceBackup
 } from '../localSentence/localSentencePolicy.js';
 import {
@@ -53,28 +59,11 @@ import { sanitizeCustomRitualLibraryForBackup } from '../customRitual/customRitu
 import { CUSTOM_RITUAL_STORAGE_KEY } from '../customRitual/customRitualStore.js';
 import { gentlePracticeBackupStorageFailureReason } from './practiceBackupGentleErrors.js';
 
-/** Dispatched after a successful local import (Preferences backup panel). */
-export const PRACTICE_DATA_IMPORTED_EVENT = 'ft:practice-data-imported';
-
-/**
- * @param {EventTarget | undefined} [target]
- */
-export function dispatchPracticeDataImported(target = globalThis) {
-  target?.dispatchEvent?.(new Event(PRACTICE_DATA_IMPORTED_EVENT));
-}
-
-/**
- * @param {EventListener} handler
- * @param {EventTarget | undefined} [target]
- * @returns {() => void} unsubscribe
- */
-export function subscribePracticeDataImported(handler, target = globalThis) {
-  if (!target?.addEventListener) return () => {};
-  target.addEventListener(PRACTICE_DATA_IMPORTED_EVENT, handler);
-  return () => {
-    target.removeEventListener(PRACTICE_DATA_IMPORTED_EVENT, handler);
-  };
-}
+export {
+  PRACTICE_DATA_IMPORTED_EVENT,
+  dispatchPracticeDataImported,
+  subscribePracticeDataImported
+};
 
 /**
  * Friendly local time for import preview (no extra date lib).
@@ -716,9 +705,19 @@ export function summarizeLocalPracticeSnapshot(storage) {
 
 /**
  * @param {Storage | null | undefined} storage
+ * @param {import('./practiceBackupSnapshot.js').PracticeBackupSnapshot} [importSnapshot]
  */
-export function hasLocalPracticeData(storage) {
-  return !isPracticeBackupWhitelistCompletelyEmpty(storage);
+export function hasLocalPracticeData(storage, importSnapshot) {
+  if (!isPracticeBackupWhitelistCompletelyEmpty(storage)) return true;
+  const includeLocalSentences =
+    importSnapshot === undefined ||
+    (importSnapshot != null &&
+      typeof importSnapshot === 'object' &&
+      Object.prototype.hasOwnProperty.call(importSnapshot, 'localSentences'));
+  if (includeLocalSentences && readLocalSentenceBackup(storage).entries.length > 0) {
+    return true;
+  }
+  return false;
 }
 
 /**
@@ -828,14 +827,29 @@ export async function importPracticeSnapshotAtomic(storage, snapshot) {
   }
   const priorRaw = backupLocalStoreRaw(storage);
   const priorCompanion = await readCompanionBackupBundle();
-  const normalized = normalizeSnapshotStoresForApply(snapshot, {
-    filterOwnershipForLocalImport: true,
-    storage
-  });
+  if (!snapshot || typeof snapshot !== 'object' || !snapshot.stores || typeof snapshot.stores !== 'object') {
+    throw new TypeError('invalid_snapshot');
+  }
   const storeKeys =
-    practiceBackupStoreKeysForSchemaVersion(normalized.schemaVersion) ??
+    practiceBackupStoreKeysForSchemaVersion(snapshot.schemaVersion) ??
     PRACTICE_BACKUP_STORE_KEYS;
   try {
+    for (const key of storeKeys) {
+      const val = snapshot.stores[key];
+      if (val != null && !validatePracticeBackupStoreValue(key, val)) {
+        throw new Error(`invalid_store:${key}`);
+      }
+    }
+    if (
+      Object.prototype.hasOwnProperty.call(snapshot, 'localSentences') &&
+      !isValidLocalSentenceBackupPayload(snapshot.localSentences)
+    ) {
+      throw new Error('invalid_local_sentences');
+    }
+    const normalized = normalizeSnapshotStoresForApply(snapshot, {
+      filterOwnershipForLocalImport: true,
+      storage
+    });
     for (const key of storeKeys) {
       let val = normalized.stores[key];
       if (key === 'focus-tiger.lotus-pond.v1' && val && typeof val === 'object') {
