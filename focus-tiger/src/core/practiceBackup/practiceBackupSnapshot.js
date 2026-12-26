@@ -16,7 +16,8 @@ import {
   PRACTICE_BACKUP_V9_ADDED_KEYS,
   PRACTICE_BACKUP_V10_ADDED_KEYS,
   PRACTICE_BACKUP_V11_ADDED_KEYS,
-  PRACTICE_BACKUP_V12_ADDED_KEYS
+  PRACTICE_BACKUP_V12_ADDED_KEYS,
+  PRACTICE_BACKUP_V13_ADDED_KEYS
 } from './localBackupStorageRegistry.js';
 import { sanitizeCustomRitualLibraryForBackup } from '../customRitual/customRitualBackup.js';
 import { CUSTOM_RITUAL_STORAGE_KEY } from '../customRitual/customRitualStore.js';
@@ -135,14 +136,23 @@ export const PRACTICE_BACKUP_V11_STORE_KEYS = Object.freeze([
   ...PRACTICE_BACKUP_V11_ADDED_KEYS
 ]);
 
+/** Schema v12 before practice-imprint.v1 joined the local export whitelist. */
 export const PRACTICE_BACKUP_V12_STORE_KEYS = Object.freeze([
   ...PRACTICE_BACKUP_V11_STORE_KEYS,
   ...PRACTICE_BACKUP_V12_ADDED_KEYS
 ]);
 
+/** Current schema v12 whitelist, including practice-imprint.v1. */
+export const PRACTICE_BACKUP_V12_WITH_IMPRINT_STORE_KEYS = Object.freeze([
+  ...PRACTICE_BACKUP_V12_STORE_KEYS,
+  ...PRACTICE_BACKUP_V13_ADDED_KEYS
+]);
+
 export const PRACTICE_BACKUP_STORE_KEYS = PRACTICE_BACKUP_EXPORT_KEYS;
 
 export const PRACTICE_BACKUP_OPT_IN_KEY = 'focus-tiger.practice-backup.v1';
+
+const PRACTICE_IMPRINT_BACKUP_KEY = 'focus-tiger.practice-imprint.v1';
 
 /** Cloud practice-backup schema (separate from local file schema v1–v6). */
 export const PRACTICE_BACKUP_CLOUD_SCHEMA_VERSION = 4;
@@ -216,7 +226,7 @@ export function practiceBackupStoreKeysForSchemaVersion(schemaVersion) {
     return PRACTICE_BACKUP_V11_STORE_KEYS;
   }
   if (schemaVersion === 12) {
-    return PRACTICE_BACKUP_V12_STORE_KEYS;
+    return PRACTICE_BACKUP_V12_WITH_IMPRINT_STORE_KEYS;
   }
   if (schemaVersion === PRACTICE_BACKUP_SCHEMA_VERSION) {
     return PRACTICE_BACKUP_STORE_KEYS;
@@ -495,6 +505,12 @@ export function validatePracticeBackupStoreValue(key, val) {
       return val.goals === undefined || Array.isArray(val.goals);
     case 'focus-tiger.in-app-notifications.v1':
       return val.items === undefined || Array.isArray(val.items);
+    case 'focus-tiger.practice-imprint.v1':
+      return (
+        (val.awardedIds === undefined || Array.isArray(val.awardedIds)) &&
+        (val.revealedIds === undefined || Array.isArray(val.revealedIds)) &&
+        (val.awardedAt === undefined || isPlainRecord(val.awardedAt))
+      );
     case CUSTOM_RITUAL_STORAGE_KEY: {
       if (
         Object.prototype.hasOwnProperty.call(val, 'rituals') &&
@@ -528,7 +544,7 @@ export function parsePracticeBackupSnapshotClient(raw) {
   if (typeof schemaVersion !== 'number') {
     return { ok: false, reason: 'schema' };
   }
-  const expectedKeys = practiceBackupStoreKeysForSchemaVersion(schemaVersion);
+  let expectedKeys = practiceBackupStoreKeysForSchemaVersion(schemaVersion);
   if (!expectedKeys) {
     return { ok: false, reason: 'schema' };
   }
@@ -538,7 +554,18 @@ export function parsePracticeBackupSnapshotClient(raw) {
   if (!o.stores || typeof o.stores !== 'object' || Array.isArray(o.stores)) {
     return { ok: false, reason: 'stores' };
   }
-  const storesIn = /** @type {Record<string, unknown>} */ (o.stores);
+  let storesIn = /** @type {Record<string, unknown>} */ (o.stores);
+  if (
+    schemaVersion === 12 &&
+    !Object.prototype.hasOwnProperty.call(storesIn, PRACTICE_IMPRINT_BACKUP_KEY) &&
+    Object.keys(storesIn).length === PRACTICE_BACKUP_V12_STORE_KEYS.length &&
+    PRACTICE_BACKUP_V12_STORE_KEYS.every((key) =>
+      Object.prototype.hasOwnProperty.call(storesIn, key)
+    )
+  ) {
+    // Schema v12 file written before practice-imprint.v1 was exported.
+    storesIn = { ...storesIn, [PRACTICE_IMPRINT_BACKUP_KEY]: null };
+  }
   const keys = Object.keys(storesIn);
   if (keys.length !== expectedKeys.length) {
     return { ok: false, reason: 'key_count' };
@@ -779,6 +806,11 @@ export function isPracticeBackupStoreEmpty(storage, key) {
     case 'focus-tiger.growth-state.v1': {
       const goals = parsed.goals;
       return !Array.isArray(goals) || goals.length === 0;
+    }
+    case 'focus-tiger.practice-imprint.v1': {
+      const awarded = Array.isArray(parsed.awardedIds) ? parsed.awardedIds : [];
+      const revealed = Array.isArray(parsed.revealedIds) ? parsed.revealedIds : [];
+      return awarded.length === 0 && revealed.length === 0;
     }
     default:
       return true;

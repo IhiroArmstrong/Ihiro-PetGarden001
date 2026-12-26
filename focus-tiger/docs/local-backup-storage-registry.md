@@ -24,7 +24,7 @@ Reverse-enumeration audit (Step 1) showed **61 → 65** reset keys vs **28** exp
 
 ## Export whitelist (schema v12)
 
-`PRACTICE_BACKUP_SCHEMA_VERSION = 12` · **37** localStorage keys + optional Electron `companionFiles`:
+`PRACTICE_BACKUP_SCHEMA_VERSION = 12` · **38** localStorage keys + optional Electron `companionFiles`:
 
 | Group | Keys |
 |---|---|
@@ -39,6 +39,7 @@ Reverse-enumeration audit (Step 1) showed **61 → 65** reset keys vs **28** exp
 | In-app inbox (v10) | in-app-notifications |
 | Custom rituals (v11) | custom-rituals (JSON + official `soundId`; **no** `user-*` audio bytes) |
 | Your Focus (v12) | growth-journey-focus-stage |
+| Practice imprint (v12, added 2026-12-26 without a schema bump; earlier v12 files without this key still import) | practice-imprint (`awardedIds` / `revealedIds` / `awardedAt`) |
 
 **Companion fields** (Electron): `yinPersonalMemory`
 

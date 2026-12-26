@@ -123,7 +123,12 @@ describe('P1-1: growth-state.v1 emptiness & overwrite confirmation guard', () =>
       'focus-tiger.last-home-practice.v1': JSON.stringify({ kind: 'sit' }),
       'focus-tiger.in-app-notifications.v1': JSON.stringify({ items: [{ id: 'n1' }] }),
       'focus-tiger.custom-rituals.v1': JSON.stringify({ schemaVersion: 1, rituals: [{ id: 'c1' }] }),
-      [GROWTH_JOURNEY_FOCUS_STAGE_KEY]: JSON.stringify({ focusStage: 'begin' })
+      [GROWTH_JOURNEY_FOCUS_STAGE_KEY]: JSON.stringify({ focusStage: 'begin' }),
+      'focus-tiger.practice-imprint.v1': JSON.stringify({
+        awardedIds: ['imprint-minutes-600'],
+        revealedIds: ['imprint-minutes-600'],
+        awardedAt: { 'imprint-minutes-600': '2026-12-01T08:00:00.000Z' }
+      })
     };
     for (const key of PRACTICE_BACKUP_STORE_KEYS) {
       assert.ok(key in nonEmptySamples, `missing sample for whitelist key: ${key}`);

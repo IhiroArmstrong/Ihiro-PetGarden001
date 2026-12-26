@@ -18,7 +18,7 @@ import { FOCUS_TIGER_LOCAL_STORAGE_KEYS } from './localStateKeys.js';
 const SRC_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 /** Frozen at T60 — shrink-only (remove rows when key joins reset whitelist). */
-const T60_LITERAL_EXCEPTION_COUNT = 12;
+const T60_LITERAL_EXCEPTION_COUNT = 10;
 
 test('FOCUS_TIGER_LOCAL_STORAGE_KEY_LITERAL_EXCEPTIONS is shrink-only', () => {
   assert.equal(

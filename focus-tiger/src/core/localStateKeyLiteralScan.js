@@ -32,9 +32,7 @@ export const FOCUS_TIGER_LOCAL_STORAGE_KEY_LITERAL_EXCEPTIONS = Object.freeze([
   'focus-tiger.user-ambient.v1',
   // localStorage literals not yet on reset whitelist (frozen at T60; future PRs add to whitelist)
   'focus-tiger.confide-help-entry-daily.v1',
-  'focus-tiger.focus-circle-beside.v1',
   'focus-tiger.landscape-hint-dismissed.v1',
-  'focus-tiger.practice-imprint.v1',
   'focus-tiger.yin-art-notice.v1',
   'focus-tiger.yin-art-ownership.v1',
   'focus-tiger.yin-art-session.v1'
