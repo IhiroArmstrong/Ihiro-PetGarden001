@@ -294,6 +294,17 @@ async function besideFieldsForMember(
 	return besideStatusFields(beside, memberId, view);
 }
 
+
+/**
+ * Placeholder invite code for status responses to non-members.
+ * Must match the client code alphabet/length so parseCircleResponse still
+ * accepts the body, and must never equal the circle's real invite code.
+ */
+function statusCodeForNonMember(realCode: string): string {
+	const placeholder = "AAAAAA";
+	return realCode === placeholder ? "BBBBBB" : placeholder;
+}
+
 function circlePayload(
 	record: NonNullable<Awaited<ReturnType<typeof loadCircle>>>,
 	memberId: string,
@@ -478,7 +489,10 @@ export async function handleFocusCircle(
 		}
 
 		if (action === "online_heartbeat" || action === "online_leave") {
-			if (action === "online_heartbeat" && !record.members[memberId]) {
+			// online_leave clears this memberId's online + sitting presence, so it
+			// needs the same membership check as online_heartbeat. A caller whose
+			// memberId is not on this circle's roster must not erase anyone.
+			if (!record.members[memberId]) {
 				return errorJson(403, "not_member", "Not a member of this circle");
 			}
 			if (action === "online_leave") {
@@ -793,7 +807,10 @@ export async function handleFocusCircle(
 				ok: true,
 				schemaVersion: FOCUS_CIRCLE_SCHEMA_VERSION,
 				circleId: record.circleId,
-				code: record.code,
+				// Non-members who know circleId must not learn the invite code.
+				// Keep a syntactically valid placeholder so existing clients still
+				// parse the 200 + isMember:false body and clear stale local membership.
+				code: isMember ? record.code : statusCodeForNonMember(record.code),
 				memberId,
 				memberCount: countFocusCircleMembers(record),
 				onlineCount,
