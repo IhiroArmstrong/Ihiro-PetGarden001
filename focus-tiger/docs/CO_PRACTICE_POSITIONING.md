@@ -179,5 +179,5 @@ PO 2026-11-01：**同意 T71 方向锁；T72 暂不排实现。** 原因：茶�
 2. **废除阻碍共修闭环的旧红线（用户体验第一）。** 接通 readGrowthStateV1（T108）；把用户填写的授权目标和选择的 Your Focus 接入陪伴与下一练；废除 GROWTH_JOURNAL_MAY_ENTER_GENERATION = false 等限制，让本机日记、每日觉察、内在镜子进入适应层、下一练和本地 AI 生成的陪伴回应。其他阻碍闭环的旧红线一并废除。
 3. **本地模型维持 Gemma（约 4.2 GB）。** 不改成云端大模型。
 
-本节只登记拍板口径。origin/develop 39190f77a 上 GROWTH_JOURNAL_MAY_ENTER_GENERATION 仍为 false，闭环接线由后续实现刀落地。本页不把尚未接线的能力写成已经对用户生效。状态对齐本身不标已验。
+本节登记拍板口径，并按当前 origin/develop 16163f176 对齐接线现状：#2589、#2590、#2633、#2635 已合入 develop；已废除 GROWTH_JOURNAL_MAY_ENTER_GENERATION = false 旧红线；已接通 readGrowthStateV1、Your Focus / 取向 / 授权目标与本机日记 / 觉察 / 镜子进入适应层、下一练、Confide 及 Reflection 陪伴上下文。真机验收待跑，暂不标已验。
 
