@@ -132,6 +132,7 @@ import {
 import { findHelpCenterArticle } from '../core/helpCenterCatalog.js';
 import { noticingOneLineAllowsDesktopGenerate } from '../core/confide/noticingOneLineGenerateGate.js';
 import { isCompanionEntitled } from '../core/companionEntitlement.js';
+import { freeLocalAiTrialRendererGenerateAllowed } from '../core/freeLocalAiTrialRendererGate.js';
 import { showFreeUserPaidFeatureNotice } from './freeUserPaidFeatureNotice.js';
 import {
   readThoughtDropLocalAiRepliesEnabled,
@@ -1157,6 +1158,23 @@ export class ConfideToYinUI {
     }
   }
 
+  /**
+   * Free user who explicitly clicked "try local AI once" and still has
+   * trials left. Read-only: never opts in, never touches the bridge.
+   */
+  _freeLocalAiTrialGenerateAllowed() {
+    if (this._localAiPaidEntitled()) return false;
+    return freeLocalAiTrialRendererGenerateAllowed();
+  }
+
+  /**
+   * Renderer generate gate: paid, or an opted-in free trial with trials left.
+   * Paid-only features (memory, the Local AI switch) keep _localAiPaidEntitled.
+   */
+  _localAiRendererGenerateAllowed() {
+    return this._localAiPaidEntitled() || this._freeLocalAiTrialGenerateAllowed();
+  }
+
   _syncLocalAiToggleVisibility() {
     if (!this.localAiToggleWrap) return;
     const show =
@@ -1178,11 +1196,17 @@ export class ConfideToYinUI {
       this.hideGenerateLayer({ unload: false });
       return;
     }
-    // Unpaid: never open the generate layer and never ensureReady (no model load/download).
-    if (!this._localAiPaidEntitled()) {
+    // Unpaid and no active free trial: never open the generate layer and never
+    // ensureReady (no model load/download). An opted-in free trial with trials
+    // left may open the layer; the model is only warmed when it is already
+    // ready or fully cached, so the renderer never starts the download for a
+    // trial user.
+    if (!this._localAiRendererGenerateAllowed()) {
       this.hideGenerateLayer({ unload: false });
       return;
     }
+    const trialOnlyGenerate =
+      !this._localAiPaidEntitled() && this._freeLocalAiTrialGenerateAllowed();
     const allowed = this._viewportAllowsGenerateLayer();
     if (this._open && this._generateLayerOpen && shouldCloseDesktopCompanionGenerateLayer({
       generateLayerOpen: true,
@@ -1200,8 +1224,36 @@ export class ConfideToYinUI {
     this.statusWrap.hidden = false;
     this._renderDesktopStatus();
     if (ensure && this._companion && typeof this._companion.ensureReady === 'function') {
-      void this._companion.ensureReady();
+      if (trialOnlyGenerate) {
+        this._ensureReadyForFreeLocalAiTrial(this._companion);
+      } else {
+        void this._companion.ensureReady();
+      }
     }
+  }
+
+  /**
+   * Trial users: warm the model only when it is already ready, or when the
+   * download status says the model file is fully cached (state 'ready').
+   * Otherwise do nothing, so ensureReady can never start the 4.22 GB download.
+   * @param {object} companion
+   */
+  _ensureReadyForFreeLocalAiTrial(companion) {
+    if (this._companionStatus?.phase === 'ready') {
+      void companion.ensureReady();
+      return;
+    }
+    if (typeof companion.getDownloadStatus !== 'function') return;
+    void Promise.resolve()
+      .then(() => companion.getDownloadStatus())
+      .then((snap) => {
+        if (!this._open || !this._generateLayerOpen) return;
+        if (!snap || typeof snap !== 'object' || snap.state !== 'ready') return;
+        if (!this._freeLocalAiTrialGenerateAllowed()) return;
+        if (this._companion !== companion) return;
+        void companion.ensureReady();
+      })
+      .catch(() => {});
   }
 
   _renderDesktopStatus() {
@@ -1332,6 +1384,14 @@ export class ConfideToYinUI {
         isPaid: () => this._localAiPaidEntitled(),
         getBridge: () => this._companion,
         onRequestDownload: async (bridge) => {
+          // Explicit opt-in just happened: reveal the generate layer, but do
+          // not call ensureReady here (the download request below is the only
+          // user-initiated model action).
+          try {
+            this._syncGenerateLayerForViewport({ ensure: false });
+          } catch {
+            /* best effort */
+          }
           await requestConfideLocalAiTrialDownload(bridge);
           // The download banner follows status pushes; re-read so it shows promptly.
           this._mountLocalModelDownloadBanner();
@@ -3707,7 +3767,7 @@ export class ConfideToYinUI {
     const wantGenerate =
       noticingOneLineAllowsDesktopGenerate() &&
       this._localAiRepliesEnabled() &&
-      this._localAiPaidEntitled() &&
+      this._localAiRendererGenerateAllowed() &&
       ypeMayUseCompanionGenerate({
         route: hit.route,
         generateEnabled: Boolean(this._companionStatus?.generateEnabled),

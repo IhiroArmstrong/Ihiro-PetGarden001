@@ -112,10 +112,19 @@ describe('Thought Drop Local AI paid gate (PO 2026-12-21 10:43)', () => {
     );
   });
 
-  it('wantGenerate ANDs the paid condition, so free users fall to the corpus reply', () => {
+  it('wantGenerate ANDs the renderer gate (paid, or opted-in free trial with trials left), so other free users fall to the corpus reply', () => {
     assert.match(
       uiSrc,
-      /const wantGenerate =\s*noticingOneLineAllowsDesktopGenerate\(\) &&\s*this\._localAiRepliesEnabled\(\) &&\s*this\._localAiPaidEntitled\(\) &&/
+      /const wantGenerate =\s*noticingOneLineAllowsDesktopGenerate\(\) &&\s*this\._localAiRepliesEnabled\(\) &&\s*this\._localAiRendererGenerateAllowed\(\) &&/
+    );
+    // The renderer gate is exactly paid OR the read-only free-trial allowance.
+    assert.match(
+      uiSrc,
+      /_localAiRendererGenerateAllowed\(\) \{\s*return this\._localAiPaidEntitled\(\) \|\| this\._freeLocalAiTrialGenerateAllowed\(\);\s*\}/
+    );
+    assert.match(
+      uiSrc,
+      /_freeLocalAiTrialGenerateAllowed\(\) \{\s*if \(this\._localAiPaidEntitled\(\)\) return false;\s*return freeLocalAiTrialRendererGenerateAllowed\(\);\s*\}/
     );
     // Unpaid path is the existing !wantGenerate corpus reply; no entitlement error copy.
     assert.match(uiSrc, /if \(!wantGenerate\) \{[\s\S]*?source: 'corpus'/);
@@ -126,13 +135,19 @@ describe('Thought Drop Local AI paid gate (PO 2026-12-21 10:43)', () => {
     const sync = uiSrc.match(/_syncGenerateLayerForViewport\(\{ ensure = false \} = \{\}\) \{[\s\S]*?\n  \}\n/);
     assert.ok(sync, 'found _syncGenerateLayerForViewport');
     const body = sync[0];
-    const paidGuard = body.indexOf('if (!this._localAiPaidEntitled()) {');
+    const paidGuard = body.indexOf('if (!this._localAiRendererGenerateAllowed()) {');
     const ensureCall = body.indexOf('this._companion.ensureReady()');
     assert.ok(paidGuard >= 0, 'paid guard present');
     assert.ok(ensureCall > paidGuard, 'paid guard returns before ensureReady');
     assert.match(
       body.slice(paidGuard, ensureCall),
-      /if \(!this\._localAiPaidEntitled\(\)\) \{\s*this\.hideGenerateLayer\(\{ unload: false \}\);\s*return;\s*\}/
+      /if \(!this\._localAiRendererGenerateAllowed\(\)\) \{\s*this\.hideGenerateLayer\(\{ unload: false \}\);\s*return;\s*\}/
+    );
+    // Trial-only users never call ensureReady directly: the warm-up helper
+    // requires the model to be ready or the download status to be 'ready'.
+    assert.match(
+      body,
+      /if \(trialOnlyGenerate\) \{\s*this\._ensureReadyForFreeLocalAiTrial\(this\._companion\);\s*\} else \{\s*void this\._companion\.ensureReady\(\);\s*\}/
     );
   });
 
