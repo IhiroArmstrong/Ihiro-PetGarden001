@@ -51,7 +51,9 @@ export class InAppReminderBannerController {
    * @param {object} [options]
    * @param {'suppress' | 'defer'} [options.busyPolicy] 产品路径固定 suppress（2026-07-23 拍板）
    */
-  constructor({ busyPolicy = 'suppress' } = {}) {
+  constructor(options = {}) {
+    const { busyPolicy = 'suppress' } =
+      options && typeof options === 'object' ? options : {};
     /** 本页会话内用户已关横幅 */
     this.dismissedThisPageSession = false;
     /** 方案 B：忙时排队，回 Idle 再展示 */
@@ -65,7 +67,9 @@ export class InAppReminderBannerController {
    * @param {boolean} [opts.isBusySession]
    * @returns {ReminderBannerDecision & { deferred?: boolean }}
    */
-  resolve(candidate, { isBusySession = false } = {}) {
+  resolve(candidate, opts = {}) {
+    const { isBusySession = false } =
+      opts && typeof opts === 'object' ? opts : {};
     if (this.dismissedThisPageSession) {
       return { action: 'hide', messageKey: null };
     }

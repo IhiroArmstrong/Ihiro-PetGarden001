@@ -104,7 +104,14 @@ export class SessionEndFlow {
       // 全部跳过则不落任何记录；只保存非空答案。
       if (!hasAnyAnswer) return;
       const storage = resolveSafeLocalStorage();
-      const rawNow = typeof this.now === 'function' ? this.now() : Date.now();
+      let rawNow = Date.now();
+      if (typeof this.now === 'function') {
+        try {
+          rawNow = this.now();
+        } catch {
+          rawNow = Date.now();
+        }
+      }
       const createdAt =
         Number.isFinite(rawNow) && !Number.isNaN(new Date(rawNow).getTime())
           ? rawNow
@@ -139,12 +146,13 @@ export class SessionEndFlow {
    * @param {'icon' | 'typed' | string} [options.intentionSource]
    * @param {number} [options.elapsedSeconds] wall-clock sit length for observed duration line
    */
-  onSessionEnded({
-    completed = false,
-    intention = '',
-    intentionSource = 'typed',
-    elapsedSeconds = 0
-  } = {}) {
+  onSessionEnded(options = {}) {
+    const {
+      completed = false,
+      intention = '',
+      intentionSource = 'typed',
+      elapsedSeconds = 0
+    } = options && typeof options === 'object' ? options : {};
     const timers = resolveTimerHost();
     timers.clearTimeout(this._pendingTimer);
     const pauseMs = completed ? POST_FEEDBACK_PAUSE_MS : MANUAL_END_PAUSE_MS;

@@ -200,6 +200,52 @@ export class FocusSession {
     /** @type {number | null} */
     this._pauseStartedAtMs = null;
     this._now = () => Date.now();
+    /** 最近一次有限的时钟读数；时钟读到 NaN / 抛错时用于冻结暂停段 */
+    this._lastFiniteNowMs = null;
+    /** 暂停开始时时钟不可用：暂停期间冻结在 `_pausedElapsedMs` */
+    this._pauseClockUnknown = false;
+    this._pausedElapsedMs = 0;
+    /** 恢复时时钟不可用：下一次读到有限时钟时再把暂停段补扣 */
+    this._resumeRebasePending = false;
+  }
+
+  /**
+   * 读取注入时钟；抛错或非数字一律视为非有限读数，不向外抛。
+   * @returns {number}
+   */
+  _readNowMs() {
+    let value;
+    try {
+      value = this._now();
+    } catch {
+      return NaN;
+    }
+    return typeof value === 'number' ? value : NaN;
+  }
+
+  /**
+   * 时钟恢复为有限读数后，修复此前因时钟不可用而留下的起点 / 暂停账。
+   * 时钟一直正常时不做任何事。
+   * @param {number} nowMs
+   */
+  _settleClockRecovery(nowMs) {
+    if (!Number.isFinite(nowMs)) return;
+    if (!Number.isFinite(this.startedAtMs)) {
+      // 开表时时钟不可用：从第一次有限读数起算，避免永远停在 0。
+      this.startedAtMs = nowMs;
+    }
+    if (this._resumeRebasePending) {
+      this._resumeRebasePending = false;
+      const frozen = Number.isFinite(this._pausedElapsedMs)
+        ? Math.max(0, this._pausedElapsedMs)
+        : 0;
+      const paused =
+        nowMs - this.startedAtMs - frozen - this.pausedAccumulatedMs;
+      if (Number.isFinite(paused)) {
+        this.pausedAccumulatedMs += paused;
+      }
+    }
+    this._lastFiniteNowMs = nowMs;
   }
 
   /**
@@ -286,7 +332,12 @@ export class FocusSession {
       : COMPANION_MODE_STAY;
     this.pausedAccumulatedMs = 0;
     this._pauseStartedAtMs = null;
-    this.startedAtMs = this._now();
+    this._pauseClockUnknown = false;
+    this._pausedElapsedMs = 0;
+    this._resumeRebasePending = false;
+    const startedNow = this._readNowMs();
+    this.startedAtMs = startedNow;
+    this._lastFiniteNowMs = Number.isFinite(startedNow) ? startedNow : null;
     this.isRunning = true;
   }
 
@@ -297,17 +348,67 @@ export class FocusSession {
 
   pause() {
     if (!this.isRunning || this._pauseStartedAtMs !== null) return;
+    const pauseNow = this._readNowMs();
+    let elapsedBeforePauseMs;
+    if (Number.isFinite(pauseNow)) {
+      elapsedBeforePauseMs = this.getElapsedSeconds() * 1000;
+    } else {
+      // 此刻时钟不可用：用最近一次有限读数估算暂停瞬间的经过时长。
+      const savedNow = this._now;
+      const lastFinite = this._lastFiniteNowMs;
+      if (Number.isFinite(lastFinite)) this._now = () => lastFinite;
+      try {
+        elapsedBeforePauseMs = this.getElapsedSeconds() * 1000;
+      } finally {
+        this._now = savedNow;
+      }
+    }
     this.isRunning = false;
-    this._pauseStartedAtMs = this._now();
+    if (Number.isFinite(pauseNow)) {
+      this._settleClockRecovery(pauseNow);
+      this._pauseStartedAtMs = pauseNow;
+      this._pauseClockUnknown = false;
+    } else {
+      // 时钟不可用：记下暂停瞬间的经过时长，暂停期间保持冻结。
+      this._pauseStartedAtMs = Number.isFinite(this._lastFiniteNowMs)
+        ? this._lastFiniteNowMs
+        : 0;
+      this._pauseClockUnknown = true;
+      this._pausedElapsedMs = Number.isFinite(elapsedBeforePauseMs)
+        ? Math.max(0, elapsedBeforePauseMs)
+        : 0;
+    }
   }
 
   resume() {
     if (this.isRunning || this.startedAtMs === null) return;
     if (this._pauseStartedAtMs !== null) {
-      const pauseDelta = this._now() - this._pauseStartedAtMs;
-      this.pausedAccumulatedMs += Number.isFinite(pauseDelta)
-        ? Math.max(0, pauseDelta)
-        : 0;
+      const resumeNow = this._readNowMs();
+      if (this._pauseClockUnknown) {
+        // 暂停开始时时钟不可用：以冻结的经过时长为准，稍后读到有限时钟再补扣暂停段。
+        this._resumeRebasePending = true;
+        if (Number.isFinite(resumeNow)) this._settleClockRecovery(resumeNow);
+      } else if (!Number.isFinite(resumeNow)) {
+        // 恢复时时钟不可用：暂停段长度未知，先冻结在暂停瞬间的经过时长。
+        const frozenMs =
+          Number.isFinite(this._pauseStartedAtMs) &&
+          Number.isFinite(this.startedAtMs)
+            ? this._pauseStartedAtMs -
+              this.startedAtMs -
+              this.pausedAccumulatedMs
+            : 0;
+        this._pausedElapsedMs = Number.isFinite(frozenMs)
+          ? Math.max(0, frozenMs)
+          : 0;
+        this._resumeRebasePending = true;
+      } else {
+        this._settleClockRecovery(resumeNow);
+        const pauseDelta = resumeNow - this._pauseStartedAtMs;
+        this.pausedAccumulatedMs += Number.isFinite(pauseDelta)
+          ? Math.max(0, pauseDelta)
+          : 0;
+      }
+      this._pauseClockUnknown = false;
       this._pauseStartedAtMs = null;
     }
     this.isRunning = true;
@@ -318,6 +419,9 @@ export class FocusSession {
     this.startedAtMs = null;
     this.pausedAccumulatedMs = 0;
     this._pauseStartedAtMs = null;
+    this._pauseClockUnknown = false;
+    this._pausedElapsedMs = 0;
+    this._resumeRebasePending = false;
     this.companionMode = COMPANION_MODE_STAY;
     this.durationMode = FOCUS_DURATION_MODE_FIXED;
   }
@@ -338,7 +442,14 @@ export class FocusSession {
    */
   getElapsedSeconds() {
     if (this.startedAtMs === null) return 0;
-    const nowMs = this._now();
+    const nowMs = this._readNowMs();
+    this._settleClockRecovery(nowMs);
+    if (this._pauseStartedAtMs !== null && this._pauseClockUnknown) {
+      return Math.max(0, this._pausedElapsedMs) / 1000;
+    }
+    if (this._resumeRebasePending && this._pauseStartedAtMs === null) {
+      return Math.max(0, this._pausedElapsedMs) / 1000;
+    }
     if (!Number.isFinite(nowMs) || !Number.isFinite(this.startedAtMs)) return 0;
     let paused = Number.isFinite(this.pausedAccumulatedMs)
       ? this.pausedAccumulatedMs
