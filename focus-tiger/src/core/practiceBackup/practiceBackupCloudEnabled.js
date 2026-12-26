@@ -8,9 +8,9 @@
  * When false: no upload/restore. Journey Log corner stays hidden even when true
  * (T93 D3: Preferences is the only email entry).
  *
- * Source fallback remains **true** (D1–D4 stay in git for a later public open).
- * Invite DMG (12/8): `pack.js` sets `VITE_FT_PRACTICE_BACKUP_CLOUD=0`.
- * Open-gate pack: `VITE_FT_PRACTICE_BACKUP_CLOUD=1`.
+ * Source fallback remains **true** (D1–D4 stay in git).
+ * First-pack default (F-170 / T121): `pack.js` sets `VITE_FT_PRACTICE_BACKUP_CLOUD=1`.
+ * Explicit `VITE_FT_PRACTICE_BACKUP_CLOUD=0` still packs an offline / cloud-disabled build.
  * Node unit tests have no Vite define and keep the fallback on.
  * Setapp / MAS still hide the row via `isEmailJourneyCloudUiAllowedForChannel`.
  */

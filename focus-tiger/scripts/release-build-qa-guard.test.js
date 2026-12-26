@@ -27,15 +27,19 @@ test('verify-no-qa-boot-in-dist rejects inlined VITE_FT_QA_BOOT on', () => {
   assert.match(verifySrc, /VITE_FT_QA_BOOT/);
 });
 
-test('desktop pack verifies invite DMG inlines cloud gate OFF', () => {
+test('desktop pack verifies first-pack cloud gate and keeps explicit OFF branch', () => {
   assert.match(packSrc, /build:verify-cloud-gate/);
   assert.match(packSrc, /VITE_FT_PRACTICE_BACKUP_CLOUD/);
+  assert.match(packSrc, /process\.env\.VITE_FT_PRACTICE_BACKUP_CLOUD === '0'/);
+  assert.match(packSrc, /cloudGateOff \? '0' : '1'/);
   const cloudVerifySrc = readFileSync(
     path.join(root, 'scripts/verify-first-pack-cloud-gate.js'),
     'utf8'
   );
   assert.match(cloudVerifySrc, /isInvitePackCloudGateOff/);
   assert.match(cloudVerifySrc, /practiceBackupCloudEnabled=!1/);
+  assert.match(cloudVerifySrc, /VITE_FT_PRACTICE_BACKUP_CLOUD === '0'/);
+  assert.match(cloudVerifySrc, /practiceBackupCloudEnabled=!0/);
 });
 
 test('desktop pack verifies confide send cannot reach generate (G1)', () => {
