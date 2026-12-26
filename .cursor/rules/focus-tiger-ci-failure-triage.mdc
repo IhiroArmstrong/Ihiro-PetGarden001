@@ -36,6 +36,12 @@ alwaysApply: false
 
 **重跑上限**：同一 PR、同一报错，Agent 最多自动 `gh run rerun` **1** 次；仍红则停下报告。禁止连续重跑 2～3 轮。种类 1 / 2 禁止当产品回归连着重跑。禁止同一句报错**不改代码**就重跑碰运气。
 
+## Dependabot / 依赖 bump（合入读检查 · 禁止空转）
+
+> **条文 SSOT**：[`WORKFLOW.md`](../../WORKFLOW.md)「Dependabot / 依赖 bump 合入纪律」（`RULES_INDEX` → `git-dependabot-merge-discipline`）。**不要**在本文件复述合入步骤或 Required 名单。
+
+合 Dependabot / `bump` PR 时先 Read 该节。重跑上限仍用上文「1 次」；**禁止**轮询长 CI（`agent-token-cost`）。
+
 **修补上限（与重跑并列）**
 
 - 汇报须写明：**失败档名**、**报错原文**、**所属种类**。

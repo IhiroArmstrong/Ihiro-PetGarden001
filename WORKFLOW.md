@@ -741,6 +741,20 @@ done
 
 **对比**：合进 **`main`** 的发版 PR 仍可能要求 up-to-date（`main` 的 strict 与 `develop` 不同）；本条只管 **base = `develop`** 的日常 PR。
 
+### Dependabot / 依赖 bump 合入纪律（Agent · 2026-12-26）
+
+> **本小节为 SSOT**（索引：`RULES_INDEX.md` → `git-dependabot-merge-discipline`）。读检查方式见 `.cursor/rules/focus-tiger-ci-failure-triage.mdc` 同名节。  
+> **不开** git / husky 钩子：这是看 GitHub、合依赖 PR 的会话纪律，不是 commit 闸。  
+> 与上一小节「Out of date 黄条 ≠ 合入门闩」、默认收尾「查一次 Required、禁止轮询长 CI」叠加，不替代。
+
+适用：Dependabot 开的 PR、标题含 `bump`、分支 `dependabot/*`。产品功能 PR 不合本条「默认可合」；测试引擎 / 编译器**大版本**见第 4 款。
+
+1. **合入只看当前这一轮 Required checks**（通常 `pre-merge with develop` + `test:pr-smoke`）。`statusCheckRollup` 会叠新旧 workflow 与重复 job；**禁止**把历史 `FAILURE` 加总当成还红。以 GitHub Required 当前结论与 `mergeable` 为准。`visibility e2e *`、菜单走完不是合 `develop` 的门闩（见 `pr-smoke-failure-classes`）。
+2. **同一条 PR 只变基一次**：`@dependabot rebase` **或** GitHub Update branch，**不要两个都点**。仅为去掉黄条再 Update 仍按上一小节禁止。仅当 Required 因过期快照红、或与刚合入提交 **同一 lockfile 重叠** 时，才允许这一次变基。
+3. **应用依赖 vs cloud 依赖可并行合**：`focus-tiger/package-lock.json` 与 `focus-tiger/cloud/` 互不重叠时，**禁止**串成「合一条、等一整轮 CI、再变基下一条」的长队。同一 lockfile 上的 bump 才必须一条条合。
+4. **冒烟绿、可见性仍抖 → 立刻合或明确搁置**。禁止 `sleep` / `gh run watch` / 轮询等到 rollup 零失败。`@playwright/test` 或 TypeScript **大版本** 冒烟绿但晚段可见性抖 → **默认搁置**并说明，不要空转；补丁级（同一大版本内）冒烟绿则合。
+5. **禁止空转**：自动 `gh run rerun --failed` 上限仍是 **1**（`ci-failure-triage`）。把合入条件写成「rollup 里不得出现任何 FAILURE」= **禁止**（新旧检查叠在一起时永远等不完）。
+
 ### 陈旧 open PR（每周一自动出清单）
 
 已经合进主线的 PR，历史 Checks 发红不用再管。还开着、检查仍是红的，也不等于主线漏了测试：旧任务名（可见性检查还没拆成六个分片）不能当成现在主线的身体。不要为了「看起来全绿」去重跑旧 PR。
