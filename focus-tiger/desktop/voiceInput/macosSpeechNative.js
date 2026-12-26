@@ -20,6 +20,108 @@ const HELPER_BIN_NAME = 'macos-speech-helper';
 const LAB_DIR = '/tmp/ft-l0-lab';
 const MAX_TIMEOUT_MS = 2_147_483_647;
 
+/** Grace after SIGTERM before escalating to SIGKILL. */
+const HELPER_KILL_GRACE_MS = 2_000;
+/** Grace after a stdin "stop" before the parent terminates an unresponsive helper. */
+const HELPER_STOP_GRACE_MS = 8_000;
+/** Speak must emit its started phase within this window. */
+const SPEAK_START_TIMEOUT_MS = 15_000;
+/** Extra time after --max-seconds for on-device recognition to finish. */
+const TRANSCRIBE_FINALIZE_GRACE_MS = 30_000;
+const STABLE_CODE_RE = /^[a-z][a-z0-9_]{0,63}$/;
+
+/**
+ * Map a spawn / child error to a stable code. Raw OS messages carry the helper
+ * path (e.g. "spawn /Applications/….app/… ENOENT") and must not cross IPC.
+ * @param {unknown} err
+ * @returns {'helper_missing' | 'helper_spawn_failed'}
+ */
+function stableHelperErrorCode(err) {
+  const code = err && typeof err === 'object' ? String(err.code || '') : '';
+  const msg = err instanceof Error ? err.message : String(err || '');
+  return code === 'ENOENT' || /\bENOENT\b/.test(msg) ? 'helper_missing' : 'helper_spawn_failed';
+}
+
+/**
+ * Keep stable snake_case stderr codes; drop raw OS / helper stderr text.
+ * @param {unknown} stderr
+ * @returns {string}
+ */
+function boundedStderr(stderr) {
+  const text = String(stderr || '').trim();
+  if (!text) return '';
+  return STABLE_CODE_RE.test(text) ? text : 'helper_stderr';
+}
+
+/**
+ * Terminate a helper: SIGTERM, then SIGKILL if it is still alive after a grace.
+ * Timers are cleared once the child closes and never keep the process alive.
+ * @param {import('node:child_process').ChildProcess | null | undefined} child
+ */
+function terminateHelper(child) {
+  if (!child) return;
+  try {
+    child.kill('SIGTERM');
+  } catch {
+    /* ignore kill errors */
+  }
+  const killTimer = setTimeout(() => {
+    if (child.exitCode != null || child.signalCode != null) return;
+    try {
+      child.kill('SIGKILL');
+    } catch {
+      /* ignore kill errors */
+    }
+  }, HELPER_KILL_GRACE_MS);
+  killTimer.unref?.();
+  const clear = () => clearTimeout(killTimer);
+  child.once?.('close', clear);
+  child.once?.('error', clear);
+}
+
+/**
+ * After the parent (or provider) writes "stop" to the helper stdin, make sure
+ * an unresponsive helper is still terminated instead of lingering as a zombie.
+ * @param {import('node:child_process').ChildProcess | null | undefined} child
+ */
+function watchStdinStop(child) {
+  const stdin = child && child.stdin;
+  if (!stdin || typeof stdin.write !== 'function' || stdin.__ftWatchStop) return;
+  try {
+    stdin.__ftWatchStop = true;
+  } catch {
+    return;
+  }
+  const original = stdin.write;
+  let armed = false;
+  stdin.write = function (...args) {
+    const chunk = args[0];
+    let text = '';
+    try {
+      text =
+        typeof chunk === 'string'
+          ? chunk
+          : Buffer.isBuffer(chunk)
+            ? chunk.toString('utf8')
+            : '';
+    } catch {
+      text = '';
+    }
+    try {
+      return original.apply(this, args);
+    } finally {
+      if (!armed && text.includes('stop')) {
+        armed = true;
+        const timer = setTimeout(() => terminateHelper(child), HELPER_STOP_GRACE_MS);
+        timer.unref?.();
+        const clear = () => clearTimeout(timer);
+        child.once?.('close', clear);
+        child.once?.('error', clear);
+      }
+    }
+  };
+}
+
 /**
  * Module-level runtime configuration injected by Electron main.js so pure Node
  * unit tests can run without importing Electron.
@@ -397,7 +499,7 @@ export function parseMacosSpeechHelperStdout(stdout, code, stderr = '') {
   try {
     json = line ? JSON.parse(line) : null;
   } catch {
-    return { ok: false, error: 'invalid_json', raw: line || String(stdout || '').trim() };
+    return { ok: false, error: 'invalid_json' };
   }
   if (isPlainObject(json)) {
     return json;
@@ -405,7 +507,7 @@ export function parseMacosSpeechHelperStdout(stdout, code, stderr = '') {
   return {
     ok: false,
     error: 'helper_crashed',
-    detail: String(stderr || '').trim() || `exit_${code ?? 'null'}`,
+    detail: `exit_${code ?? 'null'}`,
     exitCode: code
   };
 }
@@ -459,14 +561,21 @@ export function runMacosSpeechHelper(args, opts = {}) {
 
   return new Promise((resolve) => {
     let settled = false;
+    let timedOut = false;
     /** @type {NodeJS.Timeout | null} */
     let timer = null;
+    /** @type {NodeJS.Timeout | null} */
+    let settleTimer = null;
     const finish = (result) => {
       if (settled) return;
       settled = true;
       if (timer) {
         clearTimeout(timer);
         timer = null;
+      }
+      if (settleTimer) {
+        clearTimeout(settleTimer);
+        settleTimer = null;
       }
       resolve(result);
     };
@@ -477,11 +586,11 @@ export function runMacosSpeechHelper(args, opts = {}) {
         stdio: ['pipe', 'pipe', 'pipe']
       });
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err || 'spawn_failed');
+      const code = stableHelperErrorCode(err);
       finish({
         ok: false,
-        json: { ok: false, error: msg },
-        stderr: msg,
+        json: { ok: false, error: 'helper_crashed', detail: code },
+        stderr: code,
         exitCode: 1
       });
       return;
@@ -496,12 +605,21 @@ export function runMacosSpeechHelper(args, opts = {}) {
     ) {
       const safeTimeout = Math.min(opts.timeoutMs, MAX_TIMEOUT_MS);
       timer = setTimeout(() => {
-        try {
-          child.kill('SIGTERM');
-        } catch {
-          /* ignore kill errors */
-        }
+        timedOut = true;
+        terminateHelper(child);
+        // Settle even if the helper never closes (e.g. stuck in an
+        // uninterruptible state), so the gate IPC cannot hang forever.
+        settleTimer = setTimeout(() => {
+          finish({
+            ok: false,
+            json: { ok: false, error: 'helper_timeout' },
+            stderr: 'helper_timeout',
+            exitCode: null
+          });
+        }, HELPER_KILL_GRACE_MS * 2);
+        settleTimer.unref?.();
       }, safeTimeout);
+      timer.unref?.();
     }
     child.stdin?.on?.('error', () => {});
     child.stdout?.setEncoding?.('utf8');
@@ -523,20 +641,29 @@ export function runMacosSpeechHelper(args, opts = {}) {
       }
     }
     child.on('close', (code) => {
+      if (timedOut) {
+        finish({
+          ok: false,
+          json: { ok: false, error: 'helper_timeout' },
+          stderr: 'helper_timeout',
+          exitCode: code
+        });
+        return;
+      }
       const json = parseMacosSpeechHelperStdout(stdout, code, stderr);
       finish({
         ok: code === 0 && json?.ok !== false,
         json,
-        stderr: stderr.trim(),
+        stderr: boundedStderr(stderr),
         exitCode: code
       });
     });
     child.on('error', (err) => {
-      const msg = err instanceof Error ? err.message : String(err || 'helper_error');
+      const code = stableHelperErrorCode(err);
       finish({
         ok: false,
-        json: { ok: false, error: msg },
-        stderr: msg,
+        json: { ok: false, error: 'helper_crashed', detail: code },
+        stderr: code,
         exitCode: 1
       });
     });
@@ -643,17 +770,18 @@ export function startMacosSpeechTranscribe(locale = 'en-US', maxSeconds = 30, ho
     );
   } catch (err) {
     // Synchronous spawn failure (e.g. invalid args / EAGAIN) must not escape.
-    const msg = err instanceof Error ? err.message : String(err || 'spawn_failed');
+    const code = stableHelperErrorCode(err);
     return {
       child: null,
       finished: Promise.resolve({
         ok: false,
-        json: { ok: false, error: 'helper_crashed', detail: msg },
-        stderr: msg,
+        json: { ok: false, error: 'helper_crashed', detail: code },
+        stderr: code,
         exitCode: 1
       })
     };
   }
+  watchStdinStop(child);
   let stdout = '';
   let stderr = '';
   const onLevel = typeof hooks.onLevel === 'function' ? hooks.onLevel : null;
@@ -676,26 +804,59 @@ export function startMacosSpeechTranscribe(locale = 'en-US', maxSeconds = 30, ho
 
   const finished = new Promise((resolve) => {
     let settled = false;
+    let timedOut = false;
+    /** @type {NodeJS.Timeout | null} */
+    let watchdog = null;
+    /** @type {NodeJS.Timeout | null} */
+    let settleTimer = null;
     const done = (val) => {
       if (settled) return;
       settled = true;
+      if (watchdog) clearTimeout(watchdog);
+      if (settleTimer) clearTimeout(settleTimer);
       resolve(val);
     };
+    // Parent-side bound: the helper is asked to stop after maxSeconds, plus a
+    // grace for recognition to finish. A wedged helper is terminated and the
+    // session settles with a stable code instead of staying "listening".
+    watchdog = setTimeout(() => {
+      timedOut = true;
+      terminateHelper(child);
+      settleTimer = setTimeout(() => {
+        done({
+          ok: false,
+          json: { ok: false, error: 'helper_timeout' },
+          stderr: 'helper_timeout',
+          exitCode: null
+        });
+      }, HELPER_KILL_GRACE_MS * 2);
+      settleTimer.unref?.();
+    }, safeMaxSeconds * 1000 + TRANSCRIBE_FINALIZE_GRACE_MS);
+    watchdog.unref?.();
     child.on('close', (code) => {
+      if (timedOut) {
+        done({
+          ok: false,
+          json: { ok: false, error: 'helper_timeout' },
+          stderr: 'helper_timeout',
+          exitCode: code
+        });
+        return;
+      }
       const json = parseMacosSpeechHelperStdout(stdout, code, stderr);
       done({
         ok: code === 0 && json?.ok !== false,
         json,
-        stderr: stderr.trim(),
+        stderr: boundedStderr(stderr),
         exitCode: code
       });
     });
     child.on('error', (err) => {
-      const msg = err instanceof Error ? err.message : String(err || 'helper_error');
+      const code = stableHelperErrorCode(err);
       done({
         ok: false,
-        json: { ok: false, error: msg },
-        stderr: msg,
+        json: { ok: false, error: 'helper_crashed', detail: code },
+        stderr: code,
         exitCode: 1
       });
     });
@@ -811,19 +972,20 @@ export function startMacosSpeechSpeak(text, locale = 'en-US', rate = null, deps 
     });
   } catch (err) {
     // Synchronous spawn failure must not escape into the IPC handler.
-    const msg = err instanceof Error ? err.message : String(err || 'spawn_failed');
+    const code = stableHelperErrorCode(err);
     const failed = {
       ok: false,
-      json: { ok: false, error: 'helper_crashed', detail: msg },
-      stderr: msg,
+      json: { ok: false, error: 'helper_crashed', detail: code },
+      stderr: code,
       exitCode: 1
     };
     return {
       child: null,
-      started: Promise.resolve({ ok: false, error: 'helper_crashed', detail: msg }),
+      started: Promise.resolve({ ok: false, error: 'helper_crashed', detail: code }),
       finished: Promise.resolve(failed)
     };
   }
+  watchStdinStop(child);
   let stdout = '';
   let stderr = '';
   child.stdin?.on?.('error', () => {});
@@ -872,15 +1034,21 @@ export function startMacosSpeechSpeak(text, locale = 'en-US', rate = null, deps 
     child.on('error', detachRange);
   }
 
+  /** @type {() => void} */
+  let onSpeakStarted = () => {};
+  /** @type {(val: Record<string, unknown>) => void} */
+  let settleStartedExternally = () => {};
   /** @type {Promise<Record<string, unknown>>} */
   const started = new Promise((resolve) => {
     let settled = false;
     const finishStarted = (val) => {
       if (settled) return;
       settled = true;
+      if (val && val.phase === 'started') onSpeakStarted();
       child.stdout?.off?.('data', onData);
       resolve(val);
     };
+    settleStartedExternally = finishStarted;
     const readStartedLines = createSpeechHelperLineReader((json) => {
       if (json.phase === 'started') {
         finishStarted(json);
@@ -900,22 +1068,63 @@ export function startMacosSpeechSpeak(text, locale = 'en-US', rate = null, deps 
       );
     });
     child.on('error', (err) => {
-      const msg = err instanceof Error ? err.message : String(err || 'helper_error');
       finishStarted({
         ok: false,
-        error: msg
+        error: 'helper_crashed',
+        detail: stableHelperErrorCode(err)
       });
     });
   });
 
   const finished = new Promise((resolve) => {
     let settled = false;
+    let timedOut = false;
+    /** @type {NodeJS.Timeout | null} */
+    let startWatchdog = null;
+    /** @type {NodeJS.Timeout | null} */
+    let settleTimer = null;
     const done = (val) => {
       if (settled) return;
       settled = true;
+      if (startWatchdog) clearTimeout(startWatchdog);
+      if (settleTimer) clearTimeout(settleTimer);
       resolve(val);
     };
+    // If the helper never reports "started" and never exits, terminate it so
+    // speak() cannot hang in the "speaking" state forever.
+    startWatchdog = setTimeout(() => {
+      timedOut = true;
+      settleStartedExternally({ ok: false, error: 'speak_never_started' });
+      terminateHelper(child);
+      settleTimer = setTimeout(() => {
+        done({
+          ok: false,
+          json: { ok: false, error: 'speak_never_started' },
+          stderr: 'helper_timeout',
+          exitCode: null,
+          lines: []
+        });
+      }, HELPER_KILL_GRACE_MS * 2);
+      settleTimer.unref?.();
+    }, SPEAK_START_TIMEOUT_MS);
+    startWatchdog.unref?.();
+    onSpeakStarted = () => {
+      if (startWatchdog) {
+        clearTimeout(startWatchdog);
+        startWatchdog = null;
+      }
+    };
     child.on('close', (code) => {
+      if (timedOut) {
+        done({
+          ok: false,
+          json: { ok: false, error: 'speak_never_started' },
+          stderr: 'helper_timeout',
+          exitCode: code,
+          lines: []
+        });
+        return;
+      }
       const lines = parseMacosSpeechHelperJsonLines(stdout);
       const finalLine =
         lines.find((line) => line.phase === 'finished' || line.phase === 'stopped') ||
@@ -923,17 +1132,17 @@ export function startMacosSpeechSpeak(text, locale = 'en-US', rate = null, deps 
       done({
         ok: code === 0 && finalLine?.ok !== false,
         json: finalLine,
-        stderr: stderr.trim(),
+        stderr: boundedStderr(stderr),
         exitCode: code,
         lines
       });
     });
     child.on('error', (err) => {
-      const msg = err instanceof Error ? err.message : String(err || 'helper_error');
+      const code = stableHelperErrorCode(err);
       done({
         ok: false,
-        json: { ok: false, error: msg },
-        stderr: msg,
+        json: { ok: false, error: 'helper_crashed', detail: code },
+        stderr: code,
         exitCode: 1,
         lines: []
       });
