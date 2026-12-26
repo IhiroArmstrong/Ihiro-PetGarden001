@@ -26,6 +26,7 @@ import {
   awakenCheckInLabelLocaleKey,
   getPracticePaperCheckInRhythm
 } from '../core/practicePaperCheckInRhythm.js';
+import { withPracticePaperUserColors } from '../core/practicePaperUserColors.js';
 import { AWAKEN_CHECKIN_STORAGE_KEY } from '../core/awakenCheckInStore.js';
 import { getStorage } from '../utils/Storage.js';
 import { getEveningPracticePaperFact } from '../core/eveningPracticeFacts.js';
@@ -1026,7 +1027,9 @@ export class GrowthJourneyDetailUI {
     } catch {
       rows = [];
     }
-    const block = getPracticePaperCheckInRhythm(rows, todayKey);
+    const block = withPracticePaperUserColors(
+      getPracticePaperCheckInRhythm(rows, todayKey)
+    );
     if (!block) return;
 
     const section = document.createElement('section');
@@ -1043,8 +1046,19 @@ export class GrowthJourneyDetailUI {
     for (const slot of block.slots) {
       const cell = document.createElement('span');
       cell.className = 'growth-journey-detail__paper-check-in-slot';
+      cell.dataset.dateKey = slot.dateKey;
+      // T28: read-only self-rating color dot; empty days stay a neutral dot.
+      const dot = document.createElement('span');
+      dot.className = 'growth-journey-detail__paper-check-in-dot';
+      dot.dataset.testid = 'practice-paper-check-in-dot';
+      dot.dataset.tone = slot.tone;
+      dot.setAttribute('aria-hidden', 'true');
+      cell.appendChild(dot);
       if (slot.label) {
-        cell.textContent = t(awakenCheckInLabelLocaleKey(slot.label));
+        const label = document.createElement('span');
+        label.className = 'growth-journey-detail__paper-check-in-label';
+        label.textContent = t(awakenCheckInLabelLocaleKey(slot.label));
+        cell.appendChild(label);
       }
       slots.appendChild(cell);
     }
@@ -1383,6 +1397,31 @@ export class GrowthJourneyDetailUI {
         min-width: 2.2em;
         text-align: center;
         min-height: 1.3em;
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+      }
+      .growth-journey-detail__paper-check-in-dot {
+        display: block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        box-sizing: border-box;
+        background: transparent;
+        border: 1px solid rgba(44, 31, 20, 0.2);
+      }
+      .growth-journey-detail__paper-check-in-dot[data-tone='warm-beige'] {
+        background: #e8d3b0;
+        border-color: rgba(140, 112, 72, 0.35);
+      }
+      .growth-journey-detail__paper-check-in-dot[data-tone='misty-blue'] {
+        background: #b9c6d3;
+        border-color: rgba(90, 110, 128, 0.35);
+      }
+      .growth-journey-detail__paper-check-in-dot[data-tone='pale-ochre'] {
+        background: #d9b98a;
+        border-color: rgba(140, 108, 64, 0.38);
       }
       .growth-journey-detail__sit-breath {
         appearance: none;
