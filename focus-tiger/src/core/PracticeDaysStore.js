@@ -23,6 +23,27 @@ export const PRACTICE_DAYS_MAX_ENTRIES = 90;
 
 const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+/**
+ * Shape-only regex also accepts impossible calendar days such as
+ * `2026-13-45` or `2026-02-30`. Those keys never match a real local day,
+ * but they still occupy the 90-entry cap and inflate practiced-day counts.
+ * @param {string} dateKey
+ */
+function isRealCalendarDateKey(dateKey) {
+  if (!DATE_KEY_RE.test(dateKey)) return false;
+  const year = Number(dateKey.slice(0, 4));
+  const month = Number(dateKey.slice(5, 7));
+  const day = Number(dateKey.slice(8, 10));
+  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const dt = new Date(0);
+  dt.setFullYear(year, month - 1, day);
+  return (
+    dt.getFullYear() === year &&
+    dt.getMonth() === month - 1 &&
+    dt.getDate() === day
+  );
+}
+
 function getDefaultStorage() {
   try {
     return globalThis.localStorage ?? null;
@@ -88,14 +109,14 @@ export function migratePracticeDaysEntries(rawDays) {
   let migratedFromLegacy = false;
 
   for (const row of rawDays) {
-    if (typeof row === 'string' && DATE_KEY_RE.test(row)) {
+    if (typeof row === 'string' && isRealCalendarDateKey(row)) {
       migratedFromLegacy = true;
       if (!byDate.has(row)) byDate.set(row, null);
       continue;
     }
     if (!row || typeof row !== 'object') continue;
     const date = /** @type {{ date?: unknown }} */ (row).date;
-    if (typeof date !== 'string' || !DATE_KEY_RE.test(date)) continue;
+    if (typeof date !== 'string' || !isRealCalendarDateKey(date)) continue;
 
     const rawMinutes = /** @type {{ totalMinutes?: unknown }} */ (row).totalMinutes;
     /** @type {number | null} */

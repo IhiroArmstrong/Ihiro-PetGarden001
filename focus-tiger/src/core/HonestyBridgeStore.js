@@ -44,6 +44,8 @@ export class HonestyBridgeStore {
       dateKey: getLocalDateKey(this.now()),
       shown: false
     };
+    /** @type {boolean} */
+    this._persistDirty = false;
   }
 
   /** 今日是否已展示过桥接邀请（不论 Yes / No）。 */
@@ -69,7 +71,7 @@ export class HonestyBridgeStore {
   }
 
   _readState() {
-    if (!this.storage) return this._memoryState;
+    if (!this.storage || this._persistDirty) return this._memoryState;
 
     try {
       const parsed = JSON.parse(this.storage.getItem(this.storageKey) ?? 'null');
@@ -94,8 +96,10 @@ export class HonestyBridgeStore {
     if (!this.storage) return;
     try {
       this.storage.setItem(this.storageKey, JSON.stringify(state));
+      this._persistDirty = false;
     } catch {
       // 持久化失败时仍保留本次运行期状态
+      this._persistDirty = true;
     }
   }
 }

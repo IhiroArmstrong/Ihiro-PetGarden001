@@ -36,6 +36,8 @@ export function normalizeCheckInRows(rows) {
       typeof row === 'object' &&
       typeof row.sessionId === 'string' &&
       typeof row.ts === 'number' &&
+      Number.isFinite(row.ts) &&
+      Number.isFinite(new Date(row.ts).getTime()) &&
       (row.label === 'ease' ||
         row.label === 'restless' ||
         row.label === 'tired' ||
@@ -48,8 +50,14 @@ export function normalizeCheckInRows(rows) {
  * @param {Date} [reference]
  */
 export function isSameLocalDay(ts, reference = new Date()) {
+  const n = Number(ts);
+  // Invalid / out-of-range timestamps must not fall back to "today"
+  // via getLocalDateKey, or a corrupt row would count as a mid check-in today.
+  if (!Number.isFinite(n) || !Number.isFinite(new Date(n).getTime())) {
+    return false;
+  }
   const day = localDayKey(reference);
-  return localDayKey(new Date(ts)) === day;
+  return localDayKey(new Date(n)) === day;
 }
 
 /**
