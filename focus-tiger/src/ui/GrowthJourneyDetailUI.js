@@ -1229,12 +1229,18 @@ export class GrowthJourneyDetailUI {
       }
       .growth-journey-detail__goals-item {
         display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 8px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
         margin: 0 0 8px;
         font-size: 0.86rem;
         line-height: 1.35;
+      }
+      .growth-journey-detail__goals-text {
+        display: block;
+        width: 100%;
+        min-width: 0;
+        overflow-wrap: break-word;
       }
       .growth-journey-detail__goals-item[data-status="done"] .growth-journey-detail__goals-text {
         opacity: 0.68;
@@ -1246,6 +1252,7 @@ export class GrowthJourneyDetailUI {
         flex-wrap: wrap;
         gap: 4px 6px;
         align-items: center;
+        align-self: flex-start;
       }
       .growth-journey-detail__goals-done-tag {
         font-size: 0.72rem;
