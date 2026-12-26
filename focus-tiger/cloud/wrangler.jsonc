@@ -152,7 +152,7 @@
 		"STRIPE_PRICE_ID": "price_1U4nanFuIhgJPGLidoTdxobW",
 		"CHECKOUT_SUCCESS_URL": "http://127.0.0.1:5173/?product=1&tip=1",
 		"CHECKOUT_CANCEL_URL": "http://127.0.0.1:5173/?product=1&tip=cancel",
-		"STRIPE_SANCTUARY_PRICE_ID": "price_1U22T4FuIhgJPGLiT0hcEWxY",
+		"STRIPE_SANCTUARY_PRICE_ID": "price_1UqkpVFuIhgJPGLia3HjRy1w",
 		"SANCTUARY_CHECKOUT_SUCCESS_URL": "http://127.0.0.1:5173/?product=1&sanctuary_session={CHECKOUT_SESSION_ID}",
 		"SANCTUARY_CHECKOUT_CANCEL_URL": "http://127.0.0.1:5173/?product=1&sanctuary=cancel",
 		"STRIPE_MEMBERSHIP_PRICE_ID": "price_1U2r5lFuIhgJPGLiEPOhJbst",

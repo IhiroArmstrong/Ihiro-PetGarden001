@@ -7,7 +7,9 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  COMPANION_MAIN_ENTITLEMENT_READ_SCRIPT,
   companionEntitledFromStorageSnapshot,
+  companionLocalAiAccessFromStorageSnapshot,
   senderHasCompanionEntitlement
 } from './companionMainEntitlementGate.js';
 import {
@@ -16,6 +18,7 @@ import {
   isCompanionEntitled
 } from '../../src/core/companionEntitlement.js';
 import { ENTITLEMENT_CACHE_STORAGE_KEY } from '../../src/core/entitlement/entitlementState.js';
+import { SANCTUARY_STORAGE_KEY } from '../../src/core/sanctuaryEntitlementGate.js';
 
 const DAY = 86400000;
 const GRACE = 7 * DAY;
@@ -55,7 +58,7 @@ describe('companionMainEntitlementGate edge · expiry and grace boundaries', () 
     ['cache is JSON null → denied', 'null', false],
     ['cache is JSON array → denied', '[]', false],
     ['cache is JSON string → denied', '"pro"', false],
-    ['lifetime (Sanctuary) only, not Pro → denied', JSON.stringify({ lifetime: { active: true } }), false]
+    ['lifetime (Sanctuary) only, not Pro → entitled (Sanctuary Lifetime includes Local AI)', JSON.stringify({ lifetime: { active: true } }), true]
   ];
   for (const [name, raw, expected] of cases) {
     test(name, () => {
@@ -185,5 +188,44 @@ describe('companionMainEntitlementGate edge · sender lifecycle', () => {
       senderHasCompanionEntitlement(paid, { now })
     ]);
     assert.deepEqual(results, [true, false, true]);
+  });
+});
+
+describe('companionMainEntitlementGate · Sanctuary Lifetime unlock storage', () => {
+  const sanctuary = (unlocked) => JSON.stringify({ unlocked, unlockedVia: 'payment' });
+
+  test('Sanctuary Lifetime stored under its own key → entitled in main process', () => {
+    const s = { ...snap(null, null), sanctuaryEntitlement: sanctuary(true) };
+    assert.equal(companionEntitledFromStorageSnapshot(s, now), true);
+    const access = companionLocalAiAccessFromStorageSnapshot(s, { now, modelCached: false });
+    assert.equal(access.allowed, true);
+    assert.equal(access.via, 'paid');
+  });
+
+  test('Sanctuary locked / missing → denied', () => {
+    assert.equal(
+      companionEntitledFromStorageSnapshot({ ...snap(null, null), sanctuaryEntitlement: sanctuary(false) }, now),
+      false
+    );
+    assert.equal(companionEntitledFromStorageSnapshot(snap(null, null), now), false);
+  });
+
+  test('corrupt Sanctuary JSON → denied (fail closed like renderer)', () => {
+    assert.equal(
+      companionEntitledFromStorageSnapshot({ ...snap(null, null), sanctuaryEntitlement: '{bad' }, now),
+      false
+    );
+  });
+
+  test('non-string Sanctuary field → denied', () => {
+    assert.equal(
+      companionEntitledFromStorageSnapshot({ ...snap(null, null), sanctuaryEntitlement: 1 }, now),
+      false
+    );
+  });
+
+  test('read script includes the Sanctuary storage key and stays read-only', () => {
+    assert.equal(COMPANION_MAIN_ENTITLEMENT_READ_SCRIPT.includes(SANCTUARY_STORAGE_KEY), true);
+    assert.equal(/setItem|removeItem|clear\(/.test(COMPANION_MAIN_ENTITLEMENT_READ_SCRIPT), false);
   });
 });

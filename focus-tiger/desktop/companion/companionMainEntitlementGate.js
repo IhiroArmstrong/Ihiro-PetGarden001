@@ -29,6 +29,7 @@ import {
 } from '../../src/core/companionEntitlement.js';
 import { FREE_LOCAL_AI_TRIAL_STORAGE_KEY } from '../../src/core/freeLocalAiTrialCounter.js';
 import { ENTITLEMENT_CACHE_STORAGE_KEY } from '../../src/core/entitlement/entitlementState.js';
+import { SANCTUARY_STORAGE_KEY } from '../../src/core/sanctuaryEntitlementGate.js';
 
 /** Reason returned when the main process refuses for entitlement. Existing product-level reason. */
 export const COMPANION_MAIN_ENTITLEMENT_DENIED_REASON = 'unavailable';
@@ -40,6 +41,8 @@ export const COMPANION_MAIN_ENTITLEMENT_READ_SCRIPT = `(() => { try { return { o
   COMPANION_ENTITLEMENT_STORAGE_KEY
 )}), freeLocalAiTrials: localStorage.getItem(${JSON.stringify(
   FREE_LOCAL_AI_TRIAL_STORAGE_KEY
+)}), sanctuaryEntitlement: localStorage.getItem(${JSON.stringify(
+  SANCTUARY_STORAGE_KEY
 )}) }; } catch { return { ok: false }; } })()`;
 
 /**
@@ -47,7 +50,12 @@ export const COMPANION_MAIN_ENTITLEMENT_READ_SCRIPT = `(() => { try { return { o
  * @param {string | null} entitlementCache
  * @param {string | null} companionEntitlement
  */
-function storageFromRaw(entitlementCache, companionEntitlement, freeLocalAiTrials = null) {
+function storageFromRaw(
+  entitlementCache,
+  companionEntitlement,
+  freeLocalAiTrials = null,
+  sanctuaryEntitlement = null
+) {
   const map = new Map();
   if (typeof entitlementCache === 'string') {
     map.set(ENTITLEMENT_CACHE_STORAGE_KEY, entitlementCache);
@@ -57,6 +65,9 @@ function storageFromRaw(entitlementCache, companionEntitlement, freeLocalAiTrial
   }
   if (typeof freeLocalAiTrials === 'string') {
     map.set(FREE_LOCAL_AI_TRIAL_STORAGE_KEY, freeLocalAiTrials);
+  }
+  if (typeof sanctuaryEntitlement === 'string') {
+    map.set(SANCTUARY_STORAGE_KEY, sanctuaryEntitlement);
   }
   return {
     getItem: (key) => (map.has(key) ? map.get(key) : null),
@@ -80,14 +91,16 @@ export function companionEntitledFromStorageSnapshot(snapshot, now = () => new D
   if (s.ok !== true) return false;
   const a = s.entitlementCache ?? null;
   const b = s.companionEntitlement ?? null;
+  const d = s.sanctuaryEntitlement ?? null;
   if (!(a === null || typeof a === 'string')) return false;
   if (!(b === null || typeof b === 'string')) return false;
+  if (!(d === null || typeof d === 'string')) return false;
   // Corrupt stored JSON is read exactly as the renderer reads it: that key
   // counts as not entitled (renderer catch gives an empty cache); the other key still counts.
   try {
     return (
       isCompanionEntitled({
-        storage: /** @type {any} */ (storageFromRaw(a, b)),
+        storage: /** @type {any} */ (storageFromRaw(a, b, null, d)),
         now,
         search: '',
         qaHarnessAllowed: false
@@ -142,10 +155,11 @@ export function companionLocalAiAccessFromStorageSnapshot(snapshot, opts = {}) {
   const a = s.entitlementCache ?? null;
   const b = s.companionEntitlement ?? null;
   const c = s.freeLocalAiTrials ?? null;
+  const d = s.sanctuaryEntitlement ?? null;
   try {
     return resolveCompanionLocalAiAccess({
       storage: /** @type {any} */ (
-        storageFromRaw(a, b, typeof c === 'string' ? c : null)
+        storageFromRaw(a, b, typeof c === 'string' ? c : null, d)
       ),
       now: opts.now ?? (() => new Date()),
       search: '',
@@ -168,6 +182,8 @@ function companionSnapshotReadable(snapshot) {
   if (!(a === null || typeof a === 'string')) return false;
   if (!(b === null || typeof b === 'string')) return false;
   if (!(c === null || typeof c === 'string')) return false;
+  const d = s.sanctuaryEntitlement ?? null;
+  if (!(d === null || typeof d === 'string')) return false;
   return true;
 }
 

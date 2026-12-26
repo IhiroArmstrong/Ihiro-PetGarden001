@@ -1,11 +1,14 @@
 {
   "en": {
-    "SUPPORT_MEMBERSHIP_CTA_OWNED": "Subscribed"
+    "SUPPORT_MEMBERSHIP_CTA_OWNED": "Subscribed",
+    "SANCTUARY_BENEFIT_3": "On-device Local AI companion included"
   },
   "zh": {
-    "SUPPORT_MEMBERSHIP_CTA_OWNED": "已订阅"
+    "SUPPORT_MEMBERSHIP_CTA_OWNED": "已订阅",
+    "SANCTUARY_BENEFIT_3": "包含本机 Local AI 陪伴"
   },
   "ja": {
-    "SUPPORT_MEMBERSHIP_CTA_OWNED": "加入済み"
+    "SUPPORT_MEMBERSHIP_CTA_OWNED": "加入済み",
+    "SANCTUARY_BENEFIT_3": "端末内の Local AI コンパニオンを含む"
   }
 }

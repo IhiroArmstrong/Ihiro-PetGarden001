@@ -10,10 +10,12 @@ import {
   FOCUS_TIGER_PRO_PLAN_ID,
   isCompanionEntitled,
   isCompanionEntitledHarness,
+  resolveCompanionLocalAiAccess,
   isProSubscriptionActive,
   writeCompanionEntitlementCache
 } from './companionEntitlement.js';
 import { markCompanionAddonFromPayment } from './companionAddonCheckout.js';
+import { markSanctuaryFromPayment } from './sanctuaryEntitlementGate.js';
 import { applyEntitlementPatch } from './entitlement/entitlementGate.js';
 import { ENTITLEMENT_CACHE_STORAGE_KEY } from './entitlement/entitlementState.js';
 
@@ -114,5 +116,52 @@ describe('companionEntitlement', () => {
       via: 'payment'
     });
     assert.equal(isCompanionEntitled({ storage }), true);
+  });
+});
+
+describe('companionEntitlement · Sanctuary Lifetime includes Local AI', () => {
+  test('Sanctuary Lifetime unlock entitles companion without Pro or add-on', () => {
+    const storage = memStorage();
+    assert.equal(isCompanionEntitled({ storage, search: '', qaHarnessAllowed: false }), false);
+    markSanctuaryFromPayment(storage);
+    assert.equal(isProSubscriptionActive({ storage, search: '', qaHarnessAllowed: false }), false);
+    assert.equal(isCompanionEntitled({ storage, search: '', qaHarnessAllowed: false }), true);
+  });
+
+  test('entitlement-cache lifetime.active alone entitles companion', () => {
+    const storage = memStorage();
+    applyEntitlementPatch({ lifetime: { active: true, via: 'payment' } }, { storage });
+    assert.equal(isCompanionEntitled({ storage, search: '', qaHarnessAllowed: false }), true);
+  });
+
+  test('Sanctuary Lifetime owner is paid in local AI access and never burns a free trial', () => {
+    const storage = memStorage();
+    markSanctuaryFromPayment(storage);
+    const access = resolveCompanionLocalAiAccess({
+      storage,
+      search: '',
+      qaHarnessAllowed: false,
+      modelReady: true
+    });
+    assert.equal(access.allowed, true);
+    assert.equal(access.via, 'paid');
+    assert.equal(access.consumeTrialOnSuccess, false);
+  });
+
+  test('Yin Membership alone still does not unlock companion', () => {
+    const storage = memStorage();
+    const ends = new Date(Date.now() + 86400000).toISOString();
+    applyEntitlementPatch(
+      {
+        subscription: {
+          active: true,
+          periodEndsAt: ends,
+          planId: 'yin-membership',
+          via: 'payment'
+        }
+      },
+      { storage, markVerified: true }
+    );
+    assert.equal(isCompanionEntitled({ storage, search: '', qaHarnessAllowed: false }), false);
   });
 });
