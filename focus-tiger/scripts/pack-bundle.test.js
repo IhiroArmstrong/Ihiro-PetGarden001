@@ -17,7 +17,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync,
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { inspectBundle, parseArgs, requiresSmokeCheck, slugForBranch } from './pack-bundle.mjs';
+import { DEFAULT_MAX_BUFFER_BYTES, inspectBundle, parseArgs, requiresSmokeCheck, slugForBranch } from './pack-bundle.mjs';
 
 const SCRIPT_DIR = fileURLToPath(new URL('.', import.meta.url));
 
@@ -518,5 +518,50 @@ describe('bundle:verify smoke receipt field', () => {
     const r = verify(code, out);
     assert.equal(r.status, 1);
     assert.match(r.stderr, /must be "pass"/);
+  });
+});
+
+describe('bundle:pack smoke output buffer (ENOBUFS guard)', () => {
+  it('DEFAULT_MAX_BUFFER_BYTES is at least 64 MiB', () => {
+    assert.equal(typeof DEFAULT_MAX_BUFFER_BYTES, 'number');
+    assert.ok(DEFAULT_MAX_BUFFER_BYTES >= 64 * 1024 * 1024, 'maxBuffer must be >= 64 MiB, got ' + DEFAULT_MAX_BUFFER_BYTES);
+  });
+
+  it('every spawnSync in pack-bundle.mjs passes an explicit maxBuffer', () => {
+    const src = readFileSync(join(SCRIPT_DIR, 'pack-bundle.mjs'), 'utf8');
+    const calls = src.match(/spawnSync\(/g) || [];
+    assert.ok(calls.length >= 3, 'expected the smoke and helper spawnSync calls');
+    const withBuffer = src.match(/spawnSync\([^;]*?maxBuffer: DEFAULT_MAX_BUFFER_BYTES/g) || [];
+    assert.equal(withBuffer.length, calls.length, 'each spawnSync call must set maxBuffer: DEFAULT_MAX_BUFFER_BYTES');
+  });
+
+  it('a passing smoke command that prints ~2.2 MiB of stdout packs cleanly without ENOBUFS', () => {
+    const dir = makeRepo('smoke-big-output', 'feat/smoke-big-output', [['focus-tiger/src/big.js', 'x\n']]);
+    const out = join(root, 'out-smoke-big-output');
+    const script = join(root, 'big-output-smoke.cjs');
+    const bytes = Math.round(2.2 * 1024 * 1024);
+    writeFileSync(
+      script,
+      "const line = 'smoke output line '.padEnd(127, '.') + '\\n';\n" +
+        'const chunk = line.repeat(512);\n' +
+        'let written = 0;\n' +
+        'while (written < ' + bytes + ') { process.stdout.write(chunk); written += chunk.length; }\n' +
+        "process.stderr.write('smoke stderr tail\\n');\n" +
+        'process.exit(0);\n'
+    );
+    const cmd = JSON.stringify(process.execPath) + ' ' + JSON.stringify(script);
+    const r = spawnSync(process.execPath, [join(toolsDir, 'pack-bundle.mjs'), '--base', 'develop', '--out-dir', out, '--smoke-cmd', cmd], {
+      cwd: dir,
+      encoding: 'utf8',
+      env: env(),
+      maxBuffer: 64 * 1024 * 1024
+    });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.doesNotMatch(r.stdout + r.stderr, /ENOBUFS/);
+    assert.match(r.stdout, /smoke OK/);
+    const gate = JSON.parse(readFileSync(join(out, 'feat-smoke-big-output.gate.json'), 'utf8'));
+    assert.equal(gate.smoke, 'pass');
+    assert.deepEqual(gate.changedFiles, ['focus-tiger/src/big.js']);
+    assert.ok(existsSync(join(out, 'feat-smoke-big-output.bundle')));
   });
 });
