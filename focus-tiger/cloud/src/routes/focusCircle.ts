@@ -61,6 +61,7 @@ import {
 	applyWasHereMark,
 	circleWasHereKvKey,
 	countHereTodayOthers,
+	isFocusCircleEpochMs,
 	isWasHereDayKey,
 	parseFocusCircleWasHereRecord,
 	toLocalDayKey,
@@ -647,10 +648,11 @@ export async function handleFocusCircle(
 				if (!isWasHereDayKey(markerDayKey)) {
 					return errorJson(400, "bad_day_key", "markerDayKey must be YYYY-MM-DD");
 				}
-				const markedAtMs =
-					typeof o.markedAtMs === "number" && Number.isFinite(o.markedAtMs)
-						? o.markedAtMs
-						: nowMs;
+				// Finite but out-of-Date-range values (e.g. 1e20) are treated like a
+				// missing timestamp so they are never stored and cannot poison later peeks.
+				const markedAtMs = isFocusCircleEpochMs(o.markedAtMs)
+					? o.markedAtMs
+					: nowMs;
 				const members = await loadCircleWasHere(kv, circleId);
 				const next = applyWasHereMark(
 					members,
