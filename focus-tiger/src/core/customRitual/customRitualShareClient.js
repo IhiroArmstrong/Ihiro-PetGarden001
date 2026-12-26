@@ -207,7 +207,9 @@ export async function createCustomRitualCloudShare(opts) {
     const errorKind = classifyCustomRitualShareError(err);
     return {
       ok: false,
-      reason: String(/** @type {any} */ (err)?.message || errorKind),
+      // Controlled product code only: never echo raw `Failed to fetch`,
+      // `HTTP 502`, AbortError text, or a server `detail` string.
+      reason: errorKind,
       errorKind,
       strippedUserAmbient: built.strippedUserAmbient,
       warnings: built.warnings,
@@ -286,7 +288,9 @@ export async function fetchCustomRitualCloudShare(opts) {
     const errorKind = classifyCustomRitualShareError(err);
     return {
       ok: false,
-      reason: String(/** @type {any} */ (err)?.message || errorKind),
+      // Controlled product code only: never echo raw `Failed to fetch`,
+      // `HTTP 502`, AbortError text, or a server `detail` string.
+      reason: errorKind,
       errorKind,
       status: /** @type {any} */ (err)?.status ?? null,
       shareId
@@ -317,7 +321,9 @@ export async function revokeCustomRitualCloudShare(opts) {
     }
     return {
       ok: false,
-      reason: String(/** @type {any} */ (err)?.message || errorKind),
+      // Controlled product code only: never echo raw `Failed to fetch`,
+      // `HTTP 502`, AbortError text, or a server `detail` string.
+      reason: errorKind,
       errorKind,
       status: /** @type {any} */ (err)?.status ?? null
     };
