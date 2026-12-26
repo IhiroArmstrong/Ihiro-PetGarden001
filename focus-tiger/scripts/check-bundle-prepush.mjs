@@ -52,6 +52,10 @@ export const DEFAULT_TMP_SHOTS_DIR = '/workspace/_tmp-shots';
 export const TMP_SHOTS_DIR_ENV = 'BUNDLE_PREPUSH_TMP_SHOTS_DIR';
 export const MAX_TMP_SHOTS_PER_TASK = 2;
 export const TMP_SHOTS_CLEANUP_HINT = '请先清理多余临时截图，每个任务目录仅保留 1–2 张代表图';
+export const TMP_SHOTS_PLACEMENT_HINT =
+  '临时截图请统一放到 /workspace/_tmp-shots/<task>/，并在出包前清理';
+export const DEFAULT_SHOTS_WORKSPACE_ROOT = '/workspace';
+
 const IMAGE_EXT_RE = /\.(png|jpe?g|webp)$/i;
 
 export const DEFAULT_DIST_SCAN_ROOT = '/workspace';
@@ -152,6 +156,24 @@ export function resolveTmpShotsDir({ cliDir, env = process.env } = {}) {
   return DEFAULT_TMP_SHOTS_DIR;
 }
 
+/** Absolute worktree paths from git worktree list --porcelain (worktree <path> lines). */
+export function parseWorktreePaths(porcelain) {
+  const out = [];
+  for (const line of String(porcelain || '').split('\n')) {
+    if (!line.startsWith('worktree ')) continue;
+    let wt = line.slice('worktree '.length).trim();
+    if (wt.startsWith('"') && wt.endsWith('"')) {
+      try {
+        wt = JSON.parse(wt);
+      } catch {
+        wt = wt.slice(1, -1);
+      }
+    }
+    if (wt) out.push(wt);
+  }
+  return out;
+}
+
 /** Branch short names currently checked out by any worktree (porcelain output). */
 export function parseWorktreeBranches(porcelain) {
   const out = new Set();
@@ -245,41 +267,72 @@ function pathExists(p) {
 
 /**
  * Pure-local dist residue check.
- * Offenders: <packageRoot>/dist, plus every <scanRoot>/wt-<name>/focus-tiger/dist.
- * A missing scan root skips the scan. Returns { ok, code, offenders, message }.
+ * Default: enumerate every worktree from git worktree list --porcelain
+ * (including /tmp/wt-* and the main repo) and flag <worktree>/focus-tiger/dist
+ * and <worktree>/dist.
+ * When scanRootExplicit is true (--dist-scan-root or BUNDLE_PREPUSH_DIST_SCAN_ROOT),
+ * keep the legacy scan of <scanRoot>/wt-<name>/focus-tiger/dist so isolated tests stay stable.
+ * Also always checks <packageRoot>/dist.
+ * Returns { ok, code, offenders, message }.
  */
-export function checkDistClean({ packageRoot = PKG_ROOT, scanRoot = DEFAULT_DIST_SCAN_ROOT } = {}) {
+export function checkDistClean({
+  packageRoot = PKG_ROOT,
+  scanRoot = DEFAULT_DIST_SCAN_ROOT,
+  scanRootExplicit = false,
+  listWorktrees
+} = {}) {
   const offenders = [];
   const own = join(resolve(packageRoot), 'dist');
   if (pathExists(own)) offenders.push(own);
   let scanned = 0;
   let scanNote = '';
-  if (!existsSync(scanRoot)) {
-    scanNote = '; scan root ' + scanRoot + ' does not exist, scan skipped';
-  } else {
-    let entries = [];
-    try {
-      entries = readdirSync(scanRoot, { withFileTypes: true });
-    } catch (e) {
-      return { ok: false, code: 1, offenders, message: '[dist-clean] cannot read scan root ' + scanRoot + ': ' + e.message };
-    }
-    for (const e of entries) {
-      if (!e.name.startsWith('wt-')) continue;
-      const wt = join(scanRoot, e.name);
-      let isDir = e.isDirectory();
-      if (e.isSymbolicLink()) {
-        try {
-          isDir = statSync(wt).isDirectory();
-        } catch {
-          continue;
-        }
+  let mode = 'worktrees';
+
+  const addDist = (d) => {
+    if (pathExists(d) && !offenders.includes(d)) offenders.push(d);
+  };
+
+  if (scanRootExplicit) {
+    mode = 'scan-root';
+    if (!existsSync(scanRoot)) {
+      scanNote = '; scan root ' + scanRoot + ' does not exist, scan skipped';
+    } else {
+      let entries = [];
+      try {
+        entries = readdirSync(scanRoot, { withFileTypes: true });
+      } catch (e) {
+        return { ok: false, code: 1, offenders, message: '[dist-clean] cannot read scan root ' + scanRoot + ': ' + e.message };
       }
-      if (!isDir) continue;
+      for (const e of entries) {
+        if (!e.name.startsWith('wt-')) continue;
+        const wt = join(scanRoot, e.name);
+        let isDir = e.isDirectory();
+        if (e.isSymbolicLink()) {
+          try {
+            isDir = statSync(wt).isDirectory();
+          } catch {
+            continue;
+          }
+        }
+        if (!isDir) continue;
+        scanned += 1;
+        addDist(join(wt, 'focus-tiger', 'dist'));
+      }
+    }
+  } else {
+    let paths;
+    try {
+      paths = typeof listWorktrees === 'function' ? listWorktrees() : listGitWorktreePaths(packageRoot);
+    } catch (e) {
+      return { ok: false, code: 1, offenders, message: '[dist-clean] git worktree list failed: ' + e.message };
+    }
+    for (const wt of paths) {
       scanned += 1;
-      const d = join(wt, 'focus-tiger', 'dist');
-      if (pathExists(d) && !offenders.includes(d)) offenders.push(d);
+      addDist(join(wt, 'focus-tiger', 'dist'));
+      addDist(join(wt, 'dist'));
     }
   }
+
   if (offenders.length) {
     const lines = [
       '[dist-clean] FAIL — ' + offenders.length + ' residual dist/ director' + (offenders.length === 1 ? 'y' : 'ies') + ':',
@@ -288,12 +341,29 @@ export function checkDistClean({ packageRoot = PKG_ROOT, scanRoot = DEFAULT_DIST
     ];
     return { ok: false, code: 1, offenders, message: lines.join('\n') };
   }
+  const scope =
+    mode === 'scan-root'
+      ? scanned + ' wt-* dir(s) under ' + scanRoot + ' scanned' + scanNote
+      : scanned + ' git worktree(s) scanned';
   return {
     ok: true,
     code: 0,
     offenders: [],
-    message: '[dist-clean] OK — no residual dist/ (' + own + ' absent; ' + scanned + ' wt-* dir(s) under ' + scanRoot + ' scanned' + scanNote + ')'
+    message: '[dist-clean] OK — no residual dist/ (' + own + ' absent; ' + scope + ')'
   };
+}
+
+export function listGitWorktreePaths(cwd = PKG_ROOT) {
+  const r = spawnSync('git', ['worktree', 'list', '--porcelain'], { cwd, encoding: 'utf8' });
+  if (r.error) throw r.error;
+  if (r.status !== 0) throw new Error((r.stderr || r.stdout || 'git worktree list failed').trim());
+  return parseWorktreePaths(r.stdout);
+}
+
+export function distScanRootIsExplicit({ cliDir, env = process.env } = {}) {
+  if (cliDir !== undefined && String(cliDir).trim() !== '') return true;
+  const raw = env[DIST_SCAN_ROOT_ENV];
+  return raw !== undefined && String(raw).trim() !== '';
 }
 
 export function isShotImage(name) {
@@ -380,6 +450,107 @@ export function checkTmpShotsClean({ dir = DEFAULT_TMP_SHOTS_DIR, max = MAX_TMP_
   };
 }
 
+
+function isDirEntry(e, p) {
+  let isDir = e.isDirectory();
+  if (e.isSymbolicLink()) {
+    try {
+      isDir = statSync(p).isDirectory();
+    } catch {
+      return false;
+    }
+  }
+  return isDir;
+}
+
+/** review-shots plus every *-shots directory under docs-backfill-* (missing roots are omitted later). */
+export function listExtraShotScanDirs(workspaceRoot = DEFAULT_SHOTS_WORKSPACE_ROOT) {
+  const dirs = [join(workspaceRoot, 'review-shots')];
+  let entries = [];
+  try {
+    entries = readdirSync(workspaceRoot, { withFileTypes: true });
+  } catch {
+    return dirs;
+  }
+  const backfills = [];
+  for (const e of entries) {
+    if (!e.name.startsWith('docs-backfill-')) continue;
+    const p = join(workspaceRoot, e.name);
+    if (isDirEntry(e, p)) backfills.push(p);
+  }
+  backfills.sort();
+  const found = [];
+  const walk = (dir) => {
+    let kids;
+    try {
+      kids = readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const e of kids) {
+      const p = join(dir, e.name);
+      if (!isDirEntry(e, p)) continue;
+      if (e.name.endsWith('-shots')) {
+        found.push(p);
+        continue;
+      }
+      walk(p);
+    }
+  };
+  for (const b of backfills) walk(b);
+  found.sort();
+  return dirs.concat(found);
+}
+
+export function tmpShotsDirIsExplicit({ cliDir, env = process.env } = {}) {
+  if (cliDir !== undefined && String(cliDir).trim() !== '') return true;
+  const raw = env[TMP_SHOTS_DIR_ENV];
+  return raw !== undefined && String(raw).trim() !== '';
+}
+
+/**
+ * Default screenshot gate: /workspace/_tmp-shots plus review-shots and
+ * docs-backfill-*-shots. A missing directory is clean.
+ * When the caller overrides --tmp-shots-dir / BUNDLE_PREPUSH_TMP_SHOTS_DIR,
+ * only that directory is scanned (isolated tests).
+ */
+export function checkExpandedTmpShotsClean({
+  workspaceRoot = DEFAULT_SHOTS_WORKSPACE_ROOT,
+  max = MAX_TMP_SHOTS_PER_TASK,
+  onlyDir
+} = {}) {
+  if (onlyDir !== undefined) return checkTmpShotsClean({ dir: onlyDir, max });
+  const roots = [join(workspaceRoot, '_tmp-shots'), ...listExtraShotScanDirs(workspaceRoot)];
+  const offenders = [];
+  const notes = [];
+  for (const dir of roots) {
+    const res = checkTmpShotsClean({ dir, max });
+    if (!res.ok) {
+      for (const o of res.offenders) offenders.push({ dir, name: o.name, count: o.count });
+      if (!res.offenders.length) {
+        return res;
+      }
+    } else {
+      notes.push(res.message);
+    }
+  }
+  if (offenders.length) {
+    const lines = [
+      '[tmp-shots-clean] FAIL — ' + offenders.length + ' task dir(s) hold more than ' + max + ' images',
+      ...offenders.map((o) => '  - ' + join(o.dir, o.name === '(root)' ? '' : o.name) + ': ' + o.count + ' images'),
+      TMP_SHOTS_CLEANUP_HINT,
+      TMP_SHOTS_PLACEMENT_HINT
+    ];
+    return { ok: false, code: 1, offenders, message: lines.join('\n') };
+  }
+  return {
+    ok: true,
+    code: 0,
+    offenders: [],
+    message: '[tmp-shots-clean] OK — scanned ' + roots.length + ' shots root(s) under ' + workspaceRoot + ', each task <= ' + max + ' images'
+  };
+}
+
 /** Ordered list of lightweight gates. 'files' are checked for existence on disk. */
 export function buildSteps({ base, maxIdleBranches, tmpShotsDir, distRoot, cwd, distScanRoot } = {}) {
   const idleArgs = ['scripts/check-bundle-prepush.mjs', '--idle-branch-cap'];
@@ -453,6 +624,13 @@ export function buildSteps({ base, maxIdleBranches, tmpShotsDir, distRoot, cwd, 
       command: process.execPath,
       args: distArgs,
       files: ['scripts/check-bundle-prepush.mjs']
+    },
+    {
+      id: 'check:locale-slices',
+      command: process.execPath,
+      args: ['scripts/check-locale-slices.js'],
+      files: ['scripts/check-locale-slices.js'],
+      env: base ? { LOCALE_GUARD_BASE: String(base) } : undefined
     }
   ];
 }
@@ -477,7 +655,7 @@ export function runSteps(steps, { root = PKG_ROOT, spawn = spawnSync, log = cons
   const t0 = now();
   for (const step of steps) {
     const s0 = now();
-    const r = spawn(step.command, step.args, { cwd: root, encoding: 'utf8', env: process.env });
+    const r = spawn(step.command, step.args, { cwd: root, encoding: 'utf8', env: step.env ? { ...process.env, ...step.env } : process.env });
     const ms = now() - s0;
     const code = r.error ? 1 : r.status == null ? 1 : r.status;
     const ok = code === 0;
@@ -530,13 +708,19 @@ export function main(argv = process.argv.slice(2)) {
     return 0;
   }
   if (opts.idleOnly) return reportSingle(checkIdleLocalBranches({ cap: opts.cap }));
-  if (opts.tmpShotsOnly) return reportSingle(checkTmpShotsClean({ dir: opts.shotsDir }));
+  if (opts.tmpShotsOnly) {
+    if (tmpShotsDirIsExplicit({ cliDir: opts.tmpShotsDir })) {
+      return reportSingle(checkTmpShotsClean({ dir: opts.shotsDir }));
+    }
+    return reportSingle(checkExpandedTmpShotsClean());
+  }
   if (opts.distOnly) {
     const scanRoot = resolveDistScanRoot({ cliDir: opts.distScanRoot });
     return reportSingle(
       checkDistClean({
         packageRoot: resolveDistPackageRoot({ distRoot: opts.distRoot, cwd: opts.cwd }),
-        scanRoot
+        scanRoot,
+        scanRootExplicit: distScanRootIsExplicit({ cliDir: opts.distScanRoot })
       })
     );
   }

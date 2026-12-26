@@ -53,7 +53,8 @@ const STEP_IDS = [
   'test:samatiaUserFacingResidualScan',
   'test:glassGrowthOverlayCardRegistry',
   'check:tmp-shots-clean',
-  'check:dist-clean'
+  'check:dist-clean',
+  'check:locale-slices'
 ];
 
 describe('check-bundle-prepush', () => {
@@ -110,7 +111,7 @@ describe('check-bundle-prepush', () => {
         : { status: 0, stdout: '', stderr: '' };
     };
     const summary = runSteps(buildSteps(), { spawn, log: () => {} });
-    assert.equal(calls.length, 11);
+    assert.equal(calls.length, 12);
     assert.deepEqual(summary.failed.map((f) => f.id), ['docs:check']);
     assert.match(formatSummary(summary), /FAILED/);
     assert.match(formatSummary(summary), /docs:check \(exit 1\)/);
@@ -125,7 +126,7 @@ describe('check-bundle-prepush', () => {
     assert.equal(err.failed.length, 1);
     const ok = runSteps(buildSteps(), { spawn: () => ({ status: 0 }), log: () => {} });
     assert.equal(ok.failed.length, 0);
-    assert.match(formatSummary(ok), /OK — 11\/11 checks passed/);
+    assert.match(formatSummary(ok), /OK — 12\/12 checks passed/);
   });
 
   it('CLI exits non-zero on bad args and zero on --help without running gates', () => {
@@ -388,9 +389,9 @@ describe('tmp shots clean', () => {
     assert.equal(cliWins.status, 0, cliWins.stderr);
   });
 
-  it('forwards --tmp-shots-dir only to the tmp shots step, which is step 10 of 11', () => {
+  it('forwards --tmp-shots-dir only to the tmp shots step, which is step 10 of 12', () => {
     const steps = buildSteps({ tmpShotsDir: '/x' });
-    assert.equal(steps.length, 11);
+    assert.equal(steps.length, 12);
     assert.equal(steps[9].id, 'check:tmp-shots-clean');
     assert.deepEqual(steps[9].args, ['scripts/check-bundle-prepush.mjs', '--tmp-shots-clean', '--tmp-shots-dir', '/x']);
     assert.deepEqual(buildSteps()[9].args, ['scripts/check-bundle-prepush.mjs', '--tmp-shots-clean']);
@@ -500,7 +501,7 @@ describe('check:dist-clean', () => {
 
   it('adds check:dist-clean as step 11 and forwards dist overrides only to it', () => {
     const steps = buildSteps({ distScanRoot: '/s', distRoot: '/p', cwd: '/c' });
-    assert.equal(steps.length, 11);
+    assert.equal(steps.length, 12);
     assert.equal(steps[10].id, 'check:dist-clean');
     assert.deepEqual(steps[10].args, [
       'scripts/check-bundle-prepush.mjs',
