@@ -88,7 +88,8 @@ describe('postCloudJson desktop IPC', () => {
           }
         ),
       (err) => {
-        assert.equal(err.message, 'HTTP 429');
+        // Raw `HTTP ${status}` detail converges to a stable code; status / body contract unchanged.
+        assert.equal(err.message, 'cloud_http_error');
         assert.equal(err.status, 429);
         assert.equal(err.body.detail, 'rate limited');
         return true;
@@ -113,7 +114,7 @@ describe('postCloudJson desktop IPC', () => {
           }
         ),
       (err) => {
-        assert.equal(err.message, 'HTTP 429');
+        assert.equal(err.message, 'cloud_http_error');
         assert.equal(err.status, 429);
         return true;
       }

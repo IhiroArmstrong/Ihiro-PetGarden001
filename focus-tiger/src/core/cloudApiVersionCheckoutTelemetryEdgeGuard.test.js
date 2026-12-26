@@ -95,7 +95,7 @@ describe('cloudApiClient edge guards', () => {
           timeoutMs: 0,
           desktopShell: { cloudPostJson: async () => ({ ok: false }) }
         }),
-      (err) => err.message === 'HTTP 0'
+      (err) => err.message === 'cloud_network_error'
     );
   });
 
@@ -108,7 +108,7 @@ describe('cloudApiClient edge guards', () => {
             cloudPostJson: async () => ({ ok: false, status: 502, detail: { raw: 1 } })
           }
         }),
-      (err) => err.message === 'HTTP 502' && err.status === 502
+      (err) => err.message === 'cloud_http_error' && err.status === 502
     );
   });
 

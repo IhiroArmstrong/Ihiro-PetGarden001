@@ -53,6 +53,48 @@ export function getCloudApiBaseUrl(globalObj = globalThis, flags = {}) {
   return '';
 }
 
+/** Stable renderer-side codes, mirroring desktop `stableCloudErrorDetail`. */
+const STABLE_CLOUD_CODE_RE = /^[a-z][a-z0-9_]{0,63}$/;
+const CLOUD_HTTP_ERROR_CODE = 'cloud_http_error';
+const CLOUD_NETWORK_ERROR_CODE = 'cloud_network_error';
+
+/**
+ * Keep a snake_case product code (callers branch on codes such as
+ * `cloud_api_unconfigured` / `timeout`); otherwise use the fallback. Raw HTTP status text,
+ * `Failed to fetch`, HTML snippets, exception text and stacks never become the
+ * error message.
+ *
+ * @param {unknown} detail
+ * @param {string} fallback
+ * @returns {string}
+ */
+function stableCloudErrorCode(detail, fallback) {
+  const text = typeof detail === 'string' ? detail.trim() : '';
+  return STABLE_CLOUD_CODE_RE.test(text) ? text : fallback;
+}
+
+/**
+ * Replace a thrown transport error's technical message with a stable code,
+ * keeping the same error object (name such as `AbortError`, plus status / body).
+ *
+ * @param {unknown} err
+ * @param {string} fallback
+ */
+function normalizeThrownCloudError(err, fallback) {
+  const error = err instanceof Error ? err : new Error(String(err));
+  const code = stableCloudErrorCode(error.message, fallback);
+  if (code !== error.message) {
+    try {
+      error.message = code;
+    } catch {
+      const copy = new Error(code);
+      copy.name = error.name;
+      return attachCloudError(copy, error.status, error.body);
+    }
+  }
+  return error;
+}
+
 /** Click-mutation default. Callers may pass `deps.timeoutMs`; `0` disables (tests only). */
 export const CLOUD_JSON_DEFAULT_TIMEOUT_MS = 12000;
 
@@ -166,8 +208,13 @@ async function postCloudJsonOnce(path, init = {}, deps = {}) {
     } catch (err) {
       const status = /** @type {any} */ (err)?.status;
       const body = /** @type {any} */ (err)?.body;
+      // IPC / transport failures: never surface fetch-failed text, remote-method
+      // prefixes or stacks; keep stable snake_case codes and timeout.
       throw attachCloudError(
-        err instanceof Error ? err : new Error(String(err)),
+        normalizeThrownCloudError(
+          err,
+          Number(status) > 0 ? CLOUD_HTTP_ERROR_CODE : CLOUD_NETWORK_ERROR_CODE
+        ),
         status,
         body
       );
@@ -175,10 +222,10 @@ async function postCloudJsonOnce(path, init = {}, deps = {}) {
     // Main-process envelope keeps HTTP status across IPC (thrown Error
     // custom fields are not reliable after Electron clone).
     if (result && typeof result === 'object' && result.ok === false) {
-      const detail =
-        typeof result.detail === 'string' && result.detail
-          ? result.detail
-          : `HTTP ${result.status || 0}`;
+      const detail = stableCloudErrorCode(
+        result.detail,
+        Number(result.status) > 0 ? CLOUD_HTTP_ERROR_CODE : CLOUD_NETWORK_ERROR_CODE
+      );
       throw attachCloudError(new Error(detail), result.status, result.body);
     }
     if (result && typeof result === 'object' && result.ok === true && 'body' in result) {
@@ -206,7 +253,18 @@ async function postCloudJsonOnce(path, init = {}, deps = {}) {
       ...requestInit.headers
     };
   }
-  const res = await fetch(`${base}${path}`, requestInit);
+  let res;
+  try {
+    res = await fetch(`${base}${path}`, requestInit);
+  } catch (err) {
+    // Offline / DNS / connection reset (Failed to fetch) or abort: stable code,
+    // same error object so AbortError stays recognisable by name.
+    throw attachCloudError(
+      normalizeThrownCloudError(err, CLOUD_NETWORK_ERROR_CODE),
+      /** @type {any} */ (err)?.status,
+      undefined
+    );
+  }
   let body = null;
   try {
     body = await res.json();
@@ -214,11 +272,11 @@ async function postCloudJsonOnce(path, init = {}, deps = {}) {
     body = null;
   }
   if (!res.ok) {
-    const detail =
-      body && typeof body === 'object' && 'detail' in body
-        ? String(/** @type {{ detail?: unknown }} */ (body).detail || '')
-        : `HTTP ${res.status}`;
-    const err = new Error(detail || `HTTP ${res.status}`);
+    const rawDetail =
+      body && typeof body === 'object'
+        ? /** @type {{ detail?: unknown }} */ (body).detail
+        : '';
+    const err = new Error(stableCloudErrorCode(rawDetail, CLOUD_HTTP_ERROR_CODE));
     throw attachCloudError(err, res.status, body);
   }
   return body;
