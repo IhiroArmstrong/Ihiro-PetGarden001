@@ -24,6 +24,7 @@ import {
   GLASS_SHADOW
 } from './glassPanelStyles.js';
 import { Z } from './zIndexLayers.js';
+import { applyNoticeBoxState } from './uiNoticeBox.js';
 
 const STYLE_ID = 'tray-today-sat-preference-styles-v1';
 
@@ -156,6 +157,15 @@ export class TrayTodaySatPreferenceUI {
         ? t('TRAY_TODAY_SAT_STATUS_ON')
         : t('TRAY_TODAY_SAT_STATUS_OFF');
     this.statusEl.dataset.state = this._saveFailed ? 'save-failed' : 'ok';
+    // Save failure uses the unified gentle notice box; the plain On/Off line stays unboxed.
+    // The text is always product copy (TRAY_TODAY_SAT_*), never a raw error message.
+    if (this._saveFailed) {
+      applyNoticeBoxState(this.statusEl, { tone: 'error' });
+    } else {
+      applyNoticeBoxState(this.statusEl, { tone: 'none' });
+      this.statusEl.setAttribute('role', 'status');
+      this.statusEl.setAttribute('aria-live', 'polite');
+    }
   }
 
   _injectStyles() {
