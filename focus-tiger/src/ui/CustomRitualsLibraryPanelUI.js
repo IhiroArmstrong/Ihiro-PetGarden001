@@ -18,6 +18,14 @@ import {
   updateCustomRitual
 } from '../core/customRitual/customRitualStore.js';
 import { CUSTOM_RITUAL_REJECT } from '../core/customRitual/customRitualSchema.js';
+import {
+  CUSTOM_RITUAL_FILE_ERROR,
+  CUSTOM_RITUAL_SORT_MODES,
+  MAX_SINGLE_RITUAL_FILE_BYTES,
+  parseSingleCustomRitualFile,
+  serializeSingleCustomRitualFile,
+  sortCustomRituals
+} from '../core/customRitual/customRitualFileIoAndSort.js';
 import { hasCustomRitualAccess } from '../core/customRitual/customRitualAccess.js';
 import { ensureCustomRitualStarters } from '../core/customRitual/customRitualStarters.js';
 import {
@@ -61,6 +69,69 @@ const STYLE_ID = 'custom-rituals-library-panel-styles-v1';
 const FADE_MS = 220;
 /** Ignore a repeat "Copy as mine" click on the same starter within this window. */
 const COPY_STARTER_DOUBLE_CLICK_MS = 800;
+/** Queue #16: hidden file input accepts the single-practice file and plain .json. */
+const PRACTICE_FILE_ACCEPT = '.samatia-practice.json,.json,application/json';
+
+const SORT_OPTION_KEYS = Object.freeze({
+  manual: 'CUSTOM_RITUAL_FILE_SORT_MANUAL',
+  recent: 'CUSTOM_RITUAL_FILE_SORT_RECENT',
+  title: 'CUSTOM_RITUAL_FILE_SORT_TITLE',
+  duration: 'CUSTOM_RITUAL_FILE_SORT_DURATION'
+});
+
+/**
+ * Queue #16: every parseSingleCustomRitualFile rejection maps to gentle copy.
+ * Unknown codes fall back to the invalid-file line; raw errors never surface.
+ */
+const FILE_IMPORT_ERROR_KEYS = Object.freeze({
+  [CUSTOM_RITUAL_FILE_ERROR.TOO_LARGE]: 'CUSTOM_RITUAL_FILE_ERR_TOO_LARGE',
+  [CUSTOM_RITUAL_FILE_ERROR.AUDIO_BYTES]: 'CUSTOM_RITUAL_FILE_ERR_AUDIO',
+  [CUSTOM_RITUAL_FILE_ERROR.EMPTY_STEPS]: 'CUSTOM_RITUAL_FILE_ERR_EMPTY_STEPS',
+  [CUSTOM_RITUAL_FILE_ERROR.TOO_MANY_STEPS]: 'CUSTOM_RITUAL_FILE_ERR_TOO_MANY_STEPS',
+  [CUSTOM_RITUAL_FILE_ERROR.NOT_STRING]: 'CUSTOM_RITUAL_FILE_ERR_INVALID',
+  [CUSTOM_RITUAL_FILE_ERROR.EMPTY]: 'CUSTOM_RITUAL_FILE_ERR_INVALID',
+  [CUSTOM_RITUAL_FILE_ERROR.PARSE]: 'CUSTOM_RITUAL_FILE_ERR_INVALID',
+  [CUSTOM_RITUAL_FILE_ERROR.STRUCTURE]: 'CUSTOM_RITUAL_FILE_ERR_INVALID',
+  [CUSTOM_RITUAL_FILE_ERROR.KIND]: 'CUSTOM_RITUAL_FILE_ERR_INVALID',
+  [CUSTOM_RITUAL_FILE_ERROR.SCHEMA_VERSION]: 'CUSTOM_RITUAL_FILE_ERR_INVALID',
+  [CUSTOM_RITUAL_FILE_ERROR.RITUAL_SCHEMA_VERSION]: 'CUSTOM_RITUAL_FILE_ERR_INVALID',
+  [CUSTOM_RITUAL_FILE_ERROR.TITLE]: 'CUSTOM_RITUAL_FILE_ERR_INVALID',
+  [CUSTOM_RITUAL_FILE_ERROR.LOCALE]: 'CUSTOM_RITUAL_FILE_ERR_INVALID',
+  [CUSTOM_RITUAL_FILE_ERROR.STEPS]: 'CUSTOM_RITUAL_FILE_ERR_INVALID',
+  [CUSTOM_RITUAL_FILE_ERROR.INVALID_STEP_KIND]: 'CUSTOM_RITUAL_FILE_ERR_INVALID',
+  [CUSTOM_RITUAL_FILE_ERROR.INVALID_DURATION]: 'CUSTOM_RITUAL_FILE_ERR_INVALID',
+  [CUSTOM_RITUAL_FILE_ERROR.INVALID_STEP]: 'CUSTOM_RITUAL_FILE_ERR_INVALID'
+});
+
+/**
+ * @param {unknown} errorCode
+ * @returns {string}
+ */
+export function customRitualFileImportErrorKey(errorCode) {
+  if (typeof errorCode !== 'string') return 'CUSTOM_RITUAL_FILE_ERR_INVALID';
+  return FILE_IMPORT_ERROR_KEYS[errorCode] ?? 'CUSTOM_RITUAL_FILE_ERR_INVALID';
+}
+
+/**
+ * Default browser download: Blob + object URL + temporary anchor click.
+ * @param {{ filename: string, json: string }} file
+ */
+function downloadPracticeFileInBrowser(file) {
+  const blob = new Blob([file.json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  try {
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = file.filename;
+    anchor.rel = 'noopener';
+    anchor.style.display = 'none';
+    document.body?.appendChild?.(anchor);
+    anchor.click();
+    anchor.remove?.();
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+  }
+}
 
 /**
  * @typedef {'list' | 'editor'} CustomRitualsView
@@ -93,6 +164,12 @@ export class CustomRitualsLibraryPanelUI {
     /** @type {VoiceInputChrome[]} */
     this._stepVoiceInputChromes = [];
     this._createShare = handlers.createShare ?? createCustomRitualCloudShare;
+    /** @type {'manual' | 'recent' | 'title' | 'duration'} */
+    this._sortMode = 'manual';
+    /** @type {{ key: string, kind: 'ok' | 'error' } | null} */
+    this._fileIoStatus = null;
+    this._downloadPracticeFile =
+      handlers.downloadPracticeFile ?? downloadPracticeFileInBrowser;
     this._revokeShare = handlers.revokeShare ?? revokeCustomRitualCloudShare;
 
     this.backdrop = createOverlayBackdrop(mountRoot, {
@@ -158,7 +235,58 @@ export class CustomRitualsLibraryPanelUI {
 
     this.listActionsEl = document.createElement('div');
     this.listActionsEl.className = 'custom-rituals-library-panel__list-actions-bar';
-    this.listActionsEl.append(this.newBtn, this.importBtn);
+    // Queue #16: import one .samatia-practice.json file into the local library.
+    this.importFileBtn = document.createElement('button');
+    this.importFileBtn.type = 'button';
+    this.importFileBtn.className = 'custom-rituals-library-panel__secondary-btn';
+    this.importFileBtn.dataset.testid = 'custom-rituals-library-import-file';
+    this.importFileBtn.addEventListener('click', () => this._choosePracticeFile());
+
+    this.importFileInput = document.createElement('input');
+    this.importFileInput.type = 'file';
+    this.importFileInput.accept = PRACTICE_FILE_ACCEPT;
+    this.importFileInput.hidden = true;
+    this.importFileInput.dataset.testid = 'custom-rituals-library-import-file-input';
+    this.importFileInput.addEventListener('change', () => {
+      void this._onPracticeFileChosen();
+    });
+
+    this.listActionsEl.append(
+      this.newBtn,
+      this.importBtn,
+      this.importFileBtn,
+      this.importFileInput
+    );
+
+    // Queue #16: restrained list sort (view only; stored manual order is untouched).
+    this.sortRowEl = document.createElement('div');
+    this.sortRowEl.className = 'custom-rituals-library-panel__sort-row';
+    this.sortRowEl.dataset.testid = 'custom-rituals-library-sort-row';
+    this.sortLabelEl = document.createElement('label');
+    this.sortLabelEl.className = 'custom-rituals-library-panel__sort-label';
+    this.sortLabelEl.setAttribute('for', 'custom-rituals-library-sort');
+    this.sortSelect = document.createElement('select');
+    this.sortSelect.id = 'custom-rituals-library-sort';
+    this.sortSelect.className = 'custom-rituals-library-panel__select';
+    this.sortSelect.dataset.testid = 'custom-rituals-library-sort';
+    this._sortOptions = CUSTOM_RITUAL_SORT_MODES.map((mode) => {
+      const opt = document.createElement('option');
+      opt.value = mode;
+      this.sortSelect.append(opt);
+      return { mode, opt };
+    });
+    this.sortSelect.value = this._sortMode;
+    this.sortSelect.addEventListener('change', () => {
+      this._setSortMode(this.sortSelect.value);
+    });
+    this.sortRowEl.append(this.sortLabelEl, this.sortSelect);
+
+    this.fileIoStatusEl = document.createElement('p');
+    this.fileIoStatusEl.className = 'custom-rituals-library-panel__file-io-status';
+    this.fileIoStatusEl.hidden = true;
+    this.fileIoStatusEl.setAttribute('role', 'status');
+    this.fileIoStatusEl.setAttribute('aria-live', 'polite');
+    this.fileIoStatusEl.dataset.testid = 'custom-rituals-library-file-io-status';
 
     this.previewHost = document.createElement('div');
     this.previewHost.className = 'custom-rituals-library-panel__preview-host';
@@ -337,7 +465,13 @@ export class CustomRitualsLibraryPanelUI {
       this.deleteBar
     );
 
-    this.listView.append(this.listEl, this.emptyEl, this.listActionsEl);
+    this.listView.append(
+      this.sortRowEl,
+      this.fileIoStatusEl,
+      this.listEl,
+      this.emptyEl,
+      this.listActionsEl
+    );
 
     this.headerEl = document.createElement('div');
     this.headerEl.className = 'custom-rituals-library-panel__header';
@@ -515,6 +649,7 @@ export class CustomRitualsLibraryPanelUI {
     this._pendingDelete = false;
     this.deleteBar.hidden = true;
     this._clearError();
+    this._clearFileIoStatus();
     this.listView.hidden = false;
     this.editorView.hidden = true;
     this.editorActionsEl.hidden = true;
@@ -624,7 +759,9 @@ export class CustomRitualsLibraryPanelUI {
     const library = readCustomRitualLibrary(this._storage);
     this.titleEl.textContent = t('CUSTOM_RITUALS_PANEL_TITLE');
     this.listEl.replaceChildren();
-    for (const ritual of library.rituals) {
+    const orderedRituals = sortCustomRituals(library.rituals, this._sortMode);
+    this.sortRowEl.hidden = library.rituals.length < 2;
+    for (const ritual of orderedRituals) {
       const li = document.createElement('li');
       li.className = 'custom-rituals-library-panel__list-item';
 
@@ -678,6 +815,7 @@ export class CustomRitualsLibraryPanelUI {
       } else {
         this._appendShareActions(actions, ritual);
       }
+      if (!isStarter) this._appendExportFileAction(actions, ritual);
 
       this.listEl.append(li);
     }
@@ -801,6 +939,151 @@ export class CustomRitualsLibraryPanelUI {
       revokeBtn.addEventListener('click', () => this._revokeRitualById(ritual.id));
       actions.append(revokeBtn);
     }
+  }
+
+  /**
+   * Queue #16: quiet per-row export of one user practice as a .samatia-practice.json file.
+   * Reading your own practice stays available when membership lapsed.
+   * @param {HTMLElement} actions
+   * @param {import('../core/customRitual/customRitualSchema.js').CustomRitual} ritual
+   */
+  _appendExportFileAction(actions, ritual) {
+    const exportBtn = document.createElement('button');
+    exportBtn.type = 'button';
+    exportBtn.className = 'custom-rituals-library-panel__secondary-btn';
+    exportBtn.dataset.testid = 'custom-rituals-export-file-' + ritual.id;
+    exportBtn.textContent = t('CUSTOM_RITUAL_FILE_EXPORT');
+    exportBtn.addEventListener('click', () => this._exportRitualFile(ritual.id));
+    actions.append(exportBtn);
+  }
+
+  /**
+   * @param {string} ritualId
+   * @returns {{ ok: true, filename: string, json: string } | { ok: false, errorCode: string }}
+   */
+  _exportRitualFile(ritualId) {
+    const ritual = readCustomRitualLibrary(this._storage).rituals.find(
+      (r) => r.id === ritualId
+    );
+    const serialized = ritual
+      ? serializeSingleCustomRitualFile(ritual)
+      : { ok: false, errorCode: CUSTOM_RITUAL_FILE_ERROR.STRUCTURE };
+    if (!serialized.ok) {
+      this._setFileIoStatus('CUSTOM_RITUAL_FILE_EXPORT_FAILED', 'error');
+      return { ok: false, errorCode: serialized.errorCode };
+    }
+    try {
+      this._downloadPracticeFile({
+        filename: serialized.filename,
+        json: serialized.json
+      });
+    } catch {
+      this._setFileIoStatus('CUSTOM_RITUAL_FILE_EXPORT_FAILED', 'error');
+      return { ok: false, errorCode: 'download_failed' };
+    }
+    this._setFileIoStatus('CUSTOM_RITUAL_FILE_EXPORT_OK', 'ok');
+    return { ok: true, filename: serialized.filename, json: serialized.json };
+  }
+
+  /** Open the hidden file picker. Creating a practice needs membership, like New. */
+  _choosePracticeFile() {
+    if (this._blockIfLocked()) return;
+    this._clearFileIoStatus();
+    try {
+      this.importFileInput.value = '';
+    } catch {
+      /* some engines refuse programmatic reset */
+    }
+    this.importFileInput.click();
+  }
+
+  async _onPracticeFileChosen() {
+    const files = this.importFileInput.files;
+    const file = files && files.length > 0 ? files[0] : null;
+    if (!file) return;
+    await this._importPracticeFile(file);
+    try {
+      this.importFileInput.value = '';
+    } catch {
+      /* ignore */
+    }
+  }
+
+  /**
+   * Validate one selected practice file and add it to the local library.
+   * Never shows raw errors: every failure maps to localized copy.
+   * @param {{ size?: number, text?: () => Promise<string> } | null | undefined} file
+   * @returns {Promise<{ ok: boolean, errorKey: string | null, ritualId: string | null }>}
+   */
+  async _importPracticeFile(file) {
+    if (this._blockIfLocked()) {
+      return { ok: false, errorKey: null, ritualId: null };
+    }
+    const failWith = (key) => {
+      this._setFileIoStatus(key, 'error');
+      return { ok: false, errorKey: key, ritualId: null };
+    };
+    if (!file || typeof file.text !== 'function') {
+      return failWith('CUSTOM_RITUAL_FILE_ERR_READ');
+    }
+    if (typeof file.size === 'number' && file.size > MAX_SINGLE_RITUAL_FILE_BYTES) {
+      return failWith('CUSTOM_RITUAL_FILE_ERR_TOO_LARGE');
+    }
+    let text;
+    try {
+      text = await file.text();
+    } catch {
+      return failWith('CUSTOM_RITUAL_FILE_ERR_READ');
+    }
+    const parsed = parseSingleCustomRitualFile(text);
+    if (!parsed.ok) return failWith(customRitualFileImportErrorKey(parsed.errorCode));
+
+    let result;
+    try {
+      result = createCustomRitual(
+        { ...parsed.ritual, origin: 'user' },
+        this._storage
+      );
+    } catch {
+      return failWith('CUSTOM_RITUAL_FILE_ERR_SAVE');
+    }
+    if (!result.ok || !result.ritual) {
+      return failWith(
+        result.reason === CUSTOM_RITUAL_REJECT.LIBRARY_LIMIT
+          ? 'CUSTOM_RITUAL_FILE_ERR_LIBRARY_LIMIT'
+          : 'CUSTOM_RITUAL_FILE_ERR_SAVE'
+      );
+    }
+    this._renderList();
+    this._setFileIoStatus('CUSTOM_RITUAL_FILE_IMPORT_OK', 'ok');
+    return { ok: true, errorKey: null, ritualId: result.ritual.id };
+  }
+
+  /**
+   * @param {unknown} mode
+   */
+  _setSortMode(mode) {
+    this._sortMode = CUSTOM_RITUAL_SORT_MODES.includes(mode) ? mode : 'manual';
+    this.sortSelect.value = this._sortMode;
+    if (this._view === 'list') this._renderList();
+  }
+
+  /**
+   * @param {string} key
+   * @param {'ok' | 'error'} kind
+   */
+  _setFileIoStatus(key, kind) {
+    this._fileIoStatus = { key, kind };
+    this.fileIoStatusEl.textContent = t(key);
+    this.fileIoStatusEl.dataset.fileIoState = kind;
+    this.fileIoStatusEl.hidden = false;
+  }
+
+  _clearFileIoStatus() {
+    this._fileIoStatus = null;
+    if (!this.fileIoStatusEl) return;
+    this.fileIoStatusEl.textContent = '';
+    this.fileIoStatusEl.hidden = true;
   }
 
   _syncEditorShareButtons() {
@@ -1291,6 +1574,15 @@ export class CustomRitualsLibraryPanelUI {
     this.emptyEl.textContent = t('CUSTOM_RITUALS_PANEL_EMPTY');
     this.newBtn.textContent = t('CUSTOM_RITUALS_NEW');
     this.importBtn.textContent = t('CUSTOM_RITUALS_IMPORT');
+    this.importFileBtn.textContent = t('CUSTOM_RITUAL_FILE_IMPORT');
+    this.sortLabelEl.textContent = t('CUSTOM_RITUAL_FILE_SORT_LABEL');
+    this.sortSelect.setAttribute('aria-label', t('CUSTOM_RITUAL_FILE_SORT_LABEL'));
+    for (const { mode, opt } of this._sortOptions) {
+      opt.textContent = t(SORT_OPTION_KEYS[mode]);
+    }
+    if (this._fileIoStatus) {
+      this.fileIoStatusEl.textContent = t(this._fileIoStatus.key);
+    }
     this.unlockBtn.textContent = t('CUSTOM_RITUALS_UNLOCK_CTA');
     this.closeBtn.textContent = t('CUSTOM_RITUALS_CLOSE');
     this.backBtn.textContent = t('CUSTOM_RITUALS_BACK');
@@ -1580,6 +1872,29 @@ export class CustomRitualsLibraryPanelUI {
         display: flex;
         flex-direction: column;
         gap: 4px;
+      }
+      .custom-rituals-library-panel__sort-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 8px;
+      }
+      .custom-rituals-library-panel__sort-row[hidden] {
+        display: none;
+      }
+      .custom-rituals-library-panel__sort-label {
+        font-size: 13px;
+        opacity: 0.78;
+      }
+      .custom-rituals-library-panel__file-io-status {
+        margin: 0 0 8px;
+        font-size: 13px;
+        line-height: 1.45;
+        opacity: 0.86;
+      }
+      .custom-rituals-library-panel__file-io-status[hidden] {
+        display: none;
       }
       .custom-rituals-library-panel__list-actions-bar {
         display: flex;
