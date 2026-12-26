@@ -31,7 +31,20 @@ export function isWasHereDayKey(value: string): boolean {
 	return DAY_KEY_RE.test(value);
 }
 
+/** True when ms is a finite timestamp inside the ECMAScript Date range (±8.64e15). */
+export function isFocusCircleEpochMs(ms: unknown): ms is number {
+	return (
+		typeof ms === "number" &&
+		Number.isFinite(ms) &&
+		Number.isFinite(new Date(ms).getTime())
+	);
+}
+
 export function toLocalDayKey(ms: number, timeZone: string): string {
+	// Out-of-range / non-finite stored timestamps (corrupt KV or a bad client
+	// markedAtMs) must not throw RangeError from the UTC fallback below and
+	// turn presence_peek / status into kv_failed. "" never equals a viewer day.
+	if (!isFocusCircleEpochMs(ms)) return "";
 	try {
 		const parts = new Intl.DateTimeFormat("en-CA", {
 			timeZone,
