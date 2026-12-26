@@ -1,0 +1,20 @@
+{
+  "en": {
+    "SUPPORT_PRO_ERROR": "Pro checkout is not available in this version of Samatia.",
+    "TIP_CLOUD_OFFLINE": "Tip checkout is not available in this version of Samatia.",
+    "MEMBERSHIP_CLOUD_OFFLINE": "Membership checkout is not available in this version of Samatia.",
+    "SANCTUARY_CLOUD_OFFLINE": "Lifetime checkout is not available in this version of Samatia."
+  },
+  "zh": {
+    "SUPPORT_PRO_ERROR": "当前版本暂不支持 Pro 结账。",
+    "TIP_CLOUD_OFFLINE": "当前版本暂不支持请茶结账。",
+    "MEMBERSHIP_CLOUD_OFFLINE": "当前版本暂不支持会员结账。",
+    "SANCTUARY_CLOUD_OFFLINE": "当前版本暂不支持 Lifetime 结账。"
+  },
+  "ja": {
+    "SUPPORT_PRO_ERROR": "このバージョンでは Pro の決済をご利用いただけません。",
+    "TIP_CLOUD_OFFLINE": "このバージョンではお茶の決済をご利用いただけません。",
+    "MEMBERSHIP_CLOUD_OFFLINE": "このバージョンではメンバーシップの決済をご利用いただけません。",
+    "SANCTUARY_CLOUD_OFFLINE": "このバージョンでは Lifetime の決済をご利用いただけません。"
+  }
+}
