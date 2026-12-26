@@ -8,6 +8,7 @@ import { describe, it } from 'node:test';
 import { installDom } from './whySamatiaDeckYieldOpenPanels.test.js';
 import {
   bootstrapColdStartOpeningStageUI,
+  isOpeningPendingHoldQaBootBuild,
   isProductChromeSearch
 } from './coldStartOpeningStageBootstrap.js';
 import {
@@ -109,6 +110,83 @@ describe('first-run home chrome stays held until the delayed opening stage opens
         makeDeps(storage, '')
       );
       assert.equal(pending(env.doc), false);
+      ui.destroy();
+    } finally {
+      env.restore();
+    }
+  });
+});
+
+describe('pending hold follow-up: QA boot smoke builds keep home chrome usable', () => {
+  it('treats only an explicit QA boot flag as a smoke build', () => {
+    assert.equal(isOpeningPendingHoldQaBootBuild('1'), true);
+    assert.equal(isOpeningPendingHoldQaBootBuild(true), true);
+    assert.equal(isOpeningPendingHoldQaBootBuild(''), false);
+    assert.equal(isOpeningPendingHoldQaBootBuild('0'), false);
+    assert.equal(isOpeningPendingHoldQaBootBuild(false), false);
+    // Node --test has no import.meta.env: same as a shipped build.
+    assert.equal(isOpeningPendingHoldQaBootBuild(undefined), false);
+  });
+
+  it('does not hold chrome on a fresh product first visit in a QA boot build', () => {
+    const env = installDom();
+    try {
+      const storage = memoryStorage();
+      const ui = bootstrapColdStartOpeningStageUI(env.doc.body, {
+        ...makeDeps(storage, '?product=1'),
+        qaBoot: '1'
+      });
+      assert.equal(ui.isOpen(), false, 'opening is still delayed');
+      assert.equal(pending(env.doc), false, 'smoke build leaves home chrome usable');
+      assert.equal(ui.openingPendingHold.active(), false);
+      ui.destroy();
+    } finally {
+      env.restore();
+    }
+  });
+
+  it('still holds chrome on a fresh product first visit in a shipped build', () => {
+    const env = installDom();
+    try {
+      const storage = memoryStorage();
+      const ui = bootstrapColdStartOpeningStageUI(env.doc.body, {
+        ...makeDeps(storage, '?product=1'),
+        qaBoot: ''
+      });
+      assert.equal(ui.isOpen(), false, 'opening is still delayed');
+      assert.equal(pending(env.doc), true, 'real first visit keeps chrome held');
+      ui.openingPendingHold.release();
+      ui.destroy();
+    } finally {
+      env.restore();
+    }
+  });
+
+  it('still blocks chrome clicks while a shipped build holds the chrome', () => {
+    const env = installDom();
+    try {
+      const storage = memoryStorage();
+      const ui = bootstrapColdStartOpeningStageUI(env.doc.body, {
+        ...makeDeps(storage, '?product=1'),
+        qaBoot: ''
+      });
+      assert.equal(pending(env.doc), true);
+      const listeners = env.doc.listeners.get('click') || [];
+      assert.ok(listeners.length > 0, 'capture click guard installed');
+      let stopped = false;
+      const chromeTarget = { closest: () => ({}) };
+      for (const fn of listeners) {
+        fn({
+          target: chromeTarget,
+          preventDefault() {},
+          stopPropagation() {
+            stopped = true;
+          },
+          stopImmediatePropagation() {}
+        });
+      }
+      assert.equal(stopped, true, 'chrome click is swallowed while held');
+      ui.openingPendingHold.release();
       ui.destroy();
     } finally {
       env.restore();

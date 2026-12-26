@@ -578,11 +578,29 @@ function eventTargetInPendingChrome(target) {
  * the stage opens (it hides the chrome itself) or when the opening is no
  * longer owed.
  */
-function installOpeningPendingHold({ ui, doc, storage, search, practiceWatch }) {
+/**
+ * Playwright smoke builds set `FT_QA_BOOT=1` (inlined as `VITE_FT_QA_BOOT`).
+ * Those specs open a fresh `/?product=1` and use home chrome before the
+ * delayed opening stage. Shipped desktop / production builds do not set it,
+ * so a real first visit still holds the chrome.
+ * `import.meta.env.X` is written without `env?.` so Vite define inlines it.
+ * Node `--test` has no `import.meta.env` and is treated as a shipped build.
+ */
+export function isOpeningPendingHoldQaBootBuild(flag) {
+  if (flag !== undefined) return flag === '1' || flag === true;
+  try {
+    return import.meta.env.VITE_FT_QA_BOOT === '1';
+  } catch {
+    return false;
+  }
+}
+
+function installOpeningPendingHold({ ui, doc, storage, search, practiceWatch, qaBoot }) {
   const body = doc?.body;
   const noop = { release() {}, sync() {}, active: () => false };
   if (!body?.classList) return noop;
   if (!isProductChromeSearch(search)) return noop;
+  if (isOpeningPendingHoldQaBootBuild(qaBoot)) return noop;
 
   let timer = null;
   let listening = false;
@@ -758,7 +776,8 @@ export function bootstrapColdStartOpeningStageUI(mountRoot, deps) {
     doc: panelDoc(),
     storage: deps.storage !== undefined ? deps.storage : defaultStorage(),
     search: pendingSearch,
-    practiceWatch
+    practiceWatch,
+    qaBoot: deps.qaBoot
   });
   const openBeforePendingSync = ui.open;
   ui.open = (options = {}) => {
