@@ -346,6 +346,19 @@ async function readShareBody(
 	}
 }
 
+/**
+ * KV outages must surface as a controlled 503 product code, never as an
+ * unhandled Worker exception (which Cloudflare turns into a bare 500 that can
+ * carry internal error text).
+ */
+function shareStorageUnavailable(): Response {
+	return errorJson(
+		503,
+		"share_unavailable",
+		"Share storage is temporarily unavailable",
+	);
+}
+
 function publicShareJson(payload: SharePayload): SharePayload {
 	return {
 		kind: payload.kind,
@@ -394,7 +407,11 @@ async function handlePost(request: Request, env: Env): Promise<Response> {
 		createdAt: new Date().toISOString(),
 		payload: sanitized.payload,
 	};
-	await putCustomRitualShare(env.CUSTOM_RITUAL_SHARE_KV, id, record);
+	try {
+		await putCustomRitualShare(env.CUSTOM_RITUAL_SHARE_KV, id, record);
+	} catch {
+		return shareStorageUnavailable();
+	}
 	return json({
 		id,
 		editToken,
@@ -409,12 +426,26 @@ async function handleGet(env: Env, id: string): Promise<Response> {
 	if (!isCustomRitualShareId(id)) {
 		return errorJson(404, "not_found", "Share not found");
 	}
-	const record = await readCustomRitualShare(env.CUSTOM_RITUAL_SHARE_KV, id);
+	let record: CustomRitualShareStored | null;
+	try {
+		record = await readCustomRitualShare(env.CUSTOM_RITUAL_SHARE_KV, id);
+	} catch {
+		return shareStorageUnavailable();
+	}
 	if (!record) {
 		return errorJson(404, "not_found", "Share not found");
 	}
-	await touchCustomRitualShareTtl(env.CUSTOM_RITUAL_SHARE_KV, id, record);
-	return json(publicShareJson(record.payload as SharePayload));
+	// Stored records written before stricter validation (e.g. a ritual with only
+	// a title) are still served as-is: an existing edge test locks 200 for them,
+	// and the App re-validates every received payload before preview/save.
+	const payload = record.payload as SharePayload;
+	try {
+		await touchCustomRitualShareTtl(env.CUSTOM_RITUAL_SHARE_KV, id, record);
+	} catch {
+		// TTL refresh is best-effort: the share was read successfully, so still
+		// serve it instead of failing the recipient's import preview.
+	}
+	return json(publicShareJson(payload));
 }
 
 async function handleDelete(
@@ -463,7 +494,12 @@ async function handleDelete(
 	if (!token) {
 		return errorJson(401, "edit_token_required", "editToken is required");
 	}
-	const record = await readCustomRitualShare(env.CUSTOM_RITUAL_SHARE_KV, id);
+	let record: CustomRitualShareStored | null;
+	try {
+		record = await readCustomRitualShare(env.CUSTOM_RITUAL_SHARE_KV, id);
+	} catch {
+		return shareStorageUnavailable();
+	}
 	if (!record) {
 		return errorJson(404, "not_found", "Share not found");
 	}
@@ -471,7 +507,11 @@ async function handleDelete(
 	if (!timingSafeEqualHex(incomingHash, record.editTokenHash)) {
 		return errorJson(403, "edit_token_mismatch", "editToken does not match");
 	}
-	await deleteCustomRitualShare(env.CUSTOM_RITUAL_SHARE_KV, id);
+	try {
+		await deleteCustomRitualShare(env.CUSTOM_RITUAL_SHARE_KV, id);
+	} catch {
+		return shareStorageUnavailable();
+	}
 	return json({ ok: true, deleted: true });
 }
 
