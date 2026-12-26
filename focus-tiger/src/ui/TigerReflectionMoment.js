@@ -63,12 +63,15 @@ import {
   reflectionCompanionGenerateAllowed,
   reflectionCompanionGenerateReady,
   resolveReflectionCompanionObservation,
+  pickReflectionCompanionCorpusText,
+  REFLECTION_COMPANION_SOURCE,
   REFLECTION_COMPANION_GENERATE_PURPOSE
 } from '../core/reflectionCompanionValidation.js';
 import { getDesktopCompanionBridge } from '../core/desktopCompanionGate.js';
 import { collectLocalCompanionContextLines } from '../core/confide/localCompanionContext.js';
 import { VoiceInputChrome } from './VoiceInputChrome.js';
 import { Z } from './zIndexLayers.js';
+import { isTechnicalErrorText } from './uiNoticeBox.js';
 import { showFreeUserPaidFeatureNotice } from './freeUserPaidFeatureNotice.js';
 import { isCompanionEntitled } from '../core/companionEntitlement.js';
 import {
@@ -254,6 +257,26 @@ export function readReflectionCoPracticeContextLines(storage) {
   }
 }
 
+
+/**
+ * Display guard for the Reflection Companion observation line. A generated line
+ * that slipped through as raw technical text (Error: / TypeError / IPC /
+ * timeout / stack frames) is never shown; the gentle fixed observation is used.
+ * @param {unknown} text
+ * @returns {boolean}
+ */
+export function reflectionObservationLooksTechnical(text) {
+  const s = String(text ?? '').trim();
+  if (!s) return false;
+  if (isTechnicalErrorText(s)) return true;
+  return (
+    /^\s*error\s*:/i.test(s) ||
+    /\bIPC\b/.test(s) ||
+    /\bstack trace\b/i.test(s) ||
+    /\n\s*at\s+\S+/.test(s)
+  );
+}
+
 export class TigerReflectionMoment {
   /**
    * @param {HTMLElement} container
@@ -278,6 +301,7 @@ export class TigerReflectionMoment {
     this.questionEl = null;
     this.inputEl = null;
     this.dotEls = [];
+    this.dotHostEl = null;
     this.continueBtn = null;
     this.skipBtn = null;
     this.skipAllBtn = null;
@@ -605,12 +629,20 @@ export class TigerReflectionMoment {
     footer.style.cssText =
       'display:flex;align-items:center;justify-content:space-between;margin-top:14px;';
 
+    // Three-step reflection progress (one dot per question; the current step is
+    // darker). Decorative only: hidden from assistive tech, never focusable,
+    // never clickable, and kept from shrinking into the Skip / Continue buttons.
     const dots = document.createElement('div');
-    dots.style.cssText = 'display:flex;gap:6px;';
+    dots.dataset.testid = 'reflection-step-dots';
+    dots.setAttribute('aria-hidden', 'true');
+    dots.style.cssText =
+      'display:flex;gap:6px;align-items:center;flex:0 0 auto;pointer-events:none;';
+    this.dotHostEl = dots;
     this.dotEls = this._questionKeys().map(() => {
       const dot = document.createElement('span');
+      dot.setAttribute('aria-hidden', 'true');
       dot.style.cssText =
-        'width:5px;height:5px;border-radius:50%;background:rgba(139,115,85,.25);transition:background 200ms ease;';
+        'width:5px;height:5px;border-radius:50%;flex:0 0 auto;background:rgba(139,115,85,.25);transition:background 200ms ease;';
       dots.appendChild(dot);
       return dot;
     });
@@ -837,8 +869,16 @@ export class TigerReflectionMoment {
   _showReflectionCompanionObservation(resolved) {
     this._setReflectionColdStartHintVisible(false);
     if (!this.companionObservationEl || !resolved?.text) return;
-    this.companionObservationEl.textContent = resolved.text;
-    this.companionObservationEl.dataset.source = resolved.source;
+    // Late result after Reflection closed or moved to the wisdom landing.
+    if (!this.flow || !this.root || this._awaitingWisdomHold) return;
+    let text = resolved.text;
+    let source = resolved.source;
+    if (reflectionObservationLooksTechnical(text)) {
+      text = pickReflectionCompanionCorpusText({ safety: false, locale: getLocale() });
+      source = REFLECTION_COMPANION_SOURCE.CORPUS_FALLBACK;
+    }
+    this.companionObservationEl.textContent = text;
+    this.companionObservationEl.dataset.source = source;
     this._setCompanionSlotVisible(this.companionObservationEl, true);
     this._reflectionCompanionSettled = true;
     this._setCompanionSlotVisible(this.companionInviteBtn, false);
@@ -1213,6 +1253,12 @@ export class TigerReflectionMoment {
     this.skipAllBtn.hidden = wisdom;
     this.skipBtn.style.display = wisdom ? 'none' : '';
     this.skipAllBtn.style.display = wisdom ? 'none' : '';
+    // Wisdom landing hides Skip; the step dots beside it go with it so no
+    // stray faint dots are left alone on the footer row.
+    if (this.dotHostEl) {
+      this.dotHostEl.hidden = wisdom;
+      this.dotHostEl.style.display = wisdom ? 'none' : 'flex';
+    }
     this._syncHealthShortcutButton();
   }
 
@@ -1368,6 +1414,7 @@ export class TigerReflectionMoment {
     this.questionEl = null;
     this.inputEl = null;
     this.dotEls = [];
+    this.dotHostEl = null;
     this.continueBtn = null;
     this.skipBtn = null;
     this.skipAllBtn = null;
