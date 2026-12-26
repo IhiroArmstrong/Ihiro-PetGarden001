@@ -18,7 +18,7 @@
  */
 
 import { t, getLocale, onLocaleChange } from '../locales/i18n.js';
-import { isDesktopShellRuntime } from '../core/desktopShell.js'; import { createSettingsLocalModelDownloadBannerHost } from './settingsLocalModelDownloadBanner.js';
+import { isDesktopShellRuntime } from '../core/desktopShell.js'; import { createSettingsLocalModelDownloadBannerHost } from './settingsLocalModelDownloadBanner.js'; import { createSettingsYinRapportSection } from './settingsYinRapportSection.js';
 import {
   GLASS_BLUR_CSS,
   GLASS_BORDER,
@@ -1451,7 +1451,7 @@ export class OnboardingHintsUI {
     this._badges.clear();
     this._badgeIds.clear();
     this._clickExpandedIds.clear();
-    this.purposeCard?.remove(); this._settingsLocalModelBannerHost?.dispose(); this._settingsLocalModelBannerHost = null;
+    this.purposeCard?.remove(); this._settingsLocalModelBannerHost?.dispose(); this._settingsLocalModelBannerHost = null; this._settingsYinRapportSection?.destroy(); this._settingsYinRapportSection = null;
     this.purposeBackdrop?.remove(); this.purposeBackdrop = null; this.privacySheet?.remove(); this.privacySheet = null; this.wellnessDetailCard?.remove(); this.wellnessDetailCard = null; this.wellnessFirstCard?.remove(); this.wellnessFirstCard = null; this.purposeCard = null;
     this._catalogChip?.remove();
     this._catalogChip = null;
@@ -2786,6 +2786,13 @@ export class OnboardingHintsUI {
 
     sheet.append(title, body, back);
     body.append(ypeOptIn, optIn, t54OptIn, wellnessNote, wellnessLink);
+    // 「Yin 与我的默契」: companion tone, 「最近少打扰我」 and the embedded
+    // 「阿寅眼中的我」 card, placed before the consent rows. Mounted once per sheet.
+    this._settingsYinRapportSection = createSettingsYinRapportSection({
+      container: body,
+      before: ypeOptIn,
+      locale: getLocale()
+    });
     this.mountRoot.appendChild(sheet);
     this.privacySheet = sheet;
     this._privacyTitleEl = title;
@@ -2986,11 +2993,13 @@ export class OnboardingHintsUI {
       );
     }
     this._settingsLocalModelBannerHost?.refreshLocale();
+    this._settingsYinRapportSection?.setLocale(getLocale());
   }
 
   _openPrivacySheetStandalone({ onClose = null } = {}) {
     this._ensurePrivacySheet();
     this._refreshPrivacySheetCopy();
+    this._settingsYinRapportSection?.refresh();
     this._privacyOpenedFromPurpose = false;
     this._privacyReturnCallback = typeof onClose === 'function' ? onClose : null;
     this._showPrivacyBackdrop();
@@ -3006,6 +3015,7 @@ export class OnboardingHintsUI {
   _openPrivacySheetFromPurpose() {
     this._ensurePrivacySheet();
     this._refreshPrivacySheetCopy();
+    this._settingsYinRapportSection?.refresh();
     this._purposeFromHover = false;
     this._purposePinned = true;
     this._privacyReturnCallback = null;
