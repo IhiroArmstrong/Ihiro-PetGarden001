@@ -1,5 +1,12 @@
 import { errorJson, json } from "./lib/http";
-import { preflightResponse, resolveAllowedOrigin, withCors } from "./lib/cors";
+import {
+	marketingPublicSharePreflightResponse,
+	preflightResponse,
+	resolveAllowedOrigin,
+	resolveMarketingPublicShareOrigin,
+	withCors,
+	withMarketingPublicShareCors,
+} from "./lib/cors";
 import type { Env } from "./types";
 import {
 	enforceRateLimit,
@@ -92,7 +99,15 @@ export default {
 		ctx: ExecutionContext,
 	): Promise<Response> {
 		const url = new URL(request.url);
-		const origin = resolveAllowedOrigin(env, request);
+		const configuredOrigin = resolveAllowedOrigin(env, request);
+		// Marketing-site origins may read one public share item (GET + its GET preflight).
+		// Null whenever the configured allowlist already decided, so nothing else changes.
+		const marketingShareOrigin = resolveMarketingPublicShareOrigin(
+			request,
+			url.pathname,
+			configuredOrigin,
+		);
+		const origin = configuredOrigin ?? marketingShareOrigin;
 
 		// Marketing B2 first-party site analytics (own CORS allowlist + token).
 		if (isSiteAnalyticsPath(url.pathname)) {
@@ -155,6 +170,9 @@ export default {
 				url.pathname === "/api/system-maint/latest" ||
 				isCustomRitualSharePath(url.pathname))
 		) {
+			if (marketingShareOrigin) {
+				return marketingPublicSharePreflightResponse(marketingShareOrigin);
+			}
 			return preflightResponse(origin);
 		}
 
@@ -841,7 +859,11 @@ export default {
 		}
 
 		if (isCustomRitualSharePath(url.pathname)) {
-			return withCors(await handleCustomRitualShare(request, env), origin);
+			const shareResponse = await handleCustomRitualShare(request, env);
+			if (marketingShareOrigin && request.method === "GET") {
+				return withMarketingPublicShareCors(shareResponse, marketingShareOrigin);
+			}
+			return withCors(shareResponse, origin);
 		}
 
 		if (url.pathname === "/api/focus-circle") {
