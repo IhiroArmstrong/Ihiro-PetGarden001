@@ -46,7 +46,18 @@
     "YIN_TRANSPARENCY_ORIENT_MINDFULNESS": "Go deeper into stillness",
     "YIN_TRANSPARENCY_ORIENT_CONFIDE": "A quiet place for my thoughts",
     "YIN_TRANSPARENCY_ORIENT_BROWSE": "Just looking around",
-    "YIN_TRANSPARENCY_ORIENT_GROWTH_JOURNEY": "Your Focus"
+    "YIN_TRANSPARENCY_ORIENT_GROWTH_JOURNEY": "Your Focus",
+    "SETTINGS_YIN_RAPPORT_TITLE": "Yin and me",
+    "SETTINGS_YIN_RAPPORT_LEAD": "Companion tone, gentle reminders and what this device remembers, together in one place.",
+    "SETTINGS_YIN_RAPPORT_QUIET_LABEL": "Disturb me less lately",
+    "SETTINGS_YIN_RAPPORT_QUIET_HINT": "Pauses Yin’s gentle invitations for the next 7 days. Turn it off anytime to bring them back.",
+    "SETTINGS_YIN_RAPPORT_ADAPTATION_ON": "Local adaptation is on.",
+    "SETTINGS_YIN_RAPPORT_ADAPTATION_OFF": "Local adaptation is off.",
+    "SETTINGS_YIN_RAPPORT_MEMORY_COUNT": "Yin memories kept here: {count}.",
+    "SETTINGS_YIN_RAPPORT_STATUS_STYLE": "Companion tone updated on this device.",
+    "SETTINGS_YIN_RAPPORT_STATUS_QUIET_ON": "Yin will invite less often for a while.",
+    "SETTINGS_YIN_RAPPORT_STATUS_QUIET_OFF": "Gentle invitations are back.",
+    "SETTINGS_YIN_RAPPORT_LOCAL_NOTE": "These choices stay on this device only. Backup & restore in Preferences saves a local copy."
   },
   "zh": {
     "GROWTH_STATE_GOALS_TITLE": "你想练的方向",
@@ -95,7 +106,18 @@
     "YIN_TRANSPARENCY_ORIENT_MINDFULNESS": "向静谧再深一步",
     "YIN_TRANSPARENCY_ORIENT_CONFIDE": "安放念头的安静之处",
     "YIN_TRANSPARENCY_ORIENT_BROWSE": "只是看看",
-    "YIN_TRANSPARENCY_ORIENT_GROWTH_JOURNEY": "你的当下主题"
+    "YIN_TRANSPARENCY_ORIENT_GROWTH_JOURNEY": "你的当下主题",
+    "SETTINGS_YIN_RAPPORT_TITLE": "Yin 与我的默契",
+    "SETTINGS_YIN_RAPPORT_LEAD": "陪伴语气、轻声邀请，以及这台设备记住的内容，都收在这一处。",
+    "SETTINGS_YIN_RAPPORT_QUIET_LABEL": "最近少打扰我",
+    "SETTINGS_YIN_RAPPORT_QUIET_HINT": "接下来 7 天暂停 Yin 的轻声邀请。随时可以关掉，恢复原来的节奏。",
+    "SETTINGS_YIN_RAPPORT_ADAPTATION_ON": "本机适应已开启。",
+    "SETTINGS_YIN_RAPPORT_ADAPTATION_OFF": "本机适应已关闭。",
+    "SETTINGS_YIN_RAPPORT_MEMORY_COUNT": "这里记住的 Yin 记忆：{count} 条。",
+    "SETTINGS_YIN_RAPPORT_STATUS_STYLE": "已在这台设备上更新陪伴语气。",
+    "SETTINGS_YIN_RAPPORT_STATUS_QUIET_ON": "接下来一段时间，Yin 会少一些邀请。",
+    "SETTINGS_YIN_RAPPORT_STATUS_QUIET_OFF": "轻声邀请已恢复。",
+    "SETTINGS_YIN_RAPPORT_LOCAL_NOTE": "这些选择只保存在这台设备上。偏好设置里的「备份与恢复」可在本机保存一份。"
   },
   "ja": {
     "GROWTH_STATE_GOALS_TITLE": "練習したいこと",
@@ -144,6 +166,17 @@
     "YIN_TRANSPARENCY_ORIENT_MINDFULNESS": "静けさをもう少し深める",
     "YIN_TRANSPARENCY_ORIENT_CONFIDE": "思いを静かに置いておく場所",
     "YIN_TRANSPARENCY_ORIENT_BROWSE": "見てみるだけ",
-    "YIN_TRANSPARENCY_ORIENT_GROWTH_JOURNEY": "自分のテーマを見つめる"
+    "YIN_TRANSPARENCY_ORIENT_GROWTH_JOURNEY": "自分のテーマを見つめる",
+    "SETTINGS_YIN_RAPPORT_TITLE": "Yin との息づかい",
+    "SETTINGS_YIN_RAPPORT_LEAD": "寄り添いの調子、やさしい誘い、この端末が覚えていることを、ひとつの場所にまとめました。",
+    "SETTINGS_YIN_RAPPORT_QUIET_LABEL": "しばらく控えめにしてほしい",
+    "SETTINGS_YIN_RAPPORT_QUIET_HINT": "これから 7 日間、Yin のやさしい誘いを止めます。いつでもオフにして元に戻せます。",
+    "SETTINGS_YIN_RAPPORT_ADAPTATION_ON": "端末内の調整はオンです。",
+    "SETTINGS_YIN_RAPPORT_ADAPTATION_OFF": "端末内の調整はオフです。",
+    "SETTINGS_YIN_RAPPORT_MEMORY_COUNT": "ここに覚えている Yin の記憶：{count} 件。",
+    "SETTINGS_YIN_RAPPORT_STATUS_STYLE": "この端末の寄り添いの調子を更新しました。",
+    "SETTINGS_YIN_RAPPORT_STATUS_QUIET_ON": "しばらく、Yin からの誘いを控えめにします。",
+    "SETTINGS_YIN_RAPPORT_STATUS_QUIET_OFF": "やさしい誘いを元に戻しました。",
+    "SETTINGS_YIN_RAPPORT_LOCAL_NOTE": "これらの選択はこの端末だけに保存されます。環境設定のバックアップと復元で、端末内に控えを保存できます。"
   }
 }
