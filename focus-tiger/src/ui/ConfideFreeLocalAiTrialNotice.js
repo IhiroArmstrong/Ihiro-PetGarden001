@@ -291,6 +291,8 @@ export function createConfideFreeLocalAiTrialNotice(opts = {}) {
       refresh() {},
       setLocale() {},
       noteTrialExhausted() {},
+      setSuppressed() {},
+      isSuppressed: () => false,
       destroy() {},
       getMode: () => 'hidden'
     };
@@ -303,6 +305,8 @@ export function createConfideFreeLocalAiTrialNotice(opts = {}) {
   let sessionOptIn = false;
   let destroyed = false;
   let mode = 'hidden';
+  // Crisis safety-gate hit in the host card: hide the strip and refuse opt-in.
+  let suppressed = false;
 
   ensureStyles(doc);
   const root = doc.createElement('div');
@@ -322,6 +326,17 @@ export function createConfideFreeLocalAiTrialNotice(opts = {}) {
 
   const render = () => {
     if (destroyed) return;
+    if (suppressed) {
+      // Stay hidden across refresh / setLocale / noteTrialExhausted until the
+      // host clears the crisis state. Remove any CTA so it cannot be clicked.
+      mode = 'hidden';
+      clearChildren(root);
+      root.setAttribute?.('data-mode', 'hidden');
+      if (root.dataset) root.dataset.mode = 'hidden';
+      root.hidden = true;
+      container.hidden = true;
+      return;
+    }
     const view = resolveConfideFreeLocalAiTrialView({
       paid: isPaid(),
       state: readConfideFreeLocalAiTrialState(storage),
@@ -395,7 +410,7 @@ export function createConfideFreeLocalAiTrialNotice(opts = {}) {
   };
 
   async function handleOptInClick() {
-    if (destroyed || mode !== 'offer') return;
+    if (destroyed || suppressed || mode !== 'offer') return;
     // Explicit user action: record opt-in first, then start the download.
     recordConfideFreeLocalAiTrialOptIn(storage);
     sessionOptIn = true;
@@ -433,6 +448,21 @@ export function createConfideFreeLocalAiTrialNotice(opts = {}) {
       render();
     },
     getMode: () => mode,
+    /**
+     * Hide the strip (and block the opt-in click) while the host shows a
+     * crisis safety-gate reply. Clearing it re-renders the normal view.
+     * @param {unknown} next
+     */
+    setSuppressed(next) {
+      const flag = next === true;
+      if (flag === suppressed) {
+        if (flag) render();
+        return;
+      }
+      suppressed = flag;
+      render();
+    },
+    isSuppressed: () => suppressed,
     /** Test hook: simulate the explicit click. */
     clickOptIn: () => handleOptInClick(),
     destroy() {
