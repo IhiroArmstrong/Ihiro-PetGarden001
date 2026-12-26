@@ -445,6 +445,33 @@ export class SpriteSequencePlayer {
     if (!this._raf) {
       this._raf = requestAnimationFrame(this._tick);
     }
+    this._armPlaybackFallback();
+  }
+
+  /**
+   * Keep sprite frames advancing on a wall clock if rAF stalls.
+   * Harmless when rAF is healthy: _tick catches up from elapsed time.
+   */
+  _armPlaybackFallback() {
+    if (this._playbackFallbackTimer != null) return;
+    const step = () => {
+      this._playbackFallbackTimer = null;
+      if (!this._playing) return;
+      this._tick(performance.now());
+      if (this._playing) {
+        this._playbackFallbackTimer = globalThis.setTimeout(step, 100);
+        this._playbackFallbackTimer?.unref?.();
+      }
+    };
+    this._playbackFallbackTimer = globalThis.setTimeout(step, 100);
+    this._playbackFallbackTimer?.unref?.();
+  }
+
+  _cancelPlaybackFallback() {
+    if (this._playbackFallbackTimer != null) {
+      globalThis.clearTimeout(this._playbackFallbackTimer);
+      this._playbackFallbackTimer = null;
+    }
   }
 
   /**
@@ -636,7 +663,11 @@ export class SpriteSequencePlayer {
       dur = this._frameDurationMs(this._frameIndex);
     }
 
-    this._raf = requestAnimationFrame(this._tick);
+    if (this._raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(this._raf);
+    this._raf =
+      typeof requestAnimationFrame === 'function'
+        ? requestAnimationFrame(this._tick)
+        : 0;
   }
 
   /** 非循环序列自然播完的收尾。 */
@@ -720,8 +751,14 @@ export class SpriteSequencePlayer {
     // 否则会跳过起点直接淡入 → 闪一下。
     void this.outgoingImgEl.offsetWidth;
     void this.imgEl.offsetWidth;
-    this._crossFadeRaf = requestAnimationFrame(() => {
-      this._crossFadeRaf = requestAnimationFrame(() => {
+    let crossFadeStarted = false;
+    const beginCrossFade = () => {
+      if (crossFadeStarted) return;
+      crossFadeStarted = true;
+      if (this._crossFadeFallbackTimer != null) {
+        globalThis.clearTimeout(this._crossFadeFallbackTimer);
+        this._crossFadeFallbackTimer = null;
+      }
         this._crossFadeRaf = 0;
         const transition = `opacity ${durationMs}ms ease-in-out`;
         this.outgoingImgEl.style.transition = transition;
@@ -738,18 +775,34 @@ export class SpriteSequencePlayer {
           this._outgoingZoom = 1;
           if (typeof onDone === 'function') onDone();
         }, durationMs + 34);
+    };
+    this._crossFadeRaf = requestAnimationFrame(() => {
+      this._crossFadeRaf = requestAnimationFrame(() => {
+        beginCrossFade();
       });
     });
+    // rAF can stall for tens of seconds on slow software rendering.
+    // Wall-clock fallback starts the dissolve so one-shot completion
+    // (Arrival nod → Companion panel) is not blocked on frames.
+    this._crossFadeFallbackTimer = globalThis.setTimeout(() => {
+      this._crossFadeFallbackTimer = null;
+      beginCrossFade();
+    }, 48);
+    this._crossFadeFallbackTimer?.unref?.();
   }
 
   _cancelCrossFadeTimers() {
     if (this._crossFadeRaf) {
-      cancelAnimationFrame(this._crossFadeRaf);
+      if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(this._crossFadeRaf);
       this._crossFadeRaf = 0;
     }
     if (this._crossFadeTimer != null) {
       globalThis.clearTimeout(this._crossFadeTimer);
       this._crossFadeTimer = null;
+    }
+    if (this._crossFadeFallbackTimer != null) {
+      globalThis.clearTimeout(this._crossFadeFallbackTimer);
+      this._crossFadeFallbackTimer = null;
     }
   }
 
@@ -816,9 +869,10 @@ export class SpriteSequencePlayer {
 
   _cancelRaf() {
     if (this._raf) {
-      cancelAnimationFrame(this._raf);
+      if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(this._raf);
       this._raf = 0;
     }
+    this._cancelPlaybackFallback();
   }
 
   _show() {

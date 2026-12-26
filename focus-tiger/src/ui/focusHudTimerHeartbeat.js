@@ -13,7 +13,19 @@
  * advancing. This low-cost interval rewrites only the #hud-time text from the
  * wall clock while the state is FOCUSING, and clears itself as soon as the
  * session leaves Focusing, pauses, or stops.
+ *
+ * The interval used to be armed only by FocusHUD.render, which itself runs
+ * inside the rAF loop. If rAF stalls before the first Focusing render, the
+ * heartbeat never started and #hud-state / #hud-time stayed on their Idle
+ * values. Every render (including Idle) now remembers the live session
+ * source, and a MutationObserver on #btn-focus arms the heartbeat when the
+ * button flips to Rise synchronously at session start, without waiting for rAF.
+ * While armed it also mirrors the Focusing label and sitting-picture flags
+ * that render would have written.
  */
+
+import { t } from '../locales/i18n.js';
+import { shouldHideSittingPictureDigits } from './focusHudLive.js';
 
 export const FOCUS_HUD_TIMER_HEARTBEAT_MS = 500;
 
@@ -36,6 +48,7 @@ export function formatFocusHudHeartbeatTime(seconds) {
 /** @type {ReturnType<typeof setInterval> | null} */
 let timerId = null;
 /** @type {null | {
+ *   focusing?: boolean,
  *   root?: { querySelector?: (sel: string) => any } | null,
  *   getState: () => string,
  *   getElapsedSeconds: () => number,
@@ -43,6 +56,11 @@ let timerId = null;
  *   isRunning?: () => boolean
  * }} */
 let source = null;
+/** Latest render source, kept across Idle renders so a stalled rAF can still arm. */
+let remembered = null;
+/** @type {MutationObserver | null} */
+let riseObserver = null;
+let riseObserverTarget = null;
 
 function clearHeartbeat() {
   if (timerId != null) {
@@ -60,12 +78,42 @@ function stillFocusing(src) {
   return true;
 }
 
+function hudRoot(src) {
+  const root = src?.root;
+  if (!root || typeof root.querySelector !== 'function') return null;
+  return root;
+}
+
+function applyFocusingChrome(src) {
+  const root = hudRoot(src);
+  if (!root) return;
+  const stateEl = root.querySelector('#hud-state');
+  if (stateEl) {
+    const label = t('STATE_FOCUSING');
+    if (stateEl.textContent !== label) stateEl.textContent = label;
+  }
+  const wrap = root.querySelector('.ft-hud');
+  const hideDigits = shouldHideSittingPictureDigits({
+    focusing: true,
+    overlayHud: false
+  });
+  if (wrap?.dataset) {
+    wrap.dataset.focusing = '1';
+    wrap.dataset.sittingPicture = hideDigits ? '1' : '0';
+  }
+  const timeEl = root.querySelector('#hud-time');
+  if (timeEl?.setAttribute) {
+    timeEl.setAttribute('aria-hidden', hideDigits ? 'true' : 'false');
+  }
+}
+
 function tick() {
   const src = source;
   if (!stillFocusing(src)) {
     clearHeartbeat();
     return;
   }
+  applyFocusingChrome(src);
   const el = src.root?.querySelector?.('#hud-time');
   if (!el) return;
   const next = formatFocusHudHeartbeatTime(src.getElapsedSeconds());
@@ -73,9 +121,55 @@ function tick() {
   if (el.textContent !== next) el.textContent = next;
 }
 
+function startInterval(src) {
+  source = src;
+  if (timerId == null) {
+    timerId = setInterval(tick, FOCUS_HUD_TIMER_HEARTBEAT_MS);
+    // Node tests / SSR: never keep the process alive because of the HUD heartbeat.
+    if (typeof timerId === 'object' && typeof timerId?.unref === 'function') {
+      timerId.unref();
+    }
+  }
+  // Paint the Focusing chrome immediately; the first interval tick is 500ms later.
+  applyFocusingChrome(src);
+  const el = src.root?.querySelector?.('#hud-time');
+  if (el) {
+    const next = formatFocusHudHeartbeatTime(src.getElapsedSeconds());
+    if (el.textContent !== next) el.textContent = next;
+  }
+}
+
+function buttonShowsRise() {
+  if (typeof document === 'undefined') return false;
+  const btn = document.getElementById?.('btn-focus');
+  const text = btn?.textContent ?? '';
+  return /Rise|起身/i.test(text);
+}
+
+function armFromRiseButton() {
+  if (!remembered) return;
+  if (!buttonShowsRise()) return;
+  if (!stillFocusing(remembered)) return;
+  // Overlay clocks stay rAF-driven; only arm official Focusing.
+  if (remembered.focusing === false && remembered.getState() !== 'FOCUSING') return;
+  startInterval(remembered);
+}
+
+function ensureRiseObserver() {
+  if (typeof document === 'undefined' || typeof MutationObserver !== 'function') return;
+  const btn = document.getElementById?.('btn-focus');
+  if (!btn) return;
+  if (riseObserver && riseObserverTarget === btn) return;
+  riseObserver?.disconnect?.();
+  riseObserver = new MutationObserver(() => armFromRiseButton());
+  riseObserverTarget = btn;
+  riseObserver.observe(btn, { childList: true, characterData: true, subtree: true });
+}
+
 /**
- * Called by FocusHUD.render (the official Focusing path only).
- * Starts the heartbeat while Focusing; clears it otherwise.
+ * Called by FocusHUD.render (Idle and Focusing).
+ * Starts the heartbeat while Focusing; clears the interval otherwise.
+ * Idle renders still remember the session source so #btn-focus → Rise can arm it.
  * @param {{
  *   focusing: boolean,
  *   root?: { querySelector?: (sel: string) => any } | null,
@@ -86,27 +180,30 @@ function tick() {
  * }} input
  */
 export function syncFocusHudTimerHeartbeat(input) {
-  if (!input || input.focusing !== true) {
+  if (!input) {
     clearHeartbeat();
     return;
   }
-  source = input;
-  if (!stillFocusing(source)) {
+  remembered = input;
+  ensureRiseObserver();
+  if (input.focusing !== true) {
     clearHeartbeat();
     return;
   }
-  if (timerId == null) {
-    timerId = setInterval(tick, FOCUS_HUD_TIMER_HEARTBEAT_MS);
-    // Node tests / SSR: never keep the process alive because of the HUD heartbeat.
-    if (typeof timerId === 'object' && typeof timerId?.unref === 'function') {
-      timerId.unref();
-    }
+  if (!stillFocusing(input)) {
+    clearHeartbeat();
+    return;
   }
+  startInterval(input);
 }
 
 /** Stop and forget the heartbeat (dispose / tests). */
 export function stopFocusHudTimerHeartbeat() {
   clearHeartbeat();
+  remembered = null;
+  riseObserver?.disconnect?.();
+  riseObserver = null;
+  riseObserverTarget = null;
 }
 
 /** @returns {boolean} */

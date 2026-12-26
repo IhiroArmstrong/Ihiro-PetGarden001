@@ -748,3 +748,53 @@ test('magicGoldenStars: manifest one-round pingpong completes after forward+reve
     globalThis.ResizeObserver = prevRO;
   }
 });
+
+test('one-shot completes on the wall clock when requestAnimationFrame never fires', async () => {
+  const prevDocument = globalThis.document;
+  const prevRaf = globalThis.requestAnimationFrame;
+  const prevCancel = globalThis.cancelAnimationFrame;
+  const prevRO = globalThis.ResizeObserver;
+  const makeEl = () => ({
+    id: '',
+    className: '',
+    alt: '',
+    decoding: '',
+    draggable: false,
+    style: {},
+    clientWidth: 400,
+    clientHeight: 400,
+    offsetWidth: 400,
+    _attrs: {},
+    set src(v) { this._attrs.src = v; },
+    get src() { return this._attrs.src || ''; },
+    getAttribute(k) { return this._attrs[k] ?? null; },
+    removeAttribute(k) { delete this._attrs[k]; },
+    appendChild() {},
+    remove() {}
+  });
+  globalThis.ResizeObserver = class {
+    observe() {}
+    disconnect() {}
+  };
+  globalThis.document = { createElement: () => makeEl() };
+  globalThis.requestAnimationFrame = () => 1;
+  globalThis.cancelAnimationFrame = () => {};
+  try {
+    const manifest = {
+      shortBow: { animation: 'nod-bow', frameCount: 3, fps: 20, loop: false, holdLastFrame: true }
+    };
+    const player = new SpriteSequencePlayer({ container: makeEl(), manifest });
+    let completed = 0;
+    player.play('shortBow', { crossFadeMs: 0, onComplete: () => { completed += 1; } });
+    assert.equal(completed, 0);
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    assert.equal(completed, 1, 'wall-clock fallback must finish the one-shot without rAF');
+    assert.equal(player._playing, false);
+    player.dispose();
+  } finally {
+    globalThis.document = prevDocument;
+    globalThis.requestAnimationFrame = prevRaf;
+    globalThis.cancelAnimationFrame = prevCancel;
+    globalThis.ResizeObserver = prevRO;
+  }
+});
