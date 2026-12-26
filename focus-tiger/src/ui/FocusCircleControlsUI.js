@@ -7,7 +7,7 @@
  * Focus Circle create / join / leave controls (Privacy sheet + ⋯ menu panel).
  */
 
-import { t, onLocaleChange } from '../locales/i18n.js';
+import { t, onLocaleChange, getLocale } from '../locales/i18n.js';
 import { getViewerTimeZone, toLocalDayKey } from '../core/focusCircleDayKey.js';
 import {
   isBesideSeatClientEnabled,
@@ -27,6 +27,10 @@ import {
   startFocusCircleStatusPolling,
   stopFocusCircleStatusPolling
 } from '../core/focusCircleMembership.js';
+import {
+  formatFocusCircleInviteCopy,
+  parseFocusCircleInviteCode
+} from '../core/focusCircleInviteCopy.js';
 import { Z } from './zIndexLayers.js';
 import { applyNoticeBoxState } from './uiNoticeBox.js';
 
@@ -68,6 +72,12 @@ export class FocusCircleControlsUI {
     this.joinInput.autocomplete = 'off';
     this.joinInput.spellcheck = false;
     this.joinInput.maxLength = 6;
+    this.joinInput.addEventListener('paste', (event) => {
+      this._handleJoinPaste(event);
+    });
+    this.joinInput.addEventListener('input', () => {
+      this._normalizeJoinInput();
+    });
     this.joinInput.className = 'focus-circle-controls__input';
     this.joinInput.dataset.testid = 'focus-circle-join-input';
     this.joinInput.setAttribute('aria-label', 'Focus Circle invite code');
@@ -473,9 +483,39 @@ export class FocusCircleControlsUI {
     }
   }
 
+
+  /**
+   * maxlength=6 truncates a pasted invite message before the input event.
+   * Read the clipboard on paste, extract the 6-char code, and replace the field.
+   * @param {ClipboardEvent} event
+   */
+  _handleJoinPaste(event) {
+    const text = event?.clipboardData?.getData?.('text') ?? '';
+    if (typeof text !== 'string' || !text) return;
+    const parsed = parseFocusCircleInviteCode(text);
+    if (parsed) {
+      event.preventDefault?.();
+      this.joinInput.value = parsed;
+      return;
+    }
+    // A long paste that is not an invite must not be truncated into a bogus 6-char prefix.
+    if (text.length > 6) {
+      event.preventDefault?.();
+    }
+  }
+
+  /** If the field somehow holds a full invite message, collapse it to the code. */
+  _normalizeJoinInput() {
+    const value = this.joinInput.value ?? '';
+    if (typeof value !== 'string' || value.length <= 6) return;
+    const parsed = parseFocusCircleInviteCode(value);
+    if (parsed) this.joinInput.value = parsed;
+  }
+
   async _handleJoin() {
     if (this._busy || this._destroyed) return;
-    const code = this.joinInput.value ?? '';
+    const rawCode = this.joinInput.value ?? '';
+    const code = parseFocusCircleInviteCode(rawCode) ?? rawCode;
     this._setBusy(true);
     this._setStatus('PRIVACY_SHEET_FOCUS_CIRCLE_WORKING', true);
     try {
@@ -544,7 +584,9 @@ export class FocusCircleControlsUI {
     const membership = readFocusCircleMembership(globalThis.localStorage);
     if (!membership?.code) return;
     try {
-      await globalThis.navigator?.clipboard?.writeText(membership.code);
+      const inviteText =
+        formatFocusCircleInviteCopy(membership.code, getLocale()) || membership.code;
+      await globalThis.navigator?.clipboard?.writeText(inviteText);
       this._setStatus('PRIVACY_SHEET_FOCUS_CIRCLE_COPIED', true);
     } catch {
       this._setStatus('PRIVACY_SHEET_FOCUS_CIRCLE_ERROR_GENERIC', true);
