@@ -168,7 +168,7 @@ test('Close button label follows locale (ja) and reuses the existing CI_EX1_CLOS
   assert.match(src, /t\('CI_EX1_CLOSE'\)/);
 });
 
-test('Close button is hidden on non-question steps (firewall, browse, knowledge, invite)', async () => {
+test('Close button is hidden on firewall, browse and knowledge steps', async () => {
   installDom();
   const { ContemplativeInquiryUI } = await import('./ContemplativeInquiryUI.js');
   const ui = new ContemplativeInquiryUI(document.body, { storage: memStorage() });
@@ -192,7 +192,8 @@ test('Close button is hidden on non-question steps (firewall, browse, knowledge,
   assert.equal(btn.hidden, false);
   tid(ui.root, 'contemplative-inquiry-begin-sit').click();
   assert.equal(ui._step, 'invite');
-  assert.equal(btn.hidden, true);
+  // Invite step now keeps the visible Close (was Escape-only).
+  assert.equal(btn.hidden, false);
   ui.destroy();
 });
 
@@ -227,4 +228,57 @@ test('clicking Close dismisses exactly like Escape (same close path, onClose onc
   assert.equal(clickUi._step, 'question');
   assert.equal(tid(clickUi.root, 'contemplative-inquiry-question-close').hidden, false);
   clickUi.destroy();
+});
+
+test('invite step keeps a visible Close that dismisses like Escape', async () => {
+  const { dispatchOverlayEscape } = await import('../core/overlayEscapeStack.js');
+
+  let closes = 0;
+  const ui = await openAtQuestion({ onClose: () => { closes += 1; } });
+  tid(ui.root, 'contemplative-inquiry-begin-sit').click();
+  assert.equal(ui._step, 'invite');
+  const btn = tid(ui.root, 'contemplative-inquiry-question-close');
+  assert.ok(btn, 'Close button exists on invite step');
+  assert.equal(btn.hidden, false, 'Close button is visible on invite step');
+  assert.equal(btn.textContent, 'Close');
+  assert.equal(btn.getAttribute('aria-label'), 'Close');
+  assert.ok(ui.root.classList.contains('has-question-close'));
+  btn.click();
+  assert.equal(ui.isOpen(), false, 'Close click dismisses the card from invite');
+  assert.equal(closes, 1);
+  ui.destroy();
+
+  let escCloses = 0;
+  const escUi = await openAtQuestion({ onClose: () => { escCloses += 1; } });
+  tid(escUi.root, 'contemplative-inquiry-begin-sit').click();
+  assert.equal(escUi._step, 'invite');
+  assert.equal(dispatchOverlayEscape({ key: 'Escape' }), true);
+  assert.equal(escUi.isOpen(), false, 'Escape still dismisses from invite');
+  assert.equal(escCloses, 1);
+  escUi.destroy();
+});
+
+test('invite step CTA label differs from the question step "Sit for a while" and starts the sit', async () => {
+  const slice = JSON.parse(
+    readFileSync(join(here, '../locales/slices/contemplative-inquiry-ex1.json'), 'utf8')
+  );
+  for (const loc of ['en', 'zh', 'ja']) {
+    assert.ok(slice[loc].CI_EX1_INVITE_BEGIN, `${loc} has invite CTA`);
+    assert.notEqual(slice[loc].CI_EX1_INVITE_BEGIN, slice[loc].CI_EX1_BEGIN_SIT);
+  }
+  assert.equal(slice.en.CI_EX1_INVITE_BEGIN, 'Begin sitting');
+
+  const ui = await openAtQuestion();
+  const questionCta = tid(ui.root, 'contemplative-inquiry-begin-sit');
+  assert.equal(questionCta.textContent, slice.en.CI_EX1_BEGIN_SIT);
+  questionCta.click();
+  assert.equal(ui._step, 'invite');
+  const inviteCta = tid(ui.root, 'contemplative-inquiry-begin-sit');
+  assert.equal(inviteCta.textContent, slice.en.CI_EX1_INVITE_BEGIN, 'invite CTA shows the distinct label');
+  inviteCta.click();
+  assert.equal(ui._step, 'sit', 'single invite click starts the sit');
+  // Sit step does not show the corner Close (it has End early).
+  assert.equal(tid(ui.root, 'contemplative-inquiry-question-close').hidden, true);
+  ui.close();
+  ui.destroy();
 });

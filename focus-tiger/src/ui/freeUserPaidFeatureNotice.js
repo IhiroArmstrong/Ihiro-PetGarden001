@@ -71,6 +71,21 @@ function injectStyles() {
   max-width: min(420px, calc(100vw - 32px));
   pointer-events: auto;
 }
+/* My Practices is a centered dialog whose list actions (New practice /
+   Import from link or code) sit right where the bottom: 27% toast lands.
+   While that panel is open the notice is docked into the panel header as an
+   in-flow banner instead, so it never covers those buttons. */
+#${ROOT_ID}[data-placement="my-practices-inline"] {
+  position: static;
+  left: auto;
+  bottom: auto;
+  transform: none;
+  z-index: auto;
+  width: 100%;
+  max-width: 100%;
+  margin: 10px 0 0;
+  box-sizing: border-box;
+}
 #${ROOT_ID} .${NOTICE_BOX_CLASS} {
   margin: 0;
   box-shadow: 0 8px 28px rgba(74, 58, 40, 0.12);
@@ -215,6 +230,47 @@ function attachAutoDismissListeners() {
   };
 }
 
+const MY_PRACTICES_PANEL_ID = 'custom-rituals-library-panel';
+export const FREE_USER_PAID_FEATURE_NOTICE_INLINE_PLACEMENT = 'my-practices-inline';
+
+/**
+ * The open My Practices panel, if the notice would otherwise land on its
+ * bottom list actions. Null when the panel is closed / fading out.
+ * @returns {HTMLElement | null}
+ */
+function findOpenMyPracticesPanel() {
+  if (typeof document === 'undefined' || typeof document.getElementById !== 'function') {
+    return null;
+  }
+  const panel = document.getElementById(MY_PRACTICES_PANEL_ID);
+  if (!panel || panel.hidden === true) return null;
+  const classes = String(panel.className || '').split(/\s+/);
+  if (!classes.includes('is-visible')) return null;
+  if (panel.getAttribute?.('aria-hidden') === 'true') return null;
+  return panel;
+}
+
+/**
+ * Dock the notice into the My Practices header (in flow, above the list) when
+ * that panel is open; otherwise keep the default body toast placement.
+ * @param {HTMLElement} root
+ * @param {HTMLElement} host
+ */
+function mountNotice(root, host) {
+  const panel = findOpenMyPracticesPanel();
+  if (panel) {
+    const header =
+      typeof panel.querySelector === 'function'
+        ? panel.querySelector('.custom-rituals-library-panel__header')
+        : null;
+    root.dataset.placement = FREE_USER_PAID_FEATURE_NOTICE_INLINE_PLACEMENT;
+    (header || panel).appendChild(root);
+    return;
+  }
+  delete root.dataset.placement;
+  host.appendChild(root);
+}
+
 /** @type {ReturnType<typeof setTimeout> | null} */
 let hideTimer = null;
 /** @type {null | (() => void)} */
@@ -293,7 +349,7 @@ export function showFreeUserPaidFeatureNotice(opts = {}) {
   root.id = ROOT_ID;
   root.dataset.testid = FREE_USER_PAID_FEATURE_NOTICE_TESTID;
   paintNotice(root);
-  host.appendChild(root);
+  mountNotice(root, host);
 
   unsubLocale = onLocaleChange(() => {
     if (document.getElementById(ROOT_ID)) paintNotice(root);

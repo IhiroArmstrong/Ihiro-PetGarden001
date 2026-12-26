@@ -121,7 +121,7 @@ export class ContemplativeInquiryUI {
     this.actions = document.createElement('div');
     this.actions.className = 'contemplative-inquiry-card__actions';
 
-    // Question-stage Close: same dismiss path as Escape (close()). Hidden on other steps.
+    // Question-stage / invite-stage Close: same dismiss path as Escape (close()). Hidden on other steps.
     this.questionCloseBtn = this._btn(
       t('CI_EX1_CLOSE'),
       'contemplative-inquiry-question-close',
@@ -340,7 +340,8 @@ export class ContemplativeInquiryUI {
   }
 
   _syncQuestionClose() {
-    const show = this._step === 'question';
+    // Invite step keeps the same visible Close (Escape alone was the only way out).
+    const show = this._step === 'question' || this._step === 'invite';
     const label = t('CI_EX1_CLOSE');
     this.questionCloseBtn.hidden = !show;
     this.questionCloseBtn.textContent = label;
@@ -531,8 +532,10 @@ export class ContemplativeInquiryUI {
 
     if (this._step === 'invite') {
       this._setBodyText(t('CI_EX1_INVITE'));
+      // Distinct label from the question step's "Sit for a while": this click
+      // actually starts the sit, so the state change is visible.
       this.actions.append(
-        this._btn(t('CI_EX1_BEGIN_SIT'), 'contemplative-inquiry-begin-sit', () => {
+        this._btn(t('CI_EX1_INVITE_BEGIN'), 'contemplative-inquiry-begin-sit', () => {
           this._startSit();
         })
       );
