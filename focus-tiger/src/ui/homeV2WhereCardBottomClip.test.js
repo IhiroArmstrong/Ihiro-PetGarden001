@@ -49,4 +49,13 @@ describe('wide Where you are card bottom clip', () => {
       /\.ft-home-v2-desktop #\$\{HOME_V2_SKELETON_LEFT_WHERE_ID\} \.growth-journey-detail__goals-title \{\s*margin-bottom: 4px;/
     );
   });
+  it('tall wide desktop (1440x900) tightens gaps above Add goal so the whole button fits the default empty state', () => {
+    const block = src.match(/@media \(min-height: 861px\) \{[\s\S]*?\n    \}/);
+    assert.ok(block, 'tall desktop media block present');
+    const b = block[0];
+    assert.match(b, /\.ft-home-v2-desktop #\$\{HOME_V2_SKELETON_LEFT_WHERE_ID\} \.ft-home-v2-where-detail-scroll \{\s*gap: 4px;/);
+    assert.match(b, /\.growth-journey-detail__rhythm \{\s*margin-bottom: 6px;/);
+    assert.match(b, /\.growth-journey-detail__goals-empty \{\s*margin-bottom: 6px;/);
+    assert.match(b, /\.growth-journey-detail__goals-form \{\s*gap: 6px;/);
+  });
 });

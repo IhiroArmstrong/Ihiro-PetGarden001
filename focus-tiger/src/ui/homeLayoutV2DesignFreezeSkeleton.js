@@ -266,6 +266,25 @@ function injectDesignFreezeStyles() {
     body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop #${HOME_V2_SKELETON_LEFT_WHERE_ID} .growth-journey-detail__goals-title {
       margin-bottom: 4px;
     }
+    /* 1440x900 wide idle: the Where scroll viewport ended ~13px above the bottom of
+       the "Add goal" button, so the default empty state showed the button cut in half.
+       Tighten the redundant gaps above the button (detail rows gap 8 -> 4, rhythm
+       tail 12 -> 6, goals empty-copy tail 10 -> 6, goals form gap 8 -> 6) so the whole
+       button plus breathing room fits without scrolling. Longer content still scrolls. */
+    @media (min-height: 861px) {
+      body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop #${HOME_V2_SKELETON_LEFT_WHERE_ID} .ft-home-v2-where-detail-scroll {
+        gap: 4px;
+      }
+      body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop #${HOME_V2_SKELETON_LEFT_WHERE_ID} .growth-journey-detail__rhythm {
+        margin-bottom: 6px;
+      }
+      body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop #${HOME_V2_SKELETON_LEFT_WHERE_ID} .growth-journey-detail__goals-empty {
+        margin-bottom: 6px;
+      }
+      body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop #${HOME_V2_SKELETON_LEFT_WHERE_ID} .growth-journey-detail__goals-form {
+        gap: 6px;
+      }
+    }
     body.${HOME_V2_SKELETON_BODY_CLASS} #${HOME_V2_SKELETON_LEFT_CALM_ID} .ft-home-v2-design-card__title {
       display: none;
     }

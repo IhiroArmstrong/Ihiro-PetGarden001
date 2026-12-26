@@ -16,11 +16,23 @@ const TIP_ID = 'ft-home-v2-journey-stage-tip';
 const WIRED_ATTR = 'data-journey-stage-tip-wired';
 const INTERACTIVE_CLASS = 'ft-home-v2-journey-stage--interactive';
 const PINNED_CLASS = 'is-tip-pinned';
+const OPENING_ACTIVE_BODY_CLASS = 'ft-opening-stage-active';
 
 /** @type {HTMLElement | null} */
 let tipEl = null;
 /** @type {HTMLElement | null} */
 let pinnedLi = null;
+/**
+ * Cold-start "Skip" sits bottom-right, right on top of the "Long companion" stage.
+ * After a pointer click on Skip the overlay disappears while the pointer stays put,
+ * so the stage underneath becomes :hover and receives a synthetic mouseenter with no
+ * pointer movement. That left the stage tip parked over the Practice log card on the
+ * idle first screen. Hover tips stay suppressed from the moment the opening closes
+ * until the pointer actually moves (or the user focuses / clicks a stage).
+ */
+let hoverSuppressedUntilPointerMove = false;
+/** @type {WeakSet<object>} */
+const openingWatchWiredDocs = new WeakSet();
 
 /**
  * @param {string} stage
@@ -141,6 +153,7 @@ export function ensureHomeLayoutV2JourneyStageTips(doc = document, translate = t
     li.setAttribute(WIRED_ATTR, '1');
 
     li.addEventListener('mouseenter', () => {
+      if (hoverSuppressedUntilPointerMove) return;
       if (pinnedLi && pinnedLi !== li) return;
       openTipForStageLi(li, translate, doc);
     });
@@ -166,6 +179,8 @@ export function ensureHomeLayoutV2JourneyStageTips(doc = document, translate = t
     });
   });
 
+  watchOpeningCloseForHoverTips(doc);
+
   if (!doc.documentElement?.dataset?.journeyStageTipDocWired) {
     if (doc.documentElement?.dataset) {
       doc.documentElement.dataset.journeyStageTipDocWired = '1';
@@ -182,6 +197,31 @@ export function ensureHomeLayoutV2JourneyStageTips(doc = document, translate = t
       true
     );
   }
+}
+
+/**
+ * @param {Document} doc
+ */
+function watchOpeningCloseForHoverTips(doc) {
+  if (typeof MutationObserver !== 'function') return;
+  const body = doc?.body;
+  if (!body || typeof body !== 'object' || openingWatchWiredDocs.has(body)) return;
+  openingWatchWiredDocs.add(body);
+  let openingWasActive = Boolean(body.classList?.contains?.(OPENING_ACTIVE_BODY_CLASS));
+  const observer = new MutationObserver(() => {
+    const active = Boolean(body.classList?.contains?.(OPENING_ACTIVE_BODY_CLASS));
+    if (openingWasActive && !active) {
+      hoverSuppressedUntilPointerMove = true;
+      hideTip(doc);
+    }
+    openingWasActive = active;
+  });
+  observer.observe(body, { attributes: true, attributeFilter: ['class'] });
+  const release = () => {
+    hoverSuppressedUntilPointerMove = false;
+  };
+  doc.addEventListener?.('pointermove', release, true);
+  doc.addEventListener?.('mousemove', release, true);
 }
 
 /** @returns {string} */
@@ -220,4 +260,5 @@ export function homeLayoutV2JourneyStageTipStyles() {
 export function resetHomeLayoutV2JourneyStageTipsForTests() {
   pinnedLi = null;
   tipEl = null;
+  hoverSuppressedUntilPointerMove = false;
 }
