@@ -53,6 +53,7 @@ alwaysApply: true
 | 工具调用预算分档·口令「开工」「继续」「大任务」；继续只留本 Chat；跨模块用「大任务」 | `focus-tiger-agent-token-cost.mdc`（`RULES_INDEX` → `agent-tool-budget`） |
 | 口令「开工」「立刻开工」等且可能改用户可见回复/等待/路由 | `focus-tiger-brief-before-user-visible.mdc`（`RULES_INDEX` → `brief-before-user-visible`） |
 | CI/smoke/PR checks 失败且未附失败日志 | `focus-tiger-ci-failure-triage.mdc`（`RULES_INDEX` → `ci-failure-triage`） |
+| 合 Dependabot / `bump` 依赖 PR、变基、等 CI 合入 | `WORKFLOW.md`「Dependabot / 依赖 bump 合入纪律」（`git-dependabot-merge-discipline`）+ `focus-tiger-ci-failure-triage.mdc` 同名节 |
 | CI/smoke 红灯归类 / 重跑上限 / 菜单走完是否必跑 | `PR_SMOKE_FAILURE_CLASSES.md`（`pr-smoke-failure-classes`）+ `focus-tiger-ci-failure-triage.mdc` |
 | 编写/修改 E2E 关闭逻辑、冒烟修复汇报、CI 只复现的时序失败 | `testing-strategy.mdc`（关闭诚信 / 诊断 / 正式构建对齐）+ `focus-tiger-ci-failure-triage.mdc`（修补上限） |
 | 推送前必跑冒烟 / `main.js` 行数上限 / 可见性跟开关 | `focus-tiger-pr-smoke-gates.mdc`（常驻 T99）+ `PR_SMOKE_FAILURE_CLASSES.md` |

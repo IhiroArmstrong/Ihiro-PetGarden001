@@ -151,6 +151,7 @@ cd focus-tiger && npm run rules:doc-sync
 | `multi-task-session` | 「同一会话连续多任务见 `focus-tiger-multi-task-session.mdc`」；`focus-tiger-core` / `PROCESS`「一次一任务管改动范围」可一行引用 | 主张一会话只能做一个任务；主张衍生任务可顺手实现；主张多任务可共用一个 PR；把「一次一任务」误解为一会话一任务；完整复述准入/停止条件全文 |
 | `brief-before-user-visible` | 「B 类须 Brief 见 `WORKFLOW.md`」；按需层 `focus-tiger-brief-before-user-visible.mdc`；`agent-tool-budget` / `PROCESS` Task Brief 节 / `focus-tiger-core` 可一行引用 | 主张「立刻开工」可跳过 Brief；主张 Agent 可自行把 B 类降为 A 类；平行复述 A/B 表与 Stage 1/2 对照全文 |
 | `ci-failure-triage` | 「CI/smoke 失败且缺日志见 `focus-tiger-ci-failure-triage.mdc`」；`agent-token-cost` §5–§6 / `focus-tiger-core` 按需索引可一行引用 | 复述 Step A–C 全文；主张可无日志先 grep；主张失败分析摘要可臆测；把合 develop / §7 关单门禁写进本条 |
+| `git-dependabot-merge-discipline` | 「Dependabot 合入纪律见 `WORKFLOW.md`」；`ci-failure-triage` / `agent-token-cost` / `focus-tiger-core` 可一行引用 | 做成 husky / git 钩子；把 `statusCheckRollup` 历史 FAILURE 加总当还红；同一 PR 又 rebase 又 Update branch；冒烟绿仍空转等可见性；把 Playwright/TS 大版本当默认可合 |
 | `pr-smoke-failure-classes` | 「种类表 / 菜单走完门闩见 `PR_SMOKE_FAILURE_CLASSES.md`」；`ci-failure-triage` Step 0 / PR 模板 / WORKFLOW CI 边界可一行引用 | 主张每个 PR 仍必跑 `menu-full-reachability`；完整复述四种根因表；主张可无限重跑 |
 | `ui-bug-triage` | 「UI/交互回归且缺锚点见 `focus-tiger-ui-bug-triage.mdc`」；`agent-token-cost` §5 / `focus-tiger-core` 按需索引可一行引用 | 复述 Step A–C 全文；主张可无复现/锚点先全仓 grep；主张分析会话可无限探索；把合 develop / §7 关单门禁写进本条 |
 | `layered-bug-diagnostics` | 「多层系统集成 bug 见 `focus-tiger-layered-bug-diagnostics.mdc`」；`focus-tiger-core` 按需索引可一行引用；与 `ui-bug-triage` 并列（UI 先锚点，本条针对权限/进程/音频/系统 API） | 复述四步全文；主张可先猜测性改逻辑；主张连续 2 次失败后仍可盲试；把合 develop / §7 关单门禁写进本条 |
@@ -189,6 +190,7 @@ cd focus-tiger && npm run rules:doc-sync
 | [`.cursor/rules/focus-tiger-issue-ledger.mdc`](../../.cursor/rules/focus-tiger-issue-ledger.mdc) | **SSOT**：问题账本落账 + 旁路 `issue-entries/`（`issue-ledger`；**按需加载，非 alwaysApply**） |
 | [`.cursor/rules/focus-tiger-multi-task-session.mdc`](../../.cursor/rules/focus-tiger-multi-task-session.mdc) | **SSOT**：会话内多任务连贯执行（准入/停止条件；`multi-task-session`；**alwaysApply**） |
 | [`.cursor/rules/focus-tiger-ci-failure-triage.mdc`](../../.cursor/rules/focus-tiger-ci-failure-triage.mdc) | **SSOT**：CI/Smoke 失败排查前置检查（先 gh 取日志、后探索；探索最多 5 轮；`ci-failure-triage`；**按需加载，非 alwaysApply**） |
+| [`WORKFLOW.md`](../../WORKFLOW.md) § Dependabot / 依赖 bump 合入纪律 | **SSOT**：Dependabot / `bump` 合入（`git-dependabot-merge-discipline`；Agent 规则，**不开钩子**） |
 | [`PR_SMOKE_FAILURE_CLASSES.md`](./PR_SMOKE_FAILURE_CLASSES.md) | **SSOT**：PR smoke 失败种类 + 菜单走完门闩（`pr-smoke-failure-classes`） |
 | [`.cursor/rules/focus-tiger-ui-bug-triage.mdc`](../../.cursor/rules/focus-tiger-ui-bug-triage.mdc) | **SSOT**：UI/交互回归排查前置检查（先取 git/复现锚点、后探索；探索最多 5 轮；`ui-bug-triage`；**按需加载，非 alwaysApply**） |
 | [`.cursor/rules/focus-tiger-layered-bug-diagnostics.mdc`](../../.cursor/rules/focus-tiger-layered-bug-diagnostics.mdc) | **SSOT**：多层系统集成 bug 排查（诊断先于猜测性修复；连续 2 次修复失败须停改逻辑；`layered-bug-diagnostics`；**glob 注入，非 alwaysApply**） |
@@ -328,6 +330,7 @@ cd focus-tiger && npm run rules:doc-sync
 
 | 日期 | 说明 |
 |---|---|
+| 2026-12-26 | 新增 `git-dependabot-merge-discipline`：合依赖只看当前 Required、只变基一次、应用 vs cloud 可并行、禁止空转等可见性。SSOT `WORKFLOW.md`；读检查见 `ci-failure-triage`。**不开钩子**。 |
 | 2026-12-14 | 扩展 `git-parallel-worktree` 第 9 款：主仓要切到另一条功能旁支时，Agent 终端 `git checkout` / `git switch` 直接拒绝，只允许 `git worktree add` 到并列目录。执行 `gate-main-feature-switch.sh`。不替代「主仓 + develop」pre-commit 闸。SSOT `WORKFLOW.md` |
 | 2026-12-12 | `browser-energy` 增加「会话收尾闸」：回合结束收掉本会话仍在跑的 Agent 命令，不按命令名字区分；拒绝输出通知再叫模型。执行 `gate-session-tail.sh` / `reap-session-tails.sh`。不新开 rules-authority 主题。硬顶秒数只留在钩子脚本里。 |
 | 2026-12-04 | 产品表新增 `LAYOUT_VISUAL_REGRESSION.md`（布局 `toHaveScreenshot` 方案锁；阶段 A 不进 PR smoke）。不进 rules-authority 机器块 |
