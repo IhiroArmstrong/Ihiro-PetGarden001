@@ -1,0 +1,204 @@
+<!--
+  Focus Tiger™ is a product of Twinsology.
+  Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
+-->
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>A shared practice · Samatia™</title>
+    <meta
+      name="description"
+      content="Preview a practice someone shared with you from Samatia, then open it in Samatia on your Mac."
+    />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#e8e6e1" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./styles.css?v=20261106" />
+    <style>
+      .share-card {
+        width: 100%;
+        margin-top: 1.75rem;
+        padding: clamp(1.25rem, 4vw, 2rem);
+        border-radius: 1.1rem;
+        background: rgba(255, 252, 245, 0.62);
+        border: 1px solid rgba(181, 98, 58, 0.14);
+        box-shadow: 0 12px 32px rgba(44, 31, 20, 0.08);
+        text-align: left;
+      }
+      .share-eyebrow {
+        margin: 0 0 0.5rem;
+        font-size: 0.78rem;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--color-ink-muted);
+        text-align: center;
+      }
+      .share-title {
+        margin: 0;
+        text-align: center;
+        overflow-wrap: anywhere;
+      }
+      .share-meta {
+        margin: 0.6rem 0 0;
+        text-align: center;
+        color: var(--color-ink-muted);
+        font-size: 0.95rem;
+      }
+      .share-steps {
+        list-style: none;
+        margin: 1.4rem 0 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+      }
+      .share-step {
+        display: flex;
+        gap: 0.8rem;
+        align-items: flex-start;
+        padding: 0.7rem 0.85rem;
+        border-radius: 0.75rem;
+        background: rgba(255, 255, 255, 0.45);
+      }
+      .share-step-index {
+        flex: 0 0 1.6rem;
+        height: 1.6rem;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.82rem;
+        color: var(--color-accent);
+        border: 1px solid rgba(181, 98, 58, 0.35);
+      }
+      .share-step-body {
+        min-width: 0;
+      }
+      .share-step-label {
+        margin: 0;
+        font-weight: 600;
+      }
+      .share-step-detail {
+        margin: 0.15rem 0 0;
+        color: var(--color-ink-muted);
+        overflow-wrap: anywhere;
+      }
+      .share-actions {
+        margin-top: 1.5rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        justify-content: center;
+      }
+      .share-actions[hidden],
+      [hidden] {
+        display: none !important;
+      }
+      .share-copy {
+        cursor: pointer;
+        font-family: inherit;
+      }
+      a.cta-primary:not([href]) {
+        opacity: 0.6;
+        pointer-events: none;
+      }
+      .share-code-line {
+        margin: 1rem 0 0;
+        text-align: center;
+        color: var(--color-ink-muted);
+        font-size: 0.92rem;
+      }
+      .share-code {
+        color: var(--color-ink);
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        user-select: all;
+        -webkit-user-select: all;
+        overflow-wrap: anywhere;
+      }
+      .share-copy-feedback {
+        margin: 0.5rem 0 0;
+        min-height: 1.3em;
+        text-align: center;
+        color: var(--color-ink-muted);
+        font-size: 0.9rem;
+      }
+      .share-error-title {
+        margin: 0;
+        text-align: center;
+        font-size: clamp(1.3rem, 4vw, 1.7rem);
+      }
+      .share-error-body {
+        margin: 0.75rem 0 0;
+        text-align: center;
+        color: var(--color-ink-muted);
+      }
+      .share-loading {
+        margin: 0;
+        text-align: center;
+        color: var(--color-ink-muted);
+      }
+      .share-footer {
+        margin-top: 1.75rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 1.25rem;
+        justify-content: center;
+        font-size: 0.95rem;
+      }
+      .share-footer a {
+        color: var(--color-accent);
+      }
+      @media (max-width: 30rem) {
+        .share-actions {
+          flex-direction: column;
+          align-items: stretch;
+        }
+        .share-actions .cta-primary,
+        .share-actions .cta-secondary {
+          width: 100%;
+          text-align: center;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page" id="share-page">
+      <p class="studio">Twinsology</p>
+      <section class="share-card" aria-live="polite">
+        <p class="share-eyebrow">Shared with you</p>
+
+        <p class="share-loading" id="share-loading">Loading the shared practice…</p>
+
+        <div id="share-content" hidden>
+          <h1 class="share-title" id="share-title"></h1>
+          <p class="share-meta" id="share-meta"></p>
+          <ol class="share-steps" id="share-steps" aria-label="Practice steps"></ol>
+        </div>
+
+        <div id="share-error" hidden>
+          <h1 class="share-error-title" id="share-error-title"></h1>
+          <p class="share-error-body" id="share-error-body"></p>
+        </div>
+
+        <div class="share-actions" id="share-actions" hidden>
+          <a class="cta-primary" id="share-open">Open in Samatia</a>
+          <button class="cta-secondary share-copy" id="share-copy" type="button">Copy share code</button>
+        </div>
+        <p class="share-code-line" id="share-code-line" hidden>
+          Share code: <span class="share-code" id="share-code"></span>
+        </p>
+        <p class="share-copy-feedback" id="share-copy-feedback" role="status"></p>
+      </section>
+
+      <nav class="share-footer" aria-label="Samatia">
+        <a class="cta-secondary" id="share-download" href="./">Download Samatia for Mac</a>
+        <a id="share-home" href="./">Learn about Samatia</a>
+      </nav>
+    </main>
+    <script type="module" src="./share.js"></script>
+  </body>
+</html>
