@@ -72,6 +72,10 @@ import { Z } from './zIndexLayers.js';
 import { showFreeUserPaidFeatureNotice } from './freeUserPaidFeatureNotice.js';
 import { isCompanionEntitled } from '../core/companionEntitlement.js';
 import {
+  freeLocalAiTrialRendererGenerateAllowed,
+  freeLocalAiTrialRendererOptedIn
+} from '../core/freeLocalAiTrialRendererGate.js';
+import {
   mountReflectionHealthShortcut,
   syncReflectionHealthShortcut
 } from './reflectionHealthShortcutMount.js';
@@ -907,10 +911,21 @@ export class TigerReflectionMoment {
           })
         );
         try {
-          if (isCompanionEntitled() !== true) showFreeUserPaidFeatureNotice();
+          // A free user who already opted into the trial sees the gentle
+          // trial strip (remaining / exhausted) instead of the blocking notice.
+          let trialOptedIn = false;
+          try {
+            trialOptedIn = freeLocalAiTrialRendererOptedIn() === true;
+          } catch {
+            trialOptedIn = false;
+          }
+          if (!trialOptedIn) {
+            if (isCompanionEntitled() !== true) showFreeUserPaidFeatureNotice();
+          }
         } catch {
           /* notice is best-effort */
         }
+        this._freeLocalAiTrialNotice?.refresh?.();
         return;
       }
       const companion = getDesktopCompanionBridge();
@@ -937,6 +952,41 @@ export class TigerReflectionMoment {
       // because nothing starts the model before this click. Start it now
       // (ensureReady waits for ready or its own timeout), then re-read status.
       // Focusing is never interrupted; it keeps the fixed observation line.
+      let trialPaid = false;
+      try {
+        trialPaid = isCompanionEntitled() === true;
+      } catch {
+        trialPaid = false;
+      }
+      const trialOnly =
+        !generateReady &&
+        status?.focusing !== true &&
+        !trialPaid &&
+        freeLocalAiTrialRendererGenerateAllowed() === true;
+      if (trialOnly) {
+        // Free trial: ensureReady downloads a missing model, so only warm it
+        // when the model file is already fully cached (download state 'ready').
+        let cached = false;
+        if (typeof companion.getDownloadStatus === 'function') {
+          try {
+            const snap = await companion.getDownloadStatus();
+            cached = Boolean(snap && typeof snap === 'object' && snap.state === 'ready');
+          } catch {
+            cached = false;
+          }
+        }
+        if (!cached) {
+          this._showReflectionCompanionObservation(
+            resolveReflectionCompanionObservation({
+              answers,
+              locale,
+              generateReady: false
+            })
+          );
+          this._freeLocalAiTrialNotice?.refresh?.();
+          return;
+        }
+      }
       if (!generateReady && status?.focusing !== true) {
         const coldStart = reflectionLocalModelNeedsColdStart(status);
         if (typeof companion.ensureReady === 'function') {
@@ -991,6 +1041,9 @@ export class TigerReflectionMoment {
       if (reflectionFreeLocalAiTrialResultExhausted(generateResult)) {
         this._freeLocalAiTrialExhaustedSeen = true;
         this._freeLocalAiTrialNotice?.noteResult(generateResult);
+      } else {
+        // Re-read the counter so the remaining count updates right away.
+        this._freeLocalAiTrialNotice?.refresh?.();
       }
       this._showReflectionCompanionObservation(
         resolveReflectionCompanionObservation({

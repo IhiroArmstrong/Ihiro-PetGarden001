@@ -23,6 +23,7 @@ import { CONFIDE_ROUTE } from './confide/confideRoutes.js';
 import { matchesSafetyRedirect } from './confide/confideSafetyKeywords.js';
 import { REFLECTION_ANSWER_FIELDS } from '../ui/ReflectionFlowState.js';
 import { isCompanionEntitled } from './companionEntitlement.js';
+import { freeLocalAiTrialRendererGenerateAllowed } from './freeLocalAiTrialRendererGate.js';
 
 export const REFLECTION_COMPANION_LAB_PARAM = 'reflectionCompanion';
 
@@ -136,7 +137,17 @@ export function reflectionCompanionGenerateAllowed({
       paid = false;
     }
   }
-  if (!paid) return false;
+  if (!paid) {
+    // Free user: only an explicit "try local AI once" opt-in with trials left
+    // may reach the model, and only in en / ja. Read-only; never downloads.
+    let trial = false;
+    try {
+      trial = freeLocalAiTrialRendererGenerateAllowed() === true;
+    } catch {
+      trial = false;
+    }
+    if (!trial) return false;
+  }
   return REFLECTION_COMPANION_GENERATE_LOCALES.includes(
     String(locale || '').toLowerCase()
   );
