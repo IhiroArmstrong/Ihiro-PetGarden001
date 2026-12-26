@@ -373,9 +373,11 @@ export function raiseFurthestCompanionRhythmMilestone(storage, milestone) {
  * Backup sanitizer. Returns a record only when the backup carries a
  * `focusStage` field. Extra keys are dropped. Optional `reflection` is
  * reserved for Inner Mirror and stored only when it is a string or null.
+ * Optional `updatedAt` is kept only when it is a finite positive integer
+ * (UTC ms). Legacy records without it stay `{ focusStage }`.
  *
  * @param {unknown} val
- * @returns {{ focusStage: string | null, reflection?: string | null } | null}
+ * @returns {{ focusStage: string | null, reflection?: string | null, updatedAt?: number } | null}
  */
 export function sanitizeGrowthJourneyFocusStageValue(val) {
   if (val == null) return null;
@@ -389,13 +391,22 @@ export function sanitizeGrowthJourneyFocusStageValue(val) {
   if (o.focusStage != null && normalizeFocusStage(o.focusStage) == null) {
     return null;
   }
-  /** @type {{ focusStage: string | null, reflection?: string | null }} */
+  /** @type {{ focusStage: string | null, reflection?: string | null, updatedAt?: number }} */
   const out = { focusStage: normalizeFocusStage(o.focusStage) };
   if (Object.prototype.hasOwnProperty.call(o, 'reflection')) {
     const reflection = o.reflection;
     if (reflection == null || typeof reflection === 'string') {
       out.reflection = reflection ?? null;
     }
+  }
+  if (
+    Object.prototype.hasOwnProperty.call(o, 'updatedAt') &&
+    typeof o.updatedAt === 'number' &&
+    Number.isFinite(o.updatedAt) &&
+    Number.isInteger(o.updatedAt) &&
+    o.updatedAt > 0
+  ) {
+    out.updatedAt = o.updatedAt;
   }
   return out;
 }
@@ -486,21 +497,52 @@ export function readGrowthJourneyFocusStage(storage) {
 }
 
 /**
+ * @param {unknown} value
+ * @returns {value is number}
+ */
+function isFinitePositiveIntegerMs(value) {
+  return (
+    typeof value === 'number' &&
+    Number.isFinite(value) &&
+    Number.isInteger(value) &&
+    value > 0
+  );
+}
+
+/**
+ * @param {{ updatedAt?: unknown, now?: unknown } | null | undefined} options
+ * @returns {number}
+ */
+function resolveGrowthJourneyFocusStageUpdatedAt(options) {
+  if (options && typeof options === 'object') {
+    if (isFinitePositiveIntegerMs(options.updatedAt)) return options.updatedAt;
+    if (isFinitePositiveIntegerMs(options.now)) return options.now;
+  }
+  const now = Math.trunc(Date.now());
+  return now > 0 ? now : 1;
+}
+
+/**
  * Writes any of the five stages, or explicit `null` (unselected). Does not
- * raise from minutes and does not enforce a floor.
+ * raise from minutes and does not enforce a floor. Stores optional
+ * `updatedAt` (finite positive integer UTC ms) so cloud merge can prefer
+ * the newer choice. The third argument is optional; two-arg callers stay
+ * compatible.
  * @param {Storage | null | undefined} storage
  * @param {unknown} stage
+ * @param {{ updatedAt?: unknown, now?: unknown }} [options]
  * @returns {string | null}
  */
-export function writeGrowthJourneyFocusStage(storage, stage) {
+export function writeGrowthJourneyFocusStage(storage, stage, options) {
   if (!storage?.setItem) return null;
   const explicitNull = stage == null;
   const id = explicitNull ? null : normalizeFocusStage(stage);
   if (!explicitNull && !id) return null;
+  const updatedAt = resolveGrowthJourneyFocusStageUpdatedAt(options);
   try {
     storage.setItem(
       GROWTH_JOURNEY_FOCUS_STAGE_KEY,
-      JSON.stringify({ focusStage: id })
+      JSON.stringify({ focusStage: id, updatedAt })
     );
     return id;
   } catch {
