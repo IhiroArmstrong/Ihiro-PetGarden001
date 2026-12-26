@@ -6,12 +6,31 @@ import { errorJson, json } from "../lib/http";
 import {
 	sanitizeYpeSignalsV1,
 	YPE_MIN_SAMPLE_COMPLETIONS,
+	YPE_PACK_TTL_MS,
 } from "../lib/ypePersonalizationAlgorithm";
 import { upsertYpeProfileSignals } from "../lib/ypePersonalizationKv";
 import type { Env } from "../types";
 
 const SCHEMA_VERSION = 1;
 const MAX_PROFILE_ID = 80;
+
+/**
+ * `uploadedAt` becomes the record/pack clock (`now.toISOString()`, and
+ * `expiresAt = now + YPE_PACK_TTL_MS`). A non-empty string that does not parse,
+ * or sits so close to the end of the Date range that `expiresAt` overflows,
+ * used to throw RangeError inside the KV try/catch and surface as a misleading
+ * `500 kv_write_failed`. Fall back to the server clock instead, the same way a
+ * missing / non-string `uploadedAt` already does. Valid timestamps are unchanged.
+ */
+function ypeIngestClock(uploadedAt: string): Date {
+	const parsed = new Date(uploadedAt);
+	const t = parsed.getTime();
+	if (!Number.isFinite(t)) return new Date();
+	if (!Number.isFinite(new Date(t + YPE_PACK_TTL_MS).getTime())) {
+		return new Date();
+	}
+	return parsed;
+}
 
 /**
  * Body: { schemaVersion, ypeProfileId, consentedAt?, uploadedAt, signals, windowCompletionCount }
@@ -62,7 +81,7 @@ export async function handleYpePersonalizationIngest(
 			ypeProfileId,
 			signals,
 			windowCompletionCount: Math.floor(windowCompletionCount),
-			now: new Date(uploadedAt),
+			now: ypeIngestClock(uploadedAt),
 		});
 		return json({
 			ok: true,
