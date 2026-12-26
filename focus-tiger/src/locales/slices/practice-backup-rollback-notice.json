@@ -1,0 +1,11 @@
+{
+  "en": {
+    "PRACTICE_BACKUP_ROLLBACK_INCOMPLETE": "This restore could not be finished cleanly, and some earlier data may not have been put back. Please check that there is enough space on this device, then try again or restart Samatia."
+  },
+  "zh": {
+    "PRACTICE_BACKUP_ROLLBACK_INCOMPLETE": "这次恢复没能完整完成，部分原有数据可能没有还原。请确认这台设备还有足够的存储空间，然后重试或重新打开 Samatia。"
+  },
+  "ja": {
+    "PRACTICE_BACKUP_ROLLBACK_INCOMPLETE": "今回の復元をきれいに終えられませんでした。以前のデータが一部戻っていない可能性があります。この端末の空き容量を確認してから、もう一度お試しいただくか、Samatia を開き直してください。"
+  }
+}

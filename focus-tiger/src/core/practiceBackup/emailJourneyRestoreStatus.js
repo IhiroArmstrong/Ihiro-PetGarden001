@@ -4,6 +4,8 @@
  */
 
 import { isPracticeBackupCloudDisabledError } from './practiceBackupCloudHttp.js';
+import { getLocale } from '../../locales/i18n.js';
+import rollbackNoticeSlice from '../../locales/slices/practice-backup-rollback-notice.json' with { type: 'json' };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -50,6 +52,9 @@ export function emailJourneyStatusKeyForError(err) {
   if (reason === 'locked') {
     return 'EMAIL_JOURNEY_STATUS_LOCKED';
   }
+  if (reason === PRACTICE_BACKUP_ROLLBACK_INCOMPLETE_REASON) {
+    return 'PRACTICE_BACKUP_ROLLBACK_INCOMPLETE';
+  }
   return 'EMAIL_JOURNEY_STATUS_NETWORK';
 }
 
@@ -61,4 +66,24 @@ export function emailJourneyStatusKeyForError(err) {
  */
 export function isEmailJourneyCloudUiAllowedForChannel(channel) {
   return channel !== 'setapp' && channel !== 'mas';
+}
+
+export const PRACTICE_BACKUP_ROLLBACK_INCOMPLETE_REASON = 'rollback_incomplete';
+
+/**
+ * Gentle localized notice for a cloud restore whose rollback could not put
+ * every earlier value back. Read straight from the dedicated slice.
+ * `emailJourneyStatusKeyForError` returns the slice key
+ * `PRACTICE_BACKUP_ROLLBACK_INCOMPLETE`, which the restore panel renders via `t()`.
+ *
+ * @param {string} [locale]
+ * @returns {string}
+ */
+export function practiceBackupRollbackIncompleteCopy(locale = getLocale()) {
+  const pack = rollbackNoticeSlice?.[locale];
+  const value =
+    pack && typeof pack.PRACTICE_BACKUP_ROLLBACK_INCOMPLETE === 'string'
+      ? pack.PRACTICE_BACKUP_ROLLBACK_INCOMPLETE
+      : rollbackNoticeSlice.en.PRACTICE_BACKUP_ROLLBACK_INCOMPLETE;
+  return value;
 }

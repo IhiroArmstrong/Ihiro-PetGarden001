@@ -499,6 +499,27 @@ function rollbackCloudRestoreRaw(storage, snap) {
       }
     }
   }
+  return cloudRestoreRawMatchesSnapshot(storage, snap);
+}
+
+/**
+ * After rollback, every touched key must equal its pre-restore raw value
+ * (`null` when the key was absent).
+ * @param {Storage} storage
+ * @param {Map<string, string | null>} snap
+ * @returns {boolean}
+ */
+function cloudRestoreRawMatchesSnapshot(storage, snap) {
+  for (const [key, val] of snap) {
+    let current;
+    try {
+      current = storage.getItem(key);
+    } catch {
+      return false;
+    }
+    if ((current ?? null) !== (val ?? null)) return false;
+  }
+  return true;
 }
 
 /**
@@ -548,7 +569,15 @@ async function applyCloudSnapshotAtomically(storage, snapshot, opts, afterApply)
     state.error = state.error ?? err;
   }
   if (state.failed) {
-    rollbackCloudRestoreRaw(storage, before);
+    let rolledBack = false;
+    try {
+      rolledBack = rollbackCloudRestoreRaw(storage, before) === true;
+    } catch {
+      rolledBack = false;
+    }
+    if (!rolledBack) {
+      return { ok: false, reason: 'rollback_incomplete' };
+    }
     return { ok: false, reason: gentlePracticeBackupStorageFailureReason(state.error) };
   }
   return { ok: true, wrote: Math.max(appliedWrote, before.size) };
