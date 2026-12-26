@@ -57,7 +57,7 @@ describe('privacyNoticeCopy', () => {
     for (const file of ['en.json', 'ja.json']) {
       const map = loadLocale(file);
       assert.match(map[PRIVACY_SHEET_FULL_LEAD_KEY], /full privacy|完全なプライバシー/i);
-      assert.equal(PRIVACY_SHEET_SECTIONS.length, 7);
+      assert.equal(PRIVACY_SHEET_SECTIONS.length, 10);
       for (const section of PRIVACY_SHEET_SECTIONS) {
         assert.equal(typeof map[section.titleKey], 'string', `${file} ${section.titleKey}`);
         assert.equal(typeof map[section.bodyKey], 'string', `${file} ${section.bodyKey}`);
@@ -319,5 +319,31 @@ describe('privacyNoticeCopy', () => {
       /_refreshT54ResearchOptInCopy[\s\S]*hasT54ResearchConsent/
     );
     assert.match(purpose, /privacy-t54-research-opt-in-toggle/);
+  });
+
+  it('locks startup, children, and third-party privacy disclosures (9-05, 9-09, 9-10)', () => {
+    const ids = PRIVACY_SHEET_SECTIONS.map((section) => section.id);
+    assert.ok(ids.includes('startup-network'));
+    assert.ok(ids.includes('children'));
+    assert.ok(ids.includes('third-parties'));
+    const en = loadLocale('en.json');
+    const zh = loadLocale('zh.json');
+    const ja = loadLocale('ja.json');
+    assert.match(en.PRIVACY_SHEET_STARTUP_NETWORK, /focus-tiger-cloud\.ihiro\.workers\.dev/);
+    assert.match(en.PRIVACY_SHEET_STARTUP_NETWORK, /interface language and the local date/i);
+    assert.match(en.PRIVACY_SHEET_STARTUP_NETWORK, /IP/);
+    assert.match(en.PRIVACY_SHEET_STARTUP_NETWORK, /updates\.twinsology\.com/);
+    assert.match(zh.PRIVACY_SHEET_STARTUP_NETWORK, /界面语言和本地日期/);
+    assert.match(ja.PRIVACY_SHEET_STARTUP_NETWORK, /表示言語と現地の日付/);
+    assert.match(en.PRIVACY_SHEET_CHILDREN, /not directed at children/i);
+    assert.match(zh.PRIVACY_SHEET_CHILDREN, /不面向儿童/);
+    assert.match(ja.PRIVACY_SHEET_CHILDREN, /子ども向けではなく/);
+    for (const map of [en, zh, ja]) {
+      assert.match(map.PRIVACY_SHEET_THIRD_PARTIES, /Cloudflare/);
+      assert.match(map.PRIVACY_SHEET_THIRD_PARTIES, /Stripe/);
+      assert.match(map.PRIVACY_SHEET_THIRD_PARTIES, /Resend/);
+      assert.match(map.PRIVACY_SHEET_THIRD_PARTIES, /Hugging Face/);
+      assert.match(map.PRIVACY_SHEET_THIRD_PARTIES, /hf-mirror\.com/);
+    }
   });
 });

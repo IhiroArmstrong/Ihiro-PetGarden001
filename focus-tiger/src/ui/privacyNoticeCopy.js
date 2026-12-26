@@ -68,6 +68,21 @@ export const PRIVACY_SHEET_SECTIONS = Object.freeze([
     id: 'rights',
     titleKey: 'PRIVACY_SHEET_SEC_5_TITLE',
     bodyKey: 'PRIVACY_SHEET_RIGHTS'
+  },
+  {
+    id: 'startup-network',
+    titleKey: 'PRIVACY_SHEET_SEC_STARTUP_TITLE',
+    bodyKey: 'PRIVACY_SHEET_STARTUP_NETWORK'
+  },
+  {
+    id: 'children',
+    titleKey: 'PRIVACY_SHEET_SEC_CHILDREN_TITLE',
+    bodyKey: 'PRIVACY_SHEET_CHILDREN'
+  },
+  {
+    id: 'third-parties',
+    titleKey: 'PRIVACY_SHEET_SEC_THIRD_PARTY_TITLE',
+    bodyKey: 'PRIVACY_SHEET_THIRD_PARTIES'
   }
 ]);
 
