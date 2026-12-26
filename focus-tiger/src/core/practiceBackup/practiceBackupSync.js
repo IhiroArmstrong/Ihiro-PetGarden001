@@ -57,6 +57,10 @@ import {
   clearPracticeBackupKeySession,
   resetPracticeBackupKeySessionForTests
 } from './practiceBackupKeySession.js';
+import {
+  gentlePracticeBackupCloudFailureReason,
+  gentlePracticeBackupStorageFailureReason
+} from './practiceBackupGentleErrors.js';
 
 export const PRACTICE_BACKUP_DEBOUNCE_MS = 10 * 60 * 1000;
 export const PRACTICE_BACKUP_MIN_UPLOAD_GAP_MS = 60 * 1000;
@@ -367,7 +371,7 @@ export async function flushPracticeBackupUpload(opts = {}) {
     }
     return { ok: true };
   } catch (err) {
-    const msg = err instanceof Error ? err.message : 'upload_failed';
+    const msg = gentlePracticeBackupCloudFailureReason(err, 'upload_failed');
     const current = readPracticeBackupOptIn(storage);
     if (epoch === optInEpoch && canPracticeBackupUpload(current)) {
       writePracticeBackupOptIn(storage, {
@@ -379,6 +383,172 @@ export async function flushPracticeBackupUpload(opts = {}) {
   } finally {
     inFlight = false;
   }
+}
+
+
+/**
+ * Restore failures: storage write failures map to storage codes, everything
+ * else (network / cloud / decrypt runtime) maps to controlled cloud codes.
+ * @param {unknown} err
+ * @returns {string}
+ */
+function gentlePracticeBackupRestoreFailureReason(err) {
+  const name = err && typeof err === 'object' ? String(/** @type {{ name?: unknown }} */ (err).name || '') : '';
+  if (name === 'QuotaExceededError' || name === 'SecurityError' || name === 'NS_ERROR_DOM_QUOTA_REACHED') {
+    return gentlePracticeBackupStorageFailureReason(err);
+  }
+  return gentlePracticeBackupCloudFailureReason(err, 'restore_failed');
+}
+
+/**
+ * Storage view that journals the pre-restore raw value of every key a cloud
+ * restore touches, and records whether any write / removal failed (the cloud
+ * writers swallow quota errors per key, which would otherwise leave a
+ * half-restored state reported as success).
+ * @param {Storage} storage
+ */
+function journalCloudRestoreWrites(storage) {
+  /** @type {Map<string, string | null>} */
+  const before = new Map();
+  const state = { failed: false, error: /** @type {unknown} */ (null) };
+  const remember = (k) => {
+    const key = String(k);
+    if (before.has(key)) return;
+    try {
+      before.set(key, storage.getItem(key));
+    } catch {
+      before.set(key, null);
+    }
+  };
+  const view = {
+    getItem: (k) => storage.getItem(k),
+    setItem: (k, v) => {
+      remember(k);
+      try {
+        storage.setItem(k, v);
+      } catch (err) {
+        state.failed = true;
+        state.error = err;
+        throw err;
+      }
+    },
+    removeItem: (k) => {
+      remember(k);
+      try {
+        storage.removeItem(k);
+      } catch (err) {
+        state.failed = true;
+        state.error = err;
+        throw err;
+      }
+    }
+  };
+  return { view: /** @type {Storage} */ (/** @type {unknown} */ (view)), state, before };
+}
+
+/**
+ * Two-pass rollback to the exact pre-restore raw values of touched keys.
+ * @param {Storage} storage
+ * @param {Map<string, string | null>} snap
+ */
+function rollbackCloudRestoreRaw(storage, snap) {
+  const changed = (key, val) => {
+    try {
+      return storage.getItem(key) !== val;
+    } catch {
+      return true;
+    }
+  };
+  // Pass 1: drop keys that did not exist before, freeing quota.
+  for (const [key, val] of snap) {
+    if (val == null && changed(key, null)) {
+      try {
+        storage.removeItem(key);
+      } catch {
+        // best effort
+      }
+    }
+  }
+  // Pass 2: write back prior values that changed.
+  /** @type {string[]} */
+  const retry = [];
+  for (const [key, val] of snap) {
+    if (val == null || !changed(key, val)) continue;
+    try {
+      storage.setItem(key, val);
+    } catch {
+      retry.push(key);
+    }
+  }
+  if (retry.length > 0) {
+    for (const key of retry) {
+      try {
+        storage.removeItem(key);
+      } catch {
+        // best effort
+      }
+    }
+    for (const key of retry) {
+      const val = snap.get(key);
+      if (val == null) continue;
+      try {
+        storage.setItem(key, val);
+      } catch {
+        // best effort
+      }
+    }
+  }
+}
+
+/**
+ * A cloud payload that looks like an encrypted envelope but declares a version
+ * this build cannot read (e.g. written by a newer app). Must not be silently
+ * treated as "no snapshot".
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+function isUnsupportedPracticeBackupEnvelopeVersion(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const o = /** @type {{ v?: unknown, ct?: unknown, alg?: unknown }} */ (value);
+  if (typeof o.v !== 'number' || o.v === 2) return false;
+  return typeof o.ct === 'string' || typeof o.alg === 'string';
+}
+
+function bodyHasUnsupportedEnvelope(body) {
+  if (!body || typeof body !== 'object') return false;
+  const b = /** @type {{ envelope?: unknown, snapshot?: unknown }} */ (body);
+  return (
+    isUnsupportedPracticeBackupEnvelopeVersion(b.envelope) ||
+    isUnsupportedPracticeBackupEnvelopeVersion(b.snapshot)
+  );
+}
+
+/**
+ * Apply a validated cloud snapshot atomically: decrypt + parse already
+ * happened before this call; on any write failure the exact pre-restore
+ * localStorage state is restored.
+ *
+ * @returns {Promise<{ ok: true } | { ok: false, reason: string }>}
+ */
+async function applyCloudSnapshotAtomically(storage, snapshot, opts, afterApply) {
+  if (!storage) {
+    applyPracticeBackupCloudSnapshot(storage, snapshot, opts);
+    await afterApply(storage);
+    return { ok: true };
+  }
+  const { view, state, before } = journalCloudRestoreWrites(storage);
+  try {
+    applyPracticeBackupCloudSnapshot(view, snapshot, opts);
+    await afterApply(view);
+  } catch (err) {
+    state.failed = true;
+    state.error = state.error ?? err;
+  }
+  if (state.failed) {
+    rollbackCloudRestoreRaw(storage, before);
+    return { ok: false, reason: gentlePracticeBackupStorageFailureReason(state.error) };
+  }
+  return { ok: true };
 }
 
 /**
@@ -423,6 +593,9 @@ export async function maybeRestorePracticeBackupOnBoot(opts = {}) {
     });
     if (epoch !== optInEpoch || !canPracticeBackupUpload(readPracticeBackupOptIn(storage))) {
       return { ok: false, reason: 'not_consented', skipped: true };
+    }
+    if (bodyHasUnsupportedEnvelope(body)) {
+      return { ok: false, reason: 'unsupported_version' };
     }
     const envelopeRaw =
       body && typeof body === 'object'
@@ -471,12 +644,18 @@ export async function maybeRestorePracticeBackupOnBoot(opts = {}) {
     if (!isPracticeBackupWhitelistCompletelyEmpty(storage)) {
       return { ok: false, reason: 'local_not_empty_race', skipped: true };
     }
-    applyPracticeBackupCloudSnapshot(storage, parsed.snapshot, {
-      now: opts.now instanceof Date ? opts.now : undefined
-    });
-    await reconcileEntitlementAfterPracticeRestore(storage, {
-      now: opts.now instanceof Date ? opts.now : undefined
-    });
+    const applied = await applyCloudSnapshotAtomically(
+      storage,
+      parsed.snapshot,
+      { now: opts.now instanceof Date ? opts.now : undefined },
+      (target) =>
+        reconcileEntitlementAfterPracticeRestore(target, {
+          now: opts.now instanceof Date ? opts.now : undefined
+        })
+    );
+    if (!applied.ok) {
+      return { ok: false, reason: applied.reason };
+    }
     const current = readPracticeBackupOptIn(storage);
     if (epoch === optInEpoch && canPracticeBackupUpload(current)) {
       writePracticeBackupOptIn(storage, {
@@ -486,7 +665,7 @@ export async function maybeRestorePracticeBackupOnBoot(opts = {}) {
     }
     return { ok: true };
   } catch (err) {
-    const msg = err instanceof Error ? err.message : 'restore_failed';
+    const msg = gentlePracticeBackupRestoreFailureReason(err);
     return { ok: false, reason: msg };
   }
 }
@@ -514,6 +693,9 @@ export async function pullAndMergePracticeBackup(opts = {}) {
   }
   try {
     let body = null;
+    if (isUnsupportedPracticeBackupEnvelopeVersion(opts.envelope)) {
+      return { ok: false, reason: 'unsupported_version' };
+    }
     let envelopeRaw = isPracticeBackupEnvelopeV2(opts.envelope) ? opts.envelope : null;
     if (!envelopeRaw) {
       body = await postJson('/api/practice-backup/get', {
@@ -522,6 +704,9 @@ export async function pullAndMergePracticeBackup(opts = {}) {
           deviceToken: state.deviceToken
         })
       });
+      if (bodyHasUnsupportedEnvelope(body)) {
+        return { ok: false, reason: 'unsupported_version' };
+      }
       if (body && typeof body === 'object') {
         if (isPracticeBackupEnvelopeV2(body.envelope)) {
           envelopeRaw = body.envelope;
@@ -573,12 +758,18 @@ export async function pullAndMergePracticeBackup(opts = {}) {
       inboxLocalBefore,
       inboxCloud
     );
-    applyPracticeBackupCloudSnapshot(storage, parsed.snapshot, {
-      now: opts.now instanceof Date ? opts.now : undefined
-    });
-    await reconcileEntitlementAfterPracticeRestore(storage, {
-      now: opts.now instanceof Date ? opts.now : undefined
-    });
+    const applied = await applyCloudSnapshotAtomically(
+      storage,
+      parsed.snapshot,
+      { now: opts.now instanceof Date ? opts.now : undefined },
+      (target) =>
+        reconcileEntitlementAfterPracticeRestore(target, {
+          now: opts.now instanceof Date ? opts.now : undefined
+        })
+    );
+    if (!applied.ok) {
+      return { ok: false, reason: applied.reason };
+    }
     writePracticeBackupOptIn(storage, {
       ...readPracticeBackupOptIn(storage),
       lastRestoreAt: new Date().toISOString()
@@ -591,7 +782,7 @@ export async function pullAndMergePracticeBackup(opts = {}) {
     if (isPracticeBackupCloudDisabledError(err)) {
       return { ok: false, reason: 'practice_backup_disabled' };
     }
-    const msg = err instanceof Error ? err.message : 'restore_failed';
+    const msg = gentlePracticeBackupRestoreFailureReason(err);
     return { ok: false, reason: msg };
   }
 }
@@ -626,7 +817,7 @@ export async function disablePracticeBackupAndDeleteCloud(opts) {
     if (isPracticeBackupCloudDisabledError(err)) {
       return { ok: false, reason: 'practice_backup_disabled' };
     }
-    const msg = err instanceof Error ? err.message : 'delete_failed';
+    const msg = gentlePracticeBackupCloudFailureReason(err, 'delete_failed');
     return { ok: false, reason: msg };
   }
   optInEpoch += 1;

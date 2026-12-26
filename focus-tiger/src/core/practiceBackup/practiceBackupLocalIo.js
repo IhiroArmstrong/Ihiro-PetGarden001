@@ -51,6 +51,7 @@ import {
 } from '../growthJourneyStage.js';
 import { sanitizeCustomRitualLibraryForBackup } from '../customRitual/customRitualBackup.js';
 import { CUSTOM_RITUAL_STORAGE_KEY } from '../customRitual/customRitualStore.js';
+import { gentlePracticeBackupStorageFailureReason } from './practiceBackupGentleErrors.js';
 
 /** Dispatched after a successful local import (Preferences backup panel). */
 export const PRACTICE_DATA_IMPORTED_EVENT = 'ft:practice-data-imported';
@@ -874,8 +875,7 @@ export async function importPracticeSnapshotAtomic(storage, snapshot) {
     if (priorCompanion) {
       await writeCompanionBackupBundle(priorCompanion);
     }
-    const msg = err instanceof Error ? err.message : 'import_failed';
-    return { ok: false, reason: msg };
+    return { ok: false, reason: gentlePracticeBackupStorageFailureReason(err) };
   }
 }
 
