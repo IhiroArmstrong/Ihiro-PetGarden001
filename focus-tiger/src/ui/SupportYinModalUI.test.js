@@ -92,10 +92,11 @@ describe('SupportYinModalUI helpers', () => {
     assert.match(ja.SUPPORT_MEMBERSHIP_PRICE, /\$\{price\}/);
     assert.equal(en.SUPPORT_SANCTUARY_CTA_OWNED, 'Unlocked');
     const { dictionaries } = mergeLocalePack({ en, zh, ja }, LOCALE_SLICES);
-    assert.equal(dictionaries.en.SUPPORT_COMPANION_ADDON_CTA_OWNED, 'Unlocked');
-    assert.equal(dictionaries.zh.SUPPORT_COMPANION_ADDON_CTA_OWNED, '已解锁');
-    assert.equal(dictionaries.ja.SUPPORT_COMPANION_ADDON_CTA_OWNED, '解除済み');
-    assert.equal(dictionaries.en.SUPPORT_COMPANION_ADDON_CTA, 'Unlock companion');
+    // First-pack: companion add-on retired; Sanctuary Lifetime already includes Local AI.
+    assert.equal(dictionaries.en.SUPPORT_COMPANION_ADDON_CTA_OWNED, 'Included');
+    assert.equal(dictionaries.zh.SUPPORT_COMPANION_ADDON_CTA_OWNED, '已包含');
+    assert.equal(dictionaries.ja.SUPPORT_COMPANION_ADDON_CTA_OWNED, '含まれています');
+    assert.equal(dictionaries.en.SUPPORT_COMPANION_ADDON_CTA, 'Included');
     assert.match(en.SUPPORT_WEB_LOCAL_AI_NOTE, /desktop app/i);
     assert.equal(
       formatSupportPrice(en.SUPPORT_MEMBERSHIP_PRICE, MEMBERSHIP_PRICE_DISPLAY),

@@ -625,7 +625,12 @@ export class MembershipUnlockUI {
     const active = view === 'active';
     const subscribe = view === 'subscribe';
     const restore = view === 'restore';
+    // First-pack: the $29.99 companion add-on is retired. Yin's Sanctuary
+    // (Lifetime) already includes on-device Local AI, so Sanctuary owners are
+    // never shown an extra companion purchase prompt.
+    const companionAddonRetired = true;
     const showCompanionUpsell =
+      !companionAddonRetired &&
       active &&
       mayOfferCompanionLifetimeAddon({
         lifetimeActive: getEntitlementState({ storage: this._storage })
