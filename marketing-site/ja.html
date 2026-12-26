@@ -141,6 +141,47 @@
       </section>
 
       <section
+        id="orientations"
+        class="orientations"
+        aria-labelledby="orientations-title"
+      >
+        <h2 id="orientations-title" class="orientations-heading">
+          今日は、ここでどう過ごしますか？
+        </h2>
+        <p class="orientations-lead">
+          Mac で Samatia をはじめて開いたときに並ぶ、同じ四つの入り口です。
+        </p>
+        <div class="orientation-tabs" data-orientation-tabs>
+          <div class="orientation-tablist" role="tablist" aria-label="はじめ方の四つ">
+            <button type="button" class="orientation-tab" role="tab" id="orient-tab-d1" aria-controls="orient-panel-d1" aria-selected="true">雑音から離れて集中する</button>
+            <button type="button" class="orientation-tab" role="tab" id="orient-tab-d2" aria-controls="orient-panel-d2" aria-selected="false" tabindex="-1">合間に気持ちを整える</button>
+            <button type="button" class="orientation-tab" role="tab" id="orient-tab-d3" aria-controls="orient-panel-d3" aria-selected="false" tabindex="-1">静けさをもう少し深める</button>
+            <button type="button" class="orientation-tab" role="tab" id="orient-tab-d4" aria-controls="orient-panel-d4" aria-selected="false" tabindex="-1">思いを静かに置いておく場所</button>
+          </div>
+          <div class="orientation-panel" role="tabpanel" id="orient-panel-d1" aria-labelledby="orient-tab-d1" tabindex="0">
+            <h3>雑音から離れて集中する</h3>
+            <p class="orientation-sub">始めたいときに、そのまま。</p>
+            <p>このまま静かに座り始める。長い導入なしで、作業しながら集中。</p>
+          </div>
+          <div class="orientation-panel" role="tabpanel" id="orient-panel-d2" aria-labelledby="orient-tab-d2" tabindex="0">
+            <h3>合間に気持ちを整える</h3>
+            <p class="orientation-sub">会議のあとや、一日の終わりに。</p>
+            <p>一分間の呼吸リセット。朝・終業・気分転換の儀式。</p>
+          </div>
+          <div class="orientation-panel" role="tabpanel" id="orient-panel-d3" aria-labelledby="orient-tab-d3" tabindex="0">
+            <h3>静けさをもう少し深める</h3>
+            <p class="orientation-sub">マインドフルネスを、一歩奥へ。</p>
+            <p>到着のガイド練習、ガイド付き瞑想、またはひとつの問いと座る。</p>
+          </div>
+          <div class="orientation-panel" role="tabpanel" id="orient-panel-d4" aria-labelledby="orient-tab-d4" tabindex="0">
+            <h3>思いを静かに置いておく場所</h3>
+            <p class="orientation-sub">非公開で、穏やかに、あなただけのもの。</p>
+            <p>思いを手放して打ち明ける。端末内だけで完結し、外へは送りません。</p>
+          </div>
+        </div>
+      </section>
+
+      <section
         id="growth-journey"
         class="growth-journey"
         aria-labelledby="growth-journey-title"
@@ -439,6 +480,7 @@
         <p>© 2026 Ihiro Armstrong. All rights reserved.</p>
       </footer>
     </main>
+    <script defer src="./orientation-tabs.js"></script>
     <script defer src="./analytics.js"></script>
   </body>
 </html>
