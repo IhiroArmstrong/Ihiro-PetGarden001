@@ -4,13 +4,16 @@
  */
 
 /**
- * T120-K1: Mac widescreen (>=900px) Idle peripheral gentle recede state machine.
+ * T120-K2 (Armstrong approved): Mac widescreen (>=900px) Idle full zen-space recede state machine.
  *
  * Hard Red Lines:
- * 1. First frame fully visible; recedes only after 5000ms continuous idle;
- *    pointer/keyboard activity wakes immediately (<=160ms CSS transition).
+ * 1. First frame fully visible; recedes only after 20000ms continuous idle;
+ *    pointermove/keydown activity wakes immediately (160ms ease-out CSS transition).
+ *    While receded, chrome (rails, journey strip, topbar, peripheral floats, and the
+ *    center Begin Practice dock #ft-wide-home-ctas) fades fully to opacity: 0 over
+ *    850ms ease-out, leaving only the zen background and Yin.
  * 2. 5 hard-lock categories prevent recede (overlays/menus, peripheral focus,
- *    peripheral hover, initial 5s showcase window, non-Idle states).
+ *    peripheral hover, initial 20s showcase window, non-Idle states).
  * 3. Opacity-only visual fade — never display:none, visibility:hidden, or unmount.
  * 4. Respects prefers-reduced-motion: reduce (disables auto-recede).
  * 5. Active only on >=900px AND body.ft-home-layout-v2; zero new config switches.
@@ -21,7 +24,7 @@ if (import.meta.env) {
 }
 
 export const HOME_IDLE_RECEDE_BODY_CLASS = 'ft-home-idle-receded';
-export const HOME_IDLE_RECEDE_DELAY_MS = 5000;
+export const HOME_IDLE_RECEDE_DELAY_MS = 20000;
 export const HOME_IDLE_RECEDE_WIDE_MQ = '(min-width: 900px)';
 export const HOME_IDLE_RECEDE_REDUCED_MOTION_MQ = '(prefers-reduced-motion: reduce)';
 
@@ -30,7 +33,12 @@ export const PERIPHERAL_ZONE_SELECTORS = Object.freeze([
   '#ft-home-v2-right',
   '#ft-home-v2-journey',
   '#ft-home-v2-skeleton-topbar',
-  '.ft-wide-more'
+  '.ft-wide-more',
+  // T120-K2: newly faded chrome. Hover/focus inside it must also hold off recede.
+  '#ft-wide-home-ctas',
+  '.ambient-soundscape__fab',
+  '#in-app-reminder-banner',
+  '.onboarding-hint-bubble'
 ]);
 
 const OVERLAY_BODY_CLASSES = Object.freeze([
