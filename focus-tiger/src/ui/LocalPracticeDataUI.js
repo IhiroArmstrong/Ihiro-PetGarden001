@@ -356,7 +356,7 @@ export class LocalPracticeDataUI {
       return;
     }
     this._pendingSnapshot = validated.snapshot;
-    this._needsOverwriteConfirm = hasLocalPracticeData(this._storage);
+    this._needsOverwriteConfirm = hasLocalPracticeData(this._storage, validated.snapshot);
     this._showPreview(validated.snapshot);
   }
 

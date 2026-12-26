@@ -40,6 +40,30 @@ import {
 
 export const PRACTICE_BACKUP_SCHEMA_VERSION = 12;
 
+/** Dispatched after a successful local import or cloud restore so in-memory views refresh. */
+export const PRACTICE_DATA_IMPORTED_EVENT = 'ft:practice-data-imported';
+
+/**
+ * @param {EventTarget | undefined} [target]
+ */
+export function dispatchPracticeDataImported(target = globalThis) {
+  if (typeof Event !== 'function') return;
+  target?.dispatchEvent?.(new Event(PRACTICE_DATA_IMPORTED_EVENT));
+}
+
+/**
+ * @param {EventListener} handler
+ * @param {EventTarget | undefined} [target]
+ * @returns {() => void} unsubscribe
+ */
+export function subscribePracticeDataImported(handler, target = globalThis) {
+  if (!target?.addEventListener) return () => {};
+  target.addEventListener(PRACTICE_DATA_IMPORTED_EVENT, handler);
+  return () => {
+    target.removeEventListener(PRACTICE_DATA_IMPORTED_EVENT, handler);
+  };
+}
+
 /** Legacy cloud snapshot (6 keys). Import still accepted via migration. */
 export const PRACTICE_BACKUP_V1_STORE_KEYS = Object.freeze([
   'focus-tiger.journey-log.v1',
@@ -402,6 +426,99 @@ function stripPrototypePollutionKeys(value) {
   return out;
 }
 
+const STRING_STORE_KEYS = new Set([
+  'focus-tiger.presence-freetext-l3-consent.v1',
+  'focus-tiger.locale.v1',
+  'focus-tiger.companion-mode.v1'
+]);
+
+const ARRAY_STORE_KEYS = new Set([
+  'focus-tiger.reflections.v1',
+  'focus-tiger.intentions.v1',
+  'focus-tiger.focus-circle-witness-responded.v1'
+]);
+
+const CUSTOM_RITUAL_REJECT_WARNINGS = new Set([
+  'structure_fallback_empty',
+  'schema_version_too_high'
+]);
+
+/**
+ * @param {unknown} val
+ * @returns {val is Record<string, unknown>}
+ */
+function isPlainRecord(val) {
+  return Boolean(val) && typeof val === 'object' && !Array.isArray(val);
+}
+
+/**
+ * Validate a single non-null backup store value so malformed values are rejected
+ * instead of being normalized to empty or written raw over existing data.
+ * @param {string} key
+ * @param {unknown} val
+ * @returns {boolean}
+ */
+export function validatePracticeBackupStoreValue(key, val) {
+  if (val == null) return true;
+  if (STRING_STORE_KEYS.has(key)) {
+    return typeof val === 'string';
+  }
+  if (ARRAY_STORE_KEYS.has(key)) {
+    return Array.isArray(val);
+  }
+  if (!isPlainRecord(val)) {
+    return false;
+  }
+  switch (key) {
+    case 'focus-tiger.journey-log.v1':
+    case 'focus-tiger.ritual-completions.v1':
+    case 'focus-tiger.presence-signals.v1':
+      return Array.isArray(val.entries);
+    case 'focus-tiger.practice-days.v1':
+      return Array.isArray(val.days);
+    case 'focus-tiger.milestone-glow.v1':
+      return Array.isArray(val.records) || Array.isArray(val.played);
+    case 'focus-tiger.entitlement-ownership.v1':
+      return val.owned === undefined || isPlainRecord(val.owned);
+    case 'focus-tiger.contemplative-archive-seals.v1':
+      return val.revealedEntryIds === undefined || Array.isArray(val.revealedEntryIds);
+    case 'focus-tiger.tip-jar.v1':
+    case 'focus-tiger.sanctuary-entitlement.v1':
+      return val.badgeIds === undefined || Array.isArray(val.badgeIds);
+    case 'focus-tiger.focus-coins.v1':
+      return val.ownedIds === undefined || Array.isArray(val.ownedIds);
+    case 'focus-tiger.stable-prefs.v1':
+      return val.focusVoteWindow === undefined || Array.isArray(val.focusVoteWindow);
+    case 'focus-tiger.menu-favorites.v1':
+      return val.itemIds === undefined || Array.isArray(val.itemIds);
+    case 'focus-tiger.growth-state.v1':
+      return val.goals === undefined || Array.isArray(val.goals);
+    case 'focus-tiger.in-app-notifications.v1':
+      return val.items === undefined || Array.isArray(val.items);
+    case CUSTOM_RITUAL_STORAGE_KEY: {
+      if (
+        Object.prototype.hasOwnProperty.call(val, 'rituals') &&
+        !Array.isArray(val.rituals)
+      ) {
+        return false;
+      }
+      const { warnings } = sanitizeCustomRitualLibraryForBackup(val);
+      return !warnings.some((w) => CUSTOM_RITUAL_REJECT_WARNINGS.has(w));
+    }
+    default:
+      return true;
+  }
+}
+
+/**
+ * Validate top-level `localSentences` payload in a local backup file.
+ * @param {unknown} raw
+ * @returns {boolean}
+ */
+export function isValidLocalSentenceBackupPayload(raw) {
+  return isPlainRecord(raw) && Array.isArray(raw.entries);
+}
+
 export function parsePracticeBackupSnapshotClient(raw) {
   if (!raw || typeof raw !== 'object') {
     return { ok: false, reason: 'not_object' };
@@ -432,7 +549,11 @@ export function parsePracticeBackupSnapshotClient(raw) {
     if (!Object.prototype.hasOwnProperty.call(storesIn, key)) {
       return { ok: false, reason: `missing:${key}` };
     }
-    stores[key] = storesIn[key] == null ? null : stripPrototypePollutionKeys(storesIn[key]);
+    const cleaned = storesIn[key] == null ? null : stripPrototypePollutionKeys(storesIn[key]);
+    if (cleaned != null && !validatePracticeBackupStoreValue(key, cleaned)) {
+      return { ok: false, reason: `invalid_store:${key}` };
+    }
+    stores[key] = cleaned;
   }
   for (const key of keys) {
     if (!expectedKeys.includes(key)) {
@@ -445,9 +566,13 @@ export function parsePracticeBackupSnapshotClient(raw) {
           o.companionFiles == null ? undefined : stripPrototypePollutionKeys(o.companionFiles)
         )
       : undefined;
-  const localSentences = Object.prototype.hasOwnProperty.call(o, 'localSentences')
-    ? normalizeLocalSentenceBackup(o.localSentences)
-    : undefined;
+  let localSentences;
+  if (Object.prototype.hasOwnProperty.call(o, 'localSentences')) {
+    if (!isValidLocalSentenceBackupPayload(o.localSentences)) {
+      return { ok: false, reason: 'invalid_local_sentences' };
+    }
+    localSentences = normalizeLocalSentenceBackup(o.localSentences);
+  }
   return {
     ok: true,
     snapshot: {
@@ -495,7 +620,11 @@ export function parsePracticeBackupCloudSnapshotClient(raw) {
     if (!Object.prototype.hasOwnProperty.call(storesIn, key)) {
       return { ok: false, reason: `missing:${key}` };
     }
-    stores[key] = storesIn[key] == null ? null : stripPrototypePollutionKeys(storesIn[key]);
+    const cleaned = storesIn[key] == null ? null : stripPrototypePollutionKeys(storesIn[key]);
+    if (cleaned != null && !validatePracticeBackupStoreValue(key, cleaned)) {
+      return { ok: false, reason: `invalid_store:${key}` };
+    }
+    stores[key] = cleaned;
   }
   for (const key of keys) {
     if (!expectedKeys.includes(key)) {
@@ -647,6 +776,10 @@ export function isPracticeBackupStoreEmpty(storage, key) {
     }
     case 'focus-tiger.last-home-practice.v1':
       return typeof parsed.kind !== 'string' || !parsed.kind.trim();
+    case 'focus-tiger.growth-state.v1': {
+      const goals = parsed.goals;
+      return !Array.isArray(goals) || goals.length === 0;
+    }
     default:
       return true;
   }

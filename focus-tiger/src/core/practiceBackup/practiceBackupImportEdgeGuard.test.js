@@ -133,10 +133,38 @@ describe('validatePracticeImportPayload boundaries', () => {
   it('strips __proto__ / constructor / prototype inside store values (current and legacy v1)', () => {
     const base = emptySnapshot();
     const evil = JSON.parse(JSON.stringify(base));
-    for (const k of Object.keys(evil.stores)) {
-      evil.stores[k] = JSON.parse(
+    const protoObj = () =>
+      JSON.parse(
         '{"__proto__":{"polluted":2},"constructor":{"prototype":{"polluted":3}},"prototype":{"x":1},"keep":1}'
       );
+    for (const k of Object.keys(evil.stores)) {
+      if (
+        k === 'focus-tiger.locale.v1' ||
+        k === 'focus-tiger.companion-mode.v1' ||
+        k === 'focus-tiger.presence-freetext-l3-consent.v1'
+      ) {
+        evil.stores[k] = k === 'focus-tiger.presence-freetext-l3-consent.v1' ? 'granted' : 'en';
+      } else if (
+        k === 'focus-tiger.reflections.v1' ||
+        k === 'focus-tiger.intentions.v1' ||
+        k === 'focus-tiger.focus-circle-witness-responded.v1'
+      ) {
+        evil.stores[k] = [protoObj()];
+      } else if (
+        k === 'focus-tiger.journey-log.v1' ||
+        k === 'focus-tiger.ritual-completions.v1' ||
+        k === 'focus-tiger.presence-signals.v1'
+      ) {
+        evil.stores[k] = Object.assign(protoObj(), { entries: [] });
+      } else if (k === 'focus-tiger.practice-days.v1') {
+        evil.stores[k] = Object.assign(protoObj(), { days: [] });
+      } else if (k === 'focus-tiger.milestone-glow.v1') {
+        evil.stores[k] = Object.assign(protoObj(), { records: [] });
+      } else if (k === CUSTOM_RITUAL_STORAGE_KEY) {
+        evil.stores[k] = Object.assign(protoObj(), { schemaVersion: 1, rituals: [] });
+      } else {
+        evil.stores[k] = protoObj();
+      }
     }
     const r = validatePracticeImportPayload(JSON.stringify(evil));
     assert.equal(r.ok, true);
@@ -153,7 +181,7 @@ describe('validatePracticeImportPayload boundaries', () => {
       JSON.stringify({ schemaVersion: 1, savedAt: base.savedAt, stores })
     );
     const firstV1 = Object.keys(v1.stores)[0];
-    v1.stores[firstV1] = JSON.parse('{"__proto__":{"polluted":9},"a":1}');
+    v1.stores[firstV1] = JSON.parse('{"__proto__":{"polluted":9},"entries":[],"a":1}');
     const r2 = validatePracticeImportPayload(JSON.stringify(v1));
     assert.equal(r2.ok, true);
     assert.equal(r2.snapshot.schemaVersion, PRACTICE_BACKUP_SCHEMA_VERSION);
