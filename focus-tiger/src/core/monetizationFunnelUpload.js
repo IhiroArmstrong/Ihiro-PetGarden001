@@ -11,6 +11,7 @@
 import { postCloudJson, getCloudApiBaseUrl } from './cloudApiClient.js';
 import {
   MONETIZATION_FUNNEL_EVENTS,
+  MONETIZATION_FUNNEL_MILESTONE_EVENTS,
   isAllowedMonetizationFunnelCountKey,
   parseMonetizationFunnelLayout,
   readMonetizationFunnelState
@@ -104,14 +105,18 @@ export function sanitizeMonetizationFunnelEvents(
   for (const row of events.slice(-limit)) {
     if (!row || typeof row !== 'object') continue;
     if (!isAllowedMonetizationFunnelEventName(row.name)) continue;
+    const milestone = MONETIZATION_FUNNEL_MILESTONE_EVENTS.includes(row.name);
     const track =
-      row.track === 'tea' ||
-      row.track === 'sanctuary' ||
-      row.track === 'membership'
+      !milestone &&
+      (row.track === 'tea' ||
+        row.track === 'sanctuary' ||
+        row.track === 'membership')
         ? row.track
         : null;
     const source =
-      typeof row.source === 'string' && ALLOWED_SOURCES.has(row.source)
+      !milestone &&
+      typeof row.source === 'string' &&
+      ALLOWED_SOURCES.has(row.source)
         ? row.source
         : null;
     out.push({
@@ -119,7 +124,7 @@ export function sanitizeMonetizationFunnelEvents(
       name: row.name,
       track,
       source,
-      layout: parseMonetizationFunnelLayout(row.layout)
+      layout: milestone ? null : parseMonetizationFunnelLayout(row.layout)
     });
   }
   return out;

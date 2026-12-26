@@ -3,26 +3,24 @@
  * Stored in TIP_KV under `funnel:v1:` (never under `tip:`).
  */
 
-import { errorJson, json } from "../lib/http";
+import { errorJson, json } from "../lib/http.ts";
 import {
+	FUNNEL_EVENT_NAMES,
+	FUNNEL_MILESTONE_EVENT_NAMES,
 	funnelKvKey,
 	isAllowedFunnelCountKey,
 	parseFunnelLayout,
-} from "../lib/monetizationFunnelKv";
-import type { Env } from "../types";
+} from "../lib/monetizationFunnelKv.ts";
+import type { Env } from "../types.ts";
 
 const SCHEMA_VERSION = 1;
 const MAX_EVENTS = 20;
 const MAX_COUNTS = 80;
 const MAX_CLIENT_ID = 80;
 
-const ALLOWED_EVENTS = new Set([
-	"support_open",
-	"support_cta",
-	"checkout_start",
-	"checkout_complete",
-	"checkout_cancel",
-]);
+// Single backend whitelist: derived from FUNNEL_EVENT_NAMES in monetizationFunnelKv.
+const ALLOWED_EVENTS = new Set<string>(FUNNEL_EVENT_NAMES);
+const MILESTONE_EVENTS = new Set<string>(FUNNEL_MILESTONE_EVENT_NAMES);
 
 const ALLOWED_SOURCES = new Set([
 	"fab",
@@ -66,20 +64,24 @@ function sanitizeEvents(raw: unknown): object[] | null {
 		const r = row as Record<string, unknown>;
 		const name = typeof r.name === "string" ? r.name : "";
 		if (!ALLOWED_EVENTS.has(name)) continue;
+		const milestone = MILESTONE_EVENTS.has(name);
 		const track =
-			r.track === "tea" || r.track === "sanctuary" || r.track === "membership"
+			!milestone &&
+			(r.track === "tea" || r.track === "sanctuary" || r.track === "membership")
 				? r.track
 				: null;
 		const source =
-			typeof r.source === "string" && ALLOWED_SOURCES.has(r.source)
-				? r.source
-				: null;
+			!milestone &&
+			typeof r.source === "string" &&
+			ALLOWED_SOURCES.has(r.source)
+					? r.source
+					: null;
 		out.push({
 			at: typeof r.at === "string" ? r.at.slice(0, 40) : "",
 			name,
 			track,
 			source,
-			layout: parseFunnelLayout(r.layout),
+			layout: milestone ? null : parseFunnelLayout(r.layout),
 		});
 	}
 	return out;
