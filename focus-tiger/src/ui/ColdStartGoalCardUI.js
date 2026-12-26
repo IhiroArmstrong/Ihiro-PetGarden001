@@ -184,6 +184,43 @@ export class ColdStartGoalCardUI {
    * automatic delayed cold-start offers yield instead of covering it.
    * @returns {boolean}
    */
+  /**
+   * A dialog closed through an ancestor (e.g. #language-preference[hidden]
+   * wrapping #language-preference-panel) is not on screen, even though the
+   * dialog node itself carries no hidden / aria-hidden.
+   * @param {Element} el
+   * @returns {boolean}
+   */
+  _isRenderedOnScreen(el) {
+    const view =
+      el.ownerDocument?.defaultView ??
+      (typeof window !== 'undefined' ? window : null);
+    let node = el.parentElement;
+    while (node && node.nodeType === 1) {
+      if (node.hidden === true) return false;
+      if (node.getAttribute?.('aria-hidden') === 'true') return false;
+      if (view && typeof view.getComputedStyle === 'function') {
+        try {
+          const cs = view.getComputedStyle(node);
+          if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) {
+            return false;
+          }
+        } catch {
+          /* ignore */
+        }
+      }
+      node = node.parentElement;
+    }
+    if (typeof el.getClientRects === 'function') {
+      try {
+        if (el.getClientRects().length === 0) return false;
+      } catch {
+        /* ignore */
+      }
+    }
+    return true;
+  }
+
   _hasOtherVisibleModalOpen() {
     if (typeof document === 'undefined' || !document.querySelectorAll) {
       return false;
@@ -195,6 +232,7 @@ export class ColdStartGoalCardUI {
       if (!el || el === this.root || this.root.contains(el)) continue;
       if (el.hidden) continue;
       if (el.getAttribute?.('aria-hidden') === 'true') continue;
+      if (!this._isRenderedOnScreen(el)) continue;
       return true;
     }
     return false;

@@ -213,7 +213,7 @@ describe('coldStartOpeningStageConfig & sprite media adapter', () => {
 });
 
 describe('ColdStartOpeningStageUI state machine & boundaries', () => {
-  it('runs three beats in order, speaks brand line, reveals slogan in two sub-beats, marks seen, and returns to idle', () => {
+  it('runs three beats in order, speaks brand line, reveals slogan in two sub-beats, leaves the orientation card unseen, and returns to idle', () => {
     const env = installDom();
     const clock = createFakeClock();
     const storage = memoryStorage();
@@ -277,8 +277,9 @@ describe('ColdStartOpeningStageUI state machine & boundaries', () => {
       clock.advance(500);
       assert.equal(ui.isOpen(), false);
       assert.equal(env.doc.body.classList.contains(COLD_START_OPENING_BODY_CLASS), false);
-      assert.equal(hasSeenColdStartGoalCard(storage), true);
-      assert.equal(shouldOfferColdStartGoalCard(storage), false);
+      // Orientation card is still owed after the opening finishes.
+      assert.equal(hasSeenColdStartGoalCard(storage), false);
+      assert.equal(shouldOfferColdStartGoalCard(storage), true);
       assert.deepEqual(beats, ['wake', 'manifesto', 'bow']);
       assert.deepEqual(closes, [{ manual: false, reason: 'completed' }]);
       assert.ok(speech.calls.includes('stop'));
@@ -326,7 +327,9 @@ describe('ColdStartOpeningStageUI state machine & boundaries', () => {
         assert.equal(ui.isOpen(), false);
         assert.equal(env.doc.body.classList.contains(COLD_START_OPENING_BODY_CLASS), false);
         assert.deepEqual(speech.calls, ['start', 'stop']);
-        assert.equal(hasSeenColdStartGoalCard(storage), true);
+        // Skip / Escape / blank click no longer mark the orientation card seen.
+        assert.equal(hasSeenColdStartGoalCard(storage), false);
+        assert.equal(shouldOfferColdStartGoalCard(storage), true);
         assert.deepEqual(closes, [{ manual: false, reason: trigger }]);
         assert.ok(adapter.log.some((e) => e.op === 'returnToIdle'));
       } finally {

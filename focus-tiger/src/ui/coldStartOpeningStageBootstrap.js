@@ -474,6 +474,41 @@ function createPanelCloseHold({ scope, storage }) {
 }
 
 
+/** Reasons that end a first-run opening and hand off to the orientation card. */
+export const OPENING_STAGE_HANDOFF_REASONS = Object.freeze([
+  'completed',
+  'skip-button',
+  'escape',
+  'backdrop'
+]);
+
+/**
+ * After a first-run opening stage ends naturally or is skipped, open the
+ * cold-start orientation card when it is still owed (not seen, no practice
+ * started). Returns true when the card was opened.
+ * @param {{ manual?: boolean, reason?: string } | undefined} info
+ * @param {{
+ *   storage?: Storage | null,
+ *   practiceStarted?: () => boolean,
+ *   getGoalCard?: () => { open?: (o?: object) => unknown, isOpen?: () => boolean } | null
+ * }} [options]
+ * @returns {boolean}
+ */
+export function offerOrientationCardAfterOpeningStage(info, options = {}) {
+  if (!info || info.manual) return false;
+  if (!OPENING_STAGE_HANDOFF_REASONS.includes(info.reason)) return false;
+  try {
+    if (options.practiceStarted?.() === true) return false;
+    if (!shouldOfferColdStartGoalCard(options.storage)) return false;
+    const card = options.getGoalCard?.();
+    if (!card || typeof card.open !== 'function') return false;
+    if (card.isOpen?.() === true) return false;
+    return card.open() !== false;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * @param {HTMLElement} mountRoot
  * @param {object} deps
@@ -545,5 +580,26 @@ export function bootstrapColdStartOpeningStageUI(mountRoot, deps) {
     return originalOpen(options);
   };
   ui.practiceStartedWatch = practiceWatch;
+
+  // First run: once the opening stage finishes or is skipped, offer the 4-way
+  // orientation card. Seen is written by that card (selection or dismissal),
+  // not by the opening stage. Manual "?" replay never chains into the card.
+  const previousOnClose = ui.handlers?.onClose;
+  if (ui.handlers) {
+    ui.handlers.onClose = (info) => {
+      previousOnClose?.(info);
+      offerOrientationCardAfterOpeningStage(info, {
+        storage: deps.storage !== undefined ? deps.storage : defaultStorage(),
+        practiceStarted: () => practiceWatch.started === true,
+        getGoalCard:
+          deps.getColdStartGoalCard ??
+          (() =>
+            (panelScope && panelScope.__coldStartGoalCard) ||
+            (typeof globalThis !== 'undefined'
+              ? globalThis.__coldStartGoalCard
+              : null))
+      });
+    };
+  }
   return ui;
 }

@@ -224,6 +224,10 @@ function ensureStyles(doc) {
   (doc.head ?? doc.body)?.appendChild?.(style);
 }
 
+function setTextIfChanged(el, text) {
+  if (el && el.textContent !== text) el.textContent = text;
+}
+
 function fillEntryTexts(entry) {
   const part = (name) =>
     descendants(entry).find((el) => dataValue(el, 'starterPart', 'data-starter-part') === name) ?? null;
@@ -231,11 +235,16 @@ function fillEntryTexts(entry) {
   const hint = part('hint');
   const start = part('start');
   const skip = part('skip');
-  if (label) label.textContent = tSixtySecondStarterCopy('COLD_START_SIXTY_STARTER_LABEL');
-  if (hint) hint.textContent = tSixtySecondStarterCopy('COLD_START_SIXTY_STARTER_HINT');
-  if (start) start.textContent = tSixtySecondStarterCopy('COLD_START_SIXTY_STARTER_START');
-  if (skip) skip.textContent = tSixtySecondStarterCopy('COLD_START_SIXTY_STARTER_SKIP');
-  entry.setAttribute('aria-label', tSixtySecondStarterCopy('COLD_START_SIXTY_STARTER_LABEL'));
+  // Write only on change: assigning textContent replaces the text node even
+  // when the text is identical, which fires the body MutationObserver that
+  // re-runs this sync — an endless microtask loop that froze the page as soon
+  // as the orientation card moved to its level-2 menu.
+  setTextIfChanged(label, tSixtySecondStarterCopy('COLD_START_SIXTY_STARTER_LABEL'));
+  setTextIfChanged(hint, tSixtySecondStarterCopy('COLD_START_SIXTY_STARTER_HINT'));
+  setTextIfChanged(start, tSixtySecondStarterCopy('COLD_START_SIXTY_STARTER_START'));
+  setTextIfChanged(skip, tSixtySecondStarterCopy('COLD_START_SIXTY_STARTER_SKIP'));
+  const aria = tSixtySecondStarterCopy('COLD_START_SIXTY_STARTER_LABEL');
+  if (entry.getAttribute?.('aria-label') !== aria) entry.setAttribute('aria-label', aria);
 }
 
 /**

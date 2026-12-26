@@ -12,14 +12,13 @@
  *   slogan -> Peak gesture + Bow & Curtain) driven by a replaceable sequence
  *   config and media adapter.
  * - Clicking Skip, pressing Escape, or clicking blank stage space immediately
- *   stops System TTS, returns Yin to idle-breathing, and lands straight on the
- *   clean home screen (never auto-opening the 5-page Why Samatia deck).
+ *   stops System TTS and returns Yin to idle-breathing; on a first run the
+ *   4-way orientation card is offered next (never the 5-page Why Samatia deck).
  * - Manual replay from the "?" menu runs the same stage without touching
  *   first-run seen storage.
  */
 
 import { t } from '../locales/i18n.js';
-import { markColdStartGoalSeen } from '../core/coldStartGoalGate.js';
 import { createColdStartBrandLineSpeech } from '../core/coldStartBrandLineSpeech.js';
 import { subscribeSystemTtsLifecycle } from '../core/systemTtsBridge.js';
 import {
@@ -355,9 +354,9 @@ export class ColdStartOpeningStageUI {
       /* silent */
     }
 
-    if (!wasManual) {
-      markColdStartGoalSeen(this._storage);
-    }
+    // First-run opening no longer marks the orientation card seen: finishing
+    // or skipping the stage hands off to the 4-way orientation card, which
+    // marks seen only when the user picks an option or dismisses that card.
 
     this.root.classList.remove('is-visible');
     this.root.setAttribute('aria-hidden', 'true');
@@ -606,6 +605,11 @@ export class ColdStartOpeningStageUI {
 
       .cold-start-opening-stage.is-visible {
         opacity: 1;
+      }
+
+      /* Curtain fade-out must not sit above the orientation card and eat clicks. */
+      .cold-start-opening-stage:not(.is-visible) {
+        pointer-events: none;
       }
 
       .cold-start-opening-stage[hidden] {

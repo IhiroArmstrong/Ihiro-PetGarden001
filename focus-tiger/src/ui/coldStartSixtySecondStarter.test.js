@@ -327,3 +327,38 @@ test('#2606: browse or corrupt orientation keeps the fresh-device reflection (no
     assert.equal(byTestId(card, 'cold-start-sixty-starter-backref'), null, raw);
   }
 });
+
+test('repeat sync on the level-2 menu does not rewrite unchanged starter texts (no observer loop)', async () => {
+  const { doc } = installDom();
+  globalThis.sessionStorage = sessionStore();
+  setLocale('en');
+  const controller = createSixtySecondStarterController({ document: doc, window: globalThis.window });
+  const { ui } = await mountCard(doc);
+  ui.optionsEl.children.find((b) => b.dataset.choice === 'study-work').click();
+  controller.sync();
+  const entry = entries(doc)[0];
+  assert.ok(entry, 'starter entry mounted on level 2');
+
+  // Count textContent writes on the entry and its parts.
+  let writes = 0;
+  for (const el of [entry, ...descendants(entry)]) {
+    let proto = Object.getPrototypeOf(el);
+    let desc = null;
+    while (proto && !desc) {
+      desc = Object.getOwnPropertyDescriptor(proto, 'textContent');
+      proto = Object.getPrototypeOf(proto);
+    }
+    if (!desc?.set) continue;
+    Object.defineProperty(el, 'textContent', {
+      configurable: true,
+      get() { return desc.get.call(this); },
+      set(v) { writes += 1; desc.set.call(this, v); }
+    });
+  }
+  controller.sync();
+  controller.sync();
+  controller.sync();
+  assert.equal(writes, 0, 'unchanged texts must not be re-assigned (each write re-triggers the sync observer)');
+  assert.equal(byTestId(entry, 'cold-start-sixty-starter-start').textContent, 'Start');
+  ui.destroy();
+});
