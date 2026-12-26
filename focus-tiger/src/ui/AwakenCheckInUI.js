@@ -9,6 +9,14 @@
 
 import { t, onLocaleChange } from '../locales/i18n.js';
 import { AWAKEN_AUTO_DISMISS_MS } from '../core/InterventionOrchestrator.js';
+
+/**
+ * End-of-session T52 check-in stays longer than the shared 10s invite timeout.
+ * The mid check-in and other invites keep AWAKEN_AUTO_DISMISS_MS (locked at 10s).
+ * 30s lets someone read the Reflection card and the on-device AI trial entry
+ * before Ease / Restless / Tired / Skip auto-dismisses.
+ */
+export const AWAKEN_END_CHECKIN_AUTO_DISMISS_MS = 30_000;
 import { AWAKEN_CHECKIN_LABELS } from '../core/AwakenCheckInOrchestrator.js';
 import { recordAwakenCheckIn } from '../core/awakenCheckInStore.js';
 import { AdaptiveNextPracticeUI } from './AdaptiveNextPracticeUI.js';
@@ -179,7 +187,9 @@ export class AwakenCheckInUI {
         phase,
         label: null
       });
-    }, AWAKEN_AUTO_DISMISS_MS);
+    }, phase === 'end'
+      ? AWAKEN_END_CHECKIN_AUTO_DISMISS_MS
+      : AWAKEN_AUTO_DISMISS_MS);
     return true;
   }
 

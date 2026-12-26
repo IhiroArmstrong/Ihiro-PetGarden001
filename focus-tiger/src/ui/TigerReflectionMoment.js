@@ -1119,6 +1119,37 @@ export class TigerReflectionMoment {
           bottom: 76px !important;
           max-height: min(52vh, calc(100dvh - 76px - 300px)) !important;
         }
+        /* T5b P1-1: the free on-device AI trial entry adds height. While the
+           end check-in (Ease / Restless / Tired / Skip) is mounted, give the
+           wide card a little more room and tighten vertical gaps so that row
+           stays fully inside the card at 1440x900 and 1280x800 without
+           scrolling. Copy and controls stay; narrow v2 is unchanged. */
+        body.ft-home-layout-v2 #tiger-reflection-moment[data-home-v2-dock="lower"]:not([data-home-v2-narrow-dock]):has(#awaken-check-in) {
+          max-height: min(56vh, calc(100dvh - 76px - 270px)) !important;
+          padding-top: 8px !important;
+          padding-bottom: 8px !important;
+        }
+        body.ft-home-layout-v2 #tiger-reflection-moment[data-home-v2-dock="lower"]:not([data-home-v2-narrow-dock]):has(#awaken-check-in) [data-testid="reflection-session-duration"] {
+          margin-bottom: 4px !important;
+        }
+        body.ft-home-layout-v2 #tiger-reflection-moment[data-home-v2-dock="lower"]:not([data-home-v2-narrow-dock]):has(#awaken-check-in) [data-testid="reflection-intention-echo"] {
+          margin-bottom: 6px !important;
+          padding-top: 6px !important;
+          padding-bottom: 6px !important;
+        }
+        body.ft-home-layout-v2 #tiger-reflection-moment[data-home-v2-dock="lower"]:not([data-home-v2-narrow-dock]):has(#awaken-check-in) [data-testid="reflection-benefit-hint"] {
+          margin-bottom: 6px !important;
+        }
+        body.ft-home-layout-v2 #tiger-reflection-moment[data-home-v2-dock="lower"]:not([data-home-v2-narrow-dock]):has(#awaken-check-in) [data-testid="reflection-free-local-ai-trial"] {
+          margin-bottom: 4px !important;
+        }
+        body.ft-home-layout-v2 #tiger-reflection-moment[data-home-v2-dock="lower"]:not([data-home-v2-narrow-dock]):has(#awaken-check-in) > div:has(> div > [data-testid="reflection-continue"]) {
+          margin-top: 8px !important;
+        }
+        body.ft-home-layout-v2 #tiger-reflection-moment[data-home-v2-dock="lower"]:not([data-home-v2-narrow-dock]):has(#awaken-check-in) #awaken-check-in.awaken-check-in--end {
+          margin-top: 8px !important;
+          padding-top: 6px !important;
+        }
       }
     `;
     document.head.appendChild(style);
