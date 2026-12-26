@@ -20,7 +20,7 @@ export function signedInPracticeEmailFromStorage(storage) {
 
 export function paintSecondaryChromeMenuRow(btn, item, ctx) {
   item = enrichSecondaryMenuRowPresentation(item);
-  const { t, storage, alwaysOnTopOn } = ctx;
+  const { t, storage, alwaysOnTopOn, trayTodaySatOn } = ctx;
   const label =
     typeof item.labelText === 'string' && item.labelText
       ? item.labelText
@@ -38,7 +38,9 @@ export function paintSecondaryChromeMenuRow(btn, item, ctx) {
         : '',
       icon: item.prefIcon || '•',
       prefKind: item.prefKind || 'page',
-      toggleOn: item.proxy === 'always-on-top' && alwaysOnTopOn === true
+      toggleOn:
+        (item.proxy === 'always-on-top' && alwaysOnTopOn === true) ||
+        (item.proxy === 'tray-today-sat' && trayTodaySatOn === true)
     });
     return;
   }

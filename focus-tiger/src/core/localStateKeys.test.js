@@ -20,6 +20,7 @@ import assert from 'node:assert/strict';
 
 import { DailyCompletionStore, DAILY_COMPLETION_STORAGE_KEY } from './DailyCompletionStore.js';
 import { HEALTH_SHORTCUT_LOG_ENABLED_KEY } from './healthShortcutLogPreference.js';
+import { TRAY_TODAY_SAT_ENABLED_KEY } from './trayTodaySatPreference.js';
 import {
   FocusSessionEndStore,
   FOCUS_SESSION_END_STORAGE_KEY
@@ -367,7 +368,8 @@ const MODULE_LOCAL_STORAGE_KEYS = Object.freeze([
   HOME_V2_TOPBAR_EXPANDED_STORAGE_KEY,
   LAST_HOME_PRACTICE_STORAGE_KEY,
   GUIDED_MEDITATION_CATALOG_STORAGE_KEY,
-  COLD_START_GOAL_CHOICE_LOCAL_KEY
+  COLD_START_GOAL_CHOICE_LOCAL_KEY,
+  TRAY_TODAY_SAT_ENABLED_KEY
 ]);
 
 test('whitelist matches every module STORAGE_KEY (no orphan / no missing)', () => {
