@@ -270,6 +270,8 @@ Focus Tiger 的小老虎是完整、安全的正念伙伴，不会因用户离�
 5. **桌面 Focus Tiger Pro（将来第四卡 · Checkout 未接）**：合格机型是否愿意为 **含 B 轨 + 本地智能体** 的 **US$12.99/月** 付费；付款可在 Safari 测；关单能聊未过 / Checkout 未接时不得当「能聊的 AI」卖。接线须与第五卡同批。
 6. **Lifetime AI 加购（将来第五卡 · Checkout 未接）**：已买 Sanctuary Lifetime 的用户是否愿意一次性 **US$29.99** 解锁本地智能体（SKU `companion.addon.lifetime`）；现货不接线；接线须与第四卡同批。
 
+> **2026-12-26 现状注（#2634）**：Sanctuary Lifetime 改为 **US$99.99** 一次，并**直接包含本机 Local AI**；Support 面板收口为 **4 张卡**（Sanctuary Lifetime · Yin Membership · Samatia Pro · Buy Yin a Tea），第 6 条的 **$29.99 Lifetime AI 加购第五卡已下架**。上文 2026-08-20 补与第 5、6 条保留为当时记录。对账见 `FREE_PAID_MATRIX.md` A6。
+>
 > **2026-12-18 现状注**：Local AI 自动生成答复已禁用，Pro（第 5 条）和 Lifetime AI 加购（第 6 条）因此同步禁用，暂停对客新购（PO 2026-12-18 说明；记录见 `TASKS.md` `pro-addon-checkout-restore`、`NOTICING_ONE_LINE.md` 路线 X）。上文「Checkout 未接」为历史句，现网为已接线后停新购。对账见 `FREE_PAID_MATRIX.md` A6。
 
 ### Mind Fitness 商业建议（2026-11-26 · 方向锁 · 假设）

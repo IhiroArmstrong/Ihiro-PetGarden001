@@ -50,7 +50,8 @@ Webhook 按 `metadata.product` 分流；缺省按 tip（兼容旧 tip session）
 
 ## Pricing (display)
 
-- UI：`SANCTUARY_LIFETIME_PRICE_USD` = **89.99**（与 Dashboard Lifetime Price 对齐）
+- UI：`SANCTUARY_LIFETIME_PRICE_USD` = **99.99**（与 Dashboard Lifetime Price 对齐；**#2634** 起由 89.99 改为 99.99）
+- 权益（**#2634**，2026-12-26）：Sanctuary Lifetime **直接包含本机 Local AI 陪伴**，不再需要另购 $29.99 AI Companion Add-on；Support 面板 Sanctuary 卡第三条文案为「包含本机 Local AI 陪伴」（EN “On-device Local AI companion included”）。
 - Worker：`STRIPE_SANCTUARY_PRICE_ID`（见 `cloud/wrangler.jsonc`）
 
 ## Next

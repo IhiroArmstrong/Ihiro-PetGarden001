@@ -1,7 +1,7 @@
 # Focus Tiger · 功能 × 免费/付费对照表
 
 > **状态：方向锁 / SSOT（2026-08-10；Mind Fitness 划分 2026-11-26）** — 功能×档位×接线差距对账的权威表；产品策略红线仍以 `MVP_PRODUCT_DEFINITION.md` §五为准，本表负责对账与落地差距可视化。  
-> **范围**：整理「功能归属 + 文档口径 + 代码接线现状」；**不含**价目表列（$9.99 / $89.99 等默认仍是展示用、未锁定，另处跟踪）。A6 **付费方式备注**可引用已拍板 Stripe Price / 政策价（Pro US$12.99/月；Lifetime AI 加购 US$29.99 一次），不因此把本表改成价目表。  
+> **范围**：整理「功能归属 + 文档口径 + 代码接线现状」；**不含**价目表列（$9.99 / $99.99 等默认仍是展示用、未锁定，另处跟踪）。A6 **付费方式备注**可引用已拍板 Stripe Price / 政策价（Pro US$12.99/月；Lifetime AI 加购 US$29.99 一次），不因此把本表改成价目表。  
 > **禁止**：改本表任务不改 `FEATURE_CATALOG` / 运行时；改档位先改产品文档再改代码。`companion.addon.lifetime` **禁止**写入 `FEATURE_CATALOG`。  
 > **2026-11-26**：下文「Mind Fitness 划分」把用户场景与功能盘点映射到免费 / Premium；**不改运行时**。与现网 B 轨冲突写在「现网差距」，不得把文档当已改代码。
 
@@ -33,7 +33,8 @@ B 下两种**付费方式**（同一套进阶权益，不是两套内容层级�
 - **Sanctuary Lifetime** — 一次买断  
 - **Yin Membership** — 订阅  
 
-全局规则：**lifetime ∪ subscription 互相覆盖**（**只覆盖 B 轨内容**，**不**覆盖桌面本地智能体）。  
+全局规则：**lifetime ∪ subscription 互相覆盖**（**只覆盖 B 轨内容**）。  
+**#2634（2026-12-26）**：Sanctuary Lifetime（**US$99.99** 一次）**直接包含本机 Local AI**；Yin Membership 订阅仍**不含**本地智能体。Support 面板收口为 **4 张卡**（Sanctuary Lifetime · Yin Membership · Samatia Pro · Buy Yin a Tea），**$29.99 AI Companion Add-on 第五卡已下架**。下文带日期的 2026-08 / 2026-12-18 段落为当时记录，保留原貌。  
 **到期降级**：已生成内容（历史、已解锁纪念物、已播放仪式）永久可看；到期只停「新内容持续解锁」与「进阶功能继续使用」。
 
 **2026-08-25 · Checkout 已接线（`feature/checkout-pro-companion-addon`）**：Support **第四卡 Pro + 第五卡 Lifetime AI Add-on 同批**；`companionEntitlement` 购买门闩；Worker create/confirm + webhook。**待人工测 Stripe Test + Worker redeploy**。下文历史「未接」句保留至合入 develop。
@@ -133,7 +134,7 @@ B 下两种**付费方式**（同一套进阶权益，不是两套内容层级�
 | G / W / AX | 语言、简介、帮助、隐私 | **免费** 基础设施 |
 | O / Z / AV | 本周小格、旅程本、您在这里 | **免费基础记录** |
 | P | 轻提醒 | **免费** |
-| Q | Support 三/五卡 | **入口**；Tea 不解锁；B / Pro 在此发生 |
+| Q | Support 三/四卡 | **入口**；Tea 不解锁；B / Pro 在此发生 |
 | S | 首页呼吸 | **免费** |
 | T | 选时长 | **免费** |
 | U | 剧场 / 静语 / 壁纸 | **免费赠品** |
@@ -236,6 +237,8 @@ B 下两种**付费方式**（同一套进阶权益，不是两套内容层级�
 
 ### A6 · Focus Tiger Pro（B 轨升级 + 桌面本地智能体）+ Lifetime AI 加购
 
+> **#2634 现行口径（2026-12-26）**：Sanctuary Lifetime（US$99.99）直接包含本机 Local AI，`isCompanionEntitled()` 认可 Sanctuary Lifetime；Support 面板为 **4 张卡**（Sanctuary Lifetime · Yin Membership · Samatia Pro · Buy Yin a Tea；Pro 卡仍按既有规则在已拥有时隐藏），**$29.99 AI Companion Add-on 第五卡已从 Support 面板移除**。免费用户另有前 3 次本机 Local AI 试用。下表第 5 行与本节带日期的旧口径为历史记录。
+
 > **方向锁（2026-08-20）**。Stripe 名 **Focus Tiger Pro** / **Focus Tiger Base**。Lifetime 加购 SKU **`companion.addon.lifetime`**。权威：`task-desktop-on-device-companion.md`。**Checkout 已接线（2026-08-25 · 待合 develop + 人工测 + Worker redeploy）。**  
 > **谁走哪条**：已买 Sanctuary Lifetime → 一次性 **`companion.addon.lifetime`**（US$29.99 · 将来第五卡）；未买 Lifetime（含仅 Membership / Base）→ **Pro US$12.99/月**（含 B 轨 + 本地智能体 · 将来第四卡）。两条路径都仍受 Electron + 宽屏 + 非低配使用门槛约束。  
 > **五产品对照（2026-08-20 用户书面纠正）**：Dashboard 现有 5 个产品。**不要**按截图从上往下把 Sanctuary / Tea 当成新卡——那两张已经是现货三卡。接线时 **不止第四卡，也必须第五卡**（Price ID 已记）。Sanctuary「2 prices」、Tea「3 prices」= Dashboard 历史价，**不是**新卡。
@@ -248,7 +251,7 @@ B 下两种**付费方式**（同一套进阶权益，不是两套内容层级�
 | 2 | Focus Tiger Base（应用内 Yin Membership） | 已接 `STRIPE_MEMBERSHIP_PRICE_ID` | **是** |
 | 3 | Buy Yin a Tea | 已接 `STRIPE_PRICE_ID`=`price_1U4nanFuIhgJPGLidoTdxobW` | **是** |
 | **4** | Focus Tiger Pro | `price_1U6EB1FuIhgJPGLiuciuX1to` | **已接**（2026-08-25） |
-| **5** | Focus Tiger: AI Companion Add-on | `price_1U6GnXFuIhgJPGLiNlXs0IKe` | **已接**（2026-08-25） |
+| **5** | Focus Tiger: AI Companion Add-on | `price_1U6GnXFuIhgJPGLiNlXs0IKe` | **已下架**（#2634，2026-12-26：Support 不再展示第五卡；Sanctuary Lifetime 直接含本机 Local AI） |
 
 | 功能 / 资产 | 产品档位 | 付费方式备注 | Catalog / gate | 文档口径 | 代码落地 | 差距说明 |
 |---|---|---|---|---|---|---|

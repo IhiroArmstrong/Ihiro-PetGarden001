@@ -73,7 +73,7 @@ cd /Users/armstronghesapplelaptop/Downloads/Zen-tiger-Pet-garden001/focus-tiger 
 ### B1 · 付完主路径（webhook OK 已记；confirm + 致谢待完整验）
 
 1. Idle → **⋯** → **Yin's Sanctuary**（或 Support 左卡）  
-2. 点 Unlock → Checkout → 付 **约 US$89.99**（Test）  
+2. 点 Unlock → Checkout → 付 **约 US$99.99**（Test；#2634 起由 US$89.99 改价）  
 3. 回跳后 **期望**：  
    - 服务端 confirm 成功 → 本地解锁  
    - 阿寅播 **点头鞠躬** `mindfulAcknowledge`（#231）  
