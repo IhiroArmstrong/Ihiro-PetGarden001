@@ -13,6 +13,8 @@
  * No score, no new ledger, no traffic-light health colors.
  */
 
+import { installPracticePaperCheckInRhythmLegend } from './practicePaperCheckInRhythmLegend.js';
+
 /** @typedef {'ease' | 'restless' | 'tired'} AwakenCheckInLabel */
 /** @typedef {'warm-beige' | 'misty-blue' | 'pale-ochre' | 'neutral'} PracticePaperUserColorTone */
 
@@ -69,3 +71,8 @@ export function withPracticePaperUserColors(block) {
   });
   return { slots };
 }
+
+// P1 label-overlap fix: decorate the rendered 7-day dots (remove per-dot word
+// labels, add dot aria-label/title, append a wrapping 3-item legend).
+// No-op without a DOM, so node unit tests are unaffected.
+installPracticePaperCheckInRhythmLegend();
