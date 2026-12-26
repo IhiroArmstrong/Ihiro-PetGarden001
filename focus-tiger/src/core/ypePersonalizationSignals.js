@@ -14,6 +14,12 @@ import {
   normalizeYpeCompanionStyle,
   readYpeCompanionStyle
 } from './yinPersonalizationEngine.js';
+import { readGrowthStateV1 } from './growthState/growthStateV1.js';
+import {
+  GROWTH_STATE_STORAGE_KEY,
+  readGrowthStatePersisted
+} from './growthState/growthStateStore.js';
+import { LOTUS_POND_STORAGE_KEY } from './LotusPondStore.js';
 
 export const YPE_SIGNAL_WINDOW_DAYS = 30;
 export const YPE_MIN_COMPLETIONS_FOR_PACK = 10;
@@ -56,6 +62,143 @@ export function windowStartDateKey(todayKey, windowDays = YPE_SIGNAL_WINDOW_DAYS
 }
 
 /**
+ * Local-only, anonymized structured growth signals derived from T108
+ * `readGrowthStateV1` plus the structured Your Focus / orientation ids.
+ *
+ * Privacy invariant: only enums, booleans and counts. Never goal text, goal
+ * ids, Your Focus reflection text, diary text or any other free text.
+ * These fields are NOT part of the H.3 V1 five-key `signals` object that
+ * `ypePersonalizationSync` uploads, and they do not enter `fingerprint`.
+ */
+export const YPE_GROWTH_STAGE_IDS = Object.freeze([
+  'begin',
+  'notice',
+  'practice',
+  'steady',
+  'integrated'
+]);
+
+export const YPE_ORIENTATION_IDS = Object.freeze([
+  'study-work',
+  'breath',
+  'mindfulness',
+  'confide',
+  'browse',
+  'growth-journey'
+]);
+
+const YOUR_FOCUS_STAGE_STORAGE_KEY = 'focus-tiger.growth-journey-focus-stage.v1';
+const ORIENTATION_CHOICE_STORAGE_KEY = 'focus-tiger.cold-start-goal-choice.v1';
+const PRACTICE_DAYS_STORAGE_KEY = 'focus-tiger.practice-days.v1';
+
+/** @returns {{ authorized_goals_consented: boolean, authorized_goal_count: number, authorized_goal_active_count: number, authorized_goal_done_count: number, growth_stage_id: string | null, your_focus_stage_id: string | null, orientation_id: string | null }} */
+export function emptyYpeGrowthSignals() {
+  return {
+    authorized_goals_consented: false,
+    authorized_goal_count: 0,
+    authorized_goal_active_count: 0,
+    authorized_goal_done_count: 0,
+    growth_stage_id: null,
+    your_focus_stage_id: null,
+    orientation_id: null
+  };
+}
+
+function safeGetItem(storage, key) {
+  try {
+    const raw = storage?.getItem?.(key);
+    return typeof raw === 'string' ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+function safeParseJson(raw) {
+  if (typeof raw !== 'string' || raw === '') return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+function stageIdOrNull(value) {
+  return typeof value === 'string' && YPE_GROWTH_STAGE_IDS.includes(value)
+    ? value
+    : null;
+}
+
+/** Read-only Your Focus stage id (never the stored reflection text, never migrates). */
+function readYourFocusStageId(storage) {
+  const raw = safeGetItem(storage, YOUR_FOCUS_STAGE_STORAGE_KEY);
+  if (raw === null) return null;
+  const direct = stageIdOrNull(raw.trim());
+  if (direct) return direct;
+  const parsed = safeParseJson(raw);
+  if (typeof parsed === 'string') return stageIdOrNull(parsed.trim());
+  if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+    return stageIdOrNull(parsed.focusStage);
+  }
+  return null;
+}
+
+/** Read-only persisted orientation id (allowlisted enum only, never migrates). */
+function readOrientationId(storage) {
+  const raw = safeGetItem(storage, ORIENTATION_CHOICE_STORAGE_KEY);
+  if (raw === null) return null;
+  const id = raw.trim();
+  return YPE_ORIENTATION_IDS.includes(id) ? id : null;
+}
+
+function readScoreEligibleMinutes(storage) {
+  const parsed = safeParseJson(safeGetItem(storage, LOTUS_POND_STORAGE_KEY));
+  const n = Number(
+    parsed && typeof parsed === 'object'
+      ? parsed.scoreEligibleLifetimeMinutes
+      : 0
+  );
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+/**
+ * @param {Storage | null | undefined} storage
+ * @param {Date} [now]
+ */
+export function buildYpeGrowthSignals(storage, now) {
+  const out = emptyYpeGrowthSignals();
+  if (!storage || typeof storage.getItem !== 'function') return out;
+  try {
+    const practiceParsed = safeParseJson(
+      safeGetItem(storage, PRACTICE_DAYS_STORAGE_KEY)
+    );
+    const growth = readGrowthStateV1({
+      storage,
+      eligibleMinutes: readScoreEligibleMinutes(storage),
+      practiceDays: practiceParsed ?? [],
+      now: now instanceof Date && Number.isFinite(now.getTime()) ? now : undefined
+    });
+    const persisted = readGrowthStatePersisted(GROWTH_STATE_STORAGE_KEY, storage);
+    const consented =
+      Number.isFinite(persisted?.goalsConsentAt) && persisted.goalsConsentAt > 0;
+    out.authorized_goals_consented = consented;
+    if (consented && Array.isArray(growth?.authorizedGoals)) {
+      for (const goal of growth.authorizedGoals) {
+        if (!goal || typeof goal !== 'object') continue;
+        out.authorized_goal_count += 1;
+        if (goal.status === 'done') out.authorized_goal_done_count += 1;
+        else out.authorized_goal_active_count += 1;
+      }
+    }
+    out.growth_stage_id = stageIdOrNull(growth?.journey?.stageId);
+  } catch {
+    /* keep defaults */
+  }
+  out.your_focus_stage_id = readYourFocusStageId(storage);
+  out.orientation_id = readOrientationId(storage);
+  return out;
+}
+
+/**
  * @param {Storage | null | undefined} storage
  * @param {() => Date} [now]
  * @returns {{
@@ -67,7 +210,8 @@ export function windowStartDateKey(todayKey, windowDays = YPE_SIGNAL_WINDOW_DAYS
  *     practice_day_count_window: number
  *   },
  *   windowCompletionCount: number,
- *   fingerprint: string
+ *   fingerprint: string,
+ *   growthSignals: ReturnType<typeof emptyYpeGrowthSignals>
  * }}
  */
 export function buildYpePersonalizationSignals(
@@ -147,5 +291,12 @@ export function buildYpePersonalizationSignals(
     windowCompletionCount
   });
 
-  return { signals, windowCompletionCount, fingerprint };
+  let growthSignals;
+  try {
+    growthSignals = buildYpeGrowthSignals(storage, today);
+  } catch {
+    growthSignals = emptyYpeGrowthSignals();
+  }
+
+  return { signals, windowCompletionCount, fingerprint, growthSignals };
 }
