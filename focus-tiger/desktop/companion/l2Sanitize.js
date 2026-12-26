@@ -176,6 +176,40 @@ export function isLeakedModelArtifactOrCoT(raw) {
 }
 
 /**
+ * Structured payloads (JSON objects / arrays, fenced code, tool-call syntax)
+ * or raw technical failure text (JS error names, stack frames, Python
+ * tracebacks, connection errors, llama.cpp failures, stringified objects).
+ * None of these is a companionship line, so the caller falls back to the
+ * fixed corpus line instead of showing them.
+ */
+const STRUCTURED_OR_TECHNICAL_DUMP_PATTERNS = [
+  /^[\[{]/u,
+  /\{\s*"[^"]*"\s*:/u,
+  /\u001b\[|\[\d{1,3}(?:;\d{1,3})*m\b/u,
+  /```/u,
+  /<\/?tool_call\b|<\/?function(?:=|\b)|\btool_call\s*[:(]|\bfunction_call\s*[:(]|\bfunction call\s*:/iu,
+  /"(?:action|tool|tool_name|function|arguments|args)"\s*:/iu,
+  /\b(?:TypeError|ReferenceError|SyntaxError|RangeError|EvalError|URIError)\b\s*:/u,
+  /(?:^|\s)Error\s*:\s/u,
+  /(?:^|\s)at\s+(?:[\w$.<>]+\s+)?\(?[^()\s]*:\d+:\d+\)?/u,
+  /Traceback \(most recent call last\)/u,
+  /\bE(?:CONNREFUSED|CONNRESET|NOTFOUND|PIPE|TIMEDOUT)\b/u,
+  /\bllama_[a-z_]+\b|\bggml_[a-z_]+\b/iu,
+  /\[object (?:Object|Promise|Array)\]/u,
+  /\bcompanion_child_unavailable\b|\bERR_[A-Z_]+\b/u
+];
+
+/**
+ * @param {unknown} raw
+ * @returns {boolean}
+ */
+export function isStructuredOrTechnicalDumpReply(raw) {
+  const text = String(raw || '').trim();
+  if (!text) return false;
+  return STRUCTURED_OR_TECHNICAL_DUMP_PATTERNS.some((re) => re.test(text));
+}
+
+/**
  * Check whether the reply's script severely disagrees with the target locale
  * (e.g. pure English returned for a Japanese turn, or CJK drift in English).
  * @param {unknown} text
@@ -740,6 +774,7 @@ export function isInventedDeviceOrProductFactReply(raw, opts = {}) {
  */
 export function sanitizeCompanionL2Reply(raw, opts = {}) {
   if (isLeakedModelArtifactOrCoT(raw)) return null;
+  if (isStructuredOrTechnicalDumpReply(raw)) return null;
   let text = stripCompanionControlArtifacts(raw);
   if (!text) return null;
   if (text.length > L2_MAX_REPLY_CHARS) {
@@ -747,6 +782,7 @@ export function sanitizeCompanionL2Reply(raw, opts = {}) {
   }
   if (!text) return null;
   if (isLeakedModelArtifactOrCoT(text)) return null;
+  if (isStructuredOrTechnicalDumpReply(text)) return null;
   if (opts.locale && isTargetLocaleMismatch(text, opts.locale)) return null;
   if (TRIVIAL_ONLY_REPLIES.test(text)) return null;
   if (isBareEmotionLabelReply(text)) return null;
