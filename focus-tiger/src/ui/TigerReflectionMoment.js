@@ -74,6 +74,10 @@ import {
   mountReflectionHealthShortcut,
   syncReflectionHealthShortcut
 } from './reflectionHealthShortcutMount.js';
+import {
+  mountReflectionFreeLocalAiTrialNotice,
+  reflectionFreeLocalAiTrialResultExhausted
+} from './ReflectionFreeLocalAiTrialNotice.js';
 
 export { ReflectionFlowState, REFLECTION_QUESTION_KEYS };
 export { mountReflectionDailyWisdom } from './reflectionDailyWisdomMount.js';
@@ -358,6 +362,8 @@ export class TigerReflectionMoment {
 
   dispose() {
     this._unsubscribeLocale();
+    this._freeLocalAiTrialNotice?.destroy();
+    this._freeLocalAiTrialNotice = null;
     this._teardownDom();
   }
 
@@ -623,6 +629,13 @@ export class TigerReflectionMoment {
     this.questionBlockEl.appendChild(this.companionObservationEl);
     this.questionBlockEl.appendChild(this.companionInviteBtn);
     this.questionBlockEl.appendChild(this.companionColdStartHintEl);
+    // Free-user first-3 on-device AI trial entry (reads state only; never downloads).
+    this._freeLocalAiTrialNotice = mountReflectionFreeLocalAiTrialNotice(
+      this.questionBlockEl
+    );
+    if (this._freeLocalAiTrialExhaustedSeen) {
+      this._freeLocalAiTrialNotice.noteResult({ trialExhausted: true });
+    }
     this.root.appendChild(this.questionBlockEl);
     this.root.appendChild(footer);
     const healthStorage = safeDefaultLocalStorage();
@@ -738,6 +751,7 @@ export class TigerReflectionMoment {
     }
     this._syncReflectionCompanionOffer();
     this._syncHealthShortcutButton();
+    this._freeLocalAiTrialNotice?.refresh();
   }
 
   _syncReflectionCompanionOffer() {
@@ -948,6 +962,10 @@ export class TigerReflectionMoment {
         });
       } catch {
         generateResult = { ok: false };
+      }
+      if (reflectionFreeLocalAiTrialResultExhausted(generateResult)) {
+        this._freeLocalAiTrialExhaustedSeen = true;
+        this._freeLocalAiTrialNotice?.noteResult(generateResult);
       }
       this._showReflectionCompanionObservation(
         resolveReflectionCompanionObservation({
@@ -1214,6 +1232,8 @@ export class TigerReflectionMoment {
     this._reflectionCompanionBusy = false;
     this._reflectionCompanionSettled = false;
     this._setReflectionColdStartHintVisible(false);
+    this._freeLocalAiTrialNotice?.destroy();
+    this._freeLocalAiTrialNotice = null;
     this._popEscapeLayer?.();
     this._popEscapeLayer = null;
 
@@ -1264,6 +1284,8 @@ export class TigerReflectionMoment {
     this.companionObservationEl = null;
     this.companionInviteBtn = null;
     this.companionColdStartHintEl = null;
+    this._freeLocalAiTrialNotice?.destroy();
+    this._freeLocalAiTrialNotice = null;
     this.questionBlockEl = null;
     this.questionEl = null;
     this.inputEl = null;

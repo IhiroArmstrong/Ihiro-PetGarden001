@@ -1,0 +1,23 @@
+{
+  "en": {
+    "REFLECTION_FREE_LOCAL_AI_TRIAL_OFFER": "Try an on-device AI response (first 3 free)",
+    "REFLECTION_FREE_LOCAL_AI_TRIAL_REMAINING_MANY": "{remaining} free on-device AI responses left",
+    "REFLECTION_FREE_LOCAL_AI_TRIAL_REMAINING_ONE": "1 free on-device AI response left",
+    "REFLECTION_FREE_LOCAL_AI_TRIAL_EXHAUSTED": "Your 3 free on-device AI responses are used. The usual companion lines continue, and",
+    "REFLECTION_FREE_LOCAL_AI_TRIAL_EXHAUSTED_LINK": "Samatia Pro keeps on-device AI responses available"
+  },
+  "zh": {
+    "REFLECTION_FREE_LOCAL_AI_TRIAL_OFFER": "试一次本机 AI 回应（前 3 次免费）",
+    "REFLECTION_FREE_LOCAL_AI_TRIAL_REMAINING_MANY": "还剩 {remaining} 次免费本机 AI 回应",
+    "REFLECTION_FREE_LOCAL_AI_TRIAL_REMAINING_ONE": "还剩 1 次免费本机 AI 回应",
+    "REFLECTION_FREE_LOCAL_AI_TRIAL_EXHAUSTED": "3 次免费本机 AI 回应已用完。原本的陪伴短句会继续，",
+    "REFLECTION_FREE_LOCAL_AI_TRIAL_EXHAUSTED_LINK": "Samatia Pro 可继续使用本机 AI 回应"
+  },
+  "ja": {
+    "REFLECTION_FREE_LOCAL_AI_TRIAL_OFFER": "この端末の中で返す返事を試してみる（最初の3回は無料）",
+    "REFLECTION_FREE_LOCAL_AI_TRIAL_REMAINING_MANY": "無料で試せる返事は、あと{remaining}回です",
+    "REFLECTION_FREE_LOCAL_AI_TRIAL_REMAINING_ONE": "無料で試せる返事は、あと1回です",
+    "REFLECTION_FREE_LOCAL_AI_TRIAL_EXHAUSTED": "無料で試せる3回の返事は使い終わりました。いつもの寄り添う言葉は続きます。",
+    "REFLECTION_FREE_LOCAL_AI_TRIAL_EXHAUSTED_LINK": "Samatia Pro なら、この端末の中で返す返事を続けられます"
+  }
+}
