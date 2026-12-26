@@ -13,6 +13,14 @@ import {
 } from "../lib/stripe.ts";
 import type { Env } from "../types.ts";
 
+/** Stripe Charge ids: `ch_` + ASCII letters / digits / `_` (≤ 255 chars). */
+const CHARGE_ID_RE = /^ch_[A-Za-z0-9_]{1,252}$/;
+
+function storageUnavailable(): Response {
+	// 503 so Stripe retries the refund event later instead of dropping it.
+	return errorJson(503, "storage_unavailable", "Art Collection refund is temporarily unavailable");
+}
+
 /**
  * Stripe charge.refunded for Yin's Art Collection one-time purchases.
  * Keeps the purchase row with revokedAt; stops future HD entitlement.
@@ -21,7 +29,7 @@ export async function handleArtCollectionChargeRefunded(
 	env: Env,
 	charge: StripeCharge | undefined,
 ): Promise<Response> {
-	if (!charge?.id?.startsWith("ch_")) {
+	if (!charge?.id || !CHARGE_ID_RE.test(charge.id)) {
 		return json({ received: true, ignored: true, reason: "no_charge" });
 	}
 	if (!env.SANCTUARY_KV) {
@@ -31,25 +39,29 @@ export async function handleArtCollectionChargeRefunded(
 	const revokedAt = new Date().toISOString();
 	const chargeId = charge.id;
 
-	const chargeIndexRaw = await env.SANCTUARY_KV.get(
-		artCollectionChargeIndexKey(chargeId),
-	);
-	const chargeIndex = parseArtCollectionPurchaseIndex(chargeIndexRaw);
-	if (chargeIndex) {
-		const result = await applyArtCollectionRevoke(env.SANCTUARY_KV, {
-			email: chargeIndex.email,
-			artId: chargeIndex.artId,
-			receiptId: chargeIndex.receiptId,
-			revokedAt,
-		});
-		if (result.stored) {
-			return json({
-				received: true,
-				stored: true,
-				product: ART_COLLECTION_PRODUCT,
-				via: "charge_index",
+	try {
+		const chargeIndexRaw = await env.SANCTUARY_KV.get(
+			artCollectionChargeIndexKey(chargeId),
+		);
+		const chargeIndex = parseArtCollectionPurchaseIndex(chargeIndexRaw);
+		if (chargeIndex) {
+			const result = await applyArtCollectionRevoke(env.SANCTUARY_KV, {
+				email: chargeIndex.email,
+				artId: chargeIndex.artId,
+				receiptId: chargeIndex.receiptId,
+				revokedAt,
 			});
+			if (result.stored) {
+				return json({
+					received: true,
+					stored: true,
+					product: ART_COLLECTION_PRODUCT,
+					via: "charge_index",
+				});
+			}
 		}
+	} catch {
+		return storageUnavailable();
 	}
 
 	const meta = charge.metadata;
@@ -80,11 +92,10 @@ export async function handleArtCollectionChargeRefunded(
 						});
 					}
 				}
-			} catch (err) {
-				console.error("[stripe-webhook] art-collection refund lookup failed", {
-					chargeId,
-					detail: err instanceof Error ? err.message : "lookup_failed",
-				});
+			} catch {
+				// Stripe lookup or KV write failed: do not log charge ids or
+				// upstream error text, and answer 503 so Stripe retries later.
+				return storageUnavailable();
 			}
 		}
 	}
