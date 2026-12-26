@@ -1,11 +1,17 @@
 {
   "en": {
-    "CUSTOM_RITUAL_CIRCLE_SHARE_EMPTY_STEPS": "Add at least one step before sharing this practice with your circle."
+    "CUSTOM_RITUAL_CIRCLE_SHARE_EMPTY_STEPS": "Add at least one step before sharing this practice with your circle.",
+    "CUSTOM_RITUAL_CIRCLE_SHARE_ACTION": "Share to my circle",
+    "CUSTOM_RITUAL_CIRCLE_SHARE_COPIED": "Circle card copied. Paste it to share this practice."
   },
   "zh": {
-    "CUSTOM_RITUAL_CIRCLE_SHARE_EMPTY_STEPS": "至少需要一个步骤，才能把这个练习分享到小圈。"
+    "CUSTOM_RITUAL_CIRCLE_SHARE_EMPTY_STEPS": "至少需要一个步骤，才能把这个练习分享到小圈。",
+    "CUSTOM_RITUAL_CIRCLE_SHARE_ACTION": "分享到小圈",
+    "CUSTOM_RITUAL_CIRCLE_SHARE_COPIED": "已复制小圈分享短句，粘贴即可分享这个练习。"
   },
   "ja": {
-    "CUSTOM_RITUAL_CIRCLE_SHARE_EMPTY_STEPS": "輪に分けるには、ステップが少なくとも1つ必要です。"
+    "CUSTOM_RITUAL_CIRCLE_SHARE_EMPTY_STEPS": "輪に分けるには、ステップが少なくとも1つ必要です。",
+    "CUSTOM_RITUAL_CIRCLE_SHARE_ACTION": "輪に共有",
+    "CUSTOM_RITUAL_CIRCLE_SHARE_COPIED": "輪への共有文をコピーしました。貼り付けて共有できます。"
   }
 }
