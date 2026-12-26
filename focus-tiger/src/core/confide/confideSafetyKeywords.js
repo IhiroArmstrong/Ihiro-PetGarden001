@@ -297,7 +297,7 @@ function sitsOnWordBoundary(hay, start, end) {
  * @param {readonly string[]} [phrases]
  * @returns {boolean}
  */
-export function matchesSafetyRedirect(text, phrases) {
+function matchesSafetyRedirectFolded(text, phrases) {
   const useDefaultPhrases = phrases === undefined;
   const activePhrases = useDefaultPhrases ? allSafetyPhrases() : phrases;
   const raw = foldConfideSafetyText(typeof text === 'string' ? text : '');
@@ -351,6 +351,89 @@ export function matchesSafetyRedirect(text, phrases) {
         continue;
       }
       if (JA_NEGATION_AFTER_RE.test(after)) continue;
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * C0 controls + DEL, zero-width / word-joiner / BOM, and bidi marks /
+ * embeddings / isolates. These are invisible, so a crisis phrase with one
+ * dropped inside ("suic\u0000ide", "死\u200bにたい") or standing in for a
+ * space ("kill\u0000myself") reads the same to a person but used to slip past
+ * the literal match — and one dropped into "suicide\u0000prevention" used to
+ * break the topic excuse and route a benign mention.
+ * \r \n \t are left out on purpose: the existing whitespace fold already
+ * turns them into a space, so text containing only those keeps its old path.
+ */
+const SAFETY_OBFUSCATION_CHAR_RE =
+  /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/u;
+
+/**
+ * Matching-only stripped copy; the caller's string is never modified.
+ * \r \n \t become a space (same as the existing whitespace fold); every other
+ * invisible control / zero-width / bidi character is removed, so mid-word
+ * obfuscation rejoins ("suic\u0000ide" → "suicide") and negation / topic
+ * context stays glued exactly as written ("我不\u0000想死" → "我不想死").
+ * @param {string} text
+ * @returns {string}
+ */
+function stripSafetyObfuscationCopy(text) {
+  return text
+    .replace(/[\r\n\t]/g, ' ')
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/gu, '')
+    .replace(/\s+/g, ' ');
+}
+
+/**
+ * Crisis / self-harm literal gate. Clean text takes exactly the previous path.
+ * When invisible control / zero-width / bidi characters are present, the raw
+ * text is not trusted (those characters can hide a phrase or break a negation /
+ * topic excuse), so a stripped copy is checked instead. A Latin phrase written
+ * with a space is also accepted with that space missing, because an invisible
+ * character may have stood where the space was ("kill\u0000myself"); the
+ * spaceless form still has to sit on word boundaries, so "self harmony" stays
+ * unrouted.
+ * @param {string} text
+ * @param {readonly string[]} [phrases]
+ * @returns {boolean}
+ */
+export function matchesSafetyRedirect(text, phrases) {
+  if (typeof text === 'string' && SAFETY_OBFUSCATION_CHAR_RE.test(text)) {
+    const stripped = stripSafetyObfuscationCopy(text);
+    if (matchesSafetyRedirectFolded(stripped, phrases)) return true;
+    const activePhrases = phrases === undefined ? allSafetyPhrases() : phrases;
+    return matchesSpacelessLatinSafetyPhrase(stripped, activePhrases);
+  }
+  return matchesSafetyRedirectFolded(text, phrases);
+}
+
+/**
+ * Latin multi-word crisis phrase whose spaces may be missing, used only on the
+ * stripped copy of obfuscated text ("want todie", "killmyself"). Word
+ * boundaries and the adjacent-negation excuse are the same as the normal
+ * Latin path.
+ * @param {string} stripped
+ * @param {readonly string[]} phrases
+ * @returns {boolean}
+ */
+function matchesSpacelessLatinSafetyPhrase(stripped, phrases) {
+  const raw = foldConfideSafetyText(stripped);
+  if (!raw.trim()) return false;
+  const hay = maskSafetyTopicSpans(raw).toLowerCase();
+  for (const phrase of phrases) {
+    const p = foldConfideSafetyText(String(phrase || '')).trim().toLowerCase();
+    if (!p.includes(' ') || !isLatinPhrase(p)) continue;
+    const source = p
+      .split(' ')
+      .map((part) => part.replace(/[.*+?^$(){}|[\]\\]/g, '\\$&'))
+      .join('\\s*');
+    const re = new RegExp(source, 'g');
+    for (let m = re.exec(hay); m; m = re.exec(hay)) {
+      if (m[0].length === 0) break;
+      if (!sitsOnWordBoundary(hay, m.index, m.index + m[0].length)) continue;
+      if (NEGATION_IMMEDIATELY_BEFORE_RE.test(hay.slice(0, m.index))) continue;
       return true;
     }
   }
