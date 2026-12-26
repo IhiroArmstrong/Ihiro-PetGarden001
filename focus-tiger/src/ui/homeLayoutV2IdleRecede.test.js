@@ -355,6 +355,8 @@ test('T120-K2 delay is 20000ms (20s)', () => {
   assert.equal(HOME_IDLE_RECEDE_DELAY_MS, 20000);
 });
 
+const reduced0 = (rules) => rules.slice(rules.indexOf('prefers-reduced-motion'));
+
 test('CSS contract: full opacity 0 zen recede, 850ms fade, 160ms wake, never display:none / visibility:hidden / pointer-events:none, respects reduced motion', () => {
   const css = readFileSync(cssPath, 'utf8');
   const rulesOnly = css.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -400,9 +402,23 @@ test('CSS contract: full opacity 0 zen recede, 850ms fade, 160ms wake, never dis
     );
   }
 
-  // Yin sprite and zen background must never be targeted by the recede rules.
-  assert.doesNotMatch(rulesOnly, /#ft-home-v2-center-stage(?![\w-])/);
+  // T120-K2b: the Polaroid frame (#ft-home-v2-center-stage, sibling before #sprite-overlay)
+  // fades fully with the chrome, including the reduced-motion override back to opacity: 1.
+  assert.match(
+    rulesOnly,
+    /body\.ft-home-layout-v2 #ft-home-v2-center-stage\s*[,{][\s\S]*?transition:\s*opacity 160ms ease-out/
+  );
+  assert.match(
+    rulesOnly,
+    /body\.ft-home-layout-v2\.ft-home-idle-receded #ft-home-v2-center-stage\s*[,{][\s\S]*?opacity:\s*0;[\s\S]*?transition:\s*opacity 850ms ease-out/
+  );
+  assert.match(reduced0(rulesOnly), /#ft-home-v2-center-stage(?![\w-])/);
+  // The face and its zen-lighting layer are descendants of the stage, so they fade with it;
+  // they are never targeted on their own.
   assert.doesNotMatch(rulesOnly, /ft-home-v2-center-stage__face/);
+  assert.doesNotMatch(rulesOnly, /zen-lighting/);
+
+  // Yin sprite and the full-screen background must never be targeted by the recede rules.
   assert.doesNotMatch(rulesOnly, /#sprite-overlay/);
   assert.doesNotMatch(rulesOnly, /#sprite-stage/);
   assert.doesNotMatch(rulesOnly, /#scene-canvas/);

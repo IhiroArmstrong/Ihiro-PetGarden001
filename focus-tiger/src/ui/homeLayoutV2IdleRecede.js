@@ -12,6 +12,9 @@
  *    While receded, chrome (rails, journey strip, topbar, peripheral floats, and the
  *    center Begin Practice dock #ft-wide-home-ctas) fades fully to opacity: 0 over
  *    850ms ease-out, leaving only the zen background and Yin.
+ *    T120-K2b: the Polaroid outer frame and gray inner frame (#ft-home-v2-center-stage,
+ *    a sibling before #sprite-overlay in #app, holding the face and zen-lighting layer)
+ *    fade to opacity: 0 too, leaving only Yin on the cushion and the full-screen background.
  * 2. 5 hard-lock categories prevent recede (overlays/menus, peripheral focus,
  *    peripheral hover, initial 20s showcase window, non-Idle states).
  * 3. Opacity-only visual fade — never display:none, visibility:hidden, or unmount.
