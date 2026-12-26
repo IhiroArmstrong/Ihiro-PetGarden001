@@ -65,6 +65,10 @@ export function createGuidedMeditationScriptEngine(opts) {
   let generation = 0;
   let pausedFrom = null;
   let timedOutSpeak = false;
+  // Generation whose speech was stopped on purpose while the sentence timeline
+  // keeps running (voice toggled off). A late "finished" / "interrupted" report
+  // from that stopped utterance must not skip the sentence ahead.
+  let speechStoppedGen = null;
 
   function currentSentence() {
     const step = lesson.steps[stepIndex];
@@ -104,8 +108,9 @@ export function createGuidedMeditationScriptEngine(opts) {
     silenceTimeoutId = null;
   }
 
-  function finishSpeakOnce(gen) {
+  function finishSpeakOnce(gen, fromSpeech = false) {
     if (gen !== generation) return;
+    if (fromSpeech && speechStoppedGen === gen) return;
     generation += 1;
     clearTimers();
     addElapsed();
@@ -127,7 +132,8 @@ export function createGuidedMeditationScriptEngine(opts) {
     const gen = generation;
     const timeoutMs = estimateSpeakMs(text) + timeoutPadMs;
 
-    const onFinished = () => finishSpeakOnce(gen);
+    speechStoppedGen = null;
+    const onFinished = () => finishSpeakOnce(gen, true);
 
     if (!voiceEnabled || typeof speak !== 'function') {
       speakTimeoutId = setTimeoutFn(onFinished, 0);
@@ -188,9 +194,10 @@ export function createGuidedMeditationScriptEngine(opts) {
   return {
     start() {
       if (phase !== 'idle' && phase !== 'aborted' && phase !== 'done') return;
+      // Invalidate first: stopping speech may synchronously report "finished".
+      generation += 1;
       stopSpeak?.();
       clearTimers();
-      generation += 1;
       stepIndex = 0;
       sentenceIndex = 0;
       effectiveMs = 0;
@@ -210,9 +217,11 @@ export function createGuidedMeditationScriptEngine(opts) {
           silenceRemainingMs - Math.max(0, now() - silenceStartedAt)
         );
       }
+      // Invalidate before stopping so a synchronous interrupted/finished
+      // callback cannot advance to the next sentence while pausing.
+      generation += 1;
       stopSpeak?.();
       clearTimers();
-      generation += 1;
       phase = 'paused';
       emit();
     },
@@ -238,10 +247,12 @@ export function createGuidedMeditationScriptEngine(opts) {
       const rawShift = Number(delta);
       const shift = Number.isFinite(rawShift) ? Math.trunc(rawShift) : 0;
       if (!shift) return;
+      // A stopped lesson stays stopped: a late Prev/Next must not revive speech.
+      if (phase === 'aborted') return;
       if (phase === 'speaking' || phase === 'silence') addElapsed();
+      generation += 1;
       stopSpeak?.();
       clearTimers();
-      generation += 1;
       const next = stepIndex + shift;
       if (shift > 0 && next >= lesson.steps.length) {
         phase = 'done';
@@ -254,15 +265,20 @@ export function createGuidedMeditationScriptEngine(opts) {
     },
     abort() {
       if (phase === 'speaking' || phase === 'silence') addElapsed();
+      // Invalidate before stopping: otherwise a synchronous stop callback
+      // starts the next sentence's speech after abort and it is never stopped.
+      generation += 1;
       stopSpeak?.();
       clearTimers();
-      generation += 1;
       phase = 'aborted';
       emit();
     },
     setVoiceEnabled(next) {
       voiceEnabled = Boolean(next);
-      if (!voiceEnabled) stopSpeak?.();
+      if (!voiceEnabled) {
+        if (phase === 'speaking') speechStoppedGen = generation;
+        stopSpeak?.();
+      }
     },
     getSnapshot: snapshot
   };

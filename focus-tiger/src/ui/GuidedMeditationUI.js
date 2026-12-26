@@ -394,7 +394,13 @@ export class GuidedMeditationUI {
     if (!lessonId || this._musicConfirmPending) return;
     this._musicConfirmPending = true;
     try {
-      const started = await this.handlers.onRequestMusic?.();
+      let started = false;
+      try {
+        started = await this.handlers.onRequestMusic?.();
+      } catch {
+        // Music failed to start: continue the lesson quietly, never surface it.
+        started = false;
+      }
       // The user may have closed the panel or left the music prompt while
       // music was starting; never open a lesson on a stale confirmation.
       if (!this._open || this._pendingLessonId !== lessonId || this.prestartEl.hidden) {
@@ -435,7 +441,7 @@ export class GuidedMeditationUI {
     );
     this._refreshTexts();
 
-    this._engine = createGuidedMeditationScriptEngine({
+    const engine = createGuidedMeditationScriptEngine({
       lesson,
       voiceEnabled: this._voiceOn && isSystemTtsAnnouncementsEnabled(),
       speak: (text, { onFinished }) =>
@@ -448,9 +454,15 @@ export class GuidedMeditationUI {
       stopSpeak: () => {
         stopGuidedMeditationSpeech();
       },
-      onState: (snap) => this._onEngineState(snap)
+      // Only the engine that is still current may paint the player; a late
+      // callback from a stopped or replaced lesson must not mutate the UI.
+      onState: (snap) => {
+        if (this._engine !== engine) return;
+        this._onEngineState(snap);
+      }
     });
-    this._engine.start();
+    this._engine = engine;
+    engine.start();
   }
 
   _onEngineState(snap) {
@@ -540,8 +552,9 @@ export class GuidedMeditationUI {
   }
 
   _stopEngine() {
-    this._engine?.abort();
+    const engine = this._engine;
     this._engine = null;
+    engine?.abort();
     this._snap = null;
     stopGuidedMeditationSpeech();
     this._duckAmbient(1);
