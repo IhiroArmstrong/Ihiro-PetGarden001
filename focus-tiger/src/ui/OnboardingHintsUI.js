@@ -2637,6 +2637,12 @@ export class OnboardingHintsUI {
     const ypeOptIn = document.createElement('div');
     ypeOptIn.className = 'onboarding-privacy-sheet__opt-in';
     ypeOptIn.id = 'privacy-ype-cloud-personalization-opt-in';
+    // First-pack hemostasis (Armstrong 2026-12-25): the cloud YPE L2 pack is
+    // synced but never consumed, so this no-op cloud toggle is hidden for now.
+    // The element, consent storage and sync code stay intact for R2+.
+    ypeOptIn.hidden = true;
+    ypeOptIn.setAttribute('aria-hidden', 'true');
+    ypeOptIn.dataset.ypeCloudToggleHidden = 'first-pack';
 
     const ypeOptInLabel = document.createElement('label');
     ypeOptInLabel.className = 'onboarding-privacy-sheet__opt-in-label';
