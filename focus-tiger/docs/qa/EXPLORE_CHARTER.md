@@ -193,7 +193,7 @@ A1 已点遍 catalog 行并断言 `MENU_REACHABILITY.resultSelector`（或 stub 
 | `local-backup` | `LOCAL_BACKUP_MENU_LABEL` | ACCOUNT | page | 始终 | `#local-practice-data-panel` |
 | `practice-study` | `PRACTICE_STUDY_MENU_LABEL` | ACCOUNT | page | 始终 | `#practice-study-consent-panel` |
 
-**故意不在 Preferences 列出（PO 11/27 #25）**：订阅标价 / Support 五卡 — 付款只走右上 `#yin-support-fab`（[`idleChromeOrchestration.js`](../../src/core/idleChromeOrchestration.js) 注释）。探索对 Preferences 滚动到底：**不应**出现「订阅 + 大约价格」营销行；若出现 → 失败，对照账本 #25。
+**故意不在 Preferences 列出（PO 11/27 #25）**：订阅标价 / Support 四卡 — 付款只走右上 `#yin-support-fab`（[`idleChromeOrchestration.js`](../../src/core/idleChromeOrchestration.js) 注释）。探索对 Preferences 滚动到底：**不应**出现「订阅 + 大约价格」营销行；若出现 → 失败，对照账本 #25。
 
 `membership` 在 `MENU_REACHABILITY` 有行（`#yin-membership-card`），供 **锁行** / FAB 降级语境；**不是** 11/27 要求的 Preferences 底栏订阅文案。
 

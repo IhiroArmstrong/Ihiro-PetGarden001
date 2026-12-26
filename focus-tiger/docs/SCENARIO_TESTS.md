@@ -359,7 +359,7 @@
 > **用户故事**：Kelly 想支持阿寅——右上角 **Support Yin** 打开三卡（左 Sanctuary Lifetime；中 Yin Membership；右 Buy a Tea），打赏**不**解锁内容；Sanctuary 与 tip **零耦合**。徽章走 **统一练习授予**（#204）：免费练习起授、Tea/Sanctuary 付费起 3；练习上涨自动加枚。  
 > **单元**：`SupportYinModalUI.test.js` · `practiceBadgeAward` / `tipKindnessBadges` / `sanctuaryBadges` · `tipJarGate` / `sanctuaryEntitlementGate` 零耦合。  
 > **DOM**：无完整 Stripe 真付 e2e；菜单开卡见 `wide-idle-more-menu` 等零星断言。  
-> **仍须人工**：Test 卡金额（Tea **US$4.99** / Sanctuary **US$89.99** / Membership **US$6.99/月**，卡面 `TIP_JAR_PRICE_USD` / `MEMBERSHIP_PRICE_DISPLAY`；Checkout 应对齐）；付完回跳；徽章公式与阿寅旁优先 Sanctuary 章；Focusing 时 FAB 隐藏。三卡头图暖纸底。  
+> **仍须人工**：Test 卡金额（Tea **US$4.99** / Sanctuary **US$99.99** / Membership **US$6.99/月**，卡面 `TIP_JAR_PRICE_USD` / `MEMBERSHIP_PRICE_DISPLAY`；Checkout 应对齐）；付完回跳；徽章公式与阿寅旁优先 Sanctuary 章；Focusing 时 FAB 隐藏。三卡头图暖纸底。  
 > **Electron**：壳内 Checkout **0–1 秒内**系统浏览器打开 Stripe（`openExternal`），Electron 窗不得被导航走。付完后 Stripe 最多落到 Worker 桥页（「Returning to the desktop app」），**不得**把 Vite `http://127.0.0.1:5173/?product=1` 当成功页写进 Safari。本壳用 session id **自行 confirm** 并淡化 Support 卡（不必再走 Restore / OTP）。跨浏览器（Safari↔Electron）存储仍隔离。失败复用现有卡面错误文案。Web 仍可 `location.assign`。  
 > **未做 / 勿当缺口报**：多档 tip。**场景化请茶** / **意愿漏斗**已接线（TRACKER 对应行）。Ambient 深库分层见 TRACKER「Ambient · 深度曲 entitlement」（免费 5 / 其余 B）。**Focus Tiger Pro / AI Companion Add-on**：Stripe 已建、Checkout 未接。**L2 短生成**仅 Electron 宽屏 fallback（内部测）；**当前场景 Q 验收仍只测三卡**。Safari 测的是 Web 壳/付款，不是 llama。
 
@@ -369,8 +369,8 @@
 2. 见三卡（头图暖纸底；三 CTA 同款米色立体，Join Membership **不得**蒲团橙白字）：
    - **未完成过任何一次记账练习**（清 `practice-days.v1` 与 `lotus-pond.v1`；勿用 `?qaSeedStreak=` / `?qaLotusBlooms=`）：顺序 **Tea → Sanctuary → Membership**（375 最上为请茶）；**Suggested** 在 Tea 卡（`[data-testid=yin-support-suggested-badge][data-host=tea]`）。Sanctuary / Membership 仍完整可点，价文案不变。
    - **已完成过至少一次**（Focus 达标 / Honesty 成功 / Breath 完成，不论时长）：顺序恢复 **Sanctuary → Membership → Tea**；Suggested 回 Sanctuary（`data-host=sanctuary`）。此态**永久**（久别再开仍如此）。未达标 Rise **不得**切到 Sanctuary 优先。
-   - **Lifetime 已买**：Sanctuary 卡**保留**、淡化（`.is-settled`），CTA **Unlock → Unlocked** 且 `disabled`（点了无 Checkout，不是哑点击）。**Suggested** 改挂 Tea。第五卡 AI Companion Add-on 出现（可点，直到加购也付完）。**Web** 模态底 `#yin-support-web-local-ai` 一句：Local AI 只在桌面应用。**Electron** 仍是 `#yin-support-desktop-ram`，不见网页那句。
-   - Sanctuary 文案含 **One-time Lifetime** + **About $89.99**；Membership **About $6.99 · billed monthly**；Tea 三条仪式感 bullets。**Electron**：模态底 `#yin-support-desktop-ram`。**Web**：第四卡 Pro 或第五卡加购在栅格时见 `#yin-support-web-local-ai`（Local AI 不在浏览器）。**0–1 秒内**点任一**未结算**卡 CTA：按压 + `disabled` + 模态收起（结果层见 Q2/Q3）。
+   - **Lifetime 已买**：Sanctuary 卡**保留**、淡化（`.is-settled`），CTA **Unlock → Unlocked** 且 `disabled`（点了无 Checkout，不是哑点击）。**Suggested** 改挂 Tea。第五卡 AI Companion Add-on **不再出现**（#2634 已下架；Sanctuary Lifetime 直接含本机 Local AI）。**Web** 模态底 `#yin-support-web-local-ai` 一句：Local AI 只在桌面应用。**Electron** 仍是 `#yin-support-desktop-ram`，不见网页那句。
+   - Sanctuary 文案含 **One-time Lifetime** + **About $99.99**；Membership **About $6.99 · billed monthly**；Tea 三条仪式感 bullets。**Electron**：模态底 `#yin-support-desktop-ram`。**Web**：第四卡 Pro 在栅格时见 `#yin-support-web-local-ai`（Local AI 不在浏览器）。**0–1 秒内**点任一**未结算**卡 CTA：按压 + `disabled` + 模态收起（结果层见 Q2/Q3）。
    - **对照**：场景化请茶气泡仍只在达标后出现，本步不改。
 3. **Maybe later** 为文字链关闭（非全宽描边钮）。**0–1 秒内**：链按压 + 模态收起，Idle 壳仍在。关后再开仍可用。
 4. **375**：三卡上下堆叠、可关；FAB 与 ♪ 同系玻璃。
@@ -386,9 +386,9 @@
 
 ### Q3 · Yin's Sanctuary（Lifetime · 零耦合）
 
-10. Support Primary → **0–1 秒内**同 Q2（按压 + disabled + 关模态）；随后 `#yin-sanctuary-card` 卡面约 **$89.99** → Unlock → Lifetime Checkout。
-11. 回跳须服务端 confirm；邮箱 restore 可用。卡内 `#yin-sanctuary-badges` ≥3 枚尊贵视觉（上限 17）；Idle 阿寅旁**优先**显示 Sanctuary 章。再开 Support：Sanctuary 卡淡化、CTA 不可点；若未加购则见第五卡。
-12. **禁止**：读 tip 状态解锁。Ambient 深库：未购仅免费 5 首可播（见 TRACKER Ambient entitlement 行）。加购付完后再开 Support：第五卡**仍在**、淡化、CTA Unlocked / disabled（不得整卡消失）。
+10. Support Primary → **0–1 秒内**同 Q2（按压 + disabled + 关模态）；随后 `#yin-sanctuary-card` 卡面约 **$99.99** → Unlock → Lifetime Checkout。
+11. 回跳须服务端 confirm；邮箱 restore 可用。卡内 `#yin-sanctuary-badges` ≥3 枚尊贵视觉（上限 17）；Idle 阿寅旁**优先**显示 Sanctuary 章。再开 Support：Sanctuary 卡淡化、CTA 不可点；不见第五卡 AI Companion Add-on（#2634 已下架）。
+12. **禁止**：读 tip 状态解锁。Ambient 深库：未购仅免费 5 首可播（见 TRACKER Ambient entitlement 行）。Support 面板为四张卡（Sanctuary Lifetime · Yin Membership · Samatia Pro · Buy Yin a Tea）；第五卡 AI Companion Add-on 已下架（#2634），任何状态都不再出现。
 
 ### Q4 · 统一练习徽章（免费路径 · #204）
 

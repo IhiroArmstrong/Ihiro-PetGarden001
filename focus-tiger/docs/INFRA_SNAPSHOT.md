@@ -94,7 +94,7 @@
 | `FEATURE_CATALOG` keys | **22**（free tier: 3 · subscription-tier: 19） |
 | 非 catalog SKU | `companion.addon.lifetime`（**禁止**进 catalog / `isEntitled` 互覆盖） |
 | Pro planId | `focus-tiger-pro`（`companionEntitlement.js`） |
-| Support Modal 卡 | **5**（Tea · Sanctuary · Membership · Pro · Companion Add-on；互斥展示） |
+| Support Modal 卡 | **4**（Sanctuary Lifetime · Yin Membership · Samatia Pro · Buy Yin a Tea；#2634 起 $29.99 Companion Add-on 第五卡已下架，Sanctuary Lifetime 直接含本机 Local AI） |
 | 接线差距（压缩） | **部分接线**：Daily Wisdom Phase B 印花 · Journey Daily Card · Membership webhook 续费 · 多数 UI 未统一改读 `isEntitled`（仪式菜单等已接）→ 详表 [`FREE_PAID_MATRIX.md`](./FREE_PAID_MATRIX.md) |
 
 ### `FEATURE_CATALOG` 速查
@@ -128,7 +128,7 @@
 | 产品 | Price id | 顾客可见 Product name（T87-D · Dashboard） | 备注 |
 |---|---|---|---|
 | Tip / Tea | `price_1U4nanFuIhgJPGLidoTdxobW` | （保持现网中性名） | US$4.99 · vars 已接线 |
-| Sanctuary Lifetime | `price_1U22T4FuIhgJPGLiT0hcEWxY` | （保持现网中性名） | vars 已接线 |
+| Sanctuary Lifetime | `price_1UqkpVFuIhgJPGLia3HjRy1w` | （保持现网中性名） | vars 已接线 · US$99.99 一次（#2634 改价，含本机 Local AI） |
 | Yin Membership | `price_1U2r5lFuIhgJPGLiEPOhJbst` | **Samatia · Yin Membership** | vars 已接线 |
 | Samatia Pro | `price_1U6EB1FuIhgJPGLiuciuX1to` | **Samatia Pro** | US$12.99/月 · vars 已接线 |
 | Companion Add-on | `price_1U6GnXFuIhgJPGLiNlXs0IKe` | （Brief 未强制改名） | US$29.99 一次 · SKU `companion.addon.lifetime` |

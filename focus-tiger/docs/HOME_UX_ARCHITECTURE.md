@@ -53,7 +53,7 @@
 - 窄屏仍用底边抽屉（H6 再对齐骨架）。
 - 矮窗退化仍直接列表（沿用高度闸，不复活 sprite-stage 相交）。
 - 五组英文名不改：Practice & moments、Records、Quiet gifts、You are not alone、Preferences。
-- Support 五卡仍只从既有 Support 入口打开，不进普通菜单目录。
+- Support 四卡仍只从既有 Support 入口打开，不进普通菜单目录。
 
 底栏三颗练习入口（Quick / Sit / Honesty）H1 **留下**。Begin Practice 与 Sit 球同代理，职责写清：文字主按钮 = 坐下；三球仍是练习种类入口。
 
@@ -62,7 +62,7 @@
 - 不照搬概念图视觉风格。
 - 不把首页做成四栏分页仪表盘。
 - 不重新打开栖居指南针 FAB（`HOME_SANCTUARY_NAV_ENABLED` 保持关）。语言地球留下，尺寸在新骨架里与邻钮对齐即可。
-- 不在功能 PR 里把 Support 五卡塞进 ⋯。
+- 不在功能 PR 里把 Support 四卡塞进 ⋯。
 - 不把成长一行改成打卡墙。
 - 不一次改完 H1–H6。
 

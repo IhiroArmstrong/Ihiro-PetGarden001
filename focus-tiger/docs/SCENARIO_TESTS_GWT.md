@@ -1285,8 +1285,8 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - 见三卡（头图暖纸底；三 CTA 同款米色立体，Join Membership 不得蒲团橙白字）：
 - Sanctuary → Membership（375 最上为请茶）；Suggested 在 Tea 卡（`[data-testid=yin-support-suggested-badge][data-host=tea]`）。Sanctuary / Membership 仍完整可点，价文案不变。
 - Membership → Tea；Suggested 回 Sanctuary（`data-host=sanctuary`）。此态永久（久别再开仍如此）。未达标 Rise 不得切到 Sanctuary 优先。
-- Unlocked 且 `disabled`（点了无 Checkout，不是哑点击）。Suggested 改挂 Tea。第五卡 AI Companion Add-on 出现（可点，直到加购也付完）。Web 模态底 `#yin-support-web-local-ai` 一句：Local AI 只在桌面应用。Electron 仍是 `#yin-support-desktop-ram`，不见网页那句。
-- Sanctuary 文案含 One-time Lifetime + About $89.99；Membership About $6.99 · billed monthly；Tea 三条仪式感 bullets。Electron：模态底 `#yin-support-desktop-ram`。Web：第四卡 Pro 或第五卡加购在栅格时见 `#yin-support-web-local-ai`（Local AI 不在浏览器）。0–1 秒内点任一未结算卡 CTA：按压 + `disabled` + 模态收起（结果层见 Q2/Q3）
+- Unlocked 且 `disabled`（点了无 Checkout，不是哑点击）。Suggested 改挂 Tea。第五卡 AI Companion Add-on 不再出现（#2634 已下架；Sanctuary Lifetime 直接含本机 Local AI）。Web 模态底 `#yin-support-web-local-ai` 一句：Local AI 只在桌面应用。Electron 仍是 `#yin-support-desktop-ram`，不见网页那句。
+- Sanctuary 文案含 One-time Lifetime + About $99.99；Membership About $6.99 · billed monthly；Tea 三条仪式感 bullets。Electron：模态底 `#yin-support-desktop-ram`。Web：第四卡 Pro 在栅格时见 `#yin-support-web-local-ai`（Local AI 不在浏览器）。0–1 秒内点任一未结算卡 CTA：按压 + `disabled` + 模态收起（结果层见 Q2/Q3）
 - 对照：场景化请茶气泡仍只在达标后出现，本步不改
 
 #### Q1-3
@@ -1433,7 +1433,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - Support Primary
 
 **Then**
-- 0–1 秒内同 Q2（按压 + disabled + 关模态）；随后 `#yin-sanctuary-card` 卡面约 $89.99 → Unlock → Lifetime Checkout。
+- 0–1 秒内同 Q2（按压 + disabled + 关模态）；随后 `#yin-sanctuary-card` 卡面约 $99.99 → Unlock → Lifetime Checkout。
 
 #### Q3-11
 
@@ -1448,7 +1448,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - （无额外用户操作）
 
 **Then**
-- 回跳须服务端 confirm；邮箱 restore 可用。卡内 `#yin-sanctuary-badges` ≥3 枚尊贵视觉（上限 17）；Idle 阿寅旁优先显示 Sanctuary 章。再开 Support：Sanctuary 卡淡化、CTA 不可点；若未加购则见第五卡
+- 回跳须服务端 confirm；邮箱 restore 可用。卡内 `#yin-sanctuary-badges` ≥3 枚尊贵视觉（上限 17）；Idle 阿寅旁优先显示 Sanctuary 章。再开 Support：Sanctuary 卡淡化、CTA 不可点；不见第五卡 AI Companion Add-on（#2634 已下架）
 
 #### Q3-12
 
@@ -1462,7 +1462,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - （无额外用户操作）
 
 **Then**
-- 禁止：读 tip 状态解锁。Ambient 深库：未购仅免费 5 首可播（见 TRACKER Ambient entitlement 行）。加购付完后再开 Support：第五卡仍在、淡化、CTA Unlocked / disabled（不得整卡消失）
+- 禁止：读 tip 状态解锁。Ambient 深库：未购仅免费 5 首可播（见 TRACKER Ambient entitlement 行）。Support 面板为四张卡（Sanctuary Lifetime · Yin Membership · Samatia Pro · Buy Yin a Tea）；第五卡 AI Companion Add-on 已下架（#2634），任何状态都不再出现
 
 ---
 ## 场景 Q4：Q4 · 统一练习徽章（免费路径 · #204）
@@ -6240,7 +6240,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - O-1 · 打开 `?product=1`，处于 Idle。
 - P2-5 · 设好提醒且已过设定时分、今日零完成 → 顶部居中 `#in-app-reminder-banner` 出现，文案 `reminder.gentle_waiting`（EN "Yin is right 
 - Q2-7 · Test 卡走 Checkout（约 US$4.99）；回跳/`?tip=1` 后：卡内与阿寅旁 `#yin-tip-kindness-badges` 至少 3 枚（付费 `min=3`，上限 9）；
-- Q3-10 · Support Primary → 0–1 秒内同 Q2（按压 + disabled + 关模态）；随后 `#yin-sanctuary-card` 卡面约 $89.99 → Unlock → Lif
+- Q3-10 · Support Primary → 0–1 秒内同 Q2（按压 + disabled + 关模态）；随后 `#yin-sanctuary-card` 卡面约 $99.99 → Unlock → Lif
 - S-4 · Leave：不记账、不进 Reflection、不写 Journey log、停播。
 - V-1 · `?product=1` → DEV Console：`window.__ftDebug.resetScenario('day1-flower-card')`（吹花+四选卡；只要吹花用 `'day1-
 - V-4 · 模拟 ≥3 日久别（拨 `lastOpen`）→ 再吹花（跟 locale）。
