@@ -1,35 +1,35 @@
 {
   "en": {
     "SUPPORT_PRO_BLURB": "Everything in Yin Membership, plus on-device Local AI for Thought Drop on a capable desktop.",
-    "SUPPORT_COMPANION_ADDON_BLURB": "Already own Sanctuary Lifetime? Add on-device Local AI companion once — no subscription.",
-    "SUPPORT_COMPANION_ADDON_CTA_OWNED": "Unlocked",
+    "SUPPORT_COMPANION_ADDON_BLURB": "Yin's Sanctuary (Lifetime) already includes on-device Local AI. No extra purchase is needed.",
+    "SUPPORT_COMPANION_ADDON_CTA_OWNED": "Included",
     "SUPPORT_CHECKOUT_SALE_PAUSED": "New checkout for this offer is paused right now.",
     "SUPPORT_PRO_BENEFIT_2": "Local AI companion in Electron (wide screen, capable PC)",
-    "CONTENT_UNLOCK_COMPANION_UPSELL": "Sanctuary Lifetime unlocks advanced scenes. Add on-device Local AI companion when you are ready — one-time, no subscription.",
-    "CONTENT_UNLOCK_COMPANION_CTA": "Unlock AI Companion",
-    "SUPPORT_COMPANION_ADDON_CTA": "Unlock companion",
-    "SUPPORT_COMPANION_ADDON_ERROR": "Companion add-on checkout is not available in this build."
+    "CONTENT_UNLOCK_COMPANION_UPSELL": "Yin's Sanctuary (Lifetime) already includes on-device Local AI. There is nothing extra to buy.",
+    "CONTENT_UNLOCK_COMPANION_CTA": "Included",
+    "SUPPORT_COMPANION_ADDON_CTA": "Included",
+    "SUPPORT_COMPANION_ADDON_ERROR": "Extra companion checkout is not part of this release."
   },
   "zh": {
     "SUPPORT_PRO_BLURB": "含阿寅会员全部进阶层，另加桌面端本机 AI 陪伴与「觉察一句」支持（需合格电脑与 Electron）。",
-    "SUPPORT_COMPANION_ADDON_BLURB": "已买圣所终身版？一次性加购桌面端本机 AI 陪伴，无需订阅。",
-    "SUPPORT_COMPANION_ADDON_CTA_OWNED": "已解锁",
+    "SUPPORT_COMPANION_ADDON_BLURB": "阿寅的圣所（终身版）已直接包含本机 Local AI，无需另行购买。",
+    "SUPPORT_COMPANION_ADDON_CTA_OWNED": "已包含",
     "SUPPORT_CHECKOUT_SALE_PAUSED": "此项新结账现已暂停。",
     "SUPPORT_PRO_BENEFIT_2": "Electron 宽屏本机 AI 陪伴",
-    "CONTENT_UNLOCK_COMPANION_UPSELL": "圣所终身版已解锁进阶场景。若需要，可一次性加购本机 AI 陪伴——无需订阅。",
-    "CONTENT_UNLOCK_COMPANION_CTA": "解锁 AI 陪伴",
-    "SUPPORT_COMPANION_ADDON_CTA": "解锁陪伴",
-    "SUPPORT_COMPANION_ADDON_ERROR": "此构建未配置陪伴加购结账。"
+    "CONTENT_UNLOCK_COMPANION_UPSELL": "阿寅的圣所（终身版）已直接包含本机 Local AI，无需另行购买。",
+    "CONTENT_UNLOCK_COMPANION_CTA": "已包含",
+    "SUPPORT_COMPANION_ADDON_CTA": "已包含",
+    "SUPPORT_COMPANION_ADDON_ERROR": "此版本不提供额外的陪伴结账。"
   },
   "ja": {
     "SUPPORT_PRO_BLURB": "阿寅メンバーシップの全特典に加え、対応デスクトップの Electron でローカル AI コンパニオンが使えます。",
-    "SUPPORT_COMPANION_ADDON_BLURB": "サンクチュアリ生涯版をお持ちですか？ローカル AI コンパニオンを一度きりの購入で解放できます（サブスク不要）。",
-    "SUPPORT_COMPANION_ADDON_CTA_OWNED": "解除済み",
+    "SUPPORT_COMPANION_ADDON_BLURB": "阿寅の聖域（生涯版）には端末内 Local AI がすでに含まれています。追加の購入は必要ありません。",
+    "SUPPORT_COMPANION_ADDON_CTA_OWNED": "含まれています",
     "SUPPORT_CHECKOUT_SALE_PAUSED": "このオファーの新規決済は現在停止しています。",
     "SUPPORT_PRO_BENEFIT_2": "Electron ワイド画面のローカル AI コンパニオン",
-    "CONTENT_UNLOCK_COMPANION_UPSELL": "サンクチュアリ生涯版で上級シーンが使えます。ローカル AI コンパニオンは一度きりの追加購入で解放できます。",
-    "CONTENT_UNLOCK_COMPANION_CTA": "AI コンパニオンを解放",
-    "SUPPORT_COMPANION_ADDON_CTA": "コンパニオンを解放",
-    "SUPPORT_COMPANION_ADDON_ERROR": "このビルドではコンパニオン追加決済が未設定です。"
+    "CONTENT_UNLOCK_COMPANION_UPSELL": "阿寅の聖域（生涯版）には端末内 Local AI がすでに含まれています。追加の購入は必要ありません。",
+    "CONTENT_UNLOCK_COMPANION_CTA": "含まれています",
+    "SUPPORT_COMPANION_ADDON_CTA": "含まれています",
+    "SUPPORT_COMPANION_ADDON_ERROR": "このリリースでは追加のコンパニオン決済はありません。"
   }
 }

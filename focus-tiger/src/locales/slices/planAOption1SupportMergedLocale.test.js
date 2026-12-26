@@ -74,3 +74,50 @@ test('locale slices: in-place slice filename preserved', () => {
   assert.equal(names.includes('plan-a-option1-support-sale-stop.json'), true);
   assert.equal(names.includes('pro-addon-checkout-restore.json'), false);
 });
+
+const RETIRED_ADDON_UPSELL = {
+  en: [
+    /\$29\.99/,
+    /companion add-on/i,
+    /already own sanctuary lifetime\?/i,
+    /add on-device local ai companion/i,
+    /unlock (ai )?companion/i,
+    /one-time, no subscription/i
+  ],
+  zh: [/\$29\.99/, /加购/, /解锁 AI 陪伴/, /解锁陪伴/, /已买圣所终身版/],
+  ja: [/\$29\.99/, /追加購入/, /コンパニオンを解放/, /AI コンパニオンを解放/, /をお持ちですか/]
+};
+
+test('first-pack: plan-a slice drops the retired companion add-on upsell (EN/ZH/JA)', () => {
+  for (const [locale, patterns] of Object.entries(RETIRED_ADDON_UPSELL)) {
+    const merged = loadMerged(locale);
+    const blob = ALL_KEYS.map((k) => String(merged[k] ?? '')).join('\n');
+    for (const pattern of patterns) {
+      assert.doesNotMatch(blob, pattern, `${locale} ${pattern}`);
+    }
+    for (const key of ALL_KEYS) {
+      assert.doesNotMatch(String(planASlice[locale][key] ?? ''), /\$89\.99/, `${locale}.${key}`);
+    }
+  }
+});
+
+test('first-pack: Sanctuary Lifetime is named as already including on-device Local AI', () => {
+  for (const locale of ['en', 'zh', 'ja']) {
+    const merged = loadMerged(locale);
+    for (const key of ['SUPPORT_COMPANION_ADDON_BLURB', 'CONTENT_UNLOCK_COMPANION_UPSELL']) {
+      const value = String(merged[key] ?? '');
+      if (locale === 'en') {
+        assert.match(value, /Yin's Sanctuary \(Lifetime\) already includes on-device Local AI/, `${locale}.${key}`);
+      } else if (locale === 'zh') {
+        assert.match(value, /阿寅的圣所（终身版）已直接包含本机 Local AI/, `${locale}.${key}`);
+      } else {
+        assert.match(value, /阿寅の聖域（生涯版）には端末内 Local AI がすでに含まれています/, `${locale}.${key}`);
+      }
+    }
+  }
+  const en = loadMerged('en');
+  assert.equal(en.CONTENT_UNLOCK_COMPANION_CTA, 'Included');
+  assert.equal(en.SUPPORT_COMPANION_ADDON_CTA, 'Included');
+  assert.equal(loadMerged('zh').CONTENT_UNLOCK_COMPANION_CTA, '已包含');
+  assert.equal(loadMerged('ja').CONTENT_UNLOCK_COMPANION_CTA, '含まれています');
+});
