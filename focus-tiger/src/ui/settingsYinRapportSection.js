@@ -14,7 +14,9 @@
  *   invite kind for the store's own 7-day pause window; turning it off clears
  *   those pauses ("restore");
  * - a plain local-only summary (adaptation on/off, remembered Yin memories count);
- * - the embedded 「阿寅眼中的我」 transparency card (YinTransparencyCardUI).
+ * - the embedded 「阿寅眼中的我」 transparency card (YinTransparencyCardUI),
+ *   mounted with hideCompanionToneControls so its duplicate 「Companion tone」
+ *   group is omitted and the panel shows that control exactly once.
  *
  * Strictly local: no network, no cloud. The cloud YPE L2 toggle stays hidden
  * (#2615) and the local Backup & restore entry is untouched (#2615 / pack 3B).
@@ -384,7 +386,9 @@ export function createSettingsYinRapportSection(opts = {}) {
     }
   }
 
-  const cardOpts = { container: cardHost, locale, doc };
+  // The section already renders the 「Companion tone」 group above, so the
+  // embedded card omits its own copy: the Privacy panel shows it exactly once.
+  const cardOpts = { container: cardHost, locale, doc, hideCompanionToneControls: true };
   if ('storage' in opts) cardOpts.storage = opts.storage;
   if ('sessionStorage' in opts) cardOpts.sessionStorage = opts.sessionStorage;
   cardOpts.onChange = () => {

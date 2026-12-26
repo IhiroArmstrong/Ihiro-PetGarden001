@@ -203,6 +203,67 @@ describe('YinTransparencyCardUI', () => {
     card.destroy();
   });
 
+  it('renders the Companion tone group by default and when hideCompanionToneControls is not true', () => {
+    for (const extra of [{}, { hideCompanionToneControls: false }, { hideCompanionToneControls: 'true' }]) {
+      const { doc, body } = createMiniDom();
+      const card = createYinTransparencyCardUI({ doc, container: body, ...filled(), ...extra });
+      assert.ok(card.element.queryByTestId('yin-transparency-style-label'), JSON.stringify(extra));
+      assert.ok(card.element.queryByTestId('yin-transparency-styles'), JSON.stringify(extra));
+      for (const style of ['quiet', 'default', 'warm']) {
+        assert.ok(card.element.queryByTestId(`yin-transparency-style-${style}`), style);
+      }
+      assert.match(card.element.allText(), /Companion tone/);
+      card.destroy();
+    }
+  });
+
+  it('hideCompanionToneControls omits only the tone group and keeps reset, undo and locale switching', () => {
+    const { doc, body } = createMiniDom();
+    const stores = filled();
+    const card = createYinTransparencyCardUI({
+      doc,
+      container: body,
+      ...stores,
+      hideCompanionToneControls: true
+    });
+    const absent = () => {
+      assert.equal(card.element.queryByTestId('yin-transparency-style-label'), null);
+      assert.equal(card.element.queryByTestId('yin-transparency-styles'), null);
+      for (const style of ['quiet', 'default', 'warm']) {
+        assert.equal(card.element.queryByTestId(`yin-transparency-style-${style}`), null, style);
+      }
+    };
+    absent();
+    assert.doesNotMatch(card.element.allText(), /Companion tone/);
+    assert.ok(card.element.queryByTestId('yin-transparency-title'));
+    assert.ok(card.element.queryByTestId('yin-transparency-rows'));
+    assert.ok(card.element.queryByTestId('yin-transparency-note'));
+
+    card.element.queryByTestId('yin-transparency-reset-orientation').click();
+    assert.equal(stores.storage.getItem('focus-tiger.cold-start-goal-choice.v1'), null);
+    assert.ok(card.element.queryByTestId('yin-transparency-undo'));
+    absent();
+    card.element.queryByTestId('yin-transparency-undo').click();
+    assert.equal(stores.storage.getItem('focus-tiger.cold-start-goal-choice.v1'), 'breath');
+
+    card.element.queryByTestId('yin-transparency-reset-adaptation').click();
+    assert.equal(stores.storage.getItem('focus-tiger.yin-adaptation.v1'), null);
+    card.element.queryByTestId('yin-transparency-undo').click();
+    assert.ok(stores.storage.getItem('focus-tiger.yin-adaptation.v1'));
+    absent();
+
+    card.setLocale('zh');
+    assert.equal(card.element.queryByTestId('yin-transparency-title').textContent, '阿寅眼中的我');
+    absent();
+    card.setLocale('ja');
+    assert.equal(card.element.queryByTestId('yin-transparency-title').textContent, 'Yin から見たこの端末');
+    absent();
+    card.refresh();
+    absent();
+    card.destroy();
+    assert.equal(body.children.length, 0);
+  });
+
   it('destroy removes listeners and DOM', () => {
     const { doc, body } = createMiniDom();
     const card = createYinTransparencyCardUI({ doc, container: body, ...filled() });
