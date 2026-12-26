@@ -265,3 +265,55 @@ test('locale rebuild replaces #hud-time; heartbeat writes the live node', () => 
     clock.restore();
   }
 });
+
+test('Idle render remembers the session; #btn-focus Rise arms heartbeat while rAF is stalled', () => {
+  const clock = makeClock();
+  const timeEl = { textContent: '00:00', setAttribute() {} };
+  const stateEl = { textContent: 'Calm' };
+  const wrap = { dataset: {} };
+  const root = {
+    querySelector: (sel) => {
+      if (sel === '#hud-time') return timeEl;
+      if (sel === '#hud-state') return stateEl;
+      if (sel === '.ft-hud') return wrap;
+      return null;
+    }
+  };
+  const session = makeSession();
+  const btn = { textContent: 'Sit with Yin' };
+  const prevDocument = globalThis.document;
+  const prevMO = globalThis.MutationObserver;
+  let notify = null;
+  globalThis.document = { getElementById: (id) => (id === 'btn-focus' ? btn : null) };
+  globalThis.MutationObserver = class {
+    constructor(cb) {
+      notify = cb;
+    }
+    observe() {}
+    disconnect() {}
+  };
+  try {
+    syncFocusHudTimerHeartbeat(bind(session, timeEl, root));
+    assert.equal(isFocusHudTimerHeartbeatActive(), false);
+    assert.equal(typeof notify, 'function');
+
+    session.state = 'FOCUSING';
+    session.running = true;
+    session.startedAt = 0;
+    session.wallMs = 0;
+    btn.textContent = 'Rise';
+    notify();
+    assert.equal(isFocusHudTimerHeartbeatActive(), true);
+    assert.match(stateEl.textContent, /Focusing|专注/i);
+    assert.equal(wrap.dataset.sittingPicture, '1');
+
+    session.wallMs = 1800;
+    clock.advance(1500);
+    assert.equal(timeEl.textContent, '00:01');
+  } finally {
+    stopFocusHudTimerHeartbeat();
+    clock.restore();
+    globalThis.document = prevDocument;
+    globalThis.MutationObserver = prevMO;
+  }
+});
