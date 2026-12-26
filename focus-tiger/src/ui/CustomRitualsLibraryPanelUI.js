@@ -267,12 +267,18 @@ export class CustomRitualsLibraryPanelUI {
     this.shareUrlRow.hidden = true;
     this.shareUrlRow.dataset.testid = 'custom-rituals-share-url-row';
 
-    this.shareUrlInput = document.createElement('input');
-    this.shareUrlInput.type = 'text';
+    // Readonly textarea so the full share URL, including practiceShare=, wraps
+    // into view instead of clipping inside a single-line input.
+    this.shareUrlInput = document.createElement('textarea');
+    this.shareUrlInput.rows = 2;
     this.shareUrlInput.readOnly = true;
-    this.shareUrlInput.className = 'custom-rituals-library-panel__input';
+    this.shareUrlInput.className =
+      'custom-rituals-library-panel__input custom-rituals-library-panel__share-url';
     this.shareUrlInput.dataset.testid = 'custom-rituals-share-url';
     this.shareUrlInput.setAttribute('aria-label', 'Share link');
+    this.shareUrlInput.setAttribute('spellcheck', 'false');
+    this.shareUrlInput.addEventListener('click', () => this.shareUrlInput.select());
+    this.shareUrlInput.addEventListener('focus', () => this.shareUrlInput.select());
 
     this.copyShareBtn = document.createElement('button');
     this.copyShareBtn.type = 'button';
@@ -503,6 +509,7 @@ export class CustomRitualsLibraryPanelUI {
 
   _showSharePreviewHost() {
     this._destroyStepVoiceInputChromes();
+    this._clearShareContext();
     this._view = 'preview';
     this.listView.hidden = true;
     this.editorView.hidden = true;
@@ -764,6 +771,15 @@ export class CustomRitualsLibraryPanelUI {
     this.revokeShareBtn.hidden = !rec;
   }
 
+  /** Drop share-only feedback and the share link row (import / preview context). */
+  _clearShareContext() {
+    this._setShareFeedback('clear');
+    delete this.shareStatusEl.dataset.shareState;
+    this.shareUrlRow.hidden = true;
+    this.shareUrlInput.value = '';
+    this.shareHintEl.hidden = true;
+  }
+
   /**
    * @param {'pending' | 'success' | 'error' | 'clear'} kind
    * @param {string} [text]
@@ -802,20 +818,26 @@ export class CustomRitualsLibraryPanelUI {
             : ''
       });
       if (!result.ok) {
-        this._setShareFeedback(
-          'error',
-          this._shareErrorCopy(result.errorKind)
-        );
+        if (this._view !== 'preview') {
+          this._setShareFeedback(
+            'error',
+            this._shareErrorCopy(result.errorKind)
+          );
+        }
         return;
       }
       this.shareUrlInput.value = result.url;
-      this.shareUrlRow.hidden = false;
-      this.shareHintEl.hidden = !result.strippedUserAmbient;
-      if (result.strippedUserAmbient) {
-        this.shareHintEl.textContent = t('CUSTOM_RITUALS_SHARE_USER_AMBIENT_HINT');
+      // A share that finishes after the user opened Import must not paint
+      // the share link or "Link copied." back onto the import view.
+      if (this._view !== 'preview') {
+        this.shareUrlRow.hidden = false;
+        this.shareHintEl.hidden = !result.strippedUserAmbient;
+        if (result.strippedUserAmbient) {
+          this.shareHintEl.textContent = t('CUSTOM_RITUALS_SHARE_USER_AMBIENT_HINT');
+        }
+        this._setShareFeedback('success', t('CUSTOM_RITUALS_SHARE_COPY'));
+        await this._copyShareUrl(true);
       }
-      this._setShareFeedback('success', t('CUSTOM_RITUALS_SHARE_COPY'));
-      await this._copyShareUrl(true);
       this._syncEditorShareButtons();
       if (this._view === 'list') this._renderList();
     } finally {
@@ -838,10 +860,16 @@ export class CustomRitualsLibraryPanelUI {
         storage: this._storage
       });
       if (!result.ok) {
-        this._setShareFeedback(
-          'error',
-          this._shareErrorCopy(result.errorKind)
-        );
+        if (this._view !== 'preview') {
+          this._setShareFeedback(
+            'error',
+            this._shareErrorCopy(result.errorKind)
+          );
+        }
+        return;
+      }
+      if (this._view === 'preview') {
+        this._syncEditorShareButtons();
         return;
       }
       this.shareUrlRow.hidden = true;
@@ -909,9 +937,11 @@ export class CustomRitualsLibraryPanelUI {
       } else {
         this._copyShareTextFallback(text);
       }
-      if (announce) this._setShareFeedback('success', t('CUSTOM_RITUALS_SHARE_COPIED'));
+      if (announce && this._view !== 'preview') {
+        this._setShareFeedback('success', t('CUSTOM_RITUALS_SHARE_COPIED'));
+      }
     } catch {
-      if (announce) {
+      if (announce && this._view !== 'preview') {
         this._setShareFeedback('error', t('CUSTOM_RITUALS_SHARE_ERR_GENERIC'));
       }
     }
@@ -1276,6 +1306,24 @@ export class CustomRitualsLibraryPanelUI {
       }
       .custom-rituals-library-panel__share-url-row .custom-rituals-library-panel__input {
         flex: 1 1 12rem;
+      }
+      .custom-rituals-library-panel__share-url-row:not(.custom-rituals-share-preview__paste-row) {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .custom-rituals-library-panel__share-url {
+        flex: 1 1 auto;
+        width: 100%;
+        min-height: 3.4em;
+        resize: none;
+        line-height: 1.45;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        word-break: break-all;
+      }
+      .custom-rituals-library-panel__share-url-row:not(.custom-rituals-share-preview__paste-row) .custom-rituals-share-copy,
+      .custom-rituals-library-panel__share-url-row:not(.custom-rituals-share-preview__paste-row) [data-testid="custom-rituals-share-copy"] {
+        align-self: flex-end;
       }
       .custom-rituals-share-preview__paste-row .custom-rituals-library-panel__input {
         flex: 1 1 100%;
