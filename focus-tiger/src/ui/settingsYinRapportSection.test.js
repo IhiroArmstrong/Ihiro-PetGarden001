@@ -264,6 +264,9 @@ describe('settings Yin rapport · section UI', () => {
     );
     const cardWarm = section.element.queryByTestId('yin-transparency-style-warm');
     if (cardWarm) assert.equal(cardWarm.getAttribute('aria-pressed'), 'true');
+    // Embedded card omits its duplicate tone pills; the section's own pills persist.
+    assert.equal(cardWarm, null);
+    assert.equal(warm.getAttribute('aria-pressed'), 'true');
     section.element.queryByTestId('settings-yin-rapport-style-default').click();
     assert.equal(storage.getItem(STYLE_KEY), null);
     assert.equal(
@@ -299,6 +302,66 @@ describe('settings Yin rapport · section UI', () => {
     });
     assert.equal(calls, 0);
     assert.ok(storage.calls.every(([, key]) => key === ADAPT_KEY));
+  });
+
+  it('shows the Companion tone group exactly once: embedded card omits its duplicate', () => {
+    const storage = memStorage();
+    const { section } = mount(storage);
+    const root = section.element;
+    const card = root.queryByTestId('yin-transparency-card');
+    assert.ok(card, 'transparency card embedded');
+    for (const style of ['quiet', 'default', 'warm']) {
+      assert.equal(root.querySelectorAllByTestId(`settings-yin-rapport-style-${style}`).length, 1, style);
+      assert.equal(root.queryByTestId(`yin-transparency-style-${style}`), null, style);
+    }
+    assert.equal(root.querySelectorAllByTestId('settings-yin-rapport-style-label').length, 1);
+    assert.equal(card.queryByTestId('yin-transparency-style-label'), null);
+    assert.equal(card.queryByTestId('yin-transparency-styles'), null);
+    assert.equal((card.allText().match(/Companion tone/g) || []).length, 0);
+    // The lead sentence also mentions "Companion tone"; count the labelled groups instead.
+    const toneGroups = (node) => {
+      let n = node.getAttribute('role') === 'group' ? 1 : 0;
+      for (const child of node.children) n += toneGroups(child);
+      return n;
+    };
+    assert.equal(toneGroups(root), 1);
+    assert.equal(toneGroups(card), 0);
+    // Other card sections stay intact.
+    assert.ok(card.queryByTestId('yin-transparency-rows'));
+    assert.ok(card.queryByTestId('yin-transparency-reset-orientation'));
+    assert.ok(card.queryByTestId('yin-transparency-reset-adaptation'));
+
+    // Section tone buttons persist and the card still refreshes with them.
+    root.queryByTestId('settings-yin-rapport-style-quiet').click();
+    assert.equal(storage.getItem(STYLE_KEY), 'quiet');
+    assert.equal(
+      root.queryByTestId('settings-yin-rapport-style-quiet').getAttribute('aria-pressed'),
+      'true'
+    );
+    assert.equal(section.getCard().getModel().companionStyle, 'quiet');
+    storage.setItem(STYLE_KEY, 'warm');
+    section.refresh();
+    assert.equal(
+      root.queryByTestId('settings-yin-rapport-style-warm').getAttribute('aria-pressed'),
+      'true'
+    );
+    assert.equal(root.querySelectorAllByTestId('yin-transparency-card').length, 1);
+    assert.equal(root.queryByTestId('yin-transparency-styles'), null);
+
+    // EN / JA / ZH switching keeps exactly one tone group and localizes it.
+    const labels = { zh: '陪伴语气', ja: '寄り添いの調子', en: 'Companion tone' };
+    for (const [loc, label] of Object.entries(labels)) {
+      section.setLocale(loc);
+      assert.equal(root.queryByTestId('settings-yin-rapport-style-label').textContent, label, loc);
+      assert.equal(toneGroups(root), 1, loc);
+      assert.equal(root.queryByTestId('yin-transparency-style-label'), null, loc);
+      assert.equal(root.queryByTestId('yin-transparency-styles'), null, loc);
+      assert.equal(
+        root.queryByTestId('settings-yin-rapport-style-warm').getAttribute('aria-pressed'),
+        'true',
+        loc
+      );
+    }
   });
 
   it('refresh echoes external changes without duplicating the card', () => {

@@ -254,6 +254,10 @@ function resolveDoc(opts) {
  * @param {Storage | null} [opts.sessionStorage]
  * @param {string} [opts.locale]
  * @param {(event: { type: string, model: object }) => void} [opts.onChange]
+ * @param {boolean} [opts.hideCompanionToneControls] When true, omit the
+ *   「Companion tone」 label and Quiet / Balanced / Warm pills, for hosts that
+ *   already render that control (the Settings 「Yin and me」 section). Default
+ *   false: standalone behaviour is unchanged.
  */
 export function createYinTransparencyCardUI(opts = {}) {
   const doc = resolveDoc(opts);
@@ -263,6 +267,7 @@ export function createYinTransparencyCardUI(opts = {}) {
   if ('storage' in opts) stores.storage = opts.storage;
   if ('sessionStorage' in opts) stores.sessionStorage = opts.sessionStorage;
   const onChange = typeof opts.onChange === 'function' ? opts.onChange : null;
+  const hideCompanionToneControls = opts.hideCompanionToneControls === true;
   let locale = normalizeYinTransparencyLocale(opts.locale ?? 'en');
   let destroyed = false;
   let statusKey = null;
@@ -351,6 +356,7 @@ export function createYinTransparencyCardUI(opts = {}) {
     }
     root.appendChild(list);
 
+    if (!hideCompanionToneControls) {
     const styleLabel = el('p', 'yin-transparency-card__label', 'yin-transparency-style-label');
     styleLabel.textContent = yinTransparencyCopy(locale, 'YIN_TRANSPARENCY_STYLE_LABEL');
     root.appendChild(styleLabel);
@@ -377,6 +383,7 @@ export function createYinTransparencyCardUI(opts = {}) {
       styles.appendChild(pill);
     }
     root.appendChild(styles);
+    }
 
     const actions = el('div', 'yin-transparency-card__actions', 'yin-transparency-actions');
     const resetOrientation = el('button', 'yin-transparency-card__action', 'yin-transparency-reset-orientation');
