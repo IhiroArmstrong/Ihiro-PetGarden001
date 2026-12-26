@@ -344,6 +344,7 @@ export class CustomRitualsLibraryPanelUI {
     this.sharePreview = new CustomRitualSharePreviewUI(this.previewHost, {
       storage: this._storage,
       blockIfLocked: () => this._blockIfLocked(),
+      blockImportIfLocked: () => this._blockPasteImportIfLocked(),
       onClose: () => this._showList(),
       onSaved: () => {
         this._setShareFeedback('ok', t('CUSTOM_RITUALS_PREVIEW_SAVED'));
@@ -541,6 +542,22 @@ export class CustomRitualsLibraryPanelUI {
     if (!this._open) this.open();
     this._showSharePreviewHost();
     this.sharePreview.showPasteForm();
+  }
+
+  /**
+   * Pasted link / code import: unpaid users stop before the cloud GET and before
+   * the preview card, with the same soft notice as the deep-link entry.
+   * @returns {boolean} true when the import must stop
+   */
+  _blockPasteImportIfLocked() {
+    if (this._hasAccess()) return false;
+    this._showList();
+    try {
+      showFreeUserPaidFeatureNotice();
+    } catch {
+      /* notice is best-effort */
+    }
+    return true;
   }
 
   _openNewEditor() {

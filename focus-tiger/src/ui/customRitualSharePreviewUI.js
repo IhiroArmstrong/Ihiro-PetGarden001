@@ -103,6 +103,7 @@ export class CustomRitualSharePreviewUI {
    * @param {object} [handlers]
    * @param {Storage | null} [handlers.storage]
    * @param {() => boolean} [handlers.blockIfLocked]
+   * @param {() => boolean} [handlers.blockImportIfLocked] true when a pasted import must stop before fetching
    * @param {() => void} [handlers.onClose]
    * @param {() => void} [handlers.onSaved]
    * @param {typeof loadCustomRitualSharePreview} [handlers.loadShare]
@@ -272,6 +273,9 @@ export class CustomRitualSharePreviewUI {
       this.siteBacklinkEl.hidden = true;
       return;
     }
+    // Free users are gated before the cloud GET and before any preview paints,
+    // matching the deep-link practiceShare entry (PO 2026-12-21 / queue #05).
+    if (this.handlers.blockImportIfLocked?.()) return;
     await this._load({ shareId: parsed.shareId });
   }
 
