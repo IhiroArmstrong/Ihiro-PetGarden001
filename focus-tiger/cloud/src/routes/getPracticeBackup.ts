@@ -39,12 +39,17 @@ export async function handleGetPracticeBackup(
 		return errorJson(400, "invalid_email", "email looks invalid");
 	}
 	const normalized = normalizeEmail(email);
-	const auth = await verifyPracticeBackupDeviceToken({
-		kv: env.OTP_KV,
-		pepper: (env.RESTORE_OTP_PEPPER || "").trim(),
-		email: normalized,
-		deviceToken,
-	});
+	let auth;
+	try {
+		auth = await verifyPracticeBackupDeviceToken({
+			kv: env.OTP_KV,
+			pepper: (env.RESTORE_OTP_PEPPER || "").trim(),
+			email: normalized,
+			deviceToken,
+		});
+	} catch {
+		return errorJson(503, "storage_unavailable", "Backup is temporarily unavailable");
+	}
 	if (!auth.ok) {
 		if (auth.reason === "misconfigured") {
 			return errorJson(503, "misconfigured", "RESTORE_OTP_PEPPER not configured");
@@ -52,9 +57,14 @@ export async function handleGetPracticeBackup(
 		return errorJson(401, "unauthorized", "Invalid or expired backup credential");
 	}
 
-	const envelope = await getPracticeBackupEnvelope(
-		env.PRACTICE_BACKUP_KV,
-		normalized,
-	);
+	let envelope;
+	try {
+		envelope = await getPracticeBackupEnvelope(
+			env.PRACTICE_BACKUP_KV,
+			normalized,
+		);
+	} catch {
+		return errorJson(503, "storage_unavailable", "Backup is temporarily unavailable");
+	}
 	return json({ ok: true, envelope });
 }

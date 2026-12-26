@@ -39,12 +39,22 @@ export async function handleRequestPracticeBackupOtp(
 	}
 	const email = normalizeEmail(emailRaw);
 
-	const issued = await issueRestoreOtp({
-		kv: env.OTP_KV,
-		pepper,
-		purpose: "practice-backup",
-		email,
-	});
+	let issued;
+	try {
+		issued = await issueRestoreOtp({
+			kv: env.OTP_KV,
+			pepper,
+			purpose: "practice-backup",
+			email,
+		});
+	} catch {
+		// KV failure: controlled 503, no internal key / error text echoed.
+		return errorJson(
+			503,
+			"storage_unavailable",
+			"Backup is temporarily unavailable",
+		);
+	}
 	if (issued.ok) {
 		const apiKey = (env.RESEND_API_KEY || "").trim();
 		const from = (env.RESEND_FROM || "").trim();
@@ -61,13 +71,21 @@ export async function handleRequestPracticeBackupOtp(
 					to: email,
 					subject: copy.subject,
 					text: copy.text,
-				}).then((r) => {
-					if (!r.ok) {
+				}).then(
+					(r) => {
+						if (!r.ok) {
+							// Log purpose only: upstream detail may echo the recipient.
+							console.error("[practice-backup-otp] resend failed", {
+								purpose: "practice-backup",
+							});
+						}
+					},
+					() => {
 						console.error("[practice-backup-otp] resend failed", {
-							detail: r.detail,
+							purpose: "practice-backup",
 						});
-					}
-				}),
+					},
+				),
 			);
 		} else {
 			console.warn(
