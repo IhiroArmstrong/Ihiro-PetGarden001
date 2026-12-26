@@ -190,7 +190,7 @@ function createHarness({
   };
 }
 
-test('first frame stays fully visible before 5000ms and recedes at 5000ms on >=900px Home v2 Idle', () => {
+test('first frame stays fully visible before 20000ms and recedes at 20000ms on >=900px Home v2 Idle', () => {
   const h = createHarness();
   h.ctrl.start();
 
@@ -204,7 +204,7 @@ test('first frame stays fully visible before 5000ms and recedes at 5000ms on >=9
   h.ctrl.stop();
 });
 
-test('pointer move and keyboard Tab focusin immediately wake and reset the 5000ms timer', () => {
+test('pointer move and keyboard Tab focusin immediately wake and reset the 20000ms timer', () => {
   const h = createHarness();
   h.ctrl.start();
   h.advanceBy(HOME_IDLE_RECEDE_DELAY_MS);
@@ -214,13 +214,13 @@ test('pointer move and keyboard Tab focusin immediately wake and reset the 5000m
   h.doc.emit('pointermove', { target: h.centerStage });
   assert.equal(h.body.classList.contains(HOME_IDLE_RECEDE_BODY_CLASS), false);
 
-  h.advanceBy(4000);
+  h.advanceBy(HOME_IDLE_RECEDE_DELAY_MS - 1000);
   assert.equal(h.body.classList.contains(HOME_IDLE_RECEDE_BODY_CLASS), false);
 
   // Keyboard Tab / focusin resets timer again
   h.doc.emit('keydown', { key: 'Tab' });
   h.doc.emit('focusin', { target: h.centerStage });
-  h.advanceBy(4999);
+  h.advanceBy(HOME_IDLE_RECEDE_DELAY_MS - 1);
   assert.equal(h.body.classList.contains(HOME_IDLE_RECEDE_BODY_CLASS), false);
 
   h.advanceBy(1);
@@ -242,7 +242,7 @@ test('open overlay/modal/menu hard-locks against recede and wakes if already rec
   h.advanceBy(HOME_IDLE_RECEDE_DELAY_MS * 2);
   assert.equal(h.body.classList.contains(HOME_IDLE_RECEDE_BODY_CLASS), false);
 
-  // Closing ⋯ menu starts fresh 5s window
+  // Closing ⋯ menu starts fresh 20s window
   h.body.classList.remove('ft-wide-more-open');
   h.ctrl.sync();
   h.advanceBy(HOME_IDLE_RECEDE_DELAY_MS - 1);
@@ -269,7 +269,7 @@ test('hover on peripheral rail/strip/topbar hard-locks against recede', () => {
   h.advanceBy(HOME_IDLE_RECEDE_DELAY_MS * 2);
   assert.equal(h.body.classList.contains(HOME_IDLE_RECEDE_BODY_CLASS), false);
 
-  // Leaving peripheral zone schedules fresh 5s window
+  // Leaving peripheral zone schedules fresh 20s window
   h.doc.emit('pointerout', { target: h.leftBtn, relatedTarget: h.centerStage });
   h.advanceBy(HOME_IDLE_RECEDE_DELAY_MS - 1);
   assert.equal(h.body.classList.contains(HOME_IDLE_RECEDE_BODY_CLASS), false);
@@ -308,7 +308,7 @@ test('non-Idle states (Focusing / Arrival / Reflection) hard-lock against recede
   h.advanceBy(HOME_IDLE_RECEDE_DELAY_MS * 2);
   assert.equal(h.body.classList.contains(HOME_IDLE_RECEDE_BODY_CLASS), false);
 
-  // Return to Idle -> fresh 5s window
+  // Return to Idle -> fresh 20s window
   h.body.classList.remove('ft-wide-show-dock-rise');
   h.body.classList.add('ft-wide-park-secondary');
   h.ctrl.sync();
@@ -351,16 +351,106 @@ test('prefers-reduced-motion: reduce disables auto-recede and clears active rece
   h.ctrl.stop();
 });
 
-test('CSS contract: opacity-only, never display:none / visibility:hidden / pointer-events:none, respects reduced motion', () => {
+test('T120-K2 delay is 20000ms (20s)', () => {
+  assert.equal(HOME_IDLE_RECEDE_DELAY_MS, 20000);
+});
+
+test('CSS contract: full opacity 0 zen recede, 850ms fade, 160ms wake, never display:none / visibility:hidden / pointer-events:none, respects reduced motion', () => {
   const css = readFileSync(cssPath, 'utf8');
   const rulesOnly = css.replace(/\/\*[\s\S]*?\*\//g, '');
   assert.match(rulesOnly, /@media\s*\(min-width:\s*900px\)/);
   assert.match(rulesOnly, /body\.ft-home-layout-v2\.ft-home-idle-receded/);
-  assert.match(rulesOnly, /opacity:\s*0\.25/);
+  assert.doesNotMatch(rulesOnly, /opacity:\s*0\.25/);
+  assert.match(rulesOnly, /opacity:\s*0;/);
+  assert.match(rulesOnly, /transition:\s*opacity 850ms ease-out/);
+  assert.match(rulesOnly, /transition:\s*opacity 160ms ease-out/);
   assert.match(rulesOnly, /@media\s*\(prefers-reduced-motion:\s*reduce\)/);
   assert.doesNotMatch(rulesOnly, /display\s*:\s*none/i);
   assert.doesNotMatch(rulesOnly, /visibility\s*:\s*hidden/i);
   assert.doesNotMatch(rulesOnly, /pointer-events\s*:\s*none/i);
+
+  const recededSelectors = [
+    '#ft-home-v2-left',
+    '#ft-home-v2-right',
+    '#ft-home-v2-journey',
+    '#ft-home-v2-skeleton-journey-ghost',
+    '#ft-home-v2-skeleton-topbar',
+    '.ft-wide-more',
+    '.ambient-soundscape__fab',
+    '#in-app-reminder-banner',
+    '.onboarding-hint-bubble',
+    '#ft-wide-home-ctas',
+    '#ft-home-begin-practice'
+  ];
+  for (const sel of recededSelectors) {
+    const escaped = sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const fade = new RegExp(
+      `body\\.ft-home-layout-v2\\.ft-home-idle-receded ${escaped}\\s*[,{]`
+    );
+    assert.match(rulesOnly, fade, `missing recede selector ${sel}`);
+    assert.match(
+      rulesOnly,
+      new RegExp(`body\\.ft-home-layout-v2\\.ft-home-idle-receded ${escaped}:hover`),
+      `missing hover restore for ${sel}`
+    );
+    assert.match(
+      rulesOnly,
+      new RegExp(`body\\.ft-home-layout-v2\\.ft-home-idle-receded ${escaped}:focus-within`),
+      `missing focus-within restore for ${sel}`
+    );
+  }
+
+  // Yin sprite and zen background must never be targeted by the recede rules.
+  assert.doesNotMatch(rulesOnly, /#ft-home-v2-center-stage(?![\w-])/);
+  assert.doesNotMatch(rulesOnly, /ft-home-v2-center-stage__face/);
+  assert.doesNotMatch(rulesOnly, /#sprite-overlay/);
+  assert.doesNotMatch(rulesOnly, /#sprite-stage/);
+  assert.doesNotMatch(rulesOnly, /#scene-canvas/);
+  assert.doesNotMatch(rulesOnly, /#app\b/);
+
+  const reduced = rulesOnly.slice(rulesOnly.indexOf('prefers-reduced-motion'));
+  assert.match(reduced, /opacity:\s*1;/);
+  assert.match(reduced, /transition:\s*none/);
+  assert.match(reduced, /#ft-wide-home-ctas/);
+  assert.match(reduced, /#ft-home-v2-skeleton-topbar/);
+});
+
+test('pointermove and keydown immediately remove ft-home-idle-receded', () => {
+  const h = createHarness();
+  h.ctrl.start();
+  h.advanceBy(HOME_IDLE_RECEDE_DELAY_MS);
+  assert.equal(h.body.classList.contains(HOME_IDLE_RECEDE_BODY_CLASS), true);
+  h.doc.emit('pointermove', { target: h.centerStage });
+  assert.equal(h.body.classList.contains(HOME_IDLE_RECEDE_BODY_CLASS), false);
+
+  h.advanceBy(HOME_IDLE_RECEDE_DELAY_MS);
+  assert.equal(h.body.classList.contains(HOME_IDLE_RECEDE_BODY_CLASS), true);
+  h.doc.emit('keydown', { key: 'Shift' });
+  assert.equal(h.body.classList.contains(HOME_IDLE_RECEDE_BODY_CLASS), false);
+  h.ctrl.stop();
+});
+
+test('hover or keyboard focus inside the center Begin Practice dock hard-locks against recede', () => {
+  const beginBtn = createFakeEl({ id: 'ft-home-begin-practice' });
+  const ctas = createFakeEl({ id: 'ft-wide-home-ctas', children: [beginBtn] });
+
+  const hover = createHarness({ selectors: { '#ft-wide-home-ctas': [ctas] } });
+  hover.ctrl.start();
+  hover.doc.emit('pointerover', { target: beginBtn });
+  hover.advanceBy(HOME_IDLE_RECEDE_DELAY_MS * 2);
+  assert.equal(hover.body.classList.contains(HOME_IDLE_RECEDE_BODY_CLASS), false);
+  hover.doc.emit('pointerout', { target: beginBtn, relatedTarget: hover.centerStage });
+  hover.advanceBy(HOME_IDLE_RECEDE_DELAY_MS);
+  assert.equal(hover.body.classList.contains(HOME_IDLE_RECEDE_BODY_CLASS), true);
+  hover.ctrl.stop();
+
+  const focus = createHarness({ selectors: { '#ft-wide-home-ctas': [ctas] } });
+  focus.ctrl.start();
+  focus.doc.activeElement = beginBtn;
+  focus.doc.emit('focusin', { target: beginBtn });
+  focus.advanceBy(HOME_IDLE_RECEDE_DELAY_MS * 2);
+  assert.equal(focus.body.classList.contains(HOME_IDLE_RECEDE_BODY_CLASS), false);
+  focus.ctrl.stop();
 });
 
 test('zero-sized closed dialog (hidden ancestor like #language-preference-panel) does not falsely block recede', () => {

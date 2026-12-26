@@ -2,17 +2,48 @@
  * Focus Tiger™ is a product of Twinsology.
  * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
  *
- * T120-K1: Mac widescreen (>=900px) Idle peripheral gentle recede.
- * Opacity-only fade on left rail, right rail, and bottom journey strip.
- * Never uses display: none, visibility: hidden, or pointer-events: none.
- * Never recedes center stage, Begin Practice (H-05), greeting, or topbar escape hatch.
+ * T120-K2 (Armstrong approved): Mac widescreen (>=900px) Idle full zen-space recede.
+ * After 20s of continuous idle, home chrome fades fully to opacity: 0 over 850ms ease-out,
+ * leaving only the zen background and Yin. Pointer / keyboard activity, hover, or
+ * focus-within brings chrome back over 160ms ease-out.
+ * Opacity-only fade. Never uses display: none, visibility: hidden, or pointer-events: none.
+ * Never targets #ft-home-v2-center-stage, .ft-home-v2-center-stage__face, #sprite-overlay,
+ * #sprite-stage, or #app, so Yin's sprite and the zen background stay at opacity: 1.
+ *
+ * Selector notes (verified against the live DOM):
+ * - Topbar is <header id="ft-home-v2-skeleton-topbar" data-testid="ft-home-v2-skeleton-topbar">.
+ *   [data-testid="home-v2-topbar"] and .ft-home-v2-topbar are kept for forward compatibility.
+ * - Begin Practice lives in #ft-wide-home-ctas (inside #session-start-dock), together with the
+ *   idle greeting and the wide CTA row. .ft-home-v2-center-stage__dock is an empty slot
+ *   (height 0 on desktop) and does not hold the button; it is faded only for completeness.
+ * - Live peripheral floats: .ft-wide-more, .ambient-soundscape__fab, #in-app-reminder-banner
+ *   (the home Yin greeting banner), .onboarding-hint-bubble. The alias names
+ *   .ft-wide-more-wrap, .ambient-sound-fab, .home-yin-greeting-banner, .onboarding-hint-chip,
+ *   and [data-testid="home-v2-bottom-dock"] are kept for forward compatibility.
  */
 
 @media (min-width: 900px) {
   body.ft-home-layout-v2 #ft-home-v2-left,
   body.ft-home-layout-v2 #ft-home-v2-right,
   body.ft-home-layout-v2 #ft-home-v2-journey,
-  body.ft-home-layout-v2 #ft-home-v2-skeleton-journey-ghost {
+  body.ft-home-layout-v2 #ft-home-v2-skeleton-journey-ghost,
+  body.ft-home-layout-v2 #ft-home-v2-skeleton-topbar,
+  body.ft-home-layout-v2 [data-testid="ft-home-v2-skeleton-topbar"],
+  body.ft-home-layout-v2 [data-testid="home-v2-topbar"],
+  body.ft-home-layout-v2 .ft-home-v2-topbar,
+  body.ft-home-layout-v2 .ft-wide-more,
+  body.ft-home-layout-v2 .ft-wide-more-wrap,
+  body.ft-home-layout-v2 .ambient-soundscape__fab,
+  body.ft-home-layout-v2 .ambient-sound-fab,
+  body.ft-home-layout-v2 #in-app-reminder-banner,
+  body.ft-home-layout-v2 .in-app-reminder-banner,
+  body.ft-home-layout-v2 .home-yin-greeting-banner,
+  body.ft-home-layout-v2 .onboarding-hint-bubble,
+  body.ft-home-layout-v2 .onboarding-hint-chip,
+  body.ft-home-layout-v2 #ft-wide-home-ctas,
+  body.ft-home-layout-v2 #ft-home-begin-practice,
+  body.ft-home-layout-v2 .ft-home-v2-center-stage__dock,
+  body.ft-home-layout-v2 [data-testid="home-v2-bottom-dock"] {
     opacity: 1;
     transition: opacity 160ms ease-out;
     will-change: opacity;
@@ -21,17 +52,70 @@
   body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-left,
   body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-right,
   body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-journey,
-  body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-skeleton-journey-ghost {
-    opacity: 0.25;
-    transition: opacity 700ms ease-out;
+  body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-skeleton-journey-ghost,
+  body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-skeleton-topbar,
+  body.ft-home-layout-v2.ft-home-idle-receded [data-testid="ft-home-v2-skeleton-topbar"],
+  body.ft-home-layout-v2.ft-home-idle-receded [data-testid="home-v2-topbar"],
+  body.ft-home-layout-v2.ft-home-idle-receded .ft-home-v2-topbar,
+  body.ft-home-layout-v2.ft-home-idle-receded .ft-wide-more,
+  body.ft-home-layout-v2.ft-home-idle-receded .ft-wide-more-wrap,
+  body.ft-home-layout-v2.ft-home-idle-receded .ambient-soundscape__fab,
+  body.ft-home-layout-v2.ft-home-idle-receded .ambient-sound-fab,
+  body.ft-home-layout-v2.ft-home-idle-receded #in-app-reminder-banner,
+  body.ft-home-layout-v2.ft-home-idle-receded .in-app-reminder-banner,
+  body.ft-home-layout-v2.ft-home-idle-receded .home-yin-greeting-banner,
+  body.ft-home-layout-v2.ft-home-idle-receded .onboarding-hint-bubble,
+  body.ft-home-layout-v2.ft-home-idle-receded .onboarding-hint-chip,
+  body.ft-home-layout-v2.ft-home-idle-receded #ft-wide-home-ctas,
+  body.ft-home-layout-v2.ft-home-idle-receded #ft-home-begin-practice,
+  body.ft-home-layout-v2.ft-home-idle-receded .ft-home-v2-center-stage__dock,
+  body.ft-home-layout-v2.ft-home-idle-receded [data-testid="home-v2-bottom-dock"] {
+    opacity: 0;
+    transition: opacity 850ms ease-out;
   }
 
   body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-left:hover,
-  body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-right:hover,
-  body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-journey:hover,
   body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-left:focus-within,
+  body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-right:hover,
   body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-right:focus-within,
-  body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-journey:focus-within {
+  body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-journey:hover,
+  body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-journey:focus-within,
+  body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-skeleton-journey-ghost:hover,
+  body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-skeleton-journey-ghost:focus-within,
+  body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-skeleton-topbar:hover,
+  body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-skeleton-topbar:focus-within,
+  body.ft-home-layout-v2.ft-home-idle-receded [data-testid="ft-home-v2-skeleton-topbar"]:hover,
+  body.ft-home-layout-v2.ft-home-idle-receded [data-testid="ft-home-v2-skeleton-topbar"]:focus-within,
+  body.ft-home-layout-v2.ft-home-idle-receded [data-testid="home-v2-topbar"]:hover,
+  body.ft-home-layout-v2.ft-home-idle-receded [data-testid="home-v2-topbar"]:focus-within,
+  body.ft-home-layout-v2.ft-home-idle-receded .ft-home-v2-topbar:hover,
+  body.ft-home-layout-v2.ft-home-idle-receded .ft-home-v2-topbar:focus-within,
+  body.ft-home-layout-v2.ft-home-idle-receded .ft-wide-more:hover,
+  body.ft-home-layout-v2.ft-home-idle-receded .ft-wide-more:focus-within,
+  body.ft-home-layout-v2.ft-home-idle-receded .ft-wide-more-wrap:hover,
+  body.ft-home-layout-v2.ft-home-idle-receded .ft-wide-more-wrap:focus-within,
+  body.ft-home-layout-v2.ft-home-idle-receded .ambient-soundscape__fab:hover,
+  body.ft-home-layout-v2.ft-home-idle-receded .ambient-soundscape__fab:focus-within,
+  body.ft-home-layout-v2.ft-home-idle-receded .ambient-sound-fab:hover,
+  body.ft-home-layout-v2.ft-home-idle-receded .ambient-sound-fab:focus-within,
+  body.ft-home-layout-v2.ft-home-idle-receded #in-app-reminder-banner:hover,
+  body.ft-home-layout-v2.ft-home-idle-receded #in-app-reminder-banner:focus-within,
+  body.ft-home-layout-v2.ft-home-idle-receded .in-app-reminder-banner:hover,
+  body.ft-home-layout-v2.ft-home-idle-receded .in-app-reminder-banner:focus-within,
+  body.ft-home-layout-v2.ft-home-idle-receded .home-yin-greeting-banner:hover,
+  body.ft-home-layout-v2.ft-home-idle-receded .home-yin-greeting-banner:focus-within,
+  body.ft-home-layout-v2.ft-home-idle-receded .onboarding-hint-bubble:hover,
+  body.ft-home-layout-v2.ft-home-idle-receded .onboarding-hint-bubble:focus-within,
+  body.ft-home-layout-v2.ft-home-idle-receded .onboarding-hint-chip:hover,
+  body.ft-home-layout-v2.ft-home-idle-receded .onboarding-hint-chip:focus-within,
+  body.ft-home-layout-v2.ft-home-idle-receded #ft-wide-home-ctas:hover,
+  body.ft-home-layout-v2.ft-home-idle-receded #ft-wide-home-ctas:focus-within,
+  body.ft-home-layout-v2.ft-home-idle-receded #ft-home-begin-practice:hover,
+  body.ft-home-layout-v2.ft-home-idle-receded #ft-home-begin-practice:focus-within,
+  body.ft-home-layout-v2.ft-home-idle-receded .ft-home-v2-center-stage__dock:hover,
+  body.ft-home-layout-v2.ft-home-idle-receded .ft-home-v2-center-stage__dock:focus-within,
+  body.ft-home-layout-v2.ft-home-idle-receded [data-testid="home-v2-bottom-dock"]:hover,
+  body.ft-home-layout-v2.ft-home-idle-receded [data-testid="home-v2-bottom-dock"]:focus-within {
     opacity: 1;
     transition: opacity 160ms ease-out;
   }
@@ -41,7 +125,24 @@
   body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-left,
   body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-right,
   body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-journey,
-  body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-skeleton-journey-ghost {
+  body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-skeleton-journey-ghost,
+  body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-skeleton-topbar,
+  body.ft-home-layout-v2.ft-home-idle-receded [data-testid="ft-home-v2-skeleton-topbar"],
+  body.ft-home-layout-v2.ft-home-idle-receded [data-testid="home-v2-topbar"],
+  body.ft-home-layout-v2.ft-home-idle-receded .ft-home-v2-topbar,
+  body.ft-home-layout-v2.ft-home-idle-receded .ft-wide-more,
+  body.ft-home-layout-v2.ft-home-idle-receded .ft-wide-more-wrap,
+  body.ft-home-layout-v2.ft-home-idle-receded .ambient-soundscape__fab,
+  body.ft-home-layout-v2.ft-home-idle-receded .ambient-sound-fab,
+  body.ft-home-layout-v2.ft-home-idle-receded #in-app-reminder-banner,
+  body.ft-home-layout-v2.ft-home-idle-receded .in-app-reminder-banner,
+  body.ft-home-layout-v2.ft-home-idle-receded .home-yin-greeting-banner,
+  body.ft-home-layout-v2.ft-home-idle-receded .onboarding-hint-bubble,
+  body.ft-home-layout-v2.ft-home-idle-receded .onboarding-hint-chip,
+  body.ft-home-layout-v2.ft-home-idle-receded #ft-wide-home-ctas,
+  body.ft-home-layout-v2.ft-home-idle-receded #ft-home-begin-practice,
+  body.ft-home-layout-v2.ft-home-idle-receded .ft-home-v2-center-stage__dock,
+  body.ft-home-layout-v2.ft-home-idle-receded [data-testid="home-v2-bottom-dock"] {
     opacity: 1;
     transition: none;
   }
