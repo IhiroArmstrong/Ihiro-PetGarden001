@@ -61,6 +61,86 @@ export async function handleRequestRestoreOtp(
 	const email = normalizeEmail(emailRaw);
 
 	let hasEntitlement = false;
+	try {
+		const found = await lookupEntitlement(env, purpose, email);
+		if (found instanceof Response) return found;
+		hasEntitlement = found;
+	} catch {
+		// KV failure: controlled 503, no internal key / error text echoed.
+		return errorJson(503, "storage_unavailable", "Restore is temporarily unavailable");
+	}
+
+	return finishRequest(env, ctx, purpose, email, hasEntitlement, pepper);
+}
+
+async function finishRequest(
+	env: Env,
+	ctx: ExecutionContext,
+	purpose: RestorePurpose,
+	email: string,
+	hasEntitlement: boolean,
+	pepper: string,
+): Promise<Response> {
+	if (hasEntitlement) {
+		let issued;
+		try {
+			issued = await issueRestoreOtp({
+				kv: env.OTP_KV,
+				pepper,
+				purpose,
+				email,
+			});
+		} catch {
+			return errorJson(503, "storage_unavailable", "Restore is temporarily unavailable");
+		}
+		if (issued.ok) {
+			const apiKey = (env.RESEND_API_KEY || "").trim();
+			const from = (env.RESEND_FROM || "").trim();
+			if (apiKey && from) {
+				const copy = restoreOtpEmailCopy({
+					purpose,
+					code: issued.code,
+					ttlMinutes: Math.round(RESTORE_OTP_TTL_SEC / 60),
+				});
+				// Fire-and-forget: do not await Resend before responding.
+				ctx.waitUntil(
+					sendTransactionalEmail({
+						apiKey,
+						from,
+						to: email,
+						subject: copy.subject,
+						text: copy.text,
+					}).then(
+						(r) => {
+							if (!r.ok) {
+								// Log purpose only: upstream detail may echo the recipient.
+								console.error("[restore-otp] resend failed", { purpose });
+							}
+						},
+						() => {
+							console.error("[restore-otp] resend failed", { purpose });
+						},
+					),
+				);
+			} else {
+				console.warn(
+					"[restore-otp] RESEND_API_KEY / RESEND_FROM missing; code not emailed",
+					{ purpose },
+				);
+			}
+		}
+		// cooldown / hourly_cap → still { ok: true } (anti-enumeration)
+	}
+
+	return json({ ok: true });
+}
+
+async function lookupEntitlement(
+	env: Env,
+	purpose: RestorePurpose,
+	email: string,
+): Promise<boolean | Response> {
+	let hasEntitlement = false;
 	if (purpose === "sanctuary") {
 		if (!env.SANCTUARY_KV) {
 			return errorJson(503, "misconfigured", "SANCTUARY_KV not bound");
@@ -89,48 +169,5 @@ export async function handleRequestRestoreOtp(
 		hasEntitlement = false;
 	}
 
-	if (hasEntitlement) {
-		const issued = await issueRestoreOtp({
-			kv: env.OTP_KV,
-			pepper,
-			purpose,
-			email,
-		});
-		if (issued.ok) {
-			const apiKey = (env.RESEND_API_KEY || "").trim();
-			const from = (env.RESEND_FROM || "").trim();
-			if (apiKey && from) {
-				const copy = restoreOtpEmailCopy({
-					purpose,
-					code: issued.code,
-					ttlMinutes: Math.round(RESTORE_OTP_TTL_SEC / 60),
-				});
-				// Fire-and-forget: do not await Resend before responding.
-				ctx.waitUntil(
-					sendTransactionalEmail({
-						apiKey,
-						from,
-						to: email,
-						subject: copy.subject,
-						text: copy.text,
-					}).then((r) => {
-						if (!r.ok) {
-							console.error("[restore-otp] resend failed", {
-								purpose,
-								detail: r.detail,
-							});
-						}
-					}),
-				);
-			} else {
-				console.warn(
-					"[restore-otp] RESEND_API_KEY / RESEND_FROM missing; code not emailed",
-					{ purpose },
-				);
-			}
-		}
-		// cooldown / hourly_cap → still { ok: true } (anti-enumeration)
-	}
-
-	return json({ ok: true });
+	return hasEntitlement;
 }

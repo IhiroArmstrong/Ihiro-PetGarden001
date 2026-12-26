@@ -10,6 +10,13 @@ import {
 } from "../lib/sanctuaryKv";
 import type { Env } from "../types";
 
+/** Stripe Checkout Session ids: `cs_` + ASCII letters / digits / `_` (≤ 255 chars). */
+const CHECKOUT_SESSION_ID_RE = /^cs_[A-Za-z0-9_]{1,252}$/;
+
+function isCheckoutSessionId(id: string): boolean {
+	return CHECKOUT_SESSION_ID_RE.test(id);
+}
+
 /**
  * POST /api/confirm-sanctuary-session
  * Body: { sessionId: string }
@@ -37,7 +44,7 @@ export async function handleConfirmSanctuarySession(
 	} catch {
 		return errorJson(400, "invalid_json", "JSON body required");
 	}
-	if (!sessionId.startsWith("cs_")) {
+	if (!isCheckoutSessionId(sessionId)) {
 		return errorJson(400, "invalid_session", "sessionId must be a Checkout Session id");
 	}
 
@@ -47,9 +54,9 @@ export async function handleConfirmSanctuarySession(
 			secretKey: secret,
 			sessionId,
 		});
-	} catch (err) {
-		const detail = err instanceof Error ? err.message : "retrieve_failed";
-		return errorJson(502, "stripe_error", detail);
+	} catch {
+		// Never forward Stripe / network error text to the client.
+		return errorJson(502, "stripe_error", "Could not confirm the purchase right now");
 	}
 
 	const product = session.metadata?.product;
@@ -60,21 +67,28 @@ export async function handleConfirmSanctuarySession(
 	if (session.mode && session.mode !== "payment") {
 		return errorJson(403, "not_one_time", "Expected one-time payment");
 	}
-	if (session.payment_status && session.payment_status !== "paid") {
+	// Documented contract: unlock only when payment_status === "paid".
+	// A missing / non-string payment_status must not unlock either.
+	if (session.payment_status !== "paid") {
 		return json({ unlocked: false, reason: "not_paid" });
 	}
 
 	const emailRaw = emailFromCheckoutSession(session);
 	if (emailRaw) {
-		const email = normalizeEmail(emailRaw);
-		const existing = await readSanctuary(env.SANCTUARY_KV, email);
-		if (!existing) {
-			await writeSanctuary(env.SANCTUARY_KV, email, {
-				unlocked: true,
-				unlockedAt: new Date().toISOString(),
-				receiptId: session.id,
-				itemId: session.metadata?.itemId || "yin-sanctuary-lifetime",
-			});
+		try {
+			const email = normalizeEmail(emailRaw);
+			const existing = await readSanctuary(env.SANCTUARY_KV, email);
+			if (!existing) {
+				await writeSanctuary(env.SANCTUARY_KV, email, {
+					unlocked: true,
+					unlockedAt: new Date().toISOString(),
+					receiptId: session.id,
+					itemId: session.metadata?.itemId || "yin-sanctuary-lifetime",
+				});
+			}
+		} catch {
+			// KV failure: controlled 503 so the client can retry confirm later.
+			return errorJson(503, "storage_unavailable", "Purchase record is temporarily unavailable");
 		}
 	}
 
