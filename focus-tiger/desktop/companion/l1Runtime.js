@@ -102,6 +102,24 @@ function kbMoodFromShadowEvent(ev) {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+/** Grace period after SIGTERM on dispose before escalating to SIGKILL. */
+export const COMPANION_DISPOSE_SIGKILL_GRACE_MS = 2_000;
+
+/**
+ * Child / native failures arrive as free-form `err.message` text (OS codes such as
+ * ENOENT, absolute model paths, native stderr). Renderer-facing `error` / `reason`
+ * fields only carry stable product codes: short snake_case tokens. Anything else
+ * collapses to `fallback` so raw OS errors, paths or stacks never cross IPC.
+ * @param {unknown} message
+ * @param {string} fallback
+ * @returns {string}
+ */
+export function toCompanionPublicErrorCode(message, fallback = 'companion_error') {
+  if (typeof message !== 'string') return fallback;
+  const code = message.trim();
+  return /^[a-z][a-z0-9_]{0,63}$/.test(code) ? code : fallback;
+}
+
 /**
  * Promise.race against a timeout, clearing the timer once either side settles so
  * a fast child reply does not leave a 8–30s timer (and its closure) pending.
@@ -217,6 +235,10 @@ export class CompanionL1Runtime {
       this.allowed && this.status.phase === 'ready' && !this.status.focusing;
     return {
       ...this.status,
+      error:
+        this.status.error === null || this.status.error === undefined
+          ? null
+          : toCompanionPublicErrorCode(this.status.error),
       allowed: this.allowed,
       generateEnabled,
       modelId: L0_MODEL_ID
@@ -520,10 +542,19 @@ export class CompanionL1Runtime {
       return Promise.resolve({ ok: true, ...this.snapshot() });
     }
     const queued = this._enqueueMain(async () => {
+      let settle = null;
       const done = new Promise((resolve) => {
+        settle = resolve;
         this._unloadedWaiters.push(resolve);
       });
-      this._write('unload');
+      try {
+        this._write('unload');
+      } catch {
+        // stdin already closed while the child is still alive: nothing will ever
+        // answer, and unload has no timeout, so settle now instead of hanging.
+        this._unloadedWaiters = this._unloadedWaiters.filter((resolve) => resolve !== settle);
+        return this.snapshot();
+      }
       return done;
     });
     return queued.then((snap) => ({ ok: true, ...snap }));
@@ -732,14 +763,19 @@ export class CompanionL1Runtime {
         const done = new Promise((resolve) => {
           this._generateWaiters.set(id, resolve);
         });
-        this._write(
-          `generate ${JSON.stringify({
+        try {
+          this._write(
+            `generate ${JSON.stringify({
             id,
             prompt,
             maxTokens: L2_MAX_TOKENS,
             ...labRedteamGenOpts(this.env, payload)
-          })}`
-        );
+            })}`
+          );
+        } catch {
+          this._generateWaiters.delete(id);
+          return { event: 'generate_error', message: 'companion_child_unavailable' };
+        }
         const timed = await raceWithClearedTimeout(done, L2_GENERATE_TIMEOUT_MS, {
           event: 'timeout'
         });
@@ -790,7 +826,12 @@ export class CompanionL1Runtime {
       });
       sanitizeMs = Date.now() - sanitizeStarted;
       if (!sanitized) {
-        lastReason = ev?.event === 'timeout' ? 'timeout' : ev?.message || 'empty_or_banned';
+        lastReason =
+          ev?.event === 'timeout'
+            ? 'timeout'
+            : ev?.message
+              ? toCompanionPublicErrorCode(ev.message)
+              : 'empty_or_banned';
         lastGated = null;
         break;
       }
@@ -867,7 +908,12 @@ export class CompanionL1Runtime {
       const done = new Promise((resolve) => {
         this._observeClicheWaiters.set(id, resolve);
       });
-      this._write(`score-observe-cliche ${JSON.stringify({ id, text: reply })}`);
+      try {
+        this._write(`score-observe-cliche ${JSON.stringify({ id, text: reply })}`);
+      } catch {
+        this._observeClicheWaiters.delete(id);
+        return { event: 'observe_cliche_error', message: 'companion_child_unavailable' };
+      }
       const timed = await raceWithClearedTimeout(done, 8_000, { event: 'timeout' });
       if (timed?.event === 'timeout') {
         this._observeClicheWaiters.delete(id);
@@ -924,13 +970,18 @@ export class CompanionL1Runtime {
       const done = new Promise((resolve) => {
         this._classifyWaiters.set(id, resolve);
       });
-      this._write(
-        `classify-read-tool ${JSON.stringify({
+      try {
+        this._write(
+          `classify-read-tool ${JSON.stringify({
           id,
           prompt,
           maxTokens: L0_MAX_TOKENS
-        })}`
-      );
+          })}`
+        );
+      } catch {
+        this._classifyWaiters.delete(id);
+        return { event: 'classify_error', message: 'companion_child_unavailable' };
+      }
       const timed = await raceWithClearedTimeout(done, L0_TOOL_CLASSIFY_TIMEOUT_MS, {
         event: 'timeout'
       });
@@ -957,7 +1008,12 @@ export class CompanionL1Runtime {
     if (!raw) {
       return {
         ok: false,
-        reason: ev?.event === 'timeout' ? 'timeout' : ev?.message || 'empty_or_unparsed',
+        reason:
+          ev?.event === 'timeout'
+            ? 'timeout'
+            : ev?.message
+              ? toCompanionPublicErrorCode(ev.message)
+              : 'empty_or_unparsed',
         timing
       };
     }
@@ -1225,7 +1281,12 @@ export class CompanionL1Runtime {
       const done = new Promise((resolve) => {
         this._productKnowledgeGateWaiters.set(id, resolve);
       });
-      this._write(`product-knowledge-gate ${JSON.stringify({ id, text })}`);
+      try {
+        this._write(`product-knowledge-gate ${JSON.stringify({ id, text })}`);
+      } catch {
+        this._productKnowledgeGateWaiters.delete(id);
+        return { event: 'product_knowledge_gate_error', message: 'embed_failed' };
+      }
       const timed = await raceWithClearedTimeout(done, L0_SEMANTIC_SHADOW_TIMEOUT_MS, {
         event: 'timeout'
       });
@@ -1281,7 +1342,7 @@ export class CompanionL1Runtime {
       reason:
         result?.event === 'timeout'
           ? 'timeout'
-          : String(result?.message || 'embed_unavailable'),
+          : toCompanionPublicErrorCode(result?.message, 'embed_unavailable'),
       timing
     };
   }
@@ -1359,7 +1420,12 @@ export class CompanionL1Runtime {
       const done = new Promise((resolve) => {
         this._semanticCrisisWaiters.set(id, resolve);
       });
-      this._write(`semantic-crisis-score ${JSON.stringify({ id, text })}`);
+      try {
+        this._write(`semantic-crisis-score ${JSON.stringify({ id, text })}`);
+      } catch {
+        this._semanticCrisisWaiters.delete(id);
+        return { event: 'semantic_crisis_error', message: 'embed_failed' };
+      }
       const timed = await raceWithClearedTimeout(done, L0_SEMANTIC_SHADOW_TIMEOUT_MS, {
         event: 'timeout'
       });
@@ -1411,7 +1477,7 @@ export class CompanionL1Runtime {
       reason:
         result?.event === 'timeout'
           ? 'timeout'
-          : String(result?.message || 'embed_unavailable'),
+          : toCompanionPublicErrorCode(result?.message, 'embed_unavailable'),
       timing
     };
     await this._appendTurnLog(
@@ -1596,7 +1662,9 @@ export class CompanionL1Runtime {
       const reason =
         timed?.event === 'timeout'
           ? 'timeout'
-          : timed?.message || 'embed_failed';
+          : timed?.message
+            ? toCompanionPublicErrorCode(timed.message, 'embed_failed')
+            : 'embed_failed';
       const result = fail(reason);
       if (!skipLog) {
         await this._appendTurnLog(
@@ -1611,6 +1679,7 @@ export class CompanionL1Runtime {
       }
       return result;
     } catch {
+      this._semanticShadowWaiters.delete(id);
       const result = fail('embed_failed');
       if (!skipLog) {
         await this._appendTurnLog(
@@ -1673,16 +1742,37 @@ export class CompanionL1Runtime {
   }
 
   async dispose() {
-    if (this.child && this.child.stdin && !this.child.stdin.destroyed) {
+    const child = this.child;
+    if (child && child.stdin && !child.stdin.destroyed) {
       try {
-        this.child.stdin.write('quit\n');
+        child.stdin.write('quit\n');
       } catch {
         /* ignore */
       }
     }
-    if (this.child) {
-      this.child.kill();
+    if (child) {
+      try {
+        child.kill();
+      } catch {
+        /* ignore */
+      }
       this.child = null;
+      // A child that ignores SIGTERM must not linger with the model loaded.
+      if (child.exitCode === null && child.signalCode === null) {
+        const killTimer = setTimeout(() => {
+          if (child.exitCode === null && child.signalCode === null) {
+            try {
+              child.kill('SIGKILL');
+            } catch {
+              /* ignore */
+            }
+          }
+        }, COMPANION_DISPOSE_SIGKILL_GRACE_MS);
+        killTimer.unref?.();
+      }
     }
+    // 'close' ignores a child that is no longer `this.child`, so settle pending
+    // requests here; otherwise unload (which has no timeout) would hang forever.
+    this._settleAfterChildGone();
   }
 }

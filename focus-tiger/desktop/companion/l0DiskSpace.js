@@ -58,6 +58,8 @@ export function isDiskSpaceError(err) {
  * @returns {number}
  */
 export function computeRequiredDownloadBytes(opts = {}) {
+  // Explicit null / non-object options degrade to defaults instead of throwing.
+  if (!opts || typeof opts !== 'object') opts = {};
   const expected =
     Number.isFinite(Number(opts.expectedBytes)) && Number(opts.expectedBytes) > 0
       ? Number(opts.expectedBytes)
@@ -105,6 +107,7 @@ function resolveExistingAncestor(targetPath) {
  * @returns {number | null}
  */
 export function probeAvailableDiskBytes(targetPath, opts = {}) {
+  if (!opts || typeof opts !== 'object') opts = {};
   const statfsFn = opts.statfsSync || fs.statfsSync;
   if (typeof statfsFn !== 'function') return null;
   try {
@@ -141,6 +144,7 @@ export function probeAvailableDiskBytes(targetPath, opts = {}) {
  * }>}
  */
 export async function checkDownloadDiskSpace(destPath, opts = {}) {
+  if (!opts || typeof opts !== 'object') opts = {};
   const requiredBytes = computeRequiredDownloadBytes({
     expectedBytes: opts.expectedBytes,
     existingPartBytes: opts.existingPartBytes,
