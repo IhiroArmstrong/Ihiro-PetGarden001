@@ -21,8 +21,27 @@ export const MONETIZATION_FUNNEL_EVENTS = Object.freeze({
   SUPPORT_CTA: 'support_cta',
   CHECKOUT_START: 'checkout_start',
   CHECKOUT_COMPLETE: 'checkout_complete',
-  CHECKOUT_CANCEL: 'checkout_cancel'
+  CHECKOUT_CANCEL: 'checkout_cancel',
+  // Steps 3–4 of the 5-step conversion funnel: anonymous local milestones.
+  APP_FIRST_LAUNCH: 'app_first_launch',
+  FIRST_PRACTICE_COMPLETE: 'first_practice_complete',
+  LOCAL_AI_TRIAL_USED: 'local_ai_trial_used',
+  LOCAL_AI_TRIAL_EXHAUSTED: 'local_ai_trial_exhausted'
 });
+
+/**
+ * Milestone events carry no track / layout / source dimension; their only
+ * count key is the bare event name.
+ */
+export const MONETIZATION_FUNNEL_MILESTONE_EVENTS = Object.freeze([
+  MONETIZATION_FUNNEL_EVENTS.APP_FIRST_LAUNCH,
+  MONETIZATION_FUNNEL_EVENTS.FIRST_PRACTICE_COMPLETE,
+  MONETIZATION_FUNNEL_EVENTS.LOCAL_AI_TRIAL_USED,
+  MONETIZATION_FUNNEL_EVENTS.LOCAL_AI_TRIAL_EXHAUSTED
+]);
+
+/** Free local-AI trial allowance (mirrors the local trial counter limit). */
+export const MONETIZATION_FUNNEL_LOCAL_AI_TRIAL_LIMIT = 3;
 
 /** @type {readonly MonetizationTrack[]} */
 export const MONETIZATION_TRACKS = Object.freeze([
@@ -138,6 +157,7 @@ export function isAllowedMonetizationFunnelCountKey(k) {
   const allowedNames = new Set(Object.values(MONETIZATION_FUNNEL_EVENTS));
   if (!allowedNames.has(parts[0])) return false;
   if (parts.length === 1) return true;
+  if (MONETIZATION_FUNNEL_MILESTONE_EVENTS.includes(parts[0])) return false;
   const second = parts[1];
   const secondOk =
     MONETIZATION_TRACKS.includes(/** @type {MonetizationTrack} */ (second)) ||
@@ -326,10 +346,13 @@ export class MonetizationFunnelStore {
   record(name, props = {}) {
     if (!name || typeof name !== 'string') return;
     props = props && typeof props === 'object' ? props : {};
-    const track = normalizeMonetizationTrack(props.track);
+    const milestone = MONETIZATION_FUNNEL_MILESTONE_EVENTS.includes(name);
+    const track = milestone ? null : normalizeMonetizationTrack(props.track);
     const source =
-      typeof props.source === 'string' && props.source ? props.source : null;
-    const layout = parseMonetizationFunnelLayout(props.layout);
+      !milestone && typeof props.source === 'string' && props.source
+        ? props.source
+        : null;
+    const layout = milestone ? null : parseMonetizationFunnelLayout(props.layout);
     let at;
     try {
       at = this.now().toISOString();
@@ -423,6 +446,55 @@ export class MonetizationFunnelStore {
     });
   }
 
+  /**
+   * Record a milestone at most once per device (dedup on the stored count).
+   * Stores only the bare event name, a timestamp, and null dimensions.
+   * @param {string} name
+   * @returns {boolean} true when newly recorded
+   */
+  recordMilestoneOnce(name) {
+    if (!MONETIZATION_FUNNEL_MILESTONE_EVENTS.includes(name)) return false;
+    if ((this.read().counts[name] || 0) > 0) return false;
+    this.record(name);
+    return true;
+  }
+
+  /** @returns {boolean} */
+  appFirstLaunchOnce() {
+    return this.recordMilestoneOnce(MONETIZATION_FUNNEL_EVENTS.APP_FIRST_LAUNCH);
+  }
+
+  /** @returns {boolean} */
+  firstPracticeCompleteOnce() {
+    return this.recordMilestoneOnce(
+      MONETIZATION_FUNNEL_EVENTS.FIRST_PRACTICE_COMPLETE
+    );
+  }
+
+  /**
+   * Count one consumed free local-AI trial (anonymous count, capped at the
+   * free allowance so retries can never inflate it past the limit).
+   * @returns {boolean} true when counted
+   */
+  localAiTrialUsed() {
+    const name = MONETIZATION_FUNNEL_EVENTS.LOCAL_AI_TRIAL_USED;
+    if (
+      (this.read().counts[name] || 0) >=
+      MONETIZATION_FUNNEL_LOCAL_AI_TRIAL_LIMIT
+    ) {
+      return false;
+    }
+    this.record(name);
+    return true;
+  }
+
+  /** @returns {boolean} */
+  localAiTrialExhaustedOnce() {
+    return this.recordMilestoneOnce(
+      MONETIZATION_FUNNEL_EVENTS.LOCAL_AI_TRIAL_EXHAUSTED
+    );
+  }
+
   /** Human-readable summary for DEV panel. */
   formatSummary() {
     const { counts, events } = this.read();
@@ -459,4 +531,33 @@ export function getMonetizationFunnelStore() {
  */
 export function setMonetizationFunnelStoreForTests(store) {
   singleton = store;
+}
+
+/**
+ * Idempotent milestone helpers on the shared singleton store (whose
+ * `afterRecord` hook schedules the opt-in upload; nothing is sent unless the
+ * user enabled the Privacy funnel opt-in).
+ * @param {MonetizationFunnelStore} [store]
+ */
+export function recordAppFirstLaunchOnce(store = getMonetizationFunnelStore()) {
+  return store.appFirstLaunchOnce();
+}
+
+/** @param {MonetizationFunnelStore} [store] */
+export function recordFirstPracticeCompleteOnce(
+  store = getMonetizationFunnelStore()
+) {
+  return store.firstPracticeCompleteOnce();
+}
+
+/** @param {MonetizationFunnelStore} [store] */
+export function recordLocalAiTrialUsed(store = getMonetizationFunnelStore()) {
+  return store.localAiTrialUsed();
+}
+
+/** @param {MonetizationFunnelStore} [store] */
+export function recordLocalAiTrialExhaustedOnce(
+  store = getMonetizationFunnelStore()
+) {
+  return store.localAiTrialExhaustedOnce();
 }

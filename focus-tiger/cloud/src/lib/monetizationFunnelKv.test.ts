@@ -24,3 +24,19 @@ describe("monetizationFunnelKv", () => {
 		assert.equal(parseFunnelLayout("tea"), null);
 	});
 });
+
+describe("monetizationFunnelKv steps 3–4", () => {
+	it("allows bare step 3–4 milestone keys only", () => {
+		for (const name of [
+			"app_first_launch",
+			"first_practice_complete",
+			"local_ai_trial_used",
+			"local_ai_trial_exhausted",
+		]) {
+			assert.equal(isAllowedFunnelCountKey(name), true);
+			assert.equal(isAllowedFunnelCountKey(`${name}:tea`), false);
+			assert.equal(isAllowedFunnelCountKey(`${name}:tea-first`), false);
+		}
+		assert.equal(isAllowedFunnelCountKey("local_ai_trial_prompt"), false);
+	});
+});
