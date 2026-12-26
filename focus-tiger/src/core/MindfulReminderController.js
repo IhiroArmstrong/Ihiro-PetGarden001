@@ -82,9 +82,11 @@ export class MindfulReminderController {
     suppressAwayReminders = false,
     getSessionElapsedSeconds = null
   } = {}) {
+    const startNow = this._readNowMs();
     if (
       this.lastSessionStoppedAt !== null &&
-      this.now() - this.lastSessionStoppedAt >=
+      Number.isFinite(startNow) &&
+      startNow - this.lastSessionStoppedAt >=
         getMindfulReminderCadenceConfig().stretchResetAfterInactiveMs
     ) {
       this.activeStretchSeconds = 0;
@@ -104,10 +106,23 @@ export class MindfulReminderController {
     this._activeRecoverAvailableAt = 0;
   }
 
+  /**
+   * 读取注入时钟；抛错视为非有限读数，不向外抛。
+   * @returns {number}
+   */
+  _readNowMs() {
+    try {
+      return this.now();
+    } catch {
+      return NaN;
+    }
+  }
+
   stopSession() {
     if (!this.sessionActive) return;
     this.sessionActive = false;
-    this.lastSessionStoppedAt = this.now();
+    const stopNow = this._readNowMs();
+    if (Number.isFinite(stopNow)) this.lastSessionStoppedAt = stopNow;
     this.attentionAway = false;
     this.suppressAwayReminders = false;
     this._getSessionElapsedSeconds = null;
@@ -130,7 +145,12 @@ export class MindfulReminderController {
     }
 
     if (this._getSessionElapsedSeconds) {
-      const elapsed = this._getSessionElapsedSeconds();
+      let elapsed;
+      try {
+        elapsed = this._getSessionElapsedSeconds();
+      } catch {
+        elapsed = NaN;
+      }
       if (Number.isFinite(elapsed) && elapsed >= 0) {
         this.sessionElapsedSeconds = elapsed;
       }
@@ -169,6 +189,11 @@ export class MindfulReminderController {
    */
   handleAttentionReturn(event) {
     if (!this.sessionActive) return;
+    if (!event || typeof event !== 'object') {
+      // 缺失事件按空事件处理：只记一次候选离开，不展示、不抛错。
+      if (!this.suppressAwayReminders) this.candidateDepartureCount += 1;
+      return;
+    }
     // Companion Mode step-away：离开是预期行为，不触发 Re-focus / 离开类提醒
     if (this.suppressAwayReminders) return;
 

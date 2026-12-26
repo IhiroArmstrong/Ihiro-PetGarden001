@@ -53,9 +53,21 @@ export class ReminderQuotaManager {
     this.storage = storage;
     this.storageKey = storageKey;
     this.now = typeof now === 'function' ? now : () => new Date();
-    this._memoryState = { dateKey: getLocalDateKey(this.now()), count: 0 };
+    this._memoryState = { dateKey: getLocalDateKey(this._readNow()), count: 0 };
     /** @type {boolean} */
     this._persistDirty = false;
+  }
+
+  /**
+   * 读取注入时钟；抛错时回落到当前时间，避免打断首页或静坐流程。
+   * @returns {Date | number | string}
+   */
+  _readNow() {
+    try {
+      return this.now();
+    } catch {
+      return new Date();
+    }
   }
 
   /** @returns {number} */
@@ -87,7 +99,7 @@ export class ReminderQuotaManager {
   }
 
   _getTodayState() {
-    const today = getLocalDateKey(this.now());
+    const today = getLocalDateKey(this._readNow());
     const stored = this._readState();
     if (stored.dateKey === today) return stored;
 
