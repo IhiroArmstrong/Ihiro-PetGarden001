@@ -56,7 +56,7 @@
 | Focus Circle：≥60s 才留痕；圈上限 8；昵称 16 | `focusCircleWitness.js` / Worker `focusCircleKv.ts` | client+wrangler | ✓ | ✗ | ✓ | △ | ✓ | **不建议**。刚拍过的社交规格；服务端人数上限可留 Worker 常量。 |
 | Confide 练习事实窗 14 天 / 最少 3 场 | `confidePracticeFacts.js` | client | ✓ | △ | ✓ | ✓ | ✓ | **产品判断**。偏 L0 陪伴启发式，不是花园旋钮。 |
 | YPE L2：`YPE_MIN_SAMPLE_COMPLETIONS`=10；常回 0.6；常反思 0.4；pack TTL 7d | `cloud/.../ypePersonalizationAlgorithm.ts` | wrangler | △ | △ | ✓ | ✗（L2 本就在云） | ✓ | **不建议**。接近算法结构 + 防剽窃「秘密变换」；改阈值应走算法版本，不是运营 KV。 |
-| 展示价 `MEMBERSHIP_PRICE_DISPLAY` 6.99 / Sanctuary 89.99 | `membershipCheckout.js` / `SanctuaryUnlockUI.js` | client | ✓ | △ | ✗ | ✓ | ✓ | **不建议**。须与 Stripe Price 一致；走支付配置，不走本层 overlay。 |
+| 展示价 `MEMBERSHIP_PRICE_DISPLAY` 6.99 / Sanctuary Lifetime 99.99（现行 US$99.99，`price_1UqkpVFuIhgJPGLia3HjRy1w`，已含本机 Local AI；历史曾记 Sanctuary 89.99） | `membershipCheckout.js` / `SanctuaryUnlockUI.js` | client | ✓ | △ | ✗ | ✓ | ✓ | **不建议**。须与 Stripe Price 一致；走支付配置，不走本层 overlay。 |
 | Stripe webhook 宽容 300s；会员宽限 7 天 | `cloud/.../stripe.ts` / `membershipKv.ts` | wrangler | ✓ | ✗ | ✗ | n/a | ✓ | **不建议**（Brief §3 排除到账逻辑；宽限属支付政策）。 |
 
 ---

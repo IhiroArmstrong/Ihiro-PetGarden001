@@ -131,7 +131,7 @@
 | Sanctuary Lifetime | `price_1UqkpVFuIhgJPGLia3HjRy1w` | （保持现网中性名） | vars 已接线 · US$99.99 一次（#2634 改价，含本机 Local AI） |
 | Yin Membership | `price_1U2r5lFuIhgJPGLiEPOhJbst` | **Samatia · Yin Membership** | vars 已接线 |
 | Samatia Pro | `price_1U6EB1FuIhgJPGLiuciuX1to` | **Samatia Pro** | US$12.99/月 · vars 已接线 |
-| Companion Add-on | `price_1U6GnXFuIhgJPGLiNlXs0IKe` | （Brief 未强制改名） | US$29.99 一次 · SKU `companion.addon.lifetime` |
+| Companion Add-on（历史 · 已退役） | `price_1U6GnXFuIhgJPGLiNlXs0IKe` | （Brief 未强制改名） | **历史**：曾为 US$29.99 一次 · SKU `companion.addon.lifetime`。**现行**：该加购已退役（#2634 起 Support 第五卡下架）；Sanctuary Lifetime 为 US$99.99 一次（`price_1UqkpVFuIhgJPGLia3HjRy1w`，已含本机 Local AI） |
 
 PO 逐步操作：[`samatia-stripe-dashboard-checklist.txt`](./samatia-stripe-dashboard-checklist.txt)。内部 `planId` 仍为 `focus-tiger-pro`。
 
