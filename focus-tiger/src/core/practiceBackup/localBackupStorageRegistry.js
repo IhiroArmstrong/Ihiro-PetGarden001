@@ -56,6 +56,16 @@ export const PRACTICE_BACKUP_V12_ADDED_KEYS = Object.freeze([
   'focus-tiger.growth-journey-focus-stage.v1'
 ]);
 
+/**
+ * Practice imprint added to the local export whitelist (2026-12-26 · #642 P2-2).
+ * Local schema stays v12: files written before this key existed are schema v12
+ * without it, and the parser accepts that shape (imprint = null). A v13 bump would
+ * need a 12 -> 13 step in practiceBackupLocalIo.js.
+ */
+export const PRACTICE_BACKUP_V13_ADDED_KEYS = Object.freeze([
+  'focus-tiger.practice-imprint.v1'
+]);
+
 /** Keys added in schema v5 (2026-09-16). */
 export const PRACTICE_BACKUP_V5_ADDED_KEYS = Object.freeze([
   'focus-tiger.focus-duration-pref.v1',
@@ -101,7 +111,8 @@ export const PRACTICE_BACKUP_EXPORT_KEYS = Object.freeze([
   ...PRACTICE_BACKUP_V9_ADDED_KEYS,
   ...PRACTICE_BACKUP_V10_ADDED_KEYS,
   ...PRACTICE_BACKUP_V11_ADDED_KEYS,
-  ...PRACTICE_BACKUP_V12_ADDED_KEYS
+  ...PRACTICE_BACKUP_V12_ADDED_KEYS,
+  ...PRACTICE_BACKUP_V13_ADDED_KEYS
 ]);
 
 /**
@@ -292,7 +303,8 @@ export const LOCAL_BACKUP_RESET_ONLY_KEYS = Object.freeze([
   'focus-tiger.home-layout-v2.v1',
   'focus-tiger.home-v2-topbar-expanded.v1',
   'focus-tiger.guided-meditation-catalog.v1',
-  'focus-tiger.custom-ritual-shares.v1'
+  'focus-tiger.custom-ritual-shares.v1',
+  'focus-tiger.focus-circle-beside.v1'
 ]);
 
 const RESET_ONLY_EXCLUDE_ROWS = LOCAL_BACKUP_RESET_ONLY_KEYS.map((key) => ({
