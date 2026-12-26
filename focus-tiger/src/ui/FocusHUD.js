@@ -13,6 +13,7 @@ import {
   shouldShowFocusLevelPercent
 } from './focusHudLive.js';
 import { FOCUS_SESSION_DEFAULT_MINUTES } from '../utils/Constants.js';
+import { syncFocusHudTimerHeartbeat } from './focusHudTimerHeartbeat.js';
 import {
   PRACTICE_STREAK_RING_TOTAL
 } from '../core/PracticeDaysStore.js';
@@ -206,6 +207,20 @@ export class FocusHUD {
       this.barEl.setAttribute('value', String(barValue));
       this.barEl.setAttribute('label', t('HUD_PROGRESS_SHARED_SITTING'));
     }
+    // Wall-clock fallback: keep #hud-time moving while Focusing even if rAF stalls.
+    // Official Focusing only (overlay micro-ritual / inquiry clocks stay rAF-driven).
+    syncFocusHudTimerHeartbeat({
+      focusing:
+        stateManager.state === 'FOCUSING' &&
+        focusSession.isRunning === true &&
+        opts.treatAsFocusing !== true,
+      root: this.root,
+      getState: () => stateManager.state,
+      getElapsedSeconds: () => focusSession.getElapsedSeconds(),
+      isPaused: () => focusSession.isPaused?.() === true,
+      isRunning: () => focusSession.isRunning === true
+    });
+
     if (this.streakEl) {
       this.streakEl.setAttribute('total', String(ringTotal));
       this.streakEl.setAttribute('filled', String(ringFilled));
