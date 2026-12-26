@@ -697,9 +697,14 @@ export class CompanionL1Runtime {
       let prompt;
       const promptStarted = Date.now();
       if (isReflectionCompanion) {
+        // Gap B: optional on-device co-practice context from the renderer.
+        // The prompt builder sanitizes and bounds it; missing / malformed
+        // input adds nothing. Safety and not-ready fallbacks never reach here
+        // with a changed decision: they are decided before or after generate.
         prompt = buildReflectionCompanionPrompt({
           answers: reflectionAnswers,
-          locale
+          locale,
+          localCompanionContext: payload.localCompanionContext
         });
       } else {
         prompt = isLabUnguardedArm(payload, this.env)
