@@ -117,6 +117,59 @@ export function buildInnerMirrorMonthlyReviewView(state, opts = {}) {
   };
 }
 
+function nodeIsHiddenInTree(node) {
+  let n = node;
+  while (n) {
+    if (n.hidden === true) return true;
+    n = n.parentNode;
+  }
+  return false;
+}
+
+/**
+ * Bring a monthly-review node into the visible part of the scrollable Thought
+ * Drop body. Guarded: unit-test DOM stubs (and older engines) may not implement
+ * scrollIntoView, and a failing scroll must never break the review.
+ */
+export function revealInnerMirrorMonthlyNode(node, block = 'nearest') {
+  if (!node || typeof node.scrollIntoView !== 'function') return false;
+  try {
+    node.scrollIntoView({ block, inline: 'nearest', behavior: 'smooth' });
+    return true;
+  } catch {
+    try {
+      node.scrollIntoView();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+}
+
+function mutationIsInsideMonthlyReview(record) {
+  let n = record ? record.target : null;
+  // Text / comment nodes: judge by their parent element.
+  if (n && n.nodeType !== 1) n = n.parentNode;
+  while (n) {
+    if (
+      n.nodeType === 1 &&
+      n.dataset &&
+      n.dataset.testid === INNER_MIRROR_MONTHLY_TESTID
+    ) {
+      return true;
+    }
+    n = n.parentNode;
+  }
+  return false;
+}
+
+const MONTHLY_OBSERVER_OPTIONS = Object.freeze({
+  childList: true,
+  subtree: true,
+  attributes: true,
+  attributeFilter: ['hidden']
+});
+
 function safeStorage(storage) {
   if (storage) return storage;
   try {
@@ -284,8 +337,13 @@ export function createInnerMirrorMonthlyReviewView(wrap, opts = {}) {
   }
 
   function setOpen(next) {
+    const wasOpen = open;
     open = Boolean(next);
-    return render();
+    const view = render();
+    // Expanding adds the panel below the toggle, often under the visible
+    // bottom edge of the Thought Drop body: bring the section into view.
+    if (open && !wasOpen) revealInnerMirrorMonthlyNode(root, 'nearest');
+    return view;
   }
 
   openBtn.addEventListener('click', () => setOpen(!open));
@@ -338,6 +396,20 @@ export function installInnerMirrorMonthlyReview(opts = {}) {
   const doc = opts.document || globalThis.document;
   if (!doc || typeof doc.querySelectorAll !== 'function') return null;
   const views = new Set();
+  // Last known on-screen state per view, so the toggle is revealed once when
+  // the Inner Mirror block appears instead of on every later mutation.
+  const shownState = new WeakMap();
+
+  const revealToggleIfNewlyShown = (view) => {
+    const anchorNode = view.root.parentNode || view.root;
+    const visible =
+      view.root.isConnected !== false && !nodeIsHiddenInTree(anchorNode);
+    const wasVisible = shownState.get(view) === true;
+    shownState.set(view, visible);
+    // The toggle sits after the weekly review, which can land below the
+    // visible bottom edge of the Thought Drop card; scroll it into view once.
+    if (visible && !wasVisible) revealInnerMirrorMonthlyNode(view.openBtn, 'nearest');
+  };
 
   const refreshAll = () => {
     for (const view of [...views]) {
@@ -346,22 +418,52 @@ export function installInnerMirrorMonthlyReview(opts = {}) {
         continue;
       }
       if (view.isOpen()) view.render();
+      revealToggleIfNewlyShown(view);
     }
   };
 
-  const sync = () => {
+  let observer = null;
+  const runSync = () => {
     for (const view of mountInnerMirrorMonthlyReviewInto(doc, opts)) views.add(view);
     refreshAll();
   };
 
+  // Pause observation while we touch the DOM ourselves and drop the records we
+  // caused, so our own re-render can never schedule the next sync.
+  const sync = () => {
+    if (!observer || typeof observer.disconnect !== 'function') {
+      runSync();
+      return;
+    }
+    observer.disconnect();
+    try {
+      runSync();
+    } finally {
+      try {
+        observer.takeRecords?.();
+      } catch {
+        // ignore
+      }
+      if (doc.body) observer.observe(doc.body, MONTHLY_OBSERVER_OPTIONS);
+    }
+  };
+
   sync();
 
-  let observer = null;
   const Observer =
     opts.MutationObserver !== undefined ? opts.MutationObserver : globalThis.MutationObserver;
   if (typeof Observer === 'function' && doc.body) {
     let scheduled = false;
-    observer = new Observer(() => {
+    observer = new Observer((records) => {
+      // Mutations produced inside our own monthly-review subtree (text rewrites,
+      // hidden toggles, theme list rebuilds) are not a reason to sync again.
+      if (
+        Array.isArray(records) &&
+        records.length > 0 &&
+        records.every(mutationIsInsideMonthlyReview)
+      ) {
+        return;
+      }
       if (scheduled) return;
       scheduled = true;
       const schedule =
@@ -371,12 +473,7 @@ export function installInnerMirrorMonthlyReview(opts = {}) {
         sync();
       });
     });
-    observer.observe(doc.body, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['hidden']
-    });
+    observer.observe(doc.body, MONTHLY_OBSERVER_OPTIONS);
   }
 
   const offLocale = onLocaleChange(() => {

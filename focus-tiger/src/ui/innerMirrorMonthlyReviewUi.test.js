@@ -16,6 +16,7 @@ import { INNER_MIRROR_FORBIDDEN_JUDGMENTS } from '../core/innerMirror/innerMirro
 import {
   INNER_MIRROR_MONTHLY_TESTID,
   buildInnerMirrorMonthlyReviewView,
+  revealInnerMirrorMonthlyNode,
   createInnerMirrorMonthlyReviewView,
   installInnerMirrorMonthlyReview,
   mountInnerMirrorMonthlyReviewInto
@@ -480,5 +481,271 @@ describe('Inner Mirror monthly review DOM', () => {
     assert.match(html, /innerMirrorMonthlyReviewBootstrap\.js/);
     const boot = readFileSync(join(here, 'innerMirrorMonthlyReviewBootstrap.js'), 'utf8');
     assert.match(boot, /installInnerMirrorMonthlyReview/);
+  });
+});
+
+// ---- live MutationObserver simulation (browser-like) -----------------------
+
+/**
+ * Make the minimal DOM stub notify observers the way a browser does:
+ * textContent rewrites, child insert/remove and hidden changes are delivered
+ * as MutationRecords on a microtask.
+ */
+function instrumentForMutations(doc) {
+  const observers = [];
+  const deliver = () => {
+    for (const o of observers) {
+      if (!o.active || o.queue.length === 0) continue;
+      const records = o.queue;
+      o.queue = [];
+      o.deliveries += 1;
+      if (o.deliveries > 40) {
+        o.runaway = true;
+        continue; // stop feeding a runaway loop so the test can fail fast
+      }
+      o.cb(records, o);
+    }
+  };
+  const notify = (target, type) => {
+    let queued = false;
+    for (const o of observers) {
+      if (!o.active) continue;
+      o.queue.push({ type, target });
+      queued = true;
+    }
+    if (queued) queueMicrotask(deliver);
+  };
+  const patch = (node) => {
+    if (node.__mutationPatched) return node;
+    node.__mutationPatched = true;
+    let text = node._text;
+    Object.defineProperty(node, 'textContent', {
+      configurable: true,
+      get() {
+        if (this.childNodes.length === 0) return text;
+        return this.childNodes.map((c) => c.textContent).join('');
+      },
+      set(v) {
+        this.childNodes = [];
+        text = String(v ?? '');
+        notify(this, 'childList');
+      }
+    });
+    let hidden = false;
+    Object.defineProperty(node, 'hidden', {
+      configurable: true,
+      get() {
+        return hidden;
+      },
+      set(v) {
+        const next = Boolean(v);
+        if (next === hidden) return;
+        hidden = next;
+        notify(this, 'attributes');
+      }
+    });
+    for (const method of ['appendChild', 'insertBefore', 'removeChild']) {
+      const orig = node[method];
+      node[method] = function (...args) {
+        const out = orig.apply(this, args);
+        notify(this, 'childList');
+        return out;
+      };
+    }
+    return node;
+  };
+  const origCreate = doc.createElement;
+  doc.createElement = (tag) => patch(origCreate(tag));
+  patch(doc.body);
+  class LiveMutationObserver {
+    constructor(cb) {
+      this.cb = cb;
+      this.active = false;
+      this.queue = [];
+      this.deliveries = 0;
+      this.runaway = false;
+      observers.push(this);
+    }
+    observe() {
+      this.active = true;
+    }
+    disconnect() {
+      this.active = false;
+    }
+    takeRecords() {
+      const r = this.queue;
+      this.queue = [];
+      return r;
+    }
+  }
+  return { LiveMutationObserver, observers };
+}
+
+async function settle(rounds = 12) {
+  for (let i = 0; i < rounds; i += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+}
+
+/**
+ * render() always rewrites the toggle label via textContent, whether it is
+ * called through the returned API, the click handler or the installer sync.
+ */
+function countRenders(view) {
+  const counter = { calls: 0 };
+  const btn = view.openBtn;
+  const desc = Object.getOwnPropertyDescriptor(btn, 'textContent');
+  Object.defineProperty(btn, 'textContent', {
+    configurable: true,
+    get() {
+      return desc.get.call(this);
+    },
+    set(v) {
+      counter.calls += 1;
+      desc.set.call(this, v);
+    }
+  });
+  return counter;
+}
+
+describe('Inner Mirror monthly review expand freeze + visibility', () => {
+  let doc;
+  let errors;
+  let origError;
+  beforeEach(() => {
+    doc = makeDoc();
+    setLocale('en', { persist: false });
+    errors = [];
+    origError = console.error;
+    console.error = (...args) => errors.push(args);
+  });
+  afterEach(() => {
+    console.error = origError;
+    setLocale('en', { persist: false });
+  });
+
+  for (const locale of ['en', 'zh', 'ja']) {
+    it('expanding with a live MutationObserver stays bounded and renders ' + locale, async () => {
+      const { LiveMutationObserver, observers } = instrumentForMutations(doc);
+      const { wrap } = buildWrap(doc, { hidden: true });
+      const installer = installInnerMirrorMonthlyReview({
+        document: doc,
+        storage: makeStorage(richState()),
+        now: () => NOW,
+        MutationObserver: LiveMutationObserver,
+        window: null,
+        // zh is a draft locale that setLocale refuses; inject its slice directly.
+        ...(locale === 'zh' ? { translate: sliceT('zh') } : {})
+      });
+      wrap.hidden = false; // Thought Drop shows the Inner Mirror block
+      await settle();
+      const view = [...installer.views][0];
+      assert.ok(view, 'monthly review mounted');
+      if (locale !== 'zh') setLocale(locale, { persist: false });
+      await settle();
+      assert.equal(view.openBtn.textContent, slice[locale].INNER_MIRROR_MONTHLY_OPEN);
+
+      const renders = countRenders(view);
+      view.openBtn.click();
+      await settle();
+
+      assert.equal(view.isOpen(), true);
+      assert.equal(view.panel.hidden, false);
+      assert.ok(renders.calls >= 1, 'expand renders');
+      assert.ok(renders.calls <= 2, 'render calls bounded, got ' + renders.calls);
+      assert.equal(observers[0].runaway, false, 'observer did not loop');
+      const lines = q(view.root, 'inner-mirror-monthly-lines').textContent;
+      assert.ok(lines.length > 0, 'monthly content rendered');
+      if (locale === 'zh') assert.ok(lines.includes('这段时间里'));
+      if (locale === 'ja') assert.match(lines, /[\u3040-\u30ff\u4e00-\u9fff]/);
+      if (locale === 'en') assert.match(lines, /mention/);
+      assert.ok(q(view.root, 'inner-mirror-monthly-window').textContent.length > 0);
+
+      const beforeCollapse = renders.calls;
+      view.openBtn.click();
+      await settle();
+      assert.equal(view.isOpen(), false);
+      assert.equal(view.panel.hidden, true, 'collapses cleanly');
+      assert.ok(renders.calls - beforeCollapse <= 2);
+      assert.equal(observers[0].runaway, false);
+      assert.equal(errors.length, 0, 'no console.error');
+      installer.destroy();
+    });
+  }
+
+  it('still refreshes an open review when something outside it changes', async () => {
+    const { LiveMutationObserver } = instrumentForMutations(doc);
+    const { wrap } = buildWrap(doc);
+    const storage = makeStorage(richState());
+    const installer = installInnerMirrorMonthlyReview({
+      document: doc,
+      storage,
+      now: () => NOW,
+      MutationObserver: LiveMutationObserver,
+      window: null
+    });
+    const view = [...installer.views][0];
+    view.openBtn.click();
+    await settle();
+    const before = q(view.root, 'inner-mirror-monthly-entries').textContent;
+    const state = richState();
+    state.entries.push(entry(2026, 12, 9, ['pause']));
+    storage.map.set(INNER_MIRROR_STORAGE_KEY, JSON.stringify(state));
+    wrap.appendChild(doc.createElement('span'));
+    await settle();
+    const after = q(view.root, 'inner-mirror-monthly-entries').textContent;
+    assert.notEqual(after, before, 'external change refreshes the open review');
+    installer.destroy();
+  });
+
+  it('scrolls the toggle into view once when shown and the section when expanded', async () => {
+    const { LiveMutationObserver } = instrumentForMutations(doc);
+    const { wrap } = buildWrap(doc, { hidden: true });
+    const installer = installInnerMirrorMonthlyReview({
+      document: doc,
+      storage: makeStorage(richState()),
+      now: () => NOW,
+      MutationObserver: LiveMutationObserver,
+      window: null
+    });
+    const view = [...installer.views][0];
+    const calls = [];
+    view.openBtn.scrollIntoView = (opts) => calls.push(['btn', opts]);
+    view.root.scrollIntoView = (opts) => calls.push(['root', opts]);
+    assert.equal(calls.length, 0, 'hidden block is not scrolled to');
+    wrap.hidden = false;
+    await settle();
+    assert.deepEqual(calls.map((c) => c[0]), ['btn'], 'toggle revealed when block appears');
+    wrap.appendChild(doc.createElement('span'));
+    await settle();
+    assert.deepEqual(calls.map((c) => c[0]), ['btn'], 'not re-scrolled on later mutations');
+    view.openBtn.click();
+    await settle();
+    assert.deepEqual(calls.map((c) => c[0]), ['btn', 'root'], 'expanded section scrolled into view');
+    assert.equal(calls[1][1].block, 'nearest');
+    view.openBtn.click();
+    await settle();
+    assert.deepEqual(calls.map((c) => c[0]), ['btn', 'root'], 'collapsing does not scroll');
+    installer.destroy();
+  });
+
+  it('expanding does not throw when scrollIntoView is missing or throws', async () => {
+    const { wrap } = buildWrap(doc);
+    const view = createInnerMirrorMonthlyReviewView(wrap, {
+      document: doc,
+      storage: makeStorage(richState()),
+      now: () => NOW
+    });
+    assert.equal(typeof view.root.scrollIntoView, 'undefined');
+    assert.doesNotThrow(() => view.openBtn.click());
+    assert.equal(view.panel.hidden, false);
+    view.openBtn.click();
+    view.root.scrollIntoView = () => {
+      throw new Error('no scroll');
+    };
+    assert.doesNotThrow(() => view.openBtn.click());
+    assert.equal(view.isOpen(), true);
+    assert.equal(revealInnerMirrorMonthlyNode(null), false);
+    assert.equal(errors.length, 0);
   });
 });
