@@ -1,0 +1,11 @@
+{
+  "en": {
+    "CUSTOM_RITUAL_CIRCLE_SHARE_EMPTY_STEPS": "Add at least one step before sharing this practice with your circle."
+  },
+  "zh": {
+    "CUSTOM_RITUAL_CIRCLE_SHARE_EMPTY_STEPS": "至少需要一个步骤，才能把这个练习分享到小圈。"
+  },
+  "ja": {
+    "CUSTOM_RITUAL_CIRCLE_SHARE_EMPTY_STEPS": "輪に分けるには、ステップが少なくとも1つ必要です。"
+  }
+}
