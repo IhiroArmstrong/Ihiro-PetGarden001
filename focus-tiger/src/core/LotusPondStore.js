@@ -71,6 +71,11 @@ export function normalizeLotusPondState(raw) {
       scoreEligibleLifetimeMinutes = n;
     }
   }
+  // Score-eligible minutes are a capped subset of lifetime minutes, so a
+  // corrupted value above the lifetime total would inflate the practice score.
+  if (scoreEligibleLifetimeMinutes > lifetimeMinutes) {
+    scoreEligibleLifetimeMinutes = lifetimeMinutes;
+  }
   const scoreCapDayKey =
     raw &&
     typeof raw === 'object' &&

@@ -226,9 +226,17 @@ export class MilestoneGlowStore {
   _read() {
     if (!this.storage || this._persistDirty) return this._memoryState;
     try {
-      const parsed = JSON.parse(this.storage.getItem(this.storageKey) ?? 'null');
-      const normalized = normalizeMilestoneGlowState(parsed);
-      this._memoryState = normalized;
+      const raw = this.storage.getItem(this.storageKey);
+      if (raw === null || raw === undefined) {
+        this._memoryState = { records: [] };
+        return this._memoryState;
+      }
+      const parsed = JSON.parse(raw);
+      // Valid JSON of the wrong shape (array / string / null) is corruption;
+      // keep played records in memory so a glow is not offered again.
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        this._memoryState = normalizeMilestoneGlowState(parsed);
+      }
       return this._memoryState;
     } catch {
       /* ignore */

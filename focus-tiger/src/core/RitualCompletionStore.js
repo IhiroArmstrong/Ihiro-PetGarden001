@@ -34,6 +34,32 @@ function getDefaultStorage() {
   }
 }
 
+const ISO_DATE_PREFIX_RE = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T ])/;
+
+/**
+ * Date.parse('2026-02-30T...') rolls over to March 2 instead of failing, so a
+ * corrupted completion stamped with an impossible calendar day would be counted
+ * in that week's research totals and occupy the short trail. Only ISO-shaped
+ * prefixes are checked; other non-empty strings (kept by contract) are untouched.
+ * @param {string} at
+ * @returns {boolean}
+ */
+function hasImpossibleIsoCalendarDay(at) {
+  const m = ISO_DATE_PREFIX_RE.exec(at);
+  if (!m) return false;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return true;
+  const dt = new Date(0);
+  dt.setFullYear(year, month - 1, day);
+  return !(
+    dt.getFullYear() === year &&
+    dt.getMonth() === month - 1 &&
+    dt.getDate() === day
+  );
+}
+
 /**
  * @param {unknown} raw
  * @returns {RitualCompletionState}
@@ -50,6 +76,7 @@ export function normalizeRitualCompletionState(raw) {
     const ritualId = typeof r.ritualId === 'string' ? r.ritualId : '';
     if (!isRitualId(ritualId)) continue;
     const at = typeof r.at === 'string' && r.at ? r.at : '';
+    if (at && hasImpossibleIsoCalendarDay(at)) continue;
     const selections =
       r.selections &&
       typeof r.selections === 'object' &&
@@ -159,7 +186,9 @@ export class RitualCompletionStore {
       // Only non-empty strings survive normalize; anything else falls back to now
       // instead of being persisted as an empty timestamp.
       at:
-        typeof meta.at === 'string' && meta.at
+        typeof meta.at === 'string' &&
+        meta.at &&
+        !hasImpossibleIsoCalendarDay(meta.at)
           ? meta.at
           : this.now().toISOString(),
       selections:
@@ -181,8 +210,23 @@ export class RitualCompletionStore {
 
   _read() {
     if (!this.storage || this._persistDirty) return this._memoryState;
-    const state = readRitualCompletionState(this.storage, this.storageKey);
-    this._memoryState = state;
+    try {
+      const raw = this.storage.getItem(this.storageKey);
+      // A throwing getItem (blocked storage) or unparsable JSON must keep the
+      // in-memory trail instead of replacing it with an empty state.
+      if (!raw) {
+        this._memoryState = normalizeRitualCompletionState(null);
+      } else {
+        const parsed = JSON.parse(raw);
+        // Valid JSON of the wrong shape (array / string / null) is corruption
+        // too; keep the in-memory trail rather than wiping it.
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          this._memoryState = normalizeRitualCompletionState(parsed);
+        }
+      }
+    } catch {
+      /* keep memory */
+    }
     return this._memoryState;
   }
 

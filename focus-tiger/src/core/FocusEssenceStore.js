@@ -52,6 +52,62 @@ export function emptyFocusEssenceWallet(dateKey) {
   };
 }
 
+const DAY_COUNTER_KEYS = Object.freeze([
+  'durationGranted',
+  'honestyGranted',
+  'ritualGranted',
+  'echoGranted',
+  'activeRecoverCount'
+]);
+const DAY_FLAG_KEYS = Object.freeze([
+  'honestyMinted',
+  'hadQualifyingGrant',
+  'microRitualGranted'
+]);
+const SESSION_FLAG_KEYS = Object.freeze([
+  'arriveGranted',
+  'reflectGranted',
+  'activeRecoverGranted'
+]);
+
+/**
+ * Corrupted persisted day / session fields must not change grant decisions:
+ * a string such as "false" is truthy and would read as "already minted /
+ * already granted", silently withholding that day's or session's essence.
+ * Counters become finite non-negative integers; flags are true only when
+ * strictly true. Unknown extra keys are kept as before.
+ * @template {Record<string, unknown>} T
+ * @param {T} state
+ * @param {readonly string[]} counterKeys
+ * @param {readonly string[]} flagKeys
+ * @returns {T}
+ */
+function sanitizeEssenceFields(state, counterKeys, flagKeys) {
+  const out = /** @type {Record<string, unknown>} */ ({ ...state });
+  for (const key of counterKeys) out[key] = nonNegInt(out[key]);
+  for (const key of flagKeys) out[key] = out[key] === true;
+  return /** @type {T} */ (out);
+}
+
+function sanitizeEssenceDay(day) {
+  return sanitizeEssenceFields(
+    { ...emptyFocusEssenceDayState(), ...(day && typeof day === 'object' ? day : {}) },
+    DAY_COUNTER_KEYS,
+    DAY_FLAG_KEYS
+  );
+}
+
+function sanitizeEssenceSession(session) {
+  return sanitizeEssenceFields(
+    {
+      ...emptyFocusEssenceSessionState(),
+      ...(session && typeof session === 'object' ? session : {})
+    },
+    [],
+    SESSION_FLAG_KEYS
+  );
+}
+
 /**
  * @param {unknown} raw
  * @param {string} todayKey
@@ -72,8 +128,8 @@ export function parseFocusEssenceWallet(raw, todayKey) {
   return {
     essenceTotal: nonNegInt(o.essenceTotal),
     dateKey: todayKey,
-    day,
-    session
+    day: sanitizeEssenceDay(day),
+    session: sanitizeEssenceSession(session)
   };
 }
 
@@ -183,8 +239,8 @@ export class FocusEssenceStore {
       // Never persist a non-finite total (JSON.stringify would write null -> reload 0).
       essenceTotal: nonNegInt(state.essenceTotal),
       dateKey: today,
-      day: { ...emptyFocusEssenceDayState(), ...state.day },
-      session: { ...emptyFocusEssenceSessionState(), ...state.session }
+      day: sanitizeEssenceDay(state.day),
+      session: sanitizeEssenceSession(state.session)
     };
     if (!this.storage) return;
     try {
