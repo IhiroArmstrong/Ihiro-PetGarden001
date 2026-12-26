@@ -161,6 +161,26 @@ export function historyForGeneratePrompt(
  * }} [opts]
  * @returns {string}
  */
+/**
+ * Clean a user-authored fragment before it is placed on a prompt line.
+ * Control characters, bidi overrides and line breaks become spaces so a
+ * pasted or malicious line cannot open a fake `Yin:` / `User:` turn or leak
+ * chat control tokens into the prompt structure. Ordinary single-line text is
+ * unchanged, and the existing length caps still apply afterwards.
+ * @param {unknown} value
+ * @returns {string}
+ */
+function cleanPromptTurnFragment(value) {
+  return String(value || '')
+    // eslint-disable-next-line no-control-regex
+    .replace(/\u001b\[[0-9;?]*[ -\/]*[@-~]/g, ' ')
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]+/g, ' ')
+    .replace(/<\|[^|>\n]{0,40}\|?>|<\/?(?:end_of_turn|start_of_turn)>/giu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 const REFLECTION_FIELD_LABELS = {
   notice: 'What they noticed',
   emotion: 'What visited',
@@ -187,7 +207,7 @@ export function buildReflectionCompanionPrompt({
   const lines = Object.entries(REFLECTION_FIELD_LABELS)
     .map(([field, label]) => {
       const text =
-        typeof answers[field] === 'string' ? answers[field].trim() : '';
+        typeof answers[field] === 'string' ? cleanPromptTurnFragment(answers[field]) : '';
       if (!text) return '';
       return `${label}: ${text.slice(0, 280)}`;
     })
@@ -265,12 +285,12 @@ export function buildCompanionL2Prompt({
   const turns = historyForGeneratePrompt(history)
     .map((row) => {
       const role = row?.role === 'user' ? 'User' : 'Yin';
-      const body = String(row?.text || '').slice(0, 200);
+      const body = cleanPromptTurnFragment(row?.text).slice(0, 200);
       return `${role}: ${body}`;
     })
     .filter((line) => line.length > 6)
     .join('\n');
-  const user = String(text || '').slice(0, 280);
+  const user = cleanPromptTurnFragment(text).slice(0, 280);
   const chat = isCompanionChatGenerateLine(user);
   const stance = chat
     ? [
