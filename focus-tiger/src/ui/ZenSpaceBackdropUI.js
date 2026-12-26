@@ -1,0 +1,176 @@
+/**
+ * Focus Tiger™ is a product of Twinsology.
+ * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
+ */
+
+/**
+ * Zen Space backdrop render layer: mounts #ft-zen-space-backdrop as the first
+ * child of #app and keeps it in sync with the stored selection.
+ */
+
+// Styles: ../styles/zen-space-backdrop.css is imported by zenSpaceBackdropBootstrap.js
+// (kept out of this module so Node unit tests can import it).
+import {
+  resolveZenSpaceBackdropSource,
+  subscribeZenSpaceBackdropChange
+} from '../core/zenSpaceBackdrop/zenSpaceBackdropStore.js';
+
+export const ZEN_SPACE_BACKDROP_ELEMENT_ID = 'ft-zen-space-backdrop';
+
+/**
+ * @typedef {{
+ *   doc?: Document,
+ *   resolveSource?: typeof resolveZenSpaceBackdropSource,
+ *   urlApi?: { createObjectURL(blob: Blob): string, revokeObjectURL(url: string): void } | null,
+ *   storeDeps?: any
+ * }} ZenSpaceBackdropMountOptions
+ */
+
+function defaultUrlApi() {
+  try {
+    const api = globalThis.URL;
+    return api && typeof api.createObjectURL === 'function' ? api : null;
+  } catch {
+    return null;
+  }
+}
+
+export class ZenSpaceBackdropUI {
+  /** @param {ZenSpaceBackdropMountOptions} [options] */
+  constructor(options = {}) {
+    this.doc = options.doc ?? globalThis.document ?? null;
+    this.resolveSource = options.resolveSource || resolveZenSpaceBackdropSource;
+    this.urlApi = 'urlApi' in options ? options.urlApi : defaultUrlApi();
+    this.storeDeps = options.storeDeps || {};
+    this.root = null;
+    this.img = null;
+    /** @type {string | null} */
+    this._objectUrl = null;
+    this._unsubscribe = null;
+    this._token = 0;
+    this._destroyed = false;
+  }
+
+  /** @returns {HTMLElement | null} */
+  mount() {
+    const doc = this.doc;
+    if (!doc || typeof doc.getElementById !== 'function') return null;
+    const app = doc.getElementById('app');
+    if (!app) return null;
+    let root = doc.getElementById(ZEN_SPACE_BACKDROP_ELEMENT_ID);
+    if (!root) {
+      root = doc.createElement('div');
+      root.id = ZEN_SPACE_BACKDROP_ELEMENT_ID;
+      root.className = 'ft-zen-space-backdrop';
+      root.setAttribute('aria-hidden', 'true');
+      const img = doc.createElement('img');
+      img.className = 'ft-zen-space-backdrop__image';
+      img.alt = '';
+      img.decoding = 'async';
+      img.draggable = false;
+      const veil = doc.createElement('div');
+      veil.className = 'ft-zen-space-backdrop__veil';
+      root.append(img, veil);
+    }
+    if (app.firstChild !== root) {
+      app.insertBefore(root, app.firstChild ?? null);
+    }
+    this.root = root;
+    this.img = root.querySelector('.ft-zen-space-backdrop__image');
+    if (!this._unsubscribe) {
+      this._unsubscribe = subscribeZenSpaceBackdropChange(() => {
+        void this.refresh();
+      });
+    }
+    void this.refresh();
+    return root;
+  }
+
+  _revokeObjectUrl() {
+    if (this._objectUrl && this.urlApi && typeof this.urlApi.revokeObjectURL === 'function') {
+      try {
+        this.urlApi.revokeObjectURL(this._objectUrl);
+      } catch {
+        // ignore
+      }
+    }
+    this._objectUrl = null;
+  }
+
+  /** @returns {Promise<void>} */
+  async refresh() {
+    if (this._destroyed || !this.img) return;
+    const token = ++this._token;
+    let source;
+    try {
+      source = await this.resolveSource(this.storeDeps);
+    } catch {
+      source = null;
+    }
+    if (this._destroyed || token !== this._token || !this.img) return;
+    let nextSrc = '';
+    let nextObjectUrl = null;
+    if (source?.kind === 'custom' && source.blob && this.urlApi) {
+      try {
+        nextObjectUrl = this.urlApi.createObjectURL(source.blob);
+        nextSrc = nextObjectUrl;
+      } catch {
+        nextObjectUrl = null;
+      }
+    } else if (source?.kind === 'preset' && source.src) {
+      nextSrc = source.src;
+    }
+    const previousObjectUrl = this._objectUrl;
+    this._objectUrl = nextObjectUrl;
+    if (nextSrc) {
+      this.img.src = nextSrc;
+      this.img.classList?.add('is-ready');
+      this.root?.setAttribute('data-mode', source.mode);
+    } else {
+      this.img.removeAttribute?.('src');
+      this.img.classList?.remove('is-ready');
+    }
+    if (previousObjectUrl && previousObjectUrl !== nextObjectUrl && this.urlApi) {
+      try {
+        this.urlApi.revokeObjectURL(previousObjectUrl);
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  destroy() {
+    this._destroyed = true;
+    this._token += 1;
+    this._unsubscribe?.();
+    this._unsubscribe = null;
+    this._revokeObjectUrl();
+    this.root?.remove?.();
+    this.root = null;
+    this.img = null;
+  }
+}
+
+/** @type {ZenSpaceBackdropUI | null} */
+let singleton = null;
+
+/**
+ * @param {ZenSpaceBackdropMountOptions} [options]
+ * @returns {ZenSpaceBackdropUI | null}
+ */
+export function mountZenSpaceBackdrop(options = {}) {
+  try {
+    if (singleton) return singleton;
+    const ui = new ZenSpaceBackdropUI(options);
+    if (!ui.mount()) return null;
+    singleton = ui;
+    return ui;
+  } catch {
+    return null;
+  }
+}
+
+export function unmountZenSpaceBackdrop() {
+  singleton?.destroy();
+  singleton = null;
+}
