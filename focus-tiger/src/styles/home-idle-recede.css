@@ -7,8 +7,20 @@
  * leaving only the zen background and Yin. Pointer / keyboard activity, hover, or
  * focus-within brings chrome back over 160ms ease-out.
  * Opacity-only fade. Never uses display: none, visibility: hidden, or pointer-events: none.
- * Never targets #ft-home-v2-center-stage, .ft-home-v2-center-stage__face, #sprite-overlay,
- * #sprite-stage, or #app, so Yin's sprite and the zen background stay at opacity: 1.
+ * Never targets #sprite-overlay, #sprite-stage, #scene-canvas, #poster, or #app,
+ * so Yin's sprite and the full-screen background stay at opacity: 1.
+ *
+ * T120-K2b (Armstrong): the idle zen space keeps only two layers, Yin sitting on the
+ * cushion and the unified full-screen background. The Polaroid outer frame
+ * (#ft-home-v2-center-stage: cream gradient, border, shadow, 28px radius) and the
+ * rounded gray inner frame (.ft-home-v2-center-stage__face: vignette fill, border,
+ * shadow) fade with the chrome. #ft-home-v2-center-stage is mounted in #app directly
+ * BEFORE #sprite-overlay (a sibling, never an ancestor), and the day/night
+ * .ft-home-v2-zen-lighting layer (with its ::after glow) lives inside the face, so
+ * fading the stage to opacity: 0 removes every frame edge and lighting wash without
+ * touching the sprite. The stage has pointer-events: none, so it gets no :hover /
+ * :focus-within restore; pointer / keyboard activity removes the receded class and
+ * the base 160ms ease-out transition brings the frame back.
  *
  * Selector notes (verified against the live DOM):
  * - Topbar is <header id="ft-home-v2-skeleton-topbar" data-testid="ft-home-v2-skeleton-topbar">.
@@ -43,7 +55,8 @@
   body.ft-home-layout-v2 #ft-wide-home-ctas,
   body.ft-home-layout-v2 #ft-home-begin-practice,
   body.ft-home-layout-v2 .ft-home-v2-center-stage__dock,
-  body.ft-home-layout-v2 [data-testid="home-v2-bottom-dock"] {
+  body.ft-home-layout-v2 [data-testid="home-v2-bottom-dock"],
+  body.ft-home-layout-v2 #ft-home-v2-center-stage {
     opacity: 1;
     transition: opacity 160ms ease-out;
     will-change: opacity;
@@ -69,7 +82,8 @@
   body.ft-home-layout-v2.ft-home-idle-receded #ft-wide-home-ctas,
   body.ft-home-layout-v2.ft-home-idle-receded #ft-home-begin-practice,
   body.ft-home-layout-v2.ft-home-idle-receded .ft-home-v2-center-stage__dock,
-  body.ft-home-layout-v2.ft-home-idle-receded [data-testid="home-v2-bottom-dock"] {
+  body.ft-home-layout-v2.ft-home-idle-receded [data-testid="home-v2-bottom-dock"],
+  body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-center-stage {
     opacity: 0;
     transition: opacity 850ms ease-out;
   }
@@ -142,7 +156,8 @@
   body.ft-home-layout-v2.ft-home-idle-receded #ft-wide-home-ctas,
   body.ft-home-layout-v2.ft-home-idle-receded #ft-home-begin-practice,
   body.ft-home-layout-v2.ft-home-idle-receded .ft-home-v2-center-stage__dock,
-  body.ft-home-layout-v2.ft-home-idle-receded [data-testid="home-v2-bottom-dock"] {
+  body.ft-home-layout-v2.ft-home-idle-receded [data-testid="home-v2-bottom-dock"],
+  body.ft-home-layout-v2.ft-home-idle-receded #ft-home-v2-center-stage {
     opacity: 1;
     transition: none;
   }
