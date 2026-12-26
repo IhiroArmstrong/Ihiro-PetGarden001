@@ -26,12 +26,30 @@ export function shouldOfferGuidedMeditationMusic(ctrl) {
 export async function startGuidedMeditationEphemeralMusic(ctrl) {
   if (!ctrl) return false;
   ctrl.startSession?.();
-  if (typeof ctrl.startSittingMusic !== 'function') return false;
+  if (typeof ctrl.startSittingMusic !== 'function') {
+    // Nothing will play, and the caller is told "not started", so it will never
+    // release this session. Undo the session we just opened.
+    endSessionQuietly(ctrl);
+    return false;
+  }
   try {
     await ctrl.startSittingMusic({ force: true });
     return true;
   } catch {
+    // Playback failed (offline / decode / blocked audio). The caller treats
+    // false as "music never started" and skips the later release, so end the
+    // session here instead of leaving it active in the background.
+    endSessionQuietly(ctrl);
     return false;
+  }
+}
+
+function endSessionQuietly(ctrl) {
+  if (!ctrl || typeof ctrl.endSession !== 'function') return;
+  try {
+    ctrl.endSession();
+  } catch {
+    /* cleanup must never surface a raw audio error */
   }
 }
 
@@ -77,12 +95,24 @@ export function createGuidedMeditationUIHandlers(ctx) {
       const ui = getAmbientSoundscapeUI();
       if (!ui) return false;
       ui.setSessionActive(true);
-      const ok = await startGuidedMeditationEphemeralMusic(ctrl);
+      let ok = false;
+      try {
+        ok = await startGuidedMeditationEphemeralMusic(ctrl);
+      } catch {
+        ok = false;
+      }
       if (ok) {
         ui.renderAfterAudition?.();
         idleChrome.syncMuteVisual({ musicOn: ui.wantsMusicOn() });
+      } else {
+        // Music did not start: do not leave the sound panel marked session-active.
+        try {
+          ui.setSessionActive(false);
+        } catch {
+          /* ignore */
+        }
       }
-      return ok;
+      return Boolean(ok);
     },
     onReleaseEphemeralMusic: () => {
       endGuidedMeditationEphemeralMusic(

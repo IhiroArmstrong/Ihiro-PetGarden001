@@ -594,7 +594,8 @@ describe('guidedMeditationAmbientSession edge guards', () => {
       log
     );
     assert.equal(await h.onRequestMusic(), false);
-    assert.deepEqual(ui.active, [true]);
+    // Failed start must not leave the sound panel marked session-active.
+    assert.deepEqual(ui.active, [true, false]);
     assert.deepEqual(log, []);
   });
 
