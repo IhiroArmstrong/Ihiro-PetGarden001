@@ -32,6 +32,8 @@ import { Z } from './zIndexLayers.js';
 export const COLD_START_OPENING_STAGE_ID = 'cold-start-opening-stage';
 export const COLD_START_OPENING_STYLE_ID = 'cold-start-opening-stage-style';
 export const COLD_START_OPENING_BODY_CLASS = 'ft-opening-stage-active';
+/** Set while a first-run opening is still owed but has not opened yet. */
+export const COLD_START_OPENING_PENDING_BODY_CLASS = 'ft-opening-stage-pending';
 
 function defaultStorage() {
   try {
@@ -542,38 +544,71 @@ export class ColdStartOpeningStageUI {
     style.id = COLD_START_OPENING_STYLE_ID;
     style.textContent = `
       body.${COLD_START_OPENING_BODY_CLASS} #ui-overlay,
+      body.${COLD_START_OPENING_PENDING_BODY_CLASS} #ui-overlay,
       body.${COLD_START_OPENING_BODY_CLASS} #ft-home-v2-skeleton-topbar,
+      body.${COLD_START_OPENING_PENDING_BODY_CLASS} #ft-home-v2-skeleton-topbar,
       body.${COLD_START_OPENING_BODY_CLASS} #ft-home-v2-left,
+      body.${COLD_START_OPENING_PENDING_BODY_CLASS} #ft-home-v2-left,
       body.${COLD_START_OPENING_BODY_CLASS} #ft-home-v2-right,
+      body.${COLD_START_OPENING_PENDING_BODY_CLASS} #ft-home-v2-right,
       body.${COLD_START_OPENING_BODY_CLASS} #ft-home-v2-skeleton-journey-ghost,
+      body.${COLD_START_OPENING_PENDING_BODY_CLASS} #ft-home-v2-skeleton-journey-ghost,
       body.${COLD_START_OPENING_BODY_CLASS} #ft-home-v2-journey,
+      body.${COLD_START_OPENING_PENDING_BODY_CLASS} #ft-home-v2-journey,
       body.${COLD_START_OPENING_BODY_CLASS} .ft-home-v2-journey-strip,
+      body.${COLD_START_OPENING_PENDING_BODY_CLASS} .ft-home-v2-journey-strip,
       body.${COLD_START_OPENING_BODY_CLASS} #ft-home-v2-skeleton-center-markers,
+      body.${COLD_START_OPENING_PENDING_BODY_CLASS} #ft-home-v2-skeleton-center-markers,
       body.${COLD_START_OPENING_BODY_CLASS} #ft-home-v2-center-stage,
+      body.${COLD_START_OPENING_PENDING_BODY_CLASS} #ft-home-v2-center-stage,
       body.${COLD_START_OPENING_BODY_CLASS} .ft-home-v2-center-stage__face,
+      body.${COLD_START_OPENING_PENDING_BODY_CLASS} .ft-home-v2-center-stage__face,
       body.${COLD_START_OPENING_BODY_CLASS} .ft-home-v2-center-stage__dock,
+      body.${COLD_START_OPENING_PENDING_BODY_CLASS} .ft-home-v2-center-stage__dock,
       body.${COLD_START_OPENING_BODY_CLASS} .ft-home-v2-design-card,
+      body.${COLD_START_OPENING_PENDING_BODY_CLASS} .ft-home-v2-design-card,
       body.${COLD_START_OPENING_BODY_CLASS} .ft-home-v2-topbar,
+      body.${COLD_START_OPENING_PENDING_BODY_CLASS} .ft-home-v2-topbar,
       body.${COLD_START_OPENING_BODY_CLASS} .ft-home-v2-left-col,
+      body.${COLD_START_OPENING_PENDING_BODY_CLASS} .ft-home-v2-left-col,
       body.${COLD_START_OPENING_BODY_CLASS} .ft-home-v2-right-col,
+      body.${COLD_START_OPENING_PENDING_BODY_CLASS} .ft-home-v2-right-col,
       body.${COLD_START_OPENING_BODY_CLASS} .ft-home-v2-rail,
+      body.${COLD_START_OPENING_PENDING_BODY_CLASS} .ft-home-v2-rail,
       body.${COLD_START_OPENING_BODY_CLASS} .ft-home-v2-dock,
+      body.${COLD_START_OPENING_PENDING_BODY_CLASS} .ft-home-v2-dock,
       body.${COLD_START_OPENING_BODY_CLASS} .ft-home-v2-side-col,
+      body.${COLD_START_OPENING_PENDING_BODY_CLASS} .ft-home-v2-side-col,
       body.${COLD_START_OPENING_BODY_CLASS} .ft-wide-more-wrap,
+      body.${COLD_START_OPENING_PENDING_BODY_CLASS} .ft-wide-more-wrap,
       body.${COLD_START_OPENING_BODY_CLASS} .ft-wide-stage-controls,
+      body.${COLD_START_OPENING_PENDING_BODY_CLASS} .ft-wide-stage-controls,
       body.${COLD_START_OPENING_BODY_CLASS} .narrow-idle-shell,
+      body.${COLD_START_OPENING_PENDING_BODY_CLASS} .narrow-idle-shell,
       body.${COLD_START_OPENING_BODY_CLASS} .onboarding-hint-chip,
+      body.${COLD_START_OPENING_PENDING_BODY_CLASS} .onboarding-hint-chip,
       body.${COLD_START_OPENING_BODY_CLASS} .onboarding-hint-bubble,
+      body.${COLD_START_OPENING_PENDING_BODY_CLASS} .onboarding-hint-bubble,
       body.${COLD_START_OPENING_BODY_CLASS} .home-yin-greeting-banner,
+      body.${COLD_START_OPENING_PENDING_BODY_CLASS} .home-yin-greeting-banner,
       body.${COLD_START_OPENING_BODY_CLASS} .in-app-reminder-banner,
+      body.${COLD_START_OPENING_PENDING_BODY_CLASS} .in-app-reminder-banner,
       body.${COLD_START_OPENING_BODY_CLASS} .ambient-sound-fab,
+      body.${COLD_START_OPENING_PENDING_BODY_CLASS} .ambient-sound-fab,
       body.${COLD_START_OPENING_BODY_CLASS} .reminder-pref,
+      body.${COLD_START_OPENING_PENDING_BODY_CLASS} .reminder-pref,
       body.${COLD_START_OPENING_BODY_CLASS} .work-end-pref,
+      body.${COLD_START_OPENING_PENDING_BODY_CLASS} .work-end-pref,
       body.${COLD_START_OPENING_BODY_CLASS} .desk-start-pref,
+      body.${COLD_START_OPENING_PENDING_BODY_CLASS} .desk-start-pref,
       body.${COLD_START_OPENING_BODY_CLASS} [data-testid="home-v2-topbar"],
+      body.${COLD_START_OPENING_PENDING_BODY_CLASS} [data-testid="home-v2-topbar"],
       body.${COLD_START_OPENING_BODY_CLASS} [data-testid="home-v2-left-column"],
+      body.${COLD_START_OPENING_PENDING_BODY_CLASS} [data-testid="home-v2-left-column"],
       body.${COLD_START_OPENING_BODY_CLASS} [data-testid="home-v2-right-column"],
-      body.${COLD_START_OPENING_BODY_CLASS} [data-testid="home-v2-bottom-dock"] {
+      body.${COLD_START_OPENING_PENDING_BODY_CLASS} [data-testid="home-v2-right-column"],
+      body.${COLD_START_OPENING_BODY_CLASS} [data-testid="home-v2-bottom-dock"],
+      body.${COLD_START_OPENING_PENDING_BODY_CLASS} [data-testid="home-v2-bottom-dock"] {
         opacity: 0 !important;
         pointer-events: none !important;
         transition: opacity 0.42s ease !important;
@@ -586,6 +621,9 @@ export class ColdStartOpeningStageUI {
          #sprite-overlay inside it, leaving a 10px undimmed strip at the bottom.
          While the opening stage is up, drop that gap so #app fills the viewport. */
       body.${COLD_START_OPENING_BODY_CLASS}.ft-wide-home-ctas {
+        gap: 0;
+      }
+      body.${COLD_START_OPENING_PENDING_BODY_CLASS}.ft-wide-home-ctas {
         gap: 0;
       }
 
