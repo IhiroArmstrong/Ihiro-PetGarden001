@@ -130,6 +130,7 @@ function applySittingChrome(active) {
  *     isOpen: () => boolean
  *   },
  *   onFinished?: () => void,
+ *   onSessionEnd?: (info: { view: object, ritual: object, elapsedSeconds: number }) => void,
  *   onPracticeDay?: (payload: { durationMinutes: number, sourceId: string }) => void,
  *   dailyCompletionStore?: object | null,
  *   practiceDaysStore?: object | null,
@@ -145,6 +146,26 @@ export function createCustomRitualPlaybackController(deps) {
   let timer = null;
   let ritualId = null;
   let sessionToken = 0;
+  let sessionStartedAtMs = 0;
+
+  /**
+   * Queue #15: report how a session ended (completed or left early) so the
+   * Focus Circle witness offer can decide. Never lets a listener break playback.
+   * @param {object} view
+   * @param {object} ritual
+   */
+  function notifySessionEnd(view, ritual) {
+    if (typeof deps.onSessionEnd !== 'function') return;
+    try {
+      const elapsedSeconds = Math.max(
+        0,
+        Math.floor((Date.now() - sessionStartedAtMs) / 1000)
+      );
+      deps.onSessionEnd({ view, ritual, elapsedSeconds });
+    } catch {
+      /* witness offer is best-effort */
+    }
+  }
 
   function clearTimer() {
     if (timer != null) {
@@ -188,6 +209,7 @@ export function createCustomRitualPlaybackController(deps) {
       sessionToken += 1;
       const myToken = sessionToken;
       ritualId = ritual.id;
+      sessionStartedAtMs = Date.now();
       applySittingChrome(true);
       session = createCustomRitualPlayback(ritual, {
         onBell: playBell,
@@ -204,9 +226,11 @@ export function createCustomRitualPlaybackController(deps) {
             storage: deps.storage,
             now: deps.now
           });
+          notifySessionEnd(view, ritual);
           finishSession();
         },
-        onLeave: () => {
+        onLeave: (view) => {
+          notifySessionEnd(view, ritual);
           finishSession();
         }
       });

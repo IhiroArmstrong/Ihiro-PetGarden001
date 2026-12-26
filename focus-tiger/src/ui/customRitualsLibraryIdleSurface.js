@@ -10,6 +10,7 @@ import { hasCustomRitualAccess } from '../core/customRitual/customRitualAccess.j
 import { PRACTICE_DEEP_LINK_EVENT } from '../core/practiceDeepLinkLocation.js';
 import { parseCustomRitualShareInput } from '../core/customRitual/customRitualShareReceive.js';
 import { showFreeUserPaidFeatureNotice } from './freeUserPaidFeatureNotice.js';
+import { offerCustomRitualCircleWitnessLeave } from './customRitualCircleWitnessOffer.js';
 
 /** @type {CustomRitualsLibraryPanelUI | null} */
 let customRitualsLibraryPanelUI = null;
@@ -81,6 +82,11 @@ export function getCustomRitualsLibraryPanelUI(
       hud,
       onFinished: () => {
         customRitualsLibraryPanelUI?.open();
+      },
+      // Queue #15: a completed custom practice may offer the existing Focus
+      // Circle witness leave strip (same rules as a finished timed sit).
+      onSessionEnd: (info) => {
+        offerCustomRitualCircleWitnessLeave(info);
       },
       get dailyCompletionStore() {
         return globalThis.window?.__dailyCompletionStore;

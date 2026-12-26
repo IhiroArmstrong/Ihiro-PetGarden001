@@ -28,6 +28,10 @@ import {
 import { CustomRitualSharePreviewUI } from './customRitualSharePreviewUI.js';
 import { buildCustomRitualShareClipboardText } from '../core/customRitual/customRitualShareSiteBacklink.js';
 import {
+  buildCustomRitualCircleShareCard,
+  validateCustomRitualCircleShareSteps
+} from '../core/customRitualCircleBridge.js';
+import {
   buildUserCopyFromRitual,
   customRitualLocaleFromUiLocale,
   defaultStepForKind,
@@ -252,6 +256,15 @@ export class CustomRitualsLibraryPanelUI {
       if (this._editingId) this._revokeRitualById(this._editingId);
     });
 
+    // Queue #15: share the saved practice into a Focus Circle as a short card sentence.
+    this.circleShareBtn = document.createElement('button');
+    this.circleShareBtn.type = 'button';
+    this.circleShareBtn.className = 'custom-rituals-library-panel__secondary-btn';
+    this.circleShareBtn.dataset.testid = 'custom-rituals-editor-circle-share';
+    this.circleShareBtn.addEventListener('click', () => {
+      if (this._editingId) void this._shareRitualToCircleById(this._editingId);
+    });
+
     this.shareStatusEl = document.createElement('p');
     this.shareStatusEl.className = 'custom-rituals-library-panel__share-status';
     this.shareStatusEl.hidden = true;
@@ -310,6 +323,7 @@ export class CustomRitualsLibraryPanelUI {
       this.backBtn,
       this.saveBtn,
       this.shareBtn,
+      this.circleShareBtn,
       this.revokeShareBtn,
       this.deleteBtn
     );
@@ -576,6 +590,7 @@ export class CustomRitualsLibraryPanelUI {
     if (this.previewHost) this.previewHost.hidden = true;
     this.deleteBtn.hidden = true;
     this.shareBtn.hidden = true;
+    this.circleShareBtn.hidden = true;
     this.revokeShareBtn.hidden = true;
     this._renderStepsEditor();
   }
@@ -768,6 +783,15 @@ export class CustomRitualsLibraryPanelUI {
     shareBtn.textContent = t('CUSTOM_RITUALS_SHARE');
     shareBtn.addEventListener('click', () => this._shareRitualById(ritual.id));
     actions.append(shareBtn);
+    const circleShareBtn = document.createElement('button');
+    circleShareBtn.type = 'button';
+    circleShareBtn.className = 'custom-rituals-library-panel__secondary-btn';
+    circleShareBtn.dataset.testid = `custom-rituals-circle-share-${ritual.id}`;
+    circleShareBtn.textContent = t('CUSTOM_RITUAL_CIRCLE_SHARE_ACTION');
+    circleShareBtn.addEventListener('click', () => {
+      void this._shareRitualToCircleById(ritual.id);
+    });
+    actions.append(circleShareBtn);
     if (getCustomRitualShareRecord(ritual.id, this._storage)) {
       const revokeBtn = document.createElement('button');
       revokeBtn.type = 'button';
@@ -782,6 +806,7 @@ export class CustomRitualsLibraryPanelUI {
   _syncEditorShareButtons() {
     const canShare = Boolean(this._editingId) && this._hasAccess();
     this.shareBtn.hidden = !canShare;
+    this.circleShareBtn.hidden = !canShare;
     const rec = canShare
       ? getCustomRitualShareRecord(this._editingId, this._storage)
       : null;
@@ -820,6 +845,7 @@ export class CustomRitualsLibraryPanelUI {
     const library = readCustomRitualLibrary(this._storage);
     const ritual = library.rituals.find((row) => row.id === ritualId);
     if (!ritual || ritual.origin === 'starter') return;
+    if (this._blockShareIfNoSteps(ritual)) return;
     this._shareBusy = true;
     this.shareBtn.disabled = true;
     this._setShareFeedback('pending', t('CUSTOM_RITUALS_SHARING'));
@@ -860,6 +886,71 @@ export class CustomRitualsLibraryPanelUI {
     } finally {
       this._shareBusy = false;
       this.shareBtn.disabled = false;
+    }
+  }
+
+  /**
+   * Queue #15: a practice with no usable step cannot be shared. Shows the gentle
+   * slice hint and returns true so the caller stops before any cloud request.
+   * @param {unknown} ritual
+   * @returns {boolean}
+   */
+  _blockShareIfNoSteps(ritual) {
+    const check = validateCustomRitualCircleShareSteps(ritual);
+    if (check.ok || check.code !== 'empty_steps') return false;
+    this.shareUrlRow.hidden = true;
+    this.shareUrlInput.value = '';
+    this.shareHintEl.hidden = true;
+    if (this._view !== 'preview') {
+      this._setShareFeedback(
+        'error',
+        t(check.localeKey || 'CUSTOM_RITUAL_CIRCLE_SHARE_EMPTY_STEPS')
+      );
+    }
+    return true;
+  }
+
+  /**
+   * Queue #15: copy a lightweight Focus Circle card sentence for a saved
+   * custom ritual. Local only (no cloud request); an existing share code is
+   * included when this practice was already shared by link.
+   * @param {string} ritualId
+   */
+  async _shareRitualToCircleById(ritualId) {
+    if (this._shareBusy || this._blockIfLocked()) return;
+    const library = readCustomRitualLibrary(this._storage);
+    const ritual = library.rituals.find((row) => row.id === ritualId);
+    if (!ritual || ritual.origin === 'starter') return;
+    if (this._blockShareIfNoSteps(ritual)) return;
+    const record = getCustomRitualShareRecord(ritual.id, this._storage);
+    let built = buildCustomRitualCircleShareCard(ritual, {
+      locale: getLocale(),
+      shareCode: record?.shareId
+    });
+    if (!built.ok && built.code === 'invalid_share_code') {
+      built = buildCustomRitualCircleShareCard(ritual, { locale: getLocale() });
+    }
+    if (!built.ok) {
+      if (built.code === 'empty_steps') this._blockShareIfNoSteps({ steps: [] });
+      else if (this._view !== 'preview') {
+        this._setShareFeedback('error', t('CUSTOM_RITUALS_SHARE_ERR_GENERIC'));
+      }
+      return;
+    }
+    if (this._view === 'preview') return;
+    this.shareHintEl.hidden = true;
+    this.shareUrlInput.value = built.text;
+    this.shareUrlRow.hidden = false;
+    try {
+      if (globalThis.navigator?.clipboard?.writeText) {
+        await globalThis.navigator.clipboard.writeText(built.text);
+      } else {
+        this._copyShareTextFallback(built.text);
+      }
+      this._setShareFeedback('success', t('CUSTOM_RITUAL_CIRCLE_SHARE_COPIED'));
+    } catch {
+      // Clipboard blocked: the sentence stays visible and selectable above.
+      this._setShareFeedback('success', t('CUSTOM_RITUAL_CIRCLE_SHARE_ACTION'));
     }
   }
 
@@ -1211,6 +1302,7 @@ export class CustomRitualsLibraryPanelUI {
     this.deleteCancelBtn.textContent = t('CUSTOM_RITUALS_DELETE_CANCEL_BTN');
     this.shareBtn.textContent = t('CUSTOM_RITUALS_SHARE');
     this.revokeShareBtn.textContent = t('CUSTOM_RITUALS_REVOKE_SHARE');
+    this.circleShareBtn.textContent = t('CUSTOM_RITUAL_CIRCLE_SHARE_ACTION');
     this.copyShareBtn.textContent = t('CUSTOM_RITUALS_SHARE_COPY');
     this.shareUrlInput.setAttribute('aria-label', t('CUSTOM_RITUALS_SHARE_LINK_LABEL'));
     this.shareHintEl.textContent = t('CUSTOM_RITUALS_SHARE_USER_AMBIENT_HINT');
