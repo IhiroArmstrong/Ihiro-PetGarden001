@@ -29,19 +29,30 @@ export async function handleVerifyTip(
 	}
 
 	const email = normalizeEmail(fields.email);
-	const record = await readTip(env.TIP_KV, email);
+	let record;
+	try {
+		record = await readTip(env.TIP_KV, email);
+	} catch {
+		// KV failure: controlled 503 instead of an unhandled exception.
+		return errorJson(503, "storage_unavailable", "Tip record is temporarily unavailable");
+	}
 	if (!record) {
 		return json({ tipped: false });
 	}
 
 	let hd = null;
 	if (env.ART_COLLECTION_HD && env.SANCTUARY_KV) {
-		hd = await issueTeaGiftHdGrant({
-			kv: env.SANCTUARY_KV,
-			tipKv: env.TIP_KV,
-			pepper: (env.RESTORE_OTP_PEPPER || "").trim(),
-			email,
-		});
+		try {
+			hd = await issueTeaGiftHdGrant({
+				kv: env.SANCTUARY_KV,
+				tipKv: env.TIP_KV,
+				pepper: (env.RESTORE_OTP_PEPPER || "").trim(),
+				email,
+			});
+		} catch {
+			// Tip is verified; a grant-store failure answers like "no HD" (hd null).
+			hd = null;
+		}
 	}
 	return json({
 		tipped: true,

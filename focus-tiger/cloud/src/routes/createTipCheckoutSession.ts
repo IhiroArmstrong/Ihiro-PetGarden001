@@ -53,8 +53,8 @@ export async function handleCreateTipCheckoutSession(
 			customerEmail,
 		});
 		return json({ url: session.url, sessionId: session.id });
-	} catch (err) {
-		const detail = err instanceof Error ? err.message : "checkout_failed";
-		return errorJson(502, "stripe_error", detail);
+	} catch {
+		// Never forward Stripe / network error text to the client.
+		return errorJson(502, "stripe_error", "Could not start the tip checkout right now");
 	}
 }

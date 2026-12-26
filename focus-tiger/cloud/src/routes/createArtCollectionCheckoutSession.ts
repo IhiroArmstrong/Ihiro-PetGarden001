@@ -50,7 +50,13 @@ export async function handleCreateArtCollectionCheckoutSession(
 	}
 	const edition = findArtEditionSet(work.id);
 	if (edition && env.SANCTUARY_KV) {
-		const raw = await env.SANCTUARY_KV.get(editionSoldKey(edition.id));
+		let raw: string | null;
+		try {
+			raw = await env.SANCTUARY_KV.get(editionSoldKey(edition.id));
+		} catch {
+			// KV failure: controlled 503 instead of an unhandled exception.
+			return errorJson(503, "storage_unavailable", "Art Collection is temporarily unavailable");
+		}
 		const sold = raw ? Number(raw) : 0;
 		if (!decideEditionSale(Number.isFinite(sold) ? sold : 0, edition.editionLimit).ok) {
 			return errorJson(409, "edition_closed", "This edition is closed");
@@ -75,8 +81,8 @@ export async function handleCreateArtCollectionCheckoutSession(
 			cancelUrl: returns.cancelUrl
 		});
 		return json({ url: session.url, sessionId: session.id });
-	} catch (err) {
-		const detail = err instanceof Error ? err.message : "checkout_failed";
-		return errorJson(502, "stripe_error", detail);
+	} catch {
+		// Never forward Stripe / network error text to the client.
+		return errorJson(502, "stripe_error", "Could not start the art collection checkout right now");
 	}
 }
