@@ -52,11 +52,18 @@ export async function handleSubscribeNewsletter(
 	}
 	const email = normalizeNewsletterEmail(emailRaw);
 
-	const { record } = await upsertNewsletterSubscriber({
-		kv: env.NEWSLETTER_KV,
-		email,
-		locale: localeRaw,
-	});
+	let record;
+	try {
+		({ record } = await upsertNewsletterSubscriber({
+			kv: env.NEWSLETTER_KV,
+			email,
+			locale: localeRaw,
+		}));
+	} catch {
+		// KV outage: controlled 503, never an unhandled throw (bare Worker 500
+		// that can carry the KV key / internal error text).
+		return newsletterStorageUnavailable();
+	}
 
 	const apiKey = (env.RESEND_API_KEY || "").trim();
 	const from = (env.NEWSLETTER_FROM || "").trim();
@@ -90,24 +97,47 @@ export async function handleSubscribeNewsletter(
 		unsubscribeUrl,
 	});
 	const sendEmail = deps.sendEmail || sendTransactionalEmail;
-	const sent = await deliverNewsletterWelcome({
-		sendEmail,
-		apiKey,
-		from,
-		to: email,
-		subject: copy.subject,
-		text: copy.text,
-		html: copy.html,
-		headers: newsletterListUnsubscribeHeaders(unsubscribeUrl),
-	});
+	let sent: { ok: boolean; detail?: string };
+	try {
+		sent = await deliverNewsletterWelcome({
+			sendEmail,
+			apiKey,
+			from,
+			to: email,
+			subject: copy.subject,
+			text: copy.text,
+			html: copy.html,
+			headers: newsletterListUnsubscribeHeaders(unsubscribeUrl),
+		});
+	} catch {
+		// A throwing sender is the same outcome as a rejected send.
+		sent = { ok: false };
+	}
 	if (!sent.ok) {
-		console.error("[newsletter] resend failed", { detail: sent.detail });
-		return errorJson(502, "welcome_unsent", sent.detail || "resend_failed");
+		// Log no upstream detail: it may echo the recipient address or key state.
+		console.error("[newsletter] resend failed");
+		// Never echo the upstream Resend detail (may contain provider text,
+		// the recipient address or key diagnostics). Status + code unchanged.
+		return errorJson(502, "welcome_unsent", "resend_failed");
 	}
 
-	await markNewsletterWelcomeSent({
-		kv: env.NEWSLETTER_KV,
-		email,
-	});
+	try {
+		await markNewsletterWelcomeSent({
+			kv: env.NEWSLETTER_KV,
+			email,
+		});
+	} catch {
+		// Best-effort: the welcome was accepted and the subscriber stored, so
+		// report success. A missing welcomeSentAt only means a later submit may
+		// retry the welcome.
+	}
 	return json({ ok: true });
+}
+
+function newsletterStorageUnavailable(): Response {
+	return errorJson(
+		503,
+		"storage_unavailable",
+		"Newsletter is temporarily unavailable",
+	);
 }
