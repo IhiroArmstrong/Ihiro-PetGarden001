@@ -16,6 +16,7 @@ import {
   formatPracticeImportSavedAt,
   PRACTICE_DATA_CATEGORY_DEFS
 } from '../core/practiceBackup/practiceBackupLocalIo.js';
+import { PRACTICE_BACKUP_STORAGE_FULL_REASON } from '../core/practiceBackup/practiceBackupGentleErrors.js';
 
 const STYLE_ID = 'local-practice-data-ui-v1';
 
@@ -523,7 +524,15 @@ export class LocalPracticeDataUI {
     }
     if (this._destroyed) return;
     if (!result.ok) {
-      this._showImportError(t('LOCAL_DATA_IMPORT_ERR_WRITE'));
+      // storage_full already reaches here as a controlled reason from
+      // importPracticeSnapshotAtomic (QuotaExceededError is mapped upstream and
+      // the prior data is rolled back). Show the dedicated gentle notice
+      // instead of the generic write-failure copy.
+      this._showImportError(
+        result.reason === PRACTICE_BACKUP_STORAGE_FULL_REASON
+          ? t('LOCAL_DATA_IMPORT_ERR_STORAGE_FULL')
+          : t('LOCAL_DATA_IMPORT_ERR_WRITE')
+      );
       return;
     }
     this._resetImportPreview();

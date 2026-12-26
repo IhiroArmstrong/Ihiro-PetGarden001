@@ -1,0 +1,11 @@
+{
+  "en": {
+    "LOCAL_DATA_IMPORT_ERR_STORAGE_FULL": "Your device storage is full, so this backup couldn't be imported right now. Your existing records weren't changed."
+  },
+  "zh": {
+    "LOCAL_DATA_IMPORT_ERR_STORAGE_FULL": "这台设备的存储空间已满，这份备份暂时没能导入。你原来的记录没有改动，腾出一些空间后可以再试一次。"
+  },
+  "ja": {
+    "LOCAL_DATA_IMPORT_ERR_STORAGE_FULL": "この端末の保存容量がいっぱいのため、いまはバックアップを読み込めませんでした。これまでの記録はそのまま残っています。空き容量を増やしてから、もう一度お試しください。"
+  }
+}
