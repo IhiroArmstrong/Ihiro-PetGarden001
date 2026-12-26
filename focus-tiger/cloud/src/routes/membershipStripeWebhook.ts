@@ -179,13 +179,10 @@ export async function handleMembershipCheckoutCompleted(opts: {
 			secretKey: secret,
 			subscriptionId,
 		});
-	} catch (err) {
-		const detail = err instanceof Error ? err.message : "retrieve_failed";
-		console.error(
-			"[stripe-webhook] membership checkout retrieveSubscription failed",
-			detail,
-		);
-		return errorJson(502, "stripe_error", detail);
+	} catch {
+		// Never forward or log upstream Stripe / network error text.
+		console.error("[stripe-webhook] membership checkout retrieveSubscription failed");
+		return errorJson(502, "stripe_error", "Could not verify the subscription right now");
 	}
 
 	if (!isActiveMembershipSubscriptionStatus(subscription.status)) {
@@ -237,10 +234,10 @@ export async function handleMembershipInvoicePaid(opts: {
 			secretKey: secret,
 			subscriptionId,
 		});
-	} catch (err) {
-		const detail = err instanceof Error ? err.message : "retrieve_failed";
-		console.error("[stripe-webhook] invoice.paid retrieveSubscription failed", detail);
-		return errorJson(502, "stripe_error", detail);
+	} catch {
+		// Never forward or log upstream Stripe / network error text.
+		console.error("[stripe-webhook] invoice.paid retrieveSubscription failed");
+		return errorJson(502, "stripe_error", "Could not verify the subscription right now");
 	}
 
 	if (!acceptsMembershipSubscription(subscription, Boolean(indexed))) {
@@ -309,11 +306,8 @@ export async function handleMembershipInvoicePaymentFailed(opts: {
 			secretKey: secret,
 			subscriptionId,
 		});
-	} catch (err) {
-		console.warn(
-			"[stripe-webhook] invoice.payment_failed retrieveSubscription failed",
-			err instanceof Error ? err.message : err,
-		);
+	} catch {
+		console.warn("[stripe-webhook] invoice.payment_failed retrieveSubscription failed");
 	}
 
 	if (

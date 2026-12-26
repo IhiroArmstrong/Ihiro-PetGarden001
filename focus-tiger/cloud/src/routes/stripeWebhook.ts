@@ -61,7 +61,16 @@ export async function handleStripeWebhook(
 		return errorJson(503, "misconfigured", "Webhook secret not configured");
 	}
 
+	// Reject oversized bodies before reading / verifying (Stripe events are a few KB).
+	const declaredLength = Number(request.headers.get("content-length") || "0");
+	if (Number.isFinite(declaredLength) && declaredLength > MAX_WEBHOOK_BODY_CHARS) {
+		return errorJson(413, "payload_too_large", "Webhook body is too large");
+	}
+
 	const payload = await request.text();
+	if (payload.length > MAX_WEBHOOK_BODY_CHARS) {
+		return errorJson(413, "payload_too_large", "Webhook body is too large");
+	}
 	const signatureHeader = request.headers.get("stripe-signature");
 	const verified = await verifyStripeWebhookSignatureDetailed({
 		payload,
@@ -79,18 +88,47 @@ export async function handleStripeWebhook(
 		);
 	}
 
-	let event: StripeEvent;
+	let parsed: unknown;
 	try {
-		event = JSON.parse(payload) as StripeEvent;
+		parsed = JSON.parse(payload);
 	} catch {
 		console.error("[stripe-webhook] invalid JSON body");
 		return errorJson(400, "invalid_json", "Webhook body must be JSON");
 	}
+	// `null` parses fine but is not an event; reading `.type` from it used to throw.
+	if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+		console.error("[stripe-webhook] JSON body is not an event object");
+		return errorJson(400, "invalid_json", "Webhook body must be a JSON object");
+	}
+	const event = parsed as StripeEvent;
 
-	const type = event.type || "";
-	const object = event.data?.object;
+	const type = typeof event.type === "string" ? event.type : "";
+	const rawObject: unknown = event.data && typeof event.data === "object" ? event.data.object : undefined;
+	const object =
+		rawObject && typeof rawObject === "object" && !Array.isArray(rawObject)
+			? (rawObject as Record<string, unknown>)
+			: undefined;
 	const eventId = typeof event.id === "string" ? event.id.trim() : "";
 
+	try {
+		return await dispatchStripeEvent(env, type, object, eventId);
+	} catch {
+		// KV / storage failure: controlled 503 so Stripe retries later.
+		// Never echo the internal error (may contain KV keys or emails).
+		console.error("[stripe-webhook] storage failure while handling event", { type });
+		return errorJson(503, "storage_unavailable", "Webhook storage is temporarily unavailable");
+	}
+}
+
+/** Upper bound for a webhook body (characters); real Stripe events are far smaller. */
+const MAX_WEBHOOK_BODY_CHARS = 1_000_000;
+
+async function dispatchStripeEvent(
+	env: Env,
+	type: string,
+	object: Record<string, unknown> | undefined,
+	eventId: string,
+): Promise<Response> {
 	switch (type) {
 		case "checkout.session.completed":
 			return handleCheckoutSessionCompleted(env, object, eventId);
@@ -145,6 +183,12 @@ async function handleCheckoutSessionCompleted(
 	const mode = session.mode;
 
 	if (mode === "subscription") {
+		// An explicitly unpaid subscription Checkout (async payment still pending)
+		// must not activate membership. Missing payment_status keeps the existing
+		// behaviour: the handler still requires the subscription to be active/trialing.
+		if (session.payment_status === "unpaid") {
+			return json({ received: true, ignored: true, reason: "not_paid" });
+		}
 		return withMembershipWebhookIdempotency(env, eventId, () =>
 			handleMembershipCheckoutCompleted({ env, session }),
 		);
@@ -155,7 +199,9 @@ async function handleCheckoutSessionCompleted(
 	}
 
 	// —— one-time payment: tip / sanctuary (unchanged) ——
-	if (session.payment_status && session.payment_status !== "paid") {
+	// Grant only when payment_status === "paid"; a missing payment_status
+	// must not write tip / sanctuary / add-on / art entitlements either.
+	if (session.payment_status !== "paid") {
 		return json({ received: true, ignored: true, reason: "not_paid" });
 	}
 
