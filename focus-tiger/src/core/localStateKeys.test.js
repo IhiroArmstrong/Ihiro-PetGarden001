@@ -196,6 +196,7 @@ import { LAST_HOME_PRACTICE_STORAGE_KEY } from './lastHomePractice.js';
 import { GUIDED_MEDITATION_CATALOG_STORAGE_KEY } from './guidedMeditationCatalogOverlay.js';
 import { PRACTICE_IMPRINT_STORAGE_KEY } from './practiceImprint.js';
 import { BESIDE_SNAPSHOT_STORAGE_KEY } from './focusCircleBeside.js';
+import { ZEN_SPACE_BACKDROP_STORAGE_KEY } from './zenSpaceBackdrop/zenSpaceBackdropCatalog.js';
 import {
   FOCUS_TIGER_LOCAL_STORAGE_KEYS,
   HOME_LAYOUT_V2_STORAGE_KEY,
@@ -372,6 +373,7 @@ const MODULE_LOCAL_STORAGE_KEYS = Object.freeze([
   GUIDED_MEDITATION_CATALOG_STORAGE_KEY,
   PRACTICE_IMPRINT_STORAGE_KEY,
   BESIDE_SNAPSHOT_STORAGE_KEY,
+  ZEN_SPACE_BACKDROP_STORAGE_KEY,
   COLD_START_GOAL_CHOICE_LOCAL_KEY,
   TRAY_TODAY_SAT_ENABLED_KEY
 ]);

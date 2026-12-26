@@ -1,0 +1,156 @@
+/**
+ * Focus Tiger™ is a product of Twinsology.
+ * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
+ */
+
+/**
+ * Zen Space backdrop: full-screen bottom layer inside #app.
+ * z-index uses the registered wash layer (--z-wash = 0), below the center stage
+ * (--z-local = 1) and #sprite-overlay (--z-sprite = 3).
+ */
+
+#ft-zen-space-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-wash, 0);
+  pointer-events: none;
+  overflow: hidden;
+}
+
+#ft-zen-space-backdrop .ft-zen-space-backdrop__image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 62%;
+  opacity: 0;
+  transition: opacity 600ms ease;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+#ft-zen-space-backdrop .ft-zen-space-backdrop__image.is-ready {
+  opacity: 1;
+}
+
+/* Gentle warm veil in normal mode so type and frosted-glass cards stay readable. */
+#ft-zen-space-backdrop .ft-zen-space-backdrop__veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 250, 240, 0.34) 0%,
+    rgba(252, 246, 234, 0.26) 55%,
+    rgba(246, 238, 222, 0.3) 100%
+  );
+  opacity: 1;
+  transition: opacity 850ms ease-out;
+}
+
+/* Idle full recede: veil fades out, leaving only the backdrop + Yin on the cushion. */
+body.ft-home-idle-receded #ft-zen-space-backdrop .ft-zen-space-backdrop__veil {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #ft-zen-space-backdrop .ft-zen-space-backdrop__image,
+  #ft-zen-space-backdrop .ft-zen-space-backdrop__veil {
+    transition: none;
+  }
+}
+
+/* Picker inside the wide more menu. */
+.ft-zen-space-picker {
+  list-style: none;
+  margin: 8px 6px 4px;
+  padding: 10px 10px 8px;
+  border-top: 1px solid rgba(139, 115, 85, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--text-primary, #2c1f14);
+  font-size: 13px;
+}
+
+.ft-zen-space-picker__title {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  opacity: 0.78;
+}
+
+.ft-zen-space-picker__presets {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.ft-zen-space-picker__preset {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.ft-zen-space-picker__preset img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 7px;
+  border: 1px solid rgba(139, 115, 85, 0.18);
+}
+
+.ft-zen-space-picker__preset[aria-pressed='true'] {
+  border-color: rgba(150, 112, 62, 0.7);
+  background: rgba(255, 252, 245, 0.6);
+}
+
+.ft-zen-space-picker__preset:focus-visible,
+.ft-zen-space-picker__action:focus-visible {
+  outline: 2px solid rgba(150, 112, 62, 0.55);
+  outline-offset: 1px;
+}
+
+.ft-zen-space-picker__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ft-zen-space-picker__action {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(139, 115, 85, 0.24);
+  background: rgba(255, 252, 245, 0.62);
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ft-zen-space-picker__action[aria-pressed='true'] {
+  border-color: rgba(150, 112, 62, 0.7);
+}
+
+.ft-zen-space-picker__action[hidden],
+.ft-zen-space-picker__file[hidden] {
+  display: none;
+}
+
+.ft-zen-space-picker__status {
+  margin: 0;
+  font-size: 12px;
+}

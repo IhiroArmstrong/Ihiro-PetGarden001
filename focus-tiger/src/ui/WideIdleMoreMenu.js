@@ -4,6 +4,7 @@
  */
 
 import { t, onLocaleChange, getLocale } from '../locales/i18n.js';
+import { mountZenSpaceBackdropPicker } from './ZenSpaceBackdropPickerUI.js';
 import {
   EDGE_RECALL_HIT_PX,
   WIDE_STAGE_CLASS,
@@ -1667,6 +1668,14 @@ export class WideIdleMoreMenu {
       this.listEl.appendChild(
         createMenuFavoritesEmptyState(document, getLocale())
       );
+    }
+    try {
+      mountZenSpaceBackdropPicker(this.listEl, {
+        radialListOnly,
+        activeListGroup: this._activeListGroup
+      });
+    } catch {
+      // Zen Space picker is optional; never break the more menu.
     }
     if (radialListOnly) void this._hydratePrefToggles();
   }
