@@ -52,7 +52,7 @@ import {
   GROWTH_JOURNEY_FOCUS_STAGE_KEY,
   GROWTH_JOURNEY_STAGE_FLOOR_KEY,
   lotusValueWithoutStageFloor,
-  mergeGrowthJourneyStageFloorFromLotus,
+  mergeGrowthJourneyStageFloorFromLotusDetailed,
   sanitizeGrowthJourneyFocusStageValue
 } from '../growthJourneyStage.js';
 import { sanitizeCustomRitualLibraryForBackup } from '../customRitual/customRitualBackup.js';
@@ -768,7 +768,7 @@ function backupLocalStoreRaw(storage) {
  * @param {Record<string, string | null>} backup
  */
 function restoreLocalStoreRaw(storage, backup) {
-  if (!storage) return;
+  if (!storage) return true;
   // Pass 1: remove keys that did not exist before import, freeing quota first.
   for (const key of LOCAL_IMPORT_ATOMIC_BACKUP_KEYS) {
     if (backup[key] == null) {
@@ -814,6 +814,29 @@ function restoreLocalStoreRaw(storage, backup) {
       }
     }
   }
+  return localStoreRawMatchesBackup(storage, backup);
+}
+
+/**
+ * After rollback, every tracked key must equal its pre-import raw value
+ * (`null` when the key was absent).
+ * @param {Storage} storage
+ * @param {Record<string, string | null>} backup
+ * @returns {boolean}
+ */
+function localStoreRawMatchesBackup(storage, backup) {
+  for (const key of LOCAL_IMPORT_ATOMIC_BACKUP_KEYS) {
+    let current;
+    try {
+      current = storage.getItem(key);
+    } catch {
+      return false;
+    }
+    const prior = backup[key] ?? null;
+    const now = current ?? null;
+    if (now !== prior) return false;
+  }
+  return true;
 }
 
 /**
@@ -853,7 +876,12 @@ export async function importPracticeSnapshotAtomic(storage, snapshot) {
     for (const key of storeKeys) {
       let val = normalized.stores[key];
       if (key === 'focus-tiger.lotus-pond.v1' && val && typeof val === 'object') {
-        mergeGrowthJourneyStageFloorFromLotus(storage, val);
+        const floorWrite = mergeGrowthJourneyStageFloorFromLotusDetailed(storage, val);
+        if (!floorWrite.ok) {
+          throw new Error(
+            floorWrite.reason === 'storage_full' ? 'storage_full' : 'write_failed'
+          );
+        }
         val = lotusValueWithoutStageFloor(val);
       }
       if (key === GROWTH_JOURNEY_FOCUS_STAGE_KEY) {
@@ -875,7 +903,10 @@ export async function importPracticeSnapshotAtomic(storage, snapshot) {
     if (Object.prototype.hasOwnProperty.call(snapshot, 'localSentences')) {
       writeLocalSentenceBackup(storage, snapshot.localSentences);
     }
-    reconcileDailyCompletionAfterRestore(storage, new Date());
+    const dailyReconcile = reconcileDailyCompletionAfterRestore(storage, new Date());
+    if (dailyReconcile && dailyReconcile.reason === 'write_failed') {
+      throw new Error('write_failed');
+    }
     await reconcileEntitlementAfterPracticeRestore(storage);
     const companionResult = await writeCompanionBackupBundle(
       stripConfideTurnsFromCompanionBackup(snapshot.companionFiles ?? null) ?? null
@@ -885,9 +916,22 @@ export async function importPracticeSnapshotAtomic(storage, snapshot) {
     }
     return { ok: true };
   } catch (err) {
-    restoreLocalStoreRaw(storage, priorRaw);
+    let rolledBack = false;
+    try {
+      rolledBack = restoreLocalStoreRaw(storage, priorRaw) === true;
+    } catch {
+      rolledBack = false;
+    }
     if (priorCompanion) {
-      await writeCompanionBackupBundle(priorCompanion);
+      try {
+        const companionRollback = await writeCompanionBackupBundle(priorCompanion);
+        if (companionRollback && companionRollback.ok === false) rolledBack = false;
+      } catch {
+        rolledBack = false;
+      }
+    }
+    if (!rolledBack) {
+      return { ok: false, reason: 'rollback_incomplete' };
     }
     return { ok: false, reason: gentlePracticeBackupStorageFailureReason(err) };
   }

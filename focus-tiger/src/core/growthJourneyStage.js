@@ -183,18 +183,51 @@ export function readGrowthJourneyStageFloor(storage) {
  * @returns {string | null}
  */
 export function commitGrowthJourneyStageFloor(storage, stage) {
+  const result = commitGrowthJourneyStageFloorDetailed(storage, stage);
+  return result.ok ? result.stage : null;
+}
+
+/**
+ * Same write as {@link commitGrowthJourneyStageFloor}, but reports whether the
+ * write actually persisted. Never throws. Import / restore paths use this so a
+ * swallowed quota error is not reported as success.
+ *
+ * @param {Storage | null | undefined} storage
+ * @param {unknown} stage
+ * @returns {{ ok: true, stage: string } | { ok: false, reason: 'invalid_stage' | 'storage_unavailable' | 'storage_full' | 'write_failed', stage: null }}
+ */
+export function commitGrowthJourneyStageFloorDetailed(storage, stage) {
   const id = normalizeGrowthJourneyStage(stage);
-  if (!id || !storage?.setItem) return null;
+  if (!id) return { ok: false, reason: 'invalid_stage', stage: null };
+  if (!storage?.setItem) return { ok: false, reason: 'storage_unavailable', stage: null };
   try {
     storage.setItem(
       GROWTH_JOURNEY_STAGE_FLOOR_KEY,
       JSON.stringify({ highestStage: id })
     );
-    return id;
-  } catch {
+    return { ok: true, stage: id };
+  } catch (err) {
     // quota / private mode — callers must not abort session completion
-    return null;
+    return { ok: false, reason: stageFloorWriteFailureReason(err), stage: null };
   }
+}
+
+/**
+ * @param {unknown} err
+ * @returns {'storage_full' | 'write_failed'}
+ */
+function stageFloorWriteFailureReason(err) {
+  const name = err && typeof err === 'object' ? String(/** @type {{ name?: unknown }} */ (err).name || '') : '';
+  const message =
+    err && typeof err === 'object' ? String(/** @type {{ message?: unknown }} */ (err).message || '') : '';
+  if (
+    name === 'QuotaExceededError' ||
+    name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+    /quota/i.test(message)
+  ) {
+    return 'storage_full';
+  }
+  return 'write_failed';
 }
 
 /**
@@ -269,12 +302,37 @@ export function lotusValueWithoutStageFloor(val) {
  * @returns {string | null}
  */
 export function mergeGrowthJourneyStageFloorFromLotus(storage, lotusValue) {
+  const result = mergeGrowthJourneyStageFloorFromLotusDetailed(storage, lotusValue);
+  if (result.ok) return result.stage;
+  return result.stage;
+}
+
+/**
+ * Same merge rule as {@link mergeGrowthJourneyStageFloorFromLotus} (never lowers),
+ * but reports a failed floor write instead of silently keeping the local floor.
+ * Never throws. When no write is needed, `ok` is true.
+ *
+ * @param {Storage | null | undefined} storage
+ * @param {unknown} lotusValue
+ * @returns {{ ok: true, stage: string | null, wrote: boolean } | { ok: false, reason: 'storage_unavailable' | 'storage_full' | 'write_failed', stage: string | null, wrote: false }}
+ */
+export function mergeGrowthJourneyStageFloorFromLotusDetailed(storage, lotusValue) {
   const incoming = readStageFloorFromLotusValue(lotusValue);
   const local = readGrowthJourneyStageFloor(storage);
-  if (!incoming && !local) return null;
+  if (!incoming && !local) return { ok: true, stage: null, wrote: false };
   const merged = laterGrowthJourneyStage(local ?? 'begin', incoming ?? 'begin');
-  if (merged === local) return local;
-  return commitGrowthJourneyStageFloor(storage, merged) ?? local;
+  if (merged === local) return { ok: true, stage: local, wrote: false };
+  const written = commitGrowthJourneyStageFloorDetailed(storage, merged);
+  if (!written.ok) {
+    const reason =
+      written.reason === 'storage_full'
+        ? 'storage_full'
+        : written.reason === 'storage_unavailable'
+          ? 'storage_unavailable'
+          : 'write_failed';
+    return { ok: false, reason, stage: local, wrote: false };
+  }
+  return { ok: true, stage: written.stage, wrote: true };
 }
 
 /**

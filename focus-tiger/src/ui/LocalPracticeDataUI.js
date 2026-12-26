@@ -3,7 +3,8 @@
  * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
  */
 
-import { t, onLocaleChange } from '../locales/i18n.js';
+import { t, onLocaleChange, getLocale } from '../locales/i18n.js';
+import rollbackNoticeSlice from '../locales/slices/practice-backup-rollback-notice.json' with { type: 'json' };
 import {
   downloadPracticeExport,
   validatePracticeImportPayload,
@@ -17,6 +18,24 @@ import {
   PRACTICE_DATA_CATEGORY_DEFS
 } from '../core/practiceBackup/practiceBackupLocalIo.js';
 import { PRACTICE_BACKUP_STORAGE_FULL_REASON } from '../core/practiceBackup/practiceBackupGentleErrors.js';
+
+
+export const PRACTICE_BACKUP_ROLLBACK_INCOMPLETE_REASON = 'rollback_incomplete';
+
+/**
+ * Gentle localized notice when an import failed and the rollback could not
+ * put every earlier value back. Read straight from the dedicated slice so the
+ * generated locale index is not required.
+ * @param {string} [locale]
+ * @returns {string}
+ */
+export function practiceBackupRollbackIncompleteCopy(locale = getLocale()) {
+  const pack = rollbackNoticeSlice?.[locale];
+  const value = pack && typeof pack.PRACTICE_BACKUP_ROLLBACK_INCOMPLETE === 'string'
+    ? pack.PRACTICE_BACKUP_ROLLBACK_INCOMPLETE
+    : rollbackNoticeSlice.en.PRACTICE_BACKUP_ROLLBACK_INCOMPLETE;
+  return value;
+}
 
 const STYLE_ID = 'local-practice-data-ui-v1';
 
@@ -529,9 +548,11 @@ export class LocalPracticeDataUI {
       // the prior data is rolled back). Show the dedicated gentle notice
       // instead of the generic write-failure copy.
       this._showImportError(
-        result.reason === PRACTICE_BACKUP_STORAGE_FULL_REASON
-          ? t('LOCAL_DATA_IMPORT_ERR_STORAGE_FULL')
-          : t('LOCAL_DATA_IMPORT_ERR_WRITE')
+        result.reason === PRACTICE_BACKUP_ROLLBACK_INCOMPLETE_REASON
+          ? practiceBackupRollbackIncompleteCopy()
+          : result.reason === PRACTICE_BACKUP_STORAGE_FULL_REASON
+            ? t('LOCAL_DATA_IMPORT_ERR_STORAGE_FULL')
+            : t('LOCAL_DATA_IMPORT_ERR_WRITE')
       );
       return;
     }
