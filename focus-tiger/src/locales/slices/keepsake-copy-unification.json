@@ -1,0 +1,41 @@
+{
+  "en": {
+    "FOCUS_CIRCLE_IDENTITY_BADGE_LABEL": "Keepsake (optional)",
+    "TIP_BADGES_EMPTY": "Kindness keepsakes appear here after you tip.",
+    "TIP_BADGES_CARD_NOTE": "Tap a keepsake to download the full-resolution image.",
+    "TIP_BADGES_DOWNLOAD_HINT": "Tap to save a keepsake image",
+    "TIP_BADGES_DOWNLOAD_ONE": "Download this kindness keepsake",
+    "SANCTUARY_BADGES_DOWNLOAD_HINT": "Tap to save a prestige keepsake",
+    "SANCTUARY_BADGES_DOWNLOAD_ONE": "Download this Sanctuary keepsake",
+    "SANCTUARY_BADGES_CARD_NOTE": "Tap a keepsake to download the full-resolution image.",
+    "SUPPORT_TEA_BENEFIT_3": "A small kindness keepsake beside Yin — no unlocks",
+    "LOCAL_DATA_CAT_TIP_KINDNESS_BADGES": "Kindness keepsakes",
+    "LOCAL_DATA_CAT_SANCTUARY_BADGES": "Sanctuary keepsakes"
+  },
+  "zh": {
+    "FOCUS_CIRCLE_IDENTITY_BADGE_LABEL": "同行珍藏（可选）",
+    "TIP_BADGES_EMPTY": "打赏后，善意同行珍藏会出现在这里。",
+    "TIP_BADGES_CARD_NOTE": "点按同行珍藏可下载高清原图。",
+    "TIP_BADGES_DOWNLOAD_HINT": "点按即可保存同行珍藏图片",
+    "TIP_BADGES_DOWNLOAD_ONE": "下载这枚善意同行珍藏",
+    "SANCTUARY_BADGES_DOWNLOAD_HINT": "点按可保存尊贵同行珍藏",
+    "SANCTUARY_BADGES_DOWNLOAD_ONE": "下载这枚圣所同行珍藏",
+    "SANCTUARY_BADGES_CARD_NOTE": "点按同行珍藏可下载高清原图。",
+    "SUPPORT_TEA_BENEFIT_3": "阿寅身旁一枚善意小同行珍藏 — 不解锁内容",
+    "LOCAL_DATA_CAT_TIP_KINDNESS_BADGES": "感恩同行珍藏",
+    "LOCAL_DATA_CAT_SANCTUARY_BADGES": "圣域同行珍藏"
+  },
+  "ja": {
+    "FOCUS_CIRCLE_IDENTITY_BADGE_LABEL": "記念の品（任意）",
+    "TIP_BADGES_EMPTY": "ご支援のあと、ここに親切の記念の品が現れます。",
+    "TIP_BADGES_CARD_NOTE": "記念の品をタップすると高解像度画像を保存できます。",
+    "TIP_BADGES_DOWNLOAD_HINT": "タップで記念の品の画像を保存",
+    "TIP_BADGES_DOWNLOAD_ONE": "この親切の記念の品をダウンロード",
+    "SANCTUARY_BADGES_DOWNLOAD_HINT": "タップで記念の品の画像を保存",
+    "SANCTUARY_BADGES_DOWNLOAD_ONE": "このサンクチュアリの記念の品をダウンロード",
+    "SANCTUARY_BADGES_CARD_NOTE": "記念の品をタップすると高解像度画像を保存できます。",
+    "SUPPORT_TEA_BENEFIT_3": "阿寅のそばの小さな親切の記念の品 — 解除なし",
+    "LOCAL_DATA_CAT_TIP_KINDNESS_BADGES": "感謝の記念の品",
+    "LOCAL_DATA_CAT_SANCTUARY_BADGES": "聖域の記念の品"
+  }
+}

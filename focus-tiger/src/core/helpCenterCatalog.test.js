@@ -118,7 +118,7 @@ test('help-only English bodies match catalog; every visible row has a locale bod
   }
   assert.match(
     slice.en.HELP_CENTER_ARTICLE_HELP_BADGE_NOT_COIN_BODY,
-    /cannot spend a badge/
+    /cannot spend a keepsake/
   );
   assert.match(
     slice.en.HELP_CENTER_ARTICLE_HELP_BREATH_DURATION_BODY,

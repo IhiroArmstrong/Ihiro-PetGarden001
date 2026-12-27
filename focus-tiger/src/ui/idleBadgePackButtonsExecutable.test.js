@@ -90,8 +90,8 @@ test('fillIdleBadgePackRow renders tip badges, skips unknown ids, wires download
   assert.equal(btn.className, 'yin-tip-kindness-badges__btn');
   assert.equal(btn.dataset.badgeId, ids[0]);
   assert.equal(btn.dataset.testid, 'yin-tip-badge-' + ids[0]);
-  assert.equal(btn.title, 'Download this kindness badge');
-  assert.equal(btn.getAttribute('aria-label'), 'Download this kindness badge');
+  assert.equal(btn.title, 'Download this kindness keepsake');
+  assert.equal(btn.getAttribute('aria-label'), 'Download this kindness keepsake');
   const img = btn.children[0];
   assert.equal(img.className, 'yin-tip-kindness-badges__img');
   assert.equal(img.src, tipKindnessBadgeSrc(TIP_KINDNESS_BADGE_CATALOG[1].file));
@@ -121,7 +121,7 @@ test('fillIdleBadgePackRow renders sanctuary badges with custom classes and ja l
   const btn = row.children[0];
   assert.equal(btn.className, 'custom-btn');
   assert.equal(btn.title, t('SANCTUARY_BADGES_DOWNLOAD_ONE'));
-  assert.equal(btn.title, 'このサンクチュアリ徽章をダウンロード');
+  assert.equal(btn.title, 'このサンクチュアリの記念の品をダウンロード');
   assert.equal(btn.children[0].className, 'custom-img');
   assert.equal(btn.children[0].src, sanctuaryBadgeSrc(SANCTUARY_BADGE_CATALOG[2].file));
 });
@@ -134,7 +134,7 @@ test('fillIdleBadgePackRow with practice kind uses tip catalog and tip download 
   const rendered = fillIdleBadgePackRow(row, { kind: 'practice', ids: [id] });
   assert.deepEqual(rendered, [id]);
   const btn = row.children[0];
-  assert.equal(btn.title, 'この親切バッジをダウンロード');
+  assert.equal(btn.title, 'この親切の記念の品をダウンロード');
   btn.click();
   const anchor = doc.created.find((e) => e.tagName === 'A');
   assert.equal(anchor.href, tipKindnessBadgeSrc(TIP_KINDNESS_BADGE_CATALOG[0].file));
