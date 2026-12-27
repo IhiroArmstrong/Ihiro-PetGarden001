@@ -69,7 +69,7 @@
     "IN_APP_FEEDBACK_CATEGORY_OTHER": "その他",
     "IN_APP_FEEDBACK_MESSAGE_LABEL": "メッセージ",
     "IN_APP_FEEDBACK_MESSAGE_PLACEHOLDER": "ご自身の言葉でお書きください。",
-    "IN_APP_FEEDBACK_COUNTER": "{count} / {max}",
+    "IN_APP_FEEDBACK_COUNTER": "{count} / {max}文字",
     "IN_APP_FEEDBACK_MESSAGE_EMPTY": "送る前に、メッセージを少しお書きください。",
     "IN_APP_FEEDBACK_MESSAGE_TOO_LONG": "メッセージが少し長すぎます。2000文字以内にしてください。",
     "IN_APP_FEEDBACK_EMAIL_LABEL": "返信用のメールアドレス",
