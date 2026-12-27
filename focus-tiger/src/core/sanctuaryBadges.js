@@ -186,3 +186,14 @@ export function planSanctuaryBadgeAward(storage, prevBadgeIds = []) {
   const merge = mergeSanctuaryBadgeAwards(prevBadgeIds, targetCount);
   return { summary, targetCount, ...merge };
 }
+
+/**
+ * Thin hook (#27): expandable Keepsake continuation past the 17-badge
+ * (score 42) ceiling. Derived only — existing badge ids, thresholds and the
+ * sanctuary entitlement `badgeIds` storage stay unchanged.
+ */
+export {
+  listSanctuaryKeepsakeContinuation,
+  KEEPSAKE_ARTIFACT_CATALOG,
+  PRACTICE_IMPRINT_KEEPSAKE_SLOTS
+} from './keepsakeArtifactSeries.js';
