@@ -27,6 +27,8 @@ import {
   GLASS_SHADOW
 } from './glassPanelStyles.js';
 import { Z } from './zIndexLayers.js';
+// T132-K2: loads the Three Breaths shortcut settings entry beside this card's Preferences row.
+import { mountThreeBreathsHotkeySettingsEntry } from './ThreeBreathsHotkeyPreferenceUI.js';
 import {
   ensureOverlayEscapeListener,
   pushOverlayEscapeLayer
@@ -341,5 +343,13 @@ export class GlobalSitHotkeyPreferenceUI {
       }
     `;
     document.head.appendChild(style);
+  }
+}
+
+if (typeof document !== 'undefined' && typeof window !== 'undefined') {
+  try {
+    mountThreeBreathsHotkeySettingsEntry(document);
+  } catch {
+    /* never break the Sit shortcut card */
   }
 }
