@@ -1,8 +1,8 @@
 {
   "en": {
-    "ZEN_SPACE_BACKDROP_TITLE": "Zen Space",
+    "ZEN_SPACE_BACKDROP_TITLE": "Quiet Space",
     "ZEN_SPACE_BACKDROP_PRESET_1": "Celadon Room",
-    "ZEN_SPACE_BACKDROP_PRESET_2": "Tea Sanctuary",
+    "ZEN_SPACE_BACKDROP_PRESET_2": "Tea Room",
     "ZEN_SPACE_BACKDROP_PRESET_3": "Misty Veranda",
     "ZEN_SPACE_BACKDROP_CUSTOM": "My background",
     "ZEN_SPACE_BACKDROP_UPLOAD": "Upload my background",
@@ -19,7 +19,7 @@
     "ZEN_SPACE_BACKDROP_ERR_STORAGE_FULL": "There is not enough space to save this background. Please free up some space and try again."
   },
   "zh": {
-    "ZEN_SPACE_BACKDROP_TITLE": "静修空间",
+    "ZEN_SPACE_BACKDROP_TITLE": "静谧空间",
     "ZEN_SPACE_BACKDROP_PRESET_1": "素室青瓷",
     "ZEN_SPACE_BACKDROP_PRESET_2": "静室茶寮",
     "ZEN_SPACE_BACKDROP_PRESET_3": "云雾庭檐",
@@ -38,7 +38,7 @@
     "ZEN_SPACE_BACKDROP_ERR_STORAGE_FULL": "存储空间不足，暂时无法保存这张背景。请清理一些空间后再试。"
   },
   "ja": {
-    "ZEN_SPACE_BACKDROP_TITLE": "禅の空間",
+    "ZEN_SPACE_BACKDROP_TITLE": "静かな空間",
     "ZEN_SPACE_BACKDROP_PRESET_1": "青磁の静室",
     "ZEN_SPACE_BACKDROP_PRESET_2": "茶寮の静室",
     "ZEN_SPACE_BACKDROP_PRESET_3": "霧の縁側",
