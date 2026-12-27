@@ -156,6 +156,15 @@ export class FocusCircleBesideSeatsChrome {
         width: 52px;
         height: 68px;
         flex: 0 0 auto;
+        transition: opacity 0.4s ease;
+      }
+      .focus-circle-beside-seats__figure.is-seated {
+        filter: drop-shadow(0 0 6px rgba(236, 190, 114, 0.34));
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .focus-circle-beside-seats__figure {
+          transition: none !important;
+        }
       }
       .focus-circle-beside-seats__fill,
       .focus-circle-beside-seats__line {
