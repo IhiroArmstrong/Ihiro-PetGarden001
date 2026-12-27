@@ -25,6 +25,14 @@ const TARGETS = [
   ['growth-journey-your-focus.json', 'GROWTH_JOURNEY_FOCUS_SUB_STEADY']
 ];
 
+const CORE_SLICES = [
+  'home-layout-v2-design-freeze.json',
+  'cold-start-quiet-sit.json',
+  'cold-start-goal-legacy-backup.json',
+  'free-user-paid-feature-notice.json',
+  'growth-journey-your-focus.json'
+];
+
 test('nine core-slice zh strings are Chinese and no longer equal the English source', () => {
   assert.equal(TARGETS.length, 9);
   for (const [file, key] of TARGETS) {
@@ -36,4 +44,27 @@ test('nine core-slice zh strings are Chinese and no longer equal the English sou
     assert.match(zh, HAN, `${file} zh.${key} has no Chinese characters: ${zh}`);
     assert.notEqual(zh, en, `${file} zh.${key} still equals English`);
   }
+});
+
+test('every zh key in the five core slices is non-empty Chinese and does not equal its English source', () => {
+  let checked = 0;
+  for (const file of CORE_SLICES) {
+    const slice = JSON.parse(readFileSync(join(slicesDir, file), 'utf8'));
+    const zh = slice.zh ?? {};
+    const keys = Object.keys(zh);
+    assert.ok(keys.length > 0, `${file} zh section is empty`);
+    for (const key of Object.keys(slice.en ?? {})) {
+      assert.ok(Object.hasOwn(zh, key), `${file} zh.${key} missing`);
+    }
+    for (const key of keys) {
+      const value = zh[key];
+      const en = slice.en?.[key];
+      assert.equal(typeof value, 'string', `${file} zh.${key} is not a string`);
+      assert.ok(value.trim().length > 0, `${file} zh.${key} is empty`);
+      assert.match(value, HAN, `${file} zh.${key} has no Chinese characters: ${value}`);
+      assert.notEqual(value, en, `${file} zh.${key} still equals English`);
+      checked += 1;
+    }
+  }
+  assert.ok(checked >= TARGETS.length, `expected to check every zh key, checked ${checked}`);
 });

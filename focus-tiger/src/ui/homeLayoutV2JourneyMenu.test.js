@@ -340,7 +340,7 @@ describe('homeLayoutV2JourneyMenu', () => {
     }
   });
 
-  it('renders the ja Your Focus heading and five stage names in Japanese, with en/zh unchanged', () => {
+  it('renders the ja Your Focus heading and five stage names in Japanese, with en unchanged and zh in Chinese', () => {
     const stageKeys = ['BEGIN', 'NOTICE', 'PRACTICE', 'STEADY', 'INTEGRATED'];
     assert.equal(slice.ja.YOUR_FOCUS_HEADING, 'いまのテーマ');
     assert.deepEqual(
@@ -364,7 +364,8 @@ describe('homeLayoutV2JourneyMenu', () => {
       /Your Focus|\b(Begin|Notice|Practice|Steady|Integrated)\b|Beginning the Journey|Awakening Awareness|Cultivating Practice|Finding Inner Steadiness|Living the Practice/
     );
     assert.equal(slice.en.YOUR_FOCUS_HEADING, 'Your Focus');
-    assert.equal(slice.zh.YOUR_FOCUS_HEADING, 'Your Focus');
+    assert.equal(slice.zh.YOUR_FOCUS_HEADING, '你的当下主题');
+    assert.match(slice.zh.YOUR_FOCUS_HEADING, /[\u4e00-\u9fff]/);
     assert.deepEqual(
       stageKeys.map((k) => slice.en[`GROWTH_JOURNEY_FOCUS_TITLE_${k}`]),
       ['Begin', 'Notice', 'Practice', 'Steady', 'Integrated']
