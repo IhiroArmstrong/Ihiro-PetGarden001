@@ -3,7 +3,7 @@
  * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
  */
 
-import { t, onLocaleChange } from '../locales/i18n.js';
+import { t, onLocaleChange, listLoadedDictionaries } from '../locales/i18n.js';
 import { Z } from './zIndexLayers.js';
 import { formatInAppNotificationBody } from '../core/inAppNotificationBodyFormat.js';
 import { listDefaultOnEventIdsForPrefs } from '../core/inAppNotificationWiring.js';
@@ -11,6 +11,30 @@ import { inAppNotificationKindLabelKey } from '../core/inAppNotificationCatalog.
 import { pushOverlayEscapeLayer } from '../core/overlayEscapeStack.js';
 
 const STYLE_ID = 'ft-in-app-notification-center-ui-v1';
+
+/**
+ * Close (×) button name for assistive tech. There is no generic `CLOSE` key yet,
+ * and t() echoes a missing key back, so fall through to the shared Close labels
+ * (TIP_CLOSE: Close / 关闭 / 閉じる) and finally to 'Close'. Never the panel title.
+ */
+function localeKeyLoaded(key) {
+  const dicts = listLoadedDictionaries() || {};
+  return Object.values(dicts).some(
+    (dict) => dict && Object.hasOwn(dict, key) && Boolean(dict[key])
+  );
+}
+
+export function notificationCloseAriaLabel(translate = t, hasKey = localeKeyLoaded) {
+  for (const key of ['CLOSE', 'TIP_CLOSE']) {
+    // Skip keys no dictionary defines, so t() does not log a missing-key warning.
+    if (!hasKey(key)) continue;
+    const value = translate(key);
+    if (typeof value === 'string' && value.trim() && value !== key) {
+      return value;
+    }
+  }
+  return 'Close';
+}
 
 /**
  * @typedef {{
@@ -119,7 +143,7 @@ export class InAppNotificationCenterUI {
     this.titleEl.textContent = t('IN_APP_NOTIF_PANEL_TITLE');
     this.markAllBtn.textContent = t('IN_APP_NOTIF_MARK_ALL_READ');
     this.muteTitle.textContent = t('IN_APP_NOTIF_MUTE_SECTION');
-    this.closeBtn.setAttribute('aria-label', t('IN_APP_NOTIF_PANEL_TITLE'));
+    this.closeBtn.setAttribute('aria-label', notificationCloseAriaLabel());
   }
 
   _renderList() {

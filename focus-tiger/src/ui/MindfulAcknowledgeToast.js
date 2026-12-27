@@ -3,7 +3,10 @@
  * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
  */
 
-import { homeClearanceBottomCss } from './homeChromeClearance.js';
+import {
+  ensureWideBeginClearanceStyles,
+  homeClearanceBottomCss
+} from './homeChromeClearance.js';
 import { Z } from './zIndexLayers.js';
 
 const DEFAULT_VISIBLE_MS = 4_000;
@@ -171,6 +174,9 @@ export class MindfulAcknowledgeToast {
       typeof document !== 'undefined' ? document : container?.ownerDocument
     );
     ensureReflectionYieldStyles(
+      typeof document !== 'undefined' ? document : container?.ownerDocument
+    );
+    ensureWideBeginClearanceStyles(
       typeof document !== 'undefined' ? document : container?.ownerDocument
     );
 
