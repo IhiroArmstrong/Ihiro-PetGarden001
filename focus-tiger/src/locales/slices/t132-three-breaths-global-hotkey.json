@@ -1,0 +1,29 @@
+{
+  "en": {
+    "THREE_BREATHS_TITLE": "Three Breaths",
+    "THREE_BREATHS_INHALE": "Breathe in",
+    "THREE_BREATHS_EXHALE": "Breathe out",
+    "THREE_BREATHS_COUNT": "{n} / 3",
+    "THREE_BREATHS_EXIT_HINT": "Press Esc or click to leave",
+    "THREE_BREATHS_HOTKEY_LABEL": "Three Breaths shortcut",
+    "THREE_BREATHS_TRAY_LABEL": "Three Breaths"
+  },
+  "zh": {
+    "THREE_BREATHS_TITLE": "三息清屏",
+    "THREE_BREATHS_INHALE": "吸气",
+    "THREE_BREATHS_EXHALE": "呼气",
+    "THREE_BREATHS_COUNT": "第 {n} / 3 息",
+    "THREE_BREATHS_EXIT_HINT": "按 Esc 或轻点即可离开",
+    "THREE_BREATHS_HOTKEY_LABEL": "三息清屏快捷键",
+    "THREE_BREATHS_TRAY_LABEL": "三息清屏"
+  },
+  "ja": {
+    "THREE_BREATHS_TITLE": "三息",
+    "THREE_BREATHS_INHALE": "吸って",
+    "THREE_BREATHS_EXHALE": "吐いて",
+    "THREE_BREATHS_COUNT": "{n} / 3 回",
+    "THREE_BREATHS_EXIT_HINT": "Esc キーかクリックで戻れます",
+    "THREE_BREATHS_HOTKEY_LABEL": "三息のショートカット",
+    "THREE_BREATHS_TRAY_LABEL": "三息"
+  }
+}

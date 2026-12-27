@@ -86,6 +86,14 @@ const desktopShell = {
   getGlobalSitHotkey: () => ipcRenderer.invoke('desktop:global-sit-hotkey-get'),
   setGlobalSitHotkey: (accelerator) =>
     ipcRenderer.invoke('desktop:global-sit-hotkey-set', accelerator),
+  getThreeBreathsHotkey: () =>
+    ipcRenderer.invoke('desktop:three-breaths-hotkey-get'),
+  setThreeBreathsHotkey: (accelerator) =>
+    ipcRenderer.invoke('desktop:three-breaths-hotkey-set', accelerator),
+  onThreeBreathsTrigger: (cb) =>
+    subscribeChannel('desktop:three-breaths-trigger', cb, false),
+  yieldFocusAfterThreeBreaths: () =>
+    ipcRenderer.invoke('desktop:three-breaths-yield-focus'),
   setTrayTodaySat: (payload) =>
     ipcRenderer.invoke('desktop:tray-today-sat-set', payload),
   getShellVisibility: () => ipcRenderer.invoke('desktop:shell-visibility-get'),

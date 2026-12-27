@@ -208,6 +208,7 @@
 | **31** | `src/ui/JourneyLogUI.js` | Journey Log 遮罩（面板 32；高于普通玻璃卡 18） |
 | **42** | `src/ui/VoiceCommandUndoToast.js` | 语音开坐撤销条（高于中置 toast 40，避免被「也算数」盖住） |
 | **36** | `src/ui/coldStartSixtySecondStarter.js` | `.cold-start-sixty-starter-reflection` 60 秒起手式结束后的 Reflection 小卡（挂 `body`，非模态；`Z.NAV_FAN`，低于中置 toast 40） |
+| **100** | `src/ui/threeBreathsQuickSession.js` | T132 `#ft-three-breaths-session` 三息清屏透明点击层（挂 body，Z.LOADING；仅会话期间存在，接收轻点退出，结束后移除） |
 
 ### ui-kit 变量（未在主产品硬编码数值）
 

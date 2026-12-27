@@ -162,3 +162,17 @@ export function resolveTrayIconPath(opts) {
     return null;
   }
 }
+
+/**
+ * T132 menu bar tray entry label for the Three Breaths clear-screen session.
+ * Kept separate from trayMenuLabels() so the existing eight-label contract stays unchanged.
+ *
+ * @param {string} [locale]
+ * @returns {string}
+ */
+export function threeBreathsTrayLabel(locale = '') {
+  const tag = String(locale || '').toLowerCase();
+  if (tag.startsWith('ja')) return '三息';
+  if (tag.startsWith('zh')) return '三息清屏';
+  return 'Three Breaths';
+}
