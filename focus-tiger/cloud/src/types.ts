@@ -104,6 +104,13 @@ export interface Env {
 	SYSTEM_MAINT_PUBLISH_SECRET?: string;
 	/** Read token for GET /api/site-analytics/summary (Marketing B2; unset → 503). */
 	SITE_ANALYTICS_READ_TOKEN?: string;
+
+	/** #28a in-app feedback records + IP soft rate limit. Falls back to GROWTH_METRICS_KV when unbound. */
+	FEEDBACK_KV?: KVNamespace;
+	/** #28a optional admin webhook (Slack / Discord / Bark / generic). Unset → skipped. */
+	ADMIN_NOTIFY_WEBHOOK_URL?: string;
+	/** #28a optional admin inbox for feedback notification email (needs RESEND_API_KEY + RESEND_FROM). */
+	ADMIN_FEEDBACK_EMAIL?: string;
 }
 
 /** Provisional request bodies — awaiting product review of field names. */
