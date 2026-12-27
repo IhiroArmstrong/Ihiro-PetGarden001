@@ -28,6 +28,7 @@ import {
 	writeArtCollection,
 } from "../lib/artCollectionKv";
 import { handleArtCollectionChargeRefunded } from "./artCollectionStripeWebhook";
+import { notifyArtEditionMilestoneAfterSale } from "../lib/artEditionMilestoneNotify";
 import {
 	handleMembershipCheckoutCompleted,
 	handleMembershipInvoicePaid,
@@ -256,6 +257,14 @@ async function handleCheckoutSessionCompleted(
 		);
 		if (editionNote === "closed") {
 			return json({ received: true, stored: false, reason: "edition_closed" });
+		}
+		if (editionNote === "ok") {
+			// #29 best-effort sales milestone alert; never affects the response.
+			try {
+				await notifyArtEditionMilestoneAfterSale(env, artId);
+			} catch {
+				// swallow
+			}
 		}
 		const next = grantArtPurchase(existing, artId, ownedAt, receiptId);
 		await writeArtCollection(env.SANCTUARY_KV, email, next);

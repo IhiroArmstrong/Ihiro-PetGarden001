@@ -12,6 +12,7 @@ import {
 	readArtCollection,
 	writeArtCollection,
 } from "../lib/artCollectionKv.ts";
+import { notifyArtEditionMilestoneAfterSale } from "../lib/artEditionMilestoneNotify.ts";
 import type { Env } from "../types.ts";
 
 /** Stripe Checkout Session ids: `cs_` + ASCII letters / digits / `_` (≤ 255 chars). */
@@ -112,6 +113,14 @@ export async function handleConfirmArtCollectionSession(
 		);
 		if (editionNote === "closed") {
 			return json({ owned: false, pending: false, reason: "edition_closed", artId });
+		}
+		if (editionNote === "ok") {
+			// #29 best-effort sales milestone alert; never affects the response.
+			try {
+				await notifyArtEditionMilestoneAfterSale(env, artId);
+			} catch {
+				// swallow
+			}
 		}
 		const next = grantArtPurchase(existing, artId, ownedAt, receiptId);
 		await writeArtCollection(env.SANCTUARY_KV, email, next);

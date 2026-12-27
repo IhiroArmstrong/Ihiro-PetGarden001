@@ -56,3 +56,34 @@ test("charge.refunded ignores non-art charges", async () => {
 	const body = (await response.json()) as { ignored?: boolean };
 	assert.equal(body.ignored, true);
 });
+
+
+test("#29 charge.refunded never sends a sales milestone alert", async () => {
+	const memory = new Map<string, string>();
+	const kv = {
+		put: async (key: string, value: string) => {
+			memory.set(key, value);
+		},
+		get: async (key: string) => memory.get(key) ?? null,
+	} as KVNamespace;
+	const originalFetch = globalThis.fetch;
+	let notifyCalls = 0;
+	globalThis.fetch = (async () => {
+		notifyCalls += 1;
+		return new Response("{}", { status: 200 });
+	}) as typeof fetch;
+	try {
+		const response = await handleArtCollectionChargeRefunded(
+			{
+				SANCTUARY_KV: kv,
+				ADMIN_NOTIFY_WEBHOOK_URL: "https://hooks.example.test/admin",
+			} as import("../types.ts").Env,
+			{ id: "ch_unknown", metadata: { product: "art-collection", artId: "celadon-relief-five" } },
+		);
+		assert.equal(response.status, 200);
+		assert.equal(notifyCalls, 0);
+		assert.equal([...memory.keys()].some((k) => k.startsWith("art-edition-milestone-sent:")), false);
+	} finally {
+		globalThis.fetch = originalFetch;
+	}
+});
