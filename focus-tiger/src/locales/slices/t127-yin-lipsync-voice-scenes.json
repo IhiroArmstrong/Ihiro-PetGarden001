@@ -1,0 +1,44 @@
+{
+  "en": {
+    "YIN_SPEAKS_TOGGLE_LABEL": "Yin speaks with you",
+    "YIN_SPEAKS_TOGGLE_HINT": "Gentle spoken lines from Yin for Sit with a Question and sitting transitions. On by default; turn off anytime.",
+    "YIN_SPEAKS_STATUS_ON": "Yin's companion voice is on.",
+    "YIN_SPEAKS_STATUS_OFF": "Yin's companion voice is off.",
+    "YIN_SPEAKS_SAVE_FAILED": "Could not save this setting just now.",
+    "YIN_VOICE_REPLAY": "Listen again",
+    "YIN_VOICE_STOP": "Stop",
+    "YIN_VOICE_REPLAY_ARIA": "Listen to Yin's line again",
+    "YIN_VOICE_STOP_ARIA": "Stop Yin's voice now",
+    "YIN_SCENE_CI_INTRO": "Here are a few questions inspired by old Zen koans. They aren't religious. They're simply a gentle way to let the busy mind settle, and to sit with a quieter heart.",
+    "YIN_SCENE_SIT_SETTLE": "Let your shoulders drop. I'll sit right here with you.",
+    "YIN_SCENE_SIT_RISE": "Welcome back. Take your time."
+  },
+  "zh": {
+    "YIN_SPEAKS_TOGGLE_LABEL": "阿寅开口陪伴",
+    "YIN_SPEAKS_TOGGLE_HINT": "在「坐进一个问题」与开坐、结束起身时，由阿寅轻声伴读。默认开启，随时可关。",
+    "YIN_SPEAKS_STATUS_ON": "阿寅开口陪伴已开启。",
+    "YIN_SPEAKS_STATUS_OFF": "阿寅开口陪伴已关闭。",
+    "YIN_SPEAKS_SAVE_FAILED": "刚才未能保存此设置。",
+    "YIN_VOICE_REPLAY": "再听一次",
+    "YIN_VOICE_STOP": "停止",
+    "YIN_VOICE_REPLAY_ARIA": "再听一遍阿寅这句话",
+    "YIN_VOICE_STOP_ARIA": "立刻停止阿寅朗读",
+    "YIN_SCENE_CI_INTRO": "这里有几个受古代禅宗公案启发的问题。它们与宗教无关，只是帮你把忙碌的心慢慢安顿下来，带着更平静的心坐一会儿。",
+    "YIN_SCENE_SIT_SETTLE": "轻轻放下肩膀，我就在这里陪你坐着。",
+    "YIN_SCENE_SIT_RISE": "欢迎回来，慢慢来，不着急。"
+  },
+  "ja": {
+    "YIN_SPEAKS_TOGGLE_LABEL": "寅が声で寄り添う",
+    "YIN_SPEAKS_TOGGLE_HINT": "問いと坐る導入や、坐禅の始まり・終わりに寅が静かにひとこと添えます。初期設定はオンで、いつでもオフにできます。",
+    "YIN_SPEAKS_STATUS_ON": "寅の声の寄り添いはオンです。",
+    "YIN_SPEAKS_STATUS_OFF": "寅の声の寄り添いはオフです。",
+    "YIN_SPEAKS_SAVE_FAILED": "この設定を保存できませんでした。",
+    "YIN_VOICE_REPLAY": "もう一度聴く",
+    "YIN_VOICE_STOP": "止める",
+    "YIN_VOICE_REPLAY_ARIA": "寅の言葉をもう一度聴く",
+    "YIN_VOICE_STOP_ARIA": "寅の声を今すぐ止める",
+    "YIN_SCENE_CI_INTRO": "古い禅の公案に着想を得た問いです。宗教的なものではありません。忙しい心をそっと落ち着かせ、静かな気持ちで坐るための入り口です。",
+    "YIN_SCENE_SIT_SETTLE": "肩の力をそっと抜いて。すぐそばで一緒に坐っています。",
+    "YIN_SCENE_SIT_RISE": "おかえりなさい。ゆっくりで大丈夫ですよ。"
+  }
+}

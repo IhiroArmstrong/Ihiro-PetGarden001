@@ -11,7 +11,7 @@
  */
 
 /**
- * @typedef {'system-tts-announcements' | 'session-cues' | 'soundscape-mute' | 'none'} AudioGateId
+ * @typedef {'system-tts-announcements' | 'yin-speaks-with-you' | 'session-cues' | 'soundscape-mute' | 'none'} AudioGateId
  *
  * @typedef {object} AudioConsumerRow
  * @property {string} id
@@ -60,6 +60,11 @@ export const AUDIO_CONSUMERS = Object.freeze([
     id: 'yin-required-line-tts',
     file: 'src/core/yinRequiredLineSpeech.js',
     gate: 'none'
+  }),
+  Object.freeze({
+    id: 'yin-scene-line-tts',
+    file: 'src/core/yinSceneLineSpeech.js',
+    gate: 'yin-speaks-with-you'
   }),
   Object.freeze({
     id: 'system-tts-bridge',

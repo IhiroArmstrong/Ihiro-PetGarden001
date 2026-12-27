@@ -57,6 +57,7 @@ import {
 } from '../core/brandYinWayFirstReflectGate.js';
 import { homeClearanceBottomCss } from './homeChromeClearance.js';
 import { createYinRequiredLineSpeech } from '../core/yinRequiredLineSpeech.js';
+import { createYinVoiceReplayControls } from './yinVoiceReplayControls.js';
 import {
   canOfferReflectionCompanionValidation,
   reflectionAnswersMatchSafety,
@@ -685,8 +686,14 @@ export class TigerReflectionMoment {
       mountParent: this.questionBlockEl,
       testIdPrefix: 'reflection-voice-input'
     });
+    this._observationVoiceControls = createYinVoiceReplayControls({
+      testIdPrefix: 'reflection-voice',
+      onReplay: () => this._replayReflectionCompanionObservation(),
+      onStop: () => this._stopYinSpeech()
+    });
     this.questionBlockEl.appendChild(this.companionEchoEl);
     this.questionBlockEl.appendChild(this.companionObservationEl);
+    this.questionBlockEl.appendChild(this._observationVoiceControls.el);
     this.questionBlockEl.appendChild(this.companionInviteBtn);
     this.questionBlockEl.appendChild(this.companionColdStartHintEl);
     // Free-user first-3 on-device AI trial entry (reads state only; never downloads).
@@ -846,6 +853,9 @@ export class TigerReflectionMoment {
     if (!el) return;
     const on = Boolean(visible);
     el.hidden = !on;
+    if (el === this.companionObservationEl && !on) {
+      this._observationVoiceControls?.setVisible(false);
+    }
     el.style.display = on ? 'block' : 'none';
   }
 
@@ -880,6 +890,8 @@ export class TigerReflectionMoment {
     this.companionObservationEl.textContent = text;
     this.companionObservationEl.dataset.source = source;
     this._setCompanionSlotVisible(this.companionObservationEl, true);
+    this._observationVoiceControls?.refreshLocale();
+    this._observationVoiceControls?.setVisible(Boolean(String(text || '').trim()));
     this._reflectionCompanionSettled = true;
     this._setCompanionSlotVisible(this.companionInviteBtn, false);
     this._speakReflectionCompanionObservation();
@@ -894,6 +906,21 @@ export class TigerReflectionMoment {
       if (this._awaitingWisdomHold) return;
       const text = String(el.textContent || '').trim();
       if (!text || text === this._yinSpokenObservation) return;
+      this._yinSpokenObservation = text;
+      this._yinSpeech?.start?.(text);
+    } catch {
+      /* speech is optional */
+    }
+  }
+
+  _replayReflectionCompanionObservation() {
+    try {
+      const el = this.companionObservationEl;
+      if (!el || el.hidden || !this.flow || !this.root) return;
+      if (this._awaitingWisdomHold) return;
+      const text = String(el.textContent || '').trim();
+      if (!text) return;
+      this._yinSpeech?.stop?.();
       this._yinSpokenObservation = text;
       this._yinSpeech?.start?.(text);
     } catch {

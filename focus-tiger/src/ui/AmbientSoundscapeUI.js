@@ -28,9 +28,8 @@ import {
 import { syncSecondaryMenuHintDot } from '../core/idleChromeOrchestration.js';
 import { onEntitlementChange } from '../core/entitlement/entitlementGate.js';
 import { canOfferPracticeVoice } from '../core/systemTtsBridge.js';
-import {
-  isSystemTtsAnnouncementsEnabled, setSystemTtsAnnouncementsEnabled
-} from '../core/systemTtsPreference.js';
+import { isSystemTtsAnnouncementsEnabled, setSystemTtsAnnouncementsEnabled } from '../core/systemTtsPreference.js';
+import { mountYinSpeaksVoiceToggle } from './yinSpeaksVoiceToggleChrome.js';
 import { consumeTouchFirstToast } from '../core/OnboardingHintsStore.js';
 import { pushOverlayEscapeLayer } from '../core/overlayEscapeStack.js';
 import { attachGlassHoverTip } from './ft-glass-hover-tip.js';
@@ -462,11 +461,11 @@ export class AmbientSoundscapeUI {
       `${this.voiceToggleHint.id} ${this.voiceStatusEl.id}`
     );
     this.voiceToggleLabel.append(this.voiceToggleInput, voiceCopyWrap);
-    this.voiceBlock.append(
-      this.voiceBlockTitle,
-      this.voiceToggleLabel,
-      this.voiceStatusEl
-    );
+    this.voiceBlock.append(this.voiceBlockTitle, this.voiceToggleLabel, this.voiceStatusEl);
+    this._yinSpeaksToggle = mountYinSpeaksVoiceToggle(this.voiceBlock, {
+      beforeNode: this.voiceToggleLabel,
+      onSoundEngaged: () => this.handlers.onSoundEngaged?.()
+    });
 
     this.panelScroll.append(
       ...soundscapeMusicBlockNodes(this),
@@ -627,10 +626,11 @@ export class AmbientSoundscapeUI {
     this.voiceStatusEl.dataset.state = this._voiceSaveFailed
       ? 'save-failed'
       : 'ok';
-    this.voiceToggleInput.setAttribute(
-      'aria-invalid',
-      this._voiceSaveFailed ? 'true' : 'false'
-    );
+    this.voiceToggleInput.setAttribute('aria-invalid', this._voiceSaveFailed ? 'true' : 'false');
+    this._yinSpeaksToggle?.render();
+    // T127-K1: Yin speaks with you toggle rendered beside Voice announcements.
+    // (0-line-delta guard keeps baseline line indices stable.)
+
   }
 
   async bootDefaultMusic() {

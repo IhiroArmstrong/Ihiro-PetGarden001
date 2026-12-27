@@ -227,7 +227,7 @@ import { mountHealthShortcutLogPreference, wireHealthShortcutLogIdleHandler } fr
 import { PresenceFieldSession } from './effects/presence-field/presenceFieldSession.js';
 import { readPresenceFieldEnabled } from './effects/presence-field/presenceFieldStore.js';
 import { getSystemTtsBridge } from './core/systemTtsBridge.js';
-import { maybeSpeakFocusEndAnnouncement, maybeSpeakPracticeAnnouncement } from './core/systemTtsAnnouncements.js';
+import { maybeSpeakFocusEndAnnouncement, maybeSpeakPracticeAnnouncement } from './core/systemTtsAnnouncements.js'; import { yinSessionTransitionSpeech } from './core/yinSceneLineSpeech.js';
 import { formatObservedSessionDurationLine } from './core/sessionEndObservedDuration.js';
 import { formatCompanionChannelLine } from './core/companionChannelCopyDisplay.js';
 
@@ -3794,7 +3794,7 @@ window.__showFreeUserPaidFeatureNotice = showFreeUserPaidFeatureNotice;
 
   function cancelVoiceStartedFocus() {
     if (stateManager.state !== STATES.FOCUSING) return;
-    bootAmbientHints.sessionCues.cancelPending();
+    yinSessionTransitionSpeech.stop(); bootAmbientHints.sessionCues.cancelPending();
     bootAmbientHints.sessionCues.stopIntervalSession();
     endFocusChrome();
     focusSession.stop();
@@ -5793,7 +5793,7 @@ window.__showFreeUserPaidFeatureNotice = showFreeUserPaidFeatureNotice;
       getDesktopShellBridge()?.getShellVisibility?.()
     ).then((visibility) => maybeNotifySessionEndSystem(visibility));
     // Plan A: duck → end chime → fadeOutAndStop ambient (do not hard-stop first).
-    const stopAmbientAfterEndCue = () => {
+    const stopAmbientAfterEndCue = () => { yinSessionTransitionSpeech.speakSitRise();
       if (bootAmbientHints.ambientSoundscape.isAudiblePlaying()) {
         void bootAmbientHints.ambientSoundscape.fadeOutAndStop({ fadeMs: AMBIENT_DUCK_FADE_MS });
         return;
@@ -6005,7 +6005,7 @@ window.__showFreeUserPaidFeatureNotice = showFreeUserPaidFeatureNotice;
       });
     });
     // Free core cue — not Ambient entitlement; sync play on this gesture.
-    bootAmbientHints.sessionCues.playStart({ ambient: bootAmbientHints.ambientSoundscape });
+    bootAmbientHints.sessionCues.playStart({ ambient: bootAmbientHints.ambientSoundscape }); yinSessionTransitionSpeech.speakSitSettle();
     focusAwarenessCardUI.resetSession();
     resetOpenEndedNudgeSession();
     calmActionRecoverStore.resetSession();

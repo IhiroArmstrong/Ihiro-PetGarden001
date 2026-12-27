@@ -215,6 +215,11 @@ export const LOCAL_BACKUP_NAMED_EXCLUDE_ROWS = Object.freeze([
     key: 'focus-tiger.t54-research-last-post.v1',
     tier: 'exclude-ephemeral',
     note: 'T54 last POST fingerprint; device throttle'
+  },
+  {
+    key: 'focus-tiger.yin-speaks-with-you.v1',
+    tier: 'exclude-product',
+    note: 'T127 Yin speaks with you companion voice toggle (default ON, device-local preference)'
   }
 ]);
 

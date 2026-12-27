@@ -840,6 +840,7 @@ describe('SessionUiGate edge guards', () => {
 describe('audioConsumerRegistry edge guards', () => {
   const VALID_GATES = new Set([
     'system-tts-announcements',
+    'yin-speaks-with-you',
     'session-cues',
     'soundscape-mute',
     'none'
