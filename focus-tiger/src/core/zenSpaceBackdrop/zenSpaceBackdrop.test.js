@@ -416,3 +416,22 @@ test('every controlled error code maps to a gentle EN / ZH / JA slice string', (
   assert.deepEqual(Object.keys(slice.zh).sort(), keys);
   assert.deepEqual(Object.keys(slice.ja).sort(), keys);
 });
+
+test('drawer title and preset-2 English use the approved neutral everyday copy', () => {
+  const slice = JSON.parse(
+    readFileSync(path.join(ftRoot, 'src', 'locales', 'slices', 'zen-space-backdrop.json'), 'utf8')
+  );
+  assert.equal(slice.en.ZEN_SPACE_BACKDROP_TITLE, 'Quiet Space');
+  assert.equal(slice.en.ZEN_SPACE_BACKDROP_PRESET_2, 'Tea Room');
+  assert.equal(slice.zh.ZEN_SPACE_BACKDROP_TITLE, '静谧空间');
+  assert.equal(slice.ja.ZEN_SPACE_BACKDROP_TITLE, '静かな空間');
+  // Other preset names stay as approved.
+  assert.equal(slice.en.ZEN_SPACE_BACKDROP_PRESET_1, 'Celadon Room');
+  assert.equal(slice.en.ZEN_SPACE_BACKDROP_PRESET_3, 'Misty Veranda');
+  assert.equal(slice.zh.ZEN_SPACE_BACKDROP_PRESET_1, '素室青瓷');
+  assert.equal(slice.zh.ZEN_SPACE_BACKDROP_PRESET_2, '静室茶寮');
+  assert.equal(slice.zh.ZEN_SPACE_BACKDROP_PRESET_3, '云雾庭檐');
+  assert.equal(slice.ja.ZEN_SPACE_BACKDROP_PRESET_1, '青磁の静室');
+  assert.equal(slice.ja.ZEN_SPACE_BACKDROP_PRESET_2, '茶寮の静室');
+  assert.equal(slice.ja.ZEN_SPACE_BACKDROP_PRESET_3, '霧の縁側');
+});
