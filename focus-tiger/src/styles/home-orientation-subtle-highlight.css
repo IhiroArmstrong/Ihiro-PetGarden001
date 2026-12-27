@@ -7,16 +7,30 @@
  * Home · subtle orientation highlight (D1–D4).
  * Static warm hairline + faint halo on the one entry matching the saved
  * orientation. No animation, no layout change (outline / box-shadow only).
+ *
+ * Specificity (T27 P2-1): the Home v2 design-freeze skeleton injects
+ *   body.ft-home-v2-design-freeze #ft-home-begin-practice        (1,1,1 box-shadow)
+ *   body.ft-home-v2-design-freeze .ft-home-v2-right-row          (0,2,1 border shorthand)
+ * which beat the plain highlight selectors
+ *   #ft-home-begin-practice[data-orientation-highlight='true']   (1,1,0)
+ *   .ft-home-v2-right-row[data-orientation-highlight='true']     (0,2,0)
+ * so the highlight never painted under the skeleton. Each rule therefore also
+ * lists a skeleton-scoped selector (1,2,1 / 0,3,1) that wins cleanly without
+ * !important. The plain selectors stay for Home without the skeleton class.
+ * Every selector requires [data-orientation-highlight='true'], so the default
+ * (non-highlighted) look is untouched.
  */
 
-.ft-home-v2-right-row[data-orientation-highlight='true'] {
+.ft-home-v2-right-row[data-orientation-highlight='true'],
+body.ft-home-v2-design-freeze .ft-home-v2-right-row[data-orientation-highlight='true'] {
   border-color: rgba(181, 98, 58, 0.34);
   box-shadow:
     inset 0 0 0 1px rgba(196, 122, 78, 0.16),
     0 0 0 3px rgba(240, 195, 106, 0.18);
 }
 
-#ft-home-begin-practice[data-orientation-highlight='true'] {
+#ft-home-begin-practice[data-orientation-highlight='true'],
+body.ft-home-v2-design-freeze #ft-home-begin-practice[data-orientation-highlight='true'] {
   box-shadow:
     0 5px 16px rgba(211, 199, 169, 0.58),
     0 3px 8px rgba(163, 140, 95, 0.22),
@@ -32,7 +46,9 @@
 @media (prefers-reduced-motion: reduce) {
   [data-orientation-highlight='true'],
   .ft-home-v2-right-row[data-orientation-highlight='true'],
-  #ft-home-begin-practice[data-orientation-highlight='true'] {
+  body.ft-home-v2-design-freeze .ft-home-v2-right-row[data-orientation-highlight='true'],
+  #ft-home-begin-practice[data-orientation-highlight='true'],
+  body.ft-home-v2-design-freeze #ft-home-begin-practice[data-orientation-highlight='true'] {
     transition: none !important;
     animation: none !important;
   }
