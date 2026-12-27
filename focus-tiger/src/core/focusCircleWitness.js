@@ -79,6 +79,13 @@ let witnessPeekBackoffUntil = 0;
 /** @type {{ traceId: string, phraseKey: string, authorMemberId?: string, hasResponded: boolean, respondPhraseKey?: string } | null} */
 let witnessPeekSnapshot = null;
 let witnessPromptedThisSession = false;
+/**
+ * T126-K2 silent bow: a bow sent while sitting / idle reuses witness_leave.
+ * Once it landed this session, the Rise leave offer is skipped so the bow is
+ * never mistaken for a Rise trace and asked again. In-memory only (no storage key).
+ */
+let silentBowSentThisSession = false;
+let silentBowInFlight = false;
 
 let busyProbe = () => false;
 
@@ -140,6 +147,7 @@ export function getFocusCircleWitnessPeekSnapshot() {
 
 export function resetFocusCircleWitnessSessionPrompt() {
   witnessPromptedThisSession = false;
+  silentBowSentThisSession = false;
 }
 
 export function hasWitnessPromptedThisSession() {
@@ -157,6 +165,8 @@ export function resetFocusCircleWitnessForTests() {
   peekInFlight = false;
   witnessPeekSnapshot = null;
   witnessPromptedThisSession = false;
+  silentBowSentThisSession = false;
+  silentBowInFlight = false;
   witnessPeekBackoffUntil = 0;
   busyProbe = () => false;
   resetFocusCircleIdentityForTests();
@@ -585,11 +595,52 @@ export function isWitnessEligibleSession(elapsedSeconds) {
   return Number.isFinite(n) && n >= FOCUS_CIRCLE_WITNESS_MIN_SESSION_SECONDS;
 }
 
+/** Phrase reused for the silent bow — an existing frozen leave phrase (no cloud change). */
+export const FOCUS_CIRCLE_SILENT_BOW_PHRASE_KEY = 'FOCUS_CIRCLE_WITNESS_LEAVE_6';
+
+/** @returns {boolean} */
+export function hasSentFocusCircleSilentBowThisSession() {
+  return silentBowSentThisSession;
+}
+
+/** @returns {boolean} */
+export function isFocusCircleSilentBowInFlight() {
+  return silentBowInFlight;
+}
+
+/**
+ * Send one silent bow through the existing witness_leave fixed-phrase channel.
+ * Sends at most once per session: a second call after success, or while a send
+ * is in flight, resolves a duplicate result without a network request.
+ * A failed send does not count, so the user may quietly try again.
+ *
+ * @param {object} [opts] forwarded to postFocusCircleWitness
+ */
+export async function sendFocusCircleSilentBow(opts = {}) {
+  if (silentBowSentThisSession || silentBowInFlight) {
+    return { ok: false, reason: 'already_sent', skipped: true, duplicate: true };
+  }
+  const safeOpts = opts && typeof opts === 'object' ? opts : {};
+  silentBowInFlight = true;
+  try {
+    const result = await postFocusCircleWitness({
+      ...safeOpts,
+      action: 'witness_leave',
+      phraseKey: FOCUS_CIRCLE_SILENT_BOW_PHRASE_KEY
+    });
+    if (result?.ok) silentBowSentThisSession = true;
+    return result;
+  } finally {
+    silentBowInFlight = false;
+  }
+}
+
 /**
  * @param {number} elapsedSeconds
  * @param {{ search?: string, storage?: Storage | null, cloudBaseUrl?: string }} [opts]
  */
 export function shouldOfferWitnessLeaveAfterRise(elapsedSeconds, opts = {}) {
+  if (silentBowSentThisSession) return false;
   if (!isWitnessEligibleSession(elapsedSeconds)) return false;
   return isFocusCircleWitnessClientEnabled({
     search: opts.search ?? globalThis.location?.search ?? '',

@@ -132,3 +132,86 @@ export function formatFocusCirclePeerTraceLines(opts = {}) {
       : null;
   return { leaveLine, respondLine };
 }
+
+/**
+ * T126-K2 afterglow cache — last successful 24h peer trace list, kept in memory
+ * only (no new storage key) and scoped by circleId, so a weak-network panel
+ * refresh can keep showing the previous traces instead of clearing them.
+ *
+ * @type {{ circleId: string, rows: FocusCirclePeerTraceRow[], savedAtMs: number } | null}
+ */
+let peerTracesMemoryCache = null;
+
+/** Cached rows older than this are not reused (matches the 24h trace window). */
+export const FOCUS_CIRCLE_PEER_TRACES_CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * @param {string} circleId
+ * @param {unknown[]} rows normalized or raw trace rows
+ * @param {{ nowMs?: number }} [opts]
+ */
+export function rememberFocusCirclePeerTracesCache(circleId, rows, opts = {}) {
+  const id = typeof circleId === 'string' ? circleId.trim() : '';
+  if (!id) return;
+  const nowMs =
+    typeof opts?.nowMs === 'number' && Number.isFinite(opts.nowMs)
+      ? opts.nowMs
+      : Date.now();
+  peerTracesMemoryCache = {
+    circleId: id,
+    rows: normalizeFocusCirclePeerTraces(rows).map((row) => ({ ...row })),
+    savedAtMs: nowMs
+  };
+}
+
+/**
+ * @param {string} circleId
+ * @param {{ nowMs?: number, maxAgeMs?: number }} [opts]
+ * @returns {FocusCirclePeerTraceRow[] | null} null when nothing usable is cached
+ */
+export function readFocusCirclePeerTracesCache(circleId, opts = {}) {
+  const id = typeof circleId === 'string' ? circleId.trim() : '';
+  const cache = peerTracesMemoryCache;
+  if (!id || !cache || cache.circleId !== id) return null;
+  const nowMs =
+    typeof opts?.nowMs === 'number' && Number.isFinite(opts.nowMs)
+      ? opts.nowMs
+      : Date.now();
+  const maxAgeMs =
+    typeof opts?.maxAgeMs === 'number' && Number.isFinite(opts.maxAgeMs)
+      ? opts.maxAgeMs
+      : FOCUS_CIRCLE_PEER_TRACES_CACHE_MAX_AGE_MS;
+  if (nowMs - cache.savedAtMs > maxAgeMs || nowMs < cache.savedAtMs) return null;
+  return cache.rows.map((row) => ({ ...row }));
+}
+
+export function clearFocusCirclePeerTracesCache() {
+  peerTracesMemoryCache = null;
+}
+
+/**
+ * T126-K2 afterglow: read-only view of the existing "was here today" count.
+ * Prefers the live presence snapshot, then K1's persisted snapshot for the
+ * active circle. Never marks, never writes, never changes was-here timing.
+ *
+ * @param {object} [opts]
+ * @param {Storage | null} [opts.storage]
+ * @param {() => number | null} [opts.getLiveHereTodayOthers]
+ * @param {(storage: Storage | null) => { hereTodayOthers?: number | null } | null} [opts.readPersisted]
+ * @returns {boolean}
+ */
+export function hasFocusCircleAfterglowToday(opts = {}) {
+  const live =
+    typeof opts.getLiveHereTodayOthers === 'function'
+      ? opts.getLiveHereTodayOthers()
+      : null;
+  if (typeof live === 'number' && Number.isFinite(live)) return live > 0;
+  if (typeof opts.readPersisted !== 'function') return false;
+  try {
+    const persisted = opts.readPersisted(opts.storage ?? null);
+    const n = persisted?.hereTodayOthers;
+    return typeof n === 'number' && Number.isFinite(n) && n > 0;
+  } catch {
+    return false;
+  }
+}

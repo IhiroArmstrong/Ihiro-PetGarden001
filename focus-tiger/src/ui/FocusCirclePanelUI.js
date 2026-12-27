@@ -17,9 +17,16 @@ import {
 import { readFocusCircleMembership } from '../core/focusCircleMembership.js';
 import {
   formatFocusCirclePeerTraceLines,
+  hasFocusCircleAfterglowToday,
   normalizeFocusCirclePeerTraces,
+  readFocusCirclePeerTracesCache,
+  rememberFocusCirclePeerTracesCache,
   sortFocusCirclePeerTracesForPanel
 } from '../core/focusCirclePeerTraces.js';
+import {
+  getFocusCircleHereTodayOthersSnapshot,
+  readPersistedFocusCirclePresenceSnapshot
+} from '../core/focusCirclePresence.js';
 import {
   FOCUS_CIRCLE_WITNESS_CHANGE_EVENT,
   isFocusCircleWitnessClientEnabled,
@@ -165,6 +172,11 @@ export class FocusCirclePanelUI {
     this.tracesEmpty.dataset.testid = 'focus-circle-peer-traces-empty';
     this.tracesEmpty.hidden = true;
 
+    this.tracesAfterglow = document.createElement('p');
+    this.tracesAfterglow.className = 'focus-circle-panel__traces-afterglow';
+    this.tracesAfterglow.dataset.testid = 'focus-circle-peer-traces-afterglow';
+    this.tracesAfterglow.hidden = true;
+
     this.tracesStatus = document.createElement('p');
     this.tracesStatus.className = 'focus-circle-panel__traces-status';
     this.tracesStatus.dataset.testid = 'focus-circle-peer-traces-status';
@@ -175,6 +187,7 @@ export class FocusCirclePanelUI {
       this.tracesHint,
       this.tracesList,
       this.tracesEmpty,
+      this.tracesAfterglow,
       this.tracesStatus
     );
 
@@ -328,6 +341,7 @@ export class FocusCirclePanelUI {
     this.tracesTitle.textContent = t('FOCUS_CIRCLE_PEER_TRACES_TITLE');
     this.tracesHint.textContent = t('FOCUS_CIRCLE_PEER_TRACES_WINDOW_HINT');
     this.tracesEmpty.textContent = t('FOCUS_CIRCLE_PEER_TRACES_EMPTY');
+    this._refreshAfterglowNote();
     this.controls.refresh();
     this._refreshIdentityFields();
     this._renderPeerTracesList(this._peerTracesRows ?? []);
@@ -348,6 +362,7 @@ export class FocusCirclePanelUI {
     });
     this.tracesSection.hidden = !showSection;
     if (!showSection) return;
+    this._refreshAfterglowNote();
     if (!rows.length) {
       this.tracesEmpty.hidden = false;
       return;
@@ -374,6 +389,48 @@ export class FocusCirclePanelUI {
       }
       this.tracesList.append(item);
     }
+  }
+
+  /**
+   * T126-K2 afterglow: when nobody left a trace in the last day but a companion
+   * was here today, say so gently instead of a bare empty line.
+   */
+  _refreshAfterglowNote() {
+    if (!this.tracesAfterglow) return;
+    let storage = null;
+    try {
+      storage = globalThis.localStorage ?? null;
+    } catch {
+      storage = null;
+    }
+    const rows = this._peerTracesRows ?? [];
+    const afterglow =
+      !rows.length &&
+      hasFocusCircleAfterglowToday({
+        storage,
+        getLiveHereTodayOthers: getFocusCircleHereTodayOthersSnapshot,
+        readPersisted: readPersistedFocusCirclePresenceSnapshot
+      });
+    this.tracesAfterglow.hidden = !afterglow;
+    this.tracesAfterglow.textContent = afterglow
+      ? t('FOCUS_CIRCLE_AFTERGLOW_WAS_HERE_TODAY')
+      : '';
+  }
+
+  /**
+   * Weak-network fallback: keep the last successful traces for this circle and
+   * show a calm reconnecting note (not styled as an error).
+   * @param {{ circleId?: string } | null} membership
+   */
+  _showPeerTracesFromCacheOrEmpty(membership) {
+    const cached = readFocusCirclePeerTracesCache(membership?.circleId ?? '');
+    this._renderPeerTracesList(
+      cached ? sortFocusCirclePeerTracesForPanel(cached) : []
+    );
+    this._showPeerTracesStatus(
+      t('FOCUS_CIRCLE_PEER_TRACES_LOAD_FAILED'),
+      false
+    );
   }
 
   /**
@@ -412,21 +469,24 @@ export class FocusCirclePanelUI {
       if (seq !== this._peerTracesFetchSeq || !this._open) return;
       if (!result.ok) {
         if (result.reason === 'rate_limited') {
-          this._showPeerTracesStatus(t('FOCUS_CIRCLE_PEER_TRACES_RATE_LIMITED'), true);
+          const cached = readFocusCirclePeerTracesCache(membership.circleId);
+          this._renderPeerTracesList(
+            cached ? sortFocusCirclePeerTracesForPanel(cached) : []
+          );
+          this._showPeerTracesStatus(t('FOCUS_CIRCLE_PEER_TRACES_RATE_LIMITED'), false);
         } else if (result.reason !== 'disabled') {
-          this._showPeerTracesStatus(t('FOCUS_CIRCLE_PEER_TRACES_LOAD_FAILED'), true);
+          this._showPeerTracesFromCacheOrEmpty(membership);
+        } else {
+          this._renderPeerTracesList([]);
         }
-        this._renderPeerTracesList([]);
         return;
       }
-      const rows = sortFocusCirclePeerTracesForPanel(
-        normalizeFocusCirclePeerTraces(result.traces)
-      );
-      this._renderPeerTracesList(rows);
+      const normalized = normalizeFocusCirclePeerTraces(result.traces);
+      rememberFocusCirclePeerTracesCache(membership.circleId, normalized);
+      this._renderPeerTracesList(sortFocusCirclePeerTracesForPanel(normalized));
     } catch {
       if (seq !== this._peerTracesFetchSeq || !this._open) return;
-      this._showPeerTracesStatus(t('FOCUS_CIRCLE_PEER_TRACES_LOAD_FAILED'), true);
-      this._renderPeerTracesList([]);
+      this._showPeerTracesFromCacheOrEmpty(membership);
     }
   }
 
@@ -655,6 +715,15 @@ export class FocusCirclePanelUI {
         font-size: 11.5px;
         line-height: 1.35;
         color: rgba(74, 58, 40, 0.78);
+      }
+      .focus-circle-panel__traces-afterglow {
+        margin: 4px 0 0;
+        font-size: 11px;
+        line-height: 1.45;
+        color: rgba(120, 92, 56, 0.78);
+      }
+      .focus-circle-panel__traces-afterglow[hidden] {
+        display: none;
       }
       .focus-circle-panel__traces-status[data-error="1"] {
         color: #8b3a2a;
