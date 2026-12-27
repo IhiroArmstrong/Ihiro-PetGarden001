@@ -66,7 +66,7 @@ import {
   wideSecondaryDockCss,
   wideSecondaryDockPlacement
 } from '../core/wideSecondaryDockCss.js';
-import { Z } from './zIndexLayers.js'; import { attachColdStartLegacyBackupHelpEntry } from './coldStartGoalLegacyBackupHelpEntry.js';
+import { Z } from './zIndexLayers.js'; import { attachColdStartLegacyBackupHelpEntry } from './coldStartGoalLegacyBackupHelpEntry.js'; import { attachInAppFeedbackHelpEntry } from './inAppFeedbackHelpEntry.js';
 import {
   HELP_CENTER_ASK_SAFETY_T92_TESTID,
   helpCenterAskSafetyT92Message
@@ -303,7 +303,7 @@ export class HelpCenterUI {
       window.addEventListener('resize', this._onResize);
     }
     this._injectStyles();
-    this._syncDock(); attachColdStartLegacyBackupHelpEntry(this); // search-only legacy orientation card backup entry
+    this._syncDock(); attachColdStartLegacyBackupHelpEntry(this); attachInAppFeedbackHelpEntry(this); // #28b feedback entry // search-only legacy orientation card backup entry
   }
 
   _syncDock() {
