@@ -24,6 +24,11 @@ import {
   parseSpeakRangeLine,
   shouldAcceptRangeEvent
 } from './yinLipSyncRange.js';
+import {
+  buildYinLipSyncEnvelope,
+  planYinLipSyncEnvelopeCues,
+  sampleYinLipSyncEnvelopeAtMs
+} from './yinLipSyncEnvelope.js';
 
 export const LIP_SYNC_FRAME_SHAPES = Object.freeze([
   MOUTH_SHAPES.CLOSED,
@@ -197,6 +202,16 @@ export function createYinLipSyncController(options = {}) {
   /** Bridge `onStatus('speaking')` seen for the current lifecycle session. */
   let bridgeSpeakingSeenForSession = false;
   let fallbackTicks = 0;
+  /** Envelope (offline neural TTS RMS) playback state. */
+  let envelopeActive = false;
+  /** @type {any[]} */
+  let envelopeTimers = [];
+  /** @type {any} */
+  let feedEnvelopeRef = null;
+  /** @type {number | null} */
+  let lastFeedEnvelopeMs = null;
+  /** @type {number | null} */
+  let lastFeedAcceptedMs = null;
 
   function preloadFrames() {
     if (!shouldPreload || !globalObj || typeof globalObj.Image !== 'function') return;
@@ -341,9 +356,21 @@ export function createYinLipSyncController(options = {}) {
     armFallback(fallbackArmMs);
   }
 
+  function clearEnvelopePlayback() {
+    for (const id of envelopeTimers) {
+      clearTimeoutFn(id);
+    }
+    envelopeTimers = [];
+    envelopeActive = false;
+    feedEnvelopeRef = null;
+    lastFeedEnvelopeMs = null;
+    lastFeedAcceptedMs = null;
+  }
+
   function exitSpeaking() {
     clearPauseTimer();
     clearFallbackTimers();
+    clearEnvelopePlayback();
     lifecycleActive = false;
     lifecycleUtteranceId = null;
     bridgeSpeakingSeenForSession = false;
@@ -401,6 +428,9 @@ export function createYinLipSyncController(options = {}) {
   function handleRange(payload) {
     // Never animate when silent / TTS not speaking.
     if (!speaking) return;
+
+    // A genuine word-range event takes the mouth back from envelope playback.
+    if (envelopeActive || feedEnvelopeRef) clearEnvelopePlayback();
 
     // Respect prefers-reduced-motion: hold static eyes-open closed frame.
     if (checkReducedMotion()) {
@@ -511,10 +541,150 @@ export function createYinLipSyncController(options = {}) {
     hasRangeChannel = false;
   }
 
+  function isEnvelopeLike(value) {
+    return Boolean(value && typeof value === 'object' && Array.isArray(value.frames));
+  }
+
+  function isPcmLike(value) {
+    if (!value || typeof value !== 'object') return false;
+    if (ArrayBuffer.isView(value) && !(value instanceof DataView)) return true;
+    return Array.isArray(value);
+  }
+
+  /** Accept a prebuilt envelope or raw PCM (built with options). */
+  function resolveEnvelope(input, opts) {
+    if (isEnvelopeLike(input)) return input;
+    if (isPcmLike(input)) return buildYinLipSyncEnvelope(input, opts);
+    return null;
+  }
+
+  /** Begin (or take over) a speaking session for envelope-driven playback. */
+  function beginEnvelopeSpeaking() {
+    if (!speaking) {
+      enterSpeaking();
+    }
+    // Envelope owns the mouth: no pause-close timer, no cadence fallback.
+    clearPauseTimer();
+    clearFallbackTimers();
+    if (!mountedStage) mountOverlay();
+  }
+
+  /**
+   * Apply the envelope mouth shape at one timestamp (caller-driven clock,
+   * e.g. audio currentTime). Honors the 95ms debounce and reduced motion.
+   *
+   * @param {any} envelope prebuilt envelope or PCM samples
+   * @param {{ timeMs?: number, timeSec?: number, sampleRate?: number }} [opts]
+   * @returns {'closed' | 'slight' | 'half'}
+   */
+  function feedEnvelope(envelope, opts = {}) {
+    const options = opts && typeof opts === 'object' ? opts : {};
+    const env = resolveEnvelope(envelope, options);
+    let timeMs = Number(options.timeMs);
+    if (!Number.isFinite(timeMs) && Number.isFinite(Number(options.timeSec))) {
+      timeMs = Number(options.timeSec) * 1000;
+    }
+    if (!Number.isFinite(timeMs)) timeMs = 0;
+
+    if (!env) return mouthShape;
+    if (envelopeTimers.length > 0) {
+      // Switching from scheduled playback to caller-driven feeding.
+      for (const id of envelopeTimers) clearTimeoutFn(id);
+      envelopeTimers = [];
+    }
+    beginEnvelopeSpeaking();
+    envelopeActive = true;
+
+    if (checkReducedMotion()) {
+      applyShape(MOUTH_SHAPES.CLOSED);
+      return MOUTH_SHAPES.CLOSED;
+    }
+
+    const desired = sampleYinLipSyncEnvelopeAtMs(env, timeMs);
+    if (feedEnvelopeRef !== env || lastFeedEnvelopeMs == null || timeMs < lastFeedEnvelopeMs) {
+      feedEnvelopeRef = env;
+      lastFeedAcceptedMs = null;
+    }
+    lastFeedEnvelopeMs = timeMs;
+
+    if (desired !== mouthShape) {
+      if (
+        lastFeedAcceptedMs == null ||
+        timeMs - lastFeedAcceptedMs >= Math.max(0, Number(debounceMs) || 0)
+      ) {
+        applyShape(desired);
+        lastFeedAcceptedMs = timeMs;
+      }
+    }
+    return mouthShape;
+  }
+
+  /**
+   * Schedule envelope playback with the controller's own timers, starting now.
+   * Shape changes are pre-planned with the 95ms debounce; the mouth returns to
+   * closed at the end of the audio. `stop()` / `dispose()` / end statuses
+   * cancel pending cues and reset to closed.
+   *
+   * @param {any} envelope prebuilt envelope or PCM samples
+   * @param {{ sampleRate?: number, debounceMs?: number }} [opts]
+   * @returns {boolean} true when playback was scheduled (false under reduced motion or empty input)
+   */
+  function startEnvelopePlayback(envelope, opts = {}) {
+    const options = opts && typeof opts === 'object' ? opts : {};
+    const env = resolveEnvelope(envelope, options);
+    clearEnvelopePlayback();
+    if (!env || !Array.isArray(env.frames) || env.frames.length === 0) {
+      return false;
+    }
+    beginEnvelopeSpeaking();
+
+    if (checkReducedMotion()) {
+      applyShape(MOUTH_SHAPES.CLOSED);
+      return false;
+    }
+
+    envelopeActive = true;
+    applyShape(MOUTH_SHAPES.CLOSED);
+    const cues = planYinLipSyncEnvelopeCues(env, {
+      debounceMs: options.debounceMs ?? debounceMs
+    });
+    const lastIndex = cues.length - 1;
+    cues.forEach((cue, i) => {
+      const delay = Math.max(0, Number(cue.atMs) || 0);
+      const id = setTimeoutFn(() => {
+        envelopeTimers = envelopeTimers.filter((t) => t !== id);
+        if (!speaking || !envelopeActive) return;
+        if (checkReducedMotion()) {
+          applyShape(MOUTH_SHAPES.CLOSED);
+          return;
+        }
+        applyShape(cue.shape);
+        if (i === lastIndex) {
+          envelopeActive = false;
+        }
+      }, delay);
+      envelopeTimers.push(id);
+    });
+    if (cues.length === 0) envelopeActive = false;
+    return true;
+  }
+
+  function stopEnvelopePlayback() {
+    const wasActive = envelopeActive || envelopeTimers.length > 0 || feedEnvelopeRef != null;
+    clearEnvelopePlayback();
+    if (wasActive && speaking) {
+      applyShape(MOUTH_SHAPES.CLOSED);
+    }
+    return wasActive;
+  }
+
   const api = {
     start,
     dispose,
     stop: exitSpeaking,
+    feedEnvelope,
+    startEnvelopePlayback,
+    stopEnvelopePlayback,
     handleStatus,
     handleRange,
     handleLifecycle,
@@ -527,6 +697,7 @@ export function createYinLipSyncController(options = {}) {
         hasRangeChannel,
         lifecycleActive,
         cadenceActive,
+        envelopeActive,
         reducedMotion: checkReducedMotion(),
         mounted: Boolean(mountedStage && overlayImg && overlayImg.parentNode === mountedStage)
       };
