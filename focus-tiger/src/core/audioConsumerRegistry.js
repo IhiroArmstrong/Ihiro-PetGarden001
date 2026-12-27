@@ -67,6 +67,12 @@ export const AUDIO_CONSUMERS = Object.freeze([
     gate: 'yin-speaks-with-you'
   }),
   Object.freeze({
+    // T131: offline whisper follows a line that already passed its own gate.
+    id: 'offline-whisper-easter-egg-tts',
+    file: 'src/core/offlineWhisperEasterEgg.js',
+    gate: 'none'
+  }),
+  Object.freeze({
     id: 'system-tts-bridge',
     file: 'src/core/systemTtsBridge.js',
     gate: 'none'

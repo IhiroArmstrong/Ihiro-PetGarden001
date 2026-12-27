@@ -384,3 +384,100 @@ test('#2755 P2-1: copy finishing after reopen does not restore a stale Copied', 
   await pending;
   assertStatusCleared(modal, 'en');
 });
+
+// Testie T32 P2-1: submit failure + copy status both expanded clipped the bottom Send button.
+
+function cssRule(selector) {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const start = modalSrc.search(new RegExp(escaped + '\\s*\\{'));
+  assert.ok(start >= 0, 'rule ' + selector + ' exists');
+  const open = modalSrc.indexOf('{', start);
+  // Rules embed interpolations, so skip balanced braces inside them.
+  let depth = 0;
+  for (let i = open; i < modalSrc.length; i += 1) {
+    const ch = modalSrc[i];
+    if (ch === '{') depth += 1;
+    else if (ch === '}') {
+      depth -= 1;
+      if (depth === 0) return modalSrc.slice(open + 1, i);
+    }
+  }
+  assert.fail('rule ' + selector + ' is not closed');
+  return '';
+}
+
+test('T32 P2-1: failure notice + copy status both expanded keep Send outside the scroll body', async () => {
+  const { modal } = setupModal(() => { throw new Error('cloud_network_error'); }, {
+    copyText: async () => { throw new Error('NotAllowedError'); }
+  });
+  modal.open();
+  input(modal.messageEl, 'T32 feedback clip test');
+  assert.equal(await modal.submit(), false);
+  assert.equal(await modal.copySupportEmail(), false);
+
+  // Both notices are expanded at the same time.
+  assert.equal(modal.failEl.hidden, false);
+  assert.equal(modal.copyStatusEl.textContent, slice.en.IN_APP_FEEDBACK_COPY_FAILED);
+
+  // Notices live inside the scrollable body; Send and the header close button do not.
+  assert.equal(modal.failEl.parentNode, modal.bodyEl);
+  assert.equal(modal.bodyEl.parentNode, modal.formEl);
+  assert.equal(modal.actionsEl.parentNode, modal.formEl);
+  assert.equal(modal.submitBtn.parentNode, modal.actionsEl);
+  assert.equal(modal.bodyEl.contains(modal.actionsEl), false);
+  assert.equal(modal.bodyEl.contains(modal.submitBtn), false);
+  assert.equal(modal.header.contains(modal.closeBtn), true);
+  assert.equal(modal.formEl.contains(modal.header), false);
+  assert.deepEqual([...modal.formEl.children], [modal.bodyEl, modal.actionsEl], 'Send row follows the scroll body');
+  assert.deepEqual([...modal.root.children], [modal.header, modal.formEl, modal.successEl]);
+
+  // Still usable: retry enabled, close button present, draft kept.
+  assert.equal(modal.submitBtn.disabled, false);
+  assert.equal(modal.submitBtn.hidden, false);
+  assert.equal(modal.closeBtn.hidden, false);
+  assert.equal(modal.messageEl.value, 'T32 feedback clip test');
+});
+
+test('T32 P2-1: modal is a capped flex column; body scrolls, header and Send row do not shrink', () => {
+  const card = cssRule('#in-app-feedback');
+  assert.match(card, /display:\s*flex/);
+  assert.match(card, /flex-direction:\s*column/);
+  assert.match(card, /max-height:\s*min\(86vh,\s*720px\)/);
+  assert.match(card, /overflow:\s*hidden/);
+  assert.match(card, /box-sizing:\s*border-box/);
+  // Frosted glass stays.
+  assert.match(modalSrc, /GLASS_BLUR_CSS/);
+  assert.match(modalSrc, /background: \$\{GLASS_FILL\}/);
+
+  const form = cssRule('.in-app-feedback__form');
+  assert.match(form, /flex:\s*1 1 auto/);
+  assert.match(form, /min-height:\s*0/);
+
+  const body = cssRule('.in-app-feedback__body');
+  assert.match(body, /overflow-y:\s*auto/);
+  assert.match(body, /min-height:\s*0/);
+  assert.match(body, /flex:\s*1 1 auto/);
+
+  assert.match(cssRule('.in-app-feedback__header'), /flex:\s*0 0 auto/);
+  assert.match(cssRule('.in-app-feedback__actions'), /flex:\s*0 0 auto/);
+
+  // Hidden states still win over the flex display.
+  assert.match(modalSrc, /#in-app-feedback\[hidden\]\s*\{\s*display:\s*none/);
+  assert.match(modalSrc, /\.in-app-feedback__form\[hidden\],\s*\.in-app-feedback__success\[hidden\]\s*\{\s*display:\s*none/);
+});
+
+test('T32 P2-1: a successful copy after failure keeps the notice in the scroll body and Send pinned', async () => {
+  const { modal } = setupModal(() => { throw new Error('cloud_network_error'); }, {
+    copyText: async () => true
+  });
+  modal.open();
+  await failAndCopy(modal);
+  assert.equal(modal.failEl.hidden, false);
+  assert.equal(modal.copyStatusEl.dataset.state, 'copied');
+  assert.equal(modal.bodyEl.contains(modal.failEl), true);
+  assert.equal(modal.bodyEl.contains(modal.submitBtn), false);
+  // Reopen still clears the status (T29 P2-1 behaviour unchanged).
+  modal.close();
+  modal.open();
+  assertStatusCleared(modal, 'en');
+});

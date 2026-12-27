@@ -27,6 +27,7 @@ import {
 	circlePresenceKvKey,
 	countCircleSittingSessions,
 	parseFocusCirclePresenceRecord,
+	pruneCircleSittingSessions,
 } from "../lib/focusCirclePresenceKv";
 import {
 	applyCircleOnlineHeartbeat,
@@ -131,6 +132,34 @@ async function deleteCircle(kv: KvLike, record: NonNullable<Awaited<ReturnType<t
 	await kv.delete(circleIdentityKvKey(record.circleId));
 	await kv.delete(circleOnlineKvKey(record.circleId));
 	await deleteBesideCircle(kv, record.circleId);
+}
+
+type SittingPeerEntry = {
+	memberId: string;
+	nickname?: string;
+	badgeKey?: "tiger" | "yin";
+};
+
+const MAX_SITTING_PEERS = 7;
+
+function buildSittingPeers(
+	sessions: Record<string, number>,
+	nowMs: number,
+	excludeMemberId: string,
+	identityMembers: Record<string, FocusCircleIdentityEntry>,
+): SittingPeerEntry[] {
+	const pruned = pruneCircleSittingSessions(sessions, nowMs);
+	const peerIds = Object.keys(pruned)
+		.filter((id) => id !== excludeMemberId)
+		.sort()
+		.slice(0, MAX_SITTING_PEERS);
+	return peerIds.map((id) => {
+		const entry = identityMembers[id];
+		const peer: SittingPeerEntry = { memberId: id };
+		if (entry?.nickname) peer.nickname = entry.nickname;
+		if (entry?.badgeKey) peer.badgeKey = entry.badgeKey;
+		return peer;
+	});
 }
 
 async function loadCirclePresence(kv: KvLike, circleId: string) {
@@ -703,12 +732,20 @@ export async function handleFocusCircle(
 					sessions,
 					nowMs,
 				);
+				const identityMembers = await loadCircleIdentity(kv, circleId);
+				const sittingPeers = buildSittingPeers(
+					sessions,
+					nowMs,
+					memberId,
+					identityMembers,
+				);
 				return json({
 					ok: true,
 					schemaVersion: FOCUS_CIRCLE_SCHEMA_VERSION,
 					sittingOthers,
 					hereTodayOthers,
 					viewerDayKey,
+					sittingPeers,
 				});
 			}
 			const next =
@@ -725,10 +762,19 @@ export async function handleFocusCircle(
 				);
 			}
 			const sittingOthers = countCircleSittingSessions(next, nowMs, memberId);
+			const identityMembers =
+				action === "presence_heartbeat"
+					? await loadCircleIdentity(kv, circleId)
+					: {};
+			const sittingPeers =
+				action === "presence_heartbeat"
+					? buildSittingPeers(next, nowMs, memberId, identityMembers)
+					: undefined;
 			return json({
 				ok: true,
 				schemaVersion: FOCUS_CIRCLE_SCHEMA_VERSION,
 				sittingOthers,
+				...(sittingPeers ? { sittingPeers } : {}),
 			});
 		}
 

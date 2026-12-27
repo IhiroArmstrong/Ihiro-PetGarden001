@@ -3,18 +3,48 @@
     "KEEPSAKE_SERIES_SECTION_TITLE": "Growth Keepsakes",
     "KEEPSAKE_SERIES_ITEM_NAME": "Keepsake {number}",
     "KEEPSAKE_SERIES_CONTINUES": "Your Keepsakes keep growing as you practice.",
-    "KEEPSAKE_SERIES_IMPRINT_SLOT_NOTE": "Reserved Keepsake for a practice milestone."
+    "KEEPSAKE_SERIES_IMPRINT_SLOT_NOTE": "Reserved Keepsake for a practice milestone.",
+    "KEEPSAKE_SERIES_IMPRINT_SECTION_TITLE": "Practice milestone Keepsakes",
+    "KEEPSAKE_SERIES_IMPRINT_MINUTES": "{minutes} minutes of practice for this Keepsake",
+    "KEEPSAKE_SERIES_IMPRINT_PROGRESS": "{minutes} of {target} minutes toward this Keepsake",
+    "KEEPSAKE_SERIES_EARNED": "Keepsake received",
+    "KEEPSAKE_SERIES_IN_PROGRESS": "Keepsake on the way",
+    "KEEPSAKE_SERIES_CONTINUATION_TITLE": "Continuing Keepsakes",
+    "KEEPSAKE_SERIES_PRACTICE_TRACK": "Practice Keepsakes",
+    "KEEPSAKE_SERIES_TEA_TRACK": "Tea Keepsakes",
+    "KEEPSAKE_SERIES_NEXT_PREVIEW": "Next Keepsake",
+    "KEEPSAKE_SERIES_ALL_RECEIVED": "Every Keepsake in this series is yours."
   },
   "zh": {
     "KEEPSAKE_SERIES_SECTION_TITLE": "成长珍藏",
     "KEEPSAKE_SERIES_ITEM_NAME": "同行珍藏 {number}",
     "KEEPSAKE_SERIES_CONTINUES": "随着持续修炼，你的同行珍藏会继续增加。",
-    "KEEPSAKE_SERIES_IMPRINT_SLOT_NOTE": "为修行纪念印预留的成长珍藏。"
+    "KEEPSAKE_SERIES_IMPRINT_SLOT_NOTE": "为修行纪念印预留的成长珍藏。",
+    "KEEPSAKE_SERIES_IMPRINT_SECTION_TITLE": "修行纪念印成长珍藏",
+    "KEEPSAKE_SERIES_IMPRINT_MINUTES": "累计修炼 {minutes} 分钟的成长珍藏",
+    "KEEPSAKE_SERIES_IMPRINT_PROGRESS": "已累计 {minutes} / {target} 分钟，继续走向这件成长珍藏",
+    "KEEPSAKE_SERIES_EARNED": "已获得这件同行珍藏",
+    "KEEPSAKE_SERIES_IN_PROGRESS": "这件同行珍藏正在路上",
+    "KEEPSAKE_SERIES_CONTINUATION_TITLE": "延续的同行珍藏",
+    "KEEPSAKE_SERIES_PRACTICE_TRACK": "修炼同行珍藏",
+    "KEEPSAKE_SERIES_TEA_TRACK": "茶叙同行珍藏",
+    "KEEPSAKE_SERIES_NEXT_PREVIEW": "下一件同行珍藏",
+    "KEEPSAKE_SERIES_ALL_RECEIVED": "这一序列的同行珍藏都已收入。"
   },
   "ja": {
     "KEEPSAKE_SERIES_SECTION_TITLE": "成長の記念の品",
     "KEEPSAKE_SERIES_ITEM_NAME": "記念の品 {number}",
     "KEEPSAKE_SERIES_CONTINUES": "練習を重ねるごとに、記念の品が増えていきます。",
-    "KEEPSAKE_SERIES_IMPRINT_SLOT_NOTE": "修行の節目のために用意された記念の品です。"
+    "KEEPSAKE_SERIES_IMPRINT_SLOT_NOTE": "修行の節目のために用意された記念の品です。",
+    "KEEPSAKE_SERIES_IMPRINT_SECTION_TITLE": "節目の記念の品",
+    "KEEPSAKE_SERIES_IMPRINT_MINUTES": "累計 {minutes} 分の練習で届く記念の品",
+    "KEEPSAKE_SERIES_IMPRINT_PROGRESS": "この記念の品まで {minutes} / {target} 分",
+    "KEEPSAKE_SERIES_EARNED": "受け取り済みの記念の品",
+    "KEEPSAKE_SERIES_IN_PROGRESS": "これから届く記念の品",
+    "KEEPSAKE_SERIES_CONTINUATION_TITLE": "続いていく記念の品",
+    "KEEPSAKE_SERIES_PRACTICE_TRACK": "練習の記念の品",
+    "KEEPSAKE_SERIES_TEA_TRACK": "お茶の記念の品",
+    "KEEPSAKE_SERIES_NEXT_PREVIEW": "次の記念の品",
+    "KEEPSAKE_SERIES_ALL_RECEIVED": "このシリーズの記念の品はすべて揃いました。"
   }
 }
