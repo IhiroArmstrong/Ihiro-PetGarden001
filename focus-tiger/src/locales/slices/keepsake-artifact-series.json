@@ -1,0 +1,20 @@
+{
+  "en": {
+    "KEEPSAKE_SERIES_SECTION_TITLE": "Growth Keepsakes",
+    "KEEPSAKE_SERIES_ITEM_NAME": "Keepsake {number}",
+    "KEEPSAKE_SERIES_CONTINUES": "Your Keepsakes keep growing as you practice.",
+    "KEEPSAKE_SERIES_IMPRINT_SLOT_NOTE": "Reserved Keepsake for a practice milestone."
+  },
+  "zh": {
+    "KEEPSAKE_SERIES_SECTION_TITLE": "成长珍藏",
+    "KEEPSAKE_SERIES_ITEM_NAME": "同行珍藏 {number}",
+    "KEEPSAKE_SERIES_CONTINUES": "随着持续修炼，你的同行珍藏会继续增加。",
+    "KEEPSAKE_SERIES_IMPRINT_SLOT_NOTE": "为修行纪念印预留的成长珍藏。"
+  },
+  "ja": {
+    "KEEPSAKE_SERIES_SECTION_TITLE": "成長の記念の品",
+    "KEEPSAKE_SERIES_ITEM_NAME": "記念の品 {number}",
+    "KEEPSAKE_SERIES_CONTINUES": "練習を重ねるごとに、記念の品が増えていきます。",
+    "KEEPSAKE_SERIES_IMPRINT_SLOT_NOTE": "修行の節目のために用意された記念の品です。"
+  }
+}

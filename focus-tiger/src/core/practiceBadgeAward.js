@@ -85,3 +85,14 @@ export function mergeCatalogBadgeAwards(
   const newlyAddedIds = badgeIds.filter((id) => !prevSet.has(id));
   return { badgeIds, newlyAddedIds };
 }
+
+/**
+ * Thin hook (#27): expandable Keepsake continuation past the 9-badge
+ * (score 18 paid / 24 free) ceiling. Derived only — existing badge ids,
+ * thresholds and storage keys stay unchanged.
+ */
+export {
+  listTipKeepsakeContinuation,
+  keepsakeContinuationCount,
+  KEEPSAKE_SERIES_TRACKS
+} from './keepsakeArtifactSeries.js';
