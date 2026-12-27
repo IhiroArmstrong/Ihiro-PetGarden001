@@ -23,7 +23,7 @@ import {
   parseWorktreePaths,
   TMP_SHOTS_PLACEMENT_HINT
 } from './check-bundle-prepush.mjs';
-import { STANDARD_SMOKE_COMMAND } from './pack-bundle.mjs';
+import { DEFAULT_TMP_SHOTS_DIR, STANDARD_SMOKE_COMMAND, resolvePackedTmpShotsDir } from './pack-bundle.mjs';
 
 const SCRIPT_DIR = fileURLToPath(new URL('.', import.meta.url));
 const PREPUSH = join(SCRIPT_DIR, 'check-bundle-prepush.mjs');
@@ -306,6 +306,163 @@ describe('smokeCommand recorded and verified', () => {
     writeFileSync(gp, JSON.stringify(gate, null, 2));
     const v = pack(dir, ['--verify-dir', out]);
     assert.equal(v.status, 0, v.stdout + v.stderr);
+  });
+});
+
+describe('tmpShotsDir recorded and verified', () => {
+  let toolsDir;
+  let repo;
+
+  function env() {
+    const e = { ...process.env };
+    for (const k of Object.keys(e)) if (k.startsWith('GIT_')) delete e[k];
+    delete e.BUNDLE_PACK_SMOKE_CMD;
+    delete e.BUNDLE_PREPUSH_TMP_SHOTS_DIR;
+    e.GIT_CONFIG_NOSYSTEM = '1';
+    e.HOME = root;
+    return e;
+  }
+  function git(cwd, ...args) {
+    const r = spawnSync('git', args, { cwd, encoding: 'utf8', env: env() });
+    assert.equal(r.status, 0, 'git ' + args.join(' ') + ': ' + r.stderr);
+    return r.stdout.trim();
+  }
+  function commit(cwd, file, text, msg) {
+    const p = join(cwd, file);
+    mkdirSync(join(p, '..'), { recursive: true });
+    writeFileSync(p, text);
+    git(cwd, 'add', file);
+    git(cwd, 'commit', '-q', '-m', msg);
+  }
+  function makeRepo(name, branch, file) {
+    const dir = join(root, name);
+    git(root, 'clone', '-q', repo, dir);
+    git(dir, 'config', 'user.email', 'test@example.com');
+    git(dir, 'config', 'user.name', 'Test');
+    git(dir, 'config', 'commit.gpgsign', 'false');
+    git(dir, 'checkout', '-q', '-b', branch);
+    commit(dir, file, 'x\n', 'c0');
+    return dir;
+  }
+  function pack(cwd, args, extraEnv = {}) {
+    return spawnSync(process.execPath, [join(toolsDir, 'pack-bundle.mjs'), ...args], {
+      cwd,
+      encoding: 'utf8',
+      env: { ...env(), ...extraEnv }
+    });
+  }
+  function readGate(out, slug) {
+    return JSON.parse(readFileSync(join(out, slug + '.gate.json'), 'utf8'));
+  }
+  function editGate(out, slug, fn) {
+    const gp = join(out, slug + '.gate.json');
+    const gate = JSON.parse(readFileSync(gp, 'utf8'));
+    fn(gate);
+    writeFileSync(gp, JSON.stringify(gate, null, 2));
+  }
+
+  before(() => {
+    toolsDir = join(root, 'tools-tmp-shots');
+    mkdirSync(toolsDir);
+    copyFileSync(join(SCRIPT_DIR, 'pack-bundle.mjs'), join(toolsDir, 'pack-bundle.mjs'));
+    writeFileSync(join(toolsDir, 'check-bundle-prepush.mjs'), "console.log('PASS  stub');\nprocess.exit(0);\n");
+    repo = join(root, 'origin-repo-tmp-shots');
+    git(root, 'init', '-q', '-b', 'develop', repo);
+    git(repo, 'config', 'user.email', 'test@example.com');
+    git(repo, 'config', 'user.name', 'Test');
+    git(repo, 'config', 'commit.gpgsign', 'false');
+    commit(repo, 'README.md', 'base\n', 'init');
+  });
+
+  it('resolves CLI dir before env dir before the default shared /workspace/_tmp-shots', () => {
+    assert.equal(DEFAULT_TMP_SHOTS_DIR, '/workspace/_tmp-shots');
+    assert.deepEqual(resolvePackedTmpShotsDir({ env: {} }), { tmpShotsDir: '/workspace/_tmp-shots', tmpShotsDirOverridden: false });
+    assert.deepEqual(resolvePackedTmpShotsDir({ env: { BUNDLE_PREPUSH_TMP_SHOTS_DIR: '  ' } }), {
+      tmpShotsDir: '/workspace/_tmp-shots',
+      tmpShotsDirOverridden: false
+    });
+    assert.deepEqual(resolvePackedTmpShotsDir({ cliDir: '/cli/shots/', env: { BUNDLE_PREPUSH_TMP_SHOTS_DIR: '/env/shots' } }), {
+      tmpShotsDir: '/cli/shots',
+      tmpShotsDirOverridden: true
+    });
+    assert.deepEqual(resolvePackedTmpShotsDir({ env: { BUNDLE_PREPUSH_TMP_SHOTS_DIR: '/env/shots' } }), {
+      tmpShotsDir: '/env/shots',
+      tmpShotsDirOverridden: true
+    });
+    // Explicitly naming the default path is still an override: it skips the default expanded roots.
+    assert.equal(resolvePackedTmpShotsDir({ cliDir: '/workspace/_tmp-shots/', env: {} }).tmpShotsDirOverridden, true);
+  });
+
+  it('packing with the default dir records tmpShotsDir /workspace/_tmp-shots and tmpShotsDirOverridden false, and passes bundle:verify', () => {
+    const dir = makeRepo('shots-default', 'docs/shots-default', 'focus-tiger/docs/default.md');
+    const out = join(root, 'out-shots-default');
+    const r = pack(dir, ['--base', 'develop', '--out-dir', out]);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    const gate = readGate(out, 'docs-shots-default');
+    assert.equal(gate.tmpShotsDir, '/workspace/_tmp-shots');
+    assert.equal(gate.tmpShotsDirOverridden, false);
+    const v = pack(dir, ['--verify-dir', out]);
+    assert.equal(v.status, 0, v.stdout + v.stderr);
+    assert.doesNotMatch(v.stdout + v.stderr, /legacy receipt has no tmpShotsDir/);
+  });
+
+  it('packing with --tmp-shots-dir records the override and bundle:verify rejects it', () => {
+    const dir = makeRepo('shots-cli', 'docs/shots-cli', 'focus-tiger/docs/cli.md');
+    const out = join(root, 'out-shots-cli');
+    const other = join(root, 'other-cli-shots');
+    mkdirSync(other, { recursive: true });
+    const r = pack(dir, ['--base', 'develop', '--out-dir', out, '--tmp-shots-dir', other]);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    const gate = readGate(out, 'docs-shots-cli');
+    assert.equal(gate.tmpShotsDir, other);
+    assert.equal(gate.tmpShotsDirOverridden, true);
+    const v = pack(dir, ['--verify-dir', out]);
+    assert.equal(v.status, 1, v.stdout + v.stderr);
+    assert.match(v.stderr, /tmpShotsDirOverridden is true/);
+    assert.ok(v.stderr.includes(other), v.stderr);
+  });
+
+  it('packing with BUNDLE_PREPUSH_TMP_SHOTS_DIR records the override and bundle:verify rejects it', () => {
+    const dir = makeRepo('shots-env', 'docs/shots-env', 'focus-tiger/docs/env.md');
+    const out = join(root, 'out-shots-env');
+    const other = join(root, 'other-env-shots');
+    mkdirSync(other, { recursive: true });
+    const r = pack(dir, ['--base', 'develop', '--out-dir', out], { BUNDLE_PREPUSH_TMP_SHOTS_DIR: other });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    const gate = readGate(out, 'docs-shots-env');
+    assert.equal(gate.tmpShotsDir, other);
+    assert.equal(gate.tmpShotsDirOverridden, true);
+    const v = pack(dir, ['--verify-dir', out]);
+    assert.equal(v.status, 1, v.stdout + v.stderr);
+    assert.match(v.stderr, /tmpShotsDirOverridden is true/);
+    assert.ok(v.stderr.includes(other), v.stderr);
+  });
+
+  it('bundle:verify rejects a receipt whose tmpShotsDir differs from /workspace/_tmp-shots even when not flagged overridden', () => {
+    const dir = makeRepo('shots-path', 'docs/shots-path', 'focus-tiger/docs/path.md');
+    const out = join(root, 'out-shots-path');
+    assert.equal(pack(dir, ['--base', 'develop', '--out-dir', out]).status, 0);
+    editGate(out, 'docs-shots-path', (g) => {
+      g.tmpShotsDir = '/workspace/_tmp-shots-elsewhere';
+      g.tmpShotsDirOverridden = false;
+    });
+    const v = pack(dir, ['--verify-dir', out]);
+    assert.equal(v.status, 1, v.stdout + v.stderr);
+    assert.match(v.stderr, /not the default shared \/workspace\/_tmp-shots/);
+  });
+
+  it('warns but accepts a legacy receipt that has neither tmpShotsDir nor tmpShotsDirOverridden', () => {
+    const dir = makeRepo('shots-legacy', 'docs/shots-legacy', 'focus-tiger/docs/legacy.md');
+    const out = join(root, 'out-shots-legacy');
+    assert.equal(pack(dir, ['--base', 'develop', '--out-dir', out]).status, 0);
+    editGate(out, 'docs-shots-legacy', (g) => {
+      delete g.tmpShotsDir;
+      delete g.tmpShotsDirOverridden;
+    });
+    const v = pack(dir, ['--verify-dir', out]);
+    assert.equal(v.status, 0, v.stdout + v.stderr);
+    assert.match(v.stdout + v.stderr, /WARNING/);
+    assert.match(v.stdout + v.stderr, /legacy receipt has no tmpShotsDir/);
   });
 });
 
