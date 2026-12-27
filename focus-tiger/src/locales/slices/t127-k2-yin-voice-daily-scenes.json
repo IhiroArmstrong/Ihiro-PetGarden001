@@ -1,0 +1,41 @@
+{
+  "en": {
+    "YIN_K2_STARTER_WELCOME": "Welcome. I'll sit right here with you for this quiet minute.",
+    "YIN_K2_ZEN_LISTEN": "Listen to Yin",
+    "YIN_K2_ZEN_STOP": "Stop",
+    "YIN_K2_ZEN_LISTEN_ARIA": "Listen to Yin read today's quiet line",
+    "YIN_K2_ZEN_STOP_ARIA": "Stop Yin reading",
+    "YIN_K2_BREATH_INHALE": "Breathe in, slowly.",
+    "YIN_K2_BREATH_EXHALE": "And gently breathe out.",
+    "YIN_K2_COLLECTION_LINE_1": "A new piece has joined your collection.",
+    "YIN_K2_COLLECTION_LINE_2": "It holds a little of the quiet you've been gathering.",
+    "YIN_K2_MONTHLY_LINE_1": "Here is the quiet you gathered over this stretch of days.",
+    "YIN_K2_MONTHLY_LINE_2": "Small sits add up, gently."
+  },
+  "zh": {
+    "YIN_K2_STARTER_WELCOME": "欢迎你，这一分钟我就在这里陪你坐着。",
+    "YIN_K2_ZEN_LISTEN": "听阿寅读",
+    "YIN_K2_ZEN_STOP": "停止",
+    "YIN_K2_ZEN_LISTEN_ARIA": "听阿寅读今天的一句静语",
+    "YIN_K2_ZEN_STOP_ARIA": "停止阿寅朗读",
+    "YIN_K2_BREATH_INHALE": "慢慢吸气。",
+    "YIN_K2_BREATH_EXHALE": "再轻轻呼气。",
+    "YIN_K2_COLLECTION_LINE_1": "一件新的藏品来到你的收藏里。",
+    "YIN_K2_COLLECTION_LINE_2": "它收着你一点点积攒下来的安静。",
+    "YIN_K2_MONTHLY_LINE_1": "这是你在这段日子里积攒的安静。",
+    "YIN_K2_MONTHLY_LINE_2": "一次次小小的静坐，轻轻地累积起来。"
+  },
+  "ja": {
+    "YIN_K2_STARTER_WELCOME": "ようこそ。この一分間、すぐそばで一緒に坐っています。",
+    "YIN_K2_ZEN_LISTEN": "寅の朗読を聴く",
+    "YIN_K2_ZEN_STOP": "止める",
+    "YIN_K2_ZEN_LISTEN_ARIA": "今日の静かなひとことを寅の朗読で聴く",
+    "YIN_K2_ZEN_STOP_ARIA": "寅の朗読を止める",
+    "YIN_K2_BREATH_INHALE": "ゆっくり吸って。",
+    "YIN_K2_BREATH_EXHALE": "そして、そっと吐いて。",
+    "YIN_K2_COLLECTION_LINE_1": "新しいひとつが、あなたのコレクションに加わりました。",
+    "YIN_K2_COLLECTION_LINE_2": "これまで重ねてきた静けさが、少しずつ宿っています。",
+    "YIN_K2_MONTHLY_LINE_1": "この日々に重ねてきた静けさが、ここにあります。",
+    "YIN_K2_MONTHLY_LINE_2": "小さな坐る時間が、そっと積み重なっています。"
+  }
+}
