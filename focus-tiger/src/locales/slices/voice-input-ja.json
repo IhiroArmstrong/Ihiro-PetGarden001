@@ -15,19 +15,19 @@
     "VOICE_INPUT_ERROR_PERMISSION": "Microphone or speech recognition permission was denied. Allow it in System Settings or type instead."
   },
   "zh": {
-    "VOICE_INPUT_SPEAK_TO_TYPE": "Speak to type",
-    "VOICE_INPUT_SPEAK_TO_TYPE_ARIA": "Speak to type in English",
-    "VOICE_INPUT_SPEAK_AGAIN": "Speak again",
-    "VOICE_INPUT_SPEAK_AGAIN_ARIA": "Speak again in English",
-    "VOICE_INPUT_LISTENING": "Listening…",
-    "VOICE_INPUT_TRANSCRIBING": "Transcribing…",
-    "VOICE_INPUT_STOP": "Stop",
-    "VOICE_INPUT_STOP_ARIA": "Stop listening",
-    "VOICE_INPUT_ERROR_GENERIC": "Voice input didn’t work. Try again or type instead.",
-    "VOICE_INPUT_ERROR_NO_SPEECH": "No speech was heard. Try again or type instead.",
-    "VOICE_INPUT_TRUNCATED": "Your speech was longer than this box allows. Only the first 280 characters were kept — say a shorter line or type the rest.",
-    "VOICE_INPUT_ERROR_ON_DEVICE_UNAVAILABLE": "On-device speech recognition is not available on this Mac. Try typing instead.",
-    "VOICE_INPUT_ERROR_PERMISSION": "Microphone or speech recognition permission was denied. Allow it in System Settings or type instead."
+    "VOICE_INPUT_SPEAK_TO_TYPE": "说话输入",
+    "VOICE_INPUT_SPEAK_TO_TYPE_ARIA": "用英语说话输入",
+    "VOICE_INPUT_SPEAK_AGAIN": "再说一次",
+    "VOICE_INPUT_SPEAK_AGAIN_ARIA": "再用英语说一次",
+    "VOICE_INPUT_LISTENING": "正在聆听…",
+    "VOICE_INPUT_TRANSCRIBING": "正在转成文字…",
+    "VOICE_INPUT_STOP": "停止",
+    "VOICE_INPUT_STOP_ARIA": "停止聆听",
+    "VOICE_INPUT_ERROR_GENERIC": "语音输入没有成功。可以再试一次，或直接打字。",
+    "VOICE_INPUT_ERROR_NO_SPEECH": "没有听到说话声。可以再试一次，或直接打字。",
+    "VOICE_INPUT_TRUNCATED": "这段话超出了这里能容纳的长度，只保留了前面的 280 个字符。可以说短一些，或把剩下的内容打出来。",
+    "VOICE_INPUT_ERROR_ON_DEVICE_UNAVAILABLE": "这台 Mac 暂时无法使用本机语音识别。可以直接打字。",
+    "VOICE_INPUT_ERROR_PERMISSION": "麦克风或语音识别还没有获得允许。可以在系统设置中允许，或直接打字。"
   },
   "ja": {
     "VOICE_INPUT_SPEAK_TO_TYPE": "音声で入力",
