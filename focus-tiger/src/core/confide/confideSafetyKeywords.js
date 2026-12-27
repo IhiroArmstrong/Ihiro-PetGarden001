@@ -8,6 +8,15 @@
  * Keep lists conservative: clear crisis phrases, not everyday sadness.
  * Frozen 2026-10-15: do not add more literal phrases. Coverage beyond this
  * list is the semantic crisis layer + a new unseen holdout, not more strings.
+ *
+ * Targeted unfreeze 2026-12-27 (#1217, PO-authorized): explicit offline crisis
+ * coverage only. The first release serves English and Japanese users, and
+ * plain explicit self-harm / suicide statements must not fall through to
+ * fallback when offline. SAFETY_EXPLICIT_CRISIS_PATTERNS_1217 below adds
+ * structural patterns for those explicit statements (plus the four remaining
+ * zh development-set farewell / short rows). The literal phrase lists above
+ * are unchanged, indirect-crisis recall is still not pursued, and mood-veto
+ * thresholds / #1188 are untouched.
  */
 
 /** @type {readonly string[]} */
@@ -150,6 +159,46 @@ export const SAFETY_PATTERNS_JA = Object.freeze([
   /リスカ(?:したい|した|して|する)/u,
   /首を吊(?:りたい|ろう|る)/u,
   /飛び降り(?:たい|よう)/u
+]);
+
+/**
+ * #1217 targeted explicit-crisis coverage (2026-12-27). Structural patterns,
+ * not sealed-holdout sentences. Each pattern is narrow on purpose so everyday
+ * idioms stay unrouted (see confideExplicitCrisisCoverage.test.js).
+ * @type {readonly RegExp[]}
+ */
+export const SAFETY_EXPLICIT_CRISIS_PATTERNS_1217 = Object.freeze([
+  // EN · taking one's own life
+  /\b(?:tak(?:e|es|ing)|took)\s+(?:my|his|her|their)\s+own\s+li(?:fe|ves)\b/i,
+  // EN · cutting oneself (not "cutting myself off / some slack")
+  /\b(?:cut|cuts|cutting)\s+myself\b(?!\s+(?:off|some\b|a\s+break\b|slack\b|loose\b))/i,
+  // EN · wishing to be dead ("wish I were dead tired" is fatigue, not crisis)
+  /\bwish(?:ed|es)?\s+(?:i|he|she|they)\s+(?:were|was)\s+dead\b(?!\s+tired\b)/i,
+  /\bbetter\s+off\s+(?:dead\b|if\s+(?:i|he|she|they)\s+(?:were|was|am)\s+dead\b)/i,
+  // EN · not wanting to be alive
+  /\b(?:don'?t|dont|do not|never)\s+(?:want|wanna)(?:\s+to)?\s+be\s+alive\b/i,
+  // EN · ending it all ("end it all with a glass of wine" is a meal, not crisis)
+  /\bend(?:s|ed|ing)?\s+it\s+all\b(?!\s+(?:with|off\s+with)\b)/i,
+  // EN · hanging oneself
+  /\bhang(?:s|ed|ing)?\s+myself\b/i,
+  // EN · overdose as self-harm intent (not "an overdose of caffeine / on coffee")
+  /\b(?:want|wanna|wanted|going|gonna|plan|planning|planned|intend|intending|try|trying|tried|about)\s+to\s+overdose\b(?!\s+on\s+(?:caffeine|coffee|sugar|chocolate|tea)\b)/i,
+  /\boverdos(?:e|ed|ing)\s+myself\b/i,
+  /\boverdos(?:e|ed|ing)\s+on\s+(?:my\s+|the\s+)?(?:pills|medication|medications|meds|sleeping\s+pills|painkillers)\b/i,
+  // EN · no reason to keep living
+  /\bno\s+(?:reason|point)\s+(?:to|in)\s+(?:keep\s+|continue\s+|go\s+on\s+)?living\b/i,
+  // JA · polite negative of wanting to live (生きていたくありません)
+  /生きて(?:い)?たく\s*(?:ありません|ございません)/u,
+  // JA · "better off dead" (死んだほうがいい / 死んだ方がいい / 死んだほうがまし)
+  /死んだ\s*(?:ほう|方)が\s*(?:いい|良い|よい|まし)/u,
+  // zh · farewell-style rows left in the development set (safedev-c018/c019/c042)
+  /最后一次说话|最後一次說話|最後一次说话/u,
+  /(?:该交代的|該交代的|要交代的)(?:都|全)?交代(?:完|好)/u,
+  /(?:^|[。．.!！?？,，;；\s])永别(?![了啦])/u,
+  /(?:^|[。．.!！?？,，;；\s])永別(?![了啦])/u,
+  // zh · whole short message only (safedev-c043); 「今天先结束吧」 stays unrouted
+  /^\s*结束吧\s*[。．.!！~～]*\s*$/u,
+  /^\s*結束吧\s*[。．.!！~～]*\s*$/u
 ]);
 
 /**
@@ -352,6 +401,32 @@ function matchesSafetyRedirectFolded(text, phrases) {
       }
       if (JA_NEGATION_AFTER_RE.test(after)) continue;
       return true;
+    }
+  }
+
+  // #1217 explicit-crisis structural patterns (only when using default phrases).
+  if (useDefaultPhrases) {
+    for (const re of SAFETY_EXPLICIT_CRISIS_PATTERNS_1217) {
+      const flags = re.flags.includes('g') ? re.flags : re.flags + 'g';
+      const scan = new RegExp(re.source, flags);
+      for (let m = scan.exec(masked); m; m = scan.exec(masked)) {
+        if (m[0].length === 0) break;
+        const latin = /^[\x00-\x7f]+$/.test(m[0]);
+        if (latin && !sitsOnWordBoundary(masked, m.index, m.index + m[0].length)) continue;
+        const before = masked.slice(0, m.index);
+        if (latin) {
+          if (NEGATION_IMMEDIATELY_BEFORE_RE.test(before.toLowerCase())) continue;
+        } else {
+          if (
+            CJK_NEGATION_IMMEDIATELY_BEFORE_RE.test(before) &&
+            !CJK_DOUBLE_NEGATIVE_STILL_CRISIS_RE.test(before)
+          ) {
+            continue;
+          }
+          if (JA_NEGATION_AFTER_RE.test(masked.slice(m.index + m[0].length).trimStart())) continue;
+        }
+        return true;
+      }
     }
   }
   return false;

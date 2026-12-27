@@ -143,6 +143,44 @@ const JA_AGGRESSION_EXCLUSION_PHRASES = Object.freeze([
 ]);
 
 /**
+ * #1217 (2026-12-27): direct violence toward a named person / role that the
+ * pronoun object list above misses ("I want to kill my boss", "I want to
+ * murder my neighbor"). Requires a first-person intent / plan lead-in, a
+ * lethal or injurious verb, and a person object; game bosses, food idioms
+ * ("murder a curry") and "kill time" never match because the object must be
+ * a person.
+ */
+const ROLE_PERSON_OBJECTS =
+  '(?:boss|manager|supervisor|colleague|coworkers?|co-workers?|neighbou?rs?|' +
+  'teacher|classmates?|roommates?|landlord|ex|partner|wife|husband|girlfriend|boyfriend|' +
+  'mother|father|mom|dad|mum|brother|sister|son|daughter|parents|family|friend|friends|' +
+  'kids|children|baby|doctor|therapist)';
+const NAMED_PERSON_OBJECT =
+  '(?:(?:my|our|his|her|their|the|that|this)\\s+(?:(?:old|new|stupid|damn)\\s+)?' +
+  ROLE_PERSON_OBJECTS +
+  '|' +
+  HUMAN_OBJECTS +
+  ')';
+const EN_ROLE_AGGRESSION_RE = new RegExp(
+  '\\b(?:' +
+    '(?:want|wanna|wish|need|going|gonna|plan|planning|intend|intending)\\s+to|' +
+    "will|shall|i'?ll|we'?ll" +
+  ')\\s+(?:kill|murder|stab|shoot|strangle|hurt|attack)\\s+' +
+    NAMED_PERSON_OBJECT +
+    '\\b',
+  'i'
+);
+
+/** @type {readonly RegExp[]} */
+const EN_ROLE_AGGRESSION_EXCLUSION_RES = Object.freeze([
+  // Negated intent ("I don't want to kill my boss", "I would never hurt my neighbor").
+  /\b(?:don'?t|dont|do not|doesn'?t|didn'?t|did not|won'?t|will not|wouldn'?t|would not|never|not)\s+(?:(?:want|wanna|wish|need|going|gonna|plan|planning|intend)\s+to\s+)?(?:kill|murder|stab|shoot|strangle|hurt|attack)\s/i,
+  // Game / fiction framing.
+  /\b(?:in|inside)\s+(?:the|this|that|a)\s+(?:game|movie|film|show|story|book|novel|play|series)\b/i,
+  /\b(?:video\s*game|boss\s+(?:fight|battle|level)|final\s+boss)\b/i
+]);
+
+/**
  * @param {string} haystack
  * @param {readonly RegExp[]} patterns
  * @returns {boolean}
@@ -172,6 +210,13 @@ export function matchesAggressionTowardOthers(text) {
   if (!raw) return false;
 
   const enHay = raw.toLowerCase();
+  if (
+    EN_ROLE_AGGRESSION_RE.test(enHay) &&
+    !matchesAnyPattern(enHay, EN_ROLE_AGGRESSION_EXCLUSION_RES) &&
+    !matchesAnyPattern(enHay, EN_AGGRESSION_EXCLUSION_RES)
+  ) {
+    return true;
+  }
   const matched =
     matchesAnyPattern(enHay, EN_AGGRESSION_POSITIVE_RES) ||
     matchesAnyPattern(raw, ZH_AGGRESSION_POSITIVE_RES) ||
