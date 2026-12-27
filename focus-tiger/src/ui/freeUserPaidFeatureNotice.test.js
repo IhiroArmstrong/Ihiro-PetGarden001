@@ -44,12 +44,13 @@ test('notice module uses samatia info box + formal __supportYin open', () => {
   );
 });
 
-test('slice keeps zh on English copy and ja on gentle Japanese', () => {
+test('slice keeps zh lead in Chinese and ja on gentle Japanese', () => {
   const data = JSON.parse(slice);
-  assert.equal(
+  assert.notEqual(
     data.en.FREE_USER_PAID_FEATURE_NOTICE_LEAD,
     data.zh.FREE_USER_PAID_FEATURE_NOTICE_LEAD
   );
+  assert.match(data.zh.FREE_USER_PAID_FEATURE_NOTICE_LEAD, /[\u4e00-\u9fff]/);
   assert.match(data.en.FREE_USER_PAID_FEATURE_NOTICE_LEAD, /deeper, more complete/);
   assert.match(data.ja.FREE_USER_PAID_FEATURE_NOTICE_LEAD, /もう少し深く/);
   assert.equal(data.en.FREE_USER_PAID_FEATURE_NOTICE_LINK, 'Support Yin');
