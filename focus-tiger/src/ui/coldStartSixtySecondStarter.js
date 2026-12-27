@@ -346,6 +346,31 @@ export function syncSixtySecondStarterEntries(doc, actions) {
   }
 }
 
+export const REGULAR_REFLECTION_ID = 'tiger-reflection-moment';
+
+/**
+ * Is the regular Reflection card (TigerReflectionMoment) on screen?
+ * Contract (read-only check of TigerReflectionMoment.js): the card is
+ * "#tiger-reflection-moment", created and appended on open() and removed from
+ * the DOM in _teardownDom() after its fade-out; it never uses "hidden".
+ * So "present in the DOM" means visible (including the short fade-out, which
+ * still paints over the page). "hidden" / aria-hidden="true" / display:none
+ * are treated as not visible for safety.
+ * @param {Document} doc
+ */
+export function isRegularReflectionVisible(doc) {
+  const el = doc?.getElementById?.(REGULAR_REFLECTION_ID) ?? null;
+  if (!el) return false;
+  if (el.hidden) return false;
+  if (el.getAttribute?.('aria-hidden') === 'true') return false;
+  if (el.style?.display === 'none') return false;
+  return true;
+}
+
+function findStarterReflectionCard(doc) {
+  return doc?.body ? findByTestId(doc.body, STARTER_REFLECTION_TESTID) : null;
+}
+
 /** Format the #2589 observational back-reference exactly as AdaptiveNextPracticeUI does. */
 export function formatObservationalBackRef(backRef) {
   if (!backRef?.key) return '';
@@ -450,6 +475,8 @@ export function createSixtySecondStarterController(deps = {}) {
   function start(direction, target) {
     const runtime = getRuntime();
     if (typeof runtime?.beginMicroRitualMinutes !== 'function') return false;
+    // A new sit supersedes a mini-card still held back from the previous run.
+    cancelStarterReflection();
     pending = true;
     try {
       runtime.beginMicroRitualMinutes(SIXTY_SECOND_STARTER_MINUTES);
@@ -467,14 +494,110 @@ export function createSixtySecondStarterController(deps = {}) {
     return true;
   }
 
+  // Starter Reflection mini-card vs. the regular Reflection card (T28 P1-1).
+  // reflectionWanted: this starter run earned its mini-card and it has not
+  // been dismissed / cancelled. reflectionDeferred: the mini-card is held back
+  // (not in the DOM) because the regular Reflection card is on screen.
+  let reflectionWanted = false;
+  let reflectionDeferred = false;
+  let reflectionObserver = null;
+  let disposed = false;
+
+  function stopReflectionObserver() {
+    try {
+      reflectionObserver?.disconnect?.();
+    } catch {
+      // ignore
+    }
+    reflectionObserver = null;
+  }
+
+  /**
+   * Reconcile the mini-card with the regular Reflection card. Idempotent: it
+   * only touches the DOM when the state actually disagrees, so the mutations
+   * it causes settle on the next observer pass instead of looping.
+   */
+  function reconcileStarterReflection() {
+    if (disposed || !reflectionWanted) return;
+    const card = findStarterReflectionCard(doc);
+    if (isRegularReflectionVisible(doc)) {
+      // Regular card on screen: hold the mini-card back (yield if it is open).
+      if (card) card.remove?.();
+      reflectionDeferred = true;
+      return;
+    }
+    if (reflectionDeferred) {
+      reflectionDeferred = false;
+      if (!card) showSixtySecondStarterReflection(doc);
+    } else if (!card) {
+      // Shown earlier and closed by the user: nothing left to guard.
+      reflectionWanted = false;
+      stopReflectionObserver();
+    }
+  }
+
+  function watchRegularReflection() {
+    if (reflectionObserver || disposed) return;
+    const Observer = deps.MutationObserver ?? globalThis.MutationObserver;
+    if (typeof Observer !== 'function' || !doc?.body) return;
+    try {
+      let queued = false;
+      reflectionObserver = new Observer(() => {
+        if (queued) return;
+        queued = true;
+        const run = () => {
+          queued = false;
+          reconcileStarterReflection();
+        };
+        if (typeof queueMicrotask === 'function') queueMicrotask(run);
+        else run();
+      });
+      reflectionObserver.observe(doc.body, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ['hidden', 'aria-hidden', 'style']
+      });
+    } catch {
+      reflectionObserver = null;
+    }
+  }
+
+  /** Drop any earned / held-back mini-card (early leave, new sit, dispose). */
+  function cancelStarterReflection({ removeCard = false } = {}) {
+    reflectionWanted = false;
+    reflectionDeferred = false;
+    stopReflectionObserver();
+    if (removeCard) findStarterReflectionCard(doc)?.remove?.();
+  }
+
   function onMicroRitualComplete() {
     if (!pending) return;
     pending = false;
+    if (disposed) return;
+    reflectionWanted = true;
+    reflectionDeferred = false;
+    watchRegularReflection();
+    if (isRegularReflectionVisible(doc)) {
+      // Case A: regular Reflection already open - wait for it to close.
+      findStarterReflectionCard(doc)?.remove?.();
+      reflectionDeferred = true;
+      return;
+    }
+    // Case B/C: show now; if the regular card opens right after, the
+    // observer yields the mini-card until the regular card closes.
     showSixtySecondStarterReflection(doc);
   }
 
   function onMicroRitualLeave() {
     pending = false;
+    cancelStarterReflection();
+  }
+
+  function dispose() {
+    disposed = true;
+    pending = false;
+    cancelStarterReflection({ removeCard: true });
   }
 
   function wrapHandlers(ui) {
@@ -516,6 +639,8 @@ export function createSixtySecondStarterController(deps = {}) {
     isPending: () => pending,
     onMicroRitualComplete,
     onMicroRitualLeave,
+    dispose,
+    isReflectionDeferred: () => reflectionDeferred,
     boot() {
       installHook();
       sync();
@@ -545,8 +670,9 @@ export function createSixtySecondStarterController(deps = {}) {
       try {
         onLocaleChange(() => {
           sync();
-          const card = doc?.body ? findByTestId(doc.body, STARTER_REFLECTION_TESTID) : null;
-          if (card) showSixtySecondStarterReflection(doc);
+          const card = findStarterReflectionCard(doc);
+          // Never re-create the mini-card on top of an open regular Reflection card.
+          if (card && !isRegularReflectionVisible(doc)) showSixtySecondStarterReflection(doc);
         });
       } catch {
         // ignore

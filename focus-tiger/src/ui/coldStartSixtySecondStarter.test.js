@@ -362,3 +362,176 @@ test('repeat sync on the level-2 menu does not rewrite unchanged starter texts (
   assert.equal(byTestId(entry, 'cold-start-sixty-starter-start').textContent, 'Start');
   ui.destroy();
 });
+
+// ---- T28 P1-1: starter Reflection mini-card must not overlap the regular Reflection card ----
+
+/** Minimal MutationObserver stand-in: tests fire it after changing the fake DOM. */
+function installFakeMutationObserver() {
+  const instances = [];
+  class FakeMutationObserver {
+    constructor(cb) {
+      this.cb = cb;
+      this.calls = 0;
+      this.disconnected = false;
+      instances.push(this);
+    }
+    observe() {}
+    disconnect() { this.disconnected = true; }
+    fire() { this.calls += 1; this.cb([], this); }
+  }
+  return { FakeMutationObserver, instances };
+}
+
+const tick = () => new Promise((resolve) => queueMicrotask(() => setTimeout(resolve, 0)));
+
+function mountRegularReflection(doc, { hidden = false } = {}) {
+  const host = doc.createElement('div');
+  host.id = 'ui-overlay-test-host';
+  const el = doc.createElement('div');
+  el.id = 'tiger-reflection-moment';
+  el.hidden = hidden;
+  host.appendChild(el);
+  doc.body.appendChild(host);
+  return el;
+}
+
+async function starterHarness() {
+  const { doc } = installDom();
+  globalThis.sessionStorage = sessionStore();
+  setLocale('en');
+  const { FakeMutationObserver, instances } = installFakeMutationObserver();
+  const runtime = {
+    beginMicroRitualMinutes: () => {
+      if (!doc.getElementById('micro-ritual')) {
+        const panel = doc.createElement('div');
+        panel.id = 'micro-ritual';
+        doc.body.appendChild(panel);
+      }
+    }
+  };
+  const controller = createSixtySecondStarterController({
+    document: doc,
+    window: globalThis.window,
+    getRuntime: () => runtime,
+    MutationObserver: FakeMutationObserver
+  });
+  const proto = { selectDurationAndStart() {} };
+  controller.installHook(proto);
+  const ritual = Object.create(proto);
+  ritual.handlers = { onComplete: () => {}, onLeave: () => {} };
+  const { ui } = await mountCard(doc);
+
+  const beginSit = () => {
+    ui.open({ manual: true });
+    ui.optionsEl.children.find((b) => b.dataset.choice === 'breath').click();
+    controller.sync();
+    byTestId(entries(doc)[0], 'cold-start-sixty-starter-start').click();
+    ritual.selectDurationAndStart(1);
+    assert.equal(controller.isPending(), true);
+  };
+  const fireObservers = async () => {
+    for (const o of instances) if (!o.disconnected) o.fire();
+    await tick();
+  };
+  return { doc, controller, ritual, ui, instances, beginSit, fireObservers };
+}
+
+test('T28 P1-1: regular Reflection already open at 60s completion holds the starter mini-card back', async () => {
+  const h = await starterHarness();
+  h.beginSit();
+  mountRegularReflection(h.doc);
+  h.ritual.handlers.onComplete();
+  assert.equal(byTestId(h.doc.body, STARTER_REFLECTION_TESTID), null, 'mini-card must not mount over the regular card');
+  assert.equal(h.controller.isReflectionDeferred(), true);
+  // Unrelated DOM churn while the regular card stays open keeps it held back.
+  await h.fireObservers();
+  await h.fireObservers();
+  assert.equal(byTestId(h.doc.body, STARTER_REFLECTION_TESTID), null);
+  assert.equal(h.controller.isReflectionDeferred(), true);
+  h.ui.destroy();
+});
+
+test('T28 P1-1: closing the regular Reflection reveals the starter mini-card with its copy, observer work stays bounded', async () => {
+  const h = await starterHarness();
+  h.beginSit();
+  const regular = mountRegularReflection(h.doc);
+  h.ritual.handlers.onComplete();
+  assert.equal(byTestId(h.doc.body, STARTER_REFLECTION_TESTID), null);
+
+  regular.remove();
+  await h.fireObservers();
+  const card = byTestId(h.doc.body, STARTER_REFLECTION_TESTID);
+  assert.ok(card, 'mini-card opens once the regular card is gone');
+  assert.equal(
+    byTestId(card, 'cold-start-sixty-starter-reflection-line').textContent,
+    tSixtySecondStarterCopy('COLD_START_SIXTY_STARTER_REFLECTION')
+  );
+  assert.equal(h.controller.isReflectionDeferred(), false);
+
+  const before = h.instances.reduce((n, o) => n + o.calls, 0);
+  for (let i = 0; i < 5; i += 1) await h.fireObservers();
+  const after = h.instances.reduce((n, o) => n + o.calls, 0);
+  assert.equal(after - before, 5, 'each notification runs once; reconcile does not re-trigger itself');
+  assert.equal(
+    descendants(h.doc.body).filter((el) => el.dataset?.testid === STARTER_REFLECTION_TESTID).length,
+    1,
+    'exactly one mini-card'
+  );
+  h.ui.destroy();
+});
+
+test('T28 P1-1: same-frame race — regular Reflection opening after the mini-card makes it yield, then restore', async () => {
+  const h = await starterHarness();
+  h.beginSit();
+  h.ritual.handlers.onComplete();
+  assert.ok(byTestId(h.doc.body, STARTER_REFLECTION_TESTID), 'no regular card yet: mini-card shows immediately');
+
+  const regular = mountRegularReflection(h.doc);
+  await h.fireObservers();
+  assert.equal(byTestId(h.doc.body, STARTER_REFLECTION_TESTID), null, 'mini-card yields to the regular card');
+  assert.equal(h.controller.isReflectionDeferred(), true);
+
+  regular.hidden = true;
+  await h.fireObservers();
+  assert.ok(byTestId(h.doc.body, STARTER_REFLECTION_TESTID), 'hidden regular card no longer blocks the mini-card');
+  h.ui.destroy();
+});
+
+test('T28 P1-1: without a regular Reflection card the starter mini-card still opens immediately', async () => {
+  const h = await starterHarness();
+  h.beginSit();
+  h.ritual.handlers.onComplete();
+  const card = byTestId(h.doc.body, STARTER_REFLECTION_TESTID);
+  assert.ok(card);
+  assert.equal(h.controller.isReflectionDeferred(), false);
+  assert.equal(
+    byTestId(card, 'cold-start-sixty-starter-reflection-line').textContent,
+    tSixtySecondStarterCopy('COLD_START_SIXTY_STARTER_REFLECTION')
+  );
+  h.ui.destroy();
+});
+
+test('T28 P1-1: early leave, a new sit, or dispose cancels a held-back mini-card (no ghost card later)', async () => {
+  for (const how of ['leave', 'new-sit', 'dispose']) {
+    const h = await starterHarness();
+    h.beginSit();
+    const regular = mountRegularReflection(h.doc);
+    h.ritual.handlers.onComplete();
+    assert.equal(h.controller.isReflectionDeferred(), true, how);
+
+    if (how === 'leave') h.ritual.handlers.onLeave();
+    else if (how === 'dispose') h.controller.dispose();
+    else {
+      regular.remove();
+      h.beginSit();
+      mountRegularReflection(h.doc);
+    }
+    assert.equal(h.controller.isReflectionDeferred(), false, how);
+
+    h.doc.getElementById('tiger-reflection-moment')?.remove();
+    await h.fireObservers();
+    await h.fireObservers();
+    assert.equal(byTestId(h.doc.body, STARTER_REFLECTION_TESTID), null, how + ': no ghost mini-card');
+    h.ui.destroy();
+  }
+});
