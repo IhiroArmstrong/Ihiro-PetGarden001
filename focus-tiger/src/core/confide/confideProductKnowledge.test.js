@@ -339,7 +339,7 @@ describe('confide product knowledge retrieval', () => {
     assert.equal(coins.hit, true);
     assert.equal(coins.id, 'KB-FUNC-0035');
     assert.match(coins.text || '', /looks a lot like a Focus Coin/);
-    assert.match(coins.text || '', /badge display frame/);
+    assert.match(coins.text || '', /keepsake display frame/);
 
     const coinsZh = retrieveProductKnowledge('怎么下载寅币？');
     assert.equal(coinsZh.hit, true);
@@ -348,7 +348,7 @@ describe('confide product knowledge retrieval', () => {
     const badge = retrieveProductKnowledge('我可以下载我的徽章吗？');
     assert.equal(badge.hit, true);
     assert.equal(badge.id, 'KB-FUNC-0036');
-    assert.match(badge.text || '', /badge display frame/);
+    assert.match(badge.text || '', /keepsake display frame/);
     assert.doesNotMatch(badge.text || '', /Focus Coin/);
 
     const badgeEn = retrieveProductKnowledge('Can I download my badge?');

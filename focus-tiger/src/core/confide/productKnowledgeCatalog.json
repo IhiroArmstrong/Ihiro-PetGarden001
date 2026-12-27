@@ -613,7 +613,7 @@
     },
     {
       "id": "KB-FUNC-0028",
-      "shortAnswerEn": "Open More (⋯) at the top → You are not alone → My circle. Unlike Quiet together worldwide (anonymous lanterns for everyone), My circle is a small group of up to eight people — join with a six-character invite code shared outside the app. No chat room. You can only be in one circle at a time; creating or joining a new circle leaves the previous one. Members may set an optional nickname and badge; others can hide nicknames on their own device. Lanterns above the home screen can show who sat in the circle today; after at least one minute of sitting you may be invited to leave a voluntary peer trace in the panel (kept about twenty-four hours). A switch controls whether your today visit is shared by default. Beside seat lets you issue a short code for one person to sit beside you. It is optional; Sit with Yin works without it. Yin only points here and does not read circle codes aloud.",
+      "shortAnswerEn": "Open More (⋯) at the top → You are not alone → My circle. Unlike Quiet together worldwide (anonymous lanterns for everyone), My circle is a small group of up to eight people — join with a six-character invite code shared outside the app. No chat room. You can only be in one circle at a time; creating or joining a new circle leaves the previous one. Members may set an optional nickname and keepsake; others can hide nicknames on their own device. Lanterns above the home screen can show who sat in the circle today; after at least one minute of sitting you may be invited to leave a voluntary peer trace in the panel (kept about twenty-four hours). A switch controls whether your today visit is shared by default. Beside seat lets you issue a short code for one person to sit beside you. It is optional; Sit with Yin works without it. Yin only points here and does not read circle codes aloud.",
       "keywords": [
         "Focus Circle",
         "我的小圈",
@@ -753,7 +753,7 @@
     },
     {
       "id": "KB-FUNC-0035",
-      "shortAnswerEn": "What you can download right now is a badge that looks a lot like a Focus Coin. If you already have a badge, tap it in the badge display frame to download.",
+      "shortAnswerEn": "What you can download right now is a keepsake that looks a lot like a Focus Coin. If you already have a keepsake, tap it in the keepsake display frame to download.",
       "keywords": [
         "how to download focus coins",
         "download focus coins",
@@ -768,7 +768,7 @@
     },
     {
       "id": "KB-FUNC-0036",
-      "shortAnswerEn": "If you already have a badge, tap it in the badge display frame to download.",
+      "shortAnswerEn": "If you already have a keepsake, tap it in the keepsake display frame to download.",
       "keywords": [
         "can i download my badge",
         "download my badge",
@@ -911,7 +911,7 @@
       "askRoleShapes": [
         "what-is"
       ],
-      "shortAnswerEn": "On the home screen, Where you are brings several gentle counters together. They answer different questions — none of them is a grade or a competition.\n\nThis week's squares — A small heatmap of which days you sat or breathed this week. It is about rhythm right now, not lifetime totals.\n\nFive journey stages — A long-term map of how your practice is settling in (Begin through Integrated). It reflects habit and presence over time, not minutes in a single session.\n\nLotus blooms — Quiet marks of cumulative sitting time you have already given yourself. They are memory of practice, not ranks or character levels.\n\nPractice marks (tiger badges) — Collectible keepsakes that can reflect practice days, time spent, and how you have supported Yin. Open them from Where you are or More (⋯) → Records → Practice marks. Tap a mark to save its picture.",
+      "shortAnswerEn": "On the home screen, Where you are brings several gentle counters together. They answer different questions — none of them is a grade or a competition.\n\nThis week's squares — A small heatmap of which days you sat or breathed this week. It is about rhythm right now, not lifetime totals.\n\nFive journey stages — A long-term map of how your practice is settling in (Begin through Integrated). It reflects habit and presence over time, not minutes in a single session.\n\nLotus blooms — Quiet marks of cumulative sitting time you have already given yourself. They are memory of practice, not ranks or character levels.\n\nPractice marks (tiger keepsakes) — Collectible keepsakes that can reflect practice days, time spent, and how you have supported Yin. Open them from Where you are or More (⋯) → Records → Practice marks. Tap a mark to save its picture.",
       "keywords": [
         "Where you are metrics difference",
         "weekly squares vs lotus",
@@ -1060,7 +1060,7 @@
       "helpCenterVisible": true,
       "helpSectionId": "data",
       "helpCenterOrder": 47,
-      "shortAnswerEn": "Three kinds of keepsakes\n\nBadges — small pictures beside Yin when you meet practice milestones (Tea, Sanctuary, or free practice tracks). They celebrate your path; tap a badge in the frame to download the image. You cannot spend a badge in Yin's Collections.\n\nPractice marks — the same badge family in the Practice marks panel (Records on the home screen). They track kindness, Sanctuary, or general practice progress. Keepsakes only.\n\nFocus coins (寅币) — earned by sitting or breathing (see Earning focus coins). Spend them only inside Yin's Collections.\n\nPractice score (behind some badges and seals, not shown as a coin): practice days you logged plus 1 point per full hour of score-eligible focus minutes. Lotus-linked minutes count up to 180 per calendar day toward score; lotus blooms still grow without that cap.",
+      "shortAnswerEn": "Three kinds of keepsakes\n\nKeepsakes — small pictures beside Yin when you meet practice milestones (Tea, Sanctuary, or free practice tracks). They celebrate your path; tap a keepsake in the frame to download the image. You cannot spend a keepsake in Yin's Collections.\n\nPractice marks — the same keepsake family in the Practice marks panel (Records on the home screen). They track kindness, Sanctuary, or general practice progress. Keepsakes only.\n\nFocus coins (寅币) — earned by sitting or breathing (see Earning focus coins). Spend them only inside Yin's Collections.\n\nPractice score (behind some keepsakes and seals, not shown as a coin): practice days you logged plus 1 point per full hour of score-eligible focus minutes. Lotus-linked minutes count up to 180 per calendar day toward score; lotus blooms still grow without that cap.",
       "keywords": [
         "Badges are not focus coins"
       ]
@@ -1519,7 +1519,7 @@
       "helpCenterVisible": true,
       "helpSectionId": "practice",
       "helpCenterOrder": 69,
-      "shortAnswerEn": "Practice Imprint (修行纪念印) marks quiet milestones from cumulative sit time on this device — not streak races or minting.\n\nWhen you cross a threshold, a one-time card may appear after practice; you can open the badges again under More (⋯) → Records → Yin's Collections → Practice Imprint tab.\n\nEarned imprints stay; they are not spent like focus coins. Separate from animated streak glows and from the Mustard Seed memorial poems.\n\nYin only points here.",
+      "shortAnswerEn": "Practice Imprint (修行纪念印) marks quiet milestones from cumulative sit time on this device — not streak races or minting.\n\nWhen you cross a threshold, a one-time card may appear after practice; you can open the keepsakes again under More (⋯) → Records → Yin's Collections → Practice Imprint tab.\n\nEarned imprints stay; they are not spent like focus coins. Separate from animated streak glows and from the Mustard Seed memorial poems.\n\nYin only points here.",
       "keywords": [
         "Practice Imprint",
         "勋章印记",
