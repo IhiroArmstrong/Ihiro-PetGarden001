@@ -381,3 +381,15 @@ export function resolvePracticeImprint(storage, deps = {}) {
 export function shouldOfferPracticeImprintAfterCeremony(opts = {}) {
   return opts.completed === true && opts.shouldAutoReveal === true;
 }
+
+/**
+ * Thin hook (#26): Supreme Keepsake evaluation lives in ./supremeKeepsake.js.
+ * Read-only derivation; imprint awards and the imprint storage key are unchanged.
+ */
+export {
+  SUPREME_KEEPSAKE_MIN_MINUTES,
+  SUPREME_KEEPSAKE_REQUIRED_STAGE,
+  SUPREME_KEEPSAKE_ASSETS,
+  evaluateSupremeKeepsake,
+  resolveSupremeKeepsake
+} from './supremeKeepsake.js';

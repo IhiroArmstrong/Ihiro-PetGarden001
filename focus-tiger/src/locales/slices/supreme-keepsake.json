@@ -1,0 +1,35 @@
+{
+  "en": {
+    "SUPREME_KEEPSAKE_SECTION_TITLE": "Supreme Keepsakes",
+    "SUPREME_KEEPSAKE_GOLD_NAME": "Gold Supreme Keepsake",
+    "SUPREME_KEEPSAKE_SILVER_NAME": "Silver Companion Keepsake",
+    "SUPREME_KEEPSAKE_GOLD_EARNED": "This Keepsake is with you, after 180 hours of real practice.",
+    "SUPREME_KEEPSAKE_GOLD_NOT_YET": "Arrives after 10,800 minutes of real practice, in the long companion stage.",
+    "SUPREME_KEEPSAKE_SILVER_REACHED": "The silver tier beside the gold Keepsake. You have reached the long companion stage.",
+    "SUPREME_KEEPSAKE_SILVER_NOT_YET": "The silver tier beside the gold Keepsake. It appears with the long companion stage.",
+    "SUPREME_KEEPSAKE_PROGRESS": "{minutes} of {target} minutes of real practice",
+    "SUPREME_KEEPSAKE_STAGE_NEEDED": "The minutes are here. The gold Keepsake arrives with the long companion stage."
+  },
+  "zh": {
+    "SUPREME_KEEPSAKE_SECTION_TITLE": "最高成就同行珍藏",
+    "SUPREME_KEEPSAKE_GOLD_NAME": "金质同行珍藏",
+    "SUPREME_KEEPSAKE_SILVER_NAME": "银质成长珍藏",
+    "SUPREME_KEEPSAKE_GOLD_EARNED": "累计真实修炼满 180 小时，这枚同行珍藏已与你同行。",
+    "SUPREME_KEEPSAKE_GOLD_NOT_YET": "累计真实修炼满 10,800 分钟，并进入长期同行阶段后到来。",
+    "SUPREME_KEEPSAKE_SILVER_REACHED": "金质珍藏旁的银质一阶。你已进入长期同行阶段。",
+    "SUPREME_KEEPSAKE_SILVER_NOT_YET": "金质珍藏旁的银质一阶。进入长期同行阶段后呈现。",
+    "SUPREME_KEEPSAKE_PROGRESS": "真实修炼 {minutes} / {target} 分钟",
+    "SUPREME_KEEPSAKE_STAGE_NEEDED": "时长已足够。金质同行珍藏会在进入长期同行阶段后到来。"
+  },
+  "ja": {
+    "SUPREME_KEEPSAKE_SECTION_TITLE": "最高の同行の記念の品",
+    "SUPREME_KEEPSAKE_GOLD_NAME": "金色の最高の記念の品",
+    "SUPREME_KEEPSAKE_SILVER_NAME": "銀色の同伴の記念の品",
+    "SUPREME_KEEPSAKE_GOLD_EARNED": "実際の練習が累計180時間に達し、この記念の品がそばにあります。",
+    "SUPREME_KEEPSAKE_GOLD_NOT_YET": "実際の練習が累計10,800分に達し、長く寄り添う段階に入ると届きます。",
+    "SUPREME_KEEPSAKE_SILVER_REACHED": "金色の記念の品に寄り添う銀色の段階です。長く寄り添う段階に入っています。",
+    "SUPREME_KEEPSAKE_SILVER_NOT_YET": "金色の記念の品に寄り添う銀色の段階です。長く寄り添う段階に入ると現れます。",
+    "SUPREME_KEEPSAKE_PROGRESS": "実際の練習 {minutes} / {target} 分",
+    "SUPREME_KEEPSAKE_STAGE_NEEDED": "時間は満ちています。金色の記念の品は、長く寄り添う段階に入ると届きます。"
+  }
+}
