@@ -235,6 +235,11 @@ import {
 } from '../core/yinPersonalMemory/yinPersonalMemorySuppress.js';
 import { Z } from './zIndexLayers.js';
 import {
+  ThoughtDropPhysicalRelease,
+  canReleaseThoughtDropText,
+  THOUGHT_DROP_RELEASE_BUTTON_TESTID
+} from './thoughtDropPhysicalRelease.js';
+import {
   hasValidConfideConsent,
   recordConfideConsent
 } from '../core/confide/confideConsent.js';
@@ -911,6 +916,14 @@ export class ConfideToYinUI {
 
     this.actionEnd = document.createElement('div');
     this.actionEnd.className = 'confide-to-yin__actions-end';
+    // T129: direct physical release ("Let it go") — coexists with Send.
+    this.letItGoBtn = document.createElement('button');
+    this.letItGoBtn.type = 'button';
+    this.letItGoBtn.className =
+      'confide-to-yin__btn confide-to-yin__btn--ghost thought-drop-release-btn';
+    this.letItGoBtn.dataset.testid = THOUGHT_DROP_RELEASE_BUTTON_TESTID;
+    this.letItGoBtn.addEventListener('click', () => this._onThoughtDropLetItGo());
+    this.actionEnd.append(this.letItGoBtn);
     this.actionEnd.append(this.sendBtn, this.closeBtn);
     this.actions.append(this.actionEnd);
     this.bodyEl = document.createElement('div');
@@ -935,6 +948,14 @@ export class ConfideToYinUI {
       this.operatingConfirmEl,
       this.secondaryLinks,
       this.helpResourcesPanel
+    );
+    this._thoughtDropRelease = new ThoughtDropPhysicalRelease({
+      stageParent: this.bodyEl,
+      insertBefore: this.userEl
+    });
+    // T28 P2-1: trial opt-in grows the strip; keep "Leave this line" unclipped.
+    this._freeLocalAiTrialSlot.addEventListener?.('click', () =>
+      this._scrollInnerMirrorLeaveIntoView()
     );
     this.root.append(this.titleEl, this.bodyEl, this.actions);
     this._helpResourcesExpanded = false;
@@ -1003,6 +1024,7 @@ export class ConfideToYinUI {
     showOverlayBackdrop(this.backdrop);
     this.root.hidden = false;
     this.inputEl.value = '';
+    this._thoughtDropRelease?.cancel();
     this._voiceInputChrome?.reset();
     this._innerMirrorCorrectVoiceChrome?.reset();
     this._innerMirrorChangeVoiceChrome?.reset();
@@ -1072,6 +1094,7 @@ export class ConfideToYinUI {
     this._helpResourcesAutoExpandedForCrisis = false;
     this._collapseHelpResourcesPanel();
     this.hideGenerateLayer({ unload: false });
+    this._thoughtDropRelease?.cancel();
     this._voiceInputChrome?.reset();
     this._stopConfideTts();
     this._teardownLocalModelDownloadBanner();
@@ -1319,6 +1342,7 @@ export class ConfideToYinUI {
       // Ignore late status reads/pushes that land after close, rebind or destroy.
       if (epoch !== this._localModelBannerEpoch || !this._localModelBanner) return;
       slot.hidden = !(this._open && confideLocalModelBannerShouldShow(snapshot));
+      if (!slot.hidden) this._scrollInnerMirrorLeaveIntoView();
     };
     const readOnlyBridge = {
       getDownloadStatus:
@@ -1540,6 +1564,7 @@ export class ConfideToYinUI {
     }
     this._unsubCompanion?.();
     this._unsubLocale?.();
+    this._thoughtDropRelease?.cancel();
     this._voiceInputChrome?.destroy();
     this._innerMirrorCorrectVoiceChrome?.destroy();
     this._innerMirrorCorrectVoiceChrome = null;
@@ -1562,6 +1587,10 @@ export class ConfideToYinUI {
     this._renderVerbalHintChips();
     this.inputEl.placeholder = t('CONFIDE_PANEL_PLACEHOLDER');
     this.sendBtn.textContent = t('CONFIDE_PANEL_SEND');
+    if (this.letItGoBtn) {
+      this.letItGoBtn.textContent = t('THOUGHT_DROP_RELEASE_LET_IT_GO');
+    }
+    this._thoughtDropRelease?.refreshLocale();
     this.closeBtn.textContent = t('CONFIDE_PANEL_CLOSE');
     this._localModelBanner?.setLocale?.(getLocale());
     this._freeLocalAiTrialNotice?.setLocale?.(getLocale());
@@ -1635,6 +1664,27 @@ export class ConfideToYinUI {
     const chatPending = !hasValidConfideConsent();
     this.sendBtn.disabled =
       this._sending || !ok || memoryPending || chatPending;
+    if (this.letItGoBtn) {
+      this.letItGoBtn.disabled = !ok || memoryPending || chatPending;
+    }
+  }
+
+  /**
+   * T129: direct physical release. Clears the written thought into an ephemeral
+   * dissolve stage; never submits, never touches Local AI / crisis routing /
+   * storage, and shows no rating popup.
+   */
+  _onThoughtDropLetItGo() {
+    if (this._operatingConfirmTypedSubmit || this._operatingOwnsMic) return;
+    if (!hasValidConfideConsent()) return;
+    if (this.memoryConsentWrap && !this.memoryConsentWrap.hidden) return;
+    const text = String(this.inputEl.value ?? '');
+    if (!canReleaseThoughtDropText(text)) return;
+    this.inputEl.value = '';
+    this._voiceRawForSend = null;
+    this._voiceInputChrome?.reset();
+    this._syncSendEnabled();
+    this._thoughtDropRelease?.release(text);
   }
 
   /**
@@ -2461,6 +2511,37 @@ export class ConfideToYinUI {
     this.innerMirrorLeaveBtn.hidden = false;
     this.innerMirrorStatus.textContent = '';
     applyNoticeBoxState(this.innerMirrorStatus, { tone: 'none' });
+    this._scrollInnerMirrorLeaveIntoView();
+  }
+
+  /**
+   * T28 P2-1: after a reply, "Leave this line" sits below the reply. When the
+   * free local AI trial strip (offer → "3/3 free local AI replies left") or the
+   * download banner lengthens the panel at 1440×900, the button was cut by the
+   * bottom edge of the scrollable body. Scroll the body just enough that the
+   * whole Leave button (plus a small gap) is inside the body viewport.
+   */
+  _scrollInnerMirrorLeaveIntoView() {
+    const run = () => {
+      const body = this.bodyEl;
+      const btn = this.innerMirrorLeaveBtn;
+      const wrap = this.innerMirrorWrap;
+      if (!this._open || !body || !btn || !wrap || wrap.hidden || btn.hidden) return;
+      if (typeof btn.getBoundingClientRect !== 'function') return;
+      if (typeof body.getBoundingClientRect !== 'function') return;
+      const bodyRect = body.getBoundingClientRect();
+      const btnRect = btn.getBoundingClientRect();
+      const overflowBottom = btnRect.bottom + INNER_MIRROR_TAIL_GAP_PX - bodyRect.bottom;
+      if (overflowBottom > 0) {
+        body.scrollTop += overflowBottom;
+      }
+    };
+    if (typeof requestAnimationFrame !== 'function') {
+      run();
+      return;
+    }
+    // Two frames: run after the reply scroll scheduled in the same turn.
+    requestAnimationFrame(() => requestAnimationFrame(run));
   }
 
   _onInnerMirrorLeave() {
