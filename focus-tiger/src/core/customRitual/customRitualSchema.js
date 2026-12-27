@@ -82,6 +82,23 @@ export const CUSTOM_RITUAL_REJECT = Object.freeze({
  * @typedef {CustomRitualBreathStep | CustomRitualSilenceStep | CustomRitualBellStep | CustomRitualPromptStep} CustomRitualStep
  */
 
+
+/**
+ * Optional device-local usage fields (library sorting: Most used / Recent).
+ * Kept only when valid; never written into portable practice files.
+ * @param {Record<string, unknown>} src
+ * @param {Record<string, unknown>} ritual
+ */
+function copyCustomRitualUsageFields(src, ritual) {
+  const count = src.useCount;
+  if (typeof count === 'number' && Number.isFinite(count) && count >= 0) {
+    ritual.useCount = Math.floor(count);
+  }
+  if (typeof src.lastUsedAt === 'string' && src.lastUsedAt && Number.isFinite(Date.parse(src.lastUsedAt))) {
+    ritual.lastUsedAt = src.lastUsedAt;
+  }
+}
+
 /**
  * @typedef {{
  *   schemaVersion: number,
@@ -314,7 +331,7 @@ export function normalizeRitualForLoad(raw, warnings) {
     }
   }
 
-  return {
+  const ritual = {
     id,
     title,
     locale,
@@ -324,6 +341,8 @@ export function normalizeRitualForLoad(raw, warnings) {
     ambientSoundId,
     steps
   };
+  copyCustomRitualUsageFields(src, ritual);
+  return ritual;
 }
 
 /**
@@ -498,7 +517,7 @@ export function buildCustomRitualFromInput(input, options = {}) {
       : generateCustomRitualId());
   const createdAt = options.createdAt ?? now;
 
-  return {
+  const built = {
     ok: true,
     reason: null,
     ritual: {
@@ -513,4 +532,6 @@ export function buildCustomRitualFromInput(input, options = {}) {
     },
     warnings
   };
+  copyCustomRitualUsageFields(src, built.ritual);
+  return built;
 }

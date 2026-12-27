@@ -11,6 +11,7 @@ import { PRACTICE_DEEP_LINK_EVENT } from '../core/practiceDeepLinkLocation.js';
 import { parseCustomRitualShareInput } from '../core/customRitual/customRitualShareReceive.js';
 import { showFreeUserPaidFeatureNotice } from './freeUserPaidFeatureNotice.js';
 import { offerCustomRitualCircleWitnessLeave } from './customRitualCircleWitnessOffer.js';
+import { recordCustomRitualLibraryUse } from '../core/customRitualSort.js';
 
 /** @type {CustomRitualsLibraryPanelUI | null} */
 let customRitualsLibraryPanelUI = null;
@@ -87,6 +88,22 @@ export function getCustomRitualsLibraryPanelUI(
       // Circle witness leave strip (same rules as a finished timed sit).
       onSessionEnd: (info) => {
         offerCustomRitualCircleWitnessLeave(info);
+        // Library sorting (Most used / Recent): count completed practices only.
+        try {
+          const view = info?.view;
+          const id = info?.ritual?.id;
+          if (view?.completed === true && view?.leftEarly !== true && typeof id === 'string') {
+            let storage = null;
+            try {
+              storage = globalThis.localStorage ?? null;
+            } catch {
+              storage = null;
+            }
+            recordCustomRitualLibraryUse(id, storage);
+          }
+        } catch {
+          /* usage counting is best-effort */
+        }
       },
       get dailyCompletionStore() {
         return globalThis.window?.__dailyCompletionStore;
