@@ -66,6 +66,7 @@ import { handleGetArtCollectionHd } from "./routes/getArtCollectionHd";
 import { handleStripeWebhook } from "./routes/stripeWebhook";
 import { handleVerifyTip } from "./routes/verifyTip";
 import { handleSubscribeNewsletter } from "./routes/subscribeNewsletter";
+import { handleFeedback } from "./routes/feedback";
 import { handleUnsubscribeNewsletter } from "./routes/unsubscribeNewsletter";
 import { handleGetNewsletterDigestLatest } from "./routes/getNewsletterDigestLatest";
 import { handlePublishNewsletterDigest } from "./routes/publishNewsletterDigest";
@@ -166,6 +167,7 @@ export default {
 				url.pathname === "/api/verify-art-collection" ||
 				url.pathname === "/api/art-collection-hd" ||
 				url.pathname === "/api/newsletter/subscribe" ||
+				url.pathname === "/api/feedback" ||
 				url.pathname === "/api/newsletter/digest/latest" ||
 				url.pathname === "/api/system-maint/latest" ||
 				isCustomRitualSharePath(url.pathname))
@@ -186,6 +188,19 @@ export default {
 			});
 			if (webhookLimited) return webhookLimited;
 			return handleStripeWebhook(request, env);
+		}
+
+		if (url.pathname === "/api/feedback") {
+			if (request.method !== "POST") {
+				return withCors(
+					json(
+						{ ok: false, code: "METHOD_NOT_ALLOWED", message: "Use POST" },
+						405,
+					),
+					origin,
+				);
+			}
+			return withCors(await handleFeedback(request, env), origin);
 		}
 
 		if (url.pathname === "/api/newsletter/subscribe") {
