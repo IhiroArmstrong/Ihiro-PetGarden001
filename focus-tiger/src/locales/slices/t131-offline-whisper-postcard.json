@@ -1,0 +1,20 @@
+{
+  "en": {
+    "T131_QUIET_ROOM_POSTCARD_SAVE": "Save quiet room postcard",
+    "T131_QUIET_ROOM_POSTCARD_SAVED": "Quiet room postcard saved.",
+    "T131_QUIET_ROOM_POSTCARD_UNAVAILABLE": "The postcard could not be saved right now.",
+    "T131_OFFLINE_WHISPER_LINE": "No signal needed here."
+  },
+  "zh": {
+    "T131_QUIET_ROOM_POSTCARD_SAVE": "保存静室明信片",
+    "T131_QUIET_ROOM_POSTCARD_SAVED": "静室明信片已保存。",
+    "T131_QUIET_ROOM_POSTCARD_UNAVAILABLE": "暂时无法保存明信片。",
+    "T131_OFFLINE_WHISPER_LINE": "无需连网，这里始终安静开着。"
+  },
+  "ja": {
+    "T131_QUIET_ROOM_POSTCARD_SAVE": "静室ポストカードを保存",
+    "T131_QUIET_ROOM_POSTCARD_SAVED": "静室ポストカードを保存しました。",
+    "T131_QUIET_ROOM_POSTCARD_UNAVAILABLE": "いまはポストカードを保存できませんでした。",
+    "T131_OFFLINE_WHISPER_LINE": "圏外でも、ここは開いています。"
+  }
+}
