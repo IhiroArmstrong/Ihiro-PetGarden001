@@ -23,7 +23,7 @@
 
 ## 明确不做
 
-- 不限量，不编号，不倒计时，不售罄。
+- 不编号，不倒计时。（旧口径「不限量、不售罄」已废止：现在按套限量发售，见下「限量与销量里程碑」。）
 - 不和寅币互通，不能用寅币抽或换这些画。
 - 不送社区身份、称号、实体优先认购。
 - 不叫 Digital Collectible，不叫 NFT。数据里不写 chain / contract / token。
@@ -33,6 +33,17 @@
 一组一个题目（宋瓷、哥窑、剔犀漆器）。一组里仍按张卖，一张一个价，建议价落在 **$0.99–$2.99**。目录里统一写 **$1.99**。结账代码按这个金额向 Stripe 收款；生产环境是否已经在收，以另行部署为准。
 
 以后的艺术收藏按组增加，不改成零散单件体系。
+
+## 限量与销量里程碑（#29）
+
+- 现在的售卖单位是**一套五张**，共 **4 套**，每套 **100 份**，合计 **400 份**（`cloud/src/lib/artEditionCatalog.ts` 的 `ART_EDITION_SETS` 与 `ART_EDITION_LIMIT = 100`）。
+- 4 套：`celadon-relief-five`、`cizhou-red-green-five`、`ge-crackle-1010-g1`、`ge-crackle-1010-g2`。
+- 每套已售数记在 KV `art-edition-sold:{setId}`。卖满 100 份后该套停止售卖（`edition_closed`），退款会把该套已售数减一。
+- **销量里程碑自动提醒**：某套确认售出并使已售数跨过 **1 / 10 / 80** 时，尽力通知管理员：
+  - 配置了 `ADMIN_NOTIFY_WEBHOOK_URL` 时 POST 精简 JSON（`setId`、`threshold`、`soldCount`、`editionCap`、`remaining`、`timestamp`，不含买家信息或密钥）；
+  - 同时配置了 `ADMIN_FEEDBACK_EMAIL`、`RESEND_API_KEY`、`RESEND_FROM` 时经 Resend 发管理员邮件。
+- 幂等：KV 键 `art-edition-milestone-sent:{setId}:{threshold}` 在发送前写入，同一套同一阈值最多提醒一次（Stripe 重投、webhook 与确认接口双路径都不会重复）。
+- 提醒是尽力而为：未配置、网络错误、超时、非 2xx 或 KV 出错都不会抛出，也不影响 Stripe Webhook 或确认接口的正常响应。实现见 `cloud/src/lib/artEditionMilestoneNotify.ts`，接线在 `cloud/src/routes/stripeWebhook.ts` 与 `cloud/src/routes/confirmArtCollectionSession.ts` 的 `noteEditionSale` 成功之后。
 
 ## 拥有和付款分开
 
