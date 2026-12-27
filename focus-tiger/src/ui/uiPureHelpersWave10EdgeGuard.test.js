@@ -626,7 +626,9 @@ test('notifications: locale switch repaints title (en/ja); destroy removes node,
   setLocale('ja', { persist: false });
   assert.notEqual(ui.titleEl.textContent, en);
   assert.match(ui.titleEl.textContent, /[\u3040-\u30ff\u4e00-\u9fff]/);
-  assert.equal(ui.closeBtn.getAttribute('aria-label'), ui.titleEl.textContent);
+  // T20b: the × close button is named with the close label, not the panel title.
+  assert.equal(ui.closeBtn.getAttribute('aria-label'), '閉じる');
+  assert.notEqual(ui.closeBtn.getAttribute('aria-label'), ui.titleEl.textContent);
   ui.destroy();
   assert.equal(parent.children.length, 0);
   assert.deepEqual(peekOverlayEscapeStackIds(), []);
