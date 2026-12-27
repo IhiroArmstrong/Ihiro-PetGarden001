@@ -83,6 +83,33 @@ export function readZenSpaceBackdropSelection(storage = defaultStorage()) {
 }
 
 /**
+ * T125: raw stored follow-daylight flag, or null when absent / unreadable.
+ * @param {Storage | null | undefined} storage
+ * @returns {boolean | null}
+ */
+function readStoredFollowDaylight(storage) {
+  try {
+    const raw = storage?.getItem?.(ZEN_SPACE_BACKDROP_STORAGE_KEY);
+    if (raw == null) return null;
+    const value = JSON.parse(raw);
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+    return typeof value.followDaylight === 'boolean' ? value.followDaylight : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * T125: whether the backdrop follows the local daylight periods. Default ON;
+ * records written before T125 (field absent) also read as ON.
+ * @param {Storage | null | undefined} [storage]
+ * @returns {boolean}
+ */
+export function readFollowDaylightPreference(storage = defaultStorage()) {
+  return readStoredFollowDaylight(storage) !== false;
+}
+
+/**
  * @param {{ mode: string, hasCustom: boolean }} selection
  * @param {Storage | null | undefined} storage
  * @returns {boolean}
@@ -93,6 +120,12 @@ function writeSelection(selection, storage) {
     hasCustom: selection.hasCustom === true,
     updatedAt: now()
   };
+  // T125: keep the follow-daylight preference stored in the same record.
+  const follow =
+    typeof selection.followDaylight === 'boolean'
+      ? selection.followDaylight
+      : readStoredFollowDaylight(storage);
+  if (follow !== null) record.followDaylight = follow;
   try {
     if (!storage?.setItem) return false;
     storage.setItem(ZEN_SPACE_BACKDROP_STORAGE_KEY, JSON.stringify(record));
@@ -425,4 +458,28 @@ export async function resolveZenSpaceBackdropSource(deps = {}) {
     getZenSpaceBackdropPreset(selection.mode) ||
     getZenSpaceBackdropPreset(ZEN_SPACE_BACKDROP_DEFAULT_MODE);
   return { mode: preset.mode, kind: 'preset', src: preset.src, fellBack: false };
+}
+
+/**
+ * T125: persist the follow-daylight preference inside the existing backdrop record
+ * (no new localStorage key) and notify backdrop + picker subscribers.
+ * @param {Storage | null | undefined} storage
+ * @param {boolean} enabled
+ * @returns {{ ok: boolean, followDaylight: boolean }}
+ */
+export function writeFollowDaylightPreference(storage, enabled) {
+  const target = storage === undefined ? defaultStorage() : storage;
+  const current = readZenSpaceBackdropSelection(target);
+  const next = enabled !== false;
+  const written = writeSelection(
+    { mode: current.mode, hasCustom: current.hasCustom, followDaylight: next },
+    target
+  );
+  const followDaylight = written ? next : readFollowDaylightPreference(target);
+  emitChange({
+    reason: 'follow-daylight',
+    selection: readZenSpaceBackdropSelection(target),
+    followDaylight
+  });
+  return { ok: written, followDaylight };
 }

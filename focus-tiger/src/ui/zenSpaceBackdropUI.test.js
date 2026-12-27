@@ -14,6 +14,10 @@ import {
   mountZenSpaceBackdropPicker,
   shouldShowZenSpaceBackdropPicker
 } from './ZenSpaceBackdropPickerUI.js';
+import {
+  readFollowDaylightPreference,
+  writeFollowDaylightPreference
+} from '../core/zenSpaceBackdrop/zenSpaceBackdropStore.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -257,4 +261,194 @@ test('picker is skipped on non-Preferences radial group sheets', () => {
 test('WideIdleMoreMenu wires the picker after rendering its list', () => {
   const src = readFileSync(path.join(here, 'WideIdleMoreMenu.js'), 'utf8');
   assert.match(src, /mountZenSpaceBackdropPicker\(this\.listEl/);
+});
+
+// ---- T125 Circadian Sanctuary ----
+
+function fakeTimers() {
+  const timers = new Map();
+  let next = 1;
+  const cleared = [];
+  return {
+    timers,
+    cleared,
+    setIntervalFn: (fn, ms) => {
+      const id = next++;
+      timers.set(id, { fn, ms });
+      return id;
+    },
+    clearIntervalFn: (id) => {
+      cleared.push(id);
+      timers.delete(id);
+    },
+    fire() {
+      for (const { fn } of [...timers.values()]) fn();
+    }
+  };
+}
+
+function memoryStorage(initial = {}) {
+  const map = new Map(Object.entries(initial));
+  return {
+    getItem: (k) => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => {
+      map.set(k, String(v));
+    },
+    removeItem: (k) => {
+      map.delete(k);
+    }
+  };
+}
+
+function mountWith(doc, extra = {}) {
+  const app = doc.createElement('div');
+  app.setAttribute('id', 'app');
+  doc.body.appendChild(app);
+  const ui = new ZenSpaceBackdropUI({
+    doc,
+    resolveSource: async () => ({ kind: 'preset', mode: 'preset-1', src: '/images/zen-backdrops/zen-room-1.webp' }),
+    urlApi: null,
+    ...extra
+  });
+  const root = ui.mount();
+  return { app, ui, root };
+}
+
+test('T125: daylight layer sits above the image and below the veil; follow daylight ON by default', async () => {
+  const doc = fakeDoc();
+  const clock = new Date(2026, 11, 27, 18, 30);
+  const ft = fakeTimers();
+  const { ui, root } = mountWith(doc, {
+    storeDeps: { storage: memoryStorage() },
+    now: () => clock,
+    setIntervalFn: ft.setIntervalFn,
+    clearIntervalFn: ft.clearIntervalFn
+  });
+  await tick();
+  const classes = root.children.map((c) => c.className);
+  assert.deepEqual(classes, [
+    'ft-zen-space-backdrop__image',
+    'ft-zen-space-backdrop__daylight',
+    'ft-zen-space-backdrop__veil'
+  ]);
+  assert.equal(root.querySelectorAll('.ft-zen-space-backdrop__daylight-tone').length, 4);
+  assert.equal(root.getAttribute('data-follow-daylight'), 'true');
+  assert.equal(root.getAttribute('data-circadian-period'), 'evening');
+  assert.equal(ft.timers.size, 1);
+  assert.equal([...ft.timers.values()][0].ms, 10 * 60 * 1000);
+  ui.destroy();
+});
+
+test('T125: 10-minute check updates the period only when the clock crosses a boundary; destroy clears the timer', () => {
+  const doc = fakeDoc();
+  let clock = new Date(2026, 11, 27, 16, 55);
+  const ft = fakeTimers();
+  const { ui, root } = mountWith(doc, {
+    storeDeps: { storage: memoryStorage() },
+    now: () => clock,
+    setIntervalFn: ft.setIntervalFn,
+    clearIntervalFn: ft.clearIntervalFn
+  });
+  assert.equal(root.getAttribute('data-circadian-period'), 'midday');
+  ft.fire();
+  assert.equal(root.getAttribute('data-circadian-period'), 'midday');
+  clock = new Date(2026, 11, 27, 17, 0);
+  ft.fire();
+  assert.equal(root.getAttribute('data-circadian-period'), 'evening');
+  clock = new Date(2026, 11, 27, 21, 0);
+  ft.fire();
+  assert.equal(root.getAttribute('data-circadian-period'), 'night');
+  clock = new Date(2026, 11, 28, 5, 0);
+  ft.fire();
+  assert.equal(root.getAttribute('data-circadian-period'), 'morning');
+  assert.equal(ft.timers.size, 1);
+  ui.destroy();
+  assert.equal(ft.timers.size, 0);
+  assert.equal(ft.cleared.length, 1);
+});
+
+test('T125: turning Follow daylight OFF hides the glow at once, pauses the timer, and turning it ON re-arms', () => {
+  const doc = fakeDoc();
+  const storage = memoryStorage();
+  const ft = fakeTimers();
+  const { ui, root } = mountWith(doc, {
+    storeDeps: { storage },
+    now: () => new Date(2026, 11, 27, 22, 0),
+    setIntervalFn: ft.setIntervalFn,
+    clearIntervalFn: ft.clearIntervalFn
+  });
+  assert.equal(root.getAttribute('data-follow-daylight'), 'true');
+  assert.equal(root.getAttribute('data-circadian-period'), 'night');
+  writeFollowDaylightPreference(storage, false);
+  assert.equal(root.getAttribute('data-follow-daylight'), 'false');
+  assert.equal(ft.timers.size, 0);
+  writeFollowDaylightPreference(storage, true);
+  assert.equal(root.getAttribute('data-follow-daylight'), 'true');
+  assert.equal(ft.timers.size, 1);
+  // A stored OFF preference is honoured on mount and arms no timer.
+  ui.destroy();
+  writeFollowDaylightPreference(storage, false);
+  const again = mountWith(doc, {
+    storeDeps: { storage },
+    now: () => new Date(2026, 11, 27, 22, 0),
+    setIntervalFn: ft.setIntervalFn,
+    clearIntervalFn: ft.clearIntervalFn
+  });
+  assert.equal(again.root.getAttribute('data-follow-daylight'), 'false');
+  assert.equal(ft.timers.size, 0);
+  again.ui.destroy();
+  assert.equal(ft.timers.size, 0);
+});
+
+test('T125: picker shows a Follow daylight switch, ON by default, toggling persists and syncs', () => {
+  const doc = fakeDoc();
+  const storage = memoryStorage();
+  const list = doc.createElement('ul');
+  doc.body.appendChild(list);
+  const section = mountZenSpaceBackdropPicker(list, { radialListOnly: false, doc, storeDeps: { storage } });
+  const toggle = section.querySelector('[data-testid="ft-zen-space-follow-daylight"]');
+  assert.ok(toggle);
+  assert.equal(toggle.getAttribute('role'), 'switch');
+  assert.equal(toggle.getAttribute('aria-checked'), 'true');
+  // Node tests may run without the generated slice index; slice copy is locked in circadianDaylight.test.js.
+  assert.ok(
+    ['Follow daylight', 'ZEN_SPACE_BACKDROP_FOLLOW_DAYLIGHT'].includes(
+      section.querySelector('.ft-zen-space-picker__switch-label').textContent
+    )
+  );
+  toggle.click();
+  assert.equal(toggle.getAttribute('aria-checked'), 'false');
+  assert.equal(readFollowDaylightPreference(storage), false);
+  assert.equal(section.dataset.followDaylight, 'false');
+  toggle.click();
+  assert.equal(toggle.getAttribute('aria-checked'), 'true');
+  assert.equal(readFollowDaylightPreference(storage), true);
+  // Stored OFF is reflected when the picker is rendered again.
+  writeFollowDaylightPreference(storage, false);
+  const list2 = doc.createElement('ul');
+  doc.body.appendChild(list2);
+  const section2 = mountZenSpaceBackdropPicker(list2, { radialListOnly: false, doc, storeDeps: { storage } });
+  assert.equal(
+    section2.querySelector('[data-testid="ft-zen-space-follow-daylight"]').getAttribute('aria-checked'),
+    'false'
+  );
+});
+
+test('T125 CSS: 2s daylight transition, reduced motion disables it, off hides it, idle recede keeps it', () => {
+  const css = readFileSync(path.join(here, '..', 'styles', 'zen-space-backdrop.css'), 'utf8');
+  assert.match(css, /\.ft-zen-space-backdrop__daylight\s*\{[^}]*pointer-events:\s*none/);
+  assert.match(css, /\.ft-zen-space-backdrop__daylight-tone\s*\{[^}]*transition:\s*opacity 2s ease/);
+  for (const p of ['morning', 'midday', 'evening', 'night']) {
+    assert.match(css, new RegExp("data-circadian-period='" + p + "'"));
+  }
+  assert.match(
+    css,
+    /\[data-follow-daylight='false'\] \.ft-zen-space-backdrop__daylight\s*\{[^}]*opacity:\s*0;[^}]*transition:\s*none/
+  );
+  assert.match(
+    css,
+    /body\.ft-home-idle-receded #ft-zen-space-backdrop\[data-follow-daylight='true'\] \.ft-zen-space-backdrop__daylight\s*\{[^}]*opacity:\s*1/
+  );
+  const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)', css.indexOf('daylight')));
+  assert.match(reduced, /\.ft-zen-space-backdrop__daylight,[\s\S]*?transition:\s*none !important/);
 });

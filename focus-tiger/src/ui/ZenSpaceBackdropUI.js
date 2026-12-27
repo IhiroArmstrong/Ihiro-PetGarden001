@@ -11,9 +11,14 @@
 // Styles: ../styles/zen-space-backdrop.css is imported by zenSpaceBackdropBootstrap.js
 // (kept out of this module so Node unit tests can import it).
 import {
+  readFollowDaylightPreference,
   resolveZenSpaceBackdropSource,
   subscribeZenSpaceBackdropChange
 } from '../core/zenSpaceBackdrop/zenSpaceBackdropStore.js';
+import {
+  CIRCADIAN_CHECK_INTERVAL_MS,
+  resolveCircadianPeriod
+} from '../core/zenSpaceBackdrop/circadianDaylight.js';
 
 export const ZEN_SPACE_BACKDROP_ELEMENT_ID = 'ft-zen-space-backdrop';
 
@@ -22,7 +27,11 @@ export const ZEN_SPACE_BACKDROP_ELEMENT_ID = 'ft-zen-space-backdrop';
  *   doc?: Document,
  *   resolveSource?: typeof resolveZenSpaceBackdropSource,
  *   urlApi?: { createObjectURL(blob: Blob): string, revokeObjectURL(url: string): void } | null,
- *   storeDeps?: any
+ *   storeDeps?: any,
+ *   now?: () => Date,
+ *   setIntervalFn?: typeof setInterval,
+ *   clearIntervalFn?: typeof clearInterval,
+ *   checkIntervalMs?: number
  * }} ZenSpaceBackdropMountOptions
  */
 
@@ -49,6 +58,91 @@ export class ZenSpaceBackdropUI {
     this._unsubscribe = null;
     this._token = 0;
     this._destroyed = false;
+    /** @type {HTMLElement | null} */
+    this.daylight = null;
+    this.now = typeof options.now === 'function' ? options.now : () => new Date();
+    this.setIntervalFn = options.setIntervalFn || ((fn, ms) => globalThis.setInterval(fn, ms));
+    this.clearIntervalFn = options.clearIntervalFn || ((id) => globalThis.clearInterval(id));
+    this.checkIntervalMs =
+      Number.isFinite(options.checkIntervalMs) && options.checkIntervalMs > 0
+        ? options.checkIntervalMs
+        : CIRCADIAN_CHECK_INTERVAL_MS;
+    this._timer = null;
+  }
+
+  /** Create the ambient daylight layer (above the image, below the veil) if missing. */
+  _ensureDaylightLayer() {
+    const doc = this.doc;
+    const root = this.root;
+    if (!doc || !root) return;
+    let daylight = root.querySelector('.ft-zen-space-backdrop__daylight');
+    if (!daylight) {
+      daylight = doc.createElement('div');
+      daylight.className = 'ft-zen-space-backdrop__daylight';
+      daylight.setAttribute('aria-hidden', 'true');
+      for (const period of ['morning', 'midday', 'evening', 'night']) {
+        const tone = doc.createElement('div');
+        tone.className =
+          'ft-zen-space-backdrop__daylight-tone ft-zen-space-backdrop__daylight-tone--' + period;
+        tone.dataset.period = period;
+        daylight.appendChild(tone);
+      }
+      const veil = root.querySelector('.ft-zen-space-backdrop__veil');
+      if (veil && typeof root.insertBefore === 'function') root.insertBefore(daylight, veil);
+      else root.appendChild(daylight);
+    }
+    this.daylight = daylight;
+  }
+
+  /**
+   * Sync data-follow-daylight / data-circadian-period with the stored preference
+   * and the local clock, and arm or pause the 10-minute silent check.
+   */
+  syncCircadian() {
+    if (this._destroyed || !this.root) return;
+    let follow = true;
+    try {
+      follow = readFollowDaylightPreference(
+        'storage' in this.storeDeps ? this.storeDeps.storage : undefined
+      );
+    } catch {
+      follow = true;
+    }
+    this.root.setAttribute('data-follow-daylight', follow ? 'true' : 'false');
+    let period;
+    try {
+      period = resolveCircadianPeriod(this.now());
+    } catch {
+      period = resolveCircadianPeriod(new Date());
+    }
+    if (this.root.getAttribute('data-circadian-period') !== period) {
+      this.root.setAttribute('data-circadian-period', period);
+    }
+    if (follow) this._armTimer();
+    else this._clearTimer();
+  }
+
+  _armTimer() {
+    if (this._timer !== null || this._destroyed) return;
+    try {
+      const id = this.setIntervalFn(() => {
+        this.syncCircadian();
+      }, this.checkIntervalMs);
+      if (id && typeof id === 'object' && typeof id.unref === 'function') id.unref();
+      this._timer = id ?? null;
+    } catch {
+      this._timer = null;
+    }
+  }
+
+  _clearTimer() {
+    if (this._timer === null) return;
+    try {
+      this.clearIntervalFn(this._timer);
+    } catch {
+      // ignore
+    }
+    this._timer = null;
   }
 
   /** @returns {HTMLElement | null} */
@@ -77,11 +171,14 @@ export class ZenSpaceBackdropUI {
     }
     this.root = root;
     this.img = root.querySelector('.ft-zen-space-backdrop__image');
+    this._ensureDaylightLayer();
     if (!this._unsubscribe) {
       this._unsubscribe = subscribeZenSpaceBackdropChange(() => {
+        this.syncCircadian();
         void this.refresh();
       });
     }
+    this.syncCircadian();
     void this.refresh();
     return root;
   }
@@ -141,6 +238,7 @@ export class ZenSpaceBackdropUI {
 
   destroy() {
     this._destroyed = true;
+    this._clearTimer();
     this._token += 1;
     this._unsubscribe?.();
     this._unsubscribe = null;
@@ -148,6 +246,7 @@ export class ZenSpaceBackdropUI {
     this.root?.remove?.();
     this.root = null;
     this.img = null;
+    this.daylight = null;
   }
 }
 

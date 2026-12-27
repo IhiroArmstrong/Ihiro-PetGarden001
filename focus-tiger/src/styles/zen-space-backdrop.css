@@ -61,6 +61,76 @@ body.ft-home-idle-receded #ft-zen-space-backdrop .ft-zen-space-backdrop__veil {
   }
 }
 
+/* T125 Circadian Sanctuary: ambient daylight layer above the backdrop image and below the veil. */
+#ft-zen-space-backdrop .ft-zen-space-backdrop__daylight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 2s ease;
+}
+
+#ft-zen-space-backdrop .ft-zen-space-backdrop__daylight-tone {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 2s ease;
+}
+
+/* Morning 05:00-10:59: gentle warm celadon / ivory morning sunlight. */
+#ft-zen-space-backdrop .ft-zen-space-backdrop__daylight-tone--morning {
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 18%, rgba(255, 246, 222, 0.34) 0%, rgba(255, 246, 222, 0) 70%),
+    linear-gradient(180deg, rgba(214, 232, 214, 0.2) 0%, rgba(236, 240, 222, 0.12) 60%, rgba(226, 236, 220, 0.16) 100%);
+}
+
+/* Midday 11:00-16:59: clean, crisp natural daylight. */
+#ft-zen-space-backdrop .ft-zen-space-backdrop__daylight-tone--midday {
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 30%, rgba(255, 255, 250, 0.2) 0%, rgba(255, 255, 250, 0) 72%),
+    linear-gradient(180deg, rgba(255, 252, 244, 0.1) 0%, rgba(250, 248, 240, 0.06) 100%);
+}
+
+/* Evening 17:00-20:59: warm amber / honey tea-room dusk. */
+#ft-zen-space-backdrop .ft-zen-space-backdrop__daylight-tone--evening {
+  background:
+    radial-gradient(ellipse 75% 60% at 50% 70%, rgba(236, 176, 104, 0.26) 0%, rgba(236, 176, 104, 0) 72%),
+    linear-gradient(180deg, rgba(214, 150, 92, 0.2) 0%, rgba(226, 164, 100, 0.24) 55%, rgba(196, 128, 76, 0.28) 100%);
+}
+
+/* Night 21:00-04:59: quiet deep indigo moonlight, softly lowering blue-white glare. */
+#ft-zen-space-backdrop .ft-zen-space-backdrop__daylight-tone--night {
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 22%, rgba(150, 160, 200, 0.14) 0%, rgba(150, 160, 200, 0) 70%),
+    linear-gradient(180deg, rgba(28, 34, 70, 0.34) 0%, rgba(32, 38, 74, 0.3) 55%, rgba(24, 28, 60, 0.36) 100%);
+}
+
+#ft-zen-space-backdrop[data-circadian-period='morning'] .ft-zen-space-backdrop__daylight-tone--morning,
+#ft-zen-space-backdrop[data-circadian-period='midday'] .ft-zen-space-backdrop__daylight-tone--midday,
+#ft-zen-space-backdrop[data-circadian-period='evening'] .ft-zen-space-backdrop__daylight-tone--evening,
+#ft-zen-space-backdrop[data-circadian-period='night'] .ft-zen-space-backdrop__daylight-tone--night {
+  opacity: 1;
+}
+
+/* Follow daylight off: restore the original backdrop immediately, no filter or glow. */
+#ft-zen-space-backdrop[data-follow-daylight='false'] .ft-zen-space-backdrop__daylight {
+  opacity: 0;
+  transition: none;
+}
+
+/* Idle full recede keeps the daylight layer (only the veil fades). */
+body.ft-home-idle-receded #ft-zen-space-backdrop[data-follow-daylight='true'] .ft-zen-space-backdrop__daylight {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #ft-zen-space-backdrop .ft-zen-space-backdrop__daylight,
+  #ft-zen-space-backdrop .ft-zen-space-backdrop__daylight-tone {
+    transition: none !important;
+  }
+}
+
 /* Picker inside the wide more menu. */
 .ft-zen-space-picker {
   list-style: none;
@@ -153,4 +223,74 @@ body.ft-home-idle-receded #ft-zen-space-backdrop .ft-zen-space-backdrop__veil {
 .ft-zen-space-picker__status {
   margin: 0;
   font-size: 12px;
+}
+
+/* T125: Follow daylight switch row. */
+.ft-zen-space-picker__daylight {
+  display: flex;
+}
+
+.ft-zen-space-picker__switch {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.ft-zen-space-picker__switch-label {
+  opacity: 0.86;
+}
+
+.ft-zen-space-picker__switch-track {
+  position: relative;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(139, 115, 85, 0.28);
+  background: rgba(139, 115, 85, 0.14);
+  transition: background 160ms ease, border-color 160ms ease;
+}
+
+.ft-zen-space-picker__switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: rgba(255, 252, 245, 0.96);
+  box-shadow: 0 1px 2px rgba(80, 60, 36, 0.22);
+  transition: transform 160ms ease;
+}
+
+.ft-zen-space-picker__switch[aria-checked='true'] .ft-zen-space-picker__switch-track {
+  border-color: rgba(150, 112, 62, 0.6);
+  background: rgba(184, 142, 84, 0.62);
+}
+
+.ft-zen-space-picker__switch[aria-checked='true'] .ft-zen-space-picker__switch-thumb {
+  transform: translateX(14px);
+}
+
+.ft-zen-space-picker__switch:focus-visible {
+  outline: 2px solid rgba(150, 112, 62, 0.55);
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ft-zen-space-picker__switch-track,
+  .ft-zen-space-picker__switch-thumb {
+    transition: none;
+  }
 }
