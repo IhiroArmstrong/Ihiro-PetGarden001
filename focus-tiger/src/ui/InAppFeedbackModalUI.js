@@ -151,6 +151,7 @@ export class InAppFeedbackModalUI {
 
     this.root = createGlassCard({ id: 'in-app-feedback', className: 'in-app-feedback' });
     this.root.hidden = true;
+    this.root.style.position = 'fixed';
     this.root.setAttribute('role', 'dialog');
     this.root.setAttribute('aria-modal', 'true');
     this.root.setAttribute('aria-labelledby', 'in-app-feedback-title');
@@ -462,7 +463,6 @@ export class InAppFeedbackModalUI {
   _renderTexts() {
     this.titleEl.textContent = t('IN_APP_FEEDBACK_TITLE');
     this.closeBtn.setAttribute('aria-label', t('IN_APP_FEEDBACK_CLOSE'));
-    this.closeBtn.setAttribute('title', t('IN_APP_FEEDBACK_CLOSE'));
     this.introEl.textContent = t('IN_APP_FEEDBACK_INTRO');
     this.categoryLabelEl.textContent = t('IN_APP_FEEDBACK_CATEGORY_LABEL');
     for (const cat of IN_APP_FEEDBACK_CATEGORIES) {
@@ -552,7 +552,6 @@ export class InAppFeedbackModalUI {
     style.id = STYLE_ID;
     style.textContent = `
       #in-app-feedback {
-        position: fixed;
         left: 50%;
         top: 50%;
         transform: translate(-50%, -50%);

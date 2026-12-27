@@ -66,8 +66,7 @@ import {
   wideSecondaryDockCss,
   wideSecondaryDockPlacement
 } from '../core/wideSecondaryDockCss.js';
-import { Z } from './zIndexLayers.js'; import { attachColdStartLegacyBackupHelpEntry } from './coldStartGoalLegacyBackupHelpEntry.js';
-import { attachInAppFeedbackHelpEntry } from './inAppFeedbackHelpEntry.js';
+import { Z } from './zIndexLayers.js'; import { attachColdStartLegacyBackupHelpEntry } from './coldStartGoalLegacyBackupHelpEntry.js'; import { attachInAppFeedbackHelpEntry } from './inAppFeedbackHelpEntry.js';
 import {
   HELP_CENTER_ASK_SAFETY_T92_TESTID,
   helpCenterAskSafetyT92Message
