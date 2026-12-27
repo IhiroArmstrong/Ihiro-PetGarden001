@@ -1303,9 +1303,6 @@ export class FocusCoinsPanelUI {
         background: transparent;
         cursor: pointer;
       }
-      .yin-coin-panel__thumb-img--pending {
-        filter: brightness(0.42) saturate(0.65);
-      }
       /* 5173 D #8: the detail layer is display:flex, which beat [hidden]
          and covered the title and list on first open. */
       .yin-coin-panel__detail[hidden] {
@@ -1328,9 +1325,6 @@ export class FocusCoinsPanelUI {
         flex: 1 1 auto;
         min-height: 0;
         object-fit: contain;
-      }
-      .yin-coin-panel__detail[data-state='pending'] .yin-coin-panel__detail-img {
-        filter: brightness(0.5) saturate(0.7);
       }
       .yin-coin-panel__detail-name {
         margin: 0;
