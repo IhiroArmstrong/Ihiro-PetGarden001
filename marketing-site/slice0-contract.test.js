@@ -96,7 +96,7 @@ describe('marketing-site Slice 1 contract', () => {
     );
     assert.match(
       html,
-      /Your practice and what you tell Yin stay on this device\./
+      /What you tell Yin stays on your Mac\. Practice records support zero-knowledge encrypted cloud backup\./
     );
     assert.match(html, /hero-yin-idle\.png/);
     assert.match(html, /href="#companion"[^>]*>See the companion</);

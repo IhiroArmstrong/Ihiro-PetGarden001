@@ -1125,3 +1125,92 @@ iframe {
     margin-top: 0.25rem;
   }
 }
+
+/* Pre-launch public pricing: three calm cards (Free to start, Samatia Pro,
+   Sanctuary Lifetime). Stacks on narrow screens, three columns from 760px. */
+.pricing {
+  margin: 3rem auto 0;
+  max-width: 60rem;
+  text-align: center;
+}
+
+.pricing-heading {
+  margin: 0 0 0.6rem;
+  font-size: clamp(1.35rem, 3.4vw, 1.7rem);
+  font-weight: 600;
+}
+
+.pricing-lead {
+  margin: 0 auto 1.1rem;
+  max-width: 34rem;
+  line-height: 1.6;
+  color: var(--color-ink-muted);
+}
+
+.pricing-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pricing-card {
+  padding: 1.2rem 1.15rem 1.25rem;
+  border-radius: 1rem;
+  background: rgba(255, 252, 245, 0.62);
+  border: 1px solid rgba(181, 98, 58, 0.16);
+  text-align: left;
+}
+
+.pricing-card--lifetime {
+  border-color: rgba(181, 98, 58, 0.42);
+  box-shadow: 0 0 0 1px rgba(240, 195, 106, 0.35);
+}
+
+.pricing-name {
+  margin: 0 0 0.3rem;
+  font-size: 1.08rem;
+}
+
+.pricing-price {
+  margin: 0 0 0.7rem;
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--color-accent);
+}
+
+.pricing-points {
+  margin: 0;
+  padding-left: 1.1rem;
+  line-height: 1.55;
+}
+
+.pricing-points li + li {
+  margin-top: 0.4rem;
+}
+
+.pricing-note {
+  margin: 1rem 0 0;
+  color: var(--color-ink-muted);
+}
+
+.pricing-note a {
+  color: var(--color-accent);
+}
+
+@media (min-width: 760px) {
+  .pricing-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+  }
+}
+
+@media (pointer: coarse) {
+  .pricing-note a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
