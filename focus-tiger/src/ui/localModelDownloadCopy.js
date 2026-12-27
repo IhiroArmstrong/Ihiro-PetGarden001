@@ -3,9 +3,15 @@
  * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
  */
 
+import {
+  L0_DEFAULT_MODEL_KEY,
+  L0_MODEL_DISPLAY_METADATA
+} from '../core/localModelDisplayMetadata.js';
+
 /**
  * Standalone trilingual (EN / ZH / JA) copy for LocalModelDownloadStatusBanner.
  * Kept self-contained so it mounts without touching localeSliceModules.js.
+ * Idle size text uses `{size}`, filled from L0 profile `expectedBytes`.
  */
 
 export const LOCAL_MODEL_DOWNLOAD_COPY = Object.freeze({
@@ -13,7 +19,7 @@ export const LOCAL_MODEL_DOWNLOAD_COPY = Object.freeze({
     states: Object.freeze({
       idle: Object.freeze({
         title: 'Local companion model is ready to download',
-        body: 'About 4.22 GB will be stored on this Mac so Yin can respond offline.'
+        body: 'About {size} will be stored on this Mac so Yin can respond offline.'
       }),
       checking_disk: Object.freeze({
         title: 'Checking available disk space…',
@@ -58,7 +64,7 @@ export const LOCAL_MODEL_DOWNLOAD_COPY = Object.freeze({
     states: Object.freeze({
       idle: Object.freeze({
         title: '本地陪伴模型尚未下载',
-        body: '约需 4.22 GB 本机空间，下载后阿寅即可在本机离线生成回应。'
+        body: '约需 {size} 本机空间，下载后阿寅即可在本机离线生成回应。'
       }),
       checking_disk: Object.freeze({
         title: '正在检查本机可用空间…',
@@ -102,7 +108,7 @@ export const LOCAL_MODEL_DOWNLOAD_COPY = Object.freeze({
     states: Object.freeze({
       idle: Object.freeze({
         title: 'ローカルモデルの準備ができます',
-        body: '約 4.22 GB をこの Mac に保存すると、オフラインでも応答できるようになります。'
+        body: '約 {size} をこの Mac に保存すると、オフラインでも応答できるようになります。'
       }),
       checking_disk: Object.freeze({
         title: '空き容量を確認しています…',
@@ -156,10 +162,58 @@ export function normalizeLocalModelLocale(locale) {
 }
 
 /**
- * @param {string | null | undefined} locale
+ * Default on-device model metadata for first-pack copy.
+ * Reads the active default L0 profile so size text follows configuration.
+ *
+ * @param {{ expectedBytes?: number } | null | undefined} [modelMeta]
+ * @returns {{ expectedBytes?: number }}
  */
-export function resolveLocalModelDownloadCopy(locale) {
-  return LOCAL_MODEL_DOWNLOAD_COPY[normalizeLocalModelLocale(locale)];
+export function resolveLocalModelCopyMetadata(modelMeta) {
+  if (modelMeta && typeof modelMeta === 'object') {
+    const bytes = Number(modelMeta.expectedBytes);
+    if (Number.isFinite(bytes) && bytes > 0) return modelMeta;
+  }
+  return L0_MODEL_DISPLAY_METADATA[L0_DEFAULT_MODEL_KEY];
+}
+
+/**
+ * Human-readable size label from model metadata (`expectedBytes`).
+ *
+ * @param {{ expectedBytes?: number } | null | undefined} [modelMeta]
+ * @returns {string}
+ */
+export function localModelDownloadSizeLabel(modelMeta) {
+  const meta = resolveLocalModelCopyMetadata(modelMeta);
+  return formatDownloadBytes(meta?.expectedBytes);
+}
+
+/**
+ * @param {string} text
+ * @param {string} sizeLabel
+ * @returns {string}
+ */
+function fillModelSize(text, sizeLabel) {
+  return String(text).split('{size}').join(sizeLabel);
+}
+
+/**
+ * @param {string | null | undefined} locale
+ * @param {{ expectedBytes?: number } | null | undefined} [modelMeta]
+ */
+export function resolveLocalModelDownloadCopy(locale, modelMeta) {
+  const base = LOCAL_MODEL_DOWNLOAD_COPY[normalizeLocalModelLocale(locale)];
+  const sizeLabel = localModelDownloadSizeLabel(modelMeta);
+  const idle = base.states.idle;
+  return {
+    ...base,
+    states: {
+      ...base.states,
+      idle: {
+        ...idle,
+        body: fillModelSize(idle.body, sizeLabel)
+      }
+    }
+  };
 }
 
 /**

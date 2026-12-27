@@ -24,6 +24,8 @@
  * Missing / corrupt storage reads as "0 used, not opted in" and never throws.
  */
 
+import { localModelDownloadSizeLabel } from './localModelDownloadCopy.js';
+
 export const FREE_LOCAL_AI_TRIAL_STORAGE_KEY = 'samatia.free-local-ai-trials.v1';
 export const FREE_LOCAL_AI_TRIAL_LIMIT = 3;
 
@@ -32,7 +34,7 @@ const STYLE_ID = 'confide-free-local-ai-trial-styles-v1';
 export const CONFIDE_FREE_LOCAL_AI_TRIAL_COPY = Object.freeze({
   en: Object.freeze({
     tryButton: 'Try local AI once (first 3 free)',
-    tryHint: 'Only starts the one-time 4.22 GB download if you choose to.',
+    tryHint: 'Only starts the one-time {size} download if you choose to.',
     remaining: '{n}/3 free local AI replies left',
     exhausted:
       'Your 3 free local AI tries are used. Yin keeps replying with the companion lines. Samatia Pro keeps local AI replies available.',
@@ -40,7 +42,7 @@ export const CONFIDE_FREE_LOCAL_AI_TRIAL_COPY = Object.freeze({
   }),
   zh: Object.freeze({
     tryButton: '试一次本地 AI（前 3 次免费）',
-    tryHint: '只有你主动选择时，才会开始一次性的 4.22 GB 下载。',
+    tryHint: '只有你主动选择时，才会开始一次性的 {size} 下载。',
     remaining: '免费本地 AI 回应还剩 {n}/3 次',
     exhausted:
       '3 次免费本地 AI 体验已用完。阿寅会继续用陪伴语句回应你。之后可用 Samatia Pro 继续使用本地 AI。',
@@ -48,7 +50,7 @@ export const CONFIDE_FREE_LOCAL_AI_TRIAL_COPY = Object.freeze({
   }),
   ja: Object.freeze({
     tryButton: 'ローカルAIを一度試す（最初の3回は無料）',
-    tryHint: 'ご自身で選んだときだけ、1回限りの4.22 GBのダウンロードが始まります。',
+    tryHint: 'ご自身で選んだときだけ、1回限りの{size}のダウンロードが始まります。',
     remaining: '無料のローカルAI応答は残り {n}/3 回',
     exhausted:
       '無料のローカルAI体験3回を使い切りました。寅はこれまでどおり寄り添いの言葉でお返事します。この先は Samatia Pro でローカルAIを続けられます。',
@@ -145,6 +147,7 @@ export function recordConfideFreeLocalAiTrialOptIn(storage = getSafeLocalStorage
  * @param {boolean} [input.trialExhausted] a reply reported exhaustion
  * @param {boolean} [input.sessionOptIn] opt-in clicked this session (storage write may have failed)
  * @param {unknown} [input.locale]
+ * @param {{ expectedBytes?: number } | null | undefined} [input.modelMeta]
  * @returns {{ mode: 'hidden' | 'offer' | 'remaining' | 'exhausted', remaining: number, text: string, hint: string, upgradeLabel: string }}
  */
 export function resolveConfideFreeLocalAiTrialView({
@@ -152,9 +155,11 @@ export function resolveConfideFreeLocalAiTrialView({
   state,
   trialExhausted = false,
   sessionOptIn = false,
-  locale = 'en'
+  locale = 'en',
+  modelMeta
 } = {}) {
   const copy = CONFIDE_FREE_LOCAL_AI_TRIAL_COPY[normalizeConfideFreeLocalAiTrialLocale(locale)];
+  const sizeLabel = localModelDownloadSizeLabel(modelMeta);
   const s = normalizeConfideFreeLocalAiTrialState(state ?? null);
   const remaining = FREE_LOCAL_AI_TRIAL_LIMIT - s.used;
   const empty = { remaining, text: '', hint: '', upgradeLabel: '' };
@@ -175,7 +180,7 @@ export function resolveConfideFreeLocalAiTrialView({
       text: copy.remaining.replace('{n}', String(remaining))
     };
   }
-  return { mode: 'offer', ...empty, text: copy.tryButton, hint: copy.tryHint };
+  return { mode: 'offer', ...empty, text: copy.tryButton, hint: String(copy.tryHint).split('{size}').join(sizeLabel) };
 }
 
 function ensureStyles(doc) {
