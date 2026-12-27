@@ -290,7 +290,13 @@ export class InAppFeedbackModalUI {
     this.submitBtn.dataset.testid = 'in-app-feedback-submit';
     this.actionsEl.append(this.submitBtn);
 
-    this.formEl.append(
+    // T32 P2-1: fields + notices live in a scrollable body; the Send row stays
+    // pinned below it so a failure notice plus the copy status can never push
+    // Send past the modal's lower edge.
+    this.bodyEl = doc.createElement('div');
+    this.bodyEl.className = 'in-app-feedback__body';
+    this.bodyEl.dataset.testid = 'in-app-feedback-body';
+    this.bodyEl.append(
       this.introEl,
       this.categoryLabelEl,
       this.categoryRowEl,
@@ -301,9 +307,10 @@ export class InAppFeedbackModalUI {
       this.emailLabelEl,
       this.emailEl,
       this.emailHintEl,
-      this.failEl,
-      this.actionsEl
+      this.failEl
     );
+
+    this.formEl.append(this.bodyEl, this.actionsEl);
 
     // Success view
     this.successEl = doc.createElement('div');
@@ -591,8 +598,10 @@ export class InAppFeedbackModalUI {
         pointer-events: auto;
         box-sizing: border-box;
         width: min(460px, calc(100vw - 32px));
-        max-height: min(84vh, 720px);
-        overflow: auto;
+        display: flex;
+        flex-direction: column;
+        max-height: min(86vh, 720px);
+        overflow: hidden;
         padding: 20px 22px 18px;
         border-radius: ${GLASS_RADIUS};
         background: ${GLASS_FILL};
@@ -604,6 +613,7 @@ export class InAppFeedbackModalUI {
       }
       #in-app-feedback[hidden] { display: none; }
       .in-app-feedback__header {
+        flex: 0 0 auto;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -629,7 +639,23 @@ export class InAppFeedbackModalUI {
         opacity: 0.75;
       }
       .in-app-feedback__close:hover { background: ${GLASS_FILL_STRONG}; opacity: 1; }
-      .in-app-feedback__form { display: flex; flex-direction: column; gap: 6px; }
+      .in-app-feedback__form {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: hidden;
+      }
+      .in-app-feedback__body {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding-bottom: 4px;
+      }
       .in-app-feedback__form[hidden],
       .in-app-feedback__success[hidden] { display: none; }
       .in-app-feedback__intro {
@@ -708,10 +734,12 @@ export class InAppFeedbackModalUI {
       }
       .in-app-feedback__copy-status { font-size: 0.82rem; }
       .in-app-feedback__actions {
+        flex: 0 0 auto;
         display: flex;
         justify-content: flex-end;
         gap: 8px;
         margin-top: 10px;
+        padding-bottom: 2px;
       }
       .in-app-feedback__submit {
         font: inherit;
@@ -725,7 +753,13 @@ export class InAppFeedbackModalUI {
         cursor: pointer;
       }
       .in-app-feedback__submit:disabled { opacity: 0.45; cursor: default; }
-      .in-app-feedback__success { text-align: center; padding: 18px 6px 6px; }
+      .in-app-feedback__success {
+        text-align: center;
+        padding: 18px 6px 6px;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+      }
       .in-app-feedback__success-title { margin: 0 0 8px; font-size: 1.1rem; font-weight: 600; }
       .in-app-feedback__success-body { margin: 0; font-size: 0.92rem; line-height: 1.55; opacity: 0.85; }
       .in-app-feedback__success .in-app-feedback__actions { justify-content: center; margin-top: 18px; }
