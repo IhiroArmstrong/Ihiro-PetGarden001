@@ -72,3 +72,19 @@ Opt-in：`focus-tiger.monetization-funnel-opt-in.v1` → `{ enabled, consentedAt
 - `src/core/supportModalLead.js`（`supportModalFunnelLayout`）
 - Worker：`cloud/src/routes/monetizationFunnelIngest.ts` + `cloud/src/lib/monetizationFunnelKv.ts`
 - 接线：`SupportYinModalUI`（open / CTA 带 layout）/ Tip·Sanctuary·Membership 卡 / `main` boot + Privacy sheet
+
+## 第 3–4 格里程碑事件（#2645 事件与白名单 · #2662 调用点接线）
+
+> **状态（2026-12-26）**：`#2645`（`c5aa91d1d`）加入四个里程碑事件、幂等辅助方法与前后端白名单；`#2662`（`80c7b25ba`）把它们接到实际调用点。未部署 Worker；未标已验。
+
+| 事件名 | 触发 | 计数口径 | `track` / `source` / `layout` |
+|---|---|---|---|
+| `app_first_launch` | 启动时 `RetentionFunnelStore.noteAppOpen()` → `noteMonetizationFunnelAppLaunch()`（`main.js` 启动末尾已调用 `noteAppOpen`） | 按已存计数去重，每台设备只记一次 | 一律为空 |
+| `first_practice_complete` | 启动时包装 `DailyCompletionStore.prototype.recordCompletion`（计时达标、Honesty 补登、微仪式 / 60 秒起步、自定义仪式）与 `PracticeDaysStore.prototype.markToday`（分钟数 > 0，覆盖引导冥想等只写练习日的路径） | 只记一次；无效时长（返回 null）与 0 分钟的 `markToday` 不计；Ritual Flow 完成不写这两个 store，不计入 | 一律为空 |
+| `local_ai_trial_used` | 启动时包装 `localStorage.setItem`，监听 Electron 主进程写入的 `samatia.free-local-ai-trials.v1`；启动时也补齐上次启动前已消耗的次数 | 匿名计数，只补差到实际已用次数，上限 3；Thought Drop 与 Reflection 共用同一计数 | 一律为空 |
+| `local_ai_trial_exhausted` | 同上，已用满 3 次时 | 只记一次 | 一律为空 |
+
+- **默认关闭（opt-in）**：四个里程碑与既有 Support 事件共用同一开关 `focus-tiger.monetization-funnel-opt-in.v1`（默认 `enabled=false`）。本地只存匿名计数；Privacy 漏斗开关关闭时，`monetizationFunnelUpload.js` 不构造载荷、不发网。
+- **零 PII**：里程碑事件只存事件名与时间戳；上传前剥掉 `track` / `source` / `layout`，只允许裸 count key。
+- **白名单同步**：客户端事件名白名单由 `MONETIZATION_FUNNEL_EVENTS` 派生；Worker `cloud/src/lib/monetizationFunnelKv.ts` 的 `FUNNEL_EVENT_NAMES` / `FUNNEL_MILESTONE_EVENT_NAMES` 同步四个事件，`monetizationFunnelIngest.ts` 直接取用同一份名单。
+- **代码**：`src/core/monetizationIntentFunnel.js`、`src/core/monetizationFunnelSteps34Callsites.js`、`src/core/RetentionTelemetry.js`、`src/core/monetizationFunnelUpload.js`；单测 `monetizationFunnelSteps34.test.js`、`monetizationFunnelSteps34Callsites.test.js`。
