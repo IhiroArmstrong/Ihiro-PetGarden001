@@ -343,7 +343,70 @@
         </p>
       </section>
 
-      <section id="community" class="community-lab" aria-labelledby="community-title">
+            <section
+        id="founders-note"
+        class="founders-note"
+        aria-labelledby="founders-note-title"
+      >
+        <h2 id="founders-note-title" class="founders-note-heading">Samatia をつくった理由</h2>
+        <div class="founders-note-letter">
+          <p>
+            Mac のある毎日は、たいてい騒がしいものです。タブは開いたまま、通知は積み重なり、集中や休息を助けるはずのアプリでさえ、罪悪感を抱かせる連続記録や、声高なサブスクリプション、いちばん個人的な思いを読み取るクラウドサーバーなど、かえって雑音を増やしてしまうことがあります。
+          </p>
+          <p>
+            私が Samatia をつくったのは、その反対でありたいと思ったからです。あなたの注意とプライバシーを大切にする、静かな机の相棒。席に着くと、阿寅という小さな虎が、あなたのペースで数分間そばに座ります。少し離れてひと息つくと、メニューは静かに消え、画面はボタンの並ぶ操縦席ではなく、また穏やかな場所に戻ります。
+          </p>
+          <p>
+            阿寅に書いたことは、あなたの Mac の中にとどまります。ローカル AI コンパニオンは Apple Silicon 上で直接動き、会話を外部のサーバーへ送ることはありません。練習の記録もあなたのもので、いつでも書き出せます。ご希望のときは、ゼロ知識の暗号化バックアップも使えます。
+          </p>
+          <p>
+            無料で始められ、何かを決める前に、端末内のコンパニオンを 3 回まで試せます。Samatia があなたの Mac の静かな居場所になったなら、サブスクリプションのわずらわしさも、仕掛けもない、$99.99 の Sanctuary Lifetime（生涯版）がひとつあります。
+          </p>
+          <p>ここで静かな数分を過ごしてくださり、ありがとうございます。</p>
+          <p class="founders-note-signature">— Armstrong, creator of Samatia</p>
+        </div>
+      </section>
+
+      <section
+        id="ambient-preview"
+        class="ambient-preview"
+        aria-labelledby="ambient-preview-title"
+        data-ambient-preview
+      >
+        <h2 id="ambient-preview-title" class="ambient-preview-heading">少しだけ、耳を澄ませて</h2>
+        <p class="ambient-preview-lead">
+          座っているあいだに流せる環境音楽から、短い試聴を三つご用意しました。選ぶまで、音は鳴りません。
+        </p>
+        <ul class="ambient-preview-list">
+          <li>
+            <button type="button" class="ambient-preview-track" data-ambient-track="mer-ka-ba" data-src="./assets/audio/preview-mer-ka-ba.mp3" data-track-name="Mer-Ka-Ba" aria-pressed="false" aria-label="Mer-Ka-Ba の試聴を再生">
+              <span class="ambient-preview-icon" aria-hidden="true"></span>
+              <span class="ambient-preview-name">Mer-Ka-Ba</span>
+              <span class="ambient-preview-artist">Jesse Gallagher</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="ambient-preview-track" data-ambient-track="dreamland" data-src="./assets/audio/preview-dreamland.mp3" data-track-name="Dreamland" aria-pressed="false" aria-label="Dreamland の試聴を再生">
+              <span class="ambient-preview-icon" aria-hidden="true"></span>
+              <span class="ambient-preview-name">Dreamland</span>
+              <span class="ambient-preview-artist">Aakash Gandhi</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="ambient-preview-track" data-ambient-track="meditation-impromptu" data-src="./assets/audio/preview-meditation-impromptu.mp3" data-track-name="Meditation Impromptu 02" aria-pressed="false" aria-label="Meditation Impromptu 02 の試聴を再生">
+              <span class="ambient-preview-icon" aria-hidden="true"></span>
+              <span class="ambient-preview-name">Meditation Impromptu 02</span>
+              <span class="ambient-preview-artist">Kevin MacLeod</span>
+            </button>
+          </li>
+        </ul>
+        <p class="ambient-preview-status" data-ambient-status role="status" aria-live="polite"></p>
+        <p class="ambient-preview-credit">
+          音楽：Jesse Gallagher — Mer-Ka-Ba；Aakash Gandhi — Dreamland；Kevin MacLeod (incompetech.com) — Meditation Impromptu 02。
+        </p>
+      </section>
+
+<section id="community" class="community-lab" aria-labelledby="community-title">
         <h2 id="community-title" class="community-heading">Early Yin Community</h2>
         <p class="community-lead">
           騒がしい場ではなく、静かな文化の実験室です。Samatia が大切にしていることに心を寄せる人へ。ひとりで練習し、同じようにする人と、自分のペースで出会えます。
@@ -548,6 +611,7 @@
       </footer>
     </main>
     <script defer src="./orientation-tabs.js"></script>
+    <script type="module" src="./ambient-preview.js"></script>
     <script defer src="./analytics.js"></script>
   </body>
 </html>
