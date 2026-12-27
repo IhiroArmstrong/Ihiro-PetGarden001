@@ -299,3 +299,88 @@ test('panel uses frosted glass tokens and shared notice classes, no harsh red', 
   assert.match(modalSrc, /Z\.SUPPORT_MODAL/);
   assert.match(modalSrc, /Z\.SUPPORT_DIM/);
 });
+
+// #2755 T29 P2-1: stale failure notice / offline fallback / "Copied" after close + reopen or locale switch.
+
+async function failAndCopy(modal) {
+  input(modal.messageEl, 'Draft that should stay');
+  assert.equal(await modal.submit(), false);
+  assert.equal(await modal.copySupportEmail(), true);
+  assert.equal(modal.failEl.hidden, false);
+  assert.equal(modal.copyStatusEl.textContent, slice.en.IN_APP_FEEDBACK_COPIED);
+}
+
+function assertStatusCleared(modal, locale) {
+  assert.equal(modal.failEl.hidden, true, 'failure notice / offline fallback cleared');
+  assert.equal(modal.copyStatusEl.textContent, '', 'copy status cleared');
+  assert.equal(modal.copyStatusEl.dataset.state, undefined);
+  assert.equal(modal.copyBtn.textContent, slice[locale].IN_APP_FEEDBACK_COPY_EMAIL);
+  assert.equal(modal._copyResetTimer, null, 'pending copy timer cleared');
+}
+
+test('#2755 P2-1: failure + Copied, close, reopen clears error, fallback and Copied; draft kept', async () => {
+  const { modal } = setupModal(() => { throw new Error('cloud_network_error'); }, {
+    copyText: async () => true
+  });
+  modal.open();
+  await failAndCopy(modal);
+  modal._copyResetTimer = setTimeout(() => {}, 60000);
+  modal.close();
+  modal.open();
+  assert.equal(modal.isFeedbackOpen(), true);
+  assertStatusCleared(modal, 'en');
+  assert.equal(modal.messageEl.value, 'Draft that should stay', 'draft preserved as before');
+  assert.equal(modal.submitBtn.disabled, false);
+  // A new failed attempt still shows the fallback normally.
+  assert.equal(await modal.submit(), false);
+  assert.equal(modal.failEl.hidden, false);
+});
+
+test('#2755 P2-1: failure + Copied, switch to JA while open clears English Copied and fallback', async () => {
+  const { modal } = setupModal(() => { throw new Error('cloud_network_error'); }, {
+    copyText: async () => true
+  });
+  modal.open();
+  await failAndCopy(modal);
+  setLocale('ja', { persist: false });
+  assertStatusCleared(modal, 'ja');
+  assert.notEqual(modal.copyStatusEl.textContent, slice.en.IN_APP_FEEDBACK_COPIED);
+  assert.equal(modal.titleEl.textContent, slice.ja.IN_APP_FEEDBACK_TITLE);
+  assert.equal(modal.failTextEl.textContent, slice.ja.IN_APP_FEEDBACK_FAIL);
+  assert.equal(await modal.copySupportEmail(), true);
+  assert.equal(modal.copyStatusEl.textContent, slice.ja.IN_APP_FEEDBACK_COPIED);
+});
+
+test('#2755 P2-1: failure + Copied in EN, close, switch to JA, reopen shows no English Copied', async () => {
+  const { modal } = setupModal(() => { throw new Error('cloud_network_error'); }, {
+    copyText: async () => true
+  });
+  modal.open();
+  await failAndCopy(modal);
+  modal.close();
+  setLocale('ja', { persist: false });
+  modal.open();
+  assertStatusCleared(modal, 'ja');
+  assert.doesNotMatch(modal.root.textContent ?? '', /Copied/);
+  assert.equal(modal.messageEl.value, 'Draft that should stay');
+  assert.equal(await modal.submit(), false);
+  assert.equal(modal.failEl.hidden, false);
+  assert.equal(await modal.copySupportEmail(), true);
+  assert.equal(modal.copyStatusEl.textContent, slice.ja.IN_APP_FEEDBACK_COPIED);
+});
+
+test('#2755 P2-1: copy finishing after reopen does not restore a stale Copied', async () => {
+  let release;
+  const { modal } = setupModal(() => { throw new Error('cloud_network_error'); }, {
+    copyText: () => new Promise((r) => { release = r; })
+  });
+  modal.open();
+  input(modal.messageEl, 'Hi');
+  await modal.submit();
+  const pending = modal.copySupportEmail();
+  modal.close();
+  modal.open();
+  release(true);
+  await pending;
+  assertStatusCleared(modal, 'en');
+});

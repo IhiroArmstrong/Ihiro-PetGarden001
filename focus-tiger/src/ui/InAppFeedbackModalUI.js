@@ -139,6 +139,8 @@ export class InAppFeedbackModalUI {
     this._emailTouched = false;
     this._popEscapeLayer = null;
     this._returnFocus = null;
+    this._copyResetTimer = null;
+    this._copyEpoch = 0;
     const doc = globalThis.document;
 
     this.backdrop = createOverlayBackdrop(mountRoot, {
@@ -348,6 +350,9 @@ export class InAppFeedbackModalUI {
     this._returnFocus =
       typeof document !== 'undefined' ? document.activeElement ?? null : null;
     if (this._sent) this._resetForm();
+    // #2755 T29 P2-1: a fresh open never carries the previous attempt's
+    // failure notice / offline fallback / copy status. Draft text is kept.
+    this._clearSubmitStatus();
     this._renderTexts();
     this._syncValidation();
     this.root.hidden = false;
@@ -388,6 +393,23 @@ export class InAppFeedbackModalUI {
     this._renderTexts();
     this._syncValidation();
     focusQuietly(this.messageEl);
+  }
+
+  /**
+   * Hide the submit-failure notice (incl. the offline email fallback) and
+   * reset the copy status, so no stale "Copied" survives a reopen or a
+   * locale switch. Leaves the user's draft (category, message, email) alone.
+   */
+  _clearSubmitStatus() {
+    if (this._copyResetTimer != null) {
+      clearTimeout(this._copyResetTimer);
+      this._copyResetTimer = null;
+    }
+    this._copyEpoch += 1;
+    this.failEl.hidden = true;
+    this.copyStatusEl.textContent = '';
+    delete this.copyStatusEl.dataset.state;
+    this.copyBtn.textContent = t('IN_APP_FEEDBACK_COPY_EMAIL');
   }
 
   _resetForm() {
@@ -474,6 +496,9 @@ export class InAppFeedbackModalUI {
     this.emailEl.setAttribute('placeholder', t('IN_APP_FEEDBACK_EMAIL_PLACEHOLDER'));
     this.failTextEl.textContent = t('IN_APP_FEEDBACK_FAIL');
     this.copyBtn.textContent = t('IN_APP_FEEDBACK_COPY_EMAIL');
+    // Locale refresh: drop stale failure / copy status instead of leaving
+    // the previous locale's "Copied" on screen.
+    this._clearSubmitStatus();
     this.successTitleEl.textContent = t('IN_APP_FEEDBACK_SUCCESS_TITLE');
     this.successBodyEl.textContent = t('IN_APP_FEEDBACK_SUCCESS_BODY');
     this.sendAnotherBtn.textContent = t('IN_APP_FEEDBACK_SEND_ANOTHER');
@@ -523,6 +548,7 @@ export class InAppFeedbackModalUI {
   }
 
   async copySupportEmail() {
+    const epoch = this._copyEpoch;
     let copied = false;
     try {
       if (typeof this.handlers.copyText === 'function') {
@@ -536,6 +562,12 @@ export class InAppFeedbackModalUI {
       }
     } catch {
       copied = false;
+    }
+    // Cleared (reopened / locale switched) while the clipboard write was pending.
+    if (epoch !== this._copyEpoch) return copied;
+    if (this._copyResetTimer != null) {
+      clearTimeout(this._copyResetTimer);
+      this._copyResetTimer = null;
     }
     this.copyStatusEl.textContent = t(
       copied ? 'IN_APP_FEEDBACK_COPIED' : 'IN_APP_FEEDBACK_COPY_FAILED'
@@ -703,6 +735,10 @@ export class InAppFeedbackModalUI {
 
   destroy() {
     this._localeOff?.();
+    if (this._copyResetTimer != null) {
+      clearTimeout(this._copyResetTimer);
+      this._copyResetTimer = null;
+    }
     this.close();
     this.root.remove();
     this.backdrop?.remove();
