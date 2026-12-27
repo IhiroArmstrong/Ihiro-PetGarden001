@@ -1,0 +1,32 @@
+{
+  "en": {
+    "PORCELAIN_COLLECTION_SHELF_TITLE": "Porcelain Keepsakes",
+    "PORCELAIN_COLLECTION_SHELF_SUBTITLE": "{count} porcelain keepsakes, grouped by glaze and shown in their original colours.",
+    "PORCELAIN_COLLECTION_SHELF_FILTER_LABEL": "Filter porcelain keepsakes by glaze series",
+    "PORCELAIN_COLLECTION_SHELF_FILTER_ALL": "All {count} keepsakes",
+    "PORCELAIN_COLLECTION_SHELF_COUNT": "Showing {count} of {total} keepsakes",
+    "PORCELAIN_COLLECTION_SHELF_SERIES_COUNT": "{count} keepsakes",
+    "PORCELAIN_COLLECTION_SHELF_REGION_LABEL": "Porcelain keepsake shelf",
+    "PORCELAIN_COLLECTION_SHELF_ITEM_ALT": "{name}, porcelain keepsake"
+  },
+  "zh": {
+    "PORCELAIN_COLLECTION_SHELF_TITLE": "瓷器同行珍藏",
+    "PORCELAIN_COLLECTION_SHELF_SUBTITLE": "{count} 件瓷器同行珍藏，按釉色系列陈列，以原色呈现。",
+    "PORCELAIN_COLLECTION_SHELF_FILTER_LABEL": "按釉色系列筛选瓷器同行珍藏",
+    "PORCELAIN_COLLECTION_SHELF_FILTER_ALL": "全部 {count} 件",
+    "PORCELAIN_COLLECTION_SHELF_COUNT": "正在展示 {total} 件中的 {count} 件同行珍藏",
+    "PORCELAIN_COLLECTION_SHELF_SERIES_COUNT": "{count} 件",
+    "PORCELAIN_COLLECTION_SHELF_REGION_LABEL": "瓷器同行珍藏展示架",
+    "PORCELAIN_COLLECTION_SHELF_ITEM_ALT": "{name}，瓷器同行珍藏"
+  },
+  "ja": {
+    "PORCELAIN_COLLECTION_SHELF_TITLE": "磁器の記念の品",
+    "PORCELAIN_COLLECTION_SHELF_SUBTITLE": "{count} 点の磁器の記念の品を、釉薬の系統ごとに本来の色のまま並べています。",
+    "PORCELAIN_COLLECTION_SHELF_FILTER_LABEL": "釉薬の系統で磁器の記念の品を絞り込む",
+    "PORCELAIN_COLLECTION_SHELF_FILTER_ALL": "すべて {count} 点",
+    "PORCELAIN_COLLECTION_SHELF_COUNT": "{total} 点中 {count} 点の記念の品を表示中",
+    "PORCELAIN_COLLECTION_SHELF_SERIES_COUNT": "{count} 点",
+    "PORCELAIN_COLLECTION_SHELF_REGION_LABEL": "磁器の記念の品の棚",
+    "PORCELAIN_COLLECTION_SHELF_ITEM_ALT": "{name}、磁器の記念の品"
+  }
+}
