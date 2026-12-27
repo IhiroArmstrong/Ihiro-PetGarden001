@@ -62,6 +62,37 @@ export const SPARSE_ASSET_DIRS = ['sprites', 'audio', 'ui'];
  * Every child process started by bundle:pack / bundle:verify gets this 64 MiB buffer.
  */
 export const DEFAULT_MAX_BUFFER_BYTES = 64 * 1024 * 1024;
+/**
+ * Shared screenshot root that check:tmp-shots-clean scans by default. Mirrors
+ * DEFAULT_TMP_SHOTS_DIR / TMP_SHOTS_DIR_ENV in check-bundle-prepush.mjs (kept local
+ * because isolated tests copy this script next to a stub prepush gate).
+ */
+export const DEFAULT_TMP_SHOTS_DIR = '/workspace/_tmp-shots';
+export const TMP_SHOTS_DIR_ENV = 'BUNDLE_PREPUSH_TMP_SHOTS_DIR';
+
+/**
+ * Which directory check:tmp-shots-clean scanned for this pack.
+ * Same precedence as the prepush gate: CLI --tmp-shots-dir > env BUNDLE_PREPUSH_TMP_SHOTS_DIR > default.
+ * 'overridden' is true whenever the CLI flag or the env var explicitly selected a directory,
+ * because an explicit directory skips the default expanded roots even if it names the default path.
+ */
+export function resolvePackedTmpShotsDir({ cliDir, env = process.env } = {}) {
+  let chosen;
+  let overridden = false;
+  if (cliDir !== undefined && String(cliDir).trim() !== '') {
+    chosen = String(cliDir);
+    overridden = true;
+  } else {
+    const raw = env[TMP_SHOTS_DIR_ENV];
+    if (raw !== undefined && String(raw).trim() !== '') {
+      chosen = String(raw).trim();
+      overridden = true;
+    } else {
+      chosen = DEFAULT_TMP_SHOTS_DIR;
+    }
+  }
+  return { tmpShotsDir: resolve(chosen), tmpShotsDirOverridden: overridden };
+}
 
 /** True when any changed path is under focus-tiger/src, focus-tiger/desktop or focus-tiger/cloud. */
 export function requiresSmokeCheck(changedFiles) {
@@ -491,6 +522,7 @@ export function packBundle(opts, { cwd = process.cwd(), log = console.log, err =
     passedChecks: preResults.passed,
     smoke,
     smokeCommand,
+    ...resolvePackedTmpShotsDir({ cliDir: opts.tmpShotsDir }),
     generatedAt: new Date().toISOString()
   };
   writeFileSync(gatePath, JSON.stringify(receipt, null, 2) + '\n');
@@ -556,6 +588,32 @@ export function verifyDir(dir, { repoCwd = process.cwd(), log = console.log, err
           name + ': smoke is "pass" but smokeCommand is ' + JSON.stringify(gate.smokeCommand) +
             ' (must be ' + JSON.stringify(STANDARD_SMOKE_COMMAND) + '; --smoke-cmd / BUNDLE_PACK_SMOKE_CMD cannot replace the standard smoke)'
         );
+      }
+    }
+    const hasTmpShotsDir = Object.prototype.hasOwnProperty.call(gate, 'tmpShotsDir');
+    const hasTmpShotsOverride = Object.prototype.hasOwnProperty.call(gate, 'tmpShotsDirOverridden');
+    if (!hasTmpShotsDir && !hasTmpShotsOverride) {
+      log('[bundle:verify] WARNING — ' + name + ': legacy receipt has no tmpShotsDir / tmpShotsDirOverridden; accepted for backward compatibility');
+    } else {
+      if (gate.tmpShotsDirOverridden === true) {
+        problems.push(
+          name + ': tmpShotsDirOverridden is true — the screenshot gate scanned ' +
+            (typeof gate.tmpShotsDir === 'string' ? JSON.stringify(gate.tmpShotsDir) : '(unrecorded dir)') +
+            ' via --tmp-shots-dir / ' + TMP_SHOTS_DIR_ENV + ' instead of the default shared ' + DEFAULT_TMP_SHOTS_DIR +
+            '; repack without overriding the tmp shots dir'
+        );
+      } else if (hasTmpShotsOverride && gate.tmpShotsDirOverridden !== false) {
+        problems.push(name + ': tmpShotsDirOverridden must be a boolean, receipt has ' + JSON.stringify(gate.tmpShotsDirOverridden));
+      }
+      if (hasTmpShotsDir) {
+        if (typeof gate.tmpShotsDir !== 'string' || gate.tmpShotsDir.trim() === '') {
+          problems.push(name + ': tmpShotsDir must be a non-empty string, receipt has ' + JSON.stringify(gate.tmpShotsDir));
+        } else if (resolve(gate.tmpShotsDir) !== resolve(DEFAULT_TMP_SHOTS_DIR) && gate.tmpShotsDirOverridden !== true) {
+          problems.push(
+            name + ': tmpShotsDir is ' + JSON.stringify(gate.tmpShotsDir) + ' (resolved ' + resolve(gate.tmpShotsDir) +
+              '), not the default shared ' + DEFAULT_TMP_SHOTS_DIR
+          );
+        }
       }
     }
     if (info && Array.isArray(gate.changedFiles)) {
