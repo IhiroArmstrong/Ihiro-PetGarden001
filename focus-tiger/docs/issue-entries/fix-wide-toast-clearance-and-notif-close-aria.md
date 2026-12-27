@@ -36,8 +36,9 @@ body.ft-home-layout-v2.ft-home-v2-desktop:not(.ft-narrow-shell) #mindful-acknowl
 - `focus-tiger/src/ui/InAppNotificationCenterUI.js`
 - 新增 `focus-tiger/src/ui/MindfulAcknowledgeToast.wideBeginClearance.test.js`
 - 新增 `focus-tiger/src/ui/InAppNotificationCenterUI.closeAria.test.js`
+- `focus-tiger/src/ui/uiPureHelpersWave10EdgeGuard.test.js`：原断言锁定关闭按钮 aria-label 等于面板标题，改为锁定 JA 下为「閉じる」且不等于标题
 - 本记录
 
 ## 验证
 
-定向单测（新增 2 个 + `MindfulAcknowledgeToast.panelYield` / `homeChromeClearance` / `notifMembershipDataPanelsEdgeGuard` / `panelEscapeDismissA11y` / `f144ReflectionDurationAndToastOverlap` / `inAppNotificationEntryChromeExecutable`）在 Node 24 与 Node 20.20.2 下均为 100/100 通过。浏览器几何实测未完成：Playwright `page.goto` 在本机等待 `domcontentloaded` 超时，未能读到实际矩形。
+定向单测（新增 2 个 + `MindfulAcknowledgeToast.panelYield` / `homeChromeClearance` / `notifMembershipDataPanelsEdgeGuard` / `panelEscapeDismissA11y` / `f144ReflectionDurationAndToastOverlap` / `inAppNotificationEntryChromeExecutable`）在 Node 24 与 Node 20.20.2 下均为 142/142 通过（含更新后的 wave10 断言）。`bundle:pack` 内的 `test:smoke` 通过。浏览器几何实测未完成：Playwright `page.goto` 在本机等待 `domcontentloaded` 超时，未能读到实际矩形。
