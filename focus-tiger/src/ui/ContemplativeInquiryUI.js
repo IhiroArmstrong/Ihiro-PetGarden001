@@ -42,6 +42,8 @@ import {
   showOverlayBackdrop
 } from './overlayBackdrop.js';
 import { Z } from './zIndexLayers.js';
+import { createYinSceneLineSpeech } from '../core/yinSceneLineSpeech.js';
+import { createYinVoiceReplayControls } from './yinVoiceReplayControls.js';
 
 const STYLE_ID = 'contemplative-inquiry-card-styles-v3';
 const ROOT_ID = 'contemplative-inquiry-card';
@@ -90,6 +92,11 @@ export class ContemplativeInquiryUI {
     this._sitMusicBtn = null;
     /** @type {(() => void) | null} */
     this._popEscapeLayer = null;
+    this._yinSceneSpeech =
+      handlers.yinSceneSpeech ??
+      createYinSceneLineSpeech({ storage: this._storage });
+    this._spokenIntroThisOpen = false;
+    this._spokenQuestionIdThisOpen = '';
 
     this.backdrop = createOverlayBackdrop(mountRoot, {
       id: 'contemplative-inquiry-backdrop',
@@ -212,6 +219,8 @@ export class ContemplativeInquiryUI {
       return;
     }
     this._open = true;
+    this._spokenIntroThisOpen = false;
+    this._spokenQuestionIdThisOpen = '';
     const mem = readContemplativeInquiryMemory(this._storage);
     this._activeQuestionId = getContemplativeInquiryKoan(mem.lastQuestionId).id;
     if (!mem.firewallSeen) this._step = 'firewall';
@@ -234,6 +243,9 @@ export class ContemplativeInquiryUI {
 
   close() {
     if (!this._open) return;
+    this._yinSceneSpeech?.stop?.();
+    this._spokenIntroThisOpen = false;
+    this._spokenQuestionIdThisOpen = '';
     this._leaveSitMusic();
     this._clearSitTimer();
     this._open = false;
@@ -249,6 +261,7 @@ export class ContemplativeInquiryUI {
   }
 
   destroy() {
+    this._yinSceneSpeech?.destroy?.();
     this._unsubLocale?.();
     this._clearSitTimer();
     this._popEscapeLayer?.();
@@ -275,6 +288,7 @@ export class ContemplativeInquiryUI {
   }
 
   _startSit() {
+    this._yinSceneSpeech?.stop?.();
     this._step = 'sit';
     this._clearSitTimer();
     this._sitStartedAt = Date.now();
@@ -354,6 +368,9 @@ export class ContemplativeInquiryUI {
     this._syncQuestionClose();
     this.titleEl.textContent = t('CI_EX1_MENU_LABEL');
     this.actions.replaceChildren();
+    if (this._step !== 'question') {
+      this._yinSceneSpeech?.stop?.();
+    }
     const mem = readContemplativeInquiryMemory(this._storage);
     const koan = this._getActiveKoan();
 
@@ -433,6 +450,32 @@ export class ContemplativeInquiryUI {
       q.dataset.koanId = koan.id;
       q.textContent = t(koan.questionKey);
       this.bodyEl.appendChild(q);
+
+      const voiceControls = createYinVoiceReplayControls({
+        testIdPrefix: 'contemplative-inquiry-voice',
+        onReplay: () => {
+          this._yinSceneSpeech?.start?.(t(this._getActiveKoan().questionKey));
+        },
+        onStop: () => {
+          this._yinSceneSpeech?.stop?.();
+        }
+      });
+      voiceControls.setVisible(true);
+      this.bodyEl.appendChild(voiceControls.el);
+
+      if (this._open) {
+        if (!this._spokenIntroThisOpen) {
+          this._spokenIntroThisOpen = true;
+          this._spokenQuestionIdThisOpen = koan.id;
+          this._yinSceneSpeech?.startSequence?.([
+            t('YIN_SCENE_CI_INTRO'),
+            t(koan.questionKey)
+          ]);
+        } else if (this._spokenQuestionIdThisOpen !== koan.id) {
+          this._spokenQuestionIdThisOpen = koan.id;
+          this._yinSceneSpeech?.start?.(t(koan.questionKey));
+        }
+      }
 
       const switcher = document.createElement('div');
       switcher.className = 'contemplative-inquiry-card__switcher';

@@ -9,6 +9,7 @@
  */
 
 import { t, getLocale, onLocaleChange, setLocale } from '../locales/i18n.js';
+import { createYinVoiceReplayControls } from './yinVoiceReplayControls.js';
 import {
   canOpenConfideFromHomeLayoutV2RightRail,
   isConfideLocaleAllowed
@@ -817,6 +818,12 @@ export class ConfideToYinUI {
     this.replyEl.dataset.testid = 'confide-to-yin-reply';
     this.replyEl.hidden = true;
 
+    this._replyVoiceControls = createYinVoiceReplayControls({
+      testIdPrefix: 'confide-reply-voice',
+      onReplay: () => this._replayConfideReply(),
+      onStop: () => this._stopConfideTts()
+    });
+
     this.operatingConfirmEl = document.createElement('div');
     this.operatingConfirmEl.className = 'confide-to-yin__operating-confirm';
     this.operatingConfirmEl.dataset.testid = 'confide-operating-confirm-listen';
@@ -922,6 +929,7 @@ export class ConfideToYinUI {
       this.userEl,
       this.thinkingEl,
       this.replyEl,
+      this._replyVoiceControls.el,
       this.journalConsentWrap,
       this.innerMirrorWrap,
       this.operatingConfirmEl,
@@ -1004,6 +1012,7 @@ export class ConfideToYinUI {
     this.replyEl.hidden = true;
     this.replyEl.textContent = '';
     this.replyEl.dataset.route = '';
+    this._replyVoiceControls?.setVisible(false);
     this._hideThinkingIndicator();
     this._l2Turns = [];
     this._sessionExclude = new Set();
@@ -1542,6 +1551,7 @@ export class ConfideToYinUI {
 
   _applyCopy() {
     this.titleEl.textContent = t('CONFIDE_PANEL_TITLE');
+    this._replyVoiceControls?.refreshLocale();
     this.blurbEl.textContent = t('CONFIDE_PANEL_BLURB');
     if (this.localAiNoteEl) {
       this.localAiNoteEl.textContent = t('THOUGHT_DROP_LOCAL_AI_DISCLAIMER');
@@ -1809,6 +1819,7 @@ export class ConfideToYinUI {
     this.replyEl.dataset.route = '';
     this.replyEl.dataset.lineId = '';
     this.replyEl.dataset.source = '';
+    this._replyVoiceControls?.setVisible(false);
     if (this.thinkingCopyEl) {
       this.thinkingCopyEl.textContent = `${t('CONFIDE_PANEL_THINKING')}…`;
     }
@@ -1834,6 +1845,7 @@ export class ConfideToYinUI {
     this.replyEl.textContent = shown.text;
     this.replyEl.hidden = false;
     this.replyEl.dataset.route = shown.route;
+    this._replyVoiceControls?.setVisible(Boolean(String(shown.text || '').trim()));
     this.replyEl.dataset.lineId = shown.line?.id || '';
     this.replyEl.dataset.source = shown.source;
     trackConfideShare(
@@ -1904,6 +1916,21 @@ export class ConfideToYinUI {
 
   _stopConfideTts() {
     stopSystemTts();
+  }
+
+  /** Replay only the exact on-screen reply text (including crisis copy, PO 1=A). */
+  _replayConfideReply() {
+    if (!this.replyEl || this.replyEl.hidden) return;
+    const text = String(this.replyEl.textContent || '').trim();
+    if (!text) return;
+    const route = this.replyEl.dataset.route || '';
+    if (!shouldSpeakConfideReply(route, text)) return;
+    const widthPx = typeof window !== 'undefined' ? window.innerWidth : 0;
+    if (!canUseSystemTts({ widthPx })) return;
+    speakSystemTts({
+      text,
+      locale: mapLocaleToTtsLocale(getLocale())
+    });
   }
 
   /**

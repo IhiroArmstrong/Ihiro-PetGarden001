@@ -236,6 +236,7 @@ const AMBIENT_NUDGE_STORAGE_KEY = 'focus-tiger.ambient-nudge.seen.v1';
 const AMBIENT_PREF_STORAGE_KEY = 'focus-tiger.ambient-pref.v1';
 const SESSION_CUE_PREF_STORAGE_KEY = 'focus-tiger.session-cues.v1';
 const SYSTEM_TTS_PREF_STORAGE_KEY = 'focus-tiger.system-tts-pref.v1';
+const YIN_SPEAKS_WITH_YOU_STORAGE_KEY = 'focus-tiger.yin-speaks-with-you.v1';
 
 /** 各模块导出的 localStorage key —— 与白名单必须集合相等。 */
 const MODULE_LOCAL_STORAGE_KEYS = Object.freeze([
@@ -281,6 +282,7 @@ const MODULE_LOCAL_STORAGE_KEYS = Object.freeze([
   AMBIENT_PREF_STORAGE_KEY,
   SESSION_CUE_PREF_STORAGE_KEY,
   SYSTEM_TTS_PREF_STORAGE_KEY,
+  YIN_SPEAKS_WITH_YOU_STORAGE_KEY,
   LOCALE_PREFERENCE_STORAGE_KEY,
   LOCALE_GREETING_STORAGE_KEY,
   SCENE_ANIM_COOLDOWN_STORAGE_KEY,
