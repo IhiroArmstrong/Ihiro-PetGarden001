@@ -182,6 +182,12 @@ export function ensureCustomRitualStarters(storage, tFn, locale = 'en') {
       createdAt: existing.createdAt,
       updatedAt: existing.updatedAt
     };
+    if (typeof existing.useCount === 'number') {
+      library.rituals[idx].useCount = existing.useCount;
+    }
+    if (typeof existing.lastUsedAt === 'string') {
+      library.rituals[idx].lastUsedAt = existing.lastUsedAt;
+    }
     changed = true;
   }
   if (changed) writeCustomRitualLibrary(library, storage);

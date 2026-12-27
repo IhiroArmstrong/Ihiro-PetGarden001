@@ -20,12 +20,15 @@ import {
 import { CUSTOM_RITUAL_REJECT } from '../core/customRitual/customRitualSchema.js';
 import {
   CUSTOM_RITUAL_FILE_ERROR,
-  CUSTOM_RITUAL_SORT_MODES,
   MAX_SINGLE_RITUAL_FILE_BYTES,
   parseSingleCustomRitualFile,
   serializeSingleCustomRitualFile,
   sortCustomRituals
 } from '../core/customRitual/customRitualFileIoAndSort.js';
+import {
+  normalizeCustomRitualSortMode,
+  sortCustomRitualLibraryItems
+} from '../core/customRitualSort.js';
 import { hasCustomRitualAccess } from '../core/customRitual/customRitualAccess.js';
 import { ensureCustomRitualStarters } from '../core/customRitual/customRitualStarters.js';
 import {
@@ -72,12 +75,43 @@ const COPY_STARTER_DOUBLE_CLICK_MS = 800;
 /** Queue #16: hidden file input accepts the single-practice file and plain .json. */
 const PRACTICE_FILE_ACCEPT = '.samatia-practice.json,.json,application/json';
 
+/**
+ * Library sort choices (view only). Recent is the session default; Most used and
+ * Name (A–Z) come from core/customRitualSort.js. My order / Duration stay
+ * available from the earlier queue #16 wiring.
+ */
+const LIBRARY_SORT_UI_MODES = Object.freeze([
+  'recent',
+  'most_used',
+  'title',
+  'duration',
+  'manual'
+]);
+const LIBRARY_SORT_DEFAULT = 'recent';
+
 const SORT_OPTION_KEYS = Object.freeze({
   manual: 'CUSTOM_RITUAL_FILE_SORT_MANUAL',
-  recent: 'CUSTOM_RITUAL_FILE_SORT_RECENT',
-  title: 'CUSTOM_RITUAL_FILE_SORT_TITLE',
+  recent: 'CUSTOM_RITUALS_LIBRARY_SORT_RECENT',
+  most_used: 'CUSTOM_RITUALS_LIBRARY_SORT_MOST_USED',
+  title: 'CUSTOM_RITUALS_LIBRARY_SORT_NAME',
   duration: 'CUSTOM_RITUAL_FILE_SORT_DURATION'
 });
+
+/**
+ * @param {unknown[]} rituals
+ * @param {string} mode
+ * @param {string} locale
+ */
+function orderLibraryRituals(rituals, mode, locale) {
+  if (mode === 'manual' || mode === 'duration') {
+    return sortCustomRituals(rituals, mode);
+  }
+  return sortCustomRitualLibraryItems(
+    rituals,
+    mode === 'title' ? 'name' : normalizeCustomRitualSortMode(mode),
+    { locale }
+  );
+}
 
 /**
  * Queue #16: every parseSingleCustomRitualFile rejection maps to gentle copy.
@@ -164,8 +198,9 @@ export class CustomRitualsLibraryPanelUI {
     /** @type {VoiceInputChrome[]} */
     this._stepVoiceInputChromes = [];
     this._createShare = handlers.createShare ?? createCustomRitualCloudShare;
-    /** @type {'manual' | 'recent' | 'title' | 'duration'} */
-    this._sortMode = 'manual';
+    /** In-memory session choice; resets to Recent on reload. */
+    /** @type {'recent' | 'most_used' | 'title' | 'duration' | 'manual'} */
+    this._sortMode = LIBRARY_SORT_DEFAULT;
     /** @type {{ key: string, kind: 'ok' | 'error' } | null} */
     this._fileIoStatus = null;
     this._downloadPracticeFile =
@@ -268,8 +303,8 @@ export class CustomRitualsLibraryPanelUI {
     this.sortSelect = document.createElement('select');
     this.sortSelect.id = 'custom-rituals-library-sort';
     this.sortSelect.className = 'custom-rituals-library-panel__select';
-    this.sortSelect.dataset.testid = 'custom-rituals-library-sort';
-    this._sortOptions = CUSTOM_RITUAL_SORT_MODES.map((mode) => {
+    this.sortSelect.dataset.testid = 'custom-rituals-sort';
+    this._sortOptions = LIBRARY_SORT_UI_MODES.map((mode) => {
       const opt = document.createElement('option');
       opt.value = mode;
       this.sortSelect.append(opt);
@@ -759,7 +794,11 @@ export class CustomRitualsLibraryPanelUI {
     const library = readCustomRitualLibrary(this._storage);
     this.titleEl.textContent = t('CUSTOM_RITUALS_PANEL_TITLE');
     this.listEl.replaceChildren();
-    const orderedRituals = sortCustomRituals(library.rituals, this._sortMode);
+    const orderedRituals = orderLibraryRituals(
+      library.rituals,
+      this._sortMode,
+      getLocale()
+    );
     this.sortRowEl.hidden = library.rituals.length < 2;
     for (const ritual of orderedRituals) {
       const li = document.createElement('li');
@@ -1063,7 +1102,9 @@ export class CustomRitualsLibraryPanelUI {
    * @param {unknown} mode
    */
   _setSortMode(mode) {
-    this._sortMode = CUSTOM_RITUAL_SORT_MODES.includes(mode) ? mode : 'manual';
+    this._sortMode = LIBRARY_SORT_UI_MODES.includes(mode)
+      ? mode
+      : LIBRARY_SORT_DEFAULT;
     this.sortSelect.value = this._sortMode;
     if (this._view === 'list') this._renderList();
   }

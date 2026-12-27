@@ -415,7 +415,7 @@ test('sort: all four modes reorder the rendered list via sortCustomRituals', () 
     const stored = readCustomRitualLibrary(storage).rituals;
     const expected = (mode) =>
       sortCustomRituals(stored, mode).map((r) => r.title);
-    assert.deepEqual(listTitles(ui), expected('manual'));
+    assert.deepEqual(listTitles(ui), expected('recent'), 'default sort is Recent');
     for (const mode of ['recent', 'title', 'duration', 'manual']) {
       ui.sortSelect.value = mode;
       ui.sortSelect.dispatch('change');
@@ -439,13 +439,17 @@ test('sort: all four modes reorder the rendered list via sortCustomRituals', () 
       'sorting never rewrites stored order'
     );
     ui._setSortMode('bogus');
-    assert.equal(ui._sortMode, 'manual');
+    assert.equal(ui._sortMode, 'recent');
     assert.equal(ui.sortSelect.getAttribute('aria-label'), t('CUSTOM_RITUAL_FILE_SORT_LABEL'));
     assert.deepEqual(
       ui._sortOptions.map(({ opt }) => opt.textContent),
-      ['recent', 'title', 'duration', 'manual'].map((m) =>
-        t('CUSTOM_RITUAL_FILE_SORT_' + m.toUpperCase())
-      )
+      [
+        t('CUSTOM_RITUALS_LIBRARY_SORT_RECENT'),
+        t('CUSTOM_RITUALS_LIBRARY_SORT_MOST_USED'),
+        t('CUSTOM_RITUALS_LIBRARY_SORT_NAME'),
+        t('CUSTOM_RITUAL_FILE_SORT_DURATION'),
+        t('CUSTOM_RITUAL_FILE_SORT_MANUAL')
+      ]
     );
   } finally {
     restore();

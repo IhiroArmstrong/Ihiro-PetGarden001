@@ -754,11 +754,15 @@ test('CustomRitualsLibraryPanelUI: double click "Copy as mine" creates one copy;
   try {
     const { c } = ritualsHarness(doc);
     const before = ritualCount(c);
-    copyBtnOf(c.listEl.children[0]).click();
-    copyBtnOf(c.listEl.children[0]).click();
+    // Default view order is now Recent, so a fresh copy moves to the top;
+    // always click the starter template's own "Copy as mine" button.
+    const starterCopyBtn = () =>
+      c.listEl.children.map((li) => copyBtnOf(li)).find(Boolean);
+    starterCopyBtn().click();
+    starterCopyBtn().click();
     assert.equal(ritualCount(c), before + 1);
     c._lastCopyAt = Date.now() - 5000;
-    copyBtnOf(c.listEl.children[0]).click();
+    starterCopyBtn().click();
     assert.equal(ritualCount(c), before + 2, 'intentional later copy is not blocked');
     c.destroy();
   } finally {
