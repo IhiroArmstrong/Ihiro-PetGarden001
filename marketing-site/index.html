@@ -313,7 +313,70 @@
         </p>
       </section>
 
+            <section
+        id="founders-note"
+        class="founders-note"
+        aria-labelledby="founders-note-title"
+      >
+        <h2 id="founders-note-title" class="founders-note-heading">Why I built Samatia</h2>
+        <div class="founders-note-letter">
+          <p>
+            Most days on a Mac are loud. Tabs stay open, notifications pile up, and even the apps meant to help you focus or unwind often add more noise — streak counters that make you feel guilty, loud subscriptions, and cloud servers reading your most private thoughts.
+          </p>
+          <p>
+            I built Samatia to be the opposite: a quiet desk companion that respects your attention and your privacy. When you sit down, a small tiger named Yin sits beside you for a few minutes at your own pace. When you pause and step back, the menus quietly fade away so your screen becomes a calm space again, not a cockpit of buttons.
+          </p>
+          <p>
+            What you write to Yin stays on your Mac. The local AI companion runs directly on Apple Silicon without sending your conversations to a remote server, and your practice records stay yours — exportable anytime, with zero-knowledge encrypted backup when you want it.
+          </p>
+          <p>
+            You can start for free and try the on-device companion three times before deciding anything. If Samatia earns a quiet place on your Mac, there's a single $99.99 Sanctuary Lifetime option — no subscription fatigue, no tricks.
+          </p>
+          <p>Thank you for spending a few quiet minutes here.</p>
+          <p class="founders-note-signature">— Armstrong, creator of Samatia</p>
+        </div>
+      </section>
+
       <section
+        id="ambient-preview"
+        class="ambient-preview"
+        aria-labelledby="ambient-preview-title"
+        data-ambient-preview
+      >
+        <h2 id="ambient-preview-title" class="ambient-preview-heading">Listen for a moment</h2>
+        <p class="ambient-preview-lead">
+          Three short previews of the ambient music that can play while you sit. Nothing plays until you choose.
+        </p>
+        <ul class="ambient-preview-list">
+          <li>
+            <button type="button" class="ambient-preview-track" data-ambient-track="mer-ka-ba" data-src="./assets/audio/preview-mer-ka-ba.mp3" data-track-name="Mer-Ka-Ba" aria-pressed="false" aria-label="Play preview: Mer-Ka-Ba">
+              <span class="ambient-preview-icon" aria-hidden="true"></span>
+              <span class="ambient-preview-name">Mer-Ka-Ba</span>
+              <span class="ambient-preview-artist">Jesse Gallagher</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="ambient-preview-track" data-ambient-track="dreamland" data-src="./assets/audio/preview-dreamland.mp3" data-track-name="Dreamland" aria-pressed="false" aria-label="Play preview: Dreamland">
+              <span class="ambient-preview-icon" aria-hidden="true"></span>
+              <span class="ambient-preview-name">Dreamland</span>
+              <span class="ambient-preview-artist">Aakash Gandhi</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="ambient-preview-track" data-ambient-track="meditation-impromptu" data-src="./assets/audio/preview-meditation-impromptu.mp3" data-track-name="Meditation Impromptu 02" aria-pressed="false" aria-label="Play preview: Meditation Impromptu 02">
+              <span class="ambient-preview-icon" aria-hidden="true"></span>
+              <span class="ambient-preview-name">Meditation Impromptu 02</span>
+              <span class="ambient-preview-artist">Kevin MacLeod</span>
+            </button>
+          </li>
+        </ul>
+        <p class="ambient-preview-status" data-ambient-status role="status" aria-live="polite"></p>
+        <p class="ambient-preview-credit">
+          Music: Jesse Gallagher — Mer-Ka-Ba; Aakash Gandhi — Dreamland; Kevin MacLeod (incompetech.com) — Meditation Impromptu 02.
+        </p>
+      </section>
+
+<section
         id="growth-journey"
         class="growth-journey"
         aria-labelledby="growth-journey-title"
@@ -577,6 +640,7 @@
       </footer>
     </main>
     <script defer src="./orientation-tabs.js"></script>
+    <script type="module" src="./ambient-preview.js"></script>
     <script defer src="./analytics.js"></script>
   </body>
 </html>
