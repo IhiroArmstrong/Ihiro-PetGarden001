@@ -24,6 +24,8 @@ let hintShownThisSession = false;
 let notifyFn = null;
 /** @type {() => boolean} */
 let isIdleProbe = () => true;
+/** @type {() => boolean} */
+let isInlineStatusActiveProbe = () => false;
 
 /**
  * @param {() => void} fn
@@ -39,11 +41,21 @@ export function setCloudPresenceDegradedHintIdleProbe(fn) {
   isIdleProbe = typeof fn === 'function' ? fn : () => true;
 }
 
+/**
+ * Coordinates with inline presence status (e.g. Focus Circle micro-seat)
+ * so the user is not double-notified by both an inline status and a toast.
+ * @param {(() => boolean) | null} fn
+ */
+export function setCloudPresenceInlineStatusActiveProbe(fn) {
+  isInlineStatusActiveProbe = typeof fn === 'function' ? fn : () => false;
+}
+
 export function resetCloudPresenceDegradedHintForTests() {
   consecutiveNetworkFailures = 0;
   hintShownThisSession = false;
   notifyFn = null;
   isIdleProbe = () => true;
+  isInlineStatusActiveProbe = () => false;
 }
 
 /**
@@ -134,6 +146,9 @@ export function noteCloudPresenceNetworkSuccess() {
 export function noteCloudPresenceNetworkFailure(opts = {}) {
   if (!isCloudPresenceFeatureRelevant(opts)) {
     return { notified: false, reason: 'not_relevant' };
+  }
+  if (opts.source === 'focus-circle' && isInlineStatusActiveProbe()) {
+    return { notified: false, reason: 'inline_status_active' };
   }
   consecutiveNetworkFailures += 1;
   if (consecutiveNetworkFailures < CLOUD_PRESENCE_NETWORK_FAILURE_THRESHOLD) {

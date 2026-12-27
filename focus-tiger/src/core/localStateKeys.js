@@ -117,6 +117,7 @@ export const FOCUS_TIGER_LOCAL_STORAGE_KEYS = Object.freeze([
   'focus-tiger.idle-yin-tap-hint.v1',
   'focus-tiger.quiet-together.v1',
   'focus-tiger.focus-circle.v1',
+  'focus-tiger.focus-circle-presence-snapshot.v1',
   'focus-tiger.focus-circle-witness-responded.v1',
   'focus-tiger.focus-circle-passive-share.v1',
   'focus-tiger.focus-circle-was-here-mark.v1',

@@ -1,0 +1,32 @@
+{
+  "en": {
+    "FOCUS_CIRCLE_CO_SIT_ONE": "Sitting alongside 1 companion",
+    "FOCUS_CIRCLE_CO_SIT_MANY": "Sitting alongside {n} companions",
+    "FOCUS_CIRCLE_CO_SIT_ARIA_ONE": "1 person from your circle is sitting alongside you",
+    "FOCUS_CIRCLE_CO_SIT_ARIA_MANY": "{n} people from your circle are sitting alongside you",
+    "FOCUS_CIRCLE_CO_SIT_COMPANION_FALLBACK": "A companion",
+    "FOCUS_CIRCLE_RECONNECTING_QUIETLY": "Reconnecting quietly…",
+    "FOCUS_CIRCLE_RECONNECTING_PRACTICE_SAFE": "Reconnecting quietly… Your practice is unaffected.",
+    "FOCUS_CIRCLE_PEER_TRACES_LOAD_FAILED": "Reconnecting quietly to your circle. Your practice is unaffected."
+  },
+  "zh": {
+    "FOCUS_CIRCLE_CO_SIT_ONE": "正与 1 位同行者静坐",
+    "FOCUS_CIRCLE_CO_SIT_MANY": "正与 {n} 位同行者静坐",
+    "FOCUS_CIRCLE_CO_SIT_ARIA_ONE": "同行圈里有 1 位伙伴正与你一同静坐",
+    "FOCUS_CIRCLE_CO_SIT_ARIA_MANY": "同行圈里有 {n} 位伙伴正与你一同静坐",
+    "FOCUS_CIRCLE_CO_SIT_COMPANION_FALLBACK": "一位同行者",
+    "FOCUS_CIRCLE_RECONNECTING_QUIETLY": "正在安静重连…",
+    "FOCUS_CIRCLE_RECONNECTING_PRACTICE_SAFE": "正在安静重连… 你的静坐不受影响。",
+    "FOCUS_CIRCLE_PEER_TRACES_LOAD_FAILED": "正在安静地重连同行圈，你的静坐不受影响。"
+  },
+  "ja": {
+    "FOCUS_CIRCLE_CO_SIT_ONE": "1人の仲間と静かに同席しています",
+    "FOCUS_CIRCLE_CO_SIT_MANY": "{n}人の仲間と静かに同席しています",
+    "FOCUS_CIRCLE_CO_SIT_ARIA_ONE": "サークルの1人があなたと一緒に座っています",
+    "FOCUS_CIRCLE_CO_SIT_ARIA_MANY": "サークルの{n}人があなたと一緒に座っています",
+    "FOCUS_CIRCLE_CO_SIT_COMPANION_FALLBACK": "ひとりの仲間",
+    "FOCUS_CIRCLE_RECONNECTING_QUIETLY": "静かに再接続しています…",
+    "FOCUS_CIRCLE_RECONNECTING_PRACTICE_SAFE": "静かに再接続しています… 練習には影響しません。",
+    "FOCUS_CIRCLE_PEER_TRACES_LOAD_FAILED": "サークルへ静かに再接続しています。練習には影響しません。"
+  }
+}
