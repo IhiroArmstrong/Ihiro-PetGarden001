@@ -27,6 +27,15 @@ import {
   isYinSpeaksWithYouEnabled,
   subscribeYinSpeaksWithYouChange
 } from './yinSpeaksWithYouPreference.js';
+import { installOfflineWhisperEasterEgg } from './offlineWhisperEasterEgg.js';
+
+// T131: passively observe speech lifecycle for the offline whisper easter egg.
+// Idempotent, never throws, and does not change this helper's own playback.
+try {
+  installOfflineWhisperEasterEgg();
+} catch {
+  /* silent */
+}
 
 const speakLine = systemTtsBridge.speakSystemTts;
 const stopLine = systemTtsBridge.stopSystemTts;

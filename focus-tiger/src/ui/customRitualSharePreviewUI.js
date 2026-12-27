@@ -17,6 +17,7 @@ import {
   parseCustomRitualShareInput,
   saveCustomRitualShareToLibrary
 } from '../core/customRitual/customRitualShareReceive.js';
+import { downloadQuietRoomPostcardPng } from './quietRoomPostcardExport.js';
 
 function ambientLabel(id) {
   if (!id) return t('CUSTOM_RITUALS_AMBIENT_NONE');
@@ -194,7 +195,16 @@ export class CustomRitualSharePreviewUI {
     this.cancelBtn.className = 'custom-rituals-library-panel__secondary-btn';
     this.cancelBtn.dataset.testid = 'custom-rituals-share-preview-cancel';
     this.cancelBtn.addEventListener('click', () => this.close());
-    this.actionsEl.append(this.saveBtn, this.cancelBtn);
+    // T131: lightweight quiet room postcard entry (independent of the share payload).
+    this.postcardBtn = document.createElement('button');
+    this.postcardBtn.type = 'button';
+    this.postcardBtn.className = 'custom-rituals-library-panel__secondary-btn';
+    this.postcardBtn.dataset.testid = 'custom-rituals-share-preview-quiet-room-postcard';
+    this.postcardBtn.addEventListener('click', () => {
+      void this._saveQuietRoomPostcard();
+    });
+
+    this.actionsEl.append(this.saveBtn, this.postcardBtn, this.cancelBtn);
 
     hostEl.append(
       this.headingEl,
@@ -221,6 +231,7 @@ export class CustomRitualSharePreviewUI {
     this.saveBtn.textContent = t('CUSTOM_RITUALS_SAVE_TO_LIBRARY');
     this.siteBacklinkEl.textContent = t('CUSTOM_RITUALS_SHARE_SITE_BACKLINK');
     this.cancelBtn.textContent = t('CUSTOM_RITUALS_PREVIEW_CLOSE');
+    this.postcardBtn.textContent = t('T131_QUIET_ROOM_POSTCARD_SAVE');
     if (this._payload) this._renderPayload();
   }
 
@@ -369,6 +380,32 @@ export class CustomRitualSharePreviewUI {
       this.reset();
     } finally {
       this._busy = false;
+    }
+  }
+
+  /**
+   * T131: save the current day/night quiet room as a vermilion-seal PNG postcard.
+   * Non-blocking; never touches the share preview payload or its busy state.
+   */
+  async _saveQuietRoomPostcard() {
+    if (this._postcardBusy) return;
+    this._postcardBusy = true;
+    this.postcardBtn.disabled = true;
+    try {
+      const exportPostcard = this.handlers.exportQuietRoomPostcard ?? downloadQuietRoomPostcardPng;
+      const result = await exportPostcard(
+        'storage' in this.handlers ? { storage: this.handlers.storage } : {}
+      );
+      if (result && result.ok) {
+        this._setStatus('ok', t('T131_QUIET_ROOM_POSTCARD_SAVED'));
+      } else {
+        this._setStatus('error', t('T131_QUIET_ROOM_POSTCARD_UNAVAILABLE'));
+      }
+    } catch {
+      this._setStatus('error', t('T131_QUIET_ROOM_POSTCARD_UNAVAILABLE'));
+    } finally {
+      this._postcardBusy = false;
+      this.postcardBtn.disabled = false;
     }
   }
 
