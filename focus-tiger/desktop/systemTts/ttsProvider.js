@@ -5,6 +5,11 @@
 
 /**
  * System TTS provider abstraction (Slice 0: macOS AVSpeechSynthesizer only).
+ *
+ * Slice 1a adds an optional pluggable `neuralEngine`. When it is omitted the
+ * provider behaves exactly as before. When it is injected but not ready, or a
+ * neural utterance fails on a session that is still current, speech falls back
+ * to the existing macos-speech-helper so Yin never goes silent.
  */
 
 import {
@@ -12,6 +17,10 @@ import {
   startMacosSpeechSpeak,
   stopMacosSpeechSpeak
 } from '../voiceInput/macosSpeechNative.js';
+import {
+  isNeuralTtsModelReady,
+  resolveNeuralTtsVoiceForLocale
+} from './neuralTtsConfig.js';
 
 /** @typedef {'idle' | 'speaking' | 'done' | 'error'} SystemTtsStatus */
 
@@ -52,7 +61,13 @@ export function mapTtsFailureReason(json) {
  *   stopSpeak?: typeof stopMacosSpeechSpeak,
  *   probeGate?: typeof probeMacosTtsGate,
  *   onRange?: (range: Record<string, unknown>) => void,
- *   onStatus?: (snapshot: { status: SystemTtsStatus, locale: string, error: string | null, startLatencyMs: number | null }) => void
+ *   onStatus?: (snapshot: { status: SystemTtsStatus, locale: string, error: string | null, startLatencyMs: number | null }) => void,
+ *   neuralEngine?: {
+ *     isReady?: () => unknown,
+ *     getStatus?: () => unknown,
+ *     speak: (request: { text: string, locale: string, voiceId: string, g2pLocale: string }, callbacks?: { onRange?: (range: Record<string, unknown>) => void, onDone?: (result?: unknown) => void, onError?: (error?: unknown) => void }) => unknown,
+ *     stop?: () => unknown
+ *   } | null
  * }} [opts]
  */
 export function createTtsProvider(opts = {}) {
@@ -62,6 +77,8 @@ export function createTtsProvider(opts = {}) {
   const probeGateFn = opts.probeGate || probeMacosTtsGate;
   const onRangeFn = typeof opts.onRange === 'function' ? opts.onRange : null;
   const onStatusFn = typeof opts.onStatus === 'function' ? opts.onStatus : null;
+  const neuralEngine =
+    opts.neuralEngine && typeof opts.neuralEngine === 'object' ? opts.neuralEngine : null;
   /** @type {SystemTtsStatus} */
   let status = 'idle';
   let activeLocale = defaultLocale;
@@ -85,6 +102,18 @@ export function createTtsProvider(opts = {}) {
   let rangeForwardSeq = 0;
   /** Last status pushed via onStatus, so one transition is not pushed twice. */
   let lastNotifiedStatus = null;
+  /** True while the current session is owned by the injected neural engine. */
+  let neuralActive = false;
+  /**
+   * Session id for which `stop()` was requested on the neural engine.
+   * `stop()` does not bump `sessionSeq` (same as the helper path), so a late
+   * neural error must consult this flag before falling back.
+   */
+  let neuralStopRequestedSeq = 0;
+  /** @type {Promise<any> | null} */
+  let activeNeuralFinished = null;
+  /** @type {(() => void) | null} */
+  let releaseNeuralStopWait = null;
 
   /** @param {import('node:child_process').ChildProcess | null} child */
   function stopChildQuietly(child) {
@@ -153,43 +182,169 @@ export function createTtsProvider(opts = {}) {
     };
   }
 
-  return {
-    async probeGate(locale = defaultLocale) {
-      return probeGateFn(locale);
-    },
+  function stopNeuralQuietly() {
+    if (!neuralEngine || typeof neuralEngine.stop !== 'function') return;
+    try {
+      neuralEngine.stop();
+    } catch {
+      /* neural stop failures must not break the provider */
+    }
+  }
 
-    snapshot,
+  function releaseNeuralWait() {
+    const release = releaseNeuralStopWait;
+    releaseNeuralStopWait = null;
+    if (release) release();
+  }
 
-    /**
-     * @param {string} [locale]
-     * @param {string} [text]
-     */
-    async speak(locale = defaultLocale, text) {
-      if (status === 'speaking' && activeChild) {
-        stopChildQuietly(activeChild);
-        activeChild = null;
-        activeFinished = null;
-        status = 'idle';
+  /**
+   * Readiness is sampled on every speak, so a model that finishes its silent
+   * download + SHA256 check hot-switches the next utterance without recreating
+   * the provider.
+   *
+   * @param {string} locale
+   */
+  function neuralReadyFor(locale) {
+    if (!neuralEngine || typeof neuralEngine.speak !== 'function') return null;
+    const voice = resolveNeuralTtsVoiceForLocale(locale);
+    if (!voice) return null;
+    try {
+      if (typeof neuralEngine.isReady === 'function') {
+        if (!isNeuralTtsModelReady(neuralEngine.isReady())) return null;
+      } else if (typeof neuralEngine.getStatus === 'function') {
+        if (!isNeuralTtsModelReady(neuralEngine.getStatus())) return null;
       }
-      const seq = ++sessionSeq;
-      rangeForwardSeq = onRangeFn ? seq : 0;
+    } catch {
+      return null;
+    }
+    return voice;
+  }
 
-      // Own-property lookup only: a locale like 'constructor' / '__proto__' /
-      // 'toString' must not pick an inherited Object.prototype member and hand a
-      // function/object to the helper as the text to speak.
-      const probeSample =
-        typeof locale === 'string' && Object.hasOwn(SYSTEM_TTS_PROBE_SAMPLES, locale)
-          ? SYSTEM_TTS_PROBE_SAMPLES[locale]
-          : undefined;
-      const sample = text || probeSample || SYSTEM_TTS_PROBE_SAMPLES['en-US'];
-      activeLocale = locale;
-      lastError = '';
-      startLatencyMs = null;
-      status = 'speaking';
-      lastNotifiedStatus = null;
-      // Must reach the renderer before the helper can emit its first range.
-      notifyStatus();
+  function neuralSessionStillCurrent(seq) {
+    return seq === sessionSeq && neuralStopRequestedSeq !== seq;
+  }
 
+  /**
+   * @param {unknown} result
+   */
+  function neuralResultFailed(result) {
+    if (result == null) return false;
+    if (typeof result !== 'object') return false;
+    const record = /** @type {Record<string, unknown>} */ (result);
+    if (record.ok === false) return true;
+    if (record.phase === 'error') return true;
+    return false;
+  }
+
+  /**
+   * @param {number} seq
+   * @param {string} locale
+   * @param {string} sample
+   * @param {{ voiceId: string, g2pLocale: string }} voice
+   * @returns {Promise<{ kind: 'ok', result: any } | { kind: 'fallback' } | { kind: 'superseded' } | { kind: 'stopped', result: any }>}
+   */
+  function runNeuralUtterance(seq, locale, sample, voice) {
+    neuralActive = true;
+    neuralStopRequestedSeq = 0;
+    const request = {
+      text: sample,
+      locale,
+      voiceId: voice.voiceId,
+      g2pLocale: voice.g2pLocale
+    };
+
+    const outcome = new Promise((resolve) => {
+      let settled = false;
+      const finish = (value) => {
+        if (settled) return;
+        settled = true;
+        resolve(value);
+      };
+      releaseNeuralStopWait = () => finish({ stoppedByProvider: true });
+
+      const callbacks = {
+        onRange: (range) => {
+          if (seq !== sessionSeq || rangeForwardSeq !== seq) return;
+          if (status !== 'speaking') return;
+          if (!onRangeFn) return;
+          try {
+            onRangeFn(range);
+          } catch {
+            /* range consumer errors must not break speech */
+          }
+        },
+        onDone: (result) => finish({ result: result ?? { ok: true } }),
+        onError: (error) => finish({ error: error ?? true })
+      };
+
+      let returned;
+      try {
+        returned = neuralEngine.speak(request, callbacks);
+      } catch (err) {
+        finish({ error: err ?? true });
+        return;
+      }
+
+      if (returned && typeof returned.then === 'function') {
+        returned.then(
+          (value) => finish({ result: value ?? { ok: true } }),
+          (err) => finish({ error: err ?? true })
+        );
+        return;
+      }
+      if (returned && typeof returned === 'object' && returned.finished) {
+        Promise.resolve(returned.finished).then(
+          (value) => finish({ result: value ?? { ok: true } }),
+          (err) => finish({ error: err ?? true })
+        );
+        return;
+      }
+      if (returned && typeof returned === 'object' && ('ok' in returned || 'phase' in returned)) {
+        finish({ result: returned });
+      }
+    });
+
+    activeNeuralFinished = outcome;
+
+    return outcome.then((settled) => {
+      if (seq !== sessionSeq) {
+        return { kind: 'superseded' };
+      }
+      if (neuralStopRequestedSeq === seq || settled?.stoppedByProvider) {
+        neuralActive = false;
+        activeNeuralFinished = null;
+        releaseNeuralStopWait = null;
+        return { kind: 'stopped', result: settled?.result ?? { ok: true, phase: 'stopped' } };
+      }
+      const failed = Boolean(settled?.error) || neuralResultFailed(settled?.result);
+      if (failed) {
+        if (!neuralSessionStillCurrent(seq)) {
+          neuralActive = false;
+          activeNeuralFinished = null;
+          return { kind: 'superseded' };
+        }
+        stopNeuralQuietly();
+        neuralActive = false;
+        activeNeuralFinished = null;
+        releaseNeuralStopWait = null;
+        return { kind: 'fallback' };
+      }
+      neuralActive = false;
+      activeNeuralFinished = null;
+      releaseNeuralStopWait = null;
+      return { kind: 'ok', result: settled?.result ?? { ok: true } };
+    });
+  }
+
+  /**
+   * Existing macos-speech-helper path. `seq` is the session already opened by
+   * `speak()`, so a neural fallback stays inside the same session.
+   *
+   * @param {number} seq
+   * @param {string} locale
+   * @param {string} sample
+   */
+  async function speakWithMacosHelper(seq, locale, sample) {
       let session;
       try {
         session = onRangeFn
@@ -272,9 +427,131 @@ export function createTtsProvider(opts = {}) {
         phase: String(result.json?.phase || 'finished'),
         json: result.json
       };
+  }
+
+  return {
+    async probeGate(locale = defaultLocale) {
+      return probeGateFn(locale);
+    },
+
+    snapshot,
+
+    /**
+     * @param {string} [locale]
+     * @param {string} [text]
+     */
+    async speak(locale = defaultLocale, text) {
+      // Bump first so a previous neural utterance released below observes that
+      // it was superseded, rather than treating the release as a user stop().
+      const seq = ++sessionSeq;
+      if (status === 'speaking' && (activeChild || neuralActive)) {
+        if (activeChild) stopChildQuietly(activeChild);
+        if (neuralActive) {
+          stopNeuralQuietly();
+          releaseNeuralWait();
+          neuralActive = false;
+          activeNeuralFinished = null;
+        }
+        activeChild = null;
+        activeFinished = null;
+        status = 'idle';
+      }
+      rangeForwardSeq = onRangeFn ? seq : 0;
+
+      // Own-property lookup only: a locale like 'constructor' / '__proto__' /
+      // 'toString' must not pick an inherited Object.prototype member and hand a
+      // function/object to the helper as the text to speak.
+      const probeSample =
+        typeof locale === 'string' && Object.hasOwn(SYSTEM_TTS_PROBE_SAMPLES, locale)
+          ? SYSTEM_TTS_PROBE_SAMPLES[locale]
+          : undefined;
+      const sample = text || probeSample || SYSTEM_TTS_PROBE_SAMPLES['en-US'];
+      activeLocale = locale;
+      lastError = '';
+      startLatencyMs = null;
+      status = 'speaking';
+      lastNotifiedStatus = null;
+      // Must reach the renderer before the helper can emit its first range.
+      notifyStatus();
+
+      const voice = neuralReadyFor(locale);
+      if (voice) {
+        const neuralOutcome = await runNeuralUtterance(seq, locale, sample, voice);
+        if (neuralOutcome.kind === 'superseded') return supersededResult();
+        if (neuralOutcome.kind === 'stopped') {
+          if (seq !== sessionSeq) return supersededResult();
+          rangeForwardSeq = 0;
+          const stopped = neuralOutcome.result;
+          const stoppedOk = stopped?.ok !== false;
+          status = stoppedOk ? 'done' : 'error';
+          if (!stoppedOk) lastError = mapTtsFailureReason(stopped?.json || {});
+          notifyStatus();
+          return {
+            ok: stoppedOk,
+            status,
+            locale,
+            text: sample,
+            userMessage: stoppedOk ? '' : lastError,
+            phase: 'stopped',
+            startLatencyMs: Number(stopped?.json?.startLatencyMs) || startLatencyMs || null,
+            durationMs: Number(stopped?.json?.durationMs) || null,
+            json: stopped?.json || stopped || { phase: 'stopped' }
+          };
+        }
+        if (neuralOutcome.kind === 'ok') {
+          if (seq !== sessionSeq) return supersededResult();
+          rangeForwardSeq = 0;
+          const result = neuralOutcome.result || {};
+          const json = result.json && typeof result.json === 'object' ? result.json : result;
+          status = 'done';
+          notifyStatus();
+          return {
+            ok: true,
+            status,
+            locale,
+            text: sample,
+            startLatencyMs: Number(json?.startLatencyMs) || Number(result.startLatencyMs) || null,
+            durationMs: Number(json?.durationMs) || Number(result.durationMs) || null,
+            phase: String(json?.phase || result.phase || 'finished'),
+            json
+          };
+        }
+        // kind === 'fallback': same session continues on macos-speech-helper.
+        if (seq !== sessionSeq || neuralStopRequestedSeq === seq) {
+          return supersededResult();
+        }
+      }
+
+      return speakWithMacosHelper(seq, locale, sample);
     },
 
     async stop() {
+      if (status === 'speaking' && neuralActive && !activeChild) {
+        const seq = sessionSeq;
+        rangeForwardSeq = 0;
+        neuralStopRequestedSeq = seq;
+        stopNeuralQuietly();
+        releaseNeuralWait();
+        const settled = await settle(activeNeuralFinished, { ok: true, json: { phase: 'stopped' } });
+        if (seq !== sessionSeq) return supersededResult();
+        neuralActive = false;
+        activeNeuralFinished = null;
+        status = 'done';
+        notifyStatus();
+        const json =
+          settled?.result?.json && typeof settled.result.json === 'object'
+            ? settled.result.json
+            : { phase: 'stopped' };
+        return {
+          ok: true,
+          status,
+          userMessage: '',
+          phase: 'stopped',
+          startLatencyMs: Number(json?.startLatencyMs) || startLatencyMs,
+          durationMs: Number(json?.durationMs) || null,
+          json: { ...json, phase: 'stopped' }
+        };
+      }
       if (status !== 'speaking' || !activeChild) {
         return {
           ok: false,
