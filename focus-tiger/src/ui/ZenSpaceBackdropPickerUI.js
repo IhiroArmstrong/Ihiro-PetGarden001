@@ -18,12 +18,14 @@ import {
 } from '../core/zenSpaceBackdrop/zenSpaceBackdropCatalog.js';
 import {
   clearCustomBackdrop,
+  readFollowDaylightPreference,
   readZenSpaceBackdropSelection,
   restoreDefaultBackdrop,
   saveCustomBackdrop,
   selectCustomBackdrop,
   selectZenSpaceBackdropPreset,
-  subscribeZenSpaceBackdropChange
+  subscribeZenSpaceBackdropChange,
+  writeFollowDaylightPreference
 } from '../core/zenSpaceBackdrop/zenSpaceBackdropStore.js';
 
 export const ZEN_SPACE_PICKER_TESTID = 'ft-zen-space-picker';
@@ -141,13 +143,38 @@ export function mountZenSpaceBackdropPicker(listEl, view = {}) {
 
     actions.append(customBtn, uploadBtn, removeBtn, restoreBtn, fileInput);
 
+    // T125: "Follow daylight" switch (default ON).
+    const daylightRow = doc.createElement('div');
+    daylightRow.className = 'ft-zen-space-picker__daylight';
+
+    const daylightToggle = doc.createElement('button');
+    daylightToggle.type = 'button';
+    daylightToggle.className = 'ft-zen-space-picker__switch';
+    daylightToggle.dataset.testid = 'ft-zen-space-follow-daylight';
+    daylightToggle.setAttribute('role', 'switch');
+    daylightToggle.setAttribute('aria-checked', 'true');
+
+    const daylightLabel = doc.createElement('span');
+    daylightLabel.className = 'ft-zen-space-picker__switch-label';
+    daylightLabel.textContent = safeT('ZEN_SPACE_BACKDROP_FOLLOW_DAYLIGHT');
+
+    const daylightTrack = doc.createElement('span');
+    daylightTrack.className = 'ft-zen-space-picker__switch-track';
+    daylightTrack.setAttribute('aria-hidden', 'true');
+    const daylightThumb = doc.createElement('span');
+    daylightThumb.className = 'ft-zen-space-picker__switch-thumb';
+    daylightTrack.appendChild(daylightThumb);
+
+    daylightToggle.append(daylightLabel, daylightTrack);
+    daylightRow.appendChild(daylightToggle);
+
     const status = doc.createElement('p');
     status.className = 'ft-zen-space-picker__status samatia-notice-box';
     status.dataset.testid = 'ft-zen-space-status';
     status.setAttribute('role', 'status');
     status.setAttribute('aria-live', 'polite');
 
-    section.append(title, presets, actions, status);
+    section.append(title, presets, actions, daylightRow, status);
 
     function setStatus(text, tone) {
       status.textContent = text || '';
@@ -171,7 +198,18 @@ export function mountZenSpaceBackdropPicker(listEl, view = {}) {
       restoreBtn.hidden =
         !hasCustom && selection.mode === ZEN_SPACE_BACKDROP_DEFAULT_MODE;
       section.dataset.mode = selection.mode;
+      const follow = readFollowDaylightPreference(storeDeps.storage);
+      daylightToggle.setAttribute('aria-checked', follow ? 'true' : 'false');
+      section.dataset.followDaylight = follow ? 'true' : 'false';
     }
+
+    daylightToggle.addEventListener('click', (event) => {
+      event?.stopPropagation?.();
+      const next = daylightToggle.getAttribute('aria-checked') !== 'true';
+      writeFollowDaylightPreference(storeDeps.storage, next);
+      setStatus('', '');
+      sync();
+    });
 
     uploadBtn.addEventListener('click', (event) => {
       event?.stopPropagation?.();
