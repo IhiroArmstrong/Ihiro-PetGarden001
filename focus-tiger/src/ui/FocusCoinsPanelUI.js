@@ -24,6 +24,7 @@ import {
   listCollectionsBehavioralScarcityRows
 } from '../core/collectionsBehavioralScarcity.js';
 import { listCompanionTitleRows } from '../core/collectionsTitles.js';
+import { appendSupremeKeepsakeShelf } from './SupremeKeepsakeShelfUI.js';
 import { describeCompanionMerch } from '../core/companionMerch.js';
 import { buildMindfulnessScrollDraft } from '../core/mindfulnessScroll.js';
 import {
@@ -747,13 +748,15 @@ export class FocusCoinsPanelUI {
   _renderMemorialSection(rows) {
     if (!this.imprintsListEl) return;
     this.imprintsListEl.replaceChildren();
-    if (!rows.length) return;
-    this.imprintsListEl.append(
-      this._sectionHeader('COLLECTIONS_SCARCITY_SECTION')
-    );
-    for (const row of rows) {
-      this.imprintsListEl.append(this._memorialRowEl(row));
+    if (rows.length) {
+      this.imprintsListEl.append(
+        this._sectionHeader('COLLECTIONS_SCARCITY_SECTION')
+      );
+      for (const row of rows) {
+        this.imprintsListEl.append(this._memorialRowEl(row));
+      }
     }
+    appendSupremeKeepsakeShelf(this.imprintsListEl);
   }
 
   /**
