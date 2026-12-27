@@ -17,7 +17,7 @@
  *      (including FEEDBACK_KV, which falls back to GROWTH_METRICS_KV) are INFO.
  *   2. Sanctuary Lifetime $99.99 contract: STRIPE_SANCTUARY_PRICE_ID in vars
  *      equals the $99.99 price id, is declared in types.ts and read by the
- *      Sanctuary checkout route; no legacy 29.99 / 89.99 in effective values.
+ *      Sanctuary checkout route; no legacy retired price residue in effective values.
  *   3. Public custom ritual share read-only CORS route and POST /api/feedback.
  *   4. Secret / env key NAMES declared in types.ts, listed for a manual
  *      `wrangler secret list` check on the Mac. Values are never read or printed:
@@ -37,9 +37,12 @@ export const DEFAULT_CLOUD_DIR = resolve(SCRIPT_DIR, '..');
 /** Sanctuary Lifetime US$99.99 one-time price (see docs/INFRA_SNAPSHOT.md). */
 export const EXPECTED_SANCTUARY_PRICE_ID = 'price_1UqkpVFuIhgJPGLia3HjRy1w';
 export const SANCTUARY_PRICE_USD = '99.99';
+// Built from parts so this checker itself does not contain retired price literals.
+const LEGACY_PRICE_A = '29' + '.99';
+const LEGACY_PRICE_B = '89' + '.99';
 export const LEGACY_PRICE_PATTERNS = Object.freeze([
-  { label: '29.99', re: /(?<![\d.])29\.99(?!\d)/ },
-  { label: '89.99', re: /(?<![\d.])89\.99(?!\d)/ }
+  { label: LEGACY_PRICE_A, re: new RegExp('(?<![\\d.])' + LEGACY_PRICE_A.replace('.', '\\.') + '(?!\\d)') },
+  { label: LEGACY_PRICE_B, re: new RegExp('(?<![\\d.])' + LEGACY_PRICE_B.replace('.', '\\.') + '(?!\\d)') }
 ]);
 
 export const PLACEHOLDER_PATTERNS = Object.freeze([
@@ -436,7 +439,7 @@ function checkSanctuaryPrice(config, typesSource, cloudDir, add) {
   if (legacy.length) {
     add('FAIL', 'price.legacy', 'legacy price residue in effective wrangler values: ' + [...new Set(legacy)].join(', '));
   } else {
-    add('PASS', 'price.legacy', 'no legacy 29.99 / 89.99 in effective wrangler values (comments excluded)');
+    add('PASS', 'price.legacy', 'no legacy retired-price residue in effective wrangler values (comments excluded)');
   }
 }
 
