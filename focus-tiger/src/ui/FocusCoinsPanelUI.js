@@ -25,6 +25,11 @@ import {
 } from '../core/collectionsBehavioralScarcity.js';
 import { listCompanionTitleRows } from '../core/collectionsTitles.js';
 import { appendSupremeKeepsakeShelf } from './SupremeKeepsakeShelfUI.js';
+import { appendKeepsakeArtifactSeriesShelf } from './KeepsakeArtifactSeriesShelfUI.js';
+import {
+  PORCELAIN_COLLECTION_SHELF_TESTID,
+  appendPorcelainCollectionShelf
+} from './PorcelainCollectionShelfUI.js';
 import { describeCompanionMerch } from '../core/companionMerch.js';
 import { buildMindfulnessScrollDraft } from '../core/mindfulnessScroll.js';
 import {
@@ -757,6 +762,23 @@ export class FocusCoinsPanelUI {
       }
     }
     appendSupremeKeepsakeShelf(this.imprintsListEl);
+    // #27 keepsake artifact series shelf, right after the #26 gold/silver shelf.
+    appendKeepsakeArtifactSeriesShelf(this.imprintsListEl);
+    this._renderPorcelainCollectionShelf();
+  }
+
+  /**
+   * 59-piece porcelain keepsake shelf, at the end of the Practice imprints tab.
+   * Rebuilt on every refresh so a language switch re-renders its copy; the
+   * previous node is removed first so re-renders never duplicate it.
+   */
+  _renderPorcelainCollectionShelf() {
+    const pane = this.tabPanes?.get('imprints');
+    if (!pane || typeof pane.appendChild !== 'function') return;
+    for (const kid of Array.from(pane.children ?? [])) {
+      if (kid?.dataset?.testid === PORCELAIN_COLLECTION_SHELF_TESTID) kid.remove?.();
+    }
+    appendPorcelainCollectionShelf(pane);
   }
 
   /**
