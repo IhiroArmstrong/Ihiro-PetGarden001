@@ -360,6 +360,7 @@ describe('listSecondaryChromeEntries', () => {
         'daily-noticing',
         'contemplative-inquiry',
         'my-practices',
+        'arrival-practice',
         'journey-log',
         'presence-signals',
         'practice-marks',
@@ -384,9 +385,6 @@ describe('listSecondaryChromeEntries', () => {
         'newsletter',
         'help-center',
         'practice-study',
-        'ritual-morning',
-        'ritual-emotional-reset',
-        'ritual-work-transition'
       ]
     );
     assert.ok(entries.some((e) => e.kind === 'group-label'));
@@ -397,8 +395,7 @@ describe('listSecondaryChromeEntries', () => {
         'MENU_GROUP_RECORDS',
         'MENU_GROUP_INSPIRATION',
         'MENU_GROUP_NOT_ALONE',
-        'MENU_GROUP_PREFERENCES',
-        'ritual.menu_group'
+        'MENU_GROUP_PREFERENCES'
       ]
     );
     assert.deepEqual(
@@ -429,6 +426,7 @@ describe('listSecondaryChromeEntries', () => {
         'daily-noticing',
         'contemplative-inquiry',
         'my-practices',
+        'arrival-practice',
         'journey-log',
         'presence-signals',
         'practice-marks',
@@ -453,9 +451,6 @@ describe('listSecondaryChromeEntries', () => {
         'newsletter',
         'help-center',
         'practice-study',
-        'ritual-morning',
-        'ritual-emotional-reset',
-        'ritual-work-transition'
       ]
     );
   });
@@ -628,6 +623,7 @@ describe('listSecondaryChromeEntries', () => {
         'daily-noticing',
         'contemplative-inquiry',
         'my-practices',
+        'arrival-practice',
         'journey-log',
         'presence-signals',
         'practice-marks',
@@ -650,9 +646,6 @@ describe('listSecondaryChromeEntries', () => {
         'newsletter',
         'help-center',
         'practice-study',
-        'ritual-morning',
-        'ritual-emotional-reset',
-        'ritual-work-transition'
       ]
     );
   });
@@ -699,15 +692,16 @@ describe('listSecondaryChromeEntries', () => {
     assert.ok(entries.some((e) => e.proxy === 'community'));
   });
 
-  it('Preferences omits Subscription; practice-study sits immediately above Rituals', () => {
+  it('Preferences omits Subscription; Rituals group is no longer listed after practice-study', () => {
     const entries = listSecondaryChromeEntries('wide-more', allOn);
     const practiceStudyIdx = entries.findIndex((e) => e.proxy === 'practice-study');
-    const ritualsIdx = entries.findIndex(
-      (e) => e.labelKey === 'ritual.menu_group'
-    );
     assert.ok(practiceStudyIdx >= 0);
-    assert.equal(ritualsIdx, practiceStudyIdx + 1);
-    assert.equal(entries[ritualsIdx]?.kind, 'group-label');
+    // T134-K3: duplicate ritual.menu_group section removed from ⋯ / drawer.
+    assert.equal(
+      entries.some((e) => e.labelKey === 'ritual.menu_group'),
+      false
+    );
+    assert.equal(practiceStudyIdx, entries.length - 1);
     assert.equal(
       entries.some((e) => e.proxy === 'membership'),
       false
@@ -767,13 +761,16 @@ describe('listSecondaryChromeEntries', () => {
     assert.equal(narrow.some((e) => e.proxy === 'confide'), false);
   });
 
-  it('ritual rows are locked when not entitled', () => {
+  it('RitualFlow rows are not listed; My Practices stays locked-but-browseable', () => {
     const entries = listSecondaryChromeEntries('wide-more', allOn);
     const rituals = entries.filter((e) =>
       String(e.proxy || '').startsWith('ritual-')
     );
-    assert.equal(rituals.length, 3);
-    assert.ok(rituals.every((e) => e.locked === true));
+    // T134-K3: ritual-morning / ritual-emotional-reset / ritual-work-transition
+    // are no longer ⋯ rows (dispatch for deep links stays, see below).
+    assert.equal(rituals.length, 0);
+    const arrival = entries.find((e) => e.proxy === 'arrival-practice');
+    assert.equal(arrival?.labelKey, 'MORE_MENU_ARRIVAL_PRACTICE');
     const mine = entries.find((e) => e.proxy === 'my-practices');
     assert.equal(mine?.locked, true);
     assert.equal(mine?.featureKey, 'ritual.custom.access');

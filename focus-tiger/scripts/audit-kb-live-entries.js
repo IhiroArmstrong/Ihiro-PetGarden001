@@ -133,7 +133,12 @@ export function diffMenuProxyCoverage(registryRows, menuRows) {
     'language',
     'guided-meditation',
     'sanctuary-nav',
-    'mindflow-nebula'
+    'mindflow-nebula',
+    // T134-K3: RitualFlow rows left the ⋯ / drawer menu (dedup); RitualFlow and
+    // its deep-link dispatch stay, so the registry rows stay registered.
+    'ritual-morning',
+    'ritual-emotional-reset',
+    'ritual-work-transition'
   ]);
 
   const missingFromMenu = [...registryProxies].filter(

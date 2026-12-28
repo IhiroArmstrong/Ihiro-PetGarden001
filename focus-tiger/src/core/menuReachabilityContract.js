@@ -216,6 +216,11 @@ export const MENU_REACHABILITY = Object.freeze({
   'ritual-work-transition': Object.freeze({
     kind: 'open-panel',
     resultSelector: '#ritual-flow'
+  }),
+  // T134-K3: ⋯ / drawer "Arrival Practice" opens the multi-step ArrivalPracticeUI.
+  'arrival-practice': Object.freeze({
+    kind: 'open-panel',
+    resultSelector: '#arrival-practice'
   })
 });
 

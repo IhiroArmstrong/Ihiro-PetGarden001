@@ -20,6 +20,8 @@ describe('glassGrowthOverlayCardRegistry (A3)', () => {
       if (proxy.startsWith('ritual-')) continue;
       if (proxy === 'companion') continue;
       if (proxy === 'honesty') continue;
+      // T134-K3: Arrival Practice opens ArrivalPracticeUI, not a growth deck card.
+      if (proxy === 'arrival-practice') continue;
       if (proxy === 'sanctuary-nav') continue;
       if (
         proxy === 'reminder' ||

@@ -34,16 +34,21 @@ describe('menuReachabilityContract', () => {
     }
   });
 
-  it('treats default rituals as locked but clickable Support Yin notice opens', () => {
+  it('no longer lists default RitualFlow rows; Arrival Practice opens #arrival-practice', () => {
     const rows = listMenuReachabilityRows('wide-more');
-    const morning = rows.find((r) => r.proxy === 'ritual-morning');
-    assert.equal(morning?.locked, true);
-    assert.equal(morning?.interactive, true);
-    assert.equal(morning?.contract.kind, 'open-panel');
-    assert.equal(
-      morning?.contract.resultSelector,
-      '[data-testid="free-user-paid-feature-notice"]'
-    );
+    // T134-K3: duplicate RitualFlow rows removed from ⋯ / drawer.
+    for (const proxy of [
+      'ritual-morning',
+      'ritual-emotional-reset',
+      'ritual-work-transition'
+    ]) {
+      assert.equal(rows.find((r) => r.proxy === proxy), undefined, proxy);
+    }
+    const arrival = rows.find((r) => r.proxy === 'arrival-practice');
+    assert.equal(arrival?.groupKey, 'MENU_GROUP_PRACTICE');
+    assert.equal(arrival?.locked, false);
+    assert.equal(arrival?.contract.kind, 'open-panel');
+    assert.equal(arrival?.contract.resultSelector, '#arrival-practice');
   });
 
   it('treats account as the email restore open-panel when the gate is on', () => {

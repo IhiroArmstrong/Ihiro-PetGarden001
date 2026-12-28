@@ -167,6 +167,7 @@ export const WIDE_MORE_PROXY_MENU_GROUP = Object.freeze({
   'daily-noticing': 'MENU_GROUP_PRACTICE',
   'contemplative-inquiry': 'MENU_GROUP_PRACTICE',
   'my-practices': 'MENU_GROUP_PRACTICE',
+  'arrival-practice': 'MENU_GROUP_PRACTICE',
   'journey-log': 'MENU_GROUP_RECORDS',
   'presence-signals': 'MENU_GROUP_RECORDS',
   'practice-marks': 'MENU_GROUP_RECORDS',

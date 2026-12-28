@@ -251,6 +251,22 @@ export const KB_LIVE_ENTRY_ROWS = Object.freeze([
     catalogKbIds: Object.freeze(['KB-FUNC-0056'])
   }),
   Object.freeze({
+    // T134-K3: standalone ⋯ / drawer "Arrival Practice" → multi-step ArrivalPracticeUI.
+    id: 'kb-live-arrival-practice',
+    surface: 'menu',
+    proxy: 'arrival-practice',
+    labelKeys: Object.freeze(['MORE_MENU_ARRIVAL_PRACTICE']),
+    menuPath: '⋯ → Practice → Arrival Practice',
+    liveStatus: 'live',
+    codeAnchors: Object.freeze(['idle-arrival-practice', 'arrival-practice']),
+    authoritativeSources: Object.freeze([
+      'src/core/idleChromeOrchestration.js',
+      'src/ui/ArrivalPracticeUI.js',
+      'src/locales/slices/ritual-menu-dedup-and-arrival-practice-rename.json'
+    ]),
+    catalogKbIds: Object.freeze(['KB-FUNC-0001'])
+  }),
+  Object.freeze({
     id: 'kb-live-practice-marks',
     surface: 'menu',
     proxy: 'practice-marks',
