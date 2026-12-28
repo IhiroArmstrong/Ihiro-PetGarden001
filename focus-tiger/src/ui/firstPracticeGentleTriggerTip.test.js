@@ -309,3 +309,147 @@ describe('T138-K1 copy', () => {
     assert.doesNotMatch(joined, /\b(god|pray|prayer|sacred|divine|spirit|soul|zen|buddh|meditat)/i);
   });
 });
+
+function menubarBridge({ supported = true, openAtLogin = false, saveOk = true } = {}) {
+  const calls = { get: 0, set: [] };
+  let on = openAtLogin;
+  return {
+    calls,
+    getLoginItem: async () => {
+      calls.get += 1;
+      return { supported, openAtLogin: on };
+    },
+    setLoginItem: async (payload) => {
+      calls.set.push(payload);
+      if (saveOk) on = payload?.openAtLogin === true;
+      return { supported, openAtLogin: on, saved: saveOk };
+    }
+  };
+}
+
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+describe('T143 first-practice menu-bar resident opt-in', () => {
+  it('offers the opt-in only after the bridge reports supported and off, and never enables on mount', async () => {
+    const doc = new FakeDocument();
+    const bridge = menubarBridge();
+    const storage = memoryStorage();
+    const tip = createFirstPracticeGentleTriggerTip({ doc, t, locale: 'en', isFirstPractice: true, storage, ...bridge });
+    const guide = byClass(tip.element, 'first-practice-menubar-guide');
+    assert.ok(guide);
+    await tip.menubarReady;
+    assert.equal(guide.hidden, false);
+    assert.equal(bridge.calls.get, 1);
+    assert.deepEqual(bridge.calls.set, []);
+    assert.equal(byClass(guide, 'first-practice-menubar-guide-text').textContent, 'Keep Samatia quietly in the menu bar, so a one-tap pause is nearby between work.');
+    assert.equal(byClass(guide, 'first-practice-menubar-guide-enable').textContent, 'Keep in menu bar');
+    assert.equal(byClass(guide, 'first-practice-menubar-guide-skip').textContent, 'Not now');
+    assert.equal(tip.element.getAttribute('role'), 'note');
+    assert.deepEqual(storage.writes, []);
+    assert.match(firstPracticeGentleTriggerTipCss(), /first-practice-menubar-guide-enable[\s\S]*rgba\(255, 252, 245, 0\.62\)/);
+  });
+
+  it('enables the login item only on explicit click and confirms inline', async () => {
+    const doc = new FakeDocument();
+    const bridge = menubarBridge();
+    const storage = memoryStorage();
+    const tip = createFirstPracticeGentleTriggerTip({ doc, t, isFirstPractice: true, storage, ...bridge });
+    await tip.menubarReady;
+    byClass(tip.element, 'first-practice-menubar-guide-enable').click();
+    await flush();
+    await flush();
+    assert.deepEqual(bridge.calls.set, [{ openAtLogin: true }]);
+    const guide = byClass(tip.element, 'first-practice-menubar-guide');
+    assert.equal(guide.hidden, false);
+    assert.equal(byClass(guide, 'first-practice-menubar-guide-status').textContent, 'Samatia will open at login and stay in the menu bar.');
+    assert.equal(byClass(guide, 'first-practice-menubar-guide-enable').hidden, true);
+    assert.equal(byClass(guide, 'first-practice-menubar-guide-skip').hidden, true);
+    const focusCalls = [tip.element, ...tip.element.descendants()].reduce((n, el) => n + el.focusCalls, 0);
+    assert.equal(focusCalls, 0);
+    assert.deepEqual(storage.writes, []);
+  });
+
+  it('does not claim enabled when saving fails', async () => {
+    const doc = new FakeDocument();
+    const bridge = menubarBridge({ saveOk: false });
+    const tip = createFirstPracticeGentleTriggerTip({ doc, t, isFirstPractice: true, ...bridge });
+    await tip.menubarReady;
+    byClass(tip.element, 'first-practice-menubar-guide-enable').click();
+    await flush();
+    await flush();
+    assert.equal(byClass(tip.element, 'first-practice-menubar-guide-status').textContent, '');
+    assert.equal(byClass(tip.element, 'first-practice-menubar-guide-enable').hidden, false);
+  });
+
+  it('"Not now" hides the offer in memory without enabling or writing storage', async () => {
+    const doc = new FakeDocument();
+    const bridge = menubarBridge();
+    const storage = memoryStorage();
+    const tip = createFirstPracticeGentleTriggerTip({ doc, t, isFirstPractice: true, storage, ...bridge });
+    await tip.menubarReady;
+    byClass(tip.element, 'first-practice-menubar-guide-skip').click();
+    assert.equal(byClass(tip.element, 'first-practice-menubar-guide').hidden, true);
+    tip.update({ locale: 'ja' });
+    assert.equal(byClass(tip.element, 'first-practice-menubar-guide').hidden, true);
+    assert.deepEqual(bridge.calls.set, []);
+    assert.deepEqual(storage.writes, []);
+    // The T138-K1 hotkey line and .ics button stay intact.
+    assert.ok(byClass(tip.element, 'first-practice-gentle-tip-text').textContent.includes('Cmd+Ctrl+Shift+B'));
+    assert.ok(byClass(tip.element, 'first-practice-gentle-tip-ics'));
+  });
+
+  it('omits the offer on Web (no bridge), when already enabled, or when unsupported', async () => {
+    const prev = globalThis.focusTigerDesktop;
+    try {
+      delete globalThis.focusTigerDesktop;
+      const doc = new FakeDocument();
+      const web = createFirstPracticeGentleTriggerTip({ doc, t, isFirstPractice: true });
+      await web.menubarReady;
+      assert.equal(byClass(web.element, 'first-practice-menubar-guide').hidden, true);
+
+      const already = menubarBridge({ openAtLogin: true });
+      const on = createFirstPracticeGentleTriggerTip({ doc, t, isFirstPractice: true, ...already });
+      await on.menubarReady;
+      assert.equal(byClass(on.element, 'first-practice-menubar-guide').hidden, true);
+      assert.deepEqual(already.calls.set, []);
+
+      const unsupported = menubarBridge({ supported: false });
+      const off = createFirstPracticeGentleTriggerTip({ doc, t, isFirstPractice: true, ...unsupported });
+      await off.menubarReady;
+      assert.equal(byClass(off.element, 'first-practice-menubar-guide').hidden, true);
+
+      const throwing = createFirstPracticeGentleTriggerTip({
+        doc,
+        t,
+        isFirstPractice: true,
+        getLoginItem: async () => {
+          throw new Error('ipc unavailable');
+        },
+        setLoginItem: async () => ({})
+      });
+      await throwing.menubarReady;
+      assert.equal(byClass(throwing.element, 'first-practice-menubar-guide').hidden, true);
+    } finally {
+      if (prev !== undefined) globalThis.focusTigerDesktop = prev;
+    }
+  });
+
+  it('uses window.focusTigerDesktop when no bridge is injected, and reads JA copy', async () => {
+    const prev = globalThis.focusTigerDesktop;
+    const bridge = menubarBridge();
+    globalThis.focusTigerDesktop = { getLoginItem: bridge.getLoginItem, setLoginItem: bridge.setLoginItem };
+    try {
+      setLocale('ja', { persist: false });
+      const doc = new FakeDocument();
+      const tip = createFirstPracticeGentleTriggerTip({ doc, t, locale: 'ja', isFirstPractice: true });
+      await tip.menubarReady;
+      const guide = byClass(tip.element, 'first-practice-menubar-guide');
+      assert.equal(guide.hidden, false);
+      assert.equal(byClass(guide, 'first-practice-menubar-guide-enable').textContent, 'メニューバーに置く');
+      assert.equal(byClass(guide, 'first-practice-menubar-guide-skip').textContent, '今はしない');
+    } finally {
+      if (prev === undefined) delete globalThis.focusTigerDesktop;
+      else globalThis.focusTigerDesktop = prev;
+    }
+  });
+});
