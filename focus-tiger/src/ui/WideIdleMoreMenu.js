@@ -2432,6 +2432,31 @@ export class WideIdleMoreMenu {
         opacity: 0.48;
         cursor: not-allowed;
       }
+      /*
+       * Testie T47 P2-2: at 1440x900 the Preferences catalog opened from the
+       * top-bar gear ended mid-row: the bottom "Three Breaths shortcut" row
+       * (bottom ~901) was cut in half by the list edge (~871) inside a sheet
+       * whose own bottom already sits at 884 (16px above the viewport).
+       * Tighten the catalog rows and group labels on wide v2 by a few px each
+       * so that row ends fully above the list edge on first open. The sheet's
+       * bottom inset then grows by 16px so the list edge lands in the gap
+       * before the next row instead of showing a thin sliver of it. The sheet
+       * keeps its viewport cap and the list keeps its own scroll.
+       */
+      body.ft-home-layout-v2.ft-home-v2-desktop .ft-wide-more__menu,
+      body.ft-home-layout-v2.ft-home-v2-tablet .ft-wide-more__menu {
+        padding-bottom: 28px;
+      }
+      body.ft-home-layout-v2.ft-home-v2-desktop .ft-wide-more__menu .ft-pref-row,
+      body.ft-home-layout-v2.ft-home-v2-tablet .ft-wide-more__menu .ft-pref-row {
+        padding-top: 8px !important;
+        padding-bottom: 8px !important;
+      }
+      body.ft-home-layout-v2.ft-home-v2-desktop .ft-wide-more__menu .ft-pref-card__label,
+      body.ft-home-layout-v2.ft-home-v2-tablet .ft-wide-more__menu .ft-pref-card__label {
+        padding-top: 6px;
+        padding-bottom: 1px;
+      }
       .ft-wide-more__item .ft-secondary-menu-lock {
         margin-left: 8px;
         font-size: 11px;
