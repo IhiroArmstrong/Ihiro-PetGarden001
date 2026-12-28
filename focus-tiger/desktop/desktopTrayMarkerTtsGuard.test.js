@@ -229,20 +229,21 @@ function fakeIpcMain() {
 }
 
 describe('systemTtsIpc guard: registration and window lifecycle', () => {
-  it('registers the four channels and survives repeated re-attach', async () => {
+  it('registers the five channels and survives repeated re-attach', async () => {
     const { attachSystemTtsIpc } = await import('./systemTts/systemTtsIpc.js');
     const ipcMain = fakeIpcMain();
     const p1 = attachSystemTtsIpc({ ipcMain, getMainWindow: () => null });
     assert.deepEqual([...ipcMain.handlers.keys()].sort(), [
       'desktop:system-tts-gate',
+      'desktop:system-tts-neural-status',
       'desktop:system-tts-snapshot',
       'desktop:system-tts-speak',
       'desktop:system-tts-stop'
     ]);
     assert.doesNotThrow(() => attachSystemTtsIpc({ ipcMain, getMainWindow: () => null }));
     const p3 = attachSystemTtsIpc({ ipcMain, getMainWindow: () => null });
-    assert.equal(ipcMain.handlers.size, 4);
-    assert.equal(ipcMain.removed.length, 12);
+    assert.equal(ipcMain.handlers.size, 5);
+    assert.equal(ipcMain.removed.length, 15);
     assert.notEqual(p1, p3);
   });
 
