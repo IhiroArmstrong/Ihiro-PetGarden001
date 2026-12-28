@@ -21,6 +21,10 @@
 import * as systemTtsBridge from './systemTtsBridge.js';
 import { isDesktopShellRuntime } from './desktopShell.js';
 import { getLocale } from '../locales/i18n.js';
+import {
+  resolveYinSpeechStorage,
+  shouldAllowYinSpeech
+} from './yinSpeaksWithYouPreference.js';
 
 // Called through the module namespace (same single dispatch point as the brand
 // line: newest request wins, lip sync follows the bridge).
@@ -51,7 +55,8 @@ function currentLocale() {
  *   globalObj?: object,
  *   speak?: (p: object) => boolean,
  *   stop?: (g?: object) => unknown,
- *   getLocale?: () => string
+ *   getLocale?: () => string,
+ *   storage?: Storage | null
  * }} [options]
  */
 export function createYinRequiredLineSpeech(options = {}) {
@@ -59,6 +64,14 @@ export function createYinRequiredLineSpeech(options = {}) {
   const speak = options.speak ?? speakLine;
   const stop = options.stop ?? stopLine;
   const localeOf = typeof options.getLocale === 'function' ? options.getLocale : currentLocale;
+  // T139 office global mute / cold-start choice gate (read live on every call).
+  const speechAllowed = () => {
+    try {
+      return shouldAllowYinSpeech(resolveYinSpeechStorage(options.storage, options.globalObj));
+    } catch {
+      return true;
+    }
+  };
 
   /** Bumped on every stop / new start so a late gate result cannot speak. */
   let token = 0;
@@ -133,6 +146,7 @@ export function createYinRequiredLineSpeech(options = {}) {
 
   function dispatch(myToken, text) {
     if (myToken !== token) return;
+    if (!speechAllowed()) return;
     let locale = 'en';
     try {
       locale = localeOf() || 'en';
@@ -162,6 +176,7 @@ export function createYinRequiredLineSpeech(options = {}) {
       try {
         const body = String(text || '').trim();
         if (!body) return;
+        if (!speechAllowed()) return;
         if (!isYinRequiredLineSpeechAvailable(globalObj)) return;
         token += 1;
         const myToken = token;

@@ -25,6 +25,8 @@ import { isDesktopShellRuntime } from './desktopShell.js';
 import { getLocale, t } from '../locales/i18n.js';
 import {
   isYinSpeaksWithYouEnabled,
+  resolveYinSpeechStorage,
+  shouldAllowYinSpeech,
   subscribeYinSpeaksWithYouChange
 } from './yinSpeaksWithYouPreference.js';
 import { installOfflineWhisperEasterEgg } from './offlineWhisperEasterEgg.js';
@@ -195,6 +197,15 @@ export function createYinSceneLineSpeech(options = {}) {
   }
 
   function canSpeakNow() {
+    // T139: office global mute / cold-start choice gate applies even when a
+    // caller injects its own isEnabled().
+    try {
+      if (!shouldAllowYinSpeech(resolveYinSpeechStorage(options.storage, options.globalObj))) {
+        return false;
+      }
+    } catch {
+      /* never throw from a speech gate */
+    }
     if (!checkEnabled()) return false;
     if (!isYinSceneSpeechAvailable(globalObj)) return false;
     let locale = 'en';

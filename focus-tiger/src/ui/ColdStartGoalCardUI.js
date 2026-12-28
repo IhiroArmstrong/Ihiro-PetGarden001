@@ -36,6 +36,7 @@ import {
   showOverlayBackdrop
 } from './overlayBackdrop.js';
 import { Z } from './zIndexLayers.js';
+import { mountColdStartVoiceChoice } from './coldStartVoiceChoiceUI.js';
 
 /** Read page storage without throwing when storage access is blocked. */
 function readDefaultStorage(kind) {
@@ -132,6 +133,18 @@ export class ColdStartGoalCardUI {
 
     this.root.append(this.backBtn, this.titleEl, this.ledeEl, this.optionsEl);
     mountRoot.appendChild(this.root);
+
+    // T139: if the voice choice is still owed (opening skipped / not shown),
+    // offer it on the first-run orientation card too.
+    this._voiceChoice = null;
+    try {
+      this._voiceChoice = mountColdStartVoiceChoice(this.root, {
+        storage: this._storage,
+        placement: 'card'
+      });
+    } catch {
+      this._voiceChoice = null;
+    }
 
     this._onKeyDown = (event) => {
       if (!this._open) return;
@@ -258,6 +271,12 @@ export class ColdStartGoalCardUI {
     this.root.getBoundingClientRect();
     this.root.classList.add('is-visible');
     this._refreshTexts();
+    try {
+      if (!this._manual) this._voiceChoice?.sync?.();
+      else this._voiceChoice?.hide?.();
+    } catch {
+      /* optional */
+    }
     const firstBtn = this.optionsEl.querySelector('button');
     firstBtn?.focus?.({ preventScroll: true });
     this.handlers.onOpen?.();

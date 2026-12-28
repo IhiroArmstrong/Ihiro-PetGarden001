@@ -1,0 +1,17 @@
+{
+  "en": {
+    "T139_VOICE_CHOICE_SILENT": "Silent",
+    "T139_VOICE_CHOICE_WITH_VOICE": "With Yin's voice",
+    "T139_VOICE_CHOICE_ARIA": "Choose how this quiet room starts"
+  },
+  "zh": {
+    "T139_VOICE_CHOICE_SILENT": "静音",
+    "T139_VOICE_CHOICE_WITH_VOICE": "开启阿寅语音",
+    "T139_VOICE_CHOICE_ARIA": "选择静室的开始方式"
+  },
+  "ja": {
+    "T139_VOICE_CHOICE_SILENT": "サイレント",
+    "T139_VOICE_CHOICE_WITH_VOICE": "寅の声あり",
+    "T139_VOICE_CHOICE_ARIA": "静かな部屋のはじめ方を選ぶ"
+  }
+}
