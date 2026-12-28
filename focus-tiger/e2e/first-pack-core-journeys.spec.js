@@ -12,6 +12,7 @@
 import { test, expect } from '@playwright/test';
 import {
   chooseReadingAndOpenCompanion,
+  expandWideMoreMenuGroup,
   openFreshProductShell,
   openWideMoreMenuIfPresent
 } from './helpers/product-shell.js';
@@ -192,7 +193,18 @@ test('J5 Practice log (Journey log) and Practice marks open and close back home'
   page
 }) => {
   await openHome(page);
-  await page.getByTestId('ft-home-v2-skeleton-right-practice-log').click();
+  // T133-K2: right-rail slot 5 is Grounding. Practice log stays in ⋯ → Records.
+  await expect(page.getByTestId('ft-home-v2-skeleton-right-grounding')).toBeVisible({
+    timeout: 8_000
+  });
+  await expect(page.getByTestId('ft-home-v2-skeleton-right-practice-log')).toHaveCount(0);
+  const openedRecords = await openWideMoreMenuIfPresent(page);
+  expect(openedRecords, 'wide ⋯ drawer must open').toBe(true);
+  await expandWideMoreMenuGroup(page, 'MENU_GROUP_RECORDS');
+  const journeyRow = page.locator(MENU + ' [data-proxy="journey-log"]');
+  await journeyRow.scrollIntoViewIfNeeded();
+  await expect(journeyRow).toBeVisible({ timeout: 5_000 });
+  await journeyRow.click();
   const log = page.locator('#journey-log');
   await expect(log).toBeVisible({ timeout: 8_000 });
   await expect(log).toContainText(/Journey log/);

@@ -293,4 +293,30 @@ describe('homeLayoutV2DesignFreezeSkeleton', () => {
       globalThis.document = previous;
     }
   });
+
+  it('T133-K2: right-rail slot 5 is Grounding via the real ground-exercise proxy', () => {
+    assert.equal(HOME_V2_SKELETON_RIGHT_ROWS.length, 5);
+    const slot5 = HOME_V2_SKELETON_RIGHT_ROWS[4];
+    assert.equal(slot5.id, 'ft-home-v2-skeleton-right-grounding');
+    assert.equal(slot5.proxy, 'ground-exercise');
+    assert.equal(slot5.titleKey, 'GROUND_EXERCISE_MENU_LABEL');
+    assert.equal(slot5.subKey, 'MENU_ROW_HINT_GROUND');
+    assert.equal(
+      HOME_V2_SKELETON_RIGHT_ROWS.some((row) => row.id === 'ft-home-v2-skeleton-right-practice-log'),
+      false
+    );
+    assert.equal(
+      HOME_V2_SKELETON_RIGHT_ROWS.some((row) => row.proxy === 'journey-log'),
+      false
+    );
+    assert.deepEqual(
+      HOME_V2_SKELETON_RIGHT_ROWS.slice(0, 4).map((row) => row.id),
+      [
+        'ft-home-v2-skeleton-right-sit-yin',
+        'ft-home-v2-skeleton-right-thought-drop',
+        'ft-home-v2-skeleton-right-guided',
+        'ft-home-v2-skeleton-right-question'
+      ]
+    );
+  });
 });
