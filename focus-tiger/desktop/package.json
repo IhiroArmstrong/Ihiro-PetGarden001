@@ -61,7 +61,9 @@
     "asar": true,
     "asarUnpack": [
       "**/*.node",
-      "node_modules/node-llama-cpp/**"
+      "**/*.dylib",
+      "node_modules/node-llama-cpp/**",
+      "node_modules/onnxruntime-node/**"
     ],
     "directories": {
       "output": "release"
@@ -89,6 +91,8 @@
       "guidedMeditation/**/*.js",
       "companion/**/*.js",
       "!node_modules/node-llama-cpp/llama/xpack/**",
+      "!node_modules/onnxruntime-node/bin/**/linux/**",
+      "!node_modules/onnxruntime-node/bin/**/win32/**",
       {
         "from": "../dist",
         "to": "dist",
