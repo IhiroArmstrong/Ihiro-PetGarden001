@@ -155,7 +155,7 @@ describe('marketing-site brand manifesto (What Makes Us Human Is Still Within Us
   const tagline = '<p class="tagline">Walking the Yin Way?</p>';
 
   for (const [label, page] of [['EN', html], ['JA', jaHtml]]) {
-    it(`orders h1 → manifesto → grounding subline → Walking the Yin Way? (${label})`, () => {
+    it(`orders h1 → manifesto → grounding subline → Walking the Yin Way? below the hero (${label})`, () => {
       const heroEnd = page.indexOf('</header>');
       const h1 = page.indexOf('<h1>Samatia™</h1>');
       const pronounce = page.indexOf('class="pronounce"');
@@ -165,7 +165,14 @@ describe('marketing-site brand manifesto (What Makes Us Human Is Still Within Us
       const companion = page.indexOf('class="companion"');
       assert.ok(h1 > 0 && pronounce > h1 && m > pronounce, `${label}: manifesto follows h1 and pronunciation`);
       assert.ok(subAt > m && t > subAt && companion > t, `${label}: subline sits between manifesto and tagline`);
-      assert.ok(companion < heroEnd, `${label}: hero order stays inside the header`);
+      // T128 hero focus (Armstrong Option A): the hero keeps only the three focused
+      // sentences, so the identity tagline and companion line moved, unchanged,
+      // into the below-the-fold Inner Growth section that follows the hero.
+      const rituals = page.indexOf('id="mindful-daily-rituals"');
+      const growth = page.indexOf('id="inner-growth"');
+      const why = page.indexOf('id="why-samatia"');
+      assert.ok(heroEnd < rituals && rituals < growth && t > growth && companion < why,
+        `${label}: tagline and companion line sit in the Inner Growth section right below the hero`);
       assert.equal(page.split(manifesto).length - 1, 1, `${label}: manifesto appears once`);
       assert.equal(page.split(sub).length - 1, 1, `${label}: grounding subline appears once`);
     });

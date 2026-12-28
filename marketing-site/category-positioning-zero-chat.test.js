@@ -31,23 +31,84 @@ const textOf = (html, attr) => {
 };
 
 describe('T128 hero category positioning', () => {
-  it('places the EN hook and subtitle verbatim inside the hero, after the brand subline', () => {
+  it('keeps the EN hook and subtitle verbatim below the fold, in the Inner Growth section', () => {
     assert.equal(textOf(en, 'data-category-hook'), EN_HOOK);
     assert.equal(textOf(en, 'data-category-sub'), EN_SUB);
     const hero = en.slice(0, en.indexOf('</header>'));
-    assert.ok(hero.includes(EN_HOOK) && hero.includes(EN_SUB));
-    assert.ok(hero.indexOf('hero-manifesto-sub') < hero.indexOf('data-category-hook'));
-    assert.ok(hero.indexOf('data-category-hook') < hero.indexOf('data-category-sub'));
-    assert.ok(hero.indexOf('data-category-sub') < hero.indexOf('class="tagline"'));
+    assert.ok(!hero.includes(EN_HOOK) && !hero.includes(EN_SUB), 'hero no longer stacks the local AI hook');
+    const growth = en.indexOf('id="inner-growth"');
+    const why = en.indexOf('id="why-samatia"');
+    const hook = en.indexOf('data-category-hook');
+    const sub = en.indexOf('data-category-sub');
+    assert.ok(growth > en.indexOf('</header>') && hook > growth && sub > hook && sub < why);
+    assert.ok(sub < en.indexOf('class="tagline"'));
     assert.doesNotMatch(en, /A quiet mindfulness companion for your Mac/);
   });
 
-  it('places the JA hook and subtitle verbatim inside the JA hero, after the brand subline', () => {
+  it('keeps the JA hook and subtitle verbatim below the fold, in the Inner Growth section', () => {
     assert.equal(textOf(ja, 'data-category-hook'), JA_HOOK);
     assert.equal(textOf(ja, 'data-category-sub'), JA_SUB);
     const hero = ja.slice(0, ja.indexOf('</header>'));
-    assert.ok(hero.indexOf('hero-manifesto-sub') < hero.indexOf('data-category-hook'));
-    assert.ok(hero.indexOf('data-category-sub') < hero.indexOf('class="tagline"'));
+    assert.ok(!hero.includes(JA_HOOK) && !hero.includes(JA_SUB), 'JA hero no longer stacks the local AI hook');
+    const growth = ja.indexOf('id="inner-growth"');
+    const why = ja.indexOf('id="why-samatia"');
+    const hook = ja.indexOf('data-category-hook');
+    const sub = ja.indexOf('data-category-sub');
+    assert.ok(growth > ja.indexOf('</header>') && hook > growth && sub > hook && sub < why);
+    assert.ok(sub < ja.indexOf('class="tagline"'));
+  });
+});
+
+describe('T128 hero focus (Armstrong Option A)', () => {
+  const FOCUS = {
+    EN: [
+      '<p class="hero-mac-value" data-focus-positioning>A personal space on your Mac for mental clarity and inner growth.</p>',
+      '<p class="lead" data-focus-reset>Between meetings, after long screen hours, or whenever your mind feels scattered — step into a quiet room to reset and settle back into yourself.</p>',
+      '<p class="quiet" data-focus-distinction>Not a Pomodoro timer. Not another noisy meditation app.</p>'
+    ],
+    JA: [
+      '<p class="hero-mac-value" data-focus-positioning>心の静けさと内面の成長のための、Mac の中のパーソナルスペース。</p>',
+      '<p class="lead" data-focus-reset>会議のあと、長い画面作業の合間、気が散ったときに——自分のペースで静かに整える場所。</p>',
+      '<p class="quiet" data-focus-distinction>ポモドーロタイマーでも、急かす瞑想アプリでもありません。</p>'
+    ]
+  };
+  for (const [label, page] of [['EN', en], ['JA', ja]]) {
+    it('keeps only the three focused sentences between the brand subline and the CTA (' + label + ')', () => {
+      const hero = page.slice(0, page.indexOf('</header>'));
+      const [pos, reset, distinction] = FOCUS[label];
+      for (const line of FOCUS[label]) assert.equal(page.split(line).length - 1, 1, label + ': ' + line);
+      const sub = hero.indexOf('hero-manifesto-sub');
+      const a = hero.indexOf(pos);
+      const b = hero.indexOf(reset);
+      const c = hero.indexOf(distinction);
+      const cta = hero.indexOf('class="cta-row"');
+      assert.ok(sub > 0 && a > sub && b > a && c > b && cta > c, label + ': focused order');
+      const between = hero.slice(hero.indexOf('</p>', sub) + 4, cta);
+      assert.equal((between.match(/<p[ >]/g) ?? []).length, 3, label + ': exactly three hero sentences');
+      assert.match(hero, /class="cta-primary"/);
+      assert.equal((hero.match(/<ul class="hero-trust-badges"/g) ?? []).length, 1);
+    });
+
+    it('unfolds Mindful Daily Rituals then Inner Growth right below the hero (' + label + ')', () => {
+      const heroEnd = page.indexOf('</header>');
+      const rituals = page.indexOf('id="mindful-daily-rituals"');
+      const growth = page.indexOf('id="inner-growth"');
+      const why = page.indexOf('id="why-samatia"');
+      const co = page.indexOf('id="zero-chat-co-sitting"');
+      const privacy = page.indexOf('id="on-device-privacy"');
+      const pricing = page.indexOf('id="pricing"');
+      assert.ok(heroEnd < rituals && rituals < growth && growth < why && why < co, label + ': unfold order');
+      assert.ok(co < privacy && privacy < pricing, label + ': circle, privacy, pricing follow');
+    });
+  }
+
+  it('new EN hero and unfold copy has no religious words', () => {
+    const RELIGIOUS = /\b(zen|buddh\w*|sacred|spiritual\w*|temple|pray\w*|monk\w*|dharma|sutra|enlighten\w*)\b/i;
+    for (const s of FOCUS.EN) assert.doesNotMatch(s, RELIGIOUS);
+    for (const id of ['mindful-daily-rituals', 'inner-growth']) {
+      const start = en.indexOf('id="' + id + '"');
+      assert.doesNotMatch(en.slice(start, en.indexOf('</section>', start)), RELIGIOUS);
+    }
   });
 });
 

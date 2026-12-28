@@ -23,23 +23,23 @@ const freezeSrc = readFileSync(
 
 const EXPECTED = {
   en: {
-    WHY_SAMATIA_DECK_P1_TITLE: 'The first local AI companion that knows how to stay silent with you.',
+    WHY_SAMATIA_DECK_P1_TITLE: 'A personal space on your Mac for mental clarity and inner growth.',
     WHY_SAMATIA_DECK_P1_BODY:
-      'A quiet room inside your Mac. 100% offline neural voice & local AI — zero cloud chatter, zero streak guilt.',
+      'Between meetings, after long screen hours, or whenever your mind feels scattered — step into a quiet room to reset and settle back into yourself.',
     coSit:
       'No avatars. No chat boxes. No cameras. Just 1–3 quiet lights focusing beside you, and a silent bow before you leave.'
   },
   ja: {
-    WHY_SAMATIA_DECK_P1_TITLE: '沈黙をともにできる、Mac のためのローカル AI コンパニオン。',
+    WHY_SAMATIA_DECK_P1_TITLE: '心の静けさと内面の成長のための、Mac の中のパーソナルスペース。',
     WHY_SAMATIA_DECK_P1_BODY:
-      'クラウドに頼らず、記録で急かさない。Mac の中に開く、もうひとつの静かな部屋。',
+      '会議のあと、長い画面作業の合間、気が散ったときに——自分のペースで静かに整える場所。',
     coSit:
       '無言の同席——アイコンも、チャットも、カメラもない。同じ時刻に静かに集中する 1〜3 つの灯りと、離れる前の無言の一礼だけ。'
   },
   zh: {
-    WHY_SAMATIA_DECK_P1_TITLE: '第一个懂得陪你沉默、需要时才轻声回应的本地 AI 伙伴。',
+    WHY_SAMATIA_DECK_P1_TITLE: '为内心清明与内在成长而设的、Mac 上的个人空间。',
     WHY_SAMATIA_DECK_P1_BODY:
-      'Mac 里的一间安静房间。100% 离线神经语音与本地 AI——没有云端喧谈，没有断签愧疚。',
+      '会议之间、长时间面对屏幕之后，或心里散乱的时候——走进一间安静的房间，重新回到自己。',
     coSit: '没有头像，没有聊天框，没有摄像头。只有 1–3 盏在你身旁一同专注的微光，以及离开前无声的一礼。'
   }
 };
@@ -54,7 +54,7 @@ const EN_RELIGIOUS_RE = /\b(zen|buddh\w*|meditat\w*|spiritual\w*|sacred|prayer|t
 const AI_OFF_RE = /turn(ed)? off (the )?ai|ai (is )?turned off|disable[sd]? (the )?ai|关掉 ?AI|关闭 ?AI|AI をオフ/i;
 
 for (const locale of ['en', 'zh', 'ja']) {
-  test(`T128 Why Samatia deck ${locale}: P1 carries the category hook`, () => {
+  test(`T128 Why Samatia deck ${locale}: P1 carries the focused personal-space positioning`, () => {
     assert.equal(deck[locale].WHY_SAMATIA_DECK_P1_TITLE, EXPECTED[locale].WHY_SAMATIA_DECK_P1_TITLE);
     assert.equal(deck[locale].WHY_SAMATIA_DECK_P1_BODY, EXPECTED[locale].WHY_SAMATIA_DECK_P1_BODY);
   });

@@ -35,16 +35,23 @@ describe('co-practice-copy slice (T64)', () => {
     }
   });
 
-  it('en purpose adds practice together without hype', () => {
+  it('en purpose opens on the focused personal-space positioning (T128 Option A)', () => {
     const en = loadMerged('en');
-    assert.match(
-      en.HINT_APP_PURPOSE_BODY,
-      /Wellness isn't only about the gym\. Many people overlook a more foundational practice: training the mind\./
+    const body = en.HINT_APP_PURPOSE_BODY;
+    assert.ok(
+      body.startsWith(
+        'A personal space on your Mac for mental clarity and inner growth. Between meetings, after long screen hours, or whenever your mind feels scattered,'
+      ),
+      'first sentences focus on Mental Reset and the personal space on Mac'
     );
-    assert.match(en.HINT_APP_PURPOSE_BODY, /We can practice together\. No rush, no judgment\./);
-    assert.match(en.HINT_APP_PURPOSE_BODY, /no ads/i);
-    assert.match(en.HINT_APP_PURPOSE_BODY, /Practice Study/i);
-    assert.doesNotMatch(en.HINT_APP_PURPOSE_BODY, /no data mining/i);
+    assert.ok(body.includes('\n\n• Mindful Daily Rituals — breathing, sitting, grounding, and brief rituals.\n'));
+    assert.ok(body.includes('\n• Inner Growth — being with emotions, self-awareness, '));
+    assert.match(body, /Not a traditional Pomodoro timer\. Not a typical noisy meditation app\./);
+    assert.match(body, /no ads/i);
+    assert.match(body, /stay on this device/i);
+    assert.doesNotMatch(body, /no data mining/i);
+    assert.doesNotMatch(body, /Wellness isn't only about the gym/);
+    assert.doesNotMatch(body, /quiet digital culture/i);
   });
 
   it('en wellness adds not a zen master after clinical disclaimer', () => {
@@ -58,15 +65,19 @@ describe('co-practice-copy slice (T64)', () => {
   it('zh wellness adds 不是禅师', () => {
     const zh = loadMerged('zh');
     assert.match(zh.HINT_APP_PURPOSE_WELLNESS_BODY, /不是禅师/);
-    assert.match(zh.HINT_APP_PURPOSE_BODY, /正念冥想，是一扇入口/);
-    assert.match(zh.HINT_APP_PURPOSE_BODY, /一起练习。不催，不评判/);
+    assert.ok(zh.HINT_APP_PURPOSE_BODY.startsWith('为内心清明与内在成长而设的、Mac 上的个人空间。'));
+    assert.match(zh.HINT_APP_PURPOSE_BODY, /• 日常正念仪式——/);
+    assert.match(zh.HINT_APP_PURPOSE_BODY, /• 内在成长——/);
+    assert.match(zh.HINT_APP_PURPOSE_BODY, /它不是传统的番茄钟，也不是催促人的普通冥想应用。/);
   });
 
   it('ja wellness names 禅師ではありません without enlightenment guarantee', () => {
     const ja = loadMerged('ja');
     assert.match(ja.HINT_APP_PURPOSE_WELLNESS_BODY, /禅師ではありません/);
     assert.doesNotMatch(ja.HINT_APP_PURPOSE_WELLNESS_BODY, /悟りを保証/);
-    assert.match(ja.HINT_APP_PURPOSE_BODY, /マインドフルネス瞑想は、その入り口です/);
-    assert.match(ja.HINT_APP_PURPOSE_BODY, /一緒に練習できます/);
+    assert.ok(ja.HINT_APP_PURPOSE_BODY.startsWith('心の静けさと内面の成長のための、Mac の中のパーソナルスペース。'));
+    assert.match(ja.HINT_APP_PURPOSE_BODY, /・毎日のマインドフルな儀式——/);
+    assert.match(ja.HINT_APP_PURPOSE_BODY, /・内面の成長——/);
+    assert.match(ja.HINT_APP_PURPOSE_BODY, /従来のポモドーロタイマーでも、急かすふつうの瞑想アプリでもありません。/);
   });
 });
