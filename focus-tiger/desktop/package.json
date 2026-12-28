@@ -74,6 +74,7 @@
       "alwaysOnTop/**/*.js",
       "windowLayout/**/*.js",
       "globalSitHotkey/**/*.js",
+      "threeBreathsHotkey/**/*.js",
       "trayTodaySat/**/*.js",
       "inputRhythm/**/*.js",
       "floatingMarker/**/*.js",

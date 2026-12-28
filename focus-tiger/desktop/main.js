@@ -43,6 +43,7 @@ import {
   shouldQuitOnWindowClose,
   DESKTOP_DISPLAY_NAME,
   trayMenuLabels,
+  threeBreathsTrayLabel,
   resolveTrayIconPath
 } from './trayPolicy.js';
 import { attachCompanionL1Ipc } from './companion/l1Ipc.js';
@@ -73,6 +74,7 @@ import {
 } from './windowLayout/windowLayoutPolicy.js';
 
 import { attachGlobalSitHotkey } from './globalSitHotkey/globalSitHotkeyIpc.js';
+import { attachThreeBreathsHotkey } from './threeBreathsHotkey/threeBreathsHotkeyIpc.js';
 import { attachTrayTodaySat } from './trayTodaySat/trayTodaySatIpc.js';
 import { runT95LlamaGuiProbeIfRequested } from './companion/t95LlamaGuiProbe.js';
 
@@ -105,6 +107,7 @@ const DEV_LOAD_URL = 'http://127.0.0.1:5173/?product=1';
 
 /** @type {BrowserWindow | null} */
 let mainWindow = null;
+let threeBreathsRuntime = null;
 /** @type {string | null} */
 let pendingCheckoutReturnUrl = null;
 let pendingPracticeDeepLinkUrl = null;
@@ -661,6 +664,10 @@ function applyTrayMenu(todaySatLabel = null) {
     {
       label: labels.sitFullscreen,
       click: () => applyWindowLayoutAction('fullscreen')
+    },
+    {
+      label: threeBreathsTrayLabel(resolveTrayMenuLocale({ productLocale: productLocaleId, appLocale: app.getLocale() })),
+      click: () => threeBreathsRuntime?.triggerFromTray()
     }
   );
   if (process.platform === 'darwin' && floatingMarkerRuntime) {
@@ -1039,6 +1046,14 @@ if (gotSingleInstanceLock) {
     globalShortcut,
     showMainWindow,
     navigatePractice: navigateDesktopPracticeDeepLink
+  });
+  threeBreathsRuntime = attachThreeBreathsHotkey({
+    app,
+    ipcMain,
+    globalShortcut,
+    showMainWindow,
+    hideWindow: () => hideToTray(),
+    getMainWindow: () => mainWindow
   });
   app.on('will-quit', () => {
     globalShortcut.unregister('Control+Shift+Y');
