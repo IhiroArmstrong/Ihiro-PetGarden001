@@ -293,15 +293,23 @@ describe('model not-ready / timeout / exception / malformed output fall back gen
         assert.equal(rt.prompts.length, 0);
       });
 
-      it(`${surface} ${locale} · child write throws (IPC unavailable) rejects without leaking text`, async () => {
+      it(`${surface} ${locale} · child write throws (IPC unavailable) settles gently without leaking text`, async () => {
         const { result, threw } = await runGenerate(
           { throw: 'companion_child_unavailable' },
           build(locale, text)
         );
-        // The renderer wraps companion.generate in try/catch and shows the corpus
-        // fallback, so a rejection never becomes visible text.
-        assert.ok(threw instanceof Error || (result && result.ok === false));
-        if (result) assertNoTechnicalLeak(result, `${surface}/${locale}/throw`);
+        // #2683: a child stdin write failure is caught inside generate and
+        // settled as generate_error, so the call must not reject. The output
+        // gate then returns the same fixed gentle fallback as generate_error.
+        assert.equal(threw, null, `${surface}/${locale}/throw: generate must not reject`);
+        assert.equal(result.ok, true);
+        assert.equal(result.verdict, 'generator_failed');
+        const gentle = locale === 'ja' ? '聴いた。寅は静かにうなずく。' : 'Heard. Yin nods quietly.';
+        assert.equal(result.text, gentle);
+        const label = `${surface}/${locale}/throw`;
+        assertNoActionField(result, label);
+        assertNoTechnicalLeak(result, label);
+        assert.doesNotMatch(String(result.text), /companion_child_unavailable/);
       });
 
       it(`${surface} ${locale} · good reply still passes unchanged`, async () => {
