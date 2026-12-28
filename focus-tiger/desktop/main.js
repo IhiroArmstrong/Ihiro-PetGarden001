@@ -53,6 +53,7 @@ import { attachDesktopUpdaterIpc } from './updater/updaterIpc.js';
 import { attachVoiceInputIpc } from './voiceInput/voiceInputIpc.js';
 import { configureMacosSpeechHelperRuntime } from './voiceInput/macosSpeechNative.js';
 import { attachSystemTtsIpc } from './systemTts/systemTtsIpc.js';
+import { createDesktopNeuralTtsRuntime } from './systemTts/createDesktopNeuralTtsRuntime.js';
 import { createFloatingMarkerRuntime } from './floatingMarker/floatingMarkerNative.js';
 import {
   loadAlwaysOnTopPrefs,
@@ -119,6 +120,8 @@ let updaterRuntime = null;
 let tray = null;
 /** @type {ReturnType<typeof createFloatingMarkerRuntime> | null} */
 let floatingMarkerRuntime = null;
+/** @type {ReturnType<typeof createDesktopNeuralTtsRuntime> | null} */
+let neuralTtsRuntime = null;
 let alwaysOnTopEnabled = false;
   /** @type {'en' | 'ja'} */
   let productLocaleId = 'en';
@@ -990,10 +993,39 @@ if (gotSingleInstanceLock) {
     getMainWindow: () => mainWindow
   });
 
+  // Kokoro-82M neural TTS: silent background model bootstrap + hot-switch.
+  // Any failure stays on the existing macos-speech-helper path.
+  try {
+    neuralTtsRuntime = createDesktopNeuralTtsRuntime({
+      modelsDir: path.join(app.getPath('userData'), 'models', 'tts')
+    });
+  } catch {
+    neuralTtsRuntime = null;
+  }
+
   attachSystemTtsIpc({
     ipcMain,
-    getMainWindow: () => mainWindow
+    getMainWindow: () => mainWindow,
+    ...(neuralTtsRuntime
+      ? {
+          neuralEngine: neuralTtsRuntime.neuralEngine,
+          getNeuralTtsStatus: neuralTtsRuntime.getNeuralTtsStatus,
+          onNeuralAudioReady: neuralTtsRuntime.bindEmitNeuralAudio
+        }
+      : {})
   });
+
+  if (neuralTtsRuntime) {
+    const runtimeToStart = neuralTtsRuntime;
+    const startTimer = setTimeout(() => {
+      try {
+        Promise.resolve(runtimeToStart.start()).catch(() => {});
+      } catch {
+        /* neural bootstrap must never block or crash startup */
+      }
+    }, 0);
+    startTimer.unref?.();
+  }
 
   companionRuntime = attachCompanionL1Ipc({
     ipcMain,
@@ -1081,6 +1113,12 @@ app.on('before-quit', () => {
   void companionRuntime?.dispose?.();
   updaterRuntime?.dispose?.();
   floatingMarkerRuntime?.dispose?.();
+  try {
+    neuralTtsRuntime?.dispose?.();
+  } catch {
+    /* ignore */
+  }
+  neuralTtsRuntime = null;
 });
 
 app.on('window-all-closed', () => {
