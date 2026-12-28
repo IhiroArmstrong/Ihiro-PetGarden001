@@ -16,7 +16,7 @@ const RIGHT_ROW_ORDER = [
   'ft-home-v2-skeleton-right-thought-drop',
   'ft-home-v2-skeleton-right-guided',
   'ft-home-v2-skeleton-right-question',
-  'ft-home-v2-skeleton-right-practice-log'
+  'ft-home-v2-skeleton-right-grounding'
 ];
 
 async function expectFiveRightCardsVisible(page) {

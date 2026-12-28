@@ -90,9 +90,9 @@ export const M5_INVENTORY_SPEC = Object.freeze([
   { id: 'H-22', location: '右栏 Quiet gifts 预览（v2 五卡替代组预览）', tier: 'menu', proxy: 'daily-quote' },
   {
     id: 'H-23',
-    location: '右栏 Records（v2 以 Practice log 卡代表）',
+    location: '右栏 Grounding（v2 第 5 槽，替换 Practice log）',
     tier: 'surface',
-    selector: '[data-testid=ft-home-v2-skeleton-right-practice-log]',
+    selector: '[data-testid=ft-home-v2-skeleton-right-grounding]',
     clickInE2e: true
   },
   {

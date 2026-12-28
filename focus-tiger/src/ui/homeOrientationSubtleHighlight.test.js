@@ -62,7 +62,7 @@ function makeDoc() {
     'ft-home-v2-skeleton-right-thought-drop',
     'ft-home-v2-skeleton-right-guided',
     'ft-home-v2-skeleton-right-question',
-    'ft-home-v2-skeleton-right-practice-log'
+    'ft-home-v2-skeleton-right-grounding'
   ].map((id) => new El('button', id));
   list.append(...rows);
   right.append(list);

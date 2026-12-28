@@ -507,6 +507,8 @@ export async function walkHomeSurfaceInventory(page, opts = {}) {
       );
     } else if (row.proxy === 'quiet-together') {
       record('H-55', true, '右栏 Sit with Yin', '右栏卡可点', true);
+    } else if (row.proxy === 'ground-exercise') {
+      record('H-23', true, '右栏 Grounding（v2 第 5 槽，替换 Practice log）', '右栏卡可点', true);
     } else if (row.proxy === 'journey-log') {
       record('H-23', true, '右栏 Records（v2 以 Practice log 卡代表）', '右栏卡可点', true);
       record(

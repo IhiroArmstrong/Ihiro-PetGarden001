@@ -110,10 +110,10 @@ export const HOME_V2_SKELETON_RIGHT_ROWS = Object.freeze([
     proxy: 'contemplative-inquiry'
   },
   {
-    id: 'ft-home-v2-skeleton-right-practice-log',
-    titleKey: 'HOME_V2_RIGHT_PRACTICE_LOG',
-    subKey: 'HOME_V2_RIGHT_PRACTICE_LOG_SUB',
-    proxy: 'journey-log'
+    id: 'ft-home-v2-skeleton-right-grounding',
+    titleKey: 'GROUND_EXERCISE_MENU_LABEL',
+    subKey: 'MENU_ROW_HINT_GROUND',
+    proxy: 'ground-exercise'
   }
 ]);
 
