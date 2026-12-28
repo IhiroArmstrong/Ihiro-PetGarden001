@@ -6,12 +6,17 @@
 /**
  * T130 Quiet Room desk ornaments (Armstrong 2026-12-28).
  * Three fixed slots for 1–3 bonded keepsakes: slot 0 desk left, slot 1 desk
- * right, slot 2 windowsill. Pure core module: no DOM, no browser storage, no
- * storage keys. Persistence is an injected adapter; the default is in-memory.
+ * right, slot 2 windowsill. Pure core module: no DOM. Persistence is an
+ * injected adapter; an explicit `adapter` or `storage: null` keeps the store
+ * in-memory, otherwise slots + visibility persist in localStorage under
+ * `focus-tiger.quiet-room-desk-ornaments.v1` (best effort, never throws).
  * A keepsake never occupies two slots at once (placing it moves it).
  */
 
 import { getPorcelainCollectionObjectById } from './porcelainCollectionCatalog.js';
+
+/** localStorage key for placed desk slots + hidden toggle (reset whitelist). */
+export const QUIET_ROOM_DESK_ORNAMENTS_STORAGE_KEY = 'focus-tiger.quiet-room-desk-ornaments.v1';
 
 export const DESK_ORNAMENT_SLOT_COUNT = 3;
 
@@ -98,6 +103,62 @@ export function createMemoryDeskOrnamentsAdapter(initial) {
   };
 }
 
+/**
+ * Resolve the default browser storage without throwing (private mode / Node).
+ * @returns {Storage | null}
+ */
+function resolveDefaultStorage() {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Browser-storage persistence adapter. Reads/writes never throw: corrupt JSON,
+ * unavailable storage, private-mode or quota errors degrade to in-memory.
+ * Stored shape: `{ v: 1, visible, hidden, slots }`.
+ * @param {{ getItem?: Function, setItem?: Function } | null | undefined} storage
+ * @param {string} [storageKey]
+ */
+export function createStorageDeskOrnamentsAdapter(
+  storage,
+  storageKey = QUIET_ROOM_DESK_ORNAMENTS_STORAGE_KEY
+) {
+  const key =
+    typeof storageKey === 'string' && storageKey.trim()
+      ? storageKey.trim()
+      : QUIET_ROOM_DESK_ORNAMENTS_STORAGE_KEY;
+  return {
+    load() {
+      try {
+        if (!storage || typeof storage.getItem !== 'function') return null;
+        const raw = storage.getItem(key);
+        if (typeof raw !== 'string' || !raw.trim()) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+        if (typeof parsed.visible !== 'boolean' && typeof parsed.hidden === 'boolean') {
+          return { ...parsed, visible: !parsed.hidden };
+        }
+        return parsed;
+      } catch {
+        return null;
+      }
+    },
+    save(state) {
+      try {
+        if (!storage || typeof storage.setItem !== 'function') return;
+        const visible = !(state && state.visible === false);
+        const slots = state && Array.isArray(state.slots) ? state.slots : [null, null, null];
+        storage.setItem(key, JSON.stringify({ v: 1, visible, hidden: !visible, slots }));
+      } catch {
+        // Quota / private mode: keep the in-memory state authoritative.
+      }
+    }
+  };
+}
+
 function cloneSafe(value) {
   try {
     return JSON.parse(JSON.stringify(value));
@@ -123,8 +184,26 @@ function safeCall(fn) {
 }
 
 /**
+ * Adapter precedence: explicit `adapter` (legacy injected persistence) →
+ * `storage: null` (pure in-memory) → explicit `storage` → default
+ * `globalThis.localStorage` → in-memory when no storage exists.
+ */
+function resolveStoreAdapter(opts) {
+  if (opts.adapter && typeof opts.adapter === 'object') return opts.adapter;
+  if (Object.prototype.hasOwnProperty.call(opts, 'storage')) {
+    if (!opts.storage || typeof opts.storage !== 'object') return createMemoryDeskOrnamentsAdapter();
+    return createStorageDeskOrnamentsAdapter(opts.storage, opts.storageKey);
+  }
+  const storage = resolveDefaultStorage();
+  if (!storage) return createMemoryDeskOrnamentsAdapter();
+  return createStorageDeskOrnamentsAdapter(storage, opts.storageKey);
+}
+
+/**
  * @param {{
  *   adapter?: { load?: () => unknown, save?: (state: unknown) => void } | null,
+ *   storage?: { getItem?: Function, setItem?: Function } | null,
+ *   storageKey?: string,
  *   initialState?: unknown,
  *   resolveArtifact?: (id: string) => unknown,
  *   catalogResolver?: (id: string) => unknown,
@@ -139,8 +218,7 @@ export function createQuietRoomDeskOrnamentsStore(options = {}) {
       : typeof opts.catalogResolver === 'function'
         ? opts.catalogResolver
         : defaultResolveArtifact;
-  const adapter =
-    opts.adapter && typeof opts.adapter === 'object' ? opts.adapter : createMemoryDeskOrnamentsAdapter();
+  const adapter = resolveStoreAdapter(opts);
   let ownedSource = opts.ownedArtifactIds ?? null;
 
   let loaded = null;
@@ -153,6 +231,15 @@ export function createQuietRoomDeskOrnamentsStore(options = {}) {
     loaded && typeof loaded === 'object'
       ? normalizeDeskOrnamentsState(loaded, resolveArtifact)
       : normalizeDeskOrnamentsState(opts.initialState, resolveArtifact);
+  // Drop persisted keepsakes the user no longer owns (in memory only; storage
+  // is rewritten on the next user change).
+  const ownedAtLoad = toOwnedSet(ownedSource);
+  if (ownedAtLoad !== null) {
+    state = {
+      visible: state.visible,
+      slots: state.slots.map((id) => (id && !ownedAtLoad.has(id) ? null : id))
+    };
+  }
 
   const listeners = new Set();
 
@@ -285,6 +372,17 @@ export function createQuietRoomDeskOrnamentsStore(options = {}) {
       next.visible = !next.visible;
       commit(next);
       return { ok: true, visible: next.visible };
+    },
+
+    /** Hidden-toggle aliases: `hidden` is the inverse of `visible`. */
+    setHidden(hidden) {
+      if (typeof hidden !== 'boolean') return { ok: false, reason: 'INVALID_HIDDEN' };
+      return api.setVisible(!hidden);
+    },
+
+    toggleHidden() {
+      const result = api.toggleVisible();
+      return { ok: true, hidden: !result.visible };
     },
 
     subscribe(listener) {

@@ -153,7 +153,8 @@ export const FOCUS_TIGER_LOCAL_STORAGE_KEYS = Object.freeze([
   'focus-tiger.guided-meditation-catalog.v1',
   'focus-tiger.practice-imprint.v1',
   'focus-tiger.focus-circle-beside.v1',
-  'focus-tiger.zen-space-backdrop.v1'
+  'focus-tiger.zen-space-backdrop.v1',
+  'focus-tiger.quiet-room-desk-ornaments.v1'
 ]);
 
 /** sessionStorage：重置后首屏 toast（不写入 localStorage，避免被清空逻辑误伤）。 */

@@ -259,26 +259,28 @@ describe('QuietRoomDeskOrnamentsUI (T130)', () => {
     assert.equal(root.getAttribute('data-visible'), 'true');
   });
 
-  it('never reads or writes localStorage', () => {
+  it('persists placed slots and the hidden toggle across a reload via localStorage', () => {
     const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
-    let touched = 0;
-    Object.defineProperty(globalThis, 'localStorage', {
-      configurable: true,
-      get() {
-        touched += 1;
-        throw new Error('localStorage must not be touched');
-      }
-    });
+    const map = new Map();
+    const fake = {
+      getItem: (k) => (map.has(k) ? map.get(k) : null),
+      setItem: (k, v) => map.set(k, String(v)),
+      removeItem: (k) => map.delete(k)
+    };
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: fake });
     try {
-      const { root, controller } = mount();
-      q(root, 'quiet-room-desk-ornament-slot-1').click();
-      q(root, 'quiet-room-desk-ornaments-toggle').click();
-      controller.destroy();
+      const first = mount();
+      q(first.root, 'quiet-room-desk-ornament-slot-1').click();
+      q(first.root, 'quiet-room-desk-ornaments-toggle').click();
+      first.controller.destroy();
+      assert.equal(map.has('focus-tiger.quiet-room-desk-ornaments.v1'), true);
+      const reloaded = mount();
+      assert.equal(reloaded.store.getState().visible, false);
+      reloaded.controller.destroy();
     } finally {
       if (descriptor) Object.defineProperty(globalThis, 'localStorage', descriptor);
       else delete globalThis.localStorage;
     }
-    assert.equal(touched, 0);
     assert.doesNotMatch(source, /localStorage/);
   });
 
