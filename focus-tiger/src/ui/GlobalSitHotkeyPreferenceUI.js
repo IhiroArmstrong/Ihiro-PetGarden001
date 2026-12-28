@@ -29,6 +29,8 @@ import {
 import { Z } from './zIndexLayers.js';
 // T132-K2: loads the Three Breaths shortcut settings entry beside this card's Preferences row.
 import { mountThreeBreathsHotkeySettingsEntry } from './ThreeBreathsHotkeyPreferenceUI.js';
+// T138-K2: loads the launch-at-login Preferences entry beside the shortcut rows.
+import { mountLoginItemSettingsEntry } from './LoginItemPreferenceUI.js';
 import {
   ensureOverlayEscapeListener,
   pushOverlayEscapeLayer
@@ -349,6 +351,11 @@ export class GlobalSitHotkeyPreferenceUI {
 if (typeof document !== 'undefined' && typeof window !== 'undefined') {
   try {
     mountThreeBreathsHotkeySettingsEntry(document);
+  } catch {
+    /* never break the Sit shortcut card */
+  }
+  try {
+    mountLoginItemSettingsEntry(document);
   } catch {
     /* never break the Sit shortcut card */
   }

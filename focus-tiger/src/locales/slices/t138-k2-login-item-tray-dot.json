@@ -1,0 +1,41 @@
+{
+  "en": {
+    "LOGIN_ITEM_MENU_LABEL": "Launch at login",
+    "LOGIN_ITEM_MENU_HINT": "Off by default",
+    "LOGIN_ITEM_PANEL_TITLE": "Launch at login",
+    "LOGIN_ITEM_TOGGLE_LABEL": "Launch Samatia at login",
+    "LOGIN_ITEM_TOGGLE_HINT": "Keep the menu bar and the Three Breaths shortcut ready. Off by default.",
+    "LOGIN_ITEM_STATUS_ON": "On",
+    "LOGIN_ITEM_STATUS_OFF": "Off",
+    "LOGIN_ITEM_UNAVAILABLE": "Available in the Samatia desktop app.",
+    "LOGIN_ITEM_SAVE_FAILED": "Could not save. Try again.",
+    "LOGIN_ITEM_CLOSE": "Close",
+    "TRAY_WEEKEND_REVIEW_TOOLTIP": "A quiet moment to look back on your week"
+  },
+  "ja": {
+    "LOGIN_ITEM_MENU_LABEL": "ログイン時に起動",
+    "LOGIN_ITEM_MENU_HINT": "既定はオフ",
+    "LOGIN_ITEM_PANEL_TITLE": "ログイン時に起動",
+    "LOGIN_ITEM_TOGGLE_LABEL": "ログイン時に Samatia を起動",
+    "LOGIN_ITEM_TOGGLE_HINT": "メニューバーと三息のショートカットを、すぐに使える状態にします。既定はオフ。",
+    "LOGIN_ITEM_STATUS_ON": "オン",
+    "LOGIN_ITEM_STATUS_OFF": "オフ",
+    "LOGIN_ITEM_UNAVAILABLE": "Samatia のデスクトップアプリで使えます。",
+    "LOGIN_ITEM_SAVE_FAILED": "保存できませんでした。もう一度試してください。",
+    "LOGIN_ITEM_CLOSE": "閉じる",
+    "TRAY_WEEKEND_REVIEW_TOOLTIP": "今週を静かに振り返るひととき"
+  },
+  "zh": {
+    "LOGIN_ITEM_MENU_LABEL": "登录时启动",
+    "LOGIN_ITEM_MENU_HINT": "默认关闭",
+    "LOGIN_ITEM_PANEL_TITLE": "登录时启动",
+    "LOGIN_ITEM_TOGGLE_LABEL": "登录时启动 Samatia",
+    "LOGIN_ITEM_TOGGLE_HINT": "让菜单栏和三息快捷键随时可用。默认关闭。",
+    "LOGIN_ITEM_STATUS_ON": "开",
+    "LOGIN_ITEM_STATUS_OFF": "关",
+    "LOGIN_ITEM_UNAVAILABLE": "仅在 Samatia 桌面应用中可用。",
+    "LOGIN_ITEM_SAVE_FAILED": "没能记住。请再试一次。",
+    "LOGIN_ITEM_CLOSE": "关闭",
+    "TRAY_WEEKEND_REVIEW_TOOLTIP": "周末安静回看这一周"
+  }
+}

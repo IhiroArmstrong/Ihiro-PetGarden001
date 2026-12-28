@@ -100,6 +100,16 @@ const desktopShell = {
     ipcRenderer.invoke('desktop:three-breaths-yield-focus'),
   setTrayTodaySat: (payload) =>
     ipcRenderer.invoke('desktop:tray-today-sat-set', payload),
+  getLoginItem: () => ipcRenderer.invoke('desktop:login-item-get'),
+  setLoginItem: (payload) =>
+    ipcRenderer.invoke('desktop:login-item-set', {
+      openAtLogin:
+        payload && typeof payload === 'object'
+          ? payload.openAtLogin === true
+          : payload === true
+    }),
+  setTrayWeekendReview: (payload) =>
+    ipcRenderer.invoke('desktop:tray-weekend-review-set', payload || {}),
   getShellVisibility: () => ipcRenderer.invoke('desktop:shell-visibility-get'),
   onShellVisibility: (cb) => subscribeChannel('desktop:shell-visibility', cb, true),
   onOpenPreferences: (cb) => subscribeChannel('desktop:open-preferences', cb, false),

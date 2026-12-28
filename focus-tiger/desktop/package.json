@@ -78,6 +78,8 @@
       "globalSitHotkey/**/*.js",
       "threeBreathsHotkey/**/*.js",
       "trayTodaySat/**/*.js",
+      "loginItem/**/*.js",
+      "trayWeekendReview/**/*.js",
       "inputRhythm/**/*.js",
       "floatingMarker/**/*.js",
       "checkoutReturnDelivery.js",
