@@ -9,7 +9,7 @@
  * - 右下蒲团橙 Sound FAB 仅作遗留 DOM（宽屏永久藏起，避免与右上音符重复）
  */
 
-import { t, onLocaleChange } from '../locales/i18n.js';
+import { t, onLocaleChange, getLocale } from '../locales/i18n.js';
 import { isHomeLayoutV2Enabled } from './homeLayoutV2.js';
 import {
   AMBIENT_TRACK_OFF,
@@ -29,7 +29,7 @@ import { syncSecondaryMenuHintDot } from '../core/idleChromeOrchestration.js';
 import { onEntitlementChange } from '../core/entitlement/entitlementGate.js';
 import { canOfferPracticeVoice } from '../core/systemTtsBridge.js';
 import { isSystemTtsAnnouncementsEnabled, setSystemTtsAnnouncementsEnabled } from '../core/systemTtsPreference.js';
-import { mountYinSpeaksVoiceToggle } from './yinSpeaksVoiceToggleChrome.js';
+import { mountYinSpeaksVoiceToggle } from './yinSpeaksVoiceToggleChrome.js'; import { mountNeuralTtsStatusChrome } from './neuralTtsStatusChrome.js';
 import { consumeTouchFirstToast } from '../core/OnboardingHintsStore.js';
 import { pushOverlayEscapeLayer } from '../core/overlayEscapeStack.js';
 import { attachGlassHoverTip } from './ft-glass-hover-tip.js';
@@ -465,7 +465,7 @@ export class AmbientSoundscapeUI {
     this._yinSpeaksToggle = mountYinSpeaksVoiceToggle(this.voiceBlock, {
       beforeNode: this.voiceToggleLabel,
       onSoundEngaged: () => this.handlers.onSoundEngaged?.()
-    });
+    }); this._neuralTtsStatusChrome = mountNeuralTtsStatusChrome(this.voiceBlock);
 
     this.panelScroll.append(
       ...soundscapeMusicBlockNodes(this),
@@ -627,7 +627,7 @@ export class AmbientSoundscapeUI {
       ? 'save-failed'
       : 'ok';
     this.voiceToggleInput.setAttribute('aria-invalid', this._voiceSaveFailed ? 'true' : 'false');
-    this._yinSpeaksToggle?.render();
+    this._yinSpeaksToggle?.render(); this._neuralTtsStatusChrome?.setLocale(getLocale()); void this._neuralTtsStatusChrome?.refresh();
     // T127-K1: Yin speaks with you toggle rendered beside Voice announcements.
     // (0-line-delta guard keeps baseline line indices stable.)
 
@@ -1272,6 +1272,8 @@ export class AmbientSoundscapeUI {
   }
 
   dispose() {
+    this._neuralTtsStatusChrome?.destroy();
+    this._neuralTtsStatusChrome = null;
     this._clearHoverOpenTimer();
     this._popEscapeLayer?.();
     this._popEscapeLayer = null;
