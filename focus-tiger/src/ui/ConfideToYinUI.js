@@ -274,7 +274,10 @@ import {
   resolveConfidePracticeBridge
 } from '../core/confide/confidePracticeBridge.js';
 import { createThreeBreathsQuickSession } from './threeBreathsQuickSession.js';
-import { createSimpleSitUI } from './SimpleSitUI.js';
+import {
+  getSharedSimpleSitUI,
+  setSharedSimpleSitLeaveLineHandler
+} from './sharedSimpleSitUI.js';
 
 const STYLE_ID = 'confide-to-yin-card-styles-v4';
 /** U5 P2: breathing room kept under the Inner Mirror tail after scrolling it clear of the footer. */
@@ -4783,8 +4786,11 @@ export function openConfidePracticeBridgeTarget(id) {
       return true;
     }
     if (id === CONFIDE_PRACTICE_BRIDGE_IDS.SIMPLE_SIT) {
-      if (!confideBridgeSimpleSit) confideBridgeSimpleSit = createSimpleSitUI();
-      confideBridgeSimpleSit.open();
+      // Shared with the right-rail Sit with Yin card: one SimpleSitUI per document.
+      const sharedSimpleSit = getSharedSimpleSitUI();
+      // Bare createSimpleSitUI() had no leave-line callback: keep the default event.
+      setSharedSimpleSitLeaveLineHandler(null);
+      sharedSimpleSit.open();
       return true;
     }
   } catch {
@@ -4794,4 +4800,3 @@ export function openConfidePracticeBridgeTarget(id) {
 }
 
 let confideBridgeBreathSession = null;
-let confideBridgeSimpleSit = null;

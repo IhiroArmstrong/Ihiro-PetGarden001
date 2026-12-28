@@ -61,7 +61,8 @@ test('Sit with Yin stays visible when Quiet Together is off', () => {
   );
   assert.match(sitBranch, /openSimpleSitFromRightRail\(\)/);
   assert.doesNotMatch(activate, /getElementById\('btn-focus'\)/);
-  assert.match(src, /import \{ createSimpleSitUI \} from '\.\/SimpleSitUI\.js'/);
+  assert.match(src, /getSharedSimpleSitUI/);
+  assert.doesNotMatch(src, /createSimpleSitUI/);
 });
 
 test('design freeze skeleton hides ⋯ and wires right entry helper', () => {
