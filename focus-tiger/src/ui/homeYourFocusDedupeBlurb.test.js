@@ -43,3 +43,10 @@ test('EN/ZH/JA keep the clearer not-a-level sentence and the sitting-line key', 
     assert.ok(copy[locale].GROWTH_JOURNEY_NOT_A_LEVEL.includes('Your Focus') || locale === 'ja');
   }
 });
+
+test('T136-K1b: Your Focus stays outside the compact drawer so it remains visible by default', () => {
+  const keys = ui.match(/HOME_V2_WHERE_DRAWER_KEYS = Object\.freeze\(\[([\s\S]*?)\]\)/);
+  assert.ok(keys, 'drawer keys declared');
+  assert.doesNotMatch(keys[1], /yourFocusHost/);
+  assert.match(ui, /this\._v2WhereScrollHost\) \{[\s\S]*?this\.yourFocusHost\.hidden = true;/);
+});

@@ -63,3 +63,17 @@ test('Where you are has no T58/T62 setting checkboxes', () => {
   assert.doesNotMatch(src, /practice-paper-evening-consent/);
   assert.doesNotMatch(src, /practice-paper-evening-confirm/);
 });
+
+test('T136-K1b: v2 Where embed places goals, notebook and paper inside the compact drawer', () => {
+  assert.match(src, /_placeV2WhereSections\(scroll\)/);
+  assert.match(
+    src,
+    /if \(HOME_V2_WHERE_DRAWER_KEYS\.includes\(key\)\) continue;/s
+  );
+  assert.match(src, /releaseHomeV2WhereMoreDrawer\(this\._v2WhereScrollHost, this\.root, this\.closeBtn\)/);
+  // Dialog order itself is unchanged: rhythm, goals, notebook, paper.
+  assert.match(
+    src,
+    /this\.rhythmEl,\s*this\.goalsEl,\s*this\.notebookEl,\s*this\.paperEl,\s*this\.closeBtn/s
+  );
+});

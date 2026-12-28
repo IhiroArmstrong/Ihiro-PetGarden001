@@ -1,0 +1,14 @@
+{
+  "en": {
+    "T136_K1B_WHERE_MORE_TOGGLE": "Goals, notebook & papers",
+    "T136_K1B_WHERE_MORE_TOGGLE_ARIA": "Show or hide goals, notebook and papers"
+  },
+  "zh": {
+    "T136_K1B_WHERE_MORE_TOGGLE": "目标、笔记本与纸页",
+    "T136_K1B_WHERE_MORE_TOGGLE_ARIA": "展开或收起目标、笔记本与纸页"
+  },
+  "ja": {
+    "T136_K1B_WHERE_MORE_TOGGLE": "目標・ノート・紙",
+    "T136_K1B_WHERE_MORE_TOGGLE_ARIA": "目標・ノート・紙を開く、または閉じる"
+  }
+}

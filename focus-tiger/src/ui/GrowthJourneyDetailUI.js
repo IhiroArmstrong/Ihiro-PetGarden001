@@ -13,6 +13,10 @@ import { growthJourneyDetailModel } from '../core/growthJourneyDetail.js';
 import { readGrowthJourneyFocusStage } from '../core/growthJourneyStage.js';
 import { paintGrowthJourneyLocalNotes } from '../core/growthJourneyLocalNotes.js';
 import { mountHomeLayoutV2YourFocus } from './homeLayoutV2YourFocusPicker.js';
+import {
+  ensureHomeV2WhereMoreDrawer,
+  releaseHomeV2WhereMoreDrawer
+} from './homeV2WhereMoreDrawer.js';
 import { VoiceInputChrome } from './VoiceInputChrome.js';
 import { readJourneyLog } from '../core/journeyLogGate.js';
 import {
@@ -98,6 +102,14 @@ const HOME_V2_WHERE_INLINE_ORDER = Object.freeze([
   'lotusRow',
   'lifetimeEl',
   'rhythmEl',
+  'goalsEl',
+  'notebookEl',
+  'paperEl',
+  'localNotesEl'
+]);
+
+/** T136-K1b: sections tucked into the compact Where drawer (collapsed by default). */
+const HOME_V2_WHERE_DRAWER_KEYS = Object.freeze([
   'goalsEl',
   'notebookEl',
   'paperEl',
@@ -451,22 +463,38 @@ export class GrowthJourneyDetailUI {
     }
     if (this._v2WhereScrollHost === scroll) {
       this._bindV2WhereScroll(scroll);
+      this._placeV2WhereSections(scroll);
       return;
     }
     this._unmountHomeV2Where();
     this._bindV2WhereScroll(scroll);
-    for (const key of HOME_V2_WHERE_INLINE_ORDER) {
-      const el = this[key];
-      if (el && el.parentElement !== scroll) scroll.appendChild(el);
-    }
+    this._placeV2WhereSections(scroll);
     this.track.hidden = true;
     this.titleEl.hidden = true;
     this._refresh();
   }
 
+  /**
+   * T136-K1b: stage / lotus stay in the Where scroll; Goals, Notebook, Papers
+   * and local notes go into the collapsed-by-default "more" drawer.
+   * @param {HTMLElement} scroll
+   */
+  _placeV2WhereSections(scroll) {
+    for (const key of HOME_V2_WHERE_INLINE_ORDER) {
+      if (HOME_V2_WHERE_DRAWER_KEYS.includes(key)) continue;
+      const el = this[key];
+      if (el && el.parentElement !== scroll) scroll.appendChild(el);
+    }
+    ensureHomeV2WhereMoreDrawer(
+      scroll,
+      HOME_V2_WHERE_DRAWER_KEYS.map((key) => this[key])
+    );
+  }
+
   _unmountHomeV2Where() {
     this._unbindV2WhereScroll();
     if (!this._v2WhereScrollHost) return;
+    releaseHomeV2WhereMoreDrawer(this._v2WhereScrollHost, this.root, this.closeBtn);
     const anchor = this.closeBtn;
     for (const key of HOME_V2_WHERE_INLINE_ORDER) {
       const el = this[key];

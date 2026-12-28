@@ -482,3 +482,24 @@ describe('Left column original UI chrome', () => {
     );
   });
 });
+
+describe('T136-K1b compact Where drawer and lower left-rail Quiet Reflection', () => {
+  it('drawer toggle is a warm frosted beige secondary button with aria-expanded and ja phrase wrapping', () => {
+    const drawer = readFileSync(join(here, 'homeV2WhereMoreDrawer.js'), 'utf8');
+    assert.match(drawer, /SECONDARY_BTN_BG/);
+    assert.match(drawer, /SECONDARY_BTN_BORDER/);
+    assert.match(drawer, /aria-expanded/);
+    assert.match(drawer, /aria-controls/);
+    assert.match(drawer, /word-break: auto-phrase/);
+    assert.doesNotMatch(drawer, /background:\s*#2c1f14/i);
+  });
+
+  it('A Quiet Reflection mounts once below the Where card in the left rail', () => {
+    const mount = readFileSync(join(here, 'homeV2LeftQuietReflectionMount.js'), 'utf8');
+    const phase2 = readFileSync(join(here, 'homeLayoutV2Phase2.js'), 'utf8');
+    assert.match(mount, /where\.nextElementSibling !== host/);
+    assert.match(mount, /mountQuietReflectionCardUI\(host, cardOpts\)/);
+    assert.match(phase2, /syncHomeV2LeftQuietReflection\(document\)/);
+    assert.match(phase2, /unmountHomeV2LeftQuietReflection\(document\)/);
+  });
+});
