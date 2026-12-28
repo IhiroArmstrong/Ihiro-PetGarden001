@@ -48,6 +48,12 @@ import {
 import { supportPaidCardPresentation } from '../core/supportPaidCardPresentation.js';
 import { Z } from './zIndexLayers.js';
 import {
+  PRIMARY_BTN_BG,
+  PRIMARY_BTN_BG_HOVER,
+  PRIMARY_BTN_BORDER,
+  PRIMARY_BTN_TEXT
+} from './buttonStyles.js';
+import {
   ensureOverlayEscapeListener,
   pushOverlayEscapeLayer
 } from '../core/overlayEscapeStack.js';
@@ -1035,17 +1041,12 @@ export class SupportYinModalUI {
         font-weight: 650;
         cursor: pointer;
       }
-      /* Unused fallback (Sit CTA family). Support modal CTAs all use beige. */
+      /* Fallback primary CTA (Sit CTA family): shared Begin Practice ochre-gold tokens. Support modal CTAs all use beige. */
       .yin-support-card__cta--cushion,
       .yin-support-card__cta--primary {
-        border: 1px solid rgba(255, 230, 210, 0.38);
-        background: linear-gradient(
-          180deg,
-          var(--color-cta-top, #c47a4e) 0%,
-          var(--color-accent, #b5623a) 48%,
-          var(--color-cta-bottom, #8f4a2c) 100%
-        );
-        color: #fff;
+        border: 1px solid ${PRIMARY_BTN_BORDER};
+        background: ${PRIMARY_BTN_BG};
+        color: ${PRIMARY_BTN_TEXT};
         box-shadow:
           0 1px 0 rgba(255, 255, 255, 0.32) inset,
           0 2px 0 var(--color-cta-edge, #7a3f24),
@@ -1053,6 +1054,7 @@ export class SupportYinModalUI {
       }
       .yin-support-card__cta--cushion:hover,
       .yin-support-card__cta--primary:hover {
+        background: ${PRIMARY_BTN_BG_HOVER};
         filter: brightness(1.04);
         box-shadow:
           0 1px 0 rgba(255, 255, 255, 0.36) inset,
