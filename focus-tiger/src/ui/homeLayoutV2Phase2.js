@@ -24,6 +24,10 @@ import {
   isHomeLayoutV2Enabled
 } from './homeLayoutV2Switch.js';
 import { syncHomeLayoutV2DesignFreezeSkeleton } from './homeLayoutV2DesignFreezeSkeleton.js';
+import {
+  syncHomeV2LeftQuietReflection,
+  unmountHomeV2LeftQuietReflection
+} from './homeV2LeftQuietReflectionMount.js';
 import { mountHomeV2TodayPanelHoverHelp } from './homeLayoutV2TodayPanelHelp.js';
 import { mountHomeV2CalmPanelHoverHelp } from './homeLayoutV2CalmPanelHelp.js';
 import { installHomeLayoutV2TopBarEntryHandlers } from './homeLayoutV2TopBar.js';
@@ -438,6 +442,7 @@ export function syncHomeLayoutV2Phase2(opts) {
     captureHomeV2WhereScrollEl(queryHomeV2WhereScrollEl());
     restoreHomeV2WhereScrollEl(queryHomeV2WhereScrollEl());
     if (showChrome) syncHomeLayoutV2WeekDots(document);
+    syncHomeV2LeftQuietReflection(document);
     return;
   }
   lastSyncOpts = nextSyncOpts;
@@ -451,6 +456,7 @@ export function syncHomeLayoutV2Phase2(opts) {
     syncLeftAggregate(leftFast, showToday, opts.aggregate, liveSessionMinutes);
     restoreHomeV2WhereScrollEl(queryHomeV2WhereScrollEl());
     if (showChrome) syncHomeLayoutV2WeekDots(document);
+    syncHomeV2LeftQuietReflection(document);
     return;
   }
   const homeCtasVisible =
@@ -466,6 +472,7 @@ export function syncHomeLayoutV2Phase2(opts) {
     const journeyHost = document.getElementById(HOME_LAYOUT_V2_REGION_IDS.journey);
     if (journeyHost) journeyHost.hidden = true;
     document.body?.classList.remove(HOME_V2_JOURNEY_BOTTOM_VISIBLE_CLASS);
+    unmountHomeV2LeftQuietReflection(document);
     return;
   }
 
@@ -519,6 +526,8 @@ export function syncHomeLayoutV2Phase2(opts) {
     }
   }
   restoreHomeV2WhereScrollEl(whereScrollEl);
+  // T136-K1b: A Quiet Reflection sits in the lower left rail under Where you are.
+  syncHomeV2LeftQuietReflection(document);
 }
 
 /**
