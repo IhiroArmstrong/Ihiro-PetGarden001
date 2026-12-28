@@ -37,7 +37,9 @@ const DURATION_RES = [
   /\bhow\s+many\s+(days|minutes|hours)\s+have\s+i\s+(been\s+)?practi[cs]e(?:d|ing)?\b/i,
   /\b(?:total\s+)?sitting\s+time\b/i,
   /\b(?:total\s+)?sit(?:ting)?\s+(?:time|minutes|hours)\s+on\s+this\s+device\b/i,
-  /练了多久|坐了多久|练习了多久|練習多久|坐了几天|练了几天|練習了幾天|同坐多久|一共坐了多久|累积(?:了)?多久|累積(?:了)?多久|累计(?:练习|練習)?多久|我累计练习多久了|我累計練習多久了/
+  /练了多久|坐了多久|练习了多久|練習多久|坐了几天|练了几天|練習了幾天|同坐多久|一共坐了多久|累积(?:了)?多久|累積(?:了)?多久|累计(?:练习|練習)?多久|我累计练习多久了|我累計練習多久了/,
+  // JA chip practice_duration: どれくらい坐りましたか？ (also 座りました / どのくらい / どれほど)
+  /(?:どれくらい|どのくらい|どれほど)(?:坐|座)(?:りました|って(?:い)?ました|っています)か/,
 ];
 
 const USUAL_TIME_RES = [
@@ -58,7 +60,9 @@ const COMPARE_VOLUME_RES = [
   /\bam\s+i\s+practi[cs](?:e|ing)\s+(longer|more)\s+than\s+before\b/i,
   /\bhave\s+i\s+been\s+practi[cs](?:e|ing)\s+(longer|more)\s+than\s+before\b/i,
   /\bpracti[cs](?:e|ing)\s+(longer|more)\s+than\s+before\b/i,
-  /坚持得比以前久|練得比以前久|练得比以前久|比以前(练|坐)得(更)?(久|多)/
+  /坚持得比以前久|練得比以前久|练得比以前久|比以前(练|坐)得(更)?(久|多)/,
+  // JA chip practice_compare: 以前より長く坐っていますか？
+  /以前より(?:長く|多く)(?:坐|座)って(?:い)?(?:ます|ました)か/,
 ];
 
 const COMPARE_EASE_RES = [
