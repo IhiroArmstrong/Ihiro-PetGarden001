@@ -31,6 +31,11 @@ const FIXTURE_FILES = [
   'cloud/src/routes/feedback.ts',
   'cloud/src/routes/customRitualShare.ts',
   'cloud/src/routes/createSanctuaryCheckoutSession.ts',
+  'cloud/src/lib/artEditionCatalog.ts',
+  'cloud/src/lib/artEditionMilestoneNotify.ts',
+  'cloud/src/lib/siteAnalytics.ts',
+  'cloud/src/routes/stripeWebhook.ts',
+  'cloud/src/routes/confirmArtCollectionSession.ts',
   'src/ui/SanctuaryUnlockUI.js'
 ];
 
@@ -252,4 +257,142 @@ test('JSONC stripping keeps comment-like text inside strings; toml kv tables par
   assert.equal(toml.kv_namespaces[0].binding, 'TIP_KV');
   assert.equal(toml.vars.STRIPE_SANCTUARY_PRICE_ID, EXPECTED_SANCTUARY_PRICE_ID);
   assert.equal(toml.env.production.kv_namespaces[0].id, 'TODO');
+});
+
+function checkById(result, id) {
+  return result.checks.filter((c) => c.id === id);
+}
+
+test('new #28 / #29 / #2672 / legacy-source checks pass on the real cloud dir', () => {
+  const result = runWorkerDeployPreflight({ cloudDir: CLOUD_DIR });
+  assert.equal(result.ok, true, formatChecklist(result));
+  for (const id of ['feedback.admin-notify', 'art-edition.config', 'cors.public-share-origins', 'price.legacy-source']) {
+    const rows = checkById(result, id);
+    assert.ok(rows.length === 1 && rows[0].status === 'PASS', id + ': ' + formatChecklist(result));
+  }
+  const text = formatChecklist(result);
+  assert.match(text, /4 sets x 100 cap; milestones \[1, 10, 80\]/);
+  assert.match(text, /https:\/\/twinsology\.com/);
+  assert.match(text, /https:\/\/samatia\.net/);
+});
+
+test('fixture with the new contract files passes', () => {
+  const fx = makeFixture();
+  try {
+    const result = runWorkerDeployPreflight({ cloudDir: fx.cloudDir });
+    assert.equal(result.ok, true, formatChecklist(result));
+  } finally {
+    rmSync(fx.root, { recursive: true, force: true });
+  }
+});
+
+test('#28 feedback that no longer calls notifyAdmins fails', () => {
+  const fx = makeFixture();
+  try {
+    edit(fx.cloudDir, 'src/routes/feedback.ts', (s) => s.replace('notified = await notifyAdmins(env, record);', 'notified = false;'));
+    const result = runWorkerDeployPreflight({ cloudDir: fx.cloudDir });
+    assert.equal(result.ok, false);
+    assert.ok(failures(result).some((c) => c.id === 'feedback.admin-notify' && /does not call notifyAdmins/.test(c.message)), formatChecklist(result));
+  } finally {
+    rmSync(fx.root, { recursive: true, force: true });
+  }
+  const fx2 = makeFixture();
+  try {
+    edit(fx2.cloudDir, 'src/routes/feedback.ts', (s) => s.split('env.ADMIN_NOTIFY_WEBHOOK_URL').join('env.SOME_OTHER_URL'));
+    const result = runWorkerDeployPreflight({ cloudDir: fx2.cloudDir });
+    assert.ok(failures(result).some((c) => c.id === 'feedback.admin-notify' && /ADMIN_NOTIFY_WEBHOOK_URL/.test(c.message)), formatChecklist(result));
+  } finally {
+    rmSync(fx2.root, { recursive: true, force: true });
+  }
+});
+
+test('#29 Art Edition cap, set count or milestones drift fails', () => {
+  const fx = makeFixture();
+  try {
+    edit(fx.cloudDir, 'src/lib/artEditionCatalog.ts', (s) => s.replace('export const ART_EDITION_LIMIT = 100;', 'export const ART_EDITION_LIMIT = 50;'));
+    const result = runWorkerDeployPreflight({ cloudDir: fx.cloudDir });
+    assert.equal(result.ok, false);
+    assert.ok(failures(result).some((c) => c.id === 'art-edition.config' && /ART_EDITION_LIMIT is 50/.test(c.message)), formatChecklist(result));
+  } finally {
+    rmSync(fx.root, { recursive: true, force: true });
+  }
+  const fx2 = makeFixture();
+  try {
+    edit(fx2.cloudDir, 'src/lib/artEditionCatalog.ts', (s) => s.replace(/\n\tGE_CRACKLE_1010_G2,?/, ''));
+    const result = runWorkerDeployPreflight({ cloudDir: fx2.cloudDir });
+    assert.ok(failures(result).some((c) => c.id === 'art-edition.config' && /has 3 set\(s\), expected 4/.test(c.message)), formatChecklist(result));
+  } finally {
+    rmSync(fx2.root, { recursive: true, force: true });
+  }
+  const fx3 = makeFixture();
+  try {
+    edit(fx3.cloudDir, 'src/lib/artEditionCatalog.ts', (s) => s.replace('editionLimit: ART_EDITION_LIMIT,', 'editionLimit: 10,'));
+    const result = runWorkerDeployPreflight({ cloudDir: fx3.cloudDir });
+    assert.ok(failures(result).some((c) => c.id === 'art-edition.config' && /editionLimit is 10/.test(c.message)), formatChecklist(result));
+  } finally {
+    rmSync(fx3.root, { recursive: true, force: true });
+  }
+  const fx4 = makeFixture();
+  try {
+    edit(fx4.cloudDir, 'src/lib/artEditionMilestoneNotify.ts', (s) => s.replace('Object.freeze([1, 10, 80])', 'Object.freeze([1, 10, 50])'));
+    const result = runWorkerDeployPreflight({ cloudDir: fx4.cloudDir });
+    assert.ok(failures(result).some((c) => c.id === 'art-edition.config' && /MILESTONE_THRESHOLDS is \[1, 10, 50\]/.test(c.message)), formatChecklist(result));
+  } finally {
+    rmSync(fx4.root, { recursive: true, force: true });
+  }
+  const fx5 = makeFixture();
+  try {
+    edit(fx5.cloudDir, 'src/routes/confirmArtCollectionSession.ts', (s) => s.split('await notifyArtEditionMilestoneAfterSale(').join('await Promise.resolve('));
+    const result = runWorkerDeployPreflight({ cloudDir: fx5.cloudDir });
+    assert.ok(failures(result).some((c) => c.id === 'art-edition.config' && /confirmArtCollectionSession\.ts does not call/.test(c.message)), formatChecklist(result));
+  } finally {
+    rmSync(fx5.root, { recursive: true, force: true });
+  }
+});
+
+test('#2672 public share CORS origin list missing twinsology.com or samatia.net fails', () => {
+  for (const host of ['twinsology.com', 'samatia.net']) {
+    const fx = makeFixture();
+    try {
+      edit(fx.cloudDir, 'src/lib/siteAnalytics.ts', (s) => s.split('"https://' + host + '",').join(''));
+      const result = runWorkerDeployPreflight({ cloudDir: fx.cloudDir });
+      assert.equal(result.ok, false, host);
+      assert.ok(failures(result).some((c) => c.id === 'cors.public-share-origins' && c.message.includes('https://' + host)), formatChecklist(result));
+    } finally {
+      rmSync(fx.root, { recursive: true, force: true });
+    }
+  }
+  const fx = makeFixture();
+  try {
+    edit(fx.cloudDir, 'src/lib/cors.ts', (s) => s.replace('SITE_ANALYTICS_ALLOWED_ORIGINS.includes(origin)', 'false'));
+    const result = runWorkerDeployPreflight({ cloudDir: fx.cloudDir });
+    assert.ok(failures(result).some((c) => c.id === 'cors.public-share-origins' && /does not match against/.test(c.message)), formatChecklist(result));
+  } finally {
+    rmSync(fx.root, { recursive: true, force: true });
+  }
+});
+
+test('legacy Sanctuary price regression in a cloud source file fails without echoing secrets', () => {
+  const legacyLow = ['$', '29', '.99'].join('');
+  const fx = makeFixture();
+  try {
+    const target = join(fx.cloudDir, 'src', 'routes', 'createSanctuaryCheckoutSession.ts');
+    writeFileSync(target, readFileSync(target, 'utf8') + '\nconst legacyLabel = "' + legacyLow + '";\n');
+    const result = runWorkerDeployPreflight({ cloudDir: fx.cloudDir });
+    assert.equal(result.ok, false);
+    assert.ok(failures(result).some((c) => c.id === 'price.legacy-source' && /createSanctuaryCheckoutSession\.ts/.test(c.message)), formatChecklist(result));
+    const cli = spawnSync(process.execPath, [SCRIPT, '--cloud-dir', fx.cloudDir], { encoding: 'utf8' });
+    assert.equal(cli.status, 1);
+  } finally {
+    rmSync(fx.root, { recursive: true, force: true });
+  }
+  const fx2 = makeFixture();
+  try {
+    const target = join(fx2.cloudDir, 'src', 'routes', 'createSanctuaryCheckoutSession.ts');
+    writeFileSync(target, readFileSync(target, 'utf8') + '\n// historical note ' + legacyLow + '\n');
+    const result = runWorkerDeployPreflight({ cloudDir: fx2.cloudDir });
+    assert.equal(result.ok, true, 'comment-only mention is excluded: ' + formatChecklist(result));
+  } finally {
+    rmSync(fx2.root, { recursive: true, force: true });
+  }
 });
