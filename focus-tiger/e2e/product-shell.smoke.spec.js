@@ -20,7 +20,7 @@ test('product shell shows Sit with Yin and hides emotion debug UI', async ({
   if (homeV2) {
     const begin = page.locator('#ft-home-begin-practice');
     await expect(begin).toBeVisible();
-    await expect(begin).toContainText(/Begin Practice|开始练习|練習をはじめる/i);
+    await expect(begin).toContainText(/Take a Moment|停一拍|ひと息つく/i);
   } else {
     const sit = page.locator('#btn-focus');
     await expect(sit).toContainText(/Sit with Yin|与阿寅同坐/i);
