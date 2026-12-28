@@ -33,6 +33,12 @@ import {
   showOverlayBackdrop
 } from './overlayBackdrop.js';
 import { Z } from './zIndexLayers.js';
+import {
+  PRIMARY_BTN_BG,
+  PRIMARY_BTN_BG_HOVER,
+  PRIMARY_BTN_BORDER,
+  PRIMARY_BTN_TEXT
+} from './buttonStyles.js';
 
 /** Read the page localStorage without throwing when storage access is blocked. */
 function readDefaultLocalStorage() {
@@ -378,8 +384,12 @@ export class NewsletterCaptureUI {
         cursor: default;
       }
       .newsletter-capture__btn--primary {
-        background: #2c1f14;
-        color: #f7f1e6;
+        background: ${PRIMARY_BTN_BG};
+        color: ${PRIMARY_BTN_TEXT};
+        border: 1px solid ${PRIMARY_BTN_BORDER};
+      }
+      .newsletter-capture__btn--primary:hover:not(:disabled) {
+        background: ${PRIMARY_BTN_BG_HOVER};
       }
       .newsletter-capture__btn--ghost {
         background: transparent;

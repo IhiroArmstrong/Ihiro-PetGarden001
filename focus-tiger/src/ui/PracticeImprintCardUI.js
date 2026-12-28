@@ -27,6 +27,12 @@ import {
   createGlassCard
 } from './glassPanelStyles.js';
 import { Z } from './zIndexLayers.js';
+import {
+  PRIMARY_BTN_BG,
+  PRIMARY_BTN_BG_HOVER,
+  PRIMARY_BTN_BORDER,
+  PRIMARY_BTN_TEXT
+} from './buttonStyles.js';
 
 const STYLE_ID = 'practice-imprint-card-styles-v1';
 const FADE_MS = 220;
@@ -279,8 +285,12 @@ export class PracticeImprintCardUI {
         cursor: pointer;
       }
       .practice-imprint-card__btn--primary {
-        background: rgba(236, 244, 238, 0.92);
-        color: rgba(18, 28, 22, 0.92);
+        background: ${PRIMARY_BTN_BG};
+        color: ${PRIMARY_BTN_TEXT};
+        border: 1px solid ${PRIMARY_BTN_BORDER};
+      }
+      .practice-imprint-card__btn--primary:hover {
+        background: ${PRIMARY_BTN_BG_HOVER};
       }
       body.ft-narrow-shell .practice-imprint-card {
         bottom: max(108px, env(safe-area-inset-bottom));
