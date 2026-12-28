@@ -19,6 +19,7 @@ import {
   CIRCADIAN_CHECK_INTERVAL_MS
 } from '../core/zenSpaceBackdrop/circadianDaylight.js';
 import { readFollowDaylightPreference } from '../core/zenSpaceBackdrop/zenSpaceBackdropStore.js';
+import { listQuietRoomEarnedDeskArtifactIds } from '../core/quietRoomEarnedKeepsakes.js';
 import {
   QUIET_ROOM_DESK_ORNAMENT_COPY_KEYS,
   QUIET_ROOM_DESK_ORNAMENTS_TESTID,
@@ -62,6 +63,28 @@ export function resolveQuietRoomDeskOrnamentsHost(doc, explicit) {
     null
   );
 }
+
+function resolveEarnedStorage(opts) {
+  if (opts && Object.prototype.hasOwnProperty.call(opts, 'storage')) return opts.storage;
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Same-document signals that may follow a newly earned keepsake. `storage`
+ * only fires across documents, so the page becoming visible again, focus
+ * moving inside the page, or finishing a click / key interaction re-reads the
+ * earned list. Document-level only, so the window keeps its single `storage` listener.
+ */
+export const QUIET_ROOM_DESK_ORNAMENTS_EARNED_REFRESH_DOCUMENT_EVENTS = Object.freeze([
+  'visibilitychange',
+  'focusin',
+  'click',
+  'keyup'
+]);
 
 function readFollowDaylight(doc, readPreference) {
   const backdrop = byId(doc, QUIET_ROOM_DESK_ORNAMENTS_BACKDROP_ID);
@@ -165,16 +188,20 @@ export function bootstrapQuietRoomDeskOrnaments(options = {}) {
     }
     // Adopt an overlay already present in the host (idempotent append).
     const overlayOptions = { ...(opts.overlayOptions || {}) };
-    // The homepage passes the real bonded-keepsake list. Nothing records bonded
-    // desk keepsakes yet, so the default is an empty list: a new user with 0
-    // keepsakes sees no empty slots and no toggle. Callers may inject their own
-    // ownedArtifactIds (or a store) through overlayOptions.
+    // The homepage passes the real earned-keepsake list (read-only provider over
+    // bonded Yin's Collections curios, Sanctuary / kindness badges and practice
+    // imprints, mapped onto placeable desk catalog ids). A new user with 0
+    // earned keepsakes still gets [], so no empty slots and no toggle (#2811).
+    // Callers may inject their own ownedArtifactIds (or a store) through
+    // overlayOptions, or pass ownedArtifactIds to the bootstrap.
     if (
       !Object.prototype.hasOwnProperty.call(overlayOptions, 'ownedArtifactIds') &&
       !overlayOptions.store
     ) {
       overlayOptions.ownedArtifactIds =
-        typeof opts.ownedArtifactIds !== 'undefined' ? opts.ownedArtifactIds : () => [];
+        typeof opts.ownedArtifactIds !== 'undefined'
+          ? opts.ownedArtifactIds
+          : () => listQuietRoomEarnedDeskArtifactIds(resolveEarnedStorage(opts));
     }
     const controller = appendQuietRoomDeskOrnaments(host, {
       document: doc,
@@ -338,6 +365,13 @@ export function bootstrapQuietRoomDeskOrnaments(options = {}) {
     const onStorage = () => sync();
     win.addEventListener('storage', onStorage);
     state.cleanups.push(() => win.removeEventListener && win.removeEventListener('storage', onStorage));
+  }
+  if (typeof doc.addEventListener === 'function') {
+    for (const type of QUIET_ROOM_DESK_ORNAMENTS_EARNED_REFRESH_DOCUMENT_EVENTS) {
+      const handler = () => sync();
+      doc.addEventListener(type, handler);
+      state.cleanups.push(() => doc.removeEventListener && doc.removeEventListener(type, handler));
+    }
   }
   try {
     const id = setIntervalFn(() => sync(), opts.syncIntervalMs || QUIET_ROOM_DESK_ORNAMENTS_SYNC_INTERVAL_MS);
