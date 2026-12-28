@@ -1,0 +1,35 @@
+{
+  "en": {
+    "CONFIDE_PRACTICE_BRIDGE_BREATHING_TITLE": "If it helps, you could pause for three slow breaths.",
+    "CONFIDE_PRACTICE_BRIDGE_BREATHING_HINT": "Optional. Only if it feels right.",
+    "CONFIDE_PRACTICE_BRIDGE_BREATHING_CTA": "Take three breaths",
+    "CONFIDE_PRACTICE_BRIDGE_GROUNDING_TITLE": "If it helps, you could take a short moment to feel the ground.",
+    "CONFIDE_PRACTICE_BRIDGE_GROUNDING_HINT": "Optional. Only if it feels right.",
+    "CONFIDE_PRACTICE_BRIDGE_GROUNDING_CTA": "Feel the ground",
+    "CONFIDE_PRACTICE_BRIDGE_SIMPLE_SIT_TITLE": "If it helps, you could sit quietly for a few gentle steps.",
+    "CONFIDE_PRACTICE_BRIDGE_SIMPLE_SIT_HINT": "Optional. Only if it feels right.",
+    "CONFIDE_PRACTICE_BRIDGE_SIMPLE_SIT_CTA": "Sit quietly"
+  },
+  "zh": {
+    "CONFIDE_PRACTICE_BRIDGE_BREATHING_TITLE": "如果有帮助，可以停下来慢慢呼吸三次。",
+    "CONFIDE_PRACTICE_BRIDGE_BREATHING_HINT": "可选，觉得合适再试就好。",
+    "CONFIDE_PRACTICE_BRIDGE_BREATHING_CTA": "呼吸三次",
+    "CONFIDE_PRACTICE_BRIDGE_GROUNDING_TITLE": "如果有帮助，可以花一小会儿感受脚下的地面。",
+    "CONFIDE_PRACTICE_BRIDGE_GROUNDING_HINT": "可选，觉得合适再试就好。",
+    "CONFIDE_PRACTICE_BRIDGE_GROUNDING_CTA": "感受地面",
+    "CONFIDE_PRACTICE_BRIDGE_SIMPLE_SIT_TITLE": "如果有帮助，可以按几个轻柔的步骤安静坐一会儿。",
+    "CONFIDE_PRACTICE_BRIDGE_SIMPLE_SIT_HINT": "可选，觉得合适再试就好。",
+    "CONFIDE_PRACTICE_BRIDGE_SIMPLE_SIT_CTA": "安静坐一会儿"
+  },
+  "ja": {
+    "CONFIDE_PRACTICE_BRIDGE_BREATHING_TITLE": "よければ、ゆっくり三回、呼吸をしてみませんか。",
+    "CONFIDE_PRACTICE_BRIDGE_BREATHING_HINT": "任意です。ちょうどよいと感じたときだけで大丈夫です。",
+    "CONFIDE_PRACTICE_BRIDGE_BREATHING_CTA": "三回呼吸する",
+    "CONFIDE_PRACTICE_BRIDGE_GROUNDING_TITLE": "よければ、少しだけ足元の感覚に意識を向けてみませんか。",
+    "CONFIDE_PRACTICE_BRIDGE_GROUNDING_HINT": "任意です。ちょうどよいと感じたときだけで大丈夫です。",
+    "CONFIDE_PRACTICE_BRIDGE_GROUNDING_CTA": "足元を感じる",
+    "CONFIDE_PRACTICE_BRIDGE_SIMPLE_SIT_TITLE": "よければ、やさしい五つのステップで静かに座ってみませんか。",
+    "CONFIDE_PRACTICE_BRIDGE_SIMPLE_SIT_HINT": "任意です。ちょうどよいと感じたときだけで大丈夫です。",
+    "CONFIDE_PRACTICE_BRIDGE_SIMPLE_SIT_CTA": "静かに座る"
+  }
+}
