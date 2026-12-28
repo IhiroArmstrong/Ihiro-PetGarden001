@@ -6,7 +6,7 @@
 /**
  * First-pack Mac Electron acceptance probe (short-lived, self-cleaning).
  *
- * Round 1 of the two-round acceptance flow: launch → walk ≤ 12 checkpoints →
+ * Round 1 of the two-round acceptance flow: launch → walk ≤ 15 checkpoints →
  * write 4–6 PNGs + summary.json → always kill only its own Electron/Vite children.
  *
  *   node desktop/scripts/first-pack-electron-acceptance-probe.js --dry-run [--out-dir <dir>] [--timeout-ms <n>]
@@ -78,6 +78,8 @@ export const CHECKPOINT_MANIFEST = Object.freeze([
   Object.freeze({ id: 'tray-menu', group: 'desktop', title: 'Tray created (desktopShell bridge present, tray menu labels resolvable)' }),
   Object.freeze({ id: 'global-hotkeys', group: 'desktop', title: 'Global hotkeys registered (Control+Shift+Y, sit hotkey)' }),
   Object.freeze({ id: 'system-tts', group: 'desktop', title: 'System TTS availability (non-blocking, short timeout)' }),
+  Object.freeze({ id: 'neural-tts-bridge', group: 'desktop', title: 'Kokoro-82M neural voice status bridge (read-only, sanitized, Apache-2.0)' }),
+  Object.freeze({ id: 'three-breaths-bridge', group: 'desktop', title: 'T132 Three Breaths global hotkey bridge (read-only get)' }),
   Object.freeze({ id: 'orientation-choice', group: 'flow', title: 'Orientation card reachable and a direction can be chosen' }),
   Object.freeze({ id: 'quick-start-or-home-default', group: 'flow', title: '60s quick start entry / home default preselection visible' }),
   Object.freeze({ id: 'sit-session', group: 'flow', title: 'Sit starts a focusing session (Rise shown)' }),
@@ -86,6 +88,83 @@ export const CHECKPOINT_MANIFEST = Object.freeze([
   Object.freeze({ id: 'thought-drop-banner', group: 'confide', title: 'Thought Drop download status banner visible; no silent 4.22 GB download' }),
   Object.freeze({ id: 'idle-resources', group: 'resources', title: 'Idle CPU / RSS snapshot of the Electron process' })
 ]);
+
+export const NEURAL_TTS_BRIDGE_STATES = Object.freeze(['ready', 'preparing', 'offline']);
+export const NEURAL_TTS_BRIDGE_ENGINE = 'Kokoro-82M';
+export const NEURAL_TTS_BRIDGE_LICENSE = 'Apache-2.0';
+export const MAX_CHECKPOINTS = 15;
+
+const LEAK_PATTERN = /(\/Users\/|\/home\/|\/var\/|\/tmp\/|\\|[A-Za-z]:\\|file:\/\/|Application Support|\bat\s+\S+\s*\(|\.m?js:\d+|\bError:|\bstack\b)/i;
+
+function leakedStrings(value, depth = 0) {
+  if (depth > 4 || value == null) return [];
+  if (typeof value === 'string') return LEAK_PATTERN.test(value) ? [value.slice(0, 80)] : [];
+  if (Array.isArray(value)) return value.flatMap((v) => leakedStrings(v, depth + 1));
+  if (typeof value === 'object') {
+    return Object.entries(value).flatMap(([k, v]) => [
+      ...(LEAK_PATTERN.test(k) ? [k] : []),
+      ...leakedStrings(v, depth + 1)
+    ]);
+  }
+  return [];
+}
+
+function normalizeLabel(value) {
+  return typeof value === 'string' ? value.trim().toLowerCase().replace(/\s+/g, '') : '';
+}
+
+/**
+ * Pure validator for the neural-tts-bridge checkpoint.
+ * @param {{ via?: string | null, threw?: boolean, error?: string, status?: unknown }} reading
+ * @returns {{ status: 'pass' | 'fail', detail: object }}
+ */
+export function evaluateNeuralTtsBridgeReading(reading) {
+  const r = reading && typeof reading === 'object' ? reading : {};
+  const fail = (reason, extra = {}) => ({ status: 'fail', detail: { reason, via: r.via ?? null, ...extra } });
+  if (r.threw) return fail('bridge-threw', { error: typeof r.error === 'string' ? r.error.slice(0, 120) : null });
+  if (!r.via) return fail('bridge-missing');
+  const st = r.status;
+  if (st == null) return fail('status-null');
+  if (typeof st !== 'object' || Array.isArray(st)) return fail('status-not-object');
+  if (!NEURAL_TTS_BRIDGE_STATES.includes(st.state)) return fail('invalid-state', { state: typeof st.state === 'string' ? st.state.slice(0, 40) : typeof st.state });
+  if (normalizeLabel(st.engine) !== normalizeLabel(NEURAL_TTS_BRIDGE_ENGINE)) return fail('unexpected-engine');
+  if (normalizeLabel(st.license) !== normalizeLabel(NEURAL_TTS_BRIDGE_LICENSE)) return fail('unexpected-license');
+  const leaks = leakedStrings(st);
+  if (leaks.length) return fail('leaks-path-or-stack', { leakCount: leaks.length });
+  const extraKeys = Object.keys(st).filter((k) => !['state', 'engine', 'license'].includes(k));
+  if (extraKeys.length) return fail('unexpected-fields', { extraKeys: extraKeys.slice(0, 10) });
+  return {
+    status: 'pass',
+    detail: { via: r.via, state: st.state, engine: st.engine, license: st.license }
+  };
+}
+
+/**
+ * Pure validator for the three-breaths-bridge checkpoint.
+ * Expected read-only snapshot from desktopShell.getThreeBreathsHotkey():
+ * { accelerator: string, registered: boolean, available: boolean }.
+ * @param {{ via?: string | null, threw?: boolean, error?: string, snapshot?: unknown }} reading
+ * @returns {{ status: 'pass' | 'fail' | 'warn', detail: object }}
+ */
+export function evaluateThreeBreathsBridgeReading(reading) {
+  const r = reading && typeof reading === 'object' ? reading : {};
+  const fail = (reason, extra = {}) => ({ status: 'fail', detail: { reason, via: r.via ?? null, ...extra } });
+  if (r.threw) return fail('bridge-threw', { error: typeof r.error === 'string' ? r.error.slice(0, 120) : null });
+  if (!r.via) return fail('bridge-missing');
+  const snap = r.snapshot;
+  if (!snap || typeof snap !== 'object' || Array.isArray(snap)) return fail('snapshot-not-object');
+  if (typeof snap.accelerator !== 'string') return fail('accelerator-not-string');
+  if (typeof snap.registered !== 'boolean') return fail('registered-not-boolean');
+  if (typeof snap.available !== 'boolean') return fail('available-not-boolean');
+  if (leakedStrings(snap).length) return fail('leaks-path-or-stack');
+  const acc = snap.accelerator.trim();
+  if (acc && !/^[A-Za-z0-9+]+$/.test(acc)) return fail('accelerator-malformed');
+  if (snap.registered && !acc) return fail('registered-without-accelerator');
+  const detail = { via: r.via, accelerator: acc, registered: snap.registered, available: snap.available };
+  // Live mode only runs on macOS, where the Three Breaths shortcut should be available.
+  if (!snap.available || !snap.registered) return { status: 'warn', detail: { ...detail, reason: !snap.available ? 'unavailable' : 'not-registered' } };
+  return { status: 'pass', detail };
+}
 
 export class ProbeArgError extends Error {}
 
@@ -582,6 +661,58 @@ async function runLive(opts, registry, state) {
     mark('system-tts', 'pass', gate);
   } catch (err) {
     mark('system-tts', 'skip', String(err?.message || err));
+  }
+
+  // 5a. Kokoro-82M neural voice status bridge (read-only; never downloads a model)
+  try {
+    const reading = await withTimeout(
+      page.evaluate(async () => {
+        const shell = window.desktopShell;
+        let fn = null;
+        let via = null;
+        if (typeof shell?.systemTts?.getNeuralTtsStatus === 'function') {
+          fn = () => shell.systemTts.getNeuralTtsStatus();
+          via = 'desktopShell.systemTts.getNeuralTtsStatus';
+        } else if (typeof shell?.getNeuralTtsStatus === 'function') {
+          fn = () => shell.getNeuralTtsStatus();
+          via = 'desktopShell.getNeuralTtsStatus';
+        }
+        if (!fn) return { via: null };
+        try {
+          return { via, status: await fn() };
+        } catch (err) {
+          return { via, threw: true, error: String(err?.message || err) };
+        }
+      }),
+      5_000,
+      'neural tts bridge'
+    );
+    const verdict = evaluateNeuralTtsBridgeReading(reading);
+    mark('neural-tts-bridge', verdict.status, verdict.detail);
+  } catch (err) {
+    mark('neural-tts-bridge', 'fail', String(err?.message || err));
+  }
+
+  // 5b. T132 Three Breaths hotkey bridge (read-only get; never sets or triggers)
+  try {
+    const reading = await withTimeout(
+      page.evaluate(async () => {
+        const shell = window.desktopShell;
+        if (typeof shell?.getThreeBreathsHotkey !== 'function') return { via: null };
+        const via = 'desktopShell.getThreeBreathsHotkey';
+        try {
+          return { via, snapshot: await shell.getThreeBreathsHotkey() };
+        } catch (err) {
+          return { via, threw: true, error: String(err?.message || err) };
+        }
+      }),
+      5_000,
+      'three breaths bridge'
+    );
+    const verdict = evaluateThreeBreathsBridgeReading(reading);
+    mark('three-breaths-bridge', verdict.status, verdict.detail);
+  } catch (err) {
+    mark('three-breaths-bridge', 'fail', String(err?.message || err));
   }
 
   // 6. orientation

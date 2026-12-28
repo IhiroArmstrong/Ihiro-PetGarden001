@@ -15,6 +15,8 @@ import {
   MAX_TIMEOUT_MS,
   PLANNED_SCREENSHOTS,
   buildSummary,
+  evaluateNeuralTtsBridgeReading,
+  evaluateThreeBreathsBridgeReading,
   createCleanupRegistry,
   formatReceipt,
   parseProbeArgs,
@@ -85,13 +87,86 @@ describe('first-pack electron acceptance probe · args', () => {
 });
 
 describe('first-pack electron acceptance probe · manifest', () => {
-  it('keeps ≤ 12 checkpoints with unique ids and a 4–6 screenshot budget', () => {
-    assert.ok(CHECKPOINT_MANIFEST.length <= 12);
+  it('keeps ≤ 15 checkpoints with unique ids and a 4–6 screenshot budget', () => {
+    assert.ok(CHECKPOINT_MANIFEST.length <= 15);
     assert.ok(CHECKPOINT_MANIFEST.length >= 10);
     assert.equal(new Set(CHECKPOINT_MANIFEST.map((c) => c.id)).size, CHECKPOINT_MANIFEST.length);
     assert.ok(PLANNED_SCREENSHOTS.length >= 4 && PLANNED_SCREENSHOTS.length <= 6);
     const ids = new Set(CHECKPOINT_MANIFEST.map((c) => c.id));
     for (const s of PLANNED_SCREENSHOTS) assert.ok(ids.has(s.checkpoint), s.id);
+  });
+
+  it('includes the read-only neural-tts-bridge and three-breaths-bridge checkpoints without new screenshots', () => {
+    const ids = CHECKPOINT_MANIFEST.map((c) => c.id);
+    assert.ok(ids.includes('neural-tts-bridge'));
+    assert.ok(ids.includes('three-breaths-bridge'));
+    assert.equal(CHECKPOINT_MANIFEST.length, 14);
+    assert.ok(CHECKPOINT_MANIFEST.length <= 15);
+    assert.equal(PLANNED_SCREENSHOTS.length, 5);
+    assert.ok(!PLANNED_SCREENSHOTS.some((s) => s.checkpoint === 'neural-tts-bridge' || s.checkpoint === 'three-breaths-bridge'));
+  });
+});
+
+describe('first-pack electron acceptance probe · neural-tts-bridge validator', () => {
+  const via = 'desktopShell.systemTts.getNeuralTtsStatus';
+  it('passes ready / preparing / offline with Kokoro-82M and Apache-2.0 (case-insensitive)', () => {
+    for (const state of ['ready', 'preparing', 'offline']) {
+      const v = evaluateNeuralTtsBridgeReading({ via, status: { state, engine: 'Kokoro-82M', license: 'Apache-2.0' } });
+      assert.equal(v.status, 'pass', state);
+      assert.equal(v.detail.state, state);
+    }
+    const ci = evaluateNeuralTtsBridgeReading({
+      via: 'desktopShell.getNeuralTtsStatus',
+      status: { state: 'ready', engine: ' kokoro-82m ', license: 'apache-2.0' }
+    });
+    assert.equal(ci.status, 'pass');
+  });
+
+  it('fails when the bridge is missing, throws, or returns null / a non-object', () => {
+    assert.equal(evaluateNeuralTtsBridgeReading({ via: null }).detail.reason, 'bridge-missing');
+    assert.equal(evaluateNeuralTtsBridgeReading({ via, threw: true, error: 'boom' }).detail.reason, 'bridge-threw');
+    assert.equal(evaluateNeuralTtsBridgeReading({ via, status: null }).detail.reason, 'status-null');
+    assert.equal(evaluateNeuralTtsBridgeReading({ via, status: 'ready' }).detail.reason, 'status-not-object');
+    assert.equal(evaluateNeuralTtsBridgeReading(undefined).status, 'fail');
+  });
+
+  it('fails on missing / illegal state or unexpected engine / license', () => {
+    assert.equal(evaluateNeuralTtsBridgeReading({ via, status: { engine: 'Kokoro-82M', license: 'Apache-2.0' } }).detail.reason, 'invalid-state');
+    assert.equal(evaluateNeuralTtsBridgeReading({ via, status: { state: 'downloading', engine: 'Kokoro-82M', license: 'Apache-2.0' } }).detail.reason, 'invalid-state');
+    assert.equal(evaluateNeuralTtsBridgeReading({ via, status: { state: 'ready', engine: 'Other', license: 'Apache-2.0' } }).detail.reason, 'unexpected-engine');
+    assert.equal(evaluateNeuralTtsBridgeReading({ via, status: { state: 'ready', engine: 'Kokoro-82M', license: 'MIT' } }).detail.reason, 'unexpected-license');
+  });
+
+  it('fails when the status leaks a local path, a stack, or extra fields', () => {
+    const base = { state: 'offline', engine: 'Kokoro-82M', license: 'Apache-2.0' };
+    assert.equal(evaluateNeuralTtsBridgeReading({ via, status: { ...base, modelDir: '/Users/me/Library/Application Support/Samatia/models/tts' } }).status, 'fail');
+    assert.equal(evaluateNeuralTtsBridgeReading({ via, status: { ...base, note: 'Error: boom\n    at run (kokoro.js:12:3)' } }).detail.reason, 'leaks-path-or-stack');
+    assert.equal(evaluateNeuralTtsBridgeReading({ via, status: { ...base, extra: 1 } }).detail.reason, 'unexpected-fields');
+  });
+});
+
+describe('first-pack electron acceptance probe · three-breaths-bridge validator', () => {
+  const via = 'desktopShell.getThreeBreathsHotkey';
+  it('passes a legal registered snapshot', () => {
+    const v = evaluateThreeBreathsBridgeReading({ via, snapshot: { accelerator: 'Command+Control+Shift+B', registered: true, available: true } });
+    assert.equal(v.status, 'pass');
+    assert.equal(v.detail.accelerator, 'Command+Control+Shift+B');
+  });
+
+  it('warns (does not fail) on a legal but unregistered / unavailable snapshot', () => {
+    assert.equal(evaluateThreeBreathsBridgeReading({ via, snapshot: { accelerator: 'Command+Control+Shift+B', registered: false, available: true } }).status, 'warn');
+    assert.equal(evaluateThreeBreathsBridgeReading({ via, snapshot: { accelerator: '', registered: false, available: false } }).status, 'warn');
+  });
+
+  it('fails when missing, throwing, or structurally invalid', () => {
+    assert.equal(evaluateThreeBreathsBridgeReading({ via: null }).detail.reason, 'bridge-missing');
+    assert.equal(evaluateThreeBreathsBridgeReading({ via, threw: true, error: 'x' }).detail.reason, 'bridge-threw');
+    assert.equal(evaluateThreeBreathsBridgeReading({ via, snapshot: null }).detail.reason, 'snapshot-not-object');
+    assert.equal(evaluateThreeBreathsBridgeReading({ via, snapshot: { registered: true, available: true } }).detail.reason, 'accelerator-not-string');
+    assert.equal(evaluateThreeBreathsBridgeReading({ via, snapshot: { accelerator: 'Command+B', registered: 'yes', available: true } }).detail.reason, 'registered-not-boolean');
+    assert.equal(evaluateThreeBreathsBridgeReading({ via, snapshot: { accelerator: 'Command+B', registered: true } }).detail.reason, 'available-not-boolean');
+    assert.equal(evaluateThreeBreathsBridgeReading({ via, snapshot: { accelerator: '', registered: true, available: true } }).detail.reason, 'registered-without-accelerator');
+    assert.equal(evaluateThreeBreathsBridgeReading({ via, snapshot: { accelerator: 'Error: at foo (/Users/x.js:1:1)', registered: false, available: true } }).status, 'fail');
   });
 });
 
@@ -106,7 +181,17 @@ describe('first-pack electron acceptance probe · dry-run CLI', () => {
     assert.equal(summary.timeoutMs, 180_000);
     assert.equal(summary.timeoutClamped, true);
     assert.equal(summary.maxTimeoutMs, 180_000);
-    assert.ok(summary.checkpointCount <= 12);
+    assert.ok(summary.checkpointCount <= 15);
+    const dryIds = summary.checkpoints.map((c) => c.id);
+    for (const id of ['neural-tts-bridge', 'three-breaths-bridge']) {
+      assert.ok(dryIds.includes(id), id);
+      const c = summary.checkpoints.find((x) => x.id === id);
+      assert.equal(c.status, 'planned');
+      assert.equal(c.detail, null);
+      assert.equal(typeof c.title, 'string');
+      assert.equal(c.group, 'desktop');
+    }
+    assert.equal(summary.checkpointCounts.planned, summary.checkpointCount);
     assert.equal(summary.checkpointCount, summary.checkpoints.length);
     assert.ok(summary.screenshotBudget >= 4 && summary.screenshotBudget <= 6);
     assert.equal(summary.screenshots.length, summary.screenshotBudget);
