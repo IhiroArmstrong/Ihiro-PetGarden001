@@ -278,7 +278,7 @@ export function buildReminderIcs(options) {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Twinsology//Focus Tiger Reminder//EN',
+    'PRODID:-//Twinsology//Samatia Reminder//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',
