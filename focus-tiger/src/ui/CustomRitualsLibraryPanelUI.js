@@ -38,6 +38,7 @@ import {
 } from '../core/customRitual/customRitualShareClient.js';
 import { CustomRitualSharePreviewUI } from './customRitualSharePreviewUI.js';
 import { buildCustomRitualShareClipboardText } from '../core/customRitual/customRitualShareSiteBacklink.js';
+import shareClipboardFallbackSlice from '../locales/slices/custom-ritual-share-clipboard-fallback.json' with { type: 'json' };
 import {
   buildCustomRitualCircleShareCard,
   validateCustomRitualCircleShareSteps
@@ -170,6 +171,24 @@ function downloadPracticeFileInBrowser(file) {
 /**
  * @typedef {'list' | 'editor'} CustomRitualsView
  */
+
+/**
+ * Testie T51 P2-1: the share link exists, only the automatic clipboard write
+ * failed. Read straight from the dedicated slice so the copy resolves even
+ * when the generated locale slice index has not been regenerated.
+ * @returns {string}
+ */
+function shareClipboardFallbackCopy() {
+  const key = 'CUSTOM_RITUALS_SHARE_CLIPBOARD_FALLBACK';
+  const locale = getLocale();
+  const pack =
+    shareClipboardFallbackSlice[locale] && typeof shareClipboardFallbackSlice[locale] === 'object'
+      ? shareClipboardFallbackSlice[locale]
+      : shareClipboardFallbackSlice.en;
+  const text = pack?.[key];
+  if (typeof text === 'string' && text) return text;
+  return shareClipboardFallbackSlice.en[key];
+}
 
 export class CustomRitualsLibraryPanelUI {
   /**
@@ -1373,8 +1392,10 @@ export class CustomRitualsLibraryPanelUI {
         this._setShareFeedback('success', t('CUSTOM_RITUALS_SHARE_COPIED'));
       }
     } catch {
+      // Link is already in the read-only box. Clipboard failure is not a
+      // link-creation failure, so never reuse CUSTOM_RITUALS_SHARE_ERR_GENERIC.
       if (announce && this._view !== 'preview') {
-        this._setShareFeedback('error', t('CUSTOM_RITUALS_SHARE_ERR_GENERIC'));
+        this._setShareFeedback('success', shareClipboardFallbackCopy());
       }
     }
   }
