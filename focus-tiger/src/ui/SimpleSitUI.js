@@ -40,6 +40,10 @@ import {
   SECONDARY_BTN_TEXT
 } from './buttonStyles.js';
 import { Z } from './zIndexLayers.js';
+import {
+  createFirstPracticeGentleTriggerTip,
+  isFirstPracticeClosing
+} from './firstPracticeGentleTriggerTip.js';
 
 export const SIMPLE_SIT_ROOT_ID = 'simple-sit-overlay';
 export const SIMPLE_SIT_STYLE_ID = 'simple-sit-overlay-styles';
@@ -322,8 +326,17 @@ function prefersReducedMotion(win) {
  *   onMusicChange?: (enabled: boolean, state: object) => void,
  *   onLeaveLineWithYin?: (detail: { stepId: string, completed: boolean, state: object }) => void,
  *   setIntervalFn?: typeof setInterval,
- *   clearIntervalFn?: typeof clearInterval
+ *   clearIntervalFn?: typeof clearInterval,
+ *   isFirstPractice?: boolean,
+ *   priorCompletedCount?: number,
+ *   completedCount?: number,
+ *   storage?: Storage | null,
+ *   onExportIcs?: () => unknown
  * }} [options]
+ *
+ * T138-K1 options: `isFirstPractice` / `priorCompletedCount` / `completedCount`
+ * override the read-only journey-log check that decides whether the calm
+ * first-practice hotkey + .ics tip appears on the closing step.
  */
 export function createSimpleSitUI(options = {}) {
   const doc = options.document ?? (typeof document !== 'undefined' ? document : null);
@@ -343,6 +356,11 @@ export function createSimpleSitUI(options = {}) {
   let spokeThisOpen = false;
   let sessionSeq = 0;
   const spokenSteps = new Set();
+  // T138-K1: in-memory count of sits finished by this overlay instance.
+  let finishedSitCount = 0;
+  let finishedThisOpen = false;
+  let tipFirstThisOpen = false;
+  let tip = null;
 
   const el = (tag, cls, attrs = {}) => {
     const node = doc.createElement(tag);
@@ -405,6 +423,58 @@ export function createSimpleSitUI(options = {}) {
   feedback.hidden = true;
 
   card.append(closeBtn, haloWrap, dots, eyebrow, title, body, setup, actions, feedback);
+
+  function removeTip() {
+    if (!tip) return;
+    tip.destroy();
+    tip = null;
+  }
+
+  function currentLocale() {
+    try {
+      return getLocale();
+    } catch {
+      return undefined;
+    }
+  }
+
+  function renderFirstPracticeTip(state) {
+    const show = open && tipFirstThisOpen && state.step.id === 'closing';
+    if (!show) {
+      if (tip) tip.setVisible(false);
+      return;
+    }
+    if (!tip) {
+      tip = createFirstPracticeGentleTriggerTip({
+        doc,
+        t,
+        locale: currentLocale(),
+        isFirstPractice: true,
+        onExportIcs: typeof options.onExportIcs === 'function' ? options.onExportIcs : undefined,
+        storage: Object.prototype.hasOwnProperty.call(options, 'storage') ? options.storage : undefined
+      });
+      if (tip) card.appendChild(tip.element);
+    }
+    if (!tip) return;
+    tip.update({ locale: currentLocale() });
+    tip.setVisible(true);
+  }
+
+  function resolveFirstPracticeThisOpen(openOpts) {
+    const merged = { ...options, ...(openOpts || {}) };
+    if (typeof merged.isFirstPractice === 'boolean') {
+      return merged.isFirstPractice && finishedSitCount === 0;
+    }
+    const input = { priorSimpleSitCount: finishedSitCount };
+    if (merged.priorCompletedCount !== undefined) input.priorCompletedCount = merged.priorCompletedCount;
+    if (merged.completedCount !== undefined) input.completedCount = merged.completedCount;
+    if (Object.prototype.hasOwnProperty.call(merged, 'storage')) input.storage = merged.storage;
+    try {
+      return isFirstPracticeClosing(input);
+    } catch {
+      return false;
+    }
+  }
   root.appendChild(card);
 
   function durationChoices(state) {
@@ -489,6 +559,7 @@ export function createSimpleSitUI(options = {}) {
 
     feedback.hidden = !state.completed;
     feedback.textContent = state.completed ? t('SIMPLE_SIT_DONE_FEEDBACK') : '';
+    renderFirstPracticeTip(state);
     root.classList.toggle('is-reduced-motion', prefersReducedMotion(win));
     root.setAttribute('data-step', step.id);
     root.setAttribute('data-status', state.status);
@@ -547,6 +618,10 @@ export function createSimpleSitUI(options = {}) {
   }
 
   function handleFlowChange(state, reason) {
+    if (state.completed && !finishedThisOpen) {
+      finishedThisOpen = true;
+      finishedSitCount += 1;
+    }
     render();
     if (!open) return;
     if (reason === 'start' || reason === 'next' || reason === 'prev' || reason === 'goto' || reason === 'tick') {
@@ -605,6 +680,8 @@ export function createSimpleSitUI(options = {}) {
       if (open) api.close({ silent: true });
       sessionSeq += 1;
       spokenSteps.clear();
+      finishedThisOpen = false;
+      tipFirstThisOpen = resolveFirstPracticeThisOpen(openOpts);
       spokeThisOpen = false;
       flow = createSimpleSitFlow({
         durationSec: merged.durationSec,
@@ -651,6 +728,7 @@ export function createSimpleSitUI(options = {}) {
       offLocale?.();
       offLocale = null;
       root.hidden = true;
+      removeTip();
       const state = flow ? flow.getState() : null;
       if (!closeOpts?.silent && typeof options.onClose === 'function') {
         try {
@@ -682,6 +760,7 @@ export function createSimpleSitUI(options = {}) {
       api.close({ silent: true });
       stopTimer();
       stopVoiceIfOurs();
+      removeTip();
       root.remove();
       disposed = true;
     }
