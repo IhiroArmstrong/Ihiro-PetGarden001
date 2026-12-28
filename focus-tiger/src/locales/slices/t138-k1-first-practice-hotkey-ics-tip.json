@@ -1,0 +1,17 @@
+{
+  "en": {
+    "T138_K1_FIRST_PRACTICE_HOTKEY_TIP": "Anytime you need three quiet breaths, press Cmd+Ctrl+Shift+B.",
+    "T138_K1_FIRST_PRACTICE_ICS_BUTTON": "Add to calendar (.ics)",
+    "T138_K1_FIRST_PRACTICE_ICS_SAVED": "Calendar invite saved"
+  },
+  "zh": {
+    "T138_K1_FIRST_PRACTICE_HOTKEY_TIP": "随时想缓一缓，按 Cmd+Ctrl+Shift+B 即可开启三息练习。",
+    "T138_K1_FIRST_PRACTICE_ICS_BUTTON": "加入日历（.ics）",
+    "T138_K1_FIRST_PRACTICE_ICS_SAVED": "已保存日历提醒"
+  },
+  "ja": {
+    "T138_K1_FIRST_PRACTICE_HOTKEY_TIP": "ひと息つきたいときは、いつでも Cmd+Ctrl+Shift+B で三呼吸できます。",
+    "T138_K1_FIRST_PRACTICE_ICS_BUTTON": "カレンダーに追加（.ics）",
+    "T138_K1_FIRST_PRACTICE_ICS_SAVED": "カレンダー予定を保存しました"
+  }
+}

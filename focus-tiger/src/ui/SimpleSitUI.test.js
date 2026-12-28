@@ -618,3 +618,122 @@ describe('SimpleSitUI T135-K3 closing "Leave a line with Yin" entry', () => {
     ui.destroy();
   });
 });
+
+describe('SimpleSitUI T138-K1 first-practice hotkey + .ics tip', () => {
+  const slice = JSON.parse(
+    readFileSync(new URL('../locales/slices/t138-k1-first-practice-hotkey-ics-tip.json', import.meta.url), 'utf8')
+  );
+
+  function setup(extra = {}) {
+    const win = installDom();
+    const timers = manualTimers();
+    const ui = createSimpleSitUI({
+      document: doc,
+      window: win,
+      speak: () => false,
+      setIntervalFn: timers.setIntervalFn,
+      clearIntervalFn: timers.clearIntervalFn,
+      ...extra
+    });
+    ui.open();
+    return { ui, root: ui.getRoot() };
+  }
+
+  function goToClosing(ui, root) {
+    const primary = byClass(root, 'simple-sit-primary');
+    primary.click();
+    for (let i = 0; i < 4; i += 1) primary.click();
+    assert.equal(ui.getState().stepId, 'closing');
+  }
+
+  const tipOf = (root) => byClass(root, 'first-practice-gentle-tip');
+
+  it('shows the calm tip on the closing step of a first practice only', () => {
+    const { ui, root } = setup();
+    assert.equal(tipOf(root), null);
+    goToClosing(ui, root);
+    const tip = tipOf(root);
+    assert.ok(tip, 'tip rendered on closing');
+    assert.equal(tip.hidden, false);
+    assert.ok(tip.textContent.includes('Cmd+Ctrl+Shift+B'));
+    assert.ok(tip.textContent.includes(slice.en.T138_K1_FIRST_PRACTICE_ICS_BUTTON));
+    assert.equal(tip.getAttribute('role'), 'note');
+    byClass(root, 'simple-sit-primary').click();
+    assert.equal(ui.getState().completed, true);
+    assert.equal(tipOf(root).hidden, false, 'tip stays after finishing');
+    ui.destroy();
+  });
+
+  it('hides the tip when stepping back from closing', () => {
+    const { ui, root } = setup();
+    goToClosing(ui, root);
+    byClass(root, 'simple-sit-secondary').click();
+    assert.equal(ui.getState().stepId, 'let-thoughts-pass');
+    assert.equal(tipOf(root).hidden, true);
+    ui.destroy();
+  });
+
+  it('omits the tip for returning practitioners', () => {
+    const a = setup({ priorCompletedCount: 3 });
+    goToClosing(a.ui, a.root);
+    assert.equal(tipOf(a.root), null);
+    a.ui.destroy();
+
+    const b = setup({ isFirstPractice: false });
+    goToClosing(b.ui, b.root);
+    assert.equal(tipOf(b.root), null);
+    b.ui.destroy();
+
+    const storage = {
+      getItem: (k) =>
+        k === 'focus-tiger.journey-log.v1'
+          ? JSON.stringify({ entries: [{ at: '2026-12-01T08:00:00.000Z', minutes: 5 }] })
+          : null,
+      setItem: () => {
+        throw new Error('must not write');
+      }
+    };
+    const c = setup({ storage });
+    goToClosing(c.ui, c.root);
+    assert.equal(tipOf(c.root), null);
+    c.ui.destroy();
+  });
+
+  it('does not show again on the next sit finished by the same overlay', () => {
+    const { ui, root } = setup();
+    goToClosing(ui, root);
+    byClass(root, 'simple-sit-primary').click();
+    assert.equal(ui.getState().completed, true);
+    ui.close();
+    assert.equal(tipOf(root), null, 'tip removed on close');
+    ui.open();
+    goToClosing(ui, root);
+    assert.equal(tipOf(root), null);
+    ui.destroy();
+    assert.equal(tipOf(root), null, 'tip removed on destroy');
+  });
+
+  it('triggers the .ics export from the tip button with a quiet inline confirmation', () => {
+    let calls = 0;
+    const { ui, root } = setup({
+      onExportIcs: () => {
+        calls += 1;
+      }
+    });
+    goToClosing(ui, root);
+    const button = byClass(root, 'first-practice-gentle-tip-ics');
+    button.click();
+    assert.equal(calls, 1);
+    assert.equal(byClass(root, 'first-practice-gentle-tip-status').textContent, slice.en.T138_K1_FIRST_PRACTICE_ICS_SAVED);
+    assert.equal(ui.isOverlayOpen(), true);
+    ui.destroy();
+  });
+
+  it('shows the Japanese tip copy on the closing step', () => {
+    setLocale('ja', { persist: false });
+    const { ui, root } = setup();
+    goToClosing(ui, root);
+    assert.ok(tipOf(root).textContent.includes(slice.ja.T138_K1_FIRST_PRACTICE_HOTKEY_TIP));
+    ui.destroy();
+  });
+});
