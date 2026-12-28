@@ -1434,7 +1434,7 @@ export class OnboardingHintsUI {
 
 
   dispose() {
-    this._cancelPurposeHoverHide(); this._popPurposeEscape?.(); this._popPurposeEscape = null;
+    this._endStarterReflectionPrivacyYield(); this._cancelPurposeHoverHide(); this._popPurposeEscape?.(); this._popPurposeEscape = null;
     window.removeEventListener('resize', this._onReposition); this._unsubLocale(); if (typeof window.removeEventListener === 'function') window.removeEventListener('ft:open-privacy-sheet', this._onOpenPrivacySheetEvent);
     window.removeEventListener('scroll', this._onReposition, true); document.body?.classList?.remove('ft-purpose-pinned'); this.unpinHelpChromeAboveOverlay(); for (const ph of this._helpPinPlaceholders) ph.remove(); this._helpPinPlaceholders = [];
     if (this._onDocPointer) {
@@ -3004,6 +3004,7 @@ export class OnboardingHintsUI {
     this._privacyReturnCallback = typeof onClose === 'function' ? onClose : null;
     this._showPrivacyBackdrop();
     this.privacySheet.hidden = false;
+    this._beginStarterReflectionPrivacyYield();
     this._settingsLocalModelBannerHost?.open();
     try {
       this._privacyBackEl.focus({ preventScroll: true });
@@ -3023,6 +3024,7 @@ export class OnboardingHintsUI {
     this._showPrivacyBackdrop();
     this.privacySheet.hidden = false;
     if (this._privacyBodyEl) this._privacyBodyEl.scrollTop = 0;
+    this._beginStarterReflectionPrivacyYield();
     this._privacyOpenedFromPurpose = true;
     this._settingsLocalModelBannerHost?.open();
     this.onPurposeOpen?.();
@@ -3033,8 +3035,61 @@ export class OnboardingHintsUI {
     }
   }
 
+
+  _privacyDocument() {
+    return this.privacySheet?.ownerDocument ?? globalThis.document;
+  }
+
+  _beginStarterReflectionPrivacyYield() {
+    yieldStarterReflectionForPrivacy(this._privacyDocument());
+    this._watchStarterReflectionWhilePrivacyOpen();
+  }
+
+  _endStarterReflectionPrivacyYield() {
+    this._stopStarterReflectionPrivacyWatch();
+    restoreStarterReflectionAfterPrivacy(this._privacyDocument());
+  }
+
+  _watchStarterReflectionWhilePrivacyOpen() {
+    if (this._privacyStarterYieldObserver) return;
+    const doc = this._privacyDocument();
+    const Observer = globalThis.MutationObserver;
+    if (typeof Observer !== 'function' || !doc?.body) return;
+    try {
+      let queued = false;
+      this._privacyStarterYieldObserver = new Observer(() => {
+        if (queued) return;
+        queued = true;
+        const run = () => {
+          queued = false;
+          if (this.isPrivacySheetOpen()) {
+            yieldStarterReflectionForPrivacy(this._privacyDocument());
+          }
+        };
+        if (typeof queueMicrotask === 'function') queueMicrotask(run);
+        else run();
+      });
+      this._privacyStarterYieldObserver.observe(doc.body, {
+        subtree: true,
+        childList: true
+      });
+    } catch {
+      this._privacyStarterYieldObserver = null;
+    }
+  }
+
+  _stopStarterReflectionPrivacyWatch() {
+    try {
+      this._privacyStarterYieldObserver?.disconnect?.();
+    } catch {
+      // ignore
+    }
+    this._privacyStarterYieldObserver = null;
+  }
+
   _closePrivacySheetToPurpose() {
     if (this.privacySheet) this.privacySheet.hidden = true;
+    this._endStarterReflectionPrivacyYield();
     this._settingsLocalModelBannerHost?.close();
     if (this._privacyOpenedFromPurpose) {
       this._privacyOpenedFromPurpose = false;
@@ -3053,6 +3108,7 @@ export class OnboardingHintsUI {
 
   _hidePrivacySheet() {
     if (this.privacySheet) this.privacySheet.hidden = true;
+    this._endStarterReflectionPrivacyYield();
     this._settingsLocalModelBannerHost?.close();
     this._privacyOpenedFromPurpose = false;
     this._privacyReturnCallback = null;
@@ -4015,3 +4071,59 @@ export class OnboardingHintsUI {
     document.head.appendChild(style);
   }
 }
+
+/** Starter Reflection mini-card test id (coldStartSixtySecondStarter.js). Read-only lookup. */
+const STARTER_REFLECTION_TESTID = 'cold-start-sixty-starter-reflection';
+const PRIVACY_YIELD_ATTR = 'data-ft-privacy-yielded';
+
+function isStarterReflectionCard(el) {
+  if (!el) return false;
+  if (el.dataset?.testid === STARTER_REFLECTION_TESTID) return true;
+  return el.getAttribute?.('data-testid') === STARTER_REFLECTION_TESTID;
+}
+
+function collectStarterReflectionCards(doc) {
+  const body = doc?.body;
+  if (!body) return [];
+  const out = [];
+  const walk = (el) => {
+    for (const child of el.children || []) {
+      if (isStarterReflectionCard(child)) out.push(child);
+      walk(child);
+    }
+  };
+  walk(body);
+  return out;
+}
+
+/**
+ * T38 P2-1: the starter Reflection mini-card sits at z-index 36, above the
+ * Privacy sheet (29), and covers its lower half including Back.
+ * While Privacy is open, hide that mini-card in place (keep the node and its
+ * text) instead of raising Privacy or removing the card. Removing it would
+ * look like the user dismissed it to the starter controller.
+ * Cards already hidden by something else are left alone.
+ * @param {Document} doc
+ */
+export function yieldStarterReflectionForPrivacy(doc) {
+  for (const card of collectStarterReflectionCards(doc)) {
+    if (card.getAttribute?.(PRIVACY_YIELD_ATTR) === '1') continue;
+    if (card.hidden) continue;
+    card.setAttribute(PRIVACY_YIELD_ATTR, '1');
+    card.hidden = true;
+  }
+}
+
+/**
+ * Restore only mini-cards this Privacy yield hid, and only if they are still
+ * in the document. A card the starter removed while Privacy was open stays gone.
+ * @param {Document} doc
+ */
+export function restoreStarterReflectionAfterPrivacy(doc) {
+  for (const card of collectStarterReflectionCards(doc)) {
+    if (card.getAttribute?.(PRIVACY_YIELD_ATTR) !== '1') continue;
+    card.removeAttribute(PRIVACY_YIELD_ATTR);
+    card.hidden = false;
+  }
+}
+
