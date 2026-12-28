@@ -18,7 +18,13 @@
  *      entitlementsInherit) exists, is well-formed plist XML, and declares the
  *      expected hardened-runtime entitlement keys.
  *   3. preload.js exposes the core desktopShell bridge methods.
- * Advisory (never fails): desktop version is still 0.0.0.
+ *   4. Kokoro-82M neural TTS packaging: build.files keeps the systemTts JS glob and
+ *      excludes the non-macOS onnxruntime-node binaries (linux / win32);
+ *      build.asarUnpack is an array that unpacks the onnxruntime-node package glob
+ *      and the dylib glob so libonnxruntime can be dlopen'ed outside app.asar.
+ * Advisory (never fails): desktop version is still 0.0.0; desktop/node_modules/
+ * onnxruntime-node is not installed on this machine (Kokoro-82M then falls back
+ * to macos-speech-helper).
  *
  * The env checklist prints variable NAMES and purposes only. This script never
  * reads environment variables and never prints any value.
@@ -40,6 +46,21 @@ export const REQUIRED_RUNTIME_DIRS = [
   'trayTodaySat',
   'systemTts',
   'alwaysOnTop'
+];
+
+/** build.files entries the Kokoro-82M neural TTS runtime needs. */
+export const KOKORO_REQUIRED_BUILD_FILES = ['systemTts/**/*.js'];
+
+/** build.files exclusions that keep non-macOS onnxruntime-node binaries out of the DMG. */
+export const KOKORO_NON_MAC_ONNX_EXCLUSIONS = [
+  '!node_modules/onnxruntime-node/bin/**/linux/**',
+  '!node_modules/onnxruntime-node/bin/**/win32/**'
+];
+
+/** build.asarUnpack entries required so onnxruntime-node native libraries load outside app.asar. */
+export const KOKORO_REQUIRED_ASAR_UNPACK = [
+  'node_modules/onnxruntime-node/**',
+  '**/*.dylib'
 ];
 
 /** Hardened-runtime entitlements the current mac build relies on. */
@@ -337,19 +358,94 @@ export function checkPreloadBridge(desktopDir) {
   return { ok: problems.length === 0, problems, missing };
 }
 
+/**
+ * Kokoro-82M neural TTS packaging config (read-only).
+ * Negation entries ("!...") in build.files are exclusions, never disk paths.
+ */
+export function checkKokoroPackaging(desktopDir) {
+  const problems = [];
+  const notes = [];
+  const raw = readText(path.join(desktopDir, 'package.json'));
+  if (raw == null) return { ok: false, problems: ['desktop/package.json is missing'], notes, onnxRuntimeInstalled: false };
+  let pkg;
+  try {
+    pkg = JSON.parse(raw);
+  } catch (err) {
+    return {
+      ok: false,
+      problems: ['desktop/package.json does not parse: ' + err.message],
+      notes,
+      onnxRuntimeInstalled: false
+    };
+  }
+  const build = pkg?.build || {};
+  const files = build.files;
+  if (!Array.isArray(files)) {
+    problems.push('build.files is missing or not an array');
+  } else {
+    for (const entry of KOKORO_REQUIRED_BUILD_FILES) {
+      if (!files.includes(entry)) {
+        problems.push('build.files is missing "' + entry + '" (Kokoro-82M neural TTS runtime modules would not ship)');
+      }
+    }
+    for (const entry of KOKORO_NON_MAC_ONNX_EXCLUSIONS) {
+      if (!files.includes(entry)) {
+        problems.push('build.files is missing the non-macOS exclusion "' + entry + '" (DMG would carry unused onnxruntime-node binaries)');
+      }
+    }
+  }
+  const unpack = build.asarUnpack;
+  if (!Array.isArray(unpack)) {
+    problems.push('build.asarUnpack is missing or not an array; it must include ' + KOKORO_REQUIRED_ASAR_UNPACK.map((e) => '"' + e + '"').join(' and '));
+  } else {
+    for (const entry of KOKORO_REQUIRED_ASAR_UNPACK) {
+      if (!unpack.includes(entry)) {
+        problems.push(
+          'build.asarUnpack is missing "' + entry + '" (onnxruntime native libraries left inside app.asar fail to dlopen)'
+        );
+      }
+    }
+  }
+
+  const onnxDir = path.join(desktopDir, 'node_modules', 'onnxruntime-node');
+  let onnxRuntimeInstalled = false;
+  try {
+    onnxRuntimeInstalled = fs.existsSync(onnxDir) && fs.statSync(onnxDir).isDirectory();
+  } catch {
+    onnxRuntimeInstalled = false;
+  }
+  if (onnxRuntimeInstalled) {
+    notes.push('desktop/node_modules/onnxruntime-node is installed on this machine');
+  }
+  return { ok: problems.length === 0, problems, notes, onnxRuntimeInstalled };
+}
+
 export function runPreflight({ desktopDir = DEFAULT_DESKTOP_DIR } = {}) {
   const dir = path.resolve(desktopDir);
   const pkg = checkPackageFiles(dir);
   const ent = checkEntitlements(dir);
   const bridge = checkPreloadBridge(dir);
   const advisories = [];
+  const kokoro = checkKokoroPackaging(dir);
   if (pkg.version === '0.0.0') {
     advisories.push('desktop/package.json version is 0.0.0; confirm the release version before shipping (advisory only)');
+  }
+  if (!kokoro.onnxRuntimeInstalled) {
+    advisories.push(
+      'desktop/node_modules/onnxruntime-node is not installed on this machine; Kokoro-82M neural TTS will fall back to macos-speech-helper until onnxruntime-node is installed on the macOS build machine (advisory only)'
+    );
   }
   const checks = [
     { id: 'build-files', title: 'desktop/package.json build.files and runtime module directories', ok: pkg.ok, problems: pkg.problems, notes: pkg.notes },
     { id: 'entitlements', title: 'macOS entitlements plist', ok: ent.ok, problems: ent.problems, notes: [] },
-    { id: 'preload-bridge', title: 'preload.js core desktop bridge methods', ok: bridge.ok, problems: bridge.problems, notes: [] }
+    { id: 'preload-bridge', title: 'preload.js core desktop bridge methods', ok: bridge.ok, problems: bridge.problems, notes: [] },
+    {
+      id: 'kokoro-packaging',
+      title: 'Kokoro-82M neural TTS packaging (build.files systemTts + non-macOS onnxruntime-node exclusions, build.asarUnpack onnxruntime-node + dylib)',
+      ok: kokoro.ok,
+      problems: kokoro.problems,
+      notes: kokoro.notes
+    }
   ];
   const ok = checks.every((c) => c.ok);
   return {
