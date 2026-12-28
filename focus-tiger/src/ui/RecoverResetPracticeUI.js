@@ -5,6 +5,14 @@
 
 /**
  * Ground exercise micro-practices — Feel the Ground / Look Around (Idle menu).
+ *
+ * T133-K1: one spacious step card at a time, a soft settling halo and quiet
+ * progress dots (no countdown numbers). The user can tap Next at their own
+ * pace, or let the calm auto-advance carry them. Next / Done use the shared
+ * warm ochre gold primary tokens. Yin is present sparingly: one short line at
+ * the opening and one at the close, through the T127 scene-speech guardrails
+ * ("Yin speaks with you", desktop bridge only, EN/JA only), and silent
+ * otherwise.
  */
 
 import { t, onLocaleChange } from '../locales/i18n.js';
@@ -12,13 +20,21 @@ import {
   maybeSpeakPracticeAnnouncement,
   resetPracticeAnnouncementCue
 } from '../core/systemTtsAnnouncements.js';
+import { createYinSceneLineSpeech } from '../core/yinSceneLineSpeech.js';
+import { pushOverlayEscapeLayer } from '../core/overlayEscapeStack.js';
 import { homeClearanceBottomCss } from './homeChromeClearance.js';
 import { shouldIgnoreOutsideDismissTarget } from './outsideDismissGuard.js';
 import { RESET_ROUTES } from './resetPracticeRoutes.js';
 import { Z } from './zIndexLayers.js';
+import {
+  PRIMARY_BTN_BG,
+  PRIMARY_BTN_BG_HOVER,
+  PRIMARY_BTN_BORDER,
+  PRIMARY_BTN_TEXT
+} from './buttonStyles.js';
 
 const ROOT_ID = 'recover-reset-practice';
-const STYLE_ID = 'recover-reset-practice-styles-v1';
+const STYLE_ID = 'recover-reset-practice-styles-v2';
 const FADE_MS = 320;
 const LOOK_STEP_MS = 9_000;
 
@@ -42,6 +58,32 @@ const LOOK_STEPS = Object.freeze([
   'RESET_LOOK_ONE'
 ]);
 
+/** Opening / closing companion lines (T127 guardrails decide whether they are spoken). */
+export const T133_GROUNDING_VOICE_CUES = Object.freeze({
+  [RESET_ROUTES.GROUND]: Object.freeze({
+    open: 'T133_GROUND_VOICE_OPEN',
+    close: 'T133_GROUND_VOICE_CLOSE'
+  }),
+  [RESET_ROUTES.LOOK]: Object.freeze({
+    open: 'T133_LOOK_VOICE_OPEN',
+    close: 'T133_LOOK_VOICE_CLOSE'
+  })
+});
+
+/**
+ * @param {number} total
+ * @param {number} current index of the active step; >= total marks the close
+ * @returns {string}
+ */
+function progressDotsHtml(total, current) {
+  const dots = [];
+  for (let i = 0; i < total; i += 1) {
+    const state = i < current ? ' is-done' : i === current ? ' is-current' : '';
+    dots.push(`<span class="recover-reset-practice__dot${state}"></span>`);
+  }
+  return `<div class="recover-reset-practice__progress" data-testid="recover-reset-progress" aria-hidden="true">${dots.join('')}</div>`;
+}
+
 export class RecoverResetPracticeUI {
   /**
    * @param {HTMLElement} container
@@ -49,14 +91,19 @@ export class RecoverResetPracticeUI {
    * @param {() => boolean} deps.requestSlot
    * @param {() => void} deps.releaseSlot
    * @param {() => void} [deps.onClose]
+   * @param {() => void} [deps.onPracticeStart]
+   * @param {() => void} [deps.onPracticeEnd]
+   * @param {{ start: (text: string) => boolean, stop: () => void, destroy?: () => void }} [deps.yinSceneSpeech]
    */
-  constructor(container, { requestSlot, releaseSlot, onClose, onPracticeStart, onPracticeEnd }) {
+  constructor(container, { requestSlot, releaseSlot, onClose, onPracticeStart, onPracticeEnd, yinSceneSpeech }) {
     this.container = container;
     this.requestSlot = requestSlot;
     this.releaseSlot = releaseSlot;
     this.onClose = onClose;
     this.onPracticeStart = onPracticeStart;
     this.onPracticeEnd = onPracticeEnd;
+    this._yinSceneSpeech = yinSceneSpeech ?? null;
+    this._ownsYinSceneSpeech = !yinSceneSpeech;
     /** @type {HTMLElement | null} */
     this.root = null;
     /** @type {ReturnType<typeof setTimeout> | null} */
@@ -65,6 +112,8 @@ export class RecoverResetPracticeUI {
     this._fadeTimer = null;
     /** @type {HTMLElement | null} node still fading out after hide() */
     this._fadingRoot = null;
+    /** @type {(() => void) | null} */
+    this._popEscapeLayer = null;
     this._visible = false;
     /** @type {ResetRoute | null} */
     this._activeRoute = null;
@@ -104,7 +153,9 @@ export class RecoverResetPracticeUI {
     root.dataset.testid = ROOT_ID;
     root.dataset.route = route;
     root.setAttribute('role', 'dialog');
+    root.setAttribute('aria-modal', 'true');
     root.setAttribute('aria-live', 'polite');
+    root.setAttribute('aria-label', t('GROUND_EXERCISE_MENU_LABEL'));
 
     const panel = document.createElement('div');
     panel.className = 'recover-reset-practice__panel';
@@ -131,6 +182,11 @@ export class RecoverResetPracticeUI {
     this._visible = true;
     this._activeRoute = route;
     resetPracticeAnnouncementCue();
+    this._popEscapeLayer?.();
+    this._popEscapeLayer = pushOverlayEscapeLayer({
+      id: ROOT_ID,
+      dismiss: () => this._finishPractice()
+    });
     this.onPracticeStart?.();
 
     document.addEventListener('pointerdown', this._boundOutsideDismiss, true);
@@ -144,6 +200,7 @@ export class RecoverResetPracticeUI {
       this._lookStepIndex = 0;
       this._startLookPractice(panel);
     }
+    this._speakCue('open');
     return true;
   }
 
@@ -167,6 +224,9 @@ export class RecoverResetPracticeUI {
     this._visible = false;
     this._activeRoute = null;
     if (wasVisible) {
+      this._popEscapeLayer?.();
+      this._popEscapeLayer = null;
+      this._stopSpeech();
       this.releaseSlot();
       this.onPracticeEnd?.();
     }
@@ -197,11 +257,66 @@ export class RecoverResetPracticeUI {
     this._unsubLocale?.();
     this.hide({ immediate: true });
     this._removeFadingRoot();
+    this._popEscapeLayer?.();
+    this._popEscapeLayer = null;
+    if (this._ownsYinSceneSpeech && this._yinSceneSpeech) {
+      try {
+        this._yinSceneSpeech.destroy?.();
+      } catch {
+        /* silent */
+      }
+    }
+    this._yinSceneSpeech = null;
   }
 
   _finishPractice() {
     this.hide();
     this.onClose?.();
+  }
+
+  /** Lazily create the T127 helper so constructing the panel never touches audio. */
+  _speech() {
+    if (!this._yinSceneSpeech && this._ownsYinSceneSpeech) {
+      try {
+        this._yinSceneSpeech = createYinSceneLineSpeech();
+      } catch {
+        this._yinSceneSpeech = null;
+      }
+    }
+    return this._yinSceneSpeech;
+  }
+
+  /**
+   * Speak one short companion line. Never throws; silent when the preference
+   * is off, on web / without a desktop voice bridge, or for ZH.
+   * @param {'open' | 'close'} moment
+   */
+  _speakCue(moment) {
+    const route = this._activeRoute;
+    const cues = route ? T133_GROUNDING_VOICE_CUES[route] : null;
+    if (!cues) return false;
+    try {
+      const speech = this._speech();
+      if (!speech || typeof speech.start !== 'function') return false;
+      speech.stop?.();
+      const spoke = speech.start(t(cues[moment])) === true;
+      if (!spoke && moment === 'close') {
+        // Keep the existing end-of-practice announcement path (A9 end-voice
+        // contract) when the T127 companion line stayed silent.
+        maybeSpeakPracticeAnnouncement({ text: t(cues.close), cueId: cues.close });
+      }
+      return spoke;
+    } catch {
+      return false;
+    }
+  }
+
+  _stopSpeech() {
+    try {
+      this._yinSceneSpeech?.stop?.();
+    } catch {
+      /* silent */
+    }
   }
 
   /**
@@ -214,13 +329,13 @@ export class RecoverResetPracticeUI {
       if (!phase) {
         // M-32: outro stays open until the user taps Done (no auto-close).
         panel.innerHTML = `
-        <p class="recover-reset-practice__copy">${t('RESET_GROUND_OUTRO')}</p>
-        <button type="button" class="recover-reset-practice__next" data-testid="recover-reset-ground-done">${t('RESET_GROUND_DONE')}</button>
+        <span class="recover-reset-practice__halo" aria-hidden="true"></span>
+        ${progressDotsHtml(GROUND_PHASES.length, GROUND_PHASES.length)}
+        <p class="recover-reset-practice__copy recover-reset-practice__copy--outro" data-testid="recover-reset-outro">${t('RESET_GROUND_OUTRO')}</p>
+        <button type="button" class="recover-reset-practice__next recover-reset-practice__next--primary" data-testid="recover-reset-ground-done">${t('RESET_GROUND_DONE')}</button>
       `;
-        maybeSpeakPracticeAnnouncement({
-          text: t('RESET_GROUND_OUTRO'),
-          cueId: 'RESET_GROUND_OUTRO'
-        });
+        this.root.classList.add('is-settled');
+        this._speakCue('close');
         const doneBtn = panel.querySelector('[data-testid="recover-reset-ground-done"]');
         doneBtn?.addEventListener('click', (ev) => {
           ev.preventDefault();
@@ -231,10 +346,12 @@ export class RecoverResetPracticeUI {
       }
       // M-32: Next button (Look Around pattern) + calmer auto-advance pacing.
       panel.innerHTML = `
+        <span class="recover-reset-practice__halo" aria-hidden="true"></span>
+        ${progressDotsHtml(GROUND_PHASES.length, this._groundPhaseIndex)}
         <p class="recover-reset-practice__copy">${t(phase.key)}</p>
-        <button type="button" class="recover-reset-practice__next" data-testid="recover-reset-ground-next">${t('RESET_GROUND_NEXT')}</button>
+        <button type="button" class="recover-reset-practice__next recover-reset-practice__next--primary" data-testid="recover-reset-ground-next">${t('RESET_GROUND_NEXT')}</button>
       `;
-      maybeSpeakPracticeAnnouncement({ text: t(phase.key), cueId: phase.key });
+      this.root.classList.remove('is-settled');
       const nextBtn = panel.querySelector('[data-testid="recover-reset-ground-next"]');
       nextBtn?.addEventListener('click', (ev) => {
         ev.preventDefault();
@@ -266,20 +383,23 @@ export class RecoverResetPracticeUI {
       if (!this.root || this._activeRoute !== RESET_ROUTES.LOOK) return;
       const key = LOOK_STEPS[this._lookStepIndex];
       if (!key) {
-        panel.innerHTML = `<p class="recover-reset-practice__copy">${t('RESET_LOOK_OUTRO')}</p>`;
-        maybeSpeakPracticeAnnouncement({
-          text: t('RESET_LOOK_OUTRO'),
-          cueId: 'RESET_LOOK_OUTRO'
-        });
+        panel.innerHTML = `
+        <span class="recover-reset-practice__halo" aria-hidden="true"></span>
+        ${progressDotsHtml(LOOK_STEPS.length, LOOK_STEPS.length)}
+        <p class="recover-reset-practice__copy recover-reset-practice__copy--outro" data-testid="recover-reset-outro">${t('RESET_LOOK_OUTRO')}</p>`;
+        this.root.classList.add('is-settled');
+        this._speakCue('close');
         this._phaseTimer = window.setTimeout(() => this._finishPractice(), 2_500);
         return;
       }
       const isLast = this._lookStepIndex >= LOOK_STEPS.length - 1;
       panel.innerHTML = `
+        <span class="recover-reset-practice__halo" aria-hidden="true"></span>
+        ${progressDotsHtml(LOOK_STEPS.length, this._lookStepIndex)}
         <p class="recover-reset-practice__copy">${t(key)}</p>
-        ${isLast ? '' : `<button type="button" class="recover-reset-practice__next" data-testid="recover-reset-look-next">${t('RESET_LOOK_NEXT')}</button>`}
+        ${isLast ? '' : `<button type="button" class="recover-reset-practice__next recover-reset-practice__next--primary" data-testid="recover-reset-look-next">${t('RESET_LOOK_NEXT')}</button>`}
       `;
-      maybeSpeakPracticeAnnouncement({ text: t(key), cueId: key });
+      this.root.classList.remove('is-settled');
       const nextBtn = panel.querySelector('.recover-reset-practice__next');
       nextBtn?.addEventListener('click', (ev) => {
         ev.preventDefault();
@@ -292,7 +412,7 @@ export class RecoverResetPracticeUI {
           LOOK_STEP_MS
         );
       } else {
-        this._phaseTimer = window.setTimeout(() => this._finishPractice(), LOOK_STEP_MS);
+        this._phaseTimer = window.setTimeout(() => this._advanceLookStep(renderStep), LOOK_STEP_MS);
       }
     };
     renderStep();
@@ -309,6 +429,9 @@ export class RecoverResetPracticeUI {
 
   _refreshVisibleCopy() {
     if (!this.root || !this._activeRoute) return;
+    this.root.setAttribute('aria-label', t('GROUND_EXERCISE_MENU_LABEL'));
+    const dismiss = this.root.querySelector('.recover-reset-practice__dismiss');
+    if (dismiss) dismiss.setAttribute('aria-label', t('RESET_DISMISS') || 'Close');
     const panel = this.root.querySelector('.recover-reset-practice__panel');
     if (!panel) return;
     if (this._activeRoute === RESET_ROUTES.GROUND) {
@@ -326,7 +449,9 @@ export class RecoverResetPracticeUI {
     } else if (this._activeRoute === RESET_ROUTES.LOOK) {
       const key = LOOK_STEPS[this._lookStepIndex];
       const copy = panel.querySelector('.recover-reset-practice__copy');
-      if (copy && key) copy.textContent = t(key);
+      if (copy) copy.textContent = key ? t(key) : t('RESET_LOOK_OUTRO');
+      const nextBtn = panel.querySelector('.recover-reset-practice__next');
+      if (nextBtn) nextBtn.textContent = t('RESET_LOOK_NEXT');
     }
   }
 
@@ -358,7 +483,7 @@ export class RecoverResetPracticeUI {
         bottom: 72px;
         top: auto;
         z-index: ${Z.OVERLAY_DIM};
-        width: min(400px, calc(100vw - 28px));
+        width: min(420px, calc(100vw - 28px));
         margin: 0;
         padding: 0;
         opacity: 0;
@@ -371,41 +496,106 @@ export class RecoverResetPracticeUI {
         transform: translate(-50%, 0);
       }
       .recover-reset-practice__panel {
-        padding: 14px 16px 16px;
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 30px 26px 26px;
         border: 1px solid rgba(196, 165, 116, 0.3);
-        border-radius: 18px;
+        border-radius: 22px;
         background: rgba(255, 252, 245, 0.92);
         backdrop-filter: blur(10px);
         -webkit-backdrop-filter: blur(10px);
         color: #3a2e22;
         box-shadow: 0 10px 28px rgba(58, 46, 34, 0.1);
       }
+      .recover-reset-practice__halo {
+        position: absolute;
+        left: 50%;
+        top: 46%;
+        width: 220px;
+        height: 220px;
+        margin: -110px 0 0 -110px;
+        border-radius: 50%;
+        pointer-events: none;
+        background: radial-gradient(circle, rgba(196, 165, 116, 0.26) 0%, rgba(196, 165, 116, 0.10) 45%, rgba(196, 165, 116, 0) 72%);
+        animation: recover-reset-settle 7.5s ease-in-out infinite;
+      }
+      .recover-reset-practice.is-settled .recover-reset-practice__halo {
+        background: radial-gradient(circle, rgba(165, 130, 46, 0.24) 0%, rgba(165, 130, 46, 0.08) 48%, rgba(165, 130, 46, 0) 74%);
+      }
+      @keyframes recover-reset-settle {
+        0%, 100% { transform: scale(0.92); opacity: 0.7; }
+        50% { transform: scale(1.06); opacity: 1; }
+      }
+      .recover-reset-practice__progress {
+        position: relative;
+        display: flex;
+        gap: 8px;
+        justify-content: center;
+        margin: 0 0 18px;
+      }
+      .recover-reset-practice__dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: rgba(139, 115, 85, 0.22);
+        transition: background 400ms ease, transform 400ms ease;
+      }
+      .recover-reset-practice__dot.is-done {
+        background: rgba(165, 130, 46, 0.5);
+      }
+      .recover-reset-practice__dot.is-current {
+        background: rgb(165, 130, 46);
+        transform: scale(1.3);
+      }
       .recover-reset-practice__copy {
+        position: relative;
         margin: 0;
-        font-size: 0.88rem;
-        line-height: 1.5;
+        max-width: 30ch;
+        font-size: 1.02rem;
+        line-height: 1.7;
         text-align: center;
         letter-spacing: 0.01em;
       }
+      .recover-reset-practice__copy--outro {
+        color: #2c2418;
+      }
       .recover-reset-practice__next {
+        position: relative;
         display: block;
-        margin: 12px auto 0;
-        padding: 8px 16px;
-        border: 1px solid rgba(196, 165, 116, 0.35);
+        margin: 22px auto 0;
+        min-width: 132px;
+        min-height: 44px;
+        padding: 10px 24px;
         border-radius: 999px;
-        background: rgba(255, 255, 255, 0.65);
-        color: #3a2e22;
         font: inherit;
-        font-size: 0.8rem;
+        font-size: 0.92rem;
         cursor: pointer;
+      }
+      .recover-reset-practice__next--primary {
+        border: 1px solid ${PRIMARY_BTN_BORDER};
+        background: ${PRIMARY_BTN_BG};
+        color: ${PRIMARY_BTN_TEXT};
+        box-shadow: 0 4px 12px rgba(142, 110, 33, 0.22);
+        transition: background 160ms ease;
+      }
+      .recover-reset-practice__next--primary:hover {
+        background: ${PRIMARY_BTN_BG_HOVER};
       }
       .recover-reset-practice__next:active {
         transform: translateY(1px);
       }
+      .recover-reset-practice__next:focus-visible,
+      .recover-reset-practice__dismiss:focus-visible {
+        outline: 2px solid rgba(165, 130, 46, 0.7);
+        outline-offset: 2px;
+      }
       .recover-reset-practice__dismiss {
         position: absolute;
-        top: 4px;
-        right: 6px;
+        top: 6px;
+        right: 8px;
         z-index: ${Z.GLASS_CARD};
         border: 0;
         background: transparent;
@@ -417,6 +607,27 @@ export class RecoverResetPracticeUI {
       }
       .recover-reset-practice__dismiss:active {
         transform: translateY(1px);
+      }
+      .recover-reset-practice:lang(ja) .recover-reset-practice__copy,
+      .recover-reset-practice:lang(ja) .recover-reset-practice__next {
+        word-break: auto-phrase;
+        overflow-wrap: anywhere;
+        line-break: strict;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .recover-reset-practice,
+        .recover-reset-practice__dot,
+        .recover-reset-practice__next--primary {
+          transition: none;
+        }
+        .recover-reset-practice__halo {
+          animation: none;
+          transform: scale(1);
+          opacity: 0.85;
+        }
+        .recover-reset-practice__next:active {
+          transform: none;
+        }
       }
       body.ft-home-layout-v2.ft-home-v2-desktop:has(#${ROOT_ID}) #ui-overlay,
       body.ft-home-layout-v2.ft-home-v2-tablet:has(#${ROOT_ID}) #ui-overlay {
