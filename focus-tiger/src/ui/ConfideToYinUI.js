@@ -1556,6 +1556,8 @@ export class ConfideToYinUI {
   }
 
   destroy() {
+    this._innerMirrorRowObserver?.disconnect?.();
+    this._innerMirrorRowObserver = null;
     this._teardownLocalModelDownloadBanner();
     this._teardownFreeLocalAiTrialNotice();
     document.removeEventListener('keydown', this._onKeyDown);
@@ -2522,6 +2524,7 @@ export class ConfideToYinUI {
    * whole Leave button (plus a small gap) is inside the body viewport.
    */
   _scrollInnerMirrorLeaveIntoView() {
+    this._watchInnerMirrorActionRowLayout();
     const run = () => {
       const body = this.bodyEl;
       const btn = this.innerMirrorLeaveBtn;
@@ -2531,9 +2534,19 @@ export class ConfideToYinUI {
       if (typeof body.getBoundingClientRect !== 'function') return;
       const bodyRect = body.getBoundingClientRect();
       const btnRect = btn.getBoundingClientRect();
-      const overflowBottom = btnRect.bottom + INNER_MIRROR_TAIL_GAP_PX - bodyRect.bottom;
+      // T35 P2-1: "Look at this week" / "Look at this month" stack below
+      // "Leave this line", so align the lowest visible entry button, not Leave.
+      const tailBottom = Math.max(btnRect.bottom, this._innerMirrorActionRowBottom(btnRect.bottom));
+      const overflowBottom = tailBottom + INNER_MIRROR_TAIL_GAP_PX - bodyRect.bottom;
       if (overflowBottom > 0) {
-        body.scrollTop += overflowBottom;
+        let delta = overflowBottom;
+        const rowHeight = tailBottom - btnRect.top + INNER_MIRROR_TAIL_GAP_PX;
+        const viewHeight = bodyRect.bottom - bodyRect.top;
+        if (rowHeight > viewHeight) {
+          // Row taller than the body: never push "Leave this line" above the top.
+          delta = Math.min(delta, Math.max(0, btnRect.top - bodyRect.top));
+        }
+        if (delta > 0) body.scrollTop += delta;
       }
     };
     if (typeof requestAnimationFrame !== 'function') {
@@ -2542,6 +2555,77 @@ export class ConfideToYinUI {
     }
     // Two frames: run after the reply scroll scheduled in the same turn.
     requestAnimationFrame(() => requestAnimationFrame(run));
+  }
+
+  /**
+   * T35 P2-1: lowest bottom edge among the visible Inner Mirror entry buttons
+   * under "Leave this line" ("Look at this week", and the separately mounted
+   * "Look at this month" toggle). Expanded review panels are not counted.
+   * @param {number} fallback
+   * @returns {number}
+   */
+  _innerMirrorActionRowBottom(fallback) {
+    const wrap = this.innerMirrorWrap;
+    let bottom = fallback;
+    const consider = (el) => {
+      if (!el || el.hidden === true) return;
+      if (typeof el.getBoundingClientRect !== 'function') return;
+      const rect = el.getBoundingClientRect();
+      if (!rect || !(rect.bottom > rect.top)) return;
+      bottom = Math.max(bottom, rect.bottom);
+    };
+    consider(this.innerMirrorWeeklyOpenBtn);
+    if (wrap && typeof wrap.querySelector === 'function') {
+      const monthly = wrap.querySelector('[data-testid="inner-mirror-monthly"]');
+      if (monthly && monthly.hidden !== true) {
+        const monthlyBtn =
+          typeof monthly.querySelector === 'function'
+            ? monthly.querySelector('[data-testid="inner-mirror-monthly-open"]')
+            : null;
+        consider(monthlyBtn || monthly);
+      }
+    }
+    return bottom;
+  }
+
+  /**
+   * T35 P2-1: "Look at this month" is mounted by a separate bootstrap after the
+   * Inner Mirror block appears, which can land after the post-reply scroll.
+   * Re-run the row scroll when entry buttons are added or shown / hidden.
+   * Expanded weekly / monthly review panels keep their own scroll handling.
+   * @returns {void}
+   */
+  _watchInnerMirrorActionRowLayout() {
+    if (this._innerMirrorRowObserver || !this.innerMirrorWrap) return;
+    const Observer = globalThis.MutationObserver;
+    if (typeof Observer !== 'function') return;
+    this._innerMirrorRowObserver = new Observer((records) => {
+      if (!this._open || !this.innerMirrorWrap || this.innerMirrorWrap.hidden) return;
+      if (this.innerMirrorWeeklyPanel && this.innerMirrorWeeklyPanel.hidden === false) return;
+      const monthlyPanelOpen =
+        typeof this.innerMirrorWrap.querySelector === 'function' &&
+        (() => {
+          const monthly = this.innerMirrorWrap.querySelector('[data-testid="inner-mirror-monthly"]');
+          const panel = monthly && typeof monthly.querySelector === 'function'
+            ? monthly.querySelector('[data-testid="inner-mirror-monthly-panel"]')
+            : null;
+          return Boolean(panel && panel.hidden === false);
+        })();
+      if (monthlyPanelOpen) return;
+      const relevant = !Array.isArray(records) || records.some((rec) => {
+        if (!rec) return false;
+        if (rec.type === 'childList') return true;
+        return rec.type === 'attributes' && rec.attributeName === 'hidden';
+      });
+      if (!relevant) return;
+      this._scrollInnerMirrorLeaveIntoView();
+    });
+    this._innerMirrorRowObserver.observe(this.innerMirrorWrap, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['hidden']
+    });
   }
 
   _onInnerMirrorLeave() {
