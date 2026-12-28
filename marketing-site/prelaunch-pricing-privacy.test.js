@@ -27,18 +27,23 @@ function section(page, id) {
 }
 
 describe('marketing-site pre-launch pricing', () => {
-  for (const [label, page, free, lifetime] of [
-    ['EN', en, 'Free to start', 'Sanctuary Lifetime'],
-    ['JA', ja, '無料で始められる', 'Sanctuary Lifetime（生涯版）']
+  for (const [label, page, membership, freeStart, lifetime] of [
+    // T137: the three paid tiers match the in-app prices — Membership $6.99/mo,
+    // Pro $12.99/mo, Sanctuary Lifetime $99.99 one-time. Free to start stays as a note.
+    ['EN', en, 'Yin Membership', 'Free to start', 'Sanctuary Lifetime'],
+    ['JA', ja, '阿寅メンバーシップ', '無料で始められる', 'Sanctuary Lifetime（生涯版）']
   ]) {
-    it('shows Free to start, Samatia Pro and $99.99 Sanctuary Lifetime (' + label + ')', () => {
+    it('shows Membership $6.99, Samatia Pro $12.99 and $99.99 Sanctuary Lifetime (' + label + ')', () => {
       const pricing = section(page, 'pricing');
       assert.equal((pricing.match(/class="pricing-card/g) || []).length, 3);
-      assert.ok(pricing.includes('<h3 class="pricing-name">' + free + '</h3>'));
+      assert.ok(pricing.includes('<h3 class="pricing-name">' + membership + '</h3>'));
+      assert.ok(pricing.includes(freeStart + ':') || pricing.includes(freeStart + '：'), label + ': free-to-start note kept');
+      assert.doesNotMatch(pricing, /<p class="pricing-price">\$0<\/p>/);
       assert.ok(pricing.includes('<h3 class="pricing-name">Samatia Pro</h3>'));
       assert.ok(pricing.includes('<h3 class="pricing-name">' + lifetime + '</h3>'));
       assert.match(pricing, /\$99\.99 &middot; /);
-      assert.match(pricing, /\$12\.99 &middot; /);
+      assert.match(pricing, /\$12\.99(?:\/mo|\/月)? &middot; /);
+      assert.match(pricing, /\$6\.99(?:\/mo|\/月) &middot; /);
       assert.doesNotMatch(pricing, /\$(89\.99|29\.99|47\.99)\b/);
       assert.doesNotMatch(pricing, /\/\s*(year|yr)\b|annual|yearly|年額|年間|discount|% off|割引/i);
       assert.doesNotMatch(pricing, /\.dmg\b|href="https?:/i);
