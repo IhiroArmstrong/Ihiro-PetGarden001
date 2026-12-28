@@ -164,11 +164,23 @@ export function bootstrapQuietRoomDeskOrnaments(options = {}) {
       return;
     }
     // Adopt an overlay already present in the host (idempotent append).
+    const overlayOptions = { ...(opts.overlayOptions || {}) };
+    // The homepage passes the real bonded-keepsake list. Nothing records bonded
+    // desk keepsakes yet, so the default is an empty list: a new user with 0
+    // keepsakes sees no empty slots and no toggle. Callers may inject their own
+    // ownedArtifactIds (or a store) through overlayOptions.
+    if (
+      !Object.prototype.hasOwnProperty.call(overlayOptions, 'ownedArtifactIds') &&
+      !overlayOptions.store
+    ) {
+      overlayOptions.ownedArtifactIds =
+        typeof opts.ownedArtifactIds !== 'undefined' ? opts.ownedArtifactIds : () => [];
+    }
     const controller = appendQuietRoomDeskOrnaments(host, {
       document: doc,
       translate,
       now,
-      ...(opts.overlayOptions || {})
+      ...overlayOptions
     });
     if (state.controller && state.controller !== controller) {
       // Host changed (fallback #app -> stage): retire the old overlay.

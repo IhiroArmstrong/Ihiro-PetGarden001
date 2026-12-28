@@ -218,6 +218,11 @@ export function createQuietRoomDeskOrnamentsStore(options = {}) {
       });
     },
 
+    /** True when an owned list (array, Set, or function) scopes which keepsakes may be placed. */
+    isOwnershipScoped() {
+      return toOwnedSet(ownedSource) !== null;
+    },
+
     isArtifactAllowed(artifactId) {
       if (typeof artifactId !== 'string' || !artifactId.trim()) return false;
       const id = artifactId.trim();

@@ -118,17 +118,25 @@ const STYLE_TEXT = `
     }
     .qr-desk-ornaments__toggle {
       position: absolute;
-      left: 4%;
-      top: 22%;
+      right: 4%;
+      bottom: calc(16% + 92px);
       pointer-events: auto;
-      border: 1px solid rgba(139, 115, 85, 0.22);
+      border: 1px solid rgba(139, 115, 85, 0.28);
       border-radius: 999px;
       padding: 4px 10px;
       font-size: 0.75rem;
-      color: rgba(58, 46, 32, 0.86);
-      background: rgba(255, 252, 245, 0.62);
+      color: #2c1f14;
+      background: rgba(255, 252, 245, 0.78);
       cursor: pointer;
     }
+    .qr-desk-ornaments__toggle:hover {
+      background: rgba(255, 252, 245, 0.92);
+    }
+    .qr-desk-ornaments__slot[hidden],
+    .qr-desk-ornaments__toggle[hidden] { display: none; }
+    .qr-desk-ornaments[data-desk-empty="true"] .qr-desk-ornaments__slot,
+    .qr-desk-ornaments[data-desk-empty="true"] .qr-desk-ornaments__toggle,
+    .qr-desk-ornaments[data-desk-empty="true"] .qr-desk-ornaments__picker { display: none; }
     .qr-desk-ornaments__picker {
       position: absolute;
       left: 50%;
@@ -330,8 +338,28 @@ export function createQuietRoomDeskOrnamentsOverlay(options = {}) {
     return list.filter((item) => item && store.isArtifactAllowed(item.id));
   }
 
+  function hasPlacedKeepsake() {
+    return store.getResolvedSlots().some((slot) => Boolean(slot.artifactId));
+  }
+
+  /**
+   * A scoped owned list with nothing owned and nothing placed means the desk
+   * has no keepsakes at all: hide the empty dashed slots and the toggle.
+   * An unscoped store (no owned list given) keeps the legacy full-catalog view.
+   */
+  function isDeskEmpty() {
+    if (typeof store.isOwnershipScoped !== 'function' || !store.isOwnershipScoped()) return false;
+    if (hasPlacedKeepsake()) return false;
+    return availableArtifacts().length === 0;
+  }
+
   function renderSlots() {
     const state = store.getState();
+    const deskEmpty = isDeskEmpty();
+    root.setAttribute('data-desk-empty', deskEmpty ? 'true' : 'false');
+    toggle.hidden = deskEmpty;
+    if (deskEmpty && openSlot >= 0) closePicker();
+    for (const button of slotButtons) button.hidden = deskEmpty;
     root.setAttribute('data-visible', state.visible ? 'true' : 'false');
     toggle.textContent = translate(state.visible ? K.hide : K.show);
     toggle.setAttribute('aria-label', translate(K.toggleLabel));
@@ -433,6 +461,7 @@ export function createQuietRoomDeskOrnamentsOverlay(options = {}) {
   });
   slotButtons.forEach((button, index) => {
     on(button, 'click', () => {
+      if (isDeskEmpty()) return;
       if (openSlot === index) closePicker();
       else openPicker(index);
     });
