@@ -134,11 +134,214 @@ function newestFirst(rows) {
 }
 
 /**
+ * Practice-connected companionship (knife A): 2–3 terse lines of the user's own
+ * real practice trajectory, read fresh and read-only from local records:
+ * - Journey Log (`focus-tiger.journey-log.v1`): latest completed sitting, minutes + time
+ * - Practice days (`focus-tiger.practice-days.v1`): fallback last practice day
+ * - Last home practice kind (`focus-tiger.last-home-practice.v1`): type, only when stored
+ * - Personal rituals (`focus-tiger.custom-rituals.v1`): most recently completed ritual title
+ * - Local clock: morning / midday / evening / night
+ * Keys are read directly (same contract as the orientation line) so no new import
+ * edge is added. Missing records are omitted, never invented; corrupt or throwing
+ * storage yields no trajectory line and never throws.
+ */
+export const LOCAL_COMPANION_TRAJECTORY_KEYS = Object.freeze({
+  journeyLog: 'focus-tiger.journey-log.v1',
+  practiceDays: 'focus-tiger.practice-days.v1',
+  lastHomePractice: 'focus-tiger.last-home-practice.v1',
+  customRituals: 'focus-tiger.custom-rituals.v1'
+});
+
+/** Days since the last practice at or above which the line reads as a return visit. */
+export const LOCAL_COMPANION_RETURN_AFTER_DAYS = 7;
+
+const TRAJECTORY_KIND_LABELS = Object.freeze({
+  sit: 'sit',
+  quickstart: 'quick start',
+  'five-moments': 'five moments',
+  'ground-exercise': 'grounding exercise',
+  'micro-ritual': 'micro ritual'
+});
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const DATE_KEY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+function readStoredJson(storage, key) {
+  try {
+    const raw = storage?.getItem?.(key);
+    if (typeof raw !== 'string' || !raw) return null;
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+function resolveNow(now) {
+  try {
+    const d = now === undefined || now === null ? new Date() : now instanceof Date ? now : new Date(now);
+    return Number.isFinite(d.getTime()) ? d : new Date();
+  } catch {
+    return new Date();
+  }
+}
+
+/** Whole local calendar days from `then` to `now` (negative when `then` is in the future). */
+function localDaysBetween(then, now) {
+  const a = Date.UTC(then.getFullYear(), then.getMonth(), then.getDate());
+  const b = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((b - a) / DAY_MS);
+}
+
+function relativeDayPhrase(days) {
+  if (days <= 0) return 'today';
+  if (days === 1) return 'yesterday';
+  return `${days} days ago`;
+}
+
+function dateKeyToLocalDate(key) {
+  const m = typeof key === 'string' ? DATE_KEY_RE.exec(key) : null;
+  if (!m) return null;
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  if (d.getFullYear() !== Number(m[1]) || d.getMonth() !== Number(m[2]) - 1 || d.getDate() !== Number(m[3])) {
+    return null;
+  }
+  return d;
+}
+
+function readStoredLastHomePracticeLabel(storage) {
+  const parsed = readStoredJson(storage, LOCAL_COMPANION_TRAJECTORY_KEYS.lastHomePractice);
+  const kind = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed.kind : null;
+  return typeof kind === 'string' && Object.prototype.hasOwnProperty.call(TRAJECTORY_KIND_LABELS, kind)
+    ? TRAJECTORY_KIND_LABELS[kind]
+    : null;
+}
+
+function latestJourneyEntry(storage, now) {
+  const parsed = readStoredJson(storage, LOCAL_COMPANION_TRAJECTORY_KEYS.journeyLog);
+  const rows = Array.isArray(parsed?.entries) ? parsed.entries : [];
+  let best = null;
+  for (const row of rows) {
+    if (!row || typeof row !== 'object') continue;
+    const at = typeof row.at === 'string' ? new Date(row.at) : null;
+    const minutes = Number(row.minutes);
+    if (!at || !Number.isFinite(at.getTime())) continue;
+    if (!Number.isFinite(minutes) || minutes < 1) continue;
+    // A completion stamped well into the future is corrupt; ignore it.
+    if (at.getTime() - now.getTime() > DAY_MS) continue;
+    if (!best || at.getTime() > best.at.getTime()) {
+      best = { at, minutes: Math.min(90, Math.floor(minutes)) };
+    }
+  }
+  return best;
+}
+
+function latestPracticeDay(storage) {
+  const parsed = readStoredJson(storage, LOCAL_COMPANION_TRAJECTORY_KEYS.practiceDays);
+  const rows = Array.isArray(parsed?.days) ? parsed.days : Array.isArray(parsed) ? parsed : [];
+  let best = null;
+  for (const row of rows) {
+    const key = typeof row === 'string' ? row : row && typeof row === 'object' ? row.date : null;
+    const d = dateKeyToLocalDate(key);
+    if (!d) continue;
+    if (!best || d.getTime() > best.getTime()) best = d;
+  }
+  return best;
+}
+
+function recentPracticeLine(storage, now) {
+  const latest = latestJourneyEntry(storage, now);
+  if (latest) {
+    const days = localDaysBetween(latest.at, now);
+    const label = readStoredLastHomePracticeLabel(storage) || 'practice';
+    const unit = 'minute';
+    if (days >= LOCAL_COMPANION_RETURN_AFTER_DAYS) {
+      return `Returning after ${days} days; last completed practice: ${latest.minutes}-${unit} ${label}, ${relativeDayPhrase(days)}`;
+    }
+    return `Most recent completed practice: ${latest.minutes}-${unit} ${label}, ${relativeDayPhrase(days)}`;
+  }
+  const day = latestPracticeDay(storage);
+  if (!day) return null;
+  const days = localDaysBetween(day, now);
+  if (days < 0) return null;
+  if (days >= LOCAL_COMPANION_RETURN_AFTER_DAYS) {
+    return `Returning after ${days} days; last practice day was ${relativeDayPhrase(days)}`;
+  }
+  return `Most recent practice day: ${relativeDayPhrase(days)}`;
+}
+
+function recentPersonalRitualLine(storage) {
+  const parsed = readStoredJson(storage, LOCAL_COMPANION_TRAJECTORY_KEYS.customRituals);
+  const rituals = Array.isArray(parsed?.rituals) ? parsed.rituals : [];
+  let best = null;
+  for (const ritual of rituals) {
+    if (!ritual || typeof ritual !== 'object') continue;
+    if (typeof ritual.lastUsedAt !== 'string') continue;
+    const used = Date.parse(ritual.lastUsedAt);
+    if (!Number.isFinite(used)) continue;
+    const title = cleanLocalCompanionContextText(ritual.title, 60);
+    if (!title) continue;
+    const count = Number(ritual.useCount);
+    if (!best || used > best.used || (used === best.used && count > best.count)) {
+      best = { used, title, count: Number.isFinite(count) ? count : 0 };
+    }
+  }
+  return best ? `Personal ritual they completed most recently: ${best.title}` : null;
+}
+
+/**
+ * @param {Date} now
+ * @returns {'morning' | 'midday' | 'evening' | 'night'}
+ */
+export function localCompanionDaypart(now) {
+  const hour = resolveNow(now).getHours();
+  if (hour >= 5 && hour < 11) return 'morning';
+  if (hour >= 11 && hour < 17) return 'midday';
+  if (hour >= 17 && hour < 22) return 'evening';
+  return 'night';
+}
+
+/**
+ * @param {unknown} storage
+ * @param {Date} now
+ * @returns {string[]} 0 lines when no practice record exists, else 2–3 lines
+ */
+export function collectLocalCompanionTrajectoryLines(storage, now) {
+  const clock = resolveNow(now);
+  const practice = safeCall(() => recentPracticeLine(storage, clock), null);
+  const ritual = safeCall(() => recentPersonalRitualLine(storage), null);
+  if (!practice && !ritual) return [];
+  const lines = [];
+  if (practice) lines.push(practice);
+  if (ritual) lines.push(ritual);
+  lines.push(`Current local time of day: ${localCompanionDaypart(clock)}`);
+  return lines;
+}
+
+/**
+ * Keep the trajectory lines inside the hard caps by dropping earlier
+ * background lines from the end (orientation, then Your Focus, ...) first.
+ */
+function fitTrajectoryWithinBudget(head, trajectory, tail) {
+  const keptHead = head.slice();
+  const keptTail = tail.slice();
+  const fits = () => {
+    const all = sanitizeLocalCompanionContextLines([...keptHead, ...trajectory, ...keptTail]);
+    return trajectory.every((line) =>
+      all.includes(cleanLocalCompanionContextText(line, LOCAL_COMPANION_CONTEXT_LINE_MAX_CHARS))
+    );
+  };
+  while (!fits() && keptTail.length) keptTail.pop();
+  while (!fits() && keptHead.length) keptHead.pop();
+  return [...keptHead, ...trajectory, ...keptTail];
+}
+
+/**
  * Collect the bounded local context as plain prompt lines.
  * @param {unknown} [storage]
+ * @param {Date | number | string} [now] optional clock for deterministic tests
  * @returns {string[]}
  */
-export function collectLocalCompanionContextLines(storage) {
+export function collectLocalCompanionContextLines(storage, now) {
   const store = storage === undefined ? defaultStorage() : storage;
   /** @type {string[]} */
   const lines = [];
@@ -229,6 +432,20 @@ export function collectLocalCompanionContextLines(storage) {
     );
     const line = `Orientation they chose at the start: ${orientation}`;
     if (!alreadySaid && !lines.includes(line)) lines.push(line);
+  }
+
+  // Practice trajectory sits after the records and before the orientation
+  // background. With no practice record nothing is added, so the summary is
+  // unchanged for users without history.
+  const trajectory = collectLocalCompanionTrajectoryLines(store, resolveNow(now));
+  if (trajectory.length) {
+    const tail =
+      lines.length && lines[lines.length - 1].startsWith('Orientation they chose at the start:')
+        ? [lines.pop()]
+        : [];
+    return sanitizeLocalCompanionContextLines(
+      fitTrajectoryWithinBudget(lines, trajectory, tail)
+    );
   }
 
   return sanitizeLocalCompanionContextLines(lines);

@@ -63,6 +63,13 @@ export const L3_CHAT_NO_PARROT =
 export const L3_NO_INVENTED_DEVICE_OR_PRODUCT_FACTS =
   'Do not assert how long this person has practiced, or how a product control works. No invented minutes, buttons, or catalog facts. Companionship only.';
 
+/** Practice-connected companionship (knife A): short, unhurried, present-moment replies. */
+export const L2_CONCISE_COMPANION_STYLE =
+  'Prefer a short reply of two or three sentences. Do not lecture, do not give a long explanation, and do not answer with a bulleted or numbered list.';
+
+export const L2_PRACTICE_TRAJECTORY_ECHO =
+  'If the notes from this device mention a recent practice, a personal ritual, or the time of day, you may acknowledge it lightly in a few words when it fits this line, then bring attention back to the present moment instead of extending ordinary small talk. Mention only what those notes record; never invent a practice history.';
+
 /**
  * Unmatched Confide generate that is a question / companion chat,
  * not an emotion or habit self-report.
@@ -322,6 +329,8 @@ export function buildCompanionL2Prompt({
       'If they are unsure whether to speak, respect the boundary; do not probe.',
       'Answer the latest User line only. Do not repeat an earlier Yin sentence.',
       'Do not list steps. Do not mention being an AI or a model.',
+      L2_CONCISE_COMPANION_STYLE,
+      L2_PRACTICE_TRAJECTORY_ECHO,
       L3_NO_INVENTED_DEVICE_OR_PRODUCT_FACTS,
       memoryBlock,
       insightBlock,
