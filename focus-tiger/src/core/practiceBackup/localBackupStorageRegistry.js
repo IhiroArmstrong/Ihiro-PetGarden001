@@ -376,3 +376,14 @@ export function listUnclassifiedNewResetKeys(
 export function isPracticeBackupExportKey(key) {
   return PRACTICE_BACKUP_EXPORT_KEYS.includes(key);
 }
+
+/**
+ * Device-local trial counters stored under `samatia.*`. They are intentionally
+ * outside the `focus-tiger.*.v1` reset whitelist and are never practice-backup
+ * export, matching `samatia.free-local-ai-trials.v1`: restoring a backup must
+ * not refill or reset a free user's trial counts.
+ * @type {readonly string[]}
+ */
+export const LOCAL_BACKUP_OUTSIDE_RESET_DEVICE_TRIAL_KEYS = Object.freeze([
+  'samatia.paid-feature-trials.v1'
+]);

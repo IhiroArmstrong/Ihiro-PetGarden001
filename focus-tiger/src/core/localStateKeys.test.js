@@ -210,7 +210,8 @@ import {
   markDevBootIdle,
   consumeDevBootIdle,
   DEV_RESET_TOAST_SESSION_KEY,
-  DEV_BOOT_IDLE_SESSION_KEY
+  DEV_BOOT_IDLE_SESSION_KEY,
+  PAID_FEATURE_TRIAL_COUNTS_V1
 } from './localStateKeys.js';
 import { COMPANION_CHANNEL_RECENT_IDS_KEY } from './companionChannelCopyPicker.js';
 
@@ -596,4 +597,14 @@ test('dev session flags are one-shot consume (sessionStorage, not wiped by clear
   assert.equal(consumeDevResetToast(session), false);
   assert.equal(consumeDevBootIdle(session), true);
   assert.equal(consumeDevBootIdle(session), false);
+});
+
+test('paid-feature trial key is registered but stays outside the focus-tiger.*.v1 reset whitelist', () => {
+  assert.equal(PAID_FEATURE_TRIAL_COUNTS_V1, 'samatia.paid-feature-trials.v1');
+  assert.equal(/^focus-tiger\.[a-z0-9.-]+\.v1$/.test(PAID_FEATURE_TRIAL_COUNTS_V1), false);
+  assert.equal(FOCUS_TIGER_LOCAL_STORAGE_KEYS.includes(PAID_FEATURE_TRIAL_COUNTS_V1), false);
+  const storage = createMapStorage();
+  storage.setItem(PAID_FEATURE_TRIAL_COUNTS_V1, '{"personal_rituals":2}');
+  clearAllFocusTigerLocalState(storage);
+  assert.equal(storage.getItem(PAID_FEATURE_TRIAL_COUNTS_V1), '{"personal_rituals":2}');
 });

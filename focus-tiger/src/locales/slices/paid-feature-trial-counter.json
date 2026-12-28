@@ -1,0 +1,23 @@
+{
+  "en": {
+    "PAID_FEATURE_TRIAL_REMAINING_MANY": "{remaining} of {limit} free tries left. Take your time.",
+    "PAID_FEATURE_TRIAL_REMAINING_ONE": "1 free try left. Take your time.",
+    "PAID_FEATURE_TRIAL_UNLOCK_TITLE": "You have tried this a few times",
+    "PAID_FEATURE_TRIAL_UNLOCK_BODY": "Your free tries are complete. Whenever it feels right, you can unlock this and keep using it.",
+    "PAID_FEATURE_TRIAL_UNLOCK_CTA": "See unlock options"
+  },
+  "zh": {
+    "PAID_FEATURE_TRIAL_REMAINING_MANY": "还可以免费体验 {remaining} 次（共 {limit} 次），按自己的节奏来就好。",
+    "PAID_FEATURE_TRIAL_REMAINING_ONE": "还可以免费体验 1 次，按自己的节奏来就好。",
+    "PAID_FEATURE_TRIAL_UNLOCK_TITLE": "你已经体验过几次了",
+    "PAID_FEATURE_TRIAL_UNLOCK_BODY": "免费体验已经用完。等你觉得合适的时候，可以解锁并继续使用。",
+    "PAID_FEATURE_TRIAL_UNLOCK_CTA": "查看解锁选项"
+  },
+  "ja": {
+    "PAID_FEATURE_TRIAL_REMAINING_MANY": "無料でお試しいただけるのは、あと{remaining}回です（全{limit}回）。ご自分のペースでどうぞ。",
+    "PAID_FEATURE_TRIAL_REMAINING_ONE": "無料でお試しいただけるのは、あと1回です。ご自分のペースでどうぞ。",
+    "PAID_FEATURE_TRIAL_UNLOCK_TITLE": "これまで何度かお試しいただきました",
+    "PAID_FEATURE_TRIAL_UNLOCK_BODY": "無料のお試しはここまでです。ちょうどよいと感じたときに、アンロックして続けていただけます。",
+    "PAID_FEATURE_TRIAL_UNLOCK_CTA": "アンロックの方法を見る"
+  }
+}
