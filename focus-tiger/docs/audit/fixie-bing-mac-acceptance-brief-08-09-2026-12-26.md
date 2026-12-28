@@ -201,3 +201,66 @@
 | D | 09-R1 ～ 09-R9 | | ⏳ 待 Mac 真机执行 | |
 
 模拟测试不等于账本人工验收。本说明不标已验。
+
+---
+
+## 2026-12-28 增补：Kokoro-82M 离线神经语音与 T125–T132 真机验收清单
+
+- **日期**：2026-12-28（北京时间）
+- **整理**：Fixie-修复甲（只读核对代码与待合入包，未启动 Electron / Vite，未在 Mac 真机执行，未 push、未开 PR）
+- **基准**：`origin/develop` `46e266695`（`feat(quiet-room): mount T130 desk ornaments on the homepage stage (T130-K2) (#2799)`）
+- **性质**：本节只在原文末尾追加，不删改上文任何内容。它是验收口径，不是验收结果；下列每一项都是 **⏳ 待 Mac 真机执行**，本节不把任何一项标为已通过或已验，脚本探针与模拟测试也不等于 Armstrong 的人工验收。
+- **执行纪律**：沿用上文 §4 的两回合短命探针纪律。回合 1 只跑一个自包含短命脚本，落盘 summary 与截图后由脚本自行结束子进程；回合 2 不再启动任何进程，只读回合 1 产物写四维结论（功能、体验、排版、是否可接受），写完清理临时产物，只留 1–2 张代表图。一条场景线 ≤ 15 个检查点、4–6 张截图。
+
+### 增补前的合入状态核对（只读，截至 `46e266695`）
+
+| 能力 | 在 `46e266695` 的状态 | 对真机验收的影响 |
+|---|---|---|
+| Kokoro-82M 切片 2b–2i（`#2789`–`#2797`：ONNX 引擎、worker 与热切、离线语音状态与 Apache-2.0 署名、渲染端 24 kHz PCM 播放、静默下载引导、神经状态与音频桥、AbortSignal 中止下载） | 已合入 | 代码已合入，未标已验 |
+| 桌面主进程接线（`feat/kokoro-neural-tts-main-wiring`：启动后低优先级静默检查 / 拉取模型、把 `neuralEngine` 交给 `attachSystemTtsIpc`、`before-quit` 中止下载并释放 worker） | **未合入**，仍在待合入包 `feat-kokoro-neural-tts-main-wiring.bundle` | 在它合入之前，`desktop/main.js` 不会自动下载模型或热切到 Kokoro，Kokoro 真机项只能记「未完成：主进程接线未合入」，不能据此判回归 |
+| 渲染层神经语音播放与口型适配器（`feat/neural-tts-renderer-audio-adapter`） | **未合入**，仍在待合入包 | 口型三帧联动的端到端观察要等它合入 |
+| Kokoro 真机自检探针 `desktop/scripts/neural-tts-mac-probe.js`（`chore/kokoro-neural-tts-mac-probe-script`） | **未合入**，仍在待合入包 | 合入前该命令会报文件不存在，属预期，不是产品问题 |
+| 首包验收探针新增 `neural-tts-bridge` 与 `three-breaths-bridge`（`chore/first-pack-probe-kokoro-and-t132-checks`） | **未合入**，仍在待合入包；`46e266695` 上的探针仍是 12 个检查点 | 合入后才是 14 个检查点 |
+| T125 昼夜节律、T126、T127-K1、T128、T129、T130、T131、T132 | 已合入（T127-K2 未合入） | 代码已合入，未标已验 |
+
+### 1）Kokoro-82M 离线神经语音真机验收
+
+前置：被测构建包含桌面主进程接线与渲染层适配器（见上表）。启动沿用 §4：`cd <仓库>/focus-tiger && npm run desktop:dev`，产品壳 `?product=1`；完全退出用托盘菜单「退出」。
+
+| 编号 | 检查什么 | 通过标准 | 不通过标准 | 结果 |
+|---|---|---|---|---|
+| K-01 | 静默下载 | 桌面端启动并开启产品朗读后，应用以低优先级在后台静默检查并拉取模型到 `~/Library/Application Support/Samatia/models/tts/`，目录内应有 `model_q8f16.onnx`、`voices/bf_emma.bin`、`voices/jf_alpha.bin`、`manifest.json`，均非空；下载期间界面不弹阻塞提示，启动不被拖慢 | 出现下载弹窗或报错阻塞；文件缺失或为空却显示就绪；启动明显卡住 | ⏳ 待 Mac 真机执行 |
+| K-02 | 未就绪时回落 | 模型未就绪、缺少 `onnxruntime-node` 或离线时，朗读无缝回落到既有 `macos-speech-helper`，照常出声，零报错阻塞，不露原始错误、路径或堆栈 | 无声；报错弹窗；界面卡住 | ⏳ 待 Mac 真机执行 |
+| K-03 | 校验后热切 | SHA256 校验通过后，后续朗读热切到 Kokoro-82M，切换过程中不中断当前一句、不重复朗读 | 校验通过仍一直用系统朗读；切换时断句或重复 | ⏳ 待 Mac 真机执行 |
+| K-04 | EN / JA 音质 | EN 用 `bf_emma`（英式英语发音）、JA 用 `jf_alpha` 朗读，听感自然，无明显爆音、截断或语种错配 | 发音明显异常；JA 文本用英文嗓音读；音频截断 | ⏳ 待 Mac 真机执行 |
+| K-05 | 口型三帧联动 | 24 kHz PCM 与 RMS 振幅包络驱动阿寅口型在 `closed` / `half` / `open` 三帧之间随声音起伏；朗读结束、被打断或新句抢占旧句时口型回到 `closed` | 有声无口型；口型与声音明显错位；结束后嘴不闭合 | ⏳ 待 Mac 真机执行 |
+| K-06 | 声音面板状态与署名 | 声音面板显示离线神经语音状态，取值为 `ready` / `preparing` / `offline` 之一，并显示极简署名 `Kokoro-82M · Apache-2.0`；状态内容脱敏，不露路径 | 状态缺失或取值非法；署名缺失；露出本机路径 | ⏳ 待 Mac 真机执行 |
+| K-07 | 退出清理 | 下载进行中从托盘菜单「退出」完全退出应用，在途下载被中止，模型目录不留 `.part` 半成品，活动监视器中不留孤儿 worker 进程 | 残留 `.part`；残留 worker / utility 进程 | ⏳ 待 Mac 真机执行 |
+| K-08 | 单条短命自检 | 在 `focus-tiger` 下运行 `node desktop/scripts/neural-tts-mac-probe.js --out /tmp/kokoro-mac-probe-summary.json`（静态预检可加 `--dry-run`，可加 `--models-dir <path>` 指定目录）。脚本检查模型目录与文件、在 `onnxruntime-node` 可用时跑一次 EN `bf_emma` 与 JA `jf_alpha` 短句合成基准（首包延迟、采样率、PCM 样本数、RMS 峰值），不可用时给出结构化降级原因；写完 summary、打印 3–5 行回执后立即退出，不留常驻进程 | 抛未捕获异常；进程不退出；summary 未写出 | ⏳ 待 Mac 真机执行 |
+
+K-08 同样按两回合执行：回合 1 只运行该短命脚本并落盘 summary；回合 2 只读 `/tmp/kokoro-mac-probe-summary.json` 写结论并删除临时文件。探针结果只作辅助证据，不替代 K-01 ～ K-07 的真机听感与观察。
+
+### 2）T125–T132 桌面独有能力真机核对
+
+| 编号 | 检查什么 | 通过标准 | 不通过标准 | 结果 |
+|---|---|---|---|---|
+| T-01 | T131 飞行模式轻语彩蛋 | 打开飞行模式（或断网，`navigator.onLine === false`）后，本会话第一次有语音自然播完，约 600ms 后阿寅轻语一次：EN `No signal needed here.` / JA `圏外でも、ここは開いています。`；不打断正在播的语音；同一会话不重复。ZH 按既有策略只静默消耗、不用英文嗓音读中文 | 在线时触发；打断当前语音；重复轻语；离线时报错 | ⏳ 待 Mac 真机执行 |
+| T-02 | T132 全局三息清屏热键 | 默认 `Command+Control+Shift+B` 在应用不在前台时也能注册并触发三息清屏，结束后安静回到专注；托盘菜单有三息入口且可点；设置面板回显当前热键，修改后回显与实际生效一致，且不与坐禅热键冲突 | 热键未注册或无响应；托盘入口缺失；设置回显与实际不一致 | ⏳ 待 Mac 真机执行 |
+| T-03 | ≥ 2 小时长时间静置毯子睡眠态 | 空闲 / 非专注状态下，距上次会话结束 ≥ 2 小时后，阿寅进入披毯子的睡眠态（`cloakSleep` → `sleeping`）；Reflection 打开期间不入睡；回到前台或开始练习时自然醒来，不闪烁、不卡在睡眠帧 | 到时不入睡；Reflection 中入睡；醒来异常或画面卡住 | ⏳ 待 Mac 真机执行 |
+| T-04 | 一键只读合并验收探针 | 在 `focus-tiger` 下运行 `node desktop/scripts/first-pack-electron-acceptance-probe.js`（Linux 静态预检加 `--dry-run`）。待 `chore/first-pack-probe-kokoro-and-t132-checks` 合入后共 14 项只读检查点（≤ 15），截图预算 5 张（4–6 张范围内），其中含新增的 `neural-tts-bridge`（经预加载桥读取 `getNeuralTtsStatus()`，校验脱敏且含 `Kokoro-82M` / `Apache-2.0` 与合法状态 `preparing` / `ready` / `offline`）与 `three-breaths-bridge`（只读读取三息热键配置，返回合法且不抛错）。探针绝不触发模型下载或支付，结束后自行清理子进程 | 检查点超过 15；触发下载或支付；残留 Electron / Vite 进程 | ⏳ 待 Mac 真机执行 |
+
+T125 昼夜节律、T126、T127、T128、T129、T130 的界面表现可在同一场景线里顺带观察并记录，本节不另设通过判定。
+
+### 3）`#28` 应用内反馈表单与 `#07` Worker 部署先后依赖提醒
+
+- **先后顺序**：先在 Mac 执行 `#07` Cloudflare Worker 生产部署。部署前先跑只读静态预检 `node cloud/scripts/check-worker-deploy-preflight.mjs`（在 `focus-tiger` 下），核对：10 项必绑 KV、`$99.99` Sanctuary 合同、公开仪式分享 CORS、`POST /api/feedback`，以及 `wrangler secret list` 键名清单中 `#28` / `#29` 管理员通知键 `ADMIN_NOTIFY_WEBHOOK_URL`、`ADMIN_FEEDBACK_EMAIL`、`RESEND_API_KEY`、`RESEND_FROM`（这 4 个为可选，未设置时跳过通知）。预检只读，不执行部署。
+- **再做 `#28`**：确认线上 `POST /api/feedback` 已生效后，再做 `#28` 应用内反馈表单的真机提交与管理员即时通知实测。若 `#07` 尚未部署，`#28` 真机提交只能记「未完成：`#07` 未部署」，不能判为表单 bug。
+- 本节不替 Armstrong 判断 `#07` 是否已部署，也不执行任何部署。
+
+### 增补回填表（执行后填写，不预填通过）
+
+| 编号 | 回合 1 summary 路径 | 结果（通过 / 不通过 / 未完成 / 拿不准） | 代表截图（最多 1–2 张） |
+|---|---|---|---|
+| K-01 ～ K-08 | | ⏳ 待 Mac 真机执行 | |
+| T-01 ～ T-04 | | ⏳ 待 Mac 真机执行 | |
+| `#07` → `#28` | | ⏳ 待 Mac 真机执行 | |
