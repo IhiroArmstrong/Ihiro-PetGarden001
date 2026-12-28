@@ -127,7 +127,7 @@ export const M5_INVENTORY_SPEC = Object.freeze([
   },
   { id: 'H-43', location: '右栏 + ⋯ 倾诉', tier: 'menu', proxy: 'confide' },
   { id: 'H-44', location: '⋯ Practice 觉察', tier: 'menu', proxy: 'daily-noticing' },
-  { id: 'H-45', location: '右栏 Question / ⋯ 静观', tier: 'menu', proxy: 'contemplative-inquiry' },
+  { id: 'H-45', location: '⋯ 静观（Sit with a question；右栏第 4 槽为 My Personal Rituals）', tier: 'menu', proxy: 'contemplative-inquiry' },
   { id: 'H-46', location: '右栏 Practice log / ⋯ 旅程', tier: 'menu', proxy: 'journey-log' },
   { id: 'H-47', location: '⋯ Records 在场信号', tier: 'menu', proxy: 'presence-signals' },
   { id: 'H-48', location: '⋯ Records 寅币', tier: 'menu', proxy: 'yin-coin' },
@@ -139,7 +139,7 @@ export const M5_INVENTORY_SPEC = Object.freeze([
   { id: 'H-54', location: '⋯ 画集', tier: 'menu', proxy: 'art-collection' },
   {
     id: 'H-55',
-    location: '右栏 Sit with Yin',
+    location: '右栏 Sit with Yin（五步静坐）',
     tier: 'surface',
     selector: '[data-testid=ft-home-v2-skeleton-right-sit-yin]',
     clickInE2e: true
