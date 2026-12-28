@@ -1219,6 +1219,24 @@ iframe {
   }
 }
 
+/* Japanese pricing cards at every viewport (including 1440 desktop): break at
+   phrase boundaries instead of mid-word or leaving a lone kana (e.g. 使えま / す。).
+   Scoped to :lang(ja), so the English pages (lang="en") keep their wrapping.
+   The <=480px auto-phrase rules above stay as they are. */
+:lang(ja) .pricing-heading,
+:lang(ja) .pricing-lead,
+:lang(ja) .pricing-card,
+:lang(ja) .pricing-card h3,
+:lang(ja) .pricing-card p,
+:lang(ja) .pricing-name,
+:lang(ja) .pricing-points,
+:lang(ja) .pricing-points li,
+:lang(ja) .pricing-note {
+  word-break: auto-phrase;
+  overflow-wrap: anywhere;
+  line-break: strict;
+}
+
 /* Founder's Note: a calm warm-paper letter placed just after pricing. */
 .founders-note {
   margin: 3rem auto 0;
