@@ -275,3 +275,119 @@ describe('QuietReflectionCardUI', () => {
     assert.equal(one(root, '[data-action="save"]').textContent, slice.ja.QUIET_REFLECTION_SAVE);
   });
 });
+
+
+describe('QuietReflectionCardUI · T136-K2 expanded view', () => {
+  const k2 = JSON.parse(
+    readFileSync(new URL('../locales/slices/t136-k2-quiet-reflection-ai.json', import.meta.url), 'utf8')
+  );
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const line = (root) =>
+    root.querySelectorAll('.quiet-reflection-card__input').find((i) => i.getAttribute('data-field') === 'reflection');
+
+  it('renders the 30-day comparison quietly when history is thin', () => {
+    const { root } = mount(memoryStorage(), { expanded: true });
+    const box = one(root, '[data-quiet-reflection-compare="box"]');
+    assert.ok(box);
+    assert.equal(box.getAttribute('data-compare-kind'), 'not-enough');
+    assert.equal(box.textContent, t('QUIET_REFLECTION_K2_COMPARE_NOT_ENOUGH'));
+    assert.equal(root.querySelectorAll('[data-question]').length, 4);
+    assert.ok(one(root, '[data-quiet-reflection-section="thirty-day-compare"]'));
+  });
+
+  it('shows earlier and recent themes side by side without scores', () => {
+    const mk = (daysAgo, themes, i) => ({
+      id: `ui-${i}`,
+      at: new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate() - daysAgo, 12).toISOString(),
+      text: 'a quiet note',
+      themes,
+      themeStatus: 'active'
+    });
+    const storage = memoryStorage({
+      'focus-tiger.inner-mirror.v1': JSON.stringify({
+        entries: [mk(40, ['rush'], 1), mk(45, ['rush'], 2), mk(50, ['tired'], 3), mk(3, ['pause'], 4), mk(8, ['pause'], 5), mk(12, ['tired'], 6)],
+        themeMarks: {},
+        changeMoments: []
+      })
+    });
+    const { root } = mount(storage, { expanded: true });
+    const box = one(root, '[data-quiet-reflection-compare="box"]');
+    assert.equal(box.getAttribute('data-compare-kind'), 'compare');
+    assert.ok(one(root, '[data-compare-side="earlier"]'));
+    assert.ok(one(root, '[data-compare-side="recent"]'));
+    assert.doesNotMatch(box.textContent, /%|better|worse|improved|grade/i);
+  });
+
+  it('does not call local AI on open, typing or expanding; only the explicit click does', async () => {
+    let calls = 0;
+    const { root } = mount(memoryStorage(), {
+      polishWithLocalAi: async () => {
+        calls += 1;
+        return { ok: true, text: 'A gentler line.' };
+      }
+    });
+    one(root, '.quiet-reflection-card__toggle').click();
+    line(root).value = 'busy week';
+    await flush();
+    assert.equal(calls, 0);
+    one(root, '[data-action="polish"]').click();
+    await flush();
+    assert.equal(calls, 1);
+    const draft = one(root, '[data-quiet-reflection-draft="box"]');
+    assert.equal(draft.hidden, false);
+    const draftInput = root.querySelectorAll('.quiet-reflection-card__input').find((i) => i.getAttribute('data-field') === 'polish-draft');
+    assert.equal(draftInput.value, 'A gentler line.');
+  });
+
+  it('cancel discards the draft without writing; confirm saves and share toggle defaults off', async () => {
+    const storage = memoryStorage();
+    const { root } = mount(storage, {
+      expanded: true,
+      polishWithLocalAi: async () => ({ ok: true, text: 'A gentler line.' })
+    });
+    line(root).value = 'busy week';
+    one(root, '[data-action="polish"]').click();
+    await flush();
+    const share = one(root, '[data-field="share-with-companion"]');
+    assert.equal(share.checked, false);
+    one(root, '[data-action="polish-cancel"]').click();
+    assert.equal(one(root, '[data-quiet-reflection-draft="box"]').hidden, true);
+    assert.equal(storage.getItem(QUIET_REFLECTION_STORAGE_KEY), null);
+
+    one(root, '[data-action="polish"]').click();
+    await flush();
+    one(root, '[data-action="polish-confirm"]').click();
+    const rec = readQuietReflectionWeek(storage, { now: NOW });
+    assert.equal(rec.reflection, 'A gentler line.');
+    assert.equal(line(root).value, 'A gentler line.');
+    const saved = JSON.parse(storage.getItem(QUIET_REFLECTION_STORAGE_KEY));
+    assert.equal(saved.companionShare.shareWithCompanion, false);
+  });
+
+  it('shows a gentle notice when local AI is unavailable, with no error text', async () => {
+    const { root } = mount(memoryStorage(), {
+      expanded: true,
+      polishWithLocalAi: async () => {
+        throw new Error('boom stack');
+      }
+    });
+    line(root).value = 'busy week';
+    one(root, '[data-action="polish"]').click();
+    await flush();
+    const statusText = root.querySelectorAll('.quiet-reflection-card__polish-status')[0].textContent;
+    assert.equal(statusText, t('QUIET_REFLECTION_K2_POLISH_UNAVAILABLE'));
+    assert.doesNotMatch(statusText, /boom|stack|Error/);
+    assert.equal(one(root, '[data-quiet-reflection-draft="box"]').hidden, true);
+  });
+
+  it('ships complete EN / ZH / JA copy for the K2 slice and keeps shared button tokens', () => {
+    const keys = Object.keys(k2.en);
+    for (const loc of ['zh', 'ja']) for (const k of keys) assert.ok(k2[loc][k], `${loc} missing ${k}`);
+    assert.equal(k2.zh.QUIET_REFLECTION_K2_POLISH_BUTTON, '请阿寅帮我整理这句话');
+    assert.match(k2.ja.QUIET_REFLECTION_K2_POLISH_BUTTON, /寅/);
+    const css = quietReflectionCardCss();
+    assert.ok(css.includes(PRIMARY_BTN_BG));
+    assert.ok(css.includes(SECONDARY_BTN_BG));
+    assert.match(css, /word-break: auto-phrase/);
+  });
+});

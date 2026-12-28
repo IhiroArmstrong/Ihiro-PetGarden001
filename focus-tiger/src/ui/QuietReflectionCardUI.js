@@ -28,8 +28,17 @@ import {
   QUIET_REFLECTION_AWARENESS_CHIPS,
   QUIET_REFLECTION_LINE_MAX_CHARS,
   markQuietReflectionEndedWithoutWriting,
+  readQuietReflectionCompanionShare,
   saveQuietReflectionWeek
 } from '../core/quietReflection/quietReflectionStore.js';
+import {
+  buildQuietReflection30dCompare,
+  QUIET_REFLECTION_30D_THEME_LABEL_KEYS
+} from '../core/quietReflection/quietReflection30dCompare.js';
+import {
+  confirmQuietReflectionPolishDraft,
+  requestQuietReflectionPolish
+} from '../core/quietReflection/quietReflectionAiPolish.js';
 import {
   PRIMARY_BTN_BG,
   PRIMARY_BTN_BG_HOVER,
@@ -160,6 +169,26 @@ export function quietReflectionCardCss() {
         color: ${SECONDARY_BTN_TEXT};
       }
       .${c}__btn--secondary:hover { background: ${SECONDARY_BTN_BG_HOVER}; }
+      .${c}__compare { display: flex; flex-direction: column; gap: 6px; }
+      .${c}__compare-row { margin: 0; font-size: 14px; line-height: 1.6; }
+      .${c}__compare-label { font-weight: 600; margin-right: 6px; }
+      .${c}__polish { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+      .${c}__polish [hidden],
+      .${c}__draft[hidden] { display: none; }
+      .${c}__draft {
+        width: 100%;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        border: 1px solid rgba(139, 115, 85, 0.22);
+        background: rgba(255, 252, 245, 0.7);
+      }
+      .${c}__share { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.5; cursor: pointer; }
+      .${c}__polish-status { margin: 0; font-size: 13px; opacity: 0.82; }
+      .${c}__btn[disabled] { opacity: 0.6; cursor: default; }
       .${c}__status { min-height: 1.2em; margin: 0; font-size: 13px; opacity: 0.82; }
       .${c}:lang(ja),
       .${c} :lang(ja) {
@@ -201,7 +230,8 @@ function resolveStorage(storage) {
  *   expanded?: boolean,
  *   onSave?: (result: object) => void,
  *   onEndWithoutWriting?: (result: object) => void,
- *   onToggle?: (expanded: boolean) => void
+ *   onToggle?: (expanded: boolean) => void,
+ *   polishWithLocalAi?: (text: string, opts: object) => Promise<object> | object
  * }} [opts]
  */
 export function createQuietReflectionCardUI(opts = {}) {
@@ -243,7 +273,8 @@ export function createQuietReflectionCardUI(opts = {}) {
 
   function question(key) {
     const q = el(doc, 'div', `${c}__q`);
-    q.setAttribute('data-question', key);
+    if (key === 'thirty-day-compare') q.setAttribute('data-quiet-reflection-section', key);
+    else q.setAttribute('data-question', key);
     const h = el(doc, 'p', `${c}__q-title`);
     q.appendChild(h);
     panel.appendChild(q);
@@ -298,6 +329,57 @@ export function createQuietReflectionCardUI(opts = {}) {
   noteField.appendChild(reflectionInput);
   noteField.appendChild(limitHint);
   q4.q.appendChild(noteField);
+
+  // T136-K2: explicit local AI polish of the one-line reflection (draft only).
+  const polishWrap = el(doc, 'div', `${c}__polish`);
+  polishWrap.setAttribute('data-quiet-reflection-polish', 'wrap');
+  const polishBtn = el(doc, 'button', `${c}__btn ${c}__btn--secondary`);
+  polishBtn.type = 'button';
+  polishBtn.setAttribute('data-action', 'polish');
+  const polishStatus = el(doc, 'p', `${c}__polish-status`);
+  polishStatus.setAttribute('role', 'status');
+  polishStatus.setAttribute('aria-live', 'polite');
+  const draftBox = el(doc, 'div', `${c}__draft`);
+  draftBox.setAttribute('data-quiet-reflection-draft', 'box');
+  draftBox.hidden = true;
+  const draftLabel = el(doc, 'label', `${c}__hint`);
+  const draftInput = el(doc, 'input', `${c}__input`);
+  draftInput.type = 'text';
+  draftInput.setAttribute('maxlength', String(QUIET_REFLECTION_LINE_MAX_CHARS));
+  draftInput.setAttribute('data-field', 'polish-draft');
+  const shareLabel = el(doc, 'label', `${c}__share`);
+  const shareToggle = el(doc, 'input');
+  shareToggle.type = 'checkbox';
+  shareToggle.setAttribute('data-field', 'share-with-companion');
+  const shareText = el(doc, 'span');
+  shareLabel.appendChild(shareToggle);
+  shareLabel.appendChild(shareText);
+  const draftActions = el(doc, 'div', `${c}__actions`);
+  const draftCancelBtn = el(doc, 'button', `${c}__btn ${c}__btn--secondary`);
+  draftCancelBtn.type = 'button';
+  draftCancelBtn.setAttribute('data-action', 'polish-cancel');
+  const draftConfirmBtn = el(doc, 'button', `${c}__btn ${c}__btn--primary`);
+  draftConfirmBtn.type = 'button';
+  draftConfirmBtn.setAttribute('data-action', 'polish-confirm');
+  draftActions.appendChild(draftCancelBtn);
+  draftActions.appendChild(draftConfirmBtn);
+  draftBox.appendChild(draftLabel);
+  draftBox.appendChild(draftInput);
+  draftBox.appendChild(shareLabel);
+  draftBox.appendChild(draftActions);
+  polishWrap.appendChild(polishBtn);
+  polishWrap.appendChild(draftBox);
+  polishWrap.appendChild(polishStatus);
+  q4.q.appendChild(polishWrap);
+
+  // T136-K2: 30 days ago vs lately, observational only.
+  const compare = question('thirty-day-compare');
+  const compareBox = el(doc, 'div', `${c}__compare`);
+  compareBox.setAttribute('data-quiet-reflection-compare', 'box');
+  compare.q.appendChild(compareBox);
+  let compareResult = null;
+  let polishBusy = false;
+  let polishSeq = 0;
 
   const actions = el(doc, 'div', `${c}__actions`);
   const saveBtn = el(doc, 'button', `${c}__btn ${c}__btn--primary`);
@@ -363,6 +445,44 @@ export function createQuietReflectionCardUI(opts = {}) {
     });
     saveBtn.textContent = t('QUIET_REFLECTION_SAVE');
     endBtn.textContent = t('QUIET_REFLECTION_END_WITHOUT_WRITING');
+    polishBtn.textContent = t('QUIET_REFLECTION_K2_POLISH_BUTTON');
+    draftLabel.textContent = t('QUIET_REFLECTION_K2_DRAFT_LABEL');
+    draftInput.setAttribute('aria-label', t('QUIET_REFLECTION_K2_DRAFT_LABEL'));
+    shareText.textContent = t('QUIET_REFLECTION_K2_SHARE_TOGGLE');
+    draftConfirmBtn.textContent = t('QUIET_REFLECTION_K2_CONFIRM_SAVE');
+    draftCancelBtn.textContent = t('QUIET_REFLECTION_K2_CANCEL');
+    compare.h.textContent = t('QUIET_REFLECTION_K2_COMPARE_TITLE');
+    renderCompare();
+  }
+
+  function themeList(keys) {
+    const names = (Array.isArray(keys) ? keys : [])
+      .map((k) => QUIET_REFLECTION_30D_THEME_LABEL_KEYS[k])
+      .filter(Boolean)
+      .map((key) => t(key));
+    return names.length ? names.join((typeof getLocale === 'function' ? getLocale() : 'en') === 'en' ? ', ' : '、') : t('QUIET_REFLECTION_K2_COMPARE_NO_THEME');
+  }
+
+  function compareRow(labelKey, keys, side) {
+    const row = el(doc, 'p', `${c}__compare-row`);
+    row.setAttribute('data-compare-side', side);
+    row.appendChild(el(doc, 'span', `${c}__compare-label`, t(labelKey)));
+    row.appendChild(el(doc, 'span', `${c}__compare-themes`, themeList(keys)));
+    return row;
+  }
+
+  function renderCompare() {
+    if (!compareBox) return;
+    while (compareBox.children.length) compareBox.removeChild(compareBox.children[0]);
+    const r = compareResult;
+    compareBox.setAttribute('data-compare-kind', r?.kind || 'not-enough');
+    if (!r || r.kind !== 'compare') {
+      compareBox.appendChild(el(doc, 'p', `${c}__q-body`, t('QUIET_REFLECTION_K2_COMPARE_NOT_ENOUGH')));
+      return;
+    }
+    compareBox.appendChild(compareRow('QUIET_REFLECTION_K2_COMPARE_EARLIER', r.earlier.themeKeys, 'earlier'));
+    compareBox.appendChild(compareRow('QUIET_REFLECTION_K2_COMPARE_RECENT', r.recent.themeKeys, 'recent'));
+    compareBox.appendChild(el(doc, 'p', `${c}__hint`, t('QUIET_REFLECTION_K2_COMPARE_NOTE')));
   }
 
   function renderAggregate() {
@@ -394,6 +514,11 @@ export function createQuietReflectionCardUI(opts = {}) {
 
   function refresh({ keepDraft = false } = {}) {
     aggregate = aggregateQuietReflectionWeek(storage, { now: nowFn() });
+    try {
+      compareResult = buildQuietReflection30dCompare(storage, { now: nowFn() });
+    } catch {
+      compareResult = null;
+    }
     if (!keepDraft) {
       picked = new Set(aggregate.saved?.chips || []);
       noteInput.value = aggregate.saved?.noteToNextWeek || '';
@@ -410,6 +535,11 @@ export function createQuietReflectionCardUI(opts = {}) {
     const value = Boolean(next);
     if (value === expanded) return expanded;
     expanded = value;
+    if (!expanded) {
+      polishSeq += 1;
+      hideDraft();
+      polishStatus.textContent = '';
+    }
     syncExpanded();
     renderTexts();
     try {
@@ -425,6 +555,9 @@ export function createQuietReflectionCardUI(opts = {}) {
   function collapse() {
     setExpanded(false);
   }
+
+  // Leaving the expanded view discards an unconfirmed draft (nothing written).
+
 
   saveBtn.addEventListener('click', () => {
     const result = saveQuietReflectionWeek(
@@ -455,6 +588,96 @@ export function createQuietReflectionCardUI(opts = {}) {
     }
     collapse();
   });
+
+  function hideDraft() {
+    draftBox.hidden = true;
+    draftInput.value = '';
+    shareToggle.checked = false;
+  }
+
+  async function onPolishClick() {
+    if (polishBusy) return;
+    polishBusy = true;
+    polishBtn.disabled = true;
+    const seq = ++polishSeq;
+    polishStatus.textContent = t('QUIET_REFLECTION_K2_POLISH_WORKING');
+    let result;
+    try {
+      result = await requestQuietReflectionPolish({
+        text: reflectionInput.value,
+        explicitClick: true,
+        locale: typeof getLocale === 'function' ? getLocale() : 'en',
+        polishWithLocalAi: opts.polishWithLocalAi
+      });
+    } catch {
+      result = { status: 'unavailable', messageKey: 'QUIET_REFLECTION_K2_POLISH_UNAVAILABLE' };
+    }
+    polishBusy = false;
+    polishBtn.disabled = false;
+    if (disposed || seq !== polishSeq) return;
+    if (result?.status === 'draft') {
+      draftInput.value = result.draftText;
+      let stored = null;
+      try {
+        stored = readQuietReflectionCompanionShare(storage);
+      } catch {
+        stored = null;
+      }
+      shareToggle.checked = stored?.shareWithCompanion === true;
+      draftBox.hidden = false;
+      polishStatus.textContent = t('QUIET_REFLECTION_K2_DRAFT_HINT');
+      return;
+    }
+    hideDraft();
+    polishStatus.textContent = result?.messageKey ? t(result.messageKey) : '';
+  }
+
+  polishBtn.addEventListener('click', () => {
+    void onPolishClick();
+  });
+
+  draftCancelBtn.addEventListener('click', () => {
+    polishSeq += 1;
+    hideDraft();
+    polishStatus.textContent = '';
+  });
+
+  draftConfirmBtn.addEventListener('click', () => {
+    const result = confirmQuietReflectionPolishDraft(
+      storage,
+      {
+        draftText: draftInput.value,
+        confirmed: true,
+        shareWithCompanion: shareToggle.checked === true,
+        locale: typeof getLocale === 'function' ? getLocale() : 'en'
+      },
+      { now: nowFn() }
+    );
+    if (result?.ok) {
+      reflectionInput.value = readQuietReflectionWeekSafe();
+      hideDraft();
+      polishStatus.textContent = t('QUIET_REFLECTION_K2_POLISH_SAVED');
+      try {
+        opts.onSave?.(result);
+      } catch {
+        /* ignore */
+      }
+      return;
+    }
+    polishStatus.textContent = t(
+      result?.reason === 'crisis'
+        ? 'QUIET_REFLECTION_K2_POLISH_CRISIS'
+        : 'QUIET_REFLECTION_K2_POLISH_SAVE_FAILED'
+    );
+  });
+
+  function readQuietReflectionWeekSafe() {
+    try {
+      return aggregateQuietReflectionWeek(storage, { now: nowFn() }).saved?.reflection || draftInput.value;
+    } catch {
+      return draftInput.value;
+    }
+  }
 
   let unsubscribe = null;
   try {
