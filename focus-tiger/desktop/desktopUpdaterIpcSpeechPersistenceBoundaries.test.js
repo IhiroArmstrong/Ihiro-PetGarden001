@@ -7,7 +7,6 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import { readFileSync } from 'node:fs';
-import { registerHooks } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -36,10 +35,41 @@ import {
   stopMacosSpeechSpeak
 } from './voiceInput/macosSpeechNative.js';
 
-const mockUpdaterHooks = registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (specifier === 'electron-updater') {
-      return { url: 'data:text/javascript,' + encodeURIComponent(`
+// registerHooks is Node 22.15+ only; a static named import crashes the whole
+// file on Node 20. Keep the in-thread registerHooks path on Node 22+, and on
+// Node 20 install the same resolve hook through module.register (Node 20.6+),
+// so the electron-updater stub and every assertion still run on both.
+const nodeModule = await import('node:module');
+
+async function installElectronUpdaterStub(stubSource) {
+  const stubUrl = 'data:text/javascript,' + encodeURIComponent(stubSource);
+  if (typeof nodeModule.registerHooks === 'function') {
+    const hooks = nodeModule.registerHooks({
+      resolve(specifier, context, nextResolve) {
+        if (specifier === 'electron-updater') {
+          return { url: stubUrl, shortCircuit: true };
+        }
+        return nextResolve(specifier, context);
+      }
+    });
+    return () => hooks.deregister();
+  }
+  const loaderSource =
+    'export async function resolve(specifier, context, nextResolve) {\n' +
+    '  if (specifier === "electron-updater") {\n' +
+    '    return { url: ' + JSON.stringify(stubUrl) + ', shortCircuit: true };\n' +
+    '  }\n' +
+    '  return nextResolve(specifier, context);\n' +
+    '}\n';
+  nodeModule.register(
+    'data:text/javascript,' + encodeURIComponent(loaderSource),
+    import.meta.url
+  );
+  // module.register has no deregister handle; the stubbed module stays cached.
+  return () => {};
+}
+
+const releaseElectronUpdaterStub = await installElectronUpdaterStub(`
         import { EventEmitter } from 'node:events';
         const autoUpdater = new EventEmitter();
         autoUpdater.autoDownload = true;
@@ -49,14 +79,9 @@ const mockUpdaterHooks = registerHooks({
         autoUpdater.downloadUpdate = async () => {};
         autoUpdater.quitAndInstall = () => {};
         export default { autoUpdater };
-      `), shortCircuit: true };
-    }
-    return nextResolve(specifier, context);
-  }
-});
-
+      `);
 const { createDesktopUpdaterRuntime } = await import('./updater/updaterRuntime.js');
-mockUpdaterHooks.deregister();
+releaseElectronUpdaterStub();
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
