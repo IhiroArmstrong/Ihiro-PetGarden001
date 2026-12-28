@@ -13,6 +13,17 @@ import {
   DESKTOP_COMPANION_WIDE_MIN_PX,
   isDesktopCompanionViewportAllowed
 } from './desktopCompanionGate.js';
+import {
+  registerYinSpeechStopper,
+  resolveYinSpeechStorage,
+  shouldAllowYinSpeech
+} from './yinSpeaksWithYouPreference.js';
+
+try {
+  registerYinSpeechStopper((g) => stopSystemTts(g));
+} catch {
+  /* silent */
+}
 
 /**
  * @param {string} locale
@@ -201,6 +212,17 @@ export function speakSystemTts({
 } = {}) {
   const body = String(text || '').trim();
   if (!body) return false;
+
+  // T139 office global true-mute: every product speech request passes here, so
+  // Confide replies, Help Center read-aloud, guided meditation, announcements
+  // and the offline whisper cannot bypass the mute or the cold-start choice.
+  try {
+    if (!shouldAllowYinSpeech(resolveYinSpeechStorage(undefined, globalObj))) {
+      return false;
+    }
+  } catch {
+    /* gate errors never block speech */
+  }
 
   const finish =
     typeof onFinished === 'function'

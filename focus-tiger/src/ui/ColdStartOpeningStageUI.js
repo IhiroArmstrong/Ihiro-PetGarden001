@@ -20,6 +20,8 @@
 
 import { t } from '../locales/i18n.js';
 import { createColdStartBrandLineSpeech } from '../core/coldStartBrandLineSpeech.js';
+import { mountColdStartVoiceChoice } from './coldStartVoiceChoiceUI.js';
+import { shouldAllowYinSpeech } from '../core/yinSpeaksWithYouPreference.js';
 import { subscribeSystemTtsLifecycle } from '../core/systemTtsBridge.js';
 import {
   COLD_START_OPENING_BEATS,
@@ -158,7 +160,27 @@ export class ColdStartOpeningStageUI {
       /* optional preload */
     }
 
+    // T139: first run offers the voice choice; while it is owed nothing speaks.
+    try {
+      if (!this._manual) this._voiceChoice?.sync?.();
+      else this._voiceChoice?.hide?.();
+    } catch {
+      /* optional */
+    }
+
     this._enterBeatWake(myToken);
+  }
+
+  _onVoiceChoice(choice) {
+    if (choice !== 'voice' || !this._open) return;
+    // Picked "With Yin's voice" while the manifesto is on screen: speak the
+    // brand line now (it was held silent while the choice was pending).
+    if (this._beat !== COLD_START_OPENING_BEATS.MANIFESTO) return;
+    try {
+      if (shouldAllowYinSpeech(this._storage)) this._brandLineSpeech?.start?.();
+    } catch {
+      /* speech is optional */
+    }
   }
 
   /**
@@ -343,6 +365,11 @@ export class ColdStartOpeningStageUI {
     this._clearTimers();
     this._releaseTtsListener();
     this._unbindEscape();
+    try {
+      this._voiceChoice?.hide?.();
+    } catch {
+      /* optional */
+    }
 
     try {
       this._brandLineSpeech?.stop?.();
@@ -527,6 +554,18 @@ export class ColdStartOpeningStageUI {
 
     root.append(slogan, skipBtn);
     this.mountRoot.appendChild(root);
+
+    // T139: light Silent / With Yin's voice choice on the first-run opening.
+    this._voiceChoice = null;
+    try {
+      this._voiceChoice = mountColdStartVoiceChoice(root, {
+        storage: this._storage,
+        placement: 'stage',
+        onChoice: (choice) => this._onVoiceChoice(choice)
+      });
+    } catch {
+      this._voiceChoice = null;
+    }
 
     this.root = root;
     this.sloganEl = slogan;

@@ -26,6 +26,10 @@ import {
   subscribeSystemTtsLifecycle
 } from './systemTtsBridge.js';
 import { isDesktopShellRuntime } from './desktopShell.js';
+import {
+  resolveYinSpeechStorage,
+  shouldAllowYinSpeech
+} from './yinSpeaksWithYouPreference.js';
 
 export const COLD_START_BRAND_LINE_EN = 'What Makes Us Human Is Still Within Us.';
 
@@ -53,6 +57,15 @@ export function createColdStartBrandLineSpeech(options = {}) {
   const speak = options.speak ?? speakSystemTts;
   const stop = options.stop ?? stopSystemTts;
   const getText = typeof options.getText === 'function' ? options.getText : null;
+  // T139: silent while office global mute is on, before the cold-start voice
+  // choice is picked, or after the user picked Silent.
+  const speechAllowed = () => {
+    try {
+      return shouldAllowYinSpeech(resolveYinSpeechStorage(options.storage, options.globalObj));
+    } catch {
+      return true;
+    }
+  };
 
   /** Bumped on every stop / new start so a late gate result cannot speak. */
   let token = 0;
@@ -127,6 +140,7 @@ export function createColdStartBrandLineSpeech(options = {}) {
 
   function dispatch(myToken) {
     if (myToken !== token) return;
+    if (!speechAllowed()) return;
     let text = COLD_START_BRAND_LINE_EN;
     try {
       const shown = getText ? String(getText() || '').trim() : '';
@@ -155,6 +169,7 @@ export function createColdStartBrandLineSpeech(options = {}) {
     start() {
       try {
         if (active) return;
+        if (!speechAllowed()) return;
         if (!isColdStartBrandLineSpeechAvailable(globalObj)) return;
         token += 1;
         const myToken = token;
