@@ -5,6 +5,9 @@
 
 /**
  * Idle menu → Ground exercise choice layer (Feel the Ground / Look Around).
+ * T133-K1: line-drawn SVG icons instead of system emoji; each card names when
+ * it helps and that it takes about a minute. Cards are warm cream frosted
+ * glass (shared secondary tokens); Close stays a quiet ghost button.
  */
 
 import { t, onLocaleChange } from '../locales/i18n.js';
@@ -26,16 +29,49 @@ import {
 import { RESET_ROUTES } from './resetPracticeRoutes.js';
 import { pushOverlayEscapeLayer } from '../core/overlayEscapeStack.js';
 import { Z } from './zIndexLayers.js';
+import {
+  SECONDARY_BTN_BG,
+  SECONDARY_BTN_BG_HOVER,
+  SECONDARY_BTN_BORDER,
+  SECONDARY_BTN_TEXT
+} from './buttonStyles.js';
 
 /** @typedef {import('./resetPracticeRoutes.js').ResetRoute} ResetRoute */
 
-const STYLE_ID = 'ground-exercise-choice-styles-v1';
+const STYLE_ID = 'ground-exercise-choice-styles-v2';
 const FADE_MS = OVERLAY_BACKDROP_FADE_MS;
 
-/** @type {readonly { route: ResetRoute, labelKey: string, emoji: string }[]} */
+const SVG_OPEN =
+  '<svg class="ground-exercise-choice__icon-svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">';
+
+/** Minimal line icons in the Quiet Space style (no system emoji). */
+export const GROUND_EXERCISE_CHOICE_ICONS = Object.freeze({
+  // Ground: a seated figure resting on a steady horizon line.
+  [RESET_ROUTES.GROUND]:
+    SVG_OPEN +
+    '<circle cx="12" cy="5.5" r="2.2"/><path d="M12 8.4v4.2"/><path d="M8.2 15.2c0-1.8 1.7-2.8 3.8-2.8s3.8 1 3.8 2.8"/><path d="M6.4 15.2h11.2"/><path d="M3.5 19h17"/></svg>',
+  // Look around: an open eye above a soft horizon.
+  [RESET_ROUTES.LOOK]:
+    SVG_OPEN +
+    '<path d="M2.8 12s3.4-5.4 9.2-5.4S21.2 12 21.2 12s-3.4 5.4-9.2 5.4S2.8 12 2.8 12Z"/><circle cx="12" cy="12" r="2.4"/><path d="M5 19.5h14"/></svg>'
+});
+
+/**
+ * @type {readonly { route: ResetRoute, labelKey: string, sceneKey: string, durationKey: string }[]}
+ */
 const CHOICES = Object.freeze([
-  { route: RESET_ROUTES.GROUND, labelKey: 'GROUND_EXERCISE_FEEL_LABEL', emoji: '🪨' },
-  { route: RESET_ROUTES.LOOK, labelKey: 'GROUND_EXERCISE_LOOK_LABEL', emoji: '👀' }
+  {
+    route: RESET_ROUTES.GROUND,
+    labelKey: 'GROUND_EXERCISE_FEEL_LABEL',
+    sceneKey: 'T133_GROUND_CHOICE_FEEL_SCENE',
+    durationKey: 'T133_GROUND_CHOICE_DURATION'
+  },
+  {
+    route: RESET_ROUTES.LOOK,
+    labelKey: 'GROUND_EXERCISE_LOOK_LABEL',
+    sceneKey: 'T133_GROUND_CHOICE_LOOK_SCENE',
+    durationKey: 'T133_GROUND_CHOICE_DURATION'
+  }
 ]);
 
 /**
@@ -187,7 +223,9 @@ export class GroundExerciseChoiceUI {
 
   _refreshTexts() {
     this.titleEl.textContent = t('GROUND_EXERCISE_MENU_LABEL');
-    this.closeBtn.textContent = t('GROUND_EXERCISE_CLOSE');
+    const closeLabel = t('GROUND_EXERCISE_CLOSE');
+    this.closeBtn.textContent = closeLabel;
+    this.closeBtn.setAttribute('aria-label', closeLabel);
 
     this.actions
       .querySelectorAll('.ground-exercise-choice__btn--choice')
@@ -201,7 +239,17 @@ export class GroundExerciseChoiceUI {
         'ground-exercise-choice__btn ground-exercise-choice__btn--choice';
       btn.dataset.route = choice.route;
       btn.dataset.testid = `ground-exercise-${choice.route}`;
-      btn.innerHTML = `<span class="ground-exercise-choice__emoji" aria-hidden="true">${choice.emoji}</span><span class="ground-exercise-choice__label">${t(choice.labelKey)}</span>`;
+      const label = t(choice.labelKey);
+      const scene = t(choice.sceneKey);
+      const duration = t(choice.durationKey);
+      btn.setAttribute('aria-label', `${label}. ${scene} ${duration}`);
+      btn.innerHTML =
+        `<span class="ground-exercise-choice__emoji ground-exercise-choice__icon" aria-hidden="true">${GROUND_EXERCISE_CHOICE_ICONS[choice.route]}</span>` +
+        '<span class="ground-exercise-choice__text">' +
+        `<span class="ground-exercise-choice__label">${label}</span>` +
+        `<span class="ground-exercise-choice__scene" data-testid="ground-exercise-${choice.route}-scene">${scene}</span>` +
+        `<span class="ground-exercise-choice__duration" data-testid="ground-exercise-${choice.route}-duration">${duration}</span>` +
+        '</span>';
       btn.addEventListener('click', () => {
         if (!this._open || this._choiceLocked) return;
         this._choiceLocked = true;
@@ -221,7 +269,7 @@ export class GroundExerciseChoiceUI {
         left: 50%;
         bottom: calc(env(safe-area-inset-bottom, 0px) + 18vh);
         transform: translateX(-50%) translateY(12px);
-        width: min(92vw, 360px);
+        width: min(92vw, 380px);
         z-index: ${Z.GLASS_CARD};
         opacity: 0;
         pointer-events: none;
@@ -263,19 +311,86 @@ export class GroundExerciseChoiceUI {
         cursor: pointer;
       }
       .ground-exercise-choice__btn--choice {
-        background: rgba(255, 252, 245, 0.92);
-        color: var(--ft-text-primary, #2c2418);
+        justify-content: flex-start;
+        gap: 14px;
+        padding: 12px 14px;
+        text-align: left;
+        background: ${SECONDARY_BTN_BG};
+        border: 1px solid ${SECONDARY_BTN_BORDER};
+        color: ${SECONDARY_BTN_TEXT};
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        transition: background 160ms ease, transform 160ms ease;
+      }
+      .ground-exercise-choice__btn--choice:hover {
+        background: ${SECONDARY_BTN_BG_HOVER};
       }
       .ground-exercise-choice__btn--choice:active {
         transform: scale(0.98);
+      }
+      .ground-exercise-choice__btn--choice:focus-visible,
+      .ground-exercise-choice__btn--ghost:focus-visible {
+        outline: 2px solid rgba(165, 130, 46, 0.7);
+        outline-offset: 2px;
       }
       .ground-exercise-choice__btn--ghost {
         background: transparent;
         color: var(--ft-text-muted, #6b5f52);
       }
       .ground-exercise-choice__emoji {
-        font-size: 1.2rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 auto;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: rgba(255, 252, 245, 0.7);
+        border: 1px solid rgba(165, 130, 46, 0.28);
+        color: rgb(142, 110, 33);
         line-height: 1;
+      }
+      .ground-exercise-choice__icon-svg {
+        display: block;
+      }
+      .ground-exercise-choice__text {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+      }
+      .ground-exercise-choice__label {
+        font-size: 1rem;
+        font-weight: 600;
+        line-height: 1.35;
+      }
+      .ground-exercise-choice__scene {
+        font-size: 0.82rem;
+        line-height: 1.45;
+        color: rgba(44, 31, 20, 0.78);
+      }
+      .ground-exercise-choice__duration {
+        font-size: 0.76rem;
+        line-height: 1.4;
+        letter-spacing: 0.02em;
+        color: rgb(142, 110, 33);
+      }
+      .ground-exercise-choice:lang(ja) .ground-exercise-choice__label,
+      .ground-exercise-choice:lang(ja) .ground-exercise-choice__scene,
+      .ground-exercise-choice:lang(ja) .ground-exercise-choice__duration,
+      .ground-exercise-choice:lang(ja) .ground-exercise-choice__title {
+        word-break: auto-phrase;
+        overflow-wrap: anywhere;
+        line-break: strict;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .ground-exercise-choice,
+        .ground-exercise-choice__btn--choice {
+          transition: none;
+        }
+        .ground-exercise-choice__btn--choice:active {
+          transform: none;
+        }
       }
       ${groundExerciseChoiceNarrowLayerCss()}
     `;

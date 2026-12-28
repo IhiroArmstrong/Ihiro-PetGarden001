@@ -1,0 +1,29 @@
+{
+  "en": {
+    "T133_GROUND_CHOICE_FEEL_SCENE": "When your body feels restless or far away, come back through your feet and seat.",
+    "T133_GROUND_CHOICE_LOOK_SCENE": "When thoughts keep circling, let your eyes and senses take in the room.",
+    "T133_GROUND_CHOICE_DURATION": "About 1 minute · go at your own pace",
+    "T133_GROUND_VOICE_OPEN": "Feel your feet on the floor.",
+    "T133_GROUND_VOICE_CLOSE": "The ground is still here.",
+    "T133_LOOK_VOICE_OPEN": "Let your eyes rest on the room.",
+    "T133_LOOK_VOICE_CLOSE": "You're back in the room."
+  },
+  "zh": {
+    "T133_GROUND_CHOICE_FEEL_SCENE": "身体有些浮躁、离得很远时，从脚底和座位的接触回来。",
+    "T133_GROUND_CHOICE_LOOK_SCENE": "念头不停打转时，让目光和感官看看这个房间。",
+    "T133_GROUND_CHOICE_DURATION": "约 1 分钟 · 按自己的节奏",
+    "T133_GROUND_VOICE_OPEN": "感受双脚落在地面上。",
+    "T133_GROUND_VOICE_CLOSE": "地面还在这里。",
+    "T133_LOOK_VOICE_OPEN": "让目光落在这个房间里。",
+    "T133_LOOK_VOICE_CLOSE": "你已经回到这个房间。"
+  },
+  "ja": {
+    "T133_GROUND_CHOICE_FEEL_SCENE": "そわそわして、からだの感覚が遠いとき。足もとと座面から戻ってきます。",
+    "T133_GROUND_CHOICE_LOOK_SCENE": "考えがぐるぐる回るとき。目と感覚で、いまの部屋を受けとめます。",
+    "T133_GROUND_CHOICE_DURATION": "約1分 · 自分のペースで",
+    "T133_GROUND_VOICE_OPEN": "足の裏が床に触れているのを感じてみましょう。",
+    "T133_GROUND_VOICE_CLOSE": "地面は、まだここにあります。",
+    "T133_LOOK_VOICE_OPEN": "目を、この部屋にそっと置いてみましょう。",
+    "T133_LOOK_VOICE_CLOSE": "部屋に、戻ってきました。"
+  }
+}
