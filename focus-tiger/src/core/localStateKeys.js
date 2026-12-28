@@ -154,7 +154,8 @@ export const FOCUS_TIGER_LOCAL_STORAGE_KEYS = Object.freeze([
   'focus-tiger.practice-imprint.v1',
   'focus-tiger.focus-circle-beside.v1',
   'focus-tiger.zen-space-backdrop.v1',
-  'focus-tiger.quiet-room-desk-ornaments.v1'
+  'focus-tiger.quiet-room-desk-ornaments.v1',
+  'focus-tiger.quiet-reflection.v1'
 ]);
 
 /**
@@ -166,6 +167,9 @@ export const FOCUS_TIGER_LOCAL_STORAGE_KEYS = Object.freeze([
 export const PAID_FEATURE_TRIAL_COUNTS_V1 = 'samatia.paid-feature-trials.v1';
 
 /** sessionStorage：重置后首屏 toast（不写入 localStorage，避免被清空逻辑误伤）。 */
+/** T136-K1a A Quiet Reflection: per-week user notes (device-local). */
+export const QUIET_REFLECTION_STORAGE_KEY = 'focus-tiger.quiet-reflection.v1';
+
 export const HOME_LAYOUT_V2_STORAGE_KEY = 'focus-tiger.home-layout-v2.v1';
 export const HOME_V2_TOPBAR_EXPANDED_STORAGE_KEY =
   'focus-tiger.home-v2-topbar-expanded.v1';
