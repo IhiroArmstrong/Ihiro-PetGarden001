@@ -174,16 +174,16 @@ describe('quietRoomDeskOrnaments core (T130)', () => {
     assert.deepEqual(normalizeDeskOrnamentsState([A]), createDefaultDeskOrnamentsState());
   });
 
-  it('never touches localStorage and the source has no storage access', () => {
+  it('storage: null stays in-memory and never touches localStorage; source has no DOM access', () => {
     const touched = withLocalStorageTrap(() => {
-      const store = createQuietRoomDeskOrnamentsStore();
+      const store = createQuietRoomDeskOrnamentsStore({ storage: null });
       store.setSlotArtifact(0, A);
       store.toggleVisible();
       store.clearAllSlots();
     });
     assert.equal(touched, 0);
     const source = readFileSync(join(here, 'quietRoomDeskOrnaments.js'), 'utf8');
-    assert.doesNotMatch(source, /localStorage/);
     assert.doesNotMatch(source, /document\./);
+    assert.match(source, /QUIET_ROOM_DESK_ORNAMENTS_STORAGE_KEY/);
   });
 });
