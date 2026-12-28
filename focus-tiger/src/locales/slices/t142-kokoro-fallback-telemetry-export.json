@@ -1,0 +1,17 @@
+{
+  "en": {
+    "T142_STATS_EXPORT_BTN": "Export anonymized practice stats (JSON)",
+    "T142_STATS_EXPORT_DONE": "Saved to your downloads. It holds only counts, stays on this Mac, and includes no personal details or written notes.",
+    "T142_STATS_EXPORT_ERR": "The stats file could not be saved just now. You can try again later."
+  },
+  "zh": {
+    "T142_STATS_EXPORT_BTN": "导出脱敏统计（JSON）",
+    "T142_STATS_EXPORT_DONE": "已保存到下载文件夹。文件只包含计数，仅保存在这台 Mac 上，不含个人信息或写下的文字。",
+    "T142_STATS_EXPORT_ERR": "统计文件暂时没能保存，可以稍后再试。"
+  },
+  "ja": {
+    "T142_STATS_EXPORT_BTN": "匿名の利用統計を書き出す（JSON）",
+    "T142_STATS_EXPORT_DONE": "ダウンロードに保存しました。件数のみを含み、この Mac の中だけに保存され、個人情報や書いた文章は含まれません。",
+    "T142_STATS_EXPORT_ERR": "統計ファイルを保存できませんでした。あとでもう一度お試しください。"
+  }
+}

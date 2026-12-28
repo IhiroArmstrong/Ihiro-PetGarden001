@@ -161,7 +161,8 @@ export class RetentionFunnelStore {
       firstOpenAt: null,
       firstOpenDateKey: null,
       firstSessionCompleteAt: null,
-      emitted: {}
+      emitted: {},
+      bridge: { shown: 0, accepted: 0, declined: 0 }
     };
   }
 
@@ -257,7 +258,8 @@ export class RetentionFunnelStore {
       firstOpenAt,
       firstOpenDateKey,
       firstSessionCompleteAt: completeAt,
-      emitted: { ...state.emitted, firstSession: true }
+      emitted: { ...state.emitted, firstSession: true },
+      bridge: normalizeBridgeCounts(state.bridge)
     });
     this.track(RETENTION_EVENTS.FIRST_SESSION_COMPLETE, {
       secondsSinceFirstOpen,
@@ -268,14 +270,34 @@ export class RetentionFunnelStore {
 
   trackBridgeShown() {
     this.track(RETENTION_EVENTS.DORMANT_BRIDGE_SHOWN, {});
+    this._countBridge('shown');
   }
 
   trackBridgeAccepted() {
     this.track(RETENTION_EVENTS.DORMANT_BRIDGE_ACCEPTED, {});
+    this._countBridge('accepted');
   }
 
   trackBridgeDeclined() {
     this.track(RETENTION_EVENTS.DORMANT_BRIDGE_DECLINED, {});
+    this._countBridge('declined');
+  }
+
+  /**
+   * T142: keep a local aggregate count of dormant-bridge (action bridge)
+   * events so the sanitized export can report the bridge click rate. Counts
+   * only; no text, no identifiers.
+   * @param {'shown'|'accepted'|'declined'} kind
+   */
+  _countBridge(kind) {
+    try {
+      const state = this._read();
+      const bridge = { ...normalizeBridgeCounts(state.bridge) };
+      bridge[kind] = Math.min(bridge[kind] + 1, 1_000_000);
+      this._write({ ...state, bridge });
+    } catch {
+      /* counting never breaks the bridge */
+    }
   }
 
   /**
@@ -301,7 +323,8 @@ export class RetentionFunnelStore {
       firstOpenAt: state.firstOpenAt,
       firstOpenDateKey: state.firstOpenDateKey,
       firstSessionCompleteAt: state.firstSessionCompleteAt,
-      emitted: { ...state.emitted }
+      emitted: { ...state.emitted },
+      bridge: normalizeBridgeCounts(state.bridge)
     };
   }
 
@@ -331,7 +354,8 @@ export class RetentionFunnelStore {
           firstSessionCompleteAt: Number.isFinite(parsed.firstSessionCompleteAt)
             ? parsed.firstSessionCompleteAt
             : null,
-          emitted: cleanEmitted
+          emitted: cleanEmitted,
+          bridge: normalizeBridgeCounts(parsed.bridge)
         };
       }
     } catch {
@@ -346,7 +370,8 @@ export class RetentionFunnelStore {
       firstOpenAt: state.firstOpenAt,
       firstOpenDateKey: state.firstOpenDateKey,
       firstSessionCompleteAt: state.firstSessionCompleteAt,
-      emitted: { ...state.emitted }
+      emitted: { ...state.emitted },
+      bridge: normalizeBridgeCounts(state.bridge)
     };
     if (!this.storage) return;
     try {
@@ -354,5 +379,197 @@ export class RetentionFunnelStore {
     } catch {
       // ignore
     }
+  }
+}
+
+/**
+ * @param {unknown} raw
+ * @returns {{ shown: number, accepted: number, declined: number }}
+ */
+function normalizeBridgeCounts(raw) {
+  const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const n = (v) => (Number.isFinite(v) && v > 0 ? Math.min(Math.floor(v), 1_000_000) : 0);
+  return { shown: n(src.shown), accepted: n(src.accepted), declined: n(src.declined) };
+}
+
+/* -------------------------------------------------------------------------
+ * T142 · Local sanitized funnel JSON export (seed-camp Day-7 manual return).
+ *
+ * Pure local and read-only. Builds a small aggregate JSON from counters that
+ * already live in localStorage and hands it to a local file download only when
+ * the user explicitly clicks the export button. Never uploads, never calls the
+ * network, and never copies free text: only whitelisted numbers / booleans /
+ * fixed enum strings are written, so journal, Confide, Thought Drop, Quiet
+ * Reflection or custom-ritual text and any identifier cannot leak.
+ * ---------------------------------------------------------------------- */
+
+export const RETENTION_TELEMETRY_EXPORT_SCHEMA = 'samatia.retention-telemetry.sanitized.v1';
+export const RETENTION_TELEMETRY_EXPORT_PRIVACY = 'local-only-no-pii-no-text';
+
+/** Read-only keys owned by other modules (never written here). */
+const T142_MONETIZATION_FUNNEL_STORAGE_KEY = 'focus-tiger.monetization-funnel.v1';
+const T142_FREE_LOCAL_AI_TRIAL_STORAGE_KEY = 'samatia.free-local-ai-trials.v1';
+
+function safeReadJson(storage, key) {
+  if (!storage || typeof storage.getItem !== 'function') return null;
+  try {
+    const raw = storage.getItem(key);
+    if (typeof raw !== 'string' || !raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function countOf(counts, prefix) {
+  if (!counts || typeof counts !== 'object') return 0;
+  let total = 0;
+  for (const [k, v] of Object.entries(counts)) {
+    if (k !== prefix) continue;
+    if (Number.isFinite(v) && v > 0) total += Math.floor(v);
+  }
+  return Math.min(total, 1_000_000);
+}
+
+function ratio(numerator, denominator) {
+  if (!Number.isFinite(denominator) || denominator <= 0) return null;
+  return Math.round((numerator / denominator) * 1000) / 1000;
+}
+
+function utcDay(date) {
+  try {
+    return date.toISOString().slice(0, 10);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Build the sanitized export object (no download, no writes).
+ *
+ * Five Day-7 seed-camp dimensions:
+ *  1. firstPracticeCompletion — first session completed (RetentionTelemetry)
+ *  2. modelDownloadCompletion — local AI trial usage as the local proxy
+ *     (a trial can only be used once the local model is present); the model
+ *     download itself is not persisted as a renderer counter.
+ *  3. retention — D1 / D3 / D7 / D30 return flags
+ *  4. actionBridge — dormant bridge shown / accepted rate
+ *  5. paywallTrigger — support / checkout funnel counts (local intent funnel)
+ *
+ * @param {Storage | null} [storage]
+ * @param {{ now?: () => Date }} [opts]
+ */
+export function buildSanitizedRetentionTelemetryExport(storage, opts = {}) {
+  let store = null;
+  try {
+    store = storage === undefined ? getDefaultStorage() : storage;
+  } catch {
+    store = null;
+  }
+  const funnel = safeReadJson(store, RETENTION_FUNNEL_STORAGE_KEY) || {};
+  const emittedRaw =
+    funnel.emitted && typeof funnel.emitted === 'object' && !Array.isArray(funnel.emitted)
+      ? funnel.emitted
+      : {};
+  const bridge = normalizeBridgeCounts(funnel.bridge);
+  const monet = safeReadJson(store, T142_MONETIZATION_FUNNEL_STORAGE_KEY) || {};
+  const counts = monet.counts && typeof monet.counts === 'object' ? monet.counts : {};
+  const trialRaw = safeReadJson(store, T142_FREE_LOCAL_AI_TRIAL_STORAGE_KEY);
+  let trialsUsed = 0;
+  if (trialRaw && typeof trialRaw === 'object') {
+    const v = Number(trialRaw.used ?? trialRaw.count ?? trialRaw.trialsUsed);
+    if (Number.isFinite(v) && v > 0) trialsUsed = Math.min(Math.floor(v), 1000);
+  } else if (store && typeof store.getItem === 'function') {
+    try {
+      const v = Number(store.getItem(T142_FREE_LOCAL_AI_TRIAL_STORAGE_KEY));
+      if (Number.isFinite(v) && v > 0) trialsUsed = Math.min(Math.floor(v), 1000);
+    } catch {
+      trialsUsed = 0;
+    }
+  }
+  const trialEvents = countOf(counts, 'local_ai_trial_used');
+
+  let nowDate;
+  try {
+    nowDate = typeof opts.now === 'function' ? opts.now() : new Date();
+  } catch {
+    nowDate = new Date();
+  }
+  if (!(nowDate instanceof Date) || !Number.isFinite(nowDate.getTime())) nowDate = new Date();
+
+  const firstOpened = Number.isFinite(funnel.firstOpenAt) || funnel.firstOpenDateKey != null;
+  const firstSessionCompleted =
+    emittedRaw.firstSession === true || Number.isFinite(funnel.firstSessionCompleteAt);
+  const supportOpen = countOf(counts, 'support_open');
+  const checkoutStart = countOf(counts, 'checkout_start');
+
+  return {
+    schema: RETENTION_TELEMETRY_EXPORT_SCHEMA,
+    exportedOnUtc: utcDay(nowDate),
+    privacy: RETENTION_TELEMETRY_EXPORT_PRIVACY,
+    dimensions: {
+      firstPracticeCompletion: {
+        appFirstOpened: Boolean(firstOpened),
+        firstSessionCompleted
+      },
+      modelDownloadCompletion: {
+        localAiTrialUsed: trialsUsed > 0 || trialEvents > 0,
+        localAiTrialsUsed: trialsUsed,
+        localAiTrialExhausted: countOf(counts, 'local_ai_trial_exhausted') > 0
+      },
+      retention: {
+        day1Return: emittedRaw.day1 === true,
+        day3Return: emittedRaw.day3 === true,
+        day7Return: emittedRaw.day7 === true,
+        day30Return: emittedRaw.day30 === true
+      },
+      actionBridge: {
+        shown: bridge.shown,
+        accepted: bridge.accepted,
+        declined: bridge.declined,
+        acceptRate: ratio(bridge.accepted, bridge.shown)
+      },
+      paywallTrigger: {
+        supportOpened: supportOpen,
+        checkoutStarted: checkoutStart,
+        checkoutCompleted: countOf(counts, 'checkout_complete'),
+        checkoutCancelled: countOf(counts, 'checkout_cancel')
+      }
+    }
+  };
+}
+
+/** @returns {string} pretty JSON of the sanitized export */
+export function buildSanitizedRetentionTelemetryExportJson(storage, opts = {}) {
+  return JSON.stringify(buildSanitizedRetentionTelemetryExport(storage, opts), null, 2);
+}
+
+/**
+ * Trigger a local .json download. Call only from an explicit user click.
+ * @returns {{ ok: boolean, filename: string }}
+ */
+export function exportSanitizedRetentionTelemetryJson(storage, opts = {}) {
+  const filename = 'samatia-practice-stats-anonymized.json';
+  try {
+    const doc = opts.document ?? globalThis.document;
+    const urlApi = opts.URL ?? globalThis.URL;
+    if (!doc || !urlApi || typeof urlApi.createObjectURL !== 'function') {
+      return { ok: false, filename };
+    }
+    const json = buildSanitizedRetentionTelemetryExportJson(storage, opts);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = urlApi.createObjectURL(blob);
+    const a = doc.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.style.display = 'none';
+    doc.body.appendChild(a);
+    a.click();
+    a.remove();
+    urlApi.revokeObjectURL(url);
+    return { ok: true, filename };
+  } catch {
+    return { ok: false, filename };
   }
 }

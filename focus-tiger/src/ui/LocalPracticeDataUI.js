@@ -18,6 +18,13 @@ import {
   PRACTICE_DATA_CATEGORY_DEFS
 } from '../core/practiceBackup/practiceBackupLocalIo.js';
 import { PRACTICE_BACKUP_STORAGE_FULL_REASON } from '../core/practiceBackup/practiceBackupGentleErrors.js';
+import { exportSanitizedRetentionTelemetryJson } from '../core/RetentionTelemetry.js';
+import {
+  SECONDARY_BTN_BG,
+  SECONDARY_BTN_BG_HOVER,
+  SECONDARY_BTN_BORDER,
+  SECONDARY_BTN_TEXT
+} from './buttonStyles.js';
 
 
 export const PRACTICE_BACKUP_ROLLBACK_INCOMPLETE_REASON = 'rollback_incomplete';
@@ -96,7 +103,26 @@ export class LocalPracticeDataUI {
     this.exportStatusEl.dataset.testid = 'local-practice-data-export-status';
     this.exportStatusEl.hidden = true;
 
-    this.exportBody.append(this.exportBtn, this.exportStatusEl);
+    // T142: optional one-click local export of anonymized practice stats.
+    this.statsExportBtn = document.createElement('button');
+    this.statsExportBtn.type = 'button';
+    this.statsExportBtn.className =
+      'local-practice-data__btn local-practice-data__btn--stats-export';
+    this.statsExportBtn.dataset.testid = 'local-practice-data-stats-export';
+    this.statsExportBtn.addEventListener('click', () => this._onStatsExport());
+
+    this.statsExportStatusEl = document.createElement('p');
+    this.statsExportStatusEl.className = 'local-practice-data__status';
+    this.statsExportStatusEl.dataset.testid = 'local-practice-data-stats-export-status';
+    this.statsExportStatusEl.setAttribute('role', 'status');
+    this.statsExportStatusEl.hidden = true;
+
+    this.exportBody.append(
+      this.exportBtn,
+      this.exportStatusEl,
+      this.statsExportBtn,
+      this.statsExportStatusEl
+    );
     this.exportCard.append(this.exportHeadBtn, this.exportBody);
 
     this.importCard = document.createElement('div');
@@ -238,6 +264,16 @@ export class LocalPracticeDataUI {
       }
       .local-practice-data__btn:hover { background: rgba(255,252,245,1); }
       .local-practice-data__btn--ghost { background: transparent; }
+      .local-practice-data__btn--stats-export {
+        background: ${SECONDARY_BTN_BG};
+        color: ${SECONDARY_BTN_TEXT};
+        border-color: ${SECONDARY_BTN_BORDER};
+      }
+      .local-practice-data__btn--stats-export:hover { background: ${SECONDARY_BTN_BG_HOVER}; }
+      .local-practice-data__btn--stats-export:lang(ja),
+      .local-practice-data__status:lang(ja) {
+        word-break: auto-phrase; overflow-wrap: anywhere; line-break: strict;
+      }
       .local-practice-data__btn--danger {
         border-color: rgba(160,64,48,.35); background: rgba(160,64,48,.12); color: #6b2e24;
       }
@@ -293,6 +329,7 @@ export class LocalPracticeDataUI {
     this.exportHeadBtn.textContent = t('LOCAL_DATA_EXPORT_BTN');
     this.importHeadBtn.textContent = t('LOCAL_DATA_IMPORT_BTN');
     this.exportBtn.textContent = t('LOCAL_DATA_EXPORT_BTN');
+    this.statsExportBtn.textContent = t('T142_STATS_EXPORT_BTN');
     this.importBtn.textContent = t('LOCAL_DATA_IMPORT_BTN');
     this.cancelBtn.textContent = t('LOCAL_DATA_IMPORT_CANCEL');
     this.confirmBtn.textContent = this._needsOverwriteConfirm
@@ -349,6 +386,19 @@ export class LocalPracticeDataUI {
         this._showExportStatus(t('LOCAL_DATA_EXPORT_ERR'), 'error');
       }
     })();
+  }
+
+  _onStatsExport() {
+    let ok = false;
+    try {
+      ok = exportSanitizedRetentionTelemetryJson(this._storage).ok === true;
+    } catch {
+      ok = false;
+    }
+    this.statsExportStatusEl.textContent = ok
+      ? t('T142_STATS_EXPORT_DONE')
+      : t('T142_STATS_EXPORT_ERR');
+    this.statsExportStatusEl.hidden = false;
   }
 
   _onPickFile() {

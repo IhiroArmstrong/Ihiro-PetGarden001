@@ -235,9 +235,26 @@ export function speakSystemTts({
         }
       : null;
 
+  // T142: when the desktop exposes the Kokoro-82M neural status and the neural
+  // voice is not ready yet, never hand the line to the desktop bridge (which
+  // would fall back to the robotic macos-speech-helper) or to web speech.
+  // Stay gently silent instead; the next request after Kokoro reports ready
+  // speaks normally, with no restart.
+  const neuralGate = evaluateNeuralTtsSpeechGate(globalObj);
+  if (neuralGate.blocked) {
+    lastSpeakOutcome = Object.freeze({
+      ok: false,
+      spoken: false,
+      reason: neuralGate.reason,
+      gentleSilentFallback: true
+    });
+    return false;
+  }
+
   const bridge = getSystemTtsBridge(globalObj);
   if (bridge && typeof bridge.speak === 'function') {
     const utterance = beginUtterance('electron');
+    lastSpeakOutcome = SPOKEN_OUTCOME;
 
     const stopped =
       typeof bridge.stop === 'function'
@@ -273,6 +290,7 @@ export function speakSystemTts({
       utterance.rate = _rate;
     }
     lifecycleUtterance = beginUtterance('web');
+    lastSpeakOutcome = SPOKEN_OUTCOME;
     const mine = lifecycleUtterance;
     utterance.onend = () => {
       finish?.();
@@ -452,4 +470,147 @@ export async function getNeuralTtsStatus(globalObj = globalThis) {
   } catch {
     return null;
   }
+}
+
+/**
+ * T142 · Kokoro-82M cold-start graceful fallback.
+ *
+ * The desktop provider speaks through Kokoro-82M when the neural model is
+ * ready, and otherwise falls back to the robotic macos-speech-helper. For a
+ * new user who picked "With Yin's voice" before the neural voice finished
+ * preparing, that robotic first impression is exactly what T142 removes.
+ *
+ * Gate rules (renderer side, read-only):
+ * - No neural status API on the desktop shell (web, older desktop builds,
+ *   tests that do not mock it): gate is inactive, behaviour unchanged.
+ * - Status known and not ready (preparing / offline / unreadable): blocked,
+ *   gentle silence.
+ * - Status known ready: allowed. Readiness is re-sampled on every request, so
+ *   once Kokoro finishes preparing the next line speaks (hot switch).
+ * - Async status not sampled yet: blocked for this request (gentle silence)
+ *   while the sample resolves, so an unknown state never leaks robotic speech.
+ *   The module primes the sample at import when the API exists.
+ *
+ * The T139 mute / cold-start choice gate runs before this gate.
+ */
+
+const SPOKEN_OUTCOME = Object.freeze({
+  ok: true,
+  spoken: true,
+  reason: null,
+  gentleSilentFallback: false
+});
+
+/** @type {{ ok: boolean, spoken: boolean, reason: string | null, gentleSilentFallback: boolean } | null} */
+let lastSpeakOutcome = null;
+
+/** Last structured speak outcome (T142), or null before any request. */
+export function getLastSystemTtsSpeakOutcome() {
+  return lastSpeakOutcome;
+}
+
+/** @type {WeakMap<object, { state: string | null | undefined, pending: boolean }>} */
+const neuralGateSamples = new WeakMap();
+
+function neuralGateEntry(globalObj) {
+  const key = /** @type {object} */ (globalObj);
+  let entry = neuralGateSamples.get(key);
+  if (!entry) {
+    entry = { state: undefined, pending: false };
+    neuralGateSamples.set(key, entry);
+  }
+  return entry;
+}
+
+function settleNeuralSample(entry, value) {
+  entry.pending = false;
+  const normalized = normalizeNeuralTtsStatus(value);
+  entry.state = normalized ? normalized.state : null;
+}
+
+function sampleNeuralStatusAsync(globalObj, reader) {
+  const entry = neuralGateEntry(globalObj);
+  if (entry.pending) return;
+  entry.pending = true;
+  let raw;
+  try {
+    raw = reader.read.call(reader.owner);
+  } catch {
+    entry.pending = false;
+    entry.state = null;
+    return;
+  }
+  Promise.resolve(raw).then(
+    (value) => settleNeuralSample(entry, value),
+    () => {
+      entry.pending = false;
+      entry.state = null;
+    }
+  );
+}
+
+function blockedFor(state) {
+  if (state === 'ready') return { blocked: false, reason: null, state: 'ready' };
+  return {
+    blocked: true,
+    reason: state === 'offline' ? 'neural-tts-offline' : 'neural-tts-preparing',
+    state: state ?? null
+  };
+}
+
+/**
+ * @param {object} [globalObj]
+ * @returns {{ blocked: boolean, reason: string | null, state: string | null }}
+ */
+export function evaluateNeuralTtsSpeechGate(globalObj = globalThis) {
+  try {
+    if (!globalObj || (typeof globalObj !== 'object' && typeof globalObj !== 'function')) {
+      return { blocked: false, reason: null, state: null };
+    }
+    const reader = findNeuralTtsStatusReader(globalObj);
+    if (!reader) return { blocked: false, reason: null, state: null };
+    const entry = neuralGateEntry(globalObj);
+
+    let raw;
+    try {
+      raw = reader.read.call(reader.owner);
+    } catch {
+      entry.state = null;
+      return blockedFor(null);
+    }
+
+    if (raw && typeof raw.then === 'function') {
+      // Async IPC: decide on the latest settled sample, refresh for next time.
+      const known = entry.state;
+      if (!entry.pending) {
+        entry.pending = true;
+        Promise.resolve(raw).then(
+          (value) => settleNeuralSample(entry, value),
+          () => {
+            entry.pending = false;
+            entry.state = null;
+          }
+        );
+      }
+      if (known === undefined) {
+        return { blocked: true, reason: 'neural-tts-preparing', state: null };
+      }
+      return blockedFor(known);
+    }
+
+    const normalized = normalizeNeuralTtsStatus(raw);
+    entry.state = normalized ? normalized.state : null;
+    return blockedFor(entry.state);
+  } catch {
+    return { blocked: false, reason: null, state: null };
+  }
+}
+
+// Prime the async sample early so the first spoken line after launch already
+// knows whether Kokoro-82M is ready.
+try {
+  const primeReader = findNeuralTtsStatusReader(globalThis);
+  if (primeReader) sampleNeuralStatusAsync(globalThis, primeReader);
+} catch {
+  /* silent */
 }
