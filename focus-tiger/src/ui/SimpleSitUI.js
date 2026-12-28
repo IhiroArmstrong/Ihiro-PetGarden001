@@ -44,6 +44,13 @@ import { Z } from './zIndexLayers.js';
 export const SIMPLE_SIT_ROOT_ID = 'simple-sit-overlay';
 export const SIMPLE_SIT_STYLE_ID = 'simple-sit-overlay-styles';
 export const SIMPLE_SIT_ESCAPE_LAYER_ID = 'simple-sit-overlay';
+/**
+ * T135-K3: gentle custom event dispatched on the overlay root when the closing
+ * step's "Leave a line with Yin" secondary action is used and the caller did
+ * not pass `onLeaveLineWithYin`. Detail: `{ stepId, completed }`.
+ */
+export const SIMPLE_SIT_LEAVE_LINE_EVENT = 'simple-sit:leave-line-with-yin';
+export const SIMPLE_SIT_LEAVE_LINE_TESTID = 'simple-sit-leave-line-with-yin';
 const TICK_MS = 250;
 
 /**
@@ -232,6 +239,7 @@ export function simpleSitOverlayCss() {
       }
       #${SIMPLE_SIT_ROOT_ID} .simple-sit-actions {
         display: flex;
+        flex-wrap: wrap;
         justify-content: center;
         gap: 12px;
       }
@@ -312,6 +320,7 @@ function prefersReducedMotion(win) {
  *   onComplete?: (state: object) => void,
  *   onClose?: (state: object) => void,
  *   onMusicChange?: (enabled: boolean, state: object) => void,
+ *   onLeaveLineWithYin?: (detail: { stepId: string, completed: boolean, state: object }) => void,
  *   setIntervalFn?: typeof setInterval,
  *   clearIntervalFn?: typeof clearInterval
  * }} [options]
@@ -384,7 +393,14 @@ export function createSimpleSitUI(options = {}) {
   const actions = el('div', 'simple-sit-actions');
   const backBtn = el('button', 'simple-sit-secondary', { type: 'button' });
   const primaryBtn = el('button', 'simple-sit-primary', { type: 'button' });
-  actions.append(backBtn, primaryBtn);
+  // T135-K3: closing-step secondary entry to leave a line with Yin.
+  // Warm cream frosted glass via the shared `.simple-sit-secondary` tokens.
+  const leaveLineBtn = el('button', 'simple-sit-secondary simple-sit-leave-line', {
+    type: 'button',
+    'data-testid': SIMPLE_SIT_LEAVE_LINE_TESTID
+  });
+  leaveLineBtn.hidden = true;
+  actions.append(backBtn, primaryBtn, leaveLineBtn);
   const feedback = el('p', 'simple-sit-feedback');
   feedback.hidden = true;
 
@@ -467,6 +483,10 @@ export function createSimpleSitUI(options = {}) {
     else if (state.isLastStep) primaryBtn.textContent = t('SIMPLE_SIT_FINISH');
     else primaryBtn.textContent = t('SIMPLE_SIT_NEXT');
 
+    const showLeaveLine = step.id === 'closing';
+    leaveLineBtn.hidden = !showLeaveLine;
+    leaveLineBtn.textContent = showLeaveLine ? t('T135_K3_SIT_LEAVE_LINE_WITH_YIN') : '';
+
     feedback.hidden = !state.completed;
     feedback.textContent = state.completed ? t('SIMPLE_SIT_DONE_FEEDBACK') : '';
     root.classList.toggle('is-reduced-motion', prefersReducedMotion(win));
@@ -538,6 +558,27 @@ export function createSimpleSitUI(options = {}) {
   closeBtn.addEventListener('click', () => api.close());
   backBtn.addEventListener('click', () => flow?.prev());
   musicBtn.addEventListener('click', () => flow?.toggleMusic());
+  leaveLineBtn.addEventListener('click', () => {
+    if (!flow || !open) return;
+    const state = flow.getState();
+    if (state.step.id !== 'closing') return;
+    const detail = { stepId: state.step.id, completed: Boolean(state.completed), state };
+    if (typeof options.onLeaveLineWithYin === 'function') {
+      try {
+        options.onLeaveLineWithYin(detail);
+      } catch {
+        /* a caller error must not break the quiet sit */
+      }
+      return;
+    }
+    try {
+      const EventCtor = win && typeof win.CustomEvent === 'function' ? win.CustomEvent : null;
+      if (!EventCtor || typeof root.dispatchEvent !== 'function') return;
+      root.dispatchEvent(new EventCtor(SIMPLE_SIT_LEAVE_LINE_EVENT, { detail, bubbles: true }));
+    } catch {
+      /* no listener / no CustomEvent: stay silent */
+    }
+  });
   primaryBtn.addEventListener('click', () => {
     if (!flow) return;
     const state = flow.getState();

@@ -22,6 +22,9 @@ export const CONFIDE_VERBAL_HINT_CHIP_ID = Object.freeze({
  * Catalog. Unlock a later chip by setting shipped: true after its QA row closes.
  * presence_trend: "two weeks" is a classifier phrase; the tool window is the
  * default 14-day ledger, not a parsed span from the sentence.
+ * T135-K3: practice_duration and presence_trend are listed in normal
+ * (non-crisis) Confide; their EN / ZH fill sentences route to
+ * query_practice_duration / query_presence_trend. Human acceptance is separate.
  * @type {readonly {
  *   id: string,
  *   fillKey: string,
@@ -46,13 +49,13 @@ export const CONFIDE_VERBAL_HINT_CHIPS = Object.freeze([
     id: CONFIDE_VERBAL_HINT_CHIP_ID.PRACTICE_DURATION,
     fillKey: 'CONFIDE_CHIP_FILL_PRACTICE_DURATION',
     requiresMemoryBridge: false,
-    shipped: false
+    shipped: true
   }),
   Object.freeze({
     id: CONFIDE_VERBAL_HINT_CHIP_ID.PRESENCE_TREND,
     fillKey: 'CONFIDE_CHIP_FILL_PRESENCE_TREND',
     requiresMemoryBridge: false,
-    shipped: false
+    shipped: true
   }),
   Object.freeze({
     id: CONFIDE_VERBAL_HINT_CHIP_ID.PRACTICE_COMPARE,

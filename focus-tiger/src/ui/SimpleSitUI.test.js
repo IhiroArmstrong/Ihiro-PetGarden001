@@ -479,3 +479,142 @@ describe('SimpleSitUI overlay', () => {
     assert.doesNotMatch(src, /desktop\/|yinLipSync|main\.js/);
   });
 });
+
+describe('SimpleSitUI T135-K3 closing "Leave a line with Yin" entry', () => {
+  const slice = JSON.parse(
+    readFileSync(new URL('../locales/slices/t135-k3-sit-closing-confide-link.json', import.meta.url), 'utf8')
+  );
+
+  function setup(extra = {}) {
+    const win = installDom();
+    const timers = manualTimers();
+    const ui = createSimpleSitUI({
+      document: doc,
+      window: win,
+      speak: () => false,
+      setIntervalFn: timers.setIntervalFn,
+      clearIntervalFn: timers.clearIntervalFn,
+      ...extra
+    });
+    ui.open();
+    return { ui, root: ui.getRoot(), win };
+  }
+
+  function goToClosing(ui, root) {
+    const primary = byClass(root, 'simple-sit-primary');
+    primary.click();
+    for (let i = 0; i < 4; i += 1) primary.click();
+    assert.equal(ui.getState().stepId, 'closing');
+  }
+
+  it('ships EN / ZH / JA copy for the closing entry in its own slice', () => {
+    assert.equal(slice.en.T135_K3_SIT_LEAVE_LINE_WITH_YIN, 'Leave a line with Yin');
+    assert.equal(slice.zh.T135_K3_SIT_LEAVE_LINE_WITH_YIN, '记一句给阿寅');
+    assert.equal(typeof slice.ja.T135_K3_SIT_LEAVE_LINE_WITH_YIN, 'string');
+    assert.ok(slice.ja.T135_K3_SIT_LEAVE_LINE_WITH_YIN.includes('阿寅'));
+    assert.deepEqual(Object.keys(slice).sort(), ['en', 'ja', 'zh']);
+  });
+
+  it('hides the entry on the first four steps and shows it only on the closing step', () => {
+    const { ui, root } = setup();
+    const entry = byClass(root, 'simple-sit-leave-line');
+    assert.ok(entry, 'entry button exists');
+    assert.equal(entry.getAttribute('data-testid'), 'simple-sit-leave-line-with-yin');
+    assert.equal(entry.hidden, true);
+    const primary = byClass(root, 'simple-sit-primary');
+    primary.click();
+    const seen = [];
+    for (let i = 0; i < 4; i += 1) {
+      seen.push(ui.getState().stepId);
+      assert.equal(entry.hidden, true, `hidden on ${ui.getState().stepId}`);
+      primary.click();
+    }
+    assert.deepEqual(seen, ['transition', 'settle', 'awareness', 'let-thoughts-pass']);
+    assert.equal(ui.getState().stepId, 'closing');
+    assert.equal(entry.hidden, false);
+    assert.equal(entry.textContent, t('T135_K3_SIT_LEAVE_LINE_WITH_YIN'));
+    assert.equal(entry.textContent, 'Leave a line with Yin');
+    // Going back to step 4 hides it again.
+    byClass(root, 'simple-sit-secondary').click();
+    assert.equal(ui.getState().stepId, 'let-thoughts-pass');
+    assert.equal(entry.hidden, true);
+    ui.destroy();
+  });
+
+  it('keeps the entry on the closing step after finishing, and uses warm cream glass secondary styling', () => {
+    const { ui, root } = setup();
+    goToClosing(ui, root);
+    byClass(root, 'simple-sit-primary').click();
+    assert.equal(ui.getState().completed, true);
+    const entry = byClass(root, 'simple-sit-leave-line');
+    assert.equal(entry.hidden, false);
+    assert.ok(String(entry.className).split(/\s+/).includes('simple-sit-secondary'));
+    assert.equal(String(entry.className).includes('simple-sit-primary'), false);
+    const css = simpleSitOverlayCss();
+    assert.match(css, /\.simple-sit-secondary \{[\s\S]*?background: rgba\(255, 252, 245, 0\.78\)/);
+    assert.ok(css.includes(SECONDARY_BTN_BG));
+    // Primary action stays the warm ochre-gold close button.
+    assert.equal(byClass(root, 'simple-sit-primary').textContent, t('SIMPLE_SIT_CLOSE'));
+    ui.destroy();
+  });
+
+  it('calls onLeaveLineWithYin with the closing state and does not advance or close', () => {
+    const calls = [];
+    const { ui, root } = setup({ onLeaveLineWithYin: (detail) => calls.push(detail) });
+    goToClosing(ui, root);
+    byClass(root, 'simple-sit-leave-line').click();
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].stepId, 'closing');
+    assert.equal(calls[0].completed, false);
+    assert.equal(calls[0].state.stepId, 'closing');
+    assert.equal(ui.getState().stepId, 'closing');
+    assert.equal(ui.isOverlayOpen(), true);
+    ui.destroy();
+  });
+
+  it('dispatches a gentle custom event when no callback is passed, without throwing', () => {
+    const { ui, root, win } = setup();
+    const Ctor = typeof CustomEvent === 'function' ? CustomEvent : null;
+    assert.ok(Ctor);
+    win.CustomEvent = Ctor;
+    const events = [];
+    root.addEventListener('simple-sit:leave-line-with-yin', (ev) => events.push(ev));
+    goToClosing(ui, root);
+    assert.doesNotThrow(() => byClass(root, 'simple-sit-leave-line').click());
+    assert.equal(events.length, 1);
+    assert.equal(events[0].detail.stepId, 'closing');
+    assert.equal(ui.isOverlayOpen(), true);
+    ui.destroy();
+  });
+
+  it('stays silent when there is no callback and no CustomEvent support', () => {
+    const { ui, root, win } = setup();
+    win.CustomEvent = undefined;
+    goToClosing(ui, root);
+    assert.doesNotThrow(() => byClass(root, 'simple-sit-leave-line').click());
+    assert.equal(ui.isOverlayOpen(), true);
+    ui.destroy();
+  });
+
+  it('swallows a throwing callback so the quiet sit keeps working', () => {
+    const { ui, root } = setup({
+      onLeaveLineWithYin: () => {
+        throw new Error('caller failed');
+      }
+    });
+    goToClosing(ui, root);
+    assert.doesNotThrow(() => byClass(root, 'simple-sit-leave-line').click());
+    assert.equal(ui.getState().stepId, 'closing');
+    ui.destroy();
+  });
+
+  it('shows the localized Japanese label on the closing step', () => {
+    const { ui, root } = setup();
+    setLocale('ja', { persist: false });
+    goToClosing(ui, root);
+    const entry = byClass(root, 'simple-sit-leave-line');
+    assert.equal(entry.hidden, false);
+    assert.equal(entry.textContent, slice.ja.T135_K3_SIT_LEAVE_LINE_WITH_YIN);
+    ui.destroy();
+  });
+});
