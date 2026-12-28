@@ -180,6 +180,8 @@ function injectStyles(doc) {
       border-radius: 14px;
       border: 1px solid rgba(139, 115, 85, 0.18);
       background: rgba(255, 252, 245, 0.62);
+      box-sizing: border-box;
+      max-width: 100%;
     }
     .keepsake-artifact-series-shelf__title {
       margin: 0 0 10px;
@@ -202,6 +204,8 @@ function injectStyles(doc) {
     .keepsake-artifact-series-shelf__item {
       flex: 0 1 104px;
       min-width: 0;
+      max-width: 100%;
+      box-sizing: border-box;
       text-align: center;
     }
     .keepsake-artifact-series-shelf__item--compact {
@@ -227,14 +231,55 @@ function injectStyles(doc) {
     .keepsake-artifact-series-shelf__name {
       margin: 6px 0 2px;
       font-size: 0.82rem;
+      line-height: 1.35;
       color: rgba(58, 46, 32, 0.92);
+      overflow-wrap: break-word;
+      text-wrap: balance;
     }
     .keepsake-artifact-series-shelf__state,
     .keepsake-artifact-series-shelf__note {
       margin: 2px 0 0;
       font-size: 0.78rem;
-      line-height: 1.4;
+      line-height: 1.5;
       color: rgba(84, 70, 52, 0.82);
+      overflow-wrap: break-word;
+      text-wrap: pretty;
+    }
+    /* Testie T40: the Practice imprints drawer is ~400px wide, so the old
+       104px flex basis squeezed the milestone cards into narrow columns and
+       their titles / captions broke into 1-2 word fragments. Lay each
+       milestone card out as a full-width row with the artwork beside its
+       text, so EN / JA captions get the whole drawer width and read in
+       calm, even lines. */
+    .keepsake-artifact-series-shelf__grid--milestones {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+      justify-content: stretch;
+    }
+    .keepsake-artifact-series-shelf__grid--milestones .keepsake-artifact-series-shelf__item {
+      flex: none;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      column-gap: 12px;
+      align-items: center;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      box-sizing: border-box;
+      padding: 4px 4px 6px;
+      text-align: left;
+    }
+    .keepsake-artifact-series-shelf__grid--milestones .keepsake-artifact-series-shelf__art {
+      display: block;
+      grid-row: 1 / span 6;
+      width: 72px;
+      height: 72px;
+      margin: 0;
+    }
+    .keepsake-artifact-series-shelf__grid--milestones .keepsake-artifact-series-shelf__name {
+      margin-top: 0;
     }
   `;
   doc.head?.appendChild(style);
@@ -380,6 +425,7 @@ export function createKeepsakeArtifactSeriesShelf(doc, model, translate = t) {
 
   li.append(subtitleEl(doc, translate(K.imprintSection), 'keepsake-series-imprint-title'));
   const imprintGrid = gridEl(doc);
+  imprintGrid.className += ' keepsake-artifact-series-shelf__grid--milestones';
   imprintGrid.dataset.testid = 'keepsake-series-imprint-grid';
   for (const slot of model.imprintSlots) {
     const lines = [
