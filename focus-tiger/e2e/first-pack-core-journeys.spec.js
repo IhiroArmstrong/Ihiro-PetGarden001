@@ -92,14 +92,14 @@ test('J2 EN ↔ JA live language switch on home, Preferences language and Help C
   page
 }) => {
   await openHome(page);
-  await expect(page.locator(BEGIN)).toContainText(/Begin Practice/);
+  await expect(page.locator(BEGIN)).toContainText(/Take a Moment/);
 
   await ensureHomeV2TopBarExpanded(page);
   await page.getByTestId('ft-home-v2-topbar-language').click();
   const langPanel = page.locator('#language-preference-panel');
   await expect(langPanel).toBeVisible({ timeout: 5_000 });
   await page.locator('#language-preference-ja').check();
-  await expect(page.locator(BEGIN)).toContainText(/練習をはじめる/, { timeout: 5_000 });
+  await expect(page.locator(BEGIN)).toContainText(/ひと息つく/, { timeout: 5_000 });
   await page.locator('#language-preference-close').click();
   await expect(langPanel).toBeHidden({ timeout: 5_000 });
 
@@ -126,7 +126,7 @@ test('J2 EN ↔ JA live language switch on home, Preferences language and Help C
   await page.getByTestId('ft-home-v2-topbar-language').click();
   await expect(langPanel).toBeVisible({ timeout: 5_000 });
   await page.locator('#language-preference-en').check();
-  await expect(page.locator(BEGIN)).toContainText(/Begin Practice/, { timeout: 5_000 });
+  await expect(page.locator(BEGIN)).toContainText(/Take a Moment/, { timeout: 5_000 });
   await page.locator('#language-preference-close').click();
   await expect(langPanel).toBeHidden({ timeout: 5_000 });
   await expect(page.locator(BEGIN)).toBeVisible();
@@ -275,7 +275,7 @@ test('J1 cold start → sit duration → focus → pause/resume → Rise back ho
   page
 }) => {
   await openHome(page);
-  await expect(page.locator(BEGIN)).toContainText(/Begin Practice/);
+  await expect(page.locator(BEGIN)).toContainText(/Take a Moment/);
 
   await chooseReadingAndOpenCompanion(page);
   await page
