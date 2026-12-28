@@ -9,8 +9,13 @@
  * Renders the current Quiet Space room (T125 circadian daylight state +
  * selected backdrop scene) onto a 1600×1000 landscape canvas and saves it as
  * a PNG. Deliberately restrained: no watermark, no score / coins / stats, no
- * streak / day count / minutes, no slogan / URL / tagline. The only mark is
- * one small vermilion `samatia` seal in the lower-right corner.
+ * streak / day count / minutes, no slogan / tagline. The marks are one small
+ * vermilion `samatia` seal in the lower-right corner and, since T140, an
+ * optional very light `twinsology.com` footer at the lower-left (on by
+ * default, omitted cleanly when `includeFooterUrl === false`).
+ *
+ * T140: the postcard is open to every user, free tier included. This module
+ * never reads entitlement / tier state and never gates the export.
  *
  * State resolution order: explicit options (deterministic tests) → live
  * backdrop DOM (#ft-zen-space-backdrop attributes + image) → stored T125
@@ -39,6 +44,19 @@ export const QUIET_ROOM_POSTCARD_FILENAME = 'samatia-quiet-room-postcard.png';
 export const QUIET_ROOM_SEAL_TEXT = 'samatia';
 export const QUIET_ROOM_SEAL_COLOR = '#B83B2A';
 export const ZEN_SPACE_BACKDROP_ELEMENT_ID = 'ft-zen-space-backdrop';
+/** T140: subtle footer URL, drawn only when the footer option is on. */
+export const QUIET_ROOM_POSTCARD_FOOTER_URL = 'twinsology.com';
+
+/**
+ * T140: footer URL is on unless explicitly turned off.
+ * @param {{ includeFooterUrl?: boolean, footerUrl?: string }} [opts]
+ * @returns {string | null}
+ */
+export function resolveQuietRoomPostcardFooterUrl(opts = {}) {
+  if (opts && opts.includeFooterUrl === false) return null;
+  const raw = opts && typeof opts.footerUrl === 'string' ? opts.footerUrl.trim() : '';
+  return raw || QUIET_ROOM_POSTCARD_FOOTER_URL;
+}
 
 /**
  * Day/night palettes per T125 period. `neutral` is used when the user turned
@@ -346,6 +364,33 @@ export function drawQuietRoomVermilionSeal(ctx, w, h) {
   ctx.restore?.();
 }
 
+/**
+ * T140: restrained small footer URL at the lower-left, vertically centred on
+ * the seal so it reads as a quiet companion mark, never a banner.
+ */
+export function drawQuietRoomPostcardFooterUrl(ctx, w, h, text, paletteKey = 'neutral') {
+  if (!text) return;
+  const size = Math.round(h * 0.11);
+  const margin = Math.round(h * 0.06);
+  const sealCenterY = h - margin - size / 2;
+  const night = paletteKey === 'night';
+  ctx.save?.();
+  ctx.globalAlpha = night ? 0.62 : 0.5;
+  ctx.fillStyle = night ? '#F3EEE4' : '#4a3a28';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.font = '400 ' + Math.max(12, Math.round(h * 0.024)) + 'px "Iowan Old Style", "Palatino Linotype", Palatino, serif';
+  if ('letterSpacing' in ctx) {
+    try {
+      ctx.letterSpacing = '1px';
+    } catch {
+      /* ignore */
+    }
+  }
+  ctx.fillText(text, margin, sealCenterY);
+  ctx.restore?.();
+}
+
 function createCanvasDefault(opts) {
   if (typeof opts.createCanvas === 'function') return opts.createCanvas();
   if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
@@ -362,9 +407,11 @@ function createCanvasDefault(opts) {
  *   createCanvas?: () => HTMLCanvasElement,
  *   width?: number,
  *   height?: number,
- *   state?: ReturnType<typeof resolveQuietRoomPostcardState>
+ *   state?: ReturnType<typeof resolveQuietRoomPostcardState>,
+ *   includeFooterUrl?: boolean,
+ *   footerUrl?: string
  * }} [opts]
- * @returns {{ canvas: HTMLCanvasElement | null, state: object, usedSceneImage: boolean }}
+ * @returns {{ canvas: HTMLCanvasElement | null, state: object, usedSceneImage: boolean, footerUrl?: string | null, includeFooterUrl?: boolean }}
  */
 export function renderQuietRoomPostcardCanvas(opts = {}) {
   const state = opts.state ?? resolveQuietRoomPostcardState(opts);
@@ -394,7 +441,9 @@ export function renderQuietRoomPostcardCanvas(opts = {}) {
   }
 
   drawQuietRoomVermilionSeal(ctx, w, h);
-  return { canvas, state, usedSceneImage };
+  const footerUrl = resolveQuietRoomPostcardFooterUrl(opts);
+  drawQuietRoomPostcardFooterUrl(ctx, w, h, footerUrl, state.paletteKey);
+  return { canvas, state, usedSceneImage, footerUrl, includeFooterUrl: footerUrl !== null };
 }
 
 async function loadSceneImage(src, opts) {

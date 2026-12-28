@@ -85,6 +85,10 @@ import {
   syncReflectionHealthShortcut
 } from './reflectionHealthShortcutMount.js';
 import {
+  mountT140CompletionPostcardEntry,
+  syncT140CompletionPostcardEntry
+} from './t140CompletionPostcardEntry.js';
+import {
   mountReflectionFreeLocalAiTrialNotice,
   reflectionFreeLocalAiTrialResultExhausted
 } from './ReflectionFreeLocalAiTrialNotice.js';
@@ -347,6 +351,8 @@ export class TigerReflectionMoment {
     this._sessionElapsedSeconds = 0;
     /** @type {ReturnType<typeof mountReflectionHealthShortcut> | null} */
     this._healthShortcutMount = null;
+    /** @type {ReturnType<typeof mountT140CompletionPostcardEntry> | null} */
+    this._postcardEntryMount = null;
 
     this._unsubscribeLocale = onLocaleChange(() => this._refreshTexts());
   }
@@ -416,6 +422,8 @@ export class TigerReflectionMoment {
 
   dispose() {
     this._unsubscribeLocale();
+    this._postcardEntryMount?.destroy();
+    this._postcardEntryMount = null;
     this._freeLocalAiTrialNotice?.destroy();
     this._freeLocalAiTrialNotice = null;
     this._teardownDom();
@@ -714,6 +722,14 @@ export class TigerReflectionMoment {
     this.root.appendChild(this.questionBlockEl);
     this.root.appendChild(footer);
     const healthStorage = safeDefaultLocalStorage();
+    // T140: free keepsake postcard entry, shown only on the completion landing.
+    this._postcardEntryMount = mountT140CompletionPostcardEntry(this.root, {
+      source: 'reflection-completion',
+      getContext: () => ({
+        durationLine: this._sessionDurationLine,
+        elapsedSeconds: this._sessionElapsedSeconds
+      })
+    });
     this._healthShortcutMount = mountReflectionHealthShortcut(this.root, {
       elapsedSeconds: this._sessionElapsedSeconds,
       ...(healthStorage === BLOCKED_STORAGE_STUB
@@ -1326,6 +1342,9 @@ export class TigerReflectionMoment {
       this.dotHostEl.style.display = wisdom ? 'none' : 'flex';
     }
     this._syncHealthShortcutButton();
+    syncT140CompletionPostcardEntry(this._postcardEntryMount, {
+      visible: this._awaitingWisdomHold
+    });
   }
 
   _syncHealthShortcutButton() {
@@ -1489,6 +1508,8 @@ export class TigerReflectionMoment {
     this.calmActionLineEl = null;
     this.brandTaglineHost = null;
     this._healthShortcutMount = null;
+    this._postcardEntryMount?.destroy();
+    this._postcardEntryMount = null;
   }
 }
 
