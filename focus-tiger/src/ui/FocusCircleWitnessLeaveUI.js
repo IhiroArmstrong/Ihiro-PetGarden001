@@ -616,9 +616,12 @@ export class FocusCircleWitnessLeaveUI {
     const skipBtn = this._leaveRoot.querySelector(
       '.focus-circle-witness-leave__skip'
     );
-    if (title) title.textContent = t('FOCUS_CIRCLE_WITNESS_LEAVE_PROMPT');
-    if (leaveBtn) leaveBtn.textContent = t('FOCUS_CIRCLE_WITNESS_LEAVE_BTN');
-    if (skipBtn) skipBtn.textContent = t('FOCUS_CIRCLE_WITNESS_SKIP_BTN');
+    // T126-K2: the Rise trace offer reads as an optional, gentle one-line echo.
+    // Same two choices as before (leave / skip) — no new required step.
+    if (title) title.textContent = t('FOCUS_CIRCLE_QUIET_ECHO_PROMPT');
+    if (leaveBtn) leaveBtn.textContent = t('FOCUS_CIRCLE_QUIET_ECHO_LEAVE_BTN');
+    if (skipBtn) skipBtn.textContent = t('FOCUS_CIRCLE_QUIET_ECHO_SKIP_BTN');
+    this._leaveRoot.classList.add('is-quiet-echo');
   }
 
   _paintPickerCopy() {
@@ -666,6 +669,18 @@ export class FocusCircleWitnessLeaveUI {
         box-shadow: ${GLASS_SHADOW};
         opacity: 0;
         transition: opacity 280ms ease, transform 280ms ease;
+      }
+      .focus-circle-witness-leave.is-quiet-echo {
+        background: rgba(255, 252, 245, 0.62);
+        box-shadow: 0 2px 12px rgba(176, 134, 78, 0.1);
+      }
+      .focus-circle-witness-leave.is-quiet-echo .focus-circle-witness-leave__title {
+        font-size: 11.5px;
+        color: ${TEXT_SECONDARY};
+      }
+      .focus-circle-witness-leave.is-quiet-echo .focus-circle-witness-leave__leave {
+        background: rgba(196, 154, 74, 0.62);
+        border-color: rgba(196, 154, 74, 0.32);
       }
       .focus-circle-witness-leave.is-visible {
         opacity: 1;

@@ -1,0 +1,32 @@
+{
+  "en": {
+    "FOCUS_CIRCLE_SILENT_BOW_BTN": "Offer a quiet bow",
+    "FOCUS_CIRCLE_SILENT_BOW_SENT": "Your quiet bow was sent",
+    "FOCUS_CIRCLE_SILENT_BOW_ARIA": "Send a silent bow to your circle",
+    "FOCUS_CIRCLE_SILENT_BOW_RETRY": "Your bow will wait. Reconnecting quietly — your practice is unaffected.",
+    "FOCUS_CIRCLE_QUIET_ECHO_PROMPT": "If you wish, leave one quiet line for your circle.",
+    "FOCUS_CIRCLE_QUIET_ECHO_LEAVE_BTN": "Leave a quiet line",
+    "FOCUS_CIRCLE_QUIET_ECHO_SKIP_BTN": "Not now",
+    "FOCUS_CIRCLE_AFTERGLOW_WAS_HERE_TODAY": "No quiet lines in the last day, yet someone from your circle was here today."
+  },
+  "zh": {
+    "FOCUS_CIRCLE_SILENT_BOW_BTN": "轻轻致意",
+    "FOCUS_CIRCLE_SILENT_BOW_SENT": "你的致意已静静送出",
+    "FOCUS_CIRCLE_SILENT_BOW_ARIA": "向同行圈无声致意",
+    "FOCUS_CIRCLE_SILENT_BOW_RETRY": "致意稍后再送。正在安静重连，你的静坐不受影响。",
+    "FOCUS_CIRCLE_QUIET_ECHO_PROMPT": "若你愿意，可以为同行圈留下一句安静的回响。",
+    "FOCUS_CIRCLE_QUIET_ECHO_LEAVE_BTN": "留下一句回响",
+    "FOCUS_CIRCLE_QUIET_ECHO_SKIP_BTN": "先不用",
+    "FOCUS_CIRCLE_AFTERGLOW_WAS_HERE_TODAY": "这 24 小时里还没有安静的留言，不过今天曾有同行者在此静坐。"
+  },
+  "ja": {
+    "FOCUS_CIRCLE_SILENT_BOW_BTN": "静かに会釈する",
+    "FOCUS_CIRCLE_SILENT_BOW_SENT": "会釈をそっと届けました",
+    "FOCUS_CIRCLE_SILENT_BOW_ARIA": "サークルへ無言の会釈を送る",
+    "FOCUS_CIRCLE_SILENT_BOW_RETRY": "会釈はあとで届けられます。静かに再接続しています。練習には影響しません。",
+    "FOCUS_CIRCLE_QUIET_ECHO_PROMPT": "よろしければ、サークルに静かなひとことを残せます。",
+    "FOCUS_CIRCLE_QUIET_ECHO_LEAVE_BTN": "ひとことを残す",
+    "FOCUS_CIRCLE_QUIET_ECHO_SKIP_BTN": "今はしない",
+    "FOCUS_CIRCLE_AFTERGLOW_WAS_HERE_TODAY": "この24時間に静かなひとことはありませんが、今日はサークルの仲間がここにいました。"
+  }
+}
