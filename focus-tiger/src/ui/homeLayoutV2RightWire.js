@@ -7,7 +7,10 @@ import { getHomeLayoutV2Phase2IdleStores } from '../core/homeLayoutV2Phase2Store
 import { isHomeLayoutV2ThoughtDropRightRowVisible } from '../core/confide/confideUserVisibilityGate.js';
 import { isContemplativeInquiryMenuVisible } from '../core/contemplativeInquiryMemory.js';
 import { isGuidedMeditationAvailable } from '../core/guidedMeditationScriptCatalog.js';
-import { createSimpleSitUI } from './SimpleSitUI.js';
+import {
+  getSharedSimpleSitUI,
+  setSharedSimpleSitLeaveLineHandler
+} from './sharedSimpleSitUI.js';
 
 /** M4: five right-rail entries open real panels (not menu-group previews). */
 export const HOME_V2_RIGHT_M4_NO_MORE_MENU = true;
@@ -129,9 +132,6 @@ function openThoughtDropFromRightRail(
   }
 }
 
-/** @type {ReturnType<typeof createSimpleSitUI> | null} */
-let rightRailSimpleSit = null;
-
 /**
  * T134-K5: lazily mount one SimpleSitUI for the right-rail Sit with Yin card.
  * Reuses SimpleSitUI's public API only (SimpleSitUI.js itself is untouched).
@@ -142,25 +142,18 @@ let rightRailSimpleSit = null;
 export function openSimpleSitFromRightRail() {
   if (typeof document === 'undefined' || !document.body) return;
   try {
-    const mountedRoot = rightRailSimpleSit?.getRoot?.() ?? null;
-    if (rightRailSimpleSit && mountedRoot && mountedRoot.ownerDocument !== document) {
-      // The document was replaced (tests / shell reload): mount a fresh overlay.
-      rightRailSimpleSit = null;
-    }
-    if (!rightRailSimpleSit) {
-      rightRailSimpleSit = createSimpleSitUI({
-        onLeaveLineWithYin: () => {
-          try {
-            rightRailSimpleSit?.close();
-          } catch {
-            /* closing is best-effort */
-          }
-          openThoughtDropFromRightRail();
-        }
-      });
-    }
-    if (rightRailSimpleSit.isOverlayOpen()) return;
-    rightRailSimpleSit.open();
+    // Shared with the Confide practice bridge: one SimpleSitUI per document.
+    const sharedSimpleSit = getSharedSimpleSitUI();
+    if (sharedSimpleSit.isOverlayOpen()) return;
+    setSharedSimpleSitLeaveLineHandler(() => {
+      try {
+        sharedSimpleSit.close();
+      } catch {
+        /* closing is best-effort */
+      }
+      openThoughtDropFromRightRail();
+    });
+    sharedSimpleSit.open();
   } catch {
     /* a missing document API must not break the home rail */
   }
