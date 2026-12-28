@@ -455,10 +455,22 @@ function _stripClonedState(cloneHost, btn) {
 
 function _paintEntry(btn) {
   const label = t('THREE_BREATHS_HOTKEY_MENU_LABEL');
-  if (btn.classList?.contains?.('ft-pref-row') || btn.querySelector?.('.ft-pref-row__title')) {
+  const rich = Boolean(
+    btn.classList?.contains?.('ft-pref-row') || btn.querySelector?.('.ft-pref-row__title')
+  );
+  const hint = rich ? t('THREE_BREATHS_HOTKEY_MENU_HINT') : '';
+  // Idempotent: sync() runs on every body mutation, so an unchanged entry must
+  // not rewrite its children (that would re-trigger the MutationObserver).
+  const sig = JSON.stringify([rich ? 'row' : 'plain', label, hint]);
+  const painted = (btn.childNodes?.length ?? btn.children?.length ?? 0) > 0;
+  if (painted && btn.dataset?.ftTbEntrySig === sig) {
+    if (btn.getAttribute?.('aria-label') !== label) btn.setAttribute?.('aria-label', label);
+    return;
+  }
+  if (rich) {
     fillPreferencesCenterRow(btn, {
       label,
-      hint: t('THREE_BREATHS_HOTKEY_MENU_HINT'),
+      hint,
       icon: '⌘',
       prefKind: 'page'
     });
@@ -466,6 +478,7 @@ function _paintEntry(btn) {
     btn.textContent = label;
   }
   btn.setAttribute?.('aria-label', label);
+  if (btn.dataset) btn.dataset.ftTbEntrySig = sig;
 }
 
 let mountStarted = false;
@@ -480,11 +493,25 @@ let mountStarted = false;
 export function mountThreeBreathsHotkeySettingsEntry(doc = globalThis.document) {
   if (mountStarted || !doc || typeof doc.addEventListener !== 'function') return;
   mountStarted = true;
+  /** @type {MutationObserver | null} */
+  let observer = null;
+  let syncing = false;
   const sync = () => {
+    if (syncing) return;
+    syncing = true;
     try {
       syncThreeBreathsHotkeySettingsEntry(doc);
     } catch {
       /* never break the menu */
+    } finally {
+      // Drop records produced by our own writes (row insert, locale repaint)
+      // so they never schedule another sync.
+      try {
+        observer?.takeRecords?.();
+      } catch {
+        /* observer may be gone */
+      }
+      syncing = false;
     }
   };
   doc.addEventListener(
@@ -504,8 +531,8 @@ export function mountThreeBreathsHotkeySettingsEntry(doc = globalThis.document) 
     sync();
     if (typeof MutationObserver === 'function' && doc.body) {
       let queued = false;
-      const observer = new MutationObserver(() => {
-        if (queued) return;
+      observer = new MutationObserver(() => {
+        if (queued || syncing) return;
         queued = true;
         queueMicrotask(() => {
           queued = false;
@@ -513,6 +540,7 @@ export function mountThreeBreathsHotkeySettingsEntry(doc = globalThis.document) 
         });
       });
       observer.observe(doc.body, { childList: true, subtree: true });
+      observer.takeRecords?.();
     }
     onLocaleChange(() => sync());
   };

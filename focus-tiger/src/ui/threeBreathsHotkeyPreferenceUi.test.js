@@ -14,6 +14,7 @@ import { setLocale, t, tInLocale } from '../locales/i18n.js';
 import {
   ThreeBreathsHotkeyPreferenceUI,
   syncThreeBreathsHotkeySettingsEntry,
+  mountThreeBreathsHotkeySettingsEntry,
   THREE_BREATHS_HOTKEY_ENTRY_PROXY
 } from './ThreeBreathsHotkeyPreferenceUI.js';
 import { GlobalSitHotkeyPreferenceUI } from './GlobalSitHotkeyPreferenceUI.js';
@@ -431,4 +432,183 @@ test('existing Sit shortcut card still opens beside the new entry', async () => 
   assert.equal(sit.panel.hidden, false);
   assert.equal(sit.panel.id, 'global-sit-hotkey-preference-panel');
   assert.equal(t('THREE_BREATHS_HOTKEY_CLOSE'), 'Close');
+});
+
+// --- PR #2785 regression: MutationObserver microtask loop -------------------
+
+/**
+ * Make the DOM double notify observers on childList mutations, the way a real
+ * DOM does (delivery is asynchronous, via microtask).
+ */
+function installMutationTracking() {
+  const observers = [];
+  let pending = false;
+  const notify = () => {
+    for (const o of observers) o.records.push({});
+    if (pending) return;
+    pending = true;
+    queueMicrotask(() => {
+      pending = false;
+      for (const o of observers) {
+        const recs = o.takeRecords();
+        if (recs.length) {
+          o.deliveries += 1;
+          o.cb(recs, o);
+        }
+      }
+    });
+  };
+  const proto = El.prototype;
+  const orig = {
+    append: proto.append,
+    after: proto.after,
+    before: proto.before
+  };
+  const textDesc = Object.getOwnPropertyDescriptor(proto, 'textContent');
+  proto.append = function (...nodes) {
+    orig.append.apply(this, nodes);
+    if (nodes.length) notify();
+  };
+  proto.after = function (n) {
+    orig.after.call(this, n);
+    notify();
+  };
+  proto.before = function (n) {
+    orig.before.call(this, n);
+    notify();
+  };
+  Object.defineProperty(proto, 'textContent', {
+    configurable: true,
+    get: textDesc.get,
+    set(v) {
+      textDesc.set.call(this, v);
+      notify();
+    }
+  });
+  const prevMO = globalThis.MutationObserver;
+  globalThis.MutationObserver = class {
+    constructor(cb) {
+      this.cb = cb;
+      this.records = [];
+      this.deliveries = 0;
+    }
+    observe() {
+      observers.push(this);
+    }
+    takeRecords() {
+      const r = this.records;
+      this.records = [];
+      return r;
+    }
+    disconnect() {
+      const i = observers.indexOf(this);
+      if (i >= 0) observers.splice(i, 1);
+    }
+  };
+  return {
+    observers,
+    restore() {
+      proto.append = orig.append;
+      proto.after = orig.after;
+      proto.before = orig.before;
+      Object.defineProperty(proto, 'textContent', textDesc);
+      if (prevMO === undefined) delete globalThis.MutationObserver;
+      else globalThis.MutationObserver = prevMO;
+    }
+  };
+}
+
+const settle = async (rounds = 25) => {
+  for (let i = 0; i < rounds; i += 1) await Promise.resolve();
+  await new Promise((r) => setTimeout(r, 0));
+  for (let i = 0; i < rounds; i += 1) await Promise.resolve();
+};
+
+test('regression #2785: observer-driven sync never rewrites an unchanged entry and does not loop', async () => {
+  const { doc } = env;
+  const tracking = installMutationTracking();
+  try {
+    const ul = doc.createElement('ul');
+    ul.append(
+      prefRow(doc, 'language'),
+      prefRow(doc, 'global-sit-hotkey', 'idle-global-sit-hotkey'),
+      prefRow(doc, 'health-shortcut-log', 'idle-health-shortcut-log')
+    );
+    doc.body.append(ul);
+    mountThreeBreathsHotkeySettingsEntry(doc);
+    await settle();
+    const entry = ul.querySelector(`[data-proxy="${THREE_BREATHS_HOTKEY_ENTRY_PROXY}"]`);
+    assert.ok(entry, 'entry mounted');
+    assert.match(entry.textContent, /Three Breaths shortcut/);
+    const painted = [...entry.children];
+    assert.ok(painted.length > 0);
+    const obs = tracking.observers[0];
+    assert.ok(obs, 'observer installed');
+
+    // Consecutive syncs keep the very same child nodes.
+    syncThreeBreathsHotkeySettingsEntry(doc);
+    syncThreeBreathsHotkeySettingsEntry(doc);
+    syncThreeBreathsHotkeySettingsEntry(doc);
+    assert.deepEqual([...entry.children], painted);
+
+    // Unrelated DOM churn elsewhere in the body: observer fires, entry untouched.
+    const before = obs.deliveries;
+    const noise = doc.createElement('div');
+    doc.body.append(noise);
+    noise.textContent = 'tick';
+    await settle();
+    doc.body.append(doc.createElement('span'));
+    await settle();
+    assert.ok(obs.deliveries > before, 'observer reacted to external mutations');
+    assert.deepEqual([...entry.children], painted);
+
+    // Bounded: deliveries settle instead of growing without end.
+    const settled = obs.deliveries;
+    await settle(200);
+    assert.equal(obs.deliveries, settled);
+    assert.ok(settled < 20, `observer deliveries bounded, got ${settled}`);
+
+    // Locale change still repaints label + hint accurately.
+    setLocale('ja', { persist: false });
+    await settle();
+    assert.match(entry.querySelector('.ft-pref-row__title').textContent, /三息のショートカット/);
+    const jaHint = entry.querySelector('.ft-pref-row__hint');
+    assert.ok(jaHint, 'hint rendered');
+    assert.equal(jaHint.textContent, t('THREE_BREATHS_HOTKEY_MENU_HINT'));
+    assert.equal(entry.getAttribute('aria-label'), t('THREE_BREATHS_HOTKEY_MENU_LABEL'));
+    const jaPainted = [...entry.children];
+    assert.notDeepEqual(jaPainted, painted);
+    const afterJa = obs.deliveries;
+    await settle(200);
+    assert.equal(obs.deliveries, afterJa, 'no loop after locale repaint');
+    syncThreeBreathsHotkeySettingsEntry(doc);
+    assert.deepEqual([...entry.children], jaPainted);
+
+    setLocale('en', { persist: false });
+    await settle();
+    assert.match(entry.querySelector('.ft-pref-row__title').textContent, /Three Breaths shortcut/);
+    assert.equal(
+      entry.querySelector('.ft-pref-row__hint').textContent,
+      t('THREE_BREATHS_HOTKEY_MENU_HINT')
+    );
+  } finally {
+    tracking.restore();
+  }
+});
+
+test('regression #2785: repaints when children were cleared even if copy is unchanged', () => {
+  const { doc } = env;
+  const list = doc.createElement('div');
+  list.append(
+    prefRow(doc, 'sound', '', { li: false }),
+    prefRow(doc, 'health-shortcut-log', 'idle-health-shortcut-log', { li: false })
+  );
+  doc.body.append(list);
+  syncThreeBreathsHotkeySettingsEntry(doc);
+  const entry = list.querySelector(`[data-proxy="${THREE_BREATHS_HOTKEY_ENTRY_PROXY}"]`);
+  const text = entry.textContent;
+  assert.ok(text.length > 0);
+  entry.textContent = '';
+  syncThreeBreathsHotkeySettingsEntry(doc);
+  assert.equal(entry.textContent, text);
 });
