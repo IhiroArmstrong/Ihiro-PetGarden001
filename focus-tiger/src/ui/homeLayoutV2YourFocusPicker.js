@@ -115,6 +115,17 @@ function injectStyles(doc = document) {
     .ft-your-focus-root.is-open .ft-your-focus-picker {
       display: block;
     }
+    /* T49 P2-1: opening the picker makes it taller than the Where card scroll
+       viewport, so revealYourFocusPicker scrolls the card until the picker's
+       bottom is visible. That pushes the summary up past the viewport top and
+       the scroll edge slices it mid-line, leaving only its tail ("anytime.")
+       showing right under the WHERE YOU ARE title. While the picker is open the
+       summary is not painted (visibility keeps its box, so layout and scroll
+       position are unchanged and the summary button stays the aria-expanded
+       toggle); closing restores it fully. */
+    .ft-your-focus-root.is-open .ft-your-focus-summary {
+      visibility: hidden;
+    }
     .ft-your-focus-picker button[data-focus-stage] {
       display: block;
       width: 100%;
