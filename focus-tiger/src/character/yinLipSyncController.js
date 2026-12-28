@@ -212,6 +212,12 @@ export function createYinLipSyncController(options = {}) {
   let lastFeedEnvelopeMs = null;
   /** @type {number | null} */
   let lastFeedAcceptedMs = null;
+  /**
+   * Neural PCM playback owns the mouth (Kokoro renderer wiring). While set,
+   * cadence / word-range / natural lifecycle end must not steal or unmount
+   * the overlay. Explicit stop still releases it.
+   */
+  let externalMouthActive = false;
 
   function preloadFrames() {
     if (!shouldPreload || !globalObj || typeof globalObj.Image !== 'function') return;
@@ -307,7 +313,7 @@ export function createYinLipSyncController(options = {}) {
 
   function cadenceStep() {
     cadenceTimer = null;
-    if (!speaking || !cadenceActive) return;
+    if (!speaking || !cadenceActive || externalMouthActive) return;
     if (checkReducedMotion()) {
       clearFallbackTimers();
       applyShape(MOUTH_SHAPES.CLOSED);
@@ -339,6 +345,15 @@ export function createYinLipSyncController(options = {}) {
 
   /** @param {{ restart?: boolean }} [opts] */
   function enterSpeaking({ restart = false } = {}) {
+    if (externalMouthActive) {
+      // Neural playback already owns the mouth: keep its current frame and
+      // do not arm the cadence fallback.
+      speaking = true;
+      clearPauseTimer();
+      clearFallbackTimers();
+      if (!mountedStage) mountOverlay();
+      return;
+    }
     if (speaking && !restart) {
       // Same utterance already opened (e.g. bridge `speaking` after the active
       // lifecycle start): keep the current mouth and timers.
@@ -368,6 +383,7 @@ export function createYinLipSyncController(options = {}) {
   }
 
   function exitSpeaking() {
+    externalMouthActive = false;
     clearPauseTimer();
     clearFallbackTimers();
     clearEnvelopePlayback();
@@ -400,6 +416,19 @@ export function createYinLipSyncController(options = {}) {
       // `speaking` for it, an end status is the tail of the previous
       // (stopped / preempted) utterance — ignore it.
       if (lifecycleActive && !bridgeSpeakingSeenForSession) return;
+      // Neural synthesis can finish (status done) while the renderer is still
+      // playing the pushed PCM. Keep the overlay until playback releases it.
+      // An explicit stop / cancel still tears the mouth down.
+      if (
+        externalMouthActive &&
+        status !== 'stop' &&
+        status !== 'stopped' &&
+        status !== 'cancelled' &&
+        status !== 'canceled'
+      ) {
+        clearFallbackTimers();
+        return;
+      }
       exitSpeaking();
     }
   }
@@ -420,6 +449,13 @@ export function createYinLipSyncController(options = {}) {
     if (type === 'done' || type === 'error' || type === 'stopped') {
       if (lifecycleUtteranceId != null && id != null && id !== lifecycleUtteranceId) return;
       if (!lifecycleActive && !speaking) return;
+      if (externalMouthActive && type !== 'stopped') {
+        lifecycleActive = false;
+        lifecycleUtteranceId = null;
+        bridgeSpeakingSeenForSession = false;
+        clearFallbackTimers();
+        return;
+      }
       exitSpeaking();
     }
   }
@@ -428,6 +464,7 @@ export function createYinLipSyncController(options = {}) {
   function handleRange(payload) {
     // Never animate when silent / TTS not speaking.
     if (!speaking) return;
+    if (externalMouthActive) return;
 
     // A genuine word-range event takes the mouth back from envelope playback.
     if (envelopeActive || feedEnvelopeRef) clearEnvelopePlayback();
@@ -678,10 +715,54 @@ export function createYinLipSyncController(options = {}) {
     return wasActive;
   }
 
+  /**
+   * Drive the 3-frame overlay from neural PCM playback.
+   * Accepts overlay shapes `closed` | `slight` | `half`, plus adapter
+   * vocabulary `open` / `wide` (mapped to the widest overlay frame `half`).
+   *
+   * @param {unknown} shape
+   * @returns {'closed' | 'slight' | 'half'}
+   */
+  function applyExternalMouthShape(shape) {
+    let raw = shape;
+    if (raw && typeof raw === 'object') {
+      raw = raw.shape ?? raw.mouth ?? raw.frame ?? raw.mouthFrame;
+    }
+    const key = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
+    /** @type {'closed' | 'slight' | 'half'} */
+    let next = MOUTH_SHAPES.CLOSED;
+    if (key === 'slight') next = MOUTH_SHAPES.SLIGHT;
+    else if (key === 'half' || key === 'open' || key === 'wide') next = MOUTH_SHAPES.HALF;
+
+    externalMouthActive = true;
+    beginEnvelopeSpeaking();
+    clearFallbackTimers();
+    clearPauseTimer();
+    if (checkReducedMotion()) {
+      applyShape(MOUTH_SHAPES.CLOSED);
+      return MOUTH_SHAPES.CLOSED;
+    }
+    applyShape(next);
+    return mouthShape;
+  }
+
+  /** Release neural mouth ownership and return to the static closed sprite. */
+  function releaseExternalMouth() {
+    if (!externalMouthActive && !speaking) {
+      applyShape(MOUTH_SHAPES.CLOSED);
+      return false;
+    }
+    externalMouthActive = false;
+    exitSpeaking();
+    return true;
+  }
+
   const api = {
     start,
     dispose,
     stop: exitSpeaking,
+    applyExternalMouthShape,
+    releaseExternalMouth,
     feedEnvelope,
     startEnvelopePlayback,
     stopEnvelopePlayback,
@@ -698,6 +779,7 @@ export function createYinLipSyncController(options = {}) {
         lifecycleActive,
         cadenceActive,
         envelopeActive,
+        externalMouthActive,
         reducedMotion: checkReducedMotion(),
         mounted: Boolean(mountedStage && overlayImg && overlayImg.parentNode === mountedStage)
       };
