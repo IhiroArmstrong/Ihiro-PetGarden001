@@ -1154,6 +1154,17 @@ export class WhySamatiaDeckUI {
         font-size: 0.8rem;
         opacity: 0.72;
       }
+      :lang(ja) .why-samatia-deck__cover-title,
+      :lang(ja) .why-samatia-deck__title,
+      :lang(ja) .why-samatia-deck__body,
+      :lang(ja) .why-samatia-deck__begin-title,
+      :lang(ja) .why-samatia-deck__cta,
+      :lang(ja) .why-samatia-deck__option-label,
+      :lang(ja) .why-samatia-deck__option-hint {
+        word-break: auto-phrase;
+        overflow-wrap: anywhere;
+        line-break: strict;
+      }
       .why-samatia-deck__dots {
         display: flex;
         justify-content: center;
