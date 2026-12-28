@@ -1,0 +1,44 @@
+{
+  "en": {
+    "T134_K4_CREATE_OWN_RITUAL": "+ Create your own ritual",
+    "T134_K4_SCENE_PRESETS_HEADING": "Scene presets",
+    "T134_K4_SCENE_START": "Start",
+    "T134_K4_SCENE_CUSTOMIZE": "Copy and adjust",
+    "T134_K4_SCENE_MORNING_ARRIVAL_TITLE": "Morning Arrival",
+    "T134_K4_SCENE_MORNING_ARRIVAL_SUMMARY": "3 min breathing + 3 min quiet sit",
+    "T134_K4_SCENE_AFTER_MEETING_TITLE": "After the Meeting",
+    "T134_K4_SCENE_AFTER_MEETING_SUMMARY": "3 min breathing + 3 min quiet sit",
+    "T134_K4_SCENE_EVENING_UNWIND_TITLE": "Evening Unwind",
+    "T134_K4_SCENE_EVENING_UNWIND_SUMMARY": "5 min breathing + 3 min quiet sit",
+    "T134_K4_SCENE_WEEKEND_STILLNESS_TITLE": "Weekend Stillness",
+    "T134_K4_SCENE_WEEKEND_STILLNESS_SUMMARY": "10 min quiet sit"
+  },
+  "zh": {
+    "T134_K4_CREATE_OWN_RITUAL": "+ 创建自己的仪式",
+    "T134_K4_SCENE_PRESETS_HEADING": "场景预设",
+    "T134_K4_SCENE_START": "开始",
+    "T134_K4_SCENE_CUSTOMIZE": "复制并微调",
+    "T134_K4_SCENE_MORNING_ARRIVAL_TITLE": "清晨到来",
+    "T134_K4_SCENE_MORNING_ARRIVAL_SUMMARY": "3 分钟呼吸 + 3 分钟静坐",
+    "T134_K4_SCENE_AFTER_MEETING_TITLE": "会议之后",
+    "T134_K4_SCENE_AFTER_MEETING_SUMMARY": "3 分钟呼吸 + 3 分钟静坐",
+    "T134_K4_SCENE_EVENING_UNWIND_TITLE": "傍晚放松",
+    "T134_K4_SCENE_EVENING_UNWIND_SUMMARY": "5 分钟呼吸 + 3 分钟静坐",
+    "T134_K4_SCENE_WEEKEND_STILLNESS_TITLE": "周末静谧",
+    "T134_K4_SCENE_WEEKEND_STILLNESS_SUMMARY": "10 分钟静坐"
+  },
+  "ja": {
+    "T134_K4_CREATE_OWN_RITUAL": "+ 自分の儀式をつくる",
+    "T134_K4_SCENE_PRESETS_HEADING": "シーン別プリセット",
+    "T134_K4_SCENE_START": "はじめる",
+    "T134_K4_SCENE_CUSTOMIZE": "コピーして調整",
+    "T134_K4_SCENE_MORNING_ARRIVAL_TITLE": "朝の到着",
+    "T134_K4_SCENE_MORNING_ARRIVAL_SUMMARY": "呼吸 3 分 + 静かに座る 3 分",
+    "T134_K4_SCENE_AFTER_MEETING_TITLE": "会議のあとで",
+    "T134_K4_SCENE_AFTER_MEETING_SUMMARY": "呼吸 3 分 + 静かに座る 3 分",
+    "T134_K4_SCENE_EVENING_UNWIND_TITLE": "夕方のひと息",
+    "T134_K4_SCENE_EVENING_UNWIND_SUMMARY": "呼吸 5 分 + 静かに座る 3 分",
+    "T134_K4_SCENE_WEEKEND_STILLNESS_TITLE": "週末の静けさ",
+    "T134_K4_SCENE_WEEKEND_STILLNESS_SUMMARY": "静かに座る 10 分"
+  }
+}

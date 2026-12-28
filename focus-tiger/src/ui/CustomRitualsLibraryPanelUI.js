@@ -30,7 +30,24 @@ import {
   sortCustomRitualLibraryItems
 } from '../core/customRitualSort.js';
 import { hasCustomRitualAccess } from '../core/customRitual/customRitualAccess.js';
-import { ensureCustomRitualStarters } from '../core/customRitual/customRitualStarters.js';
+import {
+  buildPersonalRitualScenePresets,
+  ensureCustomRitualStarters
+} from '../core/customRitual/customRitualStarters.js';
+import {
+  consumePaidFeatureTrial,
+  getPaidFeatureTrialState
+} from '../core/paidFeatureTrialCounter.js';
+import {
+  PRIMARY_BTN_BG,
+  PRIMARY_BTN_BG_HOVER,
+  PRIMARY_BTN_BORDER,
+  PRIMARY_BTN_TEXT,
+  SECONDARY_BTN_BG,
+  SECONDARY_BTN_BG_HOVER,
+  SECONDARY_BTN_BORDER,
+  SECONDARY_BTN_TEXT
+} from './buttonStyles.js';
 import {
   createCustomRitualCloudShare,
   getCustomRitualShareRecord,
@@ -75,6 +92,8 @@ const FADE_MS = 220;
 const COPY_STARTER_DOUBLE_CLICK_MS = 800;
 /** Queue #16: hidden file input accepts the single-practice file and plain .json. */
 const PRACTICE_FILE_ACCEPT = '.samatia-practice.json,.json,application/json';
+/** T134-K4: free-trial feature id for My Personal Rituals (T134-K2 counter). */
+export const PERSONAL_RITUALS_TRIAL_FEATURE_ID = 'personal_rituals';
 
 /**
  * Library sort choices (view only). Recent is the session default; Most used and
@@ -519,7 +538,28 @@ export class CustomRitualsLibraryPanelUI {
       this.deleteBar
     );
 
+    // T134-K4: four scene presets (built on demand, never stored as starters).
+    this.sceneSectionEl = document.createElement('section');
+    this.sceneSectionEl.className = 'custom-rituals-library-panel__scenes';
+    this.sceneSectionEl.dataset.testid = 'custom-rituals-scene-presets';
+    this.sceneHeadingEl = document.createElement('p');
+    this.sceneHeadingEl.className =
+      'custom-rituals-library-panel__subheading custom-rituals-library-panel__scenes-heading';
+    this.sceneTrialEl = document.createElement('p');
+    this.sceneTrialEl.className = 'custom-rituals-library-panel__scene-trial';
+    this.sceneTrialEl.dataset.testid = 'custom-rituals-scene-trial';
+    this.sceneTrialEl.setAttribute('role', 'status');
+    this.sceneTrialEl.setAttribute('aria-live', 'polite');
+    this.sceneListEl = document.createElement('ul');
+    this.sceneListEl.className = 'custom-rituals-library-panel__scene-list';
+    this.sceneSectionEl.append(
+      this.sceneHeadingEl,
+      this.sceneTrialEl,
+      this.sceneListEl
+    );
+
     this.listView.append(
+      this.sceneSectionEl,
       this.sortRowEl,
       this.fileIoStatusEl,
       this.listEl,
@@ -809,6 +849,153 @@ export class CustomRitualsLibraryPanelUI {
     this._renderStepsEditor();
   }
 
+  /**
+   * T134-K4 trial access for scene presets only. Paid users always pass;
+   * unpaid users pass while free tries remain (T134-K2 counter). The existing
+   * entitlement gate for the rest of the library is unchanged.
+   */
+  _scenePresetAccess() {
+    if (this._hasAccess()) return { allowed: true, paid: true, state: null };
+    const state = getPaidFeatureTrialState(PERSONAL_RITUALS_TRIAL_FEATURE_ID, {
+      storage: this._storage
+    });
+    return { allowed: state.remaining > 0, paid: false, state };
+  }
+
+  _sceneTrialHintText() {
+    if (this._hasAccess()) return '';
+    const state = getPaidFeatureTrialState(PERSONAL_RITUALS_TRIAL_FEATURE_ID, {
+      storage: this._storage
+    });
+    if (state.remaining <= 0) return t('PAID_FEATURE_TRIAL_UNLOCK_BODY');
+    if (state.remaining === 1) return t('PAID_FEATURE_TRIAL_REMAINING_ONE');
+    return t('PAID_FEATURE_TRIAL_REMAINING_MANY')
+      .replace('{remaining}', String(state.remaining))
+      .replace('{limit}', String(state.limit));
+  }
+
+  _renderScenePresets() {
+    if (!this.sceneListEl) return;
+    const locale = customRitualLocaleFromUiLocale(getLocale());
+    const presets = buildPersonalRitualScenePresets((key) => t(key), locale);
+    this.sceneHeadingEl.textContent = t('T134_K4_SCENE_PRESETS_HEADING');
+    const hint = this._sceneTrialHintText();
+    this.sceneTrialEl.textContent = hint;
+    this.sceneTrialEl.hidden = !hint;
+    this.sceneListEl.replaceChildren();
+    for (const preset of presets) {
+      const li = document.createElement('li');
+      li.className = 'custom-rituals-library-panel__scene-item';
+      li.dataset.testid = `custom-rituals-scene-item-${preset.id}`;
+
+      const title = document.createElement('p');
+      title.className = 'custom-rituals-library-panel__scene-title';
+      title.dataset.testid = `custom-rituals-scene-title-${preset.id}`;
+      title.textContent = preset.title;
+
+      const summary = document.createElement('p');
+      summary.className = 'custom-rituals-library-panel__scene-summary';
+      summary.textContent = preset.summary;
+
+      const actions = document.createElement('div');
+      actions.className = 'custom-rituals-library-panel__list-actions';
+
+      const startBtn = document.createElement('button');
+      startBtn.type = 'button';
+      startBtn.className =
+        'custom-rituals-library-panel__primary-btn custom-rituals-library-panel__scene-start';
+      startBtn.dataset.testid = `custom-rituals-scene-start-${preset.id}`;
+      startBtn.textContent = t('T134_K4_SCENE_START');
+      startBtn.addEventListener('click', () => this._startScenePreset(preset));
+
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.className =
+        'custom-rituals-library-panel__secondary-btn custom-rituals-library-panel__scene-copy';
+      copyBtn.dataset.testid = `custom-rituals-scene-customize-${preset.id}`;
+      copyBtn.textContent = t('T134_K4_SCENE_CUSTOMIZE');
+      copyBtn.addEventListener('click', () => this._customizeScenePreset(preset));
+
+      actions.append(startBtn, copyBtn);
+      li.append(title, summary, actions);
+      this.sceneListEl.append(li);
+    }
+  }
+
+  /**
+   * Unpaid and out of free tries: gentle unlock invitation, never silent.
+   */
+  _showSceneTrialEnded() {
+    this.errorEl.textContent = `${t('PAID_FEATURE_TRIAL_UNLOCK_TITLE')} ${t(
+      'PAID_FEATURE_TRIAL_UNLOCK_BODY'
+    )}`;
+    this.errorEl.hidden = false;
+    try {
+      showFreeUserPaidFeatureNotice();
+    } catch {
+      /* notice is best-effort */
+    }
+  }
+
+  /**
+   * @param {import('../core/customRitual/customRitualSchema.js').CustomRitual} preset
+   */
+  _startScenePreset(preset) {
+    const access = this._scenePresetAccess();
+    if (!access.allowed) {
+      this._showSceneTrialEnded();
+      return;
+    }
+    this._clearError();
+    const ritual = { ...preset, steps: preset.steps.map((step) => ({ ...step })) };
+    const result = this.handlers.onStartPractice?.(ritual, {
+      draft: false,
+      scenePreset: true
+    });
+    if (!result?.ok) {
+      const key = rejectReasonToMessageKey(result?.reason) ?? 'CUSTOM_RITUALS_ERR_GENERIC';
+      this.errorEl.hidden = false;
+      this.errorEl.textContent = t(key);
+      return;
+    }
+    if (!access.paid) {
+      consumePaidFeatureTrial(PERSONAL_RITUALS_TRIAL_FEATURE_ID, {
+        storage: this._storage
+      });
+    }
+  }
+
+  /**
+   * Copy a scene preset into the library as an editable origin:user ritual.
+   * @param {import('../core/customRitual/customRitualSchema.js').CustomRitual} preset
+   */
+  _customizeScenePreset(preset) {
+    const access = this._scenePresetAccess();
+    if (!access.allowed) {
+      this._showSceneTrialEnded();
+      return;
+    }
+    const now = Date.now();
+    if (
+      this._lastCopyStarterId === preset.id &&
+      now - (this._lastCopyAt ?? 0) < COPY_STARTER_DOUBLE_CLICK_MS
+    ) {
+      return;
+    }
+    this._lastCopyStarterId = preset.id;
+    this._lastCopyAt = now;
+    this._clearError();
+    const locale = customRitualLocaleFromUiLocale(getLocale());
+    const copyTitle = `${preset.title}${t('CUSTOM_RITUALS_COPY_TITLE_SUFFIX')}`;
+    const payload = buildUserCopyFromRitual(preset, copyTitle, locale);
+    const result = createCustomRitual(payload, this._storage);
+    if (!result.ok) {
+      this._showError(result.reason);
+      return;
+    }
+    this._renderList();
+  }
+
   _renderList() {
     const library = readCustomRitualLibrary(this._storage);
     this.titleEl.textContent = t('CUSTOM_RITUALS_PANEL_TITLE');
@@ -877,6 +1064,7 @@ export class CustomRitualsLibraryPanelUI {
 
       this.listEl.append(li);
     }
+    this._renderScenePresets();
     const hasItems = library.rituals.length > 0;
     this.listEl.hidden = !hasItems;
     this.emptyEl.hidden = hasItems;
@@ -1634,7 +1822,11 @@ export class CustomRitualsLibraryPanelUI {
 
   _refreshTexts() {
     this.emptyEl.textContent = t('CUSTOM_RITUALS_PANEL_EMPTY');
-    this.newBtn.textContent = t('CUSTOM_RITUALS_NEW');
+    this.newBtn.textContent = t('T134_K4_CREATE_OWN_RITUAL');
+    if (this.sceneHeadingEl) {
+      this.sceneHeadingEl.textContent = t('T134_K4_SCENE_PRESETS_HEADING');
+    }
+    if (this._view === 'list' && this.sceneListEl) this._renderScenePresets();
     this.importBtn.textContent = t('CUSTOM_RITUALS_IMPORT');
     this.importFileBtn.textContent = t('CUSTOM_RITUAL_FILE_IMPORT');
     this.sortLabelEl.textContent = t('CUSTOM_RITUAL_FILE_SORT_LABEL');
@@ -1854,8 +2046,69 @@ export class CustomRitualsLibraryPanelUI {
         background: rgba(74, 52, 38, 0.12);
         font-weight: 600;
       }
+      /* T134-K4: create button + scene Start use the shared warm ochre gold. */
+      .custom-rituals-library-panel [data-testid="custom-rituals-library-new"],
+      .custom-rituals-library-panel .custom-rituals-library-panel__scene-start {
+        background: ${PRIMARY_BTN_BG};
+        color: ${PRIMARY_BTN_TEXT};
+        border-color: ${PRIMARY_BTN_BORDER};
+        font-weight: 600;
+      }
+      .custom-rituals-library-panel [data-testid="custom-rituals-library-new"]:hover,
+      .custom-rituals-library-panel .custom-rituals-library-panel__scene-start:hover {
+        background: ${PRIMARY_BTN_BG_HOVER};
+      }
       .custom-rituals-library-panel__secondary-btn {
         background: rgba(255, 255, 255, 0.4);
+      }
+      /* T134-K4: secondary actions use the shared warm cream frosted glass. */
+      .custom-rituals-library-panel .custom-rituals-library-panel__secondary-btn {
+        background: ${SECONDARY_BTN_BG};
+        color: ${SECONDARY_BTN_TEXT};
+        border-color: ${SECONDARY_BTN_BORDER};
+      }
+      .custom-rituals-library-panel .custom-rituals-library-panel__secondary-btn:hover {
+        background: ${SECONDARY_BTN_BG_HOVER};
+      }
+      .custom-rituals-library-panel__scene-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .custom-rituals-library-panel__scene-item {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        border: 1px solid rgba(139, 115, 85, 0.22);
+        background: rgba(255, 252, 245, 0.5);
+      }
+      .custom-rituals-library-panel__scene-title {
+        margin: 0;
+        font-weight: 600;
+      }
+      .custom-rituals-library-panel__scene-summary,
+      .custom-rituals-library-panel__scene-trial {
+        margin: 0;
+        font-size: 0.88rem;
+        line-height: 1.45;
+        opacity: 0.82;
+      }
+      .custom-rituals-library-panel__scene-trial[hidden] {
+        display: none !important;
+      }
+      .custom-rituals-library-panel:lang(ja) .custom-rituals-library-panel__scene-item,
+      .custom-rituals-library-panel:lang(ja) .custom-rituals-library-panel__scene-title,
+      .custom-rituals-library-panel:lang(ja) .custom-rituals-library-panel__scene-summary,
+      .custom-rituals-library-panel:lang(ja) .custom-rituals-library-panel__scene-trial,
+      :lang(ja) .custom-rituals-library-panel__scene-item {
+        word-break: auto-phrase;
+        overflow-wrap: anywhere;
+        line-break: strict;
       }
       .custom-rituals-library-panel__danger-btn {
         background: rgba(139, 46, 46, 0.12);
