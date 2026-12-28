@@ -518,7 +518,7 @@ export class ReminderPreferenceUI {
         durationMinutes: preferredMinutes
       });
       downloadTextFile({
-        filename: 'focus-tiger-sit.ics',
+        filename: 'samatia-sit.ics',
         body,
         document: this.panel.ownerDocument || document
       });
