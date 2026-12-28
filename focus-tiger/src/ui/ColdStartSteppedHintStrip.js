@@ -220,11 +220,15 @@ export function applyWideClearance(root) {
     return null;
   }
 
-  const controls =
-    unionRect(
-      shownRect(doc, '[data-testid="focus-sit-pause"]'),
-      shownRect(doc, '[data-testid="focus-sit-add-five"]')
-    ) || shownRect(doc, '#focus-sit-adjust');
+  // T45 P2-1: measure the whole #focus-sit-adjust column, not just the button
+  // row. Pause / Resume / Add 5 min reveal a status line ("Paused. The clock is
+  // holding.", "Sitting again.", "Added 5 minutes…") under the buttons, which
+  // grows the column ~23px downward into the hint parked 8px below the buttons.
+  const buttons = unionRect(
+    shownRect(doc, '[data-testid="focus-sit-pause"]'),
+    shownRect(doc, '[data-testid="focus-sit-add-five"]')
+  );
+  const controls = unionRect(buttons, shownRect(doc, '#focus-sit-adjust')) || buttons;
   if (controls && root.dataset?.hintId === 'd1-rise') {
     const topbarBottom = sittingTopbarBottom(doc);
     if (rectsOverlap(hint, controls, 2) || hint.top < topbarBottom + 2) {
@@ -257,10 +261,66 @@ function bindWideClearance(root) {
   win.requestAnimationFrame?.(() => win.requestAnimationFrame?.(run));
   const timers = [win.setTimeout(run, 150), win.setTimeout(run, 700)];
   win.addEventListener('resize', run);
+  // T45 P2-1: Pause / Resume / Add 5 min change the #focus-sit-adjust column
+  // (status line shown / hidden / rewrapped) long after the mount-time passes.
+  // Re-run clearance when that column or the top bar mutates or resizes.
+  // Mutations inside the strip itself (our own inline styles) are ignored, and
+  // runs are coalesced to one animation frame, so this cannot loop.
+  const Observer = win.MutationObserver;
+  const observed = [queryInOwner(root, '#focus-sit-adjust'), queryInOwner(root, '#ft-home-v2-skeleton-topbar')].filter(Boolean);
+  let observer = null;
+  let frame = 0;
+  const schedule = () => {
+    if (frame) return;
+    if (typeof win.requestAnimationFrame !== 'function') {
+      run();
+      return;
+    }
+    frame = win.requestAnimationFrame(() => {
+      frame = 0;
+      run();
+    });
+  };
+  if (typeof Observer === 'function' && observed.length) {
+    observer = new Observer((records) => {
+      const external = (records || []).some((rec) => {
+        const t = rec?.target;
+        return !(t === root || (t && root.contains?.(t)));
+      });
+      if (external) schedule();
+    });
+    for (const el of observed) {
+      observer.observe(el, {
+        attributes: true,
+        childList: true,
+        subtree: true,
+        characterData: true,
+        attributeFilter: ['hidden', 'class', 'style']
+      });
+    }
+  }
+  const ResizeObs = win.ResizeObserver;
+  let resizeObserver = null;
+  if (typeof ResizeObs === 'function' && observed.length) {
+    resizeObserver = new ResizeObs(() => schedule());
+    for (const el of observed) resizeObserver.observe(el);
+  }
   return () => {
     win.removeEventListener('resize', run);
     for (const t of timers) win.clearTimeout(t);
+    observer?.disconnect();
+    resizeObserver?.disconnect();
+    if (frame && typeof win.cancelAnimationFrame === 'function') win.cancelAnimationFrame(frame);
+    frame = 0;
   };
+}
+
+function queryInOwner(root, selector) {
+  try {
+    return root?.ownerDocument?.querySelector?.(selector) ?? null;
+  } catch {
+    return null;
+  }
 }
 
 function ensureStyle(doc) {
