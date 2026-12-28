@@ -263,8 +263,18 @@ import {
   PRIMARY_BTN_BG,
   PRIMARY_BTN_BG_HOVER,
   PRIMARY_BTN_BORDER,
-  PRIMARY_BTN_TEXT
+  PRIMARY_BTN_TEXT,
+  SECONDARY_BTN_BG,
+  SECONDARY_BTN_BG_HOVER,
+  SECONDARY_BTN_BORDER,
+  SECONDARY_BTN_TEXT
 } from './buttonStyles.js';
+import {
+  CONFIDE_PRACTICE_BRIDGE_IDS,
+  resolveConfidePracticeBridge
+} from '../core/confide/confidePracticeBridge.js';
+import { createThreeBreathsQuickSession } from './threeBreathsQuickSession.js';
+import { createSimpleSitUI } from './SimpleSitUI.js';
 
 const STYLE_ID = 'confide-to-yin-card-styles-v4';
 /** U5 P2: breathing room kept under the Inner Mirror tail after scrolling it clear of the footer. */
@@ -949,6 +959,7 @@ export class ConfideToYinUI {
       this.thinkingEl,
       this.replyEl,
       this._replyVoiceControls.el,
+      this._createPracticeBridge(),
       this.journalConsentWrap,
       this.innerMirrorWrap,
       this.operatingConfirmEl,
@@ -980,6 +991,9 @@ export class ConfideToYinUI {
 
     this._unsubLocale = onLocaleChange((locale) => {
       this._applyCopy();
+      if (this._practiceBridgeSuggestion && this._practiceBridgeEl && !this._practiceBridgeEl.hidden) {
+        this._renderPracticeBridgeCopy();
+      }
       if (!isConfideLocaleAllowed(locale) && this._open) this.close();
     });
     this._onResize = () => {
@@ -1061,6 +1075,7 @@ export class ConfideToYinUI {
     this._syncChatConsentUi();
     this._syncSendEnabled();
     this._crisisSafetyGateActive = false;
+    this._clearPracticeBridge();
     this._helpResourcesAutoExpandedForCrisis = false;
     this._collapseHelpResourcesPanel();
     this._syncHelpEntryVisibility();
@@ -1097,6 +1112,7 @@ export class ConfideToYinUI {
     this._hideInnerMirrorActions();
     this._pendingGrowthJournalText = null;
     this._crisisSafetyGateActive = false;
+    this._clearPracticeBridge();
     this._helpResourcesAutoExpandedForCrisis = false;
     this._collapseHelpResourcesPanel();
     this.hideGenerateLayer({ unload: false });
@@ -1869,6 +1885,7 @@ export class ConfideToYinUI {
    * @param {string} userText
    */
   _showPendingReply(userText) {
+    this._clearPracticeBridge();
     const asked = typeof userText === 'string' ? userText.trim() : '';
     this.userEl.textContent = asked;
     this.userEl.hidden = !asked;
@@ -1893,6 +1910,7 @@ export class ConfideToYinUI {
    */
   _showReply(shown, userText) {
     this._hideThinkingIndicator();
+    this._clearPracticeBridge();
     if (shown.route === CONFIDE_ROUTE.SAFETY_REDIRECT) {
       armConfideSafetyGenerateLatch(this._safetyGenerateLatch);
     }
@@ -1970,6 +1988,97 @@ export class ConfideToYinUI {
       source: shown.source
     });
     this._syncInnerMirrorAfterReply(asked, shown.route);
+    this._syncPracticeBridge(asked, shown);
+  }
+
+  /** T135-K2: one optional micro-practice chip under Yin's reply. */
+  _createPracticeBridge() {
+    const wrap = document.createElement('div');
+    wrap.className = 'confide-to-yin__practice-bridge';
+    wrap.dataset.testid = 'confide-practice-bridge-row';
+    wrap.hidden = true;
+    const hint = document.createElement('p');
+    hint.className = 'confide-to-yin__practice-bridge-hint';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'confide-to-yin__practice-bridge-btn';
+    btn.dataset.testid = 'confide-practice-bridge';
+    btn.addEventListener('click', () => this._onPracticeBridgeClick());
+    wrap.append(hint, btn);
+    this._practiceBridgeEl = wrap;
+    this._practiceBridgeHintEl = hint;
+    this._practiceBridgeBtn = btn;
+    this._practiceBridgeSuggestion = null;
+    return wrap;
+  }
+
+  _clearPracticeBridge() {
+    this._practiceBridgeSuggestion = null;
+    if (!this._practiceBridgeEl) return;
+    this._practiceBridgeEl.hidden = true;
+    if (this._practiceBridgeBtn) {
+      this._practiceBridgeBtn.dataset.bridgeId = '';
+      this._practiceBridgeBtn.textContent = '';
+    }
+    if (this._practiceBridgeHintEl) this._practiceBridgeHintEl.textContent = '';
+  }
+
+  _syncPracticeBridge(userText, shown) {
+    this._clearPracticeBridge();
+    if (!this._practiceBridgeEl) return;
+    // DOM-level hard stop: never show a practice suggestion on a crisis turn.
+    if (this._crisisSafetyGateActive === true) return;
+    if (!shown || this.replyEl?.hidden) return;
+    let suggestion = null;
+    try {
+      suggestion = resolveConfidePracticeBridge({
+        userText,
+        replyText: shown.text,
+        route: shown.route,
+        crisisSafetyGateActive: this._crisisSafetyGateActive === true
+      });
+    } catch {
+      suggestion = null;
+    }
+    if (!suggestion || this._crisisSafetyGateActive === true) return;
+    this._practiceBridgeSuggestion = suggestion;
+    this._renderPracticeBridgeCopy();
+    this._practiceBridgeEl.hidden = false;
+  }
+
+  _renderPracticeBridgeCopy() {
+    const s = this._practiceBridgeSuggestion;
+    if (!s || !this._practiceBridgeBtn) return;
+    this._practiceBridgeBtn.dataset.bridgeId = s.id;
+    this._practiceBridgeBtn.textContent = t(s.ctaKey);
+    this._practiceBridgeBtn.setAttribute('aria-label', t(s.titleKey) + ' ' + t(s.ctaKey));
+    if (this._practiceBridgeHintEl) this._practiceBridgeHintEl.textContent = t(s.titleKey);
+  }
+
+  _onPracticeBridgeClick() {
+    const s = this._practiceBridgeSuggestion;
+    if (!s || this._crisisSafetyGateActive === true || this._practiceBridgeEl?.hidden) {
+      this._clearPracticeBridge();
+      return;
+    }
+    const id = s.id;
+    this._clearPracticeBridge();
+    // Yield the Confide overlay so the micro-practice is fully visible.
+    try {
+      this.close();
+    } catch {
+      /* ignore */
+    }
+    const injected = this.handlers.onOpenPracticeBridge;
+    if (typeof injected === 'function') {
+      try {
+        injected(id);
+      } catch {
+        /* ignore */
+      }
+      return;
+    }
+    openConfidePracticeBridgeTarget(id);
   }
 
   _stopConfideTts() {
@@ -4600,7 +4709,89 @@ export class ConfideToYinUI {
       .confide-to-yin__btn--ghost {
         background: transparent;
       }
+      .confide-to-yin__practice-bridge {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+        margin: 6px 0 2px;
+      }
+      .confide-to-yin__practice-bridge[hidden] {
+        display: none;
+      }
+      .confide-to-yin__practice-bridge-hint {
+        margin: 0;
+        font-size: 12px;
+        line-height: 1.45;
+        color: rgba(44, 31, 20, 0.72);
+      }
+      .confide-to-yin__practice-bridge-btn {
+        appearance: none;
+        cursor: pointer;
+        font: inherit;
+        font-size: 13px;
+        line-height: 1.3;
+        padding: 6px 14px;
+        border-radius: 999px;
+        background: ${SECONDARY_BTN_BG};
+        color: ${SECONDARY_BTN_TEXT};
+        border: 1px solid ${SECONDARY_BTN_BORDER};
+      }
+      .confide-to-yin__practice-bridge-btn:hover {
+        background: ${SECONDARY_BTN_BG_HOVER};
+      }
+      .confide-to-yin__practice-bridge-btn:focus-visible {
+        outline: 2px solid rgba(139, 115, 85, 0.55);
+        outline-offset: 2px;
+      }
+      :lang(ja) .confide-to-yin__practice-bridge-hint,
+      :lang(ja) .confide-to-yin__practice-bridge-btn {
+        word-break: auto-phrase;
+        overflow-wrap: anywhere;
+        line-break: strict;
+      }
     `;
     document.head.appendChild(style);
   }
 }
+
+/**
+ * T135-K2: open the real production micro-practice for a bridge suggestion.
+ * - breathing: the shipped Three Breaths quick session (same overlay the
+ *   desktop trigger starts).
+ * - grounding: the home right-rail Grounding entry (production click path).
+ * - simple_sit: the shared five-step quiet sit overlay.
+ * @param {string} id
+ * @returns {boolean}
+ */
+export function openConfidePracticeBridgeTarget(id) {
+  try {
+    if (id === CONFIDE_PRACTICE_BRIDGE_IDS.BREATHING) {
+      if (!confideBridgeBreathSession) {
+        confideBridgeBreathSession = createThreeBreathsQuickSession();
+      }
+      if (confideBridgeBreathSession.isActive?.()) return true;
+      return confideBridgeBreathSession.start() !== false;
+    }
+    if (id === CONFIDE_PRACTICE_BRIDGE_IDS.GROUNDING) {
+      const row =
+        typeof document !== 'undefined'
+          ? document.getElementById('ft-home-v2-skeleton-right-grounding')
+          : null;
+      if (!row || typeof row.click !== 'function') return false;
+      row.click();
+      return true;
+    }
+    if (id === CONFIDE_PRACTICE_BRIDGE_IDS.SIMPLE_SIT) {
+      if (!confideBridgeSimpleSit) confideBridgeSimpleSit = createSimpleSitUI();
+      confideBridgeSimpleSit.open();
+      return true;
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
+let confideBridgeBreathSession = null;
+let confideBridgeSimpleSit = null;
