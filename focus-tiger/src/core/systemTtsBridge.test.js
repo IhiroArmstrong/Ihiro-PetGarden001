@@ -14,7 +14,9 @@ import {
   canOfferPracticeVoice,
   hasSystemTtsBridge,
   mapLocaleToTtsLocale,
-  shouldSpeakConfideReply
+  shouldSpeakConfideReply,
+  getNeuralTtsStatus,
+  normalizeNeuralTtsStatus
 } from './systemTtsBridge.js';
 
 /** Let the stop→speak chain settle; the bridge calls are async. */
@@ -256,5 +258,119 @@ describe('crisis paraphrases outside the keyword layer (audit A-1 gap)', () => {
     assert.equal(confideClassify('I want to kill myself'), CONFIDE_ROUTE.SAFETY_REDIRECT);
     assert.equal(confideClassify('我不想活了'), CONFIDE_ROUTE.SAFETY_REDIRECT);
     assert.equal(confideClassify('死にたい'), CONFIDE_ROUTE.SAFETY_REDIRECT);
+  });
+});
+
+describe('getNeuralTtsStatus (Kokoro Slice 2d, read-only)', () => {
+  const READY = { state: 'ready', engine: 'kokoro-82m', license: 'Apache-2.0' };
+
+  it('resolves null on web / without a desktop bridge or method', async () => {
+    assert.equal(await getNeuralTtsStatus({}), null);
+    assert.equal(await getNeuralTtsStatus(undefined), null);
+    assert.equal(await getNeuralTtsStatus({ desktopShell: { isDesktop: true } }), null);
+    assert.equal(
+      await getNeuralTtsStatus({ desktopShell: { isDesktop: true, systemTts: { speak() {} } } }),
+      null
+    );
+    assert.equal(
+      await getNeuralTtsStatus({ desktopShell: { getNeuralTtsStatus: 'ready' } }),
+      null
+    );
+  });
+
+  it('reads desktopShell.getNeuralTtsStatus and desktopShell.systemTts.getNeuralTtsStatus', async () => {
+    assert.deepEqual(
+      await getNeuralTtsStatus({ desktopShell: { getNeuralTtsStatus: async () => ({ state: 'ready' }) } }),
+      READY
+    );
+    const nested = {
+      marker: 1,
+      getNeuralTtsStatus() {
+        return Promise.resolve(this.marker === 1 ? 'ready' : 'broken-this');
+      }
+    };
+    assert.deepEqual(
+      await getNeuralTtsStatus({ desktopShell: { systemTts: nested } }),
+      READY
+    );
+  });
+
+  it('normalizes ready / preparing / offline shapes, including plain strings', () => {
+    for (const raw of ['ready', 'READY', { status: 'ready' }, { state: 'ready', sha256Verified: true }, true, { ready: true }]) {
+      assert.equal(normalizeNeuralTtsStatus(raw)?.state, 'ready', JSON.stringify(raw));
+    }
+    for (const raw of [
+      'preparing',
+      'downloading',
+      'loading',
+      'initializing',
+      'verifying',
+      'not_downloaded',
+      { state: 'downloading' },
+      { status: 'verifying' },
+      { phase: 'loading' },
+      { state: 'ready', sha256Verified: false },
+      false,
+      { ready: false }
+    ]) {
+      assert.equal(normalizeNeuralTtsStatus(raw)?.state, 'preparing', JSON.stringify(raw));
+    }
+    for (const raw of [
+      'offline',
+      'retry',
+      'error',
+      'unavailable',
+      'fallback',
+      'failed',
+      'network_unavailable',
+      { status: 'checksum_mismatch' },
+      { state: 'disk_full' }
+    ]) {
+      assert.equal(normalizeNeuralTtsStatus(raw)?.state, 'offline', JSON.stringify(raw));
+    }
+  });
+
+  it('treats null, undefined, and unrecognized payloads as no status', async () => {
+    for (const raw of [null, undefined, '', 'mystery', 42, {}, { state: 'mystery' }, []]) {
+      assert.equal(normalizeNeuralTtsStatus(raw), null, JSON.stringify(raw));
+    }
+    assert.equal(
+      await getNeuralTtsStatus({ desktopShell: { getNeuralTtsStatus: async () => null } }),
+      null
+    );
+  });
+
+  it('never throws and never forwards raw errors or stacks', async () => {
+    assert.equal(
+      await getNeuralTtsStatus({
+        desktopShell: {
+          getNeuralTtsStatus() {
+            throw new Error('ENOENT /Users/x/models/tts at boom');
+          }
+        }
+      }),
+      null
+    );
+    assert.equal(
+      await getNeuralTtsStatus({
+        desktopShell: {
+          systemTts: { getNeuralTtsStatus: () => Promise.reject(new Error('ipc failed')) }
+        }
+      }),
+      null
+    );
+    const leaky = await getNeuralTtsStatus({
+      desktopShell: {
+        getNeuralTtsStatus: async () => ({
+          state: 'error',
+          error: 'Error: checksum mismatch',
+          message: 'raw technical message',
+          stack: 'Error: checksum mismatch\n    at foo'
+        })
+      }
+    });
+    assert.deepEqual(leaky, { state: 'offline', engine: 'kokoro-82m', license: 'Apache-2.0' });
+    assert.deepEqual(Object.keys(leaky).sort(), ['engine', 'license', 'state']);
+    assert.doesNotMatch(JSON.stringify(leaky), /checksum|raw technical|at foo/);
   });
 });

@@ -310,3 +310,124 @@ export function canUseSystemTts({ widthPx = 0, globalObj = globalThis } = {}) {
 }
 
 export { DESKTOP_COMPANION_WIDE_MIN_PX };
+
+/**
+ * Read-only local offline (Kokoro) voice status for the settings UI.
+ *
+ * The desktop preload may expose `getNeuralTtsStatus` on `desktopShell` or on
+ * `desktopShell.systemTts`. Web builds, older desktop builds, and any failure
+ * resolve to `null` so the UI renders nothing. The result is reduced to one of
+ * three gentle states; raw error text, stacks, and paths are never forwarded.
+ */
+
+export const NEURAL_TTS_UI_STATE = Object.freeze({
+  READY: 'ready',
+  PREPARING: 'preparing',
+  OFFLINE: 'offline'
+});
+
+export const NEURAL_TTS_ATTRIBUTION = 'Kokoro-82M · Apache-2.0';
+
+const NEURAL_READY_TOKENS = new Set(['ready', 'available', 'loaded']);
+const NEURAL_PREPARING_TOKENS = new Set([
+  'preparing',
+  'downloading',
+  'loading',
+  'initializing',
+  'verifying',
+  'not_downloaded',
+  'not-downloaded',
+  'incomplete',
+  'pending',
+  'starting',
+  'warming'
+]);
+const NEURAL_OFFLINE_TOKENS = new Set([
+  'offline',
+  'retry',
+  'retrying',
+  'error',
+  'failed',
+  'failure',
+  'unavailable',
+  'fallback',
+  'corrupt',
+  'invalid_manifest',
+  'invalid_asset_path',
+  'checksum_mismatch',
+  'disk_full',
+  'storage_unavailable',
+  'network_unavailable',
+  'disabled',
+  'unsupported'
+]);
+
+function neuralToken(value) {
+  return typeof value === 'string' ? value.trim().toLowerCase().replace(/\s+/g, '_') : '';
+}
+
+/**
+ * Reduce any bridge payload to `{ state, engine, license }` or `null`.
+ * Accepts a status string, a boolean, or an object with `state` / `status` /
+ * `phase` / `ready`. A `ready` claim with `sha256Verified: false` is
+ * treated as still preparing.
+ *
+ * @param {unknown} raw
+ * @returns {{ state: 'ready' | 'preparing' | 'offline', engine: string, license: string } | null}
+ */
+export function normalizeNeuralTtsStatus(raw) {
+  let token = '';
+  let readyFlag;
+  let unverified = false;
+  if (typeof raw === 'string') {
+    token = neuralToken(raw);
+  } else if (typeof raw === 'boolean') {
+    readyFlag = raw;
+  } else if (raw && typeof raw === 'object') {
+    const record = /** @type {Record<string, unknown>} */ (raw);
+    token = neuralToken(record.state) || neuralToken(record.status) || neuralToken(record.phase);
+    if (typeof record.ready === 'boolean') readyFlag = record.ready;
+    unverified = record.sha256Verified === false;
+  } else {
+    return null;
+  }
+
+  let state = null;
+  if (token) {
+    if (NEURAL_READY_TOKENS.has(token)) state = unverified ? 'preparing' : 'ready';
+    else if (NEURAL_PREPARING_TOKENS.has(token)) state = 'preparing';
+    else if (NEURAL_OFFLINE_TOKENS.has(token)) state = 'offline';
+  }
+  if (!state && readyFlag === true) state = unverified ? 'preparing' : 'ready';
+  if (!state && readyFlag === false) state = 'preparing';
+  if (!state) return null;
+  return Object.freeze({ state, engine: 'kokoro-82m', license: 'Apache-2.0' });
+}
+
+function findNeuralTtsStatusReader(globalObj) {
+  const shell = getDesktopShellBridge(globalObj);
+  if (!shell) return null;
+  if (typeof shell.getNeuralTtsStatus === 'function') {
+    return { owner: shell, read: shell.getNeuralTtsStatus };
+  }
+  const nested = shell.systemTts;
+  if (nested && typeof nested === 'object' && typeof nested.getNeuralTtsStatus === 'function') {
+    return { owner: nested, read: nested.getNeuralTtsStatus };
+  }
+  return null;
+}
+
+/**
+ * @param {object} [globalObj]
+ * @returns {Promise<{ state: 'ready' | 'preparing' | 'offline', engine: string, license: string } | null>}
+ */
+export async function getNeuralTtsStatus(globalObj = globalThis) {
+  try {
+    const reader = findNeuralTtsStatusReader(globalObj);
+    if (!reader) return null;
+    const raw = await Promise.resolve(reader.read.call(reader.owner));
+    return normalizeNeuralTtsStatus(raw);
+  } catch {
+    return null;
+  }
+}
