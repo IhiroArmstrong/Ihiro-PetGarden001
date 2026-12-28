@@ -150,13 +150,14 @@ describe('SupportYinModalUI helpers', () => {
     );
     assert.doesNotMatch(src, /window\.alert/);
     assert.match(src, /yin-support-pro-checkout-status/);
-    // $29.99 companion add-on card retired: Sanctuary Lifetime includes Local AI.
+    // T141: companion add-on card and its checkout path are retired.
     assert.doesNotMatch(src, /yin-support-companion-addon-card/);
     assert.doesNotMatch(src, /yin-support-companion-addon-cta/);
     assert.match(src, /_showInlineCheckoutError/);
     assert.match(src, /yin-support-card__checkout-status/);
     assert.match(src, /SUPPORT_PRO_ERROR/);
-    assert.match(src, /SUPPORT_COMPANION_ADDON_ERROR/);
+    assert.doesNotMatch(src, /SUPPORT_COMPANION_ADDON_ERROR/);
+    assert.doesNotMatch(src, /create-companion-addon-checkout-session/);
   });
 
   it('must not close before awaiting checkout handlers', () => {

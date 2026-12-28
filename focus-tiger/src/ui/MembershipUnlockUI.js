@@ -23,9 +23,6 @@ import {
 } from '../core/membershipCheckout.js';
 import { persistMembershipDeviceCredentialFromBody } from '../core/membershipDeviceCredential.js';
 import { createMembershipPortalSession } from '../core/entitlement/cloudEntitlementProvider.js';
-import { getEntitlementState } from '../core/entitlement/entitlementGate.js';
-import { mayOfferCompanionLifetimeAddon } from '../core/entitlement/companionAddonSku.js';
-import { isCompanionAddonActive } from '../core/companionEntitlement.js';
 import { SANCTUARY_LIFETIME_PRICE_USD } from './SanctuaryUnlockUI.js';
 import {
   GLASS_BLUR_CSS,
@@ -58,7 +55,6 @@ export class MembershipUnlockUI {
    * @param {() => void} [handlers.onOpen]
    * @param {() => void} [handlers.onClose]
    * @param {() => void} [handlers.onEntitlementChanged]
-   * @param {() => void} [handlers.onCompanionAddon]
    * @param {Storage | null} [handlers.storage]
    */
   constructor(mountRoot, handlers = {}) {
@@ -224,20 +220,8 @@ export class MembershipUnlockUI {
     this.activeSection.className = 'yin-membership__section';
     this.activeSection.dataset.testid = 'yin-membership-active-section';
     this.activeSection.append(this.planEl);
-
-    this.companionUpsellEl = document.createElement('p');
-    this.companionUpsellEl.className = 'yin-membership__companion-upsell';
-    this.companionUpsellEl.dataset.testid = 'yin-membership-companion-upsell';
-
-    this.companionAddonBtn = document.createElement('button');
-    this.companionAddonBtn.type = 'button';
-    this.companionAddonBtn.className =
-      'yin-membership__btn yin-membership__btn--ghost';
-    this.companionAddonBtn.dataset.testid = 'yin-membership-companion-addon';
-    this.companionAddonBtn.addEventListener('click', () => {
-      this.handlers.onCompanionAddon?.();
-    });
-    this.activeSection.append(this.companionUpsellEl, this.companionAddonBtn);
+    // T141: the retired companion add-on upsell and its button are removed;
+    // Sanctuary Lifetime already includes on-device Local AI.
 
     this.restoreSection = document.createElement('div');
     this.restoreSection.className = 'yin-membership__section';
@@ -625,18 +609,7 @@ export class MembershipUnlockUI {
     const active = view === 'active';
     const subscribe = view === 'subscribe';
     const restore = view === 'restore';
-    // First-pack: the $29.99 companion add-on is retired. Yin's Sanctuary
-    // (Lifetime) already includes on-device Local AI, so Sanctuary owners are
-    // never shown an extra companion purchase prompt.
-    const companionAddonRetired = true;
-    const showCompanionUpsell =
-      !companionAddonRetired &&
-      active &&
-      mayOfferCompanionLifetimeAddon({
-        lifetimeActive: getEntitlementState({ storage: this._storage })
-          .lifetimeActive
-      }) &&
-      !isCompanionAddonActive({ storage: this._storage });
+    // T141: the retired companion add-on upsell no longer exists in this panel.
 
     this.activeSection.hidden = !active;
     this.subscribeSection.hidden = !subscribe;
@@ -645,8 +618,6 @@ export class MembershipUnlockUI {
     this.buyBtn.hidden = !subscribe;
     this.manageBtn.hidden = !active || this._activeKind !== 'membership';
     this.restoreLinkBtn.hidden = !subscribe;
-    this.companionUpsellEl.hidden = !showCompanionUpsell;
-    this.companionAddonBtn.hidden = !showCompanionUpsell;
 
     this.root.classList.toggle('yin-membership--active', active);
     this.root.classList.toggle('yin-membership--subscribe', subscribe);
@@ -681,8 +652,6 @@ export class MembershipUnlockUI {
       }
       this.closeBtn.textContent = t('MEMBERSHIP_ACTIVE_CLOSE');
       this.manageBtn.textContent = t('MEMBERSHIP_MANAGE_CTA');
-      this.companionUpsellEl.textContent = t('CONTENT_UNLOCK_COMPANION_UPSELL');
-      this.companionAddonBtn.textContent = t('CONTENT_UNLOCK_COMPANION_CTA');
     } else if (this._view === 'restore') {
       this.titleEl.textContent = t('MEMBERSHIP_RESTORE_TITLE');
       this.restoreTitle.textContent = t('MEMBERSHIP_RESTORE_TITLE');

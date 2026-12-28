@@ -87,7 +87,6 @@ export class SupportYinModalUI {
    * @param {() => void | Promise<void>} [handlers.onJoinMembership]
    * @param {() => void | Promise<void>} [handlers.onBuyTea]
    * @param {() => void | Promise<void>} [handlers.onSubscribePro]
-   * @param {() => void | Promise<void>} [handlers.onBuyCompanionAddon]
    * @param {() => boolean} [handlers.shouldLeadWithTea]
    *   True → Tea first + Suggested on tea; false/omit → current Sanctuary-first.
    */
@@ -484,7 +483,7 @@ export class SupportYinModalUI {
   }
 
   /**
-   * @param {'sanctuary' | 'membership' | 'tea' | 'pro' | 'companion-addon'} kind
+   * @param {'sanctuary' | 'membership' | 'tea' | 'pro'} kind
    */
   async _runCheckout(kind) {
     if (this._busy) return;
@@ -502,9 +501,7 @@ export class SupportYinModalUI {
     }
     this._busy = true;
     this._setCheckoutBusy(true);
-    const inlineCheckout =
-      (kind === 'pro' && !this.handlers.onSubscribePro) ||
-      (kind === 'companion-addon' && !this.handlers.onBuyCompanionAddon);
+    const inlineCheckout = kind === 'pro' && !this.handlers.onSubscribePro;
     try {
       getMonetizationFunnelStore().supportCta(
         kind,
@@ -525,12 +522,6 @@ export class SupportYinModalUI {
           await this.handlers.onSubscribePro?.();
         } else {
           await this._startInlineCheckout('pro');
-        }
-      } else if (kind === 'companion-addon') {
-        if (this.handlers.onBuyCompanionAddon) {
-          await this.handlers.onBuyCompanionAddon?.();
-        } else {
-          await this._startInlineCheckout('companion-addon');
         }
       }
       if (!inlineCheckout) {
@@ -555,19 +546,16 @@ export class SupportYinModalUI {
   }
 
   /**
-   * @param {'pro' | 'companion-addon'} kind
+   * @param {'pro'} kind
    */
   async _startInlineCheckout(kind) {
-    const errorKey =
-      kind === 'pro' ? 'SUPPORT_PRO_ERROR' : 'SUPPORT_COMPANION_ADDON_ERROR';
+    // T141: the retired companion add-on has no checkout path here any more.
+    const errorKey = 'SUPPORT_PRO_ERROR';
     if (!getCloudApiBaseUrl()) {
       this._showInlineCheckoutError(kind, errorKey);
       return;
     }
-    const path =
-      kind === 'pro'
-        ? '/api/create-pro-checkout-session'
-        : '/api/create-companion-addon-checkout-session';
+    const path = '/api/create-pro-checkout-session';
     try {
       const res = await postCloudJson(path, {
         body: JSON.stringify(buildCheckoutSessionBody({}))
@@ -607,27 +595,18 @@ export class SupportYinModalUI {
   }
 
   /**
-   * @param {'pro' | 'companion-addon' | undefined} [kind]
+   * @param {'pro' | undefined} [_kind]
    */
-  _clearInlineCheckoutErrors(kind) {
-    if (!kind || kind === 'pro') {
-      this._setInlineCheckoutStatus(this.proCheckoutStatusEl, '');
-    }
-    if (!kind || kind === 'companion-addon') {
-      this._setInlineCheckoutStatus(this.companionAddonCheckoutStatusEl, '');
-    }
+  _clearInlineCheckoutErrors(_kind) {
+    this._setInlineCheckoutStatus(this.proCheckoutStatusEl, '');
   }
 
   /**
-   * @param {'pro' | 'companion-addon'} kind
+   * @param {'pro'} _kind
    * @param {string} messageKey
    */
-  _showInlineCheckoutError(kind, messageKey) {
-    const statusEl =
-      kind === 'pro'
-        ? this.proCheckoutStatusEl
-        : this.companionAddonCheckoutStatusEl;
-    this._setInlineCheckoutStatus(statusEl, messageKey);
+  _showInlineCheckoutError(_kind, messageKey) {
+    this._setInlineCheckoutStatus(this.proCheckoutStatusEl, messageKey);
   }
 
   /**
@@ -733,7 +712,7 @@ export class SupportYinModalUI {
       isDesktopShell: isDesktopShellRuntime()
     });
     this.proCard.hidden = !p.showPro;
-    // $29.99 companion add-on card retired: Sanctuary Lifetime includes Local AI.
+    // T141: the companion add-on card is retired: Sanctuary Lifetime includes Local AI.
     this._setCardSettled(
       this.sanctuaryCard,
       this.sanctuaryCta,

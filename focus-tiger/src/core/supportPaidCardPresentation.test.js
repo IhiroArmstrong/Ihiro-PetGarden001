@@ -18,22 +18,22 @@ describe('supportPaidCardPresentation', () => {
     assert.equal(p.showWebLocalAiNote, true);
   });
 
-  it('after Lifetime hides Pro and offers add-on checkout', () => {
+  it('after Lifetime hides Pro and never offers the retired add-on', () => {
     const p = supportPaidCardPresentation({ lifetimeActive: true });
     assert.equal(p.sanctuarySettled, true);
     assert.equal(p.showPro, false);
-    assert.equal(p.showAddon, true);
+    assert.equal(p.showAddon, false);
     assert.equal(p.addonSettled, false);
     assert.equal(p.showWebLocalAiNote, true);
   });
 
-  it('after add-on payment keeps the add-on card faded instead of hiding it', () => {
+  it('after a historical add-on payment still shows no retired add-on card', () => {
     const p = supportPaidCardPresentation({
       lifetimeActive: true,
       addonActive: true
     });
-    assert.equal(p.showAddon, true);
-    assert.equal(p.addonSettled, true);
+    assert.equal(p.showAddon, false);
+    assert.equal(p.addonSettled, false);
     assert.equal(p.sanctuarySettled, true);
   });
 
@@ -50,6 +50,6 @@ describe('supportPaidCardPresentation', () => {
       isDesktopShell: true
     });
     assert.equal(p.showWebLocalAiNote, false);
-    assert.equal(p.showAddon, true);
+    assert.equal(p.showAddon, false);
   });
 });
