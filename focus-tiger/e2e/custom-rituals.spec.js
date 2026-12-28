@@ -42,7 +42,7 @@ async function recipeKeyPresent(page) {
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
-test('menu opens My Practices with three starters; old RitualFlow rows remain', async ({
+test('menu opens My Practices with three starters; duplicate RitualFlow rows are gone', async ({
   page
 }) => {
   await openFreshProductShell(page, { path: '/?product=1' });
@@ -53,9 +53,11 @@ test('menu opens My Practices with three starters; old RitualFlow rows remain', 
   const menu = page.locator('#ft-wide-more-menu');
   await expect(menu.locator('[data-proxy="my-practices"]')).toBeVisible();
   await expect(menu.locator('[data-proxy="my-practices"]')).toHaveClass(/is-locked/);
-  await expect(menu.locator('[data-proxy="ritual-morning"]')).toHaveCount(1);
-  await expect(menu.locator('[data-proxy="ritual-emotional-reset"]')).toHaveCount(1);
-  await expect(menu.locator('[data-proxy="ritual-work-transition"]')).toHaveCount(1);
+  // T134-K3: the duplicate RitualFlow rows are no longer listed in ⋯.
+  await expect(menu.locator('[data-proxy="ritual-morning"]')).toHaveCount(0);
+  await expect(menu.locator('[data-proxy="ritual-emotional-reset"]')).toHaveCount(0);
+  await expect(menu.locator('[data-proxy="ritual-work-transition"]')).toHaveCount(0);
+  await expect(menu.locator('[data-proxy="arrival-practice"]')).toHaveCount(1);
   await menu.locator('[data-proxy="my-practices"]').click();
 
   const panel = page.locator('[data-testid="custom-rituals-library-panel"]');

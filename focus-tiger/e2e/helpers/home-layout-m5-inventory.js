@@ -147,10 +147,10 @@ export function buildM5InventoryReportRows(partialResults) {
   for (const id of ['H-75', 'H-76', 'H-77']) {
     const row = byId.get(id);
     if (!row) continue;
-    row.e2eVisible = '是';
-    row.e2eClicked = '否';
+    row.e2eVisible = '否';
+    row.e2eClicked = '不适用';
     row.note =
-      '⋯ ritual.menu_group 段三行可见；分组 spot 未点仪式行（menu integrity 子测已展开核对）';
+      'T134-K3：⋯ ritual.menu_group 段三行已移除（底层 RitualFlow 与深链保留）';
   }
   const h46 = byId.get('H-46');
   if (h46) {
@@ -283,13 +283,24 @@ export async function assertMenuCatalogIntegrity(page) {
       ).toBeVisible({ timeout: 8_000 });
     }
   }
-  await expandWideMoreMenuGroup(page, 'ritual.menu_group');
+  // T134-K3: duplicate RitualFlow rows are gone from ⋯; Arrival Practice is listed instead.
   for (const proxy of M5_RITUAL_PROXIES) {
     await expect(
-      page.locator(`#ft-wide-more-menu [data-proxy="${proxy}"]`).first(),
-      `ritual row ${proxy}`
-    ).toBeVisible({ timeout: 8_000 });
+      page.locator(`#ft-wide-more-menu [data-proxy="${proxy}"]`),
+      `ritual row ${proxy} removed from ⋯`
+    ).toHaveCount(0);
   }
+  await expect(
+    page.locator(
+      '#ft-wide-more-menu .ft-wide-more__section-header[data-group="ritual.menu_group"]'
+    ),
+    'ritual.menu_group removed from ⋯'
+  ).toHaveCount(0);
+  await expandWideMoreMenuGroup(page, 'MENU_GROUP_PRACTICE');
+  await expect(
+    page.locator('#ft-wide-more-menu [data-proxy="arrival-practice"]').first(),
+    'menu row arrival-practice'
+  ).toBeVisible({ timeout: 8_000 });
   await page.keyboard.press('Escape');
   await page.evaluate((n) => {
     window.__ftM5MenuProxyCount = n;

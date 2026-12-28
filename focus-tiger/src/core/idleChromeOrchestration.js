@@ -244,6 +244,9 @@ export const SECONDARY_PROXY_DISPATCH = Object.freeze({
   }
 });
 
+/** T134-K3: ⋯ / drawer "Arrival Practice" row (opens ArrivalPracticeUI via #btn-focus). */
+export const ARRIVAL_PRACTICE_MENU_PROXY = 'arrival-practice';
+
 /**
  * @param {string | null | undefined} proxy
  * @returns {{
@@ -257,6 +260,10 @@ export const SECONDARY_PROXY_DISPATCH = Object.freeze({
  */
 export function resolveSecondaryChromeDispatch(proxy) {
   if (typeof proxy !== 'string' || !proxy) return null;
+  if (proxy === ARRIVAL_PRACTICE_MENU_PROXY) {
+    // Handled directly by dispatchSecondaryChromeProxy (#btn-focus → ArrivalPracticeUI).
+    return { proxy, handler: 'onArrivalPractice', close: true };
+  }
   const staticSpec = Object.hasOwn(SECONDARY_PROXY_DISPATCH, proxy) ? SECONDARY_PROXY_DISPATCH[proxy] : undefined;
   if (staticSpec) {
     return {
@@ -425,6 +432,27 @@ export function decorateSecondaryLockButton(btn, item, translate) {
  * @returns {'blocked' | 'missing-handler' | 'invoked' | 'unknown'}
  */
 export function dispatchSecondaryChromeProxy(proxy, host, entryMeta = {}) {
+  if (
+    proxy === ARRIVAL_PRACTICE_MENU_PROXY &&
+    entryMeta.interactive !== false
+  ) {
+    // Close the drawer / ⋯ first, then reuse the Sit ball's production
+    // #btn-focus click, which starts the multi-step ArrivalPracticeUI.
+    if (host.closeFirst) host.close?.();
+    host.clearStage?.();
+    if (!host.closeFirst) host.close?.();
+    const el =
+      typeof document !== 'undefined'
+        ? document.getElementById('btn-focus')
+        : null;
+    if (el && !el.disabled && !el.hidden) {
+      const prev = el.style.pointerEvents;
+      el.style.pointerEvents = 'auto';
+      el.click();
+      el.style.pointerEvents = prev;
+    }
+    return 'invoked';
+  }
   if (entryMeta.interactive === false) {
     return 'blocked';
   }
@@ -887,6 +915,13 @@ export function listSecondaryChromeEntries(surface, visibility) {
       testId: 'idle-my-practices',
       featureKey: 'ritual.custom.access',
       locked: !isEntitled('ritual.custom.access')
+    },
+    // T134-K3: standalone Arrival Practice → multi-step ArrivalPracticeUI
+    // (same path as the Sit ball: clicks the production #btn-focus).
+    {
+      proxy: 'arrival-practice',
+      labelKey: 'MORE_MENU_ARRIVAL_PRACTICE',
+      testId: 'idle-arrival-practice'
     }
   ]);
 
@@ -951,24 +986,11 @@ export function listSecondaryChromeEntries(surface, visibility) {
   // Sanctuary / Tea / Membership catalog stay on the top-right Support FAB.
   // Preferences must not list Subscription or approximate prices (11/27 row 25).
 
-  // Advanced RitualFlow scenes (entitlement-gated; free Breath stays home left ball).
-  out.push({
-    kind: 'group-label',
-    labelKey: 'ritual.menu_group'
-  });
-  for (const ritual of listRitualConfigs()) {
-    const locked = !isEntitled(ritual.accessFeatureKey);
-    out.push(
-      attachSecondaryHandler({
-        kind: 'item',
-        proxy: ritual.menuProxy,
-        labelKey: ritual.menuLabelKey,
-        featureKey: ritual.accessFeatureKey,
-        locked,
-        handler: 'onRitualFlow'
-      })
-    );
-  }
+  // T134-K3: the standalone RitualFlow group (ritual-morning /
+  // ritual-emotional-reset / ritual-work-transition) is no longer listed in
+  // the drawer / ⋯ menu, so users see one Rituals entry (Practice →
+  // My Practices). RitualFlow itself and proxy dispatch stay intact for
+  // cold-start / orientation deep links (resolveSecondaryChromeDispatch).
 
   return out;
 }

@@ -195,9 +195,10 @@ test('wide ⋯ sheet docks to the right and leaves the midline clear', async ({
   await expect(
     menu.locator('.ft-wide-more__section-header[data-group="MENU_GROUP_PRACTICE"]')
   ).toBeVisible();
+  // T134-K3: the standalone ritual.menu_group section is no longer listed.
   await expect(
     menu.locator('.ft-wide-more__section-header[data-group="ritual.menu_group"]')
-  ).toBeVisible();
+  ).toHaveCount(0);
   if (radialMode) {
     await expect(
       menu.locator(
