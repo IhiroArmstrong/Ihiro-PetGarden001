@@ -193,3 +193,105 @@ export function ensureCustomRitualStarters(storage, tFn, locale = 'en') {
   if (changed) writeCustomRitualLibrary(library, storage);
   return readCustomRitualLibrary(storage);
 }
+
+/**
+ * T134-K4: four scene presets for My Personal Rituals.
+ *
+ * They are built on demand and are NOT seeded into the stored library, so the
+ * three slim starters (and the e2e contract of exactly three copy-as-mine
+ * buttons) stay unchanged. Copying a preset creates an ordinary origin:user
+ * ritual the user can adjust.
+ *
+ * Step schema stays `'breath' | 'silence' | 'bell' | 'prompt'`.
+ */
+export const PERSONAL_RITUAL_SCENE_PRESET_IDS = Object.freeze({
+  'morning-arrival': 'crt_scene_morning_arrival',
+  'after-meeting': 'crt_scene_after_meeting',
+  'evening-unwind': 'crt_scene_evening_unwind',
+  'weekend-stillness': 'crt_scene_weekend_stillness'
+});
+
+export const PERSONAL_RITUAL_SCENE_PRESET_ORDER = Object.freeze([
+  'morning-arrival',
+  'after-meeting',
+  'evening-unwind',
+  'weekend-stillness'
+]);
+
+export const PERSONAL_RITUAL_SCENE_PRESET_COPY_KEYS = Object.freeze({
+  'morning-arrival': {
+    title: 'T134_K4_SCENE_MORNING_ARRIVAL_TITLE',
+    summary: 'T134_K4_SCENE_MORNING_ARRIVAL_SUMMARY'
+  },
+  'after-meeting': {
+    title: 'T134_K4_SCENE_AFTER_MEETING_TITLE',
+    summary: 'T134_K4_SCENE_AFTER_MEETING_SUMMARY'
+  },
+  'evening-unwind': {
+    title: 'T134_K4_SCENE_EVENING_UNWIND_TITLE',
+    summary: 'T134_K4_SCENE_EVENING_UNWIND_SUMMARY'
+  },
+  'weekend-stillness': {
+    title: 'T134_K4_SCENE_WEEKEND_STILLNESS_TITLE',
+    summary: 'T134_K4_SCENE_WEEKEND_STILLNESS_SUMMARY'
+  }
+});
+
+/** Breath seconds + silence seconds per scene (0 breath = silence only). */
+const SCENE_PRESET_PLAN = Object.freeze({
+  'morning-arrival': Object.freeze({ breathSec: 180, silenceSec: 180 }),
+  'after-meeting': Object.freeze({ breathSec: 180, silenceSec: 180 }),
+  'evening-unwind': Object.freeze({ breathSec: 300, silenceSec: 180 }),
+  'weekend-stillness': Object.freeze({ breathSec: 0, silenceSec: 600 })
+});
+
+/**
+ * @param {unknown} id
+ * @returns {boolean}
+ */
+export function isPersonalRitualScenePresetId(id) {
+  return (
+    typeof id === 'string' &&
+    Object.values(PERSONAL_RITUAL_SCENE_PRESET_IDS).includes(id)
+  );
+}
+
+/**
+ * @param {(key: string) => string} tFn
+ * @param {'en' | 'ja'} [locale]
+ * @returns {Array<import('./customRitualSchema.js').CustomRitual & { sceneKey: string, summary: string }>}
+ */
+export function buildPersonalRitualScenePresets(tFn, locale = 'en') {
+  const translate = typeof tFn === 'function' ? tFn : (key) => key;
+  const createdAt = new Date(0).toISOString();
+  const out = [];
+  for (const sceneKey of PERSONAL_RITUAL_SCENE_PRESET_ORDER) {
+    const id = PERSONAL_RITUAL_SCENE_PRESET_IDS[sceneKey];
+    const keys = PERSONAL_RITUAL_SCENE_PRESET_COPY_KEYS[sceneKey];
+    const plan = SCENE_PRESET_PLAN[sceneKey];
+    const steps = [];
+    if (plan.breathSec > 0) steps.push(breathForDurationSec(plan.breathSec));
+    steps.push({ kind: 'silence', durationSec: plan.silenceSec });
+    const built = buildCustomRitualFromInput(
+      {
+        id,
+        title: translate(keys.title),
+        locale,
+        origin: 'starter',
+        ambientSoundId: null,
+        steps
+      },
+      { id, createdAt }
+    );
+    if (!built.ritual) continue;
+    built.ritual.createdAt = createdAt;
+    built.ritual.updatedAt = createdAt;
+    out.push(
+      Object.assign(built.ritual, {
+        sceneKey,
+        summary: translate(keys.summary)
+      })
+    );
+  }
+  return out;
+}

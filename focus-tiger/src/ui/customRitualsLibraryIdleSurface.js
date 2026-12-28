@@ -7,6 +7,10 @@ import { CustomRitualsLibraryPanelWithPlayback } from './customRitualsLibraryPla
 import { CustomRitualPlaybackHud } from '../core/customRitual/customRitualPlaybackHud.js';
 import { createCustomRitualPlaybackController } from '../core/customRitual/customRitualPlaybackController.js';
 import { hasCustomRitualAccess } from '../core/customRitual/customRitualAccess.js';
+import {
+  canUsePaidFeatureTrial,
+} from '../core/paidFeatureTrialCounter.js';
+import { isPersonalRitualScenePresetId } from '../core/customRitual/customRitualStarters.js';
 import { PRACTICE_DEEP_LINK_EVENT } from '../core/practiceDeepLinkLocation.js';
 import { parseCustomRitualShareInput } from '../core/customRitual/customRitualShareReceive.js';
 import { showFreeUserPaidFeatureNotice } from './freeUserPaidFeatureNotice.js';
@@ -128,8 +132,18 @@ export function getCustomRitualsLibraryPanelUI(
         storage: resolvePanelStorage(),
         onStartPractice: (ritual, opts) => {
           if (!hasCustomRitualAccess()) {
-            customRitualsLibraryPanelUI?._blockIfLocked();
-            return { ok: false, reason: 'entitlement' };
+            // T134-K4: unpaid users may start a scene preset while free tries
+            // remain (T134-K2 counter). Every other ritual keeps the gate.
+            const sceneTrial =
+              opts?.scenePreset === true &&
+              isPersonalRitualScenePresetId(ritual?.id) &&
+              canUsePaidFeatureTrial('personal_rituals', {
+                storage: resolvePanelStorage()
+              });
+            if (!sceneTrial) {
+              customRitualsLibraryPanelUI?._blockIfLocked();
+              return { ok: false, reason: 'entitlement' };
+            }
           }
           const result = customRitualPlaybackController.start(ritual, opts);
           if (result.ok) {

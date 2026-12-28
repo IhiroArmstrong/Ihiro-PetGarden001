@@ -10,6 +10,10 @@
  */
 
 import { t, onLocaleChange } from '../../locales/i18n.js';
+import {
+  SIMPLE_SIT_STEPS,
+  simpleSitStepStartsSec
+} from '../simpleSitFlow.js';
 
 const PANEL_CSS = [
   'position:absolute',
@@ -49,6 +53,45 @@ const PRIMARY_BTN_CSS = [
   'cursor:pointer'
 ].join(';');
 
+/**
+ * T134-K4: map a custom-ritual `silence` step onto the shared five-step quiet
+ * sit (T134-K1 `simpleSitFlow.js`): transition → settle → awareness →
+ * let-thoughts-pass → closing.
+ *
+ * The playback view only carries `remainingSec`, so the step length is the
+ * largest remaining value seen for that step (the first paint is ~full length).
+ * No countdown number is shown for silence.
+ *
+ * @param {{ durationSec: number, remainingSec: number, musicEnabled?: boolean }} input
+ */
+export function resolveSilenceSimpleSitCue(input) {
+  const src = input && typeof input === 'object' ? input : {};
+  const durationSec =
+    Number.isFinite(src.durationSec) && src.durationSec > 0 ? src.durationSec : 0;
+  const remainingRaw = Number.isFinite(src.remainingSec) ? src.remainingSec : 0;
+  const remainingSec = Math.max(0, Math.min(durationSec || remainingRaw, remainingRaw));
+  const elapsedSec = durationSec > 0 ? Math.max(0, durationSec - remainingSec) : 0;
+  const starts = simpleSitStepStartsSec(durationSec > 0 ? durationSec : undefined);
+  let index = 0;
+  for (let i = 0; i < starts.length; i += 1) {
+    if (elapsedSec + 1e-6 >= starts[i]) index = i;
+  }
+  const step = SIMPLE_SIT_STEPS[index];
+  return Object.freeze({
+    stepIndex: index,
+    stepId: step.id,
+    stepCount: SIMPLE_SIT_STEPS.length,
+    titleKey: step.titleKey,
+    bodyKey: step.bodyKey,
+    voiceKey: step.voiceKey,
+    durationSec,
+    elapsedSec,
+    progress: durationSec > 0 ? Math.min(1, elapsedSec / durationSec) : 0,
+    musicEnabled: src.musicEnabled === true,
+    showsCountdown: false
+  });
+}
+
 export class CustomRitualPlaybackHud {
   /**
    * @param {HTMLElement} container
@@ -63,6 +106,8 @@ export class CustomRitualPlaybackHud {
     this.root = null;
     /** @type {object | null} */
     this._view = null;
+    /** Silence step length estimate for the five-step quiet sit cue. */
+    this._silenceTrack = null;
     this._disposed = false;
     this._unsubscribeLocale = onLocaleChange(() => {
       if (this._view) this.show(this._view);
@@ -89,13 +134,53 @@ export class CustomRitualPlaybackHud {
     this.root.hidden = false;
     this.titleEl.textContent = view.title || t('CUSTOM_RITUALS_PANEL_TITLE');
     this.stepEl.textContent = this._stepLabel(view);
-    this.bodyEl.textContent = this._bodyText(view);
+    const silenceCue =
+      view.kind === 'silence' ? this._silenceCue(view) : this._resetSilenceCue();
+    this.bodyEl.textContent = silenceCue
+      ? `${t(silenceCue.titleKey)}\n${t(silenceCue.bodyKey)}`
+      : this._bodyText(view);
+    this.bodyEl.style.whiteSpace = silenceCue ? 'pre-line' : '';
+    if (silenceCue) {
+      this.root.dataset.simpleSitStep = silenceCue.stepId;
+      this.root.dataset.simpleSitMusic = silenceCue.musicEnabled ? 'on' : 'off';
+    } else {
+      delete this.root.dataset.simpleSitStep;
+      delete this.root.dataset.simpleSitMusic;
+    }
     this.continueBtn.hidden = view.kind !== 'prompt';
     this.leaveBtn.textContent = t('CUSTOM_RITUALS_PLAYBACK_LEAVE');
     this.continueBtn.textContent = t('CUSTOM_RITUALS_PLAYBACK_CONTINUE');
   }
 
+  _resetSilenceCue() {
+    this._silenceTrack = null;
+    return null;
+  }
+
+  /**
+   * @param {object} view
+   */
+  _silenceCue(view) {
+    const remaining = Number.isFinite(view.remainingSec) ? view.remainingSec : 0;
+    const key = `${view.ritualId ?? ''}#${view.stepIndex ?? 0}`;
+    if (!this._silenceTrack || this._silenceTrack.key !== key) {
+      this._silenceTrack = { key, durationSec: remaining };
+    } else if (remaining > this._silenceTrack.durationSec) {
+      this._silenceTrack.durationSec = remaining;
+    }
+    return resolveSilenceSimpleSitCue({
+      durationSec: this._silenceTrack.durationSec,
+      remainingSec: remaining,
+      // The user's own ambient choice on the ritual is the music switch.
+      musicEnabled:
+        typeof view.ambientSoundId === 'string' &&
+        view.ambientSoundId !== '' &&
+        view.ambientSoundId !== 'off'
+    });
+  }
+
   hide() {
+    this._silenceTrack = null;
     this._view = null;
     this.root?.remove();
     this.root = null;
