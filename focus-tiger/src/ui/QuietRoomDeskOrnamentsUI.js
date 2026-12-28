@@ -25,10 +25,23 @@ import {
   createQuietRoomDeskOrnamentsStore,
   resolveDeskOrnamentSlotIndex
 } from '../core/quietRoomDeskOrnaments.js';
+import { Z } from './zIndexLayers.js';
+import {
+  ensureOverlayEscapeListener,
+  pushOverlayEscapeLayer
+} from '../core/overlayEscapeStack.js';
 
 export const QUIET_ROOM_DESK_ORNAMENTS_TESTID = 'quiet-room-desk-ornaments';
 export const QUIET_ROOM_DESK_ORNAMENTS_STYLE_ID = 'quiet-room-desk-ornaments-styles-v1';
 export const DESK_ORNAMENT_DAYLIGHT_PERIODS = CIRCADIAN_PERIODS;
+/**
+ * T60b P1-1: while open, the "Place a keepsake here" picker is portaled to
+ * document.body so it leaves the home stage stacking context (stage z1, desk
+ * overlay z1) and paints above #sprite-overlay (Z.SPRITE = 3). Registered
+ * glass-card layer; the desk overlay itself stays low while the picker is closed.
+ */
+export const QUIET_ROOM_DESK_PICKER_OPEN_Z_INDEX = String(Z.GLASS_CARD);
+export const QUIET_ROOM_DESK_PICKER_ESCAPE_ID = 'quiet-room-desk-ornaments-picker';
 
 export const QUIET_ROOM_DESK_ORNAMENT_COPY_KEYS = Object.freeze({
   regionLabel: 'QUIET_ROOM_DESK_ORNAMENT_REGION_LABEL',
@@ -304,6 +317,8 @@ export function createQuietRoomDeskOrnamentsOverlay(options = {}) {
   root.appendChild(picker);
 
   let openSlot = -1;
+  let pickerPortaled = false;
+  let releasePickerEscape = null;
   let explicitPeriod = normalizePeriod(opts.daylightPeriod);
   let destroyed = false;
   let observer = null;
@@ -388,16 +403,111 @@ export function createQuietRoomDeskOrnamentsOverlay(options = {}) {
     });
   }
 
+  /**
+   * Portal only in a laid-out document (real browser): the picker needs the
+   * overlay rect to keep its in-stage placement once it lives on body.
+   * Layout-free test documents keep the picker inside the overlay root.
+   */
+  function canPortalPicker() {
+    return Boolean(
+      doc.body &&
+        doc.body !== root &&
+        typeof doc.body.appendChild === 'function' &&
+        typeof root.getBoundingClientRect === 'function'
+    );
+  }
+
+  function positionPortaledPicker() {
+    if (!picker.style) return;
+    let rect = null;
+    try {
+      rect = root.getBoundingClientRect();
+    } catch {
+      rect = null;
+    }
+    const view = doc.defaultView || (typeof window !== 'undefined' ? window : null);
+    const viewportHeight = view && Number(view.innerHeight) > 0 ? Number(view.innerHeight) : 0;
+    if (!rect || !(rect.width > 0) || !(rect.height > 0) || !viewportHeight) return;
+    // Mirror the in-overlay placement: centered, bottom 18% of the overlay,
+    // width min(320px, 60%), max-height 42%.
+    picker.style.left = rect.left + rect.width / 2 + 'px';
+    picker.style.right = 'auto';
+    picker.style.bottom = viewportHeight - rect.bottom + rect.height * 0.18 + 'px';
+    picker.style.width = Math.min(320, rect.width * 0.6) + 'px';
+    picker.style.maxHeight = rect.height * 0.42 + 'px';
+  }
+
+  function portalPicker() {
+    if (!canPortalPicker()) return;
+    try {
+      if (picker.parentNode !== doc.body) doc.body.appendChild(picker);
+    } catch {
+      return;
+    }
+    pickerPortaled = picker.parentNode === doc.body;
+    if (!pickerPortaled || !picker.style) return;
+    picker.style.position = 'fixed';
+    picker.style.zIndex = QUIET_ROOM_DESK_PICKER_OPEN_Z_INDEX;
+    picker.setAttribute('data-desk-picker-portaled', 'true');
+    positionPortaledPicker();
+  }
+
+  function restorePicker() {
+    if (!pickerPortaled) return;
+    pickerPortaled = false;
+    try {
+      if (picker.parentNode && picker.parentNode !== root) picker.parentNode.removeChild(picker);
+      if (picker.parentNode !== root) root.appendChild(picker);
+    } catch {
+      // ignore
+    }
+    if (typeof picker.removeAttribute === 'function') picker.removeAttribute('data-desk-picker-portaled');
+    if (picker.style) {
+      for (const prop of ['position', 'zIndex', 'left', 'right', 'bottom', 'width', 'maxHeight']) {
+        picker.style[prop] = '';
+      }
+    }
+  }
+
+  function bindPickerEscape() {
+    if (releasePickerEscape) return;
+    try {
+      ensureOverlayEscapeListener();
+      releasePickerEscape = pushOverlayEscapeLayer({
+        id: QUIET_ROOM_DESK_PICKER_ESCAPE_ID,
+        dismiss: () => closePicker()
+      });
+    } catch {
+      releasePickerEscape = null;
+    }
+  }
+
+  function unbindPickerEscape() {
+    const release = releasePickerEscape;
+    releasePickerEscape = null;
+    if (typeof release === 'function') {
+      try {
+        release();
+      } catch {
+        // ignore
+      }
+    }
+  }
+
   function closePicker() {
     openSlot = -1;
     picker.hidden = true;
     while (picker.childNodes.length) picker.removeChild(picker.childNodes[0]);
+    restorePicker();
+    unbindPickerEscape();
   }
 
   function openPicker(slotIndex) {
     openSlot = slotIndex;
     while (picker.childNodes.length) picker.removeChild(picker.childNodes[0]);
     picker.hidden = false;
+    portalPicker();
+    bindPickerEscape();
     const title = el(doc, 'p', 'qr-desk-ornaments__picker-title');
     title.textContent = translate(K.pickerTitle);
     picker.appendChild(title);
@@ -505,6 +615,7 @@ export function createQuietRoomDeskOrnamentsOverlay(options = {}) {
     destroy() {
       if (destroyed) return;
       destroyed = true;
+      closePicker();
       unsubscribe();
       for (const cleanup of cleanups.splice(0)) {
         try {
@@ -516,6 +627,13 @@ export function createQuietRoomDeskOrnamentsOverlay(options = {}) {
       if (observer) {
         observer.disconnect();
         observer = null;
+      }
+      if (picker.parentNode && picker.parentNode !== root) {
+        try {
+          picker.parentNode.removeChild(picker);
+        } catch {
+          // ignore
+        }
       }
       if (root.parentNode) root.parentNode.removeChild(root);
       if (root[CONTROLLER] === controller) delete root[CONTROLLER];
