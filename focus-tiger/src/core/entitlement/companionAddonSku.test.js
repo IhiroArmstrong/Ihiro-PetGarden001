@@ -17,11 +17,10 @@ import {
   isKnownFeatureKey
 } from './entitlementGate.js';
 import { SANCTUARY_LIFETIME_ITEM_ID } from '../sanctuaryEntitlementGate.js';
+import * as companionAddonSkuModule from './companionAddonSku.js';
 import {
   COMPANION_ADDON_LIFETIME_ITEM_ID,
-  COMPANION_ADDON_LIFETIME_PRICE_USD,
   COMPANION_ADDON_LIFETIME_SKU,
-  COMPANION_ADDON_LIFETIME_STRIPE_PRICE_ID,
   companionAddonIsCatalogIsolated,
   isCompanionAddonLifetimeSku,
   mayOfferCompanionLifetimeAddon
@@ -44,10 +43,14 @@ describe('companion.addon.lifetime SKU isolation', () => {
   it('keeps a stable SKU id separate from Sanctuary Lifetime', () => {
     assert.equal(COMPANION_ADDON_LIFETIME_SKU, 'companion.addon.lifetime');
     assert.equal(COMPANION_ADDON_LIFETIME_ITEM_ID, COMPANION_ADDON_LIFETIME_SKU);
-    assert.equal(COMPANION_ADDON_LIFETIME_PRICE_USD, 29.99);
+    // T141: the retired add-on price and its Stripe Price id are gone.
     assert.equal(
-      COMPANION_ADDON_LIFETIME_STRIPE_PRICE_ID,
-      'price_1U6GnXFuIhgJPGLiNlXs0IKe'
+      'COMPANION_ADDON_LIFETIME_PRICE_USD' in companionAddonSkuModule,
+      false
+    );
+    assert.equal(
+      'COMPANION_ADDON_LIFETIME_STRIPE_PRICE_ID' in companionAddonSkuModule,
+      false
     );
     assert.notEqual(COMPANION_ADDON_LIFETIME_SKU, SANCTUARY_LIFETIME_ITEM_ID);
     assert.equal(isCompanionAddonLifetimeSku(COMPANION_ADDON_LIFETIME_SKU), true);
@@ -86,8 +89,8 @@ describe('companion.addon.lifetime SKU isolation', () => {
     );
   });
 
-  it('offers the add-on only to Lifetime holders when new checkout is open', () => {
-    assert.equal(mayOfferCompanionLifetimeAddon({ lifetimeActive: true }), true);
+  it('never offers the retired add-on, not even to Lifetime holders', () => {
+    assert.equal(mayOfferCompanionLifetimeAddon({ lifetimeActive: true }), false);
     assert.equal(mayOfferCompanionLifetimeAddon({ lifetimeActive: false }), false);
     assert.equal(mayOfferCompanionLifetimeAddon({}), false);
   });

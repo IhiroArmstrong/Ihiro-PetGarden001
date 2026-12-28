@@ -4,16 +4,15 @@
  */
 
 import { postCloudJson } from './cloudApiClient.js';
-import {
-  COMPANION_ADDON_LIFETIME_ITEM_ID,
-  COMPANION_ADDON_LIFETIME_PRICE_USD
-} from './entitlement/companionAddonSku.js';
+import { COMPANION_ADDON_LIFETIME_ITEM_ID } from './entitlement/companionAddonSku.js';
 import {
   isCompanionAddonActive,
   writeCompanionEntitlementCache
 } from './companionEntitlement.js';
 
-export { COMPANION_ADDON_LIFETIME_PRICE_USD };
+// T141: the retired one-time companion add-on is no longer sold, so this module
+// only confirms a historical Stripe return and keeps the cached entitlement.
+// No price is exported or displayed here.
 
 /**
  * @param {Storage | null | undefined} storage

@@ -161,10 +161,17 @@ describe('supportPaidCardPresentation edge guard', () => {
         assert.equal(c.lifetimeActive || c.proActive || c.companionEntitled, false);
         assert.equal(p.showAddon, false);
       }
-      if (p.showAddon) assert.equal(c.lifetimeActive && !c.proActive, true);
-      assert.equal(p.addonSettled, p.showAddon && c.addonActive);
+      // T141: the retired companion add-on is never offered or settled.
+      assert.equal(p.showAddon, false);
+      assert.equal(p.addonSettled, false);
       if (c.isDesktopShell) assert.equal(p.showWebLocalAiNote, false);
-      assert.equal(p.showWebLocalAiNote, !c.isDesktopShell && (p.showPro || p.showAddon));
+      const legacyAddonVisible = PLAN_A_OPTION1_STOP_NEW_CHECKOUT
+        ? c.lifetimeActive && !c.proActive && c.addonActive
+        : c.lifetimeActive && !c.proActive;
+      assert.equal(
+        p.showWebLocalAiNote,
+        !c.isDesktopShell && (p.showPro || legacyAddonVisible)
+      );
     }
     assert.equal(n, 64);
   });

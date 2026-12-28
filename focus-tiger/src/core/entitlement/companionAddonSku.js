@@ -3,18 +3,20 @@
  * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
  */
 
-import { PLAN_A_OPTION1_STOP_NEW_CHECKOUT } from '../supportPaidCardPresentation.js';
-
 /**
- * Desktop on-device companion · Lifetime one-time add-on SKU (Plan A).
+ * Desktop on-device companion · legacy Lifetime add-on SKU id (Plan A, retired).
  *
- * Sanctuary Lifetime (`yin-sanctuary-lifetime`) covers B-track only.
- * Lifetime holders unlock Electron local AI via this DLC — not via
- * `isEntitled` / FEATURE_CATALOG. Putting this id in the catalog would let
- * the global lifetime ∪ subscription union grant companion without the add-on.
+ * T141: the one-time companion add-on is no longer sold. Its price and Stripe
+ * Price constants were removed. The SKU id stays only so historical add-on
+ * purchases already cached on this device keep unlocking local AI
+ * (see companionEntitlement.js `isCompanionAddonActive`).
  *
- * Non-Lifetime / Membership users still unlock companion via Samatia Pro
- * (US$12.99/mo). Stripe Price is recorded; Checkout is not wired.
+ * Sanctuary Lifetime (`yin-sanctuary-lifetime`) covers B-track only and now
+ * includes on-device Local AI. Putting this id in FEATURE_CATALOG would let
+ * the global lifetime ∪ subscription union grant companion.
+ *
+ * Current tiers: Membership US$6.99/mo · Samatia Pro US$12.99/mo ·
+ * Sanctuary Lifetime US$99.99 one-time.
  *
  * @see docs/FREE_PAID_MATRIX.md A6
  * @see docs/task-briefs/task-desktop-on-device-companion.md
@@ -25,16 +27,6 @@ export const COMPANION_ADDON_LIFETIME_SKU = 'companion.addon.lifetime';
 
 /** Stored itemId when Checkout exists; must stay ≠ SANCTUARY_LIFETIME_ITEM_ID. */
 export const COMPANION_ADDON_LIFETIME_ITEM_ID = COMPANION_ADDON_LIFETIME_SKU;
-
-/** Policy display USD (one-time). Matches Stripe Default price. */
-export const COMPANION_ADDON_LIFETIME_PRICE_USD = 29.99;
-
-/**
- * Dashboard Price for product「Focus Tiger: AI Companion Add-on」.
- * Reserved — Checkout / Worker vars not wired. Not a secret; still not `VITE_*`.
- */
-export const COMPANION_ADDON_LIFETIME_STRIPE_PRICE_ID =
-  'price_1U6GnXFuIhgJPGLiNlXs0IKe';
 
 /**
  * @param {unknown} value
@@ -59,13 +51,12 @@ export function companionAddonIsCatalogIsolated(catalog) {
 }
 
 /**
- * Who may be offered the one-time add-on once Checkout exists:
- * already-active Sanctuary Lifetime only. Membership-only / free → Pro.
+ * T141: the one-time companion add-on is retired for every user, so nobody is
+ * offered it any more. Kept as an exported predicate for existing callers.
  *
- * @param {{ lifetimeActive?: boolean }} [opts]
- * @returns {boolean}
+ * @param {{ lifetimeActive?: boolean }} [_opts]
+ * @returns {false}
  */
-export function mayOfferCompanionLifetimeAddon({ lifetimeActive } = {}) {
-  if (PLAN_A_OPTION1_STOP_NEW_CHECKOUT) return false;
-  return lifetimeActive === true;
+export function mayOfferCompanionLifetimeAddon(_opts = {}) {
+  return false;
 }
