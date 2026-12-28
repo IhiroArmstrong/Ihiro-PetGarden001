@@ -19,14 +19,22 @@
  *      equals the $99.99 price id, is declared in types.ts and read by the
  *      Sanctuary checkout route; no legacy retired price residue in effective values.
  *   3. Public custom ritual share read-only CORS route and POST /api/feedback.
- *   4. Secret / env key NAMES declared in types.ts, listed for a manual
+ *   4. #28 feedback admin instant-alert wiring (feedback.ts calls notifyAdmins,
+ *      which reads the admin notify key names). Key names only; values never read.
+ *   5. #29 Art Edition: 4 sets x 100 cap in artEditionCatalog.ts, milestone
+ *      thresholds [1, 10, 80], and milestone notify wired into both purchase paths.
+ *   6. #2672 marketing CORS origin list used by the public share read includes
+ *      https://twinsology.com and https://samatia.net (apex + www).
+ *   7. $99.99: no legacy retired-price residue in cloud source text files
+ *      (tests, README, .env.example and comments excluded).
+ *   8. Secret / env key NAMES declared in types.ts, listed for a manual
  *      `wrangler secret list` check on the Mac. Values are never read or printed:
  *      the script does not read .env files or environment variable values.
  *
  * Exit 0 = no FAIL, 1 = at least one FAIL, 2 = bad CLI usage.
  */
 
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -75,6 +83,22 @@ export const ADMIN_NOTIFY_KEY_NAMES = Object.freeze([
 
 export const FEEDBACK_PATH = '/api/feedback';
 export const PUBLIC_SHARE_COLLECTION_PATH = '/api/custom-ritual-shares';
+
+/** #29 Art Edition contract: 4 sets, 100 each, milestone alerts at 1 / 10 / 80. */
+export const EXPECTED_ART_EDITION_SET_COUNT = 4;
+export const EXPECTED_ART_EDITION_LIMIT = 100;
+export const EXPECTED_ART_EDITION_MILESTONES = Object.freeze([1, 10, 80]);
+
+/** #2672 marketing origins that must be able to read a public share. */
+export const REQUIRED_PUBLIC_SHARE_ORIGINS = Object.freeze([
+  'https://twinsology.com',
+  'https://www.twinsology.com',
+  'https://samatia.net',
+  'https://www.samatia.net'
+]);
+
+const LEGACY_SOURCE_TEXT_EXT = new Set(['.ts', '.js', '.mjs', '.cjs', '.json', '.jsonc', '.md', '.html', '.css', '.txt']);
+const LEGACY_SOURCE_SKIP_NAMES = new Set(['package-lock.json', 'README.md', '.env.example', 'node_modules']);
 
 /** Strip // and block comments outside strings and drop trailing commas. */
 export function stripJsonc(text) {
@@ -529,6 +553,181 @@ function checkSecrets(config, typesSource, add) {
   };
 }
 
+function stripTsComments(text) {
+  return String(text ?? '')
+    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .replace(/(^|[^:'"\\])\/\/[^\n]*/g, '$1');
+}
+
+/** #28: stored feedback must trigger the admin instant alert (best-effort). */
+function checkFeedbackAdminNotify(cloudDir, add) {
+  const fb = readIfExists(join(cloudDir, 'src', 'routes', 'feedback.ts'));
+  if (fb == null) {
+    add('FAIL', 'feedback.admin-notify', 'src/routes/feedback.ts missing; cannot verify admin instant alert');
+    return;
+  }
+  const src = stripTsComments(fb);
+  const problems = [];
+  if (!/export async function notifyAdmins\s*\(/.test(src)) problems.push('feedback.ts does not define notifyAdmins');
+  if (!/await notifyAdmins\(\s*env\s*,/.test(src)) problems.push('handleFeedback does not call notifyAdmins after storing feedback');
+  for (const key of ['ADMIN_NOTIFY_WEBHOOK_URL', 'ADMIN_FEEDBACK_EMAIL']) {
+    if (!new RegExp('env\\.' + key + '\\b').test(src)) problems.push('feedback.ts does not read env.' + key);
+  }
+  if (!/env\.RESEND_API_KEY\b/.test(src)) problems.push('feedback.ts does not read env.RESEND_API_KEY for the email channel');
+  if (problems.length) {
+    for (const p of problems) add('FAIL', 'feedback.admin-notify', p);
+  } else {
+    add('PASS', 'feedback.admin-notify', '#28 feedback calls notifyAdmins; channels read key names ADMIN_NOTIFY_WEBHOOK_URL, ADMIN_FEEDBACK_EMAIL, RESEND_API_KEY (names only, values never read)');
+  }
+}
+
+function splitTopLevel(body) {
+  return body.split(',').map((x) => x.trim()).filter(Boolean);
+}
+
+/** #29: 4 Art Edition sets x 100 cap, milestones [1, 10, 80], wired into purchase paths. */
+function checkArtEdition(cloudDir, add) {
+  const catalog = readIfExists(join(cloudDir, 'src', 'lib', 'artEditionCatalog.ts'));
+  const problems = [];
+  if (catalog == null) {
+    problems.push('src/lib/artEditionCatalog.ts missing');
+  } else {
+    const src = stripTsComments(catalog);
+    const limit = /export const ART_EDITION_LIMIT\s*=\s*(\d+)\s*;/.exec(src);
+    if (!limit) problems.push('artEditionCatalog.ts does not export ART_EDITION_LIMIT');
+    else if (Number(limit[1]) !== EXPECTED_ART_EDITION_LIMIT) problems.push('ART_EDITION_LIMIT is ' + limit[1] + ', expected ' + EXPECTED_ART_EDITION_LIMIT);
+
+    const setsBlock = /export const ART_EDITION_SETS\b[^=]*=\s*Object\.freeze\(\[([\s\S]*?)\]\)/.exec(src);
+    if (!setsBlock) {
+      problems.push('artEditionCatalog.ts does not export ART_EDITION_SETS = Object.freeze([...])');
+    } else {
+      const names = splitTopLevel(setsBlock[1]);
+      if (names.length !== EXPECTED_ART_EDITION_SET_COUNT) {
+        problems.push('ART_EDITION_SETS has ' + names.length + ' set(s), expected ' + EXPECTED_ART_EDITION_SET_COUNT);
+      }
+      const ids = [];
+      for (const name of names) {
+        const def = new RegExp('export const ' + name.replace(/[^\w$]/g, '') + '\\b[\\s\\S]*?Object\\.freeze\\(\\{([\\s\\S]*?)\\}\\)').exec(src);
+        if (!def) {
+          problems.push('ART_EDITION_SETS entry ' + name + ' has no exported definition');
+          continue;
+        }
+        const body = def[1];
+        const id = /\bid:\s*"([^"]+)"/.exec(body);
+        if (id) ids.push(id[1]);
+        const lim = /\beditionLimit:\s*([^,\n]+)/.exec(body);
+        const limText = lim ? lim[1].trim() : '';
+        const ok = limText === 'ART_EDITION_LIMIT' ? Boolean(limit) && Number(limit[1]) === EXPECTED_ART_EDITION_LIMIT : Number(limText) === EXPECTED_ART_EDITION_LIMIT;
+        if (!ok) problems.push('set ' + name + ' editionLimit is ' + (limText || 'missing') + ', expected ' + EXPECTED_ART_EDITION_LIMIT);
+      }
+      if (ids.length === names.length && new Set(ids).size !== ids.length) problems.push('ART_EDITION_SETS contains duplicate set ids');
+    }
+  }
+
+  const notify = readIfExists(join(cloudDir, 'src', 'lib', 'artEditionMilestoneNotify.ts'));
+  if (notify == null) {
+    problems.push('src/lib/artEditionMilestoneNotify.ts missing');
+  } else {
+    const src = stripTsComments(notify);
+    const m = /export const ART_EDITION_MILESTONE_THRESHOLDS\b[^=]*=\s*Object\.freeze\(\[([^\]]*)\]\)/.exec(src);
+    if (!m) problems.push('artEditionMilestoneNotify.ts does not export ART_EDITION_MILESTONE_THRESHOLDS');
+    else {
+      const got = splitTopLevel(m[1]).map(Number);
+      if (got.length !== EXPECTED_ART_EDITION_MILESTONES.length || got.some((v, i) => v !== EXPECTED_ART_EDITION_MILESTONES[i])) {
+        problems.push('ART_EDITION_MILESTONE_THRESHOLDS is [' + got.join(', ') + '], expected [' + EXPECTED_ART_EDITION_MILESTONES.join(', ') + ']');
+      }
+    }
+  }
+  for (const rel of ['src/routes/stripeWebhook.ts', 'src/routes/confirmArtCollectionSession.ts']) {
+    const route = readIfExists(join(cloudDir, rel));
+    if (route == null) problems.push(rel + ' missing');
+    else if (!/await notifyArtEditionMilestoneAfterSale\(/.test(stripTsComments(route))) problems.push(rel + ' does not call notifyArtEditionMilestoneAfterSale');
+  }
+
+  if (problems.length) {
+    for (const p of problems) add('FAIL', 'art-edition.config', p);
+  } else {
+    add('PASS', 'art-edition.config', '#29 Art Edition: ' + EXPECTED_ART_EDITION_SET_COUNT + ' sets x ' + EXPECTED_ART_EDITION_LIMIT + ' cap; milestones [' + EXPECTED_ART_EDITION_MILESTONES.join(', ') + ']; notify wired in stripeWebhook.ts and confirmArtCollectionSession.ts');
+  }
+}
+
+/** #2672: marketing origin list used by the public share read-only CORS. */
+function checkPublicShareOrigins(cloudDir, add) {
+  const cors = readIfExists(join(cloudDir, 'src', 'lib', 'cors.ts'));
+  const problems = [];
+  if (cors == null) {
+    problems.push('src/lib/cors.ts missing');
+  } else {
+    const src = stripTsComments(cors);
+    const resolver = /export function resolveMarketingPublicShareOrigin[\s\S]*?\n\}/.exec(src);
+    if (!resolver) problems.push('cors.ts lacks resolveMarketingPublicShareOrigin');
+    else if (!/SITE_ANALYTICS_ALLOWED_ORIGINS\.includes\(/.test(resolver[0])) problems.push('resolveMarketingPublicShareOrigin does not match against SITE_ANALYTICS_ALLOWED_ORIGINS');
+    if (!/import\s*\{[^}]*\bSITE_ANALYTICS_ALLOWED_ORIGINS\b[^}]*\}\s*from\s*"\.\/siteAnalytics(\.ts)?"/.test(src)) problems.push('cors.ts does not import SITE_ANALYTICS_ALLOWED_ORIGINS from ./siteAnalytics');
+  }
+  const analytics = readIfExists(join(cloudDir, 'src', 'lib', 'siteAnalytics.ts'));
+  let origins = null;
+  if (analytics == null) {
+    problems.push('src/lib/siteAnalytics.ts missing');
+  } else {
+    const m = /export const SITE_ANALYTICS_ALLOWED_ORIGINS\b[^=]*=\s*\[([\s\S]*?)\]/.exec(stripTsComments(analytics));
+    if (!m) problems.push('siteAnalytics.ts does not export SITE_ANALYTICS_ALLOWED_ORIGINS = [...]');
+    else {
+      origins = [...m[1].matchAll(/"([^"]+)"|'([^']+)'/g)].map((x) => x[1] ?? x[2]);
+      const missing = REQUIRED_PUBLIC_SHARE_ORIGINS.filter((o) => !origins.includes(o));
+      if (missing.length) problems.push('public share marketing CORS origin list is missing: ' + missing.join(', '));
+      const insecure = origins.filter((o) => !/^https:\/\//.test(o));
+      if (insecure.length) problems.push('public share marketing CORS origin list has non-https entries: ' + insecure.join(', '));
+    }
+  }
+  if (problems.length) {
+    for (const p of problems) add('FAIL', 'cors.public-share-origins', p);
+  } else {
+    add('PASS', 'cors.public-share-origins', '#2672 public share read-only CORS origins include ' + REQUIRED_PUBLIC_SHARE_ORIGINS.join(', ') + ' (' + origins.length + ' origins total)');
+  }
+}
+
+function walkLegacyScanFiles(dir, out) {
+  let entries;
+  try {
+    entries = readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return out;
+  }
+  for (const ent of entries) {
+    if (LEGACY_SOURCE_SKIP_NAMES.has(ent.name)) continue;
+    const full = join(dir, ent.name);
+    if (ent.isDirectory()) {
+      walkLegacyScanFiles(full, out);
+      continue;
+    }
+    if (!ent.isFile()) continue;
+    if (/\.test\.[cm]?[jt]s$/.test(ent.name)) continue;
+    const dot = ent.name.lastIndexOf('.');
+    if (dot < 0 || !LEGACY_SOURCE_TEXT_EXT.has(ent.name.slice(dot))) continue;
+    out.push(full);
+  }
+  return out;
+}
+
+/** $99.99: legacy retired-price residue anywhere in cloud source text (not only wrangler values). */
+function checkLegacyPriceInCloudSources(cloudDir, add) {
+  const files = walkLegacyScanFiles(cloudDir, []);
+  const hits = [];
+  for (const file of files) {
+    const text = stripTsComments(readFileSync(file, 'utf8'));
+    text.split(/\n/).forEach((line, idx) => {
+      for (const p of LEGACY_PRICE_PATTERNS) {
+        if (p.re.test(line)) hits.push(file.slice(cloudDir.length + 1) + ':' + (idx + 1));
+      }
+    });
+  }
+  if (hits.length) {
+    add('FAIL', 'price.legacy-source', 'legacy retired-price residue in cloud sources: ' + [...new Set(hits)].join(', '));
+  } else {
+    add('PASS', 'price.legacy-source', 'no legacy retired-price residue in ' + files.length + ' cloud source text files (tests, README, .env.example, comments excluded); Sanctuary Lifetime $' + SANCTUARY_PRICE_USD);
+  }
+}
+
 /**
  * Run the offline deploy preflight.
  * @param {{ cloudDir?: string }} [options]
@@ -552,6 +751,10 @@ export function runWorkerDeployPreflight(options = {}) {
   }
   if (loaded.error) secrets = checkSecrets({}, typesSource, add);
   checkRoutes(cloudDir, add);
+  checkFeedbackAdminNotify(cloudDir, add);
+  checkArtEdition(cloudDir, add);
+  checkPublicShareOrigins(cloudDir, add);
+  checkLegacyPriceInCloudSources(cloudDir, add);
 
   const ok = !checks.some((c) => c.status === 'FAIL');
   return {
