@@ -89,7 +89,9 @@ describe('marketing-site Slice 0 contract', () => {
 
 describe('marketing-site Slice 1 contract', () => {
   it('shows Yin hero, brand tagline, and honest primary CTA', () => {
-    assert.match(html, /Walking the Yin Way\?/);
+    // T137: the retired identity tagline is replaced by the T128 positioning line.
+    assert.doesNotMatch(html, /Walking the Yin Way\?/);
+    assert.match(html, /<p class="tagline" data-focus-positioning-tagline>A personal space on your Mac for mental clarity and inner growth\.<\/p>/);
     assert.match(
       html,
       /Wellness isn&rsquo;t only about the gym\. Many people overlook a more[\s\S]*?foundational practice: training the mind\./
@@ -152,16 +154,22 @@ describe('marketing-site Slice 1 contract', () => {
 describe('marketing-site brand manifesto (What Makes Us Human Is Still Within Us)', () => {
   const manifesto = '<p class="hero-manifesto">What Makes Us Human Is Still Within Us.</p>';
   const sub = '<p class="hero-manifesto-sub">A quiet tiger. A few minutes. Back to yourself.</p>';
-  const tagline = '<p class="tagline">Walking the Yin Way?</p>';
+  // T137: the tagline slot now carries the T128 positioning line (EN / JA).
+  const taglineByLabel = {
+    EN: '<p class="tagline" data-focus-positioning-tagline>A personal space on your Mac for mental clarity and inner growth.</p>',
+    JA: '<p class="tagline" data-focus-positioning-tagline>心の静けさと内面の成長のための、Mac の中のパーソナルスペース。</p>'
+  };
 
   for (const [label, page] of [['EN', html], ['JA', jaHtml]]) {
-    it(`orders h1 → manifesto → grounding subline → Walking the Yin Way? below the hero (${label})`, () => {
+    it(`orders h1 → manifesto → grounding subline → T128 positioning tagline below the hero (${label})`, () => {
       const heroEnd = page.indexOf('</header>');
       const h1 = page.indexOf('<h1>Samatia™</h1>');
       const pronounce = page.indexOf('class="pronounce"');
       const m = page.indexOf(manifesto);
       const subAt = page.indexOf(sub);
+      const tagline = taglineByLabel[label];
       const t = page.indexOf(tagline);
+      assert.doesNotMatch(page, /Walking the Yin Way\?/, `${label}: retired tagline is gone`);
       const companion = page.indexOf('class="companion"');
       assert.ok(h1 > 0 && pronounce > h1 && m > pronounce, `${label}: manifesto follows h1 and pronunciation`);
       assert.ok(subAt > m && t > subAt && companion > t, `${label}: subline sits between manifesto and tagline`);
