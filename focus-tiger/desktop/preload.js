@@ -54,7 +54,11 @@ function createSystemTtsBridge() {
     stop: () => ipcRenderer.invoke('desktop:system-tts-stop'),
     snapshot: () => ipcRenderer.invoke('desktop:system-tts-snapshot'),
     onStatus: (cb) => subscribeChannel('desktop:system-tts-status', cb, true),
-    onRange: (cb) => subscribeChannel('desktop:system-tts-range', cb, true)
+    onRange: (cb) => subscribeChannel('desktop:system-tts-range', cb, true),
+    // Slice 2i: read-only neural voice status and neural PCM audio push.
+    // Same gating as the rest of this bridge (probe / product flags).
+    getNeuralTtsStatus: () => ipcRenderer.invoke('desktop:system-tts-neural-status'),
+    onNeuralTtsAudio: (cb) => subscribeChannel('desktop:system-tts-neural-audio', cb, true)
   };
 }
 
