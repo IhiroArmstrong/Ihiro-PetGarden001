@@ -1,0 +1,23 @@
+{
+  "en": {
+    "T143_FIRST_PRACTICE_MENUBAR_PROMPT": "Keep Samatia quietly in the menu bar, so a one-tap pause is nearby between work.",
+    "T143_FIRST_PRACTICE_MENUBAR_ENABLE": "Keep in menu bar",
+    "T143_FIRST_PRACTICE_MENUBAR_NOT_NOW": "Not now",
+    "T143_FIRST_PRACTICE_MENUBAR_ENABLED": "Samatia will open at login and stay in the menu bar.",
+    "T143_IPHONE_COMPANION_WAITLIST_LINK": "iPhone Companion Waitlist"
+  },
+  "zh": {
+    "T143_FIRST_PRACTICE_MENUBAR_PROMPT": "也可以让 Samatia 安静留在菜单栏，工作间隙一键就能停一拍。",
+    "T143_FIRST_PRACTICE_MENUBAR_ENABLE": "留在菜单栏",
+    "T143_FIRST_PRACTICE_MENUBAR_NOT_NOW": "暂时不用",
+    "T143_FIRST_PRACTICE_MENUBAR_ENABLED": "已开启：登录时会启动 Samatia，并留在菜单栏。",
+    "T143_IPHONE_COMPANION_WAITLIST_LINK": "iPhone 随身伴侣预约"
+  },
+  "ja": {
+    "T143_FIRST_PRACTICE_MENUBAR_PROMPT": "Samatia をメニューバーにそっと置いておくと、仕事の合間にワンタップでひと息つけます。",
+    "T143_FIRST_PRACTICE_MENUBAR_ENABLE": "メニューバーに置く",
+    "T143_FIRST_PRACTICE_MENUBAR_NOT_NOW": "今はしない",
+    "T143_FIRST_PRACTICE_MENUBAR_ENABLED": "ログイン時に Samatia が起動し、メニューバーに残ります。",
+    "T143_IPHONE_COMPANION_WAITLIST_LINK": "iPhone コンパニオンの先行案内"
+  }
+}

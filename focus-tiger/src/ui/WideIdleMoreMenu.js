@@ -36,6 +36,7 @@ import { isMindflowNebulaUserMountEnabled } from '../core/mindflowNebula/mindflo
 import { canUseWindowLayout } from '../core/windowLayoutBridge.js';
 import { canUseGlobalSitHotkey } from '../core/globalSitHotkeyBridge.js';
 import { openGlobalSitHotkeyPreference } from './GlobalSitHotkeyPreferenceUI.js';
+import { createIphoneCompanionWaitlistFooter } from './iphoneCompanionWaitlistEntry.js';
 import {
   canUseTrayTodaySat,
   installTrayTodaySatSync,
@@ -407,6 +408,7 @@ export class WideIdleMoreMenu {
     document.body.classList.add('ft-pref-sheet-embed');
     if (this.listEl) this.listEl.hidden = true;
     if (this.prefPageSlot) this.prefPageSlot.hidden = false;
+    this._waitlistFooter?.setVisible(false);
     if (this.prefBack) {
       this.prefBack.hidden = false;
       applyPreferenceSheetBackButton(this.prefBack, t('PREF_CENTER_BACK'));
@@ -453,6 +455,7 @@ export class WideIdleMoreMenu {
     document.body.classList.remove('ft-pref-sheet-embed');
     if (this.listEl) this.listEl.hidden = false;
     if (this.prefPageSlot) this.prefPageSlot.hidden = true;
+    this._waitlistFooter?.setVisible(true);
     if (this.prefBack) this.prefBack.hidden = true;
     if (refresh) this._refreshItems();
     if (this._menuOpen && this._activeListGroup) {
@@ -707,6 +710,9 @@ export class WideIdleMoreMenu {
     this.prefPageSlot.dataset.testid = 'ft-pref-sheet-page';
     this.prefPageSlot.hidden = true;
     this.menu.append(this.sheetHead, this.listEl, this.prefPageSlot);
+    // T143: subtle iPhone Companion Waitlist footer link, outside the data-proxy rows.
+    this._waitlistFooter = createIphoneCompanionWaitlistFooter({ doc: document, t });
+    if (this._waitlistFooter) this.menu.appendChild(this._waitlistFooter.element);
 
     this.radialRoot = document.createElement('div');
     this.radialRoot.id = 'ft-wide-more-radial';
@@ -839,6 +845,7 @@ export class WideIdleMoreMenu {
     if (this.homeCtas) {
       this.homeCtas.setAttribute('aria-label', t('NARROW_SHEET_TITLE'));
     }
+    this._waitlistFooter?.refresh();
     this._refreshHomeCtas();
   }
 

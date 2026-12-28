@@ -13,6 +13,16 @@
  *   (`focus-tiger.journey-log.v1`); no new localStorage key is introduced.
  * - The .ics file reuses the existing reminder exporter in
  *   `src/core/icsReminderExport.js` (same `samatia-sit.ics` download).
+ *
+ * T143: optional menu-bar resident opt-in on the same strip.
+ *
+ * - Offered only when the desktop login-item bridge (`getLoginItem` /
+ *   `setLoginItem` on `window.focusTigerDesktop`) reports supported and not
+ *   already on. Web / non-Electron omits it with zero errors.
+ * - Never enables the login item on mount: `setLoginItem({ openAtLogin: true })`
+ *   runs only after the user clicks the warm-cream secondary opt-in button.
+ * - "Not now" hides the offer in memory for this closing view only; no
+ *   localStorage write, no nagging.
  */
 
 import { t as defaultT } from '../locales/i18n.js';
@@ -39,6 +49,16 @@ export const FIRST_PRACTICE_TIP_ICS_KEY = 'T138_K1_FIRST_PRACTICE_ICS_BUTTON';
 export const FIRST_PRACTICE_TIP_SAVED_KEY = 'T138_K1_FIRST_PRACTICE_ICS_SAVED';
 /** Used only when the user has not set a reminder time; never written anywhere. */
 export const FIRST_PRACTICE_TIP_DEFAULT_REMINDER = Object.freeze({ hour: 9, minute: 0 });
+
+export const FIRST_PRACTICE_MENUBAR_CLASS = 'first-practice-menubar-guide';
+export const FIRST_PRACTICE_MENUBAR_TESTID = 'first-practice-menubar-guide';
+export const FIRST_PRACTICE_MENUBAR_ENABLE_TESTID = 'first-practice-menubar-guide-enable';
+export const FIRST_PRACTICE_MENUBAR_SKIP_TESTID = 'first-practice-menubar-guide-skip';
+export const FIRST_PRACTICE_MENUBAR_STATUS_TESTID = 'first-practice-menubar-guide-status';
+export const FIRST_PRACTICE_MENUBAR_PROMPT_KEY = 'T143_FIRST_PRACTICE_MENUBAR_PROMPT';
+export const FIRST_PRACTICE_MENUBAR_ENABLE_KEY = 'T143_FIRST_PRACTICE_MENUBAR_ENABLE';
+export const FIRST_PRACTICE_MENUBAR_SKIP_KEY = 'T143_FIRST_PRACTICE_MENUBAR_NOT_NOW';
+export const FIRST_PRACTICE_MENUBAR_ENABLED_KEY = 'T143_FIRST_PRACTICE_MENUBAR_ENABLED';
 
 function toCount(value) {
   if (value === null || value === undefined || value === '') return null;
@@ -151,6 +171,33 @@ export function exportFirstPracticeSitIcs(options = {}) {
   }
 }
 
+/**
+ * Resolve the desktop login-item bridge. Injectable `getLoginItem` /
+ * `setLoginItem` win (unit tests); otherwise `window.focusTigerDesktop`.
+ * Returns null when either method is missing (Web / non-Electron).
+ * @param {{ getLoginItem?: Function, setLoginItem?: Function, desktopBridge?: object }} [options]
+ * @returns {{ getLoginItem: () => unknown, setLoginItem: (payload: { openAtLogin: boolean }) => unknown } | null}
+ */
+export function resolveLoginItemBridge(options = {}) {
+  try {
+    if (typeof options.getLoginItem === 'function' && typeof options.setLoginItem === 'function') {
+      return { getLoginItem: options.getLoginItem, setLoginItem: options.setLoginItem };
+    }
+    const bridge =
+      options.desktopBridge ??
+      (typeof globalThis !== 'undefined' ? globalThis.focusTigerDesktop : null);
+    if (bridge && typeof bridge.getLoginItem === 'function' && typeof bridge.setLoginItem === 'function') {
+      return {
+        getLoginItem: () => bridge.getLoginItem(),
+        setLoginItem: (payload) => bridge.setLoginItem(payload)
+      };
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 export function firstPracticeGentleTriggerTipCss() {
   return `
       .${FIRST_PRACTICE_TIP_CLASS} {
@@ -171,7 +218,9 @@ export function firstPracticeGentleTriggerTipCss() {
       .${FIRST_PRACTICE_TIP_CLASS} .first-practice-gentle-tip-text {
         margin: 0;
       }
-      .${FIRST_PRACTICE_TIP_CLASS} .first-practice-gentle-tip-ics {
+      .${FIRST_PRACTICE_TIP_CLASS} .first-practice-gentle-tip-ics,
+      .${FIRST_PRACTICE_TIP_CLASS} .first-practice-menubar-guide-enable,
+      .${FIRST_PRACTICE_TIP_CLASS} .first-practice-menubar-guide-skip {
         border-radius: 999px;
         border: 1px solid rgba(139, 115, 85, 0.24);
         background: rgba(255, 252, 245, 0.62);
@@ -184,15 +233,39 @@ export function firstPracticeGentleTriggerTipCss() {
         cursor: pointer;
         white-space: nowrap;
       }
-      .${FIRST_PRACTICE_TIP_CLASS} .first-practice-gentle-tip-ics:hover {
+      .${FIRST_PRACTICE_TIP_CLASS} .first-practice-menubar-guide-skip {
+        border-color: transparent;
+        background: transparent;
+        color: rgba(92, 70, 48, 0.7);
+        padding: 5px 8px;
+      }
+      .${FIRST_PRACTICE_TIP_CLASS} .first-practice-gentle-tip-ics:hover,
+      .${FIRST_PRACTICE_TIP_CLASS} .first-practice-menubar-guide-enable:hover {
         background: rgba(255, 252, 245, 0.82);
       }
-      .${FIRST_PRACTICE_TIP_CLASS} .first-practice-gentle-tip-status {
+      .${FIRST_PRACTICE_TIP_CLASS} .first-practice-gentle-tip-status,
+      .${FIRST_PRACTICE_TIP_CLASS} .first-practice-menubar-guide-status {
         font-size: 12.5px;
         color: rgba(92, 70, 48, 0.7);
       }
-      .${FIRST_PRACTICE_TIP_CLASS} .first-practice-gentle-tip-status:empty {
+      .${FIRST_PRACTICE_TIP_CLASS} .first-practice-gentle-tip-status:empty,
+      .${FIRST_PRACTICE_TIP_CLASS} .first-practice-menubar-guide-status:empty {
         display: none;
+      }
+      .${FIRST_PRACTICE_TIP_CLASS} .${FIRST_PRACTICE_MENUBAR_CLASS} {
+        flex: 1 0 100%;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 6px 10px;
+        margin: 4px 0 0;
+      }
+      .${FIRST_PRACTICE_TIP_CLASS} .${FIRST_PRACTICE_MENUBAR_CLASS}[hidden] {
+        display: none !important;
+      }
+      .${FIRST_PRACTICE_TIP_CLASS} .first-practice-menubar-guide-text {
+        margin: 0;
       }
       .${FIRST_PRACTICE_TIP_CLASS}:lang(ja),
       :lang(ja) .${FIRST_PRACTICE_TIP_CLASS} {
@@ -226,9 +299,12 @@ function ensureTipStyles(doc) {
  *   isFirstPractice?: boolean,
  *   onExportIcs?: () => unknown,
  *   hotkeyLabel?: string,
- *   storage?: Storage | null
+ *   storage?: Storage | null,
+ *   getLoginItem?: () => unknown,
+ *   setLoginItem?: (payload: { openAtLogin: boolean }) => unknown,
+ *   desktopBridge?: object
  * }} [options]
- * @returns {{ element: HTMLElement, update: (opts?: { locale?: string }) => void, setVisible: (visible: boolean) => void, destroy: () => void } | null}
+ * @returns {{ element: HTMLElement, update: (opts?: { locale?: string }) => void, setVisible: (visible: boolean) => void, destroy: () => void, menubarReady?: Promise<void> } | null}
  */
 export function createFirstPracticeGentleTriggerTip(options = {}) {
   if (!options || options.isFirstPractice !== true) return null;
@@ -254,8 +330,37 @@ export function createFirstPracticeGentleTriggerTip(options = {}) {
   status.setAttribute('aria-live', 'polite');
   root.append(text, button, status);
 
+  // T143: optional menu-bar resident opt-in. Starts hidden; revealed only
+  // after the bridge confirms it is supported and currently off.
+  const guide = doc.createElement('div');
+  guide.className = FIRST_PRACTICE_MENUBAR_CLASS;
+  guide.setAttribute('data-testid', FIRST_PRACTICE_MENUBAR_TESTID);
+  guide.hidden = true;
+  const guideText = doc.createElement('p');
+  guideText.className = 'first-practice-menubar-guide-text';
+  const enableBtn = doc.createElement('button');
+  enableBtn.className = 'first-practice-menubar-guide-enable';
+  enableBtn.setAttribute('type', 'button');
+  enableBtn.setAttribute('data-testid', FIRST_PRACTICE_MENUBAR_ENABLE_TESTID);
+  const skipBtn = doc.createElement('button');
+  skipBtn.className = 'first-practice-menubar-guide-skip';
+  skipBtn.setAttribute('type', 'button');
+  skipBtn.setAttribute('data-testid', FIRST_PRACTICE_MENUBAR_SKIP_TESTID);
+  const guideStatus = doc.createElement('span');
+  guideStatus.className = 'first-practice-menubar-guide-status';
+  guideStatus.setAttribute('data-testid', FIRST_PRACTICE_MENUBAR_STATUS_TESTID);
+  guideStatus.setAttribute('aria-live', 'polite');
+  guide.append(guideText, enableBtn, skipBtn, guideStatus);
+  root.appendChild(guide);
+
   let saved = false;
   let locale = options.locale;
+  let destroyed = false;
+  let skipped = false;
+  let enabled = false;
+  let offered = false;
+  let enabling = false;
+  const bridge = resolveLoginItemBridge(options);
 
   function applyLocale() {
     try {
@@ -263,6 +368,18 @@ export function createFirstPracticeGentleTriggerTip(options = {}) {
     } catch {
       /* ignore */
     }
+  }
+
+  function renderGuide() {
+    const hide = skipped || !offered;
+    guide.hidden = hide;
+    guideText.textContent = String(translate(FIRST_PRACTICE_MENUBAR_PROMPT_KEY) ?? '');
+    enableBtn.textContent = String(translate(FIRST_PRACTICE_MENUBAR_ENABLE_KEY) ?? '');
+    skipBtn.textContent = String(translate(FIRST_PRACTICE_MENUBAR_SKIP_KEY) ?? '');
+    guideStatus.textContent = enabled ? String(translate(FIRST_PRACTICE_MENUBAR_ENABLED_KEY) ?? '') : '';
+    enableBtn.hidden = enabled;
+    skipBtn.hidden = enabled;
+    guideText.hidden = enabled;
   }
 
   function update(next = {}) {
@@ -275,6 +392,7 @@ export function createFirstPracticeGentleTriggerTip(options = {}) {
     text.textContent = tipText;
     button.textContent = String(translate(FIRST_PRACTICE_TIP_ICS_KEY) ?? '');
     status.textContent = saved ? String(translate(FIRST_PRACTICE_TIP_SAVED_KEY) ?? '') : '';
+    renderGuide();
   }
 
   button.addEventListener('click', () => {
@@ -293,15 +411,62 @@ export function createFirstPracticeGentleTriggerTip(options = {}) {
     status.textContent = String(translate(FIRST_PRACTICE_TIP_SAVED_KEY) ?? '');
   });
 
+  skipBtn.addEventListener('click', () => {
+    skipped = true;
+    renderGuide();
+  });
+
+  enableBtn.addEventListener('click', () => {
+    if (!bridge || skipped || enabled || enabling || !offered) return;
+    enabling = true;
+    Promise.resolve()
+      .then(() => bridge.setLoginItem({ openAtLogin: true }))
+      .then((result) => {
+        if (destroyed) return;
+        const ok =
+          result &&
+          typeof result === 'object' &&
+          result.supported === true &&
+          result.openAtLogin === true &&
+          result.saved !== false;
+        if (ok) {
+          enabled = true;
+          renderGuide();
+        }
+      })
+      .catch(() => {
+        /* stay quiet; the offer remains so the user can try again or skip */
+      })
+      .finally(() => {
+        enabling = false;
+      });
+  });
+
+  const menubarReady = (async () => {
+    if (!bridge) return;
+    try {
+      const state = await bridge.getLoginItem();
+      if (destroyed || skipped) return;
+      if (state && state.supported === true && state.openAtLogin !== true) {
+        offered = true;
+        renderGuide();
+      }
+    } catch {
+      /* unavailable: keep the offer hidden */
+    }
+  })();
+
   update();
 
   return {
     element: root,
     update,
+    menubarReady,
     setVisible(visible) {
       root.hidden = !visible;
     },
     destroy() {
+      destroyed = true;
       try {
         root.remove();
       } catch {
