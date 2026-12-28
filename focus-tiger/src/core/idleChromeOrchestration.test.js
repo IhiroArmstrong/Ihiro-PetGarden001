@@ -769,6 +769,8 @@ describe('listSecondaryChromeEntries', () => {
     // T134-K3: ritual-morning / ritual-emotional-reset / ritual-work-transition
     // are no longer ⋯ rows (dispatch for deep links stays, see below).
     assert.equal(rituals.length, 0);
+    const arrival = entries.find((e) => e.proxy === 'arrival-practice');
+    assert.equal(arrival?.labelKey, 'MORE_MENU_ARRIVAL_PRACTICE');
     const mine = entries.find((e) => e.proxy === 'my-practices');
     assert.equal(mine?.locked, true);
     assert.equal(mine?.featureKey, 'ritual.custom.access');
