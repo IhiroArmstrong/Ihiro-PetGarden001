@@ -34,7 +34,7 @@ import {
 } from '../core/FocusSession.js';
 import { resolveCompanionModeSelectCommit } from '../core/SessionUiGate.js';
 import { Z } from './zIndexLayers.js';
-import { COMPANION_MODE_PANEL_TITLE_ID } from './companionModePanelHelpIds.js';
+import { COMPANION_MODE_PANEL_TITLE_ID } from './companionModePanelHelpIds.js'; import { PRIMARY_BTN_BG, PRIMARY_BTN_BG_HOVER, PRIMARY_BTN_TEXT, PRIMARY_BTN_BORDER } from './buttonStyles.js';
 
 /**
  * @typedef {object} CompanionModePickerHandlers
@@ -742,14 +742,9 @@ export class CompanionModePicker {
         font-weight: 650;
         letter-spacing: 0.02em;
         border-radius: 999px;
-        border: 1px solid rgba(255, 230, 210, 0.38);
-        background: linear-gradient(
-          180deg,
-          var(--color-cta-top, #c47a4e) 0%,
-          var(--color-accent, #b5623a) 48%,
-          var(--color-cta-bottom, #8f4a2c) 100%
-        );
-        color: #fff;
+        border: 1px solid ${PRIMARY_BTN_BORDER};
+        background: ${PRIMARY_BTN_BG};
+        color: ${PRIMARY_BTN_TEXT};
         box-shadow:
           0 1px 0 rgba(255, 255, 255, 0.32) inset,
           0 2px 0 var(--color-cta-edge, #7a3f24),
@@ -758,6 +753,7 @@ export class CompanionModePicker {
         transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease;
       }
       #btn-focus:hover {
+        background: ${PRIMARY_BTN_BG_HOVER};
         filter: brightness(1.04);
         box-shadow:
           0 1px 0 rgba(255, 255, 255, 0.36) inset,

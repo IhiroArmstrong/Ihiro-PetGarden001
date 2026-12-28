@@ -72,6 +72,7 @@ import { getDesktopCompanionBridge } from '../core/desktopCompanionGate.js';
 import { collectLocalCompanionContextLines } from '../core/confide/localCompanionContext.js';
 import { VoiceInputChrome } from './VoiceInputChrome.js';
 import { Z } from './zIndexLayers.js';
+import { PRIMARY_BTN_BG, PRIMARY_BTN_BG_HOVER, PRIMARY_BTN_TEXT, PRIMARY_BTN_BORDER } from './buttonStyles.js';
 import { isTechnicalErrorText } from './uiNoticeBox.js';
 import { showFreeUserPaidFeatureNotice } from './freeUserPaidFeatureNotice.js';
 import { isCompanionEntitled } from '../core/companionEntitlement.js';
@@ -120,9 +121,9 @@ const CONTINUE_PRIMARY_CSS = [
   'padding:7px 18px',
   'font-size:13px',
   'font-weight:600',
-  'color:#fff',
-  'background:linear-gradient(180deg,#c47a4e 0%,#b36846 48%,#8f4a2c 100%)',
-  'border:1px solid rgba(255,230,210,.35)',
+  `color:${PRIMARY_BTN_TEXT}`,
+  `background:${PRIMARY_BTN_BG}`,
+  `border:1px solid ${PRIMARY_BTN_BORDER}`,
   'border-radius:16px',
   'cursor:pointer',
   'box-shadow:0 1px 0 rgba(255,255,255,.22) inset,0 2px 0 rgba(122,63,36,.35)'
@@ -662,6 +663,13 @@ export class TigerReflectionMoment {
     this.continueBtn.dataset.testid = 'reflection-continue';
     this.continueBtn.style.cssText = CONTINUE_PRIMARY_CSS;
     this.continueBtn.addEventListener('click', () => this._advance({ submit: true }));
+    // Inline cssText outranks a stylesheet :hover, so swap the shared hover token directly.
+    this.continueBtn.addEventListener('mouseenter', () => {
+      this.continueBtn.style.background = PRIMARY_BTN_BG_HOVER;
+    });
+    this.continueBtn.addEventListener('mouseleave', () => {
+      this.continueBtn.style.background = PRIMARY_BTN_BG;
+    });
 
     buttons.appendChild(this.skipBtn);
     buttons.appendChild(this.continueBtn);

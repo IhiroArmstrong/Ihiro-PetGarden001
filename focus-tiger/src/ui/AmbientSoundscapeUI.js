@@ -29,7 +29,7 @@ import { syncSecondaryMenuHintDot } from '../core/idleChromeOrchestration.js';
 import { onEntitlementChange } from '../core/entitlement/entitlementGate.js';
 import { canOfferPracticeVoice } from '../core/systemTtsBridge.js';
 import { isSystemTtsAnnouncementsEnabled, setSystemTtsAnnouncementsEnabled } from '../core/systemTtsPreference.js';
-import { mountYinSpeaksVoiceToggle } from './yinSpeaksVoiceToggleChrome.js'; import { mountNeuralTtsStatusChrome } from './neuralTtsStatusChrome.js';
+import { mountYinSpeaksVoiceToggle } from './yinSpeaksVoiceToggleChrome.js'; import { mountNeuralTtsStatusChrome } from './neuralTtsStatusChrome.js'; import { PRIMARY_BTN_BG, PRIMARY_BTN_BG_HOVER, PRIMARY_BTN_TEXT, PRIMARY_BTN_BORDER } from './buttonStyles.js';
 import { consumeTouchFirstToast } from '../core/OnboardingHintsStore.js';
 import { pushOverlayEscapeLayer } from '../core/overlayEscapeStack.js';
 import { attachGlassHoverTip } from './ft-glass-hover-tip.js';
@@ -1476,15 +1476,10 @@ export class AmbientSoundscapeUI {
         pointer-events: auto;
         padding: 12px 22px;
         min-height: 48px;
-        border: 1px solid rgba(255, 230, 210, 0.35);
+        border: 1px solid ${PRIMARY_BTN_BORDER};
         border-radius: 24px;
-        background: linear-gradient(
-          180deg,
-          var(--color-cta-top, #c47a4e) 0%,
-          var(--color-accent, #b5623a) 48%,
-          var(--color-cta-bottom, #8f4a2c) 100%
-        );
-        color: #fff;
+        background: ${PRIMARY_BTN_BG};
+        color: ${PRIMARY_BTN_TEXT};
         font-size: 16px;
         line-height: 1.2;
         letter-spacing: 0.02em;
@@ -1497,13 +1492,14 @@ export class AmbientSoundscapeUI {
         transition: transform 120ms ease, box-shadow 160ms ease, filter 160ms ease;
       }
       .ambient-soundscape__fab:hover {
+        background: ${PRIMARY_BTN_BG_HOVER};
         filter: brightness(1.05);
       }
       .ambient-soundscape__fab:active {
         transform: translateY(2px) scale(0.985);
       }
       .ambient-soundscape__fab.is-active {
-        background: linear-gradient(180deg, #a86a42 0%, #8f4a2c 45%, #6e3a24 100%);
+        background: ${PRIMARY_BTN_BG_HOVER};
         box-shadow:
           0 1px 0 rgba(255, 255, 255, 0.22) inset,
           0 -2px 0 rgba(80, 40, 20, 0.2) inset,
