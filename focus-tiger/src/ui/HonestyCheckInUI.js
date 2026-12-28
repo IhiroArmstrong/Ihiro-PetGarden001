@@ -122,6 +122,43 @@ function ensureHonestyNarrowLayerStyles() {
   document.head.appendChild(style);
 }
 
+/**
+ * Testie T41 observation: explicit, restrained close (×) for mouse users who
+ * would otherwise need Escape or an outside click. Absolutely positioned in
+ * the panel's top-right corner (the root is `position:absolute`, so it is the
+ * containing block) — out of flow, so the existing layout is unchanged.
+ */
+export const HONESTY_CLOSE_BUTTON_TESTID = 'honesty-check-in-close';
+/**
+ * Shared Close label (Close / 关闭 / 閉じる). There is no generic `CLOSE` key;
+ * TIP_CLOSE is the existing shared label used by other × close buttons.
+ */
+export const HONESTY_CLOSE_LABEL_KEY = 'TIP_CLOSE';
+
+const CLOSE_BTN_CSS = [
+  'appearance:none',
+  '-webkit-appearance:none',
+  'position:absolute',
+  'top:6px',
+  'right:8px',
+  'width:28px',
+  'height:28px',
+  'padding:0',
+  'margin:0',
+  'display:flex',
+  'align-items:center',
+  'justify-content:center',
+  'font-size:18px',
+  'line-height:1',
+  'font-weight:400',
+  'color:rgba(74,58,40,.62)',
+  'background:transparent',
+  'border:none',
+  'border-radius:999px',
+  'cursor:pointer',
+  'pointer-events:auto'
+].join(';');
+
 const CHOICE_BTN_CSS = [
   'appearance:none',
   '-webkit-appearance:none',
@@ -358,6 +395,32 @@ export class HonestyCheckInUI {
     this._render();
   }
 
+  /**
+   * Explicit close: same cleanup path as outside-click / programmatic hide()
+   * (clears breath timers, fades out, tears down root + backdrop). Appended
+   * last so existing "first button" lookups keep pointing at the prompt /
+   * duration choices.
+   */
+  _appendCloseButton() {
+    if (!this.root) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'honesty-check-in__close';
+    btn.dataset.testid = HONESTY_CLOSE_BUTTON_TESTID;
+    btn.dataset.honestyClose = '1';
+    btn.style.cssText = CLOSE_BTN_CSS;
+    btn.textContent = '×';
+    const label = t(HONESTY_CLOSE_LABEL_KEY);
+    btn.setAttribute('aria-label', label);
+    btn.addEventListener('click', (event) => {
+      event?.stopPropagation?.();
+      // Ignore taps while the panel is already fading out after hide().
+      if (this.phase === 'hidden') return;
+      this.hide();
+    });
+    this.root.appendChild(btn);
+  }
+
   _render() {
     if (!this.root) return;
     this.root.replaceChildren();
@@ -385,6 +448,7 @@ export class HonestyCheckInUI {
         this.handlers.onPromptClick?.();
       });
       this.root.appendChild(btn);
+      this._appendCloseButton();
       return;
     }
 
@@ -435,6 +499,7 @@ export class HonestyCheckInUI {
         row.appendChild(btn);
       });
       this.root.appendChild(row);
+      this._appendCloseButton();
       return;
     }
 
@@ -462,6 +527,7 @@ export class HonestyCheckInUI {
       countdown.textContent = String(Math.ceil(HONESTY_BREATH_MS / 1000));
 
       this.root.append(title, phaseEl, countdown);
+      this._appendCloseButton();
       return;
     }
 
@@ -475,6 +541,7 @@ export class HonestyCheckInUI {
         cueId: 'honesty:thanks'
       });
       this.root.appendChild(msg);
+      this._appendCloseButton();
     }
   }
 }
