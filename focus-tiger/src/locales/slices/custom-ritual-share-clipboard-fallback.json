@@ -1,0 +1,11 @@
+{
+  "en": {
+    "CUSTOM_RITUALS_SHARE_CLIPBOARD_FALLBACK": "Link ready below — copy it from the box."
+  },
+  "zh": {
+    "CUSTOM_RITUALS_SHARE_CLIPBOARD_FALLBACK": "链接已生成在下方，可直接从框中复制。"
+  },
+  "ja": {
+    "CUSTOM_RITUALS_SHARE_CLIPBOARD_FALLBACK": "下の欄にリンクを用意しました。そのままコピーできます。"
+  }
+}
