@@ -1,0 +1,29 @@
+{
+  "en": {
+    "T140_POSTCARD_SAVE_KEEPSAKE": "Save keepsake postcard",
+    "T140_POSTCARD_SHEET_TITLE": "Keepsake postcard",
+    "T140_POSTCARD_FOOTER_TOGGLE": "Include twinsology.com footer",
+    "T140_POSTCARD_SAVE_PNG": "Save PNG",
+    "T140_POSTCARD_CLOSE": "Close",
+    "T140_POSTCARD_SAVED": "Keepsake postcard saved.",
+    "T140_POSTCARD_UNAVAILABLE": "The postcard could not be saved right now."
+  },
+  "zh": {
+    "T140_POSTCARD_SAVE_KEEPSAKE": "保存朱印明信片",
+    "T140_POSTCARD_SHEET_TITLE": "朱印明信片",
+    "T140_POSTCARD_FOOTER_TOGGLE": "页脚附轻柔网址 twinsology.com",
+    "T140_POSTCARD_SAVE_PNG": "保存 PNG",
+    "T140_POSTCARD_CLOSE": "关闭",
+    "T140_POSTCARD_SAVED": "朱印明信片已保存。",
+    "T140_POSTCARD_UNAVAILABLE": "暂时无法保存明信片。"
+  },
+  "ja": {
+    "T140_POSTCARD_SAVE_KEEPSAKE": "記念ポストカードを保存",
+    "T140_POSTCARD_SHEET_TITLE": "記念ポストカード",
+    "T140_POSTCARD_FOOTER_TOGGLE": "下部に twinsology.com を添える",
+    "T140_POSTCARD_SAVE_PNG": "PNG を保存",
+    "T140_POSTCARD_CLOSE": "閉じる",
+    "T140_POSTCARD_SAVED": "記念ポストカードを保存しました。",
+    "T140_POSTCARD_UNAVAILABLE": "いまはポストカードを保存できませんでした。"
+  }
+}
