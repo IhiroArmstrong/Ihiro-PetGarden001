@@ -364,7 +364,7 @@ export class FocusCirclePanelUI {
     if (!showSection) return;
     this._refreshAfterglowNote();
     if (!rows.length) {
-      this.tracesEmpty.hidden = false;
+      this._syncPeerTracesEmptyVisibility();
       return;
     }
     this.tracesEmpty.hidden = true;
@@ -441,6 +441,26 @@ export class FocusCirclePanelUI {
     this.tracesStatus.hidden = false;
     this.tracesStatus.textContent = message;
     this.tracesStatus.dataset.error = isError ? '1' : '0';
+    this._syncPeerTracesEmptyVisibility();
+  }
+
+  /**
+   * Testie T37 P2-1: the empty line ("No companion traces in the last day yet.")
+   * states that the circle was checked and nobody left a trace. While the
+   * reconnecting / slow-update status is showing and no cached traces are on
+   * screen, that check never succeeded, so keep the empty line hidden and let
+   * only the calm status (plus the afterglow note, if any) speak. Once the
+   * status clears and the list is still genuinely empty, the empty line returns.
+   */
+  _syncPeerTracesEmptyVisibility() {
+    if (!this.tracesEmpty) return;
+    const rows = this._peerTracesRows ?? [];
+    if (rows.length) {
+      this.tracesEmpty.hidden = true;
+      return;
+    }
+    const statusShowing = Boolean(this.tracesStatus) && this.tracesStatus.hidden === false;
+    this.tracesEmpty.hidden = statusShowing;
   }
 
   async _refreshPeerTraces() {
