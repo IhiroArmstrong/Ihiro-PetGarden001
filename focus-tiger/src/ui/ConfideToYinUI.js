@@ -259,6 +259,12 @@ import {
   readInnerMirrorState
 } from '../core/innerMirror/innerMirrorStore.js';
 import { buildInnerMirrorWeeklyReview } from '../core/innerMirror/innerMirrorWeeklyReview.js';
+import {
+  PRIMARY_BTN_BG,
+  PRIMARY_BTN_BG_HOVER,
+  PRIMARY_BTN_BORDER,
+  PRIMARY_BTN_TEXT
+} from './buttonStyles.js';
 
 const STYLE_ID = 'confide-to-yin-card-styles-v4';
 /** U5 P2: breathing room kept under the Inner Mirror tail after scrolling it clear of the footer. */
@@ -4584,9 +4590,12 @@ export class ConfideToYinUI {
         cursor: not-allowed;
       }
       .confide-to-yin__btn--primary {
-        background: #2c1f14;
-        color: #f7f1e8;
-        border-color: transparent;
+        background: ${PRIMARY_BTN_BG};
+        color: ${PRIMARY_BTN_TEXT};
+        border-color: ${PRIMARY_BTN_BORDER};
+      }
+      .confide-to-yin__btn--primary:hover:not(:disabled) {
+        background: ${PRIMARY_BTN_BG_HOVER};
       }
       .confide-to-yin__btn--ghost {
         background: transparent;

@@ -36,6 +36,12 @@ import {
   showOverlayBackdrop
 } from './overlayBackdrop.js';
 import { Z } from './zIndexLayers.js';
+import {
+  PRIMARY_BTN_BG,
+  PRIMARY_BTN_BG_HOVER,
+  PRIMARY_BTN_BORDER,
+  PRIMARY_BTN_TEXT
+} from './buttonStyles.js';
 
 export const IN_APP_FEEDBACK_PATH = '/api/feedback';
 export const IN_APP_FEEDBACK_SUPPORT_EMAIL = 'hello@twinsology.com';
@@ -747,10 +753,13 @@ export class InAppFeedbackModalUI {
         font-weight: 600;
         padding: 8px 20px;
         border-radius: 999px;
-        border: 1px solid rgba(74, 58, 40, 0.5);
-        background: rgba(74, 58, 40, 0.88);
-        color: #fffaf0;
+        border: 1px solid ${PRIMARY_BTN_BORDER};
+        background: ${PRIMARY_BTN_BG};
+        color: ${PRIMARY_BTN_TEXT};
         cursor: pointer;
+      }
+      .in-app-feedback__submit:hover:not(:disabled) {
+        background: ${PRIMARY_BTN_BG_HOVER};
       }
       .in-app-feedback__submit:disabled { opacity: 0.45; cursor: default; }
       .in-app-feedback__success {

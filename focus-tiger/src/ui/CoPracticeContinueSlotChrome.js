@@ -9,6 +9,12 @@
 
 import { t, onLocaleChange } from '../locales/i18n.js';
 import { resolveCoPracticeContinueSlot } from '../core/coPracticeContinueSlot.js';
+import {
+  SECONDARY_BTN_BG,
+  SECONDARY_BTN_BG_HOVER,
+  SECONDARY_BTN_BORDER,
+  SECONDARY_BTN_TEXT
+} from './buttonStyles.js';
 const STYLE_ID = 'co-practice-continue-slot-styles-v1';
 
 /**
@@ -54,9 +60,9 @@ export class CoPracticeContinueSlotChrome {
         margin: 0 auto 8px;
         padding: 8px 12px;
         border-radius: 12px;
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        background: rgba(12, 18, 22, 0.42);
-        color: rgba(255, 255, 255, 0.92);
+        border: 1px solid ${SECONDARY_BTN_BORDER};
+        background: ${SECONDARY_BTN_BG};
+        color: ${SECONDARY_BTN_TEXT};
         font-size: 13px;
         line-height: 1.35;
         text-align: center;
@@ -64,8 +70,8 @@ export class CoPracticeContinueSlotChrome {
         backdrop-filter: blur(8px);
       }
       .session-start-dock__continue-slot:hover {
-        border-color: rgba(255, 255, 255, 0.38);
-        background: rgba(18, 26, 32, 0.52);
+        border-color: ${SECONDARY_BTN_BORDER};
+        background: ${SECONDARY_BTN_BG_HOVER};
       }
       .session-start-dock__continue-slot:active {
         transform: scale(0.98);
