@@ -427,8 +427,15 @@ describe('HonestyCheckInUI edge guard', () => {
     const ui = mount({ onDurationSelect: (m) => picks.push(m) });
     ui.showDurationChoices();
     const btns = ui.root.querySelectorAll('button');
-    assert.equal(btns.length, 3);
-    btns[1].click();
+    // 3 duration choices + 1 explicit × close (Testie T41 observation).
+    assert.equal(btns.length, 4);
+    const closeBtns = ui.root.querySelectorAll('[data-testid="honesty-check-in-close"]');
+    assert.equal(closeBtns.length, 1);
+    assert.equal(closeBtns[0].tagName, 'BUTTON');
+    assert.equal(btns[3], closeBtns[0]);
+    const durationBtns = [...btns].filter((b) => b !== closeBtns[0]);
+    assert.equal(durationBtns.length, 3);
+    durationBtns[1].click();
     assert.deepEqual(picks, [20]);
     ui.dispose();
   });
