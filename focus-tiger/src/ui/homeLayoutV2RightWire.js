@@ -7,6 +7,7 @@ import { getHomeLayoutV2Phase2IdleStores } from '../core/homeLayoutV2Phase2Store
 import { isHomeLayoutV2ThoughtDropRightRowVisible } from '../core/confide/confideUserVisibilityGate.js';
 import { isContemplativeInquiryMenuVisible } from '../core/contemplativeInquiryMemory.js';
 import { isGuidedMeditationAvailable } from '../core/guidedMeditationScriptCatalog.js';
+import { createSimpleSitUI } from './SimpleSitUI.js';
 
 /** M4: five right-rail entries open real panels (not menu-group previews). */
 export const HOME_V2_RIGHT_M4_NO_MORE_MENU = true;
@@ -69,7 +70,9 @@ export const HOME_V2_RIGHT_BLOCKING_OVERLAY_SELECTORS = Object.freeze([
   '#focus-duration-picker',
   '#arrival-practice',
   '#micro-ritual',
-  '.session-start-dock__panel'
+  '.session-start-dock__panel',
+  // T134-K5: the shared five-step Sit with Yin overlay owns the stage too.
+  '#simple-sit-overlay'
 ]);
 
 /**
@@ -107,6 +110,63 @@ export function isBlockingPracticeOverlayOpen(
 }
 
 /**
+ * Opens Thought Drop the same way the right-rail Thought Drop card does.
+ * @param {ReturnType<typeof getHomeLayoutV2Phase2IdleStores>} [stores]
+ * @returns {void}
+ */
+function openThoughtDropFromRightRail(
+  stores = getHomeLayoutV2Phase2IdleStores()
+) {
+  const openThoughtDrop = stores?.openThoughtDropFromHomeV2RightRail;
+  if (typeof openThoughtDrop === 'function') {
+    openThoughtDrop();
+    return;
+  }
+  const confideUi =
+    typeof globalThis !== 'undefined' ? globalThis.__confideToYin : null;
+  if (confideUi && typeof confideUi.open === 'function') {
+    confideUi.open({ fromHomeV2RightRail: true });
+  }
+}
+
+/** @type {ReturnType<typeof createSimpleSitUI> | null} */
+let rightRailSimpleSit = null;
+
+/**
+ * T134-K5: lazily mount one SimpleSitUI for the right-rail Sit with Yin card.
+ * Reuses SimpleSitUI's public API only (SimpleSitUI.js itself is untouched).
+ * The closing-step "Leave a line with Yin" entry closes the sit and opens
+ * Thought Drop through the same right-rail path.
+ * @returns {void}
+ */
+export function openSimpleSitFromRightRail() {
+  if (typeof document === 'undefined' || !document.body) return;
+  try {
+    const mountedRoot = rightRailSimpleSit?.getRoot?.() ?? null;
+    if (rightRailSimpleSit && mountedRoot && mountedRoot.ownerDocument !== document) {
+      // The document was replaced (tests / shell reload): mount a fresh overlay.
+      rightRailSimpleSit = null;
+    }
+    if (!rightRailSimpleSit) {
+      rightRailSimpleSit = createSimpleSitUI({
+        onLeaveLineWithYin: () => {
+          try {
+            rightRailSimpleSit?.close();
+          } catch {
+            /* closing is best-effort */
+          }
+          openThoughtDropFromRightRail();
+        }
+      });
+    }
+    if (rightRailSimpleSit.isOverlayOpen()) return;
+    rightRailSimpleSit.open();
+  } catch {
+    /* a missing document API must not break the home rail */
+  }
+}
+
+/**
  * @param {string} proxy
  * @returns {void}
  */
@@ -115,26 +175,14 @@ export function activateHomeLayoutV2RightEntry(proxy) {
   dismissOrphanWideMoreBackdrop();
   const stores = getHomeLayoutV2Phase2IdleStores();
   if (proxy === 'confide') {
-    const openThoughtDrop = stores?.openThoughtDropFromHomeV2RightRail;
-    if (typeof openThoughtDrop === 'function') {
-      openThoughtDrop();
-      return;
-    }
-    const confideUi =
-      typeof globalThis !== 'undefined' ? globalThis.__confideToYin : null;
-    if (confideUi && typeof confideUi.open === 'function') {
-      confideUi.open({ fromHomeV2RightRail: true });
-      return;
-    }
+    openThoughtDropFromRightRail(stores);
+    return;
   }
-  // 5173 #6 (F-102): right-rail Sit with Yin opens Arrival practice (same path as the Sit ball, which clicks #btn-focus), not Quiet Together.
+  // T134-K5: right-rail Sit with Yin opens the shared five-step quiet sit
+  // (SimpleSitUI, T134-K1). The multi-step Arrival practice stays reachable
+  // from the ⋯ menu as "Arrival Practice" (T134-K3). Not Quiet Together.
   if (proxy === 'quiet-together') {
-    const sit = typeof document !== 'undefined' ? document.getElementById('btn-focus') : null;
-    if (!sit || sit.disabled) return;
-    const prev = sit.style.pointerEvents;
-    sit.style.pointerEvents = 'auto';
-    sit.click();
-    sit.style.pointerEvents = prev;
+    openSimpleSitFromRightRail();
     return;
   }
   const wide = stores?.wide;

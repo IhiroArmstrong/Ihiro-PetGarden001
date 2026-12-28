@@ -35,7 +35,7 @@ test.describe('home layout v2 Phase 1c right rail', () => {
     await expect(page.getByTestId('ft-home-preview-quiet-together')).toBeHidden();
   });
 
-  test('v2 on, default: five cards; thought drop opens panel; sit with yin quiet together', async ({
+  test('v2 on, default: five cards; thought drop opens panel; sit with yin opens five-step sit', async ({
     page
   }) => {
     await openFreshProductShell(page);
@@ -70,9 +70,14 @@ test.describe('home layout v2 Phase 1c right rail', () => {
 
     const sitYin = page.getByTestId('ft-home-v2-skeleton-right-sit-yin');
     await sitYin.click();
-    await expect(page.getByTestId('quiet-together-panel')).toBeVisible({
-      timeout: 8_000
-    });
+    // T134-K5: right-rail Sit with Yin opens the shared five-step SimpleSitUI.
+    const simpleSit = page.locator('#simple-sit-overlay');
+    await expect(simpleSit).toBeVisible({ timeout: 8_000 });
+    await expect(simpleSit).toHaveAttribute('data-step', 'transition');
+    await expect(page.getByTestId('quiet-together-panel')).toBeHidden();
+    await expect(page.locator('#arrival-practice:visible')).toHaveCount(0);
+    await simpleSit.locator('.simple-sit-close').click();
+    await expect(simpleSit).toBeHidden({ timeout: 8_000 });
   });
 
   test('v2 on, confide=1: ear visible; five cards; thought drop opens panel', async ({
@@ -103,9 +108,14 @@ test.describe('home layout v2 Phase 1c right rail', () => {
 
     const sitYin = page.getByTestId('ft-home-v2-skeleton-right-sit-yin');
     await sitYin.click();
-    await expect(page.getByTestId('quiet-together-panel')).toBeVisible({
-      timeout: 8_000
-    });
+    // T134-K5: right-rail Sit with Yin opens the shared five-step SimpleSitUI.
+    const simpleSit = page.locator('#simple-sit-overlay');
+    await expect(simpleSit).toBeVisible({ timeout: 8_000 });
+    await expect(simpleSit).toHaveAttribute('data-step', 'transition');
+    await expect(page.getByTestId('quiet-together-panel')).toBeHidden();
+    await expect(page.locator('#arrival-practice:visible')).toHaveCount(0);
+    await simpleSit.locator('.simple-sit-close').click();
+    await expect(simpleSit).toBeHidden({ timeout: 8_000 });
   });
 
   test('v2 tablet: five cards including thought drop', async ({ page }) => {

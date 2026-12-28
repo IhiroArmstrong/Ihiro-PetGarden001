@@ -53,7 +53,15 @@ test('Sit with Yin stays visible when Quiet Together is off', () => {
   assert.match(branch, /return true/);
   assert.doesNotMatch(branch, /isQuietTogetherEnabled/);
   const activate = src.slice(src.indexOf('export function activateHomeLayoutV2RightEntry'));
-  assert.match(activate, /proxy === 'quiet-together'[\s\S]*getElementById\('btn-focus'\)/);
+  // T134-K5: right-rail Sit with Yin opens the shared five-step SimpleSitUI,
+  // no longer the multi-step Arrival practice via #btn-focus.
+  const sitBranch = activate.slice(
+    activate.indexOf("if (proxy === 'quiet-together')"),
+    activate.indexOf('wide.proxyMenuItem(proxy)')
+  );
+  assert.match(sitBranch, /openSimpleSitFromRightRail\(\)/);
+  assert.doesNotMatch(activate, /getElementById\('btn-focus'\)/);
+  assert.match(src, /import \{ createSimpleSitUI \} from '\.\/SimpleSitUI\.js'/);
 });
 
 test('design freeze skeleton hides ⋯ and wires right entry helper', () => {

@@ -104,10 +104,13 @@ export const HOME_V2_SKELETON_RIGHT_ROWS = Object.freeze([
     proxy: 'guided-meditation'
   },
   {
+    // T134-K5: slot 4 is My Personal Rituals (opens the rituals library via the
+    // existing 'my-practices' menu proxy). The DOM id is kept so orientation /
+    // inventory selectors stay stable. "Sit with a question" stays in the ⋯ menu.
     id: 'ft-home-v2-skeleton-right-question',
-    titleKey: 'HOME_V2_RIGHT_QUESTION',
-    subKey: 'HOME_V2_RIGHT_QUESTION_SUB',
-    proxy: 'contemplative-inquiry'
+    titleKey: 'T134_K5_RIGHT_PERSONAL_RITUALS',
+    subKey: 'T134_K5_RIGHT_PERSONAL_RITUALS_SUB',
+    proxy: 'my-practices'
   },
   {
     id: 'ft-home-v2-skeleton-right-grounding',
@@ -712,6 +715,15 @@ function injectDesignFreezeStyles() {
     body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-right-row__more {
       display: none !important;
     }
+    /* T134-K5: Japanese right-rail labels break on phrase boundaries. */
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-right-row:lang(ja) .ft-home-v2-right-row__title,
+    body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-right-row:lang(ja) .ft-home-v2-right-row__sub,
+    :lang(ja) body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-right-row__title,
+    :lang(ja) body.${HOME_V2_SKELETON_BODY_CLASS} .ft-home-v2-right-row__sub {
+      word-break: auto-phrase;
+      overflow-wrap: anywhere;
+      line-break: strict;
+    }
     body.${HOME_V2_SKELETON_BODY_CLASS} #ft-home-v2-skeleton-right-list {
       display: flex;
       flex-direction: column;
@@ -1089,9 +1101,12 @@ function syncRightRail(right) {
         proxyRightRow(row.proxy);
       });
     }
+    if (el.dataset) el.dataset.proxy = row.proxy;
     if (typeof el.querySelector === 'function') {
       const title = el.querySelector('.ft-home-v2-right-row__title');
       const sub = el.querySelector('.ft-home-v2-right-row__sub');
+      if (title?.dataset) title.dataset.labelKey = row.titleKey;
+      if (sub?.dataset) sub.dataset.labelKey = row.subKey;
       if (title?.dataset?.labelKey) title.textContent = t(title.dataset.labelKey);
       if (sub?.dataset?.labelKey) sub.textContent = t(sub.dataset.labelKey);
     }

@@ -319,4 +319,12 @@ describe('homeLayoutV2DesignFreezeSkeleton', () => {
       ]
     );
   });
+
+  it('T134-K5: slot 4 is My Personal Rituals via the my-practices proxy', () => {
+    const slot4 = HOME_V2_SKELETON_RIGHT_ROWS[3];
+    assert.equal(slot4.proxy, 'my-practices');
+    assert.equal(slot4.titleKey, 'T134_K5_RIGHT_PERSONAL_RITUALS');
+    assert.equal(slot4.subKey, 'T134_K5_RIGHT_PERSONAL_RITUALS_SUB');
+    assert.equal(HOME_V2_SKELETON_RIGHT_ROWS[0].proxy, 'quiet-together');
+  });
 });

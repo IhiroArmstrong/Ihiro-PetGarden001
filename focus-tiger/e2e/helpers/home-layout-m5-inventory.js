@@ -493,7 +493,11 @@ export async function walkHomeSurfaceInventory(page, opts = {}) {
       continue;
     }
     await expectClickTargetReady(page, card, `right · ${row.proxy}`);
-    const contract = MENU_REACHABILITY[row.proxy];
+    const contract =
+      row.proxy === 'quiet-together'
+        ? // T134-K5: right-rail Sit with Yin opens the five-step SimpleSitUI.
+          { resultSelector: '#simple-sit-overlay' }
+        : MENU_REACHABILITY[row.proxy];
     if (contract?.resultSelector) {
       await card.click();
       const panel = page.locator(contract.resultSelector);
@@ -530,8 +534,9 @@ export async function walkHomeSurfaceInventory(page, opts = {}) {
       );
     } else if (row.proxy === 'guided-meditation') {
       record('H-40', true, '右栏 Guided / ⋯ 冥想', '右栏卡可点', true);
-    } else if (row.proxy === 'contemplative-inquiry') {
-      record('H-45', true, '右栏 Question / ⋯ 静观', '右栏卡可点', true);
+    } else if (row.proxy === 'my-practices') {
+      // T134-K5: slot 4 is My Personal Rituals; Sit with a question stays in ⋯.
+      record('H-45', true, '⋯ 静观（Sit with a question 保留在 ⋯ 菜单）', '右栏第 4 槽改为 My Personal Rituals', true);
     }
   }
 

@@ -34,12 +34,14 @@ test('5173 #4: legacy Confide ear entries are hidden on home v2', () => {
   assert.match(src, /body\.ft-home-layout-v2 #ft-narrow-confide-btn \{\s*display: none !important;/);
 });
 
-test('5173 #6: right-rail Sit with Yin clicks the Sit button (Arrival), not Quiet Together', () => {
+test('5173 #6 / T134-K5: right-rail Sit with Yin opens the five-step SimpleSitUI, not Quiet Together', () => {
   const src = read('./homeLayoutV2RightWire.js');
   const fn = src.slice(src.indexOf('export function activateHomeLayoutV2RightEntry'));
   const branch = fn.indexOf("if (proxy === 'quiet-together')");
   assert.ok(branch > 0, 'sit-yin branch missing');
-  assert.match(fn.slice(branch), /getElementById\('btn-focus'\)/);
+  assert.match(fn.slice(branch), /openSimpleSitFromRightRail\(\)/);
+  assert.doesNotMatch(fn, /getElementById\('btn-focus'\)/);
+  assert.doesNotMatch(fn.slice(branch), /proxyMenuItem\('quiet-together'\)/);
   assert.ok(branch < fn.indexOf('wide.proxyMenuItem(proxy)'), 'branch must run before menu proxy');
 });
 
