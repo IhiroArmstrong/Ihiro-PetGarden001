@@ -24,10 +24,18 @@ function hostCss() {
   const c = QUIET_REFLECTION_ROOT_CLASS;
   return `
     #${HOME_V2_LEFT_QUIET_REFLECTION_HOST_ID} {
-      flex: 0 1 auto;
+      /* P2 (#2854 follow-up): never shrink below the card's own height. The host
+         scrolls (overflow-y: auto), so its automatic flex minimum is 0; with
+         flex-shrink 1 the expanded Goals / notebook / papers drawer squashed the
+         collapsed card to ~48px and clipped its subtitle. The upper Where card
+         (flex: 1 1 auto; min-height: 0) absorbs the drawer and scrolls instead. */
+      flex: 0 0 auto;
       min-height: 0;
       min-width: 0;
-      max-height: 46%;
+      /* 46% rail share, less 4px: in JA with both the drawer and the card expanded the
+         rail overflowed by ~3px once the host stopped shrinking. Collapsed card is
+         well below this cap, so the default state is unchanged. */
+      max-height: calc(46% - 4px);
       overflow-x: hidden;
       overflow-y: auto;
       box-sizing: border-box;
