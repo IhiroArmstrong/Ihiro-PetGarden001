@@ -157,6 +157,14 @@ export const FOCUS_TIGER_LOCAL_STORAGE_KEYS = Object.freeze([
   'focus-tiger.quiet-room-desk-ornaments.v1'
 ]);
 
+/**
+ * Per-feature paid trial counts (K2 generic 3-trial counter).
+ * Same family as `samatia.free-local-ai-trials.v1`: deliberately NOT on the
+ * `focus-tiger.*.v1` DEV reset whitelist above, and not practice-backup export
+ * (see `LOCAL_BACKUP_OUTSIDE_RESET_DEVICE_TRIAL_KEYS`).
+ */
+export const PAID_FEATURE_TRIAL_COUNTS_V1 = 'samatia.paid-feature-trials.v1';
+
 /** sessionStorage：重置后首屏 toast（不写入 localStorage，避免被清空逻辑误伤）。 */
 export const HOME_LAYOUT_V2_STORAGE_KEY = 'focus-tiger.home-layout-v2.v1';
 export const HOME_V2_TOPBAR_EXPANDED_STORAGE_KEY =
