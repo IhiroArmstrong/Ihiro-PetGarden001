@@ -77,6 +77,11 @@ import {
 import { attachGlobalSitHotkey } from './globalSitHotkey/globalSitHotkeyIpc.js';
 import { attachThreeBreathsHotkey } from './threeBreathsHotkey/threeBreathsHotkeyIpc.js';
 import { attachTrayTodaySat } from './trayTodaySat/trayTodaySatIpc.js';
+import { attachLoginItemIpc } from './loginItem/loginItemController.js';
+import {
+  attachTrayWeekendReviewIpc,
+  createTrayWeekendReviewDot
+} from './trayWeekendReview/trayWeekendReviewDot.js';
 import { runT95LlamaGuiProbeIfRequested } from './companion/t95LlamaGuiProbe.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -618,15 +623,20 @@ function applyWindowLayoutAction(action) {
 }
 
 let trayTodaySatRuntime = null;
+let trayWeekendReviewRuntime = null;
 
 function applyTrayChrome() {
   if (!tray) return;
   const locale = resolveTrayMenuLocale({ productLocale: productLocaleId, appLocale: app.getLocale() });
-  const presentation = trayTodaySatRuntime?.presentation(locale) ?? {
+  const basePresentation = trayTodaySatRuntime?.presentation(locale) ?? {
     title: '',
     tooltip: DESKTOP_DISPLAY_NAME,
     menuLabel: null
   };
+  // T138-K2: subtle weekend review dot + tooltip line. Never a notification.
+  const presentation = trayWeekendReviewRuntime
+    ? trayWeekendReviewRuntime.decorate(basePresentation, locale)
+    : basePresentation;
   if (process.platform === 'darwin' && typeof tray.setTitle === 'function') {
     tray.setTitle(presentation.title);
   }
@@ -1062,6 +1072,11 @@ if (gotSingleInstanceLock) {
     onChange: () => applyTrayChrome(),
     productName: DESKTOP_DISPLAY_NAME
   });
+  trayWeekendReviewRuntime = createTrayWeekendReviewDot({
+    onChange: () => applyTrayChrome()
+  });
+  attachTrayWeekendReviewIpc({ ipcMain, runtime: trayWeekendReviewRuntime });
+  attachLoginItemIpc({ ipcMain, app });
   createTray();
   floatingMarkerRuntime.start();
   mainWindow = createMainWindow();
