@@ -48,7 +48,8 @@ export const NEURAL_TTS_STORE_STATUS = Object.freeze({
   DISK_FULL: 'disk_full',
   STORAGE_UNAVAILABLE: 'storage_unavailable',
   NETWORK_UNAVAILABLE: 'network_unavailable',
-  INVALID_ASSET_PATH: 'invalid_asset_path'
+  INVALID_ASSET_PATH: 'invalid_asset_path',
+  ABORTED: 'aborted'
 });
 
 const SHA256_HEX = /^[0-9a-f]{64}$/;
@@ -276,11 +277,124 @@ async function unlinkIfExists(filePath) {
 }
 
 /**
+ * Retry delay. Resolves early when the optional signal aborts, and always
+ * removes its abort listener so repeated retries cannot leak listeners.
+ *
  * @param {number} ms
+ * @param {AbortSignal} [signal]
  */
-function sleep(ms) {
+function sleep(ms, signal) {
   if (!ms || ms <= 0) return Promise.resolve();
-  return new Promise((resolve) => setTimeout(resolve, ms));
+  if (!signal) return new Promise((resolve) => setTimeout(resolve, ms));
+  if (signal.aborted) return Promise.resolve();
+  return new Promise((resolve) => {
+    const onAbort = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
+/**
+ * @param {unknown} signal
+ * @returns {boolean}
+ */
+function isAborted(signal) {
+  return Boolean(signal && typeof signal === 'object' && /** @type {{ aborted?: unknown }} */ (signal).aborted === true);
+}
+
+/**
+ * @param {unknown} err
+ * @returns {boolean}
+ */
+function isAbortError(err) {
+  if (!err || typeof err !== 'object') return false;
+  const record = /** @type {{ name?: unknown, code?: unknown }} */ (err);
+  return record.name === 'AbortError' || record.code === 'ABORT_ERR';
+}
+
+/**
+ * Structured cancellation for downloadAssetAtomic. Never throws.
+ *
+ * @param {string} relativePath
+ */
+function abortedDownloadResult(relativePath) {
+  return {
+    ok: false,
+    aborted: true,
+    status: NEURAL_TTS_STORE_STATUS.ABORTED,
+    relativePath,
+    reason: 'aborted',
+    retryable: false
+  };
+}
+
+/**
+ * Remove a partial download without throwing.
+ *
+ * @param {string} partPath
+ */
+async function discardPartial(partPath) {
+  try {
+    await unlinkIfExists(partPath);
+  } catch {
+    // Cancellation must stay structured even if the partial file cannot be removed.
+  }
+}
+
+/**
+ * Cancel an unread response body so an aborted request releases its connection.
+ *
+ * @param {unknown} response
+ */
+function cancelResponseBody(response) {
+  try {
+    const body = response && typeof response === 'object' ? /** @type {{ body?: { cancel?: () => unknown } }} */ (response).body : null;
+    if (body && typeof body.cancel === 'function') {
+      Promise.resolve(body.cancel()).catch(() => {});
+    }
+  } catch {
+    // Ignore cancellation failures.
+  }
+}
+
+/**
+ * Run fetch, and settle as aborted as soon as the signal aborts even when the
+ * fetch implementation ignores the signal. A late response is discarded.
+ *
+ * @param {typeof fetch} fetchImpl
+ * @param {string} url
+ * @param {Record<string, string>} headers
+ * @param {AbortSignal | undefined} signal
+ * @returns {Promise<{ aborted: true } | { aborted: false, response: any }>}
+ */
+async function fetchWithSignal(fetchImpl, url, headers, signal) {
+  if (!signal) {
+    return { aborted: false, response: await fetchImpl(url, { headers }) };
+  }
+  if (signal.aborted) return { aborted: true };
+  const request = Promise.resolve().then(() => fetchImpl(url, { headers, signal }));
+  /** @type {(() => void) | null} */
+  let onAbort = null;
+  const aborted = new Promise((resolve) => {
+    onAbort = () => resolve('aborted');
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
+  try {
+    const winner = await Promise.race([request.then((response) => ({ response })), aborted]);
+    if (winner === 'aborted') {
+      request.then((response) => cancelResponseBody(response)).catch(() => {});
+      return { aborted: true };
+    }
+    return { aborted: false, response: /** @type {{ response: any }} */ (winner).response };
+  } finally {
+    if (onAbort) signal.removeEventListener('abort', onAbort);
+  }
 }
 
 /**
@@ -321,11 +435,18 @@ function headerValue(response, name) {
  *   fetchImpl?: typeof fetch,
  *   diskSpaceChecker?: (modelsDir: string, requiredBytes: number) => unknown,
  *   maxRetries?: number,
- *   retryDelaysMs?: number[]
+ *   retryDelaysMs?: number[],
+ *   signal?: AbortSignal
  * }} options
  */
 export async function downloadAssetAtomic(options) {
   const modelsDir = options.modelsDir;
+  const signal = options.signal && typeof options.signal === 'object' ? options.signal : undefined;
+  const relativePathHint = typeof options.relativePath === 'string' ? options.relativePath : '';
+  if (isAborted(signal)) {
+    // Already cancelled: no network request, no directory or temp file is created.
+    return abortedDownloadResult(relativePathHint);
+  }
   try {
     const resolved = resolveManifestAssetPath(modelsDir, options.relativePath);
     if (!resolved.ok) {
@@ -422,9 +543,17 @@ export async function downloadAssetAtomic(options) {
     };
 
     for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+      if (isAborted(signal)) {
+        await discardPartial(partPath);
+        return abortedDownloadResult(resolved.relativePath);
+      }
       if (attempt > 0) {
         const delay = retryDelaysMs[Math.min(attempt - 1, retryDelaysMs.length - 1)] ?? 0;
-        await sleep(Number(delay) || 0);
+        await sleep(Number(delay) || 0, signal);
+        if (isAborted(signal)) {
+          await discardPartial(partPath);
+          return abortedDownloadResult(resolved.relativePath);
+        }
       }
       const result = await downloadOnce({
         fetchImpl,
@@ -432,14 +561,18 @@ export async function downloadAssetAtomic(options) {
         partPath,
         finalPath,
         expected,
-        relativePath: resolved.relativePath
+        relativePath: resolved.relativePath,
+        signal
       });
       if (result.ok) return result;
       lastFailure = result;
-      if (!result.retryable) return result;
+      if (result.aborted || !result.retryable) return result;
     }
     return lastFailure;
   } catch (err) {
+    if (isAborted(signal) || isAbortError(err)) {
+      return abortedDownloadResult(relativePathHint);
+    }
     return {
       ok: false,
       status: mapStorageErrorStatus(err),
@@ -456,11 +589,16 @@ export async function downloadAssetAtomic(options) {
  *   partPath: string,
  *   finalPath: string,
  *   expected: string,
- *   relativePath: string
+ *   relativePath: string,
+ *   signal?: AbortSignal
  * }} input
  */
 async function downloadOnce(input) {
-  const { fetchImpl, url, partPath, finalPath, expected, relativePath } = input;
+  const { fetchImpl, url, partPath, finalPath, expected, relativePath, signal } = input;
+  if (isAborted(signal)) {
+    await discardPartial(partPath);
+    return abortedDownloadResult(relativePath);
+  }
   let partSize = (await fileSize(partPath)) ?? 0;
   /** @type {Record<string, string>} */
   const headers = {};
@@ -468,8 +606,17 @@ async function downloadOnce(input) {
 
   let response;
   try {
-    response = await fetchImpl(url, { headers });
-  } catch {
+    const fetched = await fetchWithSignal(fetchImpl, url, headers, signal);
+    if (fetched.aborted) {
+      await discardPartial(partPath);
+      return abortedDownloadResult(relativePath);
+    }
+    response = fetched.response;
+  } catch (err) {
+    if (isAborted(signal) || isAbortError(err)) {
+      await discardPartial(partPath);
+      return abortedDownloadResult(relativePath);
+    }
     return {
       ok: false,
       status: NEURAL_TTS_STORE_STATUS.NETWORK_UNAVAILABLE,
@@ -479,13 +626,28 @@ async function downloadOnce(input) {
     };
   }
 
+  if (isAborted(signal)) {
+    cancelResponseBody(response);
+    await discardPartial(partPath);
+    return abortedDownloadResult(relativePath);
+  }
+
   const status = Number(response && response.status);
   if (status === 416 && partSize > 0) {
     await unlinkIfExists(partPath);
     partSize = 0;
     try {
-      response = await fetchImpl(url, { headers: {} });
-    } catch {
+      const fetched = await fetchWithSignal(fetchImpl, url, {}, signal);
+      if (fetched.aborted) {
+        await discardPartial(partPath);
+        return abortedDownloadResult(relativePath);
+      }
+      response = fetched.response;
+    } catch (err) {
+      if (isAborted(signal) || isAbortError(err)) {
+        await discardPartial(partPath);
+        return abortedDownloadResult(relativePath);
+      }
       return {
         ok: false,
         status: NEURAL_TTS_STORE_STATUS.NETWORK_UNAVAILABLE,
@@ -493,6 +655,11 @@ async function downloadOnce(input) {
         reason: 'network request failed',
         retryable: true
       };
+    }
+    if (isAborted(signal)) {
+      cancelResponseBody(response);
+      await discardPartial(partPath);
+      return abortedDownloadResult(relativePath);
     }
   }
 
@@ -534,13 +701,27 @@ async function downloadOnce(input) {
   }
 
   try {
+    if (isAborted(signal)) {
+      cancelResponseBody(response);
+      await discardPartial(partPath);
+      return abortedDownloadResult(relativePath);
+    }
     await fs.mkdir(path.dirname(partPath), { recursive: true });
     const stream = bodyToNodeStream(response.body);
     if (stream) {
       const writer = createWriteStream(partPath, { flags: partSize > 0 && httpStatus === 206 ? 'a' : 'w' });
-      await pipeline(stream, writer);
+      try {
+        if (signal) await pipeline(stream, writer, { signal });
+        else await pipeline(stream, writer);
+      } finally {
+        if (!writer.destroyed) writer.destroy();
+      }
     } else if (typeof response.arrayBuffer === 'function') {
-      const buffer = Buffer.from(await response.arrayBuffer());
+      const buffer = Buffer.from((await readBodyWithSignal(response, signal)) ?? new ArrayBuffer(0));
+      if (isAborted(signal)) {
+        await discardPartial(partPath);
+        return abortedDownloadResult(relativePath);
+      }
       if (partSize > 0 && httpStatus === 206) await fs.appendFile(partPath, buffer);
       else await fs.writeFile(partPath, buffer);
     } else {
@@ -553,6 +734,10 @@ async function downloadOnce(input) {
       };
     }
   } catch (err) {
+    if (isAborted(signal) || isAbortError(err)) {
+      await discardPartial(partPath);
+      return abortedDownloadResult(relativePath);
+    }
     const code = errorCode(err);
     if (code === 'ENOSPC' || code === 'EDQUOT' || code === 'EACCES' || code === 'EPERM' || code === 'EROFS') {
       return {
@@ -583,6 +768,12 @@ async function downloadOnce(input) {
       reason: 'could not read the downloaded file',
       retryable: false
     };
+  }
+
+  if (isAborted(signal)) {
+    // Never rename a partial (or even a complete-but-cancelled) file over the final path.
+    await discardPartial(partPath);
+    return abortedDownloadResult(relativePath);
   }
 
   if (actual !== expected) {
@@ -620,6 +811,31 @@ async function downloadOnce(input) {
     skipped: false,
     bytes
   };
+}
+
+/**
+ * Read a non-streaming body, settling early when the signal aborts.
+ *
+ * @param {{ arrayBuffer: () => Promise<ArrayBuffer> }} response
+ * @param {AbortSignal | undefined} signal
+ * @returns {Promise<ArrayBuffer | null>}
+ */
+async function readBodyWithSignal(response, signal) {
+  if (!signal) return response.arrayBuffer();
+  if (signal.aborted) return null;
+  const body = Promise.resolve().then(() => response.arrayBuffer());
+  body.catch(() => {});
+  /** @type {(() => void) | null} */
+  let onAbort = null;
+  const aborted = new Promise((resolve) => {
+    onAbort = () => resolve(null);
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
+  try {
+    return /** @type {ArrayBuffer | null} */ (await Promise.race([body, aborted]));
+  } finally {
+    if (onAbort) signal.removeEventListener('abort', onAbort);
+  }
 }
 
 /**
@@ -829,11 +1045,44 @@ export async function getModelReadiness(options = {}) {
  *   fetchImpl?: typeof fetch,
  *   diskSpaceChecker?: (modelsDir: string, requiredBytes: number) => unknown,
  *   maxRetries?: number,
- *   retryDelaysMs?: number[]
+ *   retryDelaysMs?: number[],
+ *   signal?: AbortSignal
  * }} [options]
  */
 export async function ensureNeuralTtsModelsReady(options = {}) {
   const modelsDir = resolveNeuralTtsModelsDir(options);
+  const signal = options.signal && typeof options.signal === 'object' ? options.signal : undefined;
+  /**
+   * @param {unknown} [manifest]
+   */
+  const cancelled = async (manifest) => {
+    let readiness;
+    try {
+      readiness = await getModelReadiness(
+        manifest === undefined ? { modelsDir } : { modelsDir, expectedManifest: manifest }
+      );
+    } catch {
+      readiness = {
+        modelsDir,
+        manifestVersion: null,
+        verifiedAssets: [],
+        missingAssets: [...NEURAL_TTS_REQUIRED_ASSETS],
+        corruptAssets: []
+      };
+    }
+    return {
+      ok: false,
+      ...readiness,
+      ready: false,
+      aborted: true,
+      status: NEURAL_TTS_STORE_STATUS.ABORTED,
+      reason: 'aborted'
+    };
+  };
+  if (isAborted(signal)) {
+    // Already cancelled: do not validate, create directories, or start a download.
+    return cancelled();
+  }
   try {
     const source = options.manifest ?? options.expectedManifest;
     const validated = validateNeuralTtsManifest(source, modelsDir);
@@ -880,6 +1129,7 @@ export async function ensureNeuralTtsModelsReady(options = {}) {
     }
 
     for (const required of NEURAL_TTS_REQUIRED_ASSETS) {
+      if (isAborted(signal)) return cancelled(validated.manifest);
       const asset = validated.manifest.assets.find((item) => item.relativePath === required);
       const downloaded = await downloadAssetAtomic({
         modelsDir,
@@ -890,8 +1140,12 @@ export async function ensureNeuralTtsModelsReady(options = {}) {
         fetchImpl: options.fetchImpl,
         diskSpaceChecker: options.diskSpaceChecker,
         maxRetries: options.maxRetries,
-        retryDelaysMs: options.retryDelaysMs
+        retryDelaysMs: options.retryDelaysMs,
+        ...(signal ? { signal } : {})
       });
+      if (downloaded.aborted || (isAborted(signal) && !downloaded.ok)) {
+        return cancelled(validated.manifest);
+      }
       if (!downloaded.ok) {
         const readiness = await getModelReadiness({ modelsDir, expectedManifest: validated.manifest });
         return {
@@ -904,6 +1158,7 @@ export async function ensureNeuralTtsModelsReady(options = {}) {
       }
     }
 
+    if (isAborted(signal)) return cancelled(validated.manifest);
     await writeManifestAtomic(modelsDir, validated.manifest);
     const readiness = await getModelReadiness({ modelsDir });
     return {
@@ -911,6 +1166,7 @@ export async function ensureNeuralTtsModelsReady(options = {}) {
       ...readiness
     };
   } catch (err) {
+    if (isAborted(signal) || isAbortError(err)) return cancelled();
     return {
       ok: false,
       ready: false,

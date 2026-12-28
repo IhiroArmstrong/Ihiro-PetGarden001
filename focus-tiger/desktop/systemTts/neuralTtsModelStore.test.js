@@ -374,3 +374,291 @@ describe('neuralTtsModelStore manifest path safety', () => {
     });
   });
 });
+
+async function listFiles(dir) {
+  const found = [];
+  async function walk(current) {
+    let entries = [];
+    try {
+      entries = await fs.readdir(current, { withFileTypes: true });
+    } catch (err) {
+      if (err && err.code === 'ENOENT') return;
+      throw err;
+    }
+    for (const entry of entries) {
+      const next = path.join(current, entry.name);
+      if (entry.isDirectory()) await walk(next);
+      else found.push(path.relative(dir, next));
+    }
+  }
+  await walk(dir);
+  return found.sort();
+}
+
+async function waitFor(predicate, label) {
+  const deadline = Date.now() + 4000;
+  while (Date.now() < deadline) {
+    if (await predicate()) return;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  throw new Error('timed out waiting for ' + label);
+}
+
+/** Response whose body yields one chunk and then stalls until the request is aborted. */
+function stallingResponse(onChunk) {
+  return {
+    status: 200,
+    ok: true,
+    headers: { get: () => null },
+    body: new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('partial-'));
+        onChunk();
+      },
+      cancel() {}
+    })
+  };
+}
+
+describe('neuralTtsModelStore abort signal', () => {
+  it('returns a structured cancellation for a pre-aborted download without fetching or writing', async () => {
+    await withTempDir(async (dir) => {
+      const modelsDir = path.join(dir, 'models', 'tts');
+      const controller = new AbortController();
+      controller.abort();
+      let fetched = 0;
+      const full = Buffer.from('abcdefghij');
+      const result = await downloadAssetAtomic({
+        modelsDir,
+        relativePath: 'model_q8f16.onnx',
+        url: 'https://models.example.test/model_q8f16.onnx',
+        sha256: sha256(full),
+        bytes: full.length,
+        signal: controller.signal,
+        fetchImpl: async () => {
+          fetched += 1;
+          return responseFrom(200, full);
+        }
+      });
+      assert.equal(result.ok, false);
+      assert.equal(result.aborted, true);
+      assert.equal(result.status, 'aborted');
+      assert.equal(result.reason, 'aborted');
+      assert.equal(result.relativePath, 'model_q8f16.onnx');
+      assert.equal(fetched, 0);
+      await assert.rejects(fs.stat(modelsDir), { code: 'ENOENT' });
+      assert.deepEqual(await listFiles(dir), []);
+    });
+  });
+
+  it('returns a structured not-ready cancellation for a pre-aborted ensure without fetching', async () => {
+    await withTempDir(async (dir) => {
+      const modelsDir = path.join(dir, 'models', 'tts');
+      const controller = new AbortController();
+      controller.abort();
+      let fetched = 0;
+      const result = await ensureNeuralTtsModelsReady({
+        modelsDir,
+        manifest: manifestFor(payloads()),
+        signal: controller.signal,
+        fetchImpl: async () => {
+          fetched += 1;
+          return responseFrom(200, 'nope');
+        }
+      });
+      assert.equal(result.ok, false);
+      assert.equal(result.ready, false);
+      assert.equal(result.aborted, true);
+      assert.equal(result.status, 'aborted');
+      assert.equal(result.reason, 'aborted');
+      assert.equal(fetched, 0);
+      await assert.rejects(fs.stat(modelsDir), { code: 'ENOENT' });
+      assert.deepEqual(await listFiles(dir), []);
+    });
+  });
+
+  it('aborts a streaming download, closes the writer, and removes the partial file', async () => {
+    await withTempDir(async (dir) => {
+      const full = Buffer.from('abcdefghij');
+      const finalPath = path.join(dir, 'model_q8f16.onnx');
+      const controller = new AbortController();
+      let chunkSeen;
+      const chunkPromise = new Promise((resolve) => {
+        chunkSeen = resolve;
+      });
+      let passedSignal = null;
+      const pending = downloadAssetAtomic({
+        modelsDir: dir,
+        relativePath: 'model_q8f16.onnx',
+        url: 'https://models.example.test/model_q8f16.onnx',
+        sha256: sha256(full),
+        bytes: full.length,
+        signal: controller.signal,
+        maxRetries: 2,
+        retryDelaysMs: [0, 0],
+        fetchImpl: async (_url, init = {}) => {
+          passedSignal = init.signal || null;
+          return stallingResponse(chunkSeen);
+        }
+      });
+      await chunkPromise;
+      await waitFor(async () => {
+        try {
+          const stat = await fs.stat(finalPath + '.part');
+          return stat.size > 0;
+        } catch {
+          return false;
+        }
+      }, 'partial file');
+      controller.abort();
+      const result = await pending;
+      assert.equal(result.ok, false);
+      assert.equal(result.aborted, true);
+      assert.equal(result.status, 'aborted');
+      assert.equal(result.reason, 'aborted');
+      assert.equal(passedSignal, controller.signal);
+      assert.deepEqual(await listPartFiles(dir), []);
+      await assert.rejects(fs.stat(finalPath), { code: 'ENOENT' });
+      assert.deepEqual(await listFiles(dir), []);
+    });
+  });
+
+  it('aborts while fetch is still pending even if fetch ignores the signal', async () => {
+    await withTempDir(async (dir) => {
+      const full = Buffer.from('abcdefghij');
+      const controller = new AbortController();
+      let started;
+      const startedPromise = new Promise((resolve) => {
+        started = resolve;
+      });
+      const pending = downloadAssetAtomic({
+        modelsDir: dir,
+        relativePath: 'model_q8f16.onnx',
+        url: 'https://models.example.test/model_q8f16.onnx',
+        sha256: sha256(full),
+        bytes: full.length,
+        signal: controller.signal,
+        fetchImpl: () => {
+          started();
+          return new Promise(() => {});
+        }
+      });
+      await startedPromise;
+      controller.abort();
+      const result = await pending;
+      assert.equal(result.ok, false);
+      assert.equal(result.aborted, true);
+      assert.equal(result.status, 'aborted');
+      assert.deepEqual(await listFiles(dir), []);
+    });
+  });
+
+  it('keeps an existing verified asset when a replacement download is aborted mid-stream', async () => {
+    await withTempDir(async (dir) => {
+      const previous = Buffer.from('previous-model');
+      const next = Buffer.from('next-model-bytes');
+      const finalPath = path.join(dir, 'model_q8f16.onnx');
+      await fs.writeFile(finalPath, previous);
+      const controller = new AbortController();
+      let chunkSeen;
+      const chunkPromise = new Promise((resolve) => {
+        chunkSeen = resolve;
+      });
+      const pending = downloadAssetAtomic({
+        modelsDir: dir,
+        relativePath: 'model_q8f16.onnx',
+        url: 'https://models.example.test/model_q8f16.onnx',
+        sha256: sha256(next),
+        bytes: next.length,
+        signal: controller.signal,
+        fetchImpl: async () => stallingResponse(chunkSeen)
+      });
+      await chunkPromise;
+      await waitFor(async () => {
+        try {
+          return (await fs.stat(finalPath + '.part')).size > 0;
+        } catch {
+          return false;
+        }
+      }, 'partial file');
+      controller.abort();
+      const result = await pending;
+      assert.equal(result.aborted, true);
+      assert.deepEqual(await fs.readFile(finalPath), previous);
+      assert.deepEqual(await listPartFiles(dir), []);
+    });
+  });
+
+  it('stops ensure mid-loop so the next asset is never requested and no partial remains', async () => {
+    await withTempDir(async (dir) => {
+      const files = payloads();
+      const controller = new AbortController();
+      const calls = [];
+      let chunkSeen;
+      const chunkPromise = new Promise((resolve) => {
+        chunkSeen = resolve;
+      });
+      const pending = ensureNeuralTtsModelsReady({
+        modelsDir: dir,
+        manifest: manifestFor(files),
+        signal: controller.signal,
+        retryDelaysMs: [0, 0],
+        fetchImpl: async (url) => {
+          const relativePath = String(url).replace('https://models.example.test/', '');
+          calls.push(relativePath);
+          if (relativePath === 'model_q8f16.onnx') return responseFrom(200, files[relativePath]);
+          return stallingResponse(chunkSeen);
+        }
+      });
+      await chunkPromise;
+      await waitFor(async () => (await listPartFiles(dir)).length > 0, 'partial voice file');
+      controller.abort();
+      const result = await pending;
+      assert.equal(result.ok, false);
+      assert.equal(result.ready, false);
+      assert.equal(result.aborted, true);
+      assert.equal(result.status, 'aborted');
+      assert.equal(result.reason, 'aborted');
+      assert.deepEqual(calls, ['model_q8f16.onnx', 'voices/bf_emma.bin']);
+      assert.deepEqual(await listPartFiles(dir), []);
+      await assert.rejects(fs.stat(path.join(dir, 'voices', 'bf_emma.bin')), { code: 'ENOENT' });
+      await assert.rejects(fs.stat(path.join(dir, 'voices', 'jf_alpha.bin')), { code: 'ENOENT' });
+      await assert.rejects(fs.stat(path.join(dir, 'manifest.json')), { code: 'ENOENT' });
+      assert.deepEqual(await fs.readFile(path.join(dir, 'model_q8f16.onnx')), files['model_q8f16.onnx']);
+    });
+  });
+
+  it('still downloads normally when the signal is present but not aborted', async () => {
+    await withTempDir(async (dir) => {
+      const files = payloads();
+      const controller = new AbortController();
+      const fetchImpl = makeFetch(files);
+      const result = await ensureNeuralTtsModelsReady({
+        modelsDir: dir,
+        manifest: manifestFor(files),
+        fetchImpl,
+        signal: controller.signal,
+        retryDelaysMs: [0, 0]
+      });
+      assert.equal(result.ok, true);
+      assert.equal(result.ready, true);
+      assert.equal(result.status, 'ready');
+      assert.equal(result.aborted, undefined);
+      assert.equal(controller.signal.aborted, false);
+      assert.deepEqual(await listPartFiles(dir), []);
+
+      const single = files['model_q8f16.onnx'];
+      const direct = await downloadAssetAtomic({
+        modelsDir: dir,
+        relativePath: 'model_q8f16.onnx',
+        url: 'https://models.example.test/model_q8f16.onnx',
+        sha256: sha256(single),
+        bytes: single.length,
+        signal: new AbortController().signal,
+        fetchImpl: async () => responseFrom(200, single)
+      });
+      assert.equal(direct.ok, true);
+      assert.equal(direct.skipped, true);
+    });
+  });
+});
