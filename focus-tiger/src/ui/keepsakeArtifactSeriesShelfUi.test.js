@@ -145,8 +145,8 @@ describe('KeepsakeArtifactSeriesShelfUI (#27 display)', () => {
     assert.ok(byTestId(supreme, 'supreme-keepsake-silver-art'));
     assert.match(byTestId(supreme, 'supreme-keepsake-gold-art').src, /yin-medallion-supreme-gold\.png$/);
     assert.match(byTestId(supreme, 'supreme-keepsake-silver-art').src, /yin-medallion-supreme-silver\.png$/);
-    // Panel wiring is deferred until after T127-K2; this slice must not edit the panel.
-    assert.doesNotMatch(panelSrc, /KeepsakeArtifactSeriesShelfUI/);
+    // Follow-up mount: the panel appends #27 right after the #26 supreme shelf.
+    assert.match(panelSrc, /appendKeepsakeArtifactSeriesShelf\(this\.imprintsListEl\)/);
     assert.match(panelSrc, /appendSupremeKeepsakeShelf\(this\.imprintsListEl\)/);
   });
 
