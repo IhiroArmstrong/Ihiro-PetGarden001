@@ -281,6 +281,31 @@ function ensureTopBarStyles() {
       letter-spacing: 0.02em;
       color: #2f4a3e;
     }
+    /* Brand tagline: subtle single line beside Samatia, inside the brand row so it fades with the top bar (T120). */
+    body.ft-home-layout-v2 .ft-home-v2-topbar__brand-divider {
+      width: 1px;
+      height: 12px;
+      background: rgba(44, 31, 20, 0.18);
+      flex-shrink: 0;
+    }
+    body.ft-home-layout-v2 .ft-home-v2-topbar__brand-tagline {
+      margin: 0;
+      font-size: 12.5px;
+      font-weight: 400;
+      line-height: 1.2;
+      color: rgba(44, 31, 20, 0.56);
+      background: none;
+      border: 0;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    /* Below 1100px the tagline would crowd the right-side controls: hide it and its divider. */
+    @media (max-width: 1099px) {
+      body.ft-home-layout-v2 .ft-home-v2-topbar__brand-divider,
+      body.ft-home-layout-v2 .ft-home-v2-topbar__brand-tagline {
+        display: none;
+      }
+    }
     body.ft-home-layout-v2 .ft-home-v2-topbar__tools {
       position: absolute;
       right: max(12px, env(safe-area-inset-right, 0px));
@@ -730,7 +755,15 @@ function ensureTopBarDom(bar) {
   const word = document.createElement('p');
   word.className = 'ft-home-v2-topbar__wordmark';
   word.textContent = t('APP_TITLE');
-  appendNodes(brand, logo, word);
+  const brandDivider = document.createElement('span');
+  brandDivider.className = 'ft-home-v2-topbar__brand-divider';
+  brandDivider.dataset.testid = 'ft-home-v2-topbar-brand-divider';
+  brandDivider.setAttribute('aria-hidden', 'true');
+  const brandTagline = document.createElement('span');
+  brandTagline.className = 'ft-home-v2-topbar__brand-tagline';
+  brandTagline.dataset.testid = 'ft-home-v2-topbar-brand-tagline';
+  brandTagline.textContent = t('HOME_TOPBAR_BRAND_TAGLINE');
+  appendNodes(brand, logo, word, brandDivider, brandTagline);
 
   const tools = document.createElement('div');
   tools.className = 'ft-home-v2-topbar__tools';
@@ -1076,6 +1109,8 @@ function paintTopBarLabels() {
   if (signIn) paintSignIn(signIn);
   const word = bar.querySelector('.ft-home-v2-topbar__wordmark');
   if (word) word.textContent = t('APP_TITLE');
+  const brandTagline = bar.querySelector('.ft-home-v2-topbar__brand-tagline');
+  if (brandTagline) brandTagline.textContent = t('HOME_TOPBAR_BRAND_TAGLINE');
   const toggle = bar.querySelector('.ft-home-v2-topbar__toggle');
   if (toggle) {
     toggle.setAttribute(
