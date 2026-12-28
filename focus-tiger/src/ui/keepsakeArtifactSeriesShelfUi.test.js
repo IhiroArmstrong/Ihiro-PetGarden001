@@ -283,6 +283,94 @@ describe('KeepsakeArtifactSeriesShelfUI (#27 display)', () => {
     assert.deepEqual(Object.keys(slice.en).sort(), Object.keys(slice.ja).sort());
   });
 
+  it('lays milestone cards out as full-width rows with artwork beside the text (T40)', () => {
+    const shelf = render(buildKeepsakeArtifactSeriesDisplay({ lifetimeMinutes: 700 }));
+    const imprintGrid = byTestId(shelf, 'keepsake-series-imprint-grid');
+    assert.ok(imprintGrid);
+    assert.match(imprintGrid.className, /\bkeepsake-artifact-series-shelf__grid\b/);
+    assert.match(imprintGrid.className, /\bkeepsake-artifact-series-shelf__grid--milestones\b/);
+    assert.equal(
+      walk(imprintGrid).filter((n) => /\bkeepsake-artifact-series-shelf__item\b/.test(n.className)).length,
+      3
+    );
+    // Continuation tracks keep the compact wrapping layout.
+    for (const id of ['keepsake-series-practice-grid', 'keepsake-series-tea-grid']) {
+      assert.doesNotMatch(byTestId(shelf, id).className, /grid--milestones/);
+    }
+
+    const rule = shelfSrc.match(
+      /\.keepsake-artifact-series-shelf__grid--milestones \{([^}]*)\}/
+    );
+    assert.ok(rule, 'milestone grid rule');
+    assert.match(rule[1], /display:\s*grid/);
+    // One full-width column: the old 104px flex basis no longer applies.
+    assert.match(rule[1], /grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+
+    const cardRule = shelfSrc.match(
+      /\.keepsake-artifact-series-shelf__grid--milestones \.keepsake-artifact-series-shelf__item \{([^}]*)\}/
+    );
+    assert.ok(cardRule, 'milestone card rule');
+    assert.match(cardRule[1], /display:\s*grid/);
+    assert.match(cardRule[1], /grid-template-columns:\s*auto minmax\(0,\s*1fr\)/);
+    assert.match(cardRule[1], /width:\s*100%/);
+    assert.match(cardRule[1], /min-width:\s*0/);
+    assert.match(cardRule[1], /max-width:\s*100%/);
+    assert.match(cardRule[1], /box-sizing:\s*border-box/);
+
+    const artRule = shelfSrc.match(
+      /\.keepsake-artifact-series-shelf__grid--milestones \.keepsake-artifact-series-shelf__art \{([^}]*)\}/
+    );
+    assert.ok(artRule, 'milestone artwork rule');
+    assert.match(artRule[1], /grid-row:\s*1 \/ span \d+/);
+  });
+
+  it('balances titles and keeps captions in even lines without overflow (T40)', () => {
+    const nameRule = shelfSrc.match(/\.keepsake-artifact-series-shelf__name \{([^}]*)\}/);
+    assert.ok(nameRule);
+    assert.match(nameRule[1], /text-wrap:\s*balance/);
+    assert.match(nameRule[1], /line-height:\s*1\.[3-9]/);
+    assert.match(nameRule[1], /overflow-wrap:\s*break-word/);
+
+    const captionRule = shelfSrc.match(
+      /\.keepsake-artifact-series-shelf__state,\s*\.keepsake-artifact-series-shelf__note \{([^}]*)\}/
+    );
+    assert.ok(captionRule);
+    assert.match(captionRule[1], /text-wrap:\s*pretty/);
+    assert.match(captionRule[1], /line-height:\s*1\.[4-9]/);
+    assert.match(captionRule[1], /overflow-wrap:\s*break-word/);
+
+    const shelfRule = shelfSrc.match(/\.keepsake-artifact-series-shelf \{([^}]*)\}/);
+    assert.ok(shelfRule);
+    assert.match(shelfRule[1], /box-sizing:\s*border-box/);
+    assert.match(shelfRule[1], /max-width:\s*100%/);
+    const itemRule = shelfSrc.match(/\n    \.keepsake-artifact-series-shelf__item \{([^}]*)\}/);
+    assert.ok(itemRule);
+    assert.match(itemRule[1], /min-width:\s*0/);
+    assert.match(itemRule[1], /max-width:\s*100%/);
+    assert.match(itemRule[1], /box-sizing:\s*border-box/);
+    assert.doesNotMatch(shelfSrc, /white-space:\s*nowrap/);
+    assert.doesNotMatch(shelfSrc, /margin[a-z-]*:\s*-/);
+
+    // EN / JA milestone titles and captions still render as plain text.
+    for (const locale of ['en', 'ja']) {
+      const shelf = render(buildKeepsakeArtifactSeriesDisplay({ lifetimeMinutes: 700 }), locale);
+      const grid = byTestId(shelf, 'keepsake-series-imprint-grid');
+      const texts = walk(grid).map((n) => n.textContent).filter(Boolean);
+      assert.ok(texts.includes(slice[locale].KEEPSAKE_SERIES_IMPRINT_SLOT_NOTE), locale);
+      assert.ok(texts.length >= 3 * 4, locale);
+    }
+  });
+
+  it('keeps milestone artwork in full colour after the layout polish (T40)', () => {
+    const shelf = render(buildKeepsakeArtifactSeriesDisplay({ lifetimeMinutes: 3000 }));
+    for (const minutes of [600, 3000, 10800]) {
+      const img = byTestId(shelf, `keepsake-series-imprint-${minutes}-art`);
+      assert.equal(img.style.filter, 'none');
+    }
+    assert.match(shelfSrc, /\.keepsake-artifact-series-shelf__art \{[^}]*filter: none;[^}]*opacity: 1;/);
+    assert.doesNotMatch(shelfSrc, /opacity:\s*0?\.\d/);
+  });
+
   it('reads storage without writing any key', () => {
     const storage = memoryStorage({ 'focus-tiger.tip-jar.v1': JSON.stringify({ tipped: true }) });
     const model = resolveKeepsakeArtifactSeriesDisplay(storage);
