@@ -1114,6 +1114,34 @@ export class SupportYinModalUI {
         color: rgba(72, 54, 38, 0.92);
         background: rgba(255, 252, 245, 0.28);
       }
+      /*
+       * JA widescreen: phrase breaks instead of mid-word katakana splits,
+       * and a wider card so 「メンバーシップに入る」 stays one line like the other CTAs.
+       * Scoped to :lang(ja); EN/ZH keep the 720px modal and default wrapping.
+       */
+      :lang(ja).yin-support-modal,
+      :lang(ja) .yin-support-modal {
+        width: min(980px, calc(100vw - 48px));
+      }
+      :lang(ja) .yin-support-modal__title,
+      :lang(ja) .yin-support-modal__subtitle,
+      :lang(ja) .yin-support-modal__desktop-ram,
+      :lang(ja) .yin-support-card__title,
+      :lang(ja) .yin-support-card__blurb,
+      :lang(ja) .yin-support-card__benefits,
+      :lang(ja) .yin-support-card__benefits li,
+      :lang(ja) .yin-support-card__price,
+      :lang(ja) .yin-support-card__badge,
+      :lang(ja) .yin-support-card__cta {
+        word-break: auto-phrase;
+        overflow-wrap: anywhere;
+        line-break: strict;
+      }
+      :lang(ja) .yin-support-card__cta {
+        padding-left: 8px;
+        padding-right: 8px;
+        white-space: nowrap;
+      }
       @media (max-width: 640px) {
         .yin-support-fab {
           top: 10px;
