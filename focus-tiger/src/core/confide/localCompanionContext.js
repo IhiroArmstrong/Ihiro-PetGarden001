@@ -34,6 +34,12 @@ import {
   readGrowthJourneyFocusStage,
   GROWTH_JOURNEY_STAGES
 } from '../growthJourneyStage.js';
+import { readAuthorizedQuietReflectionSummary } from '../quietReflection/quietReflectionStore.js';
+import { isInnerMirrorCrisis } from '../innerMirror/innerMirrorCrisis.js';
+import {
+  getConfideSafetyGenerateLatchState,
+  isConfideSafetyGenerateLatchActive
+} from './confideSafetyGenerateLatch.js';
 
 export const LOCAL_COMPANION_CONTEXT_MAX_LINES = 12;
 export const LOCAL_COMPANION_CONTEXT_LINE_MAX_CHARS = 160;
@@ -336,12 +342,59 @@ function fitTrajectoryWithinBudget(head, trajectory, tail) {
 }
 
 /**
+ * T136-K2 — at most one Quiet Reflection line the user explicitly confirmed
+ * AND opted in to share ("Share with Yin as recent companion context").
+ * Crisis circuit-breaker: omitted while the process safety latch is armed, when
+ * the caller marks the crisis safety gate active, or when the line itself hits
+ * crisis wording (a check that cannot run counts as crisis). Read-only.
+ */
+export const LOCAL_COMPANION_QUIET_REFLECTION_PREFIX =
+  'Quiet reflection they chose to share with Yin: ';
+
+function quietReflectionCrisisBlocked(summary, opts) {
+  if (opts && typeof opts === 'object' && opts.crisisSafetyGateActive === true) return true;
+  try {
+    if (isConfideSafetyGenerateLatchActive(getConfideSafetyGenerateLatchState())) return true;
+  } catch {
+    return true;
+  }
+  try {
+    return isInnerMirrorCrisis({ text: summary }) === true;
+  } catch {
+    return true;
+  }
+}
+
+function appendAuthorizedQuietReflectionLine(store, lines, opts) {
+  try {
+    const summary = readAuthorizedQuietReflectionSummary(store);
+    if (!summary) return lines;
+    if (quietReflectionCrisisBlocked(summary, opts)) return lines;
+    const text = cleanLocalCompanionContextText(summary, LOCAL_COMPANION_CONTEXT_ITEM_TEXT_MAX_CHARS);
+    if (!text) return lines;
+    const line = cleanLocalCompanionContextText(
+      `${LOCAL_COMPANION_QUIET_REFLECTION_PREFIX}${text}`,
+      LOCAL_COMPANION_CONTEXT_LINE_MAX_CHARS
+    );
+    const base = Array.isArray(lines) ? lines : [];
+    if (!line || base.includes(line)) return base;
+    // Budget: only add when the line fits without pushing out existing lines.
+    const candidate = sanitizeLocalCompanionContextLines([...base, line]);
+    return candidate.length === base.length + 1 && candidate[candidate.length - 1] === line
+      ? candidate
+      : base;
+  } catch {
+    return lines;
+  }
+}
+
+/**
  * Collect the bounded local context as plain prompt lines.
  * @param {unknown} [storage]
  * @param {Date | number | string} [now] optional clock for deterministic tests
  * @returns {string[]}
  */
-export function collectLocalCompanionContextLines(storage, now) {
+export function collectLocalCompanionContextLines(storage, now, opts) {
   const store = storage === undefined ? defaultStorage() : storage;
   /** @type {string[]} */
   const lines = [];
@@ -443,12 +496,20 @@ export function collectLocalCompanionContextLines(storage, now) {
       lines.length && lines[lines.length - 1].startsWith('Orientation they chose at the start:')
         ? [lines.pop()]
         : [];
-    return sanitizeLocalCompanionContextLines(
-      fitTrajectoryWithinBudget(lines, trajectory, tail)
+    return appendAuthorizedQuietReflectionLine(
+      store,
+      sanitizeLocalCompanionContextLines(
+        fitTrajectoryWithinBudget(lines, trajectory, tail)
+      ),
+      opts
     );
   }
 
-  return sanitizeLocalCompanionContextLines(lines);
+  return appendAuthorizedQuietReflectionLine(
+    store,
+    sanitizeLocalCompanionContextLines(lines),
+    opts
+  );
 }
 
 /**

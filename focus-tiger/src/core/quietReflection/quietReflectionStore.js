@@ -96,7 +96,13 @@ export function normalizeQuietReflectionState(raw) {
       }
     }
   }
-  return { version: 1, weeks };
+  const state = { version: 1, weeks };
+  // T136-K2: the single user-confirmed polished line, kept inside this same key.
+  const share = normalizeQuietReflectionCompanionShare(
+    raw && typeof raw === 'object' && !Array.isArray(raw) ? raw.companionShare : null
+  );
+  if (share) state.companionShare = share;
+  return state;
 }
 
 /**
@@ -197,4 +203,93 @@ export function markQuietReflectionEndedWithoutWriting(storage, opts = {}) {
   state.weeks[prev.weekKey] = record;
   const ok = writeState(storage, state);
   return { ok, weekKey: prev.weekKey, record };
+}
+
+/**
+ * T136-K2 — optional companion-share record stored inside the same
+ * `focus-tiger.quiet-reflection.v1` payload (no new storage key).
+ * Only a line the user explicitly confirmed is kept; `shareWithCompanion`
+ * stays false unless the user turned the opt-in toggle on.
+ * @param {unknown} raw
+ * @returns {{ summary: string, confirmed: true, shareWithCompanion: boolean, weekKey: string, updatedAt: string } | null}
+ */
+export function normalizeQuietReflectionCompanionShare(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  if (raw.confirmed !== true) return null;
+  const summary = normalizeQuietReflectionLine(raw.summary);
+  if (!summary) return null;
+  return {
+    summary,
+    confirmed: true,
+    shareWithCompanion: raw.shareWithCompanion === true,
+    weekKey: typeof raw.weekKey === 'string' && WEEK_KEY_RE.test(raw.weekKey) ? raw.weekKey : '',
+    updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : ''
+  };
+}
+
+/**
+ * The stored companion-share record, or null. Never throws.
+ * @param {Storage | null | undefined} [storage]
+ */
+export function readQuietReflectionCompanionShare(storage) {
+  const state = readQuietReflectionState(storage);
+  return state.companionShare ? { ...state.companionShare } : null;
+}
+
+/**
+ * The single line the user authorized for Yin's recent companion background,
+ * or '' when nothing was confirmed or the opt-in toggle is off.
+ * @param {Storage | null | undefined} [storage]
+ * @returns {string}
+ */
+export function readAuthorizedQuietReflectionSummary(storage) {
+  const share = readQuietReflectionCompanionShare(storage);
+  if (!share || share.confirmed !== true || share.shareWithCompanion !== true) return '';
+  return share.summary;
+}
+
+/**
+ * Second-confirmation save of a polished reflection draft. Writes the polished
+ * line as this week's reflection and records the companion-share choice in the
+ * same payload. Call only after the user clicks "Confirm & save".
+ * @param {Storage | null | undefined} storage
+ * @param {{ text?: unknown, shareWithCompanion?: boolean }} input
+ * @param {{ now?: Date | number | string, weekKey?: string }} [opts]
+ */
+export function confirmQuietReflectionPolishedLine(storage, input = {}, opts = {}) {
+  const src = input && typeof input === 'object' ? input : {};
+  const text = normalizeQuietReflectionLine(src.text);
+  const prev = readQuietReflectionWeek(storage, opts);
+  if (!text) return { ok: false, reason: 'empty', weekKey: prev.weekKey, record: null };
+  const now = resolveQuietReflectionNow(opts.now);
+  const record = {
+    reflection: text,
+    noteToNextWeek: prev.noteToNextWeek,
+    chips: prev.chips,
+    endedWithoutWriting: false,
+    updatedAt: now.toISOString()
+  };
+  const state = readQuietReflectionState(storage);
+  state.weeks[prev.weekKey] = record;
+  state.companionShare = {
+    summary: text,
+    confirmed: true,
+    shareWithCompanion: src.shareWithCompanion === true,
+    weekKey: prev.weekKey,
+    updatedAt: now.toISOString()
+  };
+  const ok = writeState(storage, state);
+  return { ok, weekKey: prev.weekKey, record, companionShare: { ...state.companionShare } };
+}
+
+/**
+ * Turn the companion-share opt-in off (keeps the confirmed line locally).
+ * @param {Storage | null | undefined} storage
+ */
+export function clearQuietReflectionCompanionShare(storage) {
+  const state = readQuietReflectionState(storage);
+  if (!state.companionShare) return { ok: true, companionShare: null };
+  state.companionShare = { ...state.companionShare, shareWithCompanion: false };
+  const ok = writeState(storage, state);
+  return { ok, companionShare: { ...state.companionShare } };
 }
