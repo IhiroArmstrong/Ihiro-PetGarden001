@@ -286,10 +286,21 @@ export class LoginItemPreferenceUI {
     style.id = STYLE_ID;
     style.textContent = `
       .login-item-pref__panel {
+        position: fixed;
         right: max(16px, env(safe-area-inset-right));
         bottom: max(16px, env(safe-area-inset-bottom));
-        z-index: ${Z.GLASS_CARD};
+        /* Standalone card on <body>, opened from the wide Preferences sheet
+           (SUPPORT_MODAL + 1 = 27) and the narrow idle shell (30). Same tier as
+           the Sit shortcut / Three Breaths shortcut cards (35), so the card
+           paints above the menu it was opened from and stays clickable. */
+        z-index: ${Z.REMINDER_PANEL};
         width: min(320px, calc(100vw - 32px));
+        max-width: calc(100vw - 32px);
+        box-sizing: border-box;
+        /* Bottom-anchored: keep the top edge below the 48px topbar (+gap). */
+        max-height: calc(100dvh - max(16px, env(safe-area-inset-bottom)) - 64px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
         padding: 16px 16px 12px;
         border-radius: ${GLASS_RADIUS};
         background: ${GLASS_FILL};
@@ -353,8 +364,6 @@ export class LoginItemPreferenceUI {
       }
     `;
     doc.head.appendChild(style);
-    // Same fixed glass-card placement as the registered always-on-top card (Z 18).
-    this.panel.style.position = 'fixed';
   }
 }
 

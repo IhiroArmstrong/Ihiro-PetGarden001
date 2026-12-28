@@ -161,6 +161,7 @@
 | **35** | `src/ui/ReminderPreferenceUI.js` | `#reminder-preference-panel` viewport-fixed 挂 `body`（须高于 onboarding tip z34；避开热力图簇 `backdrop-filter` 包含块） |
 | **35** | `src/ui/WorkEndPreferenceUI.js` | `#work-end-preference-panel` viewport-fixed 挂 `body`（T61 收工时间；同 reminder 面板层级） |
 | **35** | `src/ui/DeskStartPreferenceUI.js` | `#desk-start-preference-panel` viewport-fixed 挂 `body`（T70 开桌时间；同 reminder/work-end 面板层级） |
+| **35** | `src/ui/LoginItemPreferenceUI.js` | `#login-item-preference-panel` 登录时启动开关（T138-K2；Electron ⋯ / 抽屉 Preferences；暖米玻璃卡，viewport-fixed 挂 `body`；`Z.REMINDER_PANEL`，须高于宽屏 Preferences sheet **27** 与窄屏壳 **30**，同 Sit / Three Breaths 快捷键卡层级） |
 | **1** | `src/ui/WorkEndPreferenceUI.js` | Work-end 时钟控件根（`.work-end-pref`），热力图簇内叠在 reminder 旁 |
 | **35** | `src/ui/WideIdleMoreMenu.js` | 宽屏 stage Reminder：`#reminder-preference-panel` 再 pin 一层 |
 | **33** | `src/ui/NarrowIdleShell.js` | 窄屏 stage Reminder：偏好面板再抬一层（相对 staged 簇 **32**） |

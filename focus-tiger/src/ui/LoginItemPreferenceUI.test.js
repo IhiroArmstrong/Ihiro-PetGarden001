@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { Z, REGISTERED_Z_VALUES } from './zIndexLayers.js';
 import {
   LoginItemPreferenceUI,
   canUseLoginItem,
@@ -155,4 +156,49 @@ test('T138-K2 slice carries EN / JA / ZH copy and stores no localStorage key', (
   const src = readFileSync(new URL('./LoginItemPreferenceUI.js', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /localStorage/);
   assert.match(src, /:lang\(ja\)/);
+});
+
+function loginItemPanelRule() {
+  const src = readFileSync(new URL('./LoginItemPreferenceUI.js', import.meta.url), 'utf8');
+  const m = src.match(/\.login-item-pref__panel \{([\s\S]*?)\n\s*\}/);
+  assert.ok(m, 'login item panel CSS rule present');
+  return { src, rule: m[1] };
+}
+
+test('login item detail panel sits on the reminder-panel tier, above the Preferences sheet it opens from', () => {
+  const { src, rule } = loginItemPanelRule();
+  assert.match(rule, /z-index: \$\{Z\.REMINDER_PANEL\};/);
+  assert.doesNotMatch(rule, /z-index: \$\{Z\.GLASS_CARD\};/);
+  assert.doesNotMatch(rule, /z-index:\s*\d/, 'no bare z-index literal');
+  assert.doesNotMatch(rule, /!important/);
+  assert.ok(REGISTERED_Z_VALUES.has(Z.REMINDER_PANEL));
+  // Wide Preferences sheet is pinned at SUPPORT_MODAL + 1 (27) in WideIdleMoreMenu.
+  const menu = readFileSync(new URL('./WideIdleMoreMenu.js', import.meta.url), 'utf8');
+  assert.match(menu, /z-index: \$\{Z\.SUPPORT_MODAL \+ 1\};/);
+  assert.ok(Z.REMINDER_PANEL > Z.SUPPORT_MODAL + 1, 'above the wide Preferences sheet');
+  assert.ok(Z.REMINDER_PANEL > Z.SANCTUARY_CARD);
+  assert.ok(Z.REMINDER_PANEL > Z.NARROW_SHELL, 'above the narrow idle shell');
+  assert.ok(Z.REMINDER_PANEL > Z.GLASS_CARD);
+  // Toasts stay above the preference card.
+  assert.ok(Z.REMINDER_PANEL < Z.TOAST);
+  // Same tier as the sibling Sit shortcut card opened from the same menu.
+  const sit = readFileSync(new URL('./GlobalSitHotkeyPreferenceUI.js', import.meta.url), 'utf8');
+  assert.match(sit, /z-index: \$\{Z\.REMINDER_PANEL\};/);
+  // No inline override may pull the card back down.
+  assert.doesNotMatch(src, /style\.zIndex\s*=/);
+});
+
+test('login item detail panel is viewport-fixed and keeps the Sit shortcut card geometry', () => {
+  const { rule } = loginItemPanelRule();
+  assert.match(rule, /position: fixed;/);
+  assert.match(rule, /right: max\(16px, env\(safe-area-inset-right\)\);/);
+  assert.match(rule, /bottom: max\(16px, env\(safe-area-inset-bottom\)\);/);
+  assert.match(rule, /width: min\(320px, calc\(100vw - 32px\)\);/);
+  assert.match(rule, /max-width: calc\(100vw - 32px\);/);
+  assert.match(rule, /box-sizing: border-box;/);
+  assert.match(
+    rule,
+    /max-height: calc\(100dvh - max\(16px, env\(safe-area-inset-bottom\)\) - 64px\);/
+  );
+  assert.match(rule, /overflow-y: auto;/);
 });
