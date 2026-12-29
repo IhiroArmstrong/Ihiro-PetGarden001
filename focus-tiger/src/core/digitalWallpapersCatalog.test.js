@@ -30,7 +30,7 @@ describe('digitalWallpapersCatalog', () => {
       assert.equal(ids.has(still.id), false);
       ids.add(still.id);
       const name = digitalWallpaperFilename(still);
-      assert.match(name, /^focus-tiger-wallpaper-[a-z0-9-]+\.png$/);
+      assert.match(name, /^samatia-wallpaper-[a-z0-9-]+\.png$/);
       assert.equal(/[^\x00-\x7F]/.test(name), false);
     }
   });

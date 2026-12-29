@@ -54,6 +54,13 @@ import {
   revokeCustomRitualCloudShare
 } from '../core/customRitual/customRitualShareClient.js';
 import { CustomRitualSharePreviewUI } from './customRitualSharePreviewUI.js';
+import { openSocialShareSheet } from './SocialShareSheetUI.js';
+import {
+  CUSTOM_RITUAL_SHARE_CARD_FILENAME,
+  buildCustomRitualShareCardCanvas,
+  publicCustomRitualShareUrl,
+  socialShareK3Text
+} from './socialShareK3Surfaces.js';
 import { buildCustomRitualShareClipboardText } from '../core/customRitual/customRitualShareSiteBacklink.js';
 import shareClipboardFallbackSlice from '../locales/slices/custom-ritual-share-clipboard-fallback.json' with { type: 'json' };
 import {
@@ -479,6 +486,8 @@ export class CustomRitualsLibraryPanelUI {
     this.shareUrlRow = document.createElement('div');
     this.shareUrlRow.className = 'custom-rituals-library-panel__share-url-row';
     this.shareUrlRow.hidden = true;
+    this._socialShareTarget = null;
+    this._syncSocialShareButton();
     this.shareUrlRow.dataset.testid = 'custom-rituals-share-url-row';
 
     // Readonly textarea so the full share URL, including practiceShare=, wraps
@@ -499,7 +508,17 @@ export class CustomRitualsLibraryPanelUI {
     this.copyShareBtn.className = 'custom-rituals-library-panel__primary-btn';
     this.copyShareBtn.dataset.testid = 'custom-rituals-share-copy';
     this.copyShareBtn.addEventListener('click', () => this._copyShareUrl());
-    this.shareUrlRow.append(this.shareUrlInput, this.copyShareBtn);
+    // #30 K3: post the public https share link + a clean practice card via the
+    // unified offline share sheet. Only shown for link shares (never for the
+    // Focus Circle sentence, never for the private .samatia-practice.json file).
+    this.socialShareBtn = document.createElement('button');
+    this.socialShareBtn.type = 'button';
+    this.socialShareBtn.className = 'custom-rituals-library-panel__secondary-btn';
+    this.socialShareBtn.dataset.testid = 'custom-rituals-share-social';
+    this.socialShareBtn.hidden = true;
+    this.socialShareBtn.addEventListener('click', () => this._openSocialShare());
+    this._socialShareTarget = null;
+    this.shareUrlRow.append(this.shareUrlInput, this.copyShareBtn, this.socialShareBtn);
 
     this.closeBtn = document.createElement('button');
     this.closeBtn.type = 'button';
@@ -1364,6 +1383,8 @@ export class CustomRitualsLibraryPanelUI {
     this._setShareFeedback('clear');
     delete this.shareStatusEl.dataset.shareState;
     this.shareUrlRow.hidden = true;
+    this._socialShareTarget = null;
+    this._syncSocialShareButton();
     this.shareUrlInput.value = '';
     this.shareHintEl.hidden = true;
   }
@@ -1416,6 +1437,12 @@ export class CustomRitualsLibraryPanelUI {
         return;
       }
       this.shareUrlInput.value = result.url;
+      this._socialShareTarget = {
+        ritualId,
+        title: ritual.title,
+        url: publicCustomRitualShareUrl(result.shareId || result.url)
+      };
+      this._syncSocialShareButton();
       // A share that finishes after the user opened Import must not paint
       // the share link or "Link copied." back onto the import view.
       if (this._view !== 'preview') {
@@ -1445,6 +1472,8 @@ export class CustomRitualsLibraryPanelUI {
     const check = validateCustomRitualCircleShareSteps(ritual);
     if (check.ok || check.code !== 'empty_steps') return false;
     this.shareUrlRow.hidden = true;
+    this._socialShareTarget = null;
+    this._syncSocialShareButton();
     this.shareUrlInput.value = '';
     this.shareHintEl.hidden = true;
     if (this._view !== 'preview') {
@@ -1486,6 +1515,8 @@ export class CustomRitualsLibraryPanelUI {
     if (this._view === 'preview') return;
     this.shareHintEl.hidden = true;
     this.shareUrlInput.value = built.text;
+    this._socialShareTarget = null;
+    this._syncSocialShareButton();
     this.shareUrlRow.hidden = false;
     try {
       if (globalThis.navigator?.clipboard?.writeText) {
@@ -1527,6 +1558,8 @@ export class CustomRitualsLibraryPanelUI {
         return;
       }
       this.shareUrlRow.hidden = true;
+      this._socialShareTarget = null;
+      this._syncSocialShareButton();
       this.shareUrlInput.value = '';
       this.shareHintEl.hidden = true;
       this._setShareFeedback('success', t('CUSTOM_RITUALS_REVOKE_OK'));
@@ -1573,6 +1606,38 @@ export class CustomRitualsLibraryPanelUI {
     } finally {
       area.remove();
     }
+  }
+
+  _syncSocialShareButton() {
+    if (!this.socialShareBtn) return;
+    const target = this._socialShareTarget;
+    const show = Boolean(target && target.url);
+    this.socialShareBtn.hidden = !show;
+    this.socialShareBtn.textContent = socialShareK3Text('SOCIAL_SHARE_K3_RITUAL_SHARE');
+  }
+
+  /** #30 K3: open the unified share sheet with the public practice link + card. */
+  _openSocialShare() {
+    const target = this._socialShareTarget;
+    if (!target || !target.url || this._view === 'preview') return null;
+    const openSheet = this.handlers.openShareSheet || openSocialShareSheet;
+    const title = String(target.title || '');
+    return openSheet({
+      title: socialShareK3Text('SOCIAL_SHARE_K3_RITUAL_TITLE'),
+      text: [title, socialShareK3Text('SOCIAL_SHARE_K3_RITUAL_TEXT')]
+        .filter(Boolean)
+        .join(' · '),
+      url: target.url,
+      filename: CUSTOM_RITUAL_SHARE_CARD_FILENAME,
+      defaultIncludeFooter: false,
+      renderCanvas: ({ includeFooter }) =>
+        buildCustomRitualShareCardCanvas({
+          includeFooter,
+          title,
+          url: target.url,
+          locale: getLocale()
+        })
+    });
   }
 
   /**

@@ -132,7 +132,7 @@ describe('dailyZenQuote', () => {
     };
     const ok = await downloadCanvasPng(
       /** @type {any} */ (fakeCanvas),
-      'focus-tiger-quiet-line-2026-08-06.png',
+      'samatia-quiet-line-2026-08-06.png',
       {
         createElement: () => {
           return {
@@ -160,7 +160,7 @@ describe('dailyZenQuote', () => {
     );
     assert.equal(ok, true);
     assert.equal(anchor.clickCount, 1);
-    assert.equal(anchor.download, 'focus-tiger-quiet-line-2026-08-06.png');
+    assert.equal(anchor.download, 'samatia-quiet-line-2026-08-06.png');
   });
 
   it('saveDailyZenQuoteImage wires resolve + download', async () => {
@@ -200,7 +200,7 @@ describe('dailyZenQuote', () => {
       revokeObjectURL: () => {}
     });
     assert.equal(result.ok, true);
-    assert.equal(result.filename, 'focus-tiger-quiet-line-2026-08-06.png');
+    assert.equal(result.filename, 'samatia-quiet-line-2026-08-06.png');
     assert.ok(result.key.startsWith('DAILY_ZEN_QUOTE_'));
     assert.equal(clicked, 1);
     assert.equal(result.usedBackdrop, false);

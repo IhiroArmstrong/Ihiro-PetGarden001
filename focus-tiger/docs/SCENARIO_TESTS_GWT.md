@@ -1,6 +1,6 @@
 # SCENARIO_TESTS_GWT.md — Given-When-Then 场景剧本
 
-生成日期：2026-12-22  
+生成日期：2026-12-29  
 源文档：`focus-tiger/docs/SCENARIO_TESTS.md`  
 备份：`focus-tiger/docs/archive/SCENARIO_TESTS.backup-2026-09-23-pre-gwt.md`  
 
@@ -1954,7 +1954,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 | 步骤 ID | 优先级 | 覆盖 | 摘要 |
 |---|---|---|---|
 | U3-8 | P0 | 无自动化标注 | ⋯ / 抽屉 Wallpapers → 0–1 秒内：行按压 + `#digital-wallpap |
-| U3-9 | P0 | 无自动化标注 | 禁止付费门 / 一键社交分享。 |
+| U3-9 | P0 | 无自动化标注 | 禁止付费门。#30 K3 起：选中壁纸后可点 Share 打开统一离线分享面板（X / Linked |
 
 ### Given-When-Then 明细
 
@@ -1970,7 +1970,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - ⋯ / 抽屉 Wallpapers
 
 **Then**
-- 0–1 秒内：行按压 + `#digital-wallpapers-card` 展开 5 张缩略图 → 点选（选中态）→ Save image（0–1 秒按压；结果=下载 `focus-tiger-wallpaper-*.png`）。
+- 0–1 秒内：行按压 + `#digital-wallpapers-card` 展开 5 张缩略图 → 点选（选中态）→ Save image（0–1 秒按压；结果=下载 `samatia-wallpaper-*.png`）。
 
 #### U3-9
 
@@ -1984,7 +1984,7 @@ Agent 写/改场景时的强制规则见 `.cursor/rules/focus-tiger-scenario-gwt
 - （无额外用户操作）
 
 **Then**
-- 禁止付费门 / 一键社交分享
+- 禁止付费门。#30 K3 起：选中壁纸后可点 Share 打开统一离线分享面板（X / LinkedIn / Reddit / Threads / Instagram 4:5 + 保存 / 复制图片），页脚 `Made with Samatia · twinsology.com` 默认关闭、可手动开启；Save image 仍下载原尺寸壁纸。分享完全由用户主动发起，无一键自动发布
 
 ---
 ## 场景 V：变花鼓励 · 冷启动欢迎（Day1 / 久别）

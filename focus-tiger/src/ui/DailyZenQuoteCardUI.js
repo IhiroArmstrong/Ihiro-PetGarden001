@@ -5,7 +5,8 @@
 
 /**
  * Daily quiet-line card — Idle ⋯ / drawer gift entry (growth ③).
- * Shows today's deterministic quote; Save → PNG download (not social share).
+ * Shows today's deterministic quote; Save → PNG download, Share → unified
+ * offline social share sheet (#30 K3; footer opt-in, default OFF).
  */
 
 import { t, onLocaleChange } from '../locales/i18n.js';
@@ -16,6 +17,12 @@ import {
   noteDailyZenQuoteOpened
 } from '../core/dailyZenQuote.js';
 import { OVERLAY_OUTSIDE_DISMISS } from '../core/overlaySlotContractRegistry.js';
+import { openSocialShareSheet } from './SocialShareSheetUI.js';
+import {
+  buildQuietLineShareCanvas,
+  quietLineShareFilename,
+  socialShareK3Text
+} from './socialShareK3Surfaces.js';
 import {
   GLASS_BLUR_CSS,
   GLASS_BORDER,
@@ -132,7 +139,17 @@ export class DailyZenQuoteCardUI {
       void this._confirmSave();
     });
 
-    this.actions.append(this.cancelBtn, this.saveBtn);
+    this.shareBtn = document.createElement('button');
+    this.shareBtn.type = 'button';
+    this.shareBtn.className =
+      'daily-zen-quote-card__btn daily-zen-quote-card__btn--ghost daily-zen-quote-card__btn--share';
+    this.shareBtn.dataset.testid = 'daily-zen-quote-share';
+    this.shareBtn.addEventListener('click', () => {
+      if (!this._open) return;
+      this._openShare();
+    });
+
+    this.actions.append(this.cancelBtn, this.shareBtn, this.saveBtn);
     this.root.append(
       this.bgEl,
       this.titleEl,
@@ -224,6 +241,24 @@ export class DailyZenQuoteCardUI {
     this.root.remove();
   }
 
+  /** #30 K3: open the unified share sheet for today's quiet line. */
+  _openShare() {
+    const backdropReady =
+      this.bgEl && this.bgEl.complete && this.bgEl.naturalWidth > 0
+        ? this.bgEl
+        : undefined;
+    const resolved = this._resolved || resolveDailyZenQuote();
+    const openSheet = this.handlers.openShareSheet || openSocialShareSheet;
+    return openSheet({
+      title: socialShareK3Text('SOCIAL_SHARE_K3_QUIET_LINE_TITLE'),
+      text: socialShareK3Text('SOCIAL_SHARE_K3_QUIET_LINE_TEXT'),
+      filename: quietLineShareFilename(resolved.dateKey),
+      defaultIncludeFooter: false,
+      renderCanvas: ({ includeFooter }) =>
+        buildQuietLineShareCanvas({ includeFooter, backdropImage: backdropReady })
+    });
+  }
+
   async _confirmSave() {
     if (this._saving) return;
     this._saving = true;
@@ -251,6 +286,7 @@ export class DailyZenQuoteCardUI {
     this.noteEl.textContent = t('DAILY_ZEN_QUOTE_SAVE_NOTE');
     this.cancelBtn.textContent = t('DAILY_ZEN_QUOTE_CANCEL');
     this.saveBtn.textContent = t('DAILY_ZEN_QUOTE_SAVE');
+    this.shareBtn.textContent = socialShareK3Text('SOCIAL_SHARE_K3_SHARE');
     const resolved = this._resolved || resolveDailyZenQuote();
     this.quoteEl.textContent = resolved.text;
     const src = pickDailyZenQuoteBackdropSrc(resolved.dateKey);

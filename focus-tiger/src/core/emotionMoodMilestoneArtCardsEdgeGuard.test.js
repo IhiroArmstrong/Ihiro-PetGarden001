@@ -379,7 +379,7 @@ describe('artChosenPieceCard edge guard', () => {
         owned: true,
         createCanvas: () => canvas(),
         download: async (_c, name) => {
-          assert.equal(name, 'focus-tiger-art-piece-a.png');
+          assert.equal(name, 'samatia-art-piece-a.png');
           return false;
         },
         t

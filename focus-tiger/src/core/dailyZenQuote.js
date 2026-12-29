@@ -506,7 +506,8 @@ export function renderDailyZenQuoteCanvas(opts) {
 }
 
 /**
- * Trigger a PNG download from a canvas (save-image v1; not social share).
+ * Trigger a PNG download from a canvas (save-image v1; social sharing lives in
+ * ui/SocialShareSheetUI.js, #30 K3).
  * #30 K1: implementation moved to socialShare/canvasPngExport.js; re-exported
  * here so every existing caller keeps importing it from this module.
  */
@@ -545,7 +546,7 @@ export async function saveDailyZenQuoteImage(opts = {}) {
     backdropImage: image,
     createElement: opts.createElement
   });
-  const filename = `focus-tiger-quiet-line-${resolved.dateKey}.png`;
+  const filename = `samatia-quiet-line-${resolved.dateKey}.png`;
   const ok = await downloadCanvasPng(canvas, filename, opts);
   return { ok, filename, key: resolved.key, usedBackdrop: Boolean(image) };
 }
