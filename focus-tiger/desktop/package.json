@@ -58,6 +58,15 @@
   "build": {
     "appId": "com.twinsology.samatia",
     "productName": "Samatia",
+    "protocols": [
+      {
+        "name": "Samatia",
+        "schemes": [
+          "samatia",
+          "focus-tiger"
+        ]
+      }
+    ],
     "asar": true,
     "asarUnpack": [
       "**/*.node",

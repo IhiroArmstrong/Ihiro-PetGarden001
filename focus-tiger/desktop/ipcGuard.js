@@ -139,6 +139,67 @@ export function desktopCheckoutReturnSearch(rawUrl) {
   return new URL(String(rawUrl)).search || '';
 }
 
+/** Public brand deep-link scheme (Apple Shortcuts / Raycast / Alfred / BTT). */
+export const DESKTOP_BRAND_SCHEME = 'samatia';
+
+/** All custom URL schemes handled by the Electron desktop shell. */
+export const DESKTOP_DEEP_LINK_SCHEMES = Object.freeze([
+  DESKTOP_BRAND_SCHEME,
+  DESKTOP_CHECKOUT_SCHEME
+]);
+
+/** Allowed hosts for custom-scheme deep links. */
+export const DESKTOP_DEEP_LINK_HOSTS = Object.freeze(['app', 'practice']);
+
+/** Defensive upper bound on incoming deep-link URL length. */
+export const DESKTOP_DEEP_LINK_MAX_URL_LENGTH = 2048;
+
+const DESKTOP_DEEP_LINK_CONTROL_RE = /[\u0000-\u001f\u007f]/;
+
+/**
+ * True when `rawUrl` is a safe `samatia://` or `focus-tiger://` deep link
+ * targeting the `app` or `practice` host with no credentials or subpaths.
+ *
+ * @param {unknown} rawUrl
+ * @returns {boolean}
+ */
+export function isDesktopDeepLinkUrl(rawUrl) {
+  if (typeof rawUrl !== 'string') return false;
+  const trimmed = rawUrl.trim();
+  if (!trimmed || trimmed.length > DESKTOP_DEEP_LINK_MAX_URL_LENGTH) return false;
+  if (DESKTOP_DEEP_LINK_CONTROL_RE.test(trimmed)) return false;
+  // Preserve 100% of existing focus-tiger://app desktop origin semantics.
+  if (isDesktopCheckoutReturnUrl(trimmed)) return true;
+  try {
+    const url = new URL(trimmed);
+    const scheme = url.protocol.replace(/:$/, '');
+    if (scheme !== DESKTOP_BRAND_SCHEME && scheme !== DESKTOP_CHECKOUT_SCHEME) {
+      return false;
+    }
+    if (url.username || url.password) return false;
+    if (scheme === DESKTOP_CHECKOUT_SCHEME) {
+      if (url.host !== 'practice') return false;
+    } else {
+      if (url.host !== 'practice' && url.host !== 'app') return false;
+    }
+    if (url.pathname && url.pathname !== '/') return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Query string from a valid desktop deep link (`samatia://` or `focus-tiger://`).
+ *
+ * @param {unknown} rawUrl
+ * @returns {string}
+ */
+export function desktopDeepLinkSearch(rawUrl) {
+  if (!isDesktopDeepLinkUrl(rawUrl)) return '';
+  return new URL(String(rawUrl).trim()).search || '';
+}
+
 /**
  * Stable IPC error detail: keep a server-provided snake_case code (renderer
  * flows branch on codes such as `wrong_passphrase`), otherwise use `fallback`.

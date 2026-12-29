@@ -7603,7 +7603,7 @@ window.__showFreeUserPaidFeatureNotice = showFreeUserPaidFeatureNotice;
     shouldDeferForColdStartGoal: () => shouldOfferColdStartGoalCard(localStorage),
     bootSessionChrome, bootHonestyCompanion, stateManager,
     isMicroRitualSitLatchActive, sessionEndFlow, honestyBridge,
-    startArrivalPracticeFromChrome, requestBeginFocusWithMode
+    startArrivalPracticeFromChrome, requestBeginFocusWithMode, groundExerciseChoiceUI, confideToYinUI, getCustomRitualsLibraryPanelUI: deckCustomRitualsLibraryPanelUI
   });
 
   animate();

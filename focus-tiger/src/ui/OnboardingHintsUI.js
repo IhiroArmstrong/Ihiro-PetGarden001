@@ -18,7 +18,7 @@
  */
 
 import { t, getLocale, onLocaleChange } from '../locales/i18n.js';
-import { isDesktopShellRuntime } from '../core/desktopShell.js'; import { createSettingsLocalModelDownloadBannerHost } from './settingsLocalModelDownloadBanner.js'; import { createSettingsYinRapportSection } from './settingsYinRapportSection.js';
+import { isDesktopShellRuntime } from '../core/desktopShell.js'; import { createSettingsLocalModelDownloadBannerHost } from './settingsLocalModelDownloadBanner.js'; import { createSettingsYinRapportSection } from './settingsYinRapportSection.js'; import { createAppleShortcutsCardUI } from './AppleShortcutsCardUI.js';
 import {
   GLASS_BLUR_CSS,
   GLASS_BORDER,
@@ -1451,7 +1451,7 @@ export class OnboardingHintsUI {
     this._badges.clear();
     this._badgeIds.clear();
     this._clickExpandedIds.clear();
-    this.purposeCard?.remove(); this._settingsLocalModelBannerHost?.dispose(); this._settingsLocalModelBannerHost = null; this._settingsYinRapportSection?.destroy(); this._settingsYinRapportSection = null;
+    this.purposeCard?.remove(); this._settingsLocalModelBannerHost?.dispose(); this._settingsLocalModelBannerHost = null; this._settingsYinRapportSection?.destroy(); this._settingsYinRapportSection = null; this._settingsAppleShortcutsCard?.destroy(); this._settingsAppleShortcutsCard = null;
     this.purposeBackdrop?.remove(); this.purposeBackdrop = null; this.privacySheet?.remove(); this.privacySheet = null; this.wellnessDetailCard?.remove(); this.wellnessDetailCard = null; this.wellnessFirstCard?.remove(); this.wellnessFirstCard = null; this.purposeCard = null;
     this._catalogChip?.remove();
     this._catalogChip = null;
@@ -2793,6 +2793,11 @@ export class OnboardingHintsUI {
       before: ypeOptIn,
       locale: getLocale()
     });
+    this._settingsAppleShortcutsCard = createAppleShortcutsCardUI({
+      container: body,
+      before: ypeOptIn,
+      locale: getLocale()
+    });
     this.mountRoot.appendChild(sheet);
     this.privacySheet = sheet;
     this._privacyTitleEl = title;
@@ -2994,12 +2999,14 @@ export class OnboardingHintsUI {
     }
     this._settingsLocalModelBannerHost?.refreshLocale();
     this._settingsYinRapportSection?.setLocale(getLocale());
+    this._settingsAppleShortcutsCard?.setLocale(getLocale());
   }
 
   _openPrivacySheetStandalone({ onClose = null } = {}) {
     this._ensurePrivacySheet();
     this._refreshPrivacySheetCopy();
     this._settingsYinRapportSection?.refresh();
+    this._settingsAppleShortcutsCard?.refresh();
     this._privacyOpenedFromPurpose = false;
     this._privacyReturnCallback = typeof onClose === 'function' ? onClose : null;
     this._showPrivacyBackdrop();
@@ -3017,6 +3024,7 @@ export class OnboardingHintsUI {
     this._ensurePrivacySheet();
     this._refreshPrivacySheetCopy();
     this._settingsYinRapportSection?.refresh();
+    this._settingsAppleShortcutsCard?.refresh();
     this._purposeFromHover = false;
     this._purposePinned = true;
     this._privacyReturnCallback = null;
