@@ -281,6 +281,112 @@ export function filterReflectionCollectionEntries(raw, opts = {}) {
   return { entries: sorted, empty: sorted.length === 0, rejected, corrupt: false };
 }
 
+const JA_CLOSING = /^[、。，．！？：；）］｝」』】〉》〕ー…,.!?;:)\]}]+$/u;
+const JA_OPENING = /[（［｛「『【〈《(\[{]$/u;
+const JA_INDEPENDENT_HIRAGANA =
+  /^(あなた|わたし|わたくし|これ|それ|あれ|この|その|あの|ここ|そこ|あそこ|そっと|まだ|または|また|もう|とても|そして|ただ|もっと|ひとつ|ひととき|もしか|もし|すぐに|すべて|だれ|どこ|どう|なぜ)/u;
+const JA_ADVERB = /^(まだ|または|また|もう|とても|そして|ただ|もっと|そっと|すべて|あなた|わたし)$/u;
+
+/**
+ * Japanese line-break units (bunsetsu): a content word plus its particles and
+ * inflections. Joining the result always restores the original text.
+ * @param {string} text
+ * @returns {string[]}
+ */
+export function splitReflectionCollectionJapanese(text) {
+  const value = String(text ?? '');
+  const out = [];
+  const Seg = typeof Intl !== 'undefined' ? Intl.Segmenter : undefined;
+  let wordSeg = null;
+  let graphSeg = null;
+  try {
+    if (typeof Seg === 'function') {
+      wordSeg = new Seg('ja', { granularity: 'word' });
+      graphSeg = new Seg('ja', { granularity: 'grapheme' });
+    }
+  } catch {
+    wordSeg = null;
+    graphSeg = null;
+  }
+  for (const line of value.split(/(\r\n|\r|\n)/u)) {
+    if (!line) continue;
+    if (/^(?:\r\n|\r|\n)$/u.test(line)) {
+      out.push(line);
+      continue;
+    }
+    let segments;
+    if (wordSeg && graphSeg) {
+      // Do not separate emoji sequences or combining characters.
+      const boundaries = new Set(Array.from(wordSeg.segment(line), (part) => part.index));
+      segments = [];
+      let offset = 0;
+      for (const { segment: g } of graphSeg.segment(line)) {
+        if (!segments.length || boundaries.has(offset)) segments.push(g);
+        else segments[segments.length - 1] += g;
+        offset += g.length;
+      }
+    } else {
+      segments = line.match(/\s+|[\p{Script=Hiragana}]+|[\p{Script=Han}々〆ヵヶ]+|[\p{Script=Katakana}ー]+|[\p{L}\p{N}\p{M}_]+|[^]/gu) || [];
+    }
+
+    let current = '';
+    for (const seg of segments) {
+      if (!current) {
+        current = seg;
+        continue;
+      }
+      let join;
+      if (JA_CLOSING.test(seg) || JA_OPENING.test(current) || /^[\p{M}\u200d\ufe0f]/u.test(seg)) {
+        join = true;
+      } else if (/^[^\S\r\n]+$/u.test(seg)) {
+        join = true;
+      } else if (/[、。，！？：；,!?;]$/u.test(current) || /\s$/u.test(current)) {
+        join = false;
+      } else if (/^[\p{Script=Hiragana}]/u.test(seg)) {
+        if (JA_INDEPENDENT_HIRAGANA.test(seg)) {
+          join = !(/[はがをにへでともやのた]$/u.test(current) || JA_ADVERB.test(current) || /^ここ(?:に|には)$/u.test(current));
+        } else {
+          join = true;
+        }
+      } else if (/[\p{Script=Hiragana}]$/u.test(current)) {
+        if (/(?:は|が|を|に|へ|で|と|も|の|や|から|まで|より|た|だ)$/u.test(current) || JA_ADVERB.test(current)) {
+          join = false;
+        } else {
+          join = !/[するくぐむぶぬうつい]$/u.test(current);
+        }
+      } else if (/^[\p{Script=Katakana}]/u.test(seg) && /[\p{Script=Katakana}ー]$/u.test(current)) {
+        join = true;
+      } else {
+        join = false;
+      }
+      if (join) current += seg;
+      else {
+        out.push(current);
+        current = seg;
+      }
+    }
+    if (current) out.push(current);
+  }
+  return out;
+}
+
+/** Write text safely. Only Japanese text is grouped into phrase spans. */
+function writePanelText(el, text, locale) {
+  el.textContent = text;
+  if (locale !== 'ja' || !text) return;
+  const doc = el.ownerDocument;
+  if (!doc || typeof doc.createElement !== 'function') return;
+  const parts = splitReflectionCollectionJapanese(text);
+  el.textContent = '';
+  for (const part of parts) {
+    const span = doc.createElement('span');
+    const newline = /^(?:\r\n|\r|\n)$/u.test(part);
+    span.className = REFLECTION_COLLECTION_ROOT_CLASS + (newline ? '__phrase-break' : '__phrase');
+    span.textContent = part;
+    el.appendChild(span);
+  }
+}
+
 function formatDate(at, locale) {
   const t = timeMs(at);
   if (!Number.isFinite(t)) return '';
@@ -395,8 +501,22 @@ export function reflectionCollectionCss() {
       outline: 2px solid rgba(165, 130, 46, 0.7);
       outline-offset: 2px;
     }
+    .${c}:lang(en), .${c} :lang(en), .${c}:lang(zh), .${c} :lang(zh) {
+      overflow-wrap: break-word;
+    }
+    .${c} :lang(en).${c}__item-text, .${c} :lang(zh).${c}__item-text {
+      overflow-wrap: anywhere;
+    }
     .${c}:lang(ja), .${c} :lang(ja) {
       word-break: auto-phrase;
+      overflow-wrap: normal;
+      line-break: strict;
+    }
+    .${c}:lang(ja) .${c}__phrase {
+      display: inline-block;
+      max-width: 100%;
+      vertical-align: baseline;
+      word-break: keep-all;
       overflow-wrap: anywhere;
       line-break: strict;
     }
@@ -504,13 +624,13 @@ export class ReflectionCollectionPanelUI {
     const title = doc.createElement('h2');
     title.className = `${c}__title`;
     title.setAttribute('data-role', 'title');
-    title.textContent = reflectionCollectionText('REFLECTION_COLLECTION_PANEL_TITLE', locale);
+    writePanelText(title, reflectionCollectionText('REFLECTION_COLLECTION_PANEL_TITLE', locale), locale);
     panel.appendChild(title);
 
     const privacy = doc.createElement('p');
     privacy.className = `${c}__privacy`;
     privacy.setAttribute('data-role', 'privacy');
-    privacy.textContent = reflectionCollectionText('REFLECTION_COLLECTION_PANEL_PRIVACY', locale);
+    writePanelText(privacy, reflectionCollectionText('REFLECTION_COLLECTION_PANEL_PRIVACY', locale), locale);
     panel.appendChild(privacy);
 
     this.root = root;
@@ -534,7 +654,7 @@ export class ReflectionCollectionPanelUI {
     const closing = doc.createElement('p');
     closing.className = `${c}__closing`;
     closing.setAttribute('data-role', 'closing');
-    closing.textContent = reflectionCollectionText('REFLECTION_COLLECTION_PANEL_CLOSING', locale);
+    writePanelText(closing, reflectionCollectionText('REFLECTION_COLLECTION_PANEL_CLOSING', locale), locale);
     panel.appendChild(closing);
 
     if (!embedded) {
@@ -584,7 +704,7 @@ export class ReflectionCollectionPanelUI {
       const empty = doc.createElement('p');
       empty.className = `${c}__empty`;
       empty.setAttribute('data-role', 'empty');
-      empty.textContent = reflectionCollectionText('REFLECTION_COLLECTION_PANEL_EMPTY', locale);
+      writePanelText(empty, reflectionCollectionText('REFLECTION_COLLECTION_PANEL_EMPTY', locale), locale);
       body.appendChild(empty);
     } else {
       const list = doc.createElement('ul');
@@ -617,7 +737,7 @@ export class ReflectionCollectionPanelUI {
         const text = doc.createElement('p');
         text.className = `${c}__item-text`;
         text.setAttribute('data-role', 'text');
-        text.textContent = entry.text;
+        writePanelText(text, entry.text, locale);
         li.appendChild(text);
 
         if (typeof this.opts.onDelete === 'function') {
@@ -662,7 +782,7 @@ export class ReflectionCollectionPanelUI {
     }
     if (outcome === false) {
       if (this._status) {
-        this._status.textContent = reflectionCollectionText('REFLECTION_COLLECTION_PANEL_DELETE_FAILED', this._locale);
+        writePanelText(this._status, reflectionCollectionText('REFLECTION_COLLECTION_PANEL_DELETE_FAILED', this._locale), this._locale);
       }
       return { ok: false, reason: 'declined_by_caller' };
     }

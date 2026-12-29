@@ -15,7 +15,8 @@ import {
   filterReflectionCollectionEntries,
   normalizeReflectionCollectionData,
   reflectionCollectionCss,
-  reflectionCollectionText
+  reflectionCollectionText,
+  splitReflectionCollectionJapanese
 } from './ReflectionCollectionPanelUI.js';
 import {
   dispatchOverlayEscape,
@@ -296,4 +297,80 @@ test('styles use warm glass and shared button tokens, no forbidden button colour
   const source = readFileSync(join(here, 'ReflectionCollectionPanelUI.js'), 'utf8');
   assert.doesNotMatch(source, /reflectionCompanionPersistentAdapter|reflectionLookbackBridge|localStorage|focus-tiger\.[a-z0-9.-]+\.v1/);
   assert.doesNotMatch(source, /isOpen/);
+});
+
+test('Japanese phrases stay together in filled, empty and deletion-failure states', async () => {
+  const doc = installDom();
+  const userText = '<b>ここに残す</b>\n\n今日はこれで十分です。👨‍👩‍👧';
+  const ui = new ReflectionCollectionPanelUI(null, {
+    locale: 'ja-JP',
+    readMoments: () => [{ id: 'j', text: userText, userSaved: true }],
+    onDelete: () => false
+  });
+  await ui.open();
+  const cls = REFLECTION_COLLECTION_ROOT_CLASS + '__phrase';
+  for (const [role, key] of [['title', 'TITLE'], ['privacy', 'PRIVACY'], ['closing', 'CLOSING']]) {
+    const el = doc.body.querySelector('[data-role="' + role + '"]');
+    assert.equal(el.textContent, slice.ja['REFLECTION_COLLECTION_PANEL_' + key]);
+    assert.ok(el.querySelectorAll('.' + cls).length > 1);
+  }
+  const text = doc.body.querySelector('[data-role="text"]');
+  assert.equal(text.textContent, userText);
+  assert.equal(text.querySelectorAll('.' + REFLECTION_COLLECTION_ROOT_CLASS + '__phrase-break').length, 2);
+  assert.ok(text.children.every((child) => child.tagName === 'SPAN'));
+  assert.ok(text.children.some((child) => child.textContent.includes('👨‍👩‍👧')));
+
+  await ui.deleteEntry('j');
+  const status = doc.body.querySelector('[data-role="status"]');
+  assert.equal(status.textContent, slice.ja.REFLECTION_COLLECTION_PANEL_DELETE_FAILED);
+  assert.ok(status.querySelectorAll('.' + cls).length > 1);
+  for (const e of doc.body.descendants()) assert.equal(e.innerHTMLWrites, 0);
+  ui.close();
+
+  const emptyUI = new ReflectionCollectionPanelUI(null, { locale: 'ja', readMoments: () => [] });
+  await emptyUI.mountEmbedded();
+  const empty = doc.body.querySelector('[data-role="empty"]');
+  assert.equal(empty.textContent, slice.ja.REFLECTION_COLLECTION_PANEL_EMPTY);
+  assert.ok(empty.querySelectorAll('.' + cls).some((el) => el.textContent.startsWith('ここに')));
+  emptyUI.close();
+
+  const all = Object.values(slice.ja);
+  for (const value of all) assert.equal(splitReflectionCollectionJapanese(value).join(''), value);
+  const phrases = all.flatMap((value) => splitReflectionCollectionJapanese(value));
+  for (const word of ['ここに', '十分です', 'ひととき', '振り返り', 'コレクション']) {
+    const occurrences = all.reduce((n, value) => n + value.split(word).length - 1, 0);
+    const contained = phrases.reduce((n, value) => n + value.split(word).length - 1, 0);
+    assert.equal(contained, occurrences, word);
+  }
+  assert.deepEqual(splitReflectionCollectionJapanese(''), []);
+
+  const css = reflectionCollectionCss();
+  const c = REFLECTION_COLLECTION_ROOT_CLASS;
+  const jaRule = css.slice(css.indexOf('.' + c + ':lang(ja),'), css.indexOf('.' + c + ':lang(ja) .' + cls));
+  assert.match(jaRule, /word-break: auto-phrase;/);
+  assert.match(jaRule, /overflow-wrap: normal;/);
+  assert.doesNotMatch(jaRule, /anywhere/);
+  assert.match(css.slice(css.indexOf('.' + c + ':lang(ja) .' + cls)), /display: inline-block;\s*max-width: 100%;[\s\S]*word-break: keep-all;\s*overflow-wrap: anywhere;/);
+});
+
+test('English and Chinese keep plain textContent and wrap long words without clipping', async () => {
+  for (const locale of ['en', 'zh']) {
+    const doc = installDom();
+    const value = locale === 'en' ? 'A saved moment with ordinary English words.' : '这是我主动保存的一段反思片刻。';
+    const ui = new ReflectionCollectionPanelUI(null, {
+      locale,
+      readMoments: () => [{ id: 'x', text: value, userSaved: true }]
+    });
+    await ui.open();
+    const text = doc.body.querySelector('[data-role="text"]');
+    assert.equal(text.textContent, value);
+    assert.equal(text.children.length, 0);
+    assert.equal(doc.body.querySelectorAll('.' + REFLECTION_COLLECTION_ROOT_CLASS + '__phrase').length, 0);
+    ui.close();
+  }
+  const css = reflectionCollectionCss();
+  const c = REFLECTION_COLLECTION_ROOT_CLASS;
+  assert.ok(css.includes('.' + c + ':lang(en), .' + c + ' :lang(en), .' + c + ':lang(zh), .' + c + ' :lang(zh)'));
+  assert.match(css, /overflow-wrap: break-word;/);
+  assert.match(css, /__item-text { margin: 0; line-height: 1.6; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }/);
 });
