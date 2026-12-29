@@ -116,6 +116,7 @@ function getDefaultStorage() {
  *   firstOpenAt: number | null,
  *   firstOpenDateKey: string | null,
  *   firstSessionCompleteAt: number | null,
+ *   modelDownloadCompleted?: boolean,
  *   emitted: {
  *     day1?: boolean,
  *     day3?: boolean,
@@ -255,6 +256,7 @@ export class RetentionFunnelStore {
     );
 
     this._write({
+      ...downloadFlag(state.modelDownloadCompleted),
       firstOpenAt,
       firstOpenDateKey,
       firstSessionCompleteAt: completeAt,
@@ -301,6 +303,29 @@ export class RetentionFunnelStore {
   }
 
   /**
+   * T142: persist an independent local model download completion flag inside
+   * the existing retention funnel key. The flag is sticky and idempotent.
+   * @returns {boolean} whether the flag is now persisted (or held in memory
+   *   when no storage is available)
+   */
+  noteModelDownloadCompleted() {
+    try {
+      const state = this._read();
+      if (state.modelDownloadCompleted === true) {
+        if (!this.storage) return true;
+        const stored = safeReadJson(this.storage, this.storageKey);
+        if (stored && stored.modelDownloadCompleted === true) return true;
+      }
+      this._write({ ...state, modelDownloadCompleted: true });
+      if (!this.storage) return true;
+      const stored = safeReadJson(this.storage, this.storageKey);
+      return Boolean(stored && stored.modelDownloadCompleted === true);
+    } catch {
+      return false;
+    }
+  }
+
+  /**
    * 读取注入时钟；抛错 / 非 Date / Invalid Date 一律回退到当前本地时刻，
    * 避免写出 NaN 时间戳（落盘成 null 后下次启动重复打 app_first_open）或让启动流程抛错。
    * @returns {Date}
@@ -320,6 +345,7 @@ export class RetentionFunnelStore {
   getState() {
     const state = this._read();
     return {
+      ...downloadFlag(state.modelDownloadCompleted),
       firstOpenAt: state.firstOpenAt,
       firstOpenDateKey: state.firstOpenDateKey,
       firstSessionCompleteAt: state.firstSessionCompleteAt,
@@ -345,6 +371,7 @@ export class RetentionFunnelStore {
           if (rawEmitted[k] === true) cleanEmitted[k] = true;
         }
         this._memoryState = {
+          ...downloadFlag(parsed.modelDownloadCompleted),
           firstOpenAt:
             Number.isFinite(parsed.firstOpenAt) ? parsed.firstOpenAt : null,
           firstOpenDateKey: normalizeStoredDateKey(
@@ -367,6 +394,7 @@ export class RetentionFunnelStore {
   /** @param {RetentionFunnelState} state */
   _write(state) {
     this._memoryState = {
+      ...downloadFlag(state.modelDownloadCompleted),
       firstOpenAt: state.firstOpenAt,
       firstOpenDateKey: state.firstOpenDateKey,
       firstSessionCompleteAt: state.firstSessionCompleteAt,
@@ -380,6 +408,16 @@ export class RetentionFunnelStore {
       // ignore
     }
   }
+}
+
+/**
+ * Keep the field absent for legacy records so they still fall back to trial
+ * usage. Only booleans are retained.
+ * @param {unknown} value
+ * @returns {{ modelDownloadCompleted?: boolean }}
+ */
+function downloadFlag(value) {
+  return typeof value === 'boolean' ? { modelDownloadCompleted: value } : {};
 }
 
 /**
@@ -450,9 +488,9 @@ function utcDay(date) {
  *
  * Five Day-7 seed-camp dimensions:
  *  1. firstPracticeCompletion — first session completed (RetentionTelemetry)
- *  2. modelDownloadCompletion — local AI trial usage as the local proxy
- *     (a trial can only be used once the local model is present); the model
- *     download itself is not persisted as a renderer counter.
+ *  2. modelDownloadCompletion — independent modelDownloadCompleted flag,
+ *     recorded when the shared download banner sees state `ready`. Legacy
+ *     records without that flag fall back to local AI trial usage.
  *  3. retention — D1 / D3 / D7 / D30 return flags
  *  4. actionBridge — dormant bridge shown / accepted rate
  *  5. paywallTrigger — support / checkout funnel counts (local intent funnel)
@@ -514,6 +552,10 @@ export function buildSanitizedRetentionTelemetryExport(storage, opts = {}) {
         firstSessionCompleted
       },
       modelDownloadCompletion: {
+        completed:
+          !Array.isArray(funnel) && typeof funnel.modelDownloadCompleted === 'boolean'
+            ? funnel.modelDownloadCompleted
+            : trialsUsed > 0 || trialEvents > 0,
         localAiTrialUsed: trialsUsed > 0 || trialEvents > 0,
         localAiTrialsUsed: trialsUsed,
         localAiTrialExhausted: countOf(counts, 'local_ai_trial_exhausted') > 0
