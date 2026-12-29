@@ -17,6 +17,7 @@ import {
   normalizeLocalModelLocale,
   resolveLocalModelDownloadCopy
 } from './localModelDownloadCopy.js';
+import { RetentionFunnelStore } from '../core/RetentionTelemetry.js';
 
 export const LOCAL_MODEL_BANNER_STATES = Object.freeze([
   'idle',
@@ -407,8 +408,18 @@ export function createLocalModelDownloadStatusBanner(opts = {}) {
       });
   }
 
+  function recordModelDownloadCompletion() {
+    if (destroyed || snapshot.state !== 'ready') return;
+    try {
+      new RetentionFunnelStore().noteModelDownloadCompleted();
+    } catch {
+      /* telemetry never breaks the download banner */
+    }
+  }
+
   function update(nextSnapshot) {
     snapshot = normalizeBannerSnapshot(nextSnapshot);
+    recordModelDownloadCompletion();
     render();
   }
 
@@ -430,6 +441,7 @@ export function createLocalModelDownloadStatusBanner(opts = {}) {
     }
   }
 
+  recordModelDownloadCompletion();
   render();
   if (opts.container && typeof opts.container.appendChild === 'function') {
     opts.container.appendChild(root);
