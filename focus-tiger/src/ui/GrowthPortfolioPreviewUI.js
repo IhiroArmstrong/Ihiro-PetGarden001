@@ -35,6 +35,11 @@ import {
 } from './quietWisdomCollectionEntry.js';
 import { openQuietWisdomCardModal } from './QuietWisdomCardModalUI.js';
 import {
+  mountPortfolioClarityAndCapabilityCards,
+  PORTFOLIO_REVIEW_CARDS_CLASS,
+  PORTFOLIO_REVIEW_CARDS_STYLE_TEXT
+} from './portfolioClarityAndCapabilityMount.js';
+import {
   aggregateGrowthPortfolio,
   clearPortfolioSelection,
   createPortfolioSelection,
@@ -247,6 +252,7 @@ ${S} .growth-portfolio__secondary {
   color: ${SECONDARY_BTN_TEXT};
 }
 ${S} button:disabled { opacity: 0.5; cursor: default; }
+${PORTFOLIO_REVIEW_CARDS_STYLE_TEXT}
 ${S}:lang(ja),
 ${S}:lang(ja) * {
   word-break: auto-phrase;
@@ -301,7 +307,9 @@ export class GrowthPortfolioPreviewUI {
     const doc = opts.doc ?? (typeof document !== 'undefined' ? document : null);
     if (!doc?.body) return null;
 
+    let localeOverride = null;
     const locale = () => {
+      if (localeOverride) return localeOverride;
       if (opts.locale) return opts.locale;
       try {
         return getLocale() || 'en';
@@ -398,7 +406,8 @@ export class GrowthPortfolioPreviewUI {
     collectionStatus.setAttribute('aria-live', 'polite');
     collectionActions.append(viewCollection, writeCard, collectionStatus);
 
-    panel.append(closeButton, eyebrow, title, privacy, ranges, collectionActions, toolbar, list, actions);
+    const reviewCardsHost = el('div', PORTFOLIO_REVIEW_CARDS_CLASS, 'growth-portfolio-review-cards');
+    panel.append(closeButton, eyebrow, title, privacy, ranges, collectionActions, toolbar, list, reviewCardsHost, actions);
     root.appendChild(panel);
     doc.body.appendChild(root);
 
@@ -515,6 +524,7 @@ export class GrowthPortfolioPreviewUI {
       selectAll.textContent = tr('SELECT_ALL');
       clearAll.textContent = tr('CLEAR');
       for (const { node, key } of actionButtons) node.textContent = tr(key);
+      try { reviewCards?.setLocale(locale()); } catch { /* cards never break the preview */ }
     };
 
     const setRange = (next) => {
@@ -548,6 +558,24 @@ export class GrowthPortfolioPreviewUI {
           /* reserved callbacks must never break the preview */
         }
       });
+    }
+
+    /** @type {any} */
+    let reviewCards = null;
+    try {
+      reviewCards = mountPortfolioClarityAndCapabilityCards({
+        doc,
+        container: reviewCardsHost,
+        locale: locale(),
+        storage: opts.storage,
+        now: opts.now,
+        readClarityWeeklyRecords: opts.readClarityWeeklyRecords,
+        readInnerCapabilityTimeline: opts.readInnerCapabilityTimeline,
+        clarityCardFactory: opts.clarityWeeklyCardFactory,
+        capabilityCardFactory: opts.capabilityTimelineCardFactory
+      });
+    } catch {
+      reviewCards = null;
     }
 
     /** @type {any} */
@@ -625,6 +653,8 @@ export class GrowthPortfolioPreviewUI {
       cardEditor = null;
       try { collectionEntry?.destroy(); } catch { /* ignore */ }
       collectionEntry = null;
+      try { reviewCards?.destroy(); } catch { /* ignore */ }
+      reviewCards = null;
       popEscape();
       root.remove();
       this.root = null;
@@ -674,6 +704,17 @@ export class GrowthPortfolioPreviewUI {
       refreshTexts: () => {
         refreshTexts();
         renderList();
+      },
+      setLocale: (next) => {
+        if (closed) return;
+        localeOverride = typeof next === 'string' && next ? next : null;
+        buildPortfolio();
+        refreshTexts();
+        renderList();
+      },
+      refreshReviewCards: () => {
+        if (closed) return;
+        try { reviewCards?.refresh(); } catch { /* ignore */ }
       }
     };
   }
