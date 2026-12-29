@@ -136,8 +136,22 @@ function applySittingChrome(active) {
  *   practiceDaysStore?: object | null,
  *   lotusPondStore?: object | null,
  *   storage?: Storage | null,
- *   now?: () => Date
+ *   now?: () => Date,
+ *   onReflectionSubmit?: (payload: {
+ *     text: string,
+ *     step: object | null,
+ *     stepIndex: number,
+ *     ritualId: string,
+ *     skipped: boolean,
+ *     completedAt: string
+ *   }) => void,
+ *   interactiveReflection?: boolean
  * }} deps
+ *
+ * T152-K1 reflection: the optional closing reflection only waits for the user
+ * when the host opts in with interactiveReflection: true (and wires the HUD
+ * submit / skip handlers). Otherwise it is skipped silently so a host without
+ * reflection controls can never stall before completion / credit.
  */
 export function createCustomRitualPlaybackController(deps) {
   /** @type {ReturnType<typeof createCustomRitualPlayback> | null} */
@@ -183,6 +197,30 @@ export function createCustomRitualPlaybackController(deps) {
     ritualId = null;
     deps.hud.hide();
     deps.onFinished?.();
+  }
+
+  /**
+   * When the host has no reflection UI, pass reflection steps as skipped so the
+   * ritual always reaches completion (and its credit) without user input.
+   */
+  function autoSkipReflection(view) {
+    let current = view;
+    let guard = 0;
+    while (
+      session &&
+      deps.interactiveReflection !== true &&
+      current &&
+      current.kind === 'reflection' &&
+      current.awaitingReflection === true &&
+      !current.completed &&
+      !current.leftEarly &&
+      guard < 16
+    ) {
+      guard += 1;
+      current = session.skipReflection();
+      if (session && !current.completed && !current.leftEarly) paint(current);
+    }
+    return current;
   }
 
   function paint(view) {
@@ -232,9 +270,14 @@ export function createCustomRitualPlaybackController(deps) {
         onLeave: (view) => {
           notifySessionEnd(view, ritual);
           finishSession();
+        },
+        onReflectionSubmit: (payload) => {
+          if (typeof deps.onReflectionSubmit !== 'function') return;
+          deps.onReflectionSubmit(payload);
         }
       });
-      const view = session.start();
+      let view = session.start();
+      view = autoSkipReflection(view);
       if (!session || myToken !== sessionToken || view.completed || view.leftEarly) {
         return { ok: true };
       }
@@ -243,12 +286,34 @@ export function createCustomRitualPlaybackController(deps) {
       clearTimer();
       timer = setInterval(() => {
         if (!session) return;
-        session.tick();
+        autoSkipReflection(session.tick());
       }, TICK_MS);
       return { ok: true };
     },
     continuePrompt() {
-      session?.continuePrompt();
+      if (!session) return;
+      autoSkipReflection(session.continuePrompt());
+    },
+    /** T152-K1 reflection submit (one line). No-op outside a reflection step. */
+    submitReflection(text) {
+      if (!session) return;
+      session.submitReflection(text);
+    },
+    /** T152-K1 one-tap skip of the optional reflection. */
+    skipReflection() {
+      if (!session) return;
+      session.skipReflection();
+    },
+    /** T152-K1 skip of the current grounding step. */
+    skipStep() {
+      if (!session) return;
+      autoSkipReflection(session.skipStep());
+    },
+    pause() {
+      session?.pause();
+    },
+    resume() {
+      session?.resume();
     },
     leave() {
       if (!session) {

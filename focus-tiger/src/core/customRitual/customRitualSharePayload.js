@@ -366,6 +366,23 @@ function cloneShareStep(step) {
   if (step.kind === 'bell') {
     return { kind: 'bell', role: step.role };
   }
+  if (step.kind === 'grounding') {
+    const next = { kind: 'grounding', durationSec: step.durationSec };
+    if (typeof step.text === 'string' && step.text) {
+      next.text = step.text.slice(0, CUSTOM_RITUAL_PROMPT_TEXT_MAX);
+    }
+    return next;
+  }
+  if (step.kind === 'reflection') {
+    const next = { kind: 'reflection' };
+    if (typeof step.text === 'string' && step.text) {
+      next.text = step.text.slice(0, CUSTOM_RITUAL_PROMPT_TEXT_MAX);
+    }
+    if (step.durationSec != null && step.durationSec > 0) {
+      next.durationSec = step.durationSec;
+    }
+    return next;
+  }
   return {
     kind: 'prompt',
     text: String(step.text || '').slice(0, CUSTOM_RITUAL_PROMPT_TEXT_MAX)
