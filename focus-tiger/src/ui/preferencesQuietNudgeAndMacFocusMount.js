@@ -9,10 +9,18 @@
  *
  * Both cards keep their own state in the already-merged in-memory core stores.
  * No new storage key is registered and no browser storage is touched here.
+ *
+ * #32-K2g + T150-K1i: by default both cards now use the shared device-local
+ * persistent stores (core/quietMomentsAndFocusSharedStores.js), which the
+ * runtime bridges also use. Explicitly injected stores still win.
  */
 
 import { createQuietMomentsStore } from '../core/quietMoments/quietMomentsStore.js';
 import { createFocusCompanionStore } from '../core/focusCompanion/focusCompanionState.js';
+import {
+  getSharedQuietMomentsStore,
+  getSharedFocusCompanionStore
+} from '../core/quietMomentsAndFocusSharedStores.js';
 import { createQuietMomentsPreferenceUI } from './QuietMomentsPreferenceUI.js';
 import { createAppleFocusCompanionPreferenceUI } from './AppleFocusCompanionPreferenceUI.js';
 
@@ -25,18 +33,29 @@ let sessionQuietMomentsStore = null;
 let sessionFocusCompanionStore = null;
 
 export function getPreferencesQuietMomentsStore() {
-  if (!sessionQuietMomentsStore) sessionQuietMomentsStore = createQuietMomentsStore();
+  if (!sessionQuietMomentsStore) {
+    try {
+      sessionQuietMomentsStore = getSharedQuietMomentsStore();
+    } catch {
+      sessionQuietMomentsStore = createQuietMomentsStore();
+    }
+  }
   return sessionQuietMomentsStore;
 }
 
 export function getPreferencesFocusCompanionStore() {
   if (!sessionFocusCompanionStore) {
-    sessionFocusCompanionStore = createFocusCompanionStore();
-    // The settings card is designed to start Off; align the fresh in-memory store with it.
     try {
-      sessionFocusCompanionStore.setEnabled(false);
+      // Shared persistent store: missing data already reads back as Off.
+      sessionFocusCompanionStore = getSharedFocusCompanionStore();
     } catch {
-      // Keep going with whatever the store reports.
+      sessionFocusCompanionStore = createFocusCompanionStore();
+      // The settings card is designed to start Off; align the fresh in-memory store with it.
+      try {
+        sessionFocusCompanionStore.setEnabled(false);
+      } catch {
+        // Keep going with whatever the store reports.
+      }
     }
   }
   return sessionFocusCompanionStore;

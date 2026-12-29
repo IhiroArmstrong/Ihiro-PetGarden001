@@ -20,10 +20,17 @@
  * `window.__focusTigerQuietMomentsFocusRuntime` for downstream UI wiring.
  *
  * No UI is rendered and no storage key is registered.
+ *
+ * #32-K2g + T150-K1i: unless a store is injected, both runtimes use the shared
+ * persistent stores that the Preferences cards write to.
  */
 
 import { createQuietMomentsRuntime } from './quietMomentsRuntime.js';
 import { createAppleFocusRuntime } from './appleFocusRuntime.js';
+import {
+  getSharedQuietMomentsStore,
+  getSharedFocusCompanionStore
+} from '../core/quietMomentsAndFocusSharedStores.js';
 
 export const QUIET_MOMENTS_FOCUS_RUNTIME_GLOBAL = '__focusTigerQuietMomentsFocusRuntime';
 
@@ -35,6 +42,15 @@ function resolveWindow(options) {
     return typeof window !== 'undefined' ? window : null;
   } catch {
     return null;
+  }
+}
+
+/** Shared persistent store, or undefined so the runtime falls back to its memory store. */
+function sharedStore(getter) {
+  try {
+    return getter();
+  } catch {
+    return undefined;
   }
 }
 
@@ -73,12 +89,12 @@ export function mountQuietMomentsAndFocusRuntime(options = {}) {
   let quietMoments = null;
   let appleFocus = null;
   try {
-    quietMoments = createQuiet({ window: win, ...(options.quietMoments || {}) });
+    quietMoments = createQuiet({ window: win, store: sharedStore(getSharedQuietMomentsStore), ...(options.quietMoments || {}) });
   } catch {
     quietMoments = null;
   }
   try {
-    appleFocus = createFocus({ window: win, ...(options.appleFocus || {}) });
+    appleFocus = createFocus({ window: win, store: sharedStore(getSharedFocusCompanionStore), ...(options.appleFocus || {}) });
   } catch {
     appleFocus = null;
   }

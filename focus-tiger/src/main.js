@@ -245,7 +245,7 @@ import {
 import { isGuidedMeditationAvailable } from './core/guidedMeditationScriptCatalog.js';
 import { ColdStartGoalCardUI } from './ui/ColdStartGoalCardUI.js';
 import { createColdStartGoalSessionRuntime } from './core/coldStartGoalSessionRuntime.js';
-import { bootstrapWhySamatiaDeckUI, bootstrapColdStartOpeningStageUI } from './ui/whySamatiaDeckBootstrap.js';
+import { bootstrapWhySamatiaDeckUI, bootstrapColdStartOpeningStageUI } from './ui/whySamatiaDeckBootstrap.js'; import { mountQuietMomentsAndFocusBootstrap } from './ui/quietMomentsAndFocusBootstrap.js';
 import { CoPracticeContinueSlotChrome } from './ui/CoPracticeContinueSlotChrome.js';
 import { HomeSanctuaryNavFanUI } from './ui/HomeSanctuaryNavFanUI.js';
 import { JourneyLogUI } from './ui/JourneyLogUI.js';
@@ -7609,7 +7609,7 @@ window.__showFreeUserPaidFeatureNotice = showFreeUserPaidFeatureNotice;
   animate();
 }
 
-init().catch((error) => {
+try { mountQuietMomentsAndFocusBootstrap(); } catch { /* Never break app boot. */ } init().catch((error) => {
   console.error('初始化失败:', error);
 });
 
