@@ -1,0 +1,32 @@
+{
+  "en": {
+    "CLARITY_MOMENTS_BEFORE_PROMPT": "What is on your mind?",
+    "CLARITY_MOMENTS_AFTER_PROMPT": "What feels clearer now?",
+    "CLARITY_MOMENTS_PLACEHOLDER": "A few words, if you like",
+    "CLARITY_MOMENTS_CONTINUE": "Continue",
+    "CLARITY_MOMENTS_SAVE": "Save",
+    "CLARITY_MOMENTS_SKIP": "Skip",
+    "CLARITY_MOMENTS_PROMPT_PREF_LABEL": "Ask a short before-and-after reflection around practice",
+    "CLARITY_MOMENTS_TURN_OFF": "Don't ask again"
+  },
+  "zh": {
+    "CLARITY_MOMENTS_BEFORE_PROMPT": "此刻心里在想什么？",
+    "CLARITY_MOMENTS_AFTER_PROMPT": "现在有什么更清楚了？",
+    "CLARITY_MOMENTS_PLACEHOLDER": "愿意的话，写几个字",
+    "CLARITY_MOMENTS_CONTINUE": "继续",
+    "CLARITY_MOMENTS_SAVE": "保存",
+    "CLARITY_MOMENTS_SKIP": "跳过",
+    "CLARITY_MOMENTS_PROMPT_PREF_LABEL": "在练习前后轻轻问一句回顾",
+    "CLARITY_MOMENTS_TURN_OFF": "以后不再询问"
+  },
+  "ja": {
+    "CLARITY_MOMENTS_BEFORE_PROMPT": "いま、心に浮かんでいることは？",
+    "CLARITY_MOMENTS_AFTER_PROMPT": "いま、少しはっきりしたことは？",
+    "CLARITY_MOMENTS_PLACEHOLDER": "よければ、ひとこと",
+    "CLARITY_MOMENTS_CONTINUE": "続ける",
+    "CLARITY_MOMENTS_SAVE": "保存",
+    "CLARITY_MOMENTS_SKIP": "スキップ",
+    "CLARITY_MOMENTS_PROMPT_PREF_LABEL": "練習の前後に、短いふりかえりをたずねる",
+    "CLARITY_MOMENTS_TURN_OFF": "今後はたずねない"
+  }
+}

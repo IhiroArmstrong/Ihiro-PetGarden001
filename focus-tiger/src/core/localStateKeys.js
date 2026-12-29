@@ -156,7 +156,9 @@ export const FOCUS_TIGER_LOCAL_STORAGE_KEYS = Object.freeze([
   'focus-tiger.zen-space-backdrop.v1',
   'focus-tiger.quiet-room-desk-ornaments.v1',
   'focus-tiger.quiet-reflection.v1',
-  'focus-tiger.inner-capability.v1'
+  'focus-tiger.inner-capability.v1',
+  'focus-tiger.clarity-moments.v1',
+  'focus-tiger.clarity-moments-prompt-pref.v1'
 ]);
 
 /**
@@ -173,6 +175,13 @@ export const QUIET_REFLECTION_STORAGE_KEY = 'focus-tiger.quiet-reflection.v1';
 
 /** T145-K1 Inner Capability: user-confirmed moments + cooldown clock (device-local). */
 export const INNER_CAPABILITY_STORAGE_KEY = 'focus-tiger.inner-capability.v1';
+
+/** T146-K1 Clarity Moments: local Before & After reflection lines (device-local). */
+export const CLARITY_MOMENTS_STORAGE_KEY = 'focus-tiger.clarity-moments.v1';
+
+/** T146-K1 Clarity Moments: Before & After prompt auto-ask preference, default on (device-local). */
+export const CLARITY_MOMENTS_PROMPT_PREF_STORAGE_KEY =
+  'focus-tiger.clarity-moments-prompt-pref.v1';
 
 export const HOME_LAYOUT_V2_STORAGE_KEY = 'focus-tiger.home-layout-v2.v1';
 export const HOME_V2_TOPBAR_EXPANDED_STORAGE_KEY =
