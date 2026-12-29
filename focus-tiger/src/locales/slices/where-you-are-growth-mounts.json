@@ -1,0 +1,41 @@
+{
+  "en": {
+    "WHERE_YOU_ARE_GROWTH_PORTFOLIO_TITLE": "Personal Growth Portfolio",
+    "WHERE_YOU_ARE_GROWTH_PORTFOLIO_BODY": "Gather the moments you chose to keep, and look back at them privately.",
+    "WHERE_YOU_ARE_GROWTH_PORTFOLIO_OPEN": "Open portfolio",
+    "WHERE_YOU_ARE_GROWTH_CIRCLE_TITLE": "Shared quiet sits",
+    "WHERE_YOU_ARE_GROWTH_CIRCLE_PARTICIPANTS": "People sitting together: {count}",
+    "WHERE_YOU_ARE_GROWTH_CIRCLE_SHARED": "Shared quiet moments: {count}",
+    "WHERE_YOU_ARE_GROWTH_CIRCLE_DURATION": "Time together: {minutes} min",
+    "WHERE_YOU_ARE_GROWTH_CIRCLE_REFLECTION": "Your note: {line}",
+    "WHERE_YOU_ARE_GROWTH_COLLECTION_TITLE": "Reflection Collection",
+    "WHERE_YOU_ARE_GROWTH_COLLECTION_BODY": "The reflection moments you saved stay private to you.",
+    "WHERE_YOU_ARE_GROWTH_COLLECTION_OPEN": "Open collection"
+  },
+  "ja": {
+    "WHERE_YOU_ARE_GROWTH_PORTFOLIO_TITLE": "パーソナル成長ポートフォリオ",
+    "WHERE_YOU_ARE_GROWTH_PORTFOLIO_BODY": "自分で残したひとときを集めて、静かに振り返ることができます。",
+    "WHERE_YOU_ARE_GROWTH_PORTFOLIO_OPEN": "ポートフォリオを開く",
+    "WHERE_YOU_ARE_GROWTH_CIRCLE_TITLE": "いっしょの静かな時間",
+    "WHERE_YOU_ARE_GROWTH_CIRCLE_PARTICIPANTS": "いっしょに座った人数：{count}",
+    "WHERE_YOU_ARE_GROWTH_CIRCLE_SHARED": "共有した静かなひととき：{count}",
+    "WHERE_YOU_ARE_GROWTH_CIRCLE_DURATION": "いっしょの時間：{minutes}分",
+    "WHERE_YOU_ARE_GROWTH_CIRCLE_REFLECTION": "あなたのメモ：{line}",
+    "WHERE_YOU_ARE_GROWTH_COLLECTION_TITLE": "振り返りのひとときのコレクション",
+    "WHERE_YOU_ARE_GROWTH_COLLECTION_BODY": "保存した振り返りのひとときは、あなただけが見られます。",
+    "WHERE_YOU_ARE_GROWTH_COLLECTION_OPEN": "コレクションを開く"
+  },
+  "zh": {
+    "WHERE_YOU_ARE_GROWTH_PORTFOLIO_TITLE": "个人成长作品集",
+    "WHERE_YOU_ARE_GROWTH_PORTFOLIO_BODY": "把你选择留下的片刻汇集起来，私下回顾。",
+    "WHERE_YOU_ARE_GROWTH_PORTFOLIO_OPEN": "打开作品集",
+    "WHERE_YOU_ARE_GROWTH_CIRCLE_TITLE": "共同的安静共坐",
+    "WHERE_YOU_ARE_GROWTH_CIRCLE_PARTICIPANTS": "一起静坐的人数：{count}",
+    "WHERE_YOU_ARE_GROWTH_CIRCLE_SHARED": "共同的安静片刻：{count}",
+    "WHERE_YOU_ARE_GROWTH_CIRCLE_DURATION": "共坐时长：{minutes} 分钟",
+    "WHERE_YOU_ARE_GROWTH_CIRCLE_REFLECTION": "你的记录：{line}",
+    "WHERE_YOU_ARE_GROWTH_COLLECTION_TITLE": "反思片刻收藏",
+    "WHERE_YOU_ARE_GROWTH_COLLECTION_BODY": "你保存的反思片刻只属于你自己。",
+    "WHERE_YOU_ARE_GROWTH_COLLECTION_OPEN": "打开收藏"
+  }
+}
