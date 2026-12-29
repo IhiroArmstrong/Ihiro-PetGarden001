@@ -301,3 +301,38 @@ body.ft-home-idle-receded #ft-zen-space-backdrop[data-follow-daylight='true'] .f
     transition: none;
   }
 }
+
+/* T157-K2: night warm-lantern overlay for the 3 default presets. Lives inside the
+   ambient daylight layer (above the base day image, below the veil), so turning
+   Follow daylight OFF hides it together with the daylight tones. Opacity only;
+   no new fixed layer, stacking stays inside the registered wash layer. */
+#ft-zen-space-backdrop .ft-zen-space-backdrop__night {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 62%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 2s ease;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+#ft-zen-space-backdrop[data-night-backdrop='true'] .ft-zen-space-backdrop__night {
+  opacity: 1;
+}
+
+/* Custom uploads and Follow daylight OFF never show the night preset. */
+#ft-zen-space-backdrop[data-mode='custom'] .ft-zen-space-backdrop__night,
+#ft-zen-space-backdrop[data-follow-daylight='false'] .ft-zen-space-backdrop__night {
+  opacity: 0;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #ft-zen-space-backdrop .ft-zen-space-backdrop__night {
+    transition: none !important;
+  }
+}

@@ -7,12 +7,19 @@
 
 import '../styles/zen-space-backdrop.css';
 import { mountZenSpaceBackdrop } from './ZenSpaceBackdropUI.js';
+import { wireZenSpaceDayNightBackdrop } from './zenSpaceBackdropDayNight.js';
 
 function boot() {
   try {
     mountZenSpaceBackdrop();
   } catch {
     // The backdrop is decorative; never break app boot.
+  }
+  try {
+    // T157-K2: day / night preset crossfade, driven by data-circadian-period.
+    wireZenSpaceDayNightBackdrop();
+  } catch {
+    // Decorative only; never break app boot.
   }
 }
 

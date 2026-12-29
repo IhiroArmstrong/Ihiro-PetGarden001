@@ -26,21 +26,27 @@ export const ZEN_SPACE_BACKDROP_MODES = Object.freeze([
   'custom'
 ]);
 
-/** @type {readonly { mode: string, src: string, titleKey: string }[]} */
+/** @type {readonly { mode: string, src: string, daySrc: string, nightSrc: string, titleKey: string }[]} */
 export const ZEN_SPACE_BACKDROP_PRESETS = Object.freeze([
   Object.freeze({
     mode: 'preset-1',
     src: '/images/zen-backdrops/zen-room-1.webp',
+    daySrc: '/images/zen-backdrops/zen-room-1.webp',
+    nightSrc: '/images/zen-backdrops/zen-room-1-night.webp',
     titleKey: 'ZEN_SPACE_BACKDROP_PRESET_1'
   }),
   Object.freeze({
     mode: 'preset-2',
     src: '/images/zen-backdrops/zen-room-2.webp',
+    daySrc: '/images/zen-backdrops/zen-room-2.webp',
+    nightSrc: '/images/zen-backdrops/zen-room-2-night.webp',
     titleKey: 'ZEN_SPACE_BACKDROP_PRESET_2'
   }),
   Object.freeze({
     mode: 'preset-3',
     src: '/images/zen-backdrops/zen-room-3.webp',
+    daySrc: '/images/zen-backdrops/zen-room-3.webp',
+    nightSrc: '/images/zen-backdrops/zen-room-3-night.webp',
     titleKey: 'ZEN_SPACE_BACKDROP_PRESET_3'
   })
 ]);
@@ -96,8 +102,62 @@ export function isZenSpaceBackdropMode(mode) {
 }
 
 /**
+ * T157-K2: circadian periods that show the warm-lantern night backdrop.
+ * morning / midday (and anything unknown or missing) show the daytime window-light backdrop.
+ */
+export const ZEN_SPACE_BACKDROP_NIGHT_PERIODS = Object.freeze(['evening', 'night']);
+
+/**
+ * T157-K2: map a circadian period to the backdrop phase.
+ * @param {unknown} period 'morning' | 'midday' | 'evening' | 'night'
+ * @returns {'day' | 'night'}
+ */
+export function resolveZenSpaceBackdropPhase(period) {
+  return typeof period === 'string' && ZEN_SPACE_BACKDROP_NIGHT_PERIODS.includes(period) ? 'night' : 'day';
+}
+
+/**
+ * T157-K2: daytime window-light source of a preset (same as the legacy `src`).
  * @param {unknown} mode
- * @returns {{ mode: string, src: string, titleKey: string } | null}
+ * @returns {string | null}
+ */
+export function getZenSpaceBackdropDaySrc(mode) {
+  const preset = getZenSpaceBackdropPreset(mode);
+  if (!preset) return null;
+  return preset.daySrc || preset.src || null;
+}
+
+/**
+ * T157-K2: nighttime warm-lantern source of a preset, or null when the mode is
+ * not a default preset (e.g. `custom`) or has no night variant.
+ * @param {unknown} mode
+ * @returns {string | null}
+ */
+export function getZenSpaceBackdropNightSrc(mode) {
+  const preset = getZenSpaceBackdropPreset(mode);
+  return preset && typeof preset.nightSrc === 'string' && preset.nightSrc ? preset.nightSrc : null;
+}
+
+/**
+ * T157-K2: resolve the preset source for a circadian period.
+ * Unknown modes fall back to preset-1; unknown / missing periods fall back to day.
+ * @param {unknown} mode
+ * @param {unknown} period
+ * @returns {string | null}
+ */
+export function resolveZenSpaceBackdropSrcForPeriod(mode, period) {
+  const preset =
+    getZenSpaceBackdropPreset(mode) || getZenSpaceBackdropPreset(ZEN_SPACE_BACKDROP_DEFAULT_MODE);
+  if (!preset) return null;
+  if (resolveZenSpaceBackdropPhase(period) === 'night') {
+    return getZenSpaceBackdropNightSrc(preset.mode) || getZenSpaceBackdropDaySrc(preset.mode);
+  }
+  return getZenSpaceBackdropDaySrc(preset.mode);
+}
+
+/**
+ * @param {unknown} mode
+ * @returns {{ mode: string, src: string, daySrc: string, nightSrc: string, titleKey: string } | null}
  */
 export function getZenSpaceBackdropPreset(mode) {
   return ZEN_SPACE_BACKDROP_PRESETS.find((p) => p.mode === mode) ?? null;
