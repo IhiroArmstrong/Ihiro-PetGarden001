@@ -64,13 +64,11 @@ test('Where you are has no T58/T62 setting checkboxes', () => {
   assert.doesNotMatch(src, /practice-paper-evening-confirm/);
 });
 
-test('T136-K1b: v2 Where embed places goals, notebook and paper inside the compact drawer', () => {
+test('T144: v2 Where rail keeps lotus and leaves goals, notebook and paper in the full panel', () => {
   assert.match(src, /_placeV2WhereSections\(scroll\)/);
-  assert.match(
-    src,
-    /if \(HOME_V2_WHERE_DRAWER_KEYS\.includes\(key\)\) continue;/s
-  );
-  assert.match(src, /releaseHomeV2WhereMoreDrawer\(this\._v2WhereScrollHost, this\.root, this\.closeBtn\)/);
+  assert.match(src, /const railKeys = \[\'lotusRow\', \'lifetimeEl\', \'rhythmEl\'\]/);
+  assert.match(src, /t144-goals-notes-entry/);
+  assert.match(src, /_presentFullPanelFromRail\(/);
   // Dialog order itself is unchanged: rhythm, goals, notebook, paper.
   assert.match(
     src,

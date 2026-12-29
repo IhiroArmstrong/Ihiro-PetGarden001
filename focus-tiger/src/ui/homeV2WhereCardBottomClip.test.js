@@ -60,23 +60,16 @@ describe('wide Where you are card bottom clip', () => {
   });
 });
 
-// T136-K1b: the compact Where drawer keeps the scroll container, so the bottom
-// breathing-room rules above still apply once Goals / Notebook / Papers open.
-it('T136-K1b: compact Where keeps stage + lotus in the scroll and tucks goals/notebook/paper into one drawer', () => {
+// T144: the slim left rail keeps the scroll container, and Goals / Notes / Papers
+// open in the same-source full panel instead of an inline drawer.
+it('T144: compact Where rail keeps lotus in the scroll and links to the full panel', () => {
   const detail = readFileSync(
     fileURLToPath(new URL('./GrowthJourneyDetailUI.js', import.meta.url)),
     'utf8'
   );
-  const drawer = readFileSync(
-    fileURLToPath(new URL('./homeV2WhereMoreDrawer.js', import.meta.url)),
-    'utf8'
-  );
-  assert.match(
-    detail,
-    /HOME_V2_WHERE_DRAWER_KEYS = Object\.freeze\(\[\s*'goalsEl',\s*'notebookEl',\s*'paperEl',\s*'localNotesEl'\s*\]/s
-  );
-  assert.match(detail, /ensureHomeV2WhereMoreDrawer\(/);
-  assert.match(drawer, /drawer\.hidden = !open;/);
-  assert.match(drawer, /openByScroll\.get\(scroll\) === true/);
+  assert.match(detail, /const railKeys = \[\'lotusRow\', \'lifetimeEl\', \'rhythmEl\'\]/);
+  assert.match(detail, /t144-goals-notes-entry/);
+  assert.match(detail, /focusSection: \'goals\'/);
+  assert.doesNotMatch(detail, /ensureHomeV2WhereMoreDrawer\(/);
   assert.match(detail, /ft-home-v2-where-detail-scroll/);
 });

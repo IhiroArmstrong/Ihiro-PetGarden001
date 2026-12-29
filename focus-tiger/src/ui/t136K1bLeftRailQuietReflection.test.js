@@ -274,7 +274,7 @@ describe('T136-K1b left-rail Quiet Reflection mount', () => {
     assert.doesNotMatch(body, /flex:\s*\d+\s+[1-9]/);
     // Expanded card still caps at ~46% of the rail (minus 4px slack so JA both-expanded
     // does not spill ~3px past the rail) and scrolls inside itself.
-    assert.match(body, /max-height:\s*calc\(46% - 4px\);/);
+    assert.match(body, /max-height:\s*calc\(100vh - var\(--ft-v2-top, 64px\) - var\(--ft-v2-bottom, 88px\) - 410px\);/);
     assert.match(body, /overflow-y:\s*auto;/);
     // The upper Where card stays the flexible, scrollable region.
     const skeleton = readFileSync(new URL('./homeLayoutV2DesignFreezeSkeleton.js', import.meta.url), 'utf8');

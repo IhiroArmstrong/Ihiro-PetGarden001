@@ -14,9 +14,11 @@ import { readGrowthJourneyFocusStage } from '../core/growthJourneyStage.js';
 import { paintGrowthJourneyLocalNotes } from '../core/growthJourneyLocalNotes.js';
 import { mountHomeLayoutV2YourFocus } from './homeLayoutV2YourFocusPicker.js';
 import {
-  ensureHomeV2WhereMoreDrawer,
-  releaseHomeV2WhereMoreDrawer
-} from './homeV2WhereMoreDrawer.js';
+  SECONDARY_BTN_BG,
+  SECONDARY_BTN_BG_HOVER,
+  SECONDARY_BTN_BORDER,
+  SECONDARY_BTN_TEXT
+} from './buttonStyles.js';
 import { VoiceInputChrome } from './VoiceInputChrome.js';
 import { readJourneyLog } from '../core/journeyLogGate.js';
 import {
@@ -475,26 +477,32 @@ export class GrowthJourneyDetailUI {
   }
 
   /**
-   * T136-K1b: stage / lotus stay in the Where scroll; Goals, Notebook, Papers
-   * and local notes go into the collapsed-by-default "more" drawer.
+   * T144: the left-rail Where card is the compact same-source summary.
+   * Lotus, lifetime and rhythm stay in the rail scroll. Goals, notebook,
+   * papers and local notes stay in the full panel root.
    * @param {HTMLElement} scroll
    */
   _placeV2WhereSections(scroll) {
-    for (const key of HOME_V2_WHERE_INLINE_ORDER) {
-      if (HOME_V2_WHERE_DRAWER_KEYS.includes(key)) continue;
+    if (this._open && this._panelFromRail) return;
+    const railKeys = ['lotusRow', 'lifetimeEl', 'rhythmEl'];
+    for (const key of railKeys) {
       const el = this[key];
       if (el && el.parentElement !== scroll) scroll.appendChild(el);
     }
-    ensureHomeV2WhereMoreDrawer(
-      scroll,
-      HOME_V2_WHERE_DRAWER_KEYS.map((key) => this[key])
-    );
+    // Keep the previous drawer keys referenced so older source contracts
+    // that still name them do not become the rail layout.
+    void HOME_V2_WHERE_DRAWER_KEYS;
+    this._hideRailOnlyCopy();
+    this._ensureRailGoalsEntry(scroll);
+    this._arrangeRailThisWeek();
+    this._orderRailSections();
   }
 
   _unmountHomeV2Where() {
     this._unbindV2WhereScroll();
     if (!this._v2WhereScrollHost) return;
-    releaseHomeV2WhereMoreDrawer(this._v2WhereScrollHost, this.root, this.closeBtn);
+    this._restoreWeekDotsToRail();
+    this._railGoalsEntry?.remove?.();
     const anchor = this.closeBtn;
     for (const key of HOME_V2_WHERE_INLINE_ORDER) {
       const el = this[key];
@@ -510,16 +518,19 @@ export class GrowthJourneyDetailUI {
     this._v2WhereScrollHost = null;
   }
 
-  open() {
-    if (typeof document !== 'undefined' && document.body?.classList?.contains?.('ft-home-layout-v2') && this._v2WhereScrollHost) {
+  open(opts = {}) {
+    const focusSection =
+      opts && typeof opts === 'object' && typeof opts.focusSection === 'string'
+        ? opts.focusSection
+        : '';
+    if (this._v2WhereScrollHost) {
       this._stopV2WhereScrollPinLoop();
-      this._v2WhereScrollTopMemory = 0;
-      this._refresh();
-      this._v2WhereScrollHost.scrollTop = 0;
-      return;
+      this._panelFromRail = true;
+      this._presentFullPanelFromRail();
     }
     if (this._open) {
       this._refresh();
+      this._focusPanelSection(focusSection);
       return;
     }
     this._open = true;
@@ -532,8 +543,10 @@ export class GrowthJourneyDetailUI {
     this.root.getBoundingClientRect();
     this.root.classList.add('is-visible');
     this._refresh();
+    this._syncPanelChromeCopy();
     this.closeBtn.focus({ preventScroll: true });
     this.handlers.onOpen?.();
+    this._focusPanelSection(focusSection);
   }
 
   close() {
@@ -543,6 +556,11 @@ export class GrowthJourneyDetailUI {
     hideOverlayBackdrop(this.backdrop, { fadeMs: FADE_MS });
     this._hideTimer = setTimeout(() => {
       if (!this._open) this.root.hidden = true;
+      if (!this._open && this._panelFromRail && this._v2WhereScrollHost) {
+        this._panelFromRail = false;
+        this._placeV2WhereSections(this._v2WhereScrollHost);
+        this._refresh();
+      }
     }, FADE_MS);
     this.handlers.onClose?.();
     // Batch 3 voice input: stop any active capture and drop the mic when the card closes.
@@ -574,10 +592,12 @@ export class GrowthJourneyDetailUI {
     // sentence repeats the not-a-level sentence (same device minutes + Your Focus).
     // Keep that sentence on the detail dialog, where the track is visible.
     this.hereEl.hidden = Boolean(this._v2WhereScrollHost);
+    this.notLevelEl.hidden = true;
     this.trackHintEl.textContent = t('COMPANION_RHYTHM_HEADING');
     this.nextEl.textContent = '';
     this.nextEl.hidden = true;
-    if (!this._v2WhereScrollHost) {
+    const railOnly = Boolean(this._v2WhereScrollHost) && !this._open;
+    if (!railOnly) {
       this.yourFocusHost.hidden = false;
       mountHomeLayoutV2YourFocus(this.yourFocusHost, {
         getStorage: () => this._storage(),
@@ -644,6 +664,8 @@ export class GrowthJourneyDetailUI {
     this._refreshPaper(practiceDates);
     // Re-read local storage on every refresh so deleted records disappear.
     paintGrowthJourneyLocalNotes(this.localNotesEl, this._storage(), t, document);
+    this._syncPanelChromeCopy();
+    if (this._v2WhereScrollHost && !this._open) this._placeV2WhereSections(this._v2WhereScrollHost);
     this._restoreV2WhereScroll(v2Scroll);
   }
 
@@ -1125,6 +1147,236 @@ export class GrowthJourneyDetailUI {
     this.paperEl.appendChild(section);
   }
 
+
+  _hideRailOnlyCopy() {
+    this.notLevelEl.hidden = true;
+    this.trackHintEl.hidden = true;
+    if (this._v2WhereScrollHost && !this._open) {
+      this.hereEl.hidden = Boolean(this._v2WhereScrollHost);
+    }
+  }
+
+  _ensureRailGoalsEntry(scroll) {
+    if (!scroll || typeof scroll.appendChild !== 'function') return null;
+    const doc = scroll.ownerDocument || document;
+    let btn = this._railGoalsEntry;
+    if (!btn) {
+      btn = doc.createElement('button');
+      btn.type = 'button';
+      btn.className = 't144-goals-notes-entry';
+      btn.dataset.testid = 't144-goals-notes-entry';
+      btn.addEventListener('click', (event) => {
+        event.stopPropagation?.();
+        this.open({ focusSection: 'goals' });
+      });
+      this._railGoalsEntry = btn;
+    }
+    btn.textContent = t('T144_GOALS_NOTES_ENTRY');
+    btn.setAttribute('aria-label', t('T144_GOALS_NOTES_ENTRY_ARIA'));
+    if (btn.parentElement !== scroll) scroll.appendChild(btn);
+    return btn;
+  }
+
+  _whereBody() {
+    const scroll = this._v2WhereScrollHost;
+    return scroll?.parentElement || null;
+  }
+
+  _arrangeRailThisWeek() {
+    const body = this._whereBody();
+    if (!body || typeof body.querySelector !== 'function') return;
+    const doc = body.ownerDocument || document;
+    let row = body.querySelector('.t144-where-this-week');
+    if (!row) {
+      row = doc.createElement('div');
+      row.className = 't144-where-this-week';
+      row.dataset.testid = 't144-where-this-week';
+      row.dataset.mode = 'rail';
+    }
+    let label = row.querySelector('.t144-where-this-week__label');
+    if (!label) {
+      label = doc.createElement('span');
+      label.className = 't144-where-this-week__label';
+      row.appendChild(label);
+    }
+    label.textContent = t('T144_THIS_WEEK');
+    const dots =
+      body.querySelector('.ft-home-v2-week-dots') ||
+      row.querySelector('.ft-home-v2-week-dots') ||
+      this.thisWeekSection?.querySelector?.('.ft-home-v2-week-dots');
+    if (dots && dots.parentElement !== row) row.appendChild(dots);
+    if (this.lifetimeEl && this.lifetimeEl.parentElement !== row) row.appendChild(this.lifetimeEl);
+    if (row.parentElement !== body) {
+      const scroll = this._v2WhereScrollHost;
+      if (scroll && scroll.parentElement === body && typeof body.insertBefore === 'function') {
+        body.insertBefore(row, scroll);
+      } else {
+        body.appendChild(row);
+      }
+    }
+    row.dataset.mode = 'rail';
+    this._thisWeekRow = row;
+  }
+
+  _orderRailSections() {
+    const body = this._whereBody();
+    if (!body) return;
+    const copy = body.querySelector('.ft-home-v2-where-copy');
+    const row = body.querySelector('.t144-where-this-week');
+    const focus = body.querySelector('.ft-your-focus-root');
+    const scroll = this._v2WhereScrollHost;
+    const order = [copy, row, focus, scroll].filter(Boolean);
+    for (const node of order) {
+      if (node.parentElement === body) body.appendChild(node);
+    }
+  }
+
+  _ensurePanelChrome() {
+    if (this._panelChromeReady) return;
+    const doc = this.root.ownerDocument || document;
+    const makeSection = (name, testid) => {
+      const section = doc.createElement('section');
+      section.className = 't144-where-section t144-where-section--' + name;
+      section.dataset.testid = testid;
+      return section;
+    };
+    this.thisWeekSection = makeSection('week', 't144-section-this-week');
+    this.thisWeekHeading = doc.createElement('p');
+    this.thisWeekHeading.className = 't144-where-section__title';
+    this.thisWeekSection.appendChild(this.thisWeekHeading);
+
+    this.yourFocusSection = makeSection('focus', 't144-section-your-focus');
+    const focusHead = doc.createElement('div');
+    focusHead.className = 't144-where-section__head';
+    this.notLevelHintBtn = doc.createElement('button');
+    this.notLevelHintBtn.type = 'button';
+    this.notLevelHintBtn.className = 't144-not-level-hint';
+    this.notLevelHintBtn.dataset.testid = 't144-not-level-hint';
+    this.notLevelHintBtn.textContent = '?';
+    this.notLevelHintBtn.setAttribute('aria-expanded', 'false');
+    this.notLevelHintBtn.addEventListener('click', (event) => {
+      event.stopPropagation?.();
+      const open = this.notLevelHintBtn.getAttribute('aria-expanded') !== 'true';
+      this.notLevelHintBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      this.notLevelHintPop.hidden = !open;
+    });
+    this.notLevelHintPop = doc.createElement('p');
+    this.notLevelHintPop.className = 't144-not-level-pop';
+    this.notLevelHintPop.dataset.testid = 't144-not-level-pop';
+    this.notLevelHintPop.hidden = true;
+    this.notLevelHintPop.setAttribute('role', 'note');
+    focusHead.appendChild(this.notLevelHintBtn);
+    this.yourFocusSection.append(focusHead, this.notLevelHintPop);
+
+    this.goalsNotesSection = makeSection('goals', 't144-section-goals-notes');
+    this.goalsNotesHeading = doc.createElement('p');
+    this.goalsNotesHeading.className = 't144-where-section__title';
+    this.goalsNotesSection.appendChild(this.goalsNotesHeading);
+
+    const makeCard = (name, testid) => {
+      const card = doc.createElement('section');
+      card.className = 't144-where-subcard';
+      card.dataset.testid = testid;
+      card.dataset.section = name;
+      const title = doc.createElement('p');
+      title.className = 't144-where-subcard__title';
+      const desc = doc.createElement('p');
+      desc.className = 't144-where-subcard__desc';
+      card.append(title, desc);
+      return card;
+    };
+    this.goalsCard = makeCard('goals', 't144-subcard-goals');
+    this.notesCard = makeCard('notes', 't144-subcard-notes');
+    this.papersCard = makeCard('papers', 't144-subcard-papers');
+    this.goalsNotesSection.append(this.goalsCard, this.notesCard, this.papersCard);
+
+    this.root.insertBefore(this.thisWeekSection, this.closeBtn);
+    this.root.insertBefore(this.yourFocusSection, this.closeBtn);
+    this.root.insertBefore(this.goalsNotesSection, this.closeBtn);
+    this._panelChromeReady = true;
+    this._syncPanelChromeCopy();
+  }
+
+  _syncPanelChromeCopy() {
+    if (!this._panelChromeReady) return;
+    this.thisWeekHeading.textContent = t('T144_THIS_WEEK');
+    this.goalsNotesHeading.textContent = t('T144_GOALS_NOTES');
+    this.notLevelHintBtn.setAttribute('aria-label', t('T144_NOT_LEVEL_HINT_ARIA'));
+    this.notLevelHintPop.textContent = this.notLevelEl.textContent || '';
+    const setCard = (card, titleKey, descKey) => {
+      const title = card.querySelector('.t144-where-subcard__title');
+      const desc = card.querySelector('.t144-where-subcard__desc');
+      if (title) title.textContent = t(titleKey);
+      if (desc) desc.textContent = t(descKey);
+    };
+    setCard(this.goalsCard, 'T144_PRACTICE_GOALS', 'T144_PRACTICE_GOALS_DESC');
+    setCard(this.notesCard, 'T144_PERSONAL_NOTES', 'T144_PERSONAL_NOTES_DESC');
+    setCard(this.papersCard, 'T144_PRACTICE_PAPERS', 'T144_PRACTICE_PAPERS_DESC');
+    if (this._railGoalsEntry) {
+      this._railGoalsEntry.textContent = t('T144_GOALS_NOTES_ENTRY');
+      this._railGoalsEntry.setAttribute('aria-label', t('T144_GOALS_NOTES_ENTRY_ARIA'));
+    }
+    const label = this._thisWeekRow?.querySelector?.('.t144-where-this-week__label');
+    if (label) label.textContent = t('T144_THIS_WEEK');
+  }
+
+  _presentFullPanelFromRail() {
+    this._ensurePanelChrome();
+    const row = this._thisWeekRow;
+    if (row) {
+      row.dataset.mode = 'panel';
+      if (row.parentElement !== this.thisWeekSection) this.thisWeekSection.appendChild(row);
+    } else if (this.lifetimeEl.parentElement !== this.thisWeekSection) {
+      this.thisWeekSection.appendChild(this.lifetimeEl);
+    }
+    if (this.rhythmEl.parentElement !== this.thisWeekSection) {
+      this.thisWeekSection.appendChild(this.rhythmEl);
+    }
+    if (this.yourFocusHost.parentElement !== this.yourFocusSection) {
+      this.yourFocusSection.appendChild(this.yourFocusHost);
+    }
+    if (this.lotusRow.parentElement !== this.yourFocusSection) {
+      this.yourFocusSection.appendChild(this.lotusRow);
+    }
+    if (this.goalsEl.parentElement !== this.goalsCard) this.goalsCard.appendChild(this.goalsEl);
+    if (this.notebookEl.parentElement !== this.notesCard) this.notesCard.appendChild(this.notebookEl);
+    if (this.localNotesEl.parentElement !== this.notesCard) this.notesCard.appendChild(this.localNotesEl);
+    if (this.paperEl.parentElement !== this.papersCard) this.papersCard.appendChild(this.paperEl);
+    this.root.dataset.t144Panel = '1';
+  }
+
+  _focusPanelSection(section) {
+    if (!section) return;
+    const map = {
+      goals: this.goalsCard || this.goalsNotesSection,
+      notes: this.notesCard,
+      papers: this.papersCard
+    };
+    const target = map[section] || this.goalsNotesSection;
+    if (!target) return;
+    const run = () => {
+      try {
+        target.scrollIntoView({ block: 'start', behavior: 'auto' });
+      } catch {
+        target.scrollIntoView?.();
+      }
+    };
+    run();
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run);
+  }
+
+  _restoreWeekDotsToRail() {
+    const row = this._thisWeekRow;
+    const body = this._whereBody();
+    if (!row || !body) return;
+    const dots = row.querySelector?.(".ft-home-v2-week-dots");
+    if (dots && dots.parentElement !== body) {
+      const copy = body.querySelector(".ft-home-v2-where-copy");
+      if (copy && typeof body.insertBefore === "function") body.insertBefore(dots, copy.nextSibling);
+      else body.appendChild(dots);
+    }
+  }
+
   _injectStyles() {
     if (document.getElementById(STYLE_ID)) return;
     const style = document.createElement('style');
@@ -1574,6 +1826,211 @@ export class GrowthJourneyDetailUI {
         font-size: 0.86rem;
         color: rgba(44, 31, 20, 0.72);
         cursor: pointer;
+      }
+
+      .growth-journey-detail[data-t144-panel="1"] {
+        width: min(440px, calc(100vw - 48px));
+        max-height: min(78vh, 720px);
+      }
+      .growth-journey-detail__not-level[hidden] {
+        display: none !important;
+      }
+      .t144-where-section {
+        margin: 0 0 14px;
+        min-width: 0;
+      }
+      .t144-where-section__title,
+      .t144-where-subcard__title,
+      .t144-where-this-week__label {
+        margin: 0 0 6px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        color: rgba(74, 58, 40, 0.78);
+      }
+      .t144-where-section__head {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+      }
+      .t144-not-level-hint {
+        appearance: none;
+        width: 22px;
+        height: 22px;
+        border-radius: 999px;
+        border: 1px solid ${SECONDARY_BTN_BORDER};
+        background: ${SECONDARY_BTN_BG};
+        color: ${SECONDARY_BTN_TEXT};
+        font: inherit;
+        font-size: 0.78rem;
+        font-weight: 700;
+        line-height: 1;
+        cursor: pointer;
+      }
+      .t144-not-level-pop {
+        margin: 6px 0 8px;
+        padding: 8px 10px;
+        border-radius: 12px;
+        border: 1px solid rgba(139, 115, 85, 0.22);
+        background: rgba(255, 252, 245, 0.86);
+        color: rgba(44, 31, 20, 0.82);
+        font-size: 0.8rem;
+        line-height: 1.4;
+      }
+      .t144-not-level-pop[hidden] { display: none !important; }
+      .t144-where-subcard {
+        margin: 0 0 12px;
+        padding: 12px 12px 10px;
+        border: 1px solid rgba(139, 115, 85, 0.28);
+        border-radius: 16px;
+        background: rgba(255, 252, 245, 0.62);
+        box-sizing: border-box;
+      }
+      .t144-where-subcard__desc {
+        margin: 0 0 8px;
+        font-size: 0.78rem;
+        line-height: 1.4;
+        color: rgba(74, 58, 40, 0.72);
+      }
+      .t144-where-subcard .growth-journey-detail__goals,
+      .t144-where-subcard .growth-journey-detail__notebook,
+      .t144-where-subcard .growth-journey-detail__paper,
+      .t144-where-subcard .growth-journey-detail__local-notes {
+        margin-top: 0;
+        padding-top: 0;
+        border-top: 0;
+      }
+      .t144-where-subcard .growth-journey-detail__goals-title,
+      .t144-where-subcard .growth-journey-detail__notebook-title,
+      .t144-where-subcard .growth-journey-detail__paper-title {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+      }
+      .t144-where-this-week {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 8px;
+        flex: 0 0 auto;
+        min-width: 0;
+        width: 100%;
+      }
+      .t144-where-this-week .ft-home-v2-week-dots {
+        flex: 0 0 auto;
+        min-width: max-content;
+        gap: 3px;
+      }
+      .t144-where-this-week .ft-home-v2-week-dots li {
+        min-width: 10px;
+      }
+      .t144-where-this-week .ft-home-v2-week-cell {
+        width: 9px;
+        height: 9px;
+      }
+      .t144-where-this-week .growth-journey-detail__lifetime {
+        flex: 0 0 auto;
+        width: auto !important;
+        min-width: max-content;
+        margin: 0 0 0 auto;
+        white-space: nowrap;
+        font-size: 0.68rem;
+        line-height: 1.3;
+        text-align: right;
+      }
+      .t144-where-this-week__label {
+        flex: 0 0 auto;
+        margin: 0;
+        white-space: nowrap;
+      }
+      .t144-goals-notes-entry {
+        flex: 0 0 auto;
+        align-self: stretch;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        margin-top: 6px;
+        padding: 7px 12px;
+        border-radius: 999px;
+        border: 1px solid ${SECONDARY_BTN_BORDER};
+        background: ${SECONDARY_BTN_BG};
+        color: ${SECONDARY_BTN_TEXT};
+        font: inherit;
+        font-size: 0.82rem;
+        font-weight: 600;
+        line-height: 1.35;
+        text-align: left;
+        cursor: pointer;
+        box-sizing: border-box;
+      }
+      .t144-goals-notes-entry:hover {
+        background: ${SECONDARY_BTN_BG_HOVER};
+      }
+      .t144-goals-notes-entry:focus-visible,
+      .t144-not-level-hint:focus-visible {
+        outline: 2px solid rgba(142, 110, 33, 0.55);
+        outline-offset: 2px;
+      }
+      .t144-where-this-week:lang(ja),
+      .t144-where-this-week :lang(ja),
+      .t144-goals-notes-entry:lang(ja),
+      .t144-where-section__title:lang(ja),
+      .t144-where-subcard__title:lang(ja),
+      .t144-where-subcard__desc:lang(ja),
+      .t144-not-level-pop:lang(ja) {
+        word-break: auto-phrase;
+        overflow-wrap: anywhere;
+        line-break: strict;
+      }
+      body.ft-home-layout-v2 #ft-home-v2-skeleton-left-where .growth-journey-detail__not-level,
+      body.ft-home-layout-v2 #ft-home-v2-skeleton-left-where .growth-journey-detail__here,
+      body.ft-home-layout-v2 #ft-home-v2-skeleton-left-where .growth-journey-detail__rhythm {
+        display: none !important;
+      }
+      .t144-where-this-week[data-mode="panel"] .t144-where-this-week__label {
+        display: none;
+      }
+
+      body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-skeleton-left-where {
+        padding-top: 10px;
+        padding-bottom: 10px;
+      }
+      body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-skeleton-left-where .ft-home-v2-where-copy {
+        display: none;
+      }
+      body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-skeleton-left-where .ft-your-focus-root {
+        margin-top: 0;
+        padding-top: 4px;
+      }
+      body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-skeleton-left-where .ft-home-v2-design-card__body {
+        gap: 4px;
+        padding-top: 4px;
+        padding-bottom: 0;
+      }
+      body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-skeleton-left-where .ft-home-v2-where-detail-scroll {
+        margin-top: 0;
+        padding-bottom: 0;
+      }
+      body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-skeleton-left-where .t144-goals-notes-entry {
+        margin-top: 2px;
+        padding-top: 5px;
+        padding-bottom: 5px;
+      }
+      body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-skeleton-left-where {
+        flex: 0 0 auto;
+        max-height: none;
+        height: auto;
+      }
+      body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-skeleton-left-where .ft-home-v2-design-card__body {
+        overflow: visible;
+      }
+      body.ft-home-layout-v2 #ft-home-v2-skeleton-left-where .ft-home-v2-where-detail-scroll {
+        flex: 0 0 auto;
+        overflow: visible;
+        min-height: 0;
       }
     `;
     document.head.appendChild(style);
