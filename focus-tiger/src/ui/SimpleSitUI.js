@@ -19,6 +19,11 @@
 
 import { t, onLocaleChange, getLocale } from '../locales/i18n.js';
 import {
+  createClarityPracticeSession,
+  offerClarityBeforePrompt,
+  mountClarityAfterInCompletion
+} from './clarityMomentsPracticeWiring.js';
+import {
   SIMPLE_SIT_DURATION_PRESETS_SEC,
   SIMPLE_SIT_STEPS,
   createSimpleSitFlow
@@ -424,7 +429,14 @@ export function createSimpleSitUI(options = {}) {
   const feedback = el('p', 'simple-sit-feedback');
   feedback.hidden = true;
 
-  card.append(closeBtn, haloWrap, dots, eyebrow, title, body, setup, actions, feedback);
+  const clarityBeforeHost = el('div', 'simple-sit-clarity-before');
+  clarityBeforeHost.hidden = true;
+  clarityBeforeHost.dataset.testid = 'simple-sit-clarity-before';
+  const clarityAfterHost = el('div', 'simple-sit-clarity-after');
+  clarityAfterHost.dataset.testid = 'simple-sit-clarity-after';
+  card.append(closeBtn, haloWrap, dots, eyebrow, title, body, setup, actions, feedback, clarityBeforeHost, clarityAfterHost);
+  let claritySession = null;
+  let clarityBeforePending = false;
 
   function removeTip() {
     if (!tip) return;
@@ -555,8 +567,9 @@ export function createSimpleSitUI(options = {}) {
       else dot.removeAttribute('aria-current');
     });
 
-    const showSetup = state.stepIndex === 0 && !state.completed && state.status === 'idle';
+    const showSetup = state.stepIndex === 0 && !state.completed && state.status === 'idle' && !clarityBeforePending;
     setup.hidden = !showSetup;
+    clarityBeforeHost.hidden = !clarityBeforePending;
     durationLabel.textContent = t('SIMPLE_SIT_DURATION_LABEL');
     durations.setAttribute('aria-label', t('SIMPLE_SIT_DURATION_LABEL'));
     renderDurations(state);
@@ -578,6 +591,11 @@ export function createSimpleSitUI(options = {}) {
 
     feedback.hidden = !state.completed;
     feedback.textContent = state.completed ? t('SIMPLE_SIT_DONE_FEEDBACK') : '';
+    if (state.completed && claritySession) {
+      mountClarityAfterInCompletion(claritySession, clarityAfterHost);
+    } else if (!state.completed) {
+      clarityAfterHost.replaceChildren();
+    }
     renderFirstPracticeTip(state);
     root.classList.toggle('is-reduced-motion', prefersReducedMotion(win));
     root.setAttribute('data-step', step.id);
@@ -731,6 +749,21 @@ export function createSimpleSitUI(options = {}) {
       if (root.parentNode !== mount) mount.appendChild(root);
       open = true;
       root.hidden = false;
+      claritySession = createClarityPracticeSession('sit');
+      clarityBeforePending = true;
+      clarityBeforeHost.replaceChildren();
+      clarityAfterHost.replaceChildren();
+      render();
+      offerClarityBeforePrompt(claritySession, clarityBeforeHost, () => {
+        clarityBeforePending = false;
+        clarityBeforeHost.hidden = true;
+        clarityBeforeHost.replaceChildren();
+        if (open) render();
+      });
+      if (claritySession.preOutcome === 'disabled') {
+        clarityBeforePending = false;
+        clarityBeforeHost.hidden = true;
+      }
       render();
       speakStep(flow.getState());
       ensureOverlayEscapeListener();

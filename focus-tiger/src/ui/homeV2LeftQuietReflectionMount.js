@@ -61,6 +61,26 @@ function hostCss() {
       margin-top: 12px;
       gap: 14px;
     }
+
+    /* T73 P2: expanded left-rail optional line input. Keep it within the card
+       and replace the UA focus outline, which paints the left rounded border
+       as a flat cut once the card has been scrolled. */
+    #${HOME_V2_LEFT_QUIET_REFLECTION_HOST_ID} .${c}__field,
+    #${HOME_V2_LEFT_QUIET_REFLECTION_HOST_ID} .${c}__input {
+      min-width: 0;
+      max-width: 100%;
+      box-sizing: border-box;
+    }
+    #${HOME_V2_LEFT_QUIET_REFLECTION_HOST_ID} .${c}__input {
+      width: 100%;
+      overflow: visible;
+    }
+    #${HOME_V2_LEFT_QUIET_REFLECTION_HOST_ID} .${c}__input:focus,
+    #${HOME_V2_LEFT_QUIET_REFLECTION_HOST_ID} .${c}__input:focus-visible {
+      outline: none;
+      box-shadow: inset 0 0 0 1.5px rgba(142, 110, 33, 0.55);
+    }
+
     body.ft-home-v2-desktop #ft-home-v2-skeleton-left-where {
       min-height: 180px;
     }

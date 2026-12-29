@@ -25,6 +25,11 @@ import { pushOverlayEscapeLayer } from '../core/overlayEscapeStack.js';
 import { homeClearanceBottomCss } from './homeChromeClearance.js';
 import { shouldIgnoreOutsideDismissTarget } from './outsideDismissGuard.js';
 import { RESET_ROUTES } from './resetPracticeRoutes.js';
+import {
+  createClarityPracticeSession,
+  offerClarityBeforePrompt,
+  mountClarityAfterInCompletion
+} from './clarityMomentsPracticeWiring.js';
 import { Z } from './zIndexLayers.js';
 import {
   PRIMARY_BTN_BG,
@@ -195,7 +200,15 @@ export class RecoverResetPracticeUI {
 
     if (route === RESET_ROUTES.GROUND) {
       this._groundPhaseIndex = 0;
-      this._startGroundPractice(panel);
+      this._claritySession = createClarityPracticeSession('grounding');
+      this._clarityBeforePending = true;
+      panel.replaceChildren();
+      offerClarityBeforePrompt(this._claritySession, panel, () => {
+        this._clarityBeforePending = false;
+        if (this._visible && this._activeRoute === RESET_ROUTES.GROUND) {
+          this._startGroundPractice(panel);
+        }
+      });
     } else {
       this._lookStepIndex = 0;
       this._startLookPractice(panel);
@@ -336,6 +349,9 @@ export class RecoverResetPracticeUI {
       `;
         this.root.classList.add('is-settled');
         this._speakCue('close');
+        if (this._claritySession) {
+          mountClarityAfterInCompletion(this._claritySession, panel);
+        }
         const doneBtn = panel.querySelector('[data-testid="recover-reset-ground-done"]');
         doneBtn?.addEventListener('click', (ev) => {
           ev.preventDefault();

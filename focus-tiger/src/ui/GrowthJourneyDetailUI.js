@@ -9,6 +9,7 @@
  */
 
 import { t, onLocaleChange } from '../locales/i18n.js';
+import { mountClarityMomentsWherePanel } from './clarityMomentsWherePanel.js';
 import { growthJourneyDetailModel } from '../core/growthJourneyDetail.js';
 import { readGrowthJourneyFocusStage } from '../core/growthJourneyStage.js';
 import { paintGrowthJourneyLocalNotes } from '../core/growthJourneyLocalNotes.js';
@@ -275,6 +276,9 @@ export class GrowthJourneyDetailUI {
     // Placed below the practice paper without touching the literal append list;
     this.root.appendChild(this.localNotesEl);
     this.root.insertBefore(this.localNotesEl, this.closeBtn);
+    this.clarityMomentsHost = document.createElement('div');
+    this.clarityMomentsHost.dataset.testid = 't146-clarity-moments-host';
+    this.root.insertBefore(this.clarityMomentsHost, this.closeBtn);
     mountRoot.appendChild(this.root);
 
     this._onKeyDown = (event) => {
@@ -545,6 +549,13 @@ export class GrowthJourneyDetailUI {
     this.root.classList.add('is-visible');
     this._refresh();
     this._syncPanelChromeCopy();
+    try {
+      this._clarityWherePanel = mountClarityMomentsWherePanel(this.clarityMomentsHost, {
+        storage: typeof this._storage === 'function' ? this._storage() : undefined
+      });
+    } catch {
+      /* list is optional and must not block the panel */
+    }
     this.closeBtn.focus({ preventScroll: true });
     this.handlers.onOpen?.();
     this._focusPanelSection(focusSection);

@@ -300,6 +300,11 @@ describe('MicroRitualUI edge guard', () => {
   }
   const chips = (ui) => ui.root.querySelectorAll('[data-micro-ritual-minutes]');
 
+  const skipClarityBefore = (ui) => {
+    const skip = ui.root?.querySelector?.('[data-testid="before-after-reflection-skip"]');
+    if (skip) skip.click();
+  };
+
   it('picker → chip starts breath, completion fires once and tears down', async () => {
     const calls = [];
     const ui = mount({
@@ -313,12 +318,15 @@ describe('MicroRitualUI edge guard', () => {
     const list = chips(ui);
     assert.ok(list.length >= 1);
     list[0].click();
+    skipClarityBefore(ui);
     assert.equal(ui.phase, 'breath');
     assert.equal(ui.isDurationPickerOpen(), false);
     assert.deepEqual(calls.slice(0, 2), [['sel', Number(list[0].dataset.microRitualMinutes)], ['start']]);
     assert.ok(ui.getElapsedSeconds() >= 0);
     await sleep(200);
     assert.equal(calls.filter((c) => c[0] === 'done').length, 1);
+    const clarityDone = ui.root?.querySelector?.('[data-testid="clarity-breath-done"]');
+    if (clarityDone) clarityDone.click();
     await sleep(320);
     assert.equal(ui.root, null);
     assert.equal(ui.isOpen(), false);
@@ -361,6 +369,7 @@ describe('MicroRitualUI edge guard', () => {
     const ui = mount({ onLeave: () => leaves++, onComplete: () => done++, resolveDurationMs: () => 150 });
     ui.openDurationPicker();
     chips(ui)[0].click();
+    skipClarityBefore(ui);
     assert.equal(env.doc.listenerCount('visibilitychange'), 1);
     ui.root.querySelector('[data-micro-ritual-leave]').click();
     assert.equal(leaves, 1);
@@ -379,6 +388,7 @@ describe('MicroRitualUI edge guard', () => {
     ui.openDurationPicker();
     const chip = chips(ui)[0];
     chip.click();
+    skipClarityBefore(ui);
     chip.click();
     assert.equal(chip.isConnected, false);
     assert.equal(starts, 1);
