@@ -1,0 +1,14 @@
+{
+  "en": {
+    "PRACTICE_DEEP_LINK_CUSTOM_RITUAL_NOT_FOUND": "This practice isn't saved on this device. You can choose another practice from your library whenever you're ready.",
+    "PRACTICE_DEEP_LINK_CUSTOM_RITUAL_UNAVAILABLE": "This practice couldn't start right now. You can try again from your library in a moment."
+  },
+  "zh": {
+    "PRACTICE_DEEP_LINK_CUSTOM_RITUAL_NOT_FOUND": "这台设备上还没有保存这项练习。准备好时，可以从练习库中选择其他练习。",
+    "PRACTICE_DEEP_LINK_CUSTOM_RITUAL_UNAVAILABLE": "这项练习暂时无法开始。稍后可以从练习库中再试一次。"
+  },
+  "ja": {
+    "PRACTICE_DEEP_LINK_CUSTOM_RITUAL_NOT_FOUND": "このデバイスには、このプラクティスが保存されていません。気が向いたときに、ライブラリから別のプラクティスを選べます。",
+    "PRACTICE_DEEP_LINK_CUSTOM_RITUAL_UNAVAILABLE": "いまはこのプラクティスを始められませんでした。少し時間をおいて、ライブラリからもう一度お試しください。"
+  }
+}

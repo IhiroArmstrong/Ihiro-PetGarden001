@@ -117,6 +117,63 @@ export const APPLE_SHORTCUTS_DEEP_LINKS = Object.freeze([
   })
 ]);
 
+/** Maximum length of a local custom ritual ID accepted from a deep link. */
+export const PRACTICE_DEEP_LINK_CUSTOM_RITUAL_ID_MAX_LENGTH = 128;
+
+// Generated IDs are crt_ + 20 hex characters; seeded starters use crt_starter_*.
+const CUSTOM_RITUAL_ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
+const RESERVED_CUSTOM_RITUAL_IDS = new Set([
+  '__proto__',
+  'prototype',
+  'constructor',
+  ...Object.getOwnPropertyNames(Object.prototype).map((name) => name.toLowerCase())
+]);
+
+/**
+ * Validate a local custom ritual ID without normalizing it: lookup is exact and case-sensitive.
+ * @param {unknown} id
+ * @returns {id is string}
+ */
+export function isSafePracticeDeepLinkCustomRitualId(id) {
+  return (
+    typeof id === 'string' &&
+    id.length > 0 &&
+    id.length <= PRACTICE_DEEP_LINK_CUSTOM_RITUAL_ID_MAX_LENGTH &&
+    CUSTOM_RITUAL_ID_RE.test(id) &&
+    !RESERVED_CUSTOM_RITUAL_IDS.has(id.toLowerCase())
+  );
+}
+
+/**
+ * @param {unknown} id
+ * @returns {id is PracticeDeepLinkRitualId}
+ */
+export function isPracticeDeepLinkBuiltinRitualId(id) {
+  return (
+    typeof id === 'string' &&
+    PRACTICE_DEEP_LINK_RITUAL_ID_WHITELIST.has(/** @type {PracticeDeepLinkRitualId} */ (id))
+  );
+}
+
+/**
+ * Custom IDs use only unreserved URL characters. Require one literal id parameter
+ * so encoded characters cannot be decoded into an accepted ID, and reject duplicates.
+ * @param {string} query
+ * @param {string} id
+ */
+function hasLiteralCustomRitualId(query, id) {
+  let count = 0;
+  let literal = false;
+  for (const part of query.split('&')) {
+    if (!part) continue;
+    if (!new URLSearchParams(part).has(PRACTICE_DEEP_LINK_ID_PARAM)) continue;
+    count += 1;
+    const eq = part.indexOf('=');
+    literal = eq >= 0 && part.slice(eq + 1) === id;
+  }
+  return count === 1 && literal;
+}
+
 const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/;
 const SCHEME_PREFIX_RE = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
 
@@ -124,25 +181,26 @@ const SCHEME_PREFIX_RE = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
  * @typedef {(
  *   | { start: 'sit' | 'breath' | 'micro' | 'breathing', minutes: number }
  *   | { start: 'grounding' | 'confide' }
- *   | { start: 'ritual', ritualId: PracticeDeepLinkRitualId }
+ *   | { start: 'ritual', ritualId: PracticeDeepLinkRitualId, isCustom?: never }
+ *   | { start: 'ritual', ritualId: string, isCustom: true }
  * )} PracticeDeepLinkIntent
  */
 
 /**
- * Extract safe URLSearchParams from a query string or full `samatia://` / `focus-tiger://` URL.
+ * Extract the raw query from a query string or full `samatia://` / `focus-tiger://` URL.
  * Returns `null` when the input fails structural safety checks.
  *
  * @param {unknown} raw
- * @returns {URLSearchParams | null}
+ * @returns {string | null}
  */
-function searchParamsFromUnknown(raw) {
+function queryTextFromUnknown(raw) {
   let text;
   try {
     text = String(raw ?? '').trim();
   } catch {
     return null;
   }
-  if (!text) return new URLSearchParams();
+  if (!text) return '';
   if (text.length > PRACTICE_DEEP_LINK_MAX_LENGTH) return null;
   if (CONTROL_CHAR_RE.test(text)) return null;
 
@@ -156,14 +214,13 @@ function searchParamsFromUnknown(raw) {
       if (!PRACTICE_DEEP_LINK_ALLOWED_HOSTS.includes(host)) return null;
       if (url.pathname && url.pathname !== '/') return null;
       const query = url.search.startsWith('?') ? url.search.slice(1) : url.search;
-      return new URLSearchParams(query);
+      return query;
     } catch {
       return null;
     }
   }
 
-  const query = text.startsWith('?') ? text.slice(1) : text;
-  return new URLSearchParams(query);
+  return text.startsWith('?') ? text.slice(1) : text;
 }
 
 /**
@@ -212,8 +269,9 @@ function shortcutMinutesAllowed(minutes) {
  * @returns {PracticeDeepLinkIntent | null}
  */
 export function parsePracticeDeepLink(search) {
-  const params = searchParamsFromUnknown(search);
-  if (!params) return null;
+  const query = queryTextFromUnknown(search);
+  if (query == null) return null;
+  const params = new URLSearchParams(query);
 
   const startRaw = params.get(PRACTICE_DEEP_LINK_START_PARAM);
   if (startRaw == null || startRaw === '') return null;
@@ -235,16 +293,18 @@ export function parsePracticeDeepLink(search) {
     const idRaw = params.get(PRACTICE_DEEP_LINK_ID_PARAM);
     if (idRaw == null || idRaw === '') return null;
     const ritualId = String(idRaw).trim().toLowerCase();
-    if (
-      !PRACTICE_DEEP_LINK_RITUAL_ID_WHITELIST.has(
-        /** @type {PracticeDeepLinkRitualId} */ (ritualId)
-      )
-    ) {
-      return null;
+    if (!isPracticeDeepLinkBuiltinRitualId(ritualId)) {
+      if (
+        !isSafePracticeDeepLinkCustomRitualId(idRaw) ||
+        !hasLiteralCustomRitualId(query, idRaw)
+      ) {
+        return null;
+      }
+      return { start: 'ritual', ritualId: idRaw, isCustom: true };
     }
     return {
       start: 'ritual',
-      ritualId: /** @type {PracticeDeepLinkRitualId} */ (ritualId)
+      ritualId
     };
   }
 

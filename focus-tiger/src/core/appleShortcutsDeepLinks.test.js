@@ -151,11 +151,10 @@ describe('T149-K1 6 Apple Shortcuts deep links (samatia:// & focus-tiger://)', (
     }
   });
 
-  it('enforces strict ritual id whitelist and rejects injection/unknown ids', () => {
+  it('enforces strict ritual id validation and rejects missing or injected ids', () => {
     const badRituals = [
       'samatia://practice?start=ritual',
       'samatia://practice?start=ritual&id=',
-      'samatia://practice?start=ritual&id=after-meeting',
       'samatia://practice?start=ritual&id=../etc/passwd',
       'samatia://practice?start=ritual&id=__proto__',
       'samatia://practice?start=ritual&id=morning-arrival%3Cscript%3E'
@@ -164,6 +163,14 @@ describe('T149-K1 6 Apple Shortcuts deep links (samatia:// & focus-tiger://)', (
       assert.equal(parsePracticeDeepLink(url), null, url);
       assert.equal(classifyDesktopDeepLink(url).kind, 'discard', url);
     }
+  });
+
+  it('parses a safe non-built-in ritual id only as a local custom ritual candidate', () => {
+    const url = 'samatia://practice?start=ritual&id=after-meeting';
+    const expected = { start: 'ritual', ritualId: 'after-meeting', isCustom: true };
+    assert.deepEqual(parsePracticeDeepLink(url), expected);
+    assert.equal(classifyDesktopDeepLink(url).kind, 'practice');
+    assert.deepEqual(classifyDesktopDeepLink(url).intent, expected);
   });
 
   it('rejects foreign schemes, path traversal, credentials, control chars, and oversized URLs', () => {
