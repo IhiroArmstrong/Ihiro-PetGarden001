@@ -203,6 +203,10 @@ import { QUIET_REFLECTION_STORAGE_KEY } from './quietReflection/quietReflectionS
 import { INNER_CAPABILITY_STORAGE_KEY } from './localStateKeys.js';
 import { REFLECTION_MOMENTS_STORAGE_KEY } from './reflectionCompanion/reflectionCompanionPersistentAdapter.js';
 import {
+  QUIET_MOMENTS_STORAGE_KEY,
+  APPLE_FOCUS_STORAGE_KEY
+} from './localStateKeys.js';
+import {
   CLARITY_MOMENTS_STORAGE_KEY,
   CLARITY_MOMENTS_PROMPT_PREF_STORAGE_KEY
 } from './clarityMoments/clarityMomentsStore.js';
@@ -393,6 +397,8 @@ const MODULE_LOCAL_STORAGE_KEYS = Object.freeze([
   CLARITY_MOMENTS_STORAGE_KEY,
   CLARITY_MOMENTS_PROMPT_PREF_STORAGE_KEY,
   REFLECTION_MOMENTS_STORAGE_KEY,
+  QUIET_MOMENTS_STORAGE_KEY,
+  APPLE_FOCUS_STORAGE_KEY,
   COLD_START_GOAL_CHOICE_LOCAL_KEY,
   TRAY_TODAY_SAT_ENABLED_KEY
 ]);
@@ -637,5 +643,29 @@ test('reflection moments key is registered for reset and classified in local bac
   });
   clearAllFocusTigerLocalState(storage);
   assert.equal(storage.getItem(REFLECTION_MOMENTS_STORAGE_KEY), null);
+  assert.equal(storage.getItem('unrelated'), 'keep');
+});
+
+test('quiet moments and apple focus keys are registered for reset and exported in local backup', async () => {
+  const { LOCAL_BACKUP_EXCLUDE_ROWS, PRACTICE_BACKUP_EXPORT_KEYS } = await import(
+    './practiceBackup/localBackupStorageRegistry.js'
+  );
+  const { QUIET_MOMENTS_STORAGE_KEY, APPLE_FOCUS_STORAGE_KEY } = await import('./localStateKeys.js');
+  assert.equal(QUIET_MOMENTS_STORAGE_KEY, 'focus-tiger.quiet-moments.v1');
+  assert.equal(APPLE_FOCUS_STORAGE_KEY, 'focus-tiger.apple-focus.v1');
+  for (const key of [QUIET_MOMENTS_STORAGE_KEY, APPLE_FOCUS_STORAGE_KEY]) {
+    assert.ok(FOCUS_TIGER_LOCAL_STORAGE_KEYS.includes(key), key);
+    assert.equal(LOCAL_BACKUP_EXCLUDE_ROWS.filter((row) => row.key === key).length, 0, key);
+    assert.equal(PRACTICE_BACKUP_EXPORT_KEYS.filter((k) => k === key).length, 1, key);
+  }
+
+  const storage = createMapStorage({
+    [QUIET_MOMENTS_STORAGE_KEY]: '{"version":1}',
+    [APPLE_FOCUS_STORAGE_KEY]: '{"version":1}',
+    unrelated: 'keep'
+  });
+  clearAllFocusTigerLocalState(storage);
+  assert.equal(storage.getItem(QUIET_MOMENTS_STORAGE_KEY), null);
+  assert.equal(storage.getItem(APPLE_FOCUS_STORAGE_KEY), null);
   assert.equal(storage.getItem('unrelated'), 'keep');
 });

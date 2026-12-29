@@ -141,6 +141,8 @@ describe('#642 P2-2 backup registry: imprint + beside', () => {
     const stores = { ...current.stores };
     delete stores[IMPRINT];
     delete stores['focus-tiger.reflection-moments.v1'];
+    delete stores['focus-tiger.quiet-moments.v1'];
+    delete stores['focus-tiger.apple-focus.v1'];
     const earlier = { ...current, schemaVersion: 12, stores };
     const validated = validatePracticeImportPayload(JSON.stringify(earlier));
     assert.equal(validated.ok, true, validated.ok ? '' : validated.reason);

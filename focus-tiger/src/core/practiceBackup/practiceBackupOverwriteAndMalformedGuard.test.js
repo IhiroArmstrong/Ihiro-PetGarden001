@@ -135,7 +135,9 @@ describe('P1-1: growth-state.v1 emptiness & overwrite confirmation guard', () =>
         nextSeq: 1,
         moments: [{ id: 'confide-reflection-1', text: 'I realized a quiet walk helps me.', userConfirmed: true }],
         nextMomentSeq: 2
-      })
+      }),
+      'focus-tiger.quiet-moments.v1': JSON.stringify({ version: 1, enabled: true }),
+      'focus-tiger.apple-focus.v1': JSON.stringify({ version: 1, enabled: true, mode: 'work' })
     };
     for (const key of PRACTICE_BACKUP_STORE_KEYS) {
       assert.ok(key in nonEmptySamples, `missing sample for whitelist key: ${key}`);

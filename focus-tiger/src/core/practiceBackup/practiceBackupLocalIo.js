@@ -35,7 +35,8 @@ import {
   stringifyPracticeBackupStorageValue,
   parsePracticeBackupStorageRaw,
   stripConfideTurnsFromCompanionBackup,
-  backupPreservesReflectionMoments
+  backupPreservesReflectionMoments,
+  backupPreservesDeviceSettings
 } from './practiceBackupSnapshot.js';
 import { REFLECTION_MOMENTS_STORAGE_KEY } from '../localStateKeys.js';
 import {
@@ -878,6 +879,12 @@ export async function importPracticeSnapshotAtomic(storage, snapshot) {
     for (const key of storeKeys) {
       let val = normalized.stores[key];
       if (key === REFLECTION_MOMENTS_STORAGE_KEY && backupPreservesReflectionMoments(normalized)) {
+        continue;
+      }
+      if (
+        (key === 'focus-tiger.quiet-moments.v1' || key === 'focus-tiger.apple-focus.v1') &&
+        backupPreservesDeviceSettings(normalized)
+      ) {
         continue;
       }
       if (key === 'focus-tiger.lotus-pond.v1' && val && typeof val === 'object') {
