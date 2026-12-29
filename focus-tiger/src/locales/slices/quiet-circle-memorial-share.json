@@ -1,0 +1,41 @@
+{
+  "en": {
+    "QUIET_CIRCLE_MEMORIAL_SHARE_KICKER": "The Quiet Circle",
+    "QUIET_CIRCLE_MEMORIAL_SHARE_TITLE": "A Quiet Time Together",
+    "QUIET_CIRCLE_MEMORIAL_SHARE_PEOPLE_ONE": "1 person enjoyed a quiet moment",
+    "QUIET_CIRCLE_MEMORIAL_SHARE_PEOPLE": "{count} people sat quietly together",
+    "QUIET_CIRCLE_MEMORIAL_SHARE_MORNING": "Morning",
+    "QUIET_CIRCLE_MEMORIAL_SHARE_AFTERNOON": "Afternoon",
+    "QUIET_CIRCLE_MEMORIAL_SHARE_EVENING": "Evening",
+    "QUIET_CIRCLE_MEMORIAL_SHARE_NIGHT": "Night",
+    "QUIET_CIRCLE_MEMORIAL_SHARE_EMPTY": "There is no completed shared sitting to share yet.",
+    "QUIET_CIRCLE_MEMORIAL_SHARE_UNAVAILABLE": "This shared moment can't be shared right now.",
+    "QUIET_CIRCLE_MEMORIAL_SHARE_PHRASE_OMITTED": "The optional line was left off this card."
+  },
+  "ja": {
+    "QUIET_CIRCLE_MEMORIAL_SHARE_KICKER": "静かなサークル",
+    "QUIET_CIRCLE_MEMORIAL_SHARE_TITLE": "一緒に過ごした静かな時間",
+    "QUIET_CIRCLE_MEMORIAL_SHARE_PEOPLE_ONE": "1人が静かな時間を過ごしました",
+    "QUIET_CIRCLE_MEMORIAL_SHARE_PEOPLE": "{count}人が一緒に静かに座りました",
+    "QUIET_CIRCLE_MEMORIAL_SHARE_MORNING": "朝",
+    "QUIET_CIRCLE_MEMORIAL_SHARE_AFTERNOON": "午後",
+    "QUIET_CIRCLE_MEMORIAL_SHARE_EVENING": "夕暮れどき",
+    "QUIET_CIRCLE_MEMORIAL_SHARE_NIGHT": "夜",
+    "QUIET_CIRCLE_MEMORIAL_SHARE_EMPTY": "共有できる、終わった一緒の静かな時間はまだありません。",
+    "QUIET_CIRCLE_MEMORIAL_SHARE_UNAVAILABLE": "この時間は、今は共有できません。",
+    "QUIET_CIRCLE_MEMORIAL_SHARE_PHRASE_OMITTED": "任意の一言は、このカードには載せていません。"
+  },
+  "zh": {
+    "QUIET_CIRCLE_MEMORIAL_SHARE_KICKER": "安静小圈",
+    "QUIET_CIRCLE_MEMORIAL_SHARE_TITLE": "我们一起度过的安静时光",
+    "QUIET_CIRCLE_MEMORIAL_SHARE_PEOPLE_ONE": "1人度过了一段安静时光",
+    "QUIET_CIRCLE_MEMORIAL_SHARE_PEOPLE": "{count}人一起安静坐了一会儿",
+    "QUIET_CIRCLE_MEMORIAL_SHARE_MORNING": "早晨",
+    "QUIET_CIRCLE_MEMORIAL_SHARE_AFTERNOON": "午后",
+    "QUIET_CIRCLE_MEMORIAL_SHARE_EVENING": "傍晚",
+    "QUIET_CIRCLE_MEMORIAL_SHARE_NIGHT": "夜晚",
+    "QUIET_CIRCLE_MEMORIAL_SHARE_EMPTY": "暂时还没有可分享的已完成同坐记录。",
+    "QUIET_CIRCLE_MEMORIAL_SHARE_UNAVAILABLE": "这段同坐时光暂时无法分享。",
+    "QUIET_CIRCLE_MEMORIAL_SHARE_PHRASE_OMITTED": "这张卡片没有放入这句自愿写下的话。"
+  }
+}
