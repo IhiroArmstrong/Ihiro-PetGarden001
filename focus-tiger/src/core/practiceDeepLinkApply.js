@@ -4,8 +4,9 @@
  */
 
 /**
- * Web B-slice: decide what a parsed practice deep link should do.
- * Sit only (PO §13-4). Breath/micro stay parse-ok and discard with a hint.
+ * Web B-slice + T149-K1 Apple Shortcuts: decide what a parsed practice deep link
+ * should do. Legacy `breath` / `micro` stay parse-ok and discard with a hint;
+ * `sit`, `breathing`, `grounding`, `ritual`, and `confide` route to real UI entries.
  * No fetch. No localStorage.
  */
 
@@ -15,51 +16,65 @@ import {
   parsePracticeDeepLink
 } from './practiceDeepLinkParse.js';
 
-/** @typedef {'none' | 'checkout' | 'invalid' | 'unsupported' | 'sit'} PracticeDeepLinkClassKind */
-/** @typedef {'ignore' | 'toast-discard' | 'discard-silent' | 'defer' | 'toast-busy' | 'apply-sit' | 'consume-quiet'} PracticeDeepLinkAction */
+/**
+ * @typedef {(
+ *   | 'none'
+ *   | 'checkout'
+ *   | 'sit'
+ *   | 'breathing'
+ *   | 'grounding'
+ *   | 'ritual'
+ *   | 'confide'
+ *   | 'unsupported'
+ *   | 'invalid'
+ * )} PracticeDeepLinkClassKind
+ */
 
 /**
  * @typedef {{
  *   kind: PracticeDeepLinkClassKind,
- *   intent?: { start: string, minutes: number }
+ *   intent?: import('./practiceDeepLinkParse.js').PracticeDeepLinkIntent
  * }} PracticeDeepLinkClassified
  */
 
 /**
- * @param {unknown} search
- * @returns {URLSearchParams}
+ * @typedef {(
+ *   | 'ignore'
+ *   | 'defer'
+ *   | 'apply-sit'
+ *   | 'apply-breathing'
+ *   | 'apply-grounding'
+ *   | 'apply-ritual'
+ *   | 'apply-confide'
+ *   | 'consume-quiet'
+ *   | 'toast-busy'
+ *   | 'toast-discard'
+ *   | 'discard-silent'
+ * )} PracticeDeepLinkAction
  */
-function searchParamsFromUnknown(raw) {
-  let text;
-  try {
-    text = String(raw ?? '').trim();
-  } catch {
-    // A search-like object whose coercion throws is treated as "no query".
-    return new URLSearchParams();
-  }
-  if (!text) return new URLSearchParams();
-  const query = text.startsWith('?') ? text.slice(1) : text;
-  return new URLSearchParams(query);
-}
+
+const ACTIONABLE_KINDS = Object.freeze({
+  sit: 'apply-sit',
+  breathing: 'apply-breathing',
+  grounding: 'apply-grounding',
+  ritual: 'apply-ritual',
+  confide: 'apply-confide'
+});
 
 /**
  * @param {unknown} search
  * @returns {PracticeDeepLinkClassified}
  */
 export function classifyPracticeDeepLinkSearch(search) {
-  let checkoutKind;
   try {
-    checkoutKind = checkoutKindFromSearch(search);
+    if (checkoutKindFromSearch(search)) {
+      return { kind: 'checkout' };
+    }
   } catch {
-    // Unreadable search cannot be trusted as a practice link: ignore.
     return { kind: 'none' };
   }
-  if (checkoutKind) {
-    return { kind: 'checkout' };
-  }
-  const startRaw = searchParamsFromUnknown(search).get(
-    PRACTICE_DEEP_LINK_START_PARAM
-  );
+  const params = new URLSearchParams(String(search ?? '').replace(/^\?/, ''));
+  const startRaw = params.get(PRACTICE_DEEP_LINK_START_PARAM);
   if (startRaw == null || String(startRaw).trim() === '') {
     return { kind: 'none' };
   }
@@ -67,10 +82,10 @@ export function classifyPracticeDeepLinkSearch(search) {
   if (!parsed) {
     return { kind: 'invalid' };
   }
-  if (parsed.start !== 'sit') {
+  if (parsed.start === 'breath' || parsed.start === 'micro') {
     return { kind: 'unsupported', intent: parsed };
   }
-  return { kind: 'sit', intent: parsed };
+  return { kind: parsed.start, intent: parsed };
 }
 
 /**
@@ -83,7 +98,7 @@ export function classifyPracticeDeepLinkSearch(search) {
  * @param {boolean} input.deferColdStart
  * @param {boolean} input.alreadyOnSitPath
  * @param {'ignore' | 'start-arrival' | string} input.sitAction
- * @returns {{ action: PracticeDeepLinkAction, intent?: { start: string, minutes: number } }}
+ * @returns {{ action: PracticeDeepLinkAction, intent?: import('./practiceDeepLinkParse.js').PracticeDeepLinkIntent }}
  */
 export function resolvePracticeDeepLinkApply({
   classified,
@@ -107,8 +122,13 @@ export function resolvePracticeDeepLinkApply({
     };
   }
 
-  // Only a real Sit classification may start arrival; unknown kinds never apply.
-  if (classified.kind !== 'sit') {
+  const applyAction = /** @type {PracticeDeepLinkAction | undefined} */ (
+    typeof classified.kind === 'string' &&
+      Object.prototype.hasOwnProperty.call(ACTIONABLE_KINDS, classified.kind)
+      ? ACTIONABLE_KINDS[classified.kind]
+      : undefined
+  );
+  if (!applyAction) {
     return { action: 'ignore' };
   }
 
@@ -116,7 +136,7 @@ export function resolvePracticeDeepLinkApply({
   if (deferColdStart) {
     return { action: 'defer', intent };
   }
-  if (alreadyOnSitPath) {
+  if (classified.kind === 'sit' && alreadyOnSitPath) {
     return { action: 'consume-quiet', intent };
   }
 
@@ -124,8 +144,12 @@ export function resolvePracticeDeepLinkApply({
     sessionState === 'FOCUSING' ||
     sessionState === 'CELEBRATE' ||
     completionPending === true;
-  if (overlayBusy || sessionBusy || sitAction === 'ignore') {
+  if (
+    overlayBusy ||
+    sessionBusy ||
+    (classified.kind === 'sit' && sitAction === 'ignore')
+  ) {
     return { action: 'toast-busy', intent };
   }
-  return { action: 'apply-sit', intent };
+  return { action: applyAction, intent };
 }

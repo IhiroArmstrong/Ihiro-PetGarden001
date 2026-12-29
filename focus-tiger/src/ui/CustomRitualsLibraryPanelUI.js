@@ -940,6 +940,21 @@ export class CustomRitualsLibraryPanelUI {
   /**
    * @param {import('../core/customRitual/customRitualSchema.js').CustomRitual} preset
    */
+  /**
+   * Public entry for Apple Shortcuts / deep links (`morning-arrival`, `evening-unwind`).
+   * Uses the same scene-preset builder and entitlement/trial gate as clicking the card.
+   * @param {string} sceneKey
+   * @returns {boolean}
+   */
+  startScenePresetByKey(sceneKey) {
+    const locale = customRitualLocaleFromUiLocale(getLocale());
+    const presets = buildPersonalRitualScenePresets((key) => t(key), locale);
+    const preset = presets.find((item) => item.sceneKey === sceneKey);
+    if (!preset) return false;
+    this._startScenePreset(preset);
+    return true;
+  }
+
   _startScenePreset(preset) {
     const access = this._scenePresetAccess();
     if (!access.allowed) {

@@ -7,7 +7,12 @@ import {
   createPracticeDeepLinkWebHost,
   PRACTICE_DEEP_LINK_TOAST_TESTID
 } from './practiceDeepLinkWebHost.js';
+import { PRACTICE_DEEP_LINK_EVENT } from './practiceDeepLinkLocation.js';
 import { handleSitClickWhenIdleChrome } from './sitClickWhenIdleChrome.js';
+import {
+  MICRO_RITUAL_DURATION_OPTIONS_MINUTES,
+  microRitualMinutesToMs
+} from './MicroRitual.js';
 
 export { handleSitClickWhenIdleChrome } from './sitClickWhenIdleChrome.js';
 export { takePracticeDeepLinkFocusMinutes } from './practiceDeepLinkSessionMinutes.js';
@@ -37,6 +42,24 @@ export function productSitIdleOpts(ctx) {
 }
 
 /**
+ * Route `start=breathing&minutes=N` to the real MicroRitualUI product entry.
+ * Uses exact duration ms when N is a valid positive integer outside preset chips.
+ *
+ * @param {object} ctx
+ * @param {number} minutes
+ * @returns {boolean}
+ */
+function startBreathingFromDeepLink(ctx, minutes) {
+  const ui = ctx.bootHonestyCompanion?.microRitualUI;
+  if (!ui || typeof ui.selectDurationAndStart !== 'function') return false;
+  const durationMsOverride = MICRO_RITUAL_DURATION_OPTIONS_MINUTES.includes(minutes)
+    ? undefined
+    : microRitualMinutesToMs(minutes);
+  ui.selectDurationAndStart(minutes, durationMsOverride);
+  return true;
+}
+
+/**
  * @param {object} ctx
  */
 export function attachPracticeDeepLinkWebHost(ctx) {
@@ -60,6 +83,22 @@ export function attachPracticeDeepLinkWebHost(ctx) {
         microRitualOpen: ctx.isMicroRitualSitLatchActive()
       }),
     startSitArrival: () => handleSitClickWhenIdleChrome(productSitIdleOpts(ctx)),
+    startBreathing: (minutes) => startBreathingFromDeepLink(ctx, minutes),
+    openGrounding: () => {
+      if (typeof ctx.groundExerciseChoiceUI?.open !== 'function') return false;
+      ctx.groundExerciseChoiceUI.open();
+      return true;
+    },
+    startRitualPreset: (ritualId) => {
+      const panel = ctx.getCustomRitualsLibraryPanelUI?.();
+      if (!panel || typeof panel.startScenePresetByKey !== 'function') return false;
+      return panel.startScenePresetByKey(ritualId) === true;
+    },
+    openConfide: () => {
+      if (typeof ctx.confideToYinUI?.open !== 'function') return false;
+      ctx.confideToYinUI.open();
+      return true;
+    },
     showToast: (kind) => {
       ctx.mindfulToast.element.dataset.testid = PRACTICE_DEEP_LINK_TOAST_TESTID;
       ctx.mindfulToast.show(
@@ -73,5 +112,11 @@ export function attachPracticeDeepLinkWebHost(ctx) {
   });
   ctx.markAppReady(ctx.window);
   host.noteReady();
+  if (typeof ctx.window?.addEventListener === 'function') {
+    const onIncoming = (event) => {
+      host.handleIncomingSearch(event?.detail?.search ?? ctx.location?.search ?? '');
+    };
+    ctx.window.addEventListener(PRACTICE_DEEP_LINK_EVENT, onIncoming);
+  }
   return host;
 }

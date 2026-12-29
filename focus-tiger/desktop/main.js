@@ -29,6 +29,7 @@ import { planDesktopCheckoutReturn } from './checkoutReturnDelivery.js';
 import {
   DESKTOP_CUSTOM_ORIGIN,
   desktopCheckoutReturnSearch,
+  desktopDeepLinkSearch,
   desktopCloudFetchBody,
   isAllowedCloudApiPath,
   isAllowedDesktopCloudMethod,
@@ -371,7 +372,7 @@ function handleDesktopCheckoutReturn(rawUrl) {
  */
 function navigateDesktopPracticeDeepLink(rawUrl) {
   const classified = classifyDesktopDeepLink(rawUrl);
-  const search = classified.search || desktopCheckoutReturnSearch(rawUrl);
+  const search = classified.search || desktopDeepLinkSearch(rawUrl);
   showMainWindow();
   const win = mainWindow;
   if (!win || win.isDestroyed()) return;
@@ -418,14 +419,13 @@ function handleDesktopDeepLink(rawUrl) {
 function registerDesktopCheckoutProtocol() {
   if (process.defaultApp) {
     if (process.argv.length >= 2) {
-      app.setAsDefaultProtocolClient(
-        'focus-tiger',
-        process.execPath,
-        [path.resolve(process.argv[1])]
-      );
+      const args = [path.resolve(process.argv[1])];
+      app.setAsDefaultProtocolClient('focus-tiger', process.execPath, args);
+      app.setAsDefaultProtocolClient('samatia', process.execPath, args);
     }
   } else {
     app.setAsDefaultProtocolClient('focus-tiger');
+    app.setAsDefaultProtocolClient('samatia');
   }
 
   const onDesktopDeepLink = (event, url) => {

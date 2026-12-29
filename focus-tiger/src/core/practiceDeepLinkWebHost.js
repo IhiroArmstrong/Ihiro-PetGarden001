@@ -22,12 +22,17 @@ export const PRACTICE_DEEP_LINK_TOAST_TESTID = 'practice-deep-link-toast';
  * @param {() => boolean} deps.isAlreadyOnSitPath
  * @param {() => 'ignore' | 'start-arrival' | string} deps.resolveSitClickWhenIdle
  * @param {() => boolean} deps.startSitArrival
+ * @param {(minutes: number) => boolean} [deps.startBreathing]
+ * @param {() => boolean} [deps.openGrounding]
+ * @param {(ritualId: string) => boolean} [deps.startRitualPreset]
+ * @param {() => boolean} [deps.openConfide]
  * @param {(kind: 'discard' | 'busy') => void} deps.showToast
  * @param {(fn: () => void, ms: number) => unknown} [deps.schedule]
  * @param {(id: unknown) => void} [deps.clearSchedule]
  */
 export function createPracticeDeepLinkWebHost(deps) {
-  let pending = /** @type {{ start: string, minutes: number } | null} */ (null);
+  /** @type {import('./practiceDeepLinkApply.js').PracticeDeepLinkClassified | null} */
+  let pending = null;
   let consumed = false;
   let pollId = /** @type {unknown} */ (null);
   const schedule = deps.schedule ?? ((fn, ms) => setInterval(fn, ms));
@@ -46,22 +51,26 @@ export function createPracticeDeepLinkWebHost(deps) {
     stopPoll();
   }
 
-  function classifiedNow() {
-    return classifyPracticeDeepLinkSearch(deps.getSearch());
+  function classifiedNow(searchOverride) {
+    const raw = searchOverride !== undefined ? searchOverride : deps.getSearch();
+    return classifyPracticeDeepLinkSearch(raw);
   }
 
-  function tryApply() {
+  function tryApply(searchOverride) {
     if (consumed) return 'ignore';
-    const classified = pending
-      ? { kind: 'sit', intent: pending }
-      : classifiedNow();
-    if (classified.kind === 'sit' && classified.intent) {
-      pending = classified.intent;
+    const classified = pending ?? classifiedNow(searchOverride);
+    if (
+      classified.intent &&
+      (classified.kind === 'sit' ||
+        classified.kind === 'breathing' ||
+        classified.kind === 'grounding' ||
+        classified.kind === 'ritual' ||
+        classified.kind === 'confide')
+    ) {
+      pending = classified;
     }
     const result = resolvePracticeDeepLinkApply({
-      classified: pending
-        ? { kind: 'sit', intent: pending }
-        : classified,
+      classified: pending ?? classified,
       uiReady: deps.isUiReady(),
       overlayBusy: deps.isOverlayBusy(),
       sessionState: deps.getSessionState(),
@@ -101,7 +110,7 @@ export function createPracticeDeepLinkWebHost(deps) {
       finish();
       return 'consume-quiet';
     }
-    if (result.action === 'apply-sit' && result.intent) {
+    if (result.action === 'apply-sit' && result.intent && 'minutes' in result.intent) {
       armPracticeDeepLinkFocusMinutes(result.intent.minutes);
       try {
         deps.startSitArrival();
@@ -110,12 +119,55 @@ export function createPracticeDeepLinkWebHost(deps) {
       }
       return 'apply-sit';
     }
+    if (result.action === 'apply-breathing' && result.intent && 'minutes' in result.intent) {
+      try {
+        deps.startBreathing?.(result.intent.minutes);
+      } finally {
+        finish();
+      }
+      return 'apply-breathing';
+    }
+    if (result.action === 'apply-grounding') {
+      try {
+        deps.openGrounding?.();
+      } finally {
+        finish();
+      }
+      return 'apply-grounding';
+    }
+    if (result.action === 'apply-ritual' && result.intent && 'ritualId' in result.intent) {
+      try {
+        deps.startRitualPreset?.(result.intent.ritualId);
+      } finally {
+        finish();
+      }
+      return 'apply-ritual';
+    }
+    if (result.action === 'apply-confide') {
+      try {
+        deps.openConfide?.();
+      } finally {
+        finish();
+      }
+      return 'apply-confide';
+    }
     return result.action;
+  }
+
+  /**
+   * Handle a live in-page deep link delivered by Electron (`ft-practice-deep-link`).
+   * @param {string} [search]
+   */
+  function handleIncomingSearch(search) {
+    consumed = false;
+    pending = null;
+    stopPoll();
+    return tryApply(search);
   }
 
   function noteReady() {
     return tryApply();
   }
 
-  return { noteReady, tryApply, dispose: finish };
+  return { noteReady, tryApply, handleIncomingSearch, dispose: finish };
 }

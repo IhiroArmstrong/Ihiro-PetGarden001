@@ -4,14 +4,17 @@
  */
 
 /**
- * Electron `open-url` classifier (Brief C): checkout first, then practice whitelist, else discard.
- * No fetch. No Sit apply (that is Web B).
+ * Electron `open-url` classifier (Brief C + T149-K1):
+ * accepts `samatia://` and `focus-tiger://`, checkout first, then practice
+ * whitelist, else discard. No fetch. No Sit apply (that is Web B).
  */
 
 import {
   DESKTOP_CUSTOM_ORIGIN,
   desktopCheckoutReturnSearch,
-  isDesktopCheckoutReturnUrl
+  desktopDeepLinkSearch,
+  isDesktopCheckoutReturnUrl,
+  isDesktopDeepLinkUrl
 } from './ipcGuard.js';
 import { isCheckoutReturnSearch } from '../src/core/paymentCheckoutThanks.js';
 import {
@@ -30,17 +33,20 @@ const PRACTICE_SHARE_ID_RE = /^[A-Za-z0-9]{10,32}$/;
  * @returns {{
  *   kind: DesktopDeepLinkKind,
  *   search: string,
- *   intent?: { start: string, minutes: number }
+ *   intent?: import('../src/core/practiceDeepLinkParse.js').PracticeDeepLinkIntent
  * }}
  */
 export function classifyDesktopDeepLink(rawUrl) {
-  if (!isDesktopCheckoutReturnUrl(rawUrl)) {
+  if (!isDesktopDeepLinkUrl(rawUrl)) {
     return { kind: 'foreign', search: '' };
   }
-  const search = desktopCheckoutReturnSearch(rawUrl);
-  if (isCheckoutReturnSearch(search)) {
-    return { kind: 'checkout', search };
+  if (isDesktopCheckoutReturnUrl(rawUrl)) {
+    const checkoutSearch = desktopCheckoutReturnSearch(rawUrl);
+    if (isCheckoutReturnSearch(checkoutSearch)) {
+      return { kind: 'checkout', search: checkoutSearch };
+    }
   }
+  const search = desktopDeepLinkSearch(rawUrl);
   const intent = parsePracticeDeepLink(search);
   if (intent) {
     return { kind: 'practice', search, intent };
