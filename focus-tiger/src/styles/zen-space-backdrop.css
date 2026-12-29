@@ -34,17 +34,24 @@
   opacity: 1;
 }
 
-/* Gentle warm veil in normal mode so type and frosted-glass cards stay readable. */
+/* T156: Lighter, spatially layered warm veil so shoji doors and wood-floor
+   grain emerge at low contrast while keeping frosted-glass cards and type clear. */
 #ft-zen-space-backdrop .ft-zen-space-backdrop__veil {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 250, 240, 0.34) 0%,
-    rgba(252, 246, 234, 0.26) 55%,
-    rgba(246, 238, 222, 0.3) 100%
-  );
+  background:
+    radial-gradient(
+      ellipse 68% 58% at 50% 44%,
+      rgba(255, 251, 242, 0.08) 0%,
+      rgba(250, 244, 232, 0.2) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 250, 240, 0.2) 0%,
+      rgba(252, 246, 234, 0.12) 56%,
+      rgba(232, 220, 200, 0.22) 100%
+    );
   opacity: 1;
   transition: opacity 850ms ease-out;
 }
