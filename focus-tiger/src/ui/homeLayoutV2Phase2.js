@@ -28,6 +28,10 @@ import {
   syncHomeV2LeftQuietReflection,
   unmountHomeV2LeftQuietReflection
 } from './homeV2LeftQuietReflectionMount.js';
+import {
+  syncHomeV2LeftQuietCircle,
+  unmountHomeV2LeftQuietCircle
+} from './homeV2LeftQuietCircleMount.js';
 import { mountHomeV2TodayPanelHoverHelp } from './homeLayoutV2TodayPanelHelp.js';
 import { mountHomeV2CalmPanelHoverHelp } from './homeLayoutV2CalmPanelHelp.js';
 import { installHomeLayoutV2TopBarEntryHandlers } from './homeLayoutV2TopBar.js';
@@ -443,6 +447,7 @@ export function syncHomeLayoutV2Phase2(opts) {
     restoreHomeV2WhereScrollEl(queryHomeV2WhereScrollEl());
     if (showChrome) syncHomeLayoutV2WeekDots(document);
     syncHomeV2LeftQuietReflection(document);
+    syncHomeV2LeftQuietCircle(document);
     return;
   }
   lastSyncOpts = nextSyncOpts;
@@ -457,6 +462,7 @@ export function syncHomeLayoutV2Phase2(opts) {
     restoreHomeV2WhereScrollEl(queryHomeV2WhereScrollEl());
     if (showChrome) syncHomeLayoutV2WeekDots(document);
     syncHomeV2LeftQuietReflection(document);
+    syncHomeV2LeftQuietCircle(document);
     return;
   }
   const homeCtasVisible =
@@ -473,6 +479,7 @@ export function syncHomeLayoutV2Phase2(opts) {
     if (journeyHost) journeyHost.hidden = true;
     document.body?.classList.remove(HOME_V2_JOURNEY_BOTTOM_VISIBLE_CLASS);
     unmountHomeV2LeftQuietReflection(document);
+    unmountHomeV2LeftQuietCircle(document);
     return;
   }
 
@@ -528,6 +535,8 @@ export function syncHomeLayoutV2Phase2(opts) {
   restoreHomeV2WhereScrollEl(whereScrollEl);
   // T136-K1b: A Quiet Reflection sits in the lower left rail under Where you are.
   syncHomeV2LeftQuietReflection(document);
+  // T154-K2b: The Quiet Circle sits directly after A Quiet Reflection, above the journey bar.
+  syncHomeV2LeftQuietCircle(document);
 }
 
 /**
