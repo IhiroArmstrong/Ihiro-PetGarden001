@@ -20,6 +20,43 @@ import {
   validateCustomRitualSharePayload
 } from './customRitualSharePayload.js';
 
+/**
+ * #30 K1: public share page on the marketing site. Links handed to other people
+ * (or posted to social media) must always be https, never the packaged Mac
+ * App's `focus-tiger://app` origin or a `file:` origin.
+ */
+export const CUSTOM_RITUAL_PUBLIC_SHARE_PAGE_URL =
+  'https://twinsology.com/share.html';
+
+/**
+ * True when the page origin cannot be opened by someone else on the web:
+ * custom app protocols (`focus-tiger:`), `file:`, `null`, etc.
+ * Plain `http(s):` web / dev origins keep the existing link shape.
+ * @param {unknown} pageOrigin
+ */
+export function isNonWebShareOrigin(pageOrigin) {
+  const origin = String(pageOrigin ?? '').trim().toLowerCase();
+  if (!origin) return false;
+  return !(origin.startsWith('https://') || origin.startsWith('http://'));
+}
+
+/**
+ * Share URL safe to post externally. Packaged Electron / `focus-tiger:` /
+ * `file:` origins resolve to
+ * `https://twinsology.com/share.html?practiceShare=…`; web origins keep
+ * `buildPracticeShareUrl`.
+ * @param {string} shareId
+ * @param {string} [pageOrigin]
+ * @returns {string}
+ */
+export function buildExternalPracticeShareUrl(shareId, pageOrigin) {
+  if (isNonWebShareOrigin(pageOrigin)) {
+    const id = String(shareId || '').trim();
+    return `${CUSTOM_RITUAL_PUBLIC_SHARE_PAGE_URL}?practiceShare=${encodeURIComponent(id)}`;
+  }
+  return buildPracticeShareUrl(shareId, pageOrigin);
+}
+
 export const CUSTOM_RITUAL_SHARE_COLLECTION_PATH = '/api/custom-ritual-shares';
 export const CUSTOM_RITUAL_SHARE_LOCAL_STORAGE_KEY =
   'focus-tiger.custom-ritual-shares.v1';
@@ -198,7 +235,7 @@ export async function createCustomRitualCloudShare(opts) {
       ok: true,
       shareId,
       editToken,
-      url: buildPracticeShareUrl(shareId, origin),
+      url: buildExternalPracticeShareUrl(shareId, origin),
       payload: validated.payload,
       strippedUserAmbient: built.strippedUserAmbient || validated.strippedUserAmbient,
       warnings: [...built.warnings, ...validated.warnings]

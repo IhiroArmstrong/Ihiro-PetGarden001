@@ -182,16 +182,19 @@ test('T140: free / unauthenticated users export the postcard with no paywall', a
   }
 });
 
-test('T140: footer URL defaults on and includeFooterUrl false omits it', () => {
+test('#30 K1: footer URL defaults off and includeFooterUrl true draws it', () => {
   const on = fakeCanvas();
   renderQuietRoomPostcardCanvas({ canvas: on, period: 'night', doc: null });
-  assert.ok(texts(on).includes('twinsology.com'));
+  assert.ok(!texts(on).includes('twinsology.com'));
+  const optIn = fakeCanvas();
+  renderQuietRoomPostcardCanvas({ canvas: optIn, period: 'night', includeFooterUrl: true, doc: null });
+  assert.ok(texts(optIn).includes('twinsology.com'));
   const off = fakeCanvas();
   renderQuietRoomPostcardCanvas({ canvas: off, period: 'night', includeFooterUrl: false, doc: null });
   assert.deepEqual(texts(off), ['samatia']);
 });
 
-test('T140: sheet opens as an accessible dialog with footer toggle default ON', async () => {
+test('T140: sheet opens as an accessible dialog with footer toggle default OFF (#30 K1)', async () => {
   resetOverlayEscapeStackForTests();
   const doc = makeDoc();
   const builds = [];
@@ -213,16 +216,16 @@ test('T140: sheet opens as an accessible dialog with footer toggle default ON', 
   assert.equal(root.style.zIndex, String(Z.SUPPORT_MODAL));
   assert.ok(Z.SUPPORT_MODAL > Z.SPRITE);
   const toggle = root.byTestId('quiet-room-postcard-footer-toggle');
-  assert.equal(toggle.checked, true);
-  assert.equal(handle.isFooterIncluded(), true);
-  assert.deepEqual(builds, [true]);
+  assert.equal(toggle.checked, false);
+  assert.equal(handle.isFooterIncluded(), false);
+  assert.deepEqual(builds, [false]);
   assert.equal(root.byTestId('quiet-room-postcard-close').getAttribute('aria-label'), 'Close');
   assert.deepEqual(peekOverlayEscapeStackIds(), ['quiet-room-postcard-sheet']);
   closeQuietRoomPostcardSheet();
   assert.equal(doc.getElementById(T140_POSTCARD_SHEET_ID), null);
 });
 
-test('T140: toggling the footer off re-renders preview and is passed to export', async () => {
+test('T140: toggling the footer on re-renders preview and is passed to export', async () => {
   resetOverlayEscapeStackForTests();
   const doc = makeDoc();
   const builds = [];
@@ -242,36 +245,36 @@ test('T140: toggling the footer off re-renders preview and is passed to export',
   await tick();
   const root = handle.root;
   const toggle = root.byTestId('quiet-room-postcard-footer-toggle');
-  toggle.checked = false;
-  toggle.dispatch('change');
-  await tick();
-  assert.equal(handle.isFooterIncluded(), false);
-  assert.equal(root.dataset.footerUrl, 'off');
-  root.byTestId('quiet-room-postcard-save').click();
-  await tick();
-  assert.deepEqual(builds, [true, false]);
-  assert.deepEqual(downloads, [false]);
-  assert.equal(root.byTestId('quiet-room-postcard-status').textContent, 'Keepsake postcard saved.');
-
   toggle.checked = true;
   toggle.dispatch('change');
   await tick();
+  assert.equal(handle.isFooterIncluded(), true);
+  assert.equal(root.dataset.footerUrl, 'on');
   root.byTestId('quiet-room-postcard-save').click();
   await tick();
-  assert.deepEqual(downloads, [false, true]);
+  assert.deepEqual(builds, [false, true]);
+  assert.deepEqual(downloads, [true]);
+  assert.equal(root.byTestId('quiet-room-postcard-status').textContent, 'Keepsake postcard saved.');
+
+  toggle.checked = false;
+  toggle.dispatch('change');
+  await tick();
+  root.byTestId('quiet-room-postcard-save').click();
+  await tick();
+  assert.deepEqual(downloads, [true, false]);
   closeQuietRoomPostcardSheet();
 });
 
-test('T140: each opening starts with the footer ON (in-memory only, no storage key)', async () => {
+test('#30 K1: each opening starts with the footer OFF (in-memory only, no storage key)', async () => {
   resetOverlayEscapeStackForTests();
   const doc = makeDoc();
   const h1 = openQuietRoomPostcardSheet({ doc, locale: 'en', buildCanvas: async () => ({}) });
   const toggle = h1.root.byTestId('quiet-room-postcard-footer-toggle');
-  toggle.checked = false;
+  toggle.checked = true;
   toggle.dispatch('change');
   h1.close();
   const h2 = openQuietRoomPostcardSheet({ doc, locale: 'en', buildCanvas: async () => ({}) });
-  assert.equal(h2.isFooterIncluded(), true);
+  assert.equal(h2.isFooterIncluded(), false);
   h2.close();
   const body = read('quietRoomPostcardSheet.js');
   assert.doesNotMatch(body, /localStorage|localStateKeys|sessionStorage/);

@@ -17,7 +17,14 @@ import {
   mustardSeedSealZhIsPrimaryLocale,
   resolveMustardSeedPoemPresentation
 } from './mustardSeedSeal.js';
-import { memorialSealLocaleIsJapanese } from './memorialSealDirectory.js';
+import {
+  formatMemorialSealAttribution,
+  getMemorialSealEntry,
+  isContemplativeArchiveSealEntry,
+  memorialSealBadgeSrcForEntry,
+  memorialSealEntryToVerseCase,
+  memorialSealLocaleIsJapanese
+} from './memorialSealDirectory.js';
 
 /** Upper bound for badge image loading; stalled loads fall back to the frame. */
 export const IMAGE_LOAD_TIMEOUT_MS = 8000;
@@ -171,8 +178,24 @@ export function renderMustardSeedSealCanvas(opts) {
  * @param {string} locale
  * @returns {{ primaryLines: string[], secondaryLines: string[] }}
  */
+/**
+ * #30 K1: resolve a seal for export — Mustard Seed · Sumeru cases first, then
+ * standalone Contemplative Archive seals (ca-01-…) via the memorial directory.
+ * @param {string} caseId
+ * @returns {{ verse: any, archiveEntry: any | null } | null}
+ */
+export function resolveSealExportCase(caseId) {
+  const mustard = getMustardSeedSealCase(caseId);
+  if (mustard) return { verse: mustard, archiveEntry: null };
+  const entry = getMemorialSealEntry(caseId);
+  if (entry && isContemplativeArchiveSealEntry(entry)) {
+    return { verse: memorialSealEntryToVerseCase(entry), archiveEntry: entry };
+  }
+  return null;
+}
+
 export function mustardSeedSealPoemLinesForExport(caseId, locale) {
-  const verse = getMustardSeedSealCase(caseId);
+  const verse = resolveSealExportCase(caseId)?.verse ?? null;
   if (!verse) {
     return { primaryLines: [], secondaryLines: [] };
   }
@@ -214,20 +237,25 @@ export function mustardSeedSealExportFilename(caseId) {
  */
 export async function saveMustardSeedSealImage(opts = {}) {
   const caseId = opts.caseId || 'mustard-seed-sumeru';
-  const verse = getMustardSeedSealCase(caseId);
+  const resolvedCase = resolveSealExportCase(caseId);
+  const verse = resolvedCase?.verse ?? null;
+  const archiveEntry = resolvedCase?.archiveEntry ?? null;
   if (!verse) {
     return { ok: false, filename: '', caseId };
   }
 
   const locale = opts.locale || getLocale();
-  const title = t('MUSTARD_SEED_SEAL_CARD_TITLE');
+  const title = archiveEntry
+    ? t(archiveEntry.cardTitleKey || 'CONTEMPLATIVE_ARCHIVE_SEAL_CARD_TITLE')
+    : t('MUSTARD_SEED_SEAL_CARD_TITLE');
   const footer = resolveBrandYinWaySeal({ t });
   const { primaryLines, secondaryLines } = mustardSeedSealPoemLinesForExport(
     caseId,
     locale
   );
-  const attribution =
-    memorialSealLocaleIsJapanese(locale) && verse.attributionJa?.trim()
+  const attribution = archiveEntry
+    ? formatMemorialSealAttribution(archiveEntry, locale)
+    : memorialSealLocaleIsJapanese(locale) && verse.attributionJa?.trim()
       ? verse.attributionJa.trim()
       : `${verse.attributionZh} · ${verse.attributionEn}`;
 
@@ -237,7 +265,11 @@ export async function saveMustardSeedSealImage(opts = {}) {
     let badgeImage = opts.badgeImage || null;
     if (!badgeImage) {
       try {
-        badgeImage = await loadImage(mustardSeedSealBadgeSrc());
+        badgeImage = await loadImage(
+        archiveEntry
+          ? memorialSealBadgeSrcForEntry(archiveEntry)
+          : mustardSeedSealBadgeSrc()
+      );
       } catch {
         badgeImage = null;
       }

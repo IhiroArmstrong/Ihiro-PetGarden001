@@ -114,3 +114,60 @@ describe('saveMustardSeedSealImage', () => {
     assert.equal(result.filename, '');
   });
 });
+
+// #30 K1: Contemplative Archive seals (ca-01-…) can be saved as PNG.
+it('resolveSealExportCase finds mustard-seed and ca-01 archive seals', async () => {
+  const { resolveSealExportCase } = await import('./saveMustardSeedSealImage.js');
+  assert.equal(resolveSealExportCase('mustard-seed-sumeru').archiveEntry, null);
+  const ca = resolveSealExportCase('ca-01-old-pond');
+  assert.equal(ca.archiveEntry.id, 'ca-01-old-pond');
+  assert.equal(ca.verse.id, 'ca-01-old-pond');
+  assert.equal(resolveSealExportCase('nope'), null);
+});
+
+it('saveMustardSeedSealImage downloads png for ca-01 contemplative archive seal', async () => {
+  const clicks = [];
+  const loaded = [];
+  const result = await saveMustardSeedSealImage({
+    caseId: 'ca-01-old-pond',
+    locale: 'en',
+    loadImage: async (src) => {
+      loaded.push(src);
+      return { width: 100, height: 100, naturalWidth: 100, naturalHeight: 100 };
+    },
+    createElement: (tag) => {
+      if (tag === 'canvas') {
+        return {
+          width: 0,
+          height: 0,
+          getContext: () => ({
+            fillStyle: '',
+            fillRect: () => {},
+            fillText: () => {},
+            drawImage: () => {},
+            strokeRect: () => {},
+            measureText: (text) => ({ width: String(text).length * 8 }),
+            textAlign: '',
+            font: '',
+            lineWidth: 0,
+            strokeStyle: ''
+          }),
+          toBlob: (cb) => cb(new Blob(['x'], { type: 'image/png' }))
+        };
+      }
+      if (tag === 'a') {
+        return { click: () => clicks.push(1), href: '', download: '', rel: '' };
+      }
+      throw new Error('unexpected tag ' + tag);
+    },
+    createObjectURL: () => 'blob:test',
+    revokeObjectURL: () => {}
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.caseId, 'ca-01-old-pond');
+  assert.equal(clicks.length, 1);
+  assert.match(result.filename, /ca-01-old-pond\.png$/);
+  assert.equal(loaded.length, 1);
+  const lines = mustardSeedSealPoemLinesForExport('ca-01-old-pond', 'en');
+  assert.match(lines.primaryLines.join(' '), /OLD POND/);
+});

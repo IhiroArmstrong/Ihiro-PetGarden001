@@ -11,8 +11,8 @@
  * a PNG. Deliberately restrained: no watermark, no score / coins / stats, no
  * streak / day count / minutes, no slogan / tagline. The marks are one small
  * vermilion `samatia` seal in the lower-right corner and, since T140, an
- * optional very light `twinsology.com` footer at the lower-left (on by
- * default, omitted cleanly when `includeFooterUrl === false`).
+ * optional very light `twinsology.com` footer at the lower-left (off by
+ * default since #30 K1, drawn only when `includeFooterUrl === true`).
  *
  * T140: the postcard is open to every user, free tier included. This module
  * never reads entitlement / tier state and never gates the export.
@@ -48,12 +48,12 @@ export const ZEN_SPACE_BACKDROP_ELEMENT_ID = 'ft-zen-space-backdrop';
 export const QUIET_ROOM_POSTCARD_FOOTER_URL = 'twinsology.com';
 
 /**
- * T140: footer URL is on unless explicitly turned off.
+ * T140/K1: footer URL is off unless explicitly turned on (default OFF).
  * @param {{ includeFooterUrl?: boolean, footerUrl?: string }} [opts]
  * @returns {string | null}
  */
 export function resolveQuietRoomPostcardFooterUrl(opts = {}) {
-  if (opts && opts.includeFooterUrl === false) return null;
+  if (!opts || opts.includeFooterUrl !== true) return null;
   const raw = opts && typeof opts.footerUrl === 'string' ? opts.footerUrl.trim() : '';
   return raw || QUIET_ROOM_POSTCARD_FOOTER_URL;
 }
