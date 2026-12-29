@@ -8,8 +8,12 @@
  * Read-only. No percentages, no ninety-day count.
  */
 
-import { t, onLocaleChange } from '../locales/i18n.js';
+import { t, onLocaleChange, getLocale } from '../locales/i18n.js';
 import { mountClarityMomentsWherePanel } from './clarityMomentsWherePanel.js';
+import {
+  mountWhereYouAreGrowthCards,
+  startQuietCircleGrowthSummaryBridge
+} from './whereYouAreGrowthMounts.js';
 import { growthJourneyDetailModel } from '../core/growthJourneyDetail.js';
 import { readGrowthJourneyFocusStage } from '../core/growthJourneyStage.js';
 import { paintGrowthJourneyLocalNotes } from '../core/growthJourneyLocalNotes.js';
@@ -279,7 +283,16 @@ export class GrowthJourneyDetailUI {
     this.clarityMomentsHost = document.createElement('div');
     this.clarityMomentsHost.dataset.testid = 't146-clarity-moments-host';
     this.root.insertBefore(this.clarityMomentsHost, this.closeBtn);
+    this.whereYouAreGrowthHost = document.createElement('div');
+    this.whereYouAreGrowthHost.dataset.testid = 'where-you-are-growth-mounts-host';
+    this.root.insertBefore(this.whereYouAreGrowthHost, this.closeBtn);
     mountRoot.appendChild(this.root);
+    // T154: listen for shared-sit summaries from boot, before any sit ends.
+    try {
+      startQuietCircleGrowthSummaryBridge();
+    } catch {
+      /* optional */
+    }
 
     this._onKeyDown = (event) => {
       if (!this._open) return;
@@ -556,6 +569,7 @@ export class GrowthJourneyDetailUI {
     } catch {
       /* list is optional and must not block the panel */
     }
+    this._mountWhereYouAreGrowthCards();
     this.closeBtn.focus({ preventScroll: true });
     this.handlers.onOpen?.();
     this._focusPanelSection(focusSection);
@@ -576,8 +590,29 @@ export class GrowthJourneyDetailUI {
       }
     }, FADE_MS);
     this.handlers.onClose?.();
+    this._disposeWhereYouAreGrowthCards();
     // Batch 3 voice input: stop any active capture and drop the mic when the card closes.
     this._destroyGoalsVoiceInputChrome();
+  }
+
+  _mountWhereYouAreGrowthCards() {
+    try {
+      this._disposeWhereYouAreGrowthCards();
+      this._whereYouAreGrowthMounts = mountWhereYouAreGrowthCards(this.whereYouAreGrowthHost, {
+        getStorage: () => (typeof this._storage === 'function' ? this._storage() : undefined)
+      });
+    } catch {
+      this._whereYouAreGrowthMounts = null;
+    }
+  }
+
+  _disposeWhereYouAreGrowthCards() {
+    try {
+      this._whereYouAreGrowthMounts?.dispose?.();
+    } catch {
+      /* ignore */
+    }
+    this._whereYouAreGrowthMounts = null;
   }
 
   _destroyGoalsVoiceInputChrome() {
@@ -588,6 +623,16 @@ export class GrowthJourneyDetailUI {
   _refresh() {
     const v2Scroll = this._v2WhereScrollHost;
     this._captureV2WhereScroll(v2Scroll);
+    // Locale switch / refresh while the full panel is open: rebuild the growth
+    // cards only when the language changed, so open sub-panels are not closed.
+    if (this._open && this._whereYouAreGrowthMounts) {
+      try {
+        const loc = String(getLocale() || 'en').slice(0, 2).toLowerCase();
+        if (this._whereYouAreGrowthMounts.locale !== loc) this._mountWhereYouAreGrowthCards();
+      } catch {
+        /* ignore */
+      }
+    }
     const practiceDates = this.handlers.getPracticeDates?.() ?? [];
     const model = growthJourneyDetailModel({
       eligibleMinutes: this.handlers.getEligibleMinutes?.() ?? 0,
