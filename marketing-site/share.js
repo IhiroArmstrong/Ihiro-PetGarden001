@@ -31,7 +31,26 @@ export const SHARE_TITLE_MAX = 40;
 export const SHARE_PROMPT_TEXT_MAX = 120;
 export const SHARE_MAX_STEPS = 12;
 
-const STEP_KINDS = new Set(['breath', 'silence', 'bell', 'prompt']);
+const STEP_KINDS = new Set(['breath', 'silence', 'bell', 'prompt', 'grounding', 'reflection']);
+
+/** Copy for the T152-K1 steps. The original four step kinds keep their existing display. */
+const NEW_STEP_COPY = Object.freeze({
+  en: Object.freeze({
+    grounding: 'Grounding',
+    reflection: 'One-line reflection',
+    skippable: 'Optional · you can skip this step'
+  }),
+  ja: Object.freeze({
+    grounding: 'グラウンディング',
+    reflection: 'ひとこと振り返り',
+    skippable: '任意・スキップできます'
+  }),
+  zh: Object.freeze({
+    grounding: '安定身心',
+    reflection: '一句话回顾',
+    skippable: '可选 · 可随时跳过'
+  })
+});
 const BELL_ROLES = new Set(['open', 'interval', 'close']);
 
 /** Calm product copy for every failure. Never includes raw errors, status codes or URLs. */
@@ -223,6 +242,28 @@ export function formatShareDuration(totalSec) {
   return mm ? h + ' hr ' + mm + ' min' : h + ' hr';
 }
 
+function normalizeShareDisplayLocale(value) {
+  if (typeof value !== 'string') return null;
+  const base = value.trim().toLowerCase().split(/[-_]/)[0];
+  return base === 'en' || base === 'ja' || base === 'zh' ? base : null;
+}
+
+function newStepDuration(seconds, locale) {
+  if (locale === 'en') return formatShareDuration(seconds);
+  const s = Math.max(0, Math.round(seconds));
+  const zh = locale === 'zh';
+  const sec = '秒';
+  const min = zh ? '分钟' : '分';
+  const hr = zh ? '小时' : '時間';
+  if (s < 60) return s + sec;
+  const m = Math.floor(s / 60);
+  const rest = s % 60;
+  if (m < 60) return m + min + (rest ? rest + sec : '');
+  const h = Math.floor(m / 60);
+  const mm = m % 60;
+  return h + hr + (mm ? mm + min : '');
+}
+
 function plural(n, word) {
   return n + ' ' + word + (n === 1 ? '' : 's');
 }
@@ -231,7 +272,7 @@ function plural(n, word) {
  * Normalize one step for display. Returns null for steps that cannot be shown.
  * @param {unknown} raw
  */
-function displayStep(raw) {
+function displayStep(raw, locale = 'en') {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const kind = own(raw, 'kind');
   if (typeof kind !== 'string' || !STEP_KINDS.has(kind)) return null;
@@ -264,6 +305,22 @@ function displayStep(raw) {
     const label = role === 'close' ? 'Closing bell' : role === 'interval' ? 'Interval bell' : 'Opening bell';
     return { kind, label, detail: '', seconds: 0 };
   }
+  if (kind === 'grounding' || kind === 'reflection') {
+    const copy = NEW_STEP_COPY[locale] || NEW_STEP_COPY.en;
+    const cue = cleanText(own(raw, 'text'), SHARE_PROMPT_TEXT_MAX);
+    if (kind === 'grounding') {
+      const seconds = Math.min(MAX_STEP_SECONDS, positiveInt(own(raw, 'durationSec'), 1, 60));
+      const duration = newStepDuration(seconds, locale);
+      return { kind, label: copy.grounding, detail: cue ? duration + ' · ' + cue : duration, seconds };
+    }
+    // Reflection is optional and adds no practice time, even when an auto-skip countdown is present.
+    return {
+      kind,
+      label: copy.reflection,
+      detail: cue ? copy.skippable + ' · ' + cue : copy.skippable,
+      seconds: 0
+    };
+  }
   const text = cleanText(own(raw, 'text'), SHARE_PROMPT_TEXT_MAX);
   if (!text) return null;
   return { kind, label: 'Reflection', detail: text, seconds: 0 };
@@ -272,9 +329,11 @@ function displayStep(raw) {
 /**
  * Build the display model from a GET response body.
  * @param {unknown} body parsed JSON
+ * @param {string} [viewerLanguage] browser language; Chinese viewers see the new steps in Chinese,
+ *   because the shared payload contract currently carries only en and ja.
  * @returns {{ ok: true, model: object } | { ok: false, reason: 'malformed' }}
  */
-export function buildShareDisplayModel(body) {
+export function buildShareDisplayModel(body, viewerLanguage = undefined) {
   const bad = { ok: false, reason: 'malformed' };
   if (!body || typeof body !== 'object' || Array.isArray(body)) return bad;
   if (own(body, 'kind') !== 'custom-ritual-share') return bad;
@@ -285,13 +344,14 @@ export function buildShareDisplayModel(body) {
   const title = cleanText(own(ritual, 'title'), SHARE_TITLE_MAX);
   if (!title) return bad;
   const localeRaw = own(ritual, 'locale');
-  const locale = localeRaw === 'ja' ? 'ja' : localeRaw === 'en' ? 'en' : null;
+  const locale = localeRaw === 'ja' ? 'ja' : localeRaw === 'en' ? 'en' : localeRaw === 'zh' ? 'zh' : null;
   if (!locale) return bad;
+  const stepLocale = normalizeShareDisplayLocale(viewerLanguage) === 'zh' ? 'zh' : locale;
   const stepsRaw = own(ritual, 'steps');
   if (!Array.isArray(stepsRaw) || stepsRaw.length < 1 || stepsRaw.length > SHARE_MAX_STEPS) return bad;
   const steps = [];
   for (const raw of stepsRaw) {
-    const step = displayStep(raw);
+    const step = displayStep(raw, stepLocale);
     if (!step) return bad;
     steps.push(step);
   }
@@ -301,7 +361,7 @@ export function buildShareDisplayModel(body) {
     model: {
       title,
       locale,
-      localeLabel: locale === 'ja' ? '日本語' : 'English',
+      localeLabel: locale === 'ja' ? '日本語' : locale === 'zh' ? '中文' : 'English',
       stepCount: steps.length,
       stepCountLabel: plural(steps.length, 'step'),
       totalSeconds,
@@ -383,7 +443,9 @@ export async function fetchSharedPractice(opts) {
     } catch {
       return { ok: false, errorKind: 'malformed' };
     }
-    const built = buildShareDisplayModel(body);
+    const built = opts.viewerLanguage === undefined
+      ? buildShareDisplayModel(body)
+      : buildShareDisplayModel(body, opts.viewerLanguage);
     if (!built.ok) return { ok: false, errorKind: 'malformed' };
     return { ok: true, model: built.model };
   } finally {
@@ -530,10 +592,12 @@ export async function bootSharePage(win) {
     });
   }
 
+  const viewerLanguage = win.navigator?.language;
   const result = await fetchSharedPractice({
     shareId,
     apiOrigin: origin,
-    fetchImpl: typeof win.fetch === 'function' ? win.fetch.bind(win) : undefined
+    fetchImpl: typeof win.fetch === 'function' ? win.fetch.bind(win) : undefined,
+    ...(normalizeShareDisplayLocale(viewerLanguage) === 'zh' ? { viewerLanguage } : {})
   });
   if (result.ok) {
     renderShareModel(doc, result.model, shareId);

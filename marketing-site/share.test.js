@@ -493,3 +493,277 @@ describe('DOM rendering', () => {
     assert.equal(gone.document.nodes['share-error-body'].textContent, SHARE_ERROR_COPY.not_found.body);
   });
 });
+
+/* ---------------- T152-K1b grounding and reflection ---------------- */
+
+describe('grounding and reflection share steps', () => {
+  const mixed = () => [
+    { kind: 'bell', role: 'open' },
+    { kind: 'breath', inhaleSec: 4, holdSec: 2, exhaleSec: 4, waitSec: 0, rounds: 3 },
+    { kind: 'grounding', durationSec: 90, text: 'Feel your feet.' },
+    { kind: 'silence', durationSec: 120 },
+    { kind: 'prompt', text: 'Notice one thing around you.' },
+    { kind: 'grounding', durationSec: 45 },
+    { kind: 'reflection', text: 'What feels clearer now?', durationSec: 30 },
+    { kind: 'reflection' },
+    { kind: 'bell', role: 'close' }
+  ];
+
+  const expected = {
+    en: {
+      grounding: 'Grounding',
+      reflection: 'One-line reflection',
+      groundingDetail: '1 min 30 sec · Feel your feet.',
+      groundingOnly: '45 sec',
+      skip: 'Optional · you can skip this step'
+    },
+    ja: {
+      grounding: 'グラウンディング',
+      reflection: 'ひとこと振り返り',
+      groundingDetail: '1分30秒 · Feel your feet.',
+      groundingOnly: '45秒',
+      skip: '任意・スキップできます'
+    },
+    zh: {
+      grounding: '安定身心',
+      reflection: '一句话回顾',
+      groundingDetail: '1分钟30秒 · Feel your feet.',
+      groundingOnly: '45秒',
+      skip: '可选 · 可随时跳过'
+    }
+  };
+
+  for (const locale of ['en', 'ja', 'zh']) {
+    it('renders grounding and reflection in ' + locale + ' and counts every step', async () => {
+      const body = ritualBody({ locale, steps: mixed() });
+      const before = JSON.stringify(body);
+      const doc = fakeDocument();
+      const result = await bootSharePage({
+        document: doc,
+        location: { search: '?practiceShare=' + ID, origin: 'https://samatia.net' },
+        fetch: async () => jsonResponse(200, body),
+        navigator: {}
+      });
+      assert.equal(result.ok, true);
+      const m = result.model;
+      const e = expected[locale];
+      assert.equal(m.locale, locale);
+      assert.deepEqual(m.steps.map((step) => step.kind), mixed().map((step) => step.kind));
+      assert.equal(m.stepCount, 9);
+      assert.equal(m.stepCountLabel, '9 steps');
+      // 30 + 90 + 120 + 45; neither reflection adds time, even with a countdown.
+      assert.equal(m.totalSeconds, 285);
+      assert.equal(m.totalDurationLabel, '4 min 45 sec');
+      assert.deepEqual(m.steps[2], { kind: 'grounding', label: e.grounding, detail: e.groundingDetail, seconds: 90 });
+      assert.deepEqual(m.steps[5], { kind: 'grounding', label: e.grounding, detail: e.groundingOnly, seconds: 45 });
+      assert.deepEqual(m.steps[6], {
+        kind: 'reflection',
+        label: e.reflection,
+        detail: e.skip + ' · What feels clearer now?',
+        seconds: 0
+      });
+      assert.deepEqual(m.steps[7], { kind: 'reflection', label: e.reflection, detail: e.skip, seconds: 0 });
+
+      const items = doc.nodes['share-steps'].children;
+      assert.equal(items.length, 9);
+      assert.equal(items[2].children[1].children[0].textContent, e.grounding);
+      assert.equal(items[2].children[1].children[1].textContent, e.groundingDetail);
+      assert.equal(items[7].children[0].textContent, '8');
+      assert.equal(items[7].children[1].children[0].textContent, e.reflection);
+      assert.equal(items[7].children[1].children[1].textContent, e.skip);
+      assert.match(doc.nodes['share-meta'].textContent, /4 min 45 sec · 9 steps/);
+      assert.equal(JSON.stringify(body), before);
+      assert.doesNotMatch(
+        [expected.en.grounding, expected.en.reflection, expected.en.skip].join(' '),
+        /\b(god|pray|prayer|sacred|spiritual|holy|buddha|buddhist|zen|soul|blessing|meditation)\b/i
+      );
+    });
+  }
+
+  it('shows Chinese for the new steps to Chinese-language viewers of en / ja shares', async () => {
+    for (const locale of ['en', 'ja']) {
+      for (const language of ['zh', 'zh-CN', 'zh-TW', 'zh_Hans']) {
+        const doc = fakeDocument();
+        const r = await bootSharePage({
+          document: doc,
+          location: { search: '?practiceShare=' + ID, origin: 'https://samatia.net' },
+          fetch: async () => jsonResponse(200, ritualBody({ locale, steps: mixed() })),
+          navigator: { language }
+        });
+        assert.equal(r.ok, true);
+        assert.equal(r.model.locale, locale);
+        assert.equal(doc.nodes['share-steps'].children[2].children[1].children[0].textContent, '安定身心');
+        assert.equal(doc.nodes['share-steps'].children[7].children[1].children[1].textContent, expected.zh.skip);
+        assert.equal(r.model.steps[0].label, 'Opening bell');
+      }
+    }
+    const other = buildShareDisplayModel(ritualBody({ locale: 'ja', steps: mixed() }), 'en-US');
+    assert.equal(other.model.steps[2].label, 'グラウンディング');
+  });
+
+  it('normalizes grounding durations and always counts reflection as zero practice time', () => {
+    const grounding = [
+      [undefined, 60], [null, 60], [0, 60], [-5, 60], ['NaN', 60], [Infinity, 60],
+      [1, 1], [60.9, 60], ['120', 120], [86400, 86400], [999999, 86400]
+    ];
+    for (const [durationSec, seconds] of grounding) {
+      const step = { kind: 'grounding' };
+      if (durationSec !== undefined) step.durationSec = durationSec;
+      const r = buildShareDisplayModel(ritualBody({ steps: [step] }));
+      assert.equal(r.ok, true);
+      assert.deepEqual(r.model.steps[0], {
+        kind: 'grounding', label: 'Grounding', detail: formatShareDuration(seconds), seconds
+      });
+      assert.equal(r.model.totalSeconds, seconds);
+      assert.equal(r.model.stepCountLabel, '1 step');
+    }
+
+    for (const locale of ['en', 'ja', 'zh']) {
+      for (const durationSec of [undefined, null, 0, -1, 30, 3600, 99999, 'x']) {
+        const step = durationSec === undefined ? { kind: 'reflection' } : { kind: 'reflection', durationSec };
+        const r = buildShareDisplayModel(ritualBody({ locale, steps: [step] }));
+        assert.equal(r.ok, true);
+        assert.equal(r.model.totalSeconds, 0);
+        assert.equal(r.model.totalDurationLabel, 'A short practice');
+        assert.equal(r.model.stepCount, 1);
+        assert.equal(r.model.steps[0].detail, expected[locale].skip);
+      }
+    }
+
+    const localized = buildShareDisplayModel(ritualBody({
+      locale: 'ja',
+      steps: [
+        { kind: 'grounding', durationSec: 60 },
+        { kind: 'grounding', durationSec: 3600 },
+        { kind: 'grounding', durationSec: 3900 }
+      ]
+    }));
+    assert.deepEqual(localized.model.steps.map((step) => step.detail), ['1分', '1時間', '1時間5分']);
+    const chinese = buildShareDisplayModel(ritualBody({
+      locale: 'zh',
+      steps: [{ kind: 'grounding', durationSec: 3900 }]
+    }));
+    assert.equal(chinese.model.steps[0].detail, '1小时5分钟');
+  });
+
+  it('keeps optional cues optional and limits them to 120 characters', () => {
+    for (const kind of ['grounding', 'reflection']) {
+      const plain = buildShareDisplayModel(ritualBody({ steps: [{ kind, ...(kind === 'grounding' ? { durationSec: 60 } : {}) }] }));
+      for (const text of [undefined, null, '', '   ', '<>', 42, { html: 'x' }, ['x']]) {
+        const step = { kind, text, ...(kind === 'grounding' ? { durationSec: 60 } : {}) };
+        const r = buildShareDisplayModel(ritualBody({ steps: [step] }));
+        assert.equal(r.ok, true);
+        assert.deepEqual(r.model.steps, plain.model.steps);
+      }
+      const long = buildShareDisplayModel(ritualBody({ steps: [{ kind, durationSec: 60, text: 'a'.repeat(200) }] }));
+      assert.equal(long.ok, true);
+      assert.ok(long.model.steps[0].detail.endsWith(' · ' + 'a'.repeat(120)));
+
+      const inherited = Object.assign(Object.create({ text: 'inherited cue', durationSec: 300 }), { kind });
+      const r = buildShareDisplayModel(ritualBody({ steps: [inherited] }));
+      assert.equal(r.ok, true);
+      assert.deepEqual(r.model.steps, plain.model.steps);
+    }
+  });
+
+  it('enforces the 12-step limit and rejects unknown or non-wire kinds', () => {
+    const twelve = Array.from({ length: 12 }, (_, i) =>
+      i % 2 === 0 ? { kind: 'grounding', durationSec: 10 } : { kind: 'reflection' }
+    );
+    const ok = buildShareDisplayModel(ritualBody({ steps: twelve }));
+    assert.equal(ok.ok, true);
+    assert.equal(ok.model.stepCount, 12);
+    assert.equal(ok.model.totalSeconds, 60);
+    assert.equal(buildShareDisplayModel(ritualBody({ steps: [...twelve, { kind: 'reflection' }] })).ok, false);
+    for (const step of [
+      { kind: 'ambient' }, { kind: '__proto__' }, { kind: 'constructor' },
+      { kind: '<img src=x onerror=alert(1)>', text: 'hello' },
+      { type: 'grounding', durationSec: 60 }, { type: 'reflection', text: 'hello' }
+    ]) {
+      assert.deepEqual(buildShareDisplayModel(ritualBody({ steps: [step] })), { ok: false, reason: 'malformed' });
+    }
+    assert.equal(buildShareDisplayModel(ritualBody({ locale: '__proto__', steps: [{ kind: 'reflection' }] })).ok, false);
+  });
+
+  it('renders untrusted grounding and reflection fields only as sanitized plain text', () => {
+    for (const locale of ['en', 'ja', 'zh']) {
+      const malicious = '<img src=x onerror=alert(1)>\u202E\u0000 Calm & "kind"';
+      const r = buildShareDisplayModel(ritualBody({
+        locale,
+        title: '<b>Shared</b>',
+        steps: [
+          {
+            kind: 'grounding',
+            durationSec: '<svg onload=alert(1)>',
+            text: malicious,
+            label: 'injected label',
+            detail: 'injected detail'
+          },
+          {
+            kind: 'reflection',
+            durationSec: 30,
+            text: '<script>alert(2)<\/script>',
+            prompt: 'injected prompt',
+            label: 'injected label'
+          }
+        ]
+      }));
+      assert.equal(r.ok, true);
+      const doc = fakeDocument();
+      renderShareModel(doc, r.model, ID);
+      const list = doc.nodes['share-steps'];
+      assert.equal(list.children.length, 2);
+      assert.ok(r.model.steps[1].detail.endsWith(' · scriptalert(2)/script'));
+      assert.ok(r.model.steps[0].detail.endsWith(' · img src=x onerror=alert(1) Calm & "kind"'));
+      assert.equal(r.model.steps[0].seconds, 60);
+      assert.equal(r.model.steps[0].label, expected[locale].grounding);
+      assert.equal(r.model.steps[1].label, expected[locale].reflection);
+      assert.doesNotMatch(list.textContent, /[<>\u202E\u0000]|injected/);
+      assert.equal(doc.nodes['share-title'].textContent, 'bShared/b');
+      const walk = (node) => {
+        assert.ok(['li', 'span', 'div', 'p'].includes(node.tagName), node.tagName);
+        assert.deepEqual(node.attributes, {});
+        for (const child of node.children) walk(child);
+      };
+      for (const item of list.children) walk(item);
+    }
+  });
+
+  it('keeps legacy four-step shares identical, including for Chinese-language viewers', () => {
+    const steps = [
+      { kind: 'breath', inhaleSec: 4, holdSec: 0, exhaleSec: 6, waitSec: 0, rounds: 2 },
+      { kind: 'silence', durationSec: 60, intervalBellSec: 30 },
+      { kind: 'bell', role: 'interval' },
+      { kind: 'prompt', text: 'Take one gentle pause.' }
+    ];
+    const expectedSteps = [
+      { kind: 'breath', label: 'Breathing', detail: 'in 4s · out 6s · 2 rounds', seconds: 20 },
+      { kind: 'silence', label: 'Quiet sitting', detail: '1 min', seconds: 60 },
+      { kind: 'bell', label: 'Interval bell', detail: '', seconds: 0 },
+      { kind: 'prompt', label: 'Reflection', detail: 'Take one gentle pause.', seconds: 0 }
+    ];
+    for (const locale of ['en', 'ja']) {
+      const body = ritualBody({ locale, steps });
+      const r = buildShareDisplayModel(body);
+      assert.equal(r.ok, true);
+      assert.deepEqual(r.model, {
+        title: 'Evening settle',
+        locale,
+        localeLabel: locale === 'ja' ? '日本語' : 'English',
+        stepCount: 4,
+        stepCountLabel: '4 steps',
+        totalSeconds: 80,
+        totalDurationLabel: '1 min 20 sec',
+        steps: expectedSteps
+      });
+      assert.deepEqual(buildShareDisplayModel(body, 'zh-CN'), r);
+      const extended = buildShareDisplayModel(ritualBody({
+        locale,
+        steps: [...steps, { kind: 'grounding', durationSec: 60 }, { kind: 'reflection' }]
+      }));
+      assert.deepEqual(extended.model.steps.slice(0, 4), expectedSteps);
+      assert.equal(extended.model.stepCount, 6);
+      assert.equal(extended.model.totalSeconds, 140);
+    }
+  });
+});
