@@ -79,12 +79,23 @@ export class CustomRitualsLibraryPanelWithPlayback extends CustomRitualsLibraryP
    * @param {import('../core/customRitual/customRitualSchema.js').CustomRitual} ritual
    */
   _startSaved(ritual) {
-    if (this._blockIfLocked()) return;
+    this.startSavedRitualFromDeepLink(ritual);
+  }
+
+  /**
+   * Same start and access gate as the library's Start button.
+   * @param {import('../core/customRitual/customRitualSchema.js').CustomRitual} ritual
+   * @returns {'started' | 'locked' | 'failed'}
+   */
+  startSavedRitualFromDeepLink(ritual) {
+    if (this._blockIfLocked()) return 'locked';
     this._clearError();
     const result = this.handlers.onStartPractice?.(ritual, { draft: false });
     if (!result?.ok) {
       this._showStartError(result?.reason ?? 'missing');
+      return 'failed';
     }
+    return 'started';
   }
 
   _startFromEditor() {

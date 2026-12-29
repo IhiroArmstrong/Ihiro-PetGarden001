@@ -4,9 +4,11 @@
  */
 
 import {
+  applyCustomRitualPracticeDeepLink,
   classifyPracticeDeepLinkSearch,
   resolvePracticeDeepLinkApply
 } from './practiceDeepLinkApply.js';
+import { isPracticeDeepLinkBuiltinRitualId } from './practiceDeepLinkParse.js';
 import { armPracticeDeepLinkFocusMinutes } from './practiceDeepLinkSessionMinutes.js';
 
 export const PRACTICE_DEEP_LINK_TOAST_TESTID = 'practice-deep-link-toast';
@@ -25,8 +27,9 @@ export const PRACTICE_DEEP_LINK_TOAST_TESTID = 'practice-deep-link-toast';
  * @param {(minutes: number) => boolean} [deps.startBreathing]
  * @param {() => boolean} [deps.openGrounding]
  * @param {(ritualId: string) => boolean} [deps.startRitualPreset]
+ * @param {(ritualId: string) => unknown} [deps.startCustomRitual]
  * @param {() => boolean} [deps.openConfide]
- * @param {(kind: 'discard' | 'busy') => void} deps.showToast
+ * @param {(kind: import('./practiceDeepLinkApply.js').PracticeDeepLinkToastKind) => void} deps.showToast
  * @param {(fn: () => void, ms: number) => unknown} [deps.schedule]
  * @param {(id: unknown) => void} [deps.clearSchedule]
  */
@@ -137,7 +140,18 @@ export function createPracticeDeepLinkWebHost(deps) {
     }
     if (result.action === 'apply-ritual' && result.intent && 'ritualId' in result.intent) {
       try {
-        deps.startRitualPreset?.(result.intent.ritualId);
+        if (
+          result.intent.isCustom !== true &&
+          isPracticeDeepLinkBuiltinRitualId(result.intent.ritualId)
+        ) {
+          deps.startRitualPreset?.(result.intent.ritualId);
+        } else if (typeof deps.startCustomRitual === 'function') {
+          deps.startCustomRitual(result.intent.ritualId);
+        } else {
+          applyCustomRitualPracticeDeepLink(result.intent.ritualId, {
+            showToast: deps.showToast
+          });
+        }
       } finally {
         finish();
       }

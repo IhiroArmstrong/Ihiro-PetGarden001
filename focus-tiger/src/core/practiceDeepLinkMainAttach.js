@@ -8,6 +8,10 @@ import {
   PRACTICE_DEEP_LINK_TOAST_TESTID
 } from './practiceDeepLinkWebHost.js';
 import { PRACTICE_DEEP_LINK_EVENT } from './practiceDeepLinkLocation.js';
+import { applyCustomRitualPracticeDeepLink } from './practiceDeepLinkApply.js';
+import { getCustomRitualById } from './customRitual/customRitualStore.js';
+import { getLocale } from '../locales/i18n.js';
+import customRitualDeepLinkCopy from '../locales/slices/t149-k1b-deeplink-custom-ritual-id.json' with { type: 'json' };
 import { handleSitClickWhenIdleChrome } from './sitClickWhenIdleChrome.js';
 import {
   MICRO_RITUAL_DURATION_OPTIONS_MINUTES,
@@ -63,6 +67,29 @@ function startBreathingFromDeepLink(ctx, minutes) {
  * @param {object} ctx
  */
 export function attachPracticeDeepLinkWebHost(ctx) {
+  /** @param {import('./practiceDeepLinkApply.js').PracticeDeepLinkToastKind} kind */
+  const showToast = (kind) => {
+    ctx.mindfulToast.element.dataset.testid = PRACTICE_DEEP_LINK_TOAST_TESTID;
+    if (kind === 'custom-not-found' || kind === 'custom-unavailable') {
+      const locale = getLocale();
+      const copy =
+        locale === 'ja'
+          ? customRitualDeepLinkCopy.ja
+          : locale === 'zh'
+            ? customRitualDeepLinkCopy.zh
+            : customRitualDeepLinkCopy.en;
+      ctx.mindfulToast.show(
+        kind === 'custom-not-found'
+          ? copy.PRACTICE_DEEP_LINK_CUSTOM_RITUAL_NOT_FOUND
+          : copy.PRACTICE_DEEP_LINK_CUSTOM_RITUAL_UNAVAILABLE
+      );
+      return;
+    }
+    ctx.mindfulToast.show(
+      ctx.t(kind === 'busy' ? 'PRACTICE_DEEP_LINK_BUSY' : 'PRACTICE_DEEP_LINK_DISCARD')
+    );
+  };
+
   const host = createPracticeDeepLinkWebHost({
     getSearch: () => ctx.location.search,
     isUiReady: () => ctx.window.__FT_APP_READY__ === true,
@@ -94,21 +121,41 @@ export function attachPracticeDeepLinkWebHost(ctx) {
       if (!panel || typeof panel.startScenePresetByKey !== 'function') return false;
       return panel.startScenePresetByKey(ritualId) === true;
     },
+    startCustomRitual: (ritualId) => {
+      let panel;
+      let resolvedPanel = false;
+      const getPanel = () => {
+        if (!resolvedPanel) {
+          panel = ctx.getCustomRitualsLibraryPanelUI?.();
+          resolvedPanel = true;
+        }
+        return panel;
+      };
+      return applyCustomRitualPracticeDeepLink(ritualId, {
+        lookupCustomRitual: (id) => {
+          if (typeof ctx.getCustomRitualById === 'function') {
+            return ctx.getCustomRitualById(id);
+          }
+          if (ctx.customRitualStorage && typeof ctx.customRitualStorage.getItem === 'function') {
+            return getCustomRitualById(id, ctx.customRitualStorage);
+          }
+          // Read the same storage as the existing library panel.
+          return getCustomRitualById(id, getPanel()?._storage ?? undefined);
+        },
+        startCustomRitual: (ritual) => {
+          const library = getPanel();
+          if (typeof library?.startSavedRitualFromDeepLink !== 'function') return false;
+          return library.startSavedRitualFromDeepLink(ritual);
+        },
+        showToast
+      });
+    },
     openConfide: () => {
       if (typeof ctx.confideToYinUI?.open !== 'function') return false;
       ctx.confideToYinUI.open();
       return true;
     },
-    showToast: (kind) => {
-      ctx.mindfulToast.element.dataset.testid = PRACTICE_DEEP_LINK_TOAST_TESTID;
-      ctx.mindfulToast.show(
-        ctx.t(
-          kind === 'busy'
-            ? 'PRACTICE_DEEP_LINK_BUSY'
-            : 'PRACTICE_DEEP_LINK_DISCARD'
-        )
-      );
-    }
+    showToast
   });
   ctx.markAppReady(ctx.window);
   host.noteReady();
