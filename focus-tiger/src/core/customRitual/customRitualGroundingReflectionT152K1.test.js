@@ -72,7 +72,10 @@ test('T152-K1: step kinds add grounding and reflection, keeping the original fou
     [...CUSTOM_RITUAL_STEP_KINDS],
     ['breath', 'silence', 'bell', 'prompt', 'grounding', 'reflection']
   );
-  assert.deepEqual([...CUSTOM_RITUAL_EDITOR_STEP_KINDS], ['breath', 'silence', 'bell', 'prompt']);
+  assert.deepEqual(
+    [...CUSTOM_RITUAL_EDITOR_STEP_KINDS],
+    ['breath', 'silence', 'bell', 'prompt', 'grounding', 'reflection']
+  );
   assert.deepEqual(defaultStepForKind('grounding'), { kind: 'grounding', durationSec: 60 });
   assert.deepEqual(defaultStepForKind('reflection'), { kind: 'reflection' });
   assert.deepEqual(defaultStepForKind('prompt'), { kind: 'prompt', text: '…' });
