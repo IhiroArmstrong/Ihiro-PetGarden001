@@ -15,6 +15,12 @@ import {
   simpleSitStepStartsSec
 } from '../simpleSitFlow.js';
 
+// T152-K1 control labels. Locale slices are outside this knife's file scope,
+// so these neutral English labels are used until a later wiring knife adds keys.
+const HUD_SKIP_LABEL = 'Skip';
+const HUD_PAUSE_LABEL = 'Pause';
+const HUD_SAVE_LABEL = 'Save';
+
 const PANEL_CSS = [
   'position:absolute',
   'left:50%',
@@ -98,6 +104,11 @@ export class CustomRitualPlaybackHud {
    * @param {object} [handlers]
    * @param {() => void} [handlers.onLeave]
    * @param {() => void} [handlers.onContinuePrompt]
+   * @param {() => void} [handlers.onSkipStep] T152-K1 grounding skip
+   * @param {() => void} [handlers.onPause] T152-K1
+   * @param {() => void} [handlers.onResume] T152-K1
+   * @param {(text: string) => void} [handlers.onSubmitReflection] T152-K1
+   * @param {() => void} [handlers.onSkipReflection] T152-K1
    */
   constructor(container, handlers = {}) {
     this.container = container;
@@ -150,6 +161,41 @@ export class CustomRitualPlaybackHud {
     this.continueBtn.hidden = view.kind !== 'prompt';
     this.leaveBtn.textContent = t('CUSTOM_RITUALS_PLAYBACK_LEAVE');
     this.continueBtn.textContent = t('CUSTOM_RITUALS_PLAYBACK_CONTINUE');
+    this._syncT152Controls(view);
+  }
+
+  /**
+   * T152-K1: grounding skip / pause / resume and reflection input controls.
+   * Each control only appears when its handler is wired, so hosts that have
+   * not connected the new controller APIs see the unchanged HUD.
+   * Labels reuse existing localized strings where possible.
+   */
+  _syncT152Controls(view) {
+    const h = this.handlers || {};
+    const grounding = view.kind === 'grounding';
+    const reflection = view.kind === 'reflection';
+    const timed = grounding || view.kind === 'silence' || view.kind === 'breath' ||
+      (reflection && Number(view.remainingSec) > 0);
+    this.skipStepBtn.hidden = !(grounding && typeof h.onSkipStep === 'function');
+    const canPause = typeof h.onPause === 'function' && typeof h.onResume === 'function';
+    this.pauseBtn.hidden = !(canPause && timed);
+    this.pauseBtn.textContent = view.paused
+      ? t('CUSTOM_RITUALS_PLAYBACK_CONTINUE')
+      : HUD_PAUSE_LABEL;
+    const showReflection = reflection && typeof h.onSkipReflection === 'function';
+    this.reflectionInput.hidden = !(showReflection && typeof h.onSubmitReflection === 'function');
+    this.reflectionSubmitBtn.hidden = this.reflectionInput.hidden;
+    this.reflectionSkipBtn.hidden = !showReflection;
+    if (!reflection && this._reflectionStepKey != null) {
+      this.reflectionInput.value = '';
+      this._reflectionStepKey = null;
+    } else if (reflection) {
+      const key = String(view.ritualId ?? '') + '#' + String(view.stepIndex ?? 0);
+      if (this._reflectionStepKey !== key) {
+        this.reflectionInput.value = '';
+        this._reflectionStepKey = key;
+      }
+    }
   }
 
   _resetSilenceCue() {
@@ -241,12 +287,84 @@ export class CustomRitualPlaybackHud {
       }
     });
 
+    const safe = (fn) => {
+      try {
+        fn();
+      } catch {
+        /* a failing handler must not break the HUD click path */
+      }
+    };
+    this.skipStepBtn = document.createElement('button');
+    this.skipStepBtn.type = 'button';
+    this.skipStepBtn.style.cssText = QUIET_BTN_CSS;
+    this.skipStepBtn.dataset.testid = 'custom-ritual-playback-skip-step';
+    this.skipStepBtn.textContent = HUD_SKIP_LABEL;
+    this.skipStepBtn.hidden = true;
+    this.skipStepBtn.addEventListener('click', () => safe(() => this.handlers.onSkipStep?.()));
+
+    this.pauseBtn = document.createElement('button');
+    this.pauseBtn.type = 'button';
+    this.pauseBtn.style.cssText = QUIET_BTN_CSS;
+    this.pauseBtn.dataset.testid = 'custom-ritual-playback-pause';
+    this.pauseBtn.hidden = true;
+    this.pauseBtn.addEventListener('click', () =>
+      safe(() => {
+        if (this._view?.paused) this.handlers.onResume?.();
+        else this.handlers.onPause?.();
+      })
+    );
+
+    this.reflectionInput = document.createElement('input');
+    this.reflectionInput.type = 'text';
+    this.reflectionInput.maxLength = 280;
+    this.reflectionInput.dataset.testid = 'custom-ritual-playback-reflection-input';
+    this.reflectionInput.style.cssText = [
+      'width:100%',
+      'box-sizing:border-box',
+      'margin:0 0 10px',
+      'padding:8px 10px',
+      'font-size:14px',
+      'color:var(--text-primary, #2c1f14)',
+      'background:rgba(255,252,245,.72)',
+      'border:1px solid var(--color-surface-border, rgba(139,115,85,.28))',
+      'border-radius:12px'
+    ].join(';');
+    this.reflectionInput.hidden = true;
+    this._reflectionStepKey = null;
+
+    this.reflectionSubmitBtn = document.createElement('button');
+    this.reflectionSubmitBtn.type = 'button';
+    this.reflectionSubmitBtn.style.cssText = PRIMARY_BTN_CSS;
+    this.reflectionSubmitBtn.dataset.testid = 'custom-ritual-playback-reflection-submit';
+    this.reflectionSubmitBtn.textContent = HUD_SAVE_LABEL;
+    this.reflectionSubmitBtn.hidden = true;
+    this.reflectionSubmitBtn.addEventListener('click', () =>
+      safe(() => this.handlers.onSubmitReflection?.(String(this.reflectionInput.value || '')))
+    );
+
+    this.reflectionSkipBtn = document.createElement('button');
+    this.reflectionSkipBtn.type = 'button';
+    this.reflectionSkipBtn.style.cssText = QUIET_BTN_CSS;
+    this.reflectionSkipBtn.dataset.testid = 'custom-ritual-playback-reflection-skip';
+    this.reflectionSkipBtn.textContent = HUD_SKIP_LABEL;
+    this.reflectionSkipBtn.hidden = true;
+    this.reflectionSkipBtn.addEventListener('click', () =>
+      safe(() => this.handlers.onSkipReflection?.())
+    );
+
     const actions = document.createElement('div');
     actions.style.cssText =
       'display:flex;gap:8px;justify-content:center;flex-wrap:wrap';
-    actions.append(this.continueBtn, this.leaveBtn);
+    actions.append(
+      this.continueBtn,
+      this.reflectionSubmitBtn,
+      this.reflectionSkipBtn,
+      this.pauseBtn,
+      this.skipStepBtn,
+      this.leaveBtn
+    );
 
-    this.root.append(this.titleEl, this.stepEl, this.bodyEl, actions);
+    this.root.append(this.titleEl, this.stepEl, this.bodyEl, this.reflectionInput, actions);
     this.container.appendChild(this.root);
   }
 
@@ -278,6 +396,11 @@ export class CustomRitualPlaybackHud {
    */
   _bodyText(view) {
     if (view.kind === 'prompt') return view.promptText || '';
+    if (view.kind === 'grounding') {
+      const sec = String(Math.ceil(view.remainingSec || 0)) + 's';
+      return view.cueText ? view.cueText + ' · ' + sec : sec;
+    }
+    if (view.kind === 'reflection') return view.cueText || '';
     if (view.kind === 'breath') {
       const phaseKey =
         view.breathPhase === 'hold'

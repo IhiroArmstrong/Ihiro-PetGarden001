@@ -19,8 +19,19 @@ export const CUSTOM_RITUAL_STEP_KINDS = Object.freeze([
   'breath',
   'silence',
   'bell',
-  'prompt'
+  'prompt',
+  'grounding',
+  'reflection'
 ]);
+
+/** Default length of a grounding step (matches the 60s grounding practice). */
+export const CUSTOM_RITUAL_GROUNDING_DEFAULT_SEC = 60;
+/** Upper bound for a grounding step length (same ceiling as silence in files). */
+export const CUSTOM_RITUAL_GROUNDING_MAX_SEC = 86400;
+/** Optional grounding guide text / reflection prompt, same cap as prompt text. */
+export const CUSTOM_RITUAL_STEP_CUE_TEXT_MAX = CUSTOM_RITUAL_PROMPT_TEXT_MAX;
+/** Upper bound for an optional reflection countdown; absent = waits for the user. */
+export const CUSTOM_RITUAL_REFLECTION_MAX_SEC = 3600;
 
 export const CUSTOM_RITUAL_BELL_ROLES = Object.freeze([
   'open',
@@ -44,7 +55,7 @@ export const CUSTOM_RITUAL_REJECT = Object.freeze({
 });
 
 /**
- * @typedef {'breath' | 'silence' | 'bell' | 'prompt'} CustomRitualStepKind
+ * @typedef {'breath' | 'silence' | 'bell' | 'prompt' | 'grounding' | 'reflection'} CustomRitualStepKind
  * @typedef {'user' | 'starter'} CustomRitualOrigin
  * @typedef {'en' | 'ja'} CustomRitualLocale
  */
@@ -79,7 +90,25 @@ export const CUSTOM_RITUAL_REJECT = Object.freeze({
  */
 
 /**
- * @typedef {CustomRitualBreathStep | CustomRitualSilenceStep | CustomRitualBellStep | CustomRitualPromptStep} CustomRitualStep
+ * T152-K1 grounding step: timed like silence, optional short guide text.
+ * @typedef {object} CustomRitualGroundingStep
+ * @property {'grounding'} kind
+ * @property {number} durationSec
+ * @property {string} [text]
+ */
+
+/**
+ * T152-K1 optional closing one-line reflection. `text` is the optional prompt;
+ * `durationSec` is an optional countdown after which the step auto-skips.
+ * The user's written line is never stored in the ritual definition.
+ * @typedef {object} CustomRitualReflectionStep
+ * @property {'reflection'} kind
+ * @property {string} [text]
+ * @property {number} [durationSec]
+ */
+
+/**
+ * @typedef {CustomRitualBreathStep | CustomRitualSilenceStep | CustomRitualBellStep | CustomRitualPromptStep | CustomRitualGroundingStep | CustomRitualReflectionStep} CustomRitualStep
  */
 
 
@@ -248,6 +277,30 @@ export function normalizeStepForLoad(raw, warnings) {
     }
     warnings.push('bell_role_clamped_open');
     return { kind: 'bell', role: 'open' };
+  }
+  if (kind === 'grounding') {
+    let durationSec = asPositiveInt(src.durationSec, 1, CUSTOM_RITUAL_GROUNDING_DEFAULT_SEC);
+    if (durationSec > CUSTOM_RITUAL_GROUNDING_MAX_SEC) {
+      durationSec = CUSTOM_RITUAL_GROUNDING_MAX_SEC;
+    }
+    const cue = asPlainText(src.text).slice(0, CUSTOM_RITUAL_STEP_CUE_TEXT_MAX);
+    return cue
+      ? { kind: 'grounding', durationSec, text: cue }
+      : { kind: 'grounding', durationSec };
+  }
+  if (kind === 'reflection') {
+    // Optional closing step: never dropped for missing text.
+    const cue = asPlainText(src.text).slice(0, CUSTOM_RITUAL_STEP_CUE_TEXT_MAX);
+    /** @type {{ kind: 'reflection', text?: string, durationSec?: number }} */
+    const step = cue ? { kind: 'reflection', text: cue } : { kind: 'reflection' };
+    if (src.durationSec != null && src.durationSec !== '') {
+      let durationSec = asPositiveInt(src.durationSec, 1, 0);
+      if (durationSec > CUSTOM_RITUAL_REFLECTION_MAX_SEC) {
+        durationSec = CUSTOM_RITUAL_REFLECTION_MAX_SEC;
+      }
+      if (durationSec > 0) step.durationSec = durationSec;
+    }
+    return step;
   }
   // prompt
   let text = asPlainText(src.text).slice(0, CUSTOM_RITUAL_PROMPT_TEXT_MAX);

@@ -120,6 +120,14 @@ export function createCustomRitualPlayback(ritual, hooks = {}) {
   let promptWaiting = false;
   /** @type {ReturnType<typeof expandBreathPhases>} */
   let breathPhases = [];
+  // T152-K1: pause freezes the clock for timed steps; reflection waits for the user.
+  let paused = false;
+  let pausedAt = 0;
+  let reflectionWaiting = false;
+
+  function clock() {
+    return paused ? pausedAt : now();
+  }
 
   function currentStep() {
     return steps[stepIndex] ?? null;
@@ -135,7 +143,16 @@ export function createCustomRitualPlayback(ritual, hooks = {}) {
   function remainingForTimed() {
     const step = currentStep();
     if (!step || leftEarly || completed) return 0;
-    const elapsed = Math.max(0, now() - stepStartedAt) / 1000;
+    const elapsed = Math.max(0, clock() - stepStartedAt) / 1000;
+    if (step.kind === 'grounding') {
+      const durationSec = safeNonNegInt(step.durationSec, 0);
+      return Math.max(0, durationSec - elapsed);
+    }
+    if (step.kind === 'reflection') {
+      const durationSec = safeNonNegInt(step.durationSec, 0);
+      if (durationSec <= 0) return 0;
+      return Math.max(0, durationSec - elapsed);
+    }
     if (step.kind === 'silence') {
       const durationSec = safeNonNegInt(step.durationSec, 0);
       return Math.max(0, durationSec - elapsed);
@@ -166,6 +183,14 @@ export function createCustomRitualPlayback(ritual, hooks = {}) {
       breathRound: step?.kind === 'breath' ? breathRoundFromPhaseIndex() : 0,
       breathRounds: step?.kind === 'breath' ? step.rounds : 0,
       promptText: step?.kind === 'prompt' ? step.text : null,
+      cueText:
+        (step?.kind === 'grounding' || step?.kind === 'reflection') &&
+        typeof step.text === 'string' &&
+        step.text
+          ? step.text
+          : null,
+      paused: paused && !leftEarly && !completed,
+      awaitingReflection: reflectionWaiting,
       bellRole: step?.kind === 'bell' ? step.role : null,
       remainingSec: remainingForTimed(),
       awaitingPromptContinue: promptWaiting,
@@ -180,6 +205,7 @@ export function createCustomRitualPlayback(ritual, hooks = {}) {
     stepStartedAt = now();
     silenceBellsFired = 0;
     promptWaiting = false;
+    reflectionWaiting = false;
     breathPhaseIndex = 0;
     breathPhases = [];
     if (!step) {
@@ -198,6 +224,12 @@ export function createCustomRitualPlayback(ritual, hooks = {}) {
     }
     if (step.kind === 'prompt') {
       promptWaiting = true;
+      const view = snapshot();
+      hooks.onAdvance?.(view);
+      return view;
+    }
+    if (step.kind === 'reflection') {
+      reflectionWaiting = true;
       const view = snapshot();
       hooks.onAdvance?.(view);
       return view;
@@ -230,11 +262,74 @@ export function createCustomRitualPlayback(ritual, hooks = {}) {
     return view;
   }
 
+  function tickGrounding() {
+    const step = currentStep();
+    if (!step || step.kind !== 'grounding') return snapshot();
+    const durationSec = safeNonNegInt(step.durationSec, 0);
+    const elapsedSec = Math.max(0, clock() - stepStartedAt) / 1000;
+    if (elapsedSec >= durationSec) {
+      stepIndex += 1;
+      return enterStep();
+    }
+    const view = snapshot();
+    hooks.onAdvance?.(view);
+    return view;
+  }
+
+  /**
+   * @param {string} text
+   * @param {boolean} skipped
+   */
+  function emitReflection(text, skipped) {
+    if (typeof hooks.onReflectionSubmit !== 'function') return;
+    const step = currentStep();
+    try {
+      hooks.onReflectionSubmit({
+        text,
+        step: step ? { ...step } : null,
+        stepIndex,
+        ritualId: ritual.id,
+        skipped,
+        completedAt: new Date(clock()).toISOString()
+      });
+    } catch {
+      // a listener must never break playback or completion
+    }
+  }
+
+  function cleanReflectionText(value) {
+    return String(value ?? '')
+      .replace(/<[^>]*>/g, '')
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
+      .trim()
+      .slice(0, 280);
+  }
+
+  function finishReflection(text, skipped) {
+    reflectionWaiting = false;
+    emitReflection(text, skipped);
+    stepIndex += 1;
+    return enterStep();
+  }
+
+  function tickReflection() {
+    const step = currentStep();
+    if (!step || step.kind !== 'reflection' || !reflectionWaiting) return snapshot();
+    const durationSec = safeNonNegInt(step.durationSec, 0);
+    if (durationSec > 0) {
+      const elapsedSec = Math.max(0, clock() - stepStartedAt) / 1000;
+      if (elapsedSec >= durationSec) return finishReflection('', true);
+    }
+    const view = snapshot();
+    hooks.onAdvance?.(view);
+    return view;
+  }
+
   function tickSilence() {
     const step = currentStep();
     if (!step || step.kind !== 'silence') return snapshot();
     const durationSec = safeNonNegInt(step.durationSec, 0);
-    const elapsedSec = Math.max(0, now() - stepStartedAt) / 1000;
+    const elapsedSec = Math.max(0, clock() - stepStartedAt) / 1000;
     const rawInterval = Number(step.intervalBellSec);
     const interval = Number.isFinite(rawInterval) && rawInterval > 0 ? rawInterval : 0;
     if (interval > 0 && durationSec > 0) {
@@ -280,12 +375,15 @@ export function createCustomRitualPlayback(ritual, hooks = {}) {
       if (leftEarly || completed) return snapshot();
       const step = currentStep();
       if (!step) return enterStep();
+      if (paused) return snapshot();
       if (step.kind === 'prompt') return snapshot();
+      if (step.kind === 'reflection') return tickReflection();
+      if (step.kind === 'grounding') return tickGrounding();
       if (step.kind === 'silence') return tickSilence();
       if (step.kind === 'breath') {
         const phase = breathPhases[breathPhaseIndex];
         if (!phase) return finishBreathPhase();
-        const elapsedSec = Math.max(0, now() - stepStartedAt) / 1000;
+        const elapsedSec = Math.max(0, clock() - stepStartedAt) / 1000;
         if (elapsedSec >= phase.sec) return finishBreathPhase();
         const view = snapshot();
         hooks.onAdvance?.(view);
@@ -301,10 +399,70 @@ export function createCustomRitualPlayback(ritual, hooks = {}) {
       stepIndex += 1;
       return enterStep();
     },
+    /**
+     * T152-K1 pause / resume. Only timed steps pause (breath, silence,
+     * grounding, reflection with a countdown). Waiting steps are unaffected.
+     */
+    pause() {
+      if (leftEarly || completed || paused) return snapshot();
+      const step = currentStep();
+      if (!step || step.kind === 'prompt' || step.kind === 'bell') return snapshot();
+      paused = true;
+      pausedAt = now();
+      const view = snapshot();
+      hooks.onAdvance?.(view);
+      return view;
+    },
+    resume() {
+      if (!paused) return snapshot();
+      const shift = Math.max(0, now() - pausedAt);
+      stepStartedAt += shift;
+      paused = false;
+      const view = snapshot();
+      hooks.onAdvance?.(view);
+      return view;
+    },
+    isPaused() {
+      return paused;
+    },
+    /**
+     * T152-K1: skip the current grounding step (advances; never leaves early).
+     * Other kinds are unchanged by skip.
+     */
+    skipStep() {
+      if (leftEarly || completed) return snapshot();
+      const step = currentStep();
+      if (!step || step.kind !== 'grounding') return snapshot();
+      paused = false;
+      stepIndex += 1;
+      return enterStep();
+    },
+    /**
+     * T152-K1: submit the one-line reflection. Empty text counts as a skip.
+     * @param {unknown} text
+     */
+    submitReflection(text) {
+      if (leftEarly || completed) return snapshot();
+      const step = currentStep();
+      if (!step || step.kind !== 'reflection' || !reflectionWaiting) return snapshot();
+      paused = false;
+      const clean = cleanReflectionText(text);
+      return finishReflection(clean, clean.length === 0);
+    },
+    /** T152-K1: one-tap skip of the optional reflection; ritual still completes. */
+    skipReflection() {
+      if (leftEarly || completed) return snapshot();
+      const step = currentStep();
+      if (!step || step.kind !== 'reflection' || !reflectionWaiting) return snapshot();
+      paused = false;
+      return finishReflection('', true);
+    },
     leave() {
       if (completed || leftEarly) return snapshot();
       leftEarly = true;
       promptWaiting = false;
+      reflectionWaiting = false;
+      paused = false;
       const view = snapshot();
       hooks.onLeave?.(view);
       return view;

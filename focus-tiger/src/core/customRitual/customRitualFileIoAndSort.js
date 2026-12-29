@@ -70,6 +70,7 @@ export const MAX_SINGLE_RITUAL_FILE_BYTES = 64 * 1024;
 export const CUSTOM_RITUAL_FILE_MAX_BREATH_PHASE_SEC = 600;
 export const CUSTOM_RITUAL_FILE_MAX_BREATH_ROUNDS = 999;
 export const CUSTOM_RITUAL_FILE_MAX_SILENCE_DURATION_SEC = 86400;
+export const CUSTOM_RITUAL_FILE_REFLECTION_MAX_SEC = 3600;
 
 export const CUSTOM_RITUAL_SORT_MODES = Object.freeze([
   'recent',
@@ -222,6 +223,36 @@ function validatePortableStep(raw) {
       return fail(E.INVALID_STEP);
     }
     return { ok: true, step: { kind: 'bell', role: src.role } };
+  }
+  if (kind === 'grounding') {
+    // T152-K1: grounding is timed like silence; optional guide text.
+    if (!isIntInRange(src.durationSec, 1, CUSTOM_RITUAL_FILE_MAX_SILENCE_DURATION_SEC)) {
+      return fail(E.INVALID_DURATION);
+    }
+    const step = { kind: 'grounding', durationSec: src.durationSec };
+    if (src.text != null && src.text !== '') {
+      if (typeof src.text !== 'string') return fail(E.INVALID_STEP);
+      const cue = asPlainText(src.text).slice(0, CUSTOM_RITUAL_PROMPT_TEXT_MAX);
+      if (cue) step.text = cue;
+    }
+    return { ok: true, step };
+  }
+  if (kind === 'reflection') {
+    // T152-K1: optional closing reflection; prompt and countdown both optional.
+    const step = { kind: 'reflection' };
+    if (src.text != null && src.text !== '') {
+      if (typeof src.text !== 'string') return fail(E.INVALID_STEP);
+      const cue = asPlainText(src.text).slice(0, CUSTOM_RITUAL_PROMPT_TEXT_MAX);
+      if (cue) step.text = cue;
+    }
+    const duration = src.durationSec;
+    if (duration != null && duration !== '') {
+      if (!isIntInRange(duration, 0, CUSTOM_RITUAL_FILE_REFLECTION_MAX_SEC)) {
+        return fail(E.INVALID_DURATION);
+      }
+      if (duration > 0) step.durationSec = duration;
+    }
+    return { ok: true, step };
   }
   // prompt
   if (typeof src.text !== 'string') return fail(E.INVALID_STEP);
@@ -433,7 +464,7 @@ export function customRitualTotalDurationSec(item) {
           ? step.rounds
           : 1;
       total += (parts[0] + parts[1] + parts[2] + parts[3]) * rounds;
-    } else if (step.kind === 'silence') {
+    } else if (step.kind === 'silence' || step.kind === 'grounding') {
       if (
         typeof step.durationSec === 'number' &&
         Number.isFinite(step.durationSec) &&

@@ -56,6 +56,12 @@ export function defaultStepForKind(kind) {
   if (kind === 'bell') {
     return { kind: 'bell', role: 'open' };
   }
+  if (kind === 'grounding') {
+    return { kind: 'grounding', durationSec: 60 };
+  }
+  if (kind === 'reflection') {
+    return { kind: 'reflection' };
+  }
   return { kind: 'prompt', text: '…' };
 }
 
@@ -107,5 +113,10 @@ export function rejectReasonToMessageKey(reason) {
   return 'CUSTOM_RITUALS_ERR_GENERIC';
 }
 
-export const CUSTOM_RITUAL_EDITOR_STEP_KINDS = CUSTOM_RITUAL_STEP_KINDS;
+// T152-K1: grounding / reflection are valid stored kinds, but the library
+// editor UI (out of scope for this knife) has no field controls for them yet,
+// so the add-step picker keeps offering the original four kinds.
+export const CUSTOM_RITUAL_EDITOR_STEP_KINDS = Object.freeze(
+  CUSTOM_RITUAL_STEP_KINDS.filter((kind) => kind !== 'grounding' && kind !== 'reflection')
+);
 export const CUSTOM_RITUAL_EDITOR_MAX_STEPS = CUSTOM_RITUAL_MAX_STEPS;

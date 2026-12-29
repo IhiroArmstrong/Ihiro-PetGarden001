@@ -44,13 +44,16 @@ export function creditSecondsForCustomRitualSteps(steps) {
       }
       continue;
     }
-    if (kind === 'silence') {
+    if (kind === 'silence' || kind === 'grounding') {
+      // T152-K1: grounding counts like silence (planned duration).
       const delta = safeNonNegInt(step.durationSec, 0);
       if (Number.isFinite(seconds + delta)) {
         seconds += delta;
       }
     }
-    // bell · prompt · unknown → 0
+    // bell · prompt · reflection · unknown → 0
+    // T152-K1: the optional closing reflection never adds practice minutes,
+    // whether the user writes a line or skips it.
   }
   return Number.isFinite(seconds) ? seconds : 0;
 }
