@@ -158,7 +158,8 @@ export const FOCUS_TIGER_LOCAL_STORAGE_KEYS = Object.freeze([
   'focus-tiger.quiet-reflection.v1',
   'focus-tiger.inner-capability.v1',
   'focus-tiger.clarity-moments.v1',
-  'focus-tiger.clarity-moments-prompt-pref.v1'
+  'focus-tiger.clarity-moments-prompt-pref.v1',
+  'focus-tiger.reflection-moments.v1'
 ]);
 
 /**
@@ -182,6 +183,9 @@ export const CLARITY_MOMENTS_STORAGE_KEY = 'focus-tiger.clarity-moments.v1';
 /** T146-K1 Clarity Moments: Before & After prompt auto-ask preference, default on (device-local). */
 export const CLARITY_MOMENTS_PROMPT_PREF_STORAGE_KEY =
   'focus-tiger.clarity-moments-prompt-pref.v1';
+
+/** T155-K2c Reflection moments: only moments the user explicitly confirmed (device-local). */
+export const REFLECTION_MOMENTS_STORAGE_KEY = 'focus-tiger.reflection-moments.v1';
 
 export const HOME_LAYOUT_V2_STORAGE_KEY = 'focus-tiger.home-layout-v2.v1';
 export const HOME_V2_TOPBAR_EXPANDED_STORAGE_KEY =

@@ -48,6 +48,10 @@ import {
 import { IN_APP_NOTIFICATION_STORAGE_KEY } from '../inAppNotificationCatalog.js';
 import { backfillLotusPondStoreForImport } from './practiceBackupLotusBackfill.js';
 import {
+  REFLECTION_MOMENTS_STORAGE_KEY,
+  sanitizeReflectionCompanionBackupValue
+} from '../reflectionCompanion/reflectionCompanionPersistentAdapter.js';
+import {
   encryptPracticeBackupEnvelope,
   decryptPracticeBackupEnvelope,
   isPracticeBackupEnvelopeV2
@@ -139,7 +143,9 @@ export function normalizeSnapshotStoresForApply(snapshot, opts = {}) {
       continue;
     }
     try {
-      if (key === 'focus-tiger.journey-log.v1') {
+      if (key === REFLECTION_MOMENTS_STORAGE_KEY) {
+        stores[key] = sanitizeReflectionCompanionBackupValue(val);
+      } else if (key === 'focus-tiger.journey-log.v1') {
         stores[key] = normalizeJourneyLogState(val);
       } else if (key === 'focus-tiger.entitlement-ownership.v1') {
         stores[key] = opts.filterOwnershipForLocalImport
