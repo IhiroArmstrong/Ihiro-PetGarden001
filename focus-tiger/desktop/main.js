@@ -88,6 +88,10 @@ import {
 import { attachGlobalSitHotkey } from './globalSitHotkey/globalSitHotkeyIpc.js';
 import { attachThreeBreathsHotkey } from './threeBreathsHotkey/threeBreathsHotkeyIpc.js';
 import { attachTrayTodaySat } from './trayTodaySat/trayTodaySatIpc.js';
+import {
+  attachWidgetAndWallpaperIpc,
+  createWidgetAndWallpaperSenderGuard
+} from './widgetAndWallpaperIpc.js';
 import { attachLoginItemIpc } from './loginItem/loginItemController.js';
 import {
   attachTrayWeekendReviewIpc,
@@ -1182,6 +1186,17 @@ if (gotSingleInstanceLock) {
   });
   attachTrayWeekendReviewIpc({ ipcMain, runtime: trayWeekendReviewRuntime });
   attachLoginItemIpc({ ipcMain, app });
+
+  // T151-K3a: Apple Widget snapshot and Quiet Wisdom wallpaper.
+  attachWidgetAndWallpaperIpc({
+    ipcMain,
+    getUserDataDir: () => app.getPath('userData'),
+    isTrustedSender: createWidgetAndWallpaperSenderGuard({
+      getMainWindow: () => mainWindow,
+      isDevMode
+    }),
+    showItemInFolder: (filePath) => shell.showItemInFolder(filePath)
+  });
 
   // #32-K2c: read-only system idle seconds.
   let idleTimeReader = null;

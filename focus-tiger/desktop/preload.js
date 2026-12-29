@@ -62,6 +62,18 @@ function createSystemTtsBridge() {
   };
 }
 
+async function invokeWidgetAndWallpaper(channel, errorCode, args) {
+  try {
+    const result = await ipcRenderer.invoke(channel, ...args);
+    if (result && typeof result === 'object' && (result.ok === true || result.ok === false)) {
+      return result;
+    }
+  } catch {
+    // Electron IPC errors may contain local paths; return only a stable code.
+  }
+  return { ok: false, status: 'failed', errorCode };
+}
+
 /** @type {Record<string, unknown>} */
 const desktopShell = {
   isDesktop: true,
@@ -127,6 +139,16 @@ const desktopShell = {
     ipcRenderer
       .invoke('desktop:focus-deep-link-take')
       .catch(() => ({ ok: false, mode: null })),
+  writeWidgetSnapshot: (...args) =>
+    invokeWidgetAndWallpaper('desktop:widget-snapshot-write', 'widget_write_failed', args),
+  readWidgetSnapshot: (...args) =>
+    invokeWidgetAndWallpaper('desktop:widget-snapshot-read', 'widget_read_failed', args),
+  saveQuietWisdomWallpaper: (...args) =>
+    invokeWidgetAndWallpaper('desktop:quiet-wisdom-wallpaper-save', 'wallpaper_save_failed', args),
+  applyQuietWisdomWallpaper: (...args) =>
+    invokeWidgetAndWallpaper('desktop:quiet-wisdom-wallpaper-apply', 'wallpaper_apply_failed', args),
+  revealQuietWisdomWallpaperInFinder: (...args) =>
+    invokeWidgetAndWallpaper('desktop:quiet-wisdom-wallpaper-reveal', 'finder_reveal_failed', args),
   showSessionEndNotification: (payload) =>
     ipcRenderer.invoke('desktop:session-end-notification', payload)
 };
