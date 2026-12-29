@@ -56,6 +56,12 @@ test('T134-K4 scene presets use the 3 free tries counter without changing the en
 
 test('T134-K4 JA scene cards use phrase-aware line breaking', () => {
   assert.match(src, /:lang\(ja\)[\s\S]*word-break: auto-phrase/);
-  assert.match(src, /overflow-wrap: anywhere/);
+  const jaStart = src.indexOf('.custom-rituals-library-panel:lang(ja) .custom-rituals-library-panel__scene-item');
+  const jaRule = src.slice(jaStart, src.indexOf('}', jaStart));
+  assert.ok(jaStart >= 0);
+  assert.match(jaRule, /word-break: auto-phrase/);
+  assert.match(jaRule, /overflow-wrap: break-word/);
+  assert.doesNotMatch(jaRule, /overflow-wrap: anywhere/);
+  assert.match(jaRule, /line-break: strict/);
   assert.match(src, /line-break: strict/);
 });
