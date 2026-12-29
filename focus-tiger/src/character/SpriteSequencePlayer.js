@@ -28,6 +28,7 @@ import {
   spriteDisplayTransformCss
 } from './spriteDisplayFit.js';
 import { playbackZoomAtIndex } from './spritePlaybackZoom.js';
+import { attachYinZenRoomLighting } from './yinZenRoomLighting.js';
 import { Z } from '../ui/zIndexLayers.js';
 
 /**
@@ -240,6 +241,10 @@ export class SpriteSequencePlayer {
       });
       this._resizeObserver.observe(stage);
     }
+
+    // T157-K1: same-source lighting layers on the stage (observe-only; silent
+    // no-op in non-DOM test environments). Never touches decode / cross-fade.
+    this._yinZenRoomLighting = attachYinZenRoomLighting(this);
 
     // —— 播放状态 ——
     this._raf = 0;
@@ -564,6 +569,8 @@ export class SpriteSequencePlayer {
     this._playing = false;
     this._resizeObserver?.disconnect();
     this._resizeObserver = null;
+    this._yinZenRoomLighting?.destroy?.();
+    this._yinZenRoomLighting = null;
     this.overlayEl.remove();
     this._cache.clear();
   }

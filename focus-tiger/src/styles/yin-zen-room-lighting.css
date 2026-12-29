@@ -1,0 +1,190 @@
+/**
+ * Focus Tiger™ is a product of Twinsology.
+ * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
+ */
+
+/*
+ * T157-K1 — Yin same-source lighting (foreground), pure CSS compositing.
+ * Loaded lazily by src/character/yinZenRoomLighting.js (Vite ?inline).
+ * No fixed positioning, no z-index literals: stacking relies on DOM order inside
+ * #sprite-stage (ground shadow → outgoing frame → current frame → lights).
+ */
+
+#sprite-stage > .ft-yin-zen-ground,
+#sprite-stage > .ft-yin-zen-light {
+  pointer-events: none;
+  user-select: none;
+}
+
+/* ---------- Layer 3: cushion contact shadow + directional soft cast ---------- */
+
+#sprite-stage > .ft-yin-zen-ground {
+  position: absolute;
+  left: 50%;
+  bottom: 1.5%;
+  width: 46%;
+  height: 8%;
+  transform: translateX(-50%);
+}
+
+.ft-yin-zen-ground__contact,
+.ft-yin-zen-ground__cast {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.ft-yin-zen-ground__contact {
+  left: 30%;
+  right: 30%;
+  bottom: 30%;
+  height: 34%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(58, 40, 24, var(--yin-zen-contact-alpha, 0.32)) 0%,
+    rgba(58, 40, 24, 0) 72%
+  );
+  filter: blur(2px);
+}
+
+.ft-yin-zen-ground__cast {
+  inset: 0;
+  transform: translate(var(--yin-zen-cast-x, 0%), var(--yin-zen-cast-y, 0%))
+    scaleX(var(--yin-zen-cast-scale-x, 1));
+  background: radial-gradient(
+    ellipse at center,
+    rgba(82, 58, 34, var(--yin-zen-cast-alpha, 0.22)) 0%,
+    rgba(82, 58, 34, 0) 70%
+  );
+  filter: blur(7px);
+  transition: transform 600ms ease, opacity 600ms ease;
+}
+
+#sprite-stage[data-yin-zen-period='evening'] .ft-yin-zen-ground__cast {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(112, 70, 32, var(--yin-zen-cast-alpha, 0.24)) 0%,
+    rgba(112, 70, 32, 0) 72%
+  );
+}
+
+#sprite-stage[data-yin-zen-period='night'] .ft-yin-zen-ground__cast {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(70, 46, 30, var(--yin-zen-cast-alpha, 0.18)) 0%,
+    rgba(70, 46, 30, 0) 66%
+  );
+}
+
+/* ---------- Layer 1: silhouette-clipped directional light ---------- */
+
+#sprite-stage > .ft-yin-zen-light {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-position: center;
+  mask-position: center;
+  transition: opacity 160ms linear;
+}
+
+.ft-yin-zen-light__glow {
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: soft-light;
+  /* default: soft front ambient */
+  background:
+    radial-gradient(ellipse 60% 45% at 50% 18%, rgba(255, 236, 204, 0.34) 0%, rgba(255, 236, 204, 0) 70%),
+    linear-gradient(180deg, rgba(255, 244, 226, 0.16) 0%, rgba(120, 96, 80, 0) 60%, rgba(70, 78, 96, 0.12) 100%);
+}
+
+/* zen-room-1: left window, slanted afternoon sun; cool shade on the right. */
+#sprite-stage[data-yin-zen-room='zen-room-1'] .ft-yin-zen-light__glow {
+  background:
+    repeating-linear-gradient(112deg, rgba(255, 240, 210, 0.07) 0 6%, rgba(255, 240, 210, 0) 6% 14%),
+    linear-gradient(112deg, rgba(255, 226, 176, 0.46) 0%, rgba(255, 226, 176, 0.14) 42%, rgba(255, 226, 176, 0) 68%),
+    linear-gradient(292deg, rgba(64, 76, 104, 0.2) 0%, rgba(64, 76, 104, 0) 46%);
+}
+
+/* zen-room-2: bright courtyard light from the right; cool shade on the left. */
+#sprite-stage[data-yin-zen-room='zen-room-2'] .ft-yin-zen-light__glow {
+  background:
+    linear-gradient(248deg, rgba(255, 246, 224, 0.44) 0%, rgba(255, 246, 224, 0.14) 44%, rgba(255, 246, 224, 0) 70%),
+    linear-gradient(68deg, rgba(66, 78, 102, 0.18) 0%, rgba(66, 78, 102, 0) 44%);
+}
+
+/* zen-room-3: warm shoji glow from rear-right + warm alcove lamp from above. */
+#sprite-stage[data-yin-zen-room='zen-room-3'] .ft-yin-zen-light__glow {
+  background:
+    radial-gradient(ellipse 55% 38% at 62% 4%, rgba(255, 214, 150, 0.4) 0%, rgba(255, 214, 150, 0) 72%),
+    linear-gradient(232deg, rgba(255, 206, 140, 0.4) 0%, rgba(255, 206, 140, 0.12) 46%, rgba(255, 206, 140, 0) 72%),
+    linear-gradient(52deg, rgba(62, 70, 98, 0.2) 0%, rgba(62, 70, 98, 0) 46%);
+}
+
+/* ---------- Layer 2: circadian tone on the frame images ---------- */
+
+#sprite-stage[data-yin-zen-lit='true'] > img {
+  transition: filter 600ms ease;
+}
+
+#sprite-stage[data-yin-zen-period='morning'] > img {
+  filter: brightness(1.02) saturate(1.02) sepia(0.05);
+}
+
+#sprite-stage[data-yin-zen-period='midday'] > img {
+  filter: none;
+}
+
+#sprite-stage[data-yin-zen-period='evening'] > img {
+  filter: brightness(0.96) saturate(1.05) sepia(0.14);
+}
+
+#sprite-stage[data-yin-zen-period='night'] > img {
+  filter: brightness(0.86) saturate(0.96) sepia(0.2);
+}
+
+#sprite-stage[data-yin-zen-period='night'] .ft-yin-zen-light__glow {
+  mix-blend-mode: screen;
+  opacity: 0.7;
+}
+
+#sprite-stage[data-yin-zen-period='morning'] .ft-yin-zen-light__glow {
+  opacity: 0.9;
+}
+
+/* ---------- Subtle micro motion, converged when focusing / reduced motion ---------- */
+
+@keyframes ft-yin-zen-light-breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.92;
+  }
+}
+
+.ft-yin-zen-light__glow {
+  animation: ft-yin-zen-light-breathe 9s ease-in-out infinite;
+}
+
+body.focusing .ft-yin-zen-light__glow,
+body.ft-narrow-focusing .ft-yin-zen-light__glow {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ft-yin-zen-light__glow {
+    animation: none;
+  }
+  .ft-yin-zen-ground__cast,
+  #sprite-stage[data-yin-zen-lit='true'] > img,
+  #sprite-stage > .ft-yin-zen-light {
+    transition: none;
+  }
+}
