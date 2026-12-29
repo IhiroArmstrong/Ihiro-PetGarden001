@@ -18,8 +18,7 @@
  */
 
 import { t, getLocale, onLocaleChange } from '../locales/i18n.js';
-import { isDesktopShellRuntime } from '../core/desktopShell.js'; import { createSettingsLocalModelDownloadBannerHost } from './settingsLocalModelDownloadBanner.js'; import { createSettingsYinRapportSection } from './settingsYinRapportSection.js'; import { createAppleShortcutsCardUI } from './AppleShortcutsCardUI.js';
-import { mountQuietNudgeAndMacFocusCards } from './preferencesQuietNudgeAndMacFocusMount.js';
+import { isDesktopShellRuntime } from '../core/desktopShell.js'; import { createSettingsLocalModelDownloadBannerHost } from './settingsLocalModelDownloadBanner.js'; import { createSettingsYinRapportSection } from './settingsYinRapportSection.js'; import { createAppleShortcutsCardUI } from './AppleShortcutsCardUI.js'; import { mountQuietNudgeAndMacFocusCards } from './preferencesQuietNudgeAndMacFocusMount.js';
 import {
   GLASS_BLUR_CSS,
   GLASS_BORDER,
