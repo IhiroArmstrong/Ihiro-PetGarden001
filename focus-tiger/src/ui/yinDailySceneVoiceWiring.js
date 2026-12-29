@@ -44,12 +44,15 @@ export function getSharedYinDailySceneVoice() {
 }
 
 function injectZenStyles(doc) {
-  if (!doc?.head || doc.getElementById?.(ZEN_STYLE_ID)) return;
+  if (!doc?.head) return null;
+  const existingStyle = doc.getElementById?.(ZEN_STYLE_ID);
+  if (existingStyle) return existingStyle;
   const style = doc.createElement('style');
   style.id = ZEN_STYLE_ID;
   style.textContent =
     '.daily-zen-quote-card__btn--yin-listen{margin-right:auto;font-weight:500;}';
   doc.head.appendChild(style);
+  return style;
 }
 
 function isVisible(el) {
@@ -71,15 +74,49 @@ export function installYinDailySceneVoiceWiring(opts = {}) {
   // ---------- Daily Quiet Line: click-to-listen ----------
   /** @type {HTMLButtonElement | null} */
   let zenBtn = null;
+  /** @type {WeakSet<object>} */
+  const ownNodes = new WeakSet();
+  const isOwnNode = (node) => {
+    let cur = node;
+    while (cur) {
+      if (typeof cur === 'object' && ownNodes.has(cur)) return true;
+      cur = cur.parentNode ?? cur.parentElement ?? null;
+    }
+    return false;
+  };
+  // Ignore only our own rendering. Removal of our button still needs a sync so
+  // that it can be recreated; mixed batches still contain external changes.
+  const isOwnMutation = (record) => {
+    if (!record) return false;
+    if (isOwnNode(record.target)) return true;
+    if (record.type !== 'childList') return false;
+    const added = Array.from(record.addedNodes ?? []);
+    const removed = Array.from(record.removedNodes ?? []);
+    return (
+      added.length > 0 &&
+      removed.length === 0 &&
+      added.every((node) => typeof node === 'object' && node !== null && ownNodes.has(node))
+    );
+  };
+  const onlyOwnMutations = (records) => {
+    if (!records || typeof records.length !== 'number' || records.length === 0) return false;
+    return Array.from(records).every(isOwnMutation);
+  };
   const refreshZenBtn = () => {
     if (!zenBtn) return;
     const reading = voice.isDailyQuoteReading();
-    zenBtn.textContent = tYinK2Copy(reading ? 'YIN_K2_ZEN_STOP' : 'YIN_K2_ZEN_LISTEN');
-    zenBtn.setAttribute(
+    const text = tYinK2Copy(reading ? 'YIN_K2_ZEN_STOP' : 'YIN_K2_ZEN_LISTEN');
+    if (zenBtn.textContent !== text) zenBtn.textContent = text;
+    const setAttr = (name, value) => {
+      if (typeof zenBtn.getAttribute !== 'function' || zenBtn.getAttribute(name) !== value) {
+        zenBtn.setAttribute(name, value);
+      }
+    };
+    setAttr(
       'aria-label',
       tYinK2Copy(reading ? 'YIN_K2_ZEN_STOP_ARIA' : 'YIN_K2_ZEN_LISTEN_ARIA')
     );
-    zenBtn.setAttribute('aria-pressed', reading ? 'true' : 'false');
+    setAttr('aria-pressed', reading ? 'true' : 'false');
   };
   const ensureZenButton = () => {
     const card = doc.getElementById(ZEN_CARD_ID);
@@ -87,12 +124,15 @@ export function installYinDailySceneVoiceWiring(opts = {}) {
     const existing = card.querySelector?.(`[data-testid="${YIN_K2_ZEN_LISTEN_TESTID}"]`);
     if (existing) {
       zenBtn = existing;
+      ownNodes.add(existing);
       return card;
     }
     const actions = card.querySelector?.('.daily-zen-quote-card__actions');
     if (!actions) return card;
-    injectZenStyles(doc);
+    const style = injectZenStyles(doc);
+    if (style) ownNodes.add(style);
     const btn = doc.createElement('button');
+    ownNodes.add(btn);
     btn.type = 'button';
     btn.className = 'daily-zen-quote-card__btn daily-zen-quote-card__btn--ghost daily-zen-quote-card__btn--yin-listen';
     btn.dataset.testid = YIN_K2_ZEN_LISTEN_TESTID;
@@ -152,20 +192,38 @@ export function installYinDailySceneVoiceWiring(opts = {}) {
     imprintWasOpen = open;
   };
 
+  let syncing = false;
+  let syncPending = false;
   const syncAll = () => {
+    if (syncing) {
+      syncPending = true;
+      return;
+    }
+    syncing = true;
     try {
-      syncZen();
-      syncMonthly();
-      syncImprint();
+      // Allow one follow-up pass for a synchronous external change, then stop.
+      for (let pass = 0; pass < 2; pass += 1) {
+        syncPending = false;
+        syncZen();
+        syncMonthly();
+        syncImprint();
+        if (!syncPending) break;
+      }
     } catch {
       /* never break the app */
+    } finally {
+      syncing = false;
+      syncPending = false;
     }
   };
 
   const Observer = opts.MutationObserver ?? globalThis.MutationObserver;
   let observer = null;
   if (typeof Observer === 'function' && doc.body) {
-    observer = new Observer(() => syncAll());
+    observer = new Observer((records) => {
+      if (onlyOwnMutations(records)) return;
+      syncAll();
+    });
     observer.observe(doc.body, {
       subtree: true,
       childList: true,
@@ -318,7 +376,10 @@ export function installYinDailySceneVoiceWiring(opts = {}) {
   };
   let panelObserver = null;
   if (typeof Observer === 'function' && doc.body) {
-    panelObserver = new Observer(panelPoll);
+    panelObserver = new Observer((records) => {
+      if (onlyOwnMutations(records)) return;
+      panelPoll();
+    });
     panelObserver.observe(doc.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'class'] });
     cleanups.push(() => panelObserver.disconnect());
   }
