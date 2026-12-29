@@ -15,6 +15,10 @@ import { mountHomeV2TodayPanelHoverHelp } from './homeLayoutV2TodayPanelHelp.js'
 import { mountHomeV2CalmPanelHoverHelp } from './homeLayoutV2CalmPanelHelp.js';
 import { suppressHomeLayoutV2IdleDockChrome } from './homeLayoutV2IdleDockSuppress.js';
 import { injectHomeLayoutV2ResponsiveZIndexFix } from './homeLayoutV2ResponsiveZIndexFix.js';
+import {
+  injectHomeLayoutV2ZenSpacePolish,
+  removeHomeLayoutV2ZenSpacePolish
+} from './homeLayoutV2ZenSpacePolish.js';
 import { syncHomeLayoutV2IdleRecede } from './homeLayoutV2IdleRecede.js';
 import {
   HOME_LAYOUT_V2_QUERY_ON,
@@ -761,6 +765,8 @@ export function applyHomeLayoutV2Chrome(options = {}) {
   else if (typeof document !== 'undefined') {
     document.getElementById('ft-home-v2-responsive-zindex-r41-styles')?.remove();
   }
+  if (enabled) injectHomeLayoutV2ZenSpacePolish();
+  else removeHomeLayoutV2ZenSpacePolish();
   if (typeof document !== 'undefined') syncHomeV2PhoneConfideEntry(enabled);
   syncHomeLayoutV2IdleRecede(enabled);
 

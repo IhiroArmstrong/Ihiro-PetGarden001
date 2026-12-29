@@ -4,9 +4,9 @@
  */
 
 /**
- * T120-刀 2 · Home zen room day/night light atmosphere (wide desktop only).
+ * T120-刀 2 + T156 · Home zen room day/night light atmosphere (wide desktop only).
  * Layer lives inside .ft-home-v2-center-stage__face (#ft-home-v2-center-stage is before #sprite-overlay in #app),
- * so it paints above the zen paper backdrop and below Yin. No stacking-order change.
+ * so it paints above the zen room backdrop and below Yin. Borderless radial-gradient halo only.
  */
 
 .ft-home-v2-zen-lighting {
@@ -16,11 +16,10 @@
 @media (min-width: 900px) {
   body.ft-home-layout-v2 .ft-home-v2-center-stage__face > .ft-home-v2-zen-lighting {
     position: absolute;
-    inset: 0;
+    inset: -8% -10%;
     display: block;
     pointer-events: none;
-    border-radius: inherit;
-    overflow: hidden;
+    border-radius: 50%;
     opacity: 1;
     transition: opacity 1200ms ease;
     background: var(--ft-zen-lighting-wash, none);
@@ -32,70 +31,70 @@
     inset: 0;
     pointer-events: none;
     background: var(--ft-zen-lighting-glow, none);
-    opacity: 0.55;
+    opacity: 0.48;
     animation: ft-zen-lighting-breathe 9s ease-in-out infinite;
   }
 
   body.ft-home-layout-v2
     .ft-home-v2-center-stage__face
     > .ft-home-v2-zen-lighting[data-zen-lighting-period='morning'] {
-    --ft-zen-lighting-wash: linear-gradient(
-      180deg,
-      rgba(255, 214, 170, 0.2) 0%,
-      rgba(255, 232, 204, 0.08) 45%,
-      rgba(255, 244, 230, 0) 100%
+    --ft-zen-lighting-wash: radial-gradient(
+      ellipse 64% 52% at 50% 42%,
+      rgba(255, 224, 186, 0.16) 0%,
+      rgba(255, 236, 210, 0.06) 46%,
+      rgba(255, 244, 230, 0) 74%
     );
     --ft-zen-lighting-glow: radial-gradient(
-      ellipse 70% 45% at 50% 0%,
-      rgba(255, 206, 150, 0.22) 0%,
-      rgba(255, 206, 150, 0) 70%
+      ellipse 56% 44% at 50% 34%,
+      rgba(255, 214, 166, 0.16) 0%,
+      rgba(255, 214, 166, 0) 70%
     );
   }
 
   body.ft-home-layout-v2
     .ft-home-v2-center-stage__face
     > .ft-home-v2-zen-lighting[data-zen-lighting-period='day'] {
-    --ft-zen-lighting-wash: linear-gradient(
-      180deg,
-      rgba(255, 252, 240, 0.22) 0%,
-      rgba(255, 253, 246, 0.08) 50%,
-      rgba(255, 255, 250, 0) 100%
+    --ft-zen-lighting-wash: radial-gradient(
+      ellipse 66% 54% at 50% 42%,
+      rgba(255, 252, 242, 0.18) 0%,
+      rgba(255, 253, 246, 0.06) 48%,
+      rgba(255, 255, 250, 0) 74%
     );
     --ft-zen-lighting-glow: radial-gradient(
-      ellipse 75% 50% at 50% 8%,
-      rgba(255, 250, 225, 0.26) 0%,
-      rgba(255, 250, 225, 0) 72%
+      ellipse 58% 46% at 50% 36%,
+      rgba(255, 250, 228, 0.18) 0%,
+      rgba(255, 250, 228, 0) 72%
     );
   }
 
   body.ft-home-layout-v2
     .ft-home-v2-center-stage__face
     > .ft-home-v2-zen-lighting[data-zen-lighting-period='evening'] {
-    --ft-zen-lighting-wash: linear-gradient(
-      180deg,
-      rgba(232, 164, 96, 0.2) 0%,
-      rgba(214, 150, 104, 0.1) 50%,
-      rgba(196, 132, 96, 0.04) 100%
+    --ft-zen-lighting-wash: radial-gradient(
+      ellipse 66% 54% at 50% 48%,
+      rgba(232, 172, 108, 0.16) 0%,
+      rgba(218, 158, 108, 0.06) 48%,
+      rgba(196, 132, 96, 0) 74%
     );
     --ft-zen-lighting-glow: radial-gradient(
-      ellipse 80% 55% at 50% 100%,
-      rgba(226, 150, 84, 0.22) 0%,
-      rgba(226, 150, 84, 0) 72%
+      ellipse 60% 48% at 50% 54%,
+      rgba(226, 156, 92, 0.16) 0%,
+      rgba(226, 156, 92, 0) 72%
     );
   }
 
   body.ft-home-layout-v2
     .ft-home-v2-center-stage__face
     > .ft-home-v2-zen-lighting[data-zen-lighting-period='night'] {
-    --ft-zen-lighting-wash: linear-gradient(
-      180deg,
-      rgba(92, 112, 150, 0.16) 0%,
-      rgba(104, 120, 156, 0.1) 55%,
-      rgba(120, 132, 164, 0.06) 100%
+    --ft-zen-lighting-wash: radial-gradient(
+      ellipse 64% 52% at 50% 42%,
+      rgba(116, 134, 172, 0.14) 0%,
+      rgba(120, 136, 170, 0.05) 48%,
+      rgba(120, 132, 164, 0) 74%
     );
     --ft-zen-lighting-glow: radial-gradient(
-      ellipse 70% 45% at 50% 0%,
-      rgba(214, 224, 244, 0.2) 0%,
+      ellipse 56% 44% at 50% 34%,
+      rgba(214, 224, 244, 0.14) 0%,
       rgba(214, 224, 244, 0) 70%
     );
   }
@@ -104,10 +103,10 @@
 @keyframes ft-zen-lighting-breathe {
   0%,
   100% {
-    opacity: 0.4;
+    opacity: 0.36;
   }
   50% {
-    opacity: 0.75;
+    opacity: 0.66;
   }
 }
 
@@ -118,6 +117,6 @@
 
   body.ft-home-layout-v2 .ft-home-v2-center-stage__face > .ft-home-v2-zen-lighting::after {
     animation: none;
-    opacity: 0.55;
+    opacity: 0.48;
   }
 }
