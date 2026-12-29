@@ -76,7 +76,7 @@ describe('confideCompanionPresence', () => {
 
   it('sits above emotion buckets but never above safety', () => {
     const lonelyStay = "I'm lonely today. Can we just stay here for a while?";
-    assert.equal(confideClassify(lonelyStay), CONFIDE_ROUTE.FALLBACK);
+    assert.equal(confideClassify(lonelyStay), CONFIDE_ROUTE.LONELY);
     assert.equal(
       shouldHandleConfideCompanionPresence({
         route: CONFIDE_ROUTE.SAD,

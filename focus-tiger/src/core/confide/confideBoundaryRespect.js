@@ -73,7 +73,7 @@ export function shouldHandleConfideBoundary({
   memoryState = null,
   hasBridge = false
 } = {}) {
-  if (route !== CONFIDE_ROUTE.FALLBACK) return false;
+  if (route !== CONFIDE_ROUTE.FALLBACK && route !== CONFIDE_ROUTE.LONELY) return false;
   if (!isConfideBoundaryIntent(text)) return false;
   if (
     shouldHandleVerbalForget({

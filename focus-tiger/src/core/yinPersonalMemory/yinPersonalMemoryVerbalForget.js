@@ -74,7 +74,7 @@ export function shouldHandleVerbalForget({
   hasBridge = false
 } = {}) {
   if (!hasBridge) return false;
-  if (route !== CONFIDE_ROUTE.FALLBACK) return false;
+  if (route !== CONFIDE_ROUTE.FALLBACK && route !== CONFIDE_ROUTE.LONELY) return false;
   const normalized = normalizeYinPersonalMemoryState(state);
   if (!canRememberYinPersonalMemory(normalized)) return false;
   const raw = typeof text === 'string' ? text.trim() : '';

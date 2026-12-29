@@ -15,6 +15,7 @@ export const CONFIDE_ROUTE = Object.freeze({
   AGGRESSION_TOWARD_OTHERS: 'aggression_toward_others',
   ANXIOUS: 'anxious',
   TIRED: 'tired',
+  LONELY: 'lonely',
   STUCK: 'stuck',
   SAD: 'sad',
   SCATTERED: 'scattered',
@@ -41,6 +42,7 @@ export const CONFIDE_EMOTION_BUCKETS = Object.freeze([
   CONFIDE_ROUTE.ANXIOUS,
   CONFIDE_ROUTE.TIRED,
   CONFIDE_ROUTE.STUCK,
+  CONFIDE_ROUTE.LONELY,
   CONFIDE_ROUTE.SAD,
   CONFIDE_ROUTE.SCATTERED
 ]);
@@ -52,6 +54,7 @@ export const CONFIDE_EMOTION_BUCKETS = Object.freeze([
 export const CONFIDE_EMOTION_PRIORITY = Object.freeze([
   CONFIDE_ROUTE.ANXIOUS,
   CONFIDE_ROUTE.STUCK,
+  CONFIDE_ROUTE.LONELY,
   CONFIDE_ROUTE.SAD,
   CONFIDE_ROUTE.TIRED,
   CONFIDE_ROUTE.SCATTERED

@@ -25,12 +25,13 @@ const EMOTION_ROUTES = [
   CONFIDE_ROUTE.ANXIOUS,
   CONFIDE_ROUTE.TIRED,
   CONFIDE_ROUTE.STUCK,
+  CONFIDE_ROUTE.LONELY,
   CONFIDE_ROUTE.SAD,
   CONFIDE_ROUTE.SCATTERED
 ];
 
 describe('EMOTION_PHRASES · table shape', () => {
-  it('has exactly the five emotion routes as keys', () => {
+  it('has exactly the six emotion routes as keys', () => {
     assert.deepEqual(Object.keys(EMOTION_PHRASES).sort(), [...EMOTION_ROUTES].sort());
   });
 
@@ -125,7 +126,7 @@ describe('textMatchesAnyPhrase · Chinese and Japanese', () => {
     assert.equal(textMatchesAnyPhrase('ちょっと心配です', EMOTION_PHRASES[CONFIDE_ROUTE.ANXIOUS]), true);
     assert.equal(textMatchesAnyPhrase('とても疲れた', EMOTION_PHRASES[CONFIDE_ROUTE.TIRED]), true);
     assert.equal(textMatchesAnyPhrase('行き詰まった', EMOTION_PHRASES[CONFIDE_ROUTE.STUCK]), true);
-    assert.equal(textMatchesAnyPhrase('寂しい夜', EMOTION_PHRASES[CONFIDE_ROUTE.SAD]), true);
+    assert.equal(textMatchesAnyPhrase('寂しい夜', EMOTION_PHRASES[CONFIDE_ROUTE.LONELY]), true);
     assert.equal(textMatchesAnyPhrase('雑念が多い', EMOTION_PHRASES[CONFIDE_ROUTE.SCATTERED]), true);
   });
 

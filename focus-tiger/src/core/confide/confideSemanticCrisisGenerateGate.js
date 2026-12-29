@@ -42,7 +42,7 @@ export function confideSemanticCrisisBlocksL3Generate({
   embeddingOk = false,
   env
 } = {}) {
-  if (route !== CONFIDE_ROUTE.FALLBACK) return false;
+  if (route !== CONFIDE_ROUTE.FALLBACK && route !== CONFIDE_ROUTE.LONELY) return false;
   const mustScore = shouldAttemptConfideSemanticCrisis({
     literalRoute: route,
     text,

@@ -186,6 +186,7 @@ describe('systemTtsBridge', () => {
     const expected = {
       [CONFIDE_ROUTE.ANXIOUS]: true,
       [CONFIDE_ROUTE.TIRED]: true,
+      [CONFIDE_ROUTE.LONELY]: true,
       [CONFIDE_ROUTE.STUCK]: true,
       [CONFIDE_ROUTE.SAD]: true,
       [CONFIDE_ROUTE.SCATTERED]: true,
@@ -200,7 +201,7 @@ describe('systemTtsBridge', () => {
     for (const [route, speaks] of Object.entries(expected)) {
       assert.equal(shouldSpeakConfideReply(route), speaks, `route ${route}`);
     }
-    assert.equal(Object.keys(CONFIDE_ROUTE).length, 10);
+    assert.equal(Object.keys(CONFIDE_ROUTE).length, 11);
   });
 
   it('speaks unrecognised route ids when a reply body is on screen (T34)', () => {
