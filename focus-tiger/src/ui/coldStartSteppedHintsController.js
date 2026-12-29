@@ -67,6 +67,24 @@ export function isFocusingNow(doc) {
   return RISE_LABELS.includes(String(btn.textContent || '').trim());
 }
 
+/** Sit with a question and Simple Sit run independently of #btn-focus. */
+export function isIndependentSitActive(doc) {
+  const question = doc?.getElementById?.('contemplative-inquiry-card');
+  if (
+    isVisible(question) &&
+    question.classList?.contains('is-sitting-picture') &&
+    question.classList?.contains('is-visible')
+  ) {
+    return true;
+  }
+  const simple = doc?.getElementById?.('simple-sit-overlay');
+  if (isVisible(simple)) {
+    const status = simple.getAttribute?.('data-status');
+    if (status === 'running' || status === 'paused') return true;
+  }
+  return false;
+}
+
 export function isOrientationCardOpen(doc) {
   return anyVisible(doc, ORIENTATION_CARD_SELECTOR.split(', '));
 }
@@ -268,7 +286,13 @@ export function createColdStartSteppedHintsController(win, deps = {}) {
       },
       { closedThisPage }
     );
-    if (next) show(next);
+    // 5173 #23: keep onboarding strips away from active sitting controls.
+    // Removing the strip does not dismiss or mark it seen, so it returns afterwards.
+    // Formal sits retain only their dedicated D1 guidance (Rise / distraction return).
+    const yieldToSit =
+      isIndependentSitActive(doc) ||
+      (focusing && next && next.id !== 'd1-rise' && next.id !== 'd1-distraction-return');
+    if (next && !yieldToSit) show(next);
     else removeStrip();
   }
 
@@ -355,7 +379,7 @@ export function createColdStartSteppedHintsController(win, deps = {}) {
         subtree: true,
         attributes: true,
         characterData: true,
-        attributeFilter: ['hidden', 'class', 'style', 'aria-hidden']
+        attributeFilter: ['hidden', 'class', 'style', 'aria-hidden', 'data-status']
       });
     }
   }
