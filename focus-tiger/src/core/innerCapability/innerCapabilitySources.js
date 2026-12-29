@@ -11,6 +11,7 @@
  * - Thought Drop    — growth journal rows with source 'thought-drop' or 'confide'
  * - Quiet Reflection — weekly reflection / note to next week / confirmed share line
  * - Inner Mirror    — left lines (user correction wins) and user-clicked change moments
+ * - Clarity Moments — the user's own beforeText and afterText around a practice
  *
  * Every candidate line passes through `isInnerMirrorCrisis` from
  * innerMirrorCrisis.js. A line that hits the safety layer is dropped entirely.
@@ -30,18 +31,26 @@ import {
   readInnerMirrorState
 } from '../innerMirror/innerMirrorStore.js';
 import { isInnerMirrorCrisis } from '../innerMirror/innerMirrorCrisis.js';
+import {
+  CLARITY_MOMENTS_STORAGE_KEY,
+  isClarityMomentCrisis,
+  listClarityMoments,
+  normalizeClarityMoment
+} from '../clarityMoments/clarityMomentsStore.js';
 
 export const INNER_CAPABILITY_SOURCE_KEYS = Object.freeze([
   GROWTH_JOURNAL_STORAGE_KEY,
   QUIET_REFLECTION_STORAGE_KEY,
-  INNER_MIRROR_STORAGE_KEY
+  INNER_MIRROR_STORAGE_KEY,
+  CLARITY_MOMENTS_STORAGE_KEY
 ]);
 
 export const INNER_CAPABILITY_SOURCES = Object.freeze([
   'daily_noticing',
   'thought_drop',
   'quiet_reflection',
-  'inner_mirror'
+  'inner_mirror',
+  'clarity_moments'
 ]);
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -142,14 +151,115 @@ function cleanText(value) {
  */
 
 /**
- * Read the four stores without writing anything, drop crisis lines, and
+ * Fail closed for the whole before/after pair. Reuses the Clarity store filter
+ * and the shared Inner Mirror safety layer.
+ * @param {any} row
+ * @param {string} locale
+ */
+function excludeClarityMoment(row, locale) {
+  try {
+    if (!row || typeof row !== 'object' || Array.isArray(row)) return true;
+    if (row.crisis === true || row.isCrisis === true || row.safety === true) return true;
+    if (isClarityMomentCrisis(row, locale) !== false) return true;
+    for (const value of [row.beforeText, row.afterText]) {
+      const text = cleanText(value);
+      if (text && isInnerMirrorCrisis({ text, locale }) !== false) return true;
+    }
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Read Clarity Moments without writing. Any failure drops only this source.
+ * @param {any} store
+ * @param {Function} reader
+ * @param {boolean} isDefault
+ * @param {string} locale
+ */
+function collectClarityLines(store, reader, isDefault, locale) {
+  /** @type {{ source: string, at: string, text: string, ref: string }[]} */
+  const lines = [];
+  let excluded = 0;
+  try {
+    if (isDefault && !store) return { lines, excluded };
+    /** @type {unknown} */
+    let storedRaw = null;
+    const readOnly = store
+      ? {
+          /** @param {string} key */
+          getItem(key) {
+            const value = store.getItem(key);
+            if (key === CLARITY_MOMENTS_STORAGE_KEY) storedRaw = value;
+            return value;
+          }
+        }
+      : null;
+    const moments = reader({ storage: readOnly, locale });
+    if (!Array.isArray(moments)) return { lines, excluded };
+
+    const blockedIds = new Set();
+    if (isDefault && storedRaw) {
+      const parsed = JSON.parse(String(storedRaw));
+      const rows = Array.isArray(parsed)
+        ? parsed
+        : parsed && Array.isArray(parsed.moments)
+          ? parsed.moments
+          : [];
+      for (const entry of rows) {
+        const normalized = normalizeClarityMoment(entry);
+        if (!normalized) continue;
+        // Also check original text, which the store may truncate on read.
+        if (excludeClarityMoment(entry, locale)) {
+          excluded += 1;
+          if (typeof entry.id === 'string' && entry.id.trim()) {
+            blockedIds.add(normalized.id);
+          } else {
+            // Id-less rows get a new id on each normalization; fail closed.
+            return { lines: [], excluded };
+          }
+        }
+      }
+    }
+
+    const seenIds = new Set();
+    for (const moment of moments) {
+      const rec = normalizeClarityMoment(moment);
+      if (!rec || seenIds.has(rec.id) || blockedIds.has(rec.id)) continue;
+      seenIds.add(rec.id);
+      if (excludeClarityMoment(moment, locale) || excludeClarityMoment(rec, locale)) {
+        excluded += 1;
+        continue;
+      }
+      if (parseInnerCapabilityTime(rec.createdAt) == null) continue;
+      for (const field of /** @type {const} */ (['beforeText', 'afterText'])) {
+        const text = cleanText(rec[field]);
+        if (!text) continue;
+        const part = field === 'beforeText' ? '1-before' : '2-after';
+        lines.push({
+          source: 'clarity_moments',
+          at: rec.createdAt,
+          text,
+          ref: `clarity-moment:${rec.id}:${part}`
+        });
+      }
+    }
+    return { lines, excluded };
+  } catch {
+    return { lines: [], excluded: 0 };
+  }
+}
+
+/**
+ * Read the stored sources without writing anything, drop crisis lines, and
  * return the user's own lines oldest first.
  *
  * `stats` (sessionCount, totalMinutes, days, streak…) may be passed by a
  * caller but is deliberately ignored: numbers never become lines.
  *
  * @param {unknown} [storage]
- * @param {{ locale?: string, readers?: { growthJournal?: Function, quietReflection?: Function, innerMirror?: Function } }} [opts]
+ * @param {{ locale?: string, readers?: { growthJournal?: Function, quietReflection?: Function, innerMirror?: Function, clarityMoments?: Function } }} [opts]
  * @returns {{ lines: InnerCapabilityLine[], excludedCrisisCount: number }}
  */
 export function collectInnerCapabilityLines(storage, opts = {}) {
@@ -218,12 +328,28 @@ export function collectInnerCapabilityLines(storage, opts = {}) {
     raw.push({ source: 'inner_mirror', at, text, ref: `inner-mirror-moment:${moment.id || at}` });
   }
 
-  let excludedCrisisCount = 0;
+  const locale = typeof opts.locale === 'string' && opts.locale ? opts.locale : 'en';
+  const customClarity = typeof readers.clarityMoments === 'function';
+  const clarity = collectClarityLines(
+    store,
+    customClarity ? readers.clarityMoments : listClarityMoments,
+    !customClarity,
+    locale
+  );
+
+  let excludedCrisisCount = clarity.excluded;
+  raw.push(...clarity.lines);
+
   /** @type {InnerCapabilityLine[]} */
   const lines = [];
   for (const row of raw) {
     const atMs = parseInnerCapabilityTime(row.at);
     if (atMs == null) continue;
+    // Clarity pairs were already checked together, failing closed.
+    if (row.source === 'clarity_moments') {
+      lines.push({ ...row, atMs });
+      continue;
+    }
     if (isInnerCapabilityCrisisText(row.text, opts)) {
       excludedCrisisCount += 1;
       continue;
