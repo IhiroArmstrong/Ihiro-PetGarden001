@@ -89,6 +89,17 @@ function mount(options = {}) {
   };
 }
 
+function assertLocalTime(actual, tag) {
+  const date = new Date(SNAPSHOT.lastPracticeAt);
+  const expected = new Intl.DateTimeFormat(tag, {
+    year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+  }).format(date);
+  assert.ok(actual.trim().length > 0);
+  assert.equal(actual, expected);
+  assert.ok(!actual.includes(SNAPSHOT.lastPracticeAt));
+  assert.ok(!actual.includes(date.toISOString()));
+}
+
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 test('slice has matching EN/JA/ZH keys and no Badge wording', () => {
@@ -109,7 +120,7 @@ test('previews the four de-identified fields and the privacy note', () => {
   const m = mount();
   assert.equal(m.practice.textContent, 'Morning sit');
   assert.match(m.time.textContent, /2026/);
-  assert.match(m.time.textContent, /8:30/);
+  assertLocalTime(m.time.textContent, 'en-US');
   assert.equal(m.quote.textContent, 'One quiet breath is enough.');
   assert.equal(m.phase.textContent, 'Morning');
   assert.equal(m.privacy.textContent, slice.en.APPLE_WIDGET_CARD_PRIVACY);
@@ -266,6 +277,7 @@ test('add-widget guide expands and collapses with aria-expanded', () => {
 test('setLocale switches EN/JA/ZH copy and localizes day phase', () => {
   const m = mount({ snapshot: { ...SNAPSHOT, dayPhase: 'evening' } });
   m.ui.setLocale('ja-JP');
+  assertLocalTime(m.time.textContent, 'ja-JP');
   assert.equal(m.ui.getLocale(), 'ja');
   assert.equal(m.ui.element.getAttribute('lang'), 'ja');
   assert.equal(m.sync.textContent, slice.ja.APPLE_WIDGET_CARD_SYNC);
@@ -276,11 +288,13 @@ test('setLocale switches EN/JA/ZH copy and localizes day phase', () => {
   assert.equal(phrases.map((s) => s.textContent).join(''), slice.ja.APPLE_WIDGET_CARD_PRIVACY);
 
   m.ui.setLocale('zh');
+  assertLocalTime(m.time.textContent, 'zh-CN');
   assert.equal(m.sync.textContent, slice.zh.APPLE_WIDGET_CARD_SYNC);
   assert.equal(m.phase.textContent, '傍晚');
   assert.equal(m.privacy.querySelectorAll('span').length, 0);
 
   m.ui.setLocale('fr');
+  assertLocalTime(m.time.textContent, 'en-US');
   assert.equal(m.ui.getLocale(), 'en');
   assert.equal(m.phase.textContent, 'Evening');
 });
