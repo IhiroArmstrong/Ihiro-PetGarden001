@@ -16,6 +16,7 @@ import {
   listConfideReflectionMoments
 } from './confideReflectionPrompt.js';
 import { createMemoryReflectionCompanionAdapter } from '../core/reflectionCompanion/reflectionCompanionStore.js';
+import { REFLECTION_MOMENTS_STORAGE_KEY } from '../core/localStateKeys.js';
 import { resetConfideSafetyGenerateLatchForTests } from '../core/confide/confideSafetyGenerateLatch.js';
 import {
   dispatchOverlayEscape,
@@ -253,6 +254,9 @@ describe('T155-K2b Confide reflection moment prompt', () => {
   test.beforeEach(() => {
     resetOverlayEscapeStackForTests();
     resetConfideSafetyGenerateLatchForTests();
+    // Node has no localStorage. Give the default device-local adapter a
+    // private store so tests do not share moments and clear() can run.
+    globalThis.localStorage = memStorage();
     getConfideReflectionAdapter().clear();
   });
 
@@ -468,12 +472,11 @@ describe('T155-K2b Confide reflection moment prompt', () => {
     });
   });
 
-  it('uses the existing memory adapter and creates no storage key', async () => {
+  it('uses the device-local persistent adapter and writes only the registered moments key', async () => {
     await withCard(null, async ({ ui, storage }) => {
       reply(ui, 'Hello Yin, how are you?');
       const controller = ui._confideReflectionPrompt;
       const before = storage.snapshot();
-      // Isolate the prompt from Confide's pre-existing conversation bookkeeping.
       const shown = { route: 'fallback', text: 'Take your time.', source: 'corpus' };
       assert.equal(controller.afterReply(shown, DISCOVERY, ui.bodyEl, ui._practiceBridgeEl), true);
       action(ui, 'save').click();
@@ -481,42 +484,124 @@ describe('T155-K2b Confide reflection moment prompt', () => {
       assert.equal(controller.afterReply(shown, 'I noticed that I feel calmer when I take a walk.', ui.bodyEl, ui._practiceBridgeEl), true);
       action(ui, 'not-now').click();
       await settle();
-      assert.deepEqual(storage.snapshot(), before);
-      assert.equal(controller.adapter.kind, 'memory');
+      const after = storage.snapshot();
+      const changed = Object.keys({ ...before, ...after }).filter((k) => before[k] !== after[k]);
+      assert.deepEqual(changed, [REFLECTION_MOMENTS_STORAGE_KEY]);
+      assert.equal(controller.adapter.kind, 'persistent');
       assert.equal(controller.adapter, getConfideReflectionAdapter());
+      const stored = JSON.parse(storage.getItem(REFLECTION_MOMENTS_STORAGE_KEY));
+      assert.equal(stored.moments.length, 1);
+      assert.equal(stored.moments[0].text, DISCOVERY);
+      assert.equal(JSON.stringify(stored).includes('Take your time.'), false);
       assert.equal(getConfideReflectionAdapter().read().moments.length, 1);
-
-      // Direct card interactions must not touch browser storage at all.
-      reply(ui, 'I learned that I feel better when I ask for help.');
-      const baseline = storage.snapshot();
-      const forbidden = [];
-      const prevLocal = globalThis.localStorage;
-      const prevSession = globalThis.sessionStorage;
-      const guard = {
-        getItem(k) { forbidden.push(['get', k]); return null; },
-        setItem(k, v) { forbidden.push(['set', k, v]); },
-        removeItem(k) { forbidden.push(['remove', k]); },
-        clear() { forbidden.push(['clear']); },
-        key() { return null; },
-        length: 0
-      };
-      try {
-        globalThis.localStorage = guard;
-        globalThis.sessionStorage = guard;
-        edit(ui, 'Asking for help makes difficult days lighter.');
-        action(ui, 'save').click();
-        await settle();
-      } finally {
-        globalThis.localStorage = prevLocal;
-        if (prevSession === undefined) delete globalThis.sessionStorage;
-        else globalThis.sessionStorage = prevSession;
-      }
-      assert.deepEqual(forbidden, []);
-      assert.deepEqual(storage.snapshot(), baseline);
-      assert.equal(ui.listReflectionMoments().length, 2);
     });
     const source = readFileSync(new URL('./confideReflectionPrompt.js', import.meta.url), 'utf8');
+    assert.match(source, /createPersistentReflectionCompanionAdapter/);
+    assert.doesNotMatch(source, /createMemoryReflectionCompanionAdapter/);
+    assert.doesNotMatch(source, /normalizeReflectionCompanionState|readReflectionCompanionState|writeReflectionCompanionState/);
     assert.doesNotMatch(source, /localStorage|sessionStorage|indexedDB|fetch\s*\(/);
+  });
+
+  it('a confirmed moment is still readable after Confide is created again', async () => {
+    await withCard(null, async ({ ui, storage, mountRoot, companion }) => {
+      reply(ui, DISCOVERY);
+      action(ui, 'save').click();
+      await settle();
+      assert.equal(ui.listReflectionMoments().length, 1);
+      const raw = storage.getItem(REFLECTION_MOMENTS_STORAGE_KEY);
+      assert.ok(raw);
+      ui.destroy();
+
+      const again = new ConfideToYinUI(mountRoot);
+      again.bindDesktopCompanion(companion);
+      again.open({ fromHomeV2RightRail: true });
+      const kept = again.listReflectionMoments();
+      assert.equal(kept.length, 1);
+      assert.equal(kept[0].text, DISCOVERY);
+      assert.equal(kept[0].userConfirmed, true);
+      assert.equal(again._confideReflectionPrompt.adapter.kind, 'persistent');
+      again.destroy();
+    });
+  });
+
+  it('skip, close and an unconfirmed card do not write the moments key', async () => {
+    await withCard(null, async ({ ui, storage }) => {
+      reply(ui, DISCOVERY);
+      assert.equal(storage.getItem(REFLECTION_MOMENTS_STORAGE_KEY), null);
+      action(ui, 'not-now').click();
+      assert.equal(storage.getItem(REFLECTION_MOMENTS_STORAGE_KEY), null);
+
+      reply(ui, 'I noticed that I feel calmer when I take a walk.');
+      const close = walk(cardOf(ui)).find((n) => n.className === 'reflection-moment-save-card__close');
+      close.click();
+      assert.equal(storage.getItem(REFLECTION_MOMENTS_STORAGE_KEY), null);
+      assert.deepEqual(ui.listReflectionMoments(), []);
+    });
+  });
+
+  it('crisis content is not written to the moments key', async () => {
+    await withCard(null, async ({ ui, storage }) => {
+      reply(ui, DISCOVERY);
+      edit(ui, CRISIS.en);
+      assert.equal(cardOf(ui), null);
+      assert.equal(storage.getItem(REFLECTION_MOMENTS_STORAGE_KEY), null);
+      assert.deepEqual(ui.listReflectionMoments(), []);
+    });
+  });
+
+  it('damaged or unavailable storage falls back to an empty list', async () => {
+    await withCard(null, async ({ ui, storage }) => {
+      storage.setItem(REFLECTION_MOMENTS_STORAGE_KEY, '{not-json');
+      assert.deepEqual(ui.listReflectionMoments(), []);
+      storage.setItem(REFLECTION_MOMENTS_STORAGE_KEY, JSON.stringify({ moments: 'bad' }));
+      assert.deepEqual(ui.listReflectionMoments(), []);
+      storage.setItem(REFLECTION_MOMENTS_STORAGE_KEY, JSON.stringify({
+        moments: [{ id: 'confide-reflection-1', text: DISCOVERY, userSaved: true, userConfirmed: true }]
+      }));
+      assert.equal(ui.listReflectionMoments()[0].text, DISCOVERY);
+    });
+
+    const prev = globalThis.localStorage;
+    try {
+      globalThis.localStorage = {
+        getItem() { throw new Error('blocked'); },
+        setItem() { throw new Error('blocked'); },
+        removeItem() { throw new Error('blocked'); }
+      };
+      assert.deepEqual(listConfideReflectionMoments(), []);
+    } finally {
+      globalThis.localStorage = prev;
+    }
+  });
+
+  it('an injected adapter stays in use and does not write device storage', async () => {
+    await withCard(null, async ({ ui, storage }) => {
+      const adapter = createMemoryReflectionCompanionAdapter();
+      ui.handlers.reflectionCompanionAdapter = adapter;
+      reply(ui, DISCOVERY);
+      action(ui, 'save').click();
+      await settle();
+      assert.equal(ui._confideReflectionPrompt.adapter, adapter);
+      assert.equal(adapter.kind, 'memory');
+      assert.equal(listConfideReflectionMoments(adapter).length, 1);
+      assert.equal(storage.getItem(REFLECTION_MOMENTS_STORAGE_KEY), null);
+    });
+  });
+
+  it('privacy and saved notices say the moment is kept only on this device', () => {
+    for (const locale of ['en', 'ja', 'zh']) {
+      const privacy = slice[locale].CONFIDE_REFLECTION_PROMPT_PRIVACY;
+      const saved = slice[locale].CONFIDE_REFLECTION_PROMPT_SAVED;
+      assert.doesNotMatch(privacy + saved, /quit or reload|終了または再読み込み|退出或重新加载|this session|今回の利用中|本次使用中/);
+    }
+    assert.match(slice.en.CONFIDE_REFLECTION_PROMPT_PRIVACY, /only on this device/);
+    assert.match(slice.en.CONFIDE_REFLECTION_PROMPT_SAVED, /kept only on this device/);
+    assert.match(slice.ja.CONFIDE_REFLECTION_PROMPT_PRIVACY, /この端末にだけ/);
+    assert.match(slice.ja.CONFIDE_REFLECTION_PROMPT_SAVED, /この端末にだけ/);
+    assert.match(slice.zh.CONFIDE_REFLECTION_PROMPT_PRIVACY, /只保存在这台设备上/);
+    assert.match(slice.zh.CONFIDE_REFLECTION_PROMPT_SAVED, /只保存在这台设备上/);
+    assert.doesNotMatch(slice.en.CONFIDE_REFLECTION_PROMPT_PRIVACY + slice.en.CONFIDE_REFLECTION_PROMPT_SAVED, /\b(god|buddha|zen|dharma|karma|prayer|sacred|spiritual)\b/i);
+    assert.doesNotMatch(JSON.stringify(slice), /Badge/);
   });
 
   it('locale changes preserve unsaved edits and update the prompt', async () => {

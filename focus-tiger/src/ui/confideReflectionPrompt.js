@@ -6,16 +6,16 @@
 /**
  * T155-K2b — offer the existing reflection save card inside Confide.
  * Detection is local and uses only the user's own words. Nothing is written
- * until the user explicitly presses Save. Saved moments live in the existing
- * in-memory reflection adapter; this module registers no storage key.
+ * until the user explicitly presses Save.
+ * T155-K2f — confirmed moments use the device-local persistent adapter
+ * (focus-tiger.reflection-moments.v1) so they remain after a reload or restart.
+ * Callers may still inject an adapter. This module does not register a new key.
  */
 
 import slice from '../locales/slices/confide-reflection-prompt.json' with { type: 'json' };
 import { isInnerMirrorCrisis, isInnerMirrorCrisisRoute } from '../core/innerMirror/innerMirrorCrisis.js';
-import {
-  createMemoryReflectionCompanionAdapter,
-  defaultReflectionCompanionState
-} from '../core/reflectionCompanion/reflectionCompanionStore.js';
+import { defaultReflectionCompanionState } from '../core/reflectionCompanion/reflectionCompanionStore.js';
+import { createPersistentReflectionCompanionAdapter } from '../core/reflectionCompanion/reflectionCompanionPersistentAdapter.js';
 import {
   ReflectionMomentSaveCardUI,
   REFLECTION_MOMENT_TEXT_MAX_CHARS,
@@ -23,7 +23,7 @@ import {
   normalizeReflectionMomentsUiLocale
 } from './ReflectionMomentSaveCardUI.js';
 
-const defaultAdapter = createMemoryReflectionCompanionAdapter();
+const defaultAdapter = createPersistentReflectionCompanionAdapter();
 const MAX_MOMENTS = 100;
 const STYLE_ID = 'confide-reflection-prompt-styles';
 

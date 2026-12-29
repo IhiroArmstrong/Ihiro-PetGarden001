@@ -2040,7 +2040,7 @@ export class ConfideToYinUI {
     return this._confideReflectionPrompt;
   }
 
-  /** Moments the user explicitly chose to save. Defaults to session memory. */
+  /** Moments the user explicitly chose to save. Defaults to this device's local storage. */
   listReflectionMoments() {
     return listConfideReflectionMoments(this._ensureConfideReflectionPrompt().adapter);
   }
