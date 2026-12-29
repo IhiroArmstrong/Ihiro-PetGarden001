@@ -8,8 +8,7 @@
  * A gentle, display-only overview of the circle: visited today, sitting together now,
  * public seats and the four silent presence states, plus 5 / 10 / 20 minute
  * Sit Together entries whose callbacks belong to the caller.
- * Purely additive: not mounted anywhere yet. Replacing the existing My circle
- * overview waits until the pending Quiet Circle packages merge.
+ * Mounted by FocusCirclePanelUI while the My circle panel is open.
  * No storage, no network, no ranking, streaks, points or personal comparison.
  */
 
@@ -175,7 +174,7 @@ ${c} .qco-stat {
   border: 1px solid rgba(165, 130, 46, 0.16);
   background: rgba(255, 250, 240, 0.72);
 }
-${c} .qco-stat-label { order: 2; color: #6a5644; font-size: 12px; line-height: 1.3; overflow-wrap: anywhere; }
+${c} .qco-stat-label { order: 2; color: #6a5644; font-size: 12px; line-height: 1.3; overflow-wrap: normal; word-break: auto-phrase; }
 ${c} .qco-stat-value {
   order: 1;
   margin: 0;
@@ -247,7 +246,7 @@ ${c} .qco-seat-name {
 ${c} .qco-seat-state { color: #6a5644; white-space: nowrap; }
 ${c} .qco-seat-state::before { content: '·'; margin-right: 6px; color: #a68d65; }
 ${c} .qco-legend-count { font-weight: 600; color: #3a2f26; font-variant-numeric: tabular-nums; }
-${c} .qco-empty { margin: 0; color: #6a5644; font-size: 13px; }
+${c} .qco-empty { margin: 0; color: #6a5644; font-size: 13px; text-wrap: pretty; word-break: auto-phrase; }
 ${c} .qco-more { margin: 6px 0 0; color: #6a5644; font-size: 12px; }
 ${c} .qco-actions {
   display: flex;
@@ -557,7 +556,12 @@ export class QuietCircleOverviewCardUI {
       const stateLabel = tr(STATE_KEYS[person.state]);
       const name = person.name || tr('COMPANION');
       li.setAttribute('data-presence', person.state);
-      li.setAttribute('aria-label', tr('SEAT', { name, state: stateLabel }));
+      li.setAttribute(
+        'aria-label',
+        person.name
+          ? tr('SEAT', { name, state: stateLabel })
+          : tr('ANONYMOUS_SEAT', { state: stateLabel })
+      );
       li.children[1].textContent = name;
       li.children[2].textContent = stateLabel;
     });
@@ -597,8 +601,9 @@ export class QuietCircleOverviewCardUI {
     this.onJoinSitTogether = null;
     if (this.container && mountedCards.get(this.container) === this) mountedCards.delete(this.container);
     if (!keepRoot) {
-      if (this.root.parentNode) this.root.parentNode.removeChild(this.root);
-      else this.root.remove?.();
+      if (typeof this.root.parentNode?.removeChild === 'function') {
+        this.root.parentNode.removeChild(this.root);
+      } else this.root.remove?.();
     }
   }
 
