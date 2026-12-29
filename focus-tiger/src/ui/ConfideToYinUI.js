@@ -985,11 +985,6 @@ export class ConfideToYinUI {
     this._onKeyDown = (event) => {
       if (!this._open) return;
       if (event.key === 'Escape') {
-        if (this._confideReflectionPrompt?.card?.isShowing) {
-          event.preventDefault();
-          this._confideReflectionPrompt.card.skip('escape');
-          return;
-        }
         const privacySheet = document.getElementById('onboarding-privacy-sheet');
         if (privacySheet && !privacySheet.hidden) return;
         event.preventDefault();
