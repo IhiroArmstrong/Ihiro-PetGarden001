@@ -107,4 +107,26 @@ describe('desktop pack files allowlist', () => {
     assert.doesNotMatch(mainSrc, /from '\.\/productLocalePolicy\.js'/);
     assert.ok(isPacked('trayPolicy.js', patterns));
   });
+
+  it('packs T148-K1 menuBarPopover shell files and Retina color PNG assets', () => {
+    const patterns = readPackFilePatterns();
+    const requiredAssets = [
+      'menuBarPopover/popoverWindow.js',
+      'menuBarPopover/popoverPreload.js',
+      'menuBarPopover/popoverPosition.js',
+      'menuBarPopover/popoverState.js',
+      'menuBarPopover/popoverCopy.js',
+      'menuBarPopover/trayIconLoader.js',
+      'menuBarPopover/popover.html',
+      'menuBarPopover/popover.css',
+      'menuBarPopover/popover.js',
+      'menuBarPopover/assets/yin-menubar.png',
+      'menuBarPopover/assets/yin-menubar@2x.png',
+      'menuBarPopover/assets/yin-popover-avatar.png'
+    ];
+    for (const rel of requiredAssets) {
+      assert.ok(fs.existsSync(path.join(desktopDir, rel)), `missing on disk: ${rel}`);
+      assert.ok(isPacked(rel, patterns), `not matched by build.files: ${rel}`);
+    }
+  });
 });

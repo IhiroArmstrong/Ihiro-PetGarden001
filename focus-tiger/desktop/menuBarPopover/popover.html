@@ -1,0 +1,117 @@
+<!--
+  Focus Tiger™ is a product of Twinsology.
+  Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
+-->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self';"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Samatia — Yin</title>
+    <link rel="stylesheet" href="./popover.css" />
+  </head>
+  <body>
+    <main class="popover-shell" role="dialog" aria-label="Samatia Yin">
+      <header class="popover-header">
+        <div class="yin-identity">
+          <div class="yin-avatar-wrap">
+            <img
+              class="yin-avatar"
+              src="./assets/yin-popover-avatar.png"
+              alt="Yin"
+              width="42"
+              height="42"
+              draggable="false"
+            />
+          </div>
+          <div class="yin-copy">
+            <div class="yin-name" id="yin-name">Yin</div>
+            <div class="yin-greeting" id="yin-greeting">A little moment for yourself.</div>
+          </div>
+        </div>
+        <button
+          type="button"
+          class="duration-pill"
+          id="duration-pill"
+          aria-label="Switch session length"
+        >
+          <span id="duration-pill-label">3 min</span>
+        </button>
+      </header>
+
+      <section class="popover-body popover-body--idle" id="view-idle" aria-label="Quick practices">
+        <div class="action-grid">
+          <button type="button" class="action-tile action-tile--primary" data-action="sit">
+            <span class="action-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="8.5" />
+                <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none" />
+              </svg>
+            </span>
+            <span class="action-label" id="label-sit">Just Sit</span>
+          </button>
+
+          <button type="button" class="action-tile action-tile--secondary" data-action="breathing">
+            <span class="action-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 13c2.5-3.5 5.5-3.5 8 0s5.5 3.5 8 0" />
+                <path d="M6 8.5c2-2.2 4.5-2.2 6.5 0s4.5 2.2 6.5 0" opacity="0.65" />
+              </svg>
+            </span>
+            <span class="action-label" id="label-breathing">Breathe</span>
+          </button>
+
+          <button type="button" class="action-tile action-tile--secondary" data-action="grounding">
+            <span class="action-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 5v10" />
+                <path d="M8.5 11.5L12 15l3.5-3.5" />
+                <path d="M5.5 19h13" />
+              </svg>
+            </span>
+            <span class="action-label" id="label-grounding">Ground</span>
+          </button>
+
+          <button type="button" class="action-tile action-tile--secondary" data-action="confide">
+            <span class="action-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12c0-3.8 3.1-6.5 7-6.5s7 2.7 7 6.5-3.1 6.5-7 6.5c-1.1 0-2.1-.2-3-.6L5 19l1-3.2C5.4 14.7 5 13.4 5 12z" />
+              </svg>
+            </span>
+            <span class="action-label" id="label-confide">Confide</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="popover-body popover-body--active" id="view-active" hidden aria-label="Active session">
+        <div class="active-card">
+          <span class="active-badge" id="active-kind-label">Just Sit</span>
+          <div class="active-timer" id="active-timer">02:45</div>
+          <div class="active-sub" id="active-sub">With you quietly.</div>
+        </div>
+        <div class="active-controls">
+          <button type="button" class="ctrl-btn ctrl-btn--primary" id="btn-pause">Pause</button>
+          <button type="button" class="ctrl-btn ctrl-btn--secondary" id="btn-end-quietly">End quietly</button>
+        </div>
+      </section>
+
+      <footer class="popover-footer">
+        <button type="button" class="footer-link" id="btn-open-main">Open Samatia ↗</button>
+        <button type="button" class="mute-btn" id="btn-mute" aria-pressed="false" aria-label="Toggle sound">
+          <span class="mute-icon" id="mute-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 5L6 9H3v6h3l5 4V5z" />
+              <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+            </svg>
+          </span>
+          <span id="mute-label">Mute</span>
+        </button>
+      </footer>
+    </main>
+    <script type="module" src="./popover.js"></script>
+  </body>
+</html>

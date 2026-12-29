@@ -83,6 +83,9 @@ import {
   attachTrayWeekendReviewIpc,
   createTrayWeekendReviewDot
 } from './trayWeekendReview/trayWeekendReviewDot.js';
+import { loadMenuBarTrayIcon } from './menuBarPopover/trayIconLoader.js';
+import { createMenuBarPopoverRuntime } from './menuBarPopover/popoverWindow.js';
+import { getPopoverCopy } from './menuBarPopover/popoverCopy.js';
 import { runT95LlamaGuiProbeIfRequested } from './companion/t95LlamaGuiProbe.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -181,6 +184,7 @@ function installDevSignalQuit() {
     void companionRuntime?.dispose?.();
     updaterRuntime?.dispose?.();
     floatingMarkerRuntime?.dispose?.();
+  menuBarPopoverRuntime?.dispose?.();
   inputRhythmBridge?.dispose?.();
     app.quit();
   };
@@ -296,6 +300,13 @@ async function serveCustomProtocol(request) {
 }
 
 function trayIconImage() {
+  const menuBarIcon = loadMenuBarTrayIcon({
+    desktopDir: __dirname,
+    nativeImage
+  });
+  if (menuBarIcon && !menuBarIcon.isEmpty()) {
+    return menuBarIcon;
+  }
   const iconPath = resolveTrayIconPath({
     desktopDir: __dirname,
     isPackaged: app.isPackaged
@@ -624,13 +635,16 @@ function applyWindowLayoutAction(action) {
 
 let trayTodaySatRuntime = null;
 let trayWeekendReviewRuntime = null;
+let menuBarPopoverRuntime = null;
+let lastTrayTodaySatLabel = null;
 
 function applyTrayChrome() {
   if (!tray) return;
   const locale = resolveTrayMenuLocale({ productLocale: productLocaleId, appLocale: app.getLocale() });
+  const defaultTooltip = getPopoverCopy(locale).tooltip;
   const basePresentation = trayTodaySatRuntime?.presentation(locale) ?? {
     title: '',
-    tooltip: DESKTOP_DISPLAY_NAME,
+    tooltip: defaultTooltip,
     menuLabel: null
   };
   // T138-K2: subtle weekend review dot + tooltip line. Never a notification.
@@ -640,12 +654,17 @@ function applyTrayChrome() {
   if (process.platform === 'darwin' && typeof tray.setTitle === 'function') {
     tray.setTitle(presentation.title);
   }
-  tray.setToolTip(presentation.tooltip);
-  applyTrayMenu(presentation.menuLabel);
+  const rawTooltip =
+    presentation.tooltip && presentation.tooltip !== DESKTOP_DISPLAY_NAME
+      ? presentation.tooltip
+      : defaultTooltip;
+  const oneLineTooltip = String(rawTooltip).replace(/\s*\r?\n\s*/g, ' · ').trim();
+  tray.setToolTip(oneLineTooltip);
+  lastTrayTodaySatLabel = presentation.menuLabel ?? null;
+  menuBarPopoverRuntime?.setLocale(locale);
 }
 
-function applyTrayMenu(todaySatLabel = null) {
-  if (!tray) return;
+function buildTrayContextMenu(todaySatLabel = null) {
   const labels = trayMenuLabels(resolveTrayMenuLocale({ productLocale: productLocaleId, appLocale: app.getLocale() }));
   const prefs = floatingMarkerRuntime?.prefs?.() ?? {
     show: false,
@@ -714,7 +733,7 @@ function applyTrayMenu(todaySatLabel = null) {
       }
     }
   );
-  tray.setContextMenu(Menu.buildFromTemplate(items));
+  return Menu.buildFromTemplate(items);
 }
 
 function createTray() {
@@ -723,7 +742,16 @@ function createTray() {
   applyTrayChrome();
   tray.on('click', () => {
     applyTrayChrome();
-    showMainWindow();
+    if (menuBarPopoverRuntime) {
+      menuBarPopoverRuntime.toggleFromTray(tray);
+    } else {
+      showMainWindow();
+    }
+  });
+  tray.on('right-click', () => {
+    menuBarPopoverRuntime?.hide({ fromBlur: false });
+    applyTrayChrome();
+    tray.popUpContextMenu(buildTrayContextMenu(lastTrayTodaySatLabel));
   });
   return tray;
 }
@@ -1077,6 +1105,15 @@ if (gotSingleInstanceLock) {
   });
   attachTrayWeekendReviewIpc({ ipcMain, runtime: trayWeekendReviewRuntime });
   attachLoginItemIpc({ ipcMain, app });
+  menuBarPopoverRuntime = createMenuBarPopoverRuntime({
+    BrowserWindow,
+    ipcMain,
+    screen,
+    showMainWindow,
+    navigatePractice: navigateDesktopPracticeDeepLink,
+    getMainWindow: () => mainWindow,
+    initialLocale: productLocaleId
+  });
   createTray();
   floatingMarkerRuntime.start();
   mainWindow = createMainWindow();
