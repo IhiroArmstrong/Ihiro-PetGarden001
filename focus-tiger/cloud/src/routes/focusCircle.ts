@@ -84,6 +84,28 @@ import {
 	stampBesideSittingStored,
 	tryAddBesideMember,
 } from "../lib/focusCircleBesideKv";
+import {
+	FOCUS_CIRCLE_SHARED_SIT_SCHEMA_VERSION,
+	addSharedSitParticipant,
+	circleSharedSitKvKey,
+	isSharedSitLive,
+	isSharedSitRetained,
+	normalizeSharedSitCountdownSec,
+	isFocusCircleSharedSitDuration,
+	parseFocusCircleSharedSitRecord,
+	pruneSharedSitParticipants,
+	removeSharedSitParticipant,
+	sharedSitPhase,
+	type FocusCircleSharedSit,
+} from "../lib/focusCircleSharedSitKv";
+import {
+	FOCUS_CIRCLE_PRESENCE_STATE_DEFAULT,
+	isFocusCirclePresenceState,
+	parseCirclePresenceStates,
+	pruneCirclePresenceStates,
+	type CirclePresenceStates,
+	type FocusCirclePresenceState,
+} from "../lib/focusCirclePresenceStateKv";
 import type { Env } from "../types";
 
 const ACTIONS = new Set([
@@ -104,6 +126,10 @@ const ACTIONS = new Set([
 	"beside_revoke",
 	"online_heartbeat",
 	"online_leave",
+	"sit_start",
+	"sit_join",
+	"sit_leave",
+	"sit_peek",
 ]);
 const MAX_CODE_RETRIES = 12;
 
@@ -132,6 +158,7 @@ async function deleteCircle(kv: KvLike, record: NonNullable<Awaited<ReturnType<t
 	await kv.delete(circleIdentityKvKey(record.circleId));
 	await kv.delete(circleOnlineKvKey(record.circleId));
 	await deleteBesideCircle(kv, record.circleId);
+	await kv.delete(circleSharedSitKvKey(record.circleId));
 }
 
 type SittingPeerEntry = {
@@ -167,18 +194,119 @@ async function loadCirclePresence(kv: KvLike, circleId: string) {
 	return parseFocusCirclePresenceRecord(raw).sessions;
 }
 
+async function loadCirclePresenceStates(kv: KvLike, circleId: string) {
+	const raw = await kv.get(circlePresenceKvKey(circleId));
+	return parseCirclePresenceStates(raw);
+}
+
 async function saveCirclePresence(
 	kv: KvLike,
 	circleId: string,
 	sessions: Record<string, number>,
+	states?: CirclePresenceStates,
 ) {
+	const kept = pruneCirclePresenceStates(
+		states ?? (await loadCirclePresenceStates(kv, circleId)),
+		pruneCircleSittingSessions(sessions, Number.NEGATIVE_INFINITY),
+	);
+	// Only persist non-default states; absent ⇒ legacy "sitting".
+	const stored: CirclePresenceStates = {};
+	for (const [id, st] of Object.entries(kept)) {
+		if (st !== FOCUS_CIRCLE_PRESENCE_STATE_DEFAULT) stored[id] = st;
+	}
 	await kv.put(
 		circlePresenceKvKey(circleId),
 		JSON.stringify({
 			schemaVersion: FOCUS_CIRCLE_PRESENCE_SCHEMA_VERSION,
 			sessions,
+			...(Object.keys(stored).length ? { states: stored } : {}),
 		}),
 	);
+}
+
+function presenceStateOf(
+	states: CirclePresenceStates,
+	memberId: string,
+): FocusCirclePresenceState {
+	const st = states[memberId];
+	return isFocusCirclePresenceState(st) ? st : FOCUS_CIRCLE_PRESENCE_STATE_DEFAULT;
+}
+
+function buildPresenceStates(
+	sessions: Record<string, number>,
+	states: CirclePresenceStates,
+	nowMs: number,
+): Array<{ memberId: string; presenceState: FocusCirclePresenceState }> {
+	return Object.keys(pruneCircleSittingSessions(sessions, nowMs))
+		.sort()
+		.map((id) => ({ memberId: id, presenceState: presenceStateOf(states, id) }));
+}
+
+async function loadSharedSit(kv: KvLike, circleId: string) {
+	const raw = await kv.get(circleSharedSitKvKey(circleId));
+	return parseFocusCircleSharedSitRecord(raw).sit;
+}
+
+async function saveSharedSit(
+	kv: KvLike,
+	circleId: string,
+	sit: FocusCircleSharedSit | null,
+) {
+	if (!sit) {
+		await kv.delete(circleSharedSitKvKey(circleId));
+		return;
+	}
+	await kv.put(
+		circleSharedSitKvKey(circleId),
+		JSON.stringify({ schemaVersion: FOCUS_CIRCLE_SHARED_SIT_SCHEMA_VERSION, sit }),
+	);
+}
+
+function sharedSitView(
+	sit: FocusCircleSharedSit,
+	nowMs: number,
+	identity: Record<string, FocusCircleIdentityEntry>,
+) {
+	return {
+		sessionId: sit.sessionId,
+		hostMemberId: sit.hostMemberId,
+		startsAtMs: sit.startsAtMs,
+		durationMin: sit.durationMin,
+		endsAtMs: sit.endsAtMs,
+		phase: sharedSitPhase(sit, nowMs),
+		participants: sit.participants.map((p) => {
+			const entry = identity[p.memberId];
+			const row: {
+				memberId: string;
+				joinedAtMs: number;
+				nickname?: string;
+				badgeKey?: "tiger" | "yin";
+			} = { memberId: p.memberId, joinedAtMs: p.joinedAtMs };
+			if (entry?.nickname) row.nickname = entry.nickname;
+			if (entry?.badgeKey) row.badgeKey = entry.badgeKey;
+			return row;
+		}),
+		participantCount: sit.participants.length,
+	};
+}
+
+async function sharedSitResponse(
+	kv: KvLike,
+	circleId: string,
+	sit: FocusCircleSharedSit | null,
+	nowMs: number,
+	extra: Record<string, unknown> = {},
+) {
+	const identity = sit ? await loadCircleIdentity(kv, circleId) : {};
+	const live = isSharedSitLive(sit, nowMs);
+	return json({
+		ok: true,
+		schemaVersion: FOCUS_CIRCLE_SCHEMA_VERSION,
+		serverNowMs: nowMs,
+		active: live,
+		sit: sit ? sharedSitView(sit, nowMs, identity) : null,
+		...extra,
+	});
 }
 
 async function loadCircleOnline(kv: KvLike, circleId: string) {
@@ -739,6 +867,7 @@ export async function handleFocusCircle(
 					memberId,
 					identityMembers,
 				);
+				const peekStates = await loadCirclePresenceStates(kv, circleId);
 				return json({
 					ok: true,
 					schemaVersion: FOCUS_CIRCLE_SCHEMA_VERSION,
@@ -746,13 +875,33 @@ export async function handleFocusCircle(
 					hereTodayOthers,
 					viewerDayKey,
 					sittingPeers,
+					presenceStates: buildPresenceStates(sessions, peekStates, nowMs),
 				});
+			}
+			let heartbeatState: FocusCirclePresenceState | undefined;
+			if (action === "presence_heartbeat" && Object.prototype.hasOwnProperty.call(o, "state")) {
+				if (!isFocusCirclePresenceState(o.state)) {
+					return errorJson(
+						400,
+						"bad_presence_state",
+						"state must be sitting, breathing, reflecting, or finished",
+					);
+				}
+				heartbeatState = o.state;
 			}
 			const next =
 				action === "presence_heartbeat"
 					? applyCirclePresenceHeartbeat(sessions, memberId, nowMs)
 					: applyCirclePresenceLeave(sessions, memberId, nowMs);
-			await saveCirclePresence(kv, circleId, next);
+			const nextStates = await loadCirclePresenceStates(kv, circleId);
+			if (action === "presence_heartbeat") {
+				// Omitted state keeps the member's previous code (legacy callers ⇒ "sitting").
+				if (heartbeatState) nextStates[memberId] = heartbeatState;
+				else if (!nextStates[memberId]) nextStates[memberId] = FOCUS_CIRCLE_PRESENCE_STATE_DEFAULT;
+			} else {
+				delete nextStates[memberId];
+			}
+			await saveCirclePresence(kv, circleId, next, nextStates);
 			if (action === "presence_heartbeat") {
 				await stampBesideSittingStored(
 					kv,
@@ -775,7 +924,96 @@ export async function handleFocusCircle(
 				schemaVersion: FOCUS_CIRCLE_SCHEMA_VERSION,
 				sittingOthers,
 				...(sittingPeers ? { sittingPeers } : {}),
+				...(action === "presence_heartbeat"
+					? {
+							presenceState: presenceStateOf(nextStates, memberId),
+							presenceStates: buildPresenceStates(next, nextStates, nowMs),
+						}
+					: {}),
 			});
+		}
+
+		if (
+			action === "sit_start" ||
+			action === "sit_join" ||
+			action === "sit_leave" ||
+			action === "sit_peek"
+		) {
+			if (!record.members[memberId]) {
+				return errorJson(403, "not_member", "Not a member of this circle");
+			}
+			let sit = await loadSharedSit(kv, circleId);
+			if (sit) sit = pruneSharedSitParticipants(sit, record.members);
+
+			if (action === "sit_peek") {
+				if (sit && !isSharedSitRetained(sit, nowMs)) {
+					await saveSharedSit(kv, circleId, null);
+					sit = null;
+				}
+				return sharedSitResponse(kv, circleId, sit, nowMs);
+			}
+
+			if (action === "sit_start") {
+				if (!isFocusCircleSharedSitDuration(o.durationMin)) {
+					return errorJson(400, "bad_duration", "durationMin must be 5, 10, or 20");
+				}
+				const countdownSec = normalizeSharedSitCountdownSec(o.countdownSec);
+				if (countdownSec === null) {
+					return errorJson(400, "bad_countdown", "countdownSec must be a number");
+				}
+				if (isSharedSitLive(sit, nowMs)) {
+					// A live shared sit already exists: join it idempotently instead of restarting.
+					const joined = addSharedSitParticipant(sit, memberId, nowMs);
+					if (joined.full) {
+						return errorJson(409, "sit_full", "This shared sit is full");
+					}
+					if (joined.changed) await saveSharedSit(kv, circleId, joined.sit);
+					return sharedSitResponse(kv, circleId, joined.sit, nowMs, {
+						created: false,
+					});
+					}
+				const startsAtMs = nowMs + countdownSec * 1000;
+				const fresh: FocusCircleSharedSit = {
+					sessionId: crypto.randomUUID(),
+					hostMemberId: memberId,
+					startsAtMs,
+					durationMin: o.durationMin,
+					endsAtMs: startsAtMs + o.durationMin * 60_000,
+					participants: [{ memberId, joinedAtMs: nowMs }],
+				};
+				await saveSharedSit(kv, circleId, fresh);
+				return sharedSitResponse(kv, circleId, fresh, nowMs, { created: true });
+			}
+
+			if (action === "sit_join") {
+				if (!isSharedSitLive(sit, nowMs)) {
+					if (sit && !isSharedSitRetained(sit, nowMs)) {
+						await saveSharedSit(kv, circleId, null);
+					}
+					return sharedSitResponse(kv, circleId, null, nowMs);
+				}
+				const joined = addSharedSitParticipant(sit, memberId, nowMs);
+				if (joined.full) {
+					return errorJson(409, "sit_full", "This shared sit is full");
+				}
+				if (joined.changed) await saveSharedSit(kv, circleId, joined.sit);
+				return sharedSitResponse(kv, circleId, joined.sit, nowMs);
+			}
+
+			// sit_leave (idempotent)
+			if (!sit || !isSharedSitRetained(sit, nowMs)) {
+				if (sit) await saveSharedSit(kv, circleId, null);
+				return sharedSitResponse(kv, circleId, null, nowMs);
+			}
+			const left = removeSharedSitParticipant(sit, memberId);
+			if (left.sit.participants.length === 0) {
+				if (left.changed || !isSharedSitLive(sit, nowMs)) {
+					await saveSharedSit(kv, circleId, null);
+				}
+				return sharedSitResponse(kv, circleId, null, nowMs);
+			}
+			if (left.changed) await saveSharedSit(kv, circleId, left.sit);
+			return sharedSitResponse(kv, circleId, left.sit, nowMs);
 		}
 
 		if (action === "identity_set") {
