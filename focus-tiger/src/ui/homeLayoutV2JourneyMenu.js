@@ -21,7 +21,6 @@ import {
   isD5JourneyUnlocked
 } from '../core/d5JourneyMenuSsot.js';
 import { glassPanelSurfaceDecls } from './glassPanelStyles.js';
-import { expandHomeV2WhereMoreDrawer } from './homeV2WhereMoreDrawer.js';
 
 export const JOURNEY_MENU_MIN_PRACTICE_DAYS = 3;
 export const JOURNEY_MENU_ENTRY_TESTID = 'ft-home-v2-journey-menu-open';
@@ -145,10 +144,13 @@ export function defaultHomeLayoutV2JourneyMenuHandlers() {
       if (isPracticePaperHidden(storage)) {
         setPracticePaperHidden(storage, false);
       }
+      const detail = getHomeLayoutV2Phase2IdleStores()?.growthJourneyDetailUI;
+      if (detail && typeof detail.open === "function") {
+        // T144: Practice Paper opens the same full Where you are panel, focused on Practice Papers.
+        detail.open({ focusSection: "papers" });
+      }
       refreshJourneyDetail();
       const doc = globalThis.document;
-      // T136-K1b: Practice Paper now lives in the compact Where drawer; open it first.
-      expandHomeV2WhereMoreDrawer(doc);
       const paper = doc?.querySelector?.('[data-testid="practice-paper"]');
       const showBtn = doc?.querySelector?.('[data-testid="practice-paper-show"]');
       // 'start' keeps the Practice Paper title and its body together in view.

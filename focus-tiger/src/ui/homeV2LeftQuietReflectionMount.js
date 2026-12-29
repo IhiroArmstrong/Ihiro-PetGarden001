@@ -35,11 +35,12 @@ function hostCss() {
       /* 46% rail share, less 4px: in JA with both the drawer and the card expanded the
          rail overflowed by ~3px once the host stopped shrinking. Collapsed card is
          well below this cap, so the default state is unchanged. */
-      max-height: calc(46% - 4px);
+      max-height: calc(100vh - var(--ft-v2-top, 64px) - var(--ft-v2-bottom, 88px) - 410px);
       overflow-x: hidden;
       overflow-y: auto;
       box-sizing: border-box;
       pointer-events: auto;
+      margin-bottom: 12px;
       -webkit-overflow-scrolling: touch;
     }
     #${HOME_V2_LEFT_QUIET_REFLECTION_HOST_ID} > .${c} {

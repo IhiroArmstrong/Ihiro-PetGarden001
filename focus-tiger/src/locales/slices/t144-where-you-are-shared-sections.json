@@ -1,0 +1,41 @@
+{
+  "en": {
+    "T144_THIS_WEEK": "This week",
+    "T144_GOALS_NOTES": "Goals & notes",
+    "T144_GOALS_NOTES_ENTRY": "Goals & notes →",
+    "T144_GOALS_NOTES_ENTRY_ARIA": "Open goals and notes",
+    "T144_PRACTICE_GOALS": "Practice Goals",
+    "T144_PRACTICE_GOALS_DESC": "Set what you want to practice, and mark it done when it is complete.",
+    "T144_PERSONAL_NOTES": "Personal Notes",
+    "T144_PERSONAL_NOTES_DESC": "Quiet notes kept on this device, including what you wrote down.",
+    "T144_PRACTICE_PAPERS": "Practice Papers",
+    "T144_PRACTICE_PAPERS_DESC": "A gentle look at your recent sits and how the days have felt.",
+    "T144_NOT_LEVEL_HINT_ARIA": "About this line"
+  },
+  "zh": {
+    "T144_THIS_WEEK": "本周",
+    "T144_GOALS_NOTES": "目标与笔记",
+    "T144_GOALS_NOTES_ENTRY": "目标与笔记 →",
+    "T144_GOALS_NOTES_ENTRY_ARIA": "打开目标与笔记",
+    "T144_PRACTICE_GOALS": "练习目标",
+    "T144_PRACTICE_GOALS_DESC": "写下你想练习的事，完成后可以标记为已完成。",
+    "T144_PERSONAL_NOTES": "个人笔记",
+    "T144_PERSONAL_NOTES_DESC": "只保存在这台设备上的安静记录，包括你写下的内容。",
+    "T144_PRACTICE_PAPERS": "练习观察纸",
+    "T144_PRACTICE_PAPERS_DESC": "轻轻看看最近的静坐，以及这些天的感受。",
+    "T144_NOT_LEVEL_HINT_ARIA": "关于这条线的说明"
+  },
+  "ja": {
+    "T144_THIS_WEEK": "今週",
+    "T144_GOALS_NOTES": "目標とメモ",
+    "T144_GOALS_NOTES_ENTRY": "目標とメモ →",
+    "T144_GOALS_NOTES_ENTRY_ARIA": "目標とメモを開く",
+    "T144_PRACTICE_GOALS": "練習の目標",
+    "T144_PRACTICE_GOALS_DESC": "練習したいことを書き、終わったら完了にできます。",
+    "T144_PERSONAL_NOTES": "個人メモ",
+    "T144_PERSONAL_NOTES_DESC": "この端末だけに残る静かな記録です。書き留めたこともここにあります。",
+    "T144_PRACTICE_PAPERS": "練習の観察紙",
+    "T144_PRACTICE_PAPERS_DESC": "最近の静かな時間と、その日の感じ方をやさしく振り返ります。",
+    "T144_NOT_LEVEL_HINT_ARIA": "この線についての説明"
+  }
+}
