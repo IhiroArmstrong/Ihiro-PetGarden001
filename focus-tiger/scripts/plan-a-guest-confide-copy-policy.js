@@ -85,6 +85,7 @@ export const PLAN_A_SAFE_PHRASES = [
   /not a conversation/i,
   /does not write into the bubble/i,
   /one passing thought/i,
+  /通りすがりの一言/,
   /fixed lines/i,
   /不是对话/,
   /不把模型现场写/,
