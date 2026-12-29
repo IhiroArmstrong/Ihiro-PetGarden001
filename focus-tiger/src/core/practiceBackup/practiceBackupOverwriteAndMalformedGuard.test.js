@@ -128,6 +128,13 @@ describe('P1-1: growth-state.v1 emptiness & overwrite confirmation guard', () =>
         awardedIds: ['imprint-minutes-600'],
         revealedIds: ['imprint-minutes-600'],
         awardedAt: { 'imprint-minutes-600': '2026-12-01T08:00:00.000Z' }
+      }),
+      'focus-tiger.reflection-moments.v1': JSON.stringify({
+        optInEnabled: false,
+        observations: [],
+        nextSeq: 1,
+        moments: [{ id: 'confide-reflection-1', text: 'I realized a quiet walk helps me.', userConfirmed: true }],
+        nextMomentSeq: 2
       })
     };
     for (const key of PRACTICE_BACKUP_STORE_KEYS) {

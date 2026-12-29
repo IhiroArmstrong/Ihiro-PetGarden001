@@ -112,7 +112,10 @@ export const PRACTICE_BACKUP_EXPORT_KEYS = Object.freeze([
   ...PRACTICE_BACKUP_V10_ADDED_KEYS,
   ...PRACTICE_BACKUP_V11_ADDED_KEYS,
   ...PRACTICE_BACKUP_V12_ADDED_KEYS,
-  ...PRACTICE_BACKUP_V13_ADDED_KEYS
+  ...PRACTICE_BACKUP_V13_ADDED_KEYS,
+  // T155-K2c: user-initiated local backup file only; not in cloud snapshots.
+  // Schema stays v12; earlier local files without this key still import.
+  'focus-tiger.reflection-moments.v1'
 ]);
 
 /**

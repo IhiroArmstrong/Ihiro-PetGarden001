@@ -201,6 +201,7 @@ import { ZEN_SPACE_BACKDROP_STORAGE_KEY } from './zenSpaceBackdrop/zenSpaceBackd
 import { QUIET_ROOM_DESK_ORNAMENTS_STORAGE_KEY } from './quietRoomDeskOrnaments.js';
 import { QUIET_REFLECTION_STORAGE_KEY } from './quietReflection/quietReflectionStore.js';
 import { INNER_CAPABILITY_STORAGE_KEY } from './localStateKeys.js';
+import { REFLECTION_MOMENTS_STORAGE_KEY } from './reflectionCompanion/reflectionCompanionPersistentAdapter.js';
 import {
   CLARITY_MOMENTS_STORAGE_KEY,
   CLARITY_MOMENTS_PROMPT_PREF_STORAGE_KEY
@@ -391,6 +392,7 @@ const MODULE_LOCAL_STORAGE_KEYS = Object.freeze([
   INNER_CAPABILITY_STORAGE_KEY,
   CLARITY_MOMENTS_STORAGE_KEY,
   CLARITY_MOMENTS_PROMPT_PREF_STORAGE_KEY,
+  REFLECTION_MOMENTS_STORAGE_KEY,
   COLD_START_GOAL_CHOICE_LOCAL_KEY,
   TRAY_TODAY_SAT_ENABLED_KEY
 ]);
@@ -617,4 +619,23 @@ test('paid-feature trial key is registered but stays outside the focus-tiger.*.v
   storage.setItem(PAID_FEATURE_TRIAL_COUNTS_V1, '{"personal_rituals":2}');
   clearAllFocusTigerLocalState(storage);
   assert.equal(storage.getItem(PAID_FEATURE_TRIAL_COUNTS_V1), '{"personal_rituals":2}');
+});
+
+test('reflection moments key is registered for reset and classified in local backup registry', async () => {
+  const { LOCAL_BACKUP_EXCLUDE_ROWS, PRACTICE_BACKUP_EXPORT_KEYS } = await import(
+    './practiceBackup/localBackupStorageRegistry.js'
+  );
+  assert.equal(REFLECTION_MOMENTS_STORAGE_KEY, 'focus-tiger.reflection-moments.v1');
+  assert.ok(FOCUS_TIGER_LOCAL_STORAGE_KEYS.includes(REFLECTION_MOMENTS_STORAGE_KEY));
+  const rows = LOCAL_BACKUP_EXCLUDE_ROWS.filter((row) => row.key === REFLECTION_MOMENTS_STORAGE_KEY);
+  assert.equal(rows.length, 0);
+  assert.equal(PRACTICE_BACKUP_EXPORT_KEYS.filter((key) => key === REFLECTION_MOMENTS_STORAGE_KEY).length, 1);
+
+  const storage = createMapStorage({
+    [REFLECTION_MOMENTS_STORAGE_KEY]: '{"moments":[]}',
+    unrelated: 'keep'
+  });
+  clearAllFocusTigerLocalState(storage);
+  assert.equal(storage.getItem(REFLECTION_MOMENTS_STORAGE_KEY), null);
+  assert.equal(storage.getItem('unrelated'), 'keep');
 });

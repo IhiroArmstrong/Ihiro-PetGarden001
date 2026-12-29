@@ -20,6 +20,7 @@ import {
   PRACTICE_BACKUP_V13_ADDED_KEYS
 } from './localBackupStorageRegistry.js';
 import { sanitizeCustomRitualLibraryForBackup } from '../customRitual/customRitualBackup.js';
+import { sanitizeReflectionCompanionBackupValue } from '../reflectionCompanion/reflectionCompanionPersistentAdapter.js';
 import { CUSTOM_RITUAL_STORAGE_KEY } from '../customRitual/customRitualStore.js';
 import {
   applyGrowthJourneyFocusStageFromBackup,
@@ -153,6 +154,16 @@ export const PRACTICE_BACKUP_STORE_KEYS = PRACTICE_BACKUP_EXPORT_KEYS;
 export const PRACTICE_BACKUP_OPT_IN_KEY = 'focus-tiger.practice-backup.v1';
 
 const PRACTICE_IMPRINT_BACKUP_KEY = 'focus-tiger.practice-imprint.v1';
+const REFLECTION_MOMENTS_BACKUP_KEY = 'focus-tiger.reflection-moments.v1';
+
+// Marks a parsed legacy backup that predates reflection moments. Object spread
+// carries enumerable symbols; JSON backup files never serialize them.
+const PRESERVE_REFLECTION_MOMENTS = Symbol('preserveReflectionMoments');
+
+/** @param {any} snapshot */
+export function backupPreservesReflectionMoments(snapshot) {
+  return Boolean(snapshot && snapshot[PRESERVE_REFLECTION_MOMENTS]);
+}
 
 /** Cloud practice-backup schema (separate from local file schema v1–v6). */
 export const PRACTICE_BACKUP_CLOUD_SCHEMA_VERSION = 4;
@@ -226,7 +237,7 @@ export function practiceBackupStoreKeysForSchemaVersion(schemaVersion) {
     return PRACTICE_BACKUP_V11_STORE_KEYS;
   }
   if (schemaVersion === 12) {
-    return PRACTICE_BACKUP_V12_WITH_IMPRINT_STORE_KEYS;
+    return PRACTICE_BACKUP_STORE_KEYS;
   }
   if (schemaVersion === PRACTICE_BACKUP_SCHEMA_VERSION) {
     return PRACTICE_BACKUP_STORE_KEYS;
@@ -342,6 +353,9 @@ export function serializePracticeBackupSnapshot(
         continue;
       }
       stores[key] = parsePracticeBackupStorageRaw(raw);
+      if (key === REFLECTION_MOMENTS_BACKUP_KEY) {
+        stores[key] = sanitizeReflectionCompanionBackupValue(stores[key]);
+      }
       if (key === CUSTOM_RITUAL_STORAGE_KEY && stores[key]) {
         stores[key] = sanitizeCustomRitualLibraryForBackup(stores[key]).library;
       }
@@ -505,6 +519,13 @@ export function validatePracticeBackupStoreValue(key, val) {
       return val.goals === undefined || Array.isArray(val.goals);
     case 'focus-tiger.in-app-notifications.v1':
       return val.items === undefined || Array.isArray(val.items);
+    case 'focus-tiger.reflection-moments.v1':
+      return (
+        (val.moments === undefined || Array.isArray(val.moments)) &&
+        (val.observations === undefined || Array.isArray(val.observations)) &&
+        (val.nextMomentSeq === undefined ||
+          (Number.isSafeInteger(val.nextMomentSeq) && /** @type {number} */ (val.nextMomentSeq) >= 0))
+      );
     case 'focus-tiger.practice-imprint.v1':
       return (
         (val.awardedIds === undefined || Array.isArray(val.awardedIds)) &&
@@ -555,6 +576,9 @@ export function parsePracticeBackupSnapshotClient(raw) {
     return { ok: false, reason: 'stores' };
   }
   let storesIn = /** @type {Record<string, unknown>} */ (o.stores);
+  const preserveReflectionMoments =
+    schemaVersion === 12 &&
+    !Object.prototype.hasOwnProperty.call(storesIn, REFLECTION_MOMENTS_BACKUP_KEY);
   if (
     schemaVersion === 12 &&
     !Object.prototype.hasOwnProperty.call(storesIn, PRACTICE_IMPRINT_BACKUP_KEY) &&
@@ -565,6 +589,16 @@ export function parsePracticeBackupSnapshotClient(raw) {
   ) {
     // Schema v12 file written before practice-imprint.v1 was exported.
     storesIn = { ...storesIn, [PRACTICE_IMPRINT_BACKUP_KEY]: null };
+  }
+  if (
+    preserveReflectionMoments &&
+    Object.keys(storesIn).length === PRACTICE_BACKUP_V12_WITH_IMPRINT_STORE_KEYS.length &&
+    PRACTICE_BACKUP_V12_WITH_IMPRINT_STORE_KEYS.every((key) =>
+      Object.prototype.hasOwnProperty.call(storesIn, key)
+    )
+  ) {
+    // Earlier v12 file, including migrations from older schemas.
+    storesIn = { ...storesIn, [REFLECTION_MOMENTS_BACKUP_KEY]: null };
   }
   const keys = Object.keys(storesIn);
   if (keys.length !== expectedKeys.length) {
@@ -580,7 +614,10 @@ export function parsePracticeBackupSnapshotClient(raw) {
     if (cleaned != null && !validatePracticeBackupStoreValue(key, cleaned)) {
       return { ok: false, reason: `invalid_store:${key}` };
     }
-    stores[key] = cleaned;
+    stores[key] =
+      key === REFLECTION_MOMENTS_BACKUP_KEY && cleaned != null
+        ? sanitizeReflectionCompanionBackupValue(cleaned)
+        : cleaned;
   }
   for (const key of keys) {
     if (!expectedKeys.includes(key)) {
@@ -606,6 +643,7 @@ export function parsePracticeBackupSnapshotClient(raw) {
       schemaVersion,
       savedAt: o.savedAt,
       stores,
+      ...(preserveReflectionMoments ? { [PRESERVE_REFLECTION_MOMENTS]: true } : {}),
       ...(companionFiles ? { companionFiles } : {}),
       ...(localSentences ? { localSentences } : {})
     }
@@ -807,6 +845,12 @@ export function isPracticeBackupStoreEmpty(storage, key) {
       const goals = parsed.goals;
       return !Array.isArray(goals) || goals.length === 0;
     }
+    case 'focus-tiger.reflection-moments.v1':
+      return (
+        (!Array.isArray(parsed.moments) || parsed.moments.length === 0) &&
+        (!Array.isArray(parsed.observations) || parsed.observations.length === 0) &&
+        parsed.optInEnabled !== true
+      );
     case 'focus-tiger.practice-imprint.v1': {
       const awarded = Array.isArray(parsed.awardedIds) ? parsed.awardedIds : [];
       const revealed = Array.isArray(parsed.revealedIds) ? parsed.revealedIds : [];
@@ -865,6 +909,13 @@ export function writePracticeBackupStoresRaw(storage, snapshot) {
     PRACTICE_BACKUP_STORE_KEYS;
   for (const key of keys) {
     let val = snapshot.stores[key];
+    if (key === REFLECTION_MOMENTS_BACKUP_KEY) {
+      if (backupPreservesReflectionMoments(snapshot)) {
+        skipped += 1;
+        continue;
+      }
+      if (val != null) val = sanitizeReflectionCompanionBackupValue(val);
+    }
     try {
       if (key === 'focus-tiger.lotus-pond.v1' && val && typeof val === 'object') {
         mergeGrowthJourneyStageFloorFromLotus(storage, val);
