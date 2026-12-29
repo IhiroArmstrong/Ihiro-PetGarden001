@@ -329,25 +329,119 @@ export function parseBundleHeads(text) {
 }
 
 export function parseBundlePrerequisites(verifyText) {
-  const out = [];
-  const lines = String(verifyText || '').split('\n');
+  const out = new Set();
+  const lines = String(verifyText || '').split(/\r\n|\r|\n/);
+  const header =
+    /^(?:error:\s*)?(?:(?:the\s+|this\s+)?bundle\s+(?:requires|needs|depends\s+on)\b.*:|requires\s+(?:this|these|\d+\s+)?.*:|repository\s+lacks\s+(?:this|these|\d+)\s+prerequisite\s+commits?:|(?:bundle\s+)?prerequisite(?:s|\s+(?:refs|commits))?:)$/i;
+  const shaLine = /^((?:[0-9a-f]{64}|[0-9a-f]{40}))(?:\s+.*)?$/i;
   for (let i = 0; i < lines.length; i += 1) {
-    if (/requires (this|these) ref/.test(lines[i])) {
-      for (let j = i + 1; j < lines.length; j += 1) {
-        const m = /^([0-9a-f]{40,64})\b/.exec(lines[j].trim());
-        if (!m) break;
-        out.push(m[1]);
+    if (!header.test(lines[i].trim())) continue;
+    for (let j = i + 1; j < lines.length; j += 1) {
+      const line = lines[j].trim();
+      if (!line) continue;
+      const m = shaLine.exec(line);
+      if (!m) break;
+      out.add(m[1].toLowerCase());
+    }
+  }
+  return [...out];
+}
+
+/**
+ * Find the changed files of a bundle with multiple prerequisite refs.
+ * The receipt's packing base, when consistent with the bundle's boundaries,
+ * reproduces the three-dot diff recorded by bundle:pack exactly.
+ */
+function multiPrerequisiteChangedFiles(bare, headSha, prereqs, baseSha) {
+  if (typeof baseSha === 'string' && /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i.test(baseSha)) {
+    const bundled = git(['rev-list', headSha, '--not', ...prereqs], bare);
+    const fromBase = git(['rev-list', headSha, '--not', baseSha], bare);
+    if (bundled.code === 0 && fromBase.code === 0) {
+      const a = new Set(bundled.stdout.trim().split('\n').filter(Boolean));
+      const b = new Set(fromBase.stdout.trim().split('\n').filter(Boolean));
+      if (a.size === b.size && [...a].every((sha) => b.has(sha))) {
+        return gitOut(['diff', '--name-only', baseSha + '...' + headSha], bare);
       }
     }
   }
-  return out;
+
+  const isAncestor = (ancestor, descendant) => {
+    if (ancestor === descendant) return true;
+    const r = git(['merge-base', '--is-ancestor', ancestor, descendant], bare);
+    if (r.code !== 0 && r.code !== 1) {
+      throw new Error('git merge-base failed: ' + (r.stderr || r.stdout).trim());
+    }
+    return r.code === 0;
+  };
+
+  // The usual case: the feature branch merged an advancing base branch one or
+  // more times, so the latest prerequisite contains all earlier prerequisites.
+  for (const candidate of prereqs) {
+    if (prereqs.every((p) => isAncestor(p, candidate))) {
+      return gitOut(['diff', '--name-only', candidate, headSha], bare);
+    }
+  }
+
+  // Divergent prerequisites: only maximal prerequisites contribute. Compare
+  // against their combined tree, writing temporary objects only to the bare repo.
+  const maximal = prereqs.filter(
+    (p) => !prereqs.some((other) => other !== p && isAncestor(p, other))
+  );
+  const combineEnv = {
+    ...process.env,
+    GIT_AUTHOR_NAME: 'bundle-verify',
+    GIT_AUTHOR_EMAIL: 'bundle-verify@localhost',
+    GIT_COMMITTER_NAME: 'bundle-verify',
+    GIT_COMMITTER_EMAIL: 'bundle-verify@localhost',
+    GIT_CONFIG_COUNT: '1',
+    GIT_CONFIG_KEY_0: 'commit.gpgsign',
+    GIT_CONFIG_VALUE_0: 'false'
+  };
+  let combined = maximal[0];
+  for (const next of maximal.slice(1)) {
+    const merged = git(['merge-tree', '--write-tree', '--no-messages', combined, next], bare);
+    if (merged.code !== 0) {
+      // Conflicting prerequisites: collect every file touched by bundled commits.
+      return bundledCommitChangedFiles(bare, headSha, prereqs);
+    }
+    const tree = merged.stdout.trim().split('\n')[0];
+    const commit = run('git', ['-c', 'commit.gpgsign=false', 'commit-tree', tree, '-p', combined, '-p', next, '-m', 'combined bundle prerequisites'], {
+      cwd: bare,
+      env: combineEnv
+    });
+    if (commit.code !== 0) throw new Error('git commit-tree failed: ' + (commit.stderr || commit.stdout).trim());
+    combined = commit.stdout.trim();
+  }
+  return gitOut(['diff', '--name-only', combined, headSha], bare);
+}
+
+function bundledCommitChangedFiles(bare, headSha, prereqs) {
+  const commits = gitOut(['rev-list', '--parents', '--topo-order', '--reverse', headSha, '--not', ...prereqs], bare)
+    .split('\n')
+    .filter(Boolean);
+  const excluded = new Set(prereqs);
+  const files = new Set();
+  for (const line of commits) {
+    const [commit, ...parents] = line.split(/\s+/);
+    if (!parents.length) {
+      for (const f of gitOut(['diff-tree', '--root', '--no-commit-id', '--name-only', '-r', commit], bare).split('\n')) {
+        if (f) files.add(f);
+      }
+      continue;
+    }
+    const parent = parents.find((p) => excluded.has(p)) || parents[0];
+    for (const f of gitOut(['diff', '--name-only', parent, commit], bare).split('\n')) {
+      if (f) files.add(f);
+    }
+  }
+  return [...files].join('\n');
 }
 
 /**
  * Read a bundle's head SHA and changed files without touching the current repo.
  * Uses a throwaway bare repo whose alternates point at repoCwd's object store.
  */
-export function inspectBundle(bundlePath, { repoCwd = process.cwd() } = {}) {
+export function inspectBundle(bundlePath, { repoCwd = process.cwd(), baseSha } = {}) {
   const abs = resolve(bundlePath);
   const commonDir = resolve(repoCwd, gitOut(['rev-parse', '--git-common-dir'], repoCwd));
   const tmp = mkdtempSync(join(tmpdir(), 'pack-bundle-inspect-'));
@@ -366,7 +460,9 @@ export function inspectBundle(bundlePath, { repoCwd = process.cwd() } = {}) {
     const prereqs = parseBundlePrerequisites(verify.stdout + '\n' + verify.stderr);
     const headSha = heads[0].sha;
     let files;
-    if (prereqs.length) {
+    if (prereqs.length >= 2) {
+      files = multiPrerequisiteChangedFiles(bare, headSha, prereqs, baseSha);
+    } else if (prereqs.length === 1) {
       files = gitOut(['diff', '--name-only', ...prereqs, headSha], bare);
     } else {
       files = gitOut(['ls-tree', '-r', '--name-only', headSha], bare);
@@ -379,6 +475,16 @@ export function inspectBundle(bundlePath, { repoCwd = process.cwd() } = {}) {
     };
   } finally {
     rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+/** Optional packing base recorded in a receipt; later checks still validate the receipt itself. */
+function readReceiptBase(gatePath) {
+  try {
+    const gate = JSON.parse(readFileSync(gatePath, 'utf8'));
+    return gate && typeof gate.baseSha === 'string' ? gate.baseSha : undefined;
+  } catch {
+    return undefined;
   }
 }
 
@@ -443,7 +549,8 @@ export function packBundle(opts, { cwd = process.cwd(), log = console.log, err =
   for (const name of listBundles(outDir)) {
     if (name === slug + '.bundle') continue;
     try {
-      const info = inspectBundle(join(outDir, name), { repoCwd: cwd });
+      const otherGate = readReceiptBase(join(outDir, name.slice(0, -'.bundle'.length) + '.gate.json'));
+      const info = inspectBundle(join(outDir, name), { repoCwd: cwd, baseSha: otherGate });
       others.push({ bundle: name, changedFiles: info.changedFiles });
     } catch (e) {
       err('[bundle:pack] BLOCKED — cannot inspect ' + name + ': ' + e.message + '; no .bundle written');
@@ -549,7 +656,7 @@ export function verifyDir(dir, { repoCwd = process.cwd(), log = console.log, err
     if (verify.code !== 0) problems.push(name + ': git bundle verify failed: ' + (verify.stderr || verify.stdout).trim().split('\n')[0]);
     let info = null;
     try {
-      info = inspectBundle(bundlePath, { repoCwd });
+      info = inspectBundle(bundlePath, { repoCwd, baseSha: readReceiptBase(gatePath) });
       infos.push({ bundle: name, changedFiles: info.changedFiles });
     } catch (e) {
       problems.push(name + ': cannot read bundle contents: ' + e.message);

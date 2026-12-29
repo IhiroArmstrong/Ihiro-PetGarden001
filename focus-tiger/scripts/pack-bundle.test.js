@@ -17,7 +17,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync,
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DEFAULT_MAX_BUFFER_BYTES, inspectBundle, parseArgs, requiresSmokeCheck, slugForBranch } from './pack-bundle.mjs';
+import { DEFAULT_MAX_BUFFER_BYTES, inspectBundle, parseArgs, parseBundlePrerequisites, requiresSmokeCheck, slugForBranch, verifyDir } from './pack-bundle.mjs';
 
 const SCRIPT_DIR = fileURLToPath(new URL('.', import.meta.url));
 
@@ -568,5 +568,220 @@ describe('bundle:pack smoke output buffer (ENOBUFS guard)', () => {
     assert.equal(gate.smoke, 'pass');
     assert.deepEqual(gate.changedFiles, ['focus-tiger/src/big.js']);
     assert.ok(existsSync(join(out, 'feat-smoke-big-output.bundle')));
+  });
+});
+
+describe('bundle prerequisites', () => {
+  const A = 'a'.repeat(40);
+  const B = 'b'.repeat(40);
+  const C = 'c'.repeat(40);
+  const D = 'd'.repeat(40);
+
+  it('parses a single prerequisite ref', () => {
+    assert.deepEqual(
+      parseBundlePrerequisites(['The bundle requires this ref:', A + ' ', 'The bundle uses this hash algorithm: sha1'].join('\n')),
+      [A]
+    );
+    assert.deepEqual(parseBundlePrerequisites('The bundle requires these 1 refs:\n' + A), [A]);
+  });
+
+  it('parses multiple prerequisite refs with messages, whitespace, blank lines and CRLF', () => {
+    assert.deepEqual(
+      parseBundlePrerequisites(['The bundle requires these 2 refs:', A + ' Merge pull request #1', B + '\trefs/heads/develop'].join('\n')),
+      [A, B]
+    );
+    const text = [
+      '',
+      '  The bundle requires these 3 refs:  ',
+      '',
+      '  ' + C + ' third ',
+      '\t',
+      A,
+      '',
+      B + ' second',
+      '',
+      'The bundle uses this hash algorithm: sha1',
+      D
+    ].join('\r\n');
+    assert.deepEqual(parseBundlePrerequisites(text), [C, A, B]);
+
+    const twelve = Array.from({ length: 12 }, (_, i) => (i + 1).toString(16).padStart(40, '0'));
+    assert.deepEqual(parseBundlePrerequisites(['The bundle requires these 12 refs:', ...twelve].join('\n')), twelve);
+  });
+
+  it('parses SHA-256 and SHA-1 prerequisites and rejects malformed hashes', () => {
+    const x = '1'.repeat(64);
+    const y = 'abcdef'.repeat(10) + 'abcd';
+    assert.equal(y.length, 64);
+    assert.deepEqual(
+      parseBundlePrerequisites('The bundle requires these 2 refs:\n' + x + ' one\n' + y.toUpperCase() + '\nThe bundle uses this hash algorithm: sha256\n'),
+      [x, y]
+    );
+    assert.deepEqual(parseBundlePrerequisites('The bundle requires this ref:\n' + A), [A]);
+    for (const bad of ['a'.repeat(39), 'a'.repeat(41), 'a'.repeat(63), 'a'.repeat(65), 'g'.repeat(40)]) {
+      assert.deepEqual(parseBundlePrerequisites('The bundle requires this ref:\n' + bad), []);
+    }
+  });
+
+  it('stops at the next section and ignores refs listed elsewhere', () => {
+    const text = [
+      'example.bundle is okay',
+      'The bundle contains these 2 refs:',
+      C + ' refs/heads/one',
+      D + ' refs/heads/two',
+      'The bundle requires this ref:',
+      A,
+      'The bundle records a complete history.',
+      B
+    ].join('\n');
+    assert.deepEqual(parseBundlePrerequisites(text), [A]);
+    assert.deepEqual(
+      parseBundlePrerequisites(['The bundle requires these 2 refs:', A, B, 'The bundle uses this filter: blob:none', C].join('\n')),
+      [A, B]
+    );
+  });
+
+  it('supports alternate Git wording and deduplicates while preserving order', () => {
+    const text = [
+      'The bundle requires 2 prerequisite commits:',
+      B,
+      A,
+      '',
+      'The bundle requires the following refs:',
+      B,
+      C,
+      'Repository lacks these prerequisite commits:',
+      A.toUpperCase(),
+      D
+    ].join('\n');
+    assert.deepEqual(parseBundlePrerequisites(text), [B, A, C, D]);
+    assert.deepEqual(parseBundlePrerequisites('This bundle requires the following commits:\n' + A), [A]);
+  });
+
+  it('returns an empty list when there are no prerequisites', () => {
+    for (const empty of ['', null, undefined, '   ']) assert.deepEqual(parseBundlePrerequisites(empty), []);
+    assert.deepEqual(
+      parseBundlePrerequisites(
+        ['example.bundle is okay', 'The bundle contains this ref:', A + ' refs/heads/develop', 'The bundle records a complete history.', 'The bundle uses this hash algorithm: sha1'].join('\n')
+      ),
+      []
+    );
+  });
+
+  it('verifies real bundles with zero, one, two and three prerequisites', () => {
+    const dirRoot = mkdtempSync(join('/tmp', 'pack-bundle-multi-prereqs-'));
+    try {
+      const dir = join(dirRoot, 'repo');
+      const out = join(dirRoot, 'out');
+      mkdirSync(out);
+      git(dirRoot, 'init', '-q', '-b', 'develop', dir);
+      git(dir, 'config', 'user.email', 'test@example.com');
+      git(dir, 'config', 'user.name', 'Test');
+      git(dir, 'config', 'commit.gpgsign', 'false');
+      commit(dir, 'README.md', 'base\n', 'init');
+
+      const full = join(dirRoot, 'full.bundle');
+      git(dir, 'bundle', 'create', full, 'develop');
+      const fullInfo = inspectBundle(full, { repoCwd: dir });
+      assert.deepEqual(fullInfo.prerequisites, []);
+      assert.deepEqual(fullInfo.changedFiles, ['README.md']);
+
+      git(dir, 'checkout', '-q', '-b', 'feat/merged');
+      commit(dir, 'feature.txt', 'feature\n', 'feature');
+      const single = join(dirRoot, 'single.bundle');
+      git(dir, 'bundle', 'create', single, 'develop..feat/merged');
+      const singleInfo = inspectBundle(single, { repoCwd: dir });
+      assert.deepEqual(singleInfo.prerequisites, [git(dir, 'rev-parse', 'develop')]);
+      assert.deepEqual(singleInfo.changedFiles, ['feature.txt']);
+
+      const mergeBase = () => {
+        git(dir, 'checkout', '-q', 'develop');
+        const n = git(dir, 'rev-list', '--count', 'develop');
+        commit(dir, 'upstream-' + n + '.txt', 'upstream\n', 'advance develop ' + n);
+        git(dir, 'checkout', '-q', 'feat/merged');
+        git(dir, 'merge', '--no-ff', '-q', '-m', 'Merge develop into feature', 'develop');
+      };
+      mergeBase();
+
+      const check = (bundle, expectedPrereqs) => {
+        const v = spawnSync('git', ['bundle', 'verify', bundle], { cwd: dir, encoding: 'utf8', env: env() });
+        assert.equal(v.status, 0, v.stderr);
+        const parsed = parseBundlePrerequisites(v.stdout + '\n' + v.stderr);
+        assert.equal(parsed.length, expectedPrereqs);
+        const info = inspectBundle(bundle, { repoCwd: dir });
+        assert.deepEqual(info.prerequisites, parsed);
+        const expected = git(dir, 'diff', '--name-only', 'develop...feat/merged').split('\n').filter(Boolean).sort();
+        assert.deepEqual(info.changedFiles, expected);
+        return info;
+      };
+
+      const packed = pack(dir, ['--base', 'develop', '--out-dir', out]);
+      assert.equal(packed.status, 0, packed.stdout + packed.stderr);
+      const bundle = join(out, 'feat-merged.bundle');
+      assert.deepEqual(check(bundle, 2).changedFiles, ['feature.txt']);
+      const errors = [];
+      assert.equal(verifyDir(out, { repoCwd: dir, log() {}, err: (m) => errors.push(m) }), 0, errors.join('\n'));
+      const cli = pack(dir, ['--verify-dir', out]);
+      assert.equal(cli.status, 0, cli.stdout + cli.stderr);
+
+      // A receipt that omits a changed file must still be rejected.
+      const gatePath = join(out, 'feat-merged.gate.json');
+      const original = readFileSync(gatePath, 'utf8');
+      writeFileSync(gatePath, JSON.stringify({ ...JSON.parse(original), changedFiles: [] }));
+      const mismatch = pack(dir, ['--verify-dir', out]);
+      assert.equal(mismatch.status, 1);
+      assert.match(mismatch.stderr, /changedFiles in receipt do not match/);
+      writeFileSync(gatePath, original);
+
+      commit(dir, 'later.txt', 'later\n', 'later feature');
+      mergeBase();
+      const three = join(dirRoot, 'three.bundle');
+      git(dir, 'bundle', 'create', three, 'develop..feat/merged');
+      assert.deepEqual(check(three, 3).changedFiles, ['feature.txt', 'later.txt']);
+
+      git(dir, 'checkout', '-q', 'develop');
+      commit(dir, 'upstream-final.txt', 'upstream\n', 'develop advances again');
+      git(dir, 'checkout', '-q', 'feat/merged');
+      const advanced = join(dirRoot, 'advanced.bundle');
+      git(dir, 'bundle', 'create', advanced, 'develop..feat/merged');
+      assert.deepEqual(check(advanced, 3).changedFiles, ['feature.txt', 'later.txt']);
+    } finally {
+      rmSync(dirRoot, { recursive: true, force: true });
+    }
+  });
+
+  it('combines divergent prerequisites when no prerequisite contains all others', () => {
+    const dirRoot = mkdtempSync(join('/tmp', 'pack-bundle-divergent-prereqs-'));
+    try {
+      const dir = join(dirRoot, 'repo');
+      const out = join(dirRoot, 'out');
+      git(dirRoot, 'init', '-q', '-b', 'develop', dir);
+      git(dir, 'config', 'user.email', 'test@example.com');
+      git(dir, 'config', 'user.name', 'Test');
+      git(dir, 'config', 'commit.gpgsign', 'false');
+      commit(dir, 'README.md', 'base\n', 'init');
+      git(dir, 'branch', 'left');
+      git(dir, 'branch', 'right');
+      git(dir, 'checkout', '-q', 'left');
+      commit(dir, 'left.txt', 'left\n', 'left');
+      git(dir, 'checkout', '-q', 'right');
+      commit(dir, 'right.txt', 'right\n', 'right');
+      git(dir, 'checkout', '-q', 'develop');
+      git(dir, 'merge', '--no-ff', '-q', '-m', 'base joins left', 'left');
+      git(dir, 'merge', '--no-ff', '-q', '-m', 'base joins right', 'right');
+      git(dir, 'checkout', '-q', '-b', 'feat/divergent', 'left');
+      commit(dir, 'feature.txt', 'feature\n', 'feature');
+      git(dir, 'merge', '--no-ff', '-q', '-m', 'feature joins right', 'right');
+
+      const packed = pack(dir, ['--base', 'develop', '--out-dir', out]);
+      assert.equal(packed.status, 0, packed.stdout + packed.stderr);
+      const info = inspectBundle(join(out, 'feat-divergent.bundle'), { repoCwd: dir });
+      assert.ok(info.prerequisites.length >= 2);
+      assert.deepEqual(info.changedFiles, ['feature.txt']);
+      const v = pack(dir, ['--verify-dir', out]);
+      assert.equal(v.status, 0, v.stdout + v.stderr);
+    } finally {
+      rmSync(dirRoot, { recursive: true, force: true });
+    }
   });
 });
