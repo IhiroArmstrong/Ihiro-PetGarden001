@@ -32,7 +32,7 @@
     "MAC_MENUBAR_SETTINGS_CARD_SHORTCUT": "静かに座るためのショートカット",
     "MAC_MENUBAR_SETTINGS_CARD_SHORTCUT_DESC": "Samatia のウインドウ以外からも、このショートカットで練習を始められます。",
     "MAC_MENUBAR_SETTINGS_CARD_PRESET_DEFAULT": "Command+Control+Shift+S（初期設定）",
-    "MAC_MENUBAR_SETTINGS_CARD_PRESET_OPTION_SHIFT": "Option+Shift+S",
+    "MAC_MENUBAR_SETTINGS_CARD_PRESET_OPTION_SHIFT": "Option+Shift+S（別の組み合わせ）",
     "MAC_MENUBAR_SETTINGS_CARD_ON": "オン",
     "MAC_MENUBAR_SETTINGS_CARD_OFF": "オフ",
     "MAC_MENUBAR_SETTINGS_CARD_APPLY": "メニューバーの設定を適用",

@@ -106,8 +106,8 @@ const JA_PHRASES = new Map(Object.entries({
   "Command+Control+Shift+S（初期設定）": [
     "Command+Control+Shift+S（初期設定）"
   ],
-  "Option+Shift+S": [
-    "Option+Shift+S"
+  "Option+Shift+S（別の組み合わせ）": [
+    "Option+Shift+S（別の組み合わせ）"
   ],
   "オン": [
     "オン"
