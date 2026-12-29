@@ -201,6 +201,16 @@ if (systemTtsProductAllowed) {
   desktopShell.systemTts = createSystemTtsBridge();
 }
 
+desktopShell.menuBarPractice = {
+  onCommand: (cb) => subscribeChannel('desktop:menubar-practice-command', cb, true),
+  reportState: (payload) =>
+    ipcRenderer.invoke('desktop:menubar-practice-state', payload || {}),
+  ready: () => ipcRenderer.invoke('desktop:menubar-practice-ready'),
+  onMuteChanged: (cb) => subscribeChannel('desktop:menubar-mute-changed', cb, true),
+  reportMute: (muted) =>
+    ipcRenderer.invoke('desktop:menubar-mute-sync', { muted: muted === true })
+};
+
 desktopShell.updater = {
   getState: () => ipcRenderer.invoke('desktop:updater-get-state'),
   check: () => ipcRenderer.invoke('desktop:updater-check'),

@@ -15,6 +15,10 @@ import {
   registerGlobalSitHotkey,
   unregisterGlobalSitHotkey
 } from './globalSitHotkeyRegister.js';
+import {
+  describeGlobalSitHotkeyPresets,
+  resolveGlobalSitHotkeyPreset
+} from './globalSitHotkeyPresets.js';
 
 /**
  * @param {object} deps
@@ -72,7 +76,7 @@ export function attachGlobalSitHotkey(deps) {
     available: platform === 'darwin'
   }));
 
-  deps.ipcMain.handle('desktop:global-sit-hotkey-set', (_event, accelerator) => {
+  const setAccelerator = (_event, accelerator) => {
     const checked = validateGlobalSitAccelerator(accelerator);
     if (!checked.ok) {
       return {
@@ -136,6 +140,41 @@ export function attachGlobalSitHotkey(deps) {
       saved: true,
       available: platform === 'darwin'
     };
+  };
+
+  deps.ipcMain.handle('desktop:global-sit-hotkey-set', setAccelerator);
+
+  // T148-K2: preset listing + preset switch (Command+Control+Shift+S / Option+Shift+S).
+  deps.ipcMain.handle('desktop:global-sit-hotkey-presets-get', () =>
+    describeGlobalSitHotkeyPresets({
+      accelerator: current,
+      registered,
+      available: platform === 'darwin'
+    })
+  );
+
+  deps.ipcMain.handle('desktop:global-sit-hotkey-preset-set', (_event, presetId) => {
+    const preset = resolveGlobalSitHotkeyPreset(presetId);
+    if (!preset) {
+      return {
+        ok: false,
+        accelerator: current,
+        registered,
+        reason: 'unknown-preset',
+        saved: false,
+        available: platform === 'darwin',
+        presets: describeGlobalSitHotkeyPresets({ accelerator: current, registered, available: platform === 'darwin' })
+      };
+    }
+    const result = setAccelerator(_event, preset.accelerator);
+    return {
+      ...result,
+      presets: describeGlobalSitHotkeyPresets({
+        accelerator: current,
+        registered,
+        available: platform === 'darwin'
+      })
+    };
   });
 
   deps.app.on('will-quit', () => {
@@ -143,6 +182,7 @@ export function attachGlobalSitHotkey(deps) {
   });
 
   return {
-    snapshot: () => ({ accelerator: current, registered })
+    snapshot: () => ({ accelerator: current, registered }),
+    setAccelerator: (accelerator) => setAccelerator(null, accelerator)
   };
 }

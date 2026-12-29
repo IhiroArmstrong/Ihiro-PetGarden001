@@ -50,7 +50,10 @@ export const POPOVER_COPY = Object.freeze({
     pause: 'Pause',
     resume: 'Resume',
     endQuietly: 'End quietly',
-    openFullRoom: 'Open full room ↗'
+    openFullRoom: 'Open full room ↗',
+    hotkeyLabel: 'Shortcut',
+    hotkeyAria: 'Switch the global sit shortcut preset',
+    hotkeyConflict: 'Shortcut unavailable · tap to try the other preset.'
   }),
   ja: Object.freeze({
     yinName: '寅',
@@ -73,7 +76,10 @@ export const POPOVER_COPY = Object.freeze({
     pause: '一時停止',
     resume: '続ける',
     endQuietly: '静かに終える',
-    openFullRoom: 'フル画面で開く ↗'
+    openFullRoom: 'フル画面で開く ↗',
+    hotkeyLabel: 'ショートカット',
+    hotkeyAria: 'グローバル静坐ショートカットのプリセットを切り替え',
+    hotkeyConflict: 'ショートカットを登録できません · タップでもう一方のプリセットを試せます。'
   }),
   zh: Object.freeze({
     yinName: '阿寅',
@@ -96,7 +102,10 @@ export const POPOVER_COPY = Object.freeze({
     pause: '暂停',
     resume: '继续',
     endQuietly: '安静结束',
-    openFullRoom: '进入完整空间 ↗'
+    openFullRoom: '进入完整空间 ↗',
+    hotkeyLabel: '快捷键',
+    hotkeyAria: '切换全局静坐快捷键预设',
+    hotkeyConflict: '快捷键暂不可用 · 点按可尝试另一个预设。'
   })
 });
 
