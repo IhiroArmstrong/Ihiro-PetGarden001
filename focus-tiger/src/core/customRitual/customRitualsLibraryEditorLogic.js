@@ -8,6 +8,7 @@ import {
   CUSTOM_RITUAL_REJECT,
   CUSTOM_RITUAL_STEP_KINDS
 } from './customRitualSchema.js';
+import { isSafePracticeDeepLinkCustomRitualId } from '../practiceDeepLinkParse.js';
 
 /**
  * @param {string} uiLocale from i18n getLocale()
@@ -33,6 +34,31 @@ export function moveStepInList(steps, index, delta) {
   next[index] = next[target];
   next[target] = tmp;
   return next;
+}
+
+/**
+ * Remove one step at `index` without mutating the source array.
+ * @param {readonly import('./customRitualSchema.js').CustomRitualStep[]} steps
+ * @param {number} index
+ * @returns {import('./customRitualSchema.js').CustomRitualStep[]}
+ */
+export function removeStepInList(steps, index) {
+  const next = steps.map((s) => ({ ...s }));
+  if (index < 0 || index >= next.length) return next;
+  next.splice(index, 1);
+  return next;
+}
+
+/**
+ * Build a T149-K1b compatible direct deep link for a saved local custom ritual.
+ * Returns null if the ID does not match the strict practice deep link allowlist.
+ *
+ * @param {unknown} ritualId
+ * @returns {string | null}
+ */
+export function buildCustomRitualDirectLink(ritualId) {
+  if (!isSafePracticeDeepLinkCustomRitualId(ritualId)) return null;
+  return `samatia://practice?start=ritual&id=${encodeURIComponent(ritualId)}`;
 }
 
 /**
@@ -113,10 +139,8 @@ export function rejectReasonToMessageKey(reason) {
   return 'CUSTOM_RITUALS_ERR_GENERIC';
 }
 
-// T152-K1: grounding / reflection are valid stored kinds, but the library
-// editor UI (out of scope for this knife) has no field controls for them yet,
-// so the add-step picker keeps offering the original four kinds.
-export const CUSTOM_RITUAL_EDITOR_STEP_KINDS = Object.freeze(
-  CUSTOM_RITUAL_STEP_KINDS.filter((kind) => kind !== 'grounding' && kind !== 'reflection')
-);
+// T152-K2: visual step-block editor now supports all six building blocks.
+export const CUSTOM_RITUAL_EDITOR_STEP_KINDS = Object.freeze([
+  ...CUSTOM_RITUAL_STEP_KINDS
+]);
 export const CUSTOM_RITUAL_EDITOR_MAX_STEPS = CUSTOM_RITUAL_MAX_STEPS;

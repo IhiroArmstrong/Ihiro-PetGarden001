@@ -16,11 +16,15 @@ import { parseCustomRitualShareInput } from '../core/customRitual/customRitualSh
 import { showFreeUserPaidFeatureNotice } from './freeUserPaidFeatureNotice.js';
 import { offerCustomRitualCircleWitnessLeave } from './customRitualCircleWitnessOffer.js';
 import { recordCustomRitualLibraryUse } from '../core/customRitualSort.js';
+import { recordCustomRitualReflectionToClarityMoments } from '../core/customRitual/customRitualReflectionClarityBridge.js';
+import { getLocale } from '../locales/i18n.js';
 
 /** @type {CustomRitualsLibraryPanelUI | null} */
 let customRitualsLibraryPanelUI = null;
 /** @type {ReturnType<typeof createCustomRitualPlaybackController> | null} */
 let customRitualPlaybackController = null;
+/** @type {object | null} */
+let activeCustomRitualForReflection = null;
 
 /** Inert storage used when the browser denies access to localStorage. */
 const RESTRICTED_STORAGE_FALLBACK = Object.freeze({
@@ -81,10 +85,27 @@ export function getCustomRitualsLibraryPanelUI(
       mountRoot;
     const hud = new CustomRitualPlaybackHud(overlay, {
       onLeave: () => customRitualPlaybackController?.leave(),
-      onContinuePrompt: () => customRitualPlaybackController?.continuePrompt()
+      onContinuePrompt: () => customRitualPlaybackController?.continuePrompt(),
+      onSkipStep: () => customRitualPlaybackController?.skipStep(),
+      onPause: () => customRitualPlaybackController?.pause(),
+      onResume: () => customRitualPlaybackController?.resume(),
+      onSubmitReflection: (text) => customRitualPlaybackController?.submitReflection(text),
+      onSkipReflection: () => customRitualPlaybackController?.skipReflection()
     });
     customRitualPlaybackController = createCustomRitualPlaybackController({
       hud,
+      interactiveReflection: true,
+      onReflectionSubmit: (payload) => {
+        try {
+          recordCustomRitualReflectionToClarityMoments(payload, {
+            ritual: activeCustomRitualForReflection,
+            storage: resolvePanelStorage(),
+            locale: getLocale()
+          });
+        } catch {
+          /* reflection write-back is best-effort and never blocks completion */
+        }
+      },
       onFinished: () => {
         customRitualsLibraryPanelUI?.open();
       },
@@ -145,9 +166,12 @@ export function getCustomRitualsLibraryPanelUI(
               return { ok: false, reason: 'entitlement' };
             }
           }
+          activeCustomRitualForReflection = ritual ?? null;
           const result = customRitualPlaybackController.start(ritual, opts);
           if (result.ok) {
             customRitualsLibraryPanelUI.close();
+          } else {
+            activeCustomRitualForReflection = null;
           }
           return result;
         },

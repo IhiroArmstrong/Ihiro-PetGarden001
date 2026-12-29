@@ -9,17 +9,26 @@
  * Occupancy: `OVERLAY_SOURCES.CUSTOM_RITUAL` / snapshot `customRitualOpen`.
  */
 
-import { t, onLocaleChange } from '../../locales/i18n.js';
+import { t, onLocaleChange, getLocale } from '../../locales/i18n.js';
+import personalRitualBuilderSlice from '../../locales/slices/personal-ritual-builder-ui.json' with { type: 'json' };
 import {
   SIMPLE_SIT_STEPS,
   simpleSitStepStartsSec
 } from '../simpleSitFlow.js';
 
-// T152-K1 control labels. Locale slices are outside this knife's file scope,
-// so these neutral English labels are used until a later wiring knife adds keys.
-const HUD_SKIP_LABEL = 'Skip';
-const HUD_PAUSE_LABEL = 'Pause';
-const HUD_SAVE_LABEL = 'Save';
+/**
+ * @param {string} key
+ * @returns {string}
+ */
+function tBuilderHud(key) {
+  const loc = getLocale();
+  const table =
+    personalRitualBuilderSlice[loc] && typeof personalRitualBuilderSlice[loc] === 'object'
+      ? personalRitualBuilderSlice[loc]
+      : personalRitualBuilderSlice.en;
+  if (typeof table?.[key] === 'string') return table[key];
+  return personalRitualBuilderSlice.en[key] ?? key;
+}
 
 const PANEL_CSS = [
   'position:absolute',
@@ -41,9 +50,9 @@ const PANEL_CSS = [
 const QUIET_BTN_CSS = [
   'padding:6px 12px',
   'font-size:12px',
-  'color:var(--text-secondary, rgba(74,58,40,.78))',
-  'background:transparent',
-  'border:1px solid var(--color-surface-border, rgba(139,115,85,.28))',
+  'color:#2c1f14',
+  'background:rgba(255, 252, 245, 0.78)',
+  'border:1px solid rgba(139, 115, 85, 0.28)',
   'border-radius:14px',
   'cursor:pointer'
 ].join(';');
@@ -52,9 +61,9 @@ const PRIMARY_BTN_CSS = [
   'padding:8px 14px',
   'font-size:13px',
   'font-weight:560',
-  'color:var(--text-primary, #2c1f14)',
-  'background:rgba(255,255,255,.55)',
-  'border:1px solid var(--color-surface-border, rgba(139,115,85,.32))',
+  'color:#fffaf2',
+  'background:linear-gradient(180deg, rgb(165, 130, 46) 0%, rgb(142, 110, 33) 100%)',
+  'border:1px solid transparent',
   'border-radius:16px',
   'cursor:pointer'
 ].join(';');
@@ -180,8 +189,12 @@ export class CustomRitualPlaybackHud {
     const canPause = typeof h.onPause === 'function' && typeof h.onResume === 'function';
     this.pauseBtn.hidden = !(canPause && timed);
     this.pauseBtn.textContent = view.paused
-      ? t('CUSTOM_RITUALS_PLAYBACK_CONTINUE')
-      : HUD_PAUSE_LABEL;
+      ? tBuilderHud('PERSONAL_RITUAL_BUILDER_HUD_RESUME')
+      : tBuilderHud('PERSONAL_RITUAL_BUILDER_HUD_PAUSE');
+    this.skipStepBtn.textContent = tBuilderHud('PERSONAL_RITUAL_BUILDER_HUD_SKIP');
+    this.reflectionSubmitBtn.textContent = tBuilderHud('PERSONAL_RITUAL_BUILDER_HUD_SAVE');
+    this.reflectionSkipBtn.textContent = tBuilderHud('PERSONAL_RITUAL_BUILDER_HUD_SKIP');
+    this.reflectionInput.placeholder = tBuilderHud('PERSONAL_RITUAL_BUILDER_HUD_REFLECTION_PLACEHOLDER');
     const showReflection = reflection && typeof h.onSkipReflection === 'function';
     this.reflectionInput.hidden = !(showReflection && typeof h.onSubmitReflection === 'function');
     this.reflectionSubmitBtn.hidden = this.reflectionInput.hidden;
@@ -298,7 +311,7 @@ export class CustomRitualPlaybackHud {
     this.skipStepBtn.type = 'button';
     this.skipStepBtn.style.cssText = QUIET_BTN_CSS;
     this.skipStepBtn.dataset.testid = 'custom-ritual-playback-skip-step';
-    this.skipStepBtn.textContent = HUD_SKIP_LABEL;
+    this.skipStepBtn.textContent = tBuilderHud('PERSONAL_RITUAL_BUILDER_HUD_SKIP');
     this.skipStepBtn.hidden = true;
     this.skipStepBtn.addEventListener('click', () => safe(() => this.handlers.onSkipStep?.()));
 
@@ -318,6 +331,7 @@ export class CustomRitualPlaybackHud {
     this.reflectionInput.type = 'text';
     this.reflectionInput.maxLength = 280;
     this.reflectionInput.dataset.testid = 'custom-ritual-playback-reflection-input';
+    this.reflectionInput.placeholder = tBuilderHud('PERSONAL_RITUAL_BUILDER_HUD_REFLECTION_PLACEHOLDER');
     this.reflectionInput.style.cssText = [
       'width:100%',
       'box-sizing:border-box',
@@ -336,7 +350,7 @@ export class CustomRitualPlaybackHud {
     this.reflectionSubmitBtn.type = 'button';
     this.reflectionSubmitBtn.style.cssText = PRIMARY_BTN_CSS;
     this.reflectionSubmitBtn.dataset.testid = 'custom-ritual-playback-reflection-submit';
-    this.reflectionSubmitBtn.textContent = HUD_SAVE_LABEL;
+    this.reflectionSubmitBtn.textContent = tBuilderHud('PERSONAL_RITUAL_BUILDER_HUD_SAVE');
     this.reflectionSubmitBtn.hidden = true;
     this.reflectionSubmitBtn.addEventListener('click', () =>
       safe(() => this.handlers.onSubmitReflection?.(String(this.reflectionInput.value || '')))
@@ -346,7 +360,7 @@ export class CustomRitualPlaybackHud {
     this.reflectionSkipBtn.type = 'button';
     this.reflectionSkipBtn.style.cssText = QUIET_BTN_CSS;
     this.reflectionSkipBtn.dataset.testid = 'custom-ritual-playback-reflection-skip';
-    this.reflectionSkipBtn.textContent = HUD_SKIP_LABEL;
+    this.reflectionSkipBtn.textContent = tBuilderHud('PERSONAL_RITUAL_BUILDER_HUD_SKIP');
     this.reflectionSkipBtn.hidden = true;
     this.reflectionSkipBtn.addEventListener('click', () =>
       safe(() => this.handlers.onSkipReflection?.())

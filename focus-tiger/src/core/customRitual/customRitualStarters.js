@@ -295,3 +295,141 @@ export function buildPersonalRitualScenePresets(tFn, locale = 'en') {
   }
   return out;
 }
+
+/**
+ * T152-K2: five curated Personal Ritual Builder templates combining all six
+ * step building blocks (including grounding and optional closing reflection).
+ *
+ * Built on demand (NOT seeded into stored library) so the three slim starters
+ * and four T134-K4 scene presets keep their exact existing contracts.
+ */
+export const PERSONAL_RITUAL_BUILDER_TEMPLATE_IDS = Object.freeze({
+  'my-morning-ritual': 'crt_tpl_my_morning_ritual',
+  'my-deep-work-reset': 'crt_tpl_my_deep_work_reset',
+  'my-emotional-reset': 'crt_tpl_my_emotional_reset',
+  'my-evening-practice': 'crt_tpl_my_evening_practice',
+  'my-weekend-retreat': 'crt_tpl_my_weekend_retreat'
+});
+
+export const PERSONAL_RITUAL_BUILDER_TEMPLATE_ORDER = Object.freeze([
+  'my-morning-ritual',
+  'my-deep-work-reset',
+  'my-emotional-reset',
+  'my-evening-practice',
+  'my-weekend-retreat'
+]);
+
+export const PERSONAL_RITUAL_BUILDER_TEMPLATE_COPY_KEYS = Object.freeze({
+  'my-morning-ritual': Object.freeze({
+    title: 'PERSONAL_RITUAL_BUILDER_TPL_MORNING_TITLE',
+    summary: 'PERSONAL_RITUAL_BUILDER_TPL_MORNING_SUMMARY',
+    grounding: 'PERSONAL_RITUAL_BUILDER_TPL_MORNING_GROUNDING',
+    reflection: 'PERSONAL_RITUAL_BUILDER_TPL_MORNING_REFLECTION'
+  }),
+  'my-deep-work-reset': Object.freeze({
+    title: 'PERSONAL_RITUAL_BUILDER_TPL_DEEP_WORK_TITLE',
+    summary: 'PERSONAL_RITUAL_BUILDER_TPL_DEEP_WORK_SUMMARY',
+    grounding: 'PERSONAL_RITUAL_BUILDER_TPL_DEEP_WORK_GROUNDING',
+    prompt: 'PERSONAL_RITUAL_BUILDER_TPL_DEEP_WORK_PROMPT',
+    reflection: 'PERSONAL_RITUAL_BUILDER_TPL_DEEP_WORK_REFLECTION'
+  }),
+  'my-emotional-reset': Object.freeze({
+    title: 'PERSONAL_RITUAL_BUILDER_TPL_EMOTIONAL_TITLE',
+    summary: 'PERSONAL_RITUAL_BUILDER_TPL_EMOTIONAL_SUMMARY',
+    grounding: 'PERSONAL_RITUAL_BUILDER_TPL_EMOTIONAL_GROUNDING',
+    reflection: 'PERSONAL_RITUAL_BUILDER_TPL_EMOTIONAL_REFLECTION'
+  }),
+  'my-evening-practice': Object.freeze({
+    title: 'PERSONAL_RITUAL_BUILDER_TPL_EVENING_TITLE',
+    summary: 'PERSONAL_RITUAL_BUILDER_TPL_EVENING_SUMMARY',
+    grounding: 'PERSONAL_RITUAL_BUILDER_TPL_EVENING_GROUNDING',
+    reflection: 'PERSONAL_RITUAL_BUILDER_TPL_EVENING_REFLECTION'
+  }),
+  'my-weekend-retreat': Object.freeze({
+    title: 'PERSONAL_RITUAL_BUILDER_TPL_WEEKEND_TITLE',
+    summary: 'PERSONAL_RITUAL_BUILDER_TPL_WEEKEND_SUMMARY',
+    grounding: 'PERSONAL_RITUAL_BUILDER_TPL_WEEKEND_GROUNDING',
+    prompt: 'PERSONAL_RITUAL_BUILDER_TPL_WEEKEND_PROMPT',
+    reflection: 'PERSONAL_RITUAL_BUILDER_TPL_WEEKEND_REFLECTION'
+  })
+});
+
+/**
+ * @param {(key: string) => string} tFn
+ * @param {'en' | 'ja'} [locale]
+ * @returns {Array<import('./customRitualSchema.js').CustomRitual & { templateKey: string, summary: string }>}
+ */
+export function buildPersonalRitualBuilderTemplates(tFn, locale = 'en') {
+  const translate = typeof tFn === 'function' ? tFn : (key) => key;
+  const createdAt = new Date(0).toISOString();
+  /** @type {Record<string, (keys: Record<string, string>) => import('./customRitualSchema.js').CustomRitualStep[]>} */
+  const plans = {
+    'my-morning-ritual': (keys) => [
+      { kind: 'bell', role: 'open' },
+      { kind: 'grounding', durationSec: 60, text: translate(keys.grounding) },
+      breathForDurationSec(120),
+      { kind: 'silence', durationSec: 120 },
+      { kind: 'reflection', text: translate(keys.reflection) },
+      { kind: 'bell', role: 'close' }
+    ],
+    'my-deep-work-reset': (keys) => [
+      { kind: 'grounding', durationSec: 60, text: translate(keys.grounding) },
+      breathForDurationSec(90),
+      { kind: 'prompt', text: translate(keys.prompt) },
+      { kind: 'silence', durationSec: 60 },
+      { kind: 'reflection', text: translate(keys.reflection) }
+    ],
+    'my-emotional-reset': (keys) => [
+      { kind: 'bell', role: 'open' },
+      breathForDurationSec(120),
+      { kind: 'grounding', durationSec: 90, text: translate(keys.grounding) },
+      { kind: 'silence', durationSec: 120 },
+      { kind: 'reflection', text: translate(keys.reflection) },
+      { kind: 'bell', role: 'close' }
+    ],
+    'my-evening-practice': (keys) => [
+      { kind: 'bell', role: 'open' },
+      { kind: 'grounding', durationSec: 60, text: translate(keys.grounding) },
+      breathForDurationSec(180),
+      { kind: 'silence', durationSec: 180 },
+      { kind: 'reflection', text: translate(keys.reflection) },
+      { kind: 'bell', role: 'close' }
+    ],
+    'my-weekend-retreat': (keys) => [
+      { kind: 'bell', role: 'open' },
+      { kind: 'grounding', durationSec: 90, text: translate(keys.grounding) },
+      breathForDurationSec(180),
+      { kind: 'prompt', text: translate(keys.prompt) },
+      { kind: 'silence', durationSec: 360 },
+      { kind: 'reflection', text: translate(keys.reflection) },
+      { kind: 'bell', role: 'close' }
+    ]
+  };
+  const out = [];
+  for (const templateKey of PERSONAL_RITUAL_BUILDER_TEMPLATE_ORDER) {
+    const id = PERSONAL_RITUAL_BUILDER_TEMPLATE_IDS[templateKey];
+    const keys = PERSONAL_RITUAL_BUILDER_TEMPLATE_COPY_KEYS[templateKey];
+    const steps = plans[templateKey](keys);
+    const built = buildCustomRitualFromInput(
+      {
+        id,
+        title: translate(keys.title),
+        locale,
+        origin: 'starter',
+        ambientSoundId: null,
+        steps
+      },
+      { id, createdAt }
+    );
+    if (!built.ritual) continue;
+    built.ritual.createdAt = createdAt;
+    built.ritual.updatedAt = createdAt;
+    out.push(
+      Object.assign(built.ritual, {
+        templateKey,
+        summary: translate(keys.summary)
+      })
+    );
+  }
+  return out;
+}

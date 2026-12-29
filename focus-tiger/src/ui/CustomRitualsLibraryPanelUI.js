@@ -31,6 +31,7 @@ import {
 } from '../core/customRitualSort.js';
 import { hasCustomRitualAccess } from '../core/customRitual/customRitualAccess.js';
 import {
+  buildPersonalRitualBuilderTemplates,
   buildPersonalRitualScenePresets,
   ensureCustomRitualStarters
 } from '../core/customRitual/customRitualStarters.js';
@@ -63,6 +64,7 @@ import {
 } from './socialShareK3Surfaces.js';
 import { buildCustomRitualShareClipboardText } from '../core/customRitual/customRitualShareSiteBacklink.js';
 import shareClipboardFallbackSlice from '../locales/slices/custom-ritual-share-clipboard-fallback.json' with { type: 'json' };
+import personalRitualBuilderSlice from '../locales/slices/personal-ritual-builder-ui.json' with { type: 'json' };
 import {
   buildCustomRitualCircleShareCard,
   validateCustomRitualCircleShareSteps
@@ -71,8 +73,10 @@ import {
   buildUserCopyFromRitual,
   customRitualLocaleFromUiLocale,
   defaultStepForKind,
+  buildCustomRitualDirectLink,
   moveStepInList,
   rejectReasonToMessageKey,
+  removeStepInList,
   CUSTOM_RITUAL_EDITOR_MAX_STEPS,
   CUSTOM_RITUAL_EDITOR_STEP_KINDS
 } from '../core/customRitual/customRitualsLibraryEditorLogic.js';
@@ -214,6 +218,21 @@ function shareClipboardFallbackCopy() {
   const text = pack?.[key];
   if (typeof text === 'string' && text) return text;
   return shareClipboardFallbackSlice.en[key];
+}
+
+/**
+ * T152-K2: lookup Personal Ritual Builder UI copy from its independent slice.
+ * @param {string} key
+ * @returns {string}
+ */
+function tBuilder(key) {
+  const locale = getLocale();
+  const table =
+    personalRitualBuilderSlice[locale] && typeof personalRitualBuilderSlice[locale] === 'object'
+      ? personalRitualBuilderSlice[locale]
+      : personalRitualBuilderSlice.en;
+  if (typeof table?.[key] === 'string') return table[key];
+  return personalRitualBuilderSlice.en[key] ?? key;
 }
 
 export class CustomRitualsLibraryPanelUI {
@@ -384,6 +403,10 @@ export class CustomRitualsLibraryPanelUI {
     this.titleField.maxLength = 40;
     this.titleField.dataset.testid = 'custom-rituals-editor-title';
 
+    this.titleHintEl = document.createElement('p');
+    this.titleHintEl.className = 'custom-rituals-library-panel__title-hint';
+    this.titleHintEl.dataset.testid = 'custom-rituals-editor-title-hint';
+
     this.ambientSelect = document.createElement('select');
     this.ambientSelect.className = 'custom-rituals-library-panel__select';
     this.ambientSelect.dataset.testid = 'custom-rituals-editor-ambient';
@@ -447,6 +470,15 @@ export class CustomRitualsLibraryPanelUI {
     this.saveBtn.className = 'custom-rituals-library-panel__primary-btn';
     this.saveBtn.dataset.testid = 'custom-rituals-editor-save';
     this.saveBtn.addEventListener('click', () => this._saveEditor());
+
+    this.copyDirectLinkEditorBtn = document.createElement('button');
+    this.copyDirectLinkEditorBtn.type = 'button';
+    this.copyDirectLinkEditorBtn.className = 'custom-rituals-library-panel__secondary-btn';
+    this.copyDirectLinkEditorBtn.dataset.testid = 'custom-rituals-editor-direct-link';
+    this.copyDirectLinkEditorBtn.hidden = true;
+    this.copyDirectLinkEditorBtn.addEventListener('click', () => {
+      if (this._editingId) void this._copyDirectLink(this._editingId, this.copyDirectLinkEditorBtn);
+    });
 
     this.shareBtn = document.createElement('button');
     this.shareBtn.type = 'button';
@@ -542,6 +574,7 @@ export class CustomRitualsLibraryPanelUI {
     editorActions.append(
       this.backBtn,
       this.saveBtn,
+      this.copyDirectLinkEditorBtn,
       this.shareBtn,
       this.circleShareBtn,
       this.revokeShareBtn,
@@ -551,6 +584,7 @@ export class CustomRitualsLibraryPanelUI {
     this.editorView.append(
       this.titleField,
       this.ambientSelect,
+      this.titleHintEl,
       this.stepsHeading,
       this.stepsEl,
       addStepRow,
@@ -577,8 +611,26 @@ export class CustomRitualsLibraryPanelUI {
       this.sceneListEl
     );
 
+    // T152-K2: five curated starter templates for the visual ritual builder.
+    this.templatesSectionEl = document.createElement('section');
+    this.templatesSectionEl.className = 'custom-rituals-library-panel__templates';
+    this.templatesSectionEl.dataset.testid = 'custom-rituals-builder-templates';
+    this.templatesHeadingEl = document.createElement('p');
+    this.templatesHeadingEl.className =
+      'custom-rituals-library-panel__subheading custom-rituals-library-panel__templates-heading';
+    this.templatesSubtitleEl = document.createElement('p');
+    this.templatesSubtitleEl.className = 'custom-rituals-library-panel__templates-subtitle';
+    this.templatesListEl = document.createElement('ul');
+    this.templatesListEl.className = 'custom-rituals-library-panel__templates-list';
+    this.templatesSectionEl.append(
+      this.templatesHeadingEl,
+      this.templatesSubtitleEl,
+      this.templatesListEl
+    );
+
     this.listView.append(
       this.sceneSectionEl,
+      this.templatesSectionEl,
       this.sortRowEl,
       this.fileIoStatusEl,
       this.listEl,
@@ -837,6 +889,35 @@ export class CustomRitualsLibraryPanelUI {
     this.editorActionsEl.hidden = false;
     if (this.previewHost) this.previewHost.hidden = true;
     this.deleteBtn.hidden = true;
+    this.copyDirectLinkEditorBtn.hidden = true;
+    this.shareBtn.hidden = true;
+    this.circleShareBtn.hidden = true;
+    this.revokeShareBtn.hidden = true;
+    this._renderStepsEditor();
+  }
+
+  /**
+   * T152-K2: Load one of the five curated starter templates into the visual
+   * builder so the user can freely rename it and adjust any step before saving.
+   * @param {import('../core/customRitual/customRitualSchema.js').CustomRitual} template
+   */
+  _openTemplateEditor(template) {
+    if (this._blockIfLocked()) return;
+    if (!template || !Array.isArray(template.steps)) return;
+    this._view = 'editor';
+    this._editingId = null;
+    this._draftSteps = template.steps.map((s) => ({ ...s }));
+    this._pendingDelete = false;
+    this.deleteBar.hidden = true;
+    this._clearError();
+    this.titleField.value = template.title || t('CUSTOM_RITUALS_NEW_DEFAULT_TITLE');
+    this.ambientSelect.value = template.ambientSoundId ?? AMBIENT_TRACK_OFF;
+    this.listView.hidden = true;
+    this.editorView.hidden = false;
+    this.editorActionsEl.hidden = false;
+    if (this.previewHost) this.previewHost.hidden = true;
+    this.deleteBtn.hidden = true;
+    this.copyDirectLinkEditorBtn.hidden = true;
     this.shareBtn.hidden = true;
     this.circleShareBtn.hidden = true;
     this.revokeShareBtn.hidden = true;
@@ -938,6 +1019,43 @@ export class CustomRitualsLibraryPanelUI {
       actions.append(startBtn, copyBtn);
       li.append(title, summary, actions);
       this.sceneListEl.append(li);
+    }
+  }
+
+  _renderBuilderTemplates() {
+    if (!this.templatesListEl) return;
+    const locale = customRitualLocaleFromUiLocale(getLocale());
+    const templates = buildPersonalRitualBuilderTemplates((key) => tBuilder(key), locale);
+    this.templatesHeadingEl.textContent = tBuilder('PERSONAL_RITUAL_BUILDER_TEMPLATES_HEADING');
+    this.templatesSubtitleEl.textContent = tBuilder('PERSONAL_RITUAL_BUILDER_TEMPLATES_SUBTITLE');
+    this.templatesListEl.replaceChildren();
+    for (const tpl of templates) {
+      const li = document.createElement('li');
+      li.className = 'custom-rituals-library-panel__template-item';
+      li.dataset.testid = `custom-rituals-template-item-${tpl.templateKey}`;
+
+      const title = document.createElement('p');
+      title.className = 'custom-rituals-library-panel__scene-title';
+      title.dataset.testid = `custom-rituals-template-title-${tpl.templateKey}`;
+      title.textContent = tpl.title;
+
+      const summary = document.createElement('p');
+      summary.className = 'custom-rituals-library-panel__scene-summary';
+      summary.textContent = tpl.summary;
+
+      const actions = document.createElement('div');
+      actions.className = 'custom-rituals-library-panel__list-actions';
+
+      const useBtn = document.createElement('button');
+      useBtn.type = 'button';
+      useBtn.className = 'custom-rituals-library-panel__secondary-btn';
+      useBtn.dataset.testid = `custom-rituals-template-use-${tpl.templateKey}`;
+      useBtn.textContent = tBuilder('PERSONAL_RITUAL_BUILDER_TEMPLATE_USE');
+      useBtn.addEventListener('click', () => this._openTemplateEditor(tpl));
+
+      actions.append(useBtn);
+      li.append(title, summary, actions);
+      this.templatesListEl.append(li);
     }
   }
 
@@ -1094,11 +1212,15 @@ export class CustomRitualsLibraryPanelUI {
       } else {
         this._appendShareActions(actions, ritual);
       }
-      if (!isStarter) this._appendExportFileAction(actions, ritual);
+      if (!isStarter) {
+        this._appendDirectLinkAction(actions, ritual);
+        this._appendExportFileAction(actions, ritual);
+      }
 
       this.listEl.append(li);
     }
     this._renderScenePresets();
+    this._renderBuilderTemplates();
     const hasItems = library.rituals.length > 0;
     this.listEl.hidden = !hasItems;
     this.emptyEl.hidden = hasItems;
@@ -1227,6 +1349,63 @@ export class CustomRitualsLibraryPanelUI {
    * @param {HTMLElement} actions
    * @param {import('../core/customRitual/customRitualSchema.js').CustomRitual} ritual
    */
+  /**
+   * T152-K2: One-click copy samatia://practice?start=ritual&id=<id> direct link.
+   * @param {HTMLElement} actions
+   * @param {import('../core/customRitual/customRitualSchema.js').CustomRitual} ritual
+   */
+  _appendDirectLinkAction(actions, ritual) {
+    if (!buildCustomRitualDirectLink(ritual?.id)) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'custom-rituals-library-panel__secondary-btn';
+    btn.dataset.testid = `custom-rituals-direct-link-${ritual.id}`;
+    btn.textContent = tBuilder('PERSONAL_RITUAL_BUILDER_COPY_DIRECT_LINK');
+    btn.setAttribute('aria-label', tBuilder('PERSONAL_RITUAL_BUILDER_COPY_DIRECT_LINK_ARIA'));
+    btn.addEventListener('click', () => {
+      void this._copyDirectLink(ritual.id, btn);
+    });
+    actions.append(btn);
+  }
+
+  /**
+   * Copy a T149-K1b compatible samatia:// direct link with clipboard + fallback.
+   * @param {string} ritualId
+   * @param {HTMLButtonElement | null} [btnEl]
+   * @returns {Promise<boolean>}
+   */
+  async _copyDirectLink(ritualId, btnEl = null) {
+    const directLink = buildCustomRitualDirectLink(ritualId);
+    if (!directLink) return false;
+    let copied = false;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(directLink);
+        copied = true;
+      }
+    } catch {
+      copied = false;
+    }
+    if (!copied) {
+      try {
+        this._copyShareTextFallback(directLink);
+        copied = true;
+      } catch {
+        copied = false;
+      }
+    }
+    if (copied && btnEl) {
+      btnEl.textContent = tBuilder('PERSONAL_RITUAL_BUILDER_COPIED_DIRECT_LINK');
+      btnEl.dataset.copied = 'true';
+      setTimeout(() => {
+        if (!btnEl.isConnected) return;
+        btnEl.textContent = tBuilder('PERSONAL_RITUAL_BUILDER_COPY_DIRECT_LINK');
+        delete btnEl.dataset.copied;
+      }, 1800);
+    }
+    return copied;
+  }
+
   _appendExportFileAction(actions, ritual) {
     const exportBtn = document.createElement('button');
     exportBtn.type = 'button';
@@ -1370,6 +1549,7 @@ export class CustomRitualsLibraryPanelUI {
 
   _syncEditorShareButtons() {
     const canShare = Boolean(this._editingId) && this._hasAccess();
+    this.copyDirectLinkEditorBtn.hidden = !Boolean(buildCustomRitualDirectLink(this._editingId));
     this.shareBtn.hidden = !canShare;
     this.circleShareBtn.hidden = !canShare;
     const rec = canShare
@@ -1706,7 +1886,8 @@ export class CustomRitualsLibraryPanelUI {
 
     const kindLabel = document.createElement('span');
     kindLabel.className = 'custom-rituals-library-panel__step-kind';
-    kindLabel.textContent = this._stepKindLabel(step.kind);
+    kindLabel.dataset.stepKind = step.kind;
+    kindLabel.textContent = `${index + 1}. ${this._stepKindLabel(step.kind)}`;
 
     const fields = document.createElement('div');
     fields.className = 'custom-rituals-library-panel__step-fields';
@@ -1736,9 +1917,20 @@ export class CustomRitualsLibraryPanelUI {
       this._renderStepsEditor();
     });
 
+    const removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = 'custom-rituals-library-panel__icon-btn custom-rituals-library-panel__step-remove';
+    removeBtn.dataset.testid = `custom-rituals-step-remove-${index}`;
+    removeBtn.textContent = '×';
+    removeBtn.setAttribute('aria-label', tBuilder('PERSONAL_RITUAL_BUILDER_STEP_REMOVE'));
+    removeBtn.addEventListener('click', () => {
+      this._draftSteps = removeStepInList(this._draftSteps, index);
+      this._renderStepsEditor();
+    });
+
     const moveCol = document.createElement('div');
     moveCol.className = 'custom-rituals-library-panel__step-moves';
-    moveCol.append(moveUp, moveDown);
+    moveCol.append(moveUp, moveDown, removeBtn);
 
     row.append(kindLabel, fields, moveCol);
     return row;
@@ -1748,6 +1940,12 @@ export class CustomRitualsLibraryPanelUI {
    * @param {import('../core/customRitual/customRitualSchema.js').CustomRitualStepKind} kind
    */
   _stepKindLabel(kind) {
+    if (kind === 'grounding') {
+      return tBuilder('PERSONAL_RITUAL_BUILDER_STEP_KIND_GROUNDING');
+    }
+    if (kind === 'reflection') {
+      return tBuilder('PERSONAL_RITUAL_BUILDER_STEP_KIND_REFLECTION');
+    }
     const key = `CUSTOM_RITUALS_STEP_KIND_${kind.toUpperCase()}`;
     return t(key);
   }
@@ -1827,6 +2025,81 @@ export class CustomRitualsLibraryPanelUI {
         };
       });
       nodes.push(sel);
+    } else if (step.kind === 'grounding') {
+      nodes.push(
+        this._numberField('durationSec', step.durationSec ?? 60, (v) => {
+          const cur = this._draftSteps[index];
+          const next = { kind: 'grounding', durationSec: Math.max(1, v || 60) };
+          if (cur && typeof cur.text === 'string' && cur.text.trim()) {
+            next.text = cur.text;
+          }
+          this._draftSteps[index] = next;
+        })
+      );
+      const guideLabel = document.createElement('label');
+      guideLabel.className = 'custom-rituals-library-panel__text-field';
+      guideLabel.textContent = tBuilder('PERSONAL_RITUAL_BUILDER_FIELD_GROUNDING_GUIDE');
+      const guideTa = document.createElement('textarea');
+      guideTa.className = 'custom-rituals-library-panel__textarea';
+      guideTa.maxLength = 120;
+      guideTa.rows = 2;
+      guideTa.dataset.testid = `custom-rituals-step-grounding-text-${index}`;
+      guideTa.placeholder = tBuilder('PERSONAL_RITUAL_BUILDER_FIELD_GROUNDING_GUIDE_PLACEHOLDER');
+      guideTa.value = typeof step.text === 'string' ? step.text : '';
+      guideTa.addEventListener('input', () => {
+        const cur = this._draftSteps[index];
+        const durationSec = Number(cur?.durationSec) > 0 ? cur.durationSec : 60;
+        const val = guideTa.value;
+        this._draftSteps[index] = val.trim()
+          ? { kind: 'grounding', durationSec, text: val }
+          : { kind: 'grounding', durationSec };
+      });
+      guideLabel.append(guideTa);
+      nodes.push(guideLabel);
+    } else if (step.kind === 'reflection') {
+      const promptLabel = document.createElement('label');
+      promptLabel.className = 'custom-rituals-library-panel__text-field';
+      promptLabel.textContent = tBuilder('PERSONAL_RITUAL_BUILDER_FIELD_REFLECTION_PROMPT');
+      const promptTa = document.createElement('textarea');
+      promptTa.className = 'custom-rituals-library-panel__textarea';
+      promptTa.maxLength = 120;
+      promptTa.rows = 2;
+      promptTa.dataset.testid = `custom-rituals-step-reflection-text-${index}`;
+      promptTa.placeholder = tBuilder('PERSONAL_RITUAL_BUILDER_FIELD_REFLECTION_PROMPT_PLACEHOLDER');
+      promptTa.value = typeof step.text === 'string' ? step.text : '';
+      promptTa.addEventListener('input', () => {
+        const cur = this._draftSteps[index];
+        /** @type {{ kind: 'reflection', text?: string, durationSec?: number }} */
+        const next = { kind: 'reflection' };
+        if (promptTa.value.trim()) next.text = promptTa.value;
+        if (Number(cur?.durationSec) > 0) next.durationSec = cur.durationSec;
+        this._draftSteps[index] = next;
+      });
+      promptLabel.append(promptTa);
+      nodes.push(promptLabel);
+
+      const timerWrap = document.createElement('label');
+      timerWrap.className = 'custom-rituals-library-panel__num-field';
+      timerWrap.textContent = `${tBuilder('PERSONAL_RITUAL_BUILDER_FIELD_REFLECTION_TIMER')}: `;
+      const timerInput = document.createElement('input');
+      timerInput.type = 'number';
+      timerInput.min = '0';
+      timerInput.max = '3600';
+      timerInput.step = '1';
+      timerInput.className = 'custom-rituals-library-panel__input custom-rituals-library-panel__input--num';
+      timerInput.dataset.testid = `custom-rituals-step-reflection-duration-${index}`;
+      timerInput.value = Number(step.durationSec) > 0 ? String(step.durationSec) : '0';
+      timerInput.addEventListener('change', () => {
+        const n = Math.floor(Number(timerInput.value));
+        const cur = this._draftSteps[index];
+        /** @type {{ kind: 'reflection', text?: string, durationSec?: number }} */
+        const next = { kind: 'reflection' };
+        if (cur && typeof cur.text === 'string' && cur.text.trim()) next.text = cur.text;
+        if (Number.isFinite(n) && n > 0) next.durationSec = Math.min(3600, n);
+        this._draftSteps[index] = next;
+      });
+      timerWrap.append(timerInput);
+      nodes.push(timerWrap);
     } else {
       const ta = document.createElement('textarea');
       ta.className = 'custom-rituals-library-panel__textarea';
@@ -1907,6 +2180,7 @@ export class CustomRitualsLibraryPanelUI {
       this.sceneHeadingEl.textContent = t('T134_K4_SCENE_PRESETS_HEADING');
     }
     if (this._view === 'list' && this.sceneListEl) this._renderScenePresets();
+    if (this._view === 'list' && this.templatesListEl) this._renderBuilderTemplates();
     this.importBtn.textContent = t('CUSTOM_RITUALS_IMPORT');
     this.importFileBtn.textContent = t('CUSTOM_RITUAL_FILE_IMPORT');
     this.sortLabelEl.textContent = t('CUSTOM_RITUAL_FILE_SORT_LABEL');
@@ -1933,6 +2207,16 @@ export class CustomRitualsLibraryPanelUI {
     this.shareUrlInput.setAttribute('aria-label', t('CUSTOM_RITUALS_SHARE_LINK_LABEL'));
     this.shareHintEl.textContent = t('CUSTOM_RITUALS_SHARE_USER_AMBIENT_HINT');
     this.titleField.placeholder = t('CUSTOM_RITUALS_FIELD_TITLE');
+    if (this.titleHintEl) {
+      this.titleHintEl.textContent = tBuilder('PERSONAL_RITUAL_BUILDER_TITLE_HINT');
+    }
+    if (this.copyDirectLinkEditorBtn) {
+      this.copyDirectLinkEditorBtn.textContent = tBuilder('PERSONAL_RITUAL_BUILDER_COPY_DIRECT_LINK');
+      this.copyDirectLinkEditorBtn.setAttribute(
+        'aria-label',
+        tBuilder('PERSONAL_RITUAL_BUILDER_COPY_DIRECT_LINK_ARIA')
+      );
+    }
     this._buildAmbientOptions();
     this._buildAddStepKindOptions();
     this.sharePreview?.refreshTexts();
@@ -2217,6 +2501,41 @@ export class CustomRitualsLibraryPanelUI {
         margin: 8px 0 0;
         font-weight: 600;
         font-size: 0.95rem;
+      }
+      .custom-rituals-library-panel__templates {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .custom-rituals-library-panel__templates-subtitle,
+      .custom-rituals-library-panel__title-hint {
+        margin: 0;
+        font-size: 0.8rem;
+        color: rgba(74, 52, 38, 0.75);
+      }
+      .custom-rituals-library-panel__templates-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .custom-rituals-library-panel__template-item {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        border: 1px solid rgba(139, 115, 85, 0.24);
+        background: rgba(255, 252, 245, 0.62);
+      }
+      .custom-rituals-library-panel__text-field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        width: 100%;
+        font-size: 0.82rem;
       }
       .custom-rituals-library-panel__step-row {
         display: grid;
