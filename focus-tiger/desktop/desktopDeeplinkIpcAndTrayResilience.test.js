@@ -67,7 +67,7 @@ describe('practiceDeepLinkDispatch: malformed deep links never throw or leak', (
     }
   });
 
-  it('strips raw control characters / NUL before classification and never forwards them', () => {
+  it('rejects raw control characters / NUL and never forwards them', () => {
     for (const raw of [
       'focus-tiger://app/?practiceShare=' + SHARE + '\u0000',
       'focus-tiger://app/?practiceShare=abc\tdefghij',
@@ -77,9 +77,22 @@ describe('practiceDeepLinkDispatch: malformed deep links never throw or leak', (
       '\u0001focus-tiger://app/?start=sit&min=5'
     ]) {
       const out = classifyDesktopDeepLink(raw);
-      assert.ok(['practice', 'practiceShare'].includes(out.kind), JSON.stringify(raw));
+      const clean = classifyDesktopDeepLink(raw.trim());
+      if (raw.trim() === raw || /[\u0000-\u001f]/.test(raw.trim())) {
+        // #2868: embedded or non-whitespace control characters reject the whole link.
+        assert.deepEqual(out, { kind: 'foreign', search: '' }, JSON.stringify(raw));
+      } else {
+        // Surrounding whitespace such as a trailing newline is still trimmed.
+        assert.ok(['practice', 'practiceShare'].includes(out.kind), JSON.stringify(raw));
+        assert.deepEqual(out, clean, JSON.stringify(raw));
+      }
       assert.doesNotMatch(out.search, /[\u0000-\u001f]/, JSON.stringify(raw));
       assert.doesNotMatch(desktopPracticeLoadUrl(out.search), /[\u0000-\u001f]/, JSON.stringify(raw));
+      const withoutControls = raw.replace(/[\u0000-\u001f]/g, '');
+      assert.ok(
+        ['practice', 'practiceShare'].includes(classifyDesktopDeepLink(withoutControls).kind),
+        JSON.stringify(raw)
+      );
     }
   });
 
@@ -100,9 +113,15 @@ describe('practiceDeepLinkDispatch: malformed deep links never throw or leak', (
 
   it('handles oversized URLs without throwing and keeps checkout ahead of practice', () => {
     const big = classifyDesktopDeepLink('focus-tiger://app/?practiceShare=' + 'a'.repeat(1_000_000));
-    assert.equal(big.kind, 'open');
+    // #2868: URLs over 2048 characters are rejected entirely.
+    assert.equal(big.kind, 'foreign');
+    assert.equal(big.search, '');
     const many = classifyDesktopDeepLink('focus-tiger://app/?start=sit&min=5&' + 'a&'.repeat(5000));
-    assert.equal(many.kind, 'practice');
+    assert.equal(many.kind, 'foreign');
+    assert.equal(many.search, '');
+    // Shorter, still-invalid share ids and extra parameters retain their classification.
+    assert.equal(classifyDesktopDeepLink('focus-tiger://app/?practiceShare=' + 'a'.repeat(1000)).kind, 'open');
+    assert.equal(classifyDesktopDeepLink('focus-tiger://app/?start=sit&min=5&' + 'a&'.repeat(100)).kind, 'practice');
     assert.equal(classifyDesktopDeepLink('focus-tiger://app/?pro_session=cs_1&practiceShare=' + SHARE).kind, 'checkout');
   });
 
