@@ -1,0 +1,35 @@
+{
+  "en": {
+    "QUIET_MOMENTS_FOCUS_TOAST_QUIET_TITLE": "A moment for yourself",
+    "QUIET_MOMENTS_FOCUS_TOAST_QUIET_BODY": "If you like, pause for a little while and take a few slow breaths.",
+    "QUIET_MOMENTS_FOCUS_TOAST_DURATION": "Take about {minutes} min, only if it feels right.",
+    "QUIET_MOMENTS_FOCUS_TOAST_FOCUS_TITLE": "Work Focus ended — take a quiet pause",
+    "QUIET_MOMENTS_FOCUS_TOAST_FOCUS_BODY": "Work can wait. Take a moment for yourself before moving on.",
+    "QUIET_MOMENTS_FOCUS_TOAST_BEGIN": "Begin a quiet moment",
+    "QUIET_MOMENTS_FOCUS_TOAST_LATER": "Later",
+    "QUIET_MOMENTS_FOCUS_TOAST_CLOSE": "Close this reminder",
+    "QUIET_MOMENTS_FOCUS_TOAST_CARD_LABEL": "Gentle reminder to pause"
+  },
+  "ja": {
+    "QUIET_MOMENTS_FOCUS_TOAST_QUIET_TITLE": "自分のためのひととき",
+    "QUIET_MOMENTS_FOCUS_TOAST_QUIET_BODY": "よかったら少し手を止めて、ゆっくり呼吸してみましょう。",
+    "QUIET_MOMENTS_FOCUS_TOAST_DURATION": "気が向いたら、{minutes}分ほど休んでみましょう。",
+    "QUIET_MOMENTS_FOCUS_TOAST_FOCUS_TITLE": "仕事の集中モードが終了しました",
+    "QUIET_MOMENTS_FOCUS_TOAST_FOCUS_BODY": "仕事はひとまず置いて、次へ進む前に静かにひと休みしましょう。",
+    "QUIET_MOMENTS_FOCUS_TOAST_BEGIN": "静かなひとときを始める",
+    "QUIET_MOMENTS_FOCUS_TOAST_LATER": "あとで",
+    "QUIET_MOMENTS_FOCUS_TOAST_CLOSE": "このお知らせを閉じる",
+    "QUIET_MOMENTS_FOCUS_TOAST_CARD_LABEL": "ひと休みのお知らせ"
+  },
+  "zh": {
+    "QUIET_MOMENTS_FOCUS_TOAST_QUIET_TITLE": "留给自己的片刻",
+    "QUIET_MOMENTS_FOCUS_TOAST_QUIET_BODY": "如果愿意，稍作停顿，慢慢呼吸几次。",
+    "QUIET_MOMENTS_FOCUS_TOAST_DURATION": "如果此刻合适，可以休息约 {minutes} 分钟。",
+    "QUIET_MOMENTS_FOCUS_TOAST_FOCUS_TITLE": "工作专注已结束，安静歇一会儿",
+    "QUIET_MOMENTS_FOCUS_TOAST_FOCUS_BODY": "工作可以先放一放。继续下一件事之前，给自己留一点时间。",
+    "QUIET_MOMENTS_FOCUS_TOAST_BEGIN": "开始片刻安静",
+    "QUIET_MOMENTS_FOCUS_TOAST_LATER": "稍后再说",
+    "QUIET_MOMENTS_FOCUS_TOAST_CLOSE": "关闭此提醒",
+    "QUIET_MOMENTS_FOCUS_TOAST_CARD_LABEL": "休息提醒"
+  }
+}
