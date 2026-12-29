@@ -227,7 +227,7 @@ describe('dailyZenQuote', () => {
       quoteText:
         'The question of doing it right is also just a sound passing through.',
       title: 'A quiet line for today',
-      footer: 'Walking the Yin Way. · Focus Tiger',
+      footer: 'Quiet moments worth keeping. · Samatia',
       dateKey: '2026-08-15',
       locale: 'en',
       backdropImage: { width: 1056, height: 864 },
@@ -262,7 +262,7 @@ describe('dailyZenQuote', () => {
     assert.equal(draws[0][7], QUIET_LINE_CARD.width);
     assert.equal(draws[0][8], bandH);
     assert.ok(texts.includes('A quiet line for today'));
-    assert.ok(texts.includes('Walking the Yin Way. · Focus Tiger'));
+    assert.ok(texts.includes('Quiet moments worth keeping. · Samatia'));
     assert.ok(texts.includes('August 15, 2026'));
     assert.equal(
       texts.includes('2026-08-15'),
@@ -533,5 +533,119 @@ describe('dailyZenQuote', () => {
     const src = readFileSync(join(here, 'dailyZenQuote.js'), 'utf8');
     assert.match(src, /resolveBrandYinWaySeal/);
     assert.doesNotMatch(src, /DAILY_ZEN_QUOTE_IMAGE_FOOTER/);
+  });
+});
+
+const CJK_START = Array.from('。、」』）！？，．；：》】〉');
+
+describe('dailyZenQuote CJK kinsoku', () => {
+  const ctx = /** @type {any} */ ({
+    measureText: (s) => ({ width: Array.from(String(s)).length * 10 })
+  });
+  const required = Array.from('。、」』）！？');
+  const additional = Array.from('，．；：》】〉');
+
+  for (const [language, prefix, suffix] of [
+    ['Japanese', '静かな時間を大切にする', '次の一行です'],
+    ['Chinese', '留住值得珍藏的安静时光', '下一行继续阅读']
+  ]) {
+    for (const punct of [...required, ...additional]) {
+      it(language + ' keeps ' + punct + ' with the preceding character', () => {
+        const head = Array.from(prefix).slice(0, 4).join('');
+        const last = Array.from(head).pop();
+        const text = head + punct + suffix;
+        const lines = wrapCanvasText(ctx, text, 40);
+        assert.equal(lines[0], Array.from(head).slice(0, 3).join(''));
+        assert.ok(lines[1].startsWith(last + punct), JSON.stringify(lines));
+        assert.equal(lines.join(''), text);
+        for (const line of lines.slice(1)) {
+          assert.equal(CJK_START.includes(Array.from(line)[0]), false, JSON.stringify(lines));
+        }
+      });
+    }
+  }
+
+  it('preserves content and avoids prohibited line starts across narrow and wide canvases', () => {
+    const samples = [
+      '問いと共にいよう。答えは、やがてひらく。',
+      '「静かに座ろう。」『ゆっくり休もう。』',
+      '今はこれでいいですか？大丈夫です！',
+      '留住安静的时光，慢慢呼吸。你听见了吗？很好！',
+      '《安静》【片刻】〈留给自己〉（慢慢来）；再休息．',
+      '静かな中にも、待ちます。。！？虎🐯のそばにいる。',
+      'Let’srest静かに座ろう。'
+    ];
+    for (const text of samples) {
+      for (let width = 1; width <= 24; width++) {
+        const lines = wrapCanvasText(ctx, text, width * 10);
+        const label = JSON.stringify({ text, width, lines });
+        assert.equal(lines.join(''), text, label);
+        assert.ok(lines.every((line) => line.length > 0), label);
+        for (const line of lines.slice(1)) {
+          assert.equal(CJK_START.includes(Array.from(line)[0]), false, label);
+        }
+        for (const line of lines.slice(0, -1)) {
+          assert.equal('「『（【《〈'.includes(Array.from(line).pop()), false, label);
+        }
+      }
+    }
+  });
+
+  it('attaches punctuation on extremely narrow lines and preserves original leading punctuation', () => {
+    assert.deepEqual(wrapCanvasText(ctx, '静。', 10), ['静。']);
+    assert.deepEqual(wrapCanvasText(ctx, '。」静か', 20).join(''), '。」静か');
+    assert.deepEqual(wrapCanvasText(ctx, '', 40), []);
+  });
+
+  it('leaves ordinary CJK, Latin and English word wrapping unchanged', () => {
+    assert.deepEqual(wrapCanvasText(ctx, '静かな一行は急がない', 40), [
+      '静かな一',
+      '行は急が',
+      'ない'
+    ]);
+    assert.deepEqual(wrapCanvasText(ctx, 'abcdefghij', 40), ['abcd', 'efgh', 'ij']);
+    assert.deepEqual(wrapCanvasText(ctx, 'one two three four five', 90), [
+      'one two',
+      'three',
+      'four five'
+    ]);
+    assert.deepEqual(wrapCanvasText(ctx, 'short、静。', 400), ['short、静。']);
+  });
+
+  it('renders CJK quotes and the localized default seal on the canvas', () => {
+    for (const [locale, seal] of [
+      ['en', 'Quiet moments worth keeping. · Samatia'],
+      ['ja', '心に残したい、静かなひととき。 · Samatia'],
+      ['zh', '留住值得珍藏的安静时光。 · Samatia']
+    ]) {
+      /** @type {string[]} */
+      const texts = [];
+      renderDailyZenQuoteCanvas({
+        quoteText: '静かな時間。留住安静时光。',
+        locale,
+        createElement: /** @type {any} */ (() => ({
+          width: 0,
+          height: 0,
+          getContext: () => ({
+            createLinearGradient: () => ({ addColorStop() {} }),
+            fillRect() {},
+            fillText(text) { texts.push(String(text)); },
+            drawImage() {},
+            measureText: (s) => ({ width: Array.from(String(s)).length * 200 })
+          })
+        }))
+      });
+      assert.ok(texts.includes(seal), locale + ': ' + JSON.stringify(texts));
+      const wrapped = wrapCanvasText(
+        /** @type {any} */ ({
+          measureText: (s) => ({ width: Array.from(String(s)).length * 200 })
+        }),
+        '静かな時間。留住安静时光。',
+        QUIET_LINE_CARD.width - QUIET_LINE_CARD.padX * 2
+      );
+      assert.ok(wrapped.length > 1);
+      for (const line of wrapped) assert.ok(texts.includes(line));
+      assert.equal(texts.some((line) => /^[。、」』）！？]/u.test(line)), false);
+    }
   });
 });

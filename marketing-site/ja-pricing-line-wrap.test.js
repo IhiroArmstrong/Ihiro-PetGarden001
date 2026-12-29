@@ -100,3 +100,63 @@ describe('marketing-site Japanese pricing card line wrap (T50 P2-1)', () => {
     assert.match(mobile, /word-break:\s*auto-phrase\s*;/);
   });
 });
+
+describe('marketing-site Japanese phrase line wraps (T75 P2, #2806)', () => {
+  function section(id) {
+    const start = ja.indexOf('id="' + id + '"');
+    assert.notEqual(start, -1, 'missing #' + id);
+    return ja.slice(start, ja.indexOf('</section>', start));
+  }
+  const wrapped = (phrase) => '<span class="ja-nowrap">' + phrase + '</span>';
+
+  it('keeps the pricing, founder, companion and Mindful Theater phrases intact', () => {
+    const cases = [
+      ['pricing', ['一回きりの', '買い切りです。']],
+      ['founders-note', ['サブスクリプション、', 'クラウドサーバー', 'しまうことがあります。']],
+      ['companion', ['音の景色です。', 'ただ静かに、', '記憶のかたちにします。']],
+      ['zen-cinema', ['小さな贈り物です。']]
+    ];
+    for (const [id, phrases] of cases) {
+      for (const phrase of phrases) {
+        assert.ok(section(String(id)).includes(wrapped(phrase)), '#' + id + ': ' + phrase);
+      }
+    }
+  });
+
+  it('prevents breaks inside the protected Japanese phrases at every viewport', () => {
+    const rule = top.find((r) => splitSelectors(r.selectors).includes(':lang(ja) .ja-nowrap'));
+    assert.ok(rule, 'missing top-level Japanese nowrap rule');
+    assert.equal(splitSelectors(rule.selectors).join(','), ':lang(ja) .ja-nowrap');
+    assert.match(rule.body, /white-space:\s*nowrap\s*;/);
+    assert.match(rule.body, /overflow-wrap:\s*normal\s*;/);
+  });
+
+  it('uses strict Japanese line breaking in companion, Mindful Theater and founder copy', () => {
+    const rule = top.find(
+      (r) =>
+        splitSelectors(r.selectors).includes(':lang(ja) #founders-note .founders-note-letter p') &&
+        /line-break:\s*strict/.test(r.body || '')
+    );
+    assert.ok(rule, 'missing strict Japanese body wrapping');
+    for (const sel of [
+      ':lang(ja) #companion .showcase-card p',
+      ':lang(ja) #zen-cinema .zen-cinema-blurb',
+      ':lang(ja) #founders-note .founders-note-letter p'
+    ]) {
+      assert.ok(splitSelectors(rule.selectors).includes(sel), 'missing ' + sel);
+    }
+    assert.ok(splitSelectors(rule.selectors).every((sel) => sel.startsWith(':lang(ja)')));
+    assert.match(rule.body, /text-wrap:\s*pretty\s*;/);
+    const supports = css.slice(css.indexOf('@supports (word-break: auto-phrase)'));
+    assert.ok(css.includes('@supports (word-break: auto-phrase)'));
+    const body = supports.slice(0, supports.indexOf('\n}'));
+    assert.match(body, /:lang\(ja\) #companion .showcase-card p/);
+    assert.match(body, /:lang\(ja\) #zen-cinema .zen-cinema-blurb/);
+    assert.match(body, /:lang\(ja\) #founders-note .founders-note-letter p/);
+    assert.match(body, /word-break:\s*auto-phrase\s*;/);
+  });
+
+  it('does not add Japanese phrase wrappers to the English page', () => {
+    assert.doesNotMatch(en, /class="ja-nowrap"/);
+  });
+});

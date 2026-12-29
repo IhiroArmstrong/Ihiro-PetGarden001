@@ -1,7 +1,6 @@
 {
   "en": {
     "APP_TITLE": "Samatia",
-    "BRAND_YIN_WAY_SEAL": "Walking the Yin Way. · Samatia",
     "FIVE_MOMENTS_CARD_BLURB": "Samatia isn’t only a timer. It’s five gentle companions across a day: Arrive → Focus → Recover → Transition → Reflect.",
     "HINT_APP_PURPOSE_COLOPHON_MARK": "Samatia™",
     "HINT_APP_PURPOSE_DESKTOP_RAM_BODY": "On Mac and Windows PCs with 8 GB of RAM or less, loading a local companion model can add heavy memory pressure and may slow the whole app. We do not recommend that companion on those machines. Samatia hides the entry by default.",
@@ -18,7 +17,6 @@
   },
   "zh": {
     "APP_TITLE": "Samatia",
-    "BRAND_YIN_WAY_SEAL": "體驗寅之道。 · Samatia",
     "FIVE_MOMENTS_CARD_BLURB": "Samatia 不只是计时器。它是一天中五个温柔的陪伴时刻：Arrive → Focus → Recover → Transition → Reflect。",
     "HINT_APP_PURPOSE_COLOPHON_MARK": "Samatia™",
     "HINT_APP_PURPOSE_DESKTOP_RAM_BODY": "内存在 8GB 及以下的 Mac 与 Windows 电脑上，加载本地陪伴模型可能造成较大内存压力，甚至拖慢整个应用。不建议在这些机器上使用该陪伴；Samatia 默认隐藏入口。",
@@ -35,7 +33,6 @@
   },
   "ja": {
     "APP_TITLE": "Samatia",
-    "BRAND_YIN_WAY_SEAL": "寅の道を歩む。 · Samatia",
     "FIVE_MOMENTS_CARD_BLURB": "Samatiaはタイマーだけではありません。一日のなかで寄り添う五つの時間です：到着 → フォーカス → 回復 → 切り替え → ふりかえり。",
     "HINT_APP_PURPOSE_COLOPHON_MARK": "Samatia™",
     "HINT_APP_PURPOSE_DESKTOP_RAM_BODY": "メモリ 8GB 以下の Mac および Windows PC では、ローカルのコンパニオンモデルを読み込むとメモリ圧が高くなり、アプリ全体が遅くなることがあります。それらの機器ではこのコンパニオンはおすすめしません。Samatia は初期状態で入口を出しません。",

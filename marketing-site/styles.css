@@ -1237,6 +1237,44 @@ iframe {
   line-break: strict;
 }
 
+/* Japanese companion, Mindful Theater and founder copy at every viewport. */
+:lang(ja) #companion .showcase-card p,
+:lang(ja) #companion .showcase-card h3,
+:lang(ja) #zen-cinema .zen-cinema-lead,
+:lang(ja) #zen-cinema .zen-cinema-blurb,
+:lang(ja) #founders-note .founders-note-letter p {
+  line-break: strict;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+}
+
+@supports (word-break: auto-phrase) {
+  :lang(ja) #companion .showcase-card p,
+  :lang(ja) #companion .showcase-card h3,
+  :lang(ja) #zen-cinema .zen-cinema-lead,
+  :lang(ja) #zen-cinema .zen-cinema-blurb,
+  :lang(ja) #founders-note .founders-note-letter p {
+    word-break: auto-phrase;
+  }
+}
+
+:lang(ja) .ja-nowrap {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+/* Narrow three-column Japanese pricing cards: give whole words enough room. */
+@media (min-width: 760px) and (max-width: 1100px) {
+  :lang(ja) .pricing-card {
+    padding-left: 0.65rem;
+    padding-right: 0.65rem;
+  }
+  :lang(ja) .pricing-points {
+    padding-left: 0.9rem;
+    font-size: 0.875rem;
+  }
+}
+
 /* Founder's Note: a calm warm-paper letter placed just after pricing. */
 .founders-note {
   margin: 3rem auto 0;
