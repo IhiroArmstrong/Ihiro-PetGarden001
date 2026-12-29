@@ -259,6 +259,31 @@ describe('T136-K1b left-rail Quiet Reflection mount', () => {
     }
   });
 
+  it('keeps the lower A Quiet Reflection host from shrinking when the Where drawer expands (P2)', () => {
+    const mount = readFileSync(new URL('./homeV2LeftQuietReflectionMount.js', import.meta.url), 'utf8');
+    const selector = '#' + '$' + '{HOME_V2_LEFT_QUIET_REFLECTION_HOST_ID} {';
+    const at = mount.indexOf(selector);
+    const close = at < 0 ? -1 : mount.indexOf('}', at + selector.length);
+    const hostRule = at < 0 || close < 0 ? null : [null, mount.slice(at + selector.length, close)];
+    assert.ok(hostRule, 'host rule present');
+    const body = hostRule[1].replace(/\/\*[\s\S]*?\*\//g, '');
+    // The host is a scroll container, so its automatic minimum size is 0: any
+    // flex-shrink would let the expanded drawer squash the collapsed card (~48px).
+    assert.match(body, /flex:\s*0 0 auto;/);
+    assert.doesNotMatch(body, /flex-shrink:\s*[1-9]/);
+    assert.doesNotMatch(body, /flex:\s*\d+\s+[1-9]/);
+    // Expanded card still caps at ~46% of the rail (minus 4px slack so JA both-expanded
+    // does not spill ~3px past the rail) and scrolls inside itself.
+    assert.match(body, /max-height:\s*calc\(46% - 4px\);/);
+    assert.match(body, /overflow-y:\s*auto;/);
+    // The upper Where card stays the flexible, scrollable region.
+    const skeleton = readFileSync(new URL('./homeLayoutV2DesignFreezeSkeleton.js', import.meta.url), 'utf8');
+    assert.match(
+      skeleton,
+      /#\$\{HOME_V2_SKELETON_LEFT_WHERE_ID\} \{\s*flex: 1 1 auto;\s*display: flex;\s*flex-direction: column;\s*min-height: 0;\s*overflow: hidden;/
+    );
+  });
+
   it('does not touch the right rail or Thought Drop Inner Mirror shortcut', () => {
     const mount = readFileSync(new URL('./homeV2LeftQuietReflectionMount.js', import.meta.url), 'utf8');
     assert.doesNotMatch(mount, /ft-home-v2-right|ConfideToYinUI|SimpleSitUI/);
