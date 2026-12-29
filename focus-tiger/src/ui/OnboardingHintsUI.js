@@ -19,6 +19,7 @@
 
 import { t, getLocale, onLocaleChange } from '../locales/i18n.js';
 import { isDesktopShellRuntime } from '../core/desktopShell.js'; import { createSettingsLocalModelDownloadBannerHost } from './settingsLocalModelDownloadBanner.js'; import { createSettingsYinRapportSection } from './settingsYinRapportSection.js'; import { createAppleShortcutsCardUI } from './AppleShortcutsCardUI.js';
+import { mountQuietNudgeAndMacFocusCards } from './preferencesQuietNudgeAndMacFocusMount.js';
 import {
   GLASS_BLUR_CSS,
   GLASS_BORDER,
@@ -1451,7 +1452,7 @@ export class OnboardingHintsUI {
     this._badges.clear();
     this._badgeIds.clear();
     this._clickExpandedIds.clear();
-    this.purposeCard?.remove(); this._settingsLocalModelBannerHost?.dispose(); this._settingsLocalModelBannerHost = null; this._settingsYinRapportSection?.destroy(); this._settingsYinRapportSection = null; this._settingsAppleShortcutsCard?.destroy(); this._settingsAppleShortcutsCard = null;
+    this.purposeCard?.remove(); this._settingsLocalModelBannerHost?.dispose(); this._settingsLocalModelBannerHost = null; this._settingsYinRapportSection?.destroy(); this._settingsYinRapportSection = null; this._settingsAppleShortcutsCard?.destroy(); this._settingsAppleShortcutsCard = null; this._settingsQuietFocusCards?.destroy(); this._settingsQuietFocusCards = null;
     this.purposeBackdrop?.remove(); this.purposeBackdrop = null; this.privacySheet?.remove(); this.privacySheet = null; this.wellnessDetailCard?.remove(); this.wellnessDetailCard = null; this.wellnessFirstCard?.remove(); this.wellnessFirstCard = null; this.purposeCard = null;
     this._catalogChip?.remove();
     this._catalogChip = null;
@@ -2798,6 +2799,17 @@ export class OnboardingHintsUI {
       before: ypeOptIn,
       locale: getLocale()
     });
+    // #32-K2d + T150-K1f: Your Quiet Moments and Apple Focus settings cards,
+    // grouped after the Apple Shortcuts card and before the consent rows.
+    try {
+      this._settingsQuietFocusCards = mountQuietNudgeAndMacFocusCards({
+        container: body,
+        before: ypeOptIn,
+        locale: () => getLocale()
+      });
+    } catch {
+      this._settingsQuietFocusCards = null;
+    }
     this.mountRoot.appendChild(sheet);
     this.privacySheet = sheet;
     this._privacyTitleEl = title;
@@ -3000,6 +3012,7 @@ export class OnboardingHintsUI {
     this._settingsLocalModelBannerHost?.refreshLocale();
     this._settingsYinRapportSection?.setLocale(getLocale());
     this._settingsAppleShortcutsCard?.setLocale(getLocale());
+    this._settingsQuietFocusCards?.setLocale(getLocale());
   }
 
   _openPrivacySheetStandalone({ onClose = null } = {}) {
@@ -3007,6 +3020,7 @@ export class OnboardingHintsUI {
     this._refreshPrivacySheetCopy();
     this._settingsYinRapportSection?.refresh();
     this._settingsAppleShortcutsCard?.refresh();
+    this._settingsQuietFocusCards?.refresh();
     this._privacyOpenedFromPurpose = false;
     this._privacyReturnCallback = typeof onClose === 'function' ? onClose : null;
     this._showPrivacyBackdrop();
@@ -3025,6 +3039,7 @@ export class OnboardingHintsUI {
     this._refreshPrivacySheetCopy();
     this._settingsYinRapportSection?.refresh();
     this._settingsAppleShortcutsCard?.refresh();
+    this._settingsQuietFocusCards?.refresh();
     this._purposeFromHover = false;
     this._purposePinned = true;
     this._privacyReturnCallback = null;
