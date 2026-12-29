@@ -17,7 +17,7 @@ const read = (key) =>
     YIN_COIN_PIECE_CARD_MINUTES: '{n} minutes sat, in all',
     YIN_COIN_PIECE_CARD_LINE:
       'This piece came after I had sat these {n} minutes.',
-    BRAND_YIN_WAY_SEAL: 'Walking the Yin Way. · Focus Tiger'
+    YIN_COIN_PIECE_CARD_FOOTER: 'Quiet moments worth keeping. · Samatia'
   })[key] || key;
 
 function mockCanvas() {
@@ -78,6 +78,7 @@ describe('collectionPieceCard', () => {
     );
     assert.equal(mock.drew(), true);
     assert.ok(mock.texts.some((line) => line.includes('128')));
+    assert.ok(mock.texts.includes('Quiet moments worth keeping. · Samatia'));
     assert.equal(
       mock.texts.some((line) => line.includes('2026-10-07')),
       false
@@ -117,7 +118,7 @@ describe('collectionPieceCard', () => {
     mock.canvas.height = 1350;
     paintCollectionPieceCard(mock.canvas.getContext('2d'), {
       ...lines,
-      footer: 'Walking the Yin Way. · Focus Tiger'
+      footer: 'Quiet moments worth keeping. · Samatia'
     });
     const painted = mock.texts.join('\n');
     assert.match(painted, /Already in the collection/);

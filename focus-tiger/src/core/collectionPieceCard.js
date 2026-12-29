@@ -10,7 +10,6 @@
  */
 
 import { getLocale, t as translate } from '../locales/i18n.js';
-import { resolveBrandYinWaySeal } from './brandYinWaySeal.js';
 import {
   downloadCanvasPng,
   formatQuietLineFooterDate,
@@ -188,7 +187,7 @@ export async function saveCollectionPieceCard(opts = {}) {
     }
     paintCollectionPieceCard(ctx, {
       ...lines,
-      footer: resolveBrandYinWaySeal({ t: opts.t || translate }),
+      footer: (opts.t || translate)('YIN_COIN_PIECE_CARD_FOOTER'),
       image
     });
     const filename = `focus-tiger-collection-piece-${skuId}.png`;

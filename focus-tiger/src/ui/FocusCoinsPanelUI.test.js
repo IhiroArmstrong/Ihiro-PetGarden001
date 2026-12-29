@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { listShopFocusCoinSkus } from '../core/focusCoinsLedger.js';
 import { YIN_COIN_COLLECTIONS_TABS } from './FocusCoinsPanelUI.js';
+import { listLoadedDictionaries } from '../locales/i18n.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = readFileSync(join(here, 'FocusCoinsPanelUI.js'), 'utf8');
@@ -127,18 +128,11 @@ test('Collections panel Play is a footer control, not a shop SKU row', () => {
 test('Collections header shows locale brand tagline under panel title', () => {
   assert.match(src, /dataset\.testid = 'yin-coin-brand-tagline'/);
   assert.match(src, /BRAND_YIN_WAY_TAGLINE/);
-  const en = JSON.parse(
-    readFileSync(join(here, '../locales/en.json'), 'utf8')
-  );
-  const ja = JSON.parse(
-    readFileSync(join(here, '../locales/ja.json'), 'utf8')
-  );
-  const zh = JSON.parse(
-    readFileSync(join(here, '../locales/zh.json'), 'utf8')
-  );
-  assert.equal(en.BRAND_YIN_WAY_TAGLINE, 'Walking the Yin Way?');
-  assert.equal(ja.BRAND_YIN_WAY_TAGLINE, '寅の道を歩む？');
-  assert.equal(zh.BRAND_YIN_WAY_TAGLINE, '體驗寅之道嗎？');
+  const { en, ja, zh } = listLoadedDictionaries();
+  assert.equal(en.BRAND_YIN_WAY_TAGLINE, 'Quiet moments worth keeping.');
+  assert.equal(ja.BRAND_YIN_WAY_TAGLINE, '心に残したい、静かなひととき。');
+  assert.equal(zh.BRAND_YIN_WAY_TAGLINE, '留住值得珍藏的安静时光。');
+  assert.doesNotMatch(en.BRAND_YIN_WAY_TAGLINE, /walking the yin way/i);
 });
 
 test('not-for-sale copy names sitting-together over time, not years of sitting', () => {
