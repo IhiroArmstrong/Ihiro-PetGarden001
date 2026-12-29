@@ -48,6 +48,12 @@ import {
   isInhalePhase
 } from '../core/MicroRitual.js';
 import { Z } from './zIndexLayers.js';
+import {
+  SECONDARY_BTN_BG,
+  SECONDARY_BTN_BG_HOVER,
+  SECONDARY_BTN_BORDER,
+  SECONDARY_BTN_TEXT
+} from './buttonStyles.js';
 
 /**
  * @typedef {object} ArrivalReadyInfo
@@ -119,6 +125,42 @@ export function arrivalTabletLayerCss() {
         overflow-y: auto;
         box-sizing: border-box;
       }
+    }
+    /* 5173 #16: Back to options sits over the dark cushion while typing. */
+    #arrival-practice button.arrival-practice__back-to-options {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+      box-sizing: border-box;
+      max-width: 100%;
+      min-height: 32px;
+      padding: 7px 16px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.4;
+      text-align: center;
+      white-space: normal;
+      color: ${SECONDARY_BTN_TEXT};
+      background: ${SECONDARY_BTN_BG};
+      border: 1px solid ${SECONDARY_BTN_BORDER};
+      border-radius: 999px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 2px 8px rgba(74, 58, 40, 0.08);
+      cursor: pointer;
+      opacity: 1;
+    }
+    #arrival-practice button.arrival-practice__back-to-options:hover {
+      background: ${SECONDARY_BTN_BG_HOVER};
+      border-color: rgba(139, 115, 85, 0.55);
+      color: ${SECONDARY_BTN_TEXT};
+    }
+    #arrival-practice button.arrival-practice__back-to-options:focus-visible {
+      outline: 2px solid #fff8e8;
+      outline-offset: 2px;
+      box-shadow: 0 0 0 2px #8b7355, 0 0 0 4px #fff8e8;
     }
     /* #ui-overlay is pointer-events:none. The stepped hint sits inside it and
        never opts back in, so "Don't show again" cannot be clicked during Arrival.
@@ -501,7 +543,11 @@ export class ArrivalPracticeUI {
 
       const typedToggle = document.createElement('button');
       typedToggle.type = 'button';
-      typedToggle.style.cssText = QUIET_BTN_CSS;
+      if (this._showTyped) {
+        typedToggle.className = 'arrival-practice__back-to-options';
+      } else {
+        typedToggle.style.cssText = QUIET_BTN_CSS;
+      }
       typedToggle.dataset.testid = 'arrival-choose-typed-toggle';
       typedToggle.textContent = this._showTyped
         ? t('ARRIVAL_CHOOSE_BACK_TO_OPTIONS')
