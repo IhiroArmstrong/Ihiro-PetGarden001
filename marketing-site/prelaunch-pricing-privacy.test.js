@@ -63,9 +63,16 @@ describe('marketing-site pre-launch pricing', () => {
   it('states the locked Lifetime and free-trial terms (JA)', () => {
     const pricing = section(ja, 'pricing');
     assert.match(pricing, /\$99\.99 &middot; 一回きり/);
-    assert.match(pricing, /一回きりの買い切りです/);
+    // Remove only the two presentation wrappers around the locked pricing copy.
+    const pricingCopy = pricing.replace(
+      '<span class="ja-nowrap">一回きりの</span><span class="ja-nowrap">買い切りです。</span>',
+      '一回きりの買い切りです。'
+    );
+    assert.match(pricingCopy, /一回きりの買い切りです/);
     assert.match(pricing, /端末内の Local AI コンパニオンを含みます/);
-    assert.match(pricing, /サブスクリプションのわずらわしさはありません/);
+    const subscriptionCopy = pricing
+      .replace('<span class="ja-nowrap">サブスクリプションの</span><span class="ja-nowrap">わずらわしさは</span>', 'サブスクリプションのわずらわしさは');
+    assert.match(subscriptionCopy, /サブスクリプションのわずらわしさはありません/);
     assert.match(pricing, /最初の 3 回まで無料/);
     assert.match(pricing, /試してみると選んだときにだけダウンロードされます/);
   });

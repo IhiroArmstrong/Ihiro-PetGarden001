@@ -14,7 +14,10 @@
 
 import { COPY_POOLS, getLocale, t, tInLocale } from '../locales/i18n.js';
 import { getLocalDateKey } from '../utils/localDate.js';
-import { resolveBrandYinWaySeal } from './brandYinWaySeal.js';
+import {
+  getDefaultBrandYinWaySeal,
+  resolveBrandYinWaySeal
+} from './brandYinWaySeal.js';
 import { stampJourneyLogInsightSparkForDate } from './journeyLogGate.js';
 import { DIGITAL_WALLPAPER_STILLS } from './digitalWallpapersCatalog.js';
 import { overlayQuietLineTextForKey } from './tasteLayerOverlay.js';
@@ -347,6 +350,43 @@ export function noteDailyZenQuoteOpened(opts = {}) {
   return { ...resolved, opened: true };
 }
 
+/** Kinsoku: characters that must not start a wrapped Japanese/Chinese line. */
+const CJK_NO_LINE_START = new Set(
+  Array.from('。、」』）！？，．；：》】〉〕］｝｡､')
+);
+/** Opening brackets that must not end a wrapped Japanese/Chinese line. */
+const CJK_NO_LINE_END = new Set(Array.from('「『（【《〈〔［｛'));
+
+function hasCjkText(text) {
+  return /[\u3000-\u30ff\u3400-\u9fff\uf900-\ufaff\uff00-\uffef]/u.test(text);
+}
+
+/**
+ * Break before ch, carrying preceding characters to the next line when needed.
+ * @param {string} line
+ * @param {string} ch
+ * @returns {{ head: string, tail: string } | null}
+ */
+function splitCjkLine(line, ch) {
+  const chars = Array.from(line);
+  let cut = chars.length;
+  while (cut > 0) {
+    const following = cut < chars.length ? chars[cut] : ch;
+    if (
+      !CJK_NO_LINE_START.has(following) &&
+      !CJK_NO_LINE_END.has(chars[cut - 1])
+    ) {
+      break;
+    }
+    cut--;
+  }
+  if (cut === 0) return null;
+  return {
+    head: chars.slice(0, cut).join(''),
+    tail: chars.slice(cut).join('') + ch
+  };
+}
+
 /**
  * Wrap text for canvas fillText.
  * @param {CanvasRenderingContext2D} ctx
@@ -362,11 +402,29 @@ export function wrapCanvasText(ctx, text, maxWidth) {
     /** @type {string[]} */
     const lines = [];
     let line = '';
+    const cjk = hasCjkText(raw);
     for (const ch of raw) {
       const next = line + ch;
       if (line && ctx.measureText(next).width > maxWidth) {
-        lines.push(line);
-        line = ch;
+        if (cjk) {
+          const split = splitCjkLine(line, ch);
+          // On an extremely narrow line, keep the punctuation with the text
+          // already there instead of leaving it alone at the start of a line.
+          if (
+            !split ||
+            (CJK_NO_LINE_START.has(ch) &&
+              ctx.measureText(split.tail).width > maxWidth &&
+              Array.from(split.tail).length > 2)
+          ) {
+            line = next;
+            continue;
+          }
+          lines.push(split.head);
+          line = split.tail;
+        } else {
+          lines.push(line);
+          line = ch;
+        }
       } else {
         line = next;
       }
@@ -493,7 +551,11 @@ export function renderDailyZenQuoteCanvas(opts) {
 
   ctx.fillStyle = QUIET_LINE_CARD.inkMuted;
   ctx.font = '400 28px system-ui, -apple-system, sans-serif';
-  ctx.fillText(opts.footer || 'Walking the Yin Way. · Samatia', padX, footerY);
+  ctx.fillText(
+    opts.footer || getDefaultBrandYinWaySeal(opts.locale || getLocale()),
+    padX,
+    footerY
+  );
   if (opts.dateKey) {
     ctx.fillText(
       formatQuietLineFooterDate(opts.dateKey, opts.locale),
