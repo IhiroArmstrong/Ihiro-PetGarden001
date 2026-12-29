@@ -35,6 +35,10 @@ import {
   resolveAdaptiveObservationalBackRef
 } from '../core/adaptiveNextPractice.js';
 import { MicroRitualUI } from './MicroRitualUI.js';
+import {
+  clearSixtySecondStarterVoicePending,
+  markSixtySecondStarterVoicePending
+} from '../core/yinDailySceneSpeech.js';
 import { Z } from './zIndexLayers.js';
 
 export const SIXTY_SECOND_STARTER_MINUTES = 1;
@@ -478,13 +482,17 @@ export function createSixtySecondStarterController(deps = {}) {
     // A new sit supersedes a mini-card still held back from the previous run.
     cancelStarterReflection();
     pending = true;
+    // T127-K2: the breath start that follows belongs to the starter (welcome line).
+    markSixtySecondStarterVoicePending();
     try {
       runtime.beginMicroRitualMinutes(SIXTY_SECOND_STARTER_MINUTES);
     } catch {
       pending = false;
+      clearSixtySecondStarterVoicePending();
       return false;
     }
     if (!microRitualOpen()) {
+      clearSixtySecondStarterVoicePending();
       // Blocked (another session surface open) — keep the menu as it is.
       pending = false;
       return false;
