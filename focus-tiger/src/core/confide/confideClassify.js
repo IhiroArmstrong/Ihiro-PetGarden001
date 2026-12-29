@@ -22,6 +22,7 @@ import {
 } from './confideRoutes.js';
 import {
   EMOTION_PHRASES,
+  matchesConfideLoneliness,
   textMatchesAnyPhrase
 } from './confideEmotionKeywords.js';
 import { matchesAggressionTowardOthers } from './confideAggressionKeywords.js';
@@ -69,7 +70,11 @@ export function confideClassify(text, env, uiLocale) {
   for (const bucket of CONFIDE_EMOTION_PRIORITY) {
     if (bucket === CONFIDE_ROUTE.TIRED && practiceFactsAsk) continue;
     const phrases = EMOTION_PHRASES[bucket] || [];
-    if (textMatchesAnyPhrase(raw, phrases)) hits.push(bucket);
+    const matched =
+      bucket === CONFIDE_ROUTE.LONELY
+        ? matchesConfideLoneliness(raw)
+        : textMatchesAnyPhrase(raw, phrases);
+    if (matched) hits.push(bucket);
   }
 
   if (blocksEmotion) {

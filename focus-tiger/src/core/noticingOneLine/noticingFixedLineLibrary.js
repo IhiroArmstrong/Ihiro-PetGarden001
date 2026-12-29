@@ -7,6 +7,7 @@ import { CONFIDE_ROUTE } from '../confide/confideRoutes.js';
 import { normalizeVisibleConfideReply } from '../confide/confideReplyUniqueness.js';
 import catalog from './noticingFixedLines.json' with { type: 'json' };
 import { isNoticingLiveKind } from './noticingLabelDisposition.js';
+import { emotionFixedLinesForRoute } from './noticingEmotionFixedLines.js';
 
 export const NOTICING_FIXED_LINE_VERSION = 'v0.3.1';
 export const NOTICING_HOLD_KIND = 'hold';
@@ -71,6 +72,7 @@ export const NOTICING_FIXED_LINE_ROUTES = Object.freeze([
   CONFIDE_ROUTE.SAFETY_CARE,
   CONFIDE_ROUTE.ANXIOUS,
   CONFIDE_ROUTE.TIRED,
+  CONFIDE_ROUTE.LONELY,
   CONFIDE_ROUTE.STUCK,
   CONFIDE_ROUTE.SAD,
   CONFIDE_ROUTE.SCATTERED,
@@ -177,6 +179,7 @@ export function pickNoticingFixedLine({
 } = {}) {
   // embedding / classHint / isolationClass / kindFilter are ignored on purpose.
   if (!shouldUseNoticingFixedLine(route)) return null;
+  const source = emotionFixedLinesForRoute(route) || NOTICING_FIXED_LINES;
   const exclude =
     excludeIds instanceof Set
       ? excludeIds
@@ -186,7 +189,7 @@ export function pickNoticingFixedLine({
       .map((t) => normalizeVisibleConfideReply(t))
       .filter(Boolean)
   );
-  let pool = NOTICING_FIXED_LINES.filter((row) => !exclude.has(row.id));
+  let pool = source.filter((row) => !exclude.has(row.id));
   if (banned.size) {
     const filtered = pool.filter(
       (row) =>
@@ -196,7 +199,7 @@ export function pickNoticingFixedLine({
     );
     if (filtered.length) pool = filtered;
   }
-  if (pool.length === 0) pool = [...NOTICING_FIXED_LINES];
+  if (pool.length === 0) pool = [...source];
   pool = pool.filter((row) => isNoticingLiveKind(row.kind));
   if (pool.length === 0) return null;
   const idx =

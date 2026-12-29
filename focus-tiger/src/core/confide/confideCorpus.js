@@ -158,25 +158,51 @@ export const CONFIDE_CORPUS = Object.freeze([
   Object.freeze({
     id: 'tired-01',
     route: CONFIDE_ROUTE.TIRED,
-    zh: '累了。蒲团还在。',
-    en: 'Tired. The cushion stays.',
-    ja: '疲れた。座布団はここにある。',
+    zh: "这份疲惫沉沉的。你写下的累，我收到了。",
+    en: "This tiredness feels heavy. I have taken your words in.",
+    ja: "疲れが重く感じられます。その疲れを受け取りました。",
     review: 'ok'
   }),
   Object.freeze({
     id: 'tired-02',
     route: CONFIDE_ROUTE.TIRED,
-    zh: '沉沉的时候——茶还热着。',
-    en: 'When it feels heavy — tea is still warm.',
-    ja: '沈む時——茶はまだ温かい。',
+    zh: "累的时候，心里也沉沉的。这份疲惫可以留在这里。",
+    en: "Tiredness can weigh on you. This feeling can stay here.",
+    ja: "疲れている今の気持ちを、ここに置いておけます。",
     review: 'ok'
   }),
   Object.freeze({
     id: 'tired-03',
     route: CONFIDE_ROUTE.TIRED,
-    zh: '茶凉了。寅续上。',
-    en: 'Tea cooled. Yin pours again.',
-    ja: '茶が冷めた。寅がまた注ぐ。',
+    zh: "谢谢你写下这份疲惫。累的时候，不必马上整理。",
+    en: "Thank you for telling me you're tired. Your weariness can stay here.",
+    ja: "疲れを伝えてくれて、ありがとう。その疲れをここに置けます。",
+    review: 'ok'
+  }),
+
+  // —— lonely ——
+  Object.freeze({
+    id: 'lonely-01',
+    route: CONFIDE_ROUTE.LONELY,
+    zh: "孤独的时候，心里空落落的。这份孤独，我收到了。",
+    en: "Loneliness can feel empty. I have taken in what you wrote.",
+    ja: "寂しさを言葉にしてくれて、ありがとう。受け取りました。",
+    review: 'ok'
+  }),
+  Object.freeze({
+    id: 'lonely-02',
+    route: CONFIDE_ROUTE.LONELY,
+    zh: "孤单的感觉有些难熬。这份孤单，可以先留在这里。",
+    en: "Feeling alone can be hard. This loneliness can stay here.",
+    ja: "孤独はつらく感じられます。その寂しさを受け取りました。",
+    review: 'ok'
+  }),
+  Object.freeze({
+    id: 'lonely-03',
+    route: CONFIDE_ROUTE.LONELY,
+    zh: "谢谢你说出这份寂寞。这份寂寞，可以留在这里。",
+    en: "Thank you for sharing your loneliness. It can stay here.",
+    ja: "寂しさを伝えてくれて、ありがとう。ここに置いておけます。",
     review: 'ok'
   }),
 

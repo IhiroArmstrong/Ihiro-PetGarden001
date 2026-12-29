@@ -234,7 +234,7 @@ export function shouldHandlePostRecallMemorySuppress({
   turnOrdinal = 0
 } = {}) {
   void hasBridge;
-  if (route !== CONFIDE_ROUTE.FALLBACK) return false;
+  if (route !== CONFIDE_ROUTE.FALLBACK && route !== CONFIDE_ROUTE.LONELY) return false;
   const raw = normalizeMemorySuppressText(text);
   if (!raw) return false;
   if (!isPostRecallMemorySuppressIntent(raw)) return false;
@@ -258,7 +258,7 @@ export function shouldHandleStandaloneMemorySuppress({
   turnOrdinal = 0
 } = {}) {
   void hasBridge;
-  if (route !== CONFIDE_ROUTE.FALLBACK) return false;
+  if (route !== CONFIDE_ROUTE.FALLBACK && route !== CONFIDE_ROUTE.LONELY) return false;
   const raw = normalizeMemorySuppressText(text);
   if (!raw) return false;
   if (!isMemorySuppressStandaloneIntent(raw)) return false;

@@ -36,7 +36,13 @@
     "NOTICING_FIXED_B_17": "Thank you for writing it down. We can sit for a little while, or not; it's up to you.",
     "NOTICING_FIXED_B_18": "I read this line carefully. If you're willing, you can sit for a bit; if not, you don't need to do anything.",
     "NOTICING_FIXED_B_19": "It has been taken in. If you want to sit for a while, you can here; you can also choose not to.",
-    "NOTICING_FIXED_B_20": "I see what you wrote. Sitting for a little while is an invitation; declining is perfectly fine."
+    "NOTICING_FIXED_B_20": "I see what you wrote. Sitting for a little while is an invitation; declining is perfectly fine.",
+    "NOTICING_FIXED_TIRED_01": "I've taken in your tiredness. If you'd like, you can sit for a moment, or not.",
+    "NOTICING_FIXED_TIRED_02": "Being tired can make everything feel heavy. This weariness can stay here for now.",
+    "NOTICING_FIXED_TIRED_03": "Thank you for telling me you're tired. You don't need to sort anything out while you're tired.",
+    "NOTICING_FIXED_LONELY_01": "Loneliness can feel like an empty space. I have taken in what you wrote about feeling lonely.",
+    "NOTICING_FIXED_LONELY_02": "Feeling alone can be difficult, even on an ordinary day. This loneliness can stay here in words.",
+    "NOTICING_FIXED_LONELY_03": "Thank you for sharing how lonely you feel. This loneliness doesn't need any explanation here."
   },
   "zh": {
     "NOTICING_FIXED_A_01": "这一句，我收到了。",
@@ -75,7 +81,13 @@
     "NOTICING_FIXED_B_17": "谢谢你写下它。我们可以坐一小会儿，也可以不坐，由你决定。",
     "NOTICING_FIXED_B_18": "这一句，我认真读过了。愿意的话可以坐一坐；不愿意，就不用做什么。",
     "NOTICING_FIXED_B_19": "它已经被收下了。想坐一会儿，这里可以；也可以不坐。",
-    "NOTICING_FIXED_B_20": "我看到你写的了。坐一小会儿是个邀请；不接受，也完全可以。"
+    "NOTICING_FIXED_B_20": "我看到你写的了。坐一小会儿是个邀请；不接受，也完全可以。",
+    "NOTICING_FIXED_TIRED_01": "疲惫的感觉，我收到了。你愿意的话，可以坐一会儿；不坐也可以。",
+    "NOTICING_FIXED_TIRED_02": "累的时候，身体和心里都沉沉的。这份疲惫，可以先留在这里。",
+    "NOTICING_FIXED_TIRED_03": "谢谢你写下这份累。感到疲惫的时候，不必马上整理好什么。",
+    "NOTICING_FIXED_LONELY_01": "孤独的感觉是空落落的。你写下的这份孤独，我收到了。",
+    "NOTICING_FIXED_LONELY_02": "一个人感到孤单时，心里会有些难熬。这份孤单，可以先留在这里。",
+    "NOTICING_FIXED_LONELY_03": "谢谢你说出这份寂寞。寂寞不用解释清楚，也可以留在这里。"
   },
   "ja": {
     "NOTICING_FIXED_A_01": "この一文、受け取りました。",
@@ -114,6 +126,12 @@
     "NOTICING_FIXED_B_17": "書いてくれてありがとう。少し座っても座らなくても、あなた次第です。",
     "NOTICING_FIXED_B_18": "この一文を丁寧に読みました。よければ少し座れますし、望まなければ何もしなくてよいです。",
     "NOTICING_FIXED_B_19": "受け取りました。座りたければここで座れて、座らなくても構いません。",
-    "NOTICING_FIXED_B_20": "あなたが書いたものを見ました。少し座るのは招待で、受けなくても構いません。"
+    "NOTICING_FIXED_B_20": "あなたが書いたものを見ました。少し座るのは招待で、受けなくても構いません。",
+    "NOTICING_FIXED_TIRED_01": "疲れている気持ちを受け取りました。よければ少し座れますし、座らなくても構いません。",
+    "NOTICING_FIXED_TIRED_02": "疲れていると、体も心も重く感じられます。その疲れを、ここに置いておけます。",
+    "NOTICING_FIXED_TIRED_03": "疲れを伝えてくれて、ありがとう。疲れている今は、何かをすぐに整えなくても大丈夫です。",
+    "NOTICING_FIXED_LONELY_01": "寂しさを言葉にしてくれて、ありがとう。その寂しさを、ここで受け取りました。",
+    "NOTICING_FIXED_LONELY_02": "いつもと変わらない日にも、孤独はつらく感じられます。ひとりで感じてきた寂しさを受け取りました。",
+    "NOTICING_FIXED_LONELY_03": "寂しさを打ち明けてくれて、ありがとう。うまく説明できなくても、この寂しさをここに置けます。"
   }
 }
