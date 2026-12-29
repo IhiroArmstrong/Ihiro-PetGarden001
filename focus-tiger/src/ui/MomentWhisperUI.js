@@ -46,6 +46,15 @@ export const STEPPED_HINT_STRIP_SELECTOR = '.ft-cold-start-stepped-hint';
 /** Air between the stepped hint strip and the whisper capsule. */
 export const WHISPER_BELOW_STEPPED_HINT_GAP_PX = 8;
 
+/** Formal-sit D1 Rise hint. Read-only; the strip itself is not moved. */
+export const D1_RISE_HINT_ID = 'd1-rise';
+
+/** Inset from the center stage's left edge when the capsule steps aside. */
+export const WHISPER_D1_SIDE_INSET_PX = 18;
+
+/** Center stage that holds Yin during a formal sit. Read-only lookup. */
+export const CENTER_STAGE_ID = 'ft-home-v2-center-stage';
+
 /** Tail of the welcome bubble sticks out below its border box. */
 const WELCOME_BUBBLE_TAIL_PX = 6;
 
@@ -114,10 +123,61 @@ export function resolveMomentWhisperTop(input) {
 }
 
 /**
+ * Formal sit, wide/tablet: SC-04 pins #moment-whisper with an !important top
+ * of topbar + 56px, which is the same band the D1 Rise hint is translated into.
+ * resolveMomentWhisperTop still computes a top below the hint, but a normal
+ * inline top cannot override that !important rule, so the capsule stays on the
+ * hint sentence.
+ *
+ * Moving the capsule straight down would land on Yin's ears (the hint already
+ * sits just above them). While the D1 Rise hint is visible and the capsule's
+ * base box overlaps it, park the capsule on the left side of the center stage,
+ * just below the hint, clear of both the sentence and the ears.
+ *
+ * @param {{
+ *   hintId?: string | null,
+ *   hint?: { top: number, bottom: number, left: number, right: number } | null,
+ *   baseTop: number,
+ *   height: number,
+ *   left: number,
+ *   right: number,
+ *   stageLeft?: number | null
+ * }} input
+ * @returns {{ top: number, left: number } | null}
+ */
+export function resolveMomentWhisperD1SidePlacement(input) {
+  if (input.hintId !== D1_RISE_HINT_ID) return null;
+  const hint = input.hint;
+  if (!hint) return null;
+  const height = Number.isFinite(input.height) ? input.height : 0;
+  const baseTop = Number.isFinite(input.baseTop) ? input.baseTop : 0;
+  const overlapsX =
+    input.right > hint.left + EPSILON_PX &&
+    input.left < hint.right - EPSILON_PX;
+  const overlapsY =
+    baseTop + height > hint.top + EPSILON_PX &&
+    baseTop < hint.bottom - EPSILON_PX;
+  if (!overlapsX || !overlapsY) return null;
+  const width = Math.max(0, input.right - input.left);
+  const stageLeft = Number.isFinite(input.stageLeft) ? input.stageLeft : hint.left;
+  const left = stageLeft + WHISPER_D1_SIDE_INSET_PX;
+  // Stay left of the centered capsule so the side park cannot slide back onto it.
+  if (left + width > input.left - WHISPER_BELOW_STEPPED_HINT_GAP_PX) return null;
+  return {
+    top: hint.bottom + WHISPER_BELOW_STEPPED_HINT_GAP_PX,
+    left
+  };
+}
+
+/**
  * Current translateY from the entrance transform (matrix ty), 0 when settled.
  * @param {Element} el
  * @returns {number}
  */
+function styleLeftSafe(styleLeft) {
+  return Number.isFinite(styleLeft) ? styleLeft : 0;
+}
+
 function entranceShiftPx(el) {
   if (typeof getComputedStyle !== 'function') return 0;
   const tr = getComputedStyle(el).transform;
@@ -341,10 +401,33 @@ export class MomentWhisperUI {
    * viewport changes, and restores the base top once the bubble is gone.
    */
   _applyPlacement() {
+    if (this._placing) return;
+    this._placing = true;
+    // Own style writes must not retrigger the attribute observer.
+    this._bubbleObserver?.disconnect();
+    try {
+      this._applyPlacementNow();
+    } finally {
+      if (this._bubbleObserver && typeof document !== 'undefined' && document.body) {
+        this._bubbleObserver.observe(document.body, {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ['style', 'class', 'hidden', 'data-hint-id']
+        });
+      }
+      this._placing = false;
+    }
+  }
+
+  _applyPlacementNow() {
     const root = this.root;
     if (!root || !root.isConnected || typeof document === 'undefined') return;
     if (this._baseTopCss == null) this._baseTopCss = root.style.top || '';
+    // Drop a previous !important top / side park before measuring the base box.
+    root.style.removeProperty('top');
     root.style.top = this._baseTopCss;
+    this._clearD1SidePark(root);
     const rect = root.getBoundingClientRect();
     if (!(rect.height > 0)) return;
     // Layout top ignores the entrance translateY(8px) transform.
@@ -391,13 +474,57 @@ export class MomentWhisperUI {
       bubble,
       steppedHint
     });
-    if (Math.abs(top - layoutTop) > EPSILON_PX) {
-      const baseStyleTop = Number.isFinite(styleTop) ? styleTop : 0;
+    const hintId = hintEl && hintEl.dataset ? hintEl.dataset.hintId || null : null;
+    const stageEl = document.getElementById(CENTER_STAGE_ID);
+    const stageLeft = isRendered(stageEl)
+      ? /** @type {Element} */ (stageEl).getBoundingClientRect().left
+      : null;
+    const side = resolveMomentWhisperD1SidePlacement({
+      hintId,
+      hint: steppedHint,
+      baseTop: layoutTop,
+      height: rect.height,
+      left: rect.left,
+      right: rect.right,
+      stageLeft
+    });
+    const baseStyleTop = Number.isFinite(styleTop) ? styleTop : 0;
+    if (side) {
+      const nextTop = Math.round((baseStyleTop + (side.top - layoutTop)) * 10) / 10;
+      // SC-04 sets top with !important on wide/tablet Focusing. Inline !important
+      // is the only way this placement can win without editing that stylesheet.
+      root.style.setProperty('top', nextTop + 'px', 'important');
+      const parentBorderLeft = parent ? parent.clientLeft || 0 : 0;
+      const styleLeft = Number.parseFloat(
+        typeof getComputedStyle === 'function' ? getComputedStyle(root).left : ''
+      );
+      const layoutLeft =
+        parentRect && Number.isFinite(styleLeft)
+          ? parentRect.left + parentBorderLeft + styleLeft
+          : rect.left;
+      // left is the border-box left once the centering translateX(-50%) is cleared.
+      const nextLeft = Math.round((styleLeftSafe(styleLeft) + (side.left - layoutLeft)) * 10) / 10;
+      root.style.left = nextLeft + 'px';
+      // Style mutations elsewhere restart the transform transition, which can
+      // leave it parked at currentTime 0 (translate(-50%, 8px)). Skip it.
+      root.style.transition = 'none';
+      root.style.setProperty('transform', 'none', 'important');
+      root.dataset.d1RiseSidePark = '1';
+    } else if (Math.abs(top - layoutTop) > EPSILON_PX) {
       const next = Math.round((baseStyleTop + (top - layoutTop)) * 10) / 10;
       root.style.top = next + 'px';
     }
     if (shiftedBelowBubble) root.dataset.belowWelcomeBubble = '1';
     else delete root.dataset.belowWelcomeBubble;
+  }
+
+  /** @param {HTMLElement} root */
+  _clearD1SidePark(root) {
+    if (!root || root.dataset?.d1RiseSidePark !== '1') return;
+    root.style.removeProperty('left');
+    root.style.removeProperty('transform');
+    root.style.removeProperty('transition');
+    delete root.dataset.d1RiseSidePark;
   }
 
   _startPlacementWatch() {
@@ -408,7 +535,9 @@ export class MomentWhisperUI {
       this._bubbleObserver = new MutationObserver(() => this._applyPlacement());
       this._bubbleObserver.observe(document.body, {
         childList: true,
-        subtree: true
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['style', 'class', 'hidden', 'data-hint-id']
       });
     }
     if (
