@@ -1,0 +1,47 @@
+{
+  "en": {
+    "SOCIAL_SHARE_K3_SHARE": "Share",
+    "SOCIAL_SHARE_K3_QUIET_LINE_TITLE": "Share this quiet line",
+    "SOCIAL_SHARE_K3_QUIET_LINE_TEXT": "A quiet line for today, from Samatia.",
+    "SOCIAL_SHARE_K3_WALLPAPER_TITLE": "Share this wallpaper",
+    "SOCIAL_SHARE_K3_WALLPAPER_TEXT": "A calm wallpaper from Samatia.",
+    "SOCIAL_SHARE_K3_POSTCARD_TITLE": "Share this postcard",
+    "SOCIAL_SHARE_K3_POSTCARD_TEXT": "A quiet room postcard from Samatia.",
+    "SOCIAL_SHARE_K3_ART_TITLE": "Share this chosen piece",
+    "SOCIAL_SHARE_K3_ART_TEXT": "A piece I chose, from Samatia.",
+    "SOCIAL_SHARE_K3_RITUAL_SHARE": "Share to social",
+    "SOCIAL_SHARE_K3_RITUAL_TITLE": "Share this practice",
+    "SOCIAL_SHARE_K3_RITUAL_TEXT": "A practice I made in Samatia.",
+    "SOCIAL_SHARE_K3_RITUAL_CARD_EYEBROW": "A shared practice"
+  },
+  "zh": {
+    "SOCIAL_SHARE_K3_SHARE": "分享",
+    "SOCIAL_SHARE_K3_QUIET_LINE_TITLE": "分享这句今日静语",
+    "SOCIAL_SHARE_K3_QUIET_LINE_TEXT": "来自 Samatia 的今日静语。",
+    "SOCIAL_SHARE_K3_WALLPAPER_TITLE": "分享这张壁纸",
+    "SOCIAL_SHARE_K3_WALLPAPER_TEXT": "来自 Samatia 的一张安静壁纸。",
+    "SOCIAL_SHARE_K3_POSTCARD_TITLE": "分享这张明信片",
+    "SOCIAL_SHARE_K3_POSTCARD_TEXT": "来自 Samatia 的静修空间明信片。",
+    "SOCIAL_SHARE_K3_ART_TITLE": "分享这张所选画作纪念卡",
+    "SOCIAL_SHARE_K3_ART_TEXT": "我选的一幅画，来自 Samatia。",
+    "SOCIAL_SHARE_K3_RITUAL_SHARE": "分享到社交媒体",
+    "SOCIAL_SHARE_K3_RITUAL_TITLE": "分享这个练习",
+    "SOCIAL_SHARE_K3_RITUAL_TEXT": "我在 Samatia 里做的一个练习。",
+    "SOCIAL_SHARE_K3_RITUAL_CARD_EYEBROW": "一份分享的练习"
+  },
+  "ja": {
+    "SOCIAL_SHARE_K3_SHARE": "シェア",
+    "SOCIAL_SHARE_K3_QUIET_LINE_TITLE": "今日のひとことをシェア",
+    "SOCIAL_SHARE_K3_QUIET_LINE_TEXT": "Samatia（サマティア）からの、今日のひとこと。",
+    "SOCIAL_SHARE_K3_WALLPAPER_TITLE": "この壁紙をシェア",
+    "SOCIAL_SHARE_K3_WALLPAPER_TEXT": "Samatia（サマティア）の、穏やかな壁紙。",
+    "SOCIAL_SHARE_K3_POSTCARD_TITLE": "このポストカードをシェア",
+    "SOCIAL_SHARE_K3_POSTCARD_TEXT": "Samatia（サマティア）の、静かな部屋のポストカード。",
+    "SOCIAL_SHARE_K3_ART_TITLE": "選んだ作品のカードをシェア",
+    "SOCIAL_SHARE_K3_ART_TEXT": "私が選んだ作品。Samatia（サマティア）より。",
+    "SOCIAL_SHARE_K3_RITUAL_SHARE": "SNS（エスエヌエス）でシェア",
+    "SOCIAL_SHARE_K3_RITUAL_TITLE": "このプラクティスをシェア",
+    "SOCIAL_SHARE_K3_RITUAL_TEXT": "Samatia（サマティア）で作ったプラクティス。",
+    "SOCIAL_SHARE_K3_RITUAL_CARD_EYEBROW": "シェアされたプラクティス"
+  }
+}

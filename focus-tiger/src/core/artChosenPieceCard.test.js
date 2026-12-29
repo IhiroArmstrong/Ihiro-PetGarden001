@@ -69,7 +69,7 @@ describe('artChosenPieceCard', () => {
       }
     });
     assert.equal(ok, true);
-    assert.equal(files[0], 'focus-tiger-art-piece-celadon-taotie-gu.png');
+    assert.equal(files[0], 'samatia-art-piece-celadon-taotie-gu.png');
     assert.equal(mock.drew(), true);
     assert.ok(mock.texts.includes('Celadon taotie gu'));
     assert.ok(mock.texts.includes('This is a piece I chose.'));

@@ -12,6 +12,12 @@
 import { t, getLocale, onLocaleChange } from '../locales/i18n.js';
 import { artSheetName, artSheetStory } from '../core/artCollectionCatalog.js';
 import { saveArtChosenPieceCard } from '../core/artChosenPieceCard.js';
+import { openSocialShareSheet } from './SocialShareSheetUI.js';
+import {
+  artChosenPieceShareFilename,
+  buildArtChosenPieceShareCanvas,
+  socialShareK3Text
+} from './socialShareK3Surfaces.js';
 import { ART_EDITION_PRICE_USD, ART_EDITION_SETS } from '../core/artEditionCatalog.js';
 import { requestArtPurchase } from '../core/artCollectionPurchase.js';
 import { readArtHd } from '../core/artCollectionHd.js';
@@ -184,8 +190,18 @@ export class ArtCollectionPanelUI {
       void this._save(row.id);
     });
 
-    card.append(gallery, name, story, notice, buy, save);
-    this._cards.set(row.id, { name, story, notice, buy, save, sheetImgs });
+    // #30 K3: share the chosen piece card, drawn from the public preview only.
+    const share = document.createElement('button');
+    share.type = 'button';
+    share.className = 'art-collection-panel__btn art-collection-panel__btn--buy art-collection-panel__btn--share';
+    share.dataset.testid = `art-collection-share-${row.id}`;
+    share.hidden = true;
+    share.addEventListener('click', () => {
+      void this._share(row.id);
+    });
+
+    card.append(gallery, name, story, notice, buy, save, share);
+    this._cards.set(row.id, { name, story, notice, buy, save, share, sheetImgs });
     return card;
   }
 
@@ -354,6 +370,37 @@ export class ArtCollectionPanelUI {
   }
 
   /**
+   * #30 K3: open the unified share sheet for the chosen piece card.
+   * Uses `sheet.previewSrc` (public preview) only — never `slot.hdUrl` or HD blobs.
+   * @param {string} setId
+   */
+  _share(setId) {
+    const card = this._cards.get(setId);
+    const set = ART_EDITION_SETS.find((item) => item.id === setId);
+    const sheetId = this._chosen.get(setId) || '';
+    const sheet = set?.sheets.find((item) => item.id === sheetId);
+    if (!card || !set || !sheet || card.save.hidden || card.share?.disabled) return null;
+    const piece = this._ownedPieces()[setId];
+    if (!piece?.ownedAt || !piece?.receiptId) return null;
+    const openSheet = this.handlers.openShareSheet || openSocialShareSheet;
+    const cardOpts = {
+      sheetId: sheet.id,
+      owned: true,
+      name: artSheetName(getLocale(), sheet),
+      ownedAt: piece.ownedAt,
+      previewSrc: sheet.previewSrc
+    };
+    return openSheet({
+      title: socialShareK3Text('SOCIAL_SHARE_K3_ART_TITLE'),
+      text: socialShareK3Text('SOCIAL_SHARE_K3_ART_TEXT'),
+      filename: artChosenPieceShareFilename(sheet.id),
+      defaultIncludeFooter: false,
+      renderCanvas: ({ includeFooter }) =>
+        buildArtChosenPieceShareCanvas({ ...cardOpts, includeFooter })
+    });
+  }
+
+  /**
    * The per-card notice line carries progress, hints and failures. Only failures
    * get the unified error box (samatia-notice-box.css via data-kind="error");
    * progress / hints / success keep the plain notice look.
@@ -438,6 +485,10 @@ export class ArtCollectionPanelUI {
       const hasPiece = Boolean(piece?.ownedAt && piece?.receiptId);
       card.buy.hidden = hasPiece;
       card.save.hidden = !hasPiece;
+      if (card.share) {
+        card.share.hidden = !hasPiece;
+        card.share.textContent = socialShareK3Text('SOCIAL_SHARE_K3_SHARE');
+      }
       const chosen = this._chosen.get(row.id) || '';
       for (const [id, slot] of card.sheetImgs) {
         slot.img.classList.toggle('is-owned', hasPiece);
@@ -445,6 +496,7 @@ export class ArtCollectionPanelUI {
       }
       if (hasPiece) {
         card.save.disabled = !chosen;
+        if (card.share) card.share.disabled = !chosen;
         card.save.textContent = t('ART_CHOSEN_PIECE_SAVE');
         if (!chosen) {
           this._setNotice(card, t('ART_PICK_ONE'), 'info');

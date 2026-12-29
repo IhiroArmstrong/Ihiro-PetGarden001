@@ -77,5 +77,5 @@ export function findDigitalWallpaperById(id) {
  */
 export function digitalWallpaperFilename(still) {
   const id = still?.id || 'still';
-  return `focus-tiger-wallpaper-${id}.png`;
+  return `samatia-wallpaper-${id}.png`;
 }

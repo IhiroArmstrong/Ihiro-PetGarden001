@@ -180,11 +180,11 @@ const PRACTICE_SAVE_IMAGE_ROWS = Object.freeze([
   }),
   Object.freeze({
     artifactId: 'daily-zen-quote',
-    filenamePrefix: 'focus-tiger-quiet-line-',
+    filenamePrefix: 'samatia-quiet-line-',
     collisionPolicy: 'date-key-singleton',
     builderModule: 'dailyZenQuote.js',
     builderExport: null,
-    builderSourceMarkers: Object.freeze(['focus-tiger-quiet-line-'])
+    builderSourceMarkers: Object.freeze(['samatia-quiet-line-'])
   }),
   Object.freeze({
     artifactId: 'mustard-seed-seal',
@@ -199,22 +199,22 @@ const PRACTICE_SAVE_IMAGE_ROWS = Object.freeze([
   }),
   Object.freeze({
     artifactId: 'digital-wallpaper',
-    filenamePrefix: 'focus-tiger-wallpaper-',
+    filenamePrefix: 'samatia-wallpaper-',
     collisionPolicy: 'entity-id',
     builderModule: 'digitalWallpapersCatalog.js',
     builderExport: 'digitalWallpaperFilename',
     builderSourceMarkers: Object.freeze([
-      'focus-tiger-wallpaper-',
+      'samatia-wallpaper-',
       'digitalWallpaperFilename'
     ])
   }),
   Object.freeze({
     artifactId: 'art-chosen-piece',
-    filenamePrefix: 'focus-tiger-art-piece-',
+    filenamePrefix: 'samatia-art-piece-',
     collisionPolicy: 'entity-id',
     builderModule: 'artChosenPieceCard.js',
     builderExport: null,
-    builderSourceMarkers: Object.freeze(['focus-tiger-art-piece-'])
+    builderSourceMarkers: Object.freeze(['samatia-art-piece-'])
   })
 ]);
 

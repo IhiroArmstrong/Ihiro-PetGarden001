@@ -53,7 +53,7 @@ describe('saveDigitalWallpaper', () => {
     });
     assert.equal(info.ok, true);
     assert.equal(info.id, still.id);
-    assert.match(info.filename, /^focus-tiger-wallpaper-/);
+    assert.match(info.filename, /^samatia-wallpaper-/);
   });
 
   it('saveDigitalWallpaperImage fails closed on unknown id', async () => {

@@ -5,7 +5,8 @@
 
 /**
  * Digital wallpapers gift card — Idle ⋯ / drawer entry.
- * Preview curated stills → Save image (device download; not social share).
+ * Preview curated stills → Save image (original full-resolution download) and
+ * Share → unified offline social share sheet with a 4:5 card (#30 K3).
  */
 
 import { t, onLocaleChange } from '../locales/i18n.js';
@@ -14,6 +15,12 @@ import {
   findDigitalWallpaperById
 } from '../core/digitalWallpapersCatalog.js';
 import { saveDigitalWallpaperImage } from '../core/saveDigitalWallpaper.js';
+import { openSocialShareSheet } from './SocialShareSheetUI.js';
+import {
+  buildDigitalWallpaperShareCanvas,
+  socialShareK3Text,
+  wallpaperShareFilename
+} from './socialShareK3Surfaces.js';
 import { OVERLAY_OUTSIDE_DISMISS } from '../core/overlaySlotContractRegistry.js';
 import {
   GLASS_BLUR_CSS,
@@ -135,7 +142,17 @@ export class DigitalWallpapersCardUI {
       void this._confirmSave();
     });
 
-    this.actions.append(this.cancelBtn, this.saveBtn);
+    this.shareBtn = document.createElement('button');
+    this.shareBtn.type = 'button';
+    this.shareBtn.className =
+      'digital-wallpapers-card__btn digital-wallpapers-card__btn--share';
+    this.shareBtn.dataset.testid = 'digital-wallpapers-share';
+    this.shareBtn.addEventListener('click', () => {
+      if (!this._open) return;
+      this._openShare();
+    });
+
+    this.actions.append(this.cancelBtn, this.shareBtn, this.saveBtn);
     this.root.append(
       this.titleEl,
       this.blurbEl,
@@ -220,6 +237,21 @@ export class DigitalWallpapersCardUI {
     }
   }
 
+  /** #30 K3: share the selected still as a 4:5 card; original download unchanged. */
+  _openShare() {
+    const id = this._selectedId;
+    if (!id || !findDigitalWallpaperById(id)) return null;
+    const openSheet = this.handlers.openShareSheet || openSocialShareSheet;
+    return openSheet({
+      title: socialShareK3Text('SOCIAL_SHARE_K3_WALLPAPER_TITLE'),
+      text: socialShareK3Text('SOCIAL_SHARE_K3_WALLPAPER_TEXT'),
+      filename: wallpaperShareFilename(id),
+      defaultIncludeFooter: false,
+      renderCanvas: ({ includeFooter }) =>
+        buildDigitalWallpaperShareCanvas({ id, includeFooter })
+    });
+  }
+
   async _confirmSave() {
     if (this._saving || !this._selectedId || !this._open) return;
     this._saving = true;
@@ -244,6 +276,7 @@ export class DigitalWallpapersCardUI {
     this.noteEl.textContent = t('WALLPAPER_SAVE_NOTE');
     this.cancelBtn.textContent = t('WALLPAPER_CANCEL');
     this.saveBtn.textContent = t('WALLPAPER_SAVE');
+    this.shareBtn.textContent = socialShareK3Text('SOCIAL_SHARE_K3_SHARE');
     for (const still of DIGITAL_WALLPAPER_STILLS) {
       const btn = this._tileButtons.get(still.id);
       const cap = btn?.querySelector('.digital-wallpapers-card__tile-label');

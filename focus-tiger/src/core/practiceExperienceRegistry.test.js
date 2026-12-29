@@ -104,7 +104,7 @@ describe('practiceExperienceRegistry (A9 slice 2)', () => {
     );
     const still = findDigitalWallpaperById('idle-breath-still');
     assert.ok(still);
-    assert.match(digitalWallpaperFilename(still), /^focus-tiger-wallpaper-/);
+    assert.match(digitalWallpaperFilename(still), /^samatia-wallpaper-/);
   });
 
   it('ritual-flow variant ids track RITUAL_IDS', () => {

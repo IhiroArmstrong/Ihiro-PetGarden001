@@ -184,7 +184,7 @@ export async function saveArtChosenPieceCard(opts = {}) {
       footer: resolveBrandYinWaySeal({ t: opts.t || translate }),
       image
     });
-    const filename = `focus-tiger-art-piece-${sheetId}.png`;
+    const filename = `samatia-art-piece-${sheetId}.png`;
     const download = opts.download || downloadCanvasPng;
     return await download(canvas, filename, opts);
   } catch {

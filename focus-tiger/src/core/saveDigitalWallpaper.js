@@ -5,7 +5,8 @@
 
 /**
  * Save a curated wallpaper still to the device (download link).
- * Reuses the Quiet Line download pattern — no social share.
+ * Reuses the Quiet Line download pattern. Keeps the original full-resolution
+ * download; the separate 4:5 share card lives in socialShareK3Surfaces.js (#30 K3).
  */
 
 import {

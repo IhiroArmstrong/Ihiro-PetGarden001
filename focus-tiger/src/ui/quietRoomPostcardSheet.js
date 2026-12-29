@@ -28,6 +28,15 @@ import {
   downloadQuietRoomPostcardPng
 } from './quietRoomPostcardExport.js';
 import slice from '../locales/slices/t140-free-postcard-export.json' with { type: 'json' };
+import {
+  SOCIAL_SHARE_SECONDARY_BUTTON_CSS,
+  openSocialShareSheet
+} from './SocialShareSheetUI.js';
+import {
+  QUIET_ROOM_POSTCARD_SHARE_FILENAME,
+  buildQuietRoomPostcardShareCanvas,
+  socialShareK3Text
+} from './socialShareK3Surfaces.js';
 
 export const T140_POSTCARD_SHEET_ID = 'ft-quiet-room-postcard-sheet';
 const STYLE_ID = 'ft-quiet-room-postcard-sheet-styles-v1';
@@ -247,7 +256,13 @@ export function openQuietRoomPostcardSheet(opts = {}) {
   saveBtn.className = 'ft-postcard-sheet__save';
   saveBtn.dataset.testid = 'quiet-room-postcard-save';
   saveBtn.style.cssText = PRIMARY_SAVE_CSS;
-  actions.append(closeBtn, saveBtn);
+  // #30 K3: unified X / LinkedIn / Reddit / Threads / Instagram 4:5 share sheet.
+  const shareBtn = doc.createElement('button');
+  shareBtn.type = 'button';
+  shareBtn.className = 'ft-postcard-sheet__share';
+  shareBtn.dataset.testid = 'quiet-room-postcard-share';
+  shareBtn.style.cssText = SOCIAL_SHARE_SECONDARY_BUTTON_CSS;
+  actions.append(closeBtn, shareBtn, saveBtn);
 
   card.append(title, preview, toggleLabel, status, actions);
   root.appendChild(card);
@@ -258,6 +273,7 @@ export function openQuietRoomPostcardSheet(opts = {}) {
     title.textContent = t140PostcardText('T140_POSTCARD_SHEET_TITLE', loc);
     toggleText.textContent = t140PostcardText('T140_POSTCARD_FOOTER_TOGGLE', loc);
     saveBtn.textContent = t140PostcardText('T140_POSTCARD_SAVE_PNG', loc);
+    shareBtn.textContent = socialShareK3Text('SOCIAL_SHARE_K3_SHARE', loc);
     const closeText = t140PostcardText('T140_POSTCARD_CLOSE', loc);
     closeBtn.textContent = closeText;
     closeBtn.setAttribute('aria-label', closeText);
@@ -303,6 +319,21 @@ export function openQuietRoomPostcardSheet(opts = {}) {
   });
 
   closeBtn.addEventListener('click', () => close());
+
+  shareBtn.addEventListener('click', () => {
+    if (closed) return;
+    const openShare = opts.openShareSheet || openSocialShareSheet;
+    openShare({
+      doc,
+      title: socialShareK3Text('SOCIAL_SHARE_K3_POSTCARD_TITLE', localeOf()),
+      text: socialShareK3Text('SOCIAL_SHARE_K3_POSTCARD_TEXT', localeOf()),
+      filename: QUIET_ROOM_POSTCARD_SHARE_FILENAME,
+      // Carry the postcard's own opt-in choice; it is OFF unless the user turned it on.
+      defaultIncludeFooter: includeFooterUrl === true,
+      renderCanvas: ({ includeFooter }) =>
+        buildQuietRoomPostcardShareCanvas({ buildCanvas, includeFooter })
+    });
+  });
 
   saveBtn.addEventListener('click', async () => {
     if (closed || saveBtn.disabled) return;

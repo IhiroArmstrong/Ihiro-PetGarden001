@@ -458,8 +458,8 @@
 
 ### U3 · Wallpapers
 
-8. ⋯ / 抽屉 **Wallpapers** → **0–1 秒内**：行按压 + `#digital-wallpapers-card` 展开 5 张缩略图 → 点选（选中态）→ **Save image**（0–1 秒按压；结果=下载 `focus-tiger-wallpaper-*.png`）。
-9. **禁止**付费门 / 一键社交分享。
+8. ⋯ / 抽屉 **Wallpapers** → **0–1 秒内**：行按压 + `#digital-wallpapers-card` 展开 5 张缩略图 → 点选（选中态）→ **Save image**（0–1 秒按压；结果=下载 `samatia-wallpaper-*.png`）。
+9. **禁止**付费门。#30 K3 起：选中壁纸后可点 **Share** 打开统一离线分享面板（X / LinkedIn / Reddit / Threads / Instagram 4:5 + 保存 / 复制图片），页脚 `Made with Samatia · twinsology.com` 默认关闭、可手动开启；**Save image** 仍下载原尺寸壁纸。分享完全由用户主动发起，无一键自动发布。
 
 ---
 
