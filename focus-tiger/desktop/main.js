@@ -20,7 +20,8 @@ import {
   Tray,
   Notification,
   globalShortcut,
-  screen
+  screen,
+  powerMonitor
 } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -38,6 +39,15 @@ import {
   isDesktopCheckoutReturnUrl
 } from './ipcGuard.js';
 import { classifyDesktopDeepLink } from './practiceDeepLinkDispatch.js';
+import { createIdleTimeReader } from './idleTime/idleTimeReader.js';
+import { attachIdleTimeIpc } from './idleTime/idleTimeIpc.js';
+import {
+  classifyFocusDeepLink,
+  findFocusDeepLinkArg,
+  createFocusDeepLinkQueue,
+  FOCUS_DEEP_LINK_CHANNEL,
+  FOCUS_DEEP_LINK_TAKE_CHANNEL
+} from './focusDeepLink/focusDeepLinkDispatch.js';
 import {
   HIDE_REASON_NONE,
   HIDE_REASON_TRAY,
@@ -127,6 +137,8 @@ let threeBreathsRuntime = null;
 /** @type {string | null} */
 let pendingCheckoutReturnUrl = null;
 let pendingPracticeDeepLinkUrl = null;
+/** T150-K1e: last validated Focus mode not yet delivered to the renderer. */
+const pendingFocusDeepLink = createFocusDeepLinkQueue();
 /** @type {import('./companion/l1Runtime.js').CompanionL1Runtime | null} */
 let companionRuntime = null;
 /** @type {ReturnType<typeof createDesktopUpdaterRuntime> | null} */
@@ -412,9 +424,47 @@ function navigateDesktopPracticeDeepLink(rawUrl) {
 }
 
 /**
- * @param {string} rawUrl
+ * T150-K1e: deliver a validated Focus mode. Only the allowlisted mode is sent,
+ * never the raw URL. If the page is still loading, the mode stays queued and
+ * is flushed on did-finish-load (or pulled by the renderer).
+ * @param {'work' | 'personal' | 'dnd' | 'off'} mode
  */
+function deliverFocusDeepLinkMode(mode) {
+  if (!pendingFocusDeepLink.set(mode)) return;
+  const win = mainWindow;
+  if (!win || win.isDestroyed() || win.webContents.isDestroyed()) return;
+  if (win.webContents.isLoading()) return;
+  const taken = pendingFocusDeepLink.take();
+  if (taken.ok) win.webContents.send(FOCUS_DEEP_LINK_CHANNEL, { mode: taken.mode });
+}
+
+function flushPendingFocusDeepLink(win) {
+  if (!win || win.isDestroyed() || win.webContents.isDestroyed()) return;
+  if (pendingFocusDeepLink.peek() == null) return;
+  const taken = pendingFocusDeepLink.take();
+  if (taken.ok) win.webContents.send(FOCUS_DEEP_LINK_CHANNEL, { mode: taken.mode });
+}
+
+/**
+ * @param {string} rawUrl
+ * @returns {boolean} true when the URL targets the focus host (accepted or dropped)
+ */
+function handleFocusDeepLink(rawUrl) {
+  const route = classifyFocusDeepLink(rawUrl);
+  if (!route.handled) return false;
+  // Invalid or privileged focus URLs are dropped without side effects.
+  if (!route.ok) return true;
+  if (!app.isReady()) {
+    pendingFocusDeepLink.set(route.mode);
+    return true;
+  }
+  showMainWindow();
+  deliverFocusDeepLinkMode(route.mode);
+  return true;
+}
+
 function handleDesktopDeepLink(rawUrl) {
+  if (handleFocusDeepLink(rawUrl)) return;
   const classified = classifyDesktopDeepLink(rawUrl);
   if (classified.kind === 'foreign') return;
   if (classified.kind === 'checkout') {
@@ -461,6 +511,14 @@ function registerDesktopCheckoutProtocol() {
   }
 }
 
+const coldStartFocusDeepLinkUrl = findFocusDeepLinkArg(process.argv);
+if (coldStartFocusDeepLinkUrl) {
+  const coldFocusRoute = classifyFocusDeepLink(coldStartFocusDeepLinkUrl);
+  if (coldFocusRoute.handled && coldFocusRoute.ok) {
+    pendingFocusDeepLink.set(coldFocusRoute.mode);
+  }
+}
+
 const coldStartDeepLinkUrl = process.argv.find((arg) => {
   const kind = classifyDesktopDeepLink(arg).kind;
   return (
@@ -483,8 +541,10 @@ if (!gotSingleInstanceLock) {
   app.quit();
 } else {
   app.on('second-instance', (_event, argv) => {
+    const focusDeepLink = findFocusDeepLinkArg(argv);
     const deepLink = argv.find((arg) => classifyDesktopDeepLink(arg).kind !== 'foreign');
-    if (deepLink) handleDesktopDeepLink(deepLink);
+    if (focusDeepLink) handleDesktopDeepLink(focusDeepLink);
+    else if (deepLink) handleDesktopDeepLink(deepLink);
     else showMainWindow();
   });
 
@@ -821,6 +881,9 @@ function createMainWindow() {
   win.webContents.on('will-navigate', guardNavigation);
   // Server-side / meta redirects follow the same same-origin rule.
   win.webContents.on('will-redirect', guardNavigation);
+  win.webContents.on('did-finish-load', () => {
+    flushPendingFocusDeepLink(win);
+  });
 
   if (isSystemTtsProbeMode()) {
     void win.loadFile(systemTtsProbeHtmlPath());
@@ -1119,6 +1182,18 @@ if (gotSingleInstanceLock) {
   });
   attachTrayWeekendReviewIpc({ ipcMain, runtime: trayWeekendReviewRuntime });
   attachLoginItemIpc({ ipcMain, app });
+
+  // #32-K2c: read-only system idle seconds.
+  let idleTimeReader = null;
+  try {
+    idleTimeReader = createIdleTimeReader({ powerMonitor });
+  } catch {
+    idleTimeReader = null;
+  }
+  attachIdleTimeIpc({ ipcMain, reader: idleTimeReader });
+
+  // T150-K1e: renderer pulls a Focus mode that arrived before it was listening.
+  ipcMain.handle(FOCUS_DEEP_LINK_TAKE_CHANNEL, () => pendingFocusDeepLink.take());
   const hotkeySnapshot = () => {
     const snap = globalSitHotkeyRuntime?.snapshot?.() ?? {};
     return describeGlobalSitHotkeyPresets({
