@@ -1,0 +1,17 @@
+{
+  "en": {
+    "CONFIDE_REFLECTION_PROMPT_PRIVACY": "Optional. Only the words you choose to save are kept, and only until you quit or reload Samatia.",
+    "CONFIDE_REFLECTION_PROMPT_SAVED": "Saved for this session. This moment will not remain after you quit or reload Samatia.",
+    "CONFIDE_REFLECTION_PROMPT_SAVE_FAILED": "This moment could not be saved."
+  },
+  "ja": {
+    "CONFIDE_REFLECTION_PROMPT_PRIVACY": "保存しなくてもかまいません。保存を選んだ言葉だけを、Samatiaを終了または再読み込みするまで残します。",
+    "CONFIDE_REFLECTION_PROMPT_SAVED": "今回の利用中だけ保存しました。Samatiaを終了または再読み込みすると、この記録は残りません。",
+    "CONFIDE_REFLECTION_PROMPT_SAVE_FAILED": "このひとときを保存できませんでした。"
+  },
+  "zh": {
+    "CONFIDE_REFLECTION_PROMPT_PRIVACY": "是否保存由你决定。只有你选择保存的文字会被保留，并在退出或重新加载 Samatia 后清除。",
+    "CONFIDE_REFLECTION_PROMPT_SAVED": "已在本次使用中保存。退出或重新加载 Samatia 后，这个片刻不会保留。",
+    "CONFIDE_REFLECTION_PROMPT_SAVE_FAILED": "这个片刻未能保存。"
+  }
+}

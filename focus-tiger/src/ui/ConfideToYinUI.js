@@ -251,6 +251,7 @@ import { rememberLocalSentence } from '../core/localSentence/localSentencePolicy
 import { collectLocalCompanionContextLines } from '../core/confide/localCompanionContext.js';
 import { shouldShowInnerMirrorLeave } from '../core/innerMirror/innerMirrorMount.js';
 import { isInnerMirrorCrisisRoute } from '../core/innerMirror/innerMirrorCrisis.js';
+import { ConfideReflectionPrompt, listConfideReflectionMoments } from './confideReflectionPrompt.js';
 import {
   addInnerMirrorChangeMoment,
   correctInnerMirrorEntry,
@@ -984,6 +985,11 @@ export class ConfideToYinUI {
     this._onKeyDown = (event) => {
       if (!this._open) return;
       if (event.key === 'Escape') {
+        if (this._confideReflectionPrompt?.card?.isShowing) {
+          event.preventDefault();
+          this._confideReflectionPrompt.card.skip('escape');
+          return;
+        }
         const privacySheet = document.getElementById('onboarding-privacy-sheet');
         if (privacySheet && !privacySheet.hidden) return;
         event.preventDefault();
@@ -994,6 +1000,7 @@ export class ConfideToYinUI {
 
     this._unsubLocale = onLocaleChange((locale) => {
       this._applyCopy();
+      this._confideReflectionPrompt?.refreshLocale();
       if (this._practiceBridgeSuggestion && this._practiceBridgeEl && !this._practiceBridgeEl.hidden) {
         this._renderPracticeBridgeCopy();
       }
@@ -1061,6 +1068,7 @@ export class ConfideToYinUI {
     this._hideThinkingIndicator();
     this._l2Turns = [];
     this._sessionExclude = new Set();
+    this._confideReflectionPrompt?.reset();
     this._semanticCrisisGenerateAttestation =
       createConfideSemanticCrisisGenerateAttestation();
     this._safetyGenerateLatch = getConfideSafetyGenerateLatchState();
@@ -1103,6 +1111,7 @@ export class ConfideToYinUI {
     this._hideThinkingIndicator();
     this._l2Turns = [];
     this._sessionExclude = new Set();
+    this._confideReflectionPrompt?.reset();
     this._semanticCrisisGenerateAttestation =
       createConfideSemanticCrisisGenerateAttestation();
     this._safetyGenerateLatch = getConfideSafetyGenerateLatchState();
@@ -1581,6 +1590,8 @@ export class ConfideToYinUI {
   }
 
   destroy() {
+    this._confideReflectionPrompt?.destroy();
+    this._confideReflectionPrompt = null;
     this._innerMirrorRowObserver?.disconnect?.();
     this._innerMirrorRowObserver = null;
     this._teardownLocalModelDownloadBanner();
@@ -1875,6 +1886,19 @@ export class ConfideToYinUI {
     }, CONFIDE_PENDING_REPLY_WATCHDOG_MS);
   }
 
+  /** Dismiss the previous prompt as soon as the user sends another message. */
+  _considerConfideReflectionOutgoing(text) {
+    try {
+      const prompt = this._ensureConfideReflectionPrompt();
+      prompt.clear();
+      if (!prompt.isSafe([typeof text === 'string' ? text : ''])) {
+        prompt.blockForCrisis();
+      }
+    } catch {
+      try { this._confideReflectionPrompt?.blockForCrisis(); } catch { /* keep send */ }
+    }
+  }
+
   /** @returns {void} */
   _hideThinkingIndicator() {
     this._clearPendingReplyWatchdog();
@@ -1889,6 +1913,7 @@ export class ConfideToYinUI {
    */
   _showPendingReply(userText) {
     this._clearPracticeBridge();
+    this._considerConfideReflectionOutgoing(userText);
     const asked = typeof userText === 'string' ? userText.trim() : '';
     this.userEl.textContent = asked;
     this.userEl.hidden = !asked;
@@ -1992,6 +2017,37 @@ export class ConfideToYinUI {
     });
     this._syncInnerMirrorAfterReply(asked, shown.route);
     this._syncPracticeBridge(asked, shown);
+    try {
+      const prompt = this._ensureConfideReflectionPrompt();
+      if (this._open) {
+        prompt.afterReply(shown, asked, this.bodyEl, this._practiceBridgeEl || null);
+      } else if (!prompt.isSafe([asked, shown.text], shown)) {
+        prompt.blockForCrisis();
+      }
+    } catch {
+      // Optional reflection prompt must never interrupt Confide or safety routing.
+      try { this._confideReflectionPrompt?.blockForCrisis(); } catch { /* keep reply */ }
+    }
+  }
+
+  _ensureConfideReflectionPrompt() {
+    if (!this._confideReflectionPrompt) {
+      this._confideReflectionPrompt = new ConfideReflectionPrompt({
+        getLocale,
+        getTurns: () => this._l2Turns || [],
+        isBlocked: () => this._crisisSafetyGateActive === true,
+        adapter: this.handlers?.reflectionCompanionAdapter,
+        crisisCheck: this.handlers?.reflectionCrisisCheck,
+        onSaved: this.handlers?.onReflectionMomentSaved,
+        onOpenWisdomCard: this.handlers?.onOpenReflectionWisdomCard
+      });
+    }
+    return this._confideReflectionPrompt;
+  }
+
+  /** Moments the user explicitly chose to save. Defaults to session memory. */
+  listReflectionMoments() {
+    return listConfideReflectionMoments(this._ensureConfideReflectionPrompt().adapter);
   }
 
   /** T135-K2: one optional micro-practice chip under Yin's reply. */
@@ -3203,6 +3259,7 @@ export class ConfideToYinUI {
    * @param {{ captureDiagnostics?: string }} [opts]
    */
   _showOperatingLine(userText, sayKey, opts = {}) {
+    this._confideReflectionPrompt?.clear();
     this._hideThinkingIndicator();
     const asked = String(userText || '').trim();
     this.userEl.textContent = asked;
@@ -3398,6 +3455,7 @@ export class ConfideToYinUI {
     this._voiceRawForSend = null;
     const sendText = String(raw ?? '').trim();
     if (!canSubmitConfideText(sendText)) return;
+    this._considerConfideReflectionOutgoing(sendText);
     const decision = classifyYinVoiceEntry(sendText, {
       enabled: canRouteSpokenYinCommand({
         widthPx: typeof window !== 'undefined' ? window.innerWidth : 0
