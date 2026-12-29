@@ -9,7 +9,10 @@
  */
 
 import { getLocale, t } from '../locales/i18n.js';
-import { resolveBrandYinWaySeal } from './brandYinWaySeal.js';
+import {
+  getDefaultBrandYinWaySeal,
+  resolveBrandYinWaySeal
+} from './brandYinWaySeal.js';
 import { downloadCanvasPng, wrapCanvasText } from './dailyZenQuote.js';
 import {
   getMustardSeedSealCase,
@@ -80,6 +83,7 @@ export async function loadMustardSeedBadgeImage(src, deps = {}) {
  * @param {string[]} opts.secondaryLines
  * @param {string} opts.attribution
  * @param {string} [opts.footer]
+ * @param {string} [opts.locale] Locale for the default seal footer when opts.footer is omitted.
  * @param {CanvasImageSource | null} [opts.badgeImage]
  * @param {typeof document.createElement} [opts.createElement]
  * @returns {HTMLCanvasElement}
@@ -165,7 +169,7 @@ export function renderMustardSeedSealCanvas(opts) {
   ctx.fillStyle = MUSTARD_SEAL_EXPORT_CARD.inkMuted;
   ctx.font = '400 24px system-ui, -apple-system, sans-serif';
   ctx.fillText(
-    opts.footer || 'Walking the Yin Way. · Samatia',
+    opts.footer || getDefaultBrandYinWaySeal(opts.locale || getLocale()),
     canvas.width / 2,
     footerY
   );

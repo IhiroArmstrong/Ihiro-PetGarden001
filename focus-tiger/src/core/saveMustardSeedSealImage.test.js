@@ -171,3 +171,79 @@ it('saveMustardSeedSealImage downloads png for ca-01 contemplative archive seal'
   const lines = mustardSeedSealPoemLinesForExport('ca-01-old-pond', 'en');
   assert.match(lines.primaryLines.join(' '), /OLD POND/);
 });
+
+// Repo-wide legacy slogan cleanup: the default seal footer must not fall back
+// to the retired "Walking the Yin Way." line when no footer is passed.
+it('renderMustardSeedSealCanvas default footer uses the current localized seal', () => {
+  const expected = {
+    en: 'Quiet moments worth keeping. · Samatia',
+    ja: '心に残したい、静かなひととき。 · Samatia',
+    zh: '留住值得珍藏的安静时光。 · Samatia'
+  };
+  const legacy = /walking the yin way|yin way|寅の道|寅之道|體驗寅/i;
+  for (const [locale, seal] of Object.entries(expected)) {
+    /** @type {string[]} */
+    const texts = [];
+    renderMustardSeedSealCanvas({
+      title: 'Mustard Seed',
+      primaryLines: ['Line one'],
+      secondaryLines: [],
+      attribution: '',
+      locale,
+      createElement: (tag) => {
+        if (tag !== 'canvas') throw new Error('expected canvas');
+        return {
+          width: 0,
+          height: 0,
+          getContext: () => ({
+            fillStyle: '',
+            fillRect: () => {},
+            fillText: (text) => texts.push(String(text)),
+            drawImage: () => {},
+            strokeRect: () => {},
+            measureText: (text) => ({ width: String(text).length * 8 }),
+            textAlign: '',
+            font: '',
+            lineWidth: 0,
+            strokeStyle: ''
+          })
+        };
+      }
+    });
+    assert.ok(texts.includes(seal), locale + ': ' + JSON.stringify(texts));
+    assert.equal(texts.some((text) => legacy.test(text)), false, locale);
+  }
+});
+
+it('renderMustardSeedSealCanvas keeps an explicitly passed footer', () => {
+  /** @type {string[]} */
+  const texts = [];
+  renderMustardSeedSealCanvas({
+    title: 'Mustard Seed',
+    primaryLines: ['Line one'],
+    secondaryLines: [],
+    attribution: '',
+    footer: 'Custom footer · Samatia',
+    locale: 'ja',
+    createElement: (tag) => {
+      if (tag !== 'canvas') throw new Error('expected canvas');
+      return {
+        width: 0,
+        height: 0,
+        getContext: () => ({
+          fillStyle: '',
+          fillRect: () => {},
+          fillText: (text) => texts.push(String(text)),
+          drawImage: () => {},
+          strokeRect: () => {},
+          measureText: (text) => ({ width: String(text).length * 8 }),
+          textAlign: '',
+          font: '',
+          lineWidth: 0,
+          strokeStyle: ''
+        })
+      };
+    }
+  });
+  assert.ok(texts.includes('Custom footer · Samatia'));
+});
