@@ -11,6 +11,11 @@ import { t, onLocaleChange } from '../locales/i18n.js';
 import { FocusCircleControlsUI } from './FocusCircleControlsUI.js';
 import { mountFocusCirclePanelOverview } from './focusCirclePanelOverview.js';
 import {
+  attachQuietCircleWelcomeDismissal,
+  mountFocusCircleMemorialShare,
+  trackQuietCircleMemorialAnnouncements
+} from './focusCircleMemorialShareMount.js';
+import {
   PRIMARY_BTN_BG,
   PRIMARY_BTN_BG_HOVER,
   PRIMARY_BTN_BORDER,
@@ -261,6 +266,8 @@ export class FocusCirclePanelUI {
       this._onWitnessChange
     );
     this._unsubLocale = onLocaleChange(() => this._refreshTexts());
+    this._stopMemorialTracking = trackQuietCircleMemorialAnnouncements();
+    this._welcomeDismissal = attachQuietCircleWelcomeDismissal(document, this);
     this._injectStyles();
     this._refreshTexts();
   }
@@ -283,6 +290,8 @@ export class FocusCirclePanelUI {
   }
 
   _destroyOverview() {
+    this._memorialShare?.destroy();
+    this._memorialShare = null;
     this._overview?.destroy();
     this._overview = null;
   }
@@ -299,10 +308,21 @@ export class FocusCirclePanelUI {
         focusPanelOpenTarget(create);
       }
     });
+    try {
+      this._memorialShare = mountFocusCircleMemorialShare(this.overviewMount, {
+        announcements: () => this._stopMemorialTracking?.read() || []
+      });
+    } catch {
+      this._memorialShare = null;
+    }
   }
 
   destroy() {
     this._destroyOverview();
+    this._stopMemorialTracking?.();
+    this._stopMemorialTracking = null;
+    this._welcomeDismissal?.destroy();
+    this._welcomeDismissal = null;
     this._destroyNicknameVoiceInputChrome();
     this._releaseEscapeLayer();
     this._unsubLocale?.();
@@ -383,6 +403,8 @@ export class FocusCirclePanelUI {
     this.controls.refresh();
     this._overview?.syncMembership();
     this._overview?.refreshTexts();
+    this._memorialShare?.syncMembership();
+    this._memorialShare?.refreshTexts();
     this._refreshIdentityFields();
     this._renderPeerTracesList(this._peerTracesRows ?? []);
   }
