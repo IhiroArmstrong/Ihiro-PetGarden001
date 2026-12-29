@@ -428,6 +428,8 @@ test('local backup exports and restores confirmed moments, but cloud snapshot ex
   for (const removeImprint of [false, true]) {
     const legacy = JSON.parse(payload.json);
     delete legacy.stores[KEY];
+    delete legacy.stores['focus-tiger.quiet-moments.v1'];
+    delete legacy.stores['focus-tiger.apple-focus.v1'];
     if (removeImprint) delete legacy.stores['focus-tiger.practice-imprint.v1'];
     const parsed = validatePracticeImportPayload(JSON.stringify(legacy));
     assert.equal(parsed.ok, true, parsed.ok ? '' : parsed.reason);

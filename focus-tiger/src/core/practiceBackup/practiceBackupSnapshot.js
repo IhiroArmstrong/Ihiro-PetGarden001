@@ -21,6 +21,8 @@ import {
 } from './localBackupStorageRegistry.js';
 import { sanitizeCustomRitualLibraryForBackup } from '../customRitual/customRitualBackup.js';
 import { sanitizeReflectionCompanionBackupValue } from '../reflectionCompanion/reflectionCompanionPersistentAdapter.js';
+import { sanitizeQuietMomentsBackupValue } from '../quietMomentsPersistentAdapter.js';
+import { sanitizeFocusCompanionBackupValue } from '../focusCompanionPersistentAdapter.js';
 import { CUSTOM_RITUAL_STORAGE_KEY } from '../customRitual/customRitualStore.js';
 import {
   applyGrowthJourneyFocusStageFromBackup,
@@ -163,6 +165,28 @@ const PRESERVE_REFLECTION_MOMENTS = Symbol('preserveReflectionMoments');
 /** @param {any} snapshot */
 export function backupPreservesReflectionMoments(snapshot) {
   return Boolean(snapshot && snapshot[PRESERVE_REFLECTION_MOMENTS]);
+}
+
+const QUIET_MOMENTS_BACKUP_KEY = 'focus-tiger.quiet-moments.v1';
+const APPLE_FOCUS_BACKUP_KEY = 'focus-tiger.apple-focus.v1';
+const DEVICE_SETTINGS_BACKUP_KEYS = Object.freeze([
+  QUIET_MOMENTS_BACKUP_KEY,
+  APPLE_FOCUS_BACKUP_KEY
+]);
+
+// Marks a parsed v12 backup written before Quiet Moments / Apple Focus joined
+// the local export whitelist.
+const PRESERVE_DEVICE_SETTINGS = Symbol('preserveDeviceSettings');
+
+/** @param {any} snapshot */
+export function backupPreservesDeviceSettings(snapshot) {
+  return Boolean(snapshot && snapshot[PRESERVE_DEVICE_SETTINGS]);
+}
+
+function sanitizeDeviceSettingsBackupValue(key, value) {
+  return key === QUIET_MOMENTS_BACKUP_KEY
+    ? sanitizeQuietMomentsBackupValue(value)
+    : sanitizeFocusCompanionBackupValue(value);
 }
 
 /** Cloud practice-backup schema (separate from local file schema v1–v6). */
@@ -356,6 +380,9 @@ export function serializePracticeBackupSnapshot(
       if (key === REFLECTION_MOMENTS_BACKUP_KEY) {
         stores[key] = sanitizeReflectionCompanionBackupValue(stores[key]);
       }
+      if (DEVICE_SETTINGS_BACKUP_KEYS.includes(key) && stores[key] != null) {
+        stores[key] = sanitizeDeviceSettingsBackupValue(key, stores[key]);
+      }
       if (key === CUSTOM_RITUAL_STORAGE_KEY && stores[key]) {
         stores[key] = sanitizeCustomRitualLibraryForBackup(stores[key]).library;
       }
@@ -526,6 +553,9 @@ export function validatePracticeBackupStoreValue(key, val) {
         (val.nextMomentSeq === undefined ||
           (Number.isSafeInteger(val.nextMomentSeq) && /** @type {number} */ (val.nextMomentSeq) >= 0))
       );
+    case 'focus-tiger.quiet-moments.v1':
+    case 'focus-tiger.apple-focus.v1':
+      return isPlainRecord(val);
     case 'focus-tiger.practice-imprint.v1':
       return (
         (val.awardedIds === undefined || Array.isArray(val.awardedIds)) &&
@@ -600,6 +630,26 @@ export function parsePracticeBackupSnapshotClient(raw) {
     // Earlier v12 file, including migrations from older schemas.
     storesIn = { ...storesIn, [REFLECTION_MOMENTS_BACKUP_KEY]: null };
   }
+  const preserveDeviceSettings =
+    schemaVersion === 12 &&
+    DEVICE_SETTINGS_BACKUP_KEYS.every(
+      (key) => !Object.prototype.hasOwnProperty.call(storesIn, key)
+    );
+  if (preserveDeviceSettings) {
+    const beforeDeviceSettings = PRACTICE_BACKUP_STORE_KEYS.filter(
+      (key) => !DEVICE_SETTINGS_BACKUP_KEYS.includes(key)
+    );
+    if (
+      Object.keys(storesIn).length === beforeDeviceSettings.length &&
+      beforeDeviceSettings.every((key) =>
+        Object.prototype.hasOwnProperty.call(storesIn, key)
+      )
+    ) {
+      // v12 file written before Quiet Moments / Apple Focus were exported.
+      storesIn = { ...storesIn };
+      for (const key of DEVICE_SETTINGS_BACKUP_KEYS) storesIn[key] = null;
+    }
+  }
   const keys = Object.keys(storesIn);
   if (keys.length !== expectedKeys.length) {
     return { ok: false, reason: 'key_count' };
@@ -617,7 +667,9 @@ export function parsePracticeBackupSnapshotClient(raw) {
     stores[key] =
       key === REFLECTION_MOMENTS_BACKUP_KEY && cleaned != null
         ? sanitizeReflectionCompanionBackupValue(cleaned)
-        : cleaned;
+        : DEVICE_SETTINGS_BACKUP_KEYS.includes(key) && cleaned != null
+          ? sanitizeDeviceSettingsBackupValue(key, cleaned)
+          : cleaned;
   }
   for (const key of keys) {
     if (!expectedKeys.includes(key)) {
@@ -644,6 +696,7 @@ export function parsePracticeBackupSnapshotClient(raw) {
       savedAt: o.savedAt,
       stores,
       ...(preserveReflectionMoments ? { [PRESERVE_REFLECTION_MOMENTS]: true } : {}),
+      ...(preserveDeviceSettings ? { [PRESERVE_DEVICE_SETTINGS]: true } : {}),
       ...(companionFiles ? { companionFiles } : {}),
       ...(localSentences ? { localSentences } : {})
     }
@@ -845,6 +898,10 @@ export function isPracticeBackupStoreEmpty(storage, key) {
       const goals = parsed.goals;
       return !Array.isArray(goals) || goals.length === 0;
     }
+    case 'focus-tiger.quiet-moments.v1':
+    case 'focus-tiger.apple-focus.v1':
+      // Any stored settings record counts as data worth an overwrite prompt.
+      return !(parsed && typeof parsed === 'object');
     case 'focus-tiger.reflection-moments.v1':
       return (
         (!Array.isArray(parsed.moments) || parsed.moments.length === 0) &&
@@ -909,6 +966,13 @@ export function writePracticeBackupStoresRaw(storage, snapshot) {
     PRACTICE_BACKUP_STORE_KEYS;
   for (const key of keys) {
     let val = snapshot.stores[key];
+    if (DEVICE_SETTINGS_BACKUP_KEYS.includes(key)) {
+      if (backupPreservesDeviceSettings(snapshot)) {
+        skipped += 1;
+        continue;
+      }
+      if (val != null) val = sanitizeDeviceSettingsBackupValue(key, val);
+    }
     if (key === REFLECTION_MOMENTS_BACKUP_KEY) {
       if (backupPreservesReflectionMoments(snapshot)) {
         skipped += 1;

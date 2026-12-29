@@ -115,7 +115,12 @@ export const PRACTICE_BACKUP_EXPORT_KEYS = Object.freeze([
   ...PRACTICE_BACKUP_V13_ADDED_KEYS,
   // T155-K2c: user-initiated local backup file only; not in cloud snapshots.
   // Schema stays v12; earlier local files without this key still import.
-  'focus-tiger.reflection-moments.v1'
+  'focus-tiger.reflection-moments.v1',
+  // #32-K2f + T150-K1h: device settings in the user-initiated local backup file
+  // only; not in cloud snapshots. Schema stays v12; earlier local files without
+  // these keys still import and keep the current device settings.
+  'focus-tiger.quiet-moments.v1',
+  'focus-tiger.apple-focus.v1'
 ]);
 
 /**
