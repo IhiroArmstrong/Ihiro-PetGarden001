@@ -37,7 +37,8 @@ export const BACKGROUND_PRACTICE_ACTIONS = Object.freeze(['sit', 'breathing', 'g
  *   getMainWindow: () => any,
  *   showMainWindow: () => void,
  *   navigatePractice: (url: string) => void,
- *   onTrayRefresh?: () => void
+ *   onTrayRefresh?: () => void,
+ *   isMuteSyncEnabled?: () => boolean
  * }} deps
  */
 export function createMenuBarBackgroundPracticeCoordinator(deps) {
@@ -47,6 +48,18 @@ export function createMenuBarBackgroundPracticeCoordinator(deps) {
   /** @type {any[]} */
   let queued = [];
   let disposed = false;
+  /** @type {boolean | null} */
+  let mainWindowMuted = null;
+
+  function muteSyncEnabled() {
+    return deps.isMuteSyncEnabled ? deps.isMuteSyncEnabled() !== false : true;
+  }
+
+  function syncMuteFromMainWindow() {
+    if (muteSyncEnabled() && mainWindowMuted !== null) {
+      popoverRuntime?.controller?.setMuted?.(mainWindowMuted);
+    }
+  }
 
   function mainContents() {
     const win = deps.getMainWindow?.();
@@ -138,6 +151,7 @@ export function createMenuBarBackgroundPracticeCoordinator(deps) {
 
   /** Popover mute toggle -> main window T139 global mute. */
   function handlePopoverMuteChanged(muted) {
+    if (!muteSyncEnabled()) return;
     const wc = mainContents();
     if (!wc) return;
     try {
@@ -161,7 +175,8 @@ export function createMenuBarBackgroundPracticeCoordinator(deps) {
     });
     ipcMain.handle(MENU_BAR_MUTE_SYNC_CHANNEL, (event, payload) => {
       if (!isFromMainWindow(event)) return { ok: false };
-      popoverRuntime?.controller?.setMuted?.(payload?.muted === true);
+      mainWindowMuted = payload?.muted === true;
+      syncMuteFromMainWindow();
       return { ok: true };
     });
   }
@@ -170,6 +185,7 @@ export function createMenuBarBackgroundPracticeCoordinator(deps) {
     handlePopoverAction,
     handleSessionControl,
     handlePopoverMuteChanged,
+    syncMuteFromMainWindow,
     applyRendererState,
     getPracticeState: () => ({ ...practice }),
     markRendererGone() {

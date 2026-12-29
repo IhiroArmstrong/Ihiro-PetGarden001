@@ -86,6 +86,7 @@ import {
 } from './windowLayout/windowLayoutPolicy.js';
 
 import { attachGlobalSitHotkey } from './globalSitHotkey/globalSitHotkeyIpc.js';
+import { attachMenuBarPreferencesIpc } from './menuBarPreferencesIpc.js';
 import { attachThreeBreathsHotkey } from './threeBreathsHotkey/threeBreathsHotkeyIpc.js';
 import { attachTrayTodaySat } from './trayTodaySat/trayTodaySatIpc.js';
 import {
@@ -709,6 +710,8 @@ let menuBarPopoverRuntime = null;
 let menuBarPracticeCoordinator = null;
 let globalSitHotkeyRuntime = null;
 let lastTrayTodaySatLabel = null;
+/** @type {ReturnType<typeof attachMenuBarPreferencesIpc> | null} */
+let menuBarPreferencesRuntime = null;
 
 function applyTrayChrome() {
   if (!tray) return;
@@ -726,7 +729,9 @@ function applyTrayChrome() {
   // T148-K2: while a Menu Bar practice runs, show its countdown; otherwise the
   // untouched trayTodaySat title (incl. weekend-review decoration) is restored.
   const trayTitleDecision = coordinateTrayTitle({
-    practice: menuBarPracticeCoordinator?.getPracticeState?.(),
+    practice: menuBarPreferencesRuntime?.getPreferences().showTrayCountdown === false
+      ? undefined
+      : menuBarPracticeCoordinator?.getPracticeState?.(),
     basePresentation: presentation
   });
   if (process.platform === 'darwin' && typeof tray.setTitle === 'function') {
@@ -1198,6 +1203,23 @@ if (gotSingleInstanceLock) {
     showItemInFolder: (filePath) => shell.showItemInFolder(filePath)
   });
 
+  menuBarPreferencesRuntime = attachMenuBarPreferencesIpc({
+    ipcMain,
+    getUserDataDir: () => app.getPath('userData'),
+    isTrustedSender: createWidgetAndWallpaperSenderGuard({
+      getMainWindow: () => mainWindow,
+      isDevMode
+    }),
+    getHotkeyRuntime: () => globalSitHotkeyRuntime,
+    applyPreferences: () => {
+      try {
+        menuBarPracticeCoordinator?.syncMuteFromMainWindow();
+      } finally {
+        if (tray && !tray.isDestroyed?.()) applyTrayChrome();
+      }
+    }
+  });
+
   // #32-K2c: read-only system idle seconds.
   let idleTimeReader = null;
   try {
@@ -1218,6 +1240,7 @@ if (gotSingleInstanceLock) {
     });
   };
   menuBarPopoverRuntime = createMenuBarPopoverRuntime({
+    isMuteSyncEnabled: () => menuBarPreferencesRuntime?.isMuteSyncEnabled() !== false,
     BrowserWindow,
     ipcMain,
     screen,
@@ -1240,6 +1263,7 @@ if (gotSingleInstanceLock) {
     }
   });
   menuBarPracticeCoordinator = createMenuBarBackgroundPracticeCoordinator({
+    isMuteSyncEnabled: () => menuBarPreferencesRuntime?.isMuteSyncEnabled() !== false,
     ipcMain,
     popoverRuntime: menuBarPopoverRuntime,
     getMainWindow: () => mainWindow,

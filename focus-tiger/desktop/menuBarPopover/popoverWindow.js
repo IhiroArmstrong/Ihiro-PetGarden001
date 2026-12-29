@@ -228,6 +228,9 @@ export function createMenuBarPopoverRuntime(opts) {
     ipcMain.handle('menubar-popover:toggle-mute', (event) => {
       if (!isFromPopover(event)) return null;
       const next = controller.toggleMuted();
+      if (typeof opts.isMuteSyncEnabled === 'function' && opts.isMuteSyncEnabled() === false) {
+        return next;
+      }
       try {
         onMuteChanged?.(next.muted);
       } catch {

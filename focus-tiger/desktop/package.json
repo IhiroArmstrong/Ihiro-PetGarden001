@@ -100,6 +100,7 @@
       "idleTime/idleTimeReader.js",
       "idleTime/idleTimeIpc.js",
       "widgetAndWallpaperIpc.js",
+      "menuBarPreferencesIpc.js",
       "widgetSnapshot/widgetSnapshot.js",
       "wallpaperStore/wallpaperStore.js",
       "focusDeepLink/focusDeepLinkDispatch.js",

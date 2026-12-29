@@ -74,6 +74,35 @@ async function invokeWidgetAndWallpaper(channel, errorCode, args) {
   return { ok: false, status: 'failed', errorCode };
 }
 
+async function invokeMenuBarPreferences(channel, errorCode, args) {
+  try {
+    const result = await ipcRenderer.invoke(channel, ...args);
+    if (result && typeof result === 'object') {
+      const valid = result.preferences && typeof result.preferences === 'object';
+      if (result.ok === true && valid) {
+        const p = result.preferences;
+        const preferences = {
+          showTrayCountdown: p.showTrayCountdown === true,
+          syncMute: p.syncMute === true,
+          presetId: p.presetId === 'option-shift' ? 'option-shift' : 'default',
+          accelerator: p.presetId === 'option-shift' ? 'Option+Shift+S' : 'Command+Control+Shift+S'
+        };
+        if (channel === 'desktop:menubar-preferences-get') return { ok: true, preferences };
+        return { ok: true, status: 'applied', saved: result.saved === true, preferences };
+      }
+      if (result.ok === false) {
+        const allowed = ['forbidden', 'invalid_payload', 'unavailable', 'hotkey_failed', 'permission_denied', 'apply_failed', 'read_failed'];
+        const code = allowed.includes(result.errorCode) ? result.errorCode : errorCode;
+        if (code === 'unavailable') return { ok: false, status: 'unavailable', available: false, errorCode: code };
+        return { ok: false, status: 'failed', errorCode: code };
+      }
+    }
+  } catch {
+    // Never expose Electron or OS error details to the renderer.
+  }
+  return { ok: false, status: 'failed', errorCode };
+}
+
 /** @type {Record<string, unknown>} */
 const desktopShell = {
   isDesktop: true,
@@ -243,6 +272,11 @@ desktopShell.menuBarPractice = {
   reportMute: (muted) =>
     ipcRenderer.invoke('desktop:menubar-mute-sync', { muted: muted === true })
 };
+
+desktopShell.updateMenuBarPreferences = (prefs) =>
+  invokeMenuBarPreferences('desktop:menubar-preferences-update', 'apply_failed', [prefs]);
+desktopShell.getMenuBarPreferences = () =>
+  invokeMenuBarPreferences('desktop:menubar-preferences-get', 'read_failed', []);
 
 desktopShell.updater = {
   getState: () => ipcRenderer.invoke('desktop:updater-get-state'),
