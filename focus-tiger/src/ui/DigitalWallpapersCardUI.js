@@ -9,7 +9,11 @@
  * Share → unified offline social share sheet with a 4:5 card (#30 K3).
  */
 
-import { t, onLocaleChange } from '../locales/i18n.js';
+import { t, getLocale, onLocaleChange } from '../locales/i18n.js';
+import {
+  DIGITAL_WALLPAPERS_COMPANION_CLASS,
+  mountDigitalWallpapersCompanionCards
+} from './digitalWallpapersWidgetAndWallpaperMount.js';
 import {
   DIGITAL_WALLPAPER_STILLS,
   findDigitalWallpaperById
@@ -153,12 +157,22 @@ export class DigitalWallpapersCardUI {
     });
 
     this.actions.append(this.cancelBtn, this.shareBtn, this.saveBtn);
+
+    // T151-K3b: host for the Quiet Wisdom wallpaper card and the Apple Widget card.
+    // Filled on open(), emptied on close() / destroy().
+    this.companionsEl = document.createElement('div');
+    this.companionsEl.className = DIGITAL_WALLPAPERS_COMPANION_CLASS;
+    this.companionsEl.dataset.testid = 'digital-wallpapers-companions';
+    /** @type {ReturnType<typeof mountDigitalWallpapersCompanionCards>} */
+    this._companions = null;
+
     this.root.append(
       this.titleEl,
       this.blurbEl,
       this.gridEl,
       this.noteEl,
-      this.actions
+      this.actions,
+      this.companionsEl
     );
     mountRoot.appendChild(this.root);
 
@@ -202,6 +216,7 @@ export class DigitalWallpapersCardUI {
     this.root.getBoundingClientRect();
     this.root.classList.add('is-visible');
     this._refreshTexts();
+    this._mountCompanions();
     this.saveBtn.focus({ preventScroll: true });
     this.handlers.onOpen?.();
   }
@@ -210,6 +225,7 @@ export class DigitalWallpapersCardUI {
     if (!this._open) return;
     this._open = false;
     this._openEpoch += 1;
+    this._destroyCompanions();
     hideOverlayBackdrop(this.backdrop);
     this.root.classList.remove('is-visible');
     window.setTimeout(() => {
@@ -219,6 +235,7 @@ export class DigitalWallpapersCardUI {
   }
 
   destroy() {
+    this._destroyCompanions();
     this._unsubLocale?.();
     document.removeEventListener('keydown', this._onKeyDown);
     document.removeEventListener('pointerdown', this._onDocPointer, true);
@@ -234,6 +251,30 @@ export class DigitalWallpapersCardUI {
       const on = tileId === id;
       btn.classList.toggle('is-selected', on);
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+
+  /** T151-K3b: mount companion cards; never let a companion failure break this card. */
+  _mountCompanions() {
+    this._destroyCompanions();
+    try {
+      const mount = this.handlers.mountCompanions || mountDigitalWallpapersCompanionCards;
+      this._companions = mount(this.companionsEl, {
+        locale: getLocale(),
+        ...(this.handlers.companionOptions || {})
+      }) || null;
+    } catch {
+      this._companions = null;
+    }
+  }
+
+  _destroyCompanions() {
+    const companions = this._companions;
+    this._companions = null;
+    try {
+      companions?.destroy?.();
+    } catch {
+      // Companion cleanup must never break close / destroy.
     }
   }
 
@@ -277,6 +318,11 @@ export class DigitalWallpapersCardUI {
     this.cancelBtn.textContent = t('WALLPAPER_CANCEL');
     this.saveBtn.textContent = t('WALLPAPER_SAVE');
     this.shareBtn.textContent = socialShareK3Text('SOCIAL_SHARE_K3_SHARE');
+    try {
+      this._companions?.setLocale?.(getLocale());
+    } catch {
+      // Locale refresh of companions is best-effort.
+    }
     for (const still of DIGITAL_WALLPAPER_STILLS) {
       const btn = this._tileButtons.get(still.id);
       const cap = btn?.querySelector('.digital-wallpapers-card__tile-label');
@@ -307,6 +353,8 @@ export class DigitalWallpapersCardUI {
         box-shadow: ${GLASS_SHADOW};
         opacity: 0;
         pointer-events: auto;
+        max-height: calc(100vh - max(96px, env(safe-area-inset-bottom, 0px) + 72px) - 24px);
+        overflow-y: auto;
         transition: opacity ${FADE_MS}ms ease, transform ${FADE_MS}ms ease;
       }
       .digital-wallpapers-card.is-visible {
@@ -369,6 +417,18 @@ export class DigitalWallpapersCardUI {
         font-size: 12px;
         line-height: 1.45;
         color: #6b5340;
+      }
+      .digital-wallpapers-card__companions {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin: 14px 0 0;
+        max-height: min(46vh, 460px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+      }
+      .digital-wallpapers-card__companions:empty {
+        display: none;
       }
       .digital-wallpapers-card__actions {
         display: flex;
