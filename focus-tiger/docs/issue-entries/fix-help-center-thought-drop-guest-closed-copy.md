@@ -21,3 +21,9 @@ updated: 2026-12-29
   - 九十天研究「尚未开放 / not open / 未開放」不是 Thought Drop 入口。
 - 未改本机 Local AI 的付费/桌面条件说明。未改 `ConfideToYinUI.js`、冻结主 JSON、`localeSliceModules.js`、ISSUE_LEDGER 已有行。未改测试断言。
 - 未标已验。未推送、未开 PR。
+
+## 后续修正
+
+- 按 Grokie 决定，将上一轮新补的 ZH `HELP_CENTER_ARTICLE_KB_FUNC_0028_BODY`、`0055`、`0057`、`0060`、`0061`、`0067` 六处「觉察一句一次一句。」改为「觉察一句入口已开：留下一闪而过的念头就好。」
+- ZH `KB_FUNC_0012_BODY`、`KB_FUNC_0013_BODY`、`KB_FUNC_0014_BODY` 原有的「觉察一句一次一句。」保持不变。JA `KB_FUNC_0012_BODY`、`KB_FUNC_0013_BODY` 保持上一轮改法，不退回。语音、九十天研究和本机 Local AI 条件说明继续保留。
+- 替换后 Plan A 检查只因新中文句不在安全短语表中而失败。因此在 `scripts/plan-a-guest-confide-copy-policy.js` 仅增加完整新句「觉察一句入口已开：留下一闪而过的念头就好。」作为安全短语。未改测试断言。
