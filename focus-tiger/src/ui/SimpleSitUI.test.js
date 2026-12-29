@@ -737,3 +737,124 @@ describe('SimpleSitUI T138-K1 first-practice hotkey + .ics tip', () => {
     ui.destroy();
   });
 });
+
+describe('SimpleSitUI step 1 opening copy by entry', () => {
+  const direct = JSON.parse(
+    readFileSync(new URL('../locales/slices/fix-simple-sit-step1-entry-copy.json', import.meta.url), 'utf8')
+  );
+  const fiveStep = JSON.parse(
+    readFileSync(new URL('../locales/slices/simple-sit-five-step.json', import.meta.url), 'utf8')
+  );
+
+  function setup(extra = {}) {
+    const win = installDom();
+    const ui = createSimpleSitUI({ document: doc, window: win, speak: () => false, ...extra });
+    return { ui, root: ui.getRoot() };
+  }
+  const titleOf = (root) => byClass(root, 'simple-sit-title').textContent;
+  const bodyOf = (root) => byClass(root, 'simple-sit-body').textContent;
+
+  // zh is still a draft locale (setLocale('zh') keeps the current locale), so the
+  // rendered checks cover en / ja and zh is checked on the slice contents.
+  const renderedLocales = ['en', 'ja'];
+
+  it('ships a restrained zh direct-entry opening that does not assume a finished breathing practice', () => {
+    assert.equal(direct.zh.FIX_SIMPLE_SIT_STEP1_DIRECT_TITLE, fiveStep.zh.SIMPLE_SIT_STEP_TRANSITION_TITLE);
+    assert.ok(direct.zh.FIX_SIMPLE_SIT_STEP1_DIRECT_BODY.length > 0);
+    assert.doesNotMatch(direct.zh.FIX_SIMPLE_SIT_STEP1_DIRECT_BODY, /呼吸结束/);
+    assert.notEqual(direct.zh.FIX_SIMPLE_SIT_STEP1_DIRECT_BODY, fiveStep.zh.SIMPLE_SIT_STEP_TRANSITION_BODY);
+  });
+
+  it('shows the direct-entry opening on step 1 by default, without assuming a finished breathing practice', () => {
+    for (const locale of renderedLocales) {
+      setLocale(locale, { persist: false });
+      const { ui, root } = setup();
+      ui.open();
+      assert.equal(ui.getState().stepId, 'transition');
+      assert.equal(titleOf(root), direct[locale].FIX_SIMPLE_SIT_STEP1_DIRECT_TITLE);
+      assert.equal(bodyOf(root), direct[locale].FIX_SIMPLE_SIT_STEP1_DIRECT_BODY);
+      const shown = `${titleOf(root)} ${bodyOf(root)}`;
+      assert.doesNotMatch(shown, /breathing is done/i);
+      assert.doesNotMatch(shown, /呼吸の時間/);
+      assert.doesNotMatch(shown, /呼吸结束/);
+      assert.notEqual(bodyOf(root), fiveStep[locale].SIMPLE_SIT_STEP_TRANSITION_BODY);
+      ui.destroy();
+    }
+  });
+
+  it('keeps the original "The breathing is done…" copy when opened after breathing', () => {
+    for (const locale of renderedLocales) {
+      setLocale(locale, { persist: false });
+      const { ui, root } = setup();
+      ui.open({ afterBreathing: true });
+      assert.equal(ui.getState().stepId, 'transition');
+      assert.equal(titleOf(root), fiveStep[locale].SIMPLE_SIT_STEP_TRANSITION_TITLE);
+      assert.equal(bodyOf(root), fiveStep[locale].SIMPLE_SIT_STEP_TRANSITION_BODY);
+      ui.destroy();
+    }
+    setLocale('en', { persist: false });
+    const { ui, root } = setup();
+    ui.open({ afterBreathing: true });
+    assert.match(bodyOf(root), /The breathing is done/);
+    ui.destroy();
+  });
+
+  it('returns to the direct-entry opening when reopened without afterBreathing', () => {
+    const { ui, root } = setup();
+    ui.open({ afterBreathing: true });
+    assert.match(bodyOf(root), /The breathing is done/);
+    ui.close();
+    ui.open();
+    assert.equal(bodyOf(root), direct.en.FIX_SIMPLE_SIT_STEP1_DIRECT_BODY);
+    assert.doesNotMatch(bodyOf(root), /breathing is done/i);
+
+    ui.open({ afterBreathing: true });
+    assert.match(bodyOf(root), /The breathing is done/, 'reopen while open honours the new flag');
+    ui.open();
+    assert.equal(bodyOf(root), direct.en.FIX_SIMPLE_SIT_STEP1_DIRECT_BODY, 'reopen while open resets');
+    ui.open({ afterBreathing: true });
+    ui.open({ afterBreathing: false });
+    assert.equal(bodyOf(root), direct.en.FIX_SIMPLE_SIT_STEP1_DIRECT_BODY);
+    ui.destroy();
+  });
+
+  it('falls back to a constructor afterBreathing default and lets each open override it', () => {
+    const { ui, root } = setup({ afterBreathing: true });
+    ui.open();
+    assert.match(bodyOf(root), /The breathing is done/);
+    ui.open({ afterBreathing: false });
+    assert.equal(bodyOf(root), direct.en.FIX_SIMPLE_SIT_STEP1_DIRECT_BODY);
+    ui.destroy();
+  });
+
+  it('leaves steps 2 to 5 and the spoken opening line unchanged for a direct entry', () => {
+    const spoken = [];
+    const win = installDom();
+    const ui = createSimpleSitUI({
+      document: doc,
+      window: win,
+      speak: (o) => {
+        spoken.push(o.text);
+        return false;
+      }
+    });
+    ui.open();
+    assert.deepEqual(spoken, [fiveStep.en.SIMPLE_SIT_VOICE_OPENING]);
+    const root = ui.getRoot();
+    const primary = byClass(root, 'simple-sit-primary');
+    primary.click();
+    const expected = [
+      ['settle', 'SIMPLE_SIT_STEP_SETTLE'],
+      ['awareness', 'SIMPLE_SIT_STEP_AWARENESS'],
+      ['let-thoughts-pass', 'SIMPLE_SIT_STEP_THOUGHTS'],
+      ['closing', 'SIMPLE_SIT_STEP_CLOSING']
+    ];
+    for (const [id, key] of expected) {
+      primary.click();
+      assert.equal(ui.getState().stepId, id);
+      assert.equal(titleOf(root), fiveStep.en[`${key}_TITLE`]);
+      assert.equal(bodyOf(root), fiveStep.en[`${key}_BODY`]);
+    }
+    ui.destroy();
+  });
+});

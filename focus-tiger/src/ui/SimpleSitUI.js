@@ -361,6 +361,8 @@ export function createSimpleSitUI(options = {}) {
   let finishedThisOpen = false;
   let tipFirstThisOpen = false;
   let tip = null;
+  // Entry-aware step 1 copy: true only when this open follows a breathing practice.
+  let afterBreathingThisOpen = false;
 
   const el = (tag, cls, attrs = {}) => {
     const node = doc.createElement(tag);
@@ -460,6 +462,18 @@ export function createSimpleSitUI(options = {}) {
     tip.setVisible(true);
   }
 
+  /**
+   * Entry-aware step 1: `open({ afterBreathing: true })` keeps the original
+   * "The breathing is done…" copy. Otherwise the constructor's
+   * `afterBreathing: true` is used as a fallback; anything else is a direct entry.
+   */
+  function resolveAfterBreathingThisOpen(openOpts) {
+    if (openOpts && typeof openOpts === 'object' && typeof openOpts.afterBreathing === 'boolean') {
+      return openOpts.afterBreathing;
+    }
+    return options.afterBreathing === true;
+  }
+
   function resolveFirstPracticeThisOpen(openOpts) {
     const merged = { ...options, ...(openOpts || {}) };
     if (typeof merged.isFirstPractice === 'boolean') {
@@ -520,8 +534,13 @@ export function createSimpleSitUI(options = {}) {
     closeBtn.setAttribute('aria-label', t('SIMPLE_SIT_CLOSE'));
     card.setAttribute('aria-label', t('SIMPLE_SIT_DIALOG_LABEL'));
     eyebrow.textContent = t('SIMPLE_SIT_EYEBROW');
-    title.textContent = t(step.titleKey);
-    body.textContent = t(step.bodyKey);
+    const directEntryStep1 = step.id === 'transition' && !afterBreathingThisOpen;
+    title.textContent = directEntryStep1
+      ? t('FIX_SIMPLE_SIT_STEP1_DIRECT_TITLE')
+      : t(step.titleKey);
+    body.textContent = directEntryStep1
+      ? t('FIX_SIMPLE_SIT_STEP1_DIRECT_BODY')
+      : t(step.bodyKey);
     dots.setAttribute(
       'aria-label',
       fillSimpleSitTemplate(t('SIMPLE_SIT_PROGRESS_LABEL'), {
@@ -672,7 +691,12 @@ export function createSimpleSitUI(options = {}) {
 
   const api = {
     /**
-     * @param {{ durationSec?: number, musicEnabled?: boolean, autoAdvance?: boolean }} [openOpts]
+     * @param {{ durationSec?: number, musicEnabled?: boolean, autoAdvance?: boolean, afterBreathing?: boolean }} [openOpts]
+     *
+     * `afterBreathing: true` marks an open that continues from a breathing
+     * practice and keeps the original step 1 copy. A plain `open()` shows the
+     * direct-entry step 1 copy and clears any earlier `afterBreathing: true`.
+     
      */
     open(openOpts = {}) {
       if (disposed) return null;
@@ -681,6 +705,8 @@ export function createSimpleSitUI(options = {}) {
       sessionSeq += 1;
       spokenSteps.clear();
       finishedThisOpen = false;
+      // Recomputed on every open: an omitted flag never inherits the previous open.
+      afterBreathingThisOpen = resolveAfterBreathingThisOpen(openOpts);
       tipFirstThisOpen = resolveFirstPracticeThisOpen(openOpts);
       spokeThisOpen = false;
       flow = createSimpleSitFlow({
