@@ -1,0 +1,17 @@
+{
+  "en": {
+    "FOCUS_CIRCLE_PANEL_OVERVIEW_NEED_CIRCLE": "Create a circle or join one with an invite code to sit together.",
+    "FOCUS_CIRCLE_PANEL_OVERVIEW_SIT_FAILED": "Could not start or join sitting together right now. Please try again in a moment.",
+    "FOCUS_CIRCLE_PANEL_OVERVIEW_SIT_JOINED": "You are sitting together with your circle."
+  },
+  "zh": {
+    "FOCUS_CIRCLE_PANEL_OVERVIEW_NEED_CIRCLE": "创建一个小圈，或用邀请码加入，就可以一起静坐。",
+    "FOCUS_CIRCLE_PANEL_OVERVIEW_SIT_FAILED": "此刻暂时无法开始或加入共坐，请稍后再试。",
+    "FOCUS_CIRCLE_PANEL_OVERVIEW_SIT_JOINED": "你已和同伴一起开始静坐。"
+  },
+  "ja": {
+    "FOCUS_CIRCLE_PANEL_OVERVIEW_NEED_CIRCLE": "一緒に座るには、サークルを作るか、招待コードで参加してください。",
+    "FOCUS_CIRCLE_PANEL_OVERVIEW_SIT_FAILED": "今は一緒に座る時間を開始、または参加できませんでした。少ししてからもう一度お試しください。",
+    "FOCUS_CIRCLE_PANEL_OVERVIEW_SIT_JOINED": "サークルのみんなと一緒に座っています。"
+  }
+}

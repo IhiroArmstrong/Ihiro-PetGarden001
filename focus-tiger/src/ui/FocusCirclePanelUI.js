@@ -9,6 +9,17 @@
 
 import { t, onLocaleChange } from '../locales/i18n.js';
 import { FocusCircleControlsUI } from './FocusCircleControlsUI.js';
+import { mountFocusCirclePanelOverview } from './focusCirclePanelOverview.js';
+import {
+  PRIMARY_BTN_BG,
+  PRIMARY_BTN_BG_HOVER,
+  PRIMARY_BTN_BORDER,
+  PRIMARY_BTN_TEXT,
+  SECONDARY_BTN_BG,
+  SECONDARY_BTN_BG_HOVER,
+  SECONDARY_BTN_BORDER,
+  SECONDARY_BTN_TEXT
+} from './buttonStyles.js';
 import { VoiceInputChrome } from './VoiceInputChrome.js';
 import {
   isFocusCirclePassiveShareEnabled,
@@ -68,6 +79,7 @@ export class FocusCirclePanelUI {
   constructor(mountRoot, handlers = {}) {
     this.handlers = handlers;
     this._open = false;
+    this._overview = null;
     /** @type {(() => void) | null} */
     this._popEscapeLayer = null;
     /** @type {VoiceInputChrome | null} */
@@ -215,6 +227,9 @@ export class FocusCirclePanelUI {
 
     this.passiveShareLabel.append(this.passiveShareCheck, this.passiveShareText);
 
+    this.overviewMount = document.createElement('div');
+    this.overviewMount.className = 'focus-circle-panel__overview';
+
     this.controlsMount = document.createElement('div');
     this.controlsMount.className = 'focus-circle-panel__mount';
 
@@ -226,6 +241,7 @@ export class FocusCirclePanelUI {
     this.root.append(
       this.titleEl,
       this.blurbEl,
+      this.overviewMount,
       this.identitySection,
       this.tracesSection,
       this.passiveShareLabel,
@@ -266,7 +282,27 @@ export class FocusCirclePanelUI {
     this._nicknameVoiceInputChrome = null;
   }
 
+  _destroyOverview() {
+    this._overview?.destroy();
+    this._overview = null;
+  }
+
+  _mountOverview() {
+    const durationMin = this._overview?.card?.getSnapshot().durationMin ?? 10;
+    this._destroyOverview();
+    if (!this._open) return;
+    this._overview = mountFocusCirclePanelOverview(this.overviewMount, {
+      durationMin,
+      onNeedCircle: () => {
+        const create = this.controls.createBtn;
+        create?.scrollIntoView?.({ block: 'center' });
+        focusPanelOpenTarget(create);
+      }
+    });
+  }
+
   destroy() {
+    this._destroyOverview();
     this._destroyNicknameVoiceInputChrome();
     this._releaseEscapeLayer();
     this._unsubLocale?.();
@@ -289,6 +325,7 @@ export class FocusCirclePanelUI {
     this.root.hidden = false;
     this.controls.refresh();
     this.controls.setStatusPollingActive(true);
+    this._mountOverview();
     void this._refreshPeerTraces();
     this.root.getBoundingClientRect();
     this.root.style.opacity = '1';
@@ -316,6 +353,7 @@ export class FocusCirclePanelUI {
   closePanel() {
     if (!this._open) return;
     this._open = false;
+    this._destroyOverview();
     // Batch 3 voice input: stop any active capture and drop the mic on close.
     this._destroyNicknameVoiceInputChrome();
 
@@ -343,6 +381,8 @@ export class FocusCirclePanelUI {
     this.tracesEmpty.textContent = t('FOCUS_CIRCLE_PEER_TRACES_EMPTY');
     this._refreshAfterglowNote();
     this.controls.refresh();
+    this._overview?.syncMembership();
+    this._overview?.refreshTexts();
     this._refreshIdentityFields();
     this._renderPeerTracesList(this._peerTracesRows ?? []);
   }
@@ -629,6 +669,40 @@ export class FocusCirclePanelUI {
         font-size: 13px;
         line-height: 1.45;
       }
+      .focus-circle-panel__overview {
+        margin: 0 0 12px;
+        min-width: 0;
+      }
+      .focus-circle-panel__overview:empty {
+        display: none;
+      }
+      .focus-circle-panel .qc-overview {
+        max-width: none;
+        padding: 14px 16px;
+        gap: 10px;
+        box-shadow: none;
+      }
+      .focus-circle-panel .qc-overview .qco-title {
+        font-size: 16px;
+      }
+      .focus-circle-panel .qc-overview button.qco-duration {
+        padding: 7px 9px;
+      }
+      .focus-circle-panel .qc-overview .qco-actions {
+        gap: 8px;
+      }
+      .focus-circle-panel .qc-overview button.qco-sit {
+        min-width: 112px;
+      }
+      .focus-circle-panel__overview-status {
+        margin: 8px 0 0;
+        font-size: 12.5px;
+        line-height: 1.45;
+        color: #5c4b3c;
+      }
+      .focus-circle-panel__overview-status[hidden] {
+        display: none;
+      }
       .focus-circle-panel__identity {
         margin: 0 0 12px;
         padding: 10px 0 0;
@@ -777,6 +851,38 @@ export class FocusCirclePanelUI {
         background: rgba(255,252,245,.85);
         color: #4a3a28;
         cursor: pointer;
+      }
+      .focus-circle-panel button {
+        background: ${SECONDARY_BTN_BG};
+        color: ${SECONDARY_BTN_TEXT};
+        border: 1px solid ${SECONDARY_BTN_BORDER};
+        border-radius: 12px;
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        cursor: pointer;
+      }
+      .focus-circle-panel button:hover:not(:disabled) {
+        background: ${SECONDARY_BTN_BG_HOVER};
+      }
+      #focus-circle-panel .qc-overview button.qco-duration[aria-pressed="true"] {
+        background: rgba(235, 216, 171, 0.92);
+        border-color: rgb(165, 130, 46);
+        color: #3a2f26;
+      }
+      #focus-circle-panel button[data-testid="focus-circle-create"],
+      #focus-circle-panel .qc-overview button.qco-sit {
+        background: ${PRIMARY_BTN_BG};
+        color: ${PRIMARY_BTN_TEXT};
+        border: 1px solid ${PRIMARY_BTN_BORDER};
+        font-weight: 600;
+      }
+      #focus-circle-panel button[data-testid="focus-circle-create"]:hover:not(:disabled),
+      #focus-circle-panel .qc-overview button.qco-sit:hover:not(:disabled) {
+        background: ${PRIMARY_BTN_BG_HOVER};
+      }
+      .focus-circle-panel button:focus-visible {
+        outline: 2px solid rgb(142, 110, 33);
+        outline-offset: 2px;
       }
       body.ft-wide-stage-focus-circle .focus-circle-panel,
       body.ft-narrow-stage-focus-circle .focus-circle-panel {
