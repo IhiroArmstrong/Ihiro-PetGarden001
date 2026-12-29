@@ -1,0 +1,44 @@
+{
+  "en": {
+    "REFLECTION_COLLECTION_PANEL_TITLE": "Reflection Collection",
+    "REFLECTION_COLLECTION_PANEL_PRIVACY": "Private to you. Only moments you chose to save or confirm appear here, and nothing here is shared.",
+    "REFLECTION_COLLECTION_PANEL_EMPTY": "Nothing is kept here yet. Moments you save, and notes you confirm, will appear here.",
+    "REFLECTION_COLLECTION_PANEL_MOMENT_LABEL": "Saved by you",
+    "REFLECTION_COLLECTION_PANEL_NOTE_LABEL": "Confirmed by you",
+    "REFLECTION_COLLECTION_PANEL_DELETE": "Delete",
+    "REFLECTION_COLLECTION_PANEL_DELETE_ARIA": "Delete this reflection moment",
+    "REFLECTION_COLLECTION_PANEL_DELETE_FAILED": "This could not be deleted just now. It is still kept here.",
+    "REFLECTION_COLLECTION_PANEL_CLOSE": "Close",
+    "REFLECTION_COLLECTION_PANEL_CLOSE_ARIA": "Close your reflection collection",
+    "REFLECTION_COLLECTION_PANEL_DIALOG_ARIA": "Your private reflection collection",
+    "REFLECTION_COLLECTION_PANEL_CLOSING": "You don't have to become someone else. Just notice how far you've come."
+  },
+  "ja": {
+    "REFLECTION_COLLECTION_PANEL_TITLE": "振り返りのひとときのコレクション",
+    "REFLECTION_COLLECTION_PANEL_PRIVACY": "あなただけのもの。あなたが残す、または確かめると決めたひとときだけがここに並び、どこにも共有されません。",
+    "REFLECTION_COLLECTION_PANEL_EMPTY": "まだここには何もありません。あなたが保存したひとときと、確かめたメモがここに表示されます。",
+    "REFLECTION_COLLECTION_PANEL_MOMENT_LABEL": "あなたが残したもの",
+    "REFLECTION_COLLECTION_PANEL_NOTE_LABEL": "あなたが確かめたもの",
+    "REFLECTION_COLLECTION_PANEL_DELETE": "削除",
+    "REFLECTION_COLLECTION_PANEL_DELETE_ARIA": "この振り返りのひとときを削除",
+    "REFLECTION_COLLECTION_PANEL_DELETE_FAILED": "今は削除できませんでした。ここにはまだ残っています。",
+    "REFLECTION_COLLECTION_PANEL_CLOSE": "閉じる",
+    "REFLECTION_COLLECTION_PANEL_CLOSE_ARIA": "振り返りのひとときのコレクションを閉じる",
+    "REFLECTION_COLLECTION_PANEL_DIALOG_ARIA": "あなただけの振り返りのひとときのコレクション",
+    "REFLECTION_COLLECTION_PANEL_CLOSING": "別の誰かになる必要はありません。ここまで歩いてきた道のりに、そっと気づくだけで十分です。"
+  },
+  "zh": {
+    "REFLECTION_COLLECTION_PANEL_TITLE": "反思片刻收藏",
+    "REFLECTION_COLLECTION_PANEL_PRIVACY": "只属于你。这里只会出现你主动保存或确认过的片刻，不会分享到任何地方。",
+    "REFLECTION_COLLECTION_PANEL_EMPTY": "这里暂时还没有内容。你主动保存的片刻，和你确认过的观察，会出现在这里。",
+    "REFLECTION_COLLECTION_PANEL_MOMENT_LABEL": "你主动保存",
+    "REFLECTION_COLLECTION_PANEL_NOTE_LABEL": "你确认过",
+    "REFLECTION_COLLECTION_PANEL_DELETE": "删除",
+    "REFLECTION_COLLECTION_PANEL_DELETE_ARIA": "删除这个反思片刻",
+    "REFLECTION_COLLECTION_PANEL_DELETE_FAILED": "刚才没能删除。它仍然留在这里。",
+    "REFLECTION_COLLECTION_PANEL_CLOSE": "关闭",
+    "REFLECTION_COLLECTION_PANEL_CLOSE_ARIA": "关闭反思片刻收藏",
+    "REFLECTION_COLLECTION_PANEL_DIALOG_ARIA": "你的私人反思片刻收藏",
+    "REFLECTION_COLLECTION_PANEL_CLOSING": "你不必成为另一个人。只需留意，自己已经走了多远。"
+  }
+}
