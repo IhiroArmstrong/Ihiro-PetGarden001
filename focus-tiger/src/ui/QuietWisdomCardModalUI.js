@@ -38,6 +38,14 @@ import {
 } from './glassPanelStyles.js';
 import { Z } from './zIndexLayers.js';
 import slice from '../locales/slices/quiet-wisdom-cards.json' with { type: 'json' };
+import {
+  resolveQuietWisdomStore,
+  saveQuietWisdomSnapshot
+} from '../core/quietWisdomCards/quietWisdomCollectionSession.js';
+import {
+  openQuietWisdomCollectionEntry,
+  quietWisdomEntryText
+} from './quietWisdomCollectionEntry.js';
 
 export const QUIET_WISDOM_MODAL_ID = 'ft-quiet-wisdom-card-modal';
 const STYLE_ID = 'ft-quiet-wisdom-card-modal-styles';
@@ -216,7 +224,10 @@ export function quietWisdomText(key, locale) {
  *   text?: string,
  *   aspectRatio?: '4:5' | '16:10',
  *   includeFooter?: boolean,
- *   onSaveToCollection?: (item: QuietWisdomCollectionItem) => any,
+ *   onSaveToCollection?: ((item: QuietWisdomCollectionItem) => any) | null,
+ *   quietWisdomStore?: any,
+ *   showCollection?: boolean,
+ *   onCollectionChanged?: () => void,
  *   onClose?: () => void,
  *   deps?: any,
  *   openShareSheet?: typeof openSocialShareSheet
@@ -347,10 +358,27 @@ export class QuietWisdomCardModalUI {
     const actions = el('div', 'quiet-wisdom__actions');
     const saveButton = button('save', true);
     const shareButton = button('share');
-    const collectionButton =
-      typeof opts.onSaveToCollection === 'function' ? button('collection') : null;
+    /** @type {((item: QuietWisdomCollectionItem) => any) | null} */
+    const collectionSaver =
+      typeof opts.onSaveToCollection === 'function'
+        ? opts.onSaveToCollection
+        : opts.onSaveToCollection === null || !resolveQuietWisdomStore(opts.quietWisdomStore)
+          ? null
+          : (item) => {
+              const result = saveQuietWisdomSnapshot(opts.quietWisdomStore, item);
+              if (result?.ok) {
+                try { opts.onCollectionChanged?.(); } catch { /* Saved; refresh is optional. */ }
+              }
+              return result;
+            };
+    const collectionButton = collectionSaver ? button('collection') : null;
+    const viewCollectionButton =
+      opts.showCollection !== false && resolveQuietWisdomStore(opts.quietWisdomStore)
+        ? button('view-collection')
+        : null;
     actions.append(saveButton, shareButton);
     if (collectionButton) actions.appendChild(collectionButton);
+    if (viewCollectionButton) actions.appendChild(viewCollectionButton);
 
     controls.append(label, textarea, formats, footerLabel, notice, actions, status);
     body.append(previewWrap, controls);
@@ -370,6 +398,8 @@ export class QuietWisdomCardModalUI {
     let shareSheet = null;
     let unsubscribe = () => {};
     let popEscape = () => {};
+    /** @type {ReturnType<typeof openQuietWisdomCollectionEntry>} */
+    let collectionEntry = null;
 
     const current = () => ({
       text: String(textarea.value ?? ''),
@@ -431,6 +461,7 @@ export class QuietWisdomCardModalUI {
       saveButton.textContent = tr('SAVE_PNG');
       shareButton.textContent = tr('SHARE');
       if (collectionButton) collectionButton.textContent = tr('SAVE_TO_COLLECTION');
+      if (viewCollectionButton) viewCollectionButton.textContent = quietWisdomEntryText('VIEW', locale());
       notice.textContent = noticeKey ? tr(noticeKey) : '';
       status.textContent = statusKey ? tr(statusKey) : '';
       const state = current();
@@ -571,7 +602,7 @@ export class QuietWisdomCardModalUI {
     };
 
     const saveToCollection = async () => {
-      if (closed || collecting || collected || typeof opts.onSaveToCollection !== 'function') {
+      if (closed || collecting || collected || !collectionSaver) {
         return { ok: false, reason: 'unavailable' };
       }
       const state = current();
@@ -593,7 +624,7 @@ export class QuietWisdomCardModalUI {
           filename: buildQuietWisdomFilename({ aspectRatio: rendered.spec.aspectRatio }),
           canvas: rendered.canvas
         };
-        const result = await opts.onSaveToCollection(item);
+        const result = await collectionSaver(item);
         if (result === false || result?.ok === false) {
           announce('UNAVAILABLE_NOTICE', rev);
           return { ok: false, reason: 'collection_failed' };
@@ -623,10 +654,47 @@ export class QuietWisdomCardModalUI {
     shareButton.addEventListener('click', () => void share());
     collectionButton?.addEventListener('click', () => void saveToCollection());
 
+    const openCollection = () => {
+      if (closed || !resolveQuietWisdomStore(opts.quietWisdomStore)) return null;
+      if (collectionEntry && collectionEntry.isCollectionOpen()) return collectionEntry;
+      try {
+        closeShare();
+        collectionEntry = openQuietWisdomCollectionEntry({
+          doc,
+          store: opts.quietWisdomStore,
+          locale,
+          onChanged: () => {
+            if (!closed) {
+              try { opts.onCollectionChanged?.(); } catch { /* ignore */ }
+            }
+          },
+          onClose: () => {
+            collectionEntry = null;
+          }
+        });
+        if (!collectionEntry) {
+          statusKey = 'UNAVAILABLE_NOTICE';
+          status.textContent = tr(statusKey);
+        }
+        return collectionEntry;
+      } catch {
+        collectionEntry = null;
+        statusKey = 'UNAVAILABLE_NOTICE';
+        status.textContent = tr(statusKey);
+        return null;
+      }
+    };
+    viewCollectionButton?.addEventListener('click', () => {
+      try { viewCollectionButton.focus?.({ preventScroll: true }); } catch { /* ignore */ }
+      openCollection();
+    });
+
     const close = () => {
       if (closed) return;
       closed = true;
       closeShare();
+      try { collectionEntry?.destroy(); } catch { /* ignore */ }
+      collectionEntry = null;
       try {
         unsubscribe();
       } catch {
@@ -664,7 +732,8 @@ export class QuietWisdomCardModalUI {
         footer,
         saveButton,
         shareButton,
-        collectionButton
+        collectionButton,
+        viewCollectionButton
       ].filter((node) => node && !node.disabled);
       const first = items[0];
       const last = items[items.length - 1];
@@ -701,6 +770,7 @@ export class QuietWisdomCardModalUI {
       save,
       share,
       saveToCollection,
+      openCollection,
       isCardModalOpen: () => !closed
     };
   }

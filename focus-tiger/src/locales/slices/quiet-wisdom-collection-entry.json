@@ -1,0 +1,20 @@
+{
+  "en": {
+    "QUIET_WISDOM_ENTRY_VIEW": "View saved cards",
+    "QUIET_WISDOM_ENTRY_WRITE": "Write a Quiet Wisdom Card",
+    "QUIET_WISDOM_ENTRY_SESSION": "Saved cards stay in memory until you quit or reload Samatia.",
+    "QUIET_WISDOM_ENTRY_UNAVAILABLE": "The collection couldn't be opened just now. Please try again."
+  },
+  "ja": {
+    "QUIET_WISDOM_ENTRY_VIEW": "保存したカードを見る",
+    "QUIET_WISDOM_ENTRY_WRITE": "静かな気づきのカードを書く",
+    "QUIET_WISDOM_ENTRY_SESSION": "保存したカードは一時的に保持されます。Samatiaを終了するか再読み込みすると消えます。",
+    "QUIET_WISDOM_ENTRY_UNAVAILABLE": "コレクションを開けませんでした。もう一度お試しください。"
+  },
+  "zh": {
+    "QUIET_WISDOM_ENTRY_VIEW": "查看已保存的卡片",
+    "QUIET_WISDOM_ENTRY_WRITE": "写一张宁静感悟卡片",
+    "QUIET_WISDOM_ENTRY_SESSION": "保存的卡片暂时保留在内存中，退出或重新加载 Samatia 后会清除。",
+    "QUIET_WISDOM_ENTRY_UNAVAILABLE": "暂时无法打开收藏，请再试一次。"
+  }
+}

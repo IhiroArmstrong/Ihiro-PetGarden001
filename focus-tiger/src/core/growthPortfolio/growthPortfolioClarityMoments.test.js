@@ -5,7 +5,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -245,13 +245,12 @@ test('injected Clarity Moments hook overrides the default reader', () => {
   assert.equal(storage.calls.get.includes(CLARITY_MOMENTS_STORAGE_KEY), false);
 });
 
-test('Quiet Wisdom Cards remain an injectable hook without importing a collection store', () => {
-  for (const name of readdirSync(here).filter((f) => f.endsWith('.js') && !f.endsWith('.test.js'))) {
-    const src = readFileSync(join(here, name), 'utf8');
-    assert.doesNotMatch(src, /quietWisdomCollectionStore/, name);
-  }
+test('Quiet Wisdom Cards use the collection by default and remain an injectable override', () => {
+  const src = readFileSync(join(here, 'growthPortfolioReaders.js'), 'utf8');
+  assert.match(src, /quietWisdomCollectionSession\.js/);
   const storage = memoryStorage([moment('c', 9, 'Before.', 'After.')]);
-  assert.equal(createGrowthPortfolioReaders().quietWisdomCard, undefined);
+  assert.equal(typeof createGrowthPortfolioReaders().quietWisdomCard, 'function');
+  assert.deepEqual(createGrowthPortfolioReaders().quietWisdomCard(storage), []);
   const hook = (s) => {
     assert.equal(s, storage);
     return [{ id: 'w', createdAt: '2026-11-11T10:00:00.000Z', text: 'Slow is still forward.' }];

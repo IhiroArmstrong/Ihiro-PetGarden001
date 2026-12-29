@@ -77,6 +77,7 @@ export function isGrowthPortfolioCrisisEntry(item, opts = {}) {
  *   readers?: Record<string, Function>,
  *   readClarityMoments?: Function,
  *   readQuietWisdomCards?: Function,
+ *   quietWisdomStore?: any,
  *   isCrisis?: typeof isInnerMirrorCrisis
  * }} [opts]
  */
@@ -89,7 +90,9 @@ export function aggregateGrowthPortfolio(opts = {}) {
       ? opts.readers
       : createGrowthPortfolioReaders({
           readClarityMoments: opts.readClarityMoments,
-          readQuietWisdomCards: opts.readQuietWisdomCards
+          readQuietWisdomCards: opts.readQuietWisdomCards,
+          quietWisdomStore: opts.quietWisdomStore,
+          locale: opts.locale
         });
 
   const collected = [];
