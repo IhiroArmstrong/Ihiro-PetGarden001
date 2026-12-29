@@ -7,19 +7,25 @@
  * T153-K2e — one private Quiet Wisdom collection shared by the card modal,
  * the collection panel and the Growth Portfolio.
  *
- * The merged collection store has no registered persistent key, so this shared
- * collection lives only for the current session. Callers may inject their own
- * store. Nothing here writes browser storage.
+ * T153-K2f: the shared collection uses the registered device-local persistent
+ * adapter, so saved cards survive a reload. When browser storage is missing,
+ * the adapter keeps the collection in memory for this session. Callers may
+ * inject their own store.
  */
 
 import { createQuietWisdomCollectionStore } from './quietWisdomCollectionStore.js';
+import { createPersistentQuietWisdomCollectionAdapter } from '../quietWisdomCollectionPersistentAdapter.js';
 import { isInnerMirrorCrisis } from '../innerMirror/innerMirrorCrisis.js';
 
 /** @type {ReturnType<typeof createQuietWisdomCollectionStore> | null} */
 let sessionStore = null;
 
 export function getQuietWisdomSessionStore() {
-  if (!sessionStore) sessionStore = createQuietWisdomCollectionStore();
+  if (!sessionStore) {
+    sessionStore = createQuietWisdomCollectionStore({
+      storage: createPersistentQuietWisdomCollectionAdapter()
+    });
+  }
   return sessionStore;
 }
 

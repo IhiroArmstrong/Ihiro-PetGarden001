@@ -120,7 +120,11 @@ export const PRACTICE_BACKUP_EXPORT_KEYS = Object.freeze([
   // only; not in cloud snapshots. Schema stays v12; earlier local files without
   // these keys still import and keep the current device settings.
   'focus-tiger.quiet-moments.v1',
-  'focus-tiger.apple-focus.v1'
+  'focus-tiger.apple-focus.v1',
+  // T153-K2f: user-saved Quiet Wisdom cards in the user-initiated local backup
+  // file only; not in cloud snapshots. Schema stays v12; earlier local files
+  // without this key still import and keep the current local collection.
+  'focus-tiger.quiet-wisdom-collection.v1'
 ]);
 
 /**

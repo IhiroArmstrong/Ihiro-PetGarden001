@@ -99,6 +99,7 @@ test('backups written before these keys existed restore without changing current
     const legacy = JSON.parse((await createPracticeExportPayload(memoryStorage())).json);
     delete legacy.stores[QUIET];
     delete legacy.stores[FOCUS];
+    delete legacy.stores['focus-tiger.quiet-wisdom-collection.v1'];
     if (removeOlder) {
       delete legacy.stores['focus-tiger.reflection-moments.v1'];
       delete legacy.stores['focus-tiger.practice-imprint.v1'];

@@ -36,7 +36,8 @@ import {
   parsePracticeBackupStorageRaw,
   stripConfideTurnsFromCompanionBackup,
   backupPreservesReflectionMoments,
-  backupPreservesDeviceSettings
+  backupPreservesDeviceSettings,
+  backupPreservesQuietWisdomCollection
 } from './practiceBackupSnapshot.js';
 import { REFLECTION_MOMENTS_STORAGE_KEY } from '../localStateKeys.js';
 import {
@@ -884,6 +885,12 @@ export async function importPracticeSnapshotAtomic(storage, snapshot) {
       if (
         (key === 'focus-tiger.quiet-moments.v1' || key === 'focus-tiger.apple-focus.v1') &&
         backupPreservesDeviceSettings(normalized)
+      ) {
+        continue;
+      }
+      if (
+        key === 'focus-tiger.quiet-wisdom-collection.v1' &&
+        backupPreservesQuietWisdomCollection(normalized)
       ) {
         continue;
       }

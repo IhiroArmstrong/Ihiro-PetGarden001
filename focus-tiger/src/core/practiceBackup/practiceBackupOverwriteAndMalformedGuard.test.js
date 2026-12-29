@@ -137,7 +137,10 @@ describe('P1-1: growth-state.v1 emptiness & overwrite confirmation guard', () =>
         nextMomentSeq: 2
       }),
       'focus-tiger.quiet-moments.v1': JSON.stringify({ version: 1, enabled: true }),
-      'focus-tiger.apple-focus.v1': JSON.stringify({ version: 1, enabled: true, mode: 'work' })
+      'focus-tiger.apple-focus.v1': JSON.stringify({ version: 1, enabled: true, mode: 'work' }),
+      'focus-tiger.quiet-wisdom-collection.v1': JSON.stringify([
+        { id: 'qw-1', text: 'I can pause and listen.', createdAt: '2026-12-29T08:00:00.000Z', aspect: '4:5' }
+      ])
     };
     for (const key of PRACTICE_BACKUP_STORE_KEYS) {
       assert.ok(key in nonEmptySamples, `missing sample for whitelist key: ${key}`);

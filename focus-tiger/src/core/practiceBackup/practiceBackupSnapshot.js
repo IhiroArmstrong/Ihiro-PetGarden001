@@ -23,6 +23,7 @@ import { sanitizeCustomRitualLibraryForBackup } from '../customRitual/customRitu
 import { sanitizeReflectionCompanionBackupValue } from '../reflectionCompanion/reflectionCompanionPersistentAdapter.js';
 import { sanitizeQuietMomentsBackupValue } from '../quietMomentsPersistentAdapter.js';
 import { sanitizeFocusCompanionBackupValue } from '../focusCompanionPersistentAdapter.js';
+import { sanitizeQuietWisdomCollectionBackupValue } from '../quietWisdomCollectionPersistentAdapter.js';
 import { CUSTOM_RITUAL_STORAGE_KEY } from '../customRitual/customRitualStore.js';
 import {
   applyGrowthJourneyFocusStageFromBackup,
@@ -187,6 +188,17 @@ function sanitizeDeviceSettingsBackupValue(key, value) {
   return key === QUIET_MOMENTS_BACKUP_KEY
     ? sanitizeQuietMomentsBackupValue(value)
     : sanitizeFocusCompanionBackupValue(value);
+}
+
+const QUIET_WISDOM_COLLECTION_BACKUP_KEY = 'focus-tiger.quiet-wisdom-collection.v1';
+
+// Marks a parsed v12 backup written before the Quiet Wisdom collection joined
+// the local export whitelist.
+const PRESERVE_QUIET_WISDOM_COLLECTION = Symbol('preserveQuietWisdomCollection');
+
+/** @param {any} snapshot */
+export function backupPreservesQuietWisdomCollection(snapshot) {
+  return Boolean(snapshot && snapshot[PRESERVE_QUIET_WISDOM_COLLECTION]);
 }
 
 /** Cloud practice-backup schema (separate from local file schema v1–v6). */
@@ -383,6 +395,9 @@ export function serializePracticeBackupSnapshot(
       if (DEVICE_SETTINGS_BACKUP_KEYS.includes(key) && stores[key] != null) {
         stores[key] = sanitizeDeviceSettingsBackupValue(key, stores[key]);
       }
+      if (key === QUIET_WISDOM_COLLECTION_BACKUP_KEY && stores[key] != null) {
+        stores[key] = sanitizeQuietWisdomCollectionBackupValue(stores[key]);
+      }
       if (key === CUSTOM_RITUAL_STORAGE_KEY && stores[key]) {
         stores[key] = sanitizeCustomRitualLibraryForBackup(stores[key]).library;
       }
@@ -517,6 +532,10 @@ export function validatePracticeBackupStoreValue(key, val) {
   if (ARRAY_STORE_KEYS.has(key)) {
     return Array.isArray(val);
   }
+  if (key === 'focus-tiger.quiet-wisdom-collection.v1') {
+    // Stored as a JSON array; corrupt shapes are sanitized to the valid cards.
+    return true;
+  }
   if (!isPlainRecord(val)) {
     return false;
   }
@@ -556,6 +575,9 @@ export function validatePracticeBackupStoreValue(key, val) {
     case 'focus-tiger.quiet-moments.v1':
     case 'focus-tiger.apple-focus.v1':
       return isPlainRecord(val);
+    case 'focus-tiger.quiet-wisdom-collection.v1':
+      // Corrupt or unexpected shapes are sanitized to the valid saved cards.
+      return true;
     case 'focus-tiger.practice-imprint.v1':
       return (
         (val.awardedIds === undefined || Array.isArray(val.awardedIds)) &&
@@ -637,7 +659,9 @@ export function parsePracticeBackupSnapshotClient(raw) {
     );
   if (preserveDeviceSettings) {
     const beforeDeviceSettings = PRACTICE_BACKUP_STORE_KEYS.filter(
-      (key) => !DEVICE_SETTINGS_BACKUP_KEYS.includes(key)
+      (key) =>
+        !DEVICE_SETTINGS_BACKUP_KEYS.includes(key) &&
+        key !== QUIET_WISDOM_COLLECTION_BACKUP_KEY
     );
     if (
       Object.keys(storesIn).length === beforeDeviceSettings.length &&
@@ -648,6 +672,23 @@ export function parsePracticeBackupSnapshotClient(raw) {
       // v12 file written before Quiet Moments / Apple Focus were exported.
       storesIn = { ...storesIn };
       for (const key of DEVICE_SETTINGS_BACKUP_KEYS) storesIn[key] = null;
+    }
+  }
+  const preserveQuietWisdomCollection =
+    schemaVersion === 12 &&
+    !Object.prototype.hasOwnProperty.call(storesIn, QUIET_WISDOM_COLLECTION_BACKUP_KEY);
+  if (preserveQuietWisdomCollection) {
+    const beforeQuietWisdom = PRACTICE_BACKUP_STORE_KEYS.filter(
+      (key) => key !== QUIET_WISDOM_COLLECTION_BACKUP_KEY
+    );
+    if (
+      Object.keys(storesIn).length === beforeQuietWisdom.length &&
+      beforeQuietWisdom.every((key) =>
+        Object.prototype.hasOwnProperty.call(storesIn, key)
+      )
+    ) {
+      // v12 file written before the Quiet Wisdom collection was exported.
+      storesIn = { ...storesIn, [QUIET_WISDOM_COLLECTION_BACKUP_KEY]: null };
     }
   }
   const keys = Object.keys(storesIn);
@@ -669,7 +710,9 @@ export function parsePracticeBackupSnapshotClient(raw) {
         ? sanitizeReflectionCompanionBackupValue(cleaned)
         : DEVICE_SETTINGS_BACKUP_KEYS.includes(key) && cleaned != null
           ? sanitizeDeviceSettingsBackupValue(key, cleaned)
-          : cleaned;
+          : key === QUIET_WISDOM_COLLECTION_BACKUP_KEY && cleaned != null
+            ? sanitizeQuietWisdomCollectionBackupValue(cleaned)
+            : cleaned;
   }
   for (const key of keys) {
     if (!expectedKeys.includes(key)) {
@@ -697,6 +740,7 @@ export function parsePracticeBackupSnapshotClient(raw) {
       stores,
       ...(preserveReflectionMoments ? { [PRESERVE_REFLECTION_MOMENTS]: true } : {}),
       ...(preserveDeviceSettings ? { [PRESERVE_DEVICE_SETTINGS]: true } : {}),
+      ...(preserveQuietWisdomCollection ? { [PRESERVE_QUIET_WISDOM_COLLECTION]: true } : {}),
       ...(companionFiles ? { companionFiles } : {}),
       ...(localSentences ? { localSentences } : {})
     }
@@ -902,6 +946,8 @@ export function isPracticeBackupStoreEmpty(storage, key) {
     case 'focus-tiger.apple-focus.v1':
       // Any stored settings record counts as data worth an overwrite prompt.
       return !(parsed && typeof parsed === 'object');
+    case 'focus-tiger.quiet-wisdom-collection.v1':
+      return !Array.isArray(parsed) || parsed.length === 0;
     case 'focus-tiger.reflection-moments.v1':
       return (
         (!Array.isArray(parsed.moments) || parsed.moments.length === 0) &&
@@ -972,6 +1018,13 @@ export function writePracticeBackupStoresRaw(storage, snapshot) {
         continue;
       }
       if (val != null) val = sanitizeDeviceSettingsBackupValue(key, val);
+    }
+    if (key === QUIET_WISDOM_COLLECTION_BACKUP_KEY) {
+      if (backupPreservesQuietWisdomCollection(snapshot)) {
+        skipped += 1;
+        continue;
+      }
+      if (val != null) val = sanitizeQuietWisdomCollectionBackupValue(val);
     }
     if (key === REFLECTION_MOMENTS_BACKUP_KEY) {
       if (backupPreservesReflectionMoments(snapshot)) {
