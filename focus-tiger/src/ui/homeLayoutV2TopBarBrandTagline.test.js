@@ -24,9 +24,9 @@ const src = readFileSync(join(here, 'homeLayoutV2TopBar.js'), 'utf8');
 const localesDir = join(here, '..', 'locales');
 
 const EXPECTED = {
-  en: 'A quiet space for clarity and inner growth.',
-  ja: '心を澄ませ、静かに育つ場所。',
-  zh: '澄明与内在成长的静谧空间。'
+  en: 'Calm Mind. Clear Thinking. Better Creation.',
+  ja: '静かな心。澄んだ思考。よりよい創造。',
+  zh: '心静。思明。更好的创造。'
 };
 
 function matches(node, sel) {
