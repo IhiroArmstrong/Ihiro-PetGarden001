@@ -8,7 +8,7 @@
  *
  * Open to every user (free tier included): no entitlement or tier check.
  * Shows a live preview of the T131 vermilion-seal quiet room postcard, a
- * one-click toggle for the subtle twinsology.com footer (default ON, kept in
+ * one-click toggle for the subtle twinsology.com footer (default OFF since #30 K1, kept in
  * memory for this opening only — never persisted), Save PNG and Close.
  * Mounted on document.body above the character layer with the registered
  * Z.SUPPORT_MODAL tier, role="dialog" + aria-modal, and the shared Escape stack.
@@ -188,7 +188,7 @@ export function openQuietRoomPostcardSheet(opts = {}) {
   // itself stays free of minutes / stats (T131 restraint).
   const context = opts.context && typeof opts.context === 'object' ? { ...opts.context } : {};
 
-  let includeFooterUrl = true;
+  let includeFooterUrl = false;
   let closed = false;
   let renderSeq = 0;
 
@@ -225,7 +225,7 @@ export function openQuietRoomPostcardSheet(opts = {}) {
   toggleLabel.className = 'ft-postcard-sheet__toggle';
   const toggle = doc.createElement('input');
   toggle.type = 'checkbox';
-  toggle.checked = true;
+  toggle.checked = includeFooterUrl;
   toggle.dataset.testid = 'quiet-room-postcard-footer-toggle';
   const toggleText = doc.createElement('span');
   toggleLabel.append(toggle, toggleText);

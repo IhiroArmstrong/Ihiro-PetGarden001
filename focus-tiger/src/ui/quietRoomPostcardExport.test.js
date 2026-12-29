@@ -151,14 +151,17 @@ describe('T131 quiet room postcard state', () => {
 });
 
 describe('T131 quiet room postcard rendering', () => {
-  it('renders a 1600x1000 landscape postcard with the samatia seal and the default T140 footer URL', () => {
+  it('renders a 1600x1000 landscape postcard with the samatia seal and no footer by default (#30 K1)', () => {
     const canvas = fakeCanvas();
     const out = renderQuietRoomPostcardCanvas({ canvas, period: 'midday', followDaylight: true, doc: null, storage: memoryStorage() });
     assert.equal(out.canvas, canvas);
     assert.equal(canvas.width, QUIET_ROOM_POSTCARD_WIDTH);
     assert.equal(canvas.height, QUIET_ROOM_POSTCARD_HEIGHT);
     assert.equal(QUIET_ROOM_POSTCARD_WIDTH / QUIET_ROOM_POSTCARD_HEIGHT, 1.6);
-    assert.deepEqual(texts(canvas), [QUIET_ROOM_SEAL_TEXT, 'twinsology.com']);
+    assert.deepEqual(texts(canvas), [QUIET_ROOM_SEAL_TEXT]);
+    const opted = fakeCanvas();
+    renderQuietRoomPostcardCanvas({ canvas: opted, period: 'midday', followDaylight: true, includeFooterUrl: true, doc: null, storage: memoryStorage() });
+    assert.deepEqual(texts(opted), [QUIET_ROOM_SEAL_TEXT, 'twinsology.com']);
     assert.equal(out.usedSceneImage, false);
     const sealFill =
       canvas.ctx.calls.find((c) => c[0] === 'fillRect' && c[1] === QUIET_ROOM_SEAL_COLOR) ||
@@ -196,7 +199,7 @@ describe('T131 quiet room postcard rendering', () => {
     assert.equal(out.usedSceneImage, true);
     const draw = canvas.ctx.calls.find((c) => c[0] === 'drawImage');
     assert.ok(draw);
-    assert.deepEqual(texts(canvas), ['samatia', 'twinsology.com']);
+    assert.deepEqual(texts(canvas), ['samatia']);
     assert.ok(canvas.ctx.calls.some((c) => c[0] === 'fillRect' && c[1] === 'rgba(18, 24, 58, 0.46)'));
   });
 
@@ -207,26 +210,35 @@ describe('T131 quiet room postcard rendering', () => {
     for (const period of ['morning', 'midday', 'evening', 'night']) {
       const canvas = fakeCanvas();
       renderQuietRoomPostcardCanvas({ canvas, period, doc: null, storage: memoryStorage() });
-      // T140: the only added mark is the subtle twinsology.com footer (default on).
-      assert.deepEqual(texts(canvas), ['samatia', 'twinsology.com']);
+      // #30 K1: the subtle twinsology.com footer is off by default.
+      assert.deepEqual(texts(canvas), ['samatia']);
+      const on = fakeCanvas();
+      renderQuietRoomPostcardCanvas({ canvas: on, period, includeFooterUrl: true, doc: null, storage: memoryStorage() });
+      // T140: the only added mark is the subtle twinsology.com footer (opt-in).
+      assert.deepEqual(texts(on), ['samatia', 'twinsology.com']);
       const off = fakeCanvas();
       renderQuietRoomPostcardCanvas({ canvas: off, period, includeFooterUrl: false, doc: null, storage: memoryStorage() });
       assert.deepEqual(texts(off), ['samatia']);
     }
   });
 
-  it('T140: includeFooterUrl defaults to true and false omits the footer cleanly', () => {
+  it('#30 K1: includeFooterUrl defaults to false and true draws the footer', () => {
     const on = fakeCanvas();
     const out = renderQuietRoomPostcardCanvas({ canvas: on, period: 'midday', doc: null, storage: memoryStorage() });
-    assert.equal(out.includeFooterUrl, true);
-    assert.equal(out.footerUrl, 'twinsology.com');
-    assert.ok(texts(on).includes('twinsology.com'));
+    assert.equal(out.includeFooterUrl, false);
+    assert.equal(out.footerUrl, null);
+    assert.ok(!texts(on).includes('twinsology.com'));
+    const optIn = fakeCanvas();
+    const outOn = renderQuietRoomPostcardCanvas({ canvas: optIn, period: 'midday', includeFooterUrl: true, doc: null, storage: memoryStorage() });
+    assert.equal(outOn.includeFooterUrl, true);
+    assert.equal(outOn.footerUrl, 'twinsology.com');
+    assert.ok(texts(optIn).includes('twinsology.com'));
     const off = fakeCanvas();
     const outOff = renderQuietRoomPostcardCanvas({ canvas: off, period: 'midday', includeFooterUrl: false, doc: null, storage: memoryStorage() });
     assert.equal(outOff.includeFooterUrl, false);
     assert.equal(outOff.footerUrl, null);
     assert.ok(!texts(off).includes('twinsology.com'));
-    assert.equal(resolveQuietRoomPostcardFooterUrl({}), 'twinsology.com');
+    assert.equal(resolveQuietRoomPostcardFooterUrl({}), null);
     assert.equal(resolveQuietRoomPostcardFooterUrl({ includeFooterUrl: true }), 'twinsology.com');
     assert.equal(resolveQuietRoomPostcardFooterUrl({ includeFooterUrl: false }), null);
   });
@@ -273,7 +285,7 @@ describe('T131 quiet room postcard export', () => {
       }
     });
     assert.equal(out.usedSceneImage, false);
-    assert.deepEqual(texts(canvas), ['samatia', 'twinsology.com']);
+    assert.deepEqual(texts(canvas), ['samatia']);
   });
 
   it('builds a PNG data URL', async () => {

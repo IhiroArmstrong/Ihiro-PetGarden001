@@ -18,6 +18,7 @@ import { resolveBrandYinWaySeal } from './brandYinWaySeal.js';
 import { stampJourneyLogInsightSparkForDate } from './journeyLogGate.js';
 import { DIGITAL_WALLPAPER_STILLS } from './digitalWallpapersCatalog.js';
 import { overlayQuietLineTextForKey } from './tasteLayerOverlay.js';
+import { downloadCanvasPng } from './socialShare/canvasPngExport.js';
 
 export const DAILY_ZEN_QUOTE_POOL_KEY = 'DAILY_ZEN_QUOTE';
 export const DAILY_ZEN_QUOTE_INSIGHT_POOL_KEY = 'DAILY_ZEN_QUOTE_INSIGHT';
@@ -506,75 +507,10 @@ export function renderDailyZenQuoteCanvas(opts) {
 
 /**
  * Trigger a PNG download from a canvas (save-image v1; not social share).
- * @param {HTMLCanvasElement} canvas
- * @param {string} filename
- * @param {{
- *   createElement?: typeof document.createElement,
- *   createObjectURL?: (blob: Blob) => string,
- *   revokeObjectURL?: (url: string) => void,
- *   toBlob?: (canvas: HTMLCanvasElement, type?: string) => Promise<Blob | null>
- * }} [deps]
- * @returns {Promise<boolean>}
+ * #30 K1: implementation moved to socialShare/canvasPngExport.js; re-exported
+ * here so every existing caller keeps importing it from this module.
  */
-export async function downloadCanvasPng(canvas, filename, deps = {}) {
-  const createElement =
-    deps.createElement ||
-    (typeof document !== 'undefined'
-      ? document.createElement.bind(document)
-      : null);
-  if (!createElement) return false;
-
-  const toBlob =
-    deps.toBlob ||
-    ((c, type = 'image/png') =>
-      new Promise((resolve) => {
-        if (typeof c.toBlob === 'function') {
-          c.toBlob((b) => resolve(b), type);
-        } else {
-          resolve(null);
-        }
-      }));
-
-  const blob = await toBlob(canvas, 'image/png');
-  if (!blob) {
-    // Fallback data URL path for test doubles without toBlob
-    const dataUrl =
-      typeof canvas.toDataURL === 'function'
-        ? canvas.toDataURL('image/png')
-        : '';
-    if (!dataUrl) return false;
-    const a = createElement('a');
-    a.href = dataUrl;
-    a.download = filename;
-    a.rel = 'noopener';
-    a.click();
-    return true;
-  }
-
-  const createObjectURL =
-    deps.createObjectURL ||
-    ((b) =>
-      typeof URL !== 'undefined' && URL.createObjectURL
-        ? URL.createObjectURL(b)
-        : '');
-  const revokeObjectURL =
-    deps.revokeObjectURL ||
-    ((url) => {
-      if (typeof URL !== 'undefined' && URL.revokeObjectURL) {
-        URL.revokeObjectURL(url);
-      }
-    });
-
-  const url = createObjectURL(blob);
-  if (!url) return false;
-  const a = createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.rel = 'noopener';
-  a.click();
-  revokeObjectURL(url);
-  return true;
-}
+export { downloadCanvasPng };
 
 /**
  * @param {{
