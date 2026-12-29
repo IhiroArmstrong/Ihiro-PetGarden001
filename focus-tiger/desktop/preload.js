@@ -116,6 +116,17 @@ const desktopShell = {
   onYinVoicePushToTalk: (cb) => subscribeChannel('desktop:yin-voice-ptt', cb, false),
   onCheckoutReturn: (cb) => subscribeChannel('desktop:checkout-return', cb, true),
   onPracticeDeepLink: (cb) => subscribeChannel('desktop:practice-deep-link', cb, true),
+  // #32-K2c: read-only system idle seconds ({ ok, idleSeconds, reason? }).
+  getSystemIdleTime: () =>
+    ipcRenderer
+      .invoke('desktop:idle-time-get')
+      .catch(() => ({ ok: false, idleSeconds: null, reason: 'read-failed' })),
+  // T150-K1e: validated Apple Focus mode ({ mode: 'work'|'personal'|'dnd'|'off' }).
+  onFocusDeepLink: (cb) => subscribeChannel('desktop:focus-deep-link', cb, true),
+  takePendingFocusDeepLink: () =>
+    ipcRenderer
+      .invoke('desktop:focus-deep-link-take')
+      .catch(() => ({ ok: false, mode: null })),
   showSessionEndNotification: (payload) =>
     ipcRenderer.invoke('desktop:session-end-notification', payload)
 };
