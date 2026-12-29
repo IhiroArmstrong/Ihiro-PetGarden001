@@ -161,7 +161,8 @@ export const FOCUS_TIGER_LOCAL_STORAGE_KEYS = Object.freeze([
   'focus-tiger.clarity-moments-prompt-pref.v1',
   'focus-tiger.reflection-moments.v1',
   'focus-tiger.quiet-moments.v1',
-  'focus-tiger.apple-focus.v1'
+  'focus-tiger.apple-focus.v1',
+  'focus-tiger.quiet-wisdom-collection.v1'
 ]);
 
 /**
@@ -194,6 +195,9 @@ export const QUIET_MOMENTS_STORAGE_KEY = 'focus-tiger.quiet-moments.v1';
 
 /** T150-K1h Apple Focus companion: mode and switch kept on this device. */
 export const APPLE_FOCUS_STORAGE_KEY = 'focus-tiger.apple-focus.v1';
+
+/** T153-K2f Quiet Wisdom Cards collection: only cards the user explicitly saved (device-local). */
+export const QUIET_WISDOM_COLLECTION_STORAGE_KEY = 'focus-tiger.quiet-wisdom-collection.v1';
 
 export const HOME_LAYOUT_V2_STORAGE_KEY = 'focus-tiger.home-layout-v2.v1';
 export const HOME_V2_TOPBAR_EXPANDED_STORAGE_KEY =

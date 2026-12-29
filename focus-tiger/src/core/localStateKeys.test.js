@@ -204,7 +204,8 @@ import { INNER_CAPABILITY_STORAGE_KEY } from './localStateKeys.js';
 import { REFLECTION_MOMENTS_STORAGE_KEY } from './reflectionCompanion/reflectionCompanionPersistentAdapter.js';
 import {
   QUIET_MOMENTS_STORAGE_KEY,
-  APPLE_FOCUS_STORAGE_KEY
+  APPLE_FOCUS_STORAGE_KEY,
+  QUIET_WISDOM_COLLECTION_STORAGE_KEY
 } from './localStateKeys.js';
 import {
   CLARITY_MOMENTS_STORAGE_KEY,
@@ -399,6 +400,7 @@ const MODULE_LOCAL_STORAGE_KEYS = Object.freeze([
   REFLECTION_MOMENTS_STORAGE_KEY,
   QUIET_MOMENTS_STORAGE_KEY,
   APPLE_FOCUS_STORAGE_KEY,
+  QUIET_WISDOM_COLLECTION_STORAGE_KEY,
   COLD_START_GOAL_CHOICE_LOCAL_KEY,
   TRAY_TODAY_SAT_ENABLED_KEY
 ]);
@@ -667,5 +669,30 @@ test('quiet moments and apple focus keys are registered for reset and exported i
   clearAllFocusTigerLocalState(storage);
   assert.equal(storage.getItem(QUIET_MOMENTS_STORAGE_KEY), null);
   assert.equal(storage.getItem(APPLE_FOCUS_STORAGE_KEY), null);
+  assert.equal(storage.getItem('unrelated'), 'keep');
+});
+
+test('quiet wisdom collection key is registered for reset and exported in local backup', async () => {
+  const { LOCAL_BACKUP_EXCLUDE_ROWS, PRACTICE_BACKUP_EXPORT_KEYS } = await import(
+    './practiceBackup/localBackupStorageRegistry.js'
+  );
+  const { QUIET_WISDOM_COLLECTION_STORAGE_KEY } = await import('./localStateKeys.js');
+  assert.equal(QUIET_WISDOM_COLLECTION_STORAGE_KEY, 'focus-tiger.quiet-wisdom-collection.v1');
+  assert.ok(FOCUS_TIGER_LOCAL_STORAGE_KEYS.includes(QUIET_WISDOM_COLLECTION_STORAGE_KEY));
+  assert.equal(
+    LOCAL_BACKUP_EXCLUDE_ROWS.filter((row) => row.key === QUIET_WISDOM_COLLECTION_STORAGE_KEY).length,
+    0
+  );
+  assert.equal(
+    PRACTICE_BACKUP_EXPORT_KEYS.filter((k) => k === QUIET_WISDOM_COLLECTION_STORAGE_KEY).length,
+    1
+  );
+
+  const storage = createMapStorage({
+    [QUIET_WISDOM_COLLECTION_STORAGE_KEY]: '[]',
+    unrelated: 'keep'
+  });
+  clearAllFocusTigerLocalState(storage);
+  assert.equal(storage.getItem(QUIET_WISDOM_COLLECTION_STORAGE_KEY), null);
   assert.equal(storage.getItem('unrelated'), 'keep');
 });
