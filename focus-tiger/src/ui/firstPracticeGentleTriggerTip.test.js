@@ -13,6 +13,7 @@ import {
   FIRST_PRACTICE_TIP_HOTKEY_LABEL,
   FIRST_PRACTICE_TIP_ICS_KEY,
   FIRST_PRACTICE_TIP_SAVED_KEY,
+  FIRST_PRACTICE_TIP_SESSION_KEY,
   FIRST_PRACTICE_TIP_TEXT_KEY,
   createFirstPracticeGentleTriggerTip,
   exportFirstPracticeSitIcs,
@@ -22,6 +23,7 @@ import {
 } from './firstPracticeGentleTriggerTip.js';
 import { JOURNEY_LOG_STORAGE_KEY } from '../core/journeyLogGate.js';
 import { setLocale, t } from '../locales/i18n.js';
+import { createSimpleSitUI } from './SimpleSitUI.js';
 
 const slice = JSON.parse(
   readFileSync(new URL('../locales/slices/t138-k1-first-practice-hotkey-ics-tip.json', import.meta.url), 'utf8')
@@ -451,5 +453,242 @@ describe('T143 first-practice menu-bar resident opt-in', () => {
       if (prev === undefined) delete globalThis.focusTigerDesktop;
       else globalThis.focusTigerDesktop = prev;
     }
+  });
+});
+
+describe('T138-K1 first-practice tip across a session refresh', () => {
+  const keys = ['sessionStorage', 'localStorage'];
+  let savedGlobals = new Map();
+
+  function install(session) {
+    savedGlobals = new Map(keys.map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]));
+    const local = memoryStorage();
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, writable: true, value: local });
+    Object.defineProperty(globalThis, 'sessionStorage', {
+      configurable: true,
+      writable: true,
+      value: session
+    });
+    return local;
+  }
+
+  afterEach(() => {
+    for (const [k, d] of savedGlobals) {
+      if (d) Object.defineProperty(globalThis, k, d);
+      else delete globalThis[k];
+    }
+    savedGlobals = new Map();
+  });
+
+  class SitElement extends FakeElement {
+    constructor(doc, tag) {
+      super(doc, tag);
+      this.dataset = {};
+      this.style = {};
+      const classes = new Set();
+      this.classList = {
+        add: (...c) => c.forEach((c1) => classes.add(c1)),
+        remove: (...c) => c.forEach((c1) => classes.delete(c1)),
+        contains: (c1) => classes.has(c1),
+        toggle: (c1, force) => {
+          const on = force === undefined ? !classes.has(c1) : Boolean(force);
+          if (on) classes.add(c1);
+          else classes.delete(c1);
+          return on;
+        }
+      };
+    }
+    removeAttribute(n) {
+      this.attributes.delete(n);
+    }
+    hasAttribute(n) {
+      return this.attributes.has(n);
+    }
+    replaceChildren(...nodes) {
+      this.children.forEach((n) => (n.parentNode = null));
+      this.children = [];
+      this.append(...nodes);
+    }
+  }
+
+  class SitDocument extends FakeDocument {
+    createElement(tag) {
+      return new SitElement(this, tag);
+    }
+  }
+
+  function openSit(storage, extra = {}) {
+    const doc = new SitDocument();
+    const win = {
+      matchMedia: () => ({ matches: false }),
+      addEventListener() {},
+      removeEventListener() {}
+    };
+    const ui = createSimpleSitUI({
+      document: doc,
+      window: win,
+      speak: () => false,
+      setIntervalFn: () => 1,
+      clearIntervalFn: () => {},
+      storage,
+      ...extra
+    });
+    ui.open();
+    const root = ui.getRoot();
+    const primary = () => byClass(root, 'simple-sit-primary');
+    return {
+      ui,
+      root,
+      toClosing() {
+        primary().click();
+        for (let i = 0; i < 4; i += 1) primary().click();
+        assert.equal(ui.getState().stepId, 'closing');
+      },
+      finish: () => primary().click(),
+      tip: () => byClass(root, 'first-practice-gentle-tip')
+    };
+  }
+
+  it('shows the tip before completion is reported and keeps the current view stable', () => {
+    const session = memoryStorage();
+    const local = install(session);
+    const journeyStorage = memoryStorage();
+    const seenAtComplete = [];
+    let sit;
+    sit = openSit(journeyStorage, {
+      onComplete: () => {
+        seenAtComplete.push({
+          visible: Boolean(sit.tip()) && sit.tip().hidden === false,
+          session: session.getItem(FIRST_PRACTICE_TIP_SESSION_KEY)
+        });
+      }
+    });
+    try {
+      assert.equal(sit.tip(), null);
+      assert.deepEqual(session.writes, []);
+      sit.toClosing();
+      const tip = sit.tip();
+      assert.ok(tip);
+      assert.equal(sit.ui.getState().completed, false);
+      assert.deepEqual(session.writes, [FIRST_PRACTICE_TIP_SESSION_KEY]);
+
+      byClass(sit.root, 'simple-sit-secondary').click();
+      assert.equal(sit.tip().hidden, true);
+      byClass(sit.root, 'simple-sit-primary').click();
+      assert.equal(sit.tip(), tip);
+      assert.equal(tip.hidden, false);
+
+      sit.finish();
+      assert.equal(sit.ui.getState().completed, true);
+      assert.deepEqual(seenAtComplete, [{ visible: true, session: '1' }]);
+      assert.equal(sit.tip(), tip);
+      assert.equal(tip.hidden, false);
+      assert.deepEqual(session.writes, [FIRST_PRACTICE_TIP_SESSION_KEY]);
+      assert.deepEqual(journeyStorage.writes, []);
+      assert.equal(local.getItem(FIRST_PRACTICE_TIP_SESSION_KEY), null);
+    } finally {
+      sit.ui.destroy();
+    }
+  });
+
+  it('does not show again after a refresh while the journey log is still empty', async () => {
+    const session = memoryStorage();
+    install(session);
+    const journeyStorage = memoryStorage();
+    const first = openSit(journeyStorage);
+    first.toClosing();
+    first.finish();
+    assert.ok(first.tip());
+    first.ui.destroy();
+
+    // A refreshed page creates new overlays and reloads modules; sessionStorage survives.
+    const reloaded = await import('./firstPracticeGentleTriggerTip.js?session-refresh=1');
+    assert.equal(reloaded.isFirstPracticeClosing({ storage: journeyStorage }), true);
+    assert.equal(
+      reloaded.createFirstPracticeGentleTriggerTip({ doc: new FakeDocument(), t, isFirstPractice: true }),
+      null
+    );
+    const next = openSit(journeyStorage);
+    try {
+      next.toClosing();
+      assert.equal(next.tip(), null);
+      next.finish();
+      assert.equal(next.tip(), null);
+    } finally {
+      next.ui.destroy();
+    }
+
+    Object.defineProperty(globalThis, 'sessionStorage', {
+      configurable: true,
+      writable: true,
+      value: memoryStorage()
+    });
+    const newSession = openSit(journeyStorage);
+    try {
+      newSession.toClosing();
+      assert.ok(newSession.tip(), 'a new browser session keeps the existing first-practice behavior');
+    } finally {
+      newSession.ui.destroy();
+    }
+  });
+
+  it('remembers a closing view even if the user refreshes before finishing it', () => {
+    install(memoryStorage());
+    const journeyStorage = memoryStorage();
+    const first = openSit(journeyStorage);
+    first.toClosing();
+    assert.ok(first.tip());
+    assert.equal(first.ui.getState().completed, false);
+    first.ui.destroy();
+
+    const next = openSit(journeyStorage);
+    try {
+      next.toClosing();
+      assert.equal(next.tip(), null);
+    } finally {
+      next.ui.destroy();
+    }
+  });
+
+  it('does not record anything when the tip is not shown', () => {
+    const session = memoryStorage();
+    install(session);
+    const doc = new FakeDocument();
+    assert.equal(createFirstPracticeGentleTriggerTip({ doc, t, isFirstPractice: false }), null);
+    const early = openSit(memoryStorage());
+    early.ui.destroy();
+    const returning = openSit(memoryStorage(), { priorCompletedCount: 2 });
+    try {
+      returning.toClosing();
+      assert.equal(returning.tip(), null);
+    } finally {
+      returning.ui.destroy();
+    }
+    assert.deepEqual(session.writes, []);
+  });
+
+  it('still shows the first tip when session storage is blocked', () => {
+    install({
+      getItem() {
+        throw new Error('blocked read');
+      },
+      setItem() {
+        throw new Error('blocked write');
+      }
+    });
+    const doc = new FakeDocument();
+    assert.ok(createFirstPracticeGentleTriggerTip({ doc, t, isFirstPractice: true }));
+
+    Object.defineProperty(globalThis, 'sessionStorage', {
+      configurable: true,
+      get() {
+        throw new Error('SecurityError');
+      }
+    });
+    assert.ok(createFirstPracticeGentleTriggerTip({ doc, t, isFirstPractice: true }));
+  });
+
+  it('uses a session-only key outside the registered local-state key pattern', () => {
+    assert.doesNotMatch(FIRST_PRACTICE_TIP_SESSION_KEY, /^focus-tiger\.[a-z0-9.-]+\.v1$/);
   });
 });

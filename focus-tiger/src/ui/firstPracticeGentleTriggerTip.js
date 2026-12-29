@@ -11,6 +11,8 @@
  * - Inline strip only: no popup, no modal, no toast, never calls focus().
  * - First-practice detection is read-only over the existing journey log
  *   (`focus-tiger.journey-log.v1`); no new localStorage key is introduced.
+ * - Once shown, a sessionStorage flag keeps the tip from appearing again in
+ *   the same browser session, including after a page refresh.
  * - The .ics file reuses the existing reminder exporter in
  *   `src/core/icsReminderExport.js` (same `samatia-sit.ics` download).
  *
@@ -71,6 +73,28 @@ function defaultStorage() {
     return globalThis.localStorage ?? null;
   } catch {
     return null;
+  }
+}
+
+/**
+ * Session-scoped only. The name avoids the registered local-state key pattern.
+ * Stores a single "1" flag.
+ */
+export const FIRST_PRACTICE_TIP_SESSION_KEY = 'samatia-session:first-practice-tip-shown';
+
+function wasTipShownInSession() {
+  try {
+    return globalThis.sessionStorage?.getItem(FIRST_PRACTICE_TIP_SESSION_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markTipShownInSession() {
+  try {
+    globalThis.sessionStorage?.setItem(FIRST_PRACTICE_TIP_SESSION_KEY, '1');
+  } catch {
+    /* sessionStorage unavailable: the current tip still renders */
   }
 }
 
@@ -310,6 +334,7 @@ export function createFirstPracticeGentleTriggerTip(options = {}) {
   if (!options || options.isFirstPractice !== true) return null;
   const doc = options.doc ?? (typeof document !== 'undefined' ? document : null);
   if (!doc) return null;
+  if (wasTipShownInSession()) return null;
   const translate = typeof options.t === 'function' ? options.t : defaultT;
   const hotkeyLabel = options.hotkeyLabel || FIRST_PRACTICE_TIP_HOTKEY_LABEL;
   ensureTipStyles(doc);
@@ -457,6 +482,9 @@ export function createFirstPracticeGentleTriggerTip(options = {}) {
   })();
 
   update();
+  // The overlay keeps this instance for the current closing view. Only a new
+  // tip (another sit, or a refreshed page) is suppressed by the session flag.
+  markTipShownInSession();
 
   return {
     element: root,
