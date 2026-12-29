@@ -200,6 +200,7 @@ import { BESIDE_SNAPSHOT_STORAGE_KEY } from './focusCircleBeside.js';
 import { ZEN_SPACE_BACKDROP_STORAGE_KEY } from './zenSpaceBackdrop/zenSpaceBackdropCatalog.js';
 import { QUIET_ROOM_DESK_ORNAMENTS_STORAGE_KEY } from './quietRoomDeskOrnaments.js';
 import { QUIET_REFLECTION_STORAGE_KEY } from './quietReflection/quietReflectionStore.js';
+import { INNER_CAPABILITY_STORAGE_KEY } from './localStateKeys.js';
 import {
   FOCUS_TIGER_LOCAL_STORAGE_KEYS,
   HOME_LAYOUT_V2_STORAGE_KEY,
@@ -383,6 +384,7 @@ const MODULE_LOCAL_STORAGE_KEYS = Object.freeze([
   ZEN_SPACE_BACKDROP_STORAGE_KEY,
   QUIET_ROOM_DESK_ORNAMENTS_STORAGE_KEY,
   QUIET_REFLECTION_STORAGE_KEY,
+  INNER_CAPABILITY_STORAGE_KEY,
   COLD_START_GOAL_CHOICE_LOCAL_KEY,
   TRAY_TODAY_SAT_ENABLED_KEY
 ]);
