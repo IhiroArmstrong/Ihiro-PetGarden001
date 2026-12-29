@@ -2275,17 +2275,52 @@ export class CustomRitualsLibraryPanelUI {
       .custom-rituals-library-panel__footer {
         flex-shrink: 0;
       }
+      .custom-rituals-library-panel__header {
+        min-width: 0;
+        padding-bottom: 12px;
+        border-bottom: 1px solid rgba(180, 152, 108, 0.24);
+      }
+      .custom-rituals-library-panel [data-testid="custom-rituals-unlock-membership"] {
+        margin-top: 10px;
+      }
       .custom-rituals-library-panel__body {
         flex: 1 1 auto;
         min-height: 0;
+        min-width: 0;
         overflow-y: auto;
+        overflow-x: hidden;
         -webkit-overflow-scrolling: touch;
         display: flex;
         flex-direction: column;
         gap: 12px;
+        box-sizing: border-box;
+        padding-top: 16px;
+        padding-bottom: 16px;
+        padding-left: 10px;
+        padding-right: 10px;
+        scroll-padding-block: 16px;
+        overscroll-behavior: contain;
+        border: 1px solid rgba(180, 152, 108, 0.18);
+        border-radius: 12px;
+        background: rgba(255, 252, 245, 0.24);
+        box-shadow: inset 0 1px 3px rgba(139, 115, 85, 0.08);
+        scrollbar-width: thin;
+        scrollbar-color: rgba(180, 152, 108, 0.45) transparent;
+        -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%);
+        mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%);
+      }
+      .custom-rituals-library-panel__body > * {
+        flex-shrink: 0;
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
+      }
+      .custom-rituals-library-panel__scenes > .custom-rituals-library-panel__scenes-heading {
+        margin-top: 0;
       }
       .custom-rituals-library-panel__footer {
-        padding-top: 6px;
+        padding-top: 12px;
+        border-top: 1px solid rgba(180, 152, 108, 0.24);
         display: flex;
         flex-direction: column;
         gap: 8px;
@@ -2380,8 +2415,9 @@ export class CustomRitualsLibraryPanelUI {
       }
       .custom-rituals-library-panel__list-btn {
         appearance: none;
-        border: 1px solid rgba(74, 52, 38, 0.18);
-        background: rgba(255, 255, 255, 0.35);
+        border: 1px solid ${SECONDARY_BTN_BORDER};
+        background: ${SECONDARY_BTN_BG};
+        color: ${SECONDARY_BTN_TEXT};
         cursor: pointer;
       }
       .custom-rituals-library-panel__list-actions {
@@ -2404,13 +2440,16 @@ export class CustomRitualsLibraryPanelUI {
         cursor: pointer;
         border-radius: 10px;
         padding: 8px 14px;
-        border: 1px solid rgba(74, 52, 38, 0.22);
+        border: 1px solid ${SECONDARY_BTN_BORDER};
       }
       .custom-rituals-library-panel__primary-btn {
-        background: rgba(74, 52, 38, 0.12);
+        background: ${PRIMARY_BTN_BG};
+        color: ${PRIMARY_BTN_TEXT};
+        border-color: ${PRIMARY_BTN_BORDER};
         font-weight: 600;
       }
-      /* T134-K4: create button + scene Start use the shared warm ochre gold. */
+      /* All primary actions use the shared warm ochre gold. */
+      .custom-rituals-library-panel .custom-rituals-library-panel__primary-btn,
       .custom-rituals-library-panel [data-testid="custom-rituals-library-new"],
       .custom-rituals-library-panel .custom-rituals-library-panel__scene-start {
         background: ${PRIMARY_BTN_BG};
@@ -2418,21 +2457,79 @@ export class CustomRitualsLibraryPanelUI {
         border-color: ${PRIMARY_BTN_BORDER};
         font-weight: 600;
       }
+      .custom-rituals-library-panel .custom-rituals-library-panel__primary-btn:hover,
       .custom-rituals-library-panel [data-testid="custom-rituals-library-new"]:hover,
       .custom-rituals-library-panel .custom-rituals-library-panel__scene-start:hover {
         background: ${PRIMARY_BTN_BG_HOVER};
       }
-      .custom-rituals-library-panel__secondary-btn {
-        background: rgba(255, 255, 255, 0.4);
-      }
-      /* T134-K4: secondary actions use the shared warm cream frosted glass. */
-      .custom-rituals-library-panel .custom-rituals-library-panel__secondary-btn {
+      /* All secondary actions use the shared warm cream frosted glass. */
+      .custom-rituals-library-panel .custom-rituals-library-panel__secondary-btn,
+      .custom-rituals-library-panel .custom-rituals-library-panel__close,
+      .custom-rituals-library-panel .custom-rituals-library-panel__list-btn,
+      .custom-rituals-library-panel .custom-rituals-library-panel__icon-btn,
+      .custom-rituals-library-panel .custom-rituals-library-panel__danger-btn,
+      .custom-rituals-library-panel .voice-input-chrome__speak,
+      .custom-rituals-library-panel .voice-input-chrome__stop,
+      .custom-rituals-library-panel #free-user-paid-feature-notice .free-user-paid-feature-notice__link {
+        appearance: none;
         background: ${SECONDARY_BTN_BG};
         color: ${SECONDARY_BTN_TEXT};
         border-color: ${SECONDARY_BTN_BORDER};
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
       }
-      .custom-rituals-library-panel .custom-rituals-library-panel__secondary-btn:hover {
+      .custom-rituals-library-panel .custom-rituals-library-panel__secondary-btn:hover:not(:disabled),
+      .custom-rituals-library-panel .custom-rituals-library-panel__close:hover:not(:disabled),
+      .custom-rituals-library-panel .custom-rituals-library-panel__list-btn:hover:not(:disabled),
+      .custom-rituals-library-panel .custom-rituals-library-panel__icon-btn:hover:not(:disabled),
+      .custom-rituals-library-panel .custom-rituals-library-panel__danger-btn:hover:not(:disabled),
+      .custom-rituals-library-panel .voice-input-chrome__speak:hover:not(:disabled),
+      .custom-rituals-library-panel .voice-input-chrome__stop:hover:not(:disabled),
+      .custom-rituals-library-panel #free-user-paid-feature-notice .free-user-paid-feature-notice__link:hover:not(:disabled) {
         background: ${SECONDARY_BTN_BG_HOVER};
+      }
+      .custom-rituals-library-panel #free-user-paid-feature-notice .free-user-paid-feature-notice__link {
+        appearance: none;
+        display: inline-block;
+        margin: 6px 0 0;
+        padding: 4px 10px;
+        border: 1px solid ${SECONDARY_BTN_BORDER};
+        border-radius: 10px;
+        background: ${SECONDARY_BTN_BG};
+        color: ${SECONDARY_BTN_TEXT};
+        text-decoration: none;
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        max-width: 100%;
+        box-sizing: border-box;
+      }
+      .custom-rituals-library-panel #free-user-paid-feature-notice .free-user-paid-feature-notice__link:hover {
+        background: ${SECONDARY_BTN_BG_HOVER};
+        color: ${SECONDARY_BTN_TEXT};
+      }
+      .custom-rituals-library-panel button {
+        max-width: 100%;
+        box-sizing: border-box;
+        white-space: normal;
+      }
+      .custom-rituals-library-panel button:focus-visible {
+        outline: 2px solid rgba(165, 130, 46, 0.8);
+        outline-offset: 2px;
+      }
+      .custom-rituals-library-panel__body:not(:lang(ja)) :is(p, li, button) {
+        overflow-wrap: break-word;
+      }
+      .custom-rituals-library-panel:lang(ja),
+      :lang(ja) .custom-rituals-library-panel {
+        word-break: auto-phrase;
+        overflow-wrap: break-word;
+        line-break: strict;
+      }
+      :lang(ja) .custom-rituals-library-panel :is(p, li, button),
+      .custom-rituals-library-panel:lang(ja) :is(p, li, button) {
+        word-break: auto-phrase;
+        overflow-wrap: break-word;
+        line-break: strict;
       }
       .custom-rituals-library-panel__scene-list {
         list-style: none;
@@ -2471,17 +2568,19 @@ export class CustomRitualsLibraryPanelUI {
       .custom-rituals-library-panel:lang(ja) .custom-rituals-library-panel__scene-trial,
       :lang(ja) .custom-rituals-library-panel__scene-item {
         word-break: auto-phrase;
-        overflow-wrap: anywhere;
+        overflow-wrap: break-word;
         line-break: strict;
       }
       .custom-rituals-library-panel__danger-btn {
-        background: rgba(139, 46, 46, 0.12);
-        border-color: rgba(139, 46, 46, 0.35);
-        color: #6b1f1f;
+        background: ${SECONDARY_BTN_BG};
+        border-color: ${SECONDARY_BTN_BORDER};
+        color: ${SECONDARY_BTN_TEXT};
       }
       .custom-rituals-library-panel__close {
         align-self: flex-end;
-        background: transparent;
+        background: ${SECONDARY_BTN_BG};
+        color: ${SECONDARY_BTN_TEXT};
+        border-color: ${SECONDARY_BTN_BORDER};
       }
       .custom-rituals-library-panel__input,
       .custom-rituals-library-panel__select,
@@ -2571,8 +2670,9 @@ export class CustomRitualsLibraryPanelUI {
       }
       .custom-rituals-library-panel__icon-btn {
         appearance: none;
-        border: 1px solid rgba(74, 52, 38, 0.2);
-        background: rgba(255, 255, 255, 0.45);
+        border: 1px solid ${SECONDARY_BTN_BORDER};
+        background: ${SECONDARY_BTN_BG};
+        color: ${SECONDARY_BTN_TEXT};
         border-radius: 8px;
         padding: 4px 8px;
         cursor: pointer;
