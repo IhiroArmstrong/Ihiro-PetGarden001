@@ -1,0 +1,41 @@
+{
+  "en": {
+    "QUIET_WISDOM_COLLECTION_TITLE": "Your Quiet Wisdom Collection",
+    "QUIET_WISDOM_COLLECTION_PRIVACY": "Private. Only you can see the words you chose to keep here.",
+    "QUIET_WISDOM_COLLECTION_EMPTY": "No saved cards to show yet. When you choose to keep a few words of your own, you can revisit them here.",
+    "QUIET_WISDOM_COLLECTION_LOADING": "Opening your collection…",
+    "QUIET_WISDOM_COLLECTION_CLOSE": "Close",
+    "QUIET_WISDOM_COLLECTION_DELETE": "Delete",
+    "QUIET_WISDOM_COLLECTION_DELETE_CONFIRM": "Delete this card from your collection?",
+    "QUIET_WISDOM_COLLECTION_DELETE_YES": "Delete card",
+    "QUIET_WISDOM_COLLECTION_KEEP": "Keep card",
+    "QUIET_WISDOM_COLLECTION_DELETE_FAILED": "This card couldn't be deleted just now. Please try again.",
+    "QUIET_WISDOM_COLLECTION_DELETED": "The card was deleted."
+  },
+  "ja": {
+    "QUIET_WISDOM_COLLECTION_TITLE": "静かな気づきのコレクション",
+    "QUIET_WISDOM_COLLECTION_PRIVACY": "非公開です。あなたが残すと決めた言葉を、ここで読み返せます。",
+    "QUIET_WISDOM_COLLECTION_EMPTY": "表示できるカードはまだありません。自分の言葉を残したいと思ったときに保存すると、ここで読み返せます。",
+    "QUIET_WISDOM_COLLECTION_LOADING": "コレクションを開いています…",
+    "QUIET_WISDOM_COLLECTION_CLOSE": "閉じる",
+    "QUIET_WISDOM_COLLECTION_DELETE": "削除",
+    "QUIET_WISDOM_COLLECTION_DELETE_CONFIRM": "このカードをコレクションから削除しますか？",
+    "QUIET_WISDOM_COLLECTION_DELETE_YES": "カードを削除",
+    "QUIET_WISDOM_COLLECTION_KEEP": "カードを残す",
+    "QUIET_WISDOM_COLLECTION_DELETE_FAILED": "今回は削除できませんでした。もう一度お試しください。",
+    "QUIET_WISDOM_COLLECTION_DELETED": "カードを削除しました。"
+  },
+  "zh": {
+    "QUIET_WISDOM_COLLECTION_TITLE": "你的宁静感悟收藏",
+    "QUIET_WISDOM_COLLECTION_PRIVACY": "私密收藏。只有你能在这里看到自己选择留下的文字。",
+    "QUIET_WISDOM_COLLECTION_EMPTY": "这里还没有可显示的卡片。当你选择留下自己的几句话，就可以在这里再读到它们。",
+    "QUIET_WISDOM_COLLECTION_LOADING": "正在打开你的收藏……",
+    "QUIET_WISDOM_COLLECTION_CLOSE": "关闭",
+    "QUIET_WISDOM_COLLECTION_DELETE": "删除",
+    "QUIET_WISDOM_COLLECTION_DELETE_CONFIRM": "要从收藏中删除这张卡片吗？",
+    "QUIET_WISDOM_COLLECTION_DELETE_YES": "删除卡片",
+    "QUIET_WISDOM_COLLECTION_KEEP": "保留卡片",
+    "QUIET_WISDOM_COLLECTION_DELETE_FAILED": "这张卡片暂时未能删除，请再试一次。",
+    "QUIET_WISDOM_COLLECTION_DELETED": "卡片已删除。"
+  }
+}
