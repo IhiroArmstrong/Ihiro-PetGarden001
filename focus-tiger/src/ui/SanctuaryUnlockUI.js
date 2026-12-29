@@ -450,6 +450,12 @@ export class SanctuaryUnlockUI {
       });
       this.badgesRow.appendChild(btn);
     }
+    // #30 K2: Share under each keepsake; tapping the badge still saves the original PNG.
+    attachKeepsakeShareButtons(this.badgesRow, {
+      kind: 'sanctuary',
+      testIdPrefix: 'yin-sanctuary-share',
+      open: (info) => openKeepsakeSocialShare(info, this.handlers?.openShareSheet)
+    });
   }
 
   _refreshTexts() {
@@ -668,3 +674,7 @@ export async function bootSanctuaryReturnConfirm(opts = {}) {
     postJson: postCloudJson
   });
 }
+
+// #30 K2 imports kept below existing code so baselined native-title line numbers stay put.
+import { openKeepsakeSocialShare } from './idleBadgePackButtons.js';
+import { attachKeepsakeShareButtons } from './socialShareK2Surfaces.js';

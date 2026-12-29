@@ -17,6 +17,13 @@ import {
   sameDayQuietLineText,
   saveJourneyDailyCard
 } from '../core/journeyDailyCard.js';
+import { openSocialShareSheet } from './SocialShareSheetUI.js';
+import {
+  buildJourneyDailyCardShareCanvas,
+  createSocialShareK2Button,
+  journeyDailyCardShareFilename,
+  socialShareK2Text
+} from './socialShareK2Surfaces.js';
 import {
   journeyLogDateKey,
   journeyLogLineKind,
@@ -383,6 +390,11 @@ export class JourneyLogUI {
             void this._saveDailyCard(saveBtn, entry);
           });
           li.append(' ', saveBtn);
+          const shareBtn = createSocialShareK2Button({
+            testId: 'journey-log-share-daily-card',
+            onClick: () => this._shareDailyCard(entry)
+          });
+          li.append(' ', shareBtn);
           if (row.entry.insightSpark === true) {
             const mark = document.createElement('span');
             mark.className = 'journey-log__insight-spark';
@@ -462,6 +474,40 @@ export class JourneyLogUI {
     button.textContent = ok
       ? t('JOURNEY_DAILY_CARD_SAVED')
       : t('JOURNEY_DAILY_CARD_FAILED');
+  }
+
+  /**
+   * #30 K2: open the unified share sheet for this row's daily card.
+   * Read-only render; the Save image button and its download are unchanged.
+   * Diary rows never get a share button.
+   * @param {{ at: string, minutes: number }} entry
+   */
+  _shareDailyCard(entry) {
+    const dateKey = journeyLogDateKey(entry.at);
+    const quote = quoteForJourneyDailyCard({
+      dateKey,
+      sameDayQuietLine: sameDayQuietLineText(this._storage, dateKey, t),
+      fallbackLines: journeyDailyCardFallbackLines(t)
+    });
+    const minutesLabel = t('JOURNEY_DAILY_CARD_MINUTES_ON_CARD').replaceAll(
+      '{n}',
+      String(Number(entry.minutes) || 0)
+    );
+    const openSheet = this.handlers?.openShareSheet || openSocialShareSheet;
+    return openSheet({
+      title: socialShareK2Text('SOCIAL_SHARE_K2_JOURNEY_TITLE'),
+      text: socialShareK2Text('SOCIAL_SHARE_K2_JOURNEY_TEXT'),
+      filename: journeyDailyCardShareFilename({ dateKey }),
+      defaultIncludeFooter: false,
+      renderCanvas: ({ includeFooter }) =>
+        buildJourneyDailyCardShareCanvas({
+          dateKey,
+          minutes: entry.minutes,
+          quote,
+          minutesLabel,
+          includeFooter
+        })
+    });
   }
 
   _refreshBackupPanel() {

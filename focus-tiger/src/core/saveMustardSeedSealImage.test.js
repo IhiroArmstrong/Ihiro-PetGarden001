@@ -16,7 +16,7 @@ describe('saveMustardSeedSealImage', () => {
   it('mustardSeedSealExportFilename sanitizes case id', () => {
     assert.equal(
       mustardSeedSealExportFilename('mustard-seed-sumeru'),
-      'focus-tiger-mustard-seed-mustard-seed-sumeru.png'
+      'samatia-mustard-seed-mustard-seed-sumeru.png'
     );
   });
 

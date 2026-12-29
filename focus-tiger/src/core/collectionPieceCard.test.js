@@ -74,7 +74,7 @@ describe('collectionPieceCard', () => {
     assert.equal(ok, true);
     assert.equal(
       files[0],
-      'focus-tiger-collection-piece-space.incense-tint-warm.png'
+      'samatia-collection-piece-space.incense-tint-warm.png'
     );
     assert.equal(mock.drew(), true);
     assert.ok(mock.texts.some((line) => line.includes('128')));

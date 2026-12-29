@@ -26,6 +26,13 @@ import {
   resolveMustardSeedSeal
 } from '../core/mustardSeedSeal.js';
 import { saveMustardSeedSealImage } from '../core/saveMustardSeedSealImage.js';
+import { openSocialShareSheet } from './SocialShareSheetUI.js';
+import {
+  buildSealShareCanvas,
+  createSocialShareK2Button,
+  sealShareFilename,
+  socialShareK2Text
+} from './socialShareK2Surfaces.js';
 import {
   formatMemorialSealAttribution,
   memorialSealLocaleIsJapanese,
@@ -165,7 +172,15 @@ export class MustardSeedSealCardUI {
     this.closeBtn.dataset.testid = 'mustard-seed-seal-continue';
     this.closeBtn.addEventListener('click', () => this.close());
 
-    this.actions.append(this.saveBtn, this.closeBtn);
+    // #30 K2: Share for Mustard Seed · Sumeru and Contemplative Archive seals.
+    this.shareBtn = createSocialShareK2Button({
+      testId: 'mustard-seed-seal-share',
+      onClick: () => this._openShare()
+    });
+    this.shareBtn.style.fontSize = '13px';
+    this.shareBtn.style.padding = '8px 16px';
+
+    this.actions.append(this.saveBtn, this.shareBtn, this.closeBtn);
     this.root.append(
       this.headRow,
       this.blurbEl,
@@ -450,6 +465,25 @@ export class MustardSeedSealCardUI {
     this.handlers.onClose?.();
   }
 
+  /** #30 K2: open the unified share sheet for the seal currently shown. */
+  _openShare() {
+    if (!this._open) return null;
+    const caseId = this._currentCaseId || this.root.dataset.caseId || '';
+    const badgeReady =
+      this.badgeImg?.complete && this.badgeImg.naturalWidth > 0
+        ? this.badgeImg
+        : undefined;
+    const openSheet = this.handlers.openShareSheet || openSocialShareSheet;
+    return openSheet({
+      title: socialShareK2Text('SOCIAL_SHARE_K2_SEAL_TITLE'),
+      text: socialShareK2Text('SOCIAL_SHARE_K2_SEAL_TEXT'),
+      filename: sealShareFilename(caseId),
+      defaultIncludeFooter: false,
+      renderCanvas: ({ includeFooter }) =>
+        buildSealShareCanvas({ caseId, badgeImage: badgeReady, includeFooter })
+    });
+  }
+
   async _confirmSave() {
     if (this._saving) return;
     this._saving = true;
@@ -499,6 +533,11 @@ export class MustardSeedSealCardUI {
     }
     this.closeBtn.textContent = t('MUSTARD_SEED_SEAL_CONTINUE');
     this.saveBtn.textContent = t('MUSTARD_SEED_SEAL_SAVE');
+    if (this.shareBtn) {
+      const shareLabel = socialShareK2Text('SOCIAL_SHARE_K2_SHARE');
+      this.shareBtn.textContent = shareLabel;
+      this.shareBtn.setAttribute('aria-label', shareLabel);
+    }
     this.saveNoteEl.textContent = t('MUSTARD_SEED_SEAL_SAVE_NOTE');
     this.prevBtn.textContent = t('MUSTARD_SEED_SEAL_PREV');
     this.nextBtn.textContent = t('MUSTARD_SEED_SEAL_NEXT');

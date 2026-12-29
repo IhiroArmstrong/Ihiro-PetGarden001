@@ -25,7 +25,11 @@ import {
   hideOverlayBackdrop,
   showOverlayBackdrop
 } from './overlayBackdrop.js';
-import { fillIdleBadgePackRow } from './idleBadgePackButtons.js';
+import {
+  fillIdleBadgePackRow,
+  openKeepsakeSocialShare
+} from './idleBadgePackButtons.js';
+import { attachKeepsakeShareButtons } from './socialShareK2Surfaces.js';
 import { Z } from './zIndexLayers.js';
 import { mountPracticeMarksPanelHoverHelp } from './practiceMarksPanelHoverHelp.js';
 
@@ -169,6 +173,12 @@ export class PracticeMarksPanelUI {
     const rendered = fillIdleBadgePackRow(this.rowEl, pack, {
       btnClass: 'practice-marks-panel__badge-btn',
       imgClass: 'practice-marks-panel__badge-img'
+    });
+    // #30 K2: Share under each keepsake; tapping the badge still saves the original PNG.
+    attachKeepsakeShareButtons(this.rowEl, {
+      kind: pack.kind,
+      testIdPrefix: 'practice-marks-share',
+      open: (info) => openKeepsakeSocialShare(info, this.handlers?.openShareSheet)
     });
     const hasBadges = rendered.length > 0;
     this.rowEl.hidden = !hasBadges;

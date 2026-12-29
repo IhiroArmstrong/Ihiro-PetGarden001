@@ -1,0 +1,44 @@
+{
+  "en": {
+    "SOCIAL_SHARE_K2_SHARE": "Share",
+    "SOCIAL_SHARE_K2_JOURNEY_TITLE": "Share this daily card",
+    "SOCIAL_SHARE_K2_JOURNEY_TEXT": "A quiet day from my Samatia journey.",
+    "SOCIAL_SHARE_K2_SCROLL_TITLE": "Share this scroll",
+    "SOCIAL_SHARE_K2_SCROLL_TEXT": "Time spent sitting, gathered on one scroll. From Samatia.",
+    "SOCIAL_SHARE_K2_PIECE_TITLE": "Share this piece card",
+    "SOCIAL_SHARE_K2_PIECE_TEXT": "A piece from my collection in Samatia.",
+    "SOCIAL_SHARE_K2_KEEPSAKE_TITLE": "Share this keepsake",
+    "SOCIAL_SHARE_K2_KEEPSAKE_TEXT": "A keepsake from Samatia.",
+    "SOCIAL_SHARE_K2_KEEPSAKE_CARD_LINE": "A keepsake, kept.",
+    "SOCIAL_SHARE_K2_SEAL_TITLE": "Share this seal",
+    "SOCIAL_SHARE_K2_SEAL_TEXT": "A seal from Samatia."
+  },
+  "zh": {
+    "SOCIAL_SHARE_K2_SHARE": "分享",
+    "SOCIAL_SHARE_K2_JOURNEY_TITLE": "分享这张日记卡",
+    "SOCIAL_SHARE_K2_JOURNEY_TEXT": "来自 Samatia 旅程的安静一天。",
+    "SOCIAL_SHARE_K2_SCROLL_TITLE": "分享这幅画卷",
+    "SOCIAL_SHARE_K2_SCROLL_TEXT": "把同坐的时光汇成一幅画卷。来自 Samatia。",
+    "SOCIAL_SHARE_K2_PIECE_TITLE": "分享这张器物卡",
+    "SOCIAL_SHARE_K2_PIECE_TEXT": "来自 Samatia 珍藏的一件器物。",
+    "SOCIAL_SHARE_K2_KEEPSAKE_TITLE": "分享这件珍藏",
+    "SOCIAL_SHARE_K2_KEEPSAKE_TEXT": "来自 Samatia 的一件珍藏。",
+    "SOCIAL_SHARE_K2_KEEPSAKE_CARD_LINE": "一件珍藏，好好留着。",
+    "SOCIAL_SHARE_K2_SEAL_TITLE": "分享这枚纪念印",
+    "SOCIAL_SHARE_K2_SEAL_TEXT": "来自 Samatia 的一枚纪念印。"
+  },
+  "ja": {
+    "SOCIAL_SHARE_K2_SHARE": "シェア",
+    "SOCIAL_SHARE_K2_JOURNEY_TITLE": "この一日のカードをシェア",
+    "SOCIAL_SHARE_K2_JOURNEY_TEXT": "Samatia（サマティア）の歩みから、静かな一日。",
+    "SOCIAL_SHARE_K2_SCROLL_TITLE": "この巻物をシェア",
+    "SOCIAL_SHARE_K2_SCROLL_TEXT": "ともに座った時間を、ひとつの巻物に。Samatia（サマティア）より。",
+    "SOCIAL_SHARE_K2_PIECE_TITLE": "この品のカードをシェア",
+    "SOCIAL_SHARE_K2_PIECE_TEXT": "Samatia（サマティア）の蒐集から、ひとつの品。",
+    "SOCIAL_SHARE_K2_KEEPSAKE_TITLE": "この記念の品をシェア",
+    "SOCIAL_SHARE_K2_KEEPSAKE_TEXT": "Samatia（サマティア）の記念の品。",
+    "SOCIAL_SHARE_K2_KEEPSAKE_CARD_LINE": "大切にしまっておく、記念の品。",
+    "SOCIAL_SHARE_K2_SEAL_TITLE": "この印をシェア",
+    "SOCIAL_SHARE_K2_SEAL_TEXT": "Samatia（サマティア）の記念の印。"
+  }
+}

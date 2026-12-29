@@ -214,5 +214,5 @@ export function journeyDailyCardFilename(opts = {}) {
   const d = Number.isNaN(when.getTime()) ? new Date() : when;
   const pad = (n, width = 2) => String(n).padStart(width, '0');
   const stamp = `${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}${pad(d.getMilliseconds(), 3)}`;
-  return `focus-tiger-daily-card-${day}${kind ? `-${kind}` : ''}-${stamp}.png`;
+  return `samatia-daily-card-${day}${kind ? `-${kind}` : ''}-${stamp}.png`;
 }

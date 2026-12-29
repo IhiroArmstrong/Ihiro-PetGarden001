@@ -223,7 +223,7 @@ export function mustardSeedSealExportFilename(caseId) {
     .replace(/[^a-z0-9-]+/gi, '-')
     .replace(/-+/g, '-')
     .replace(/^-|-$/g, '');
-  return `focus-tiger-mustard-seed-${safe || 'seal'}.png`;
+  return `samatia-mustard-seed-${safe || 'seal'}.png`;
 }
 
 /**

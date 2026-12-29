@@ -319,6 +319,7 @@ export class TipJarUI {
       btn.type = 'button';
       btn.className = 'yin-tip-jar__badge-btn';
       btn.title = t('TIP_BADGES_DOWNLOAD_ONE');
+      btn.dataset.badgeId = id;
       btn.setAttribute('aria-label', t('TIP_BADGES_DOWNLOAD_ONE'));
       const img = document.createElement('img');
       img.className = 'yin-tip-jar__badge-img';
@@ -342,6 +343,12 @@ export class TipJarUI {
     const note = document.createElement('p');
     note.className = 'yin-tip-jar__badge-note';
     note.textContent = t('TIP_BADGES_CARD_NOTE');
+    // #30 K2: Share under each keepsake; tapping the badge still saves the original PNG.
+    attachKeepsakeShareButtons(row, {
+      kind: 'tip',
+      testIdPrefix: 'yin-tip-jar-share',
+      open: (info) => openKeepsakeSocialShare(info, this.handlers?.openShareSheet)
+    });
     this.badgeWrap.append(row, note);
   }
 
@@ -799,3 +806,7 @@ function safeDefaultLocalStorage() {
     return null;
   }
 }
+
+// #30 K2 imports kept below existing code so baselined native-title line numbers stay put.
+import { openKeepsakeSocialShare } from './idleBadgePackButtons.js';
+import { attachKeepsakeShareButtons } from './socialShareK2Surfaces.js';
