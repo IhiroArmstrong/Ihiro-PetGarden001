@@ -30,6 +30,10 @@ import {
   resolveIdleBranchCap,
   resolveTmpShotsDir,
   checkTmpShotsClean,
+  checkExpandedTmpShotsClean,
+  MAX_TOTAL_SUBDIRS,
+  MAX_TOTAL_IMAGES,
+  TMP_SHOTS_TOTAL_CLEANUP_HINT,
   TMP_SHOTS_DIR_ENV,
   TMP_SHOTS_CLEANUP_HINT,
   runSteps,
@@ -515,5 +519,163 @@ describe('check:dist-clean', () => {
     ]);
     assert.deepEqual(buildSteps()[10].args, ['scripts/check-bundle-prepush.mjs', '--dist-clean']);
     for (const s of steps.slice(0, 10)) assert.ok(!s.args.includes('--dist-scan-root'), s.id);
+  });
+});
+
+describe('tmp shots total caps', () => {
+  let root;
+  let seq = 0;
+  const hint = '请先清理已合入任务的旧截图目录（合入即清）';
+  before(() => {
+    root = mkdtempSync(join(tmpdir(), 'tmp-shots-total-cap-'));
+  });
+  after(() => {
+    if (root) rmSync(root, { recursive: true, force: true });
+  });
+  const workspace = () => {
+    const ws = join(root, 'ws-' + ++seq);
+    const shots = join(ws, '_tmp-shots');
+    mkdirSync(shots, { recursive: true });
+    return { ws, shots };
+  };
+  const touch = (dir, rel) => {
+    const p = join(dir, rel);
+    mkdirSync(join(p, '..'), { recursive: true });
+    writeFileSync(p, 'x');
+  };
+  const populate = (shots, dirs, imagesPerDir = 0) => {
+    const exts = ['png', 'JPG', 'webp'];
+    for (let i = 0; i < dirs; i += 1) {
+      mkdirSync(join(shots, 'task-' + i), { recursive: true });
+      for (let j = 0; j < imagesPerDir; j += 1) {
+        touch(shots, 'task-' + i + '/' + j + '.' + exts[(i + j) % exts.length]);
+      }
+    }
+  };
+  const runCli = (dir) => {
+    const env = { ...process.env };
+    delete env[TMP_SHOTS_DIR_ENV];
+    return spawnSync(process.execPath, [SCRIPT, '--tmp-shots-clean', '--tmp-shots-dir', dir], {
+      encoding: 'utf8',
+      env
+    });
+  };
+
+  it('passes for an empty shots directory and for a missing one', () => {
+    const { ws, shots } = workspace();
+    assert.equal(checkTmpShotsClean({ dir: shots }).ok, true);
+    assert.equal(checkExpandedTmpShotsClean({ workspaceRoot: ws }).ok, true);
+    assert.equal(runCli(shots).status, 0);
+    rmSync(shots, { recursive: true });
+    const missing = checkTmpShotsClean({ dir: shots });
+    assert.equal(missing.ok, true);
+    assert.equal(missing.code, 0);
+    assert.equal(checkExpandedTmpShotsClean({ workspaceRoot: ws }).ok, true);
+    assert.equal(runCli(shots).status, 0);
+  });
+
+  it('passes with 30 task subdirectories, ignoring nested directories and non-image files', () => {
+    const { ws, shots } = workspace();
+    assert.equal(MAX_TOTAL_SUBDIRS, 30);
+    populate(shots, 30);
+    touch(shots, 'task-0/nested/deep/summary.md');
+    touch(shots, 'notes.txt');
+    touch(shots, 'root.png');
+    const res = checkTmpShotsClean({ dir: shots });
+    assert.equal(res.ok, true, res.message);
+    assert.equal(checkExpandedTmpShotsClean({ workspaceRoot: ws }).ok, true);
+    const cli = runCli(shots);
+    assert.equal(cli.status, 0, cli.stderr);
+  });
+
+  it('fails with 31 task subdirectories even when they contain no images', () => {
+    const { ws, shots } = workspace();
+    populate(shots, 31);
+    for (const res of [checkTmpShotsClean({ dir: shots }), checkExpandedTmpShotsClean({ workspaceRoot: ws })]) {
+      assert.equal(res.ok, false);
+      assert.equal(res.code, 1);
+      assert.match(res.message, /31 task subdirectories in total \(limit 30\)/);
+      assert.doesNotMatch(res.message, /images in total/);
+      assert.ok(res.message.includes(hint));
+    }
+    assert.equal(TMP_SHOTS_TOTAL_CLEANUP_HINT, hint);
+    const cli = runCli(shots);
+    assert.equal(cli.status, 1);
+    assert.match(cli.stderr, /31 task subdirectories in total \(limit 30\)/);
+    assert.ok(cli.stderr.includes(hint));
+  });
+
+  it('passes with 60 images across 30 task subdirectories', () => {
+    const { ws, shots } = workspace();
+    assert.equal(MAX_TOTAL_IMAGES, 60);
+    populate(shots, 30, 2);
+    touch(shots, 'task-1/summary.md');
+    const res = checkTmpShotsClean({ dir: shots });
+    assert.equal(res.ok, true, res.message);
+    assert.equal(checkExpandedTmpShotsClean({ workspaceRoot: ws }).ok, true);
+    const cli = runCli(shots);
+    assert.equal(cli.status, 0, cli.stderr);
+  });
+
+  it('fails with 61 images when a root image exceeds the total, without any directory exceeding 2 images', () => {
+    const { ws, shots } = workspace();
+    populate(shots, 30, 2);
+    touch(shots, 'extra.PNG');
+    for (const res of [checkTmpShotsClean({ dir: shots }), checkExpandedTmpShotsClean({ workspaceRoot: ws })]) {
+      assert.equal(res.ok, false);
+      assert.equal(res.code, 1);
+      assert.deepEqual(res.offenders, []);
+      assert.match(res.message, /61 images in total \(limit 60\)/);
+      assert.doesNotMatch(res.message, /task subdirectories in total/);
+      assert.ok(res.message.includes(hint));
+    }
+    const cli = runCli(shots);
+    assert.equal(cli.status, 1);
+    assert.match(cli.stderr, /61 images in total \(limit 60\)/);
+    assert.ok(cli.stderr.includes(hint));
+  });
+
+  it('reports both total caps and the existing per-directory limit together', () => {
+    const { ws, shots } = workspace();
+    populate(shots, 30, 2);
+    touch(shots, 'task-extra/1.png');
+    touch(shots, 'task-0/nested/extra.png');
+    for (const res of [checkTmpShotsClean({ dir: shots }), checkExpandedTmpShotsClean({ workspaceRoot: ws })]) {
+      assert.equal(res.ok, false);
+      assert.equal(res.code, 1);
+      assert.equal(res.offenders.length, 1);
+      assert.equal(res.offenders[0].name, 'task-0');
+      assert.equal(res.offenders[0].count, 3);
+      assert.match(res.message, /31 task subdirectories in total \(limit 30\)/);
+      assert.match(res.message, /62 images in total \(limit 60\)/);
+      assert.ok(res.message.includes(hint));
+      assert.ok(res.message.includes(TMP_SHOTS_CLEANUP_HINT));
+    }
+  });
+
+  it('still fails when a single directory has 3 images and totals are within limits', () => {
+    const { ws, shots } = workspace();
+    populate(shots, 1, 3);
+    for (const res of [checkTmpShotsClean({ dir: shots }), checkExpandedTmpShotsClean({ workspaceRoot: ws })]) {
+      assert.equal(res.ok, false);
+      assert.equal(res.offenders.length, 1);
+      assert.ok(res.message.includes(TMP_SHOTS_CLEANUP_HINT));
+      assert.ok(!res.message.includes(hint));
+    }
+  });
+
+  it('counts only _tmp-shots toward the total caps in the default expanded scan', () => {
+    const { ws, shots } = workspace();
+    populate(shots, 30, 2);
+    populate(join(ws, 'review-shots'), 31, 2);
+    const res = checkExpandedTmpShotsClean({ workspaceRoot: ws });
+    assert.equal(res.ok, true, res.message);
+    touch(ws, 'review-shots/task-0/third.png');
+    touch(shots, 'root.webp');
+    const failed = checkExpandedTmpShotsClean({ workspaceRoot: ws });
+    assert.equal(failed.ok, false);
+    assert.match(failed.message, /61 images in total \(limit 60\)/);
+    assert.ok(failed.message.includes(hint));
+    assert.ok(failed.message.includes(TMP_SHOTS_CLEANUP_HINT));
   });
 });

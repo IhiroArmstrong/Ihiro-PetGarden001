@@ -27,8 +27,9 @@
  * subdirectory of '/workspace/_tmp-shots/' (override with '--tmp-shots-dir <dir>'
  * or env 'BUNDLE_PREPUSH_TMP_SHOTS_DIR', CLI wins) and fails when any task
  * subdirectory holds more than 2 images (.png/.jpg/.jpeg/.webp, nested files
- * included). A missing directory passes. Internally re-invoked with
- * '--tmp-shots-clean'.
+ * included). It also fails when that directory holds more than 30 task
+ * subdirectories or more than 60 images in total. A missing directory passes.
+ * Internally re-invoked with '--tmp-shots-clean'.
  *
  * 'tasks:check' (assemble-tasks.js) already runs the task-fragment guard, and
  * 'assemble-tasks.js --guard' runs that same guard alone, so it is not repeated.
@@ -51,6 +52,9 @@ const PROTECTED_BRANCHES = new Set(['develop', 'main']);
 export const DEFAULT_TMP_SHOTS_DIR = '/workspace/_tmp-shots';
 export const TMP_SHOTS_DIR_ENV = 'BUNDLE_PREPUSH_TMP_SHOTS_DIR';
 export const MAX_TMP_SHOTS_PER_TASK = 2;
+export const MAX_TOTAL_SUBDIRS = 30;
+export const MAX_TOTAL_IMAGES = 60;
+export const TMP_SHOTS_TOTAL_CLEANUP_HINT = '请先清理已合入任务的旧截图目录（合入即清）';
 export const TMP_SHOTS_CLEANUP_HINT = '请先清理多余临时截图，每个任务目录仅保留 1–2 张代表图';
 export const TMP_SHOTS_PLACEMENT_HINT =
   '临时截图请统一放到 /workspace/_tmp-shots/<task>/，并在出包前清理';
@@ -403,7 +407,11 @@ export function countImagesRecursive(dir, fs = { readdirSync, statSync }) {
  * Each immediate subdirectory of 'dir' is one task. Images lying directly in
  * 'dir' are counted as the task '(root)'. Returns { ok, code, offenders, message }.
  */
-export function checkTmpShotsClean({ dir = DEFAULT_TMP_SHOTS_DIR, max = MAX_TMP_SHOTS_PER_TASK } = {}) {
+export function checkTmpShotsClean({
+  dir = DEFAULT_TMP_SHOTS_DIR,
+  max = MAX_TMP_SHOTS_PER_TASK,
+  checkTotals = true
+} = {}) {
   if (!existsSync(dir)) {
     return { ok: true, code: 0, offenders: [], message: '[tmp-shots-clean] OK — ' + dir + ' does not exist' };
   }
@@ -431,6 +439,23 @@ export function checkTmpShotsClean({ dir = DEFAULT_TMP_SHOTS_DIR, max = MAX_TMP_
     if (isDir) counts.push({ name: e.name, count: countImagesRecursive(p) });
     else if (isFile && isShotImage(e.name)) rootImages += 1;
   }
+  // Immediate subdirectories are tasks; nested directories belong to their task.
+  const totalSubdirs = counts.length;
+  const totalImages = counts.reduce((sum, c) => sum + c.count, 0) + rootImages;
+  const totalLines = [];
+  if (checkTotals) {
+    if (totalSubdirs > MAX_TOTAL_SUBDIRS) {
+      totalLines.push(
+        '[tmp-shots-clean] FAIL — ' + dir + ' has ' + totalSubdirs + ' task subdirectories in total (limit ' + MAX_TOTAL_SUBDIRS + ')'
+      );
+    }
+    if (totalImages > MAX_TOTAL_IMAGES) {
+      totalLines.push(
+        '[tmp-shots-clean] FAIL — ' + dir + ' has ' + totalImages + ' images in total (limit ' + MAX_TOTAL_IMAGES + ')'
+      );
+    }
+    if (totalLines.length) totalLines.push(TMP_SHOTS_TOTAL_CLEANUP_HINT);
+  }
   if (rootImages > 0) counts.push({ name: '(root)', count: rootImages });
   counts.sort((a, b) => a.name.localeCompare(b.name));
   const offenders = counts.filter((c) => c.count > max);
@@ -438,9 +463,20 @@ export function checkTmpShotsClean({ dir = DEFAULT_TMP_SHOTS_DIR, max = MAX_TMP_
     const lines = [
       '[tmp-shots-clean] FAIL — ' + offenders.length + ' task dir(s) under ' + dir + ' hold more than ' + max + ' images',
       ...offenders.map((o) => '  - ' + o.name + ': ' + o.count + ' images'),
-      TMP_SHOTS_CLEANUP_HINT
+      TMP_SHOTS_CLEANUP_HINT,
+      ...totalLines
     ];
-    return { ok: false, code: 1, offenders, message: lines.join('\n') };
+    return {
+      ok: false,
+      code: 1,
+      offenders,
+      message: lines.join('\n'),
+      ...(totalLines.length ? { totalMessage: totalLines.join('\n') } : {})
+    };
+  }
+  if (totalLines.length) {
+    const message = totalLines.join('\n');
+    return { ok: false, code: 1, offenders: [], message, totalMessage: message };
   }
   return {
     ok: true,
@@ -523,11 +559,18 @@ export function checkExpandedTmpShotsClean({
   const roots = [join(workspaceRoot, '_tmp-shots'), ...listExtraShotScanDirs(workspaceRoot)];
   const offenders = [];
   const notes = [];
-  for (const dir of roots) {
-    const res = checkTmpShotsClean({ dir, max });
+  const totalFailures = [];
+  for (let i = 0; i < roots.length; i += 1) {
+    const dir = roots[i];
+    // roots[0] is _tmp-shots; extra review roots keep only the per-task limit.
+    const res = checkTmpShotsClean({ dir, max, checkTotals: i === 0 });
     if (!res.ok) {
+      if (res.totalMessage) totalFailures.push(res.totalMessage);
       for (const o of res.offenders) offenders.push({ dir, name: o.name, count: o.count });
-      if (!res.offenders.length) {
+      if (!res.offenders.length && !res.totalMessage) {
+        if (totalFailures.length) {
+          return { ...res, message: [...totalFailures, res.message].join('\n') };
+        }
         return res;
       }
     } else {
@@ -539,9 +582,13 @@ export function checkExpandedTmpShotsClean({
       '[tmp-shots-clean] FAIL — ' + offenders.length + ' task dir(s) hold more than ' + max + ' images',
       ...offenders.map((o) => '  - ' + join(o.dir, o.name === '(root)' ? '' : o.name) + ': ' + o.count + ' images'),
       TMP_SHOTS_CLEANUP_HINT,
-      TMP_SHOTS_PLACEMENT_HINT
+      TMP_SHOTS_PLACEMENT_HINT,
+      ...totalFailures
     ];
     return { ok: false, code: 1, offenders, message: lines.join('\n') };
+  }
+  if (totalFailures.length) {
+    return { ok: false, code: 1, offenders: [], message: totalFailures.join('\n') };
   }
   return {
     ok: true,
