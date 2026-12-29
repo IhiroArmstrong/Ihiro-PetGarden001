@@ -31,7 +31,9 @@ const POPOVER_IPC_CHANNELS = Object.freeze([
   'menubar-popover:toggle-pause',
   'menubar-popover:end-quietly',
   'menubar-popover:open-main',
-  'menubar-popover:open-full-room'
+  'menubar-popover:open-full-room',
+  'menubar-popover:hotkey-presets-get',
+  'menubar-popover:hotkey-preset-cycle'
 ]);
 
 /**
@@ -59,6 +61,10 @@ export function createMenuBarPopoverRuntime(opts) {
     getMainWindow,
     onMuteChanged,
     onSessionControl,
+    onBackgroundPractice,
+    backgroundOwnsSession = false,
+    getHotkeyPresets,
+    setHotkeyPreset,
     initialLocale = 'en'
   } = opts;
 
@@ -199,6 +205,12 @@ export function createMenuBarPopoverRuntime(opts) {
       const deepLink = buildMenuBarActionDeepLink(action, state.durationMinutes);
       if (!deepLink) return false;
       hide({ fromBlur: false });
+      // T148-K2: Just Sit / Breathe / Ground start in the background (main
+      // window stays hidden). Confide keeps the T148-K1 reveal contract.
+      if (typeof onBackgroundPractice === 'function' && action !== 'confide') {
+        onBackgroundPractice(action, state.durationMinutes);
+        return true;
+      }
       navigatePractice(deepLink);
       return true;
     });
@@ -234,6 +246,17 @@ export function createMenuBarPopoverRuntime(opts) {
 
     ipcMain.handle('menubar-popover:toggle-pause', (event) => {
       if (!isFromPopover(event)) return null;
+      if (backgroundOwnsSession) {
+        // T148-K2: the main window owns the timer; it reports back the new state.
+        const current = controller.getState();
+        if (!current.session) return current;
+        try {
+          onSessionControl?.(current.session.paused ? 'resume' : 'pause', current);
+        } catch {
+          /* ignore */
+        }
+        return controller.getState();
+      }
       const next = controller.togglePauseSession();
       try {
         onSessionControl?.(next.session?.paused ? 'pause' : 'resume', next);
@@ -245,6 +268,15 @@ export function createMenuBarPopoverRuntime(opts) {
 
     ipcMain.handle('menubar-popover:end-quietly', (event) => {
       if (!isFromPopover(event)) return null;
+      if (backgroundOwnsSession) {
+        const current = controller.getState();
+        try {
+          onSessionControl?.('end-quietly', current);
+        } catch {
+          /* ignore */
+        }
+        return controller.getState();
+      }
       const next = controller.endSessionQuietly();
       try {
         onSessionControl?.('end-quietly', next);
@@ -252,6 +284,28 @@ export function createMenuBarPopoverRuntime(opts) {
         /* ignore */
       }
       return next;
+    });
+
+    ipcMain.handle('menubar-popover:hotkey-presets-get', async (event) => {
+      if (!isFromPopover(event)) return null;
+      if (typeof getHotkeyPresets !== 'function') return null;
+      try {
+        return await getHotkeyPresets();
+      } catch {
+        return null;
+      }
+    });
+
+    ipcMain.handle('menubar-popover:hotkey-preset-cycle', async (event) => {
+      if (!isFromPopover(event)) return null;
+      if (typeof getHotkeyPresets !== 'function' || typeof setHotkeyPreset !== 'function') return null;
+      try {
+        const info = await getHotkeyPresets();
+        const nextId = info?.presetId === 'default' ? 'option-shift' : 'default';
+        return await setHotkeyPreset(nextId);
+      } catch {
+        return null;
+      }
     });
 
     ipcMain.handle('menubar-popover:open-main', (event) => {

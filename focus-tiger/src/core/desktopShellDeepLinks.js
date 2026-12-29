@@ -7,6 +7,7 @@ import {
   PRACTICE_DEEP_LINK_EVENT,
   replacePracticeDeepLinkSearch
 } from './practiceDeepLinkLocation.js';
+import { attachMenuBarBackgroundPracticeBridge } from './menuBarBackgroundPracticeBridge.js';
 
 /**
  * Checkout resume + practice in-page query (Electron C). Sit apply stays on Web B.
@@ -21,6 +22,14 @@ import {
  */
 export function attachDesktopShellDeepLinks(deps) {
   if (!deps.isDesktopShell()) return () => {};
+  // T148-K2: Menu Bar background practice + T139 mute sync live in the main
+  // window; attached here so src/main.js stays within its B1 line cap.
+  let detachMenuBarPractice = () => {};
+  try {
+    detachMenuBarPractice = attachMenuBarBackgroundPracticeBridge();
+  } catch {
+    detachMenuBarPractice = () => {};
+  }
   const doc = deps.doc ?? document;
   const win = deps.win ?? window;
   const safeResumeCheckout = (search) => {
@@ -74,6 +83,11 @@ export function attachDesktopShellDeepLinks(deps) {
   return () => {
     if (detached) return;
     detached = true;
+    try {
+      detachMenuBarPractice();
+    } catch {
+      // Ignore teardown error from Menu Bar practice bridge.
+    }
     doc.removeEventListener?.('visibilitychange', onVisibilityChange);
     win.removeEventListener?.('focus', tickCheckout);
     if (intervalId != null) {

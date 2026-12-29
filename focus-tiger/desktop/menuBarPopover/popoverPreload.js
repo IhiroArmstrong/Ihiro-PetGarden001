@@ -26,5 +26,7 @@ contextBridge.exposeInMainWorld('samatiaMenuBarPopover', {
   togglePause: () => ipcRenderer.invoke('menubar-popover:toggle-pause'),
   endQuietly: () => ipcRenderer.invoke('menubar-popover:end-quietly'),
   openSamatia: () => ipcRenderer.invoke('menubar-popover:open-main'),
-  openFullRoom: () => ipcRenderer.invoke('menubar-popover:open-full-room')
+  openFullRoom: () => ipcRenderer.invoke('menubar-popover:open-full-room'),
+  getHotkeyPresets: () => ipcRenderer.invoke('menubar-popover:hotkey-presets-get'),
+  cycleHotkeyPreset: () => ipcRenderer.invoke('menubar-popover:hotkey-preset-cycle')
 });

@@ -56,6 +56,55 @@ const elBtnEndQuietly = document.getElementById('btn-end-quietly');
 const elBtnOpenMain = document.getElementById('btn-open-main');
 const elBtnMute = document.getElementById('btn-mute');
 const elMuteLabel = document.getElementById('mute-label');
+const elHotkeyRow = document.getElementById('hotkey-row');
+const elHotkeyPreset = document.getElementById('btn-hotkey-preset');
+const elHotkeyNote = document.getElementById('hotkey-note');
+
+let hotkeyInfo = null;
+
+function displayAccelerator(accelerator) {
+  return String(accelerator || '')
+    .replace(/Command/g, '⌘')
+    .replace(/Option|Alt/g, '⌥')
+    .replace(/Control/g, '⌃')
+    .replace(/Shift/g, '⇧')
+    .split('+')
+    .join(' ');
+}
+
+function renderHotkey(state) {
+  if (!elHotkeyRow || !elHotkeyPreset || !elHotkeyNote) return;
+  if (!hotkeyInfo || !state) {
+    elHotkeyRow.hidden = true;
+    return;
+  }
+  const copy = getPopoverCopy(state.locale);
+  const isActive = state.mode === 'active' && Boolean(state.session);
+  elHotkeyRow.hidden = isActive || hotkeyInfo.available === false;
+  elHotkeyPreset.textContent = copy.hotkeyLabel + ' · ' + displayAccelerator(hotkeyInfo.accelerator);
+  elHotkeyPreset.setAttribute('aria-label', copy.hotkeyAria);
+  elHotkeyNote.textContent = copy.hotkeyConflict;
+  elHotkeyNote.hidden = hotkeyInfo.conflict !== true;
+}
+
+async function refreshHotkey() {
+  if (!bridge || typeof bridge.getHotkeyPresets !== 'function') return;
+  try {
+    hotkeyInfo = await bridge.getHotkeyPresets();
+  } catch {
+    hotkeyInfo = null;
+  }
+  renderHotkey(currentState);
+}
+
+elHotkeyPreset?.addEventListener('click', () => {
+  if (!bridge || typeof bridge.cycleHotkeyPreset !== 'function') return;
+  void bridge.cycleHotkeyPreset().then((next) => {
+    if (next) hotkeyInfo = next.presets && typeof next.presets === 'object' ? { ...next.presets, ...next } : next;
+    renderHotkey(currentState);
+    void refreshHotkey();
+  });
+});
 
 let currentState = null;
 
@@ -96,6 +145,7 @@ function render(state) {
   elBtnMute.setAttribute('aria-pressed', state.muted ? 'true' : 'false');
   elBtnMute.setAttribute('aria-label', copy.muteAria);
   elMuteLabel.textContent = state.muted ? copy.muted : copy.mute;
+  renderHotkey(state);
 }
 
 elDurationPill.addEventListener('click', () => {
@@ -162,6 +212,7 @@ elBtnMute.addEventListener('click', () => {
 if (bridge) {
   bridge.onStateChanged((next) => render(next));
   void bridge.getState().then((initial) => render(initial));
+  void refreshHotkey();
 } else if (fallbackController) {
   render(fallbackController.getState());
 }

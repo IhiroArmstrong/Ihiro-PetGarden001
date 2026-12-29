@@ -85,6 +85,12 @@ import {
 } from './trayWeekendReview/trayWeekendReviewDot.js';
 import { loadMenuBarTrayIcon } from './menuBarPopover/trayIconLoader.js';
 import { createMenuBarPopoverRuntime } from './menuBarPopover/popoverWindow.js';
+import { createMenuBarBackgroundPracticeCoordinator } from './menuBarPopover/menuBarBackgroundPractice.js';
+import { coordinateTrayTitle } from './trayTodaySat/trayPracticeCountdown.js';
+import {
+  describeGlobalSitHotkeyPresets,
+  resolveGlobalSitHotkeyPreset
+} from './globalSitHotkey/globalSitHotkeyPresets.js';
 import { getPopoverCopy } from './menuBarPopover/popoverCopy.js';
 import { runT95LlamaGuiProbeIfRequested } from './companion/t95LlamaGuiProbe.js';
 
@@ -636,6 +642,8 @@ function applyWindowLayoutAction(action) {
 let trayTodaySatRuntime = null;
 let trayWeekendReviewRuntime = null;
 let menuBarPopoverRuntime = null;
+let menuBarPracticeCoordinator = null;
+let globalSitHotkeyRuntime = null;
 let lastTrayTodaySatLabel = null;
 
 function applyTrayChrome() {
@@ -651,8 +659,14 @@ function applyTrayChrome() {
   const presentation = trayWeekendReviewRuntime
     ? trayWeekendReviewRuntime.decorate(basePresentation, locale)
     : basePresentation;
+  // T148-K2: while a Menu Bar practice runs, show its countdown; otherwise the
+  // untouched trayTodaySat title (incl. weekend-review decoration) is restored.
+  const trayTitleDecision = coordinateTrayTitle({
+    practice: menuBarPracticeCoordinator?.getPracticeState?.(),
+    basePresentation: presentation
+  });
   if (process.platform === 'darwin' && typeof tray.setTitle === 'function') {
-    tray.setTitle(presentation.title);
+    tray.setTitle(trayTitleDecision.title);
   }
   const rawTooltip =
     presentation.tooltip && presentation.tooltip !== DESKTOP_DISPLAY_NAME
@@ -1105,6 +1119,14 @@ if (gotSingleInstanceLock) {
   });
   attachTrayWeekendReviewIpc({ ipcMain, runtime: trayWeekendReviewRuntime });
   attachLoginItemIpc({ ipcMain, app });
+  const hotkeySnapshot = () => {
+    const snap = globalSitHotkeyRuntime?.snapshot?.() ?? {};
+    return describeGlobalSitHotkeyPresets({
+      accelerator: snap.accelerator,
+      registered: snap.registered,
+      available: process.platform === 'darwin'
+    });
+  };
   menuBarPopoverRuntime = createMenuBarPopoverRuntime({
     BrowserWindow,
     ipcMain,
@@ -1112,7 +1134,28 @@ if (gotSingleInstanceLock) {
     showMainWindow,
     navigatePractice: navigateDesktopPracticeDeepLink,
     getMainWindow: () => mainWindow,
-    initialLocale: productLocaleId
+    initialLocale: productLocaleId,
+    backgroundOwnsSession: true,
+    onBackgroundPractice: (action, durationMinutes) =>
+      menuBarPracticeCoordinator?.handlePopoverAction(action, durationMinutes),
+    onSessionControl: (action) => menuBarPracticeCoordinator?.handleSessionControl(action),
+    getHotkeyPresets: () => hotkeySnapshot(),
+    setHotkeyPreset: async (presetId) => {
+      const preset = resolveGlobalSitHotkeyPreset(presetId);
+      if (!preset || !globalSitHotkeyRuntime?.setAccelerator) {
+        return { ok: false, reason: 'unknown-preset', ...hotkeySnapshot() };
+      }
+      const result = await globalSitHotkeyRuntime.setAccelerator(preset.accelerator);
+      return { ...result, ...hotkeySnapshot() };
+    }
+  });
+  menuBarPracticeCoordinator = createMenuBarBackgroundPracticeCoordinator({
+    ipcMain,
+    popoverRuntime: menuBarPopoverRuntime,
+    getMainWindow: () => mainWindow,
+    showMainWindow,
+    navigatePractice: navigateDesktopPracticeDeepLink,
+    onTrayRefresh: () => applyTrayChrome()
   });
   createTray();
   floatingMarkerRuntime.start();
@@ -1124,7 +1167,7 @@ if (gotSingleInstanceLock) {
       mainWindow.webContents.send('desktop:yin-voice-ptt');
     });
   }
-  attachGlobalSitHotkey({
+  globalSitHotkeyRuntime = attachGlobalSitHotkey({
     app,
     ipcMain,
     globalShortcut,
