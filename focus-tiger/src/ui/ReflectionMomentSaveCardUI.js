@@ -217,6 +217,22 @@ export function reflectionMomentSaveCardCss() {
       outline: 2px solid rgba(165, 130, 46, 0.7);
       outline-offset: 2px;
     }
+    .${c}--inline {
+      position: relative;
+      inset: auto;
+      z-index: auto;
+      display: block;
+      padding: 0;
+      background: transparent;
+    }
+    .${c}--inline .${c}__panel {
+      width: 100%;
+      padding: 16px;
+      border-radius: 14px;
+      box-shadow: none;
+    }
+    .${c}--inline .${c}__title { font-size: 15px; margin-bottom: 10px; }
+    .${c}--inline .${c}__actions { justify-content: flex-start; gap: 8px; }
     .${c}:lang(ja), .${c} :lang(ja) {
       word-break: auto-phrase;
       overflow-wrap: anywhere;
@@ -347,9 +363,11 @@ export class ReflectionMomentSaveCardUI {
       return b;
     };
     actions.appendChild(mkBtn('secondary', 'not-now', 'REFLECTION_MOMENTS_UI_NOT_NOW', () => this.skip('not_now')));
-    actions.appendChild(
-      mkBtn('secondary', 'wisdom-card', 'REFLECTION_MOMENTS_UI_WISDOM_CARD', () => this.openWisdomCard())
-    );
+    if (!(this.opts.inline === true && typeof this.opts.onOpenWisdomCard !== 'function')) {
+      actions.appendChild(
+        mkBtn('secondary', 'wisdom-card', 'REFLECTION_MOMENTS_UI_WISDOM_CARD', () => this.openWisdomCard())
+      );
+    }
     const save = mkBtn('primary', 'save', 'REFLECTION_MOMENTS_UI_SAVE', () => this.save());
     actions.appendChild(save);
 
@@ -366,6 +384,13 @@ export class ReflectionMomentSaveCardUI {
       if (event && event.target === root) this.skip('backdrop');
     });
 
+    if (this.opts.inline === true) {
+      root.className += ' ' + c + '--inline';
+      panel.setAttribute('role', 'group');
+      panel.setAttribute('aria-modal', 'false');
+      this._inlineCopy = { root, panel, closeBtn, eyebrow, title, label, hint, actions };
+    }
+
     (this.host || doc.body).appendChild(root);
     this.root = root;
     this.input = field;
@@ -376,8 +401,34 @@ export class ReflectionMomentSaveCardUI {
       id: REFLECTION_MOMENT_SAVE_CARD_ESCAPE_ID,
       dismiss: () => this.skip('escape')
     });
-    field.focus?.({ preventScroll: true });
+    if (this.opts.inline !== true) field.focus?.({ preventScroll: true });
     return { ok: true };
+  }
+
+  /** Update an inline card in place, preserving any unsaved edits. */
+  setInlineLocale(locale) {
+    if (!this.root || this.opts.inline !== true || !this._inlineCopy) return;
+    const loc = normalizeReflectionMomentsUiLocale(locale);
+    this._locale = loc;
+    const e = this._inlineCopy;
+    const tx = (key) => reflectionMomentsUiText(key, loc);
+    e.root.setAttribute('lang', loc);
+    e.panel.setAttribute('aria-label', tx('REFLECTION_MOMENTS_UI_DIALOG_ARIA'));
+    e.closeBtn.setAttribute('aria-label', tx('REFLECTION_MOMENTS_UI_CLOSE_ARIA'));
+    e.eyebrow.textContent = tx('REFLECTION_MOMENTS_UI_SAVE_TITLE');
+    e.title.textContent = tx('REFLECTION_MOMENTS_UI_SAVE_PROMPT');
+    e.label.textContent = tx('REFLECTION_MOMENTS_UI_YOUR_WORDS_LABEL');
+    e.hint.textContent = tx('REFLECTION_MOMENTS_UI_EDIT_HINT');
+    const keys = {
+      'not-now': 'REFLECTION_MOMENTS_UI_NOT_NOW',
+      'wisdom-card': 'REFLECTION_MOMENTS_UI_WISDOM_CARD',
+      save: 'REFLECTION_MOMENTS_UI_SAVE'
+    };
+    for (const b of e.actions.children) {
+      const key = keys[b.getAttribute('data-action')];
+      if (key) b.textContent = tx(key);
+    }
+    if (this.status) this.status.textContent = '';
   }
 
   /** Current (possibly edited) text in the field. */
