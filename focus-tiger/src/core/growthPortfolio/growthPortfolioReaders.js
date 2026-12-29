@@ -11,11 +11,13 @@
  * Nothing here writes storage, creates keys, or touches the network.
  * Each reader is wrapped so a missing or corrupt store yields [].
  *
- * Future sources are injectable hooks and are NOT imported here:
- * - readClarityMoments    (T146-K1, once merged)
+ * Clarity Moments (T146-K1) are read by default from listClarityMoments.
+ *
+ * Future source is an injectable hook and is NOT imported here:
  * - readQuietWisdomCards  (T153-K2, once merged)
  */
 
+import { listClarityMoments, isClarityMomentCrisis } from '../clarityMoments/clarityMomentsStore.js';
 import { listInnerCapabilityTimeline } from '../innerCapability/innerCapabilityStore.js';
 import { getInnerCapability } from '../innerCapability/innerCapabilityCatalog.js';
 import { readInnerMirrorState } from '../innerMirror/innerMirrorStore.js';
@@ -249,8 +251,44 @@ export function readGrowthPortfolioPracticeSessions(storage) {
   });
 }
 
+function excludedClarityMoment(row) {
+  try {
+    if (!row || typeof row !== 'object') return true;
+    if (row.crisis === true || row.isCrisis === true || row.safety === true) return true;
+    return isClarityMomentCrisis(row) !== false;
+  } catch {
+    return true;
+  }
+}
+
+/** T147-K2b — default read-only Clarity Moments source (the user's own before / after lines). */
+export function readGrowthPortfolioClarityMoments(storage) {
+  return safeList(() => {
+    const store = resolveStorage(storage);
+    if (!store) return [];
+    const readOnly = { getItem: (key) => store.getItem(key) };
+    return listClarityMoments({ storage: readOnly }).map((row) => {
+      if (excludedClarityMoment(row)) return null;
+      const before = clean(row.beforeText);
+      const after = clean(row.afterText);
+      const text = [before, after].filter(Boolean).join(' → ');
+      if (!text) return null;
+      if (isClarityMomentCrisis({ beforeText: text })) return null;
+      return makeItem({
+        id: 'clarityMoment:' + row.id,
+        source: 'clarityMoment',
+        at: row.createdAt,
+        title: text,
+        body: '',
+        texts: [before, after],
+        meta: { practiceType: row.practiceType }
+      });
+    });
+  });
+}
+
 /**
- * Normalize rows returned by an injectable future hook (clarity moments,
+ * Normalize rows returned by an injectable hook (clarity moments,
  * quiet wisdom cards). Accepts loose shapes: { id, at|createdAt|savedAt,
  * title, text|body|summary|note, crisis }.
  * @param {unknown} rows
@@ -293,7 +331,17 @@ export function createGrowthPortfolioReaders(hooks = {}) {
   };
   if (typeof hooks.readClarityMoments === 'function') {
     readers.clarityMoment = (storage) =>
-      safeList(() => normalizeGrowthPortfolioHookRows(hooks.readClarityMoments(storage), 'clarityMoment'));
+      safeList(() => {
+        const rows = hooks.readClarityMoments(storage);
+        if (!Array.isArray(rows)) return [];
+        // Preserve original indexes used for ids of rows without an id.
+        return normalizeGrowthPortfolioHookRows(
+          rows.map((row) => (excludedClarityMoment(row) ? null : row)),
+          'clarityMoment'
+        );
+      });
+  } else {
+    readers.clarityMoment = readGrowthPortfolioClarityMoments;
   }
   if (typeof hooks.readQuietWisdomCards === 'function') {
     readers.quietWisdomCard = (storage) =>
