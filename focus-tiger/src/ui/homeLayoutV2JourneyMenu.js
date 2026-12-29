@@ -148,14 +148,16 @@ export function defaultHomeLayoutV2JourneyMenuHandlers() {
       if (detail && typeof detail.open === "function") {
         // T144: Practice Paper opens the same full Where you are panel, focused on Practice Papers.
         detail.open({ focusSection: "papers" });
+        refreshJourneyDetail();
+        // The panel owns alignment and highlighting. Do not scroll to the inner
+        // paper afterwards: that previously overrode the requested position.
+        detail.focusPracticePapers?.();
+        return;
       }
       refreshJourneyDetail();
       const doc = globalThis.document;
       const paper = doc?.querySelector?.('[data-testid="practice-paper"]');
       const showBtn = doc?.querySelector?.('[data-testid="practice-paper-show"]');
-      // 'start' keeps the Practice Paper title and its body together in view.
-      // Instant, not smooth: the Where-you-are scroll hold pins the first
-      // smooth step (~12px) and cancels the rest of the animation.
       scrollQuietly(paper || showBtn, 'start', 'auto');
     }
   };

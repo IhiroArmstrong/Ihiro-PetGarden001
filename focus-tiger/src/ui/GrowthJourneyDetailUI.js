@@ -534,6 +534,7 @@ export class GrowthJourneyDetailUI {
       return;
     }
     this._open = true;
+    this._clearPanelSectionLocation();
     if (this._hideTimer != null) {
       clearTimeout(this._hideTimer);
       this._hideTimer = null;
@@ -552,6 +553,7 @@ export class GrowthJourneyDetailUI {
   close() {
     if (!this._open) return;
     this._open = false;
+    this._clearPanelSectionLocation();
     this.root.classList.remove('is-visible');
     hideOverlayBackdrop(this.backdrop, { fadeMs: FADE_MS });
     this._hideTimer = setTimeout(() => {
@@ -1345,24 +1347,173 @@ export class GrowthJourneyDetailUI {
     this.root.dataset.t144Panel = '1';
   }
 
+  _cancelPanelSectionScroll() {
+    this._panelSectionScrollCleanup?.();
+    this._panelSectionScrollCleanup = null;
+  }
+
+  _clearPanelSectionLocation() {
+    this._cancelPanelSectionScroll();
+    if (this._paperHighlightTimer != null) {
+      clearTimeout(this._paperHighlightTimer);
+      this._paperHighlightTimer = null;
+    }
+    this.papersCard?.classList?.remove('is-t144-located');
+    if (this.root?.dataset) delete this.root.dataset.t144Focus;
+  }
+
+  focusPracticePapers() {
+    this._focusPanelSection('papers');
+  }
+
   _focusPanelSection(section) {
     if (!section) return;
     const map = {
-      goals: this.goalsCard || this.goalsNotesSection,
+      goals: this.goalsNotesSection || this.goalsCard,
       notes: this.notesCard,
       papers: this.papersCard
     };
     const target = map[section] || this.goalsNotesSection;
     if (!target) return;
+    this._clearPanelSectionLocation();
+
+    const container = this.root;
+    const doc = container?.ownerDocument;
+    const win = doc?.defaultView || globalThis.window;
+    if (!container || typeof container.getBoundingClientRect !== 'function' ||
+        typeof target.getBoundingClientRect !== 'function') {
+      target.scrollIntoView?.();
+      return;
+    }
+    if (container.dataset) container.dataset.t144Focus = section;
+
+    if (section === 'papers') {
+      target.setAttribute('tabindex', '-1');
+      target.classList.add('is-t144-located');
+      target.focus?.({ preventScroll: true });
+      this._paperHighlightTimer = setTimeout(() => {
+        this.papersCard?.classList?.remove('is-t144-located');
+        this._paperHighlightTimer = null;
+      }, 3000);
+      this._paperHighlightTimer?.unref?.();
+    }
+
+    const previous =
+      section === 'papers' ? this.notesCard :
+      section === 'notes' ? this.goalsCard :
+      this.yourFocusSection;
+
+    let cancelled = false;
+    const events = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    const onUser = () => this._cancelPanelSectionScroll();
+    let frame1 = null;
+    let frame2 = null;
+    let timer = null;
+    const raf = typeof win?.requestAnimationFrame === 'function'
+      ? win.requestAnimationFrame.bind(win) : null;
+
+    this._panelSectionScrollCleanup = () => {
+      cancelled = true;
+      if (frame1 != null) win?.cancelAnimationFrame?.(frame1);
+      if (frame2 != null) win?.cancelAnimationFrame?.(frame2);
+      if (timer != null) clearTimeout(timer);
+      for (const event of events) container.removeEventListener?.(event, onUser);
+    };
+
     const run = () => {
-      try {
-        target.scrollIntoView({ block: 'start', behavior: 'auto' });
-      } catch {
-        target.scrollIntoView?.();
+      if (cancelled || this._open === false) return;
+      const cs = win?.getComputedStyle?.(container);
+      const ts = win?.getComputedStyle?.(target);
+      const px = (value) => {
+        const n = parseFloat(value);
+        return Number.isFinite(n) ? n : 0;
+      };
+
+      // Nested scrollers are supported, but the full panel normally scrolls itself.
+      let scroller = container;
+      for (let node = target.parentElement; node && node !== container; node = node.parentElement) {
+        const overflow = win?.getComputedStyle?.(node)?.overflowY;
+        if ((overflow === 'auto' || overflow === 'scroll') && node.scrollHeight > node.clientHeight) {
+          scroller = node;
+          break;
+        }
+      }
+      const scrollStyle = scroller === container ? cs : win?.getComputedStyle?.(scroller);
+
+      let stickyInset = 0;
+      for (const child of Array.from(scroller.children || [])) {
+        if (child === target || child.contains?.(target) || child.hidden) continue;
+        const childStyle = win?.getComputedStyle?.(child);
+        if (childStyle?.position === 'sticky' || childStyle?.position === 'fixed') {
+          const rect = child.getBoundingClientRect();
+          const top = scroller.getBoundingClientRect().top + (scroller.clientTop || 0);
+          if (rect.height > 0 && rect.top <= top + 1 && rect.bottom > top) {
+            stickyInset = Math.max(stickyInset, rect.bottom - top);
+          }
+        }
+      }
+
+      const containerTop = scroller.getBoundingClientRect().top + (scroller.clientTop || 0);
+      const targetTop = target.getBoundingClientRect().top;
+      let inset = px(scrollStyle?.scrollPaddingTop) + px(ts?.scrollMarginTop);
+      inset = Math.min(px(scrollStyle?.paddingTop) || inset, inset);
+      if (previous && scroller === container) {
+        const gap = targetTop - previous.getBoundingClientRect().bottom;
+        // Leave only blank space above the target, never part of the previous section.
+        inset = Math.max(0, Math.min(inset, gap - 2));
+      }
+      const desired = Math.max(0, Math.ceil(scroller.scrollTop + targetTop - containerTop - stickyInset - inset));
+
+      if (scroller === container && doc?.createElement) {
+        let spacer = this._panelScrollSpacer;
+        if (!spacer) {
+          spacer = doc.createElement('div');
+          spacer.className = 't144-panel-scroll-spacer';
+          spacer.setAttribute('aria-hidden', 'true');
+          container.appendChild(spacer);
+          this._panelScrollSpacer = spacer;
+        }
+        const currentSpacer = px(spacer.style.height);
+        const available = scroller.scrollHeight - scroller.clientHeight;
+        const nextSpacer = Math.max(0, Math.ceil(currentSpacer + desired - available));
+        // Resize only as needed; shrinking never cancels the target alignment.
+        if (Math.abs(nextSpacer - currentSpacer) > 1) {
+          spacer.style.height = nextSpacer + 'px';
+          spacer.hidden = nextSpacer === 0;
+        }
+      }
+
+      if (typeof scroller.scrollTo === 'function') {
+        scroller.scrollTo({ top: desired, behavior: 'instant' });
+      } else {
+        scroller.scrollTop = desired;
       }
     };
+
+    for (const event of events) container.addEventListener?.(event, onUser, { passive: true });
     run();
-    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run);
+    if (raf) {
+      frame1 = raf(() => {
+        frame1 = null;
+        run();
+        frame2 = raf(() => {
+          frame2 = null;
+          run();
+          if (section === 'papers' && !cancelled && this._open !== false) {
+            target.focus?.({ preventScroll: true });
+          }
+        });
+      });
+    }
+    timer = setTimeout(() => {
+      timer = null;
+      run();
+      if (section === 'papers' && !cancelled && this._open !== false) {
+        target.focus?.({ preventScroll: true });
+      }
+      this._cancelPanelSectionScroll();
+    }, FADE_MS + 80);
+    timer?.unref?.();
   }
 
   _restoreWeekDotsToRail() {
@@ -1990,13 +2141,96 @@ export class GrowthJourneyDetailUI {
       body.ft-home-layout-v2 #ft-home-v2-skeleton-left-where .growth-journey-detail__rhythm {
         display: none !important;
       }
+      .t144-where-this-week[data-mode="rail"] {
+        display: grid;
+        grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+        align-items: center;
+        gap: 3px 8px;
+        box-sizing: border-box;
+        max-width: 100%;
+      }
+      .t144-where-this-week[data-mode="rail"] .t144-where-this-week__label {
+        grid-column: 1;
+        grid-row: 1;
+        min-width: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        line-height: 1.3;
+      }
+      .t144-where-this-week[data-mode="rail"] .growth-journey-detail__lifetime {
+        grid-column: 2;
+        grid-row: 1;
+        width: auto !important;
+        min-width: 0;
+        max-width: 100%;
+        margin: 0;
+        padding: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        text-align: right;
+        box-sizing: border-box;
+      }
+      .t144-where-this-week[data-mode="rail"] .ft-home-v2-week-dots {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        gap: 3px;
+        box-sizing: border-box;
+      }
+      .t144-where-this-week[data-mode="rail"] .ft-home-v2-week-dots li {
+        min-width: 0;
+        gap: 1px;
+      }
+      .t144-where-this-week[data-mode="panel"] {
+        flex-wrap: wrap;
+        box-sizing: border-box;
+        max-width: 100%;
+      }
+      .growth-journey-detail[data-t144-panel="1"] {
+        scroll-padding-top: 0;
+        overflow-anchor: none;
+      }
+      .growth-journey-detail[data-t144-panel="1"] .t144-where-section--goals,
+      .growth-journey-detail[data-t144-panel="1"] .t144-where-subcard {
+        scroll-margin-top: 10px;
+      }
+      .t144-panel-scroll-spacer {
+        flex: 0 0 auto;
+        display: block;
+        pointer-events: none;
+      }
+      .t144-panel-scroll-spacer[hidden] { display: none; }
+      .growth-journey-detail[data-t144-panel="1"] .t144-where-subcard[data-section="papers"] {
+        transition: box-shadow 240ms ease, border-color 240ms ease;
+      }
+      .growth-journey-detail[data-t144-panel="1"] .t144-where-subcard[data-section="papers"]:focus {
+        outline: none;
+      }
+      .growth-journey-detail[data-t144-panel="1"] .t144-where-subcard[data-section="papers"].is-t144-located {
+        background-image: linear-gradient(rgba(197, 153, 78, 0.10), rgba(197, 153, 78, 0.10));
+        transition: none;
+        border-color: rgba(184, 139, 66, 0.78);
+        box-shadow: inset 0 0 0 2px rgba(197, 153, 78, 0.28);
+        outline: 2px solid rgba(197, 153, 78, 0.38);
+        outline-offset: -2px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .growth-journey-detail[data-t144-panel="1"] .t144-where-subcard[data-section="papers"] {
+          transition: none;
+        }
+      }
+
       .t144-where-this-week[data-mode="panel"] .t144-where-this-week__label {
         display: none;
       }
 
       body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-skeleton-left-where {
-        padding-top: 10px;
-        padding-bottom: 10px;
+        padding-top: 8px;
+        padding-bottom: 8px;
       }
       body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-skeleton-left-where .ft-home-v2-where-copy {
         display: none;
@@ -2027,6 +2261,82 @@ export class GrowthJourneyDetailUI {
       body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-skeleton-left-where .ft-home-v2-design-card__body {
         overflow: visible;
       }
+      /* When lotus flowers exist, place them beside Your focus so the rail stays slim. */
+      body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-skeleton-left-where .ft-home-v2-design-card__body:has(> .ft-home-v2-where-detail-scroll > .growth-journey-detail__lotus-row:not([hidden])):not(:has(.ft-your-focus-root.is-open)) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 96px;
+        column-gap: 6px;
+        row-gap: 4px;
+      }
+      body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-skeleton-left-where .ft-home-v2-design-card__body:has(> .ft-home-v2-where-detail-scroll > .growth-journey-detail__lotus-row:not([hidden])):not(:has(.ft-your-focus-root.is-open)) > .t144-where-this-week {
+        grid-column: 1 / -1;
+        grid-row: 1;
+      }
+      body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-skeleton-left-where .ft-home-v2-design-card__body:has(> .ft-home-v2-where-detail-scroll > .growth-journey-detail__lotus-row:not([hidden])):not(:has(.ft-your-focus-root.is-open)) > .ft-your-focus-root {
+        grid-column: 1;
+        grid-row: 2;
+        min-width: 0;
+      }
+      body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-skeleton-left-where .ft-home-v2-design-card__body:has(> .ft-home-v2-where-detail-scroll > .growth-journey-detail__lotus-row:not([hidden])):not(:has(.ft-your-focus-root.is-open)) > .ft-home-v2-where-detail-scroll {
+        display: contents;
+      }
+      body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-skeleton-left-where .ft-home-v2-design-card__body:has(> .ft-home-v2-where-detail-scroll > .growth-journey-detail__lotus-row:not([hidden])):not(:has(.ft-your-focus-root.is-open)) > .ft-home-v2-where-detail-scroll > .growth-journey-detail__lotus-row:not([hidden]) {
+        grid-column: 2;
+        grid-row: 2;
+        align-self: stretch;
+        flex-wrap: wrap;
+        align-items: center;
+        align-content: center;
+        justify-content: flex-end;
+        gap: 2px;
+        width: 100%;
+        min-width: 0;
+        min-height: 24px;
+        margin: 0;
+        padding-top: 4px;
+        border-top: 1px solid rgba(139, 115, 85, 0.18);
+        box-sizing: border-box;
+      }
+      body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-skeleton-left-where .ft-home-v2-design-card__body:has(> .ft-home-v2-where-detail-scroll > .growth-journey-detail__lotus-row:not([hidden])):not(:has(.ft-your-focus-root.is-open)) > .ft-home-v2-where-detail-scroll > .growth-journey-detail__lotus-row:not([hidden]) .lotus-pond-bloom {
+        flex: 0 0 26px !important;
+        width: 26px !important;
+        min-width: 0 !important;
+        max-width: 26px !important;
+        height: 26px !important;
+      }
+      body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-skeleton-left-where .ft-home-v2-design-card__body:has(> .ft-home-v2-where-detail-scroll > .growth-journey-detail__lotus-row:not([hidden])):not(:has(.ft-your-focus-root.is-open)) > .ft-home-v2-where-detail-scroll > .t144-goals-notes-entry {
+        grid-column: 1 / -1;
+        grid-row: 3;
+      }
+      body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-skeleton-left-where .ft-home-v2-design-card__body:has(> .ft-home-v2-where-detail-scroll > .growth-journey-detail__lotus-row:not([hidden])):not(:has(.ft-your-focus-root.is-open)) .ft-your-focus-summary {
+        padding-top: 0;
+        padding-bottom: 0;
+      }
+      body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-skeleton-left-where .ft-home-v2-design-card__body:has(> .ft-home-v2-where-detail-scroll > .growth-journey-detail__lotus-row:not([hidden])):not(:has(.ft-your-focus-root.is-open)) .ft-your-focus-kicker {
+        margin-bottom: 1px;
+        line-height: 1.2;
+      }
+      body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-skeleton-left-where .ft-home-v2-design-card__body:has(> .ft-home-v2-where-detail-scroll > .growth-journey-detail__lotus-row:not([hidden])):not(:has(.ft-your-focus-root.is-open)) .ft-your-focus-current-title {
+        line-height: 1.2;
+      }
+      body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-skeleton-left-where .ft-home-v2-design-card__body:has(> .ft-home-v2-where-detail-scroll > .growth-journey-detail__lotus-row:not([hidden])):not(:has(.ft-your-focus-root.is-open)) .ft-your-focus-current-sub {
+        margin-top: 0;
+        line-height: 1.2;
+      }
+      body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-skeleton-left-where .ft-home-v2-design-card__body:has(> .ft-home-v2-where-detail-scroll > .growth-journey-detail__lotus-row:not([hidden])):not(:has(.ft-your-focus-root.is-open)) .ft-your-focus-current-blurb {
+        margin-top: 1px;
+        line-height: 1.25;
+      }
+      body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-skeleton-left-where .ft-home-v2-design-card__body:has(> .ft-home-v2-where-detail-scroll > .growth-journey-detail__lotus-row:not([hidden])):not(:has(.ft-your-focus-root.is-open)) .ft-your-focus-prompt {
+        line-height: 1.25;
+      }
+      body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-skeleton-left-where .ft-home-v2-design-card__body:has(> .ft-home-v2-where-detail-scroll > .growth-journey-detail__lotus-row:not([hidden])):not(:has(.ft-your-focus-root.is-open)) > .t144-where-this-week {
+        row-gap: 2px;
+      }
+      body.ft-home-layout-v2.ft-home-v2-desktop #ft-home-v2-skeleton-left-where:has(> .ft-home-v2-design-card__body > .ft-home-v2-where-detail-scroll > .growth-journey-detail__lotus-row:not([hidden])) .ft-home-v2-design-card__title {
+        margin-bottom: 4px;
+      }
+
       body.ft-home-layout-v2 #ft-home-v2-skeleton-left-where .ft-home-v2-where-detail-scroll {
         flex: 0 0 auto;
         overflow: visible;
