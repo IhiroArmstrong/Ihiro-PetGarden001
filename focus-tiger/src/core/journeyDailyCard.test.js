@@ -70,7 +70,7 @@ describe('journeyDailyCard', () => {
       }
     });
     assert.equal(ok, true);
-    assert.match(calls[0], /^focus-tiger-daily-card-2026-10-01-\d{9}\.png$/);
+    assert.match(calls[0], /^samatia-daily-card-2026-10-01-\d{9}\.png$/);
     const named = journeyDailyCardFilename({
       dateKey: '2026-10-10',
       at: '2026-10-10T06:30:01.000Z',
@@ -82,7 +82,7 @@ describe('journeyDailyCard', () => {
       kind: 'reflected'
     });
     assert.notEqual(named, namedAgain);
-    assert.match(named, /^focus-tiger-daily-card-2026-10-10-focus-\d{9}\.png$/);
+    assert.match(named, /^samatia-daily-card-2026-10-10-focus-\d{9}\.png$/);
 
     const empty = await saveJourneyDailyCard({
       dateKey: '2026-10-02',

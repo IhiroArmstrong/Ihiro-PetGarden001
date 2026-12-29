@@ -38,6 +38,15 @@ import {
 } from '../core/coPracticeGiftArtCatalog.js';
 import { readCoPracticeGiftArtState } from '../core/coPracticeGiftArtStore.js';
 import { saveCollectionPieceCard } from '../core/collectionPieceCard.js';
+import { openSocialShareSheet } from './SocialShareSheetUI.js';
+import {
+  buildCollectionPieceShareCanvas,
+  buildMindfulnessScrollShareCanvas,
+  collectionPieceShareFilename,
+  createSocialShareK2Button,
+  mindfulnessScrollShareFilename,
+  socialShareK2Text
+} from './socialShareK2Surfaces.js';
 import { isCollectionsArtBridgeInView } from '../core/collectionsArtBridgeGate.js';
 import { OVERLAY_OUTSIDE_DISMISS } from '../core/overlaySlotContractRegistry.js';
 import {
@@ -895,7 +904,14 @@ export class FocusCoinsPanelUI {
       });
     });
 
-    this.scrollPaneBody.append(title, copy, save);
+    const share = createSocialShareK2Button({
+      testId: 'yin-coin-scroll-share',
+      onClick: () => this._shareScroll(draft)
+    });
+    share.disabled = !draft.eligible;
+    share.style.marginLeft = '8px';
+
+    this.scrollPaneBody.append(title, copy, save, share);
 
     const history = draft.history || [];
     if (!history.length) return;
@@ -975,6 +991,12 @@ export class FocusCoinsPanelUI {
           void this._savePiece(saveBtn, row);
         });
         meta.append(saveBtn);
+        const shareBtn = createSocialShareK2Button({
+          testId: 'yin-coin-share-piece',
+          onClick: () => this._sharePiece(row)
+        });
+        shareBtn.style.marginLeft = '6px';
+        meta.append(shareBtn);
       }
       if (row.showWear) {
         const wearBtn = document.createElement('button');
@@ -1133,6 +1155,51 @@ export class FocusCoinsPanelUI {
    * @param {HTMLButtonElement} button
    * @param {ReturnType<typeof listFocusCoinSurfaceSections>['obtained'][number]} row
    */
+  /**
+   * #30 K2: share the Mindfulness Scroll. Pure render of the draft — never
+   * calls saveScroll / saveMindfulnessScroll, so no save-history row is written.
+   * @param {ReturnType<typeof buildMindfulnessScrollDraft>} draft
+   */
+  _shareScroll(draft) {
+    if (!draft?.eligible) return null;
+    const openSheet = this.handlers.openShareSheet || openSocialShareSheet;
+    return openSheet({
+      title: socialShareK2Text('SOCIAL_SHARE_K2_SCROLL_TITLE'),
+      text: socialShareK2Text('SOCIAL_SHARE_K2_SCROLL_TEXT'),
+      filename: mindfulnessScrollShareFilename(draft),
+      defaultIncludeFooter: false,
+      renderCanvas: ({ includeFooter }) =>
+        buildMindfulnessScrollShareCanvas({ draft, includeFooter })
+    });
+  }
+
+  /**
+   * #30 K2: share an owned piece card (keeps its YIN_COIN_PIECE_CARD_FOOTER line).
+   * @param {ReturnType<typeof listFocusCoinSurfaceSections>['obtained'][number]} row
+   */
+  _sharePiece(row) {
+    if (!row?.owned) return null;
+    const ctx = this._context();
+    const recorded = ctx.acquiredOn?.[row.id];
+    const openSheet = this.handlers.openShareSheet || openSocialShareSheet;
+    return openSheet({
+      title: socialShareK2Text('SOCIAL_SHARE_K2_PIECE_TITLE'),
+      text: socialShareK2Text('SOCIAL_SHARE_K2_PIECE_TEXT'),
+      filename: collectionPieceShareFilename(row.id),
+      defaultIncludeFooter: false,
+      renderCanvas: ({ includeFooter }) =>
+        buildCollectionPieceShareCanvas({
+          skuId: row.id,
+          owned: true,
+          name: t(row.nameKey),
+          lifetimeMinutes: ctx.lifetimeMinutes,
+          acquiredOn: typeof recorded === 'string' ? recorded : null,
+          thumbSrc: row.thumbSrc,
+          includeFooter
+        })
+    });
+  }
+
   async _savePiece(button, row) {
     if (button.disabled || !row.owned) return;
     button.disabled = true;

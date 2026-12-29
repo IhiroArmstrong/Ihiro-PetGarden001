@@ -88,3 +88,28 @@ export function fillIdleBadgePackRow(row, pack, opts = {}) {
   opts.onButtons?.(buttons);
   return renderedIds;
 }
+
+// #30 K2: kept below existing code so baselined native-title line numbers stay put.
+import { openSocialShareSheet } from './SocialShareSheetUI.js';
+import {
+  buildKeepsakeShareCanvas,
+  keepsakeShareFilename,
+  socialShareK2Text
+} from './socialShareK2Surfaces.js';
+
+/**
+ * #30 K2: open the unified share sheet with a 4:5 keepsake card on warm paper.
+ * @param {{ id: string, kind: string, src: string }} info
+ * @param {typeof openSocialShareSheet} [openShareSheet]
+ */
+export function openKeepsakeSocialShare(info, openShareSheet) {
+  const openSheet = openShareSheet || openSocialShareSheet;
+  return openSheet({
+    title: socialShareK2Text('SOCIAL_SHARE_K2_KEEPSAKE_TITLE'),
+    text: socialShareK2Text('SOCIAL_SHARE_K2_KEEPSAKE_TEXT'),
+    filename: keepsakeShareFilename(info.id),
+    defaultIncludeFooter: false,
+    renderCanvas: ({ includeFooter }) =>
+      buildKeepsakeShareCanvas({ ...info, includeFooter })
+  });
+}

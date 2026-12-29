@@ -94,13 +94,13 @@ describe('practiceExperienceRegistry (A9 slice 2)', () => {
       at: '2026-10-16T10:05:00.000Z'
     });
     assert.notEqual(a, b);
-    assert.match(a, /^focus-tiger-daily-card-2026-10-16-/);
+    assert.match(a, /^samatia-daily-card-2026-10-16-/);
   });
 
   it('filename helpers honor registered prefixes', () => {
     assert.match(
       mustardSeedSealExportFilename('mustard-seed-sumeru'),
-      /^focus-tiger-mustard-seed-/
+      /^samatia-mustard-seed-/
     );
     const still = findDigitalWallpaperById('idle-breath-still');
     assert.ok(still);

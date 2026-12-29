@@ -295,7 +295,7 @@ export async function saveMindfulnessScroll(opts) {
   const nowDate = scrollSaveClock(opts.now);
   const day = nowDate.toISOString().slice(0, 10);
   const id = `scroll-${day}-${draft.lifetimeMinutes}-${draft.score}`;
-  const filename = `focus-tiger-mindfulness-scroll-${day}.png`;
+  const filename = `samatia-mindfulness-scroll-${day}.png`;
   const download = opts.download || downloadCanvasPng;
   const saved = await download(canvas, filename);
   if (!saved) return { ok: false, reason: 'download-failed' };

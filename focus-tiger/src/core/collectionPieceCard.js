@@ -190,7 +190,7 @@ export async function saveCollectionPieceCard(opts = {}) {
       footer: (opts.t || translate)('YIN_COIN_PIECE_CARD_FOOTER'),
       image
     });
-    const filename = `focus-tiger-collection-piece-${skuId}.png`;
+    const filename = `samatia-collection-piece-${skuId}.png`;
     const download = opts.download || downloadCanvasPng;
     return await download(canvas, filename, opts);
   } catch {

@@ -164,19 +164,19 @@ const PRACTICE_EXPERIENCE_ROWS = Object.freeze([
 const PRACTICE_SAVE_IMAGE_ROWS = Object.freeze([
   Object.freeze({
     artifactId: 'journey-daily-card',
-    filenamePrefix: 'focus-tiger-daily-card-',
+    filenamePrefix: 'samatia-daily-card-',
     collisionPolicy: 'time-stamp-suffix',
     builderModule: 'journeyDailyCard.js',
     builderExport: 'journeyDailyCardFilename',
-    builderSourceMarkers: Object.freeze(['focus-tiger-daily-card-'])
+    builderSourceMarkers: Object.freeze(['samatia-daily-card-'])
   }),
   Object.freeze({
     artifactId: 'mindfulness-scroll',
-    filenamePrefix: 'focus-tiger-mindfulness-scroll-',
+    filenamePrefix: 'samatia-mindfulness-scroll-',
     collisionPolicy: 'day-singleton',
     builderModule: 'mindfulnessScroll.js',
     builderExport: null,
-    builderSourceMarkers: Object.freeze(['focus-tiger-mindfulness-scroll-'])
+    builderSourceMarkers: Object.freeze(['samatia-mindfulness-scroll-'])
   }),
   Object.freeze({
     artifactId: 'daily-zen-quote',
@@ -188,12 +188,12 @@ const PRACTICE_SAVE_IMAGE_ROWS = Object.freeze([
   }),
   Object.freeze({
     artifactId: 'mustard-seed-seal',
-    filenamePrefix: 'focus-tiger-mustard-seed-',
+    filenamePrefix: 'samatia-mustard-seed-',
     collisionPolicy: 'entity-id',
     builderModule: 'saveMustardSeedSealImage.js',
     builderExport: 'mustardSeedSealExportFilename',
     builderSourceMarkers: Object.freeze([
-      'focus-tiger-mustard-seed-',
+      'samatia-mustard-seed-',
       'mustardSeedSealExportFilename'
     ])
   }),
