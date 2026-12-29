@@ -314,7 +314,9 @@ export const LOCAL_BACKUP_RESET_ONLY_KEYS = Object.freeze([
   'focus-tiger.zen-space-backdrop.v1',
   'focus-tiger.quiet-room-desk-ornaments.v1',
   'focus-tiger.quiet-reflection.v1',
-  'focus-tiger.inner-capability.v1'
+  'focus-tiger.inner-capability.v1',
+  'focus-tiger.clarity-moments.v1',
+  'focus-tiger.clarity-moments-prompt-pref.v1'
 ]);
 
 const RESET_ONLY_EXCLUDE_ROWS = LOCAL_BACKUP_RESET_ONLY_KEYS.map((key) => ({
