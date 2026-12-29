@@ -29,6 +29,12 @@ import {
 import { Z } from './zIndexLayers.js';
 import slice from '../locales/slices/growth-portfolio.json' with { type: 'json' };
 import {
+  ensureQuietWisdomEntryStyles,
+  openQuietWisdomCollectionEntry,
+  quietWisdomEntryText
+} from './quietWisdomCollectionEntry.js';
+import { openQuietWisdomCardModal } from './QuietWisdomCardModalUI.js';
+import {
   aggregateGrowthPortfolio,
   clearPortfolioSelection,
   createPortfolioSelection,
@@ -381,7 +387,18 @@ export class GrowthPortfolioPreviewUI {
       actionButtons.push({ node: b, cb: opts[prop], key });
     }
 
-    panel.append(closeButton, eyebrow, title, privacy, ranges, toolbar, list, actions);
+    ensureQuietWisdomEntryStyles(doc);
+    const collectionActions = el('div', 'ft-quiet-wisdom-entry-actions', 'growth-portfolio-quiet-wisdom-actions');
+    const viewCollection = el('button', 'ft-quiet-wisdom-entry-secondary', 'growth-portfolio-quiet-wisdom-view');
+    viewCollection.type = 'button';
+    const writeCard = el('button', 'ft-quiet-wisdom-entry-secondary', 'growth-portfolio-quiet-wisdom-write');
+    writeCard.type = 'button';
+    const collectionStatus = el('p', 'ft-quiet-wisdom-entry-status', 'growth-portfolio-quiet-wisdom-status');
+    collectionStatus.setAttribute('role', 'status');
+    collectionStatus.setAttribute('aria-live', 'polite');
+    collectionActions.append(viewCollection, writeCard, collectionStatus);
+
+    panel.append(closeButton, eyebrow, title, privacy, ranges, collectionActions, toolbar, list, actions);
     root.appendChild(panel);
     doc.body.appendChild(root);
 
@@ -400,7 +417,8 @@ export class GrowthPortfolioPreviewUI {
           locale: locale(),
           readers: opts.readers,
           readClarityMoments: opts.readClarityMoments,
-          readQuietWisdomCards: opts.readQuietWisdomCards
+          readQuietWisdomCards: opts.readQuietWisdomCards,
+          ...(opts.quietWisdomStore !== undefined ? { quietWisdomStore: opts.quietWisdomStore } : {})
         });
       } catch {
         portfolio = { range, items: [], groups: [], excludedCrisis: 0, privateByDefault: true };
@@ -491,6 +509,9 @@ export class GrowthPortfolioPreviewUI {
         rangeButtons[r].textContent = tr(RANGE_KEYS[r]);
         rangeButtons[r].setAttribute('aria-pressed', String(r === range));
       }
+      collectionActions.setAttribute('lang', locale());
+      viewCollection.textContent = quietWisdomEntryText('VIEW', locale());
+      writeCard.textContent = quietWisdomEntryText('WRITE', locale());
       selectAll.textContent = tr('SELECT_ALL');
       clearAll.textContent = tr('CLEAR');
       for (const { node, key } of actionButtons) node.textContent = tr(key);
@@ -529,9 +550,81 @@ export class GrowthPortfolioPreviewUI {
       });
     }
 
+    /** @type {any} */
+    let collectionEntry = null;
+    /** @type {any} */
+    let cardEditor = null;
+
+    const refreshPortfolio = () => {
+      if (closed) return;
+      buildPortfolio();
+      selection = prunePortfolioSelection(portfolio, selection);
+      refreshTexts();
+      renderList();
+    };
+
+    const openCardEditor = (parentEntry = null) => {
+      if (closed) return null;
+      try {
+        cardEditor?.close?.();
+        const editor = openQuietWisdomCardModal({
+          doc,
+          locale: locale(),
+          quietWisdomStore: opts.quietWisdomStore,
+          showCollection: false,
+          deps: opts.quietWisdomDeps,
+          onCollectionChanged: refreshPortfolio,
+          onClose: () => {
+            cardEditor = null;
+            refreshPortfolio();
+            if (parentEntry && parentEntry.isCollectionOpen()) parentEntry.refresh();
+          }
+        });
+        cardEditor = editor;
+        if (!editor) collectionStatus.textContent = quietWisdomEntryText('UNAVAILABLE', locale());
+        return editor;
+      } catch {
+        cardEditor = null;
+        collectionStatus.textContent = quietWisdomEntryText('UNAVAILABLE', locale());
+        return null;
+      }
+    };
+
+    const openCollection = () => {
+      if (closed) return null;
+      collectionStatus.textContent = '';
+      if (collectionEntry && collectionEntry.isCollectionOpen()) return collectionEntry;
+      try {
+        collectionEntry = openQuietWisdomCollectionEntry({
+          doc,
+          store: opts.quietWisdomStore,
+          locale,
+          onChanged: refreshPortfolio,
+          onClose: () => {
+            collectionEntry = null;
+          },
+          onWrite: (entry) => openCardEditor(entry)
+        });
+      } catch {
+        collectionEntry = null;
+      }
+      if (!collectionEntry) collectionStatus.textContent = quietWisdomEntryText('UNAVAILABLE', locale());
+      return collectionEntry;
+    };
+
+    viewCollection.addEventListener('click', () => {
+      try { viewCollection.focus?.({ preventScroll: true }); } catch { /* ignore */ }
+      openCollection();
+    });
+    writeCard.addEventListener('click', () => { openCardEditor(null); });
+
     const close = () => {
       if (closed) return;
       closed = true;
+      try { cardEditor?.close?.(); } catch { /* ignore */ }
+      cardEditor = null;
+      try { collectionEntry?.destroy(); } catch { /* ignore */ }
+      collectionEntry = null;
       popEscape();
       root.remove();
       this.root = null;
@@ -572,6 +665,9 @@ export class GrowthPortfolioPreviewUI {
       root,
       close,
       setRange,
+      openCollection,
+      openQuietWisdomCard: () => openCardEditor(null),
+      refreshPortfolio,
       getRange: () => range,
       getPortfolio: () => portfolio,
       getSelectedItems: () => getSelectedPortfolioItems(portfolio, selection),

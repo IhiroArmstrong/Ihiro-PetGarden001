@@ -13,8 +13,8 @@
  *
  * Clarity Moments (T146-K1) are read by default from listClarityMoments.
  *
- * Future source is an injectable hook and is NOT imported here:
- * - readQuietWisdomCards  (T153-K2, once merged)
+ * Quiet Wisdom Cards (T153-K2c) are read by default from the shared private
+ * collection. readQuietWisdomCards remains an optional override.
  */
 
 import { listClarityMoments, isClarityMomentCrisis } from '../clarityMoments/clarityMomentsStore.js';
@@ -26,6 +26,10 @@ import { readGrowthJournalState } from '../growthJournal/growthJournalStore.js';
 import { readCustomRitualLibrary } from '../customRitual/customRitualStore.js';
 import { PRACTICE_DAYS_STORAGE_KEY } from '../PracticeDaysStore.js';
 import { parseGrowthPortfolioTime } from './growthPortfolioTimeRange.js';
+import {
+  isQuietWisdomUserSaved,
+  readQuietWisdomSessionCards
+} from '../quietWisdomCards/quietWisdomCollectionSession.js';
 
 export const GROWTH_PORTFOLIO_SOURCES = Object.freeze([
   'innerCapability',
@@ -288,6 +292,28 @@ export function readGrowthPortfolioClarityMoments(storage) {
 }
 
 /**
+ * T153-K2e — default read-only Quiet Wisdom source.
+ * Only confirmed words are copied; private extra fields are never aggregated.
+ * @param {any} [store]
+ * @param {string} [locale]
+ */
+export function readGrowthPortfolioQuietWisdomCards(store, locale = 'en') {
+  return safeList(() =>
+    readQuietWisdomSessionCards(store, locale).map((card) =>
+      makeItem({
+        id: 'quietWisdomCard:' + card.id,
+        source: 'quietWisdomCard',
+        at: card.createdAt,
+        title: card.text,
+        body: '',
+        texts: [card.text],
+        meta: { cardId: card.id, aspect: card.aspect, private: true }
+      })
+    )
+  );
+}
+
+/**
  * Normalize rows returned by an injectable hook (clarity moments,
  * quiet wisdom cards). Accepts loose shapes: { id, at|createdAt|savedAt,
  * title, text|body|summary|note, crisis }.
@@ -318,7 +344,7 @@ export function normalizeGrowthPortfolioHookRows(rows, source) {
 /**
  * Build the default reader set. Hooks are optional functions
  * `(storage) => rows[]` (sync or async not supported: sync only).
- * @param {{ readClarityMoments?: Function, readQuietWisdomCards?: Function }} [hooks]
+ * @param {{ readClarityMoments?: Function, readQuietWisdomCards?: Function, quietWisdomStore?: any, locale?: string }} [hooks]
  */
 export function createGrowthPortfolioReaders(hooks = {}) {
   const readers = {
@@ -345,7 +371,18 @@ export function createGrowthPortfolioReaders(hooks = {}) {
   }
   if (typeof hooks.readQuietWisdomCards === 'function') {
     readers.quietWisdomCard = (storage) =>
-      safeList(() => normalizeGrowthPortfolioHookRows(hooks.readQuietWisdomCards(storage), 'quietWisdomCard'));
+      safeList(() => {
+        const rows = hooks.readQuietWisdomCards(storage);
+        if (!Array.isArray(rows)) return [];
+        // Keep original indexes used for ids of legacy rows without an id.
+        return normalizeGrowthPortfolioHookRows(
+          rows.map((row) => (isQuietWisdomUserSaved(row) ? row : null)),
+          'quietWisdomCard'
+        );
+      });
+  } else {
+    readers.quietWisdomCard = () =>
+      readGrowthPortfolioQuietWisdomCards(hooks.quietWisdomStore, hooks.locale || 'en');
   }
   return readers;
 }

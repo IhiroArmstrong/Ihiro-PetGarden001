@@ -197,7 +197,8 @@ test('opens an accessible dialog with prefilled user words and footer off', (t) 
   assert.equal(get('text').value, words);
   assert.equal(doc.activeElement, get('text'));
   assert.equal(get('footer').checked, false);
-  assert.equal(get('collection'), null);
+  assert.equal(get('collection').textContent, slice.en.QUIET_WISDOM_SAVE_TO_COLLECTION);
+  assert.ok(get('view-collection'));
   assert.equal(handle.root.style.zIndex, String(Z.SUPPORT_MODAL));
   assert.equal(texts().at(-1), 'Samatia');
   assert.equal(texts().slice(0, -1).join(' '), words);
@@ -253,6 +254,11 @@ test('saves the edited card as HD PNG and passes a snapshot to optional collecti
   edit('Another thought.');
   assert.equal(get('collection').disabled, false);
   assert.deepEqual(collected[0].canvas.ctx.calls.map((c) => c[0]), ['My own edited thought.', 'Samatia']);
+});
+
+test('collection saving can be disabled explicitly', (t) => {
+  const { get } = start(t, { onSaveToCollection: null });
+  assert.equal(get('collection'), null);
 });
 
 test('collection failure keeps the dialog open and allows another attempt', async (t) => {
@@ -375,7 +381,7 @@ test('close and destroy release Escape layers and child sheets and restore focus
 
 test('close button restores focus; Tab stays inside the dialog', (t) => {
   const { doc, opener, handle, get } = start(t);
-  get('share').focus();
+  get('view-collection').focus();
   let prevented = false;
   handle.root.dispatch('keydown', { key: 'Tab', preventDefault() { prevented = true; } });
   assert.equal(prevented, true);

@@ -23,7 +23,8 @@ export {
   readGrowthPortfolioInnerMirror,
   readGrowthPortfolioGrowthJournal,
   readGrowthPortfolioCustomRituals,
-  readGrowthPortfolioPracticeSessions
+  readGrowthPortfolioPracticeSessions,
+  readGrowthPortfolioQuietWisdomCards
 } from './growthPortfolioReaders.js';
 export {
   aggregateGrowthPortfolio,
