@@ -1,0 +1,47 @@
+{
+  "en": {
+    "REFLECTION_COMPANION_OPT_IN_TITLE": "Gentle pattern noticing",
+    "REFLECTION_COMPANION_OPT_IN_PRIVACY": "Off by default. Samatia never quietly turns your conversations on this device into a lasting profile. Nothing is kept unless you confirm it, and you can delete anything at any time.",
+    "REFLECTION_COMPANION_OPT_IN_TOGGLE_ON": "Turn on gentle pattern noticing",
+    "REFLECTION_COMPANION_OPT_IN_TOGGLE_OFF": "Turn off gentle pattern noticing",
+    "REFLECTION_COMPANION_PATTERN_TEMPLATE": "Earlier you wrote “{{earlier}}”. Later you wrote “{{later}}”. I wonder... Does that feel familiar?",
+    "REFLECTION_COMPANION_FIRST_INSIGHT_TEMPLATE": "You wrote “{{quote}}”. I wonder what you notice when you read that back. Does that feel familiar?",
+    "REFLECTION_COMPANION_PROGRESS_TEMPLATE": "Earlier you wrote “{{earlier}}”. More recently you wrote “{{later}}”. These are your own words, side by side.",
+    "REFLECTION_COMPANION_ACTION_CONFIRM": "Yes, that feels familiar",
+    "REFLECTION_COMPANION_ACTION_CORRECT": "Let me put it in my own words",
+    "REFLECTION_COMPANION_ACTION_DECLINE": "Not this time",
+    "REFLECTION_COMPANION_ACTION_DELETE": "Delete",
+    "REFLECTION_COMPANION_SAVE_MOMENT_PROMPT": "Would you like to save this as a reflection moment?",
+    "REFLECTION_COMPANION_NOTICE_PROGRESS_LINE": "You don't have to become someone else. Just notice how far you've come."
+  },
+  "ja": {
+    "REFLECTION_COMPANION_OPT_IN_TITLE": "ゆるやかなパターンへの気づき",
+    "REFLECTION_COMPANION_OPT_IN_PRIVACY": "初期設定ではオフです。この端末での会話から、知らないうちに長く残る人物像をつくることはありません。確認したものだけが残り、いつでも削除できます。",
+    "REFLECTION_COMPANION_OPT_IN_TOGGLE_ON": "ゆるやかなパターンへの気づきをオンにする",
+    "REFLECTION_COMPANION_OPT_IN_TOGGLE_OFF": "ゆるやかなパターンへの気づきをオフにする",
+    "REFLECTION_COMPANION_PATTERN_TEMPLATE": "以前は「{{earlier}}」と書かれていました。その後は「{{later}}」と書かれています。もしかすると、心当たりがあるかもしれません。そう感じますか？",
+    "REFLECTION_COMPANION_FIRST_INSIGHT_TEMPLATE": "「{{quote}}」と書かれていました。読み返すと、何に気づくでしょうか。そう感じますか？",
+    "REFLECTION_COMPANION_PROGRESS_TEMPLATE": "以前は「{{earlier}}」と書かれていました。最近は「{{later}}」と書かれています。どちらも、あなた自身の言葉です。",
+    "REFLECTION_COMPANION_ACTION_CONFIRM": "はい、心当たりがあります",
+    "REFLECTION_COMPANION_ACTION_CORRECT": "自分の言葉で言い直す",
+    "REFLECTION_COMPANION_ACTION_DECLINE": "今回は記録しない",
+    "REFLECTION_COMPANION_ACTION_DELETE": "削除",
+    "REFLECTION_COMPANION_SAVE_MOMENT_PROMPT": "これを振り返りのひとときとして残しますか？",
+    "REFLECTION_COMPANION_NOTICE_PROGRESS_LINE": "別の誰かになる必要はありません。ここまで歩いてきた道のりに、そっと気づくだけで十分です。"
+  },
+  "zh": {
+    "REFLECTION_COMPANION_OPT_IN_TITLE": "温和的模式觉察",
+    "REFLECTION_COMPANION_OPT_IN_PRIVACY": "默认关闭。Samatia 不会把你在本机的对话悄悄变成长期的心理画像。只有你确认过的内容才会留下，而且随时可以删除。",
+    "REFLECTION_COMPANION_OPT_IN_TOGGLE_ON": "开启温和的模式觉察",
+    "REFLECTION_COMPANION_OPT_IN_TOGGLE_OFF": "关闭温和的模式觉察",
+    "REFLECTION_COMPANION_PATTERN_TEMPLATE": "先前你写下「{{earlier}}」。后来你写下「{{later}}」。我在想……这样说，你觉得熟悉吗？",
+    "REFLECTION_COMPANION_FIRST_INSIGHT_TEMPLATE": "你写下「{{quote}}」。回头读一读，你会注意到什么？这样说，你觉得贴近吗？",
+    "REFLECTION_COMPANION_PROGRESS_TEMPLATE": "先前你写下「{{earlier}}」。最近你写下「{{later}}」。这些都是你自己的话，放在一起看看。",
+    "REFLECTION_COMPANION_ACTION_CONFIRM": "是的，有些熟悉",
+    "REFLECTION_COMPANION_ACTION_CORRECT": "我想用自己的话改一改",
+    "REFLECTION_COMPANION_ACTION_DECLINE": "这次先不记",
+    "REFLECTION_COMPANION_ACTION_DELETE": "删除",
+    "REFLECTION_COMPANION_SAVE_MOMENT_PROMPT": "要把这一刻存为一个反思片刻吗？",
+    "REFLECTION_COMPANION_NOTICE_PROGRESS_LINE": "你不必成为另一个人。只需留意，自己已经走了多远。"
+  }
+}
