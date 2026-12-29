@@ -99,11 +99,18 @@ describe('T133-K1 choice layer', () => {
   });
 });
 
+
+function skipClarityBeforeIfPresent(root) {
+  const skip = root?.querySelector?.('[data-testid="before-after-reflection-skip"]');
+  if (skip) skip.click();
+}
+
 describe('T133-K1 practice card', () => {
   it('ground practice shows halo + progress dots, no countdown digits, dialog semantics', () => {
     const { ui } = makePractice(fakeSpeech());
     assert.equal(ui.show(RESET_ROUTES.GROUND), true);
     const root = env.doc.querySelector('#recover-reset-practice');
+    skipClarityBeforeIfPresent(root);
     assert.equal(root.getAttribute('role'), 'dialog');
     assert.equal(root.getAttribute('aria-modal'), 'true');
     const dismiss = root.querySelector('[data-testid="recover-reset-practice-dismiss"]');
@@ -133,6 +140,7 @@ describe('T133-K1 practice card', () => {
     const { ui } = makePractice(fakeSpeech());
     ui.show(RESET_ROUTES.GROUND);
     const root = env.doc.querySelector('#recover-reset-practice');
+    skipClarityBeforeIfPresent(root);
     root.querySelector('[data-testid="recover-reset-ground-next"]').click();
     const dots = root.querySelectorAll('.recover-reset-practice__dot');
     assert.equal(dots[0].className.includes('is-done'), true);
@@ -144,6 +152,7 @@ describe('T133-K1 practice card', () => {
     const speech = fakeSpeech();
     const { ui } = makePractice(speech);
     ui.show(RESET_ROUTES.GROUND);
+    skipClarityBeforeIfPresent(env.doc.querySelector('#recover-reset-practice'));
     assert.deepEqual(speech.calls.start, ['Feel your feet on the floor.']);
     const root = env.doc.querySelector('#recover-reset-practice');
     for (let i = 0; i < 4; i += 1) {

@@ -37,6 +37,12 @@ import {
   readFocusCoinsHintSearch
 } from './focusCoinsDurationHint.js';
 import { Z } from './zIndexLayers.js';
+import {
+  createClarityPracticeSession,
+  offerClarityBeforePrompt,
+  mountClarityAfterInCompletion,
+  clarityBreathDoneLabel
+} from './clarityMomentsPracticeWiring.js';
 
 const PANEL_CSS = [
   'position:absolute',
@@ -215,6 +221,20 @@ export class MicroRitualUI {
    * @param {{ durationMinutes?: number }} [options]
    */
   startBreath(durationMs = MICRO_RITUAL_MS_DEFAULT, options = {}) {
+    if (!options?.clarityBeforeDone && !options?.skipClarityBefore) {
+      this.hideIdleEntry();
+      this._ensureRoot();
+      this.phase = 'clarity-before';
+      this.root.replaceChildren();
+      this.root.dataset.microRitualPhase = 'clarity-before';
+      this._claritySession = createClarityPracticeSession('breathing');
+      offerClarityBeforePrompt(this._claritySession, this.root, () => {
+        if (this.phase !== 'clarity-before') return;
+        this.startBreath(durationMs, { ...options, clarityBeforeDone: true });
+      });
+      this._fadeIn();
+      return;
+    }
     this.hideIdleEntry();
     this._completionFired = false;
     this._durationMinutes = normalizeMicroRitualMinutes(
@@ -249,6 +269,7 @@ export class MicroRitualUI {
   /** 安静离开：清计时、收面板；由 handler 决定不记账。 */
   leave() {
     if (this.phase === 'hidden') return;
+    this._claritySession = null;
     this._unbindVisibility();
     this._clearTimers();
     this._startedAt = null;
@@ -378,9 +399,34 @@ export class MicroRitualUI {
     this._completionFired = true;
     this._unbindVisibility();
     this._clearTimers();
-    this.phase = 'hidden';
     this.handlers.onComplete?.();
+    if (this._claritySession && this._claritySession.preOutcome !== 'disabled') {
+      this._showClarityCompletion();
+      return;
+    }
+    this.phase = 'hidden';
     this.hide();
+  }
+
+  _showClarityCompletion() {
+    this._ensureRoot();
+    this.phase = 'clarity-after';
+    this.root.replaceChildren();
+    this.root.dataset.microRitualPhase = 'clarity-after';
+    this.root.style.opacity = '1';
+    this.root.style.transform = 'translate(-50%, 0)';
+    mountClarityAfterInCompletion(this._claritySession, this.root);
+    const done = document.createElement('button');
+    done.type = 'button';
+    done.className = 'ft-clarity-breath-done';
+    done.dataset.testid = 'clarity-breath-done';
+    done.textContent = clarityBreathDoneLabel();
+    done.addEventListener('click', () => {
+      this.phase = 'hidden';
+      this._claritySession = null;
+      this.hide();
+    });
+    this.root.appendChild(done);
   }
 
   /** @param {number} durationMs */
