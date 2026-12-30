@@ -10,6 +10,9 @@ Source for the first release of four macOS integrations (macOS 13 Ventura or lat
 | `SamatiaQuietWidget.swift` | T151: small and medium WidgetKit widgets. |
 | `SamatiaExtensions.entitlements.plist` | Sandbox and App Group entitlements for the extensions. |
 | `macosExtensionsContract.test.js` | Static contract tests that also run on Linux. |
+| `SamatiaIntentsExtension.swift` | T149/T150: `@main` entry point for the App Intents extension, used only when the Xcode template did not generate one. |
+| `macosExtensionsPrebuild.test.js` | Pre-build checks for host App Group entitlements and wallpaper helper packaging. |
+| `../../entitlements.mac.app-group.plist` | Host entitlements: the current Electron entitlements plus `group.com.twinsology.samatia`. |
 
 This directory is source only. Compile, sign, and try it on Armstrong's Mac with Xcode.
 The Linux contract tests do not compile Swift.
@@ -95,6 +98,15 @@ array and `shell: false`, returning success only for exit code 0; any other resu
 `applyOrRevealWallpaper` reveal the file in Finder. Embed the signed helper in
 `Samatia.app/Contents/MacOS/` before signing the outer app.
 
+Packaging can do this automatically. `npm run pack` (from `focus-tiger/desktop/`) first runs
+`scripts/bakeWallpaperHelperForPack.js`, which on macOS compiles and signs the helper into
+`native/wallpaper-prebuilt/samatia-wallpaper-helper` (gitignored; ad-hoc signed unless
+`SAMATIA_WALLPAPER_SIGN_IDENTITY` or `--sign-identity` is set). The electron-builder
+`afterPack` hook `scripts/embedMacNativeExtensionsAfterPack.js` then copies it into
+`Samatia.app/Contents/MacOS/` before electron-builder signs the app. If the helper was not
+baked, packaging continues and applying a wallpaper falls back to revealing it in Finder.
+Run `npm run wallpaper:bake` on its own to compile the helper without packaging.
+
 ## 3. Create the Xcode extension targets
 
 Use a separate Xcode project outside the repository as the build container. Do not compile all
@@ -154,14 +166,12 @@ widget files alone with `swiftc` is not sufficient to make them discoverable.
 
 Work on a copy of the built Electron app before notarizing or creating the DMG.
 
-1. Create a copy of the existing host entitlements and add only the App Group:
+1. Use the prepared host entitlements file, which is focus-tiger/desktop/entitlements.mac.plist plus only the App Group:
 
    ```bash
-   cp focus-tiger/desktop/entitlements.mac.plist "$SAMATIA_BUILD/SamatiaHost.entitlements.plist"
-   /usr/libexec/PlistBuddy \
-     -c 'Add :com.apple.security.application-groups array' \
-     -c 'Add :com.apple.security.application-groups:0 string group.com.twinsology.samatia' \
-     "$SAMATIA_BUILD/SamatiaHost.entitlements.plist"
+   export SAMATIA_BUILD="${SAMATIA_BUILD:-$(mktemp -d /tmp/samatia-native.XXXXXX)}"
+   cp focus-tiger/desktop/entitlements.mac.app-group.plist "$SAMATIA_BUILD/SamatiaHost.entitlements.plist"
+   plutil -lint "$SAMATIA_BUILD/SamatiaHost.entitlements.plist"
    ```
 
    Do **not** replace the Electron host entitlements with the extension template: the current
@@ -174,7 +184,9 @@ Work on a copy of the built Electron app before notarizing or creating the DMG.
    mkdir -p "$SAMATIA_APP/Contents/PlugIns"
    ditto "/absolute/path/to/SamatiaQuietWidget.appex" "$SAMATIA_APP/Contents/PlugIns/SamatiaQuietWidget.appex"
    ditto "/absolute/path/to/SamatiaIntents.appex" "$SAMATIA_APP/Contents/PlugIns/SamatiaIntents.appex"
-   cp "$SAMATIA_BUILD/samatia-wallpaper-helper" "$SAMATIA_APP/Contents/MacOS/samatia-wallpaper-helper"
+   # Skip this copy when the afterPack hook already embedded the baked helper.
+   test -x "$SAMATIA_APP/Contents/MacOS/samatia-wallpaper-helper" || \
+     cp "$SAMATIA_BUILD/samatia-wallpaper-helper" "$SAMATIA_APP/Contents/MacOS/samatia-wallpaper-helper"
 
    cp "/absolute/path/widget.provisionprofile" "$SAMATIA_APP/Contents/PlugIns/SamatiaQuietWidget.appex/Contents/embedded.provisionprofile"
    cp "/absolute/path/intents.provisionprofile" "$SAMATIA_APP/Contents/PlugIns/SamatiaIntents.appex/Contents/embedded.provisionprofile"
@@ -248,17 +260,26 @@ the URL open without activating Samatia. It also writes an optional best-effort
 `focus-mode.json` (`{"mode":"<mode>"}`) beside the widget snapshot; the widget never reads this
 file. No personal text is stored.
 
-## 6. Remaining integration
+## 6. Remaining integration (status at the pre-build audit)
 
-- T151-K1b must connect the Electron writer to the App Group and arrange widget timeline refreshes.
-  Until then the widget shows its empty state unless a compatible snapshot already exists.
-  WidgetKit refreshes this widget about hourly and at transitions between parts of the day.
-- T150-K1b must add `focus` to `DESKTOP_DEEP_LINK_HOSTS` and handle `samatia://focus?mode=...`.
-  At this base, `focus-tiger/desktop/ipcGuard.js` accepts only `app` and `practice`, so it
-  ignores Focus links.
-- T153-K2b must wire the wallpaper helper and package the signed native binaries.
-- Embedding extensions into the Electron release build, and adding the host App Group entitlement,
-  remain packaging work.
+- T151 snapshot writing is wired: the renderer bridge, `desktop/widgetAndWallpaperIpc.js`,
+  preload and `build.files` write `widget-snapshot.json` into the App Group container.
+  Still open: nothing asks WidgetKit to reload after a write, so the widget updates on its own
+  timeline (about hourly and at day-phase transitions). A detached command-line helper is not a
+  reliable way to call `WidgetCenter`, because reload requests are scoped to the containing app's
+  bundle identity; decide on the Mac whether an immediate refresh is needed.
+- Still open: the snapshot is written only when the user presses sync on the Apple Widget card.
+  There is no automatic write at app launch or after a practice completes.
+- T150 Focus links are wired: `desktop/focusDeepLink/focusDeepLinkDispatch.js` claims
+  `samatia://focus?mode=...` before the practice classifier, and `desktop/main.js` delivers the
+  validated mode to the renderer. The optional `focus-mode.json` hint is written by the extension
+  but not read by the app.
+- T153 wallpaper helper: runtime lookup and packaging embed are wired (section 2). Signing with the
+  distribution identity and checking the embedded helper on a real Mac remain.
+- Still open: embed the widget and App Intents extensions after the Electron build, and re-sign the
+  host with `entitlements.mac.app-group.plist` plus its provisioning profile (section 4).
+- The consolidated one-pass Xcode checklist is in
+  `focus-tiger/docs/issue-entries/fix-macos-extensions-prebuild-and-audio-audit.md`.
 
 ## Run the static tests
 

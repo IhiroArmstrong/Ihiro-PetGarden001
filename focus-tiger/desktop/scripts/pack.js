@@ -52,6 +52,7 @@ function runDesktopNode(script, extraEnv = {}) {
 runDesktopNode(path.join(desktopDir, 'scripts/assertInstalledElectron.js'));
 runDesktopNode(path.join(desktopDir, 'scripts/bakeLlamaBinaryForPack.js'));
 runDesktopNode(path.join(desktopDir, 'scripts/bakeSpeechHelperForPack.js'));
+runDesktopNode(path.join(desktopDir, 'scripts/bakeWallpaperHelperForPack.js'));
 
 /**
  * First-pack default (F-170 / T121): encrypted cloud backup ON.
