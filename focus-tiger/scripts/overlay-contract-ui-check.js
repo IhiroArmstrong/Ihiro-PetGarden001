@@ -58,6 +58,7 @@ const WHITELIST_FILES = new Set([
   'NarrowIdleShell.js',
   'WideIdleMoreMenu.js',
   'HomeSanctuaryNavFanUI.js',
+  'GlobalVoiceOsBarUI.js',
   'ReminderPreferenceUI.js',
   'MindflowNebulaPreferenceUI.js',
   'PresenceFieldPreferenceUI.js',

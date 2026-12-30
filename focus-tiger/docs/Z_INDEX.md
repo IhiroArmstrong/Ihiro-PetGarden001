@@ -208,6 +208,7 @@
 | **5** | `src/ui/NarrowIdleShell.js` | 窄屏抽屉打开时 ♪ / ? 相对 sheet(2)+backdrop(1) 的局部叠层 |
 | **31** | `src/ui/JourneyLogUI.js` | Journey Log 遮罩（面板 32；高于普通玻璃卡 18） |
 | **42** | `src/ui/VoiceCommandUndoToast.js` | 语音开坐撤销条（高于中置 toast 40，避免被「也算数」盖住） |
+| **42** | `src/styles/t162-voice-os.css` | `.ft-voice-os-bar` T162-K2 全局 Voice OS 浮动和纸指令条（`var(--z-voice-undo)`；按 ⌘K / 顶栏轻麦唤起，非模态） |
 | **36** | `src/ui/coldStartSixtySecondStarter.js` | `.cold-start-sixty-starter-reflection` 60 秒起手式结束后的 Reflection 小卡（挂 `body`，非模态；`Z.NAV_FAN`，低于中置 toast 40） |
 | **100** | `src/ui/threeBreathsQuickSession.js` | T132 `#ft-three-breaths-session` 三息清屏透明点击层（挂 body，Z.LOADING；仅会话期间存在，接收轻点退出，结束后移除） |
 
