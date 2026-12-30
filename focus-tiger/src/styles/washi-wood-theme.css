@@ -1,0 +1,90 @@
+/**
+ * Focus Tiger™ is a product of Twinsology.
+ * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
+ */
+
+/**
+ * T160-K1 · Site-wide washi + wood theme tokens and reusable panel classes.
+ *
+ * Day tokens live on :root. Evening / night follow T157: when
+ * #ft-zen-space-backdrop[data-night-backdrop='true'] is showing, :root:has(...)
+ * swaps the same custom properties to warmed, lower-luminance parchment.
+ * Home (and later T160-K2 panels) consume these tokens instead of hardcoding fills.
+ */
+
+:root {
+  --washi-surface: rgba(255, 251, 243, 0.78);
+  --washi-surface-strong: rgba(255, 251, 243, 0.88);
+  --washi-fiber-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.46 0 0 0 0 0.34 0 0 0 0 0.20 0 0 0 0.22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  --washi-backdrop-blur: blur(16px) saturate(1.06);
+  --washi-inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  --wood-frame-border: rgba(152, 118, 78, 0.46);
+  --wood-bar-gradient: linear-gradient(180deg, #d7b48a 0%, #b08958 42%, #8d6840 100%);
+  --shoji-divider: rgba(152, 118, 78, 0.24);
+  --washi-shadow-card: 0 1px 0 rgba(255, 252, 245, 0.55), 0 8px 22px rgba(92, 68, 40, 0.07), 0 2px 6px rgba(92, 68, 40, 0.04);
+  --washi-shadow-float: 0 1px 0 rgba(255, 252, 245, 0.5), 0 14px 32px rgba(78, 56, 32, 0.10), 0 3px 8px rgba(78, 56, 32, 0.05);
+  --washi-ink: #2c1f14;
+  --washi-ink-muted: rgba(62, 46, 30, 0.84);
+  --washi-badge-bg: rgba(239, 229, 212, 0.92);
+  --washi-badge-ring: rgba(165, 130, 46, 0.34);
+  --washi-icon-ink: #8a6234;
+}
+
+:root:has(#ft-zen-space-backdrop[data-night-backdrop='true']) {
+  --washi-surface: rgba(232, 220, 200, 0.78);
+  --washi-surface-strong: rgba(236, 222, 200, 0.86);
+  --washi-inner-highlight: inset 0 1px 0 rgba(255, 236, 210, 0.38);
+  --wood-frame-border: rgba(112, 76, 42, 0.62);
+  --wood-bar-gradient: linear-gradient(180deg, #a67c4e 0%, #7a5432 46%, #5c3c22 100%);
+  --shoji-divider: rgba(168, 128, 82, 0.32);
+  --washi-shadow-card: 0 1px 0 rgba(255, 226, 186, 0.22), 0 10px 24px rgba(28, 18, 10, 0.22), 0 2px 6px rgba(28, 18, 10, 0.12);
+  --washi-shadow-float: 0 1px 0 rgba(255, 226, 186, 0.18), 0 16px 34px rgba(20, 12, 8, 0.28), 0 3px 8px rgba(20, 12, 8, 0.16);
+  --washi-ink: #2c1f14;
+  --washi-ink-muted: rgba(48, 34, 22, 0.88);
+  --washi-badge-bg: rgba(214, 190, 156, 0.88);
+  --washi-badge-ring: rgba(176, 132, 72, 0.46);
+  --washi-icon-ink: #6e4a28;
+}
+
+.samatia-washi-panel,
+.samatia-washi-card,
+.samatia-washi-pill,
+.samatia-washi-dropdown {
+  background-color: var(--washi-surface);
+  background-image: var(--washi-fiber-image);
+  background-repeat: repeat;
+  background-size: 180px 180px;
+  backdrop-filter: var(--washi-backdrop-blur);
+  -webkit-backdrop-filter: var(--washi-backdrop-blur);
+  box-shadow: var(--washi-inner-highlight), var(--washi-shadow-card);
+  color: var(--washi-ink);
+  border: 1px solid var(--wood-frame-border);
+}
+
+.samatia-washi-panel {
+  border-radius: 22px;
+  box-shadow: var(--washi-inner-highlight), var(--washi-shadow-float);
+}
+
+.samatia-washi-card {
+  border-radius: 16px;
+}
+
+.samatia-washi-pill {
+  border-radius: 999px;
+  background-color: var(--washi-surface-strong);
+}
+
+.samatia-washi-dropdown {
+  border-radius: 18px;
+  background-color: var(--washi-surface-strong);
+  box-shadow: var(--washi-inner-highlight), var(--washi-shadow-float);
+}
+
+.samatia-wood-frame {
+  border: 1.5px solid var(--wood-frame-border);
+  box-shadow:
+    var(--washi-inner-highlight),
+    inset 0 0 0 1px rgba(255, 248, 236, 0.28),
+    var(--washi-shadow-float);
+}
