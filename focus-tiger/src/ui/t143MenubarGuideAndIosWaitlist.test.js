@@ -75,11 +75,11 @@ describe('T143 in-app iPhone Companion Waitlist entry', () => {
     assert.equal(footer.element.getAttribute('data-proxy'), null);
     const link = footer.element.children[0];
     assert.equal(link.tagName, 'A');
-    assert.equal(link.getAttribute('href'), 'https://twinsology.com/#iphone-companion-waitlist');
+    assert.equal(link.getAttribute('href'), 'https://samatia.app/#iphone-companion-waitlist');
     assert.equal(link.getAttribute('target'), '_blank');
     assert.equal(link.getAttribute('rel'), 'noopener noreferrer');
     assert.equal(link.textContent, 'iPhone Companion Waitlist');
-    assert.equal(IPHONE_COMPANION_WAITLIST_URL, 'https://twinsology.com/#iphone-companion-waitlist');
+    assert.equal(IPHONE_COMPANION_WAITLIST_URL, 'https://samatia.app/#iphone-companion-waitlist');
   });
 
   it('updates its label for JA and ZH', () => {

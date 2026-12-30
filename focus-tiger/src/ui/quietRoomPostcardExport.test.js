@@ -161,7 +161,7 @@ describe('T131 quiet room postcard rendering', () => {
     assert.deepEqual(texts(canvas), [QUIET_ROOM_SEAL_TEXT]);
     const opted = fakeCanvas();
     renderQuietRoomPostcardCanvas({ canvas: opted, period: 'midday', followDaylight: true, includeFooterUrl: true, doc: null, storage: memoryStorage() });
-    assert.deepEqual(texts(opted), [QUIET_ROOM_SEAL_TEXT, 'twinsology.com']);
+    assert.deepEqual(texts(opted), [QUIET_ROOM_SEAL_TEXT, 'samatia.app']);
     assert.equal(out.usedSceneImage, false);
     const sealFill =
       canvas.ctx.calls.find((c) => c[0] === 'fillRect' && c[1] === QUIET_ROOM_SEAL_COLOR) ||
@@ -210,12 +210,12 @@ describe('T131 quiet room postcard rendering', () => {
     for (const period of ['morning', 'midday', 'evening', 'night']) {
       const canvas = fakeCanvas();
       renderQuietRoomPostcardCanvas({ canvas, period, doc: null, storage: memoryStorage() });
-      // #30 K1: the subtle twinsology.com footer is off by default.
+      // #30 K1: the subtle samatia.app footer is off by default.
       assert.deepEqual(texts(canvas), ['samatia']);
       const on = fakeCanvas();
       renderQuietRoomPostcardCanvas({ canvas: on, period, includeFooterUrl: true, doc: null, storage: memoryStorage() });
-      // T140: the only added mark is the subtle twinsology.com footer (opt-in).
-      assert.deepEqual(texts(on), ['samatia', 'twinsology.com']);
+      // T140: the only added mark is the subtle samatia.app footer (opt-in).
+      assert.deepEqual(texts(on), ['samatia', 'samatia.app']);
       const off = fakeCanvas();
       renderQuietRoomPostcardCanvas({ canvas: off, period, includeFooterUrl: false, doc: null, storage: memoryStorage() });
       assert.deepEqual(texts(off), ['samatia']);
@@ -227,19 +227,19 @@ describe('T131 quiet room postcard rendering', () => {
     const out = renderQuietRoomPostcardCanvas({ canvas: on, period: 'midday', doc: null, storage: memoryStorage() });
     assert.equal(out.includeFooterUrl, false);
     assert.equal(out.footerUrl, null);
-    assert.ok(!texts(on).includes('twinsology.com'));
+    assert.ok(!texts(on).includes('samatia.app'));
     const optIn = fakeCanvas();
     const outOn = renderQuietRoomPostcardCanvas({ canvas: optIn, period: 'midday', includeFooterUrl: true, doc: null, storage: memoryStorage() });
     assert.equal(outOn.includeFooterUrl, true);
-    assert.equal(outOn.footerUrl, 'twinsology.com');
-    assert.ok(texts(optIn).includes('twinsology.com'));
+    assert.equal(outOn.footerUrl, 'samatia.app');
+    assert.ok(texts(optIn).includes('samatia.app'));
     const off = fakeCanvas();
     const outOff = renderQuietRoomPostcardCanvas({ canvas: off, period: 'midday', includeFooterUrl: false, doc: null, storage: memoryStorage() });
     assert.equal(outOff.includeFooterUrl, false);
     assert.equal(outOff.footerUrl, null);
-    assert.ok(!texts(off).includes('twinsology.com'));
+    assert.ok(!texts(off).includes('samatia.app'));
     assert.equal(resolveQuietRoomPostcardFooterUrl({}), null);
-    assert.equal(resolveQuietRoomPostcardFooterUrl({ includeFooterUrl: true }), 'twinsology.com');
+    assert.equal(resolveQuietRoomPostcardFooterUrl({ includeFooterUrl: true }), 'samatia.app');
     assert.equal(resolveQuietRoomPostcardFooterUrl({ includeFooterUrl: false }), null);
   });
 

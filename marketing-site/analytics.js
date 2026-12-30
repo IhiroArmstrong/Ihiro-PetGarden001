@@ -1,7 +1,7 @@
 /* Samatia marketing site · first-party cookieless aggregate analytics (Marketing B2). No cookies, no PII. */
 (() => {
   const w = window, d = document, EVENTS = ['pageview', 'download_click', 'gate_shown', 'gate_email_submitted', 'gate_waitlist_joined'];
-  const PROD = ['twinsology.com', 'www.twinsology.com', 'samatia.net', 'www.samatia.net'];
+  const PROD = ['twinsology.com', 'www.twinsology.com', 'samatia.net', 'www.samatia.net', 'samatia.app', 'www.samatia.app'];
   const cfg = w.__SAMATIA_ANALYTICS_CONFIG__ || {}, tag = d.currentScript || {};
   const ds = tag.dataset || {};
   const endpoint = cfg.endpoint || ds.endpoint || 'https://focus-tiger-cloud.ihiro.workers.dev/api/site-analytics/event';

@@ -45,7 +45,7 @@ export const QUIET_ROOM_SEAL_TEXT = 'samatia';
 export const QUIET_ROOM_SEAL_COLOR = '#B83B2A';
 export const ZEN_SPACE_BACKDROP_ELEMENT_ID = 'ft-zen-space-backdrop';
 /** T140: subtle footer URL, drawn only when the footer option is on. */
-export const QUIET_ROOM_POSTCARD_FOOTER_URL = 'twinsology.com';
+export const QUIET_ROOM_POSTCARD_FOOTER_URL = 'samatia.app';
 
 /**
  * T140/K1: footer URL is off unless explicitly turned on (default OFF).

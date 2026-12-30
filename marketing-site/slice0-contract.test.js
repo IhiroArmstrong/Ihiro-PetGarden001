@@ -35,7 +35,7 @@ const sharedInviteUrl = sharedInviteMatch?.[1] ?? '';
 
 describe('marketing-site Slice 0 contract', () => {
   it('uses the locked public hostname', () => {
-    assert.match(html, /rel="canonical" href="https:\/\/samatia\.net\/"/);
+    assert.match(html, /rel="canonical" href="https:\/\/samatia\.app\/"/);
     assert.match(html, /mailto:hello@twinsology\.com/);
   });
 
@@ -51,7 +51,7 @@ describe('marketing-site Slice 0 contract', () => {
   it('keeps English pronunciation and Japanese first-screen reading note', () => {
     assert.match(html, /Pronounced sa-MAH-tee-ah/);
     assert.match(jaHtml, /Samatia（サマティア）/);
-    assert.match(jaHtml, /rel="canonical" href="https:\/\/samatia\.net\/ja\.html"/);
+    assert.match(jaHtml, /rel="canonical" href="https:\/\/samatia\.app\/ja\.html"/);
     assert.match(jaHtml, /mailto:hello@twinsology\.com/);
     assert.match(storeEn, /Pronounced sa-MAH-tee-ah/);
     assert.match(storeJa, /Samatia（サマティア）/);
@@ -66,7 +66,7 @@ describe('marketing-site Slice 0 contract', () => {
     const redirectSource = readFileSync(join(dir, 'www-redirect.js'), 'utf8');
     assert.match(redirectSource, /TWINSOLOGY_APEX/);
     assert.match(redirectSource, /www\.\$\{TWINSOLOGY_APEX\}/);
-    assert.match(redirectSource, /samatia\.net/);
+    assert.match(redirectSource, /samatia\.app/);
     assert.match(redirectSource, /SAMATIA_CANONICAL_LIVE/);
     assert.match(redirectSource, /Response\.redirect\([^,]+,\s*301\)/);
     assert.match(workerSource, /redirectMarketingHost/);

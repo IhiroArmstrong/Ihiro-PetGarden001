@@ -139,7 +139,7 @@ describe('share id extraction', () => {
 /* ---------------- ?api= guard ---------------- */
 
 describe('?api= origin guard', () => {
-  const PAGE = 'https://samatia.net';
+  const PAGE = 'https://samatia.app';
 
   it('defaults to the production cloud origin', () => {
     assert.equal(DEFAULT_SHARE_API_ORIGIN, 'https://focus-tiger-cloud.ihiro.workers.dev');
@@ -148,7 +148,7 @@ describe('?api= origin guard', () => {
   });
 
   it('allows same-origin, allowlisted production, and local test origins', () => {
-    assert.equal(resolveShareApiOrigin('?api=https://samatia.net', PAGE).origin, 'https://samatia.net');
+    assert.equal(resolveShareApiOrigin('?api=https://samatia.app', PAGE).origin, 'https://samatia.app');
     assert.equal(resolveShareApiOrigin('?api=' + encodeURIComponent(DEFAULT_SHARE_API_ORIGIN + '/x'), PAGE).origin, DEFAULT_SHARE_API_ORIGIN);
     assert.equal(resolveShareApiOrigin('?api=http://localhost:8787', PAGE).origin, 'http://localhost:8787');
     assert.equal(resolveShareApiOrigin('?api=http://127.0.0.1:8787/', PAGE).origin, 'http://127.0.0.1:8787');
@@ -477,7 +477,7 @@ describe('DOM rendering', () => {
   it('boots end to end: missing param, success, and 404', async () => {
     const mk = (search, fetchImpl) => ({
       document: fakeDocument(),
-      location: { search, origin: 'https://samatia.net' },
+      location: { search, origin: 'https://samatia.app' },
       fetch: fetchImpl,
       navigator: {}
     });
@@ -540,7 +540,7 @@ describe('grounding and reflection share steps', () => {
       const doc = fakeDocument();
       const result = await bootSharePage({
         document: doc,
-        location: { search: '?practiceShare=' + ID, origin: 'https://samatia.net' },
+        location: { search: '?practiceShare=' + ID, origin: 'https://samatia.app' },
         fetch: async () => jsonResponse(200, body),
         navigator: {}
       });
@@ -586,7 +586,7 @@ describe('grounding and reflection share steps', () => {
         const doc = fakeDocument();
         const r = await bootSharePage({
           document: doc,
-          location: { search: '?practiceShare=' + ID, origin: 'https://samatia.net' },
+          location: { search: '?practiceShare=' + ID, origin: 'https://samatia.app' },
           fetch: async () => jsonResponse(200, ritualBody({ locale, steps: mixed() })),
           navigator: { language }
         });

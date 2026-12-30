@@ -129,10 +129,10 @@ describe('portfolioPdfHtml · escaping and external resources', () => {
   it('footer is default OFF and opt-in ON', () => {
     const off = buildGrowthPortfolioPdfHtml({ items: safeItems });
     assert.equal(off.footerIncluded, false);
-    assert.ok(!off.html.includes('Made with Samatia · twinsology.com'));
+    assert.ok(!off.html.includes('Made with Samatia · samatia.app'));
     const on = buildGrowthPortfolioPdfHtml({ items: safeItems, includeFooter: true });
     assert.equal(on.footerIncluded, true);
-    assert.ok(on.html.includes('Made with Samatia · twinsology.com'));
+    assert.ok(on.html.includes('Made with Samatia · samatia.app'));
     assert.match(off.html, /break-inside: avoid/);
   });
 });
@@ -233,6 +233,6 @@ describe('portfolioPdfExporter', () => {
     const { log, deps } = makeHarness();
     await exportGrowthPortfolioPdf({ items: safeItems }, deps);
     const html = decodeURIComponent(log.windows[0].loadedUrl.split(',').slice(1).join(','));
-    assert.ok(!html.includes('Made with Samatia · twinsology.com'));
+    assert.ok(!html.includes('Made with Samatia · samatia.app'));
   });
 });

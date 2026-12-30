@@ -11,7 +11,7 @@
  * rice-paper canvas with a fine inner border and one small vermilion seal
  * (visual tokens mirrored from the quiet-room postcard; no core → ui import).
  * No scores, rankings, streaks or comparisons. The restrained footer
- * `Made with Samatia · twinsology.com` is drawn ONLY when
+ * `Made with Samatia · samatia.app` is drawn ONLY when
  * `includeFooter === true` (default off).
  *
  * Reuses the #30 K1 offline helpers (`canvasPngExport.js`,

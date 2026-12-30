@@ -3,7 +3,7 @@
  * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
  */
 
-// T140: free keepsake postcard export, toggleable twinsology.com footer,
+// T140: free keepsake postcard export, toggleable samatia.app footer,
 // postcard sheet (preview + toggle + Save / Close + Escape) and the
 // completion-surface secondary entry on the Reflection wisdom landing.
 
@@ -185,10 +185,10 @@ test('T140: free / unauthenticated users export the postcard with no paywall', a
 test('#30 K1: footer URL defaults off and includeFooterUrl true draws it', () => {
   const on = fakeCanvas();
   renderQuietRoomPostcardCanvas({ canvas: on, period: 'night', doc: null });
-  assert.ok(!texts(on).includes('twinsology.com'));
+  assert.ok(!texts(on).includes('samatia.app'));
   const optIn = fakeCanvas();
   renderQuietRoomPostcardCanvas({ canvas: optIn, period: 'night', includeFooterUrl: true, doc: null });
-  assert.ok(texts(optIn).includes('twinsology.com'));
+  assert.ok(texts(optIn).includes('samatia.app'));
   const off = fakeCanvas();
   renderQuietRoomPostcardCanvas({ canvas: off, period: 'night', includeFooterUrl: false, doc: null });
   assert.deepEqual(texts(off), ['samatia']);
@@ -345,7 +345,7 @@ test('T140: EN / JA / ZH slice resolves and passes copy guards', () => {
   assert.equal(slice.en.T140_POSTCARD_SAVE_KEEPSAKE, 'Save keepsake postcard');
   assert.equal(slice.zh.T140_POSTCARD_SAVE_KEEPSAKE, '保存朱印明信片');
   assert.equal(slice.ja.T140_POSTCARD_SAVE_KEEPSAKE, '記念ポストカードを保存');
-  assert.equal(slice.en.T140_POSTCARD_FOOTER_TOGGLE, 'Include twinsology.com footer');
+  assert.equal(slice.en.T140_POSTCARD_FOOTER_TOGGLE, 'Include samatia.app footer');
   assert.doesNotMatch(
     JSON.stringify(slice.en),
     /\b(zen|temple|monk|prayer|pray|ritual|karma|sacred|spirit|shrine|buddh|meditat)/i

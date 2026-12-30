@@ -219,11 +219,11 @@ test('live preview follows editing, both aspect ratios, and footer toggle', (t) 
   const footer = get('footer');
   footer.checked = true;
   footer.dispatch('change');
-  assert.equal(texts().at(-1), 'Made with Samatia · twinsology.com');
+  assert.equal(texts().at(-1), 'Made with Samatia · samatia.app');
 
   footer.checked = false;
   footer.dispatch('change');
-  assert.equal(texts().includes('Made with Samatia · twinsology.com'), false);
+  assert.equal(texts().includes('Made with Samatia · samatia.app'), false);
 
   get('ratio-4x5').click();
   assert.equal(get('preview').width, 1080);

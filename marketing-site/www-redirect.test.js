@@ -39,7 +39,7 @@ describe('www → apex redirect', () => {
     assert.equal(res.headers.get('location'), 'https://samatia.net/ja.html');
   });
 
-  it('does not 301 twinsology.com to samatia.net until SAMATIA_CANONICAL_LIVE', () => {
+  it('does not 301 twinsology.com to samatia.app until SAMATIA_CANONICAL_LIVE', () => {
     assert.equal(
       redirectMarketingHost(new Request('https://twinsology.com/'), {}),
       null
@@ -50,7 +50,7 @@ describe('www → apex redirect', () => {
     assert.equal(live.status, 301);
     assert.equal(
       live.headers.get('location'),
-      'https://samatia.net/privacy.html'
+      'https://samatia.app/privacy.html'
     );
   });
 
@@ -62,5 +62,32 @@ describe('www → apex redirect', () => {
     });
     assert.equal(res.status, 200);
     assert.equal(await res.text(), 'apex');
+  });
+
+  it('301s www.samatia.app onto samatia.app without the live flag', () => {
+    const res = redirectMarketingHost(
+      new Request('https://www.samatia.app/ja.html'),
+      {}
+    );
+    assert.equal(res.status, 301);
+    assert.equal(res.headers.get('location'), 'https://samatia.app/ja.html');
+    assert.equal(
+      redirectMarketingHost(new Request('https://samatia.app/'), {}),
+      null
+    );
+  });
+
+  it('301s twinsology.com and legacy samatia.net onto samatia.app once SAMATIA_CANONICAL_LIVE', () => {
+    for (const host of ['twinsology.com', 'www.twinsology.com', 'samatia.net', 'www.samatia.net']) {
+      const live = redirectMarketingHost(new Request('https://' + host + '/privacy.html?x=1'), {
+        SAMATIA_CANONICAL_LIVE: '1'
+      });
+      assert.equal(live.status, 301, host);
+      assert.equal(live.headers.get('location'), 'https://samatia.app/privacy.html?x=1', host);
+    }
+    assert.equal(
+      redirectMarketingHost(new Request('https://samatia.net/'), {}),
+      null
+    );
   });
 });

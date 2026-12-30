@@ -10,7 +10,7 @@
  * resource, strict-CSP rice-paper document for an offscreen sandboxed
  * Electron window to print. Every interpolated string is HTML-escaped and
  * URL-like text is neutralised. Crisis items are excluded fail-closed.
- * The footer `Made with Samatia · twinsology.com` is off unless
+ * The footer `Made with Samatia · samatia.app` is off unless
  * `includeFooter === true`.
  *
  * ESM, no Electron import — unit-testable on Node 20 and Node 24.
@@ -18,7 +18,7 @@
 
 import { isInnerMirrorCrisis } from '../../src/core/innerMirror/innerMirrorCrisis.js';
 
-export const PORTFOLIO_PDF_FOOTER_TEXT = 'Made with Samatia · twinsology.com';
+export const PORTFOLIO_PDF_FOOTER_TEXT = 'Made with Samatia · samatia.app';
 export const PORTFOLIO_PDF_DEFAULT_TITLE = 'My Year of Becoming';
 export const PORTFOLIO_PDF_SEAL_TEXT = 'samatia';
 export const PORTFOLIO_PDF_CSP =

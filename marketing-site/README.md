@@ -1,6 +1,6 @@
 # Twinsology marketing site · Slice 0–3 + T87-C Samatia
 
-Static public face. Product canonical is **`https://samatia.net/`**. Studio mail stays **`hello@twinsology.com`**. Not the practice app.
+Static public face. Product canonical is **`https://samatia.app/`** (T158; `samatia.net` and `twinsology.com` 301 there once `SAMATIA_CANONICAL_LIVE=1`). Studio mail stays **`hello@twinsology.com`**. Not the practice app.
 
 Until Cloudflare env `SAMATIA_CANONICAL_LIVE=1`, `https://twinsology.com` still serves this folder (same Pages project). Do not announce samatia.net or flip that flag before the T87-C trademark checklist.
 
@@ -66,7 +66,7 @@ Custom domains: attach `samatia.net` + `www.samatia.net` when the trademark chec
 ## T87-C (2026-11-06)
 
 - Page product name **Samatia™**; English pronunciation line; Japanese first screen `Samatia（サマティア）`
-- Canonical / OG → `https://samatia.net/`
+- Canonical / OG → `https://samatia.app/` (T158)
 - mailto still `hello@twinsology.com`
 - twinsology.com → samatia.net 301 is **gated** on `SAMATIA_CANONICAL_LIVE`
 

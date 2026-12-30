@@ -14,7 +14,7 @@
 
 import { t as defaultT, getLocale } from '../locales/i18n.js';
 
-export const IPHONE_COMPANION_WAITLIST_URL = 'https://twinsology.com/#iphone-companion-waitlist';
+export const IPHONE_COMPANION_WAITLIST_URL = 'https://samatia.app/#iphone-companion-waitlist';
 export const IPHONE_COMPANION_WAITLIST_KEY = 'T143_IPHONE_COMPANION_WAITLIST_LINK';
 export const IPHONE_COMPANION_WAITLIST_CLASS = 'ft-wide-more__waitlist-footer';
 export const IPHONE_COMPANION_WAITLIST_LINK_CLASS = 'ft-wide-more__waitlist-link';

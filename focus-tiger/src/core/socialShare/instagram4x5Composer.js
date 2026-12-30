@@ -9,13 +9,13 @@
  * Takes any source canvas / image (16:10 postcard, 1:1, 9:16 scroll, 4:5 card…)
  * and composes a 1080×1350 portrait PNG on a warm rice-paper backdrop, keeping
  * the whole source visible (contain fit, never cropped). The restrained footer
- * `Made with Samatia · twinsology.com` is drawn ONLY when `includeFooter === true`
+ * `Made with Samatia · samatia.app` is drawn ONLY when `includeFooter === true`
  * (default off).
  */
 
 export const INSTAGRAM_4X5_WIDTH = 1080;
 export const INSTAGRAM_4X5_HEIGHT = 1350;
-export const SOCIAL_SHARE_FOOTER_TEXT = 'Made with Samatia · twinsology.com';
+export const SOCIAL_SHARE_FOOTER_TEXT = 'Made with Samatia · samatia.app';
 
 export const INSTAGRAM_4X5_STYLE = Object.freeze({
   paper: '#f8f3ea',

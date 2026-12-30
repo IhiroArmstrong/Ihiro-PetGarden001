@@ -108,12 +108,12 @@ test('wallpaper share card is 4:5 and footer defaults off', async () => {
   assert.equal(await buildDigitalWallpaperShareCanvas({ id: 'missing', createElement: create }), null);
 });
 
-test('ritual public link is always the https twinsology landing page', () => {
-  const want = 'https://twinsology.com/share.html?practiceShare=abc123';
+test('ritual public link is always the https samatia.app landing page', () => {
+  const want = 'https://samatia.app/share.html?practiceShare=abc123';
   assert.equal(publicCustomRitualShareUrl('abc123'), want);
   assert.equal(publicCustomRitualShareUrl('focus-tiger://app/?product=1&practiceShare=abc123'), want);
   assert.equal(publicCustomRitualShareUrl('http://localhost:5173/?product=1&practiceShare=abc123'), want);
-  assert.equal(publicCustomRitualShareUrl('https://twinsology.com/share.html?practiceShare=abc123'), want);
+  assert.equal(publicCustomRitualShareUrl('https://samatia.app/share.html?practiceShare=abc123'), want);
   assert.equal(publicCustomRitualShareUrl('focus-tiger://app/'), '');
   assert.equal(publicCustomRitualShareUrl(''), '');
 });
@@ -125,7 +125,7 @@ test('ritual share card renders title and link, footer opt-in', () => {
   assert.equal(c.height, 1350);
   const texts = c.ctx.calls.filter((x) => x[0] === 'fillText').map((x) => x[1]);
   assert.ok(texts.includes('Evening sit'));
-  assert.ok(texts.includes('twinsology.com/share.html?practiceShare=abc123'));
+  assert.ok(texts.includes('samatia.app/share.html?practiceShare=abc123'));
   assert.equal(footerTexts(c).length, 0);
 });
 

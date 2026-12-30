@@ -24,7 +24,7 @@
  *   5. #29 Art Edition: 4 sets x 100 cap in artEditionCatalog.ts, milestone
  *      thresholds [1, 10, 80], and milestone notify wired into both purchase paths.
  *   6. #2672 marketing CORS origin list used by the public share read includes
- *      https://twinsology.com and https://samatia.net (apex + www).
+ *      https://twinsology.com, https://samatia.net and https://samatia.app (apex + www).
  *   7. $99.99: no legacy retired-price residue in cloud source text files
  *      (tests, README, .env.example and comments excluded).
  *   8. Secret / env key NAMES declared in types.ts, listed for a manual
@@ -94,7 +94,9 @@ export const REQUIRED_PUBLIC_SHARE_ORIGINS = Object.freeze([
   'https://twinsology.com',
   'https://www.twinsology.com',
   'https://samatia.net',
-  'https://www.samatia.net'
+  'https://www.samatia.net',
+  'https://samatia.app',
+  'https://www.samatia.app'
 ]);
 
 const LEGACY_SOURCE_TEXT_EXT = new Set(['.ts', '.js', '.mjs', '.cjs', '.json', '.jsonc', '.md', '.html', '.css', '.txt']);

@@ -183,9 +183,9 @@ describe('Today minutes and practice days', () => {
         translate('HOME_V2_AGGREGATE_PRACTICE_DAYS').replaceAll('{count}', '4')
       );
     }
-    assert.equal(formatHomeV2PracticeDays(1, dict('en')), '1 practice day');
-    assert.equal(formatHomeV2PracticeDays(0, dict('en')), '0 practice days');
-    assert.equal(formatHomeV2PracticeDays(2, dict('en')), '2 practice days');
+    assert.equal(formatHomeV2PracticeDays(1, dict('en')), '1 quiet day');
+    assert.equal(formatHomeV2PracticeDays(0, dict('en')), '0 quiet days');
+    assert.equal(formatHomeV2PracticeDays(2, dict('en')), '2 quiet days');
     assert.equal(formatHomeV2TodayMinutes(0, dict('en')), '0 min');
     assert.equal(formatHomeV2TodayMinutes(1, dict('en')), '1 min');
     assert.equal(formatHomeV2TodayMinutes(12, dict('en')), '12 min');
@@ -196,8 +196,8 @@ describe('Today minutes and practice days', () => {
     assert.equal(homeV2TodayMinutesDisplayValue(0, 1), 1);
     assert.equal(homeV2TodayMinutesDisplayValue(2, 0.5), 2);
     assert.equal(homeV2TodayMinutesDisplayValue(2, 1), 3);
-    assert.equal(formatHomeV2PracticeDays(1, dict('zh')), '练习 1 天');
-    assert.equal(formatHomeV2PracticeDays(1, dict('ja')), '練習 1 日');
+    assert.equal(formatHomeV2PracticeDays(1, dict('zh')), '1 个安静的日子');
+    assert.equal(formatHomeV2PracticeDays(1, dict('ja')), '静かな日 1');
   });
 
   it('keeps live sit minutes when heatmap omits them, and after incomplete Leave', () => {

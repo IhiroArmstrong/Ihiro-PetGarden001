@@ -185,7 +185,7 @@ test('footer is off unless includeFooter is strictly true', () => {
     assert.equal(drawn(r.canvas).includes(QUIET_WISDOM_FOOTER_TEXT), false);
   }
   const r = renderQuietWisdomCard({ text: words, includeFooter: true, createElement: env.createElement });
-  assert.equal(drawn(r.canvas).filter((t) => t === 'Made with Samatia · twinsology.com').length, 1);
+  assert.equal(drawn(r.canvas).filter((t) => t === 'Made with Samatia · samatia.app').length, 1);
 });
 
 test('wraps Japanese, Chinese, emoji and long words while preserving all user content', () => {

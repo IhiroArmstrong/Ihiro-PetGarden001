@@ -43,6 +43,8 @@ const MARKETING = [
 	"https://www.twinsology.com",
 	"https://samatia.net",
 	"https://www.samatia.net",
+	"https://samatia.app",
+	"https://www.samatia.app",
 ];
 const FOREIGN = [
 	"https://evil.example",

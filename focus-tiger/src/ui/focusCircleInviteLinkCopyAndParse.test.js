@@ -21,14 +21,14 @@ const panelSrc = readFileSync(join(here, 'FocusCirclePanelUI.js'), 'utf8');
 const CODE = 'ABC234';
 
 test('invite copy is warm, labeled, and includes the site URL in EN / JA / ZH', () => {
-  assert.equal(FOCUS_CIRCLE_INVITE_SITE_URL, 'https://twinsology.com');
+  assert.equal(FOCUS_CIRCLE_INVITE_SITE_URL, 'https://samatia.app');
   const en = formatFocusCircleInviteCopy(CODE, 'en');
   const ja = formatFocusCircleInviteCopy('abc234', 'ja');
   const zh = formatFocusCircleInviteCopy('ABC-234', 'zh');
 
   for (const text of [en, ja, zh]) {
     assert.match(text, /ABC234/);
-    assert.match(text, /https:\/\/twinsology\.com/);
+    assert.match(text, /https:\/\/samatia\.app/);
     assert.doesNotMatch(text, /Focus Tiger/);
     assert.match(text, /Samatia/);
   }
@@ -59,11 +59,11 @@ test('plain 6-char codes stay compatible across case, spaces, and dashes', () =>
 });
 
 test('a URL-only paste does not produce a bogus code', () => {
-  assert.equal(parseFocusCircleInviteCode('https://twinsology.com'), null);
-  assert.equal(parseFocusCircleInviteCode('https://twinsology.com/'), null);
-  assert.equal(parseFocusCircleInviteCode('www.twinsology.com'), null);
-  assert.equal(parseFocusCircleInviteCode('twinsology.com'), null);
-  assert.equal(parseFocusCircleInviteCode('See https://twinsology.com for Samatia'), null);
+  assert.equal(parseFocusCircleInviteCode('https://samatia.app'), null);
+  assert.equal(parseFocusCircleInviteCode('https://samatia.app/'), null);
+  assert.equal(parseFocusCircleInviteCode('www.samatia.app'), null);
+  assert.equal(parseFocusCircleInviteCode('samatia.app'), null);
+  assert.equal(parseFocusCircleInviteCode('See https://samatia.app for Samatia'), null);
 });
 
 test('illegal characters and oversized pastes stay safe', () => {
@@ -72,13 +72,13 @@ test('illegal characters and oversized pastes stay safe', () => {
   assert.equal(parseFocusCircleInviteCode(null), null);
   assert.equal(parseFocusCircleInviteCode(123456), null);
 
-  const huge = `${'noise '.repeat(3000)}Invite code: ${CODE} https://twinsology.com`;
+  const huge = `${'noise '.repeat(3000)}Invite code: ${CODE} https://samatia.app`;
   assert.ok(huge.length > 10000);
   const started = Date.now();
   assert.equal(parseFocusCircleInviteCode(huge), null);
   assert.ok(Date.now() - started < 1000);
 
-  const hugeWithCodeFirst = `Invite code: ${CODE}\nhttps://twinsology.com\n${'z'.repeat(12000)}`;
+  const hugeWithCodeFirst = `Invite code: ${CODE}\nhttps://samatia.app\n${'z'.repeat(12000)}`;
   assert.equal(parseFocusCircleInviteCode(hugeWithCodeFirst), CODE);
 });
 
@@ -210,7 +210,7 @@ test('controls paste handler extracts a full invite despite maxlength=6', async 
     prevented = false;
     ui.joinInput.value = '';
     ui.joinInput.dispatch('paste', {
-      clipboardData: { getData: () => 'https://twinsology.com' },
+      clipboardData: { getData: () => 'https://samatia.app' },
       preventDefault() {
         prevented = true;
       }

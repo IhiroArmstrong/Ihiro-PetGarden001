@@ -6,11 +6,12 @@
 /**
  * T119 share site backlink: one restrained line pointing at the public website,
  * appended to the copied share text and shown on the shared-practice preview card.
- * Always https://twinsology.com (future SAMATIA_CANONICAL_LIVE=1 redirects to samatia.net).
+ * Always https://samatia.app (T158: primary public site). Older copies that point at
+ * twinsology.com stay accepted by the receive parser.
  * Never a direct .dmg link.
  */
 
-export const CUSTOM_RITUAL_SHARE_SITE_URL = 'https://twinsology.com';
+export const CUSTOM_RITUAL_SHARE_SITE_URL = 'https://samatia.app';
 export const CUSTOM_RITUAL_SHARE_SITE_BACKLINK_KEY =
   'CUSTOM_RITUALS_SHARE_SITE_BACKLINK';
 

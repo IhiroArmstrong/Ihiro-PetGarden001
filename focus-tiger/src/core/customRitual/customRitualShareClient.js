@@ -26,7 +26,7 @@ import {
  * App's `focus-tiger://app` origin or a `file:` origin.
  */
 export const CUSTOM_RITUAL_PUBLIC_SHARE_PAGE_URL =
-  'https://twinsology.com/share.html';
+  'https://samatia.app/share.html';
 
 /**
  * True when the page origin cannot be opened by someone else on the web:
@@ -43,7 +43,7 @@ export function isNonWebShareOrigin(pageOrigin) {
 /**
  * Share URL safe to post externally. Packaged Electron / `focus-tiger:` /
  * `file:` origins resolve to
- * `https://twinsology.com/share.html?practiceShare=…`; web origins keep
+ * `https://samatia.app/share.html?practiceShare=…`; web origins keep
  * `buildPracticeShareUrl`.
  * @param {string} shareId
  * @param {string} [pageOrigin]

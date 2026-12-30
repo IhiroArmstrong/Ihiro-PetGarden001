@@ -239,12 +239,12 @@ test('fetchCustomRitualCloudShare treats non-object 200 JSON as invalid', async 
 
 
 // #30 K1: external share links never use the packaged app's focus-tiger:// origin.
-test('#30 K1: packaged Electron / focus-tiger: / file: origins yield https://twinsology.com/share.html', async () => {
+test('#30 K1: packaged Electron / focus-tiger: / file: origins yield https://samatia.app/share.html', async () => {
   const { buildExternalPracticeShareUrl, isNonWebShareOrigin } = await import('./customRitualShareClient.js');
   for (const origin of ['focus-tiger://app', 'FOCUS-TIGER://app', 'file://', 'null']) {
     assert.equal(isNonWebShareOrigin(origin), true, origin);
     const url = buildExternalPracticeShareUrl('AbCdefghij', origin);
-    assert.equal(url, 'https://twinsology.com/share.html?practiceShare=AbCdefghij');
+    assert.equal(url, 'https://samatia.app/share.html?practiceShare=AbCdefghij');
     assert.ok(!url.includes('focus-tiger://'));
   }
   assert.equal(
@@ -266,5 +266,5 @@ test('#30 K1: createCustomRitualCloudShare returns the public https link in the 
     }
   });
   assert.equal(result.ok, true);
-  assert.equal(result.url, 'https://twinsology.com/share.html?practiceShare=AbCdefghij');
+  assert.equal(result.url, 'https://samatia.app/share.html?practiceShare=AbCdefghij');
 });

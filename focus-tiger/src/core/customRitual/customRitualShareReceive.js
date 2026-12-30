@@ -62,7 +62,8 @@ export function parseCustomRitualShareInput(raw) {
 /**
  * Recover the leading share link / code from copied share text whose line break
  * was flattened into whitespace, but only when the trailing text is the website
- * backlink line (it points at twinsology.com). Anything else stays rejected.
+ * backlink line (it points at samatia.app, or twinsology.com in older copies).
+ * Anything else stays rejected.
  *
  * @param {string} text
  * @returns {{ ok: true, shareId: string } | { ok: false, reason: string }}
@@ -73,7 +74,8 @@ function parseFlattenedSharePaste(text) {
   if (spaceIndex <= 0) return { ok: false, reason: 'invalid' };
   const head = flat.slice(0, spaceIndex);
   const tail = flat.slice(spaceIndex + 1);
-  if (!/twinsology\.com/i.test(tail)) return { ok: false, reason: 'invalid' };
+  // T158: new copies point at samatia.app; older copies at twinsology.com stay accepted.
+  if (!/(?:samatia\.app|twinsology\.com)/i.test(tail)) return { ok: false, reason: 'invalid' };
   // The trailing backlink must not itself carry a share link.
   if (tail.includes(CUSTOM_RITUAL_SHARE_QUERY_PARAM + '=')) {
     return { ok: false, reason: 'invalid' };

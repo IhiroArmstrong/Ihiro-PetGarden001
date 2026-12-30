@@ -8,8 +8,8 @@
  * Slack invite lives on the marketing page (Join the laboratory). No backend, no local state.
  */
 
-/** App menu → Early Yin Community on twinsology.com (Slice 2). */
-export const COMMUNITY_EXTERNAL_URL = 'https://twinsology.com/#community';
+/** App menu → Early Yin Community on samatia.app (Slice 2, T158). */
+export const COMMUNITY_EXTERNAL_URL = 'https://samatia.app/#community';
 
 /** Permanent Slack shared invite (marketing site Join the laboratory). */
 export const COMMUNITY_SLACK_INVITE_URL =

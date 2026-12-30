@@ -13,7 +13,7 @@ import {
 describe('communityLink', () => {
   it('exports the marketing site community URL', () => {
     assert.equal(typeof COMMUNITY_EXTERNAL_URL, 'string');
-    assert.equal(COMMUNITY_EXTERNAL_URL, 'https://twinsology.com/#community');
+    assert.equal(COMMUNITY_EXTERNAL_URL, 'https://samatia.app/#community');
   });
 
   it('opens with noopener target', () => {
