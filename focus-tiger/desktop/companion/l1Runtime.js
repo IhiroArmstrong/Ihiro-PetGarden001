@@ -822,7 +822,17 @@ export class CompanionL1Runtime {
         priorReplies: priorRepeatableYinRepliesFromHistory(payload.history),
         userText: text,
         locale,
-        isReflectionCompanion
+        isReflectionCompanion,
+        // Reflection payloads carry answers, not text; let a duration the
+        // user wrote in those answers count as grounded, not invented.
+        ...(isReflectionCompanion
+          ? {
+              reflectionGroundingText: ['notice', 'emotion', 'nextFocus']
+                .map((field) => reflectionAnswers[field])
+                .filter((v) => typeof v === 'string' && v.trim())
+                .join('\n')
+            }
+          : {})
       });
       sanitizeMs = Date.now() - sanitizeStarted;
       if (!sanitized) {

@@ -754,10 +754,17 @@ export function isInventedDeviceOrProductFactReply(raw, opts = {}) {
   if (!hasPracticeVerb) return false;
   // In Reflection Companion, echoing a session duration that the user explicitly
   // wrote in their own reflection answers is faithful grounding, not invention.
-  if (opts?.isReflectionCompanion && typeof opts.userText === 'string' && opts.userText.trim()) {
-    const userText = opts.userText;
-    const allGroundedInUser = durationMatches.every((m) => userText.includes(m[1]));
-    if (allGroundedInUser) return false;
+  // The product Reflection payload carries no text field, so the runtime also
+  // passes this session's reflection answers as reflectionGroundingText.
+  // Used only for this duration exemption, never for the echo / overlap checks.
+  if (opts?.isReflectionCompanion) {
+    const grounding = [opts.userText, opts.reflectionGroundingText]
+      .filter((v) => typeof v === 'string' && v.trim())
+      .join('\n');
+    if (grounding) {
+      const allGroundedInUser = durationMatches.every((m) => grounding.includes(m[1]));
+      if (allGroundedInUser) return false;
+    }
   }
   return true;
 }
@@ -768,7 +775,8 @@ export function isInventedDeviceOrProductFactReply(raw, opts = {}) {
  *   priorReplies?: unknown,
  *   userText?: unknown,
  *   locale?: string,
- *   isReflectionCompanion?: boolean
+ *   isReflectionCompanion?: boolean,
+ *   reflectionGroundingText?: string
  * }} [opts]
  * @returns {string | null}
  */
