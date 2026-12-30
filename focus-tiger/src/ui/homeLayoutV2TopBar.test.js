@@ -33,7 +33,7 @@ describe('home layout v2 top bar source', () => {
 
   it('orders the expand group then the resident group from Brief §1.3', () => {
     const expand = src.indexOf(
-      'appendNodes(expandGroup, compassBtn, favBtn, langBtn, supportSlot, notifSlot)'
+      'appendNodes(expandGroup, compassBtn, voiceOsBtn, favBtn, langBtn, supportSlot, notifSlot)'
     );
     const resident = src.indexOf(
       'appendNodes(persistGroup, hintHelpBtn, signInBtn, soundBtn, settingsBtn, menuSlot)'
@@ -267,6 +267,7 @@ describe('home layout v2 top bar behavior', () => {
     const expandIds = group.children.map((child) => child.dataset.testid);
     assert.deepEqual(expandIds, [
       'ft-home-v2-topbar-help-center',
+      'ft-home-v2-topbar-voice-os',
       'ft-home-v2-topbar-favorites',
       'ft-home-v2-topbar-language',
       'ft-home-v2-topbar-support-slot',
@@ -298,6 +299,8 @@ describe('home layout v2 top bar behavior', () => {
     assert.equal(language.getAttribute('aria-label'), t('HOME_V2_TOPBAR_LANGUAGE'));
     assert.equal(hintHelp.getAttribute('aria-label'), t('HINT_HELP_ARIA'));
     assert.equal(helpCenter.getAttribute('aria-label'), t('HELP_CENTER_BESIDE_ARIA'));
+    const voiceOs = bar.querySelector('[data-testid="ft-home-v2-topbar-voice-os"]');
+    assert.equal(voiceOs.getAttribute('aria-label'), t('VOICE_OS_TOPBAR_BTN_ARIA'));
     assert.equal(toggle.getAttribute('aria-label'), t('HOME_V2_TOPBAR_EXPAND'));
     assert.match(settings.innerHTML, /ft-home-v2-topbar__gear/);
     assert.match(

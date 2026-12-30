@@ -22,6 +22,7 @@ import { signedInPracticeEmailFromStorage } from './secondaryMenuRowRender.js';
 import { maskEmailForAccount } from '../core/practiceBackup/maskEmailForAccount.js';
 import { activateHomeLayoutV2WhereControl } from './homeLayoutV2LeftWire.js';
 import { HELP_CENTER_BESIDE_GLYPH } from './helpCenterBesideGlyph.js';
+import { GlobalVoiceOsBarUI } from './GlobalVoiceOsBarUI.js';
 
 export const HOME_V2_TOPBAR_ID = 'ft-home-v2-skeleton-topbar';
 export const HOME_V2_TOPBAR_STYLE_ID = 'ft-home-v2-topbar-styles';
@@ -46,6 +47,8 @@ export function notifyPracticeAccountChanged() {
 
 const GLOBE_ICON = `<svg class="ft-home-v2-topbar__globe" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3 12h18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M12 3c2.4 2.8 3.6 5.7 3.6 9s-1.2 6.2-3.6 9c-2.4-2.8-3.6-5.7-3.6-9S9.6 5.8 12 3z" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>`;
 
+const VOICE_OS_MIC_ICON = `<svg class="ft-home-v2-topbar__voice-os-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M12 18v3M9 21h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>`;
+
 const GEAR_ICON = `<svg class="ft-home-v2-topbar__gear" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.2 7.2 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.22-1.14.53-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94L2.83 15.1a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.6.22l2.39-.96c.49.41 1.04.72 1.63.94l.36 2.54c.05.24.26.42.5.42h3.84c.24 0 .45-.18.5-.42l.36-2.54c.59-.22 1.14-.53 1.63-.94l2.39.96c.22.09.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>`;
 
 /** @type {(() => void) | null} */
@@ -68,6 +71,32 @@ let escapeBound = false;
 let lateChromeWatch = false;
 let reparenting = false;
 let inboxPanelWatchBound = false;
+/** @type {GlobalVoiceOsBarUI | null} */
+let voiceOsBar = null;
+
+function syncVoiceOsTopBarButton(open) {
+  const bar = document.getElementById(HOME_V2_TOPBAR_ID);
+  const btn = bar?.querySelector?.('[data-testid="ft-home-v2-topbar-voice-os"]');
+  if (!btn) return;
+  btn.classList?.toggle?.('is-active', Boolean(open));
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
+function ensureVoiceOsBar() {
+  if (voiceOsBar || typeof document === 'undefined' || !document.body) return voiceOsBar;
+  voiceOsBar = new GlobalVoiceOsBarUI({
+    mountParent: document.body,
+    doc: document,
+    win: typeof window !== 'undefined' ? window : globalThis,
+    onOpenChange: (open) => syncVoiceOsTopBarButton(open)
+  });
+  return voiceOsBar;
+}
+
+function toggleVoiceOsBar() {
+  const bar = ensureVoiceOsBar();
+  bar?.toggle();
+}
 
 /**
  * @param {HTMLElement} parent
@@ -781,6 +810,14 @@ function ensureTopBarDom(bar) {
   compassBtn.innerHTML = HELP_CENTER_BESIDE_GLYPH;
   bindTopBarWhereControl(compassBtn, 'onboarding-hint-help-center');
 
+  const voiceOsBtn = document.createElement('button');
+  voiceOsBtn.type = 'button';
+  voiceOsBtn.className = 'ft-home-v2-topbar__note ft-home-v2-topbar__voice-os';
+  voiceOsBtn.dataset.testid = 'ft-home-v2-topbar-voice-os';
+  voiceOsBtn.setAttribute('aria-expanded', 'false');
+  voiceOsBtn.innerHTML = VOICE_OS_MIC_ICON;
+  voiceOsBtn.addEventListener?.('click', () => toggleVoiceOsBar());
+
   const favBtn = document.createElement('button');
   favBtn.type = 'button';
   favBtn.className = 'ft-home-v2-topbar__chip';
@@ -821,7 +858,7 @@ function ensureTopBarDom(bar) {
   notifFallback.addEventListener?.('click', () => openNotifications());
   notifSlot.appendChild(notifFallback);
 
-  appendNodes(expandGroup, compassBtn, favBtn, langBtn, supportSlot, notifSlot);
+  appendNodes(expandGroup, compassBtn, voiceOsBtn, favBtn, langBtn, supportSlot, notifSlot);
 
   const toggle = document.createElement('button');
   toggle.type = 'button';
@@ -1101,6 +1138,8 @@ function paintTopBarLabels() {
   if (hintHelp) hintHelp.setAttribute('aria-label', t('HINT_HELP_ARIA'));
   const helpCenter = bar.querySelector('[data-testid="ft-home-v2-topbar-help-center"]');
   if (helpCenter) helpCenter.setAttribute('aria-label', t('HELP_CENTER_BESIDE_ARIA'));
+  const voiceOs = bar.querySelector('[data-testid="ft-home-v2-topbar-voice-os"]');
+  if (voiceOs) voiceOs.setAttribute('aria-label', t('VOICE_OS_TOPBAR_BTN_ARIA'));
   const notifFallback = bar.querySelector('[data-testid="ft-home-v2-topbar-notifications"]');
   if (notifFallback) {
     notifFallback.setAttribute('aria-label', t('IN_APP_NOTIF_ENTRY_LABEL'));
@@ -1160,6 +1199,8 @@ export function syncHomeLayoutV2TopBar(enabled) {
     document.body?.classList?.remove?.('ft-home-v2-topbar-expanded');
     document.body?.classList?.remove?.(HOME_V2_INBOX_OPEN_BODY_CLASS);
     document.getElementById(HOME_V2_TOPBAR_ID)?.remove();
+    voiceOsBar?.destroy();
+    voiceOsBar = null;
     expanded = false;
     inboxPanelWatchBound = false;
     return;
@@ -1176,6 +1217,7 @@ export function syncHomeLayoutV2TopBar(enabled) {
     else document.body?.appendChild(bar);
   }
   ensureTopBarDom(bar);
+  ensureVoiceOsBar();
   installHomeLayoutV2TopBarEntryHandlers();
   if (!localeUnsub) {
     localeUnsub = onLocaleChange(() => paintTopBarLabels());
