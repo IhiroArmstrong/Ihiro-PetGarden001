@@ -1,0 +1,219 @@
+/**
+ * Focus Tiger™ is a product of Twinsology.
+ * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
+ */
+
+/**
+ * T161-K2 · Site-wide washi + wood unification.
+ *
+ * Spreads the T161-K1 shared tokens (styles/washi-wood-theme.css) to every
+ * secondary panel, modal, drawer, dropdown, toast card and Preferences surface.
+ * Most of these roots carry inline glass fills from createGlassCard() /
+ * glassPanelSurfaceDecls(), so the surface declarations use !important to win
+ * over inline styles. Only paint properties are touched: never display,
+ * opacity, visibility, pointer-events, overflow, position or stacking order, so
+ * open/close, scroll and stacking behaviour stay exactly as before.
+ *
+ * Day / night adaptation is automatic: the tokens swap under
+ * :root:has(#ft-zen-space-backdrop[data-night-backdrop='true']) (T157).
+ */
+
+/* ------------------------------------------------------------------
+ * 1. Floating panel / modal / drawer roots
+ * ------------------------------------------------------------------ */
+:is(
+  /* Top-bar popovers, Help, Account Hub, Support / Membership */
+  #help-center,
+  #email-journey-restore-panel,
+  #yin-support-modal,
+  #yin-membership-card,
+  #yin-tip-jar-card,
+  #in-app-notification-center-panel,
+  #onboarding-app-purpose,
+  #onboarding-wellness-detail,
+  #onboarding-privacy-sheet,
+  .ambient-soundscape__panel,
+  .ft-wide-more__menu,
+  #language-preference-panel,
+  /* Five core practice panels */
+  #simple-sit-overlay .simple-sit-card,
+  .arrival-practice__subtitle,
+  #focus-duration-picker,
+  #session-start-dock .session-start-dock__panel,
+  #confide-to-yin-card,
+  #yin-personal-memory,
+  #guided-meditation,
+  #custom-rituals-library-panel,
+  #custom-ritual-playback,
+  #ground-exercise-choice,
+  .recover-reset-practice__panel,
+  /* Left-rail expanded pages and mounted cards */
+  #growth-journey-detail,
+  #journey-log,
+  #five-moments-compass,
+  #presence-signals-panel,
+  #practice-marks-panel,
+  .reflection-collection-panel__panel,
+  .reflection-periodic-lookback__panel,
+  #focus-circle-panel,
+  #quiet-together-panel,
+  .qc-shared-layer .qc-panel,
+  #yin-coin-panel,
+  .quiet-wisdom__panel,
+  .qwc-collection .qwc-panel,
+  .growth-portfolio__panel,
+  .ft-clarity-weekly-card,
+  .ft-inner-capability-timeline-card,
+  .inner-mirror-monthly__panel,
+  #ft-quiet-room-postcard-sheet .ft-postcard-sheet__card,
+  /* Preferences and settings */
+  #local-practice-data-panel,
+  #reminder-preference-panel,
+  #work-end-preference-panel,
+  #always-on-top-preference-panel,
+  #global-sit-hotkey-preference-panel,
+  #window-layout-preference-panel,
+  #tray-today-sat-preference-panel,
+  #three-breaths-hotkey-preference-panel,
+  #system-tts-preference-panel,
+  #login-item-preference-panel,
+  #health-shortcut-log-preference-panel,
+  #input-rhythm-preference-panel,
+  #desk-start-preference,
+  [class$="-pref__panel"],
+  .apple-focus-companion-preference,
+  #apple-widget-card,
+  .apple-widget-card,
+  #mac-menubar-settings-card,
+  .mac-menubar-settings-card,
+  #quiet-wisdom-wallpaper-card,
+  .qww-card,
+  #co-practice-contract-panel,
+  #practice-study-consent-panel,
+  /* Other modal overlays and cards */
+  #daily-zen-quote-card,
+  #contemplative-inquiry-card,
+  #mustard-seed-seal-card,
+  #practice-imprint-card,
+  #co-practice-gift-art-card,
+  #digital-wallpapers-card,
+  #art-collection-panel,
+  #yin-sanctuary-card,
+  #newsletter-capture-card,
+  #daily-noticing-card,
+  #zen-cinema-card,
+  #why-samatia-deck-card,
+  #cold-start-goal-card,
+  #focus-awareness-card,
+  /* Toast / notice cards */
+  .quiet-moments-and-focus-toast,
+  #mindful-acknowledge-toast,
+  #voice-command-undo-toast,
+  #ft-soft-update-prompt,
+  #contextual-tea-tip-bubble,
+  #today-direction-options-banner,
+  .today-direction-options-banner,
+  .samatia-notice-box:not(.samatia-notice-error):not(.samatia-notice-success)
+) {
+  background-color: var(--washi-surface-strong) !important;
+  background-image: var(--washi-fiber-image) !important;
+  background-repeat: repeat !important;
+  background-size: 180px 180px !important;
+  backdrop-filter: var(--washi-backdrop-blur);
+  -webkit-backdrop-filter: var(--washi-backdrop-blur);
+  border: 1.5px solid var(--wood-frame-border) !important;
+  box-shadow:
+    var(--washi-inner-highlight),
+    inset 0 0 0 1px rgba(255, 248, 236, 0.22),
+    var(--washi-shadow-float) !important;
+  color: var(--washi-ink);
+}
+
+/* ------------------------------------------------------------------
+ * 2. Soft shoji hairline section dividers inside those panels
+ * ------------------------------------------------------------------ */
+:is(
+  #help-center,
+  #email-journey-restore-panel,
+  #growth-journey-detail,
+  #focus-circle-panel,
+  #custom-rituals-library-panel,
+  #confide-to-yin-card,
+  #local-practice-data-panel,
+  .ft-wide-more__menu,
+  #guided-meditation,
+  #journey-log
+) :is(hr, [class*="__divider"], [class*="__separator"]) {
+  border-color: var(--shoji-divider) !important;
+  background-color: var(--shoji-divider);
+}
+
+:is(
+  #help-center,
+  #email-journey-restore-panel,
+  #growth-journey-detail,
+  #focus-circle-panel,
+  #custom-rituals-library-panel,
+  #local-practice-data-panel,
+  .ft-wide-more__menu
+) :is([class*="__section"] + [class*="__section"], [class*="__section-header"]) {
+  border-top: 1px solid var(--shoji-divider);
+}
+
+/* Panel titles keep warm ink on night parchment. */
+:is(
+  #help-center,
+  #email-journey-restore-panel,
+  #growth-journey-detail,
+  #focus-circle-panel,
+  #custom-rituals-library-panel,
+  #confide-to-yin-card,
+  #guided-meditation,
+  #ground-exercise-choice,
+  #local-practice-data-panel,
+  .ft-wide-more__menu,
+  #simple-sit-overlay .simple-sit-card
+) :is(h1, h2, h3, [class*="__title"]) {
+  color: var(--washi-ink);
+}
+
+/* ------------------------------------------------------------------
+ * 3. Night-mode home left-rail small secondary buttons
+ *    Softer warm translucent night-cream so they sit inside the night
+ *    washi panel instead of popping as bright pills. Ink stays #2c1f14.
+ * ------------------------------------------------------------------ */
+:root:has(#ft-zen-space-backdrop[data-night-backdrop='true']) body.ft-home-layout-v2 #ft-home-v2-left :is(
+  .t144-goals-notes-entry,
+  .ft-home-v2-where-more-btn,
+  button.qc-shared-primary,
+  button.qc-shared-secondary,
+  button.qc-duration,
+  .quiet-reflection-card__chip,
+  .quiet-reflection-card__toggle,
+  .quiet-reflection-card__practice
+) {
+  background: rgba(240, 229, 210, 0.46) !important;
+  border-color: rgba(150, 112, 70, 0.42) !important;
+  color: #2c1f14 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 236, 210, 0.28) !important;
+}
+
+:root:has(#ft-zen-space-backdrop[data-night-backdrop='true']) body.ft-home-layout-v2 #ft-home-v2-left :is(
+  .t144-goals-notes-entry,
+  .ft-home-v2-where-more-btn,
+  button.qc-shared-primary,
+  button.qc-shared-secondary,
+  button.qc-duration,
+  .quiet-reflection-card__chip,
+  .quiet-reflection-card__toggle,
+  .quiet-reflection-card__practice
+):hover:not(:disabled) {
+  background: rgba(240, 229, 210, 0.60) !important;
+  border-color: rgba(150, 112, 70, 0.56) !important;
+}
+
+:root:has(#ft-zen-space-backdrop[data-night-backdrop='true']) body.ft-home-layout-v2 #ft-home-v2-left button.qc-duration[aria-pressed="true"] {
+  background: rgba(226, 206, 172, 0.62) !important;
+  border-color: rgba(165, 130, 46, 0.56) !important;
+  box-shadow: inset 0 0 0 1px rgba(165, 130, 46, 0.18) !important;
+}
