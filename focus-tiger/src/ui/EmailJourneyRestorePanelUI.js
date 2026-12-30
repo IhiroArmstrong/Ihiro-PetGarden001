@@ -50,6 +50,22 @@ import {
   ensureOverlayEscapeListener,
   pushOverlayEscapeLayer
 } from '../core/overlayEscapeStack.js';
+import { getLocale } from '../locales/i18n.js';
+import {
+  PRIMARY_BTN_BG,
+  PRIMARY_BTN_BG_HOVER,
+  PRIMARY_BTN_BORDER,
+  PRIMARY_BTN_TEXT,
+  SECONDARY_BTN_BG,
+  SECONDARY_BTN_BG_HOVER,
+  SECONDARY_BTN_BORDER,
+  SECONDARY_BTN_TEXT
+} from './buttonStyles.js';
+import { AccountFocusCircleBindingCardUI, t160Copy } from './AccountFocusCircleBindingCardUI.js';
+import {
+  createAccountHubBackupSection,
+  createAccountHubMembershipRow
+} from './accountHubSections.js';
 
 const STYLE_ID = 'email-journey-restore-panel-ui-v1';
 const FADE_MS = 220;
@@ -162,7 +178,7 @@ export class EmailJourneyRestorePanelUI {
 
     this.setPassphraseBtn = document.createElement('button');
     this.setPassphraseBtn.type = 'button';
-    this.setPassphraseBtn.className = 'email-journey-restore-panel__btn';
+    this.setPassphraseBtn.className = 'email-journey-restore-panel__btn is-primary';
     this.setPassphraseBtn.dataset.testid = 'email-journey-restore-set-passphrase';
     this.setPassphraseBtn.hidden = true;
     this.setPassphraseBtn.addEventListener('click', () => {
@@ -171,7 +187,7 @@ export class EmailJourneyRestorePanelUI {
 
     this.decryptBtn = document.createElement('button');
     this.decryptBtn.type = 'button';
-    this.decryptBtn.className = 'email-journey-restore-panel__btn';
+    this.decryptBtn.className = 'email-journey-restore-panel__btn is-primary';
     this.decryptBtn.dataset.testid = 'email-journey-restore-decrypt';
     this.decryptBtn.hidden = true;
     this.decryptBtn.addEventListener('click', () => {
@@ -180,7 +196,7 @@ export class EmailJourneyRestorePanelUI {
 
     this.unlockBtn = document.createElement('button');
     this.unlockBtn.type = 'button';
-    this.unlockBtn.className = 'email-journey-restore-panel__btn';
+    this.unlockBtn.className = 'email-journey-restore-panel__btn is-primary';
     this.unlockBtn.dataset.testid = 'email-journey-restore-unlock';
     this.unlockBtn.hidden = true;
     this.unlockBtn.addEventListener('click', () => {
@@ -198,7 +214,7 @@ export class EmailJourneyRestorePanelUI {
 
     this.confirmResetBtn = document.createElement('button');
     this.confirmResetBtn.type = 'button';
-    this.confirmResetBtn.className = 'email-journey-restore-panel__btn';
+    this.confirmResetBtn.className = 'email-journey-restore-panel__btn is-primary';
     this.confirmResetBtn.dataset.testid = 'email-journey-restore-confirm-reset';
     this.confirmResetBtn.hidden = true;
     this.confirmResetBtn.addEventListener('click', () => {
@@ -230,7 +246,7 @@ export class EmailJourneyRestorePanelUI {
 
     this.sendCodeBtn = document.createElement('button');
     this.sendCodeBtn.type = 'button';
-    this.sendCodeBtn.className = 'email-journey-restore-panel__btn';
+    this.sendCodeBtn.className = 'email-journey-restore-panel__btn is-primary';
     this.sendCodeBtn.dataset.testid = 'email-journey-restore-send';
     this.sendCodeBtn.addEventListener('click', () => {
       void this._onSendCode();
@@ -238,7 +254,7 @@ export class EmailJourneyRestorePanelUI {
 
     this.verifyBtn = document.createElement('button');
     this.verifyBtn.type = 'button';
-    this.verifyBtn.className = 'email-journey-restore-panel__btn';
+    this.verifyBtn.className = 'email-journey-restore-panel__btn is-primary';
     this.verifyBtn.dataset.testid = 'email-journey-restore-verify';
     this.verifyBtn.addEventListener('click', () => {
       void this._onVerify();
@@ -280,8 +296,19 @@ export class EmailJourneyRestorePanelUI {
       this.deleteBtn
     );
 
-    this.root.append(
-      this.titleEl,
+    // Unified Account Hub (T160-K2): 3 structured sections
+    this.hubSubtitleEl = document.createElement('p');
+    this.hubSubtitleEl.className = 'account-hub__subtitle';
+    this.hubSubtitleEl.dataset.testid = 'account-hub-subtitle';
+
+    // Section 1: Account & Membership
+    this.accountSectionEl = document.createElement('section');
+    this.accountSectionEl.className = 'account-hub__section';
+    this.accountSectionEl.dataset.testid = 'account-hub-section-account';
+    this.accountSectionTitleEl = document.createElement('h3');
+    this.accountSectionTitleEl.className = 'account-hub__section-title';
+    this.accountSectionEl.append(
+      this.accountSectionTitleEl,
       this.blurbEl,
       this.deviceVsBackupEl,
       this.accountBlurbEl,
@@ -297,7 +324,49 @@ export class EmailJourneyRestorePanelUI {
       this.statusEl,
       this.actions,
       this.signOutHintEl,
-      this.footConsentEl,
+      this.footConsentEl
+    );
+    this._membershipRow = createAccountHubMembershipRow(this.accountSectionEl, {
+      storage: this._storage,
+      onOpenMembership: handlers.onOpenMembership
+    });
+
+    // Section 2: Practice Data Safety & Backup (connected to T159)
+    this.backupSectionEl = document.createElement('section');
+    this.backupSectionEl.className = 'account-hub__section';
+    this.backupSectionEl.dataset.testid = 'account-hub-section-backup';
+    this.backupSectionTitleEl = document.createElement('h3');
+    this.backupSectionTitleEl.className = 'account-hub__section-title';
+    this.backupSectionSubEl = document.createElement('p');
+    this.backupSectionSubEl.className = 'account-hub__section-sub';
+    this.backupSectionEl.append(this.backupSectionTitleEl, this.backupSectionSubEl);
+    this._backupSection = createAccountHubBackupSection(this.backupSectionEl, {
+      storage: this._storage,
+      desktopShell: handlers.desktopShell,
+      onImported: handlers.onImported
+    });
+
+    // Section 3: Focus Circle Identity Binding (connected to T160-K1)
+    this.circleSectionEl = document.createElement('section');
+    this.circleSectionEl.className = 'account-hub__section';
+    this.circleSectionEl.dataset.testid = 'account-hub-section-circle';
+    this.circleSectionTitleEl = document.createElement('h3');
+    this.circleSectionTitleEl.className = 'account-hub__section-title';
+    this.circleSectionEl.append(this.circleSectionTitleEl);
+    this.circleBindingCardUI = new AccountFocusCircleBindingCardUI(this.circleSectionEl, {
+      storage: this._storage,
+      cloudBaseUrl: handlers.cloudBaseUrl,
+      fetchImpl: handlers.fetchImpl,
+      timeZone: handlers.timeZone,
+      onRestored: handlers.onFocusCircleRestored
+    });
+
+    this.root.append(
+      this.titleEl,
+      this.hubSubtitleEl,
+      this.accountSectionEl,
+      this.backupSectionEl,
+      this.circleSectionEl,
       this.closeBtn
     );
     mountRoot.appendChild(this.root);
@@ -313,6 +382,9 @@ export class EmailJourneyRestorePanelUI {
   destroy() {
     this._unsubLocale?.();
     this._unsubKeySession?.();
+    this._membershipRow?.destroy();
+    this._backupSection?.destroy();
+    this.circleBindingCardUI?.destroy();
     this._releaseEscapeLayer();
     this.root.remove();
   }
@@ -326,6 +398,8 @@ export class EmailJourneyRestorePanelUI {
     this._open = true;
     this._step = this._isBound() ? 'account' : 'email';
     this._refreshBound();
+    this._membershipRow?.refresh();
+    void this.circleBindingCardUI?.refresh();
     this.root.hidden = false;
     this.root.getBoundingClientRect();
     this.root.style.opacity = '1';
@@ -397,6 +471,15 @@ export class EmailJourneyRestorePanelUI {
     this.signOutBtn.textContent = t('EMAIL_JOURNEY_SIGN_OUT');
     this.deleteBtn.textContent = t('EMAIL_JOURNEY_DELETE_CLOUD');
     this.closeBtn.textContent = t('EMAIL_JOURNEY_CLOSE');
+    const loc = getLocale();
+    this.hubSubtitleEl.textContent = t160Copy('ACCOUNT_HUB_SUBTITLE', {}, loc);
+    this.accountSectionTitleEl.textContent = t160Copy('ACCOUNT_HUB_SECTION_ACCOUNT_TITLE', {}, loc);
+    this.backupSectionTitleEl.textContent = t160Copy('ACCOUNT_HUB_SECTION_BACKUP_TITLE', {}, loc);
+    this.backupSectionSubEl.textContent = t160Copy('ACCOUNT_HUB_SECTION_BACKUP_SUBTITLE', {}, loc);
+    this.circleSectionTitleEl.textContent = t160Copy('ACCOUNT_HUB_SECTION_CIRCLE_TITLE', {}, loc);
+    this._membershipRow?.setLocale(loc);
+    this._backupSection?.setLocale(loc);
+    this.circleBindingCardUI?.setLocale(loc);
     this._refreshBound();
   }
 
@@ -788,6 +871,7 @@ export class EmailJourneyRestorePanelUI {
         email: resolvedEmail,
         deviceToken
       });
+      void this.circleBindingCardUI?.refresh();
       const pulled = await pullAndMergePracticeBackup({
         storage: this._storage
       });
@@ -840,6 +924,7 @@ export class EmailJourneyRestorePanelUI {
     this.passphraseConfirmInput.value = '';
     this.emailInput.readOnly = false;
     this._refreshBound();
+    this.circleBindingCardUI?.syncSignedOutState();
     this._setFormStatus('EMAIL_JOURNEY_STATUS_SIGNED_OUT', 'ok');
     notifyPracticeAccountChanged();
   }
@@ -913,6 +998,65 @@ export class EmailJourneyRestorePanelUI {
         overflow: auto;
         color: #4a3a28;
       }
+      @media (min-width: 900px) {
+        .email-journey-restore-panel {
+          bottom: 10%;
+          width: min(540px, calc(100vw - 32px));
+          max-height: min(82vh, calc(100dvh - 96px));
+        }
+      }
+      .account-hub__subtitle {
+        margin: 0 0 12px;
+        font-size: 12.5px;
+        line-height: 1.45;
+        color: rgba(74, 58, 40, 0.8);
+      }
+      .account-hub__section {
+        padding: 12px 14px;
+        margin: 0 0 12px;
+        border-radius: 14px;
+        background: rgba(255, 252, 245, 0.56);
+        border: 1px solid rgba(139, 115, 85, 0.18);
+      }
+      .account-hub__section-title {
+        margin: 0 0 8px;
+        font-size: 13.5px;
+        font-weight: 650;
+        color: #3a2b1c;
+      }
+      .account-hub__section-sub {
+        margin: 0 0 10px;
+        font-size: 12.5px;
+        line-height: 1.45;
+        color: rgba(74, 58, 40, 0.82);
+      }
+      .account-hub__membership {
+        margin-top: 12px;
+        padding-top: 10px;
+        border-top: 1px solid rgba(139, 115, 85, 0.16);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        align-items: flex-start;
+      }
+      .account-hub__membership-label {
+        margin: 0;
+        font-size: 12px;
+        font-weight: 600;
+        color: rgba(74, 58, 40, 0.78);
+      }
+      .account-hub__membership-status {
+        margin: 0;
+        font-size: 12.5px;
+        line-height: 1.45;
+        color: #4a3a28;
+      }
+      :lang(ja) .account-hub__subtitle,
+      :lang(ja) .account-hub__section-sub,
+      :lang(ja) .account-hub__membership-status {
+        line-break: strict;
+        overflow-wrap: anywhere;
+      }
       .email-journey-restore-panel__title {
         margin: 0 0 6px;
         font-weight: 650;
@@ -972,10 +1116,23 @@ export class EmailJourneyRestorePanelUI {
         font-size: 13px;
         padding: 8px 12px;
         border-radius: 12px;
-        border: 1px solid rgba(139,115,85,.22);
-        background: rgba(255,252,245,.85);
-        color: #4a3a28;
+        border: 1px solid ${SECONDARY_BTN_BORDER};
+        background: ${SECONDARY_BTN_BG};
+        color: ${SECONDARY_BTN_TEXT};
         cursor: pointer;
+        transition: background 140ms ease, transform 120ms ease;
+      }
+      .email-journey-restore-panel__btn:hover:not(:disabled),
+      .email-journey-restore-panel__close:hover:not(:disabled) {
+        background: ${SECONDARY_BTN_BG_HOVER};
+      }
+      .email-journey-restore-panel__btn.is-primary {
+        background: ${PRIMARY_BTN_BG};
+        color: ${PRIMARY_BTN_TEXT};
+        border-color: ${PRIMARY_BTN_BORDER};
+      }
+      .email-journey-restore-panel__btn.is-primary:hover:not(:disabled) {
+        background: ${PRIMARY_BTN_BG_HOVER};
       }
       .email-journey-restore-panel__btn:active:not(:disabled),
       .email-journey-restore-panel__close:active:not(:disabled) {

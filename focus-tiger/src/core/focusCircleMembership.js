@@ -80,6 +80,13 @@ export function normalizeFocusCircleMembership(raw) {
   if (Number.isFinite(rosterCount)) {
     normalized.rosterCount = Math.max(0, Math.floor(rosterCount));
   }
+  const memberCredential =
+    typeof o.memberCredential === 'string' && o.memberCredential.trim()
+      ? o.memberCredential.trim()
+      : '';
+  if (memberCredential) {
+    normalized.memberCredential = memberCredential;
+  }
   return normalized;
 }
 
