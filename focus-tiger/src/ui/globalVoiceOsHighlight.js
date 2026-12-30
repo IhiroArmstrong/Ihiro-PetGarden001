@@ -79,6 +79,93 @@ function resolveTargetElement(targetOrSelector, doc) {
 }
 
 /**
+ * Reveal a confirm-guided target that sits inside a collapsed section
+ * (e.g. the "Export data" card in Backup & restore, whose body is
+ * `hidden` behind a header button with `aria-expanded="false"`).
+ *
+ * Walks ancestors from the target outward and, for each collapsed one:
+ *  - opens a closed `<details>`;
+ *  - clicks the section's own disclosure toggle (`[aria-expanded="false"]`
+ *    inside the same card, or the button whose `aria-controls` points at the
+ *    collapsed container) so the owning component updates its internal state;
+ *  - only if no toggle exists, un-hides a `hidden` container directly.
+ *
+ * NEVER clicks the target element itself.
+ *
+ * @param {HTMLElement | null | undefined} el
+ * @returns {number} number of collapsed ancestors expanded
+ */
+export function expandCollapsedAncestors(el) {
+  if (!el || typeof el !== 'object') return 0;
+  let expanded = 0;
+  const clickToggle = (toggle) => {
+    if (!toggle || toggle === el || typeof toggle.click !== 'function') return false;
+    if (typeof toggle.contains === 'function' && toggle.contains(el)) return false;
+    try {
+      toggle.click();
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const findToggle = (container) => {
+    const doc = container.ownerDocument || null;
+    const id = container.id;
+    if (id && doc && typeof doc.querySelector === 'function' && /^[\w-]+$/.test(id)) {
+      try {
+        const byControls = doc.querySelector('[aria-controls="' + id + '"][aria-expanded="false"]');
+        if (byControls && byControls !== el) return byControls;
+      } catch {
+        /* ignore */
+      }
+    }
+    // Header toggle living in the same card as the collapsed body.
+    let scope = container.parentElement;
+    for (let depth = 0; scope && depth < 2; depth += 1) {
+      if (typeof scope.querySelector === 'function') {
+        try {
+          const toggle = scope.querySelector('[aria-expanded="false"]');
+          if (toggle && toggle !== el && !(typeof toggle.contains === 'function' && toggle.contains(el))) {
+            return toggle;
+          }
+        } catch {
+          /* ignore */
+        }
+      }
+      scope = scope.parentElement;
+    }
+    return null;
+  };
+
+  let node = el.parentElement;
+  let guard = 0;
+  while (node && guard < 40) {
+    guard += 1;
+    const tag = String(node.tagName || '').toUpperCase();
+    if (tag === 'DETAILS' && node.open === false) {
+      node.open = true;
+      expanded += 1;
+    }
+    const isHidden = node.hidden === true || node.getAttribute?.('hidden') != null;
+    const collapsedClass = Boolean(node.classList?.contains?.('is-collapsed'));
+    const selfCollapsed = node.getAttribute?.('aria-expanded') === 'false' && tag !== 'BUTTON';
+    if (isHidden || collapsedClass || selfCollapsed) {
+      const toggle = findToggle(node);
+      if (toggle && clickToggle(toggle)) {
+        expanded += 1;
+      } else if (isHidden) {
+        node.hidden = false;
+        expanded += 1;
+      }
+      if (collapsedClass) node.classList?.remove?.('is-collapsed');
+    }
+    if (tag === 'BODY' || tag === 'HTML') break;
+    node = node.parentElement;
+  }
+  return expanded;
+}
+
+/**
  * Cancel any currently active confirm-guided highlight.
  */
 export function clearVoiceOsConfirmHighlight() {
@@ -186,6 +273,11 @@ export function highlightVoiceOsConfirmTarget(targetOrSelector, options = {}) {
 
   const applyToElement = (el) => {
     boundEl = el;
+    try {
+      expandCollapsedAncestors(el);
+    } catch {
+      // Never let a disclosure failure block the highlight.
+    }
     el.classList?.add?.(VOICE_OS_CONFIRM_HIGHLIGHT_CLASS);
     if (el.dataset) {
       el.dataset.voiceOsConfirmHighlight = 'true';

@@ -42,11 +42,12 @@ function desktopBridge(globalObj) {
 /** @returns {boolean} */
 export function isVoiceOsBarOpen(doc) {
   if (!doc || typeof doc.querySelector !== 'function') return false;
-  const btn = doc.querySelector(VOICE_OS_TOPBAR_BUTTON_SELECTOR);
-  if (btn?.getAttribute?.('aria-expanded') === 'true') return true;
+  // Trust the bar's own visibility when it exists: a stale top-bar
+  // aria-expanded="true" must never make a summon skip opening a hidden bar.
   const bar = doc.querySelector(VOICE_OS_BAR_SELECTOR);
-  if (bar && bar.hidden === false) return true;
-  return false;
+  if (bar) return bar.hidden === false;
+  const btn = doc.querySelector(VOICE_OS_TOPBAR_BUTTON_SELECTOR);
+  return btn?.getAttribute?.('aria-expanded') === 'true';
 }
 
 function isMicListening(mic) {
@@ -100,6 +101,14 @@ export function summonVoiceOsBar(win = globalThis.window, options = {}) {
   result.muted = officeMuted(win);
   if (!autoListen || result.muted) return result;
   try {
+    // The bar handles summon itself (opens, listens, or falls back to typing).
+    // Only drive the mic here when the bar element is absent.
+    if (doc.querySelector(VOICE_OS_BAR_SELECTOR)) {
+      const micNow = doc.querySelector(VOICE_OS_MIC_SELECTOR);
+      result.startedListening = isMicListening(micNow);
+      result.opened = isVoiceOsBarOpen(doc);
+      return result;
+    }
     const mic = doc.querySelector(VOICE_OS_MIC_SELECTOR);
     if (mic && typeof mic.click === 'function' && !isMicListening(mic)) {
       mic.click();

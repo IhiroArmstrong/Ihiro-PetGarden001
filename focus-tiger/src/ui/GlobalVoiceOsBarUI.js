@@ -24,6 +24,10 @@ import {
   foldVoiceRecognitionHypothesis
 } from '../core/voiceInputBridge.js';
 import {
+  isOfficeGlobalMuteEnabled,
+  resolveYinSpeechStorage
+} from '../core/yinSpeaksWithYouPreference.js';
+import {
   VOICE_OS_EVENT_NAME,
   dispatchVoiceOsEvent,
   highlightVoiceOsConfirmTarget,
@@ -35,7 +39,7 @@ if (import.meta.env) {
 }
 
 export const GLOBAL_VOICE_OS_BAR_ID = 'ft-global-voice-os-bar';
-export const VOICE_OS_DEFAULT_MIN_THINKING_MS = 200;
+export const VOICE_OS_DEFAULT_MIN_THINKING_MS = 420;
 export { VOICE_OS_EVENT_NAME };
 
 const MIC_ICON_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M12 18v3M9 21h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>`;
@@ -139,6 +143,17 @@ export class GlobalVoiceOsBarUI {
 
     this._onKeyDown = (event) => this._handleGlobalKeyDown(event);
     this._win?.addEventListener?.('keydown', this._onKeyDown);
+    // T163 global shortcut: the desktop bridge dispatches { type: 'summon' }.
+    this._onVoiceOsSummon = (event) => {
+      const detail = event?.detail;
+      if (!detail || detail.type !== 'summon') return;
+      try {
+        this.handleSummon(detail);
+      } catch {
+        // Never throw out of a window event listener.
+      }
+    };
+    this._win?.addEventListener?.(VOICE_OS_EVENT_NAME, this._onVoiceOsSummon);
     this._unsubLocale = onLocaleChange(() => this._applyCopy());
     this._applyCopy();
     this._render();
@@ -298,6 +313,54 @@ export class GlobalVoiceOsBarUI {
     else this.open();
   }
 
+  _isOfficeMuted() {
+    try {
+      const storage = resolveYinSpeechStorage(undefined, this._win ?? globalThis);
+      return isOfficeGlobalMuteEnabled(storage) === true;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * T163 summon (global shortcut). Always opens the bar and keeps it open —
+   * never toggles it closed. Starts listening only when autoListen is set,
+   * the office true-mute (T139) is off, and a desktop voice bridge exists.
+   * Otherwise (or if capture fails) shows the calm notice inside the open bar
+   * and focuses the text input so the user can type right away.
+   *
+   * @param {{ autoListen?: boolean }} [detail]
+   */
+  handleSummon(detail = {}) {
+    if (this._destroyed || !this.root) return;
+    this.open();
+    const autoListen = detail?.autoListen !== false;
+    if (!autoListen || this._isOfficeMuted()) {
+      this.inputEl?.focus?.();
+      return;
+    }
+    if (this._state === 'listening' || this._state === 'transcribing' || this._state === 'thinking') {
+      return;
+    }
+    const bridge = this._resolveVoiceBridge();
+    if (!bridge || typeof bridge.start !== 'function') {
+      this._setState('error', { statusKey: 'VOICE_OS_VOICE_UNAVAILABLE' });
+      this.open();
+      this.inputEl?.focus?.();
+      return;
+    }
+    void Promise.resolve(this._startVoiceListening()).then(
+      () => this._keepOpenAfterSummonListen(),
+      () => this._keepOpenAfterSummonListen()
+    );
+  }
+
+  _keepOpenAfterSummonListen() {
+    if (this._destroyed) return;
+    this.open();
+    if (this._state !== 'listening') this.inputEl?.focus?.();
+  }
+
   /**
    * Update locale and re-render localized UI strings.
    *
@@ -322,6 +385,10 @@ export class GlobalVoiceOsBarUI {
     void this._cancelVoiceSession();
     this._clearHighlight();
     this._win?.removeEventListener?.('keydown', this._onKeyDown);
+    if (this._onVoiceOsSummon) {
+      this._win?.removeEventListener?.(VOICE_OS_EVENT_NAME, this._onVoiceOsSummon);
+      this._onVoiceOsSummon = null;
+    }
     if (typeof this._unsubLocale === 'function') {
       this._unsubLocale();
       this._unsubLocale = null;
@@ -433,6 +500,7 @@ export class GlobalVoiceOsBarUI {
         this._clearVoiceSubscriptions();
         const msg = this._localizeVoiceError(result.userMessage || result.error);
         this._setState('error', { customText: msg });
+        this.inputEl?.focus?.();
         dispatchVoiceOsEvent(
           { type: 'error', source: 'voice', code: 'voice_start_failed' },
           this._win
@@ -442,6 +510,7 @@ export class GlobalVoiceOsBarUI {
       if (this._destroyed || sessionId !== this._voiceSessionSeq) return;
       this._clearVoiceSubscriptions();
       this._setState('error', { statusKey: 'VOICE_OS_ERROR_GENERIC' });
+      this.inputEl?.focus?.();
       dispatchVoiceOsEvent(
         { type: 'error', source: 'voice', code: 'voice_start_exception' },
         this._win
