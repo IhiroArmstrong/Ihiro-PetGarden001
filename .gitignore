@@ -36,6 +36,7 @@ focus-tiger/.tmp/
 # Electron desktop pack output (Step A)
 focus-tiger/desktop/release/
 focus-tiger/desktop/native/prebuilt/
+focus-tiger/desktop/native/wallpaper-prebuilt/
 *.jsc
 
 # Desktop companion L0 probe artifacts (GGUF is never committed)
