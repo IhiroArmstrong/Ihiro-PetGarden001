@@ -166,11 +166,13 @@ export function highlightVoiceOsConfirmTarget(targetOrSelector, options = {}) {
     removeVisual();
     cleanupClickListener();
     if (activeHighlightHandle === handle) activeHighlightHandle = null;
+    const resolvedCommandId = String(options.commandId || options.command || options.actionId || '');
     dispatchVoiceOsEvent(
       {
         type: 'maintenance-completed',
-        actionId: String(options.actionId || ''),
-        command: String(options.command || ''),
+        commandId: resolvedCommandId,
+        actionId: String(options.actionId || resolvedCommandId),
+        command: String(options.command || resolvedCommandId),
         label: String(options.label || ''),
         targetSelector:
           typeof targetOrSelector === 'string'

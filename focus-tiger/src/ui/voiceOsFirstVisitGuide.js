@@ -44,7 +44,7 @@ export const VOICE_OS_GUIDE_SESSION_KEY = 'samatia-session:voice-os-first-visit-
 /** Persisted inside the existing registered stepped-hints store (no new key). */
 export const VOICE_OS_GUIDE_OPT_OUT_ID = 'voice-os-first-visit-guide';
 const STYLE_ID = 'voice-os-first-visit-guide-styles';
-const PENDING_COLD_START_WAIT_MS = 10000;
+const PENDING_COLD_START_WAIT_MS = 4000;
 
 /** @type {WeakMap<object, {shown: boolean, optedOut: boolean}>} */
 const memory = new WeakMap();
@@ -327,13 +327,9 @@ export function initVoiceOsFirstVisitGuide(options = {}) {
       }
 
       const banner = doc.getElementById?.('in-app-reminder-banner');
-      // Includes the first frame before the banner receives is-visible.
       if (banner && !banner.hidden && banner.isConnected !== false) {
-        if (banner.classList?.contains('is-visible') || !banner.classList) {
-          if (elementShown(banner, win)) return true;
-        } else {
-          return true;
-        }
+        const hasVisibleClass = !banner.classList || banner.classList.contains('is-visible');
+        if (hasVisibleClass && elementShown(banner, win)) return true;
       }
       for (const id of ['seasonal-theme-whisper', 'email-journey-sit-complete-prompt']) {
         if (elementShown(doc.getElementById?.(id), win, true)) return true;

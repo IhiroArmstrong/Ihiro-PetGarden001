@@ -246,11 +246,11 @@ describe('T162-K2 GlobalVoiceOsBarUI', () => {
     try {
       syncHomeLayoutV2TopBar(true);
       const topBar = doc.getElementById('ft-home-v2-skeleton-topbar');
-      const expandGroup = topBar.querySelector('[data-testid="ft-home-v2-topbar-expand-group"]');
-      const ids = expandGroup.children.map((c) => c.dataset.testid);
-      const helpIdx = ids.indexOf('ft-home-v2-topbar-help-center');
+      const persistGroup = topBar.querySelector('[data-testid="ft-home-v2-topbar-persist-group"]');
+      const ids = persistGroup.children.map((c) => c.dataset.testid);
+      const helpIdx = ids.indexOf('ft-home-v2-topbar-hint-help');
       const voiceIdx = ids.indexOf('ft-home-v2-topbar-voice-os');
-      assert.ok(helpIdx >= 0 && voiceIdx === helpIdx + 1, 'mic button mounts right beside ?');
+      assert.ok(helpIdx >= 0 && voiceIdx === helpIdx + 1, 'mic button mounts in default-visible persistGroup right beside ?');
 
       const micTrigger = topBar.querySelector('[data-testid="ft-home-v2-topbar-voice-os"]');
       const floatingBar = body.querySelector(`[data-testid="${GLOBAL_VOICE_OS_BAR_ID}"]`);

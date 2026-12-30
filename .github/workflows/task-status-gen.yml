@@ -1,14 +1,11 @@
 name: task-status-gen
 
-# develop 有新合并时，重新生成 docs/STATUS.md，并更新（不新增）同一个机器人 PR
+# 手动触发（workflow_dispatch）重新生成 docs/STATUS.md，并更新（不新增）同一个机器人 PR
 #
 # 推分支 / 开 PR 必须用 PAT（secrets.TASK_STATUS_GEN_PAT），不可用 GITHUB_TOKEN：
 # 否则机器 PR 触发的 pull_request 检查会停在 action_required（须人工点「批准运行工作流」）。
 # 配置说明：WORKFLOW.md「task-status-gen 与 TASK_STATUS_GEN_PAT」。
 on:
-  push:
-    branches: [develop]
-    paths-ignore: ['docs/STATUS.md']
   workflow_dispatch:
 
 permissions:
