@@ -35,6 +35,7 @@ if (import.meta.env) {
 }
 
 export const GLOBAL_VOICE_OS_BAR_ID = 'ft-global-voice-os-bar';
+export const VOICE_OS_DEFAULT_MIN_THINKING_MS = 200;
 export { VOICE_OS_EVENT_NAME };
 
 const MIC_ICON_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M12 18v3M9 21h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>`;
@@ -95,6 +96,7 @@ export class GlobalVoiceOsBarUI {
     this._getVoiceBridge = options.getVoiceBridge ?? null;
     this._highlightTarget = options.highlightTarget ?? highlightVoiceOsConfirmTarget;
     this._onOpenChange = typeof options.onOpenChange === 'function' ? options.onOpenChange : null;
+    this._minThinkingMsOption = options.minThinkingMs;
 
     this._open = false;
     this._destroyed = false;
@@ -575,6 +577,81 @@ export class GlobalVoiceOsBarUI {
    * @param {'voice' | 'text'} [source]
    * @returns {Promise<void>}
    */
+  _getMinThinkingMs() {
+    if (typeof this._minThinkingMsOption === 'number' && Number.isFinite(this._minThinkingMsOption)) {
+      return Math.max(0, this._minThinkingMsOption);
+    }
+    try {
+      if (this._win?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true) {
+        return 0;
+      }
+    } catch {
+      // ignore
+    }
+    return VOICE_OS_DEFAULT_MIN_THINKING_MS;
+  }
+
+  /**
+   * Run an async function while recording any Voice OS event types already
+   * emitted on `this._win` (e.g. by K1's `voiceOsRuntimeInstall`), so K2
+   * never double-emits events to K3's speech loop.
+   *
+   * @template T
+   * @param {() => Promise<T>} fn
+   * @returns {Promise<{ value: T, emitted: Set<string> }>}
+   */
+  async _captureVoiceOsEvents(fn) {
+    const emitted = new Set();
+    const win = this._win;
+    const listener = (event) => {
+      const type = event?.detail?.type;
+      if (typeof type === 'string' && type) emitted.add(type);
+    };
+    win?.addEventListener?.(VOICE_OS_EVENT_NAME, listener);
+    try {
+      const value = await fn();
+      return { value, emitted };
+    } finally {
+      win?.removeEventListener?.(VOICE_OS_EVENT_NAME, listener);
+    }
+  }
+
+  async _awaitMinThinkingWindow(startMs, reqId) {
+    const minMs = this._getMinThinkingMs();
+    if (minMs <= 0) return true;
+    const remaining = minMs - (Date.now() - startMs);
+    if (remaining > 0) {
+      await new Promise((resolve) => setTimeout(resolve, remaining));
+    }
+    return !this._destroyed && reqId === this._routeSeq;
+  }
+
+  async _executeCommand(commandId, params = {}) {
+    const router = this._resolveRouter();
+    const commands = this._resolveAppCommands();
+    if (router && typeof router === 'object' && typeof router.execute === 'function') {
+      return await this._captureVoiceOsEvents(() => router.execute(commandId, params));
+    }
+    if (commands && typeof commands === 'object') {
+      if (typeof commands.execute === 'function') {
+        return await this._captureVoiceOsEvents(() => commands.execute(commandId, params));
+      }
+      if (typeof commands[commandId] === 'function') {
+        return await this._captureVoiceOsEvents(async () => {
+          const out = await commands[commandId](params);
+          return out && typeof out === 'object' ? out : { ok: out !== false, commandId, params };
+        });
+      }
+      if (typeof commands.run === 'function') {
+        return await this._captureVoiceOsEvents(async () => {
+          const out = await commands.run(commandId, params);
+          return out && typeof out === 'object' ? out : { ok: out !== false, commandId, params };
+        });
+      }
+    }
+    return { value: null, emitted: new Set() };
+  }
+
   async submitText(rawText, source = 'text') {
     if (this._destroyed) return;
     const text = String(rawText || '').trim();
@@ -593,17 +670,23 @@ export class GlobalVoiceOsBarUI {
     }
 
     const reqId = ++this._routeSeq;
+    const thinkingStartMs = Date.now();
     this._setState('thinking', { statusKey: 'VOICE_OS_STATUS_THINKING' });
 
     let result;
+    let emittedDuringRoute = new Set();
     try {
-      result = await invokeVoiceOsRouter(router, text, {
-        locale: getLocale(),
-        source,
-        appCommands: this._resolveAppCommands()
-      });
+      const captured = await this._captureVoiceOsEvents(() =>
+        invokeVoiceOsRouter(router, text, {
+          locale: getLocale(),
+          source,
+          appCommands: this._resolveAppCommands()
+        })
+      );
+      result = captured.value;
+      emittedDuringRoute = captured.emitted;
     } catch {
-      if (this._destroyed || reqId !== this._routeSeq) return;
+      if (!(await this._awaitMinThinkingWindow(thinkingStartMs, reqId))) return;
       this._setState('error', { statusKey: 'VOICE_OS_ERROR_GENERIC' });
       dispatchVoiceOsEvent(
         { type: 'error', text, source, code: 'router_exception' },
@@ -612,8 +695,8 @@ export class GlobalVoiceOsBarUI {
       return;
     }
 
-    if (this._destroyed || reqId !== this._routeSeq) return;
-    this._applyRouterResult(result, text, source);
+    if (!(await this._awaitMinThinkingWindow(thinkingStartMs, reqId))) return;
+    await this._applyRouterResult(result, text, source, emittedDuringRoute, reqId);
   }
 
   /**
@@ -621,40 +704,167 @@ export class GlobalVoiceOsBarUI {
    * @param {string} text
    * @param {'voice' | 'text'} source
    */
-  _applyRouterResult(rawResult, text, source) {
+  _applyConfirmHighlight(target, commandId, label) {
+    if (!target) return;
+    this._highlightHandle = this._highlightTarget(target, {
+      commandId,
+      actionId: commandId,
+      command: commandId,
+      label: String(label || ''),
+      doc: this._doc,
+      win: this._win,
+      onCompleted: () => {
+        if (!this._destroyed) {
+          this._setState('maintenance-completed', {
+            statusKey: 'VOICE_OS_STATUS_MAINTENANCE_DONE'
+          });
+        }
+      }
+    });
+  }
+
+  async _applyRouterResult(rawResult, text, source, emittedDuringRoute = new Set(), reqId = this._routeSeq) {
     const res = rawResult && typeof rawResult === 'object' ? /** @type {Record<string, any>} */ (rawResult) : {};
     const kind = String(res.type || res.status || res.kind || '').trim();
-    const command = String(res.command || res.actionId || res.intent || '');
+    const command = String(res.commandId || res.command || res.actionId || res.intent || '').trim();
+    const params = res.params && typeof res.params === 'object' ? res.params : {};
 
-    if (kind === 'confirm-guided' || res.confirmGuided === true || res.requiresConfirm === true) {
+    // K1 canonical command contract: { kind: 'command', commandId, params, safety, requiresConfirmation, targetSelector }
+    if (res.kind === 'command' && command) {
+      const isConfirmGuided =
+        res.safety === 'confirm-guided' ||
+        res.requiresConfirmation === true ||
+        res.confirmGuided === true ||
+        res.requiresConfirm === true;
+
+      let execResult = null;
+      let emittedDuringExec = new Set();
+      try {
+        const execCaptured = await this._executeCommand(command, params);
+        execResult = execCaptured.value;
+        emittedDuringExec = execCaptured.emitted;
+      } catch {
+        if (this._destroyed || reqId !== this._routeSeq) return;
+        if (!emittedDuringExec.has('error')) {
+          dispatchVoiceOsEvent(
+            { type: 'error', text, source, commandId: command, command, code: 'execute_exception' },
+            this._win
+          );
+        }
+        this._setState('error', { statusKey: 'VOICE_OS_ERROR_GENERIC' });
+        return;
+      }
+
+      if (this._destroyed || reqId !== this._routeSeq) return;
+
+      if (execResult && execResult.ok === false) {
+        if (!emittedDuringExec.has('error')) {
+          dispatchVoiceOsEvent(
+            {
+              type: 'error',
+              text,
+              source,
+              commandId: command,
+              command,
+              reason: String(execResult.reason || 'execute_failed'),
+              result: execResult
+            },
+            this._win
+          );
+        }
+        this._setState('error', {
+          statusKey: execResult.userMessage ? '' : 'VOICE_OS_ERROR_GENERIC',
+          customText: execResult.userMessage ? String(execResult.userMessage) : ''
+        });
+        return;
+      }
+
+      if (isConfirmGuided || execResult?.safety === 'confirm-guided') {
+        const target =
+          execResult?.targetElement ||
+          execResult?.targetSelector ||
+          res.targetElement ||
+          res.targetSelector ||
+          res.confirmSelector ||
+          res.target ||
+          null;
+        if (!emittedDuringExec.has('confirm-guided')) {
+          dispatchVoiceOsEvent(
+            {
+              type: 'confirm-guided',
+              text,
+              source,
+              commandId: command,
+              command,
+              actionId: String(res.actionId || command),
+              safety: 'confirm-guided',
+              targetSelector: typeof target === 'string' ? target : String(target?.dataset?.testid || ''),
+              panelSelector: execResult?.panelSelector ?? null,
+              params,
+              result: execResult
+            },
+            this._win
+          );
+        }
+        this._applyConfirmHighlight(target, command, res.label);
+        this._setState('confirm-guided', {
+          statusKey: res.message ? '' : 'VOICE_OS_STATUS_CONFIRM_GUIDED',
+          customText: res.message ? String(res.message) : ''
+        });
+        return;
+      }
+
+      if (!emittedDuringRoute.has('understood') && res.emitUnderstood !== false) {
+        dispatchVoiceOsEvent(
+          { type: 'understood', text, source, commandId: command, command, params, safety: 'safe' },
+          this._win
+        );
+      }
+      if (!emittedDuringExec.has('executed')) {
+        dispatchVoiceOsEvent(
+          {
+            type: 'executed',
+            text,
+            source,
+            commandId: command,
+            command,
+            params,
+            safety: 'safe',
+            message: String(res.message || ''),
+            result: execResult
+          },
+          this._win
+        );
+      }
+      this._setState('executed', {
+        statusKey: res.message ? '' : 'VOICE_OS_STATUS_EXECUTED',
+        customText: res.message ? String(res.message) : ''
+      });
+      return;
+    }
+
+    // Legacy / direct confirm-guided mock shape
+    if (
+      kind === 'confirm-guided' ||
+      res.confirmGuided === true ||
+      res.requiresConfirm === true ||
+      res.requiresConfirmation === true
+    ) {
       const target = res.targetElement || res.targetSelector || res.confirmSelector || res.target || null;
       dispatchVoiceOsEvent(
         {
           type: 'confirm-guided',
           text,
           source,
+          commandId: command,
           command,
           actionId: String(res.actionId || command),
+          safety: 'confirm-guided',
           targetSelector: typeof target === 'string' ? target : String(target?.dataset?.testid || '')
         },
         this._win
       );
-      if (target) {
-        this._highlightHandle = this._highlightTarget(target, {
-          actionId: String(res.actionId || command),
-          command,
-          label: String(res.label || ''),
-          doc: this._doc,
-          win: this._win,
-          onCompleted: () => {
-            if (!this._destroyed) {
-              this._setState('maintenance-completed', {
-                statusKey: 'VOICE_OS_STATUS_MAINTENANCE_DONE'
-              });
-            }
-          }
-        });
-      }
+      this._applyConfirmHighlight(target, String(res.actionId || command), res.label);
       this._setState('confirm-guided', {
         statusKey: res.message ? '' : 'VOICE_OS_STATUS_CONFIRM_GUIDED',
         customText: res.message ? String(res.message) : ''
@@ -662,23 +872,36 @@ export class GlobalVoiceOsBarUI {
       return;
     }
 
-    if (kind === 'help-answered' || typeof res.answer === 'string' || typeof res.helpAnswer === 'string') {
-      const answer = String(res.answer || res.helpAnswer || '').trim();
-      const jumpLabel = String(res.jumpLabel || res.actionLabel || '');
+    // K1 canonical answer contract ({ kind: 'answer', answerText, actionCommandId, actionLabel, actionTargetSelector })
+    // plus legacy help-answered shape.
+    if (
+      kind === 'answer' ||
+      kind === 'help-answered' ||
+      typeof res.answerText === 'string' ||
+      typeof res.answer === 'string' ||
+      typeof res.helpAnswer === 'string'
+    ) {
+      const answer = String(res.answerText || res.answer || res.helpAnswer || '').trim();
+      const jumpLabel = String(res.actionLabel || res.jumpLabel || '');
+      const actionCommandId = String(res.actionCommandId || res.jumpCommand || res.actionId || '').trim();
       this._helpAnswer = answer;
       this._helpJumpLabel = jumpLabel;
       this._helpJumpHandler = this._buildHelpJumpHandler(res);
 
-      dispatchVoiceOsEvent(
-        {
-          type: 'help-answered',
-          text,
-          source,
-          answer,
-          actionId: String(res.actionId || res.jumpCommand || '')
-        },
-        this._win
-      );
+      if (!emittedDuringRoute.has('help-answered')) {
+        dispatchVoiceOsEvent(
+          {
+            type: 'help-answered',
+            text,
+            source,
+            answer,
+            answerText: answer,
+            actionId: actionCommandId,
+            actionCommandId
+          },
+          this._win
+        );
+      }
       this._setState('help-answered', {
         statusKey: 'VOICE_OS_STATUS_HELP_ANSWERED'
       });
@@ -686,15 +909,17 @@ export class GlobalVoiceOsBarUI {
     }
 
     if (kind === 'error' || res.ok === false) {
-      dispatchVoiceOsEvent(
-        {
-          type: 'error',
-          text,
-          source,
-          code: String(res.code || res.error || 'router_error')
-        },
-        this._win
-      );
+      if (!emittedDuringRoute.has('error')) {
+        dispatchVoiceOsEvent(
+          {
+            type: 'error',
+            text,
+            source,
+            code: String(res.code || res.error || 'router_error')
+          },
+          this._win
+        );
+      }
       this._setState('error', {
         statusKey: res.userMessage ? '' : 'VOICE_OS_ERROR_GENERIC',
         customText: res.userMessage ? String(res.userMessage) : ''
@@ -703,16 +928,19 @@ export class GlobalVoiceOsBarUI {
     }
 
     if (kind === 'understood') {
-      dispatchVoiceOsEvent(
-        {
-          type: 'understood',
-          text,
-          source,
-          command,
-          message: String(res.message || '')
-        },
-        this._win
-      );
+      if (!emittedDuringRoute.has('understood')) {
+        dispatchVoiceOsEvent(
+          {
+            type: 'understood',
+            text,
+            source,
+            commandId: command,
+            command,
+            message: String(res.message || '')
+          },
+          this._win
+        );
+      }
       this._setState('understood', {
         statusKey: res.message ? '' : 'VOICE_OS_STATUS_UNDERSTOOD',
         customText: res.message ? String(res.message) : ''
@@ -720,9 +948,9 @@ export class GlobalVoiceOsBarUI {
       return;
     }
 
-    if (command && res.emitUnderstood !== false) {
+    if (command && res.emitUnderstood !== false && !emittedDuringRoute.has('understood')) {
       dispatchVoiceOsEvent(
-        { type: 'understood', text, source, command },
+        { type: 'understood', text, source, commandId: command, command },
         this._win
       );
     }
@@ -731,6 +959,7 @@ export class GlobalVoiceOsBarUI {
         type: 'executed',
         text,
         source,
+        commandId: command,
         command,
         message: String(res.message || '')
       },
@@ -749,24 +978,26 @@ export class GlobalVoiceOsBarUI {
   _buildHelpJumpHandler(res) {
     if (typeof res.onJump === 'function') return () => res.onJump();
     if (typeof res.action === 'function') return () => res.action();
-    const actionId = String(res.jumpCommand || res.actionId || '').trim();
+    const actionId = String(res.actionCommandId || res.jumpCommand || res.actionId || '').trim();
+    const actionTargetSelector = String(res.actionTargetSelector || res.targetSelector || '').trim();
     if (actionId) {
       return () => {
-        const commands = this._resolveAppCommands();
-        if (commands && typeof commands === 'object') {
-          if (typeof commands[actionId] === 'function') {
-            commands[actionId]();
-            return;
+        void (async () => {
+          const { value: execRes } = await this._executeCommand(actionId, {});
+          if (this._destroyed) return;
+          const highlightSelector =
+            execRes?.targetSelector || (execRes?.safety === 'confirm-guided' ? actionTargetSelector : actionTargetSelector);
+          if (highlightSelector && (execRes?.safety === 'confirm-guided' || res.actionTargetSelector)) {
+            this._applyConfirmHighlight(highlightSelector, actionId, res.actionLabel || res.jumpLabel || '');
+            this._setState('confirm-guided', {
+              statusKey: 'VOICE_OS_STATUS_CONFIRM_GUIDED'
+            });
+          } else if (execRes && execRes.ok !== false) {
+            this._setState('executed', {
+              statusKey: 'VOICE_OS_STATUS_EXECUTED'
+            });
           }
-          if (typeof commands.execute === 'function') {
-            commands.execute(actionId);
-            return;
-          }
-          if (typeof commands.run === 'function') {
-            commands.run(actionId);
-            return;
-          }
-        }
+        })();
       };
     }
     const selector = String(res.targetSelector || '').trim();

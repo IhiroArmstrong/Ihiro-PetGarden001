@@ -33,10 +33,10 @@ describe('home layout v2 top bar source', () => {
 
   it('orders the expand group then the resident group from Brief §1.3', () => {
     const expand = src.indexOf(
-      'appendNodes(expandGroup, compassBtn, voiceOsBtn, favBtn, langBtn, supportSlot, notifSlot)'
+      'appendNodes(expandGroup, compassBtn, favBtn, langBtn, supportSlot, notifSlot)'
     );
     const resident = src.indexOf(
-      'appendNodes(persistGroup, hintHelpBtn, signInBtn, soundBtn, settingsBtn, menuSlot)'
+      'appendNodes(persistGroup, hintHelpBtn, voiceOsBtn, signInBtn, soundBtn, settingsBtn, menuSlot)'
     );
     const tools = src.indexOf(
       'appendNodes(tools, expandGroup, toggle, persistGroup)'
@@ -267,7 +267,6 @@ describe('home layout v2 top bar behavior', () => {
     const expandIds = group.children.map((child) => child.dataset.testid);
     assert.deepEqual(expandIds, [
       'ft-home-v2-topbar-help-center',
-      'ft-home-v2-topbar-voice-os',
       'ft-home-v2-topbar-favorites',
       'ft-home-v2-topbar-language',
       'ft-home-v2-topbar-support-slot',
@@ -278,6 +277,7 @@ describe('home layout v2 top bar behavior', () => {
       persist.children.map((child) => child.dataset.testid),
       [
         'ft-home-v2-topbar-hint-help',
+        'ft-home-v2-topbar-voice-os',
         'ft-home-v2-topbar-sign-in',
         'ft-home-v2-topbar-sound',
         'ft-home-v2-topbar-settings',

@@ -858,7 +858,7 @@ function ensureTopBarDom(bar) {
   notifFallback.addEventListener?.('click', () => openNotifications());
   notifSlot.appendChild(notifFallback);
 
-  appendNodes(expandGroup, compassBtn, voiceOsBtn, favBtn, langBtn, supportSlot, notifSlot);
+  appendNodes(expandGroup, compassBtn, favBtn, langBtn, supportSlot, notifSlot);
 
   const toggle = document.createElement('button');
   toggle.type = 'button';
@@ -903,7 +903,7 @@ function ensureTopBarDom(bar) {
   menuSlot.id = 'ft-home-v2-topbar-menu-slot';
   menuSlot.dataset.testid = 'ft-home-v2-topbar-menu-slot';
 
-  appendNodes(persistGroup, hintHelpBtn, signInBtn, soundBtn, settingsBtn, menuSlot);
+  appendNodes(persistGroup, hintHelpBtn, voiceOsBtn, signInBtn, soundBtn, settingsBtn, menuSlot);
   appendNodes(tools, expandGroup, toggle, persistGroup);
   appendNodes(bar, brand, tools);
 }
