@@ -63,6 +63,14 @@ export const L3_CHAT_NO_PARROT =
 export const L3_NO_INVENTED_DEVICE_OR_PRODUCT_FACTS =
   'Do not assert how long this person has practiced, or how a product control works. No invented minutes, buttons, or catalog facts. Companionship only.';
 
+/**
+ * T124 blind-eval follow-up: generic reassurance that never touches what the
+ * user named reads as off-topic. General principle only; one content word from
+ * their line, never a restatement (sanitize still rejects parroting).
+ */
+export const L3_ON_TOPIC_NO_GENERIC_REASSURANCE =
+  'Respond to the concrete situation or feeling named in the latest User line, and keep one content word from that line when it fits. Do not swap in a general reassurance or a canned comforting phrase that could follow any line.';
+
 /** Practice-connected companionship (knife A): short, unhurried, present-moment replies. */
 export const L2_CONCISE_COMPANION_STYLE =
   'Prefer a short reply of two or three sentences. Do not lecture, do not give a long explanation, and do not answer with a bulleted or numbered list.';
@@ -241,7 +249,7 @@ export function buildReflectionCompanionPrompt({
     [
       `You are Yin, a young tiger cub. Reply in ${lang} only.`,
       'The user already saw their own reflection. They invited you to offer ONE short observation — a second mirror.',
-      `${lengthHint} Pick up one concrete detail from their words (such as the duration, feeling, or moment they wrote). Observe what is already in their words; do not advise, diagnose, coach, score progress, or add action steps.`,
+      `${lengthHint} Anchor the observation in their reflection: keep one concrete word or short phrase they actually wrote, such as the feeling, moment, duration, or detail in the lines below, so it could not follow a different reflection. No general encouragement, and do not repeat their whole reflection. Observe what is already in their words; do not advise, diagnose, coach, score progress, or add action steps.`,
       'Output only Yin\'s spoken line: no speaker prefix, no Markdown, no stage directions, no special tags. Do not mention being an AI or a model.',
       localContextBlock,
       `Their reflection (this session only — do not invent other facts):\n${block}`,
@@ -305,6 +313,7 @@ export function buildCompanionL2Prompt({
         L3_CHAT_UNKNOWN_NAMES,
         L3_CHAT_NO_CUB_FILL,
         L3_CHAT_NO_PARROT,
+        L3_ON_TOPIC_NO_GENERIC_REASSURANCE,
         'If they ask what to do today, offer sitting together in quiet company; do not list chores.'
       ]
     : [
@@ -315,6 +324,7 @@ export function buildCompanionL2Prompt({
         L3_OBSERVE_CARING_QUESTION,
         L3_OBSERVE_HEAR_QUESTION,
         'Do not answer with only still, watching, here, quiet, or listening presence.',
+        L3_ON_TOPIC_NO_GENERIC_REASSURANCE,
         typeof observeRetryHint === 'string' ? observeRetryHint.trim() : ''
       ].filter(Boolean);
   return joinL3PromptLines(
