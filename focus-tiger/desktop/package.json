@@ -88,6 +88,7 @@
       "windowLayout/**/*.js",
       "globalSitHotkey/**/*.js",
       "threeBreathsHotkey/**/*.js",
+      "voiceOsHotkey/**/*.js",
       "trayTodaySat/**/*.js",
       "loginItem/**/*.js",
       "trayWeekendReview/**/*.js",

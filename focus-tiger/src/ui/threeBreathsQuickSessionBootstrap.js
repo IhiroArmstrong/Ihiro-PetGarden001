@@ -9,11 +9,24 @@ import {
   attachThreeBreathsDesktopTrigger,
   createThreeBreathsQuickSession
 } from './threeBreathsQuickSession.js';
+// T163: desktop global shortcut (⌘⇧Y) summons the Voice OS command bar.
+import { installVoiceOsGlobalHotkeyBridge } from './voiceOsGlobalHotkeyBridge.js';
+import { mountVoiceOsHotkeySettingsEntry } from './VoiceOsHotkeyPreferenceUI.js';
 
 function boot() {
   try {
     const session = createThreeBreathsQuickSession();
     attachThreeBreathsDesktopTrigger(session);
+  } catch {
+    // Never break app boot.
+  }
+  try {
+    installVoiceOsGlobalHotkeyBridge(window);
+  } catch {
+    // Web / non-desktop builds degrade silently.
+  }
+  try {
+    mountVoiceOsHotkeySettingsEntry(document);
   } catch {
     // Never break app boot.
   }
