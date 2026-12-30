@@ -78,7 +78,7 @@ test('repaintHomeLayoutV2LocaleLabels rewrites left column + journey labels in J
     repaintHomeLayoutV2LocaleLabels(s.doc, t);
     assert.equal(s.calm.textContent, t('STATE_IDLE'));
     assert.notEqual(s.calm.textContent, 'Calm');
-    assert.equal(s.min.textContent, '0 分');
+    assert.equal(s.min.textContent, '準備ができたら');
     assert.equal(s.days.textContent, '静かな日 0');
     assert.equal(s.where.textContent, t('HOME_V2_WHERE_COPY'));
     assert.equal(s.lis[0].textContent, t('COMPANION_RHYTHM_LABEL_FIRST_STEPS'));
@@ -99,7 +99,7 @@ test('watchHomeLayoutV2LocaleLabels repaints on a live locale change', () => {
     globalThis.document = s.doc;
     watchHomeLayoutV2LocaleLabels();
     setLocale('ja', { persist: false });
-    assert.equal(s.min.textContent, '0 分');
+    assert.equal(s.min.textContent, '準備ができたら');
     assert.equal(s.lis[2].textContent, t('COMPANION_RHYTHM_LABEL_REGULAR_PACE'));
   } finally {
     globalThis.document = prevDoc;

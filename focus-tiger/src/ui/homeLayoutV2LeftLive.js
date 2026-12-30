@@ -221,11 +221,27 @@ export function resolveHomeV2HeldLiveMinutes(input = {}) {
  */
 export function formatHomeV2TodayMinutes(minutes, translate = t) {
   const n = roundCount(minutes);
+  if (n === 0) return translate('HOME_V2_AGGREGATE_TODAY_READY');
   const key =
     n === 1
       ? 'HOME_V2_AGGREGATE_TODAY_MINUTES_ONE'
       : 'HOME_V2_AGGREGATE_TODAY_MINUTES';
   return translate(key).replaceAll('{minutes}', String(n));
+}
+
+/**
+ * Paint the Today duration and mark the zero state for its softer typography.
+ * @param {any} el
+ * @param {unknown} minutes
+ * @param {(key: string) => string} [translate]
+ * @param {string} [formatted]
+ */
+export function paintHomeV2TodayMinutes(el, minutes, translate = t, formatted = formatHomeV2TodayMinutes(minutes, translate)) {
+  el.textContent = formatted;
+  if (el.dataset) {
+    if (roundCount(minutes) === 0) el.dataset.zeroMinutes = '1';
+    else delete el.dataset.zeroMinutes;
+  }
 }
 
 /**
@@ -285,7 +301,7 @@ export function repaintHomeLayoutV2LocaleLabels(doc = document, translate = t) {
   }
 
   const minEl = doc.querySelector?.('.ft-home-v2-today-min');
-  if (minEl) minEl.textContent = formatHomeV2TodayMinutes(firstNumber(minEl.textContent), translate);
+  if (minEl) paintHomeV2TodayMinutes(minEl, firstNumber(minEl.textContent), translate);
   const daysEl = doc.querySelector?.('.ft-home-v2-today-days');
   if (daysEl) daysEl.textContent = formatHomeV2PracticeDays(firstNumber(daysEl.textContent), translate);
 
