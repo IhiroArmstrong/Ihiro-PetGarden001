@@ -45,6 +45,7 @@ import { syncHomeLayoutV2JourneyMenu } from './homeLayoutV2JourneyMenu.js';
 import {
   formatHomeV2PracticeDays,
   formatHomeV2TodayMinutes,
+  paintHomeV2TodayMinutes,
   homeLayoutV2JourneyReadout,
   homeV2TodayMinutesDisplayValue,
   paintHomeLayoutV2JourneySurfaces,
@@ -177,7 +178,7 @@ export function setHomeLayoutV2Phase2Handlers(handlers = {}) {
 
 /**
  * @param {import('../core/practiceAggregate.js').PracticeAggregate} aggregate
- * @returns {{ minutes: string, days: string }}
+ * @returns {{ minutes: string, days: string, minutesValue: number }}
  */
 function formatLeftAggregateParts(aggregate, liveSessionMinutes = 0) {
   const minutes = homeV2TodayMinutesDisplayValue(
@@ -186,6 +187,7 @@ function formatLeftAggregateParts(aggregate, liveSessionMinutes = 0) {
   );
   return {
     minutes: formatHomeV2TodayMinutes(minutes, t),
+    minutesValue: minutes,
     days: formatHomeV2PracticeDays(aggregate.practiceDayCount, t)
   };
 }
@@ -237,7 +239,7 @@ function syncLeftAggregate(left, show, aggregate, liveSessionMinutes = 0) {
     daysEl.className = 'ft-home-v2-today-days';
     el.appendChild(daysEl);
   }
-  minEl.textContent = parts.minutes;
+  paintHomeV2TodayMinutes(minEl, parts.minutesValue, t, parts.minutes);
   daysEl.textContent = parts.days;
   el.hidden = false;
 }
@@ -251,6 +253,18 @@ function ensurePhase2Styles() {
   const style = document.createElement('style');
   style.id = PHASE2_STYLE_ID;
   style.textContent = `
+    body.ft-home-layout-v2.ft-home-layout-v2 #${HOME_V2_SKELETON_LEFT_TODAY_ID} .ft-home-v2-today-min[data-zero-minutes="1"],
+    body.ft-home-v2-design-freeze.ft-home-v2-desktop.ft-home-layout-v2 #${HOME_V2_SKELETON_LEFT_TODAY_ID} .ft-home-v2-today-min[data-zero-minutes="1"] {
+      max-width: 100%;
+      font-size: 1.125rem;
+      font-weight: 600;
+      line-height: 1.6;
+      letter-spacing: 0;
+      white-space: normal;
+      overflow-wrap: break-word;
+      word-break: normal;
+      color: rgba(74, 58, 40, 0.88);
+    }
     body.ft-home-layout-v2 #${HOME_V2_LEFT_AGGREGATE_ID} {
       margin: 0;
       color: rgba(74, 58, 40, 0.88);

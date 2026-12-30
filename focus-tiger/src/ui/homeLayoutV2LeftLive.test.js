@@ -10,6 +10,7 @@ import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { GROWTH_JOURNEY_INTEGRATED_MINUTES } from '../core/growthJourneyStage.js';
 import slice from '../locales/slices/home-layout-v2-phase2.json' with { type: 'json' };
+import zeroSlice from '../locales/slices/t158-today-zero-min-gentle-blank.json' with { type: 'json' };
 import {
   activateHomeLayoutV2WhereControl,
   formatHomeV2PracticeDays,
@@ -30,7 +31,7 @@ function echo(key) {
 }
 
 function dict(locale) {
-  return (key) => slice[locale][key] || key;
+  return (key) => ({ ...slice[locale], ...zeroSlice[locale] })[key] || key;
 }
 
 /**
@@ -160,7 +161,7 @@ describe('Today minutes and practice days', () => {
       const translate = dict(locale);
       assert.equal(
         formatHomeV2TodayMinutes(0, translate),
-        translate('HOME_V2_AGGREGATE_TODAY_MINUTES').replaceAll('{minutes}', '0')
+        translate('HOME_V2_AGGREGATE_TODAY_READY')
       );
       assert.equal(
         formatHomeV2TodayMinutes(1, translate),
@@ -186,7 +187,7 @@ describe('Today minutes and practice days', () => {
     assert.equal(formatHomeV2PracticeDays(1, dict('en')), '1 quiet day');
     assert.equal(formatHomeV2PracticeDays(0, dict('en')), '0 quiet days');
     assert.equal(formatHomeV2PracticeDays(2, dict('en')), '2 quiet days');
-    assert.equal(formatHomeV2TodayMinutes(0, dict('en')), '0 min');
+    assert.equal(formatHomeV2TodayMinutes(0, dict('en')), 'Ready when you are');
     assert.equal(formatHomeV2TodayMinutes(1, dict('en')), '1 min');
     assert.equal(formatHomeV2TodayMinutes(12, dict('en')), '12 min');
     assert.equal(homeV2TodayMinutesDisplayValue(0, 0), 0);
