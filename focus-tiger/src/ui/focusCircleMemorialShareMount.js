@@ -133,7 +133,8 @@ function focus(el) {
 function css() {
   const c = '#focus-circle-panel .fc-memorial';
   return `
-${c} { margin: 12px 0 0; min-width: 0; color: #3a2f26; overflow-wrap: break-word; }
+${c} { margin: 12px 0 0; min-width: 0; max-width: 100%; color: #3a2f26; overflow-wrap: break-word; }
+${c}:has(.fc-memorial__preview) { padding-bottom: 16px; }
 ${c} [hidden] { display: none !important; }
 ${c} button {
   font: inherit;
@@ -166,8 +167,15 @@ ${c} button:focus-visible, ${c} .fc-memorial__preview:focus-visible {
 }
 ${c} .fc-memorial__preview {
   margin-top: 10px;
-  padding: 14px;
+  padding: 14px 14px 18px;
   box-sizing: border-box;
+  max-width: 100%;
+  min-height: 0;
+  max-height: min(540px, calc(100vh - 200px));
+  max-height: min(540px, calc(100dvh - 200px));
+  overflow-x: hidden;
+  overflow-y: auto;
+  scroll-margin-block: 16px;
   border-radius: 16px;
   border: 1px solid rgba(165, 130, 46, 0.28);
   background: rgba(255, 252, 245, 0.78);
@@ -178,16 +186,17 @@ ${c} h3 { margin: 0 0 10px; font-size: 15px; line-height: 1.45; color: #3a2f26; 
 ${c} p { margin: 8px 0 0; font-size: 12.5px; line-height: 1.55; color: #5c4b3c; overflow-wrap: break-word; }
 ${c} .fc-memorial__image {
   display: block;
-  width: min(100%, 280px);
+  width: auto;
   height: auto;
-  max-height: 380px;
+  max-width: min(100%, 280px);
+  max-height: min(240px, 28vh);
   object-fit: contain;
   margin: 0 auto;
   border-radius: 12px;
 }
 ${c} .fc-memorial__summary { white-space: pre-line; text-align: center; color: #3a2f26; }
 ${c} .fc-memorial__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-${c} .fc-memorial__actions button { flex: 1 1 auto; }
+${c} .fc-memorial__actions button { flex: 1 1 auto; min-width: 0; box-sizing: border-box; }
 `;
 }
 
@@ -286,6 +295,55 @@ export function mountFocusCircleMemorialShare(host, options = {}) {
 
   const active = (p) => !destroyed && preview === p && p.generation === generation;
 
+  // Keep every preview state, including empty and unavailable ones, inside My circle.
+  // Scroll only the panel so the underlying home page does not move.
+  function revealPreview(p) {
+    if (!active(p)) return;
+    try {
+      let panel = host;
+      while (panel && panel.id !== 'focus-circle-panel') {
+        panel = panel.parentElement || panel.parentNode;
+      }
+      if (!panel || !(panel.clientHeight > 0)) {
+        p.element.scrollIntoView?.({ block: 'nearest' });
+        return;
+      }
+
+      const inner = p.element;
+      if (inner.clientHeight > 0 && inner.scrollHeight > inner.clientHeight + 1) {
+        const ir = inner.getBoundingClientRect();
+        const last = p.status.hidden || !p.status.textContent ? p.actions : p.status;
+        const lr = last.getBoundingClientRect();
+        const innerBottom = ir.top + (inner.clientTop || 0) + inner.clientHeight;
+        if (lr.bottom > innerBottom) {
+          inner.scrollTop = (inner.scrollTop || 0) + lr.bottom - innerBottom + 18;
+        }
+      }
+
+      const outer = panel.getBoundingClientRect();
+      const rect = p.element.getBoundingClientRect();
+      const inset = 16;
+      const top = Math.max(0, outer.top + (panel.clientTop || 0)) + inset;
+      const panelBottom = outer.top + (panel.clientTop || 0) + panel.clientHeight;
+      const winHeight = doc.defaultView?.innerHeight;
+      const bottom = (winHeight > 0 ? Math.min(panelBottom, winHeight) : panelBottom) - inset;
+      let delta = 0;
+      if (rect.height > bottom - top) {
+        // The action buttons are below the image; keep them reachable first.
+        delta = rect.bottom - bottom;
+      } else if (rect.bottom > bottom) {
+        delta = rect.bottom - bottom;
+      } else if (rect.top < top) {
+        delta = rect.top - top;
+      }
+      if (Math.abs(delta) >= 1) {
+        panel.scrollTop = Math.max(0, (panel.scrollTop || 0) + delta);
+      }
+    } catch {
+      /* the panel remains manually scrollable */
+    }
+  }
+
   function objectUrlDeps(p) {
     const api = globalThis.URL;
     return {
@@ -307,6 +365,7 @@ export function mountFocusCircleMemorialShare(host, options = {}) {
     if (!active(p)) return;
     p.status.textContent = key ? tr(key) : '';
     p.status.hidden = !key;
+    if (key) revealPreview(p);
   }
 
   function addClose(p) {
@@ -439,6 +498,7 @@ export function mountFocusCircleMemorialShare(host, options = {}) {
       renderNotice(p, 'LOADING');
       addClose(p);
       focus(p.element);
+      revealPreview(p);
 
       const current = membershipNow();
       const startKey = membershipKey(current);
@@ -478,6 +538,7 @@ export function mountFocusCircleMemorialShare(host, options = {}) {
 
       if (!chosen) {
         renderNotice(p, unavailable ? 'UNAVAILABLE' : 'EMPTY');
+        revealPreview(p);
         return;
       }
       p.payload = chosen;
@@ -552,6 +613,7 @@ export function mountFocusCircleMemorialShare(host, options = {}) {
       unbind(p.listeners);
       if (p.image) {
         const image = p.image;
+        bind(p.listeners, image, 'load', () => revealPreview(p));
         bind(p.listeners, image, 'error', () => {
           if (!active(p)) return;
           image.remove();
@@ -621,7 +683,7 @@ export function mountFocusCircleMemorialShare(host, options = {}) {
       }), !hasImage));
       addClose(p);
       setStatus(p, hasImage ? '' : 'IMAGE_UNAVAILABLE');
-      try { p.element.scrollIntoView?.({ block: 'nearest' }); } catch { /* ignore */ }
+      revealPreview(p);
     } catch {
       if (active(p)) {
         try {
@@ -631,6 +693,7 @@ export function mountFocusCircleMemorialShare(host, options = {}) {
             p.image = null;
           }
           for (const url of [...p.urls]) revoke(p, url);
+          revealPreview(p);
         } catch {
           close(false);
         }

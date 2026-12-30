@@ -815,3 +815,158 @@ test('keepsake buttons use shared warm styles and multilingual copy without unsa
   assert.doesNotMatch(Object.values(copy.en).join('\n'), /\b(god|prayer|pray|sacred|soul|zen|buddhist|church|badge)\b/i);
   assert.equal(buttons.SECONDARY_BTN_BG, 'rgba(255, 252, 245, 0.78)');
 });
+
+
+function injectedRule(css, selector) {
+  const start = css.indexOf(selector + ' {');
+  if (start < 0) {
+    const whitespace = css.indexOf(selector + ' ');
+    assert.fail('missing style rule: ' + selector + ' (' + start + ', ' + whitespace + ')');
+  }
+  return css.slice(start, css.indexOf('}', start) + 1);
+}
+
+test('keepsake preview constrains height, scrolls vertically, and preserves image proportions', (t) => {
+  const { doc, panel } = setup(t);
+  const panelCss = doc.getElementById('focus-circle-panel-ui-v1').textContent;
+  const memorialCss = panel.root.querySelector('.fc-memorial').querySelector('style').textContent;
+
+  const outer = injectedRule(panelCss, '.focus-circle-panel');
+  assert.match(outer, /max-height:\s*min\(78vh,\s*calc\(100dvh - 120px\)\)/);
+  assert.match(outer, /min-height:\s*0;/);
+  assert.match(outer, /overflow-y:\s*auto;/);
+  assert.match(outer, /overflow-x:\s*hidden;/);
+  assert.match(outer, /scroll-padding-bottom:\s*24px;/);
+  assert.match(
+    injectedRule(panelCss, '.focus-circle-panel:has(.fc-memorial__preview)'),
+    /padding-bottom:\s*24px;/
+  );
+  assert.match(
+    injectedRule(panelCss, '.focus-circle-panel__overview'),
+    /max-width:\s*100%;/
+  );
+
+  const prefix = '#focus-circle-panel .fc-memorial';
+  const preview = injectedRule(memorialCss, prefix + ' .fc-memorial__preview');
+  assert.match(preview, /max-height:\s*min\(540px,\s*calc\(100dvh - 200px\)\)/);
+  assert.match(preview, /min-height:\s*0;/);
+  assert.match(preview, /max-width:\s*100%;/);
+  assert.match(preview, /overflow-y:\s*auto;/);
+  assert.match(preview, /overflow-x:\s*hidden;/);
+  assert.match(preview, /padding:\s*14px 14px 18px;/);
+  assert.match(preview, /box-sizing:\s*border-box;/);
+  assert.match(
+    injectedRule(memorialCss, prefix + ':has(.fc-memorial__preview)'),
+    /padding-bottom:\s*16px;/
+  );
+
+  const image = injectedRule(memorialCss, prefix + ' .fc-memorial__image');
+  assert.match(image, /(?:^|[;{\s])width:\s*auto;/);
+  assert.match(image, /(?:^|[;{\s])height:\s*auto;/);
+  assert.match(image, /max-width:\s*min\(100%,\s*280px\);/);
+  assert.match(image, /max-height:\s*min\(240px,\s*28vh\);/);
+  assert.match(image, /object-fit:\s*contain;/);
+  assert.match(
+    injectedRule(memorialCss, prefix + ' .fc-memorial__actions'),
+    /flex-wrap:\s*wrap;/
+  );
+  assert.doesNotMatch(memorialCss, /position\s*:\s*fixed/);
+});
+
+function installKeepsakeGeometry(f) {
+  const { doc, panel } = f;
+  panel.root.scrollTop = 0;
+  panel.root.clientHeight = 700;
+  panel.root.clientTop = 1;
+  panel.root.getBoundingClientRect = () => ({
+    top: 36, bottom: 738, left: 480, right: 960, width: 480, height: 702
+  });
+  const geometry = { extra: 0 };
+  const create = doc.createElement.bind(doc);
+  doc.createElement = (tag) => {
+    const el = create(tag);
+    el.getBoundingClientRect = function () {
+      if (this.dataset.testid !== 'focus-circle-memorial-preview') {
+        return { top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 };
+      }
+      const height = (find(this, 'image') ? 430 : 157) + geometry.extra;
+      const top = 624 - panel.root.scrollTop;
+      return { top, bottom: top + height, left: 499, right: 941, width: 442, height };
+    };
+    return el;
+  };
+  return geometry;
+}
+
+for (const locale of ['en', 'ja']) {
+  for (const empty of [false, true]) {
+    test(locale + ' keepsake ' + (empty ? 'empty preview' : 'image preview') +
+      ' scrolls into My circle and all actions remain usable', async (t) => {
+      const f = setup(t, { data: empty ? [] : [summary()] });
+      const { panel, env } = f;
+      i18n.setLocale(locale, { persist: false });
+      panel._refreshTexts();
+      const geometry = installKeepsakeGeometry(f);
+
+      await click(find(panel.root, 'open'));
+      const preview = find(panel.root, 'preview');
+      assert.ok(preview);
+      assert.equal(preview.getAttribute('lang'), locale);
+
+      const assertInside = () => {
+        const rect = preview.getBoundingClientRect();
+        const outer = panel.root.getBoundingClientRect();
+        assert.ok(rect.top >= outer.top, 'preview top is inside panel');
+        assert.ok(rect.bottom <= outer.bottom - 16, 'preview bottom leaves space above panel edge');
+      };
+      assertInside();
+      assert.ok(panel.root.scrollTop > 0);
+
+      const actions = empty
+        ? [['close', 'CLOSE']]
+        : [
+            ['download', 'DOWNLOAD'],
+            ['copy-image', 'COPY_IMAGE'],
+            ['copy-summary', 'COPY_SUMMARY'],
+            ['close', 'CLOSE']
+          ];
+      for (const [name, key] of actions) {
+        const control = find(preview, name);
+        assert.ok(control, name);
+        assert.equal(control.textContent, text(locale, key));
+        assert.equal(control.hidden, false);
+        assert.ok(!control.disabled);
+        assert.equal(control.parentNode, preview.querySelector('.fc-memorial__actions'));
+      }
+
+      if (!empty) {
+        geometry.extra = 70;
+        find(preview, 'image').dispatchEvent({ type: 'load' });
+        assertInside();
+
+        await click(find(preview, 'download'));
+        assert.equal(env.downloads.length, 1);
+        await click(find(preview, 'copy-image'));
+        assert.equal(env.images.length, 1);
+        geometry.extra = 100;
+        await click(find(preview, 'copy-summary'));
+        assert.equal(env.texts.length, 1);
+        assert.equal(find(preview, 'status').textContent, text(locale, 'SUMMARY_COPIED'));
+        assertInside();
+      } else {
+        assert.equal(find(preview, 'notice').textContent, text(locale, 'EMPTY'));
+      }
+
+      const staleLoad = find(preview, 'image')?.listeners.get('load') || [];
+      await click(find(preview, 'close'));
+      assert.equal(find(panel.root, 'preview'), null);
+      assert.equal(find(panel.root, 'open').getAttribute('aria-expanded'), 'false');
+      assert.equal(panel.isOpen(), true);
+      assertReleased(f);
+
+      panel.root.scrollTop = 0;
+      for (const listener of staleLoad) listener({ type: 'load' });
+      assert.equal(panel.root.scrollTop, 0, 'closed preview does not move the panel');
+    });
+  }
+}

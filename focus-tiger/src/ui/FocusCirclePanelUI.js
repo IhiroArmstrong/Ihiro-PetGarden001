@@ -678,7 +678,12 @@ export class FocusCirclePanelUI {
         transition: opacity ${FADE_MS}ms ease, transform ${FADE_MS}ms ease;
         opacity: 0;
         max-height: min(78vh, calc(100dvh - 120px));
+        min-height: 0;
         overflow: auto;
+        overflow-x: hidden;
+        overflow-y: auto;
+        scroll-padding-top: 16px;
+        scroll-padding-bottom: 24px;
         color: #4a3a28;
       }
       .focus-circle-panel__title {
@@ -691,9 +696,13 @@ export class FocusCirclePanelUI {
         font-size: 13px;
         line-height: 1.45;
       }
+      .focus-circle-panel:has(.fc-memorial__preview) {
+        padding-bottom: 24px;
+      }
       .focus-circle-panel__overview {
         margin: 0 0 12px;
         min-width: 0;
+        max-width: 100%;
       }
       .focus-circle-panel__overview:empty {
         display: none;
