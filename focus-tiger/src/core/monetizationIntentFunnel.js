@@ -25,6 +25,8 @@ export const MONETIZATION_FUNNEL_EVENTS = Object.freeze({
   // Steps 3–4 of the 5-step conversion funnel: anonymous local milestones.
   APP_FIRST_LAUNCH: 'app_first_launch',
   FIRST_PRACTICE_COMPLETE: 'first_practice_complete',
+  // Pricing Brief stage-1 activation name for the same first completed practice.
+  FIRST_SIT_COMPLETE: 'first_sit_complete',
   LOCAL_AI_TRIAL_USED: 'local_ai_trial_used',
   LOCAL_AI_TRIAL_EXHAUSTED: 'local_ai_trial_exhausted'
 });
@@ -36,6 +38,7 @@ export const MONETIZATION_FUNNEL_EVENTS = Object.freeze({
 export const MONETIZATION_FUNNEL_MILESTONE_EVENTS = Object.freeze([
   MONETIZATION_FUNNEL_EVENTS.APP_FIRST_LAUNCH,
   MONETIZATION_FUNNEL_EVENTS.FIRST_PRACTICE_COMPLETE,
+  MONETIZATION_FUNNEL_EVENTS.FIRST_SIT_COMPLETE,
   MONETIZATION_FUNNEL_EVENTS.LOCAL_AI_TRIAL_USED,
   MONETIZATION_FUNNEL_EVENTS.LOCAL_AI_TRIAL_EXHAUSTED
 ]);

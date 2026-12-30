@@ -9,6 +9,7 @@ export const FUNNEL_EVENT_NAMES = [
 	// Steps 3–4 milestones (bare count key only).
 	"app_first_launch",
 	"first_practice_complete",
+	"first_sit_complete",
 	"local_ai_trial_used",
 	"local_ai_trial_exhausted",
 ] as const;
@@ -17,6 +18,7 @@ export const FUNNEL_EVENT_NAMES = [
 export const FUNNEL_MILESTONE_EVENT_NAMES = [
 	"app_first_launch",
 	"first_practice_complete",
+	"first_sit_complete",
 	"local_ai_trial_used",
 	"local_ai_trial_exhausted",
 ] as const;

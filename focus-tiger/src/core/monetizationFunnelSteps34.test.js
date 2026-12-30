@@ -32,6 +32,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const STEP_EVENTS = [
   'app_first_launch',
   'first_practice_complete',
+  'first_sit_complete',
   'local_ai_trial_used',
   'local_ai_trial_exhausted'
 ];
@@ -140,7 +141,7 @@ describe('monetization funnel steps 3–4', () => {
     });
     assert.deepEqual(
       payload.events.map((e) => e.name),
-      STEP_EVENTS.slice(0, 3)
+      ['app_first_launch', 'first_practice_complete', 'local_ai_trial_used']
     );
     assert.deepEqual(Object.keys(payload).sort(), [
       'clientId',
