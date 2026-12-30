@@ -1,0 +1,53 @@
+{
+  "en": {
+    "T162_K3_BREATHING": "Right away — starting a {minutes}-minute breathing session for you.",
+    "T162_K3_BREATHING_UNTIMED": "Right away — starting a breathing session for you.",
+    "T162_K3_JOURNAL": "Sure thing — opening your journal now.",
+    "T162_K3_GENERAL": "On it. Give me just a moment.",
+    "T162_K3_CONFIRM_BACKUP": "I've opened your backup screen. Just click Back Up Now whenever you're ready.",
+    "T162_K3_CONFIRM_OTHER": "I've opened that settings screen for you. Take a moment to review and confirm whenever you're ready.",
+    "T162_K3_DONE_BACKUP": "All set. Your backup is saved.",
+    "T162_K3_DONE_RESTORE": "Your data has been restored.",
+    "T162_K3_DONE_OTHER": "All set. That's taken care of.",
+    "T162_K3_GUIDE_MESSAGE": "Whenever you need anything, just ask — tell me what you'd like to do.",
+    "T162_K3_GUIDE_DISMISS": "Got it",
+    "T162_K3_GUIDE_NEVER": "Don't show again",
+    "T162_K3_GUIDE_ARIA": "A gentle tip from Yin",
+    "T162_K3_GUIDE_DISMISS_ARIA": "Close this tip",
+    "T162_K3_GUIDE_NEVER_ARIA": "Close this tip and don't show it again"
+  },
+  "zh": {
+    "T162_K3_BREATHING": "好的，这就为你开始{minutes}分钟的呼吸练习。",
+    "T162_K3_BREATHING_UNTIMED": "好的，这就为你开始呼吸练习。",
+    "T162_K3_JOURNAL": "好呀，这就为你打开日记。",
+    "T162_K3_GENERAL": "好的，请稍等一下。",
+    "T162_K3_CONFIRM_BACKUP": "我已经为你打开备份页面，准备好后点击“立即备份”就好。",
+    "T162_K3_CONFIRM_OTHER": "我已经为你打开这个设置页面，可以先看看内容，准备好后再确认。",
+    "T162_K3_DONE_BACKUP": "好了，你的备份已经保存。",
+    "T162_K3_DONE_RESTORE": "你的数据已经恢复。",
+    "T162_K3_DONE_OTHER": "好了，这件事已经处理好了。",
+    "T162_K3_GUIDE_MESSAGE": "需要什么的时候尽管问我——告诉我你想做什么吧。",
+    "T162_K3_GUIDE_DISMISS": "知道了",
+    "T162_K3_GUIDE_NEVER": "不再提示",
+    "T162_K3_GUIDE_ARIA": "阿寅的贴心小提示",
+    "T162_K3_GUIDE_DISMISS_ARIA": "关闭这条提示",
+    "T162_K3_GUIDE_NEVER_ARIA": "关闭这条提示，以后不再显示"
+  },
+  "ja": {
+    "T162_K3_BREATHING": "はい、{minutes}分間の呼吸の時間を始めますね。",
+    "T162_K3_BREATHING_UNTIMED": "はい、呼吸の時間を始めますね。",
+    "T162_K3_JOURNAL": "もちろんです。日記を開きますね。",
+    "T162_K3_GENERAL": "わかりました。少しだけお待ちくださいね。",
+    "T162_K3_CONFIRM_BACKUP": "バックアップ画面を開きました。準備ができたら「今すぐバックアップ」をクリックしてくださいね。",
+    "T162_K3_CONFIRM_OTHER": "設定画面を開きました。ゆっくり内容を確認して、準備ができたら確定してくださいね。",
+    "T162_K3_DONE_BACKUP": "バックアップを保存しました。",
+    "T162_K3_DONE_RESTORE": "データを復元しました。",
+    "T162_K3_DONE_OTHER": "はい、対応が完了しました。",
+    "T162_K3_GUIDE_MESSAGE": "何か必要なときは、気軽に声をかけてくださいね。したいことを教えてください。",
+    "T162_K3_GUIDE_DISMISS": "わかりました",
+    "T162_K3_GUIDE_NEVER": "今後表示しない",
+    "T162_K3_GUIDE_ARIA": "阿寅からのやさしいお知らせ",
+    "T162_K3_GUIDE_DISMISS_ARIA": "このお知らせを閉じる",
+    "T162_K3_GUIDE_NEVER_ARIA": "このお知らせを閉じて、今後は表示しない"
+  }
+}

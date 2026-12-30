@@ -7,6 +7,8 @@
 
 import { createSixtySecondStarterController } from './coldStartSixtySecondStarter.js';
 import { installYinDailySceneVoiceWiring } from './yinDailySceneVoiceWiring.js';
+import { initVoiceOsSpeechLoop } from './voiceOsSpeechLoop.js';
+import { initVoiceOsFirstVisitGuide } from './voiceOsFirstVisitGuide.js';
 
 function boot() {
   try {
@@ -19,6 +21,16 @@ function boot() {
     installYinDailySceneVoiceWiring();
   } catch {
     // The starter is optional; never break the app.
+  }
+  try {
+    initVoiceOsSpeechLoop();
+  } catch {
+    // Voice feedback is optional; never break the app.
+  }
+  try {
+    initVoiceOsFirstVisitGuide();
+  } catch {
+    // The first-visit hint is optional; never break the app.
   }
 }
 

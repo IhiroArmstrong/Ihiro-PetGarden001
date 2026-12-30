@@ -73,6 +73,18 @@ export const AUDIO_CONSUMERS = Object.freeze([
     gate: 'none'
   }),
   Object.freeze({
+    // T162-K3: enforces the T139 true office mute gate; the first-visit guide shares this loop.
+    id: 'voice-os-speech-loop-tts',
+    file: 'src/ui/voiceOsSpeechLoop.js',
+    gate: 'none'
+  }),
+  Object.freeze({
+    // T162-K3: first-visit hint forwards injected or shared speech through voiceOsSpeechLoop.
+    id: 'voice-os-first-visit-guide-tts',
+    file: 'src/ui/voiceOsFirstVisitGuide.js',
+    gate: 'none'
+  }),
+  Object.freeze({
     id: 'system-tts-bridge',
     file: 'src/core/systemTtsBridge.js',
     gate: 'none'
