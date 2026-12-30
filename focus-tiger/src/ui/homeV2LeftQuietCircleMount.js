@@ -20,7 +20,8 @@ import {
 } from './QuietCircleHomeRailCardUI.js';
 import {
   createQuietCircleWelcomeModal,
-  createQuietCircleMemorialModal
+  createQuietCircleMemorialModal,
+  showRegisteredQuietCircleMainPanel
 } from './QuietCircleWelcomeAndMemorialUI.js';
 import {
   startCircleSit,
@@ -299,7 +300,12 @@ function handleOpenCircle() {
     container: overlayFor(m.doc),
     document: m.doc,
     mode: 'enter',
-    onEnterQuietly: () => m.deps.openCirclePanel()
+    onEnterQuietly: () => m.deps.openCirclePanel(),
+    onLookAround: () => {
+      // Browsing opens the same main panel without starting or joining a sit.
+      if (showRegisteredQuietCircleMainPanel(m.doc)) return;
+      if (!m.disposed) m.deps.openCirclePanel();
+    }
   });
 }
 

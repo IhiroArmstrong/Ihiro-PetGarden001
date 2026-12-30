@@ -18,8 +18,10 @@ import { suppressHomeLayoutV2IdleDockChrome } from './homeLayoutV2IdleDockSuppre
 import { Z } from './zIndexLayers.js';
 import {
   ensureOverlayEscapeListener,
+  peekOverlayEscapeStackIds,
   pushOverlayEscapeLayer
 } from '../core/overlayEscapeStack.js';
+import { releasePreferencePanelFromSheet } from '../core/preferenceSheetEmbed.js';
 
 const STYLE_ID = 'language-preference-styles-v7';
 
@@ -141,17 +143,77 @@ export class LanguagePreferenceUI {
 
   /** TD-03 SC-09 L515: Esc closes the Language panel (topmost layer only). */
   _pushEscapeLayer() {
-    this._popEscapeLayer?.();
+    this._releaseEscapeLayer();
     ensureOverlayEscapeListener();
     this._popEscapeLayer = pushOverlayEscapeLayer({
       id: 'language-preference-panel',
-      dismiss: () => this.closePanel()
+      dismiss: () => this._dismissFromEscape()
     });
+    const view = document.defaultView || (typeof window !== 'undefined' ? window : null);
+    /** @type {any} */
+    const win = view;
+    const target =
+      win &&
+      typeof win.addEventListener === 'function' &&
+      typeof win.removeEventListener === 'function' &&
+      (!win.document || win.document === document)
+        ? win
+        : document;
+    if (typeof target?.addEventListener === 'function') {
+      /** @param {KeyboardEvent} event */
+      const listener = (event) => {
+        if (!this._expanded || event?.key !== 'Escape') return;
+        const stack = peekOverlayEscapeStackIds();
+        if (stack[stack.length - 1] !== 'language-preference-panel') return;
+        event.preventDefault?.();
+        event.stopPropagation?.();
+        event.stopImmediatePropagation?.();
+        this._dismissFromEscape();
+      };
+      this._escapeTarget = target;
+      this._onEscapeKeyDown = listener;
+      target.addEventListener('keydown', listener, true);
+    }
+  }
+
+  _dismissFromEscape() {
+    if (!this._expanded) return;
+    if (this.panel.dataset?.prefSheetEmbed !== '1') {
+      this.closePanel();
+      return;
+    }
+
+    // More / Preferences moves this panel out of #language-preference.
+    // Use the parent's Back control so Escape returns to its list and leaves
+    // the parent sheet open.
+    /** @type {any} */
+    let host = this.panel.parentNode;
+    while (host && host !== document) {
+      const classes = String(host.className || '').split(/\s+/);
+      if (host.id === 'ft-wide-more-menu' || classes.includes('ft-narrow-sheet')) break;
+      host = host.parentNode;
+    }
+    if (host === document) host = null;
+    const back = host?.querySelector?.('.ft-pref-sheet-back');
+    if (back && typeof back.click === 'function') back.click();
+    if (this._expanded) this.closePanel();
+    if (this.panel.dataset?.prefSheetEmbed === '1') {
+      releasePreferencePanelFromSheet(this.panel);
+    }
+    const row = host?.querySelector?.('[data-proxy="language"]');
+    if (row && typeof row.focus === 'function' && !row.closest?.('[hidden]')) {
+      row.focus({ preventScroll: true });
+    }
   }
 
   _releaseEscapeLayer() {
     this._popEscapeLayer?.();
     this._popEscapeLayer = null;
+    if (this._escapeTarget && this._onEscapeKeyDown) {
+      this._escapeTarget.removeEventListener('keydown', this._onEscapeKeyDown, true);
+    }
+    this._escapeTarget = null;
+    this._onEscapeKeyDown = null;
   }
 
   closePanel() {
@@ -201,10 +263,12 @@ export class LanguagePreferenceUI {
 
   destroy() {
     this._releaseEscapeLayer();
+    this._expanded = false;
     document.removeEventListener('pointerdown', this._onDocPointer, true);
     this._unsubLocale?.();
     this._fabTip?.destroy();
     this.fab.remove();
+    if (this.panel.parentNode && this.panel.parentNode !== this.root) this.panel.remove();
     this.root.remove();
   }
 

@@ -970,3 +970,127 @@ for (const locale of ['en', 'ja']) {
     });
   }
 }
+
+for (const path of ['left rail', 'left rail without overlay', 'standalone enter', 'standalone join', 'custom callback', 'already open']) {
+  test('Just look around shows My circle without a sitting: ' + path, async (t) => {
+    const f = setup(t, { data: false, member: path === 'standalone join' });
+    const { doc, panel } = f;
+    panel.closePanel();
+
+    const previousQuery = FakeElement.prototype.querySelectorAll;
+    FakeElement.prototype.querySelectorAll = function (sel) {
+      const m = /^\[data-(qc|testid)="([^"]+)"\]$/.exec(sel);
+      if (m) {
+        return [...this.descendants()].filter((n) =>
+          n.getAttribute('data-' + m[1]) === m[2] ||
+          (m[1] === 'testid' && n.dataset.testid === m[2]));
+      }
+      if (sel.includes(',')) {
+        return [...new Set(sel.split(',').flatMap((part) => this.querySelectorAll(part.trim())))];
+      }
+      return previousQuery.call(this, sel);
+    };
+    const previousCanonical = globalThis.window?.__focusCirclePanel;
+    t.after(() => {
+      FakeElement.prototype.querySelectorAll = previousQuery;
+      if (globalThis.window) {
+        if (previousCanonical === undefined) delete globalThis.window.__focusCirclePanel;
+        else globalThis.window.__focusCirclePanel = previousCanonical;
+      }
+    });
+    if (globalThis.window) globalThis.window.__focusCirclePanel = panel;
+
+    let overlay = doc.body;
+    if (path !== 'left rail without overlay') {
+      overlay = doc.createElement('div');
+      overlay.id = 'ui-overlay';
+      doc.body.appendChild(overlay);
+    }
+
+    let sits = 0;
+    let customCalls = 0;
+    let railOpen = null;
+    let welcomeLayer = null;
+    if (path.startsWith('left rail')) {
+      const left = doc.createElement('aside');
+      left.id = 'ft-home-v2-left';
+      const reflection = doc.createElement('section');
+      reflection.id = 'ft-home-v2-left-quiet-reflection';
+      left.appendChild(reflection);
+      doc.body.appendChild(left);
+      rail.syncHomeV2LeftQuietCircle(doc, {
+        readMembership: () => null,
+        peekCircleSit: async () => ({ ok: false }),
+        sendCirclePresenceHeartbeat: async () => ({ ok: false }),
+        startCircleSit: async () => { sits += 1; return { ok: false }; },
+        joinCircleSit: async () => { sits += 1; return { ok: false }; }
+      });
+      railOpen = doc.getElementById(rail.HOME_V2_LEFT_QUIET_CIRCLE_HOST_ID)
+        .querySelector('[data-qc="open-circle"]');
+      railOpen.dispatchEvent({ type: 'click', target: railOpen });
+      welcomeLayer = doc.body.querySelector('[data-testid="quiet-circle-welcome"]');
+    } else {
+      if (path === 'already open') panel.openPanel();
+      const welcome = welcomeMod.createQuietCircleWelcomeModal({
+        container: overlay,
+        document: doc,
+        mode: path === 'standalone join' ? 'join' : 'enter',
+        locale: path === 'standalone join' ? 'ja' : 'en',
+        onEnterQuietly: () => { sits += 1; },
+        onJoinQuietly: () => { sits += 1; },
+        ...(path === 'custom callback' ? { onLookAround: () => { customCalls += 1; } } : {})
+      });
+      welcomeLayer = welcome.element;
+    }
+    assert.ok(welcomeLayer);
+    panel.root.inert = true;
+    panel.root.setAttribute('inert', '');
+    panel.root.setAttribute('aria-hidden', 'true');
+
+    let opens = 0;
+    const originalOpen = panel.openPanel.bind(panel);
+    panel.openPanel = () => { opens += 1; originalOpen(); };
+
+    const look = welcomeLayer.querySelector('[data-qc="look-around"]');
+    const event = { type: 'click', target: look, preventDefault() {}, stopPropagation() {} };
+    if (path === 'custom callback') doc.dispatchEvent(event);
+    look.dispatchEvent(event);
+    await tick();
+
+    assert.equal(doc.body.querySelectorAll('[data-testid="quiet-circle-welcome"]').length, 0);
+    assert.equal(welcomeLayer.parentNode, null);
+    assert.equal(panel.isOpen(), true);
+    assert.equal(panel.root.hidden, false);
+    assert.equal(panel.root.inert, false);
+    assert.equal(panel.root.hasAttribute('inert'), false);
+    assert.equal(panel.root.hasAttribute('aria-hidden'), false);
+    assert.equal(opens, path === 'already open' ? 0 : 1);
+    assert.equal(cards(panel).length, 1);
+    assert.equal(customCalls, path === 'custom callback' ? 1 : 0);
+    assert.equal(sits, 0);
+    assert.ok(!f.state.calls.some((c) => c.action === 'sit_start' || c.action === 'sit_join'));
+    assert.deepEqual(escape.peekOverlayEscapeStackIds(), ['focus-circle-panel']);
+    assert.equal(panel._welcomeDismissal.dismissed, true);
+
+    if (railOpen) {
+      panel.closePanel();
+      railOpen.dispatchEvent({ type: 'click', target: railOpen });
+      assert.equal(panel.isOpen(), true);
+      assert.equal(doc.body.querySelectorAll('[data-testid="quiet-circle-welcome"]').length, 0);
+    }
+  });
+}
+
+test('Escape, backdrop and destruction of the welcome layer do not open My circle', async (t) => {
+  const f = setup(t, { data: false });
+  const { doc, panel } = f;
+  panel.closePanel();
+  for (const reason of ['escape', 'backdrop', 'destroy']) {
+    const welcome = welcomeMod.createQuietCircleWelcomeModal({ container: doc.body, document: doc });
+    if (reason === 'destroy') welcome.destroy();
+    else welcome.close(reason);
+    assert.equal(panel.isOpen(), false);
+    assert.equal(doc.body.querySelectorAll('.qc-shared-layer').length, 0);
+    assert.deepEqual(escape.peekOverlayEscapeStackIds(), []);
+  }
+});

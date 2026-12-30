@@ -29,6 +29,88 @@ import {
 } from './QuietCircleHomeRailCardUI.js';
 
 let sequence = 0;
+
+/** @type {WeakSet<object>} */
+const destroyedCirclePanels = new WeakSet();
+
+/** Live My circle panels, registered for the lifetime of each panel. */
+/** @type {Array<{ doc: any, panel: any, onShown: () => void }>} */
+const circlePanelEntries = [];
+
+/**
+ * Register a My circle panel so every welcome layer can open it.
+ * @param {any} doc
+ * @param {any} panel
+ * @param {() => void} [onShown]
+ * @returns {() => void}
+ */
+export function registerQuietCircleMainPanel(doc, panel, onShown = () => {}) {
+  const entry = { doc, panel, onShown };
+  circlePanelEntries.push(entry);
+  if (panel && typeof panel === 'object') destroyedCirclePanels.delete(panel);
+  return () => {
+    if (panel && typeof panel === 'object') destroyedCirclePanels.add(panel);
+    const i = circlePanelEntries.indexOf(entry);
+    if (i >= 0) circlePanelEntries.splice(i, 1);
+  };
+}
+
+/** @param {any} panel */
+export function showQuietCircleMainPanel(panel) {
+  if (!panel || typeof panel.openPanel !== 'function') return false;
+  const root = panel.root;
+  if (root) {
+    root.inert = false;
+    root.removeAttribute?.('inert');
+    root.removeAttribute?.('aria-hidden');
+  }
+  if (!panel.isOpen?.()) {
+    panel.openPanel();
+  } else if (root) {
+    root.hidden = false;
+    if (root.style) root.style.opacity = '1';
+  }
+  try {
+    panel.overviewMount?.scrollIntoView?.({ block: 'nearest' });
+  } catch {
+    /* scrolling is optional */
+  }
+  return true;
+}
+
+/**
+ * Show My circle without starting or joining a sitting.
+ * @param {any} doc
+ */
+export function showRegisteredQuietCircleMainPanel(doc) {
+  const win = doc?.defaultView || globalThis.window;
+  const canonical = win?.__focusCirclePanel || globalThis.window?.__focusCirclePanel;
+  let entry = canonical
+    ? circlePanelEntries.find((e) => e.panel === canonical && e.doc === doc)
+    : undefined;
+  if (!entry && !canonical) {
+    for (let i = circlePanelEntries.length - 1; i >= 0; i--) {
+      if (circlePanelEntries[i].doc === doc) {
+        entry = circlePanelEntries[i];
+        break;
+      }
+    }
+  }
+  if (entry) {
+    const shown = showQuietCircleMainPanel(entry.panel);
+    if (shown) entry.onShown();
+    return shown;
+  }
+  if (
+    canonical &&
+    !destroyedCirclePanels.has(canonical) &&
+    (!canonical.root?.ownerDocument || canonical.root.ownerDocument === doc)
+  ) {
+    return showQuietCircleMainPanel(canonical);
+  }
+  return false;
+}
+
 const mountedLayers = new WeakMap();
 
 export const QUIET_CIRCLE_LAYER_CLASS = 'qc-shared-layer';
@@ -561,7 +643,13 @@ class QuietCircleLayer {
       if (typeof callbacks.onEnterQuietly === 'function') qcInvoke(callbacks.onEnterQuietly);
       else qcInvoke(callbacks.onJoinQuietly);
     }
-    if (this.kind === 'welcome' && why === 'look-around') qcInvoke(callbacks.onLookAround);
+    if (this.kind === 'welcome' && why === 'look-around') {
+      if (typeof callbacks.onLookAround === 'function') {
+        qcInvoke(callbacks.onLookAround);
+      } else {
+        qcInvoke(() => showRegisteredQuietCircleMainPanel(this.doc));
+      }
+    }
     qcInvoke(callbacks.onClose, { reason: why });
   }
 

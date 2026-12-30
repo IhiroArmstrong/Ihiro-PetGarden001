@@ -17,6 +17,10 @@ import {
 } from '../core/socialShare/quietCircleMemorialShareBridge.js';
 import { QUIET_CIRCLE_SHARED_SUMMARY_EVENT } from '../core/quietCircleGrowthSummaryBridge.js';
 import { getQuietCircleSharedQuietSummaries } from './homeV2LeftQuietCircleMount.js';
+import {
+  registerQuietCircleMainPanel,
+  showQuietCircleMainPanel
+} from './QuietCircleWelcomeAndMemorialUI.js';
 import { peekCircleSit, computeCircleSitPhase } from '../core/focusCircleSitTogether.js';
 import { readFocusCircleMembership } from '../core/focusCircleMembership.js';
 import {
@@ -752,13 +756,19 @@ export function mountFocusCircleMemorialShare(host, options = {}) {
 }
 
 /**
- * The home welcome layer removes itself on "Just look around", but previously
- * did not open My circle. Open the panel only after that explicit click.
+ * Register My circle with the shared welcome layer. "Just look around" opens
+ * the panel only after that explicit click. The click listener retains support
+ * for welcome layers with their own onLookAround callback.
  * The left rail already remembers the first welcome for this page session.
  */
 export function attachQuietCircleWelcomeDismissal(doc, panel) {
   let dismissed = false;
   let disposed = false;
+  let shownByWelcome = false;
+  const unregister = registerQuietCircleMainPanel(doc, panel, () => {
+    dismissed = true;
+    shownByWelcome = true;
+  });
 
   const onClick = (event) => {
     if (disposed) return;
@@ -786,21 +796,18 @@ export function attachQuietCircleWelcomeDismissal(doc, panel) {
         button = button.parentNode || button.parentElement;
       }
       if (!button?.addEventListener || button === layer) return;
+      shownByWelcome = false;
       button.addEventListener('click', () => {
         if (disposed) return;
         try {
           // The original click handler closes the layer and releases its Escape entry.
           if (layer.parentNode) return;
           dismissed = true;
-          panel.root.inert = false;
-          panel.root.removeAttribute?.('inert');
-          panel.root.removeAttribute?.('aria-hidden');
-          if (!panel.isOpen()) panel.openPanel();
-          else {
-            panel.root.hidden = false;
-            panel.root.style.opacity = '1';
+          if (shownByWelcome) {
+            shownByWelcome = false;
+            return;
           }
-          panel.overviewMount?.scrollIntoView?.({ block: 'nearest' });
+          showQuietCircleMainPanel(panel);
         } catch {
           /* the welcome layer itself is already closed */
         }
@@ -816,6 +823,7 @@ export function attachQuietCircleWelcomeDismissal(doc, panel) {
     destroy() {
       if (disposed) return;
       disposed = true;
+      unregister();
       doc?.removeEventListener?.('click', onClick, true);
     }
   };
