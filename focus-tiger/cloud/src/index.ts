@@ -82,6 +82,10 @@ import {
 import { handleDesktopCheckoutReturn } from "./routes/desktopCheckoutReturn";
 import { handleLanternPresence } from "./routes/lanternPresence";
 import { handleFocusCircle } from "./routes/focusCircle";
+import {
+	handleAccountFocusCircle,
+	isAccountFocusCirclePath,
+} from "./routes/accountFocusCircleBinding";
 import { handleGrowthMetricsConfig } from "./routes/growthMetricsConfig";
 import { handleGuidedMeditationCatalog } from "./routes/guidedMeditationCatalog";
 import {
@@ -162,6 +166,7 @@ export default {
 				url.pathname === "/api/guided-meditation-catalog" ||
 				url.pathname === "/api/lantern-presence" ||
 				url.pathname === "/api/focus-circle" ||
+				isAccountFocusCirclePath(url.pathname) ||
 				url.pathname === "/api/create-art-collection-checkout-session" ||
 				url.pathname === "/api/confirm-art-collection-session" ||
 				url.pathname === "/api/verify-art-collection" ||
@@ -879,6 +884,18 @@ export default {
 				return withMarketingPublicShareCors(shareResponse, marketingShareOrigin);
 			}
 			return withCors(shareResponse, origin);
+		}
+
+		if (isAccountFocusCirclePath(url.pathname)) {
+			const accountLimited = enforceRateLimit(request, {
+				limit: VERIFY_TIP_RATE_LIMIT_PER_MINUTE,
+				bucketPrefix: "account-focus-circle",
+			});
+			if (accountLimited) return withCors(accountLimited, origin);
+			return withCors(
+				await handleAccountFocusCircle(request, env, url.pathname),
+				origin,
+			);
 		}
 
 		if (url.pathname === "/api/focus-circle") {
