@@ -125,9 +125,9 @@ describe('growthPortfolioPngExport · render', () => {
   it('draws the footer only when includeFooter === true', () => {
     const { createCanvas } = makeCanvasFactory();
     const out = renderGrowthPortfolioPngCanvas({ items: safeItems, includeFooter: true, createCanvas });
-    assert.ok(out.canvas.texts.includes('Made with Samatia · twinsology.com'));
+    assert.ok(out.canvas.texts.includes('Made with Samatia · samatia.app'));
     const truthy = renderGrowthPortfolioPngCanvas({ items: safeItems, includeFooter: 'yes', createCanvas });
-    assert.ok(!truthy.canvas.texts.includes('Made with Samatia · twinsology.com'));
+    assert.ok(!truthy.canvas.texts.includes('Made with Samatia · samatia.app'));
   });
 
   it('grows the canvas for many entries so nothing is cut', () => {

@@ -179,7 +179,7 @@ export const MENU_REACHABILITY = Object.freeze({
   }),
   community: Object.freeze({
     kind: 'open-external',
-    popupUrlIncludes: 'twinsology.com/#community'
+    popupUrlIncludes: 'samatia.app/#community'
   }),
   'help-center': Object.freeze({
     kind: 'open-panel',

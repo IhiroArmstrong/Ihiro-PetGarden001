@@ -32,17 +32,17 @@ const previewSrc = readFileSync(
 const SHARE_URL = 'http://127.0.0.1:5174/?product=1&practiceShare=AbCdefghij';
 
 test('site backlink URL is the public website, never a .dmg link', () => {
-  assert.equal(CUSTOM_RITUAL_SHARE_SITE_URL, 'https://twinsology.com');
+  assert.equal(CUSTOM_RITUAL_SHARE_SITE_URL, 'https://samatia.app');
   assert.equal(CUSTOM_RITUAL_SHARE_SITE_BACKLINK_KEY, 'CUSTOM_RITUALS_SHARE_SITE_BACKLINK');
   assert.doesNotMatch(CUSTOM_RITUAL_SHARE_SITE_URL, /\.dmg/i);
 });
 
-test('EN, JA, and ZH backlink copy exist, are non-empty, and point to https://twinsology.com', () => {
+test('EN, JA, and ZH backlink copy exist, are non-empty, and point to https://samatia.app', () => {
   for (const locale of ['en', 'zh', 'ja']) {
     const value = slice[locale]?.[CUSTOM_RITUAL_SHARE_SITE_BACKLINK_KEY];
     assert.equal(typeof value, 'string', locale + ' key missing');
     assert.ok(value.trim().length > 0, locale + ' key empty');
-    assert.ok(value.includes('https://twinsology.com'), locale + ' missing site URL');
+    assert.ok(value.includes('https://samatia.app'), locale + ' missing site URL');
     assert.doesNotMatch(value, /\.dmg/i, locale + ' must not link a .dmg');
     assert.doesNotMatch(value, /samatia\.net/i, locale + ' must not hardcode samatia.net');
   }
@@ -61,10 +61,10 @@ test('copied share text keeps the link first and appends the localized backlink 
     assert.equal(lines.length, 2, locale);
     assert.equal(lines[0], SHARE_URL, locale);
     assert.equal(lines[1], line, locale);
-    assert.ok(text.includes('https://twinsology.com'), locale);
+    assert.ok(text.includes('https://samatia.app'), locale);
     assert.doesNotMatch(text, /\.dmg/i, locale);
   }
-  assert.equal(buildCustomRitualShareClipboardText('', 'x https://twinsology.com'), '');
+  assert.equal(buildCustomRitualShareClipboardText('', 'x https://samatia.app'), '');
   assert.equal(buildCustomRitualShareClipboardText(SHARE_URL, ''), SHARE_URL);
 });
 
@@ -89,7 +89,7 @@ test('pasting the copied share text (link + backlink line) still resolves the sh
   // Previously accepted and rejected inputs keep their behaviour.
   assert.deepEqual(parseCustomRitualShareInput(SHARE_URL), { ok: true, shareId: 'AbCdefghij' });
   assert.equal(parseCustomRitualShareInput('nope\nstill nope').ok, false);
-  assert.equal(parseCustomRitualShareInput('More about Samatia: https://twinsology.com').ok, false);
+  assert.equal(parseCustomRitualShareInput('More about Samatia: https://samatia.app').ok, false);
 });
 
 test('library panel copies the share text with the backlink line', () => {

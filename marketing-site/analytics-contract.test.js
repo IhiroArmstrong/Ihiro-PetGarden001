@@ -39,7 +39,7 @@ describe('marketing-site analytics contract', () => {
   });
 
   it('reports pageview on production hosts only', async () => {
-    for (const h of ['https://twinsology.com/', 'https://www.twinsology.com/ja.html', 'https://samatia.net/', 'https://www.samatia.net/']) {
+    for (const h of ['https://twinsology.com/', 'https://www.twinsology.com/ja.html', 'https://samatia.net/', 'https://www.samatia.net/', 'https://samatia.app/', 'https://www.samatia.app/']) {
       assert.equal(run({ href: h }).sent.length, 1, h);
     }
     for (const h of ['http://localhost:4173/', 'http://127.0.0.1:4173/', 'file:///tmp/marketing-site/index.html', 'https://abc.twinsology-marketing.pages.dev/', 'http://twinsology.com/']) {

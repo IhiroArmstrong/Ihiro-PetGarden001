@@ -12,7 +12,7 @@
 
 import { normalizeFocusCircleCode } from './focusCircleMembership.js';
 
-export const FOCUS_CIRCLE_INVITE_SITE_URL = 'https://twinsology.com';
+export const FOCUS_CIRCLE_INVITE_SITE_URL = 'https://samatia.app';
 export const FOCUS_CIRCLE_INVITE_PASTE_MAX_CHARS = 10000;
 
 const CODE_CHAR = 'A-HJ-NP-Z2-9';

@@ -79,7 +79,7 @@ test('repaintHomeLayoutV2LocaleLabels rewrites left column + journey labels in J
     assert.equal(s.calm.textContent, t('STATE_IDLE'));
     assert.notEqual(s.calm.textContent, 'Calm');
     assert.equal(s.min.textContent, '0 分');
-    assert.equal(s.days.textContent, '練習 0 日');
+    assert.equal(s.days.textContent, '静かな日 0');
     assert.equal(s.where.textContent, t('HOME_V2_WHERE_COPY'));
     assert.equal(s.lis[0].textContent, t('COMPANION_RHYTHM_LABEL_FIRST_STEPS'));
     assert.equal(s.lis[1].textContent, t('COMPANION_RHYTHM_LABEL_SETTLING_IN'));
