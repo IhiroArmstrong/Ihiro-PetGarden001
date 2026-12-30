@@ -26,6 +26,7 @@
  */
 
 import { createQuietMomentsRuntime } from './quietMomentsRuntime.js';
+import { installVoiceOsRuntime } from '../core/voiceOsRuntimeInstall.js';
 import { createAppleFocusRuntime } from './appleFocusRuntime.js';
 import {
   getSharedQuietMomentsStore,
@@ -149,6 +150,7 @@ function autoBoot() {
   try {
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
     mountQuietMomentsAndFocusRuntime();
+    try { installVoiceOsRuntime(); } catch { /* Voice OS mount must never break boot. */ }
   } catch {
     // Never break app boot.
   }
