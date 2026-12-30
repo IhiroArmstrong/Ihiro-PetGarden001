@@ -108,7 +108,8 @@ export function resolveVoiceOsSpeechText(detail, locale) {
         }
       }
     }
-    if (phases.has('understood') && safety === 'confirm-guided') phases.add('confirm-guided');
+    // An 'understood' event for a guided command happens before the panel opens.
+    // Wait for the separate 'confirm-guided' event that follows opening it.
 
     let phase = '';
     if (phases.has('confirm-guided')) phase = 'confirm-guided';

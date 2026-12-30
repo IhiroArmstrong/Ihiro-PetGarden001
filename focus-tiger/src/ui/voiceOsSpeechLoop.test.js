@@ -201,7 +201,8 @@ test('understands commandId and params from the voice command registry contract'
     'Right away — starting a ten-minute breathing session for you.'
   );
   assert.equal(resolveVoiceOsSpeechText({ type: 'understood', safety: 'safe', commandId: 'growth-journal.open' }, 'en'), copy.en.T162_K3_JOURNAL);
-  assert.equal(resolveVoiceOsSpeechText({ type: 'understood', safety: 'confirm-guided', commandId: 'backup.local' }, 'en'), copy.en.T162_K3_CONFIRM_BACKUP);
+  assert.equal(resolveVoiceOsSpeechText({ type: 'understood', safety: 'confirm-guided', commandId: 'backup.local' }, 'en'), '');
+  assert.equal(resolveVoiceOsSpeechText({ type: 'confirm-guided', commandId: 'backup.local' }, 'en'), copy.en.T162_K3_CONFIRM_BACKUP);
   assert.equal(resolveVoiceOsSpeechText({ type: 'maintenance-completed', commandId: 'backup.restore' }, 'en'), copy.en.T162_K3_DONE_RESTORE);
   assert.equal(resolveVoiceOsSpeechText({ type: 'understood', safety: 'safe', commandId: 'sit.start', ok: false }, 'en'), '');
 });
