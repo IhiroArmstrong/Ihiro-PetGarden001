@@ -24,6 +24,10 @@
  */
 
 import {
+  injectHomeWashiWoodVisualPolish,
+  removeHomeWashiWoodVisualPolish
+} from './homeWashiWoodVisualPolish.js';
+import {
   PRIMARY_BTN_BG,
   PRIMARY_BTN_BG_HOVER,
   PRIMARY_BTN_TEXT,
@@ -536,6 +540,7 @@ export function injectHomeLayoutV2ZenSpacePolish(doc = globalThis.document) {
   }
   style.textContent = homeLayoutV2ZenSpacePolishCss();
   syncHomeLayoutV2RightRowIcons(doc);
+  injectHomeWashiWoodVisualPolish(doc);
 }
 
 /**
@@ -546,4 +551,5 @@ export function injectHomeLayoutV2ZenSpacePolish(doc = globalThis.document) {
 export function removeHomeLayoutV2ZenSpacePolish(doc = globalThis.document) {
   if (!doc || typeof doc.getElementById !== 'function') return;
   doc.getElementById(HOME_V2_ZEN_SPACE_POLISH_STYLE_ID)?.remove?.();
+  removeHomeWashiWoodVisualPolish(doc);
 }
