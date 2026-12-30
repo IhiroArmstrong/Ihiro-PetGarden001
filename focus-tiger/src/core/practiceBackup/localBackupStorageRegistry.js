@@ -124,7 +124,16 @@ export const PRACTICE_BACKUP_EXPORT_KEYS = Object.freeze([
   // T153-K2f: user-saved Quiet Wisdom cards in the user-initiated local backup
   // file only; not in cloud snapshots. Schema stays v12; earlier local files
   // without this key still import and keep the current local collection.
-  'focus-tiger.quiet-wisdom-collection.v1'
+  'focus-tiger.quiet-wisdom-collection.v1',
+  // T159: high-value local growth, reflection & preference keys promoted to
+  // local backup export (not cloud snapshots). Schema stays v12; earlier v12
+  // files without these keys still import and keep current local values.
+  'focus-tiger.clarity-moments.v1',
+  'focus-tiger.clarity-moments-prompt-pref.v1',
+  'focus-tiger.quiet-reflection.v1',
+  'focus-tiger.daily-noticing.v1',
+  'focus-tiger.quiet-room-desk-ornaments.v1',
+  'focus-tiger.work-end-preference.v1'
 ]);
 
 /**
@@ -133,6 +142,11 @@ export const PRACTICE_BACKUP_EXPORT_KEYS = Object.freeze([
  * @type {readonly LocalBackupStorageRow[]}
  */
 export const LOCAL_BACKUP_NAMED_EXCLUDE_ROWS = Object.freeze([
+  {
+    key: 'focus-tiger.icloud-auto-backup.v1',
+    tier: 'exclude-product',
+    note: 'T159 device-local iCloud Drive auto-backup toggle and last-run metadata; stays on this Mac'
+  },
   {
     key: 'focus-tiger.entitlement-cache.v1',
     tier: 'exclude-derived',
@@ -258,7 +272,6 @@ export const LOCAL_BACKUP_RESET_ONLY_KEYS = Object.freeze([
   'focus-tiger.collections-art-bridge-seen.v1',
   'focus-tiger.reminder-quota.v1',
   'focus-tiger.ics-reminder-sequence.v1',
-  'focus-tiger.work-end-preference.v1',
   'focus-tiger.work-end-invite-day.v1',
   'focus-tiger.desk-start-preference.v1',
   'focus-tiger.desk-start-invite-day.v1',
@@ -270,7 +283,6 @@ export const LOCAL_BACKUP_RESET_ONLY_KEYS = Object.freeze([
   'focus-tiger.awaken-check-ins.v1',
   'focus-tiger.companion-channel-recent-ids.v1',
   'focus-tiger.contemplative-inquiry-ex1.v1',
-  'focus-tiger.daily-noticing.v1',
   'focus-tiger.invite-outcomes.v1',
   'focus-tiger.session-duration-offer.v1',
   'focus-tiger.pref-state-read.v1',
@@ -324,11 +336,7 @@ export const LOCAL_BACKUP_RESET_ONLY_KEYS = Object.freeze([
   'focus-tiger.focus-circle-beside.v1',
   'focus-tiger.focus-circle-presence-snapshot.v1',
   'focus-tiger.zen-space-backdrop.v1',
-  'focus-tiger.quiet-room-desk-ornaments.v1',
-  'focus-tiger.quiet-reflection.v1',
-  'focus-tiger.inner-capability.v1',
-  'focus-tiger.clarity-moments.v1',
-  'focus-tiger.clarity-moments-prompt-pref.v1'
+  'focus-tiger.inner-capability.v1'
 ]);
 
 const RESET_ONLY_EXCLUDE_ROWS = LOCAL_BACKUP_RESET_ONLY_KEYS.map((key) => ({

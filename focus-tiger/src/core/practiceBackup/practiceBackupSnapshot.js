@@ -201,6 +201,24 @@ export function backupPreservesQuietWisdomCollection(snapshot) {
   return Boolean(snapshot && snapshot[PRESERVE_QUIET_WISDOM_COLLECTION]);
 }
 
+export const T159_GROWTH_EXTRAS_BACKUP_KEYS = Object.freeze([
+  'focus-tiger.clarity-moments.v1',
+  'focus-tiger.clarity-moments-prompt-pref.v1',
+  'focus-tiger.quiet-reflection.v1',
+  'focus-tiger.daily-noticing.v1',
+  'focus-tiger.quiet-room-desk-ornaments.v1',
+  'focus-tiger.work-end-preference.v1'
+]);
+
+// Marks a parsed v12 backup written before T159 promoted these local growth &
+// preference keys to the local export whitelist.
+const PRESERVE_T159_GROWTH_EXTRAS = Symbol('preserveT159GrowthExtras');
+
+/** @param {any} snapshot */
+export function backupPreservesT159GrowthExtras(snapshot) {
+  return Boolean(snapshot && snapshot[PRESERVE_T159_GROWTH_EXTRAS]);
+}
+
 /** Cloud practice-backup schema (separate from local file schema v1–v6). */
 export const PRACTICE_BACKUP_CLOUD_SCHEMA_VERSION = 4;
 
@@ -532,9 +550,13 @@ export function validatePracticeBackupStoreValue(key, val) {
   if (ARRAY_STORE_KEYS.has(key)) {
     return Array.isArray(val);
   }
-  if (key === 'focus-tiger.quiet-wisdom-collection.v1') {
-    // Stored as a JSON array; corrupt shapes are sanitized to the valid cards.
-    return true;
+  if (
+    key === 'focus-tiger.quiet-wisdom-collection.v1' ||
+    key === 'focus-tiger.clarity-moments.v1' ||
+    key === 'focus-tiger.daily-noticing.v1'
+  ) {
+    // Stored as a JSON array; non-array shapes degrade safely in their stores.
+    return Array.isArray(val) || isPlainRecord(val);
   }
   if (!isPlainRecord(val)) {
     return false;
@@ -631,64 +653,48 @@ export function parsePracticeBackupSnapshotClient(raw) {
   const preserveReflectionMoments =
     schemaVersion === 12 &&
     !Object.prototype.hasOwnProperty.call(storesIn, REFLECTION_MOMENTS_BACKUP_KEY);
-  if (
-    schemaVersion === 12 &&
-    !Object.prototype.hasOwnProperty.call(storesIn, PRACTICE_IMPRINT_BACKUP_KEY) &&
-    Object.keys(storesIn).length === PRACTICE_BACKUP_V12_STORE_KEYS.length &&
-    PRACTICE_BACKUP_V12_STORE_KEYS.every((key) =>
-      Object.prototype.hasOwnProperty.call(storesIn, key)
-    )
-  ) {
-    // Schema v12 file written before practice-imprint.v1 was exported.
-    storesIn = { ...storesIn, [PRACTICE_IMPRINT_BACKUP_KEY]: null };
-  }
-  if (
-    preserveReflectionMoments &&
-    Object.keys(storesIn).length === PRACTICE_BACKUP_V12_WITH_IMPRINT_STORE_KEYS.length &&
-    PRACTICE_BACKUP_V12_WITH_IMPRINT_STORE_KEYS.every((key) =>
-      Object.prototype.hasOwnProperty.call(storesIn, key)
-    )
-  ) {
-    // Earlier v12 file, including migrations from older schemas.
-    storesIn = { ...storesIn, [REFLECTION_MOMENTS_BACKUP_KEY]: null };
-  }
   const preserveDeviceSettings =
     schemaVersion === 12 &&
     DEVICE_SETTINGS_BACKUP_KEYS.every(
       (key) => !Object.prototype.hasOwnProperty.call(storesIn, key)
     );
-  if (preserveDeviceSettings) {
-    const beforeDeviceSettings = PRACTICE_BACKUP_STORE_KEYS.filter(
-      (key) =>
-        !DEVICE_SETTINGS_BACKUP_KEYS.includes(key) &&
-        key !== QUIET_WISDOM_COLLECTION_BACKUP_KEY
-    );
-    if (
-      Object.keys(storesIn).length === beforeDeviceSettings.length &&
-      beforeDeviceSettings.every((key) =>
-        Object.prototype.hasOwnProperty.call(storesIn, key)
-      )
-    ) {
-      // v12 file written before Quiet Moments / Apple Focus were exported.
-      storesIn = { ...storesIn };
-      for (const key of DEVICE_SETTINGS_BACKUP_KEYS) storesIn[key] = null;
-    }
-  }
   const preserveQuietWisdomCollection =
     schemaVersion === 12 &&
     !Object.prototype.hasOwnProperty.call(storesIn, QUIET_WISDOM_COLLECTION_BACKUP_KEY);
-  if (preserveQuietWisdomCollection) {
-    const beforeQuietWisdom = PRACTICE_BACKUP_STORE_KEYS.filter(
-      (key) => key !== QUIET_WISDOM_COLLECTION_BACKUP_KEY
+  const preserveT159GrowthExtras =
+    schemaVersion === 12 &&
+    T159_GROWTH_EXTRAS_BACKUP_KEYS.every(
+      (key) => !Object.prototype.hasOwnProperty.call(storesIn, key)
     );
-    if (
-      Object.keys(storesIn).length === beforeQuietWisdom.length &&
-      beforeQuietWisdom.every((key) =>
-        Object.prototype.hasOwnProperty.call(storesIn, key)
-      )
-    ) {
-      // v12 file written before the Quiet Wisdom collection was exported.
-      storesIn = { ...storesIn, [QUIET_WISDOM_COLLECTION_BACKUP_KEY]: null };
+  if (schemaVersion === 12) {
+    const allKnown = Object.keys(storesIn).every((key) => expectedKeys.includes(key));
+    const hasCoreV12 = PRACTICE_BACKUP_V12_STORE_KEYS.every((key) =>
+      Object.prototype.hasOwnProperty.call(storesIn, key)
+    );
+    if (allKnown && hasCoreV12) {
+      let patched = false;
+      const copy = { ...storesIn };
+      if (!Object.prototype.hasOwnProperty.call(copy, PRACTICE_IMPRINT_BACKUP_KEY)) {
+        copy[PRACTICE_IMPRINT_BACKUP_KEY] = null;
+        patched = true;
+      }
+      if (preserveReflectionMoments) {
+        copy[REFLECTION_MOMENTS_BACKUP_KEY] = null;
+        patched = true;
+      }
+      if (preserveDeviceSettings) {
+        for (const key of DEVICE_SETTINGS_BACKUP_KEYS) copy[key] = null;
+        patched = true;
+      }
+      if (preserveQuietWisdomCollection) {
+        copy[QUIET_WISDOM_COLLECTION_BACKUP_KEY] = null;
+        patched = true;
+      }
+      if (preserveT159GrowthExtras) {
+        for (const key of T159_GROWTH_EXTRAS_BACKUP_KEYS) copy[key] = null;
+        patched = true;
+      }
+      if (patched) storesIn = copy;
     }
   }
   const keys = Object.keys(storesIn);
@@ -741,6 +747,7 @@ export function parsePracticeBackupSnapshotClient(raw) {
       ...(preserveReflectionMoments ? { [PRESERVE_REFLECTION_MOMENTS]: true } : {}),
       ...(preserveDeviceSettings ? { [PRESERVE_DEVICE_SETTINGS]: true } : {}),
       ...(preserveQuietWisdomCollection ? { [PRESERVE_QUIET_WISDOM_COLLECTION]: true } : {}),
+      ...(preserveT159GrowthExtras ? { [PRESERVE_T159_GROWTH_EXTRAS]: true } : {}),
       ...(companionFiles ? { companionFiles } : {}),
       ...(localSentences ? { localSentences } : {})
     }
@@ -947,7 +954,17 @@ export function isPracticeBackupStoreEmpty(storage, key) {
       // Any stored settings record counts as data worth an overwrite prompt.
       return !(parsed && typeof parsed === 'object');
     case 'focus-tiger.quiet-wisdom-collection.v1':
+    case 'focus-tiger.clarity-moments.v1':
+    case 'focus-tiger.daily-noticing.v1':
       return !Array.isArray(parsed) || parsed.length === 0;
+    case 'focus-tiger.quiet-reflection.v1': {
+      const weeks = parsed.weeks;
+      return !(weeks && typeof weeks === 'object' && Object.keys(weeks).length > 0);
+    }
+    case 'focus-tiger.clarity-moments-prompt-pref.v1':
+    case 'focus-tiger.quiet-room-desk-ornaments.v1':
+    case 'focus-tiger.work-end-preference.v1':
+      return !(parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0);
     case 'focus-tiger.reflection-moments.v1':
       return (
         (!Array.isArray(parsed.moments) || parsed.moments.length === 0) &&

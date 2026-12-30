@@ -162,7 +162,8 @@ export const FOCUS_TIGER_LOCAL_STORAGE_KEYS = Object.freeze([
   'focus-tiger.reflection-moments.v1',
   'focus-tiger.quiet-moments.v1',
   'focus-tiger.apple-focus.v1',
-  'focus-tiger.quiet-wisdom-collection.v1'
+  'focus-tiger.quiet-wisdom-collection.v1',
+  'focus-tiger.icloud-auto-backup.v1'
 ]);
 
 /**
@@ -198,6 +199,9 @@ export const APPLE_FOCUS_STORAGE_KEY = 'focus-tiger.apple-focus.v1';
 
 /** T153-K2f Quiet Wisdom Cards collection: only cards the user explicitly saved (device-local). */
 export const QUIET_WISDOM_COLLECTION_STORAGE_KEY = 'focus-tiger.quiet-wisdom-collection.v1';
+
+/** T159 iCloud Drive auto-backup preference & last-run metadata (device-local). */
+export const ICLOUD_AUTO_BACKUP_STORAGE_KEY = 'focus-tiger.icloud-auto-backup.v1';
 
 export const HOME_LAYOUT_V2_STORAGE_KEY = 'focus-tiger.home-layout-v2.v1';
 export const HOME_V2_TOPBAR_EXPANDED_STORAGE_KEY =

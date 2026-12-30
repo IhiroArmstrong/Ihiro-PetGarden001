@@ -140,7 +140,19 @@ describe('P1-1: growth-state.v1 emptiness & overwrite confirmation guard', () =>
       'focus-tiger.apple-focus.v1': JSON.stringify({ version: 1, enabled: true, mode: 'work' }),
       'focus-tiger.quiet-wisdom-collection.v1': JSON.stringify([
         { id: 'qw-1', text: 'I can pause and listen.', createdAt: '2026-12-29T08:00:00.000Z', aspect: '4:5' }
-      ])
+      ]),
+      'focus-tiger.clarity-moments.v1': JSON.stringify([
+        { id: 'cm-1', practiceType: 'sit', createdAt: '2026-12-30T08:00:00.000Z', beforeText: 'Busy', afterText: 'Calm' }
+      ]),
+      'focus-tiger.clarity-moments-prompt-pref.v1': JSON.stringify({ paused: false }),
+      'focus-tiger.quiet-reflection.v1': JSON.stringify({
+        weeks: { '2026-W53': { line: 'Steady week' } }
+      }),
+      'focus-tiger.daily-noticing.v1': JSON.stringify([
+        { date: '2026-12-30', note: 'Morning light' }
+      ]),
+      'focus-tiger.quiet-room-desk-ornaments.v1': JSON.stringify({ teaCup: true }),
+      'focus-tiger.work-end-preference.v1': JSON.stringify({ enabled: true, hour: 18, minute: 30 })
     };
     for (const key of PRACTICE_BACKUP_STORE_KEYS) {
       assert.ok(key in nonEmptySamples, `missing sample for whitelist key: ${key}`);

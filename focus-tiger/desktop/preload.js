@@ -289,4 +289,18 @@ desktopShell.updater = {
   onState: (cb) => subscribeChannel('desktop:updater-state', cb, true)
 };
 
+// T159: Optional auto-backup to the user's own iCloud Drive folder.
+desktopShell.getIcloudBackupStatus = () =>
+  ipcRenderer.invoke('desktop:icloud-backup-status');
+desktopShell.writeIcloudBackup = (payload) =>
+  ipcRenderer.invoke('desktop:icloud-backup-write', payload);
+desktopShell.listIcloudBackups = () =>
+  ipcRenderer.invoke('desktop:icloud-backup-list');
+desktopShell.readIcloudBackup = (filename) =>
+  ipcRenderer.invoke('desktop:icloud-backup-read', filename);
+desktopShell.chooseIcloudBackupFolder = () =>
+  ipcRenderer.invoke('desktop:icloud-backup-choose-folder');
+desktopShell.revealIcloudBackupFolder = () =>
+  ipcRenderer.invoke('desktop:icloud-backup-reveal-folder');
+
 contextBridge.exposeInMainWorld('desktopShell', desktopShell);

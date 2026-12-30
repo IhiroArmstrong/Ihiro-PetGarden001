@@ -37,9 +37,17 @@ import {
   stripConfideTurnsFromCompanionBackup,
   backupPreservesReflectionMoments,
   backupPreservesDeviceSettings,
-  backupPreservesQuietWisdomCollection
+  backupPreservesQuietWisdomCollection,
+  backupPreservesT159GrowthExtras,
+  T159_GROWTH_EXTRAS_BACKUP_KEYS
 } from './practiceBackupSnapshot.js';
 import { REFLECTION_MOMENTS_STORAGE_KEY } from '../localStateKeys.js';
+import {
+  PRACTICE_BACKUP_MAX_IMPORT_BYTES,
+  computePracticeBackupIntegrity,
+  countBackupSnapshotRecords,
+  verifyPracticeBackupIntegrity
+} from './practiceBackupIntegrity.js';
 import {
   readCompanionBackupBundle,
   writeCompanionBackupBundle
@@ -167,16 +175,21 @@ export function buildPracticeExportFilename(now = new Date()) {
  * @param {Storage | null | undefined} storage
  * @param {() => Date} [now]
  */
-export async function createPracticeExportPayload(storage, now = () => new Date()) {
+export async function createPracticeExportPayload(storage, now = () => new Date(), opts = {}) {
   const snapshot = serializePracticeBackupSnapshot(storage, now);
   const companionFiles = await readCompanionBackupBundle();
   const exportCompanion = stripConfideTurnsFromCompanionBackup(companionFiles);
   if (exportCompanion) {
     snapshot.companionFiles = exportCompanion;
   }
+  const integrity = computePracticeBackupIntegrity(snapshot);
+  const exportPayload = opts?.includeIntegrity === true ? { ...snapshot, integrity } : snapshot;
+  const recordSummary = countBackupSnapshotRecords(snapshot);
   return {
     snapshot,
-    json: JSON.stringify(snapshot, null, 2),
+    integrity,
+    recordSummary,
+    json: JSON.stringify(exportPayload, null, 2),
     filename: buildPracticeExportFilename(now())
   };
 }
@@ -186,6 +199,9 @@ export async function createPracticeExportPayload(storage, now = () => new Date(
  * @returns {{ ok: true, snapshot: import('./practiceBackupSnapshot.js').PracticeBackupSnapshot } | { ok: false, reason: string, messageKey: string }}
  */
 export function validatePracticeImportPayload(raw) {
+  if (typeof raw === 'string' && raw.length > PRACTICE_BACKUP_MAX_IMPORT_BYTES) {
+    return { ok: false, reason: 'file_too_large', messageKey: 'LOCAL_DATA_IMPORT_ERR_TOO_LARGE' };
+  }
   let parsed;
   try {
     parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
@@ -194,6 +210,14 @@ export function validatePracticeImportPayload(raw) {
   }
   if (!parsed || typeof parsed !== 'object') {
     return { ok: false, reason: 'not_object', messageKey: 'LOCAL_DATA_IMPORT_ERR_FORMAT' };
+  }
+  const integrityCheck = verifyPracticeBackupIntegrity(/** @type {Record<string, unknown>} */ (parsed));
+  if (!integrityCheck.ok) {
+    return {
+      ok: false,
+      reason: 'integrity_mismatch',
+      messageKey: 'LOCAL_DATA_IMPORT_ERR_INTEGRITY'
+    };
   }
   const version = /** @type {{ schemaVersion?: unknown }} */ (parsed).schemaVersion;
   if (typeof version !== 'number') {
@@ -894,6 +918,12 @@ export async function importPracticeSnapshotAtomic(storage, snapshot) {
       ) {
         continue;
       }
+      if (
+        T159_GROWTH_EXTRAS_BACKUP_KEYS.includes(key) &&
+        backupPreservesT159GrowthExtras(normalized)
+      ) {
+        continue;
+      }
       if (key === 'focus-tiger.lotus-pond.v1' && val && typeof val === 'object') {
         const floorWrite = mergeGrowthJourneyStageFloorFromLotusDetailed(storage, val);
         if (!floorWrite.ok) {
@@ -933,7 +963,7 @@ export async function importPracticeSnapshotAtomic(storage, snapshot) {
     if (!companionResult.ok) {
       throw new Error(companionResult.reason || 'companion_import_failed');
     }
-    return { ok: true };
+    return { ok: true, recordSummary: countBackupSnapshotRecords(snapshot) };
   } catch (err) {
     let rolledBack = false;
     try {
@@ -962,7 +992,7 @@ export async function importPracticeSnapshotAtomic(storage, snapshot) {
  * @param {() => Date} [now]
  */
 export async function downloadPracticeExport(storage, now = () => new Date()) {
-  const { json, filename } = await createPracticeExportPayload(storage, now);
+  const { json, filename, recordSummary, snapshot } = await createPracticeExportPayload(storage, now, { includeIntegrity: true });
   const blob = new Blob([json], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -973,7 +1003,7 @@ export async function downloadPracticeExport(storage, now = () => new Date()) {
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
-  return { filename };
+  return { filename, recordSummary, savedAt: snapshot.savedAt };
 }
 
 /**
