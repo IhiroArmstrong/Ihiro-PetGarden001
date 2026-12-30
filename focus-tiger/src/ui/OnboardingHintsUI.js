@@ -18,7 +18,7 @@
  */
 
 import { t, getLocale, onLocaleChange } from '../locales/i18n.js';
-import { isDesktopShellRuntime } from '../core/desktopShell.js'; import { createSettingsLocalModelDownloadBannerHost } from './settingsLocalModelDownloadBanner.js'; import { createSettingsYinRapportSection } from './settingsYinRapportSection.js'; import { createAppleShortcutsCardUI } from './AppleShortcutsCardUI.js'; import { mountQuietNudgeAndMacFocusCards } from './preferencesQuietNudgeAndMacFocusMount.js';
+import { isDesktopShellRuntime } from '../core/desktopShell.js'; import { createSettingsLocalModelDownloadBannerHost } from './settingsLocalModelDownloadBanner.js'; import { createSettingsYinRapportSection } from './settingsYinRapportSection.js'; import { createAppleShortcutsCardUI } from './AppleShortcutsCardUI.js'; import { mountQuietNudgeAndMacFocusCards } from './preferencesQuietNudgeAndMacFocusMount.js'; import { mountPreferencesMacMenuBar } from './preferencesMacMenuBarMount.js';
 import {
   GLASS_BLUR_CSS,
   GLASS_BORDER,
@@ -1451,7 +1451,7 @@ export class OnboardingHintsUI {
     this._badges.clear();
     this._badgeIds.clear();
     this._clickExpandedIds.clear();
-    this.purposeCard?.remove(); this._settingsLocalModelBannerHost?.dispose(); this._settingsLocalModelBannerHost = null; this._settingsYinRapportSection?.destroy(); this._settingsYinRapportSection = null; this._settingsAppleShortcutsCard?.destroy(); this._settingsAppleShortcutsCard = null; this._settingsQuietFocusCards?.destroy(); this._settingsQuietFocusCards = null;
+    this.purposeCard?.remove(); this._settingsLocalModelBannerHost?.dispose(); this._settingsLocalModelBannerHost = null; this._settingsYinRapportSection?.destroy(); this._settingsYinRapportSection = null; this._settingsAppleShortcutsCard?.destroy(); this._settingsAppleShortcutsCard = null; this._settingsQuietFocusCards?.destroy(); this._settingsQuietFocusCards = null; this._settingsMacMenuBar?.destroy(); this._settingsMacMenuBar = null;
     this.purposeBackdrop?.remove(); this.purposeBackdrop = null; this.privacySheet?.remove(); this.privacySheet = null; this.wellnessDetailCard?.remove(); this.wellnessDetailCard = null; this.wellnessFirstCard?.remove(); this.wellnessFirstCard = null; this.purposeCard = null;
     this._catalogChip?.remove();
     this._catalogChip = null;
@@ -2809,6 +2809,12 @@ export class OnboardingHintsUI {
     } catch {
       this._settingsQuietFocusCards = null;
     }
+    try {
+      this._settingsMacMenuBar?.destroy();
+      this._settingsMacMenuBar = mountPreferencesMacMenuBar({ container: body, before: ypeOptIn, locale: () => getLocale() });
+    } catch {
+      this._settingsMacMenuBar = null;
+    }
     this.mountRoot.appendChild(sheet);
     this.privacySheet = sheet;
     this._privacyTitleEl = title;
@@ -3011,7 +3017,7 @@ export class OnboardingHintsUI {
     this._settingsLocalModelBannerHost?.refreshLocale();
     this._settingsYinRapportSection?.setLocale(getLocale());
     this._settingsAppleShortcutsCard?.setLocale(getLocale());
-    this._settingsQuietFocusCards?.setLocale(getLocale());
+    this._settingsQuietFocusCards?.setLocale(getLocale()); this._settingsMacMenuBar?.setLocale(getLocale());
   }
 
   _openPrivacySheetStandalone({ onClose = null } = {}) {
@@ -3019,7 +3025,7 @@ export class OnboardingHintsUI {
     this._refreshPrivacySheetCopy();
     this._settingsYinRapportSection?.refresh();
     this._settingsAppleShortcutsCard?.refresh();
-    this._settingsQuietFocusCards?.refresh();
+    this._settingsQuietFocusCards?.refresh(); this._settingsMacMenuBar?.open();
     this._privacyOpenedFromPurpose = false;
     this._privacyReturnCallback = typeof onClose === 'function' ? onClose : null;
     this._showPrivacyBackdrop();
@@ -3038,7 +3044,7 @@ export class OnboardingHintsUI {
     this._refreshPrivacySheetCopy();
     this._settingsYinRapportSection?.refresh();
     this._settingsAppleShortcutsCard?.refresh();
-    this._settingsQuietFocusCards?.refresh();
+    this._settingsQuietFocusCards?.refresh(); this._settingsMacMenuBar?.open();
     this._purposeFromHover = false;
     this._purposePinned = true;
     this._privacyReturnCallback = null;
@@ -3110,7 +3116,7 @@ export class OnboardingHintsUI {
   }
 
   _closePrivacySheetToPurpose() {
-    if (this.privacySheet) this.privacySheet.hidden = true;
+    if (this.privacySheet) this.privacySheet.hidden = true; this._settingsMacMenuBar?.close();
     this._endStarterReflectionPrivacyYield();
     this._settingsLocalModelBannerHost?.close();
     if (this._privacyOpenedFromPurpose) {
@@ -3129,7 +3135,7 @@ export class OnboardingHintsUI {
   }
 
   _hidePrivacySheet() {
-    if (this.privacySheet) this.privacySheet.hidden = true;
+    if (this.privacySheet) this.privacySheet.hidden = true; this._settingsMacMenuBar?.close();
     this._endStarterReflectionPrivacyYield();
     this._settingsLocalModelBannerHost?.close();
     this._privacyOpenedFromPurpose = false;
