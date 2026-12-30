@@ -19,6 +19,8 @@ import {
 } from '../core/practiceBackup/practiceBackupLocalIo.js';
 import { PRACTICE_BACKUP_STORAGE_FULL_REASON } from '../core/practiceBackup/practiceBackupGentleErrors.js';
 import { exportSanitizedRetentionTelemetryJson } from '../core/RetentionTelemetry.js';
+import { formatIcloudBackupTimestamp } from '../core/practiceBackup/icloudBackupRendererBridge.js';
+import { IcloudAutoBackupCardUI, t159Copy } from './IcloudAutoBackupCardUI.js';
 import {
   SECONDARY_BTN_BG,
   SECONDARY_BTN_BG_HOVER,
@@ -232,6 +234,11 @@ export class LocalPracticeDataUI {
     this.importCard.append(this.importHeadBtn, this.importBody);
 
     this.root.append(this.exportCard, this.importCard, this.fileInput);
+    this._icloudAutoBackupCardUI = new IcloudAutoBackupCardUI(this.root, {
+      storage: this._storage,
+      desktopShell: opts.desktopShell,
+      onRestoreJson: (json) => this.loadBackupTextForRestore(json)
+    });
     mountRoot.appendChild(this.root);
 
     /** @type {import('../core/practiceBackup/practiceBackupSnapshot.js').PracticeBackupSnapshot | null} */
@@ -248,6 +255,7 @@ export class LocalPracticeDataUI {
   destroy() {
     this._destroyed = true;
     this._unsubLocale?.();
+    this._icloudAutoBackupCardUI?.destroy();
     this.root.remove();
   }
 
@@ -380,8 +388,13 @@ export class LocalPracticeDataUI {
   _onExport() {
     void (async () => {
       try {
-        await downloadPracticeExport(this._storage);
-        this._showExportStatus(t('LOCAL_DATA_EXPORT_DONE'));
+        const exported = await downloadPracticeExport(this._storage);
+        const count = exported?.recordSummary?.totalItems ?? 0;
+        const time = formatIcloudBackupTimestamp(exported?.savedAt || new Date());
+        const msg = count > 0
+          ? t159Copy('T159_EXPORT_DONE_COUNT', { count, time })
+          : t159Copy('T159_EXPORT_DONE_EMPTY', { time });
+        this._showExportStatus(msg);
       } catch {
         this._showExportStatus(t('LOCAL_DATA_EXPORT_ERR'), 'error');
       }
@@ -420,14 +433,31 @@ export class LocalPracticeDataUI {
       this._showImportError(t('LOCAL_DATA_IMPORT_ERR_READ'));
       return;
     }
+    this.loadBackupTextForRestore(text);
+  }
+
+  /**
+   * Load raw backup JSON text (from file picker or iCloud Drive folder) through
+   * full integrity validation and overwrite confirmation preview.
+   * @param {string} text
+   */
+  loadBackupTextForRestore(text) {
+    this._setImportExpanded(true);
+    this._clearExportStatus();
     const validated = validatePracticeImportPayload(text);
     if (!validated.ok) {
-      this._showImportError(t(validated.messageKey));
-      return;
+      const msg =
+        validated.messageKey === 'LOCAL_DATA_IMPORT_ERR_INTEGRITY' ||
+        validated.messageKey === 'LOCAL_DATA_IMPORT_ERR_TOO_LARGE'
+          ? t159Copy(validated.messageKey)
+          : t(validated.messageKey);
+      this._showImportError(msg);
+      return false;
     }
     this._pendingSnapshot = validated.snapshot;
     this._needsOverwriteConfirm = hasLocalPracticeData(this._storage, validated.snapshot);
     this._showPreview(validated.snapshot);
+    return true;
   }
 
   /**
@@ -611,6 +641,8 @@ export class LocalPracticeDataUI {
     this.importStatusEl.hidden = false;
     this.importStatusEl.dataset.kind = 'ok';
     this.importStatusEl.textContent = t('LOCAL_DATA_IMPORT_DONE');
+    const restoredCount = result?.recordSummary?.totalItems ?? 0;
+    this.importStatusEl.dataset.restoredCount = String(restoredCount);
     this._onImported?.();
   }
 }

@@ -11,6 +11,7 @@
 import {
   app,
   BrowserWindow,
+  dialog,
   ipcMain,
   Menu,
   nativeImage,
@@ -93,6 +94,7 @@ import {
   attachWidgetAndWallpaperIpc,
   createWidgetAndWallpaperSenderGuard
 } from './widgetAndWallpaperIpc.js';
+import { attachIcloudBackupIpc } from './icloudBackupIpc.js';
 import { attachLoginItemIpc } from './loginItem/loginItemController.js';
 import {
   attachTrayWeekendReviewIpc,
@@ -1201,6 +1203,22 @@ if (gotSingleInstanceLock) {
       isDevMode
     }),
     showItemInFolder: (filePath) => shell.showItemInFolder(filePath)
+  });
+
+  // T159: Optional auto-backup to the user's own iCloud Drive folder.
+  attachIcloudBackupIpc({
+    ipcMain,
+    getUserDataDir: () => app.getPath('userData'),
+    isTrustedSender: createWidgetAndWallpaperSenderGuard({
+      getMainWindow: () => mainWindow,
+      isDevMode
+    }),
+    chooseDirectory: () =>
+      dialog.showOpenDialog(mainWindow || undefined, {
+        properties: ['openDirectory', 'createDirectory']
+      }),
+    showItemInFolder: (filePath) => shell.showItemInFolder(filePath),
+    openPath: (dirPath) => shell.openPath(dirPath)
   });
 
   menuBarPreferencesRuntime = attachMenuBarPreferencesIpc({

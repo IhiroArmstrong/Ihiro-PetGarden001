@@ -270,7 +270,7 @@ describe('focusCoinsRedeem L2', () => {
       PRACTICE_BACKUP_STORE_KEYS.includes(FOCUS_COINS_STORAGE_KEY),
       true
     );
-    assert.equal(PRACTICE_BACKUP_STORE_KEYS.length, 42);
+    assert.equal(PRACTICE_BACKUP_STORE_KEYS.length, 48);
     assert.deepEqual(focusCoinsCosmeticState({ ownedIds: [LOTUS_DEW_OWNED_ID] }).lotusDew, false);
     assert.deepEqual(
       focusCoinsCosmeticState({ ownedIds: [LOTUS_DEW_OWNED_ID] }).ownedLotusDew,

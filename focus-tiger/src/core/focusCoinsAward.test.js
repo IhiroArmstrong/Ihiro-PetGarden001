@@ -234,7 +234,7 @@ describe('focusCoinsAward L1', () => {
       PRACTICE_BACKUP_STORE_KEYS.includes(FOCUS_COINS_STORAGE_KEY),
       true
     );
-    assert.equal(PRACTICE_BACKUP_STORE_KEYS.length, 42);
+    assert.equal(PRACTICE_BACKUP_STORE_KEYS.length, 48);
   });
 
   it('main.js completeMicroRitual awards breath coins; Leave does not', () => {

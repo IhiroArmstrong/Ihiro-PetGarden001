@@ -24,7 +24,7 @@ Reverse-enumeration audit (Step 1) showed **61 → 65** reset keys vs **28** exp
 
 ## Export whitelist (schema v12)
 
-`PRACTICE_BACKUP_SCHEMA_VERSION = 12` · **42** localStorage keys + optional Electron `companionFiles`:
+`PRACTICE_BACKUP_SCHEMA_VERSION = 12` · **48** localStorage keys + optional Electron `companionFiles`:
 
 | Group | Keys |
 |---|---|
@@ -43,6 +43,7 @@ Reverse-enumeration audit (Step 1) showed **61 → 65** reset keys vs **28** exp
 | Reflection moments (v12, added 2026-12-29 without a schema bump; local backup only, never cloud) | reflection-moments (only confirmed, non-crisis moments and normalized observations). Restoring an earlier backup that lacks this key keeps the current local moments. |
 | Quiet Moments + Apple Focus (v12, added 2026-12-29 without a schema bump; local backup only, never cloud) | quiet-moments · apple-focus (device settings). Restoring an earlier backup that lacks these keys keeps the current device settings. |
 | Quiet Wisdom collection (v12, added 2026-12-30 without a schema bump; local backup only, never cloud) | quiet-wisdom-collection (only cards the user explicitly saved). Restoring an earlier backup that lacks this key keeps the current local collection. |
+| T159 local growth & preferences (v12, added 2026-12-30 without a schema bump; local backup only, never cloud) | clarity-moments · clarity-moments-prompt-pref · quiet-reflection · daily-noticing · quiet-room-desk-ornaments · work-end-preference. Restoring an earlier v12 backup that lacks these keys keeps the current local values. |
 
 **Companion fields** (Electron): `yinPersonalMemory`
 
