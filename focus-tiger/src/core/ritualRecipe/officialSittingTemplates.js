@@ -57,7 +57,7 @@ export const OFFICIAL_SITTING_TEMPLATES = Object.freeze({
   [OFFICIAL_SITTING_TEMPLATE_ID.DEEP]: Object.freeze({
     templateId: OFFICIAL_SITTING_TEMPLATE_ID.DEEP,
     title: 'Deep work',
-    soundId: 'the-inner-sound',
+    soundId: 'extended-exhale-release',
     roomId: RITUAL_RECIPE_DEFAULT_ROOM_ID,
     moments: Object.freeze({
       arrive: Object.freeze({ promptId: 'arrive.deep.quiet' }),
@@ -74,7 +74,7 @@ export const OFFICIAL_SITTING_TEMPLATES = Object.freeze({
   [OFFICIAL_SITTING_TEMPLATE_ID.ADHD]: Object.freeze({
     templateId: OFFICIAL_SITTING_TEMPLATE_ID.ADHD,
     title: 'ADHD-friendly',
-    soundId: 'rain',
+    soundId: 'box-breathing-cadence',
     roomId: RITUAL_RECIPE_DEFAULT_ROOM_ID,
     moments: Object.freeze({
       arrive: Object.freeze({ promptId: null }),
@@ -91,7 +91,7 @@ export const OFFICIAL_SITTING_TEMPLATES = Object.freeze({
   [OFFICIAL_SITTING_TEMPLATE_ID.EVENING]: Object.freeze({
     templateId: OFFICIAL_SITTING_TEMPLATE_ID.EVENING,
     title: 'Evening close',
-    soundId: 'dreamland',
+    soundId: 'extended-exhale-flute',
     roomId: RITUAL_RECIPE_DEFAULT_ROOM_ID,
     moments: Object.freeze({
       arrive: Object.freeze({ promptId: 'arrive.evening.soft' }),

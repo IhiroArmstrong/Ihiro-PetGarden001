@@ -6,8 +6,8 @@
 /**
  * Ambient Soundscape · free warmth subset vs B-track deep library.
  *
- * Free (5): Mer-Ka-Ba + Divine Life Society (Jesse) · Somnia Variation 3 (relax) ·
- * Dreamland + Frozen in Love (Aakash).
+ * Free (5): Morning Stillness · Morning Clarity · One-Minute Pause ·
+ * Breathing In · Breath Between Notes (Flute).
  * Deep built-ins require `ambient.deep.play` (lifetime ∪ subscription).
  * User-uploaded tracks stay free (never gated).
  *
@@ -24,28 +24,28 @@ import { isEntitled } from '../core/entitlement/entitlementGate.js';
 export const AMBIENT_DEEP_PLAY_FEATURE_KEY = 'ambient.deep.play';
 
 /** Stable ids (must match AMBIENT_TRACK_* in AmbientSoundscapeController). */
-export const AMBIENT_FREE_TRACK_SINGING_BOWL = 'singing-bowl';
-export const AMBIENT_FREE_TRACK_DIVINE_LIFE_SOCIETY = 'divine-life-society';
-export const AMBIENT_FREE_TRACK_SOMNIA_VARIATION_3 = 'somnia-variation-3';
-export const AMBIENT_FREE_TRACK_DREAMLAND = 'dreamland';
-export const AMBIENT_FREE_TRACK_FROZEN_IN_LOVE = 'frozen-in-love';
+export const AMBIENT_FREE_TRACK_MORNING_STILLNESS = 'morning-stillness';
+export const AMBIENT_FREE_TRACK_MORNING_CLARITY = 'morning-clarity';
+export const AMBIENT_FREE_TRACK_ONE_MINUTE_STILLNESS = 'one-minute-stillness';
+export const AMBIENT_FREE_TRACK_BOX_BREATHING_CADENCE = 'box-breathing-cadence';
+export const AMBIENT_FREE_TRACK_EXTENDED_EXHALE_FLUTE = 'extended-exhale-flute';
 
 /**
  * Product-locked free warmth subset.
  * @type {readonly string[]}
  */
 export const AMBIENT_FREE_BUILT_IN_TRACK_IDS = Object.freeze([
-  AMBIENT_FREE_TRACK_SINGING_BOWL,
-  AMBIENT_FREE_TRACK_DIVINE_LIFE_SOCIETY,
-  AMBIENT_FREE_TRACK_SOMNIA_VARIATION_3,
-  AMBIENT_FREE_TRACK_DREAMLAND,
-  AMBIENT_FREE_TRACK_FROZEN_IN_LOVE
+  AMBIENT_FREE_TRACK_MORNING_STILLNESS,
+  AMBIENT_FREE_TRACK_MORNING_CLARITY,
+  AMBIENT_FREE_TRACK_ONE_MINUTE_STILLNESS,
+  AMBIENT_FREE_TRACK_BOX_BREATHING_CADENCE,
+  AMBIENT_FREE_TRACK_EXTENDED_EXHALE_FLUTE
 ]);
 
 const FREE_BUILT_IN_SET = new Set(AMBIENT_FREE_BUILT_IN_TRACK_IDS);
 
 /** Fallback when preferred deep track is locked. */
-export const AMBIENT_FREE_FALLBACK_TRACK_ID = AMBIENT_FREE_TRACK_SINGING_BOWL;
+export const AMBIENT_FREE_FALLBACK_TRACK_ID = AMBIENT_FREE_TRACK_MORNING_STILLNESS;
 
 /**
  * @param {string} trackId
@@ -110,7 +110,7 @@ export function canPlayAmbientTrack(
 }
 
 /**
- * If preferred/deep is locked, fall back to free default (Mer-Ka-Ba).
+ * If preferred/deep is locked, fall back to free default (Morning Stillness).
  *
  * @param {string} trackId
  * @param {object} [opts]

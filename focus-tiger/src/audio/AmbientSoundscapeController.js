@@ -47,21 +47,51 @@ export const AUDIBLE_PLAYING_LIFT = 0.1;
 export const AMBIENT_DEFAULT_VOLUME = 0.45;
 
 export const AMBIENT_TRACK_OFF = 'off';
-export const AMBIENT_TRACK_SINGING_BOWL = 'singing-bowl';
-export const AMBIENT_TRACK_DIVINE_LIFE_SOCIETY = 'divine-life-society';
-export const AMBIENT_TRACK_LORD_OF_THE_DAWN = 'lord-of-the-dawn';
-export const AMBIENT_TRACK_MAESTRO_TLAKAELEL = 'maestro-tlakaelel';
-export const AMBIENT_TRACK_THE_INNER_SOUND = 'the-inner-sound';
-export const AMBIENT_TRACK_SOMNIA_VARIATION_3 = 'somnia-variation-3';
-export const AMBIENT_TRACK_SOMNIA_VARIATION_10 = 'somnia-variation-10';
-export const AMBIENT_TRACK_RAIN = 'rain';
-export const AMBIENT_TRACK_DREAMLAND = 'dreamland';
-export const AMBIENT_TRACK_INVISIBLE_BEAUTY = 'invisible-beauty';
-export const AMBIENT_TRACK_KISS_THE_SKY = 'kiss-the-sky';
-export const AMBIENT_TRACK_FROZEN_IN_LOVE = 'frozen-in-love';
+export const AMBIENT_TRACK_MORNING_STILLNESS = 'morning-stillness';
+export const AMBIENT_TRACK_MORNING_CLARITY = 'morning-clarity';
+export const AMBIENT_TRACK_ONE_MINUTE_STILLNESS = 'one-minute-stillness';
+export const AMBIENT_TRACK_BOX_BREATHING_CADENCE = 'box-breathing-cadence';
+export const AMBIENT_TRACK_EXTENDED_EXHALE_FLUTE = 'extended-exhale-flute';
+export const AMBIENT_TRACK_MORNING_STILLNESS_II = 'morning-stillness-ii';
+export const AMBIENT_TRACK_MORNING_CLARITY_II = 'morning-clarity-ii';
+export const AMBIENT_TRACK_ONE_MINUTE_STILLNESS_II = 'one-minute-stillness-ii';
+export const AMBIENT_TRACK_BOX_BREATHING_CADENCE_II = 'box-breathing-cadence-ii';
+export const AMBIENT_TRACK_EXTENDED_EXHALE_RELEASE = 'extended-exhale-release';
 
-/** 默认曲目：Mer-Ka-Ba（工程 id 仍为 singing-bowl） */
-export const DEFAULT_AMBIENT_TRACK_ID = AMBIENT_TRACK_SINGING_BOWL;
+/** 默认曲目：Morning Stillness */
+export const DEFAULT_AMBIENT_TRACK_ID = AMBIENT_TRACK_MORNING_STILLNESS;
+
+/**
+ * Legacy built-in track ids (pre-1230V001) mapped gently to the 10 licensed
+ * practice tracks so existing localStorage preferences and saved rituals never
+ * break or 404 after upgrade.
+ * @type {Readonly<Record<string, string>>}
+ */
+export const LEGACY_AMBIENT_TRACK_ID_MAP = Object.freeze({
+  'singing-bowl': AMBIENT_TRACK_MORNING_STILLNESS,
+  'divine-life-society': AMBIENT_TRACK_MORNING_CLARITY,
+  'somnia-variation-3': AMBIENT_TRACK_ONE_MINUTE_STILLNESS,
+  dreamland: AMBIENT_TRACK_BOX_BREATHING_CADENCE,
+  'frozen-in-love': AMBIENT_TRACK_EXTENDED_EXHALE_FLUTE,
+  'lord-of-the-dawn': AMBIENT_TRACK_MORNING_STILLNESS_II,
+  'maestro-tlakaelel': AMBIENT_TRACK_MORNING_CLARITY_II,
+  'the-inner-sound': AMBIENT_TRACK_EXTENDED_EXHALE_RELEASE,
+  'somnia-variation-10': AMBIENT_TRACK_ONE_MINUTE_STILLNESS_II,
+  rain: AMBIENT_TRACK_BOX_BREATHING_CADENCE_II,
+  'invisible-beauty': AMBIENT_TRACK_MORNING_STILLNESS_II,
+  'kiss-the-sky': AMBIENT_TRACK_MORNING_CLARITY_II
+});
+
+/**
+ * Map a legacy built-in track id to its licensed 1230V001 counterpart;
+ * returns non-legacy ids unchanged.
+ * @param {string} trackId
+ * @returns {string}
+ */
+export function normalizeAmbientTrackId(trackId) {
+  if (typeof trackId !== 'string') return trackId;
+  return LEGACY_AMBIENT_TRACK_ID_MAP[trackId] ?? trackId;
+}
 
 /** 与 `localStateKeys.js` 白名单同步。 */
 export const AMBIENT_PREF_STORAGE_KEY = 'focus-tiger.ambient-pref.v1';
@@ -72,67 +102,57 @@ export const AMBIENT_SESSION_CUE_DUCK_RATIO = 0.35;
 /** Soft fade when unducking after a start cue / fading out on session end. */
 export const AMBIENT_DUCK_FADE_MS = 1500;
 
-/** Opt-in ambient library (YouTube Audio Library / user-provided). */
+/** Opt-in ambient library (Licensed Samatia practice music 1230V001 / user-provided). */
 export const AMBIENT_TRACKS = [
   {
-    id: AMBIENT_TRACK_SINGING_BOWL,
-    src: '/audio/ambient/mer-ka-ba.mp3',
-    labelKey: 'AMBIENT_TRACK_SINGING_BOWL'
+    id: AMBIENT_TRACK_MORNING_STILLNESS,
+    src: '/audio/ambient/morning-stillness.mp3',
+    labelKey: 'AMBIENT_TRACK_MORNING_STILLNESS'
   },
   {
-    id: AMBIENT_TRACK_DIVINE_LIFE_SOCIETY,
-    src: '/audio/ambient/divine-life-society-jesse-gallagher.mp3',
-    labelKey: 'AMBIENT_TRACK_DIVINE_LIFE_SOCIETY'
+    id: AMBIENT_TRACK_MORNING_CLARITY,
+    src: '/audio/ambient/morning-clarity.mp3',
+    labelKey: 'AMBIENT_TRACK_MORNING_CLARITY'
   },
   {
-    id: AMBIENT_TRACK_LORD_OF_THE_DAWN,
-    src: '/audio/ambient/lord-of-the-dawn-jesse-gallagher.mp3',
-    labelKey: 'AMBIENT_TRACK_LORD_OF_THE_DAWN'
+    id: AMBIENT_TRACK_ONE_MINUTE_STILLNESS,
+    src: '/audio/ambient/one-minute-stillness.mp3',
+    labelKey: 'AMBIENT_TRACK_ONE_MINUTE_STILLNESS'
   },
   {
-    id: AMBIENT_TRACK_MAESTRO_TLAKAELEL,
-    src: '/audio/ambient/maestro-tlakaelel-jesse-gallagher.mp3',
-    labelKey: 'AMBIENT_TRACK_MAESTRO_TLAKAELEL'
+    id: AMBIENT_TRACK_BOX_BREATHING_CADENCE,
+    src: '/audio/ambient/box-breathing-cadence.mp3',
+    labelKey: 'AMBIENT_TRACK_BOX_BREATHING_CADENCE'
   },
   {
-    id: AMBIENT_TRACK_THE_INNER_SOUND,
-    src: '/audio/ambient/the-inner-sound-jesse-gallagher.mp3',
-    labelKey: 'AMBIENT_TRACK_THE_INNER_SOUND'
+    id: AMBIENT_TRACK_EXTENDED_EXHALE_FLUTE,
+    src: '/audio/ambient/extended-exhale-flute.mp3',
+    labelKey: 'AMBIENT_TRACK_EXTENDED_EXHALE_FLUTE'
   },
   {
-    id: AMBIENT_TRACK_SOMNIA_VARIATION_3,
-    src: '/audio/ambient/somnia-variation-3-reed-mathis.mp3',
-    labelKey: 'AMBIENT_TRACK_SOMNIA_VARIATION_3'
+    id: AMBIENT_TRACK_MORNING_STILLNESS_II,
+    src: '/audio/ambient/morning-stillness-ii.mp3',
+    labelKey: 'AMBIENT_TRACK_MORNING_STILLNESS_II'
   },
   {
-    id: AMBIENT_TRACK_SOMNIA_VARIATION_10,
-    src: '/audio/ambient/somnia-variation-10-reed-mathis.mp3',
-    labelKey: 'AMBIENT_TRACK_SOMNIA_VARIATION_10'
+    id: AMBIENT_TRACK_MORNING_CLARITY_II,
+    src: '/audio/ambient/morning-clarity-ii.mp3',
+    labelKey: 'AMBIENT_TRACK_MORNING_CLARITY_II'
   },
   {
-    id: AMBIENT_TRACK_RAIN,
-    src: '/audio/ambient/meditation-impromptu-02.mp3',
-    labelKey: 'AMBIENT_TRACK_RAIN'
+    id: AMBIENT_TRACK_ONE_MINUTE_STILLNESS_II,
+    src: '/audio/ambient/one-minute-stillness-ii.mp3',
+    labelKey: 'AMBIENT_TRACK_ONE_MINUTE_STILLNESS_II'
   },
   {
-    id: AMBIENT_TRACK_DREAMLAND,
-    src: '/audio/ambient/dreamland-aakash-gandhi.mp3',
-    labelKey: 'AMBIENT_TRACK_DREAMLAND'
+    id: AMBIENT_TRACK_BOX_BREATHING_CADENCE_II,
+    src: '/audio/ambient/box-breathing-cadence-ii.mp3',
+    labelKey: 'AMBIENT_TRACK_BOX_BREATHING_CADENCE_II'
   },
   {
-    id: AMBIENT_TRACK_INVISIBLE_BEAUTY,
-    src: '/audio/ambient/invisible-beauty-aakash-gandhi.mp3',
-    labelKey: 'AMBIENT_TRACK_INVISIBLE_BEAUTY'
-  },
-  {
-    id: AMBIENT_TRACK_KISS_THE_SKY,
-    src: '/audio/ambient/kiss-the-sky-aakash-gandhi.mp3',
-    labelKey: 'AMBIENT_TRACK_KISS_THE_SKY'
-  },
-  {
-    id: AMBIENT_TRACK_FROZEN_IN_LOVE,
-    src: '/audio/ambient/frozen-in-love-aakash-gandhi.mp3',
-    labelKey: 'AMBIENT_TRACK_FROZEN_IN_LOVE'
+    id: AMBIENT_TRACK_EXTENDED_EXHALE_RELEASE,
+    src: '/audio/ambient/extended-exhale-release.mp3',
+    labelKey: 'AMBIENT_TRACK_EXTENDED_EXHALE_RELEASE'
   }
 ];
 
@@ -165,14 +185,15 @@ export function normalizeAmbientPref(raw, { knownUserTrackIds } = {}) {
   if (raw && typeof raw === 'object') {
     if (typeof raw.enabled === 'boolean') enabled = raw.enabled;
     if (typeof raw.trackId === 'string') {
-      if (trackIds.has(raw.trackId)) {
-        trackId = raw.trackId;
-      } else if (raw.trackId === AMBIENT_TRACK_OFF) {
+      const mappedId = normalizeAmbientTrackId(raw.trackId);
+      if (trackIds.has(mappedId)) {
+        trackId = mappedId;
+      } else if (mappedId === AMBIENT_TRACK_OFF) {
         trackId = AMBIENT_TRACK_OFF;
-      } else if (isUserAmbientTrackId(raw.trackId)) {
+      } else if (isUserAmbientTrackId(mappedId)) {
         // Keep preferred user id when unknown set not provided (boot before list).
-        if (!userIds || userIds.has(raw.trackId)) {
-          trackId = raw.trackId;
+        if (!userIds || userIds.has(mappedId)) {
+          trackId = mappedId;
         }
       }
     }
@@ -185,7 +206,7 @@ export function normalizeAmbientPref(raw, { knownUserTrackIds } = {}) {
  * - currently playing → that track
  * - wantsEnabled (e.g. gesture-unlock pending) → preferred track
  * - silent but user already picked/played a track this page (mute / Rise) → preferred
- * - cold open (never picked this page) → Off even if storage default is Mer-Ka-Ba
+ * - cold open (never picked this page) → Off even if storage default is Morning Stillness
  *
  * @param {{
  *   getTrackId: () => string,
@@ -846,7 +867,7 @@ export class AmbientSoundscapeController {
    */
   async playTrackEphemeral(trackId) {
     const snap = this._snapshotPrefMemory();
-    const playId = resolvePlayableAmbientTrackId(trackId, {
+    const playId = resolvePlayableAmbientTrackId(normalizeAmbientTrackId(trackId), {
       storage: this._storage,
       builtInTracks: AMBIENT_TRACKS
     });
@@ -936,7 +957,7 @@ export class AmbientSoundscapeController {
    */
   async setTrack(trackId, { persist = true, allowAudition = false } = {}) {
     this._trackRequestSeq += 1;
-    const id = trackId || AMBIENT_TRACK_OFF;
+    const id = normalizeAmbientTrackId(trackId) || AMBIENT_TRACK_OFF;
     if (id === AMBIENT_TRACK_OFF) {
       // Explicit Off in the panel — remember Off (mute-via-note keeps preferred track).
       this.cancelDeepAudition({ reason: 'off' });
@@ -1070,7 +1091,7 @@ export class AmbientSoundscapeController {
    * @returns {Promise<{ started: boolean, reason: string }>}
    */
   async startDeepAudition(trackId, { onEnded } = {}) {
-    const id = String(trackId || '');
+    const id = normalizeAmbientTrackId(String(trackId || ''));
     const entitlementOpts = {
       storage: this._storage,
       builtInTracks: AMBIENT_TRACKS

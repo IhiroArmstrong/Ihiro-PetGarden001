@@ -1,22 +1,24 @@
-# Ambient Soundscape — audio assets
+# Ambient soundscape audio attribution（1230V001）
 
-| File | Description | License / source |
-|---|---|---|
-| `mer-ka-ba.mp3` | **Mer-Ka-Ba** — Jesse Gallagher | YouTube Audio Library（用户提供入库）。商用/产品内使用须遵守 YouTube Audio Library 对该曲的许可条款；署名：**Jesse Gallagher — Mer-Ka-Ba**。原文件名：`Mindfulness-meditation-music001-Mer-Ka-Ba - Jesse Gallagher (1).mp3` |
-| `divine-life-society-jesse-gallagher.mp3` | **Divine Life Society** — Jesse Gallagher | YouTube Audio Library（用户提供入库）。署名：**Jesse Gallagher — Divine Life Society**。原文件名：`Divine Life Society - Jesse Gallagher.mp3` |
-| `lord-of-the-dawn-jesse-gallagher.mp3` | **Lord Of The Dawn** — Jesse Gallagher | YouTube Audio Library（用户提供入库）。署名：**Jesse Gallagher — Lord Of The Dawn**。原文件名：`Lord Of The Dawn - Jesse Gallagher.mp3` |
-| `maestro-tlakaelel-jesse-gallagher.mp3` | **Maestro Tlakaelel** — Jesse Gallagher | YouTube Audio Library（用户提供入库）。署名：**Jesse Gallagher — Maestro Tlakaelel**。原文件名：`Maestro Tlakaelel - Jesse Gallagher.mp3` |
-| `the-inner-sound-jesse-gallagher.mp3` | **The Inner Sound** — Jesse Gallagher | YouTube Audio Library（用户提供入库）。署名：**Jesse Gallagher — The Inner Sound**。原文件名：`The Inner Sound - Jesse Gallagher.mp3` |
-| `somnia-variation-3-reed-mathis.mp3` | **Somnia Variation 3** — Reed Mathis | YouTube Audio Library（用户提供入库）。署名：**Reed Mathis — Somnia Variation 3**。原文件名：`Somnia Variation 3 relax - Reed Mathis.mp3` |
-| `somnia-variation-10-reed-mathis.mp3` | **Somnia Variation 10** — Reed Mathis | YouTube Audio Library（用户提供入库）。署名：**Reed Mathis — Somnia Variation 10**。原文件名：`Somnia Variation 10 relax - Reed Mathis.mp3` |
-| `meditation-impromptu-02.mp3` | **Meditation Impromptu 02** — Kevin MacLeod | YouTube Audio Library / [incompetech.com](https://incompetech.com)（用户提供入库）。Kevin MacLeod 作品通常需 **CC BY** 署名：**Kevin MacLeod (incompetech.com)** — Meditation Impromptu 02。原文件名：`Piano-music-Meditation Impromptu 02 - Kevin MacLeod.mp3` |
-| `dreamland-aakash-gandhi.mp3` | **Dreamland** — Aakash Gandhi | YouTube Audio Library（用户提供入库）。署名：**Aakash Gandhi — Dreamland**。原文件名：`Dreamland - Aakash Gandhi.mp3` |
-| `invisible-beauty-aakash-gandhi.mp3` | **Invisible Beauty** — Aakash Gandhi | YouTube Audio Library（用户提供入库）。署名：**Aakash Gandhi — Invisible Beauty**。原文件名：`Invisible Beauty - Aakash Gandhi.mp3` |
-| `kiss-the-sky-aakash-gandhi.mp3` | **Kiss the Sky** — Aakash Gandhi | YouTube Audio Library（用户提供入库）。署名：**Aakash Gandhi — Kiss the Sky**。原文件名：`Kiss the Sky - Aakash Gandhi (1).mp3` |
-| `frozen-in-love-aakash-gandhi.mp3` | **Frozen in Love** — Aakash Gandhi | YouTube Audio Library（用户提供入库）。署名：**Aakash Gandhi — Frozen in Love**。原文件名：`Frozen in Love - Aakash Gandhi.mp3` |
+所有内置环境音均已替换为 **Armstrong（Twinsology / Samatia）正版自备练习配乐（`1230V001`）**，供 Samatia 商业与桌面端首包分发使用；旧 12 首 YouTube Audio Library 曲目已全部清零移除。
 
-**说明**
+| 工程文件（`public/audio/ambient/`） | Track ID | 档位 | 英文展示名 | 原文件（`系统各种练习的配乐1230V001/`） | 时长 | 体积 | 规格 / 响度 |
+|---|---|---|---|---|---:|---:|---|
+| `morning-stillness.mp3` | `morning-stillness`（默认） | Free | Morning Stillness | `4分10秒-晨光-Day-5min--Morning Stillness.m4a` | 4:10 | 3.82 MiB | 44.1 kHz / 立体声 / 128 kbps · -19.44 LUFS / peak -6.8 dB |
+| `morning-clarity.mp3` | `morning-clarity` | Free | Morning Clarity | `比较轻松轻快的-Day × 3 min--Morning Clarity.m4a` | 3:07 | 2.85 MiB | 44.1 kHz / 立体声 / 128 kbps · -19.45 LUFS / peak -7.5 dB |
+| `one-minute-stillness.mp3` | `one-minute-stillness` | Free | One-Minute Pause | `1分33秒-Day-One Minute Zen.m4a` | 1:33 | 1.42 MiB | 44.1 kHz / 立体声 / 128 kbps · -19.43 LUFS / peak -7.6 dB |
+| `box-breathing-cadence.mp3` | `box-breathing-cadence` | Free | Breathing In | `可以的-2分40秒-Box Breathing Cadence--Breathing In.m4a` | 2:40 | 2.44 MiB | 44.1 kHz / 立体声 / 128 kbps · -19.45 LUFS / peak -8.4 dB |
+| `extended-exhale-flute.mp3` | `extended-exhale-flute` | Free | Breath Between Notes (Flute) | `4分钟的-挺好-略带吹箫的-Extended Exhale Release--Breath Between Notes-2.m4a` | 4:00 | 3.66 MiB | 44.1 kHz / 立体声 / 128 kbps · -19.44 LUFS / peak -8.3 dB |
+| `morning-stillness-ii.mp3` | `morning-stillness-ii` | Deep（会员） | Morning Stillness II | `接近4分钟-晨光-Day-5min--Morning Stillness-2.m4a` | 3:52 | 3.55 MiB | 44.1 kHz / 立体声 / 128 kbps · -19.44 LUFS / peak -8.2 dB |
+| `morning-clarity-ii.mp3` | `morning-clarity-ii` | Deep（会员） | Morning Clarity II | `比较轻快的-Day × 3 min--Morning Clarity-2.m4a` | 2:49 | 2.58 MiB | 44.1 kHz / 立体声 / 128 kbps · -19.44 LUFS / peak -6.7 dB |
+| `one-minute-stillness-ii.mp3` | `one-minute-stillness-ii` | Deep（会员） | One-Minute Pause II | `1分25秒-Day-One Minute Zen-2.m4a` | 1:25 | 1.30 MiB | 44.1 kHz / 立体声 / 128 kbps · -19.45 LUFS / peak -7.2 dB |
+| `box-breathing-cadence-ii.mp3` | `box-breathing-cadence-ii` | Deep（会员） | Breathing In II | `还可以-三分钟-Box Breathing Cadence--Breathing In-2.m4a` | 2:59 | 2.73 MiB | 44.1 kHz / 立体声 / 128 kbps · -19.44 LUFS / peak -7.0 dB |
+| `extended-exhale-release.mp3` | `extended-exhale-release` | Deep（会员） | Breath Between Notes | `4分钟的-都挺好-Extended Exhale Release--Breath Between Notes.m4a` | 4:00 | 3.66 MiB | 44.1 kHz / 立体声 / 128 kbps · -19.44 LUFS / peak -8.4 dB |
 
-- 工程曲目 id（面板顺序）：`singing-bowl` → `divine-life-society` / `lord-of-the-dawn` / `maestro-tlakaelel` / `the-inner-sound` / `somnia-variation-3` / `somnia-variation-10` → `rain` / `dreamland` / `invisible-beauty` / `kiss-the-sky` / `frozen-in-love`（稳定标识）；UI 显示曲名。
-- **免费温暖子集（B 未购可播）**：`singing-bowl` · `divine-life-society` · `somnia-variation-3` · `dreamland` · `frozen-in-love`。其余内置曲须 Sanctuary Lifetime ∪ Yin Membership（`ambient.deep.play`）。用户自传曲不进此门。
-- 体积：`mer-ka-ba` / `maestro-tlakaelel` / `the-inner-sound` 约 **35–40MB**；其余约 **5.5–16MB**。ambient 目录合计约 **188MB**。后续可压码率以减轻首载；推远程前请确认体积策略。
+## 说明
+
+- **授权来源**：Armstrong（Twinsology / Samatia）正版自备练习配乐（批次 `1230V001`，2026-12-30 入库拍板），无第三方署名义务或商用分发限制。
+- **免费子集（5 首）**：`morning-stillness` · `morning-clarity` · `one-minute-stillness` · `box-breathing-cadence` · `extended-exhale-flute`。
+- **会员深库（5 首，`ambient.deep.play`）**：`morning-stillness-ii` · `morning-clarity-ii` · `one-minute-stillness-ii` · `box-breathing-cadence-ii` · `extended-exhale-release`。用户自传曲不进此门。
+- **官网试听（`marketing-site/assets/audio/`）**：从 `morning-stillness.mp3`、`extended-exhale-flute.mp3`、`morning-clarity.mp3` 各裁剪 23 秒（1.5s 淡入 + 2s 淡出，96 kbps，单段 270.3 KiB，共 811.0 KiB）。
+- **体积变化**：ambient 目录由旧版 12 首 **187.77 MiB** 降至新版 10 首 **28.00 MiB**（降幅 **85.1%**）。

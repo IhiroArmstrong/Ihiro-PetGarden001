@@ -25,7 +25,7 @@ function sampleRitual(overrides = {}) {
     origin: 'user',
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-02T00:00:00.000Z',
-    ambientSoundId: 'rain',
+    ambientSoundId: 'box-breathing-cadence',
     steps: [
       { kind: 'bell', role: 'open' },
       {
@@ -52,7 +52,7 @@ test('export builds §2.2 share JSON without id/origin/timestamps', () => {
   assert.equal(result.payload.ritual.schemaVersion, 1);
   assert.equal(result.payload.ritual.title, 'Evening close');
   assert.equal(result.payload.ritual.locale, 'en');
-  assert.equal(result.payload.ritual.ambientSoundId, 'rain');
+  assert.equal(result.payload.ritual.ambientSoundId, 'box-breathing-cadence');
   assert.equal(result.payload.ritual.steps.length, 5);
   const json = JSON.stringify(result.payload);
   assert.equal(json.includes('"id"'), false);

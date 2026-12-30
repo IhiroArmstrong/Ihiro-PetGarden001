@@ -16,8 +16,8 @@ import {
 } from './ambientAudition.js';
 import {
   AMBIENT_TRACKS,
-  AMBIENT_TRACK_LORD_OF_THE_DAWN,
-  AMBIENT_TRACK_SINGING_BOWL,
+  AMBIENT_TRACK_MORNING_STILLNESS_II,
+  AMBIENT_TRACK_MORNING_STILLNESS,
   AmbientSoundscapeController
 } from './AmbientSoundscapeController.js';
 import { AMBIENT_PREF_STORAGE_KEY } from './AmbientSoundscapeController.js';
@@ -87,14 +87,14 @@ describe('ambientAudition helpers', () => {
     const storage = createMapStorage();
     clearEntitlementCache(storage);
     assert.equal(
-      shouldOfferDeepAudition(AMBIENT_TRACK_LORD_OF_THE_DAWN, {
+      shouldOfferDeepAudition(AMBIENT_TRACK_MORNING_STILLNESS_II, {
         storage,
         builtInTracks: AMBIENT_TRACKS
       }),
       true
     );
     assert.equal(
-      shouldOfferDeepAudition(AMBIENT_TRACK_SINGING_BOWL, {
+      shouldOfferDeepAudition(AMBIENT_TRACK_MORNING_STILLNESS, {
         storage,
         builtInTracks: AMBIENT_TRACKS
       }),
@@ -141,17 +141,17 @@ describe('AmbientSoundscapeController deep audition', () => {
     ctrl.startSession();
 
     let ended = null;
-    const result = await ctrl.startDeepAudition(AMBIENT_TRACK_LORD_OF_THE_DAWN, {
+    const result = await ctrl.startDeepAudition(AMBIENT_TRACK_MORNING_STILLNESS_II, {
       onEnded: (info) => {
         ended = info;
       }
     });
     assert.equal(result.started, true);
     assert.equal(ctrl.isDeepAuditionActive(), true);
-    assert.equal(ctrl.getTrackId(), AMBIENT_TRACK_LORD_OF_THE_DAWN);
+    assert.equal(ctrl.getTrackId(), AMBIENT_TRACK_MORNING_STILLNESS_II);
     assert.equal(ctrl.isAudiblePlaying(), true);
     // Preferred must not sticky-lock to deep
-    assert.equal(ctrl.getPreferredTrackId(), AMBIENT_TRACK_SINGING_BOWL);
+    assert.equal(ctrl.getPreferredTrackId(), AMBIENT_TRACK_MORNING_STILLNESS);
     assert.equal(storage.getItem(AMBIENT_PREF_STORAGE_KEY), null);
 
     flush(500);
@@ -188,11 +188,11 @@ describe('AmbientSoundscapeController deep audition', () => {
         if (i >= 0) queue.splice(i, 1);
       }
     });
-    const result = await ctrl.startDeepAudition(AMBIENT_TRACK_LORD_OF_THE_DAWN);
+    const result = await ctrl.startDeepAudition(AMBIENT_TRACK_MORNING_STILLNESS_II);
     assert.equal(result.started, false);
     assert.equal(result.reason, 'entitled');
     assert.equal(ctrl.isDeepAuditionActive(), false);
-    assert.equal(ctrl.getTrackId(), AMBIENT_TRACK_LORD_OF_THE_DAWN);
+    assert.equal(ctrl.getTrackId(), AMBIENT_TRACK_MORNING_STILLNESS_II);
     assert.equal(queue.length, 0);
   });
 });

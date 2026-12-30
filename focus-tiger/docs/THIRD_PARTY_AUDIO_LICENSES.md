@@ -8,7 +8,7 @@
 
 | 目录 | 用途 | 授权记录 |
 |---|---|---|
-| `public/audio/ambient/` | Ambient Soundscape 长循环曲库（含付费深库） | [`ambient/ATTRIBUTION.md`](../public/audio/ambient/ATTRIBUTION.md) |
+| `public/audio/ambient/` | Ambient Soundscape 10 首正版自备练习配乐（Armstrong / Twinsology · `1230V001`，5 免费 + 5 会员，28.00 MiB；已清零旧 12 首非 CC0 曲目） | [`ambient/ATTRIBUTION.md`](../public/audio/ambient/ATTRIBUTION.md) |
 | `public/audio/cues/` | Focus 计时提示音（开始 / 间隔 / 结束；**免费**，不走 Ambient entitlement） | [`cues/ATTRIBUTION.md`](../public/audio/cues/ATTRIBUTION.md) |
 
 ## Focus session cues（Pixabay · 2026-08）

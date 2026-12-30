@@ -80,9 +80,10 @@ describe('marketing-site ambient preview markup', () => {
       assert.doesNotMatch(page, /autoplay/i);
       assert.doesNotMatch(block, /<audio/i);
       for (const track of PREVIEW_TRACKS) assert.ok(block.includes(track.src), track.src);
-      assert.match(block, /Kevin MacLeod \(incompetech\.com\)/);
-      assert.match(block, /Jesse Gallagher/);
-      assert.match(block, /Aakash Gandhi/);
+      assert.match(block, /1230V001/);
+      assert.match(block, /Samatia/);
+      assert.doesNotMatch(block, /Kevin MacLeod|Jesse Gallagher|Aakash Gandhi|Reed Mathis|YouTube Audio Library/i);
+      assert.doesNotMatch(block, /preview-mer-ka-ba|preview-dreamland|preview-meditation-impromptu/i);
       assert.ok(page.indexOf('id="ambient-preview"') > page.indexOf('id="founders-note"'));
       const mod = page.indexOf('<script type="module" src="./ambient-preview.js"></script>');
       const analytics = page.indexOf('<script defer src="./analytics.js"></script>');
@@ -116,16 +117,16 @@ describe('marketing-site ambient preview markup', () => {
 describe('ambient preview state', () => {
   it('starts, pauses the active track, and switches with mutual exclusion', () => {
     let s = { activeId: null, playing: false };
-    let r = nextPreviewState(s, 'mer-ka-ba');
+    let r = nextPreviewState(s, 'morning-stillness');
     assert.equal(r.action, 'play');
-    r = nextPreviewState(r.state, 'mer-ka-ba');
+    r = nextPreviewState(r.state, 'morning-stillness');
     assert.equal(r.action, 'pause');
-    assert.deepEqual(r.state, { activeId: 'mer-ka-ba', playing: false });
-    r = nextPreviewState(r.state, 'mer-ka-ba');
+    assert.deepEqual(r.state, { activeId: 'morning-stillness', playing: false });
+    r = nextPreviewState(r.state, 'morning-stillness');
     assert.equal(r.action, 'play');
-    r = nextPreviewState(r.state, 'dreamland');
+    r = nextPreviewState(r.state, 'extended-exhale-flute');
     assert.equal(r.action, 'switch');
-    assert.deepEqual(r.state, { activeId: 'dreamland', playing: true });
+    assert.deepEqual(r.state, { activeId: 'extended-exhale-flute', playing: true });
   });
 
   it('picks calm localized copy', () => {
@@ -225,20 +226,20 @@ describe('ambient preview controller', () => {
   it('plays on click, pauses on second click, and switches exclusively', () => {
     const dom = makeDom('en');
     mountAmbientPreview(dom.root, { createAudio: dom.createAudio });
-    dom.button('mer-ka-ba').click();
-    assert.equal(dom.button('mer-ka-ba').getAttribute('aria-pressed'), 'true');
-    assert.match(dom.button('mer-ka-ba').getAttribute('aria-label'), /^Pause preview/);
-    assert.equal(dom.audio('mer-ka-ba').playCalls, 1);
+    dom.button('morning-stillness').click();
+    assert.equal(dom.button('morning-stillness').getAttribute('aria-pressed'), 'true');
+    assert.match(dom.button('morning-stillness').getAttribute('aria-label'), /^Pause preview/);
+    assert.equal(dom.audio('morning-stillness').playCalls, 1);
 
-    dom.button('dreamland').click();
-    assert.equal(dom.button('mer-ka-ba').getAttribute('aria-pressed'), 'false');
-    assert.equal(dom.button('dreamland').getAttribute('aria-pressed'), 'true');
-    assert.equal(dom.audio('mer-ka-ba').paused, true);
-    assert.equal(dom.audio('mer-ka-ba').currentTime, 0);
+    dom.button('extended-exhale-flute').click();
+    assert.equal(dom.button('morning-stillness').getAttribute('aria-pressed'), 'false');
+    assert.equal(dom.button('extended-exhale-flute').getAttribute('aria-pressed'), 'true');
+    assert.equal(dom.audio('morning-stillness').paused, true);
+    assert.equal(dom.audio('morning-stillness').currentTime, 0);
 
-    dom.button('dreamland').click();
-    assert.equal(dom.button('dreamland').getAttribute('aria-pressed'), 'false');
-    assert.equal(dom.audio('dreamland').paused, true);
+    dom.button('extended-exhale-flute').click();
+    assert.equal(dom.button('extended-exhale-flute').getAttribute('aria-pressed'), 'false');
+    assert.equal(dom.audio('extended-exhale-flute').paused, true);
     assert.match(dom.status.textContent, /^Paused/);
   });
 
@@ -246,29 +247,29 @@ describe('ambient preview controller', () => {
     const dom = makeDom('en');
     dom.setPlay(() => Promise.reject(new Error('NotSupportedError: raw')));
     mountAmbientPreview(dom.root, { createAudio: dom.createAudio });
-    dom.button('mer-ka-ba').click();
+    dom.button('morning-stillness').click();
     await new Promise((r) => setTimeout(r, 0));
     assert.equal(dom.status.textContent, copyForLang('en').error);
     assert.doesNotMatch(dom.status.textContent, /NotSupportedError/);
-    assert.equal(dom.button('mer-ka-ba').getAttribute('aria-pressed'), 'false');
+    assert.equal(dom.button('morning-stillness').getAttribute('aria-pressed'), 'false');
   });
 
   it('shows a calm Japanese line on an audio error event', () => {
     const dom = makeDom('ja');
     mountAmbientPreview(dom.root, { createAudio: dom.createAudio });
-    dom.button('dreamland').click();
-    dom.audio('dreamland').handlers.error();
+    dom.button('extended-exhale-flute').click();
+    dom.audio('extended-exhale-flute').handlers.error();
     assert.equal(dom.status.textContent, copyForLang('ja').error);
-    assert.equal(dom.button('dreamland').getAttribute('aria-pressed'), 'false');
+    assert.equal(dom.button('extended-exhale-flute').getAttribute('aria-pressed'), 'false');
   });
 
   it('returns to idle when a preview ends', () => {
     const dom = makeDom('en');
     mountAmbientPreview(dom.root, { createAudio: dom.createAudio });
-    dom.button('meditation-impromptu').click();
-    dom.audio('meditation-impromptu').currentTime = 12;
-    dom.audio('meditation-impromptu').handlers.ended();
-    assert.equal(dom.button('meditation-impromptu').getAttribute('aria-pressed'), 'false');
-    assert.equal(dom.audio('meditation-impromptu').currentTime, 0);
+    dom.button('morning-clarity').click();
+    dom.audio('morning-clarity').currentTime = 12;
+    dom.audio('morning-clarity').handlers.ended();
+    assert.equal(dom.button('morning-clarity').getAttribute('aria-pressed'), 'false');
+    assert.equal(dom.audio('morning-clarity').currentTime, 0);
   });
 });

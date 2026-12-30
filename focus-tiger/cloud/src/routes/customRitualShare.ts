@@ -36,18 +36,16 @@ export const CUSTOM_RITUAL_SHARE_MAX_STEPS = 12;
 
 /** Must match App `AMBIENT_TRACKS` ids (not `off`, not `user-*`). */
 export const OFFICIAL_AMBIENT_SOUND_IDS = Object.freeze([
-	"singing-bowl",
-	"divine-life-society",
-	"lord-of-the-dawn",
-	"maestro-tlakaelel",
-	"the-inner-sound",
-	"somnia-variation-3",
-	"somnia-variation-10",
-	"rain",
-	"dreamland",
-	"invisible-beauty",
-	"kiss-the-sky",
-	"frozen-in-love",
+	"morning-stillness",
+	"morning-clarity",
+	"one-minute-stillness",
+	"box-breathing-cadence",
+	"extended-exhale-flute",
+	"morning-stillness-ii",
+	"morning-clarity-ii",
+	"one-minute-stillness-ii",
+	"box-breathing-cadence-ii",
+	"extended-exhale-release",
 ]);
 
 const OFFICIAL_AMBIENT_SET = new Set<string>(OFFICIAL_AMBIENT_SOUND_IDS);

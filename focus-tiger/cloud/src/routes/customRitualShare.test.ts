@@ -66,7 +66,7 @@ function validShare(
 			schemaVersion: 1,
 			title: "Evening close",
 			locale: "en",
-			ambientSoundId: "rain",
+			ambientSoundId: "box-breathing-cadence",
 			steps: [
 				{ kind: "bell", role: "open" },
 				{
@@ -138,7 +138,7 @@ describe("customRitualShare routes", () => {
 		assert.equal(body.kind, "custom-ritual-share");
 		assert.equal(body.shareVersion, 1);
 		assert.equal(body.ritual.title, "Evening close");
-		assert.equal(body.ritual.ambientSoundId, "rain");
+		assert.equal(body.ritual.ambientSoundId, "box-breathing-cadence");
 
 		const storedRaw = await kv.get(customRitualShareKvKey(body.id));
 		assert.ok(storedRaw);

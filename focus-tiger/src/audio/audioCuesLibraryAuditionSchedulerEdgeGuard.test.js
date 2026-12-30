@@ -290,8 +290,8 @@ test('UserAmbientLibrary: invalid uploads and non-user ids are rejected safely',
   assert.equal(isUserAmbientTrackId(null), false);
   assert.equal(isUserAmbientTrackId(42), false);
   const lib = new UserAmbientLibrary({ backend: createMemoryUserAmbientBackend() });
-  assert.equal(await lib.remove('singing-bowl'), false);
-  assert.equal(await lib.resolveSrc('singing-bowl'), null);
+  assert.equal(await lib.remove('morning-stillness'), false);
+  assert.equal(await lib.resolveSrc('morning-stillness'), null);
   assert.equal((await lib.addFromFile(undefined)).ok, false);
 });
 
@@ -353,12 +353,12 @@ test('deep audition: selecting a free track while audition play() is pending kee
   audio.delayPlay = (n) => (n === 1 ? gate.promise : undefined);
   const pA = ctrl.startDeepAudition(DEEP[0]);
   await tick();
-  const pFree = ctrl.setTrack('singing-bowl');
+  const pFree = ctrl.setTrack('morning-stillness');
   await tick();
   gate.resolve();
   await Promise.all([pA, pFree]);
   await tick();
-  assert.equal(ctrl.getTrackId(), 'singing-bowl');
+  assert.equal(ctrl.getTrackId(), 'morning-stillness');
   assert.equal(audio.paused, false);
   assert.equal(ctrl.isDeepAuditionActive(), false);
   assert.equal(timers.queue.length, 0);
@@ -403,7 +403,7 @@ test('deep audition: stop after a completed audition still pauses (no stale-owne
   const timers = fakeTimers();
   const audio = mockAudio();
   const ctrl = makeController(audio, storage, timers);
-  await ctrl.setTrack('singing-bowl');
+  await ctrl.setTrack('morning-stillness');
   assert.equal(audio.paused, false);
   ctrl.endSession();
   assert.equal(audio.paused, true);
@@ -426,7 +426,7 @@ test('ambientAudition: shouldOfferDeepAudition rejects empty / off / unknown / f
   const storage = memStorage();
   clearEntitlementCache(storage);
   const opts = { storage, builtInTracks: AMBIENT_TRACKS };
-  for (const id of ['', null, undefined, 'off', 'nope', 'singing-bowl', 'user-123']) {
+  for (const id of ['', null, undefined, 'off', 'nope', 'morning-stillness', 'user-123']) {
     assert.equal(shouldOfferDeepAudition(id, opts), false, String(id));
   }
   assert.equal(shouldOfferDeepAudition(DEEP[0], opts), true);
@@ -443,7 +443,7 @@ test('ambientEntitlement: unknown / boundary ids deny or fall back safely', () =
   assert.equal(canPlayAmbientTrack('', opts), true);
   assert.equal(canPlayAmbientTrack(null, opts), true);
   assert.equal(canPlayAmbientTrack('user-abc', opts), true);
-  assert.equal(canPlayAmbientTrack('singing-bowl', opts), true);
+  assert.equal(canPlayAmbientTrack('morning-stillness', opts), true);
   assert.equal(canPlayAmbientTrack('unknown-track', opts), false);
   assert.equal(canPlayAmbientTrack(DEEP[0], { ...opts, builtInTracks: undefined }), false);
   assert.equal(canPlayAmbientTrack(DEEP[0], opts), false);

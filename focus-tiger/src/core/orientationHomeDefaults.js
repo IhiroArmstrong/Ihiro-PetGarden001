@@ -29,8 +29,8 @@ import {
 /** Ambient pref key (same literal as AmbientSoundscapeController; read-only here). */
 export const ORIENTATION_AMBIENT_PREF_STORAGE_KEY = 'focus-tiger.ambient-pref.v1';
 
-/** Existing gentle default built-in track (Mer-Ka-Ba). */
-export const ORIENTATION_GENTLE_AMBIENT_TRACK_ID = 'singing-bowl';
+/** Existing gentle default built-in track (Morning Stillness). */
+export const ORIENTATION_GENTLE_AMBIENT_TRACK_ID = 'morning-stillness';
 
 /**
  * Focus chips are 10 / 15 / 25 / 45 (shortest 10). Breath practice keeps its

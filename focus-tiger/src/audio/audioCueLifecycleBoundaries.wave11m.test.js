@@ -169,14 +169,14 @@ describe('Wave 11-M audio cue & entitlement lifecycle boundaries', () => {
       }
     });
     const tracks = [
-      { id: 'singing-bowl', src: '/a.mp3', labelKey: 'a' },
+      { id: 'morning-stillness', src: '/a.mp3', labelKey: 'a' },
       { id: 'deep-forest', src: '/b.mp3', labelKey: 'b' }
     ];
     try {
       assert.equal(canPlayAmbientTrack('deep-forest', { builtInTracks: tracks }), false);
       assert.equal(
         resolvePlayableAmbientTrackId('deep-forest', { builtInTracks: tracks }),
-        'singing-bowl'
+        'morning-stillness'
       );
       const list = listAmbientBuiltInTracksForPanel({ tracks });
       assert.equal(list.length, 2);
