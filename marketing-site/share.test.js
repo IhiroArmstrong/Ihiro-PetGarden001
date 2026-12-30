@@ -75,7 +75,7 @@ describe('share landing page static contract', () => {
     assert.match(html, /<meta name="robots" content="noindex, nofollow"/);
     assert.match(html, /id="share-open"[^>]*>Open in Samatia</);
     assert.match(html, /id="share-copy"[^>]*>Copy share code</);
-    assert.match(html, /id="share-download" href="\.\/">Download Samatia for Mac</);
+    assert.match(html, /id="share-download" href="\.\/"[^>]*>Download Samatia for Mac</);
     assert.match(html, /id="share-home" href="\.\/"/);
   });
 

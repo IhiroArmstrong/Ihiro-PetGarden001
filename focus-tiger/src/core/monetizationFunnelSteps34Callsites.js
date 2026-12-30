@@ -82,6 +82,7 @@ export function noteMonetizationFunnelAppLaunch({
   } catch {
     /* ignore */
   }
+  backfillFirstSitComplete({ funnelStore: store });
   try {
     installMonetizationFunnelLocalAiTrialObserver({ funnelStore: store, storage });
   } catch {
@@ -99,10 +100,49 @@ export function noteMonetizationFunnelAppLaunch({
  * @returns {boolean} true when newly recorded
  */
 export function noteMonetizationFunnelPracticeComplete({ funnelStore } = {}) {
+  const store = safeFunnelStore(funnelStore);
+  let recorded = false;
   try {
-    return safeFunnelStore(funnelStore)?.firstPracticeCompleteOnce() === true;
+    recorded = store?.firstPracticeCompleteOnce() === true;
+  } catch {
+    recorded = false;
+  }
+  noteFirstSitCompleteOnce(store);
+  return recorded;
+}
+
+/**
+ * Pricing Brief stage-1 activation event first_sit_complete: same moment as
+ * first_practice_complete (first recorded practice completion on this device),
+ * stored once in the same local funnel store (no new storage key). Also
+ * backfilled at launch for devices whose first practice was recorded before
+ * this event existed. Bare name + timestamp only; upload stays behind the
+ * Privacy funnel opt-in.
+ *
+ * @param {import('./monetizationIntentFunnel.js').MonetizationFunnelStore | null} [store]
+ * @returns {boolean} true when newly recorded
+ */
+export function noteFirstSitCompleteOnce(store) {
+  try {
+    return (
+      safeFunnelStore(store)?.recordMilestoneOnce(
+        MONETIZATION_FUNNEL_EVENTS.FIRST_SIT_COMPLETE
+      ) === true
+    );
   } catch {
     return false;
+  }
+}
+
+function backfillFirstSitComplete({ funnelStore } = {}) {
+  try {
+    const store = safeFunnelStore(funnelStore);
+    const counts = store?.read().counts || {};
+    if ((counts[MONETIZATION_FUNNEL_EVENTS.FIRST_PRACTICE_COMPLETE] || 0) > 0) {
+      noteFirstSitCompleteOnce(store);
+    }
+  } catch {
+    /* ignore */
   }
 }
 

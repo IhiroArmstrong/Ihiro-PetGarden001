@@ -250,4 +250,74 @@ describe('funnel steps 3-4 callsites (wired through RetentionFunnelStore.noteApp
       }
     }
   });
+
+  it('first_sit_complete: not before any practice, recorded once with the first completion', () => {
+    launch();
+    assert.equal(counts().first_sit_complete, undefined);
+    const daily = new DailyCompletionStore({ storage });
+    assert.equal(daily.recordCompletion(0), null);
+    assert.equal(counts().first_sit_complete, undefined);
+    assert.ok(daily.recordCompletion(5));
+    assert.equal(counts().first_sit_complete, 1);
+    assert.equal(counts().first_practice_complete, 1);
+    daily.recordCompletion(10);
+    new PracticeDaysStore({ storage }).markToday(3);
+    launch();
+    daily.recordCompletion(2);
+    assert.equal(counts().first_sit_complete, 1);
+    const rows = JSON.parse(storage.getItem(MONETIZATION_FUNNEL_STORAGE_KEY)).events.filter(
+      (e) => e.name === 'first_sit_complete'
+    );
+    assert.equal(rows.length, 1);
+    assert.deepEqual(Object.keys(rows[0]).sort(), ['at', 'layout', 'name', 'source', 'track']);
+    assert.equal(rows[0].track, null);
+    assert.equal(rows[0].source, null);
+    assert.equal(rows[0].layout, null);
+  });
+
+  it('first_sit_complete: PracticeDaysStore.markToday path records it once', () => {
+    launch();
+    new PracticeDaysStore({ storage }).markToday(1);
+    assert.equal(counts().first_sit_complete, 1);
+    new PracticeDaysStore({ storage }).markToday(3);
+    assert.equal(counts().first_sit_complete, 1);
+  });
+
+  it('first_sit_complete: backfilled once at launch when first_practice_complete was recorded earlier', () => {
+    storage.setItem(
+      MONETIZATION_FUNNEL_STORAGE_KEY,
+      JSON.stringify({
+        counts: { app_first_launch: 1, first_practice_complete: 1 },
+        events: [
+          { at: '2026-12-01T00:00:00.000Z', name: 'first_practice_complete', track: null, source: null, layout: null }
+        ]
+      })
+    );
+    launch();
+    assert.equal(counts().first_sit_complete, 1);
+    launch();
+    new DailyCompletionStore({ storage }).recordCompletion(4);
+    assert.equal(counts().first_sit_complete, 1);
+    assert.equal(counts().first_practice_complete, 1);
+  });
+
+  it('first_sit_complete: launch without any practice does not record it; survives reload from storage', () => {
+    launch();
+    assert.equal(counts().first_sit_complete, undefined);
+    new DailyCompletionStore({ storage }).recordCompletion(3);
+    const reloaded = JSON.parse(storage.getItem(MONETIZATION_FUNNEL_STORAGE_KEY));
+    assert.equal(reloaded.counts.first_sit_complete, 1);
+  });
+
+  it('first_sit_complete: opt-in off uploads nothing; opt-in on includes the anonymous count', async () => {
+    launch();
+    new DailyCompletionStore({ storage }).recordCompletion(3);
+    setMonetizationFunnelOptIn(storage, false);
+    assert.equal(buildMonetizationFunnelUploadPayload({ storage }), null);
+    setMonetizationFunnelOptIn(storage, true);
+    const payload = buildMonetizationFunnelUploadPayload({ storage });
+    assert.ok(payload);
+    assert.equal(payload.counts.first_sit_complete, 1);
+    setMonetizationFunnelOptIn(storage, false);
+  });
 });

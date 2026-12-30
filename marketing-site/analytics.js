@@ -23,5 +23,12 @@
     } catch (e) {}
   };
   w.samatiaTrack = send;
+  // download_click: one delegated listener for every download / get-the-app entry
+  // (marked data-analytics-event="download_click", or any direct .dmg link).
+  // Page comes from pathname; no extra fields, no PII.
+  const DL = '[data-analytics-event="download_click"], a[href$=".dmg"], a[href*=".dmg?"]';
+  if (d.addEventListener) d.addEventListener('click', (e) => {
+    try { const t = e.target; if (t && t.closest && t.closest(DL)) send('download_click'); } catch (err) {}
+  }, true);
   send('pageview');
 })();
