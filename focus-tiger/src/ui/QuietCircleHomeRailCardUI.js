@@ -342,14 +342,33 @@ ${c} .qc-seat-name {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-${c} .qc-greeting,
-${c} .qc-empty {
+${c} .qc-greeting {
   margin: 0;
   color: #5c4b3c;
   font-size: 11.5px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* Empty-seat subcopy ("A quiet seat is waiting whenever you're ready.") wraps
+   gently onto a second line instead of being cut to "…you're rea...". */
+${c} .qc-empty {
+  margin: 0;
+  color: #5c4b3c;
+  font-size: 11.5px;
+  max-width: 100%;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+${c} .qc-empty .qc-seat-name {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: break-word;
+  line-height: 1.45;
 }
 ${c} .qc-actions {
   display: flex;

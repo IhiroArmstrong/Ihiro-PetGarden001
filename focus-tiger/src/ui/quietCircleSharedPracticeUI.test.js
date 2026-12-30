@@ -647,3 +647,21 @@ test('dedicated locale slice is complete, calm and non-religious in English', ()
     assert.equal(slice.en['QUIET_CIRCLE_SHARED_' + key], text);
   }
 });
+
+test('EN left-rail Quiet Circle empty subcopy wraps instead of truncating (5173 P2)', () => {
+  const railSrc = readFileSync(new URL('./QuietCircleHomeRailCardUI.js', import.meta.url), 'utf8');
+  const emptyRule = railSrc.match(/\$\{c\} \.qc-empty \{([^}]*)\}/);
+  assert.ok(emptyRule, 'expected a .qc-empty rule');
+  assert.match(emptyRule[1], /white-space:\s*normal/);
+  assert.doesNotMatch(emptyRule[1], /text-overflow:\s*ellipsis/);
+  assert.doesNotMatch(emptyRule[1], /white-space:\s*nowrap/);
+  assert.match(emptyRule[1], /line-height:\s*1\.45/);
+  const nameRule = railSrc.match(/\$\{c\} \.qc-empty \.qc-seat-name \{([^}]*)\}/);
+  assert.ok(nameRule, 'expected the empty-seat text span to wrap');
+  assert.match(nameRule[1], /white-space:\s*normal/);
+  assert.doesNotMatch(nameRule[1], /text-overflow:\s*ellipsis/);
+  assert.equal(
+    slice.en.QUIET_CIRCLE_SHARED_NO_COMPANIONS,
+    "A quiet seat is waiting whenever you're ready."
+  );
+});

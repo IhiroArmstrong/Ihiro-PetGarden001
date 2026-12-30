@@ -49,3 +49,32 @@ describe('confideMenuLocationAsk', () => {
     );
   });
 });
+
+describe('confideMenuLocationAsk · JA residual (5173 #29)', () => {
+  it('matches Japanese menu / feature / help questions', () => {
+    for (const text of [
+      'メニューはどこ？',
+      'メニューを教えて',
+      '何ができるの？',
+      'なにができる？',
+      'ここでは何ができるの？',
+      '機能は？',
+      'どんな機能があるの？',
+      '使い方を教えて',
+      'ヘルプ'
+    ]) {
+      assert.equal(isConfideMenuLocationAsk(text), true, text);
+      assert.equal(
+        shouldHandleConfideMenuLocation({ route: FALLBACK, text }),
+        true,
+        text
+      );
+    }
+  });
+
+  it('does not treat Japanese feature statements as menu asks', () => {
+    for (const text of ['使い方がわからなくて落ち込んだ', '機能について考えすぎて疲れた']) {
+      assert.equal(isConfideMenuLocationAsk(text), false, text);
+    }
+  });
+});
