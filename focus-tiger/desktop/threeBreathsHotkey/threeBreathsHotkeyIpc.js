@@ -14,6 +14,8 @@ import {
   resolveThreeBreathsAccelerator,
   validateThreeBreathsAccelerator
 } from './threeBreathsHotkeyPolicy.js';
+import { loadVoiceOsHotkeyPrefs } from '../voiceOsHotkey/voiceOsHotkeyPrefs.js';
+import { conflictsWithVoiceOsHotkey } from '../voiceOsHotkey/voiceOsHotkeyPolicy.js';
 import {
   loadThreeBreathsHotkeyPrefs,
   saveThreeBreathsHotkeyPrefs
@@ -181,6 +183,28 @@ export function attachThreeBreathsHotkey(deps) {
     const checked = validateThreeBreathsAccelerator(accelerator, {
       sitAccelerator: sitAccelerator()
     });
+    // T163 reverse guard: never take the Voice OS shortcut (current or default).
+    let voiceOsClash = false;
+    if (checked.ok || checked.reason === 'invalid') {
+      try {
+        voiceOsClash = conflictsWithVoiceOsHotkey(
+          checked.ok ? checked.accelerator : accelerator,
+          loadVoiceOsHotkeyPrefs(userDataDir)
+        );
+      } catch {
+        voiceOsClash = false;
+      }
+    }
+    if (voiceOsClash) {
+      return {
+        ok: false,
+        accelerator: current,
+        registered,
+        reason: 'voice-os-hotkey-conflict',
+        saved: false,
+        available
+      };
+    }
     if (!checked.ok) {
       return {
         ok: false,

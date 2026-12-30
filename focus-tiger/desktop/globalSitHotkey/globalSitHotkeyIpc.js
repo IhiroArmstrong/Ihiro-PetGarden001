@@ -7,6 +7,8 @@ import {
   globalSitPracticeUrl,
   validateGlobalSitAccelerator
 } from '../../src/core/globalSitHotkeyPolicy.js';
+import { loadVoiceOsHotkeyPrefs } from '../voiceOsHotkey/voiceOsHotkeyPrefs.js';
+import { conflictsWithVoiceOsHotkey } from '../voiceOsHotkey/voiceOsHotkeyPolicy.js';
 import {
   loadGlobalSitHotkeyPrefs,
   saveGlobalSitHotkeyPrefs
@@ -78,6 +80,28 @@ export function attachGlobalSitHotkey(deps) {
 
   const setAccelerator = (_event, accelerator) => {
     const checked = validateGlobalSitAccelerator(accelerator);
+    // T163 reverse guard: never take the Voice OS shortcut (current or default).
+    if (checked.ok) {
+      let voiceOsClash = false;
+      try {
+        voiceOsClash = conflictsWithVoiceOsHotkey(
+          checked.accelerator,
+          loadVoiceOsHotkeyPrefs(userDataDir)
+        );
+      } catch {
+        voiceOsClash = false;
+      }
+      if (voiceOsClash) {
+        return {
+          ok: false,
+          accelerator: current,
+          registered,
+          reason: 'voice-os-hotkey-conflict',
+          saved: false,
+          available: platform === 'darwin'
+        };
+      }
+    }
     if (!checked.ok) {
       return {
         ok: false,

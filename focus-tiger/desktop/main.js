@@ -89,6 +89,7 @@ import {
 import { attachGlobalSitHotkey } from './globalSitHotkey/globalSitHotkeyIpc.js';
 import { attachMenuBarPreferencesIpc } from './menuBarPreferencesIpc.js';
 import { attachThreeBreathsHotkey } from './threeBreathsHotkey/threeBreathsHotkeyIpc.js';
+import { attachVoiceOsHotkey } from './voiceOsHotkey/voiceOsHotkeyIpc.js';
 import { attachTrayTodaySat } from './trayTodaySat/trayTodaySatIpc.js';
 import {
   attachWidgetAndWallpaperIpc,
@@ -1312,6 +1313,13 @@ if (gotSingleInstanceLock) {
     globalShortcut,
     showMainWindow,
     hideWindow: () => hideToTray(),
+    getMainWindow: () => mainWindow
+  });
+  attachVoiceOsHotkey({
+    app,
+    ipcMain,
+    globalShortcut,
+    showMainWindow,
     getMainWindow: () => mainWindow
   });
   app.on('will-quit', () => {

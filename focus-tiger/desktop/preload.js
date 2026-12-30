@@ -139,6 +139,11 @@ const desktopShell = {
     subscribeChannel('desktop:three-breaths-trigger', cb, false),
   yieldFocusAfterThreeBreaths: () =>
     ipcRenderer.invoke('desktop:three-breaths-yield-focus'),
+  getVoiceOsHotkey: () => ipcRenderer.invoke('desktop:voice-os-hotkey-get'),
+  setVoiceOsHotkey: (payload) =>
+    ipcRenderer.invoke('desktop:voice-os-hotkey-set', payload),
+  onVoiceOsHotkeyTrigger: (cb) =>
+    subscribeChannel('desktop:voice-os-hotkey-trigger', cb, true),
   setTrayTodaySat: (payload) =>
     ipcRenderer.invoke('desktop:tray-today-sat-set', payload),
   getLoginItem: () => ipcRenderer.invoke('desktop:login-item-get'),
