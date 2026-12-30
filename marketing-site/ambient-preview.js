@@ -10,11 +10,17 @@
 // Playback failures show a calm localized line, never a raw error message.
 
 export const PREVIEW_TRACKS = Object.freeze([
-  Object.freeze({ id: 'mer-ka-ba', src: './assets/audio/preview-mer-ka-ba.mp3' }),
-  Object.freeze({ id: 'dreamland', src: './assets/audio/preview-dreamland.mp3' }),
   Object.freeze({
-    id: 'meditation-impromptu',
-    src: './assets/audio/preview-meditation-impromptu.mp3'
+    id: 'morning-stillness',
+    src: './assets/audio/preview-morning-stillness.mp3'
+  }),
+  Object.freeze({
+    id: 'extended-exhale-flute',
+    src: './assets/audio/preview-extended-exhale-flute.mp3'
+  }),
+  Object.freeze({
+    id: 'morning-clarity',
+    src: './assets/audio/preview-morning-clarity.mp3'
   })
 ]);
 

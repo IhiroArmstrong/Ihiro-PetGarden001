@@ -71,7 +71,7 @@ test('apply Deep writes recipe and 45m focus pref', () => {
     OFFICIAL_SITTING_TEMPLATE_ID.DEEP
   );
   assert.equal(loadPreferredFocusDurationMinutes(storage), 45);
-  assert.equal(next?.soundId, 'the-inner-sound');
+  assert.equal(next?.soundId, 'extended-exhale-release');
   assert.equal(next?.moments.focus.durationSec, 2700);
 });
 

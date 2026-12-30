@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import {
   AmbientSoundscapeController,
   AMBIENT_TRACK_OFF,
-  AMBIENT_TRACK_SINGING_BOWL,
+  AMBIENT_TRACK_MORNING_STILLNESS,
   AMBIENT_PREF_STORAGE_KEY,
   DEFAULT_AMBIENT_TRACK_ID,
   normalizeAmbientPref
@@ -85,7 +85,7 @@ test('M-35 normalizeAmbientPref defaults enabled to false', () => {
 test('M-35 default enabled false: Focus startSittingMusic does not auto-play', async () => {
   const { ctrl, storage } = makeCtrl({
     enabled: false,
-    trackId: AMBIENT_TRACK_SINGING_BOWL
+    trackId: AMBIENT_TRACK_MORNING_STILLNESS
   });
   const prefBefore = storage.getItem(AMBIENT_PREF_STORAGE_KEY);
   ctrl.startSession();
@@ -98,7 +98,7 @@ test('M-35 default enabled false: Focus startSittingMusic does not auto-play', a
 test('M-35 default enabled false: practice ephemeral does not auto-play', async () => {
   const { ctrl, storage } = makeCtrl({
     enabled: false,
-    trackId: 'dreamland'
+    trackId: 'box-breathing-cadence'
   });
   const prefBefore = storage.getItem(AMBIENT_PREF_STORAGE_KEY);
   const started = await ctrl.startPracticeAmbientEphemeral();
@@ -110,14 +110,14 @@ test('M-35 default enabled false: practice ephemeral does not auto-play', async 
 test('M-35 enabled true + valid preset: Focus auto-plays and endSession stops without mutating pref', async () => {
   const { ctrl, storage } = makeCtrl({
     enabled: true,
-    trackId: 'dreamland'
+    trackId: 'box-breathing-cadence'
   });
   const prefBefore = storage.getItem(AMBIENT_PREF_STORAGE_KEY);
   ctrl.startSession();
   const started = await ctrl.startSittingMusic();
   assert.equal(started, true);
   assert.equal(ctrl.isAudiblePlaying(), true);
-  assert.equal(ctrl.getTrackId(), 'dreamland');
+  assert.equal(ctrl.getTrackId(), 'box-breathing-cadence');
   ctrl.endSession();
   assert.equal(ctrl.isAudiblePlaying(), false);
   assert.equal(storage.getItem(AMBIENT_PREF_STORAGE_KEY), prefBefore);
@@ -127,7 +127,7 @@ test('M-35 enabled true + valid preset: Focus auto-plays and endSession stops wi
 test('M-35 enabled true + valid preset: practice ephemeral auto-plays and stop clears audible', async () => {
   const { ctrl, storage } = makeCtrl({
     enabled: true,
-    trackId: AMBIENT_TRACK_SINGING_BOWL
+    trackId: AMBIENT_TRACK_MORNING_STILLNESS
   });
   const prefBefore = storage.getItem(AMBIENT_PREF_STORAGE_KEY);
   const started = await ctrl.startPracticeAmbientEphemeral();

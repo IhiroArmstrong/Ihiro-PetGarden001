@@ -36,7 +36,7 @@ test('loopback pages, scripts, images, and audio stay off the route', () => {
 
 test('visibility stubs only heavy local audio and video', () => {
   assert.equal(
-    isHeavyLocalMediaUrl('http://127.0.0.1:5199/audio/ambient/mer-ka-ba.mp3'),
+    isHeavyLocalMediaUrl('http://127.0.0.1:5199/audio/ambient/morning-stillness.mp3'),
     true
   );
   assert.equal(

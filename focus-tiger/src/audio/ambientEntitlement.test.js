@@ -10,14 +10,14 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   AMBIENT_TRACKS,
-  AMBIENT_TRACK_DIVINE_LIFE_SOCIETY,
-  AMBIENT_TRACK_DREAMLAND,
-  AMBIENT_TRACK_FROZEN_IN_LOVE,
-  AMBIENT_TRACK_LORD_OF_THE_DAWN,
+  AMBIENT_TRACK_MORNING_CLARITY,
+  AMBIENT_TRACK_BOX_BREATHING_CADENCE,
+  AMBIENT_TRACK_EXTENDED_EXHALE_FLUTE,
+  AMBIENT_TRACK_MORNING_STILLNESS_II,
   AMBIENT_TRACK_OFF,
-  AMBIENT_TRACK_RAIN,
-  AMBIENT_TRACK_SINGING_BOWL,
-  AMBIENT_TRACK_SOMNIA_VARIATION_3,
+  AMBIENT_TRACK_BOX_BREATHING_CADENCE_II,
+  AMBIENT_TRACK_MORNING_STILLNESS,
+  AMBIENT_TRACK_ONE_MINUTE_STILLNESS,
   AmbientSoundscapeController
 } from './AmbientSoundscapeController.js';
 import {
@@ -89,28 +89,28 @@ describe('ambientEntitlement free warmth subset', () => {
 
   it('locks exactly five free built-in ids (Jesse×2 + Somnia relax + Aakash×2)', () => {
     assert.deepEqual([...AMBIENT_FREE_BUILT_IN_TRACK_IDS], [
-      AMBIENT_TRACK_SINGING_BOWL,
-      AMBIENT_TRACK_DIVINE_LIFE_SOCIETY,
-      AMBIENT_TRACK_SOMNIA_VARIATION_3,
-      AMBIENT_TRACK_DREAMLAND,
-      AMBIENT_TRACK_FROZEN_IN_LOVE
+      AMBIENT_TRACK_MORNING_STILLNESS,
+      AMBIENT_TRACK_MORNING_CLARITY,
+      AMBIENT_TRACK_ONE_MINUTE_STILLNESS,
+      AMBIENT_TRACK_BOX_BREATHING_CADENCE,
+      AMBIENT_TRACK_EXTENDED_EXHALE_FLUTE
     ]);
     assert.equal(AMBIENT_FREE_BUILT_IN_TRACK_IDS.length, 5);
     assert.equal(AMBIENT_DEEP_PLAY_FEATURE_KEY, 'ambient.deep.play');
   });
 
   it('classifies free vs deep against full catalog', () => {
-    assert.equal(isAmbientFreeBuiltInTrack(AMBIENT_TRACK_SINGING_BOWL), true);
+    assert.equal(isAmbientFreeBuiltInTrack(AMBIENT_TRACK_MORNING_STILLNESS), true);
     assert.equal(
-      isAmbientDeepBuiltInTrack(AMBIENT_TRACK_LORD_OF_THE_DAWN, AMBIENT_TRACKS),
+      isAmbientDeepBuiltInTrack(AMBIENT_TRACK_MORNING_STILLNESS_II, AMBIENT_TRACKS),
       true
     );
     assert.equal(
-      isAmbientDeepBuiltInTrack(AMBIENT_TRACK_RAIN, AMBIENT_TRACKS),
+      isAmbientDeepBuiltInTrack(AMBIENT_TRACK_BOX_BREATHING_CADENCE_II, AMBIENT_TRACKS),
       true
     );
     assert.equal(
-      isAmbientDeepBuiltInTrack(AMBIENT_TRACK_SOMNIA_VARIATION_3, AMBIENT_TRACKS),
+      isAmbientDeepBuiltInTrack(AMBIENT_TRACK_ONE_MINUTE_STILLNESS, AMBIENT_TRACKS),
       false
     );
     assert.equal(isAmbientDeepBuiltInTrack('user-1', AMBIENT_TRACKS), false);
@@ -124,15 +124,15 @@ describe('ambientEntitlement free warmth subset', () => {
     const storage = createMapStorage();
     clearEntitlementCache(storage);
     const opts = { storage, builtInTracks: AMBIENT_TRACKS };
-    assert.equal(canPlayAmbientTrack(AMBIENT_TRACK_SINGING_BOWL, opts), true);
+    assert.equal(canPlayAmbientTrack(AMBIENT_TRACK_MORNING_STILLNESS, opts), true);
     assert.equal(canPlayAmbientTrack('user-abc', opts), true);
     assert.equal(canPlayAmbientTrack(AMBIENT_TRACK_OFF, opts), true);
     assert.equal(
-      canPlayAmbientTrack(AMBIENT_TRACK_LORD_OF_THE_DAWN, opts),
+      canPlayAmbientTrack(AMBIENT_TRACK_MORNING_STILLNESS_II, opts),
       false
     );
     assert.equal(
-      resolvePlayableAmbientTrackId(AMBIENT_TRACK_LORD_OF_THE_DAWN, opts),
+      resolvePlayableAmbientTrackId(AMBIENT_TRACK_MORNING_STILLNESS_II, opts),
       AMBIENT_FREE_FALLBACK_TRACK_ID
     );
 
@@ -141,7 +141,7 @@ describe('ambientEntitlement free warmth subset', () => {
       subscription: { active: false, periodEndsAt: null, lastVerifiedAt: null }
     });
     assert.equal(
-      canPlayAmbientTrack(AMBIENT_TRACK_LORD_OF_THE_DAWN, opts),
+      canPlayAmbientTrack(AMBIENT_TRACK_MORNING_STILLNESS_II, opts),
       true
     );
   });
@@ -153,7 +153,7 @@ describe('ambientEntitlement free warmth subset', () => {
       storage,
       tracks: AMBIENT_TRACKS
     });
-    assert.equal(locked.length, 12);
+    assert.equal(locked.length, 10);
     const freeIds = new Set(AMBIENT_FREE_BUILT_IN_TRACK_IDS);
     for (const row of locked) {
       assert.equal(row.locked, !freeIds.has(row.id));
@@ -184,7 +184,7 @@ describe('AmbientSoundscapeController deep gate', () => {
       storage,
       mountToDocument: false
     });
-    await ctrl.setTrack(AMBIENT_TRACK_LORD_OF_THE_DAWN);
+    await ctrl.setTrack(AMBIENT_TRACK_MORNING_STILLNESS_II);
     assert.equal(ctrl.getTrackId(), AMBIENT_TRACK_OFF);
     assert.equal(ctrl.isAudiblePlaying(), false);
   });
@@ -193,7 +193,7 @@ describe('AmbientSoundscapeController deep gate', () => {
     const storage = createMapStorage({
       'focus-tiger.ambient-pref.v1': JSON.stringify({
         enabled: false,
-        trackId: AMBIENT_TRACK_RAIN
+        trackId: AMBIENT_TRACK_BOX_BREATHING_CADENCE_II
       })
     });
     clearEntitlementCache(storage);
@@ -202,10 +202,10 @@ describe('AmbientSoundscapeController deep gate', () => {
       storage,
       mountToDocument: false
     });
-    assert.equal(ctrl.getPreferredTrackId(), AMBIENT_TRACK_RAIN);
+    assert.equal(ctrl.getPreferredTrackId(), AMBIENT_TRACK_BOX_BREATHING_CADENCE_II);
     await ctrl.unmute();
-    assert.equal(ctrl.getTrackId(), AMBIENT_TRACK_SINGING_BOWL);
-    assert.equal(ctrl.getPreferredTrackId(), AMBIENT_TRACK_SINGING_BOWL);
+    assert.equal(ctrl.getTrackId(), AMBIENT_TRACK_MORNING_STILLNESS);
+    assert.equal(ctrl.getPreferredTrackId(), AMBIENT_TRACK_MORNING_STILLNESS);
   });
 
   it('setTrack plays deep when lifetime entitlement is active', async () => {
@@ -219,7 +219,7 @@ describe('AmbientSoundscapeController deep gate', () => {
       storage,
       mountToDocument: false
     });
-    await ctrl.setTrack(AMBIENT_TRACK_LORD_OF_THE_DAWN);
-    assert.equal(ctrl.getTrackId(), AMBIENT_TRACK_LORD_OF_THE_DAWN);
+    await ctrl.setTrack(AMBIENT_TRACK_MORNING_STILLNESS_II);
+    assert.equal(ctrl.getTrackId(), AMBIENT_TRACK_MORNING_STILLNESS_II);
   });
 });

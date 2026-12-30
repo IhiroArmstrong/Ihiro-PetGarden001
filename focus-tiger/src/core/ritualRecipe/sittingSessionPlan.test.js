@@ -115,7 +115,7 @@ test('Deep template plan is official and distinct from Default', () => {
   });
   assert.equal(isDefaultSittingRecipe(recipe), false);
   assert.equal(plan.source, 'official');
-  assert.equal(plan.soundId, 'the-inner-sound');
+  assert.equal(plan.soundId, 'extended-exhale-release');
   assert.equal(plan.chipOverride, false);
   assert.ok(plan.promptBinding.focus?.kind === 'pool');
 });

@@ -69,7 +69,7 @@ test('D1–D4 mapping uses valid focus chips and keeps ambient suggestion gentle
   assert.equal(resolveOrientationDefaultFocusMinutes('breath', 10), 10);
   assert.equal(resolveOrientationDefaultFocusMinutes('mindfulness', 10), 15);
   assert.equal(resolveOrientationDefaultFocusMinutes('confide', 10), 10);
-  assert.equal(resolveOrientationDefaultAmbientId('breath', 'off'), 'singing-bowl');
+  assert.equal(resolveOrientationDefaultAmbientId('breath', 'off'), 'morning-stillness');
   assert.equal(resolveOrientationDefaultAmbientId('study-work', 'off'), 'off');
   assert.equal(getOrientationHomeDefaults('browse'), null);
 });
@@ -175,7 +175,7 @@ test('D2 ambient suggestion stays a suggestion and never writes ambient pref or 
   const store = memoryStorage({ [COLD_START_GOAL_CHOICE_LOCAL_KEY]: 'breath' });
   assert.equal(
     resolveOrientationAmbientSuggestion({ localStorage: store, fallback: null }),
-    'singing-bowl'
+    'morning-stillness'
   );
   assert.equal(store.getItem(ORIENTATION_AMBIENT_PREF_STORAGE_KEY), null);
 

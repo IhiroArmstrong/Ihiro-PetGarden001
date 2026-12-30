@@ -29,18 +29,16 @@ export const RITUAL_RECIPE_PROMPT_IDS = Object.freeze([
 ]);
 
 export const RITUAL_RECIPE_SOUND_IDS = Object.freeze([
-  'singing-bowl',
-  'divine-life-society',
-  'lord-of-the-dawn',
-  'maestro-tlakaelel',
-  'the-inner-sound',
-  'somnia-variation-3',
-  'somnia-variation-10',
-  'rain',
-  'dreamland',
-  'invisible-beauty',
-  'kiss-the-sky',
-  'frozen-in-love'
+  'morning-stillness',
+  'morning-clarity',
+  'one-minute-stillness',
+  'box-breathing-cadence',
+  'extended-exhale-flute',
+  'morning-stillness-ii',
+  'morning-clarity-ii',
+  'one-minute-stillness-ii',
+  'box-breathing-cadence-ii',
+  'extended-exhale-release'
 ]);
 
 export const RITUAL_RECIPE_ROOM_IDS = Object.freeze([

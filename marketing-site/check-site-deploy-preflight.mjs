@@ -58,10 +58,7 @@ export const RELIGIOUS_WORD_RE = /\b(zen|buddh\w*|temple|sacred|spiritual|divine
 export const ALLOWED_ESTABLISHED_NAMES = Object.freeze([
   'What is Zen? Ancient Wisdom & Guided Meditation',
   'What is Zen? The "Unfair Advantage" for Peak Performance and Peace',
-  'Satori: The Flash That Changes Everything',
-  'Meditation Impromptu 02',
-  'Mer-Ka-Ba',
-  'Dreamland'
+  'Satori: The Flash That Changes Everything'
 ]);
 
 const SKIP_SCHEME_RE = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;

@@ -11,14 +11,14 @@ import {
   computePresenceBoost,
   AUDIO_FOCUS_EQUIV_RATIO,
   MAX_PRESENCE_BOOST,
-  AMBIENT_TRACK_SINGING_BOWL,
-  AMBIENT_TRACK_DIVINE_LIFE_SOCIETY,
-  AMBIENT_TRACK_LORD_OF_THE_DAWN,
-  AMBIENT_TRACK_MAESTRO_TLAKAELEL,
-  AMBIENT_TRACK_THE_INNER_SOUND,
-  AMBIENT_TRACK_SOMNIA_VARIATION_3,
-  AMBIENT_TRACK_SOMNIA_VARIATION_10,
-  AMBIENT_TRACK_RAIN,
+  AMBIENT_TRACK_MORNING_STILLNESS,
+  AMBIENT_TRACK_MORNING_CLARITY,
+  AMBIENT_TRACK_MORNING_STILLNESS_II,
+  AMBIENT_TRACK_MORNING_CLARITY_II,
+  AMBIENT_TRACK_EXTENDED_EXHALE_RELEASE,
+  AMBIENT_TRACK_ONE_MINUTE_STILLNESS,
+  AMBIENT_TRACK_ONE_MINUTE_STILLNESS_II,
+  AMBIENT_TRACK_BOX_BREATHING_CADENCE_II,
   AMBIENT_TRACK_OFF,
   AMBIENT_PREF_STORAGE_KEY,
   DEFAULT_AMBIENT_TRACK_ID,
@@ -79,21 +79,44 @@ test('computePresenceBoost uses 12s-per-minute ratio and 0.20 cap', () => {
   assert.equal(computePresenceBoost(25 * 60, 25), 0.2);
 });
 
-test('AMBIENT_TRACKS places Jesse/Reed meditation set immediately after Mer-Ka-Ba', () => {
+test('AMBIENT_TRACKS exposes the 10 licensed 1230V001 tracks (5 free + 5 deep)', () => {
   assert.deepEqual(
-    AMBIENT_TRACKS.map((t) => t.id).slice(0, 8),
+    AMBIENT_TRACKS.map((t) => t.id),
     [
-      AMBIENT_TRACK_SINGING_BOWL,
-      AMBIENT_TRACK_DIVINE_LIFE_SOCIETY,
-      AMBIENT_TRACK_LORD_OF_THE_DAWN,
-      AMBIENT_TRACK_MAESTRO_TLAKAELEL,
-      AMBIENT_TRACK_THE_INNER_SOUND,
-      AMBIENT_TRACK_SOMNIA_VARIATION_3,
-      AMBIENT_TRACK_SOMNIA_VARIATION_10,
-      AMBIENT_TRACK_RAIN
+      AMBIENT_TRACK_MORNING_STILLNESS,
+      AMBIENT_TRACK_MORNING_CLARITY,
+      AMBIENT_TRACK_ONE_MINUTE_STILLNESS,
+      'box-breathing-cadence',
+      'extended-exhale-flute',
+      AMBIENT_TRACK_MORNING_STILLNESS_II,
+      AMBIENT_TRACK_MORNING_CLARITY_II,
+      AMBIENT_TRACK_ONE_MINUTE_STILLNESS_II,
+      AMBIENT_TRACK_BOX_BREATHING_CADENCE_II,
+      AMBIENT_TRACK_EXTENDED_EXHALE_RELEASE
     ]
   );
-  assert.equal(AMBIENT_TRACKS.length, 12);
+  assert.equal(AMBIENT_TRACKS.length, 10);
+});
+
+test('legacy pre-1230V001 track ids normalize cleanly in normalizeAmbientPref and setTrack', async () => {
+  assert.deepEqual(
+    normalizeAmbientPref({ enabled: true, trackId: 'singing-bowl' }),
+    { enabled: true, trackId: AMBIENT_TRACK_MORNING_STILLNESS }
+  );
+  assert.deepEqual(
+    normalizeAmbientPref({ enabled: true, trackId: 'dreamland' }),
+    { enabled: true, trackId: 'box-breathing-cadence' }
+  );
+  assert.deepEqual(
+    normalizeAmbientPref({ enabled: false, trackId: 'the-inner-sound' }),
+    { enabled: false, trackId: AMBIENT_TRACK_EXTENDED_EXHALE_RELEASE }
+  );
+  const audio = createMockAudio();
+  const storage = createMapStorage();
+  const ctrl = new AmbientSoundscapeController({ audio, storage, mountToDocument: false });
+  await ctrl.setTrack('singing-bowl');
+  assert.equal(ctrl.getTrackId(), AMBIENT_TRACK_MORNING_STILLNESS);
+  assert.equal(audio.src, '/audio/ambient/morning-stillness.mp3');
 });
 
 test('normalizeAmbientPref defaults to Mer-Ka-Ba track off (opt-in)', () => {
@@ -101,10 +124,10 @@ test('normalizeAmbientPref defaults to Mer-Ka-Ba track off (opt-in)', () => {
     enabled: false,
     trackId: DEFAULT_AMBIENT_TRACK_ID
   });
-  assert.equal(DEFAULT_AMBIENT_TRACK_ID, AMBIENT_TRACK_SINGING_BOWL);
-  assert.deepEqual(normalizeAmbientPref({ enabled: true, trackId: AMBIENT_TRACK_SINGING_BOWL }), {
+  assert.equal(DEFAULT_AMBIENT_TRACK_ID, AMBIENT_TRACK_MORNING_STILLNESS);
+  assert.deepEqual(normalizeAmbientPref({ enabled: true, trackId: AMBIENT_TRACK_MORNING_STILLNESS }), {
     enabled: true,
-    trackId: AMBIENT_TRACK_SINGING_BOWL
+    trackId: AMBIENT_TRACK_MORNING_STILLNESS
   });
 });
 
@@ -120,10 +143,10 @@ test('resolveAmbientPanelSelectedTrackId highlights Off when silent (cold / afte
   assert.equal(cold.wantsEnabled(), false);
   assert.equal(resolveAmbientPanelSelectedTrackId(cold), AMBIENT_TRACK_OFF);
 
-  await cold.setTrack(AMBIENT_TRACK_SINGING_BOWL);
+  await cold.setTrack(AMBIENT_TRACK_MORNING_STILLNESS);
   assert.equal(
     resolveAmbientPanelSelectedTrackId(cold),
-    AMBIENT_TRACK_SINGING_BOWL
+    AMBIENT_TRACK_MORNING_STILLNESS
   );
   cold.mute();
   assert.equal(cold.getTrackId(), AMBIENT_TRACK_OFF);
@@ -131,9 +154,9 @@ test('resolveAmbientPanelSelectedTrackId highlights Off when silent (cold / afte
   // After user-picked mute: still highlight preferred (memory), not Off.
   assert.equal(
     resolveAmbientPanelSelectedTrackId(cold),
-    AMBIENT_TRACK_SINGING_BOWL
+    AMBIENT_TRACK_MORNING_STILLNESS
   );
-  assert.equal(cold.getPreferredTrackId(), AMBIENT_TRACK_SINGING_BOWL);
+  assert.equal(cold.getPreferredTrackId(), AMBIENT_TRACK_MORNING_STILLNESS);
 });
 
 test('resolveAmbientPanelSelectedTrackId after Rise keeps preferred highlight', async () => {
@@ -144,14 +167,14 @@ test('resolveAmbientPanelSelectedTrackId after Rise keeps preferred highlight', 
     mountToDocument: false
   });
   ctrl.startSession();
-  await ctrl.setTrack(AMBIENT_TRACK_SINGING_BOWL);
+  await ctrl.setTrack(AMBIENT_TRACK_MORNING_STILLNESS);
   ctrl.endSession();
   assert.equal(ctrl.getTrackId(), AMBIENT_TRACK_OFF);
   assert.equal(ctrl.wantsEnabled(), false);
   assert.equal(ctrl.hasRememberedPanelTrack(), true);
   assert.equal(
     resolveAmbientPanelSelectedTrackId(ctrl),
-    AMBIENT_TRACK_SINGING_BOWL
+    AMBIENT_TRACK_MORNING_STILLNESS
   );
 });
 
@@ -164,7 +187,7 @@ test('shouldStartPreferredFromNoteClick after Rise (remembered, no resume flag)'
   });
   assert.equal(shouldStartPreferredFromNoteClick(ctrl), false);
   ctrl.startSession();
-  await ctrl.setTrack(AMBIENT_TRACK_SINGING_BOWL);
+  await ctrl.setTrack(AMBIENT_TRACK_MORNING_STILLNESS);
   ctrl.endSession();
   assert.equal(ctrl.willResumePreferredOnOpen(), false);
   assert.equal(shouldStartPreferredFromNoteClick(ctrl), true);
@@ -180,7 +203,7 @@ test('shouldStartPreferredFromNoteClick after note-mute (resume flag)', async ()
     storage: createMapStorage(),
     mountToDocument: false
   });
-  await ctrl.setTrack(AMBIENT_TRACK_SINGING_BOWL);
+  await ctrl.setTrack(AMBIENT_TRACK_MORNING_STILLNESS);
   ctrl.mute();
   assert.equal(ctrl.willResumePreferredOnOpen(), true);
   assert.equal(shouldStartPreferredFromNoteClick(ctrl), true);
@@ -193,7 +216,7 @@ test('note-mute preserves currentTime; unmute seeks resume (not restart)', async
     storage: createMapStorage(),
     mountToDocument: false
   });
-  await ctrl.setTrack(AMBIENT_TRACK_SINGING_BOWL);
+  await ctrl.setTrack(AMBIENT_TRACK_MORNING_STILLNESS);
   audio.currentTime = 42.5;
   ctrl.mute();
   assert.equal(audio.currentTime, 42.5);
@@ -202,7 +225,7 @@ test('note-mute preserves currentTime; unmute seeks resume (not restart)', async
   await ctrl.unmute();
   assert.equal(ctrl.isAudiblePlaying(), true);
   assert.equal(audio.currentTime, 42.5);
-  assert.equal(ctrl.getTrackId(), AMBIENT_TRACK_SINGING_BOWL);
+  assert.equal(ctrl.getTrackId(), AMBIENT_TRACK_MORNING_STILLNESS);
 });
 
 test('resolveAmbientPanelSelectedTrackId keeps preferred while wantsEnabled (gesture unlock)', async () => {
@@ -215,13 +238,13 @@ test('resolveAmbientPanelSelectedTrackId keeps preferred while wantsEnabled (ges
     storage: createMapStorage(),
     mountToDocument: false
   });
-  await ctrl.setTrack(AMBIENT_TRACK_SINGING_BOWL);
+  await ctrl.setTrack(AMBIENT_TRACK_MORNING_STILLNESS);
   assert.equal(ctrl.wantsEnabled(), true);
   assert.equal(ctrl.needsGestureUnlock(), true);
-  assert.equal(ctrl.getTrackId(), AMBIENT_TRACK_SINGING_BOWL);
+  assert.equal(ctrl.getTrackId(), AMBIENT_TRACK_MORNING_STILLNESS);
   assert.equal(
     resolveAmbientPanelSelectedTrackId(ctrl),
-    AMBIENT_TRACK_SINGING_BOWL
+    AMBIENT_TRACK_MORNING_STILLNESS
   );
 });
 
@@ -232,7 +255,7 @@ test('setTrack(off) remembers Off as preferred (distinct from mute)', async () =
     storage: createMapStorage(),
     mountToDocument: false
   });
-  await ctrl.setTrack(AMBIENT_TRACK_SINGING_BOWL);
+  await ctrl.setTrack(AMBIENT_TRACK_MORNING_STILLNESS);
   await ctrl.setTrack(AMBIENT_TRACK_OFF);
   assert.equal(ctrl.getPreferredTrackId(), AMBIENT_TRACK_OFF);
   assert.equal(resolveAmbientPanelSelectedTrackId(ctrl), AMBIENT_TRACK_OFF);
@@ -248,7 +271,7 @@ test('note-mute sets resume-on-open; boot mute does not', async () => {
   await ctrl.startPreferredTrack();
   assert.equal(ctrl.willResumePreferredOnOpen(), false);
 
-  await ctrl.setTrack(AMBIENT_TRACK_SINGING_BOWL);
+  await ctrl.setTrack(AMBIENT_TRACK_MORNING_STILLNESS);
   assert.equal(ctrl.isAudiblePlaying(), true);
   ctrl.mute();
   assert.equal(ctrl.willResumePreferredOnOpen(), true);
@@ -266,7 +289,7 @@ test('played seconds accumulate only while audible and session active', async ()
     mountToDocument: false
   });
   ctrl.startSession();
-  await ctrl.setTrack(AMBIENT_TRACK_SINGING_BOWL);
+  await ctrl.setTrack(AMBIENT_TRACK_MORNING_STILLNESS);
   now += 10_000; // 10s
   audio.dispatch('timeupdate');
   assert.ok(Math.abs(ctrl.getPlayedSeconds() - 10) < 1e-6);
@@ -292,7 +315,7 @@ test('presenceBoost stays zero outside session; endSession stops playback', asyn
     storage,
     mountToDocument: false
   });
-  await ctrl.setTrack(AMBIENT_TRACK_SINGING_BOWL);
+  await ctrl.setTrack(AMBIENT_TRACK_MORNING_STILLNESS);
   now += 60_000;
   assert.equal(ctrl.getPresenceBoost(25), 0);
 
@@ -311,7 +334,7 @@ test('presenceBoost stays zero outside session; endSession stops playback', asyn
   // Stored preference stays on so user can tap music again later
   const stored = JSON.parse(storage.getItem('focus-tiger.ambient-pref.v1'));
   assert.equal(stored.enabled, true);
-  assert.equal(stored.trackId, AMBIENT_TRACK_SINGING_BOWL);
+  assert.equal(stored.trackId, AMBIENT_TRACK_MORNING_STILLNESS);
 
   ctrl.startSession();
   // Sit must not auto-resume — still quiet until explicit unmute
@@ -330,7 +353,7 @@ test('audible playing adds an immediate glow lift', async () => {
     mountToDocument: false
   });
   ctrl.startSession();
-  await ctrl.setTrack(AMBIENT_TRACK_SINGING_BOWL);
+  await ctrl.setTrack(AMBIENT_TRACK_MORNING_STILLNESS);
   // almost no played time yet — lift alone should still brighten rim
   const boost = ctrl.getPresenceBoost(25);
   assert.ok(boost >= AUDIBLE_PLAYING_LIFT - 1e-9);
@@ -348,7 +371,7 @@ test('toggleEnabled persists preference and stops or starts Mer-Ka-Ba', async ()
   assert.equal(ctrl.wantsEnabled(), false);
 
   await ctrl.toggleEnabled();
-  assert.equal(ctrl.getTrackId(), AMBIENT_TRACK_SINGING_BOWL);
+  assert.equal(ctrl.getTrackId(), AMBIENT_TRACK_MORNING_STILLNESS);
   assert.equal(ctrl.wantsEnabled(), true);
   const onRaw = JSON.parse(storage.getItem(AMBIENT_PREF_STORAGE_KEY));
   assert.equal(onRaw.enabled, true);
@@ -364,7 +387,7 @@ test('startPreferredTrack never autoplays even if storage says enabled', async (
   const storage = createMapStorage({
     [AMBIENT_PREF_STORAGE_KEY]: JSON.stringify({
       enabled: true,
-      trackId: AMBIENT_TRACK_SINGING_BOWL
+      trackId: AMBIENT_TRACK_MORNING_STILLNESS
     })
   });
   const audio = createMockAudio();
@@ -378,14 +401,14 @@ test('startPreferredTrack never autoplays even if storage says enabled', async (
   // M-35 master switch (reload used to flip enabled:true → false).
   const stored = JSON.parse(storage.getItem(AMBIENT_PREF_STORAGE_KEY));
   assert.equal(stored.enabled, true);
-  assert.equal(stored.trackId, AMBIENT_TRACK_SINGING_BOWL);
+  assert.equal(stored.trackId, AMBIENT_TRACK_MORNING_STILLNESS);
 });
 
 test('startPreferredTrack respects stored mute preference', async () => {
   const storage = createMapStorage({
     [AMBIENT_PREF_STORAGE_KEY]: JSON.stringify({
       enabled: false,
-      trackId: AMBIENT_TRACK_SINGING_BOWL
+      trackId: AMBIENT_TRACK_MORNING_STILLNESS
     })
   });
   const audio = createMockAudio();
@@ -415,7 +438,7 @@ test('toggle off wins race when play() resolves after stop', async () => {
     mountToDocument: false
   });
 
-  const start = ctrl.setTrack(AMBIENT_TRACK_SINGING_BOWL, { persist: false });
+  const start = ctrl.setTrack(AMBIENT_TRACK_MORNING_STILLNESS, { persist: false });
   await ctrl.toggleEnabled();
   assert.equal(ctrl.wantsEnabled(), false);
   assert.equal(ctrl.getTrackId(), AMBIENT_TRACK_OFF);
@@ -434,7 +457,7 @@ test('toggleFromUi mutes even when wantsEnabled already false but still audible'
     storage: createMapStorage(),
     mountToDocument: false
   });
-  await ctrl.setTrack(AMBIENT_TRACK_SINGING_BOWL);
+  await ctrl.setTrack(AMBIENT_TRACK_MORNING_STILLNESS);
   ctrl._wantEnabled = false;
   assert.equal(ctrl.isAudiblePlaying(), true);
 
@@ -473,28 +496,28 @@ test('stopPlaybackEphemeral keeps preferred track and ambient-pref storage', asy
   const storage = createMapStorage();
   storage.setItem(
     'focus-tiger.ambient-pref.v1',
-    JSON.stringify({ enabled: false, trackId: AMBIENT_TRACK_RAIN })
+    JSON.stringify({ enabled: false, trackId: AMBIENT_TRACK_BOX_BREATHING_CADENCE_II })
   );
   const ctrl = new AmbientSoundscapeController({
     audio,
     storage,
     mountToDocument: false
   });
-  assert.equal(ctrl.getPreferredTrackId(), AMBIENT_TRACK_RAIN);
+  assert.equal(ctrl.getPreferredTrackId(), AMBIENT_TRACK_BOX_BREATHING_CADENCE_II);
   assert.equal(ctrl.wantsEnabled(), false);
   const prefBefore = storage.getItem('focus-tiger.ambient-pref.v1');
 
   await ctrl.playTrackEphemeral(DEFAULT_AMBIENT_TRACK_ID);
   assert.equal(ctrl.isAudiblePlaying(), true);
   // Ephemeral play must not rewrite preferred / storage
-  assert.equal(ctrl.getPreferredTrackId(), AMBIENT_TRACK_RAIN);
+  assert.equal(ctrl.getPreferredTrackId(), AMBIENT_TRACK_BOX_BREATHING_CADENCE_II);
   assert.equal(storage.getItem('focus-tiger.ambient-pref.v1'), prefBefore);
 
   const playedBeforeStop = ctrl.getPlayedSeconds();
   ctrl.stopPlaybackEphemeral();
   assert.equal(ctrl.isAudiblePlaying(), false);
   assert.equal(ctrl.getTrackId(), AMBIENT_TRACK_OFF);
-  assert.equal(ctrl.getPreferredTrackId(), AMBIENT_TRACK_RAIN);
+  assert.equal(ctrl.getPreferredTrackId(), AMBIENT_TRACK_BOX_BREATHING_CADENCE_II);
   assert.equal(ctrl.wantsEnabled(), false);
   assert.equal(storage.getItem('focus-tiger.ambient-pref.v1'), prefBefore);
   // Must not touch Focus presence session accounting
@@ -511,7 +534,7 @@ test('stopPlaybackEphemeral does not require or clear startSession presence', as
     mountToDocument: false
   });
   ctrl.startSession();
-  await ctrl.setTrack(AMBIENT_TRACK_SINGING_BOWL);
+  await ctrl.setTrack(AMBIENT_TRACK_MORNING_STILLNESS);
   const boostWhileFocus = ctrl.getPresenceBoost(25);
   assert.ok(boostWhileFocus > 0);
 
@@ -521,7 +544,7 @@ test('stopPlaybackEphemeral does not require or clear startSession presence', as
   // Session still active — no audible lift while silent (tiny cumulative from
   // wall-clock between setTrack→stop is OK; CI saw ~1ms → 1.3e-7 ≠ strict 0)
   assert.ok(ctrl.getPresenceBoost(25) < AUDIBLE_PLAYING_LIFT);
-  await ctrl.setTrack(AMBIENT_TRACK_SINGING_BOWL);
+  await ctrl.setTrack(AMBIENT_TRACK_MORNING_STILLNESS);
   assert.ok(ctrl.getPresenceBoost(25) > 0);
   ctrl.endSession();
 });
@@ -534,7 +557,7 @@ test('duckTo scales live volume without changing getVolume()', async () => {
     mountToDocument: false
   });
   ctrl.setVolume(0.8);
-  await ctrl.setTrack(AMBIENT_TRACK_SINGING_BOWL);
+  await ctrl.setTrack(AMBIENT_TRACK_MORNING_STILLNESS);
   assert.equal(ctrl.getVolume(), 0.8);
   ctrl.duckTo(0.35, { fadeMs: 0 });
   assert.equal(ctrl.getVolume(), 0.8);
@@ -571,7 +594,7 @@ test('fadeOutAndStop reaches silent endSession without restoring full volume', a
     cancelSchedule
   });
   ctrl.setVolume(0.5);
-  await ctrl.setTrack(AMBIENT_TRACK_SINGING_BOWL);
+  await ctrl.setTrack(AMBIENT_TRACK_MORNING_STILLNESS);
   ctrl.duckTo(0.35, { fadeMs: 0 });
   const p = ctrl.fadeOutAndStop({ fadeMs: 80 });
   flush();
@@ -606,7 +629,7 @@ test('startSittingMusic ignores legacy recipe soundId and uses ambient preferenc
   const storage = createMapStorage();
   storage.setItem(
     AMBIENT_PREF_STORAGE_KEY,
-    JSON.stringify({ enabled: true, trackId: 'dreamland' })
+    JSON.stringify({ enabled: true, trackId: 'box-breathing-cadence' })
   );
   const ctrl = new AmbientSoundscapeController({
     audio,
@@ -616,7 +639,7 @@ test('startSittingMusic ignores legacy recipe soundId and uses ambient preferenc
   const prefBefore = storage.getItem(AMBIENT_PREF_STORAGE_KEY);
   ctrl.startSession();
   await ctrl.startSittingMusic();
-  assert.equal(ctrl.getTrackId(), 'dreamland');
+  assert.equal(ctrl.getTrackId(), 'box-breathing-cadence');
   assert.equal(storage.getItem(AMBIENT_PREF_STORAGE_KEY), prefBefore);
 });
 
@@ -648,7 +671,7 @@ test('a sit pause holds the track and resume continues it', async () => {
     mountToDocument: false
   });
   ctrl.startSession();
-  await ctrl.setTrack(AMBIENT_TRACK_SINGING_BOWL);
+  await ctrl.setTrack(AMBIENT_TRACK_MORNING_STILLNESS);
   assert.equal(ctrl.holdForSitPause(), true);
   assert.equal(audio.paused, true);
   assert.equal(ctrl.releaseSitPause(), true);
