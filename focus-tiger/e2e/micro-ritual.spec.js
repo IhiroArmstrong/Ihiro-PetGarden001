@@ -32,9 +32,46 @@ async function openMicroRitualPicker(page) {
   return ritual;
 }
 
-async function pickMicroRitualMinutes(page, minutes = 1) {
+// #2899: duration chips open the optional clarity-before prompt before breath starts.
+async function passClarityBefore(page, { answer } = {}) {
+  const ritual = page.locator('#micro-ritual');
+  await expect(ritual).toBeVisible();
+  await expect(ritual).toHaveAttribute('data-micro-ritual-phase', 'clarity-before');
+  const prompt = ritual.locator(
+    '[data-testid="before-after-reflection-prompt"][data-mode="before"]'
+  );
+  await expect(prompt).toHaveCount(1);
+  await expect(prompt).toBeVisible();
+  await expect(prompt).toHaveAttribute('data-practice-type', 'breathing');
+  const label = prompt.locator('.ft-clarity-prompt__label');
+  await expect(label).toBeVisible();
+  await expect(label).not.toBeEmpty();
+  const input = prompt.getByTestId('before-after-reflection-input');
+  const skip = prompt.getByTestId('before-after-reflection-skip');
+  const continueButton = prompt.getByTestId('before-after-reflection-submit');
+  for (const control of [input, skip, continueButton]) {
+    await expect(control).toBeVisible();
+    await expect(control).toBeEnabled();
+  }
+  await expect(input).toHaveValue('');
+  await expect(ritual.locator('[data-micro-ritual-breath-phase]')).toHaveCount(0);
+  await expect(ritual.locator('[data-micro-ritual-minutes]')).toHaveCount(0);
+
+  if (answer) {
+    await input.fill(answer);
+    await expect(input).toHaveValue(answer);
+    await expect(ritual).toHaveAttribute('data-micro-ritual-phase', 'clarity-before');
+    await continueButton.click();
+  } else {
+    await skip.click();
+  }
+  await expect(prompt).toHaveCount(0);
+}
+
+async function pickMicroRitualMinutes(page, minutes = 1, clarityOptions = {}) {
   const ritual = page.locator('#micro-ritual');
   await ritual.locator(`[data-micro-ritual-minutes="${minutes}"]`).click();
+  await passClarityBefore(page, clarityOptions);
   await expect(ritual).toHaveAttribute('data-micro-ritual-phase', 'breath');
 }
 
@@ -55,7 +92,7 @@ test('micro ritual: entry → pick → breath → complete → record + toast + 
   });
 
   const ritual = await openMicroRitualPicker(page);
-  await pickMicroRitualMinutes(page, 1);
+  await pickMicroRitualMinutes(page, 1, { answer: 'A busy mind before breathing' });
 
   await expect(
     ritual.locator('[data-micro-ritual-breath-phase]')
@@ -174,7 +211,17 @@ test('micro ritual: entry → pick → breath → complete → record + toast + 
     rec.raf = requestAnimationFrame(sample);
   });
 
-  await expect(ritual).toBeHidden({ timeout: 12_000 });
+  // #2899 completes breath in clarity-after. The reflection panel opens above it,
+  // so close the completion panel after the existing reflection flow is dismissed.
+  await expect(ritual).toHaveAttribute('data-micro-ritual-phase', 'clarity-after', {
+    timeout: 12_000
+  });
+  await expect(ritual).toBeVisible();
+  const afterPrompt = ritual.locator(
+    '[data-testid="before-after-reflection-prompt"][data-mode="after"]'
+  );
+  await expect(afterPrompt).toHaveCount(1);
+  await expect(ritual.locator('[data-micro-ritual-breath-phase]')).toHaveCount(0);
   await page.waitForFunction(
     () => {
       const text =
@@ -304,6 +351,21 @@ test('micro ritual: entry → pick → breath → complete → record + toast + 
   // Skip all → wisdom-hold → Continue commits Journey Log (arrive=false; chip minutes).
   await dismissReflectionViaWisdomHold(page);
 
+  await expect(ritual).toBeVisible();
+  await expect(ritual).toHaveAttribute('data-micro-ritual-phase', 'clarity-after');
+  await expect(afterPrompt).toBeVisible();
+  await expect(afterPrompt).toHaveAttribute('data-practice-type', 'breathing');
+  const afterSkip = afterPrompt.getByTestId('before-after-reflection-skip');
+  await expect(afterSkip).toBeVisible();
+  await expect(afterSkip).toBeEnabled();
+  await afterSkip.click();
+  await expect(afterPrompt).toHaveCount(0);
+  const closeCompletion = ritual.getByTestId('clarity-breath-done');
+  await expect(closeCompletion).toBeVisible();
+  await expect(closeCompletion).toBeEnabled();
+  await closeCompletion.click();
+  await expect(ritual).toBeHidden({ timeout: 12_000 });
+
   await expect
     .poll(async () => {
       return page.evaluate((key) => {
@@ -360,6 +422,7 @@ test('375 micro ritual: Sit hidden while breath + FocusHUD live', async ({
   await expect(ritual).toBeVisible({ timeout: 5_000 });
   await expect(ritual).toHaveAttribute('data-micro-ritual-phase', 'pick');
   await ritual.locator('[data-micro-ritual-minutes="1"]').click();
+  await passClarityBefore(page);
   await expect(ritual).toHaveAttribute('data-micro-ritual-phase', 'breath');
   // 图5 回归：窄屏 focusing 布局不得仍露出 Sit；HUD 仍直播
   await expect(page.locator('#btn-focus')).toBeHidden();
@@ -705,6 +768,7 @@ test('375 micro ritual: home Sit unavailable while breath runs', async ({
   await expect(page.locator('#ft-narrow-home-sit')).toBeHidden();
   await expect(page.locator('#btn-focus')).toBeDisabled();
   await ritual.locator('[data-micro-ritual-minutes="1"]').click();
+  await passClarityBefore(page);
   await expect(ritual).toHaveAttribute('data-micro-ritual-phase', 'breath');
   await expect(
     ritual.locator('[data-micro-ritual-breath-phase]')
