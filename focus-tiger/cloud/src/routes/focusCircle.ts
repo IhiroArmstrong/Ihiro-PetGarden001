@@ -106,6 +106,16 @@ import {
 	type CirclePresenceStates,
 	type FocusCirclePresenceState,
 } from "../lib/focusCirclePresenceStateKv";
+import {
+	deleteCirclePracticeNotes,
+	evaluatePracticeNoteDelete,
+	evaluatePracticeNotePost,
+	loadPracticeNotesRecord,
+	practiceNoteAuthorKey,
+	prunePracticeNotes,
+	savePracticeNotesRecord,
+	toPracticeNoteViews,
+} from "../focusCirclePracticeNotesKv";
 import type { Env } from "../types";
 
 const ACTIONS = new Set([
@@ -130,6 +140,9 @@ const ACTIONS = new Set([
 	"sit_join",
 	"sit_leave",
 	"sit_peek",
+	"practice_notes_list",
+	"practice_notes_post",
+	"practice_notes_delete",
 ]);
 const MAX_CODE_RETRIES = 12;
 
@@ -159,6 +172,7 @@ async function deleteCircle(kv: KvLike, record: NonNullable<Awaited<ReturnType<t
 	await kv.delete(circleOnlineKvKey(record.circleId));
 	await deleteBesideCircle(kv, record.circleId);
 	await kv.delete(circleSharedSitKvKey(record.circleId));
+	await deleteCirclePracticeNotes(kv, record.circleId);
 }
 
 type SittingPeerEntry = {
@@ -478,6 +492,30 @@ function circlePayload(
 	};
 }
 
+/** Calm product wording for Quiet Practice Notes outcomes (never raw system errors). */
+function practiceNoteGentleDetail(code: string): string {
+	switch (code) {
+		case "note_empty":
+			return "Write a few words before leaving your note.";
+		case "note_too_long":
+			return "Please keep your note within 160 characters.";
+		case "note_crisis_support":
+			return "It sounds like things may be really hard right now. Your note was not posted. If you are in danger, please reach out to someone you trust or local emergency support.";
+		case "note_gentle_filter":
+			return "This note could not be shared as written. Try a short, kind line about your practice.";
+		case "note_cooldown":
+			return "Thank you for sharing. Please wait a moment before leaving another note.";
+		case "note_daily_limit":
+			return "You have shared several notes today. You can leave another one tomorrow.";
+		case "note_not_found":
+			return "That note is no longer here.";
+		case "note_forbidden":
+			return "You can only withdraw notes you left yourself.";
+		default:
+			return "That note could not be updated right now.";
+	}
+}
+
 /**
  * @param {Request} request
  * @param {Env} env
@@ -643,6 +681,84 @@ export async function handleFocusCircle(
 		const record = await loadCircle(kv, circleId);
 		if (!record) {
 			return errorJson(404, "circle_not_found", "Circle not found");
+		}
+
+		if (
+			action === "practice_notes_list" ||
+			action === "practice_notes_post" ||
+			action === "practice_notes_delete"
+		) {
+			if (!record.members[memberId]) {
+				return errorJson(403, "not_member", "Not a member of this circle");
+			}
+			const notesRecord = await loadPracticeNotesRecord(kv, circleId);
+			const authorKey = await practiceNoteAuthorKey(circleId, memberId);
+			const identity = await loadCircleIdentity(kv, circleId);
+			const labelByAuthorKey = new Map<string, string>();
+			for (const id of Object.keys(record.members)) {
+				const nick = identity[id]?.nickname;
+				if (typeof nick === "string" && nick.trim()) {
+					labelByAuthorKey.set(await practiceNoteAuthorKey(circleId, id), nick.trim());
+				}
+			}
+			const viewOf = (notes: typeof notesRecord.notes) =>
+				toPracticeNoteViews(notes, authorKey, (key) => labelByAuthorKey.get(key) ?? null);
+
+			if (action === "practice_notes_post") {
+				const result = evaluatePracticeNotePost({
+					record: notesRecord,
+					authorKey,
+					rawText: o.text,
+					nowMs,
+					noteId: crypto.randomUUID(),
+				});
+				if (!result.ok) {
+					return json(
+						{
+							error: result.code,
+							detail: practiceNoteGentleDetail(result.code),
+							...(typeof result.retryAfterSec === "number"
+								? { retryAfterSec: result.retryAfterSec }
+								: {}),
+						},
+						result.status,
+					);
+				}
+				await savePracticeNotesRecord(kv, circleId, result.record);
+				return json({
+					ok: true,
+					schemaVersion: FOCUS_CIRCLE_SCHEMA_VERSION,
+					notes: viewOf(result.record.notes),
+				});
+			}
+
+			if (action === "practice_notes_delete") {
+				const result = evaluatePracticeNoteDelete({
+					record: notesRecord,
+					authorKey,
+					noteId: o.noteId,
+					nowMs,
+				});
+				if (!result.ok) {
+					return json(
+						{ error: result.code, detail: practiceNoteGentleDetail(result.code) },
+						result.status,
+					);
+				}
+				await savePracticeNotesRecord(kv, circleId, result.record);
+				return json({
+					ok: true,
+					schemaVersion: FOCUS_CIRCLE_SCHEMA_VERSION,
+					notes: viewOf(result.record.notes),
+				});
+			}
+
+			const live = prunePracticeNotes(notesRecord.notes, nowMs);
+			return json({
+				ok: true,
+				schemaVersion: FOCUS_CIRCLE_SCHEMA_VERSION,
+				notes: viewOf(live),
+			});
 		}
 
 		if (action === "online_heartbeat" || action === "online_leave") {

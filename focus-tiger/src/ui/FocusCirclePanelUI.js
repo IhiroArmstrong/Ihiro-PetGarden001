@@ -10,6 +10,7 @@
 import { t, onLocaleChange } from '../locales/i18n.js';
 import { FocusCircleControlsUI } from './FocusCircleControlsUI.js';
 import { mountFocusCirclePanelOverview } from './focusCirclePanelOverview.js';
+import { mountFocusCirclePracticeNotes } from './FocusCirclePracticeNotesUI.js';
 import {
   attachQuietCircleWelcomeDismissal,
   mountFocusCircleMemorialShare,
@@ -292,6 +293,8 @@ export class FocusCirclePanelUI {
   _destroyOverview() {
     this._memorialShare?.destroy();
     this._memorialShare = null;
+    this._practiceNotes?.destroy();
+    this._practiceNotes = null;
     this._overview?.destroy();
     this._overview = null;
   }
@@ -314,6 +317,11 @@ export class FocusCirclePanelUI {
       });
     } catch {
       this._memorialShare = null;
+    }
+    try {
+      this._practiceNotes = mountFocusCirclePracticeNotes(this.overviewMount);
+    } catch {
+      this._practiceNotes = null;
     }
   }
 
@@ -405,6 +413,7 @@ export class FocusCirclePanelUI {
     this._overview?.refreshTexts();
     this._memorialShare?.syncMembership();
     this._memorialShare?.refreshTexts();
+    this._practiceNotes?.refreshTexts();
     this._refreshIdentityFields();
     this._renderPeerTracesList(this._peerTracesRows ?? []);
   }
