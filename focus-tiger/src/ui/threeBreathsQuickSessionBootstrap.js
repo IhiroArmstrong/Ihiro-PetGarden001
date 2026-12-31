@@ -14,6 +14,9 @@ import { installVoiceOsGlobalHotkeyBridge } from './voiceOsGlobalHotkeyBridge.js
 import { mountVoiceOsHotkeySettingsEntry } from './VoiceOsHotkeyPreferenceUI.js';
 // T164: Preferences → Hot Keys overview card, ⌘/ toggle and hover key-cap hints.
 import { mountHotKeysOverview } from './HotKeysOverviewUI.js';
+// SC-07 + SC-12: site-wide panel bring-to-front focus stack & scrollable panel drag-resize.
+import { initPanelFocusStackManager } from './panelFocusStackManager.js';
+import { initScrollablePanelResize } from './scrollablePanelResize.js';
 
 function boot() {
   try {
@@ -34,6 +37,16 @@ function boot() {
   }
   try {
     mountHotKeysOverview(document, window);
+  } catch {
+    // Never break app boot.
+  }
+  try {
+    initPanelFocusStackManager({ doc: document, root: document.body });
+  } catch {
+    // Never break app boot.
+  }
+  try {
+    initScrollablePanelResize({ doc: document, win: window });
   } catch {
     // Never break app boot.
   }
