@@ -1225,7 +1225,7 @@
       "helpCenterVisible": true,
       "helpSectionId": "start",
       "helpCenterOrder": 58,
-      "shortAnswerEn": "Open More (⋯) or the drawer → Preferences → Sit shortcut (Mac desktop app only).\n\nDefault is Control-Command-Shift-S. You can change it. Do not use Control-Option (VoiceOver) or Control-Shift-Y (speak to Yin).\n\nAfter you Quit, the system swallows the keys. Yin only points here.",
+      "shortAnswerEn": "Open More (⋯) or the drawer → Preferences → Sit shortcut (Mac desktop app only).\n\nDefault is Command-Shift-M. The alternate preset is Control-Option-S; other Control-Option combinations are reserved for VoiceOver. You can change it. Do not use Control-Shift-Y (speak to Yin).\n\nAfter you Quit, the system swallows the keys. Yin only points here.",
       "keywords": [
         "Sit shortcut",
         "开坐快捷键",

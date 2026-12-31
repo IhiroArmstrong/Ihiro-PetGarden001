@@ -36,13 +36,13 @@ const DEFAULTS = Object.freeze({
   showTrayCountdown: true,
   syncMute: true,
   presetId: 'default',
-  accelerator: 'Command+Control+Shift+S'
+  accelerator: 'Command+Shift+M'
 });
 const CHANGED = Object.freeze({
   showTrayCountdown: false,
   syncMute: false,
   presetId: 'option-shift',
-  accelerator: 'Option+Shift+S'
+  accelerator: 'Control+Option+S'
 });
 const SECRET = 'EIO secret /Users/private-person/Library/preferences Electron stack';
 const plain = (v) => JSON.parse(JSON.stringify(v));
@@ -257,7 +257,7 @@ describe('menu bar preferences IPC', () => {
       { ...DEFAULTS, presetId: '__proto__' },
       { ...DEFAULTS, presetId: 2 },
       { ...DEFAULTS, accelerator: 'Control+Option+S' },
-      { ...DEFAULTS, accelerator: 'Option+Shift+S' },
+      { ...DEFAULTS, accelerator: 'Control+Option+S' },
       { ...DEFAULTS, accelerator: 99 },
       Object.assign(Object.create({ inherited: true }), DEFAULTS),
       JSON.parse(JSON.stringify(DEFAULTS).slice(0, -1) + ',"__proto__":{"polluted":true}}'),
@@ -269,7 +269,7 @@ describe('menu bar preferences IPC', () => {
     assert.deepEqual(plain(await h.call(C.update, { ...DEFAULTS }, { ...CHANGED })), failure('invalid_payload'));
     assert.deepEqual(plain(await h.call(C.get, 'extra')), failure('invalid_payload'));
     assert.equal(h.applied.length, 0);
-    assert.deepEqual([...h.shortcuts.keys()], ['Control+Shift+Command+S']);
+    assert.deepEqual([...h.shortcuts.keys()], ['Shift+Command+M']);
     assert.equal(fs.existsSync(path.join(root, MENU_BAR_PREFERENCES_FILE)), false);
     assert.deepEqual(validateMenuBarPreferences({ ...CHANGED }), CHANGED);
   });
@@ -284,7 +284,7 @@ describe('menu bar preferences IPC', () => {
     assert.deepEqual(result, { ok: true, status: 'applied', saved: true, preferences: CHANGED });
     assert.deepEqual(h.applied, [CHANGED]);
     assert.equal(h.tray.title, '');
-    assert.deepEqual([...h.shortcuts.keys()], ['Option+Shift+S']);
+    assert.deepEqual([...h.shortcuts.keys()], ['Control+Option+S']);
 
     await h.call(MENU_BAR_MUTE_SYNC_CHANNEL, { muted: false });
     assert.equal(h.controller.getState().muted, true, 'main window no longer changes popover mute');
@@ -305,7 +305,7 @@ describe('menu bar preferences IPC', () => {
     await h.api.updateMenuBarPreferences({ ...DEFAULTS });
     assert.equal(h.tray.title, '1:20');
     assert.equal(h.controller.getState().muted, false, 'reenabling sync adopts the main window state');
-    assert.deepEqual([...h.shortcuts.keys()], ['Control+Shift+Command+S']);
+    assert.deepEqual([...h.shortcuts.keys()], ['Shift+Command+M']);
     h.coordinator.handlePopoverMuteChanged(true);
     assert.deepEqual(h.sent, [{ ch: MENU_BAR_MUTE_CHANGED_CHANNEL, p: { muted: true } }]);
   });
@@ -340,11 +340,11 @@ describe('menu bar preferences IPC', () => {
 
   it('keeps previous settings when the new shortcut is unavailable', async () => {
     const h = harness();
-    h.blocked.add('Option+Shift+S');
+    h.blocked.add('Control+Option+S');
     assert.deepEqual(plain(await h.api.updateMenuBarPreferences({ ...CHANGED })), failure('hotkey_failed'));
     assert.equal(h.tray.title, '1:30');
     assert.equal(h.applied.length, 0);
-    assert.deepEqual([...h.shortcuts.keys()], ['Control+Shift+Command+S']);
+    assert.deepEqual([...h.shortcuts.keys()], ['Shift+Command+M']);
   });
 
   it('degrades gently on non-macOS platforms and with missing tray or hotkey runtime', async () => {
@@ -372,7 +372,7 @@ describe('menu bar preferences IPC', () => {
     h.tray.error = Object.assign(new Error(SECRET), { code: 'EACCES' });
     const denied = plain(await h.api.updateMenuBarPreferences({ ...CHANGED }));
     assert.deepEqual(denied, failure('permission_denied'));
-    assert.deepEqual([...h.shortcuts.keys()], ['Control+Shift+Command+S'], 'rollback restores the previous shortcut');
+    assert.deepEqual([...h.shortcuts.keys()], ['Shift+Command+M'], 'rollback restores the previous shortcut');
 
     h.tray.error = new Error(SECRET);
     assert.deepEqual(plain(await h.api.updateMenuBarPreferences({ ...CHANGED })), failure('apply_failed'));

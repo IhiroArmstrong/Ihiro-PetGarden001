@@ -16,14 +16,16 @@ import {
 } from './globalSitHotkeyPolicy.js';
 
 describe('globalSitHotkeyPolicy', () => {
-  it('defaults to Command+Control+Shift+S', () => {
-    assert.equal(DEFAULT_GLOBAL_SIT_ACCELERATOR, 'Command+Control+Shift+S');
+  it('defaults to Command+Shift+M', () => {
+    assert.equal(DEFAULT_GLOBAL_SIT_ACCELERATOR, 'Command+Shift+M');
     assert.equal(validateGlobalSitAccelerator(DEFAULT_GLOBAL_SIT_ACCELERATOR).ok, true);
     assert.equal(resolveGlobalSitAccelerator(''), DEFAULT_GLOBAL_SIT_ACCELERATOR);
   });
 
   it('rejects Control+Option combos (VoiceOver modifiers)', () => {
-    const blocked = validateGlobalSitAccelerator('Control+Option+S');
+    // T164: Control+Option+S is the alternate Quick Sit preset and is allowed.
+    assert.equal(validateGlobalSitAccelerator('Control+Option+S').ok, true);
+    const blocked = validateGlobalSitAccelerator('Control+Option+K');
     assert.equal(blocked.ok, false);
     assert.equal(blocked.reason, 'control-option');
     assert.equal(validateGlobalSitAccelerator('Control+Alt+Shift+S').ok, false);
@@ -38,27 +40,27 @@ describe('globalSitHotkeyPolicy', () => {
 
   it('normalizes cmd/ctrl aliases without becoming VO or T10', () => {
     assert.equal(
-      normalizeAccelerator('cmd+ctrl+shift+s'),
-      'Control+Shift+Command+S'
+      normalizeAccelerator('cmd+shift+m'),
+      'Shift+Command+M'
     );
-    assert.equal(validateGlobalSitAccelerator('cmd+ctrl+shift+s').ok, true);
+    assert.equal(validateGlobalSitAccelerator('cmd+shift+m').ok, true);
   });
 
   it('builds an accelerator from a key event and still rejects Option+Control', () => {
     assert.equal(
       acceleratorFromKeyEvent({
-        key: 's',
-        ctrlKey: true,
+        key: 'm',
+        ctrlKey: false,
         metaKey: true,
         shiftKey: true,
         altKey: false
       }),
-      'Control+Shift+Command+S'
+      'Shift+Command+M'
     );
     assert.equal(
       validateGlobalSitAccelerator(
         acceleratorFromKeyEvent({
-          key: 's',
+          key: 'k',
           ctrlKey: true,
           altKey: true
         })

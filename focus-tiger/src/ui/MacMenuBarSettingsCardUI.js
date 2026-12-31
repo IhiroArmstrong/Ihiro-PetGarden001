@@ -27,7 +27,7 @@ const K = 'MAC_MENUBAR_SETTINGS_CARD_';
 /** Preset ids and accelerators from T148-K2 global sit hotkey presets. */
 export const MAC_MENUBAR_SHORTCUT_PRESETS = Object.freeze([
   Object.freeze({ id: 'default', accelerator: DEFAULT_GLOBAL_SIT_ACCELERATOR }),
-  Object.freeze({ id: 'option-shift', accelerator: 'Option+Shift+S' })
+  Object.freeze({ id: 'option-shift', accelerator: 'Control+Option+S' })
 ]);
 
 /**
@@ -50,8 +50,8 @@ export const MAC_MENUBAR_SETTINGS_CARD_FALLBACK = Object.freeze({
   "MAC_MENUBAR_SETTINGS_CARD_MUTE_SYNC_DESC": "Keeps the menu bar and the main window on the same sound setting.",
   "MAC_MENUBAR_SETTINGS_CARD_SHORTCUT": "Shortcut to start a quiet sit",
   "MAC_MENUBAR_SETTINGS_CARD_SHORTCUT_DESC": "This shortcut starts a practice from outside the Samatia window.",
-  "MAC_MENUBAR_SETTINGS_CARD_PRESET_DEFAULT": "Command+Control+Shift+S (default)",
-  "MAC_MENUBAR_SETTINGS_CARD_PRESET_OPTION_SHIFT": "Option+Shift+S",
+  "MAC_MENUBAR_SETTINGS_CARD_PRESET_DEFAULT": "Command+Shift+M (default)",
+  "MAC_MENUBAR_SETTINGS_CARD_PRESET_OPTION_SHIFT": "Control+Option+S",
   "MAC_MENUBAR_SETTINGS_CARD_ON": "On",
   "MAC_MENUBAR_SETTINGS_CARD_OFF": "Off",
   "MAC_MENUBAR_SETTINGS_CARD_APPLY": "Apply menu bar settings",
@@ -103,11 +103,11 @@ const JA_PHRASES = new Map(Object.entries({
     "このショートカットで",
     "練習を始められます。"
   ],
-  "Command+Control+Shift+S（初期設定）": [
-    "Command+Control+Shift+S（初期設定）"
+  "Command+Shift+M（初期設定）": [
+    "Command+Shift+M（初期設定）"
   ],
-  "Option+Shift+S（別の組み合わせ）": [
-    "Option+Shift+S（別の組み合わせ）"
+  "Control+Option+S（別の組み合わせ）": [
+    "Control+Option+S（別の組み合わせ）"
   ],
   "オン": [
     "オン"

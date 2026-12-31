@@ -18,7 +18,7 @@ describe('globalSitHotkeyBridge', () => {
       canUseGlobalSitHotkey({
         desktopShell: {
           isDesktop: true,
-          getGlobalSitHotkey: async () => ({ accelerator: 'Command+Control+Shift+S' })
+          getGlobalSitHotkey: async () => ({ accelerator: 'Command+Shift+M' })
         }
       }),
       true

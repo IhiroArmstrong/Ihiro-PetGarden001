@@ -23,7 +23,8 @@
 
 import {
   defaultAppCommandRegistry,
-  COMMAND_SAFETY_CONFIRM_GUIDED
+  COMMAND_SAFETY_CONFIRM_GUIDED,
+  matchCommandAlias
 } from './appCommandRegistry.js';
 import { defaultVoiceOsIntentRouter } from './voiceOsIntentRouter.js';
 import { getHomeLayoutV2Phase2IdleStores, getHomeLayoutV2NarrowIdleShell } from './homeLayoutV2Phase2Stores.js';
@@ -312,6 +313,23 @@ export function createDefaultVoiceOsExecutors(options = {}) {
       }
       return result;
     },
+    // T164: open the Hot Keys overview through the UI-installed window hook.
+    'hot-keys.open': () => {
+      try {
+        const api = win ? win.__SAMATIA_HOT_KEYS__ : null;
+        if (api && typeof api.open === 'function') {
+          api.open();
+          return { ok: true, via: 'hot-keys-overview' };
+        }
+        if (win && typeof win.dispatchEvent === 'function' && typeof win.CustomEvent === 'function') {
+          win.dispatchEvent(new win.CustomEvent('samatia:hot-keys-open'));
+          return { ok: true, via: 'hot-keys-event' };
+        }
+      } catch {
+        // fall through
+      }
+      return { ...UNAVAILABLE };
+    },
     'language.open': (params) => {
       const locale = params && params.locale;
       if (locale) {
@@ -376,6 +394,30 @@ export function installVoiceOsRuntime(options = {}) {
   }
 
   async function route(utterance, opts) {
+    // T164: registry aliases (e.g. "Show hot keys", "What are the shortcuts")
+    // resolve before the router, so voiceOsIntentRouter.js stays unchanged.
+    const aliasId = matchCommandAlias(utterance);
+    const aliasDef = aliasId ? registry.getCommand(aliasId) : null;
+    if (aliasDef) {
+      const aliasRouted = {
+        tier: 'rule',
+        kind: 'command',
+        commandId: aliasDef.id,
+        params: {},
+        safety: aliasDef.safety,
+        confidence: 0.95
+      };
+      emit({
+        type: 'understood',
+        tier: 'rule',
+        commandId: aliasRouted.commandId,
+        params: {},
+        safety: aliasRouted.safety,
+        confidence: aliasRouted.confidence,
+        utterance: String(utterance ?? '')
+      });
+      return aliasRouted;
+    }
     const routed = await router.route(utterance, {
       ...(options.classifyWithLocalAi ? { classifyWithLocalAi: options.classifyWithLocalAi } : {}),
       ...(opts && typeof opts === 'object' ? opts : {})

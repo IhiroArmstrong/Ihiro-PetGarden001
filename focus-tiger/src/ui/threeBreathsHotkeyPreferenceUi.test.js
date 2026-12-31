@@ -323,7 +323,7 @@ test('desktop: conflict / reserved / register-fail map to gentle localized notic
   ];
   for (const [reason, copy] of cases) {
     s.reject = reason;
-    await ui._save('Command+Control+Shift+S');
+    await ui._save('Command+Shift+M');
     assert.equal(ui.statusEl.textContent, copy, reason);
     assert.equal(ui.currentValue.textContent, 'Command+Control+Shift+B');
     assert.equal(ui.statusEl.classList.contains('samatia-notice-error'), true);
@@ -336,7 +336,7 @@ test('refreshes copy on locale change (EN / ZH / JA)', async () => {
   const ui = new ThreeBreathsHotkeyPreferenceUI(env.doc.body);
   ui.openPanel();
   await flush();
-  await ui._save('Command+Control+Shift+S');
+  await ui._save('Command+Shift+M');
   // zh is still a draft locale (setLocale keeps en), so check the zh slice directly.
   assert.equal(tInLocale('zh', 'THREE_BREATHS_HOTKEY_PANEL_TITLE'), '在别的软件里也能做三息清屏');
   assert.equal(tInLocale('zh', 'THREE_BREATHS_HOTKEY_RESTORE'), '恢复默认');

@@ -4,8 +4,8 @@
  */
 
 /**
- * T148-K2: global sit shortcut presets. Default stays Command+Control+Shift+S;
- * Option+Shift+S is offered as the alternate preset. Persistence reuses the
+ * T148-K2: global sit shortcut presets. T164: default is Command+Shift+M;
+ * Control+Option+S is the alternate preset. Persistence reuses the
  * existing global-sit-hotkey.json prefs (no new storage key).
  */
 
@@ -13,7 +13,8 @@ import { normalizeAccelerator, DEFAULT_GLOBAL_SIT_ACCELERATOR } from '../../src/
 
 export const GLOBAL_SIT_HOTKEY_PRESET_DEFAULT = 'default';
 export const GLOBAL_SIT_HOTKEY_PRESET_OPTION_SHIFT = 'option-shift';
-export const OPTION_SHIFT_S_ACCELERATOR = 'Option+Shift+S';
+export const OPTION_SHIFT_S_ACCELERATOR = 'Control+Option+S';
+export const CONTROL_OPTION_S_ACCELERATOR = OPTION_SHIFT_S_ACCELERATOR;
 
 export const GLOBAL_SIT_HOTKEY_PRESETS = Object.freeze([
   Object.freeze({ id: GLOBAL_SIT_HOTKEY_PRESET_DEFAULT, accelerator: DEFAULT_GLOBAL_SIT_ACCELERATOR }),

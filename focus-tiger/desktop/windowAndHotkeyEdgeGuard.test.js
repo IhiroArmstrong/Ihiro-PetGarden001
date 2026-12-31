@@ -157,7 +157,7 @@ describe('globalSitHotkeyPrefs edge guard', () => {
     const d = tmpDir();
     assert.deepEqual(HK.loadGlobalSitHotkeyPrefs(d), { accelerator: DEFAULT_GLOBAL_SIT_ACCELERATOR });
     for (const bad of ['{bad', '', 'null', '[]', '"str"', '{"accelerator":123}',
-      '{"accelerator":"' + T10_VOICE_PTT_ACCELERATOR + '"}', '{"accelerator":"Control+Option+S"}']) {
+      '{"accelerator":"' + T10_VOICE_PTT_ACCELERATOR + '"}', '{"accelerator":"Control+Option+K"}']) {
       fs.writeFileSync(HK.globalSitHotkeyPrefsPath(d), bad);
       assert.equal(HK.loadGlobalSitHotkeyPrefs(d).accelerator, DEFAULT_GLOBAL_SIT_ACCELERATOR, bad);
     }
@@ -226,7 +226,7 @@ describe('globalSitHotkeyRegister edge guard', () => {
   it('re-registering the same accelerator does not unregister it', () => {
     const gs = fakeShortcut();
     // Callers pass the normalized current accelerator (load/resolve normalize it).
-    const current = 'Control+Shift+Command+S';
+    const current = 'Shift+Command+M';
     const r = HR.registerGlobalSitHotkey({
       globalShortcut: gs, accelerator: DEFAULT_GLOBAL_SIT_ACCELERATOR, previousAccelerator: current, onFire() {}
     });
@@ -245,7 +245,7 @@ describe('globalSitHotkeyRegister edge guard', () => {
 
   it('invalid accelerator is refused before touching globalShortcut', () => {
     const gs = fakeShortcut();
-    for (const bad of [T10_VOICE_PTT_ACCELERATOR, 'Control+Option+S', 42, {}]) {
+    for (const bad of [T10_VOICE_PTT_ACCELERATOR, 'Control+Option+K', 42, {}]) {
       const r = HR.registerGlobalSitHotkey({ globalShortcut: gs, accelerator: bad, previousAccelerator: 'Command+J', onFire() {} });
       assert.equal(r.registered, false, String(bad));
     }

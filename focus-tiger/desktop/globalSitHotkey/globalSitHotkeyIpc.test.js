@@ -47,10 +47,10 @@ function mockHost(platform, registerImpl) {
 }
 
 describe('attachGlobalSitHotkey', () => {
-  it('registers default Command+Control+Shift+S on darwin and fires the sit deep link', async () => {
+  it('registers default Command+Shift+M on darwin and fires the sit deep link', async () => {
     const { host, handlers, registered, navigated } = mockHost('darwin');
     attachGlobalSitHotkey(host);
-    assert.equal(registered[0].acc, 'Control+Shift+Command+S');
+    assert.equal(registered[0].acc, 'Shift+Command+M');
     assert.equal(
       registered[0].acc.split('+').sort().join('+'),
       DEFAULT_GLOBAL_SIT_ACCELERATOR.split('+').sort().join('+')

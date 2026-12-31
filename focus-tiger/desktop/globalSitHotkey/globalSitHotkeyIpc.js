@@ -168,7 +168,7 @@ export function attachGlobalSitHotkey(deps) {
 
   deps.ipcMain.handle('desktop:global-sit-hotkey-set', setAccelerator);
 
-  // T148-K2: preset listing + preset switch (Command+Control+Shift+S / Option+Shift+S).
+  // T148-K2: preset listing + preset switch (Command+Shift+M / Control+Option+S).
   deps.ipcMain.handle('desktop:global-sit-hotkey-presets-get', () =>
     describeGlobalSitHotkeyPresets({
       accelerator: current,

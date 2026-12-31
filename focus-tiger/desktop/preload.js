@@ -85,7 +85,7 @@ async function invokeMenuBarPreferences(channel, errorCode, args) {
           showTrayCountdown: p.showTrayCountdown === true,
           syncMute: p.syncMute === true,
           presetId: p.presetId === 'option-shift' ? 'option-shift' : 'default',
-          accelerator: p.presetId === 'option-shift' ? 'Option+Shift+S' : 'Command+Control+Shift+S'
+          accelerator: p.presetId === 'option-shift' ? 'Control+Option+S' : 'Command+Shift+M'
         };
         if (channel === 'desktop:menubar-preferences-get') return { ok: true, preferences };
         return { ok: true, status: 'applied', saved: result.saved === true, preferences };

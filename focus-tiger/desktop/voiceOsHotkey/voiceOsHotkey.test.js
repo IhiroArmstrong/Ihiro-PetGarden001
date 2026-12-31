@@ -87,7 +87,7 @@ describe('voiceOsHotkeyPolicy', () => {
   });
 
   it('rejects the sit and Three Breaths defaults and configured values', () => {
-    assert.equal(validateVoiceOsAccelerator('Command+Control+Shift+S').reason, 'sit-hotkey-conflict');
+    assert.equal(validateVoiceOsAccelerator('Command+Shift+M').reason, 'sit-hotkey-conflict');
     assert.equal(validateVoiceOsAccelerator('Command+Control+Shift+B').reason, 'three-breaths-hotkey-conflict');
     assert.equal(
       validateVoiceOsAccelerator('Shift+Command+J', { sitAccelerator: 'Command+Shift+J' }).reason,
@@ -162,7 +162,7 @@ describe('attachVoiceOsHotkey', () => {
     const m = mockHost();
     attachVoiceOsHotkey(m.host);
     const set = m.handlers.get('desktop:voice-os-hotkey-set');
-    const sit = await set(null, 'Command+Control+Shift+S');
+    const sit = await set(null, 'Command+Shift+M');
     assert.equal(sit.ok, false);
     assert.equal(sit.reason, 'sit-hotkey-conflict');
     const tb = await set(null, { accelerator: 'Command+Control+Shift+B' });

@@ -88,7 +88,7 @@ describe('globalSitHotkeyIpc edge guard', () => {
     attachGlobalSitHotkey(h.host);
     const set = h.handlers.get('desktop:global-sit-hotkey-set');
     const before = h.handlers.get('desktop:global-sit-hotkey-get')();
-    for (const alias of [before.accelerator, 'Command+Control+Shift+S', 'Shift+Ctrl+Cmd+S']) {
+    for (const alias of [before.accelerator, 'Command+Shift+M', 'Shift+Cmd+M']) {
       const r = await set(null, alias);
       assert.equal(r.ok, true, alias);
       assert.equal(r.registered, true);
@@ -157,7 +157,7 @@ describe('globalSitHotkeyIpc edge guard', () => {
     const again = await set(null, r.accelerator);
     assert.equal(again.ok, true);
     assert.equal(again.saved, false);
-    const other = await set(null, 'Command+Control+Shift+S');
+    const other = await set(null, 'Command+Shift+M');
     assert.equal(other.ok, true);
     assert.equal(other.saved, false);
   });

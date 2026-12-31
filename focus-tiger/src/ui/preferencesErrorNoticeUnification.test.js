@@ -214,7 +214,7 @@ test('GlobalSitHotkey: no error flash before hydrate; unregistered after hydrate
   try {
     const desktopShell = {
       isDesktop: true,
-      getGlobalSitHotkey: async () => ({ accelerator: 'Alt+Shift+S', registered: false, available: true }),
+      getGlobalSitHotkey: async () => ({ accelerator: 'Control+Option+S', registered: false, available: true }),
       setGlobalSitHotkey: async (a) => ({ ok: true, accelerator: a, registered: true, reason: 'ok', saved: true })
     };
     await withGlobals({ desktopShell }, async () => {
@@ -237,7 +237,7 @@ test('GlobalSitHotkey: rejected shortcut shows error box, then registered clears
   try {
     const desktopShell = {
       isDesktop: true,
-      getGlobalSitHotkey: async () => ({ accelerator: 'Alt+Shift+S', registered: true, available: true }),
+      getGlobalSitHotkey: async () => ({ accelerator: 'Control+Option+S', registered: true, available: true }),
       setGlobalSitHotkey: async (a) => ({ ok: false, accelerator: a, registered: true, reason: 'control-option', saved: false })
     };
     await withGlobals({ desktopShell }, async () => {

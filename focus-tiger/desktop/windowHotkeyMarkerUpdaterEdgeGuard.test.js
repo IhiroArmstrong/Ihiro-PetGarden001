@@ -306,7 +306,7 @@ describe('globalSitHotkeyRegister edge guard', () => {
     const gs = fakeShortcut();
     const r = REG.registerGlobalSitHotkey({ globalShortcut: gs, accelerator: '', onFire });
     assert.equal(r.registered, true);
-    assert.equal(r.accelerator, 'Control+Shift+Command+S'); // canonical modifier order of the default
+    assert.equal(r.accelerator, 'Shift+Command+M'); // canonical modifier order of the default
   });
 
   it('successful switch unregisters the previous once, never the T10 accelerator', () => {

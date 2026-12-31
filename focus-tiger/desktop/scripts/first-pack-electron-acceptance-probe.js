@@ -36,7 +36,7 @@ export const SCREENSHOT_BUDGET = Object.freeze({ min: 4, max: 6 });
 
 /** Global shortcuts registered by desktop/main.js on darwin. */
 export const YIN_VOICE_ACCELERATOR = 'Control+Shift+Y';
-export const DEFAULT_GLOBAL_SIT_ACCELERATOR = 'Command+Control+Shift+S';
+export const DEFAULT_GLOBAL_SIT_ACCELERATOR = 'Command+Shift+M';
 
 export const SELECTORS = Object.freeze({
   openingStage: '[data-testid="cold-start-opening-stage"]',
