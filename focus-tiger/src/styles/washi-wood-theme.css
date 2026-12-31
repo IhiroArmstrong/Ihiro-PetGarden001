@@ -5,6 +5,7 @@
 
 /* T161-K2 site-wide panels, drawers, modals, toasts and night left-rail buttons. */
 @import url('./washi-wood-sitewide.css');
+@import url('./t165-quiet-practice-notes.css');
 
 /**
  * T160-K1 · Site-wide washi + wood theme tokens and reusable panel classes.

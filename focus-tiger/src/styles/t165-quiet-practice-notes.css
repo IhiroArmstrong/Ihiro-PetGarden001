@@ -1,0 +1,210 @@
+/**
+ * Focus Tiger™ is a product of Twinsology.
+ * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
+ */
+
+/*
+ * T165-K2 · Quiet Practice Notes board inside The Quiet Circle panel.
+ * Consumes the shared T161 washi + wood tokens so Day / Night adapt together.
+ * Paint only: no stacking changes, no layout overrides outside the board.
+ */
+
+#focus-circle-panel .qpn-board {
+  margin: 14px 0 0;
+  padding: 14px 14px 12px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  border-radius: 16px;
+  border: 1px solid var(--wood-frame-border, rgba(152, 118, 78, 0.46));
+  background-color: var(--washi-surface, rgba(255, 251, 243, 0.78));
+  background-image: var(--washi-fiber-image, none);
+  background-repeat: repeat;
+  background-size: 180px 180px;
+  box-shadow: var(--washi-inner-highlight, inset 0 1px 0 rgba(255, 255, 255, 0.72)),
+    var(--washi-shadow-card, 0 8px 22px rgba(92, 68, 40, 0.07));
+  color: var(--washi-ink, #2c1f14);
+  overflow-wrap: break-word;
+}
+
+#focus-circle-panel .qpn-board [hidden] {
+  display: none !important;
+}
+
+#focus-circle-panel .qpn-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--shoji-divider, rgba(152, 118, 78, 0.24));
+}
+
+#focus-circle-panel .qpn-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--washi-ink, #2c1f14);
+}
+
+#focus-circle-panel .qpn-subtitle,
+#focus-circle-panel .qpn-empty,
+#focus-circle-panel .qpn-fallback,
+#focus-circle-panel .qpn-privacy {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--washi-ink-muted, rgba(62, 46, 30, 0.84));
+}
+
+#focus-circle-panel .qpn-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+#focus-circle-panel .qpn-note {
+  padding: 9px 11px;
+  border-radius: 12px;
+  border: 1px solid var(--shoji-divider, rgba(152, 118, 78, 0.24));
+  background: rgba(255, 252, 245, 0.5);
+  min-width: 0;
+}
+
+#focus-circle-panel .qpn-note-text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  color: var(--washi-ink, #2c1f14);
+}
+
+#focus-circle-panel .qpn-note-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: var(--washi-ink-muted, rgba(62, 46, 30, 0.84));
+}
+
+#focus-circle-panel .qpn-compose {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--shoji-divider, rgba(152, 118, 78, 0.24));
+}
+
+#focus-circle-panel .qpn-input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 64px;
+  resize: vertical;
+  padding: 9px 11px;
+  border-radius: 12px;
+  border: 1px solid var(--wood-frame-border, rgba(152, 118, 78, 0.46));
+  background: rgba(255, 252, 245, 0.72);
+  color: var(--washi-ink, #2c1f14);
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+#focus-circle-panel .qpn-input:focus-visible {
+  outline: 2px solid rgba(165, 130, 46, 0.55);
+  outline-offset: 1px;
+}
+
+#focus-circle-panel .qpn-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+#focus-circle-panel .qpn-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#focus-circle-panel .qpn-count {
+  font-size: 11.5px;
+  color: var(--washi-ink-muted, rgba(62, 46, 30, 0.84));
+}
+
+#focus-circle-panel .qpn-status {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--washi-ink-muted, rgba(62, 46, 30, 0.84));
+}
+
+#focus-circle-panel .qpn-board button.qpn-btn {
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  min-height: 34px;
+  max-width: 100%;
+  padding: 6px 14px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+#focus-circle-panel .qpn-board button.qpn-btn--primary {
+  background: linear-gradient(180deg, rgb(165, 130, 46) 0%, rgb(142, 110, 33) 100%);
+  color: #fffaf2;
+  border: 1px solid transparent;
+  box-shadow: inset 0 1px 0 rgba(255, 248, 230, 0.28);
+}
+
+#focus-circle-panel .qpn-board button.qpn-btn--primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgb(174, 139, 54) 0%, rgb(150, 118, 39) 100%);
+}
+
+#focus-circle-panel .qpn-board button.qpn-btn--secondary {
+  background: rgba(255, 252, 245, 0.78);
+  color: #2c1f14;
+  border: 1px solid rgba(139, 115, 85, 0.28);
+}
+
+#focus-circle-panel .qpn-board button.qpn-btn--secondary:hover:not(:disabled) {
+  background: rgba(255, 252, 245, 0.92);
+}
+
+#focus-circle-panel .qpn-board button.qpn-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+#focus-circle-panel .qpn-board button.qpn-withdraw {
+  min-height: 26px;
+  padding: 2px 10px;
+  font-size: 12px;
+}
+
+:root:has(#ft-zen-space-backdrop[data-night-backdrop='true']) #focus-circle-panel .qpn-note {
+  background: rgba(236, 222, 200, 0.42);
+}
+
+:root:has(#ft-zen-space-backdrop[data-night-backdrop='true']) #focus-circle-panel .qpn-input {
+  background: rgba(236, 222, 200, 0.6);
+}
+
+:root:has(#ft-zen-space-backdrop[data-night-backdrop='true'])
+  #focus-circle-panel
+  .qpn-board
+  button.qpn-btn--secondary {
+  background: rgba(232, 216, 190, 0.7);
+  border-color: rgba(112, 76, 42, 0.42);
+}
