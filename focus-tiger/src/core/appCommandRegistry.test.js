@@ -22,6 +22,7 @@ const SAFE_IDS = [
   'weekly-review.open',
   'thought-drop.open',
   'quiet-circle.open',
+  'quiet-practice-notes.open',
   'custom-rituals.open',
   'preferences.open',
   'help-center.open',

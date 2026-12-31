@@ -234,7 +234,9 @@
     "HELP_CENTER_ARTICLE_KB_FUNC_0068_TITLE": "Keyboard shortcuts & notifications",
     "HELP_CENTER_ARTICLE_KB_FUNC_0068_BODY": "When you are not typing in a field:\n• Space on the home screen works like Sit (including arrival). During a timed sit, Space pauses or resumes — it does not end the sit. Celebrations, overlays, and other states ignore Space. Two Space presses need at least about half a second apart.\n• Command+E (Mac) or Control+E (Windows/Linux) opens Thought Drop when that path is available — same as the menu entry. Thought Drop is open: leave one passing thought.\n\nMac desktop global Sit hotkey is different: Preferences → Sit shortcut (see that article).\n\nSystem notification when a sit ends\n• Only after a timed sit finishes naturally, and only when the browser tab is hidden or the Mac app is in the tray.\n• Quiet line such as “this sitting is complete.” When you are watching the app, Yin moves instead — no OS notification.\n• Not the daily reminder banner. Not Preferences → Messages.\n\nYin only points here.",
     "HINT_APP_PURPOSE_REPLAY_OPENING_LINK": "Replay opening",
-    "HINT_APP_PURPOSE_REPLAY_OPENING_LINK_ARIA": "Replay the opening animation"
+    "HINT_APP_PURPOSE_REPLAY_OPENING_LINK_ARIA": "Replay the opening animation",
+    "HELP_CENTER_ARTICLE_KB_FUNC_0069_TITLE": "Quiet Practice Notes",
+    "HELP_CENTER_ARTICLE_KB_FUNC_0069_BODY": "Open The Quiet Circle on the home screen (or More (⋯) → You are not alone → My circle) to find Quiet Practice Notes.\n\nIt is a calm, private space inside your circle to share brief practice reflections with the people you sit with — no likes, no comments, and no feeds."
   },
   "zh": {
     "HELP_CENTER_MENU_LABEL": "帮助中心",
@@ -471,7 +473,9 @@
     "HELP_CENTER_ARTICLE_KB_FUNC_0068_TITLE": "应用内快捷键与系统提醒",
     "HELP_CENTER_ARTICLE_KB_FUNC_0068_BODY": "不在输入框里打字时：\n• 首页按空格：等同点「同坐」（含抵达流程）。计时中按空格：只暂停或继续，不会结束这一场。庆祝、叠层打开等其它状态会忽略空格。两次空格至少间隔约半秒。\n• Mac 用 Command+E，Windows/Linux 用 Control+E：在路径可用时打开「向阿寅倾诉」，与菜单入口相同。\n\nMac 电脑版的全局开坐快捷键另有一套：偏好设置 → 开坐快捷键（见该文）。\n\n坐满时的系统提醒\n• 只在计时同坐自然坐满，且浏览器标签页在后台，或 Mac 版缩到托盘时，系统可能轻声提示「这一场坐满了」。\n• 你正在看应用时，阿寅会动一动，不发系统通知。\n• 不是首页每日提醒横幅，也不是「偏好设置 → 站内消息」。\n\n阿寅只指路。",
     "HINT_APP_PURPOSE_REPLAY_OPENING_LINK": "重播开场",
-    "HINT_APP_PURPOSE_REPLAY_OPENING_LINK_ARIA": "重播小老虎开场表演"
+    "HINT_APP_PURPOSE_REPLAY_OPENING_LINK_ARIA": "重播小老虎开场表演",
+    "HELP_CENTER_ARTICLE_KB_FUNC_0069_TITLE": "共修手记（Quiet Practice Notes）",
+    "HELP_CENTER_ARTICLE_KB_FUNC_0069_BODY": "在首页打开 The Quiet Circle（或菜单 (⋯) → 你并不孤单 → 我的小圈），即可找到共修手记（Quiet Practice Notes）。\n\n这是小圈内安静私密的分享角落，用来和一起练习的伙伴留下简短心得——没有点赞、没有评论，也没有信息流。"
   },
   "ja": {
     "HELP_CENTER_MENU_LABEL": "ヘルプセンター",
@@ -708,6 +712,8 @@
     "HELP_CENTER_ARTICLE_KB_FUNC_0068_TITLE": "ショートカットとシステム通知",
     "HELP_CENTER_ARTICLE_KB_FUNC_0068_BODY": "入力欄にフォーカスしていないとき：\n• ホームでスペース：座るボタンと同じ（到着の儀式を含む）。タイマー中は一時停止と再開だけ——終了にはなりません。祝いや重なった画面などでは無視されます。二度押しはおおよそ半秒以上あけてください。\n• Mac は Command と E、Windows/Linux は Control と E：気づきの一言が使えるときに開く——メニューと同じ門。\n\nMac 版の全体ショートカットで座りを始める機能は別です：設定 → 座りのショートカット（その記事を参照）。\n\n座り終了のシステム通知\n• タイマーが自然に終わり、ブラウザのタブが裏にあるか、Mac 版がトレイにあるときだけ、静かに「今回の座りが終わりました」などが出ることがあります。\n• 画面を見ているときは寅が動き、OS 通知は出ません。\n• 毎日のリマインダーでも、設定のメッセージ一覧でもありません。\n\n寅は道だけ示します。",
     "HINT_APP_PURPOSE_REPLAY_OPENING_LINK": "オープニングをもう一度見る",
-    "HINT_APP_PURPOSE_REPLAY_OPENING_LINK_ARIA": "オープニング演出をもう一度再生する"
+    "HINT_APP_PURPOSE_REPLAY_OPENING_LINK_ARIA": "オープニング演出をもう一度再生する",
+    "HELP_CENTER_ARTICLE_KB_FUNC_0069_TITLE": "静かな練習ノート",
+    "HELP_CENTER_ARTICLE_KB_FUNC_0069_BODY": "ホーム画面の The Quiet Circle（またはメニュー (⋯) → ひとりじゃない → マイサークル）を開くと、静かな練習ノートがあります。\n\n一緒に坐る仲間と短い練習の気づきをそっと分かち合える、静かでプライベートな場所です。いいねやコメント、タイムラインはありません。"
   }
 }

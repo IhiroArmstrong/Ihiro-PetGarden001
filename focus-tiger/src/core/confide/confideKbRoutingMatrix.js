@@ -1914,6 +1914,27 @@ export const KB_ROUTING_MATRIX_FIXTURES = Object.freeze([
     dimensions: ['when', 'en'],
     lock: 'must-hit',
     expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0068' }
+  },
+  {
+    id: 'kb-0069-quiet-practice-notes-en',
+    text: 'Where are Quiet Practice Notes?',
+    dimensions: ['where', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0069' }
+  },
+  {
+    id: 'kb-0069-quiet-practice-notes-what-en',
+    text: 'Quiet Practice Notes in my circle',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0069' }
+  },
+  {
+    id: 'kb-0069-quiet-practice-notes-zh',
+    text: '共修手记在哪里？',
+    dimensions: ['where', 'zh'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0069' }
   }
 ]);
 

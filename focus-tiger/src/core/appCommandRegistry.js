@@ -79,6 +79,25 @@ export const APP_COMMAND_DEFINITIONS = Object.freeze([
   safeCommand('weekly-review.open', { en: 'Weekly review', ja: '週間の振り返り', zh: '每周回顾' }),
   safeCommand('thought-drop.open', { en: 'Thought Drop', ja: 'Thought Drop', zh: 'Thought Drop' }),
   safeCommand('quiet-circle.open', { en: 'The Quiet Circle', ja: 'The Quiet Circle', zh: 'The Quiet Circle' }),
+  safeCommand(
+    'quiet-practice-notes.open',
+    { en: 'Quiet Practice Notes', ja: '静かな練習ノート', zh: '共修手记' },
+    {
+      aliases: Object.freeze([
+        'quiet practice notes',
+        'practice notes',
+        'circle notes',
+        'shared practice notes',
+        '静かな練習ノート',
+        '練習ノート',
+        '共修手记',
+        '共修手記',
+        '练习笔记',
+        '練習筆記',
+        '安静练习笔记'
+      ])
+    }
+  ),
   safeCommand('custom-rituals.open', { en: 'Personal rituals', ja: 'マイ儀式', zh: '个人仪式' }),
   safeCommand('preferences.open', { en: 'Preferences', ja: '設定', zh: '偏好设置' }),
   safeCommand('help-center.open', { en: 'Help Center', ja: 'ヘルプセンター', zh: '帮助中心' }),

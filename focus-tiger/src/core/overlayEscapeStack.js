@@ -98,3 +98,38 @@ export function resetOverlayEscapeStackForTests() {
 export function peekOverlayEscapeStackIds() {
   return stack.map((layer) => layer.id);
 }
+
+/**
+ * Dismiss active overlay escape layers from top to bottom, optionally keeping
+ * layers whose id is in `skipIds`. Bounded so a misbehaving dismiss callback
+ * can never spin.
+ * @param {{ skipIds?: Iterable<string> }} [options]
+ * @returns {string[]} dismissed layer ids
+ */
+export function dismissOverlayEscapeLayers(options = {}) {
+  const skip = new Set(options?.skipIds ?? []);
+  const dismissed = [];
+  const tried = new Set();
+  let guard = stack.length + 4;
+  while (guard > 0) {
+    guard -= 1;
+    let target = null;
+    for (let i = stack.length - 1; i >= 0; i -= 1) {
+      const layer = stack[i];
+      if (!skip.has(layer.id) && !tried.has(layer)) {
+        target = layer;
+        break;
+      }
+    }
+    if (!target) break;
+    tried.add(target);
+    dismissed.push(target.id);
+    try {
+      target.dismiss();
+    } catch {
+      const idx = stack.lastIndexOf(target);
+      if (idx >= 0) stack.splice(idx, 1);
+    }
+  }
+  return dismissed;
+}
