@@ -74,6 +74,43 @@ describe('T160 home washi-wood polish', () => {
     assert.match(css, /#ft-home-v2-left/);
   });
 
+  it('keeps the shared day and night right hanging scroll square against its wooden rods', () => {
+    const prefix = 'body.ft-home-v2-design-freeze.ft-home-v2-desktop ';
+    const rule = (selector, last = false) => {
+      const key = prefix + selector + ' {';
+      const start = last ? css.lastIndexOf(key) : css.indexOf(key);
+      assert.notEqual(start, -1, selector);
+      return css.slice(start + key.length, css.indexOf('}', start + key.length));
+    };
+    const scroll = rule('#ft-home-v2-skeleton-right-list');
+    assert.match(scroll, /border-radius:\s*0;/);
+    assert.match(scroll, /overflow:\s*visible/);
+    // Day and night use the same geometry and only swap theme tokens.
+    assert.match(scroll, /background-color:\s*var\(--washi-surface\)/);
+    assert.match(wrapperBlock(), /background:\s*transparent/);
+    assert.match(wrapperBlock(), /border-radius:\s*0;/);
+
+    const rods = rule('#ft-home-v2-skeleton-right-list::after');
+    assert.match(rods, /position:\s*absolute/);
+    assert.match(scroll, /border:\s*1\.5px solid/);
+    assert.match(rods, /left:\s*-7px;/);
+    assert.match(rods, /right:\s*-7px;/);
+    assert.match(rods, /height:\s*8px;/);
+    assert.match(rods, /background:\s*var\(--wood-bar-gradient\)/);
+    // Rods overlap the canvas edges, so no seam appears at either end.
+    assert.match(rule('#ft-home-v2-skeleton-right-list::before'), /top:\s*-5px;/);
+    assert.match(rule('#ft-home-v2-skeleton-right-list::after', true), /bottom:\s*-5px;/);
+
+    assert.match(rule('.ft-home-v2-right-row'), /border-radius:\s*14px;/);
+
+    function wrapperBlock() {
+      const key = 'body.${HOME_V2_SKELETON_BODY_CLASS}.ft-home-v2-desktop #ft-home-v2-right {';
+      const start = skeletonSrc.indexOf(key);
+      assert.notEqual(start, -1);
+      return skeletonSrc.slice(start + key.length, skeletonSrc.indexOf('}', start + key.length));
+    }
+  });
+
   it('styles top bar pills and Language / More dropdowns with washi tokens', () => {
     assert.match(css, /#ft-home-v2-skeleton-topbar/);
     assert.match(css, /\.ft-home-v2-topbar__chip/);
