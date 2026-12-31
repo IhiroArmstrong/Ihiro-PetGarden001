@@ -168,8 +168,27 @@ const CAPTURE_DIAGNOSTICS_SUFFIX_RE = /\s*(\((?=[^)]*(?:buffers=|peak=|\d+Hz))[^
  * @param {unknown} uiLocale
  * @returns {{ text: string } | { key: string, diagnostics: string }}
  */
-export function localizeVoiceInputDesktopMessage(message, uiLocale) {
+const RAW_TECHNICAL_VOICE_ERROR_RE =
+  /\b(?:speech helper crashed|helper_crashed|helper_build_failed|helper_prebuilt_missing|helper_timeout|helper_spawn_failed|helper_missing|audio_engine_start_failed|audio_format_invalid|audio_tap_empty|invalid_json|ns\w*exception|avaudioengine|sfspeechrecognizer|enoent|epipe|sigkill|sigabrt|sigsegv|sigbus|exit_\d+|signal_[a-z0-9]+)\b/i;
+
+/**
+ * Replace raw technical speech-helper diagnostics with warm, product-grade copy
+ * so internal crash strings never leak into any voice surface.
+ *
+ * @param {unknown} message
+ * @returns {string}
+ */
+export function sanitizeVoiceInputErrorMessage(message) {
   const text = String(message || '').trim();
+  if (!text) return '';
+  if (RAW_TECHNICAL_VOICE_ERROR_RE.test(text)) {
+    return 'Voice input hit a snag. Please try again or type instead.';
+  }
+  return text;
+}
+
+export function localizeVoiceInputDesktopMessage(message, uiLocale) {
+  const text = sanitizeVoiceInputErrorMessage(message);
   if (resolveVoiceInputSpeechLocale(uiLocale) !== VOICE_INPUT_SPEECH_LOCALE_JA) return { text };
   if (!text) return { key: 'VOICE_INPUT_ERROR_GENERIC', diagnostics: '' };
   if (/[\u3040-\u309F\u30A0-\u30FF\u3400-\u9FFF]/.test(text)) return { text };
