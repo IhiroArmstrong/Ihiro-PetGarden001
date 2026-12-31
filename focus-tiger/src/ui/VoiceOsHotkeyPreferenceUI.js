@@ -43,6 +43,70 @@ export const VOICE_OS_HOTKEY_ENTRY_TESTID = 'idle-voice-os-hotkey';
  * @param {string} [locale]
  * @returns {string}
  */
+const MAC_SYMBOLS = Object.freeze({
+  command: '⌘',
+  cmd: '⌘',
+  meta: '⌘',
+  super: '⌘',
+  control: '⌃',
+  ctrl: '⌃',
+  alt: '⌥',
+  option: '⌥',
+  shift: '⇧'
+});
+const PC_LABELS = Object.freeze({
+  command: 'Ctrl',
+  cmd: 'Ctrl',
+  meta: 'Ctrl',
+  super: 'Ctrl',
+  commandorcontrol: 'Ctrl',
+  cmdorctrl: 'Ctrl',
+  control: 'Ctrl',
+  ctrl: 'Ctrl',
+  alt: 'Alt',
+  option: 'Alt',
+  shift: 'Shift'
+});
+
+/**
+ * @param {object} [globalObj]
+ * @returns {boolean}
+ */
+export function isMacLikePlatform(globalObj = globalThis) {
+  try {
+    const nav = globalObj?.navigator;
+    const hint = String(nav?.userAgentData?.platform || nav?.platform || nav?.userAgent || '');
+    if (/mac|iphone|ipad/i.test(hint)) return true;
+    if (hint) return false;
+  } catch {
+    /* ignore */
+  }
+  return false;
+}
+
+/**
+ * Human-readable shortcut: CommandOrControl+Shift+Y becomes ⌘⇧Y on macOS,
+ * Ctrl+Shift+Y elsewhere.
+ *
+ * @param {string} accelerator
+ * @param {boolean} [isMac]
+ * @returns {string}
+ */
+export function formatVoiceOsAcceleratorForDisplay(accelerator, isMac = isMacLikePlatform()) {
+  const raw = String(accelerator || '').trim();
+  if (!raw) return '';
+  const parts = raw.split('+').map((part) => part.trim()).filter(Boolean);
+  if (!parts.length) return raw;
+  const out = parts.map((part) => {
+    const key = part.toLowerCase().replace(/\s+/g, '');
+    if (key === 'commandorcontrol' || key === 'cmdorctrl') return isMac ? '⌘' : 'Ctrl';
+    if (isMac && MAC_SYMBOLS[key]) return MAC_SYMBOLS[key];
+    if (!isMac && PC_LABELS[key]) return PC_LABELS[key];
+    return part.length === 1 ? part.toUpperCase() : part;
+  });
+  return isMac ? out.join('') : out.join('+');
+}
+
 export function voiceOsHotkeyCopy(key, locale = getLocale()) {
   const pack = /** @type {Record<string, Record<string, string>>} */ (slice);
   const dict = pack[locale] || pack.en;
@@ -227,10 +291,44 @@ export class VoiceOsHotkeyPreferenceUI {
     return !canUseVoiceOsHotkey(this._globalObj) || (this._hydrated && !this._available);
   }
 
+  /**
+   * Keep the card from covering the Preferences drawer (right-side
+   * #ft-wide-more-menu): dock it just left of the drawer when the drawer is
+   * visible; otherwise keep the default bottom-right placement.
+   */
+  _placePanel() {
+    const style = this.panel?.style;
+    if (!style) return;
+    try {
+      const doc = this._doc;
+      const menu = doc?.getElementById?.('ft-wide-more-menu') || null;
+      const vw = Number(this._globalObj?.innerWidth) || 0;
+      let docked = false;
+      if (menu && menu.hidden !== true && typeof menu.getBoundingClientRect === 'function' && vw > 0) {
+        const rect = menu.getBoundingClientRect();
+        if (rect && rect.width > 0 && rect.left > 360) {
+          style.right = Math.round(Math.max(16, vw - rect.left + 12)) + 'px';
+          style.left = 'auto';
+          docked = true;
+        }
+      }
+      if (!docked) {
+        style.right = '';
+        style.left = '';
+      }
+      if (this.panel.dataset) {
+        this.panel.dataset.placement = docked ? 'beside-preferences' : 'bottom-right';
+      }
+    } catch {
+      /* placement is best-effort */
+    }
+  }
+
   openPanel() {
     this._expanded = true;
     this.root.hidden = false;
     this.panel.hidden = false;
+    this._placePanel();
     this._pushEscapeLayer();
     this.handlers.onOpen?.();
     void this._hydrate().then(() => {
@@ -386,11 +484,19 @@ export class VoiceOsHotkeyPreferenceUI {
     this.enableInput.disabled = desktopOnly;
     this.enableLabel.hidden = desktopOnly;
     this.currentLabel.textContent = c('VOICE_OS_HOTKEY_CURRENT_LABEL');
-    this.currentValue.textContent = this._accelerator;
+    this.currentValue.textContent = formatVoiceOsAcceleratorForDisplay(
+      this._accelerator,
+      isMacLikePlatform(this._globalObj)
+    );
     this.captureBtn.textContent = this._capturing
       ? c('VOICE_OS_HOTKEY_CAPTURING')
       : c('VOICE_OS_HOTKEY_CAPTURE');
-    this.restoreBtn.textContent = c('VOICE_OS_HOTKEY_RESTORE');
+    {
+      const restoreCopy = c('VOICE_OS_HOTKEY_RESTORE');
+      this.restoreBtn.textContent = isMacLikePlatform(this._globalObj)
+        ? restoreCopy
+        : restoreCopy.replace(/⌘⇧Y/g, 'Ctrl+Shift+Y');
+    }
     const locked = desktopOnly || !this._enabled;
     this.captureBtn.disabled = locked;
     this.restoreBtn.disabled = locked;

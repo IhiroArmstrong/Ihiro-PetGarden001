@@ -142,7 +142,7 @@ export function extractVoiceOsMinutes(normalized) {
   return { found: true, minutes: norm.minutes, clamped: norm.clamped, requested: value > VOICE_OS_MAX_MINUTES ? value : undefined };
 }
 
-const QUESTION_RE = /[?？]|\b(how|what|where|why|when|which|who|can i|could i|do i|does|is there|explain)\b|怎么|怎样|如何|哪里|哪儿|什么|為什麼|为什么|吗|嗎|どう|どこ|なぜ|とは|ですか|ますか|でしょうか|教えて/;
+const QUESTION_RE = /[?？]|\b(how|what|where|why|when|which|who|can i|could i|do i|does|is there|explain)\b|怎么|怎样|如何|哪里|哪儿|什么|為什麼|为什么|吗|嗎|どう|どこ|なぜ|とは|ですか|ますか|でしょうか|教えて|方法|やり方|仕方/;
 
 export function isVoiceOsQuestionShape(normalized, original) {
   const text = String(normalized || '');
@@ -364,6 +364,32 @@ function inferActionCommand(text, registry) {
   return undefined;
 }
 
+
+/**
+ * JA help questions often use katakana product words (バックアップ) that the
+ * shared Help Center keyword scorer does not carry, so they fell through to
+ * the generic "not found" note. Map common JA help topics to the matching
+ * Help Center article here (Voice OS only; shared scorer untouched).
+ */
+const JA_HELP_TOPIC_ARTICLES = Object.freeze([
+  { re: /バックアップ|データ移行|データの移行|機種変更|復元|リストア/, id: 'KB-FUNC-0003' },
+  { re: /同期|アカウント|サインイン|ログイン|クラウド/, id: 'KB-FUNC-0055' },
+  { re: /ミュート|消音|音を消|音を止め|サウンド|音楽|環境音/, id: 'KB-FUNC-0037' },
+  { re: /呼吸|深呼吸|ブレス/, id: 'KB-FUNC-0011' },
+  { re: /thought\s*drop|思い|想い|つぶやき|呟き|打ち明け|記録/, id: 'KB-FUNC-0010' }
+]);
+
+function findJaHelpTopicArticleId(text) {
+  const raw = String(text || '');
+  if (!/[\u3040-\u30ff\u4e00-\u9fff]/.test(raw) && !/thought\s*drop/i.test(raw)) return null;
+  if (!/[\u3040-\u30ff]/.test(raw)) return null;
+  const lower = raw.toLowerCase();
+  for (const row of JA_HELP_TOPIC_ARTICLES) {
+    if (row.re.test(lower)) return row.id;
+  }
+  return null;
+}
+
 function helpResult(utterance, options, registry) {
   const locale = resolveLocale(options);
   const text = normalizeVoiceOsUtterance(utterance);
@@ -374,6 +400,16 @@ function helpResult(utterance, options, registry) {
     if (id) article = findHelpCenterArticle(id);
   } catch {
     article = null;
+  }
+  if (!article) {
+    const jaId = findJaHelpTopicArticleId(String(utterance ?? '') + ' ' + text);
+    if (jaId) {
+      try {
+        article = findHelpCenterArticle(jaId);
+      } catch {
+        article = null;
+      }
+    }
   }
   const actionCommandId = inferActionCommand(text, registry);
   const out = {

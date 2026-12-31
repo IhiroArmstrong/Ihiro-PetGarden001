@@ -76,7 +76,7 @@ function makeWin({ open = false, listening = false, muted = false, withTopBar = 
 }
 
 describe('voiceOsGlobalHotkeyBridge summon', () => {
-  it('dispatches summon and opens a closed bar, then starts listening', () => {
+  it('dispatches summon and opens a closed bar; the bar itself starts listening', () => {
     const { win, top, mic } = makeWin();
     const res = summonVoiceOsBar(win);
     assert.equal(win.events.length, 1);
@@ -88,8 +88,10 @@ describe('voiceOsGlobalHotkeyBridge summon', () => {
     });
     assert.equal(top.clicks, 1);
     assert.equal(res.opened, true);
-    assert.equal(mic.clicks, 1);
-    assert.equal(res.startedListening, true);
+    // The mounted bar handles summon (open + listen / typing fallback) itself,
+    // so the bridge must not click the mic and risk toggling listening off.
+    assert.equal(mic.clicks, 0);
+    assert.equal(res.startedListening, false);
   });
 
   it('does not toggle an already open bar closed and does not restart listening', () => {
