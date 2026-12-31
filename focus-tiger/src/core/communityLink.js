@@ -5,15 +5,12 @@
 
 /**
  * Join our community — static external link to the public marketing site community section.
- * Slack invite lives on the marketing page (Join the laboratory). No backend, no local state.
+ * That section points to in-app The Quiet Circle and the optional email newsletter.
+ * No backend, no local state.
  */
 
-/** App menu → Early Yin Community on samatia.app (Slice 2, T158). */
+/** App menu → Early Yin Community on samatia.app (Slice 2, T158; T165-K1). */
 export const COMMUNITY_EXTERNAL_URL = 'https://samatia.app/#community';
-
-/** Permanent Slack shared invite (marketing site Join the laboratory). */
-export const COMMUNITY_SLACK_INVITE_URL =
-  'https://join.slack.com/t/focustigercommunity/shared_invite/zt-48ced3q4y-gEbQ98CwCzVHIZy1WlEY7w';
 
 /**
  * Open the community URL in a new tab.
