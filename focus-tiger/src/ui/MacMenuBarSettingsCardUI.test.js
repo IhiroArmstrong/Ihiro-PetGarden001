@@ -108,7 +108,7 @@ test('renders contract defaults and matches the existing menu bar and hotkey con
   assert.equal(m.mute.getAttribute('aria-checked'), 'true');
   assert.equal(m.shortcut.value, 'default');
   assert.deepEqual(m.shortcut.children.map((o) => o.value), ['default', 'option-shift']);
-  assert.equal(m.shortcut.children[1].textContent, 'Option+Shift+S');
+  assert.equal(m.shortcut.children[1].textContent, 'Control+Option+S');
 
   m.apply.click();
   await flush();
@@ -116,7 +116,7 @@ test('renders contract defaults and matches the existing menu bar and hotkey con
     showTrayCountdown: true,
     syncMute: true,
     presetId: 'default',
-    accelerator: 'Command+Control+Shift+S'
+    accelerator: 'Command+Shift+M'
   }]);
 
   m.countdown.click();
@@ -133,7 +133,7 @@ test('renders contract defaults and matches the existing menu bar and hotkey con
     showTrayCountdown: false,
     syncMute: false,
     presetId: 'option-shift',
-    accelerator: 'Option+Shift+S'
+    accelerator: 'Control+Option+S'
   });
   assert.equal(m.status.textContent, copy('en', 'STATUS_APPLIED'));
 });
@@ -143,8 +143,8 @@ test('normalizes untrusted input and supports refresh and partial updates', () =
   for (const bad of [null, undefined, 'bad', 4, [], { showTrayCountdown: 'no', syncMute: 0, presetId: 'unknown' }]) {
     assert.deepEqual(normalizeMacMenuBarPreferences(bad), fallback);
   }
-  assert.equal(normalizeMacMenuBarPreferences({ accelerator: 'Alt+Shift+S' }).presetId, 'option-shift');
-  assert.equal(normalizeMacMenuBarPreferences({ accelerator: 'Control+Shift+Command+S' }).presetId, 'default');
+  assert.equal(normalizeMacMenuBarPreferences({ accelerator: 'Control+Option+S' }).presetId, 'option-shift');
+  assert.equal(normalizeMacMenuBarPreferences({ accelerator: 'Shift+Command+M' }).presetId, 'default');
   assert.equal(normalizeMacMenuBarPreferences({ presetId: ' OPTION-SHIFT ' }).presetId, resolveGlobalSitHotkeyPreset(' OPTION-SHIFT ').id);
   assert.deepEqual(normalizeMacMenuBarPreferences({ muted: true, privateNote: 'hidden' }), fallback);
   const hostile = {};

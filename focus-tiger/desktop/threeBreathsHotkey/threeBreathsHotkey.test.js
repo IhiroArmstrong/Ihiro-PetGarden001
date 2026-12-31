@@ -99,7 +99,7 @@ describe('threeBreathsHotkeyPolicy', () => {
   });
 
   it('rejects the global sit default and the configured sit accelerator', () => {
-    const sitDefault = validateThreeBreathsAccelerator('Command+Control+Shift+S');
+    const sitDefault = validateThreeBreathsAccelerator('Command+Shift+M');
     assert.equal(sitDefault.ok, false);
     assert.equal(sitDefault.reason, 'sit-hotkey-conflict');
     const custom = validateThreeBreathsAccelerator('Control+Shift+Command+B', {
@@ -146,7 +146,7 @@ describe('threeBreathsHotkeyPrefs', () => {
       sorted(loadThreeBreathsHotkeyPrefs(dir).accelerator),
       sorted(DEFAULT_THREE_BREATHS_ACCELERATOR)
     );
-    const bad = saveThreeBreathsHotkeyPrefs(dir, { accelerator: 'Command+Control+Shift+S' });
+    const bad = saveThreeBreathsHotkeyPrefs(dir, { accelerator: 'Command+Shift+M' });
     assert.equal(bad.ok, false);
     assert.equal(bad.reason, 'sit-hotkey-conflict');
   });
@@ -212,7 +212,7 @@ describe('attachThreeBreathsHotkey', () => {
     const { host, handlers, registered, dir } = mockHost('darwin');
     attachThreeBreathsHotkey(host);
     const set = handlers.get('desktop:three-breaths-hotkey-set');
-    const conflict = await set(null, 'Command+Control+Shift+S');
+    const conflict = await set(null, 'Command+Shift+M');
     assert.equal(conflict.ok, false);
     assert.equal(conflict.reason, 'sit-hotkey-conflict');
     const t10 = await set(null, 'Control+Shift+Y');

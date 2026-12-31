@@ -82,6 +82,25 @@ export const APP_COMMAND_DEFINITIONS = Object.freeze([
   safeCommand('custom-rituals.open', { en: 'Personal rituals', ja: 'マイ儀式', zh: '个人仪式' }),
   safeCommand('preferences.open', { en: 'Preferences', ja: '設定', zh: '偏好设置' }),
   safeCommand('help-center.open', { en: 'Help Center', ja: 'ヘルプセンター', zh: '帮助中心' }),
+  // T164: Preferences → Hot Keys overview card (⌘/).
+  safeCommand(
+    'hot-keys.open',
+    { en: 'Hot Keys', ja: 'ショートカット一覧', zh: '快捷键' },
+    {
+      aliases: Object.freeze([
+        'show hot keys',
+        'hot keys',
+        'what are the shortcuts',
+        'shortcuts',
+        'keyboard shortcuts',
+        'ショートカット',
+        'ホットキー',
+        'ショートカット一覧',
+        '快捷键',
+        '热键'
+      ])
+    }
+  ),
   safeCommand(
     'ambient-sound.open',
     { en: 'Ambient sound', ja: '環境音', zh: '环境音' },
@@ -176,7 +195,40 @@ export function validateCommandParams(command, params) {
   return { ok: true, params: out };
 }
 
+/**
+ * T164: match a spoken / typed phrase against command aliases registered on the
+ * definitions (e.g. "Show hot keys", "ショートカット一覧", "快捷键").
+ * Question-shaped phrases are allowed here on purpose.
+ * @param {unknown} utterance
+ * @param {readonly object[]} [definitions]
+ * @returns {string | null} command id
+ */
+export function matchCommandAlias(utterance, definitions = APP_COMMAND_DEFINITIONS) {
+  const text = String(utterance ?? '')
+    .toLowerCase()
+    .replace(/[?？!！。.,，、]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!text) return null;
+  for (const def of definitions) {
+    if (!def || !Array.isArray(def.aliases)) continue;
+    for (const alias of def.aliases) {
+      const a = String(alias).toLowerCase();
+      if (!a) continue;
+      if (text === a) return def.id;
+      if (/^[a-z ]+$/.test(a)) {
+        const escaped = a.replace(/ /g, '\\s+');
+        if (new RegExp('(^| )' + escaped + '($| )').test(text)) return def.id;
+      } else if (a.length >= 2 && text.includes(a) && text.length <= a.length + 8) {
+        return def.id;
+      }
+    }
+  }
+  return null;
+}
+
 function cloneCommand(command) {
+
   return {
     ...command,
     title: { ...command.title },

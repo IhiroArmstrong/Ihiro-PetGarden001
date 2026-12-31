@@ -23,7 +23,7 @@ const CHANGED = {
   showTrayCountdown: false,
   syncMute: false,
   presetId: 'option-shift',
-  accelerator: 'Option+Shift+S'
+  accelerator: 'Control+Option+S'
 };
 const cards = (root) => root.querySelectorAll('[data-testid="mac-menubar-settings-card"]');
 const groups = (root) => root.querySelectorAll('[data-testid="' + PREFERENCES_MAC_MENUBAR_TESTID + '"]');
@@ -52,7 +52,7 @@ test('mounts one menu bar settings card in actual Preferences, sends changes and
     showTrayCountdown: true,
     syncMute: true,
     presetId: 'default',
-    accelerator: 'Command+Control+Shift+S'
+    accelerator: 'Command+Shift+M'
   };
   const writes = [];
   const dom = setup({

@@ -8,7 +8,14 @@
  * Default must not include Control+Option (VoiceOver) or Control+Shift+Y (T10).
  */
 
-export const DEFAULT_GLOBAL_SIT_ACCELERATOR = 'Command+Control+Shift+S';
+/** T164 (Armstrong 2026-12-31): default Quick Sit is Command+Shift+M (mac keys Command Shift M, "Take a Moment"). */
+export const DEFAULT_GLOBAL_SIT_ACCELERATOR = 'Command+Shift+M';
+
+/** T164: alternate Quick Sit preset Control+Option+S. Only this Control+Option combo is allowed. */
+export const GLOBAL_SIT_CONTROL_OPTION_S_ACCELERATOR = 'Control+Option+S';
+
+/** Save shortcuts the sit hotkey must never take over. */
+export const GLOBAL_SIT_RESERVED_SAVE_ACCELERATORS = Object.freeze(['Command+S', 'Shift+Command+S']);
 
 export const T10_VOICE_PTT_ACCELERATOR = 'Control+Shift+Y';
 
@@ -35,6 +42,9 @@ function canonToken(token) {
   const raw = String(token || '').trim();
   if (!raw) return '';
   const lower = raw.toLowerCase();
+  if (lower === 'commandorcontrol' || lower === 'cmdorctrl' || lower === 'commandorctrl' || lower === 'cmdorcontrol') {
+    return 'Command';
+  }
   if (lower === 'cmd' || lower === 'command' || lower === 'meta' || lower === 'super') {
     return lower === 'super' ? 'Super' : lower === 'meta' ? 'Meta' : 'Command';
   }
@@ -105,8 +115,15 @@ export function validateGlobalSitAccelerator(raw) {
       reason: String(raw || '').trim() ? 'invalid' : 'empty'
     };
   }
-  if (acceleratorUsesControlAndOption(accelerator)) {
+  const canonOption = accelerator.replace(/(^|\+)Alt(?=\+)/, '$1Option');
+  if (
+    acceleratorUsesControlAndOption(accelerator) &&
+    canonOption !== GLOBAL_SIT_CONTROL_OPTION_S_ACCELERATOR
+  ) {
     return { ok: false, accelerator, reason: 'control-option' };
+  }
+  if (GLOBAL_SIT_RESERVED_SAVE_ACCELERATORS.includes(accelerator)) {
+    return { ok: false, accelerator, reason: 'invalid' };
   }
   if (acceleratorIsT10VoicePtt(accelerator)) {
     return { ok: false, accelerator, reason: 't10-reserved' };

@@ -19,6 +19,7 @@ import {
   createSteppedHintsStore
 } from '../core/coldStartSteppedHintsState.js';
 import { Z } from './zIndexLayers.js';
+import hotKeysSlice from '../locales/slices/t164-hot-keys-overview.json' with { type: 'json' };
 import {
   PRIMARY_BTN_BG,
   PRIMARY_BTN_BG_HOVER,
@@ -45,6 +46,13 @@ export const VOICE_OS_GUIDE_SESSION_KEY = 'samatia-session:voice-os-first-visit-
 export const VOICE_OS_GUIDE_OPT_OUT_ID = 'voice-os-first-visit-guide';
 const STYLE_ID = 'voice-os-first-visit-guide-styles';
 const PENDING_COLD_START_WAIT_MS = 4000;
+
+/** T164 copy from the Hot Keys slice (direct import, English fallback). */
+export function hotKeysGuideCopy(key, locale = 'en') {
+  const pack = hotKeysSlice;
+  const dict = pack[locale] || pack.en;
+  return (dict && typeof dict[key] === 'string' ? dict[key] : pack.en[key]) || '';
+}
 
 /** @type {WeakMap<object, {shown: boolean, optedOut: boolean}>} */
 const memory = new WeakMap();
@@ -142,6 +150,40 @@ function buildCss() {
     #${VOICE_OS_GUIDE_ID} button:focus-visible {
       outline: 2px solid var(--washi-icon-ink, #8a6234);
       outline-offset: 2px;
+    }
+    #${VOICE_OS_GUIDE_ID} .voice-os-first-visit-guide__hotkeys {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 12px;
+      margin-top: 10px;
+      font-size: 13px;
+    }
+    #${VOICE_OS_GUIDE_ID} .voice-os-first-visit-guide__hotkey {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    #${VOICE_OS_GUIDE_ID} kbd {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--wood-frame-border, ${SECONDARY_BTN_BORDER});
+      border-bottom-width: 2px;
+      background: var(--washi-surface-strong, ${SECONDARY_BTN_BG});
+      font: inherit;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    #${VOICE_OS_GUIDE_ID} .voice-os-first-visit-guide__all-hotkeys {
+      margin-left: auto;
+      padding: 4px 6px;
+      min-height: 28px;
+      border: none;
+      background: transparent;
+      color: var(--washi-icon-ink, #8a6234);
+      text-decoration: underline;
+      text-underline-offset: 2px;
     }
   `;
 }
@@ -268,6 +310,9 @@ export function initVoiceOsFirstVisitGuide(options = {}) {
   let message = null;
   let dismissButton = null;
   let neverButton = null;
+  let hotKeysRow = null;
+  let allHotKeysButton = null;
+  let hotKeyLabels = [];
   let ownLoop = null;
   let guideLoop = null;
   let guideToken = null;
@@ -373,6 +418,11 @@ export function initVoiceOsFirstVisitGuide(options = {}) {
       card.setAttribute('aria-label', getVoiceOsCopy('T162_K3_GUIDE_ARIA', loc));
       dismissButton.setAttribute('aria-label', getVoiceOsCopy('T162_K3_GUIDE_DISMISS_ARIA', loc));
       neverButton.setAttribute('aria-label', getVoiceOsCopy('T162_K3_GUIDE_NEVER_ARIA', loc));
+      if (allHotKeysButton) allHotKeysButton.textContent = hotKeysGuideCopy('T164_GUIDE_ALL', loc);
+      const hintKeys = ['T164_GUIDE_VOICE', 'T164_GUIDE_SPACE'];
+      hotKeyLabels.forEach((label, i) => {
+        label.textContent = hotKeysGuideCopy(hintKeys[i], loc);
+      });
     } catch {
       /* ignore */
     }
@@ -431,6 +481,9 @@ export function initVoiceOsFirstVisitGuide(options = {}) {
     message = null;
     dismissButton = null;
     neverButton = null;
+    hotKeysRow = null;
+    allHotKeysButton = null;
+    hotKeyLabels = [];
   }
 
   function schedule(ms) {
@@ -532,7 +585,47 @@ export function initVoiceOsFirstVisitGuide(options = {}) {
 
       actions.appendChild(neverButton);
       actions.appendChild(dismissButton);
+      // T164: two key caps + a link to Preferences → Hot Keys, inside the same note.
+      hotKeysRow = doc.createElement('div');
+      hotKeysRow.className = 'voice-os-first-visit-guide__hotkeys';
+      hotKeysRow.setAttribute('data-testid', 'voice-os-first-visit-guide-hotkeys');
+      hotKeyLabels = [];
+      for (const caps of ['⌘⇧Y', 'Space']) {
+        const item = doc.createElement('span');
+        item.className = 'voice-os-first-visit-guide__hotkey';
+        const kbd = doc.createElement('kbd');
+        kbd.textContent = caps;
+        const label = doc.createElement('span');
+        item.appendChild(kbd);
+        item.appendChild(label);
+        hotKeysRow.appendChild(item);
+        hotKeyLabels.push(label);
+      }
+      allHotKeysButton = doc.createElement('button');
+      allHotKeysButton.type = 'button';
+      allHotKeysButton.className = 'voice-os-first-visit-guide__all-hotkeys';
+      allHotKeysButton.setAttribute('data-testid', 'voice-os-first-visit-guide-all-hotkeys');
+      allHotKeysButton.addEventListener('click', (event) => {
+        try {
+          event?.stopPropagation?.();
+        } catch {
+          /* ignore */
+        }
+        try {
+          const api = win?.__SAMATIA_HOT_KEYS__;
+          if (api && typeof api.open === 'function') api.open();
+          else if (typeof win?.dispatchEvent === 'function' && typeof win.CustomEvent === 'function') {
+            win.dispatchEvent(new win.CustomEvent('samatia:hot-keys-open'));
+          }
+        } catch {
+          /* ignore */
+        }
+        dismiss();
+      });
+      hotKeysRow.appendChild(allHotKeysButton);
+
       card.appendChild(message);
+      card.appendChild(hotKeysRow);
       card.appendChild(actions);
       refreshCopy();
 

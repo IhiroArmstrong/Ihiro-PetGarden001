@@ -34,7 +34,7 @@ describe('globalSitHotkeyRegister', () => {
     const result = registerGlobalSitHotkey({
       globalShortcut: gs,
       previousAccelerator: T10_VOICE_PTT_ACCELERATOR,
-      accelerator: 'Command+Control+Shift+S',
+      accelerator: 'Command+Shift+M',
       onFire: () => {}
     });
     assert.equal(result.registered, true);
@@ -47,7 +47,7 @@ describe('globalSitHotkeyRegister', () => {
     const gs = fakeShortcut();
     const result = registerGlobalSitHotkey({
       globalShortcut: gs,
-      accelerator: 'Control+Option+S',
+      accelerator: 'Control+Option+B',
       onFire: () => {}
     });
     assert.equal(result.registered, false);
@@ -56,7 +56,7 @@ describe('globalSitHotkeyRegister', () => {
   });
 
   it('keeps the previous accelerator registered when the new one fails', () => {
-    const previous = 'Command+Control+Shift+S';
+    const previous = 'Command+Shift+M';
     /** @type {string[]} */
     const registered = [previous];
     const gs = {

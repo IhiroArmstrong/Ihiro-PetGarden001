@@ -12,6 +12,8 @@ import {
 // T163: desktop global shortcut (⌘⇧Y) summons the Voice OS command bar.
 import { installVoiceOsGlobalHotkeyBridge } from './voiceOsGlobalHotkeyBridge.js';
 import { mountVoiceOsHotkeySettingsEntry } from './VoiceOsHotkeyPreferenceUI.js';
+// T164: Preferences → Hot Keys overview card, ⌘/ toggle and hover key-cap hints.
+import { mountHotKeysOverview } from './HotKeysOverviewUI.js';
 
 function boot() {
   try {
@@ -27,6 +29,11 @@ function boot() {
   }
   try {
     mountVoiceOsHotkeySettingsEntry(document);
+  } catch {
+    // Never break app boot.
+  }
+  try {
+    mountHotKeysOverview(document, window);
   } catch {
     // Never break app boot.
   }

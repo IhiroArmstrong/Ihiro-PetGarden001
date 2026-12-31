@@ -26,7 +26,8 @@ const SAFE_IDS = [
   'preferences.open',
   'help-center.open',
   'ambient-sound.open',
-  'language.open'
+  'language.open',
+  'hot-keys.open'
 ];
 
 const GUIDED = {
