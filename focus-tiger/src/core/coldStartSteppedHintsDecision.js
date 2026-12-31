@@ -51,9 +51,7 @@ export function decideSteppedHint(store, snap, opts = {}) {
   if (idle) {
     if (snap.myPracticesOpen) candidates.push('d2-my-practices');
     if (snap.reminderPrefsOpen || snap.sessionEndedOnce) candidates.push('d2-reminder');
-    if (snap.sessionEndedOnce || (snap.completedPractices ?? 0) >= 1) {
-      candidates.push('d1-continue-last');
-    }
+    // SC-03: the repeat-sit hint (d1-continue-last) is retired from the home stage.
   }
   if (snap.awakenOpen) candidates.push('d3-awaken');
   if (ctx.isDesktop && snap.reflectionOpen) candidates.push('d4-reflection');

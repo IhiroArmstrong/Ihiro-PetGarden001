@@ -292,7 +292,8 @@ describe('wide more menu click reception', () => {
     const here = dirname(fileURLToPath(import.meta.url));
     const src = readFileSync(join(here, 'WideIdleMoreMenu.js'), 'utf8');
     assert.match(src, /id="ft-home-idle-greeting"/);
-    assert.match(src, /pickHomeIdleGreetingKey/);
+    assert.match(src, /id="ft-home-idle-greeting"[^>]*hidden aria-hidden="true" style="display: none !important;"/);
+    assert.match(src, /setBoolPropIfChanged\(this\.greetingEl, 'hidden', true\)/);
     assert.match(src, /pointer-events: none/);
     assert.match(
       src,

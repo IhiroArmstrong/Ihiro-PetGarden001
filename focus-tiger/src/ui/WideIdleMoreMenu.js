@@ -89,7 +89,6 @@ import {
   shouldInjectMenuFavoritesForList,
   shouldSkipRadialDuplicateGroupHeader
 } from '../core/menuFavoritesStore.js';
-import { pickHomeIdleGreetingKey } from '../core/homeIdleGreeting.js';
 import {
   adoptPreferencePanelIntoSheet,
   applyPreferenceSheetBackButton,
@@ -613,7 +612,7 @@ export class WideIdleMoreMenu {
     this.homeCtas.className = 'ft-wide-home-ctas';
     this.homeCtas.id = 'ft-wide-home-ctas';
     this.homeCtas.innerHTML = `
-      <p class="ft-home-idle-greeting" id="ft-home-idle-greeting" data-testid="ft-home-idle-greeting"></p>
+      <p class="ft-home-idle-greeting" id="ft-home-idle-greeting" data-testid="ft-home-idle-greeting" hidden aria-hidden="true" style="display: none !important;"></p>
       <button type="button" class="ft-home-begin-practice" id="ft-home-begin-practice" data-proxy="sit" data-testid="ft-home-begin-practice"></button>
       <button type="button" class="ft-home-try-another" id="ft-home-try-another" data-testid="ft-home-try-another" hidden></button>
       <div class="ft-wide-home-ctas__row">
@@ -916,11 +915,10 @@ export class WideIdleMoreMenu {
         setBoolPropIfChanged(this.sitHomeBtn, 'hidden', sitHidden);
       }
       if (this.greetingEl) {
-        const v2Greet = isHomeLayoutV2Enabled();
-        this.greetingEl.textContent = v2Greet
-          ? t('HOME_IDLE_GREETING_2')
-          : t(pickHomeIdleGreetingKey());
-        setBoolPropIfChanged(this.greetingEl, 'hidden', sitHidden && !v2Greet);
+        // SC-03: keep the space above the primary action clear.
+        if (this.greetingEl.textContent) this.greetingEl.textContent = '';
+        setBoolPropIfChanged(this.greetingEl, 'hidden', true);
+        this.greetingEl.style?.setProperty?.('display', 'none', 'important');
       }
       if (this.beginPracticeBtn) {
         const v2 = isHomeLayoutV2Enabled();

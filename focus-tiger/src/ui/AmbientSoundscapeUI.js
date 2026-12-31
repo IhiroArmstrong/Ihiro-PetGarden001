@@ -12,8 +12,10 @@
 import { t, onLocaleChange, getLocale } from '../locales/i18n.js';
 import { isHomeLayoutV2Enabled } from './homeLayoutV2.js';
 import {
+  AMBIENT_DEFAULT_VOLUME,
   AMBIENT_TRACK_OFF,
   AMBIENT_TRACKS,
+  DEFAULT_AMBIENT_TRACK_ID,
   resolveAmbientPanelSelectedTrackId,
   shouldStartPreferredFromNoteClick
 } from '../audio/AmbientSoundscapeController.js';
@@ -35,6 +37,13 @@ import { pushOverlayEscapeLayer } from '../core/overlayEscapeStack.js';
 import { attachGlassHoverTip } from './ft-glass-hover-tip.js';
 import { soundscapeMusicBlockNodes } from './soundscapeMusicBlockOrder.js';
 import { Z } from './zIndexLayers.js';
+import {
+  SOUND_PANEL_HEADER_ICON,
+  SOUND_PANEL_POWER_STYLES,
+  paintSoundPanelPower,
+  preserveLegacySoundOffCommand,
+  soundPanelCopy
+} from './soundPanelPowerToggle.js';
 
 /** 与 `localStateKeys.js` 白名单同步；新增 key 时两边一起改。 */
 export const AMBIENT_NUDGE_STORAGE_KEY = 'focus-tiger.ambient-nudge.seen.v1';
@@ -510,6 +519,17 @@ export class AmbientSoundscapeUI {
     document.addEventListener('pointerdown', this._onDocPointer, true);
 
     this._unsubLocale = onLocaleChange(() => this._renderPanel());
+    // Media events do not bubble; capture keeps the toggle in sync with
+    // playback changes that originate outside this panel.
+    this._onMediaState = (event) => {
+      const target = event?.target;
+      if (target && String(target.tagName || '').toLowerCase() === 'audio') {
+        this._syncPanelPower();
+      }
+    };
+    for (const type of ['play', 'playing', 'pause', 'ended', 'volumechange']) {
+      document.addEventListener(type, this._onMediaState, true);
+    }
     this._unsubEntitlement = onEntitlementChange(() => {
       this._onEntitlementChanged();
     });
@@ -673,6 +693,7 @@ export class AmbientSoundscapeUI {
     event.preventDefault();
     event.stopPropagation();
     await this._userLibrary.remove(id);
+    if (this._lastPanelTrackId === id) this._lastPanelTrackId = null;
     await this.controller.onUserTrackRemoved(id);
     await this._refreshUserTracks();
     this._renderPanel();
@@ -894,11 +915,94 @@ export class AmbientSoundscapeUI {
    * @param {string} trackId
    * @param {boolean} playingThis
    */
+  _isPanelSoundOn() {
+    const ctrl = this.controller;
+    return Boolean(ctrl.isAudiblePlaying() || this._panelSoundPending);
+  }
+
+  _syncPanelPower() {
+    const ctrl = this.controller;
+    const current = ctrl.getTrackId?.();
+    if (
+      current &&
+      current !== AMBIENT_TRACK_OFF &&
+      !ctrl.isDeepAuditionActive?.()
+    ) {
+      this._lastPanelTrackId = current;
+    }
+    const btn = this._panelPowerBtn;
+    if (!btn) return;
+    const on = this._isPanelSoundOn();
+    const label = soundPanelCopy(getLocale(), on ? 'SOUND_PANEL_POWER_ON' : 'SOUND_PANEL_POWER_OFF');
+    if (btn.getAttribute('aria-pressed') !== String(on) || btn.textContent !== label) {
+      paintSoundPanelPower(btn, on, getLocale());
+    }
+  }
+
+  _resolvePanelResumeTrack() {
+    const storage = typeof localStorage !== 'undefined' ? localStorage : null;
+    const builtIns = listAmbientBuiltInTracksForPanel({
+      tracks: AMBIENT_TRACKS,
+      storage
+    });
+    const playable = (id) => {
+      if (!id || id === AMBIENT_TRACK_OFF) return false;
+      const builtIn = builtIns.find((tr) => tr.id === id);
+      if (builtIn) return !builtIn.locked;
+      return (this._userTracks || []).some((tr) => tr.id === id);
+    };
+    const preferred = this.controller.getPreferredTrackId?.();
+    for (const id of [this._lastPanelTrackId, preferred]) {
+      if (playable(id)) return id;
+    }
+    const firstFree = builtIns.find((tr) => !tr.locked);
+    return firstFree?.id || DEFAULT_AMBIENT_TRACK_ID;
+  }
+
+  /** SC-04: master On / Off toggle at the top of the sound list. */
+  async _togglePanelSound() {
+    const ctrl = this.controller;
+    if (this._isPanelSoundOn()) {
+      this._syncPanelPower();
+      this._panelSoundPending = null;
+      if (typeof ctrl.mute === 'function') {
+        ctrl.mute();
+      } else {
+        void ctrl.setTrack(AMBIENT_TRACK_OFF);
+      }
+      this._renderPanel();
+      this.handlers.onToggleMusic?.();
+      return;
+    }
+
+    const trackId = this._resolvePanelResumeTrack();
+    this._lastPanelTrackId = trackId;
+    if (typeof ctrl.getVolume === 'function' && ctrl.getVolume() <= 0) {
+      ctrl.setVolume?.(AMBIENT_DEFAULT_VOLUME);
+    }
+    const token = {};
+    this._panelSoundPending = token;
+    try {
+      const request = ctrl.setTrack(trackId);
+      this._renderPanel();
+      await request;
+    } finally {
+      if (this._panelSoundPending === token) this._panelSoundPending = null;
+      this._renderPanel();
+      this.handlers.onTrackChosen?.();
+    }
+  }
+
   async _onTrackPlayPause(trackId, playingThis) {
+    this._panelSoundPending = null;
     if (playingThis) {
+      this._lastPanelTrackId = trackId;
       this.controller.mute();
     } else {
-      await this.controller.setTrack(trackId);
+      this._lastPanelTrackId = trackId;
+      const request = this.controller.setTrack(trackId);
+      this._renderPanel();
+      await request;
     }
     this._renderPanel();
     this.handlers.onToggleMusic?.();
@@ -1004,7 +1108,12 @@ export class AmbientSoundscapeUI {
   }
 
   _renderPanel() {
-    this.titleEl.textContent = t('SOUND_MENU_LABEL');
+    const soundTitle = soundPanelCopy(getLocale(), 'SOUND_PANEL_TITLE');
+    if (!this.titleEl.firstChild) this.titleEl.innerHTML = SOUND_PANEL_HEADER_ICON;
+    this.titleEl.setAttribute('role', 'heading');
+    this.titleEl.setAttribute('aria-level', '2');
+    this.titleEl.setAttribute('aria-label', soundTitle);
+    this.panel.setAttribute('aria-label', soundTitle);
     this.musicBlockTitle.textContent = t('AMBIENT_BLOCK_MUSIC');
     this.sittingBellsBlockTitle.textContent = t('AMBIENT_BLOCK_SITTING_BELLS');
     this._muteTip?.setText(t('AMBIENT_NOTE_HOVER'));
@@ -1060,6 +1169,8 @@ export class AmbientSoundscapeUI {
       this.nudgeEl.textContent = t('AMBIENT_DEFAULT_ON_NUDGE');
     }
 
+    const powerHadFocus =
+      Boolean(this._panelPowerBtn) && document.activeElement === this._panelPowerBtn;
     this.trackRow.replaceChildren();
     const builtIns = listAmbientBuiltInTracksForPanel({
       tracks: AMBIENT_TRACKS,
@@ -1111,6 +1222,24 @@ export class AmbientSoundscapeUI {
       if (selected) btn.classList.add('is-selected');
       btn.textContent =
         opt.kind === 'user' ? opt.label : t(opt.labelKey);
+      if (opt.kind === 'off') {
+        this._panelPowerBtn = btn;
+        paintSoundPanelPower(btn, this._isPanelSoundOn(), getLocale());
+        btn.addEventListener('click', () => {
+          if (!this._canInteractWithPanelTracks()) return;
+          this._dismissNudge();
+          void this._togglePanelSound();
+        });
+        const view = btn.ownerDocument?.defaultView;
+        if (view?.HTMLButtonElement && btn instanceof view.HTMLButtonElement) {
+          preserveLegacySoundOffCommand(btn, () => this._isPanelSoundOn());
+        }
+        row.appendChild(btn);
+        this.trackRow.appendChild(row);
+        if (powerHadFocus) btn.focus?.({ preventScroll: true });
+        continue;
+      }
+
       btn.addEventListener('click', () => {
         if (opt.locked) {
           if (!this._canInteractWithPanelTracks()) return;
@@ -1120,7 +1249,11 @@ export class AmbientSoundscapeUI {
         }
         if (!this._canInteractWithPanelTracks()) return;
         this._dismissNudge();
-        void this.controller.setTrack(opt.id).then(() => {
+        this._lastPanelTrackId = opt.id;
+        this._panelSoundPending = null;
+        const request = this.controller.setTrack(opt.id);
+        this._renderPanel();
+        void Promise.resolve(request).then(() => {
           this._renderPanel();
           this.handlers.onTrackChosen?.();
         });
@@ -1226,6 +1359,7 @@ export class AmbientSoundscapeUI {
       this.isPanelOpen() ? 'true' : 'false'
     );
     this.muteBtn.removeAttribute('aria-pressed');
+    this._syncPanelPower();
     this._syncEscapeLayer();
     this.handlers.onMuteChromePainted?.();
   }
@@ -1278,6 +1412,10 @@ export class AmbientSoundscapeUI {
     this._popEscapeLayer?.();
     this._popEscapeLayer = null;
     document.removeEventListener('pointerdown', this._onDocPointer, true);
+    for (const type of ['play', 'playing', 'pause', 'ended', 'volumechange']) {
+      document.removeEventListener(type, this._onMediaState, true);
+    }
+    this._panelSoundPending = null;
     this._unsubLocale?.();
     this._unsubEntitlement?.();
   }
@@ -1566,10 +1704,11 @@ export class AmbientSoundscapeUI {
         padding: 4px 2px 6px;
         font-size: 12px;
         letter-spacing: 0.04em;
-        color: rgba(44, 31, 20, 0.7);
+        color: #5a4632;
         cursor: grab;
         touch-action: none;
       }
+${SOUND_PANEL_POWER_STYLES}
       .ambient-soundscape__panel-scroll {
         display: flex;
         flex-direction: column;

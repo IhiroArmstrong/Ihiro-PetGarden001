@@ -82,91 +82,185 @@ test('wide CSS rule: seasonal line hides the reminder banner with visibility:hid
   assert.match(src, /@media \(min-width: 900px\) \{\s*body:has\(#\$\{WHISPER_ID\}\.is-visible\) #in-app-reminder-banner,[\s\S]*?visibility: hidden !important;/);
 });
 
-test('no seasonal line: return welcome shows at once, speaks and writes the shown marker', async () => {
-  await withEnv({}, async ({ ui, speech, storage }) => {
-    ui.show(GREETING);
+test("SC-03: no seasonal line and no automatic welcome", async () => {
+  // async
+  await withEnv({}, async ({ env, ui, speech, storage }) => {
+    for (const key of [undefined, 'reminder.gentle_waiting', 'RETURN_AFTER_GAP_WELCOME']) {
+      ui.show(...(key === undefined ? [] : [key]));
+      await raf(); await raf();
+      assert.equal(ui.isVisible(), false);
+      assert.equal(ui.element.hidden, true);
+      assert.equal(ui.messageEl.textContent, '');
+    }
+
     await raf(); await raf();
-    assert.equal(ui.isVisible(), true);
-    assert.equal(ui.element.hidden, false);
-    assert.equal(starts(speech).length, 1);
-    assert.ok(storage.getItem(MARK), 'shown marker written');
+    assert.equal(ui.isVisible(), false);
+    assert.equal(ui.element.hidden, true);
+    assert.equal(starts(speech).length, 0);
+    assert.equal(ui._coldStartHoldTimer, null);
     assert.equal(ui._seasonalWhisperHoldTimer, null);
+    assert.equal(ui._emailPromptHoldTimer, null);
+    assert.equal(storage.getItem(MARK), null);
+    ui.hide({ immediate: true });
+    assert.equal(ui.element.hidden, true);
+    ui.show('reminder.daily_blurb');
+    await raf(); await raf();
+    assert.equal(ui.isVisible(), true, 'other banner messages remain available');
+    ui.show('RETURN_AFTER_GAP_WELCOME');
+    assert.equal(ui.isVisible(), false);
+    assert.equal(ui.element.hidden, true);
   });
 });
 
-test('wide + seasonal line up: welcome waits (not shown, not spoken, not marked) and shows after the line leaves', async () => {
+test("SC-03: seasonal line ending does not reveal a retired welcome", async () => {
+  // async
   await withEnv({}, async ({ env, ui, speech, storage }) => {
     const whisper = addWhisper(env.doc);
-    ui.show(GREETING);
-    await raf(); await raf();
-    assert.equal(ui.isVisible(), false);
-    assert.equal(starts(speech).length, 0);
-    assert.equal(storage.getItem(MARK), null, 'not recorded as shown while hidden');
-    assert.notEqual(ui._seasonalWhisperHoldTimer, null, 'waiting for the seasonal line');
-    await wait(600);
-    assert.equal(ui.isVisible(), false, 'still waiting while the line is up');
-    // Line fades out: is-visible removed (element lingers ~360ms before removal).
+    for (const key of [undefined, 'reminder.gentle_waiting', 'RETURN_AFTER_GAP_WELCOME']) {
+      ui.show(...(key === undefined ? [] : [key]));
+      await raf(); await raf();
+      assert.equal(ui.isVisible(), false);
+      assert.equal(ui.element.hidden, true);
+      assert.equal(ui.messageEl.textContent, '');
+    }
     whisper.classList.remove('is-visible');
-    await wait(400);
-    await raf(); await raf();
-    assert.equal(ui.isVisible(), true);
-    assert.equal(ui.element.hidden, false);
-    assert.equal(starts(speech).length, 1);
-    assert.ok(storage.getItem(MARK), 'shown marker written once actually visible');
-    assert.equal(ui._seasonalWhisperHoldTimer, null, 'poll stopped');
-  });
-});
-
-test('wide + seasonal line dismissed early (removed): welcome returns', async () => {
-  await withEnv({}, async ({ env, ui, storage }) => {
-    const whisper = addWhisper(env.doc);
-    ui.show(GREETING);
+    await wait(300);
     await raf(); await raf();
     assert.equal(ui.isVisible(), false);
-    whisper.remove();
-    await wait(400);
-    await raf(); await raf();
-    assert.equal(ui.isVisible(), true);
-    assert.ok(storage.getItem(MARK));
-  });
-});
-
-test('external hide while waiting (busy session / dismissed) cancels the wait; no late re-show', async () => {
-  await withEnv({}, async ({ env, ui, storage }) => {
-    const whisper = addWhisper(env.doc);
-    ui.show(GREETING);
-    await raf(); await raf();
-    assert.notEqual(ui._seasonalWhisperHoldTimer, null);
-    ui.hide({ silent: true });
+    assert.equal(ui.element.hidden, true);
+    assert.equal(starts(speech).length, 0);
+    assert.equal(ui._coldStartHoldTimer, null);
     assert.equal(ui._seasonalWhisperHoldTimer, null);
-    whisper.remove();
-    await wait(400);
-    await raf(); await raf();
-    assert.equal(ui.isVisible(), false);
+    assert.equal(ui._emailPromptHoldTimer, null);
     assert.equal(storage.getItem(MARK), null);
-  });
-});
-
-test('dispose while waiting clears the poll timer', async () => {
-  await withEnv({}, async ({ env, ui }) => {
-    addWhisper(env.doc);
-    ui.show(GREETING);
+    ui.hide({ immediate: true });
+    assert.equal(ui.element.hidden, true);
+    ui.show('reminder.daily_blurb');
     await raf(); await raf();
-    assert.notEqual(ui._seasonalWhisperHoldTimer, null);
-    ui.dispose();
-    assert.equal(ui._seasonalWhisperHoldTimer, null);
+    assert.equal(ui.isVisible(), true, 'other banner messages remain available');
+    ui.show('RETURN_AFTER_GAP_WELCOME');
+    assert.equal(ui.isVisible(), false);
+    assert.equal(ui.element.hidden, true);
   });
 });
 
-test('narrow viewport: seasonal line does not hide the banner, welcome shows normally', async () => {
-  await withEnv({ wide: false }, async ({ env, ui, storage }) => {
+test("SC-03: removing the seasonal line keeps the home stage clear", async () => {
+  // async
+  await withEnv({}, async ({ env, ui, speech, storage }) => {
+    const whisper = addWhisper(env.doc);
+    for (const key of [undefined, 'reminder.gentle_waiting', 'RETURN_AFTER_GAP_WELCOME']) {
+      ui.show(...(key === undefined ? [] : [key]));
+      await raf(); await raf();
+      assert.equal(ui.isVisible(), false);
+      assert.equal(ui.element.hidden, true);
+      assert.equal(ui.messageEl.textContent, '');
+    }
+    whisper.remove();
+    await raf(); await raf();
+    assert.equal(ui.isVisible(), false);
+    assert.equal(ui.element.hidden, true);
+    assert.equal(starts(speech).length, 0);
+    assert.equal(ui._coldStartHoldTimer, null);
+    assert.equal(ui._seasonalWhisperHoldTimer, null);
+    assert.equal(ui._emailPromptHoldTimer, null);
+    assert.equal(storage.getItem(MARK), null);
+    ui.hide({ immediate: true });
+    assert.equal(ui.element.hidden, true);
+    ui.show('reminder.daily_blurb');
+    await raf(); await raf();
+    assert.equal(ui.isVisible(), true, 'other banner messages remain available');
+    ui.show('RETURN_AFTER_GAP_WELCOME');
+    assert.equal(ui.isVisible(), false);
+    assert.equal(ui.element.hidden, true);
+  });
+});
+
+test("SC-03: external hide leaves no delayed welcome", async () => {
+  // async
+  await withEnv({}, async ({ env, ui, speech, storage }) => {
+    const whisper = addWhisper(env.doc);
+    for (const key of [undefined, 'reminder.gentle_waiting', 'RETURN_AFTER_GAP_WELCOME']) {
+      ui.show(...(key === undefined ? [] : [key]));
+      await raf(); await raf();
+      assert.equal(ui.isVisible(), false);
+      assert.equal(ui.element.hidden, true);
+      assert.equal(ui.messageEl.textContent, '');
+    }
+    ui.hide({ silent: true });
+    whisper.remove();
+    await raf(); await raf();
+    assert.equal(ui.isVisible(), false);
+    assert.equal(ui.element.hidden, true);
+    assert.equal(starts(speech).length, 0);
+    assert.equal(ui._coldStartHoldTimer, null);
+    assert.equal(ui._seasonalWhisperHoldTimer, null);
+    assert.equal(ui._emailPromptHoldTimer, null);
+    assert.equal(storage.getItem(MARK), null);
+    ui.hide({ immediate: true });
+    assert.equal(ui.element.hidden, true);
+    ui.show('reminder.daily_blurb');
+    await raf(); await raf();
+    assert.equal(ui.isVisible(), true, 'other banner messages remain available');
+    ui.show('RETURN_AFTER_GAP_WELCOME');
+    assert.equal(ui.isVisible(), false);
+    assert.equal(ui.element.hidden, true);
+  });
+});
+
+test("SC-03: disposal during a seasonal line leaves no timer", async () => {
+  // async
+  await withEnv({}, async ({ env, ui, speech, storage }) => {
+    addWhisper(env.doc);
+    for (const key of [undefined, 'reminder.gentle_waiting', 'RETURN_AFTER_GAP_WELCOME']) {
+      ui.show(...(key === undefined ? [] : [key]));
+      await raf(); await raf();
+      assert.equal(ui.isVisible(), false);
+      assert.equal(ui.element.hidden, true);
+      assert.equal(ui.messageEl.textContent, '');
+    }
+
+    await raf(); await raf();
+    assert.equal(ui.isVisible(), false);
+    assert.equal(ui.element.hidden, true);
+    assert.equal(starts(speech).length, 0);
+    assert.equal(ui._coldStartHoldTimer, null);
+    assert.equal(ui._seasonalWhisperHoldTimer, null);
+    assert.equal(ui._emailPromptHoldTimer, null);
+    assert.equal(storage.getItem(MARK), null);
+    ui.dispose();
+    assert.equal(ui.element.parentNode, null);
+  });
+});
+
+test("SC-03: narrow viewport also stays free of automatic welcomes", async () => {
+  // async
+  await withEnv({ wide: false }, async ({ env, ui, speech, storage }) => {
     addWhisper(env.doc);
     assert.equal(isSeasonalWhisperCoveringReminderBanner(env.doc, globalThis), false);
-    ui.show(GREETING);
+    for (const key of [undefined, 'reminder.gentle_waiting', 'RETURN_AFTER_GAP_WELCOME']) {
+      ui.show(...(key === undefined ? [] : [key]));
+      await raf(); await raf();
+      assert.equal(ui.isVisible(), false);
+      assert.equal(ui.element.hidden, true);
+      assert.equal(ui.messageEl.textContent, '');
+    }
+
     await raf(); await raf();
-    assert.equal(ui.isVisible(), true);
-    assert.ok(storage.getItem(MARK));
+    assert.equal(ui.isVisible(), false);
+    assert.equal(ui.element.hidden, true);
+    assert.equal(starts(speech).length, 0);
+    assert.equal(ui._coldStartHoldTimer, null);
     assert.equal(ui._seasonalWhisperHoldTimer, null);
+    assert.equal(ui._emailPromptHoldTimer, null);
+    assert.equal(storage.getItem(MARK), null);
+    ui.hide({ immediate: true });
+    assert.equal(ui.element.hidden, true);
+    ui.show('reminder.daily_blurb');
+    await raf(); await raf();
+    assert.equal(ui.isVisible(), true, 'other banner messages remain available');
+    ui.show('RETURN_AFTER_GAP_WELCOME');
+    assert.equal(ui.isVisible(), false);
+    assert.equal(ui.element.hidden, true);
   });
 });
 
@@ -174,6 +268,9 @@ test('other reminder banner hidden by the seasonal line also returns after it le
   await withEnv({}, async ({ env, ui }) => {
     const whisper = addWhisper(env.doc);
     ui.show();
+    await raf(); await raf();
+    assert.equal(ui.isVisible(), false);
+    ui.show('reminder.daily_blurb');
     await raf(); await raf();
     assert.equal(ui.isVisible(), false);
     whisper.classList.remove('is-visible');

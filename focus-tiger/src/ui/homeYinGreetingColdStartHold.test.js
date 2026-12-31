@@ -68,60 +68,97 @@ test('hold predicate: visible first card or unseen cold-start cards hold; seen +
   });
 });
 
-test('first cold start: greeting is not shown, spoken or marked while the cover is up; shows and speaks after cards close', async () => {
+test("SC-03: first cold start never shows a greeting before or after cards close", async () => {
+  // async
   await withEnv(memStorage(), async ({ env, ui, speech, storage }) => {
     const cover = addCard(env.doc, 'why-samatia-deck-card');
-    ui.show('RETURN_AFTER_GAP_WELCOME');
-    await raf(); await raf();
-    assert.equal(ui.isVisible(), false);
-    assert.equal(starts(speech).length, 0);
-    assert.equal(storage.getItem(MARK), null);
-    // Cover → booklet pages still open: keep waiting.
-    await wait(400);
-    assert.equal(ui.isVisible(), false);
+    for (const key of [undefined, 'reminder.gentle_waiting', 'RETURN_AFTER_GAP_WELCOME']) {
+      ui.show(...(key === undefined ? [] : [key]));
+      await raf(); await raf();
+      assert.equal(ui.isVisible(), false);
+      assert.equal(ui.element.hidden, true);
+      assert.equal(ui.messageEl.textContent, '');
+    }
     cover.remove();
-    // Deck closed, compass still due and not seen: still waiting briefly.
-    await wait(400);
-    assert.equal(ui.isVisible(), false);
-    const compass = addCard(env.doc, 'five-moments-compass');
-    storage.setItem('focus-tiger.cold-start-goal-seen.v1', '1');
-    await wait(400);
-    assert.equal(ui.isVisible(), false);
-    compass.remove();
-    storage.setItem('focus-tiger.five-moments-compass-seen.v1', '1');
-    await wait(700);
+    await wait(300);
     await raf(); await raf();
-    assert.equal(ui.isVisible(), true);
-    assert.equal(starts(speech).length, 1);
+    assert.equal(ui.isVisible(), false);
+    assert.equal(ui.element.hidden, true);
+    assert.equal(starts(speech).length, 0);
+    assert.equal(ui._coldStartHoldTimer, null);
+    assert.equal(ui._seasonalWhisperHoldTimer, null);
+    assert.equal(ui._emailPromptHoldTimer, null);
+    assert.equal(storage.getItem(MARK), null);
+    ui.hide({ immediate: true });
+    assert.equal(ui.element.hidden, true);
+    ui.show('reminder.daily_blurb');
+    await raf(); await raf();
+    assert.equal(ui.isVisible(), true, 'other banner messages remain available');
+    ui.show('RETURN_AFTER_GAP_WELCOME');
+    assert.equal(ui.isVisible(), false);
+    assert.equal(ui.element.hidden, true);
   });
 });
 
-test('greeting already shown is retracted (marker cleared, speech stopped) when a cold-start card covers it, then returns', async () => {
+test("SC-03: cold-start card dismissal does not restore a retired greeting", async () => {
+  // async
   await withEnv(memStorage(SEEN), async ({ env, ui, speech, storage }) => {
-    ui.show('RETURN_AFTER_GAP_WELCOME');
-    await raf(); await raf();
-    assert.equal(ui.isVisible(), true);
-    assert.equal(starts(speech).length, 1);
-    storage.setItem(MARK, '2026-12-21');
-    ui._greetingShownMarker = '2026-12-21';
     const card = addCard(env.doc, 'five-moments-compass');
+    for (const key of [undefined, 'reminder.gentle_waiting', 'RETURN_AFTER_GAP_WELCOME']) {
+      ui.show(...(key === undefined ? [] : [key]));
+      await raf(); await raf();
+      assert.equal(ui.isVisible(), false);
+      assert.equal(ui.element.hidden, true);
+      assert.equal(ui.messageEl.textContent, '');
+    }
     ui.hide({ silent: true });
-    assert.equal(storage.getItem(MARK), null, 'not recorded as shown');
-    assert.ok(speech.calls.some((c) => c[0] === 'stop'));
     card.remove();
-    await wait(700);
     await raf(); await raf();
-    assert.equal(ui.isVisible(), true);
-    assert.equal(starts(speech).length, 2);
+    assert.equal(ui.isVisible(), false);
+    assert.equal(ui.element.hidden, true);
+    assert.equal(starts(speech).length, 0);
+    assert.equal(ui._coldStartHoldTimer, null);
+    assert.equal(ui._seasonalWhisperHoldTimer, null);
+    assert.equal(ui._emailPromptHoldTimer, null);
+    assert.equal(storage.getItem(MARK), null);
+    ui.hide({ immediate: true });
+    assert.equal(ui.element.hidden, true);
+    ui.show('reminder.daily_blurb');
+    await raf(); await raf();
+    assert.equal(ui.isVisible(), true, 'other banner messages remain available');
+    ui.show('RETURN_AFTER_GAP_WELCOME');
+    assert.equal(ui.isVisible(), false);
+    assert.equal(ui.element.hidden, true);
   });
 });
 
-test('users who already saw the cold-start cards keep current behaviour', async () => {
-  await withEnv(memStorage(SEEN), async ({ ui, speech }) => {
-    ui.show('RETURN_AFTER_GAP_WELCOME');
+test("SC-03: returning users also see a clear home stage", async () => {
+  // async
+  await withEnv(memStorage(SEEN), async ({ env, ui, speech, storage }) => {
+    for (const key of [undefined, 'reminder.gentle_waiting', 'RETURN_AFTER_GAP_WELCOME']) {
+      ui.show(...(key === undefined ? [] : [key]));
+      await raf(); await raf();
+      assert.equal(ui.isVisible(), false);
+      assert.equal(ui.element.hidden, true);
+      assert.equal(ui.messageEl.textContent, '');
+    }
+
     await raf(); await raf();
-    assert.equal(ui.isVisible(), true);
-    assert.equal(starts(speech).length, 1);
+    assert.equal(ui.isVisible(), false);
+    assert.equal(ui.element.hidden, true);
+    assert.equal(starts(speech).length, 0);
+    assert.equal(ui._coldStartHoldTimer, null);
+    assert.equal(ui._seasonalWhisperHoldTimer, null);
+    assert.equal(ui._emailPromptHoldTimer, null);
+    assert.equal(storage.getItem(MARK), null);
+    ui.hide({ immediate: true });
+    assert.equal(ui.element.hidden, true);
+    ui.show('reminder.daily_blurb');
+    await raf(); await raf();
+    assert.equal(ui.isVisible(), true, 'other banner messages remain available');
+    ui.show('RETURN_AFTER_GAP_WELCOME');
+    assert.equal(ui.isVisible(), false);
+    assert.equal(ui.element.hidden, true);
   });
 });
 
@@ -129,6 +166,9 @@ test('other reminder banners are not held by cold-start cards', async () => {
   await withEnv(memStorage(), async ({ env, ui }) => {
     addCard(env.doc, 'why-samatia-deck-card');
     ui.show();
+    await raf(); await raf();
+    assert.equal(ui.isVisible(), false);
+    ui.show('reminder.daily_blurb');
     await raf(); await raf();
     assert.equal(ui.isVisible(), true);
   });
