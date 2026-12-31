@@ -53,6 +53,8 @@ export function shouldIgnoreOutsideDismissTarget(target) {
   if (el.closest('#quick-start-focus')) return true;
   // Hover tips sit on ⋯ / drawer rows; those clicks are not blank space.
   if (el.closest('#ft-wide-more-menu')) return true;
+  // Hot Keys sits beside Preferences; using its controls keeps both panels open.
+  if (el.closest('#hot-keys-overview')) return true;
   if (el.closest('#ft-narrow-options-drawer')) return true;
   // Reminder panel is body-fixed beside ⋯/drawer; clicks must not dismiss chrome.
   if (el.closest('#reminder-preference-panel')) return true;

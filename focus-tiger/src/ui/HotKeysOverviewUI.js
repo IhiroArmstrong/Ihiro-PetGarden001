@@ -143,6 +143,7 @@ function buildCss() {
       font-family: var(--font-family, system-ui, sans-serif);
       font-size: 13px;
       line-height: 1.45;
+      pointer-events: auto;
       z-index: ${Z.HINT_BUBBLE};
     }
     #${HOT_KEYS_ROOT_ID}[hidden] { display: none; }
@@ -360,6 +361,132 @@ export class HotKeysOverviewUI {
     return this._open;
   }
 
+  _placementWindow() {
+    return this._doc?.defaultView || this._globalObj?.window || this._globalObj || globalThis;
+  }
+
+  /**
+   * The Preferences drawer and its backdrop are mounted on body, above the
+   * #ui-overlay stacking context. While the drawer is visible, place this card
+   * beside it on body; otherwise restore the normal bottom-right card.
+   */
+  _placePanel() {
+    const root = this.root;
+    const doc = this._doc;
+    if (!root || !doc) return;
+    try {
+      const win = this._placementWindow();
+      const menu = this._open ? doc.getElementById?.('ft-wide-more-menu') || null : null;
+      const vw = Number(win?.innerWidth) || Number(this._globalObj?.innerWidth) || 0;
+      let rect = null;
+      if (menu && menu.hidden !== true && menu.getAttribute?.('aria-hidden') !== 'true' && vw > 0) {
+        const computed = typeof win?.getComputedStyle === 'function' ? win.getComputedStyle(menu) : null;
+        const invisible = computed && (computed.display === 'none' || computed.visibility === 'hidden' || computed.opacity === '0');
+        const box = !invisible && typeof menu.getBoundingClientRect === 'function' ? menu.getBoundingClientRect() : null;
+        if (box && box.width > 0 && box.height !== 0) rect = box;
+      }
+
+      let placement = 'bottom-right';
+      let right = '';
+      let left = '';
+      let width = '';
+      if (rect) {
+        const leftSpace = Math.floor(rect.left - 12 - 16);
+        const menuRight = Number.isFinite(rect.right) ? rect.right : rect.left + rect.width;
+        const rightSpace = Math.floor(vw - menuRight - 12 - 16);
+        if (leftSpace >= 200) {
+          placement = 'beside-preferences';
+          right = Math.ceil(vw - rect.left + 12) + 'px';
+          left = 'auto';
+          width = Math.min(380, leftSpace) + 'px';
+        } else if (rightSpace >= 200) {
+          placement = 'beside-preferences';
+          right = 'auto';
+          left = Math.ceil(menuRight + 12) + 'px';
+          width = Math.min(380, rightSpace) + 'px';
+        }
+      }
+
+      const next = {
+        right,
+        left,
+        width,
+        zIndex: rect ? String(Z.REMINDER_PANEL) : ''
+      };
+      for (const [key, value] of Object.entries(next)) {
+        if ((root.style[key] || '') !== value) root.style[key] = value;
+      }
+
+      const target = rect ? doc.body : (doc.getElementById?.('ui-overlay') ?? doc.body);
+      if (target && root.parentElement !== target) {
+        const active = doc.activeElement;
+        const restoreFocus = active && root.contains?.(active);
+        const scrollTop = root.scrollTop;
+        root.remove?.();
+        target.appendChild(root);
+        if (scrollTop) root.scrollTop = scrollTop;
+        if (restoreFocus) active.focus?.({ preventScroll: true });
+      }
+      if (root.dataset && root.dataset.placement !== placement) root.dataset.placement = placement;
+    } catch {
+      /* placement is best-effort */
+    }
+  }
+
+  _watchPlacement() {
+    if (this._placementWatching) return;
+    const doc = this._doc;
+    const win = this._placementWindow();
+    this._placementWatching = true;
+    this._onPlacementChange = () => {
+      if (this._open) this._placePanel();
+    };
+    win?.addEventListener?.('resize', this._onPlacementChange);
+    doc.addEventListener?.('transitionend', this._onPlacementChange, true);
+    doc.addEventListener?.('animationend', this._onPlacementChange, true);
+
+    const Observer = win?.MutationObserver || globalThis.MutationObserver;
+    if (typeof Observer === 'function' && doc.body) {
+      this._placementObserver = new Observer((records) => {
+        if (!this._open) return;
+        const menu = doc.getElementById?.('ft-wide-more-menu') || null;
+        const relevant = records.some((record) => {
+          const target = record.target;
+          if (this.root && (target === this.root || this.root.contains?.(target))) return false;
+          if (record.type === 'attributes') {
+            if (!menu) return false;
+            return target === menu || target === doc.body || target?.id === 'journey-log' || Boolean(target?.contains?.(menu));
+          }
+          const changed = [...(record.addedNodes || []), ...(record.removedNodes || [])];
+          return changed.some((node) => {
+            if (node === this.root) return false;
+            if (node?.id === 'ft-wide-more-menu') return true;
+            return Boolean(node?.querySelector?.('#ft-wide-more-menu'));
+          });
+        });
+        if (relevant) this._placePanel();
+      });
+      this._placementObserver.observe(doc.body, {
+        attributes: true,
+        attributeFilter: ['hidden', 'class', 'style', 'aria-hidden'],
+        childList: true,
+        subtree: true
+      });
+    }
+  }
+
+  _unwatchPlacement() {
+    if (!this._placementWatching) return;
+    const win = this._placementWindow();
+    win?.removeEventListener?.('resize', this._onPlacementChange);
+    this._doc?.removeEventListener?.('transitionend', this._onPlacementChange, true);
+    this._doc?.removeEventListener?.('animationend', this._onPlacementChange, true);
+    this._placementObserver?.disconnect();
+    this._placementObserver = null;
+    this._onPlacementChange = null;
+    this._placementWatching = false;
+  }
+
   open() {
     if (this._destroyed || !this._doc) return false;
     this._ensureDom();
@@ -367,6 +494,8 @@ export class HotKeysOverviewUI {
     this._open = true;
     this.root.hidden = false;
     this.render();
+    this._placePanel();
+    this._watchPlacement();
     void this.hydrate();
     return true;
   }
@@ -374,7 +503,11 @@ export class HotKeysOverviewUI {
   close() {
     this.stopCapture();
     this._open = false;
-    if (this.root) this.root.hidden = true;
+    this._unwatchPlacement();
+    if (this.root) {
+      this.root.hidden = true;
+      this._placePanel();
+    }
   }
 
   toggle() {
@@ -582,6 +715,7 @@ export class HotKeysOverviewUI {
 
   destroy() {
     this._destroyed = true;
+    this._unwatchPlacement();
     this.stopCapture();
     try {
       this.root?.remove?.();
