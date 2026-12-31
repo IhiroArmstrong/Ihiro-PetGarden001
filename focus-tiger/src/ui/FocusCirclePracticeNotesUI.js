@@ -17,7 +17,6 @@ import slice from '../locales/slices/t165-quiet-practice-notes.json' with { type
 import { getLocale } from '../locales/i18n.js';
 import {
   FOCUS_CIRCLE_PATH,
-  FOCUS_CIRCLE_CHANGE_EVENT,
   FOCUS_CIRCLE_SCHEMA_VERSION,
   readFocusCircleMembership
 } from '../core/focusCircleMembership.js';
@@ -162,15 +161,6 @@ export class FocusCirclePracticeNotesUI {
     this._confirmId = null;
     this._destroyed = false;
     this._seq = 0;
-    this._onMembershipChange = () => {
-      void this.refresh();
-    };
-    try {
-      globalThis.addEventListener?.(FOCUS_CIRCLE_CHANGE_EVENT, this._onMembershipChange);
-    } catch {
-      /* optional */
-    }
-
     const doc = mountRoot.ownerDocument || globalThis.document;
     this.doc = doc;
     ensureStylesheet(doc);
@@ -277,8 +267,7 @@ export class FocusCirclePracticeNotesUI {
     this.statusEl.textContent = text || '';
   }
 
-  _showGentleError(err) {
-    const code = errorCodeOf(err);
+  _applyPracticeNoteOutcome(code) {
     if (code === 'not_member') {
       this._mode = 'solo';
       this._notes = [];
@@ -350,7 +339,8 @@ export class FocusCirclePracticeNotesUI {
       this.inputEl.value = '';
       this._setStatus(this._t('QUIET_PRACTICE_NOTES_POSTED'));
     } catch (err) {
-      if (!this._destroyed) this._showGentleError(err);
+      const code = errorCodeOf(err);
+      if (!this._destroyed) this._applyPracticeNoteOutcome(code);
     } finally {
       this._busy = false;
       if (!this._destroyed) this._render();
@@ -374,7 +364,8 @@ export class FocusCirclePracticeNotesUI {
       this._confirmId = null;
       this._setStatus(this._t('QUIET_PRACTICE_NOTES_WITHDRAWN'));
     } catch (err) {
-      if (!this._destroyed) this._showGentleError(err);
+      const code = errorCodeOf(err);
+      if (!this._destroyed) this._applyPracticeNoteOutcome(code);
     } finally {
       this._busy = false;
       if (!this._destroyed) this._render();
@@ -498,11 +489,6 @@ export class FocusCirclePracticeNotesUI {
   destroy() {
     this._destroyed = true;
     this._seq += 1;
-    try {
-      globalThis.removeEventListener?.(FOCUS_CIRCLE_CHANGE_EVENT, this._onMembershipChange);
-    } catch {
-      /* optional */
-    }
     try {
       this.root.remove();
     } catch {

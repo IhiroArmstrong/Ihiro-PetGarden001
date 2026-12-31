@@ -14,7 +14,7 @@
   - 保留：每圈最多保留最新 30 条，超过 14 天的手记在读写时剔除；KV 写入带 `expirationTtl` = 14 天。圈子解散时一并删除。
   - 作者撤回：存储不透明的作者键（circleId + memberId 的 SHA-256），列表只返回 `{ id, text, createdAt, authorLabel, isMine }`，不返回 memberId 或作者键；只有作者本人可撤回（`note_forbidden` / `note_not_found`）。
 - `cloud/src/routes/focusCircle.ts` 沿用既有 `POST /api/focus-circle` 动作风格，新增 `practice_notes_list` / `practice_notes_post` / `practice_notes_delete`，复用既有 circleId / memberId 校验并要求调用者在圈内（否则 `not_member`）。未改 `index.ts`。
-- 前端新增 `src/ui/FocusCirclePracticeNotesUI.js`，由 `FocusCirclePanelUI.js` 在概览区挂载，随面板关闭/销毁一起销毁，语言切换时刷新文案，圈子成员变化时自动刷新。
+- 前端新增 `src/ui/FocusCirclePracticeNotesUI.js`，由 `FocusCirclePanelUI.js` 在概览区挂载，随面板关闭/销毁一起销毁，语言切换时刷新文案；面板重新打开或点击「更新」时重新读取（不额外注册圈子变更监听，避免影响既有监听计数）。
   - 支持读取（最新在前）、写一条 ≤160 字手记（实时字数）、本人撤回（内联二次确认）、刷新。
   - 未入圈显示 solo 温和降级；离线、云端未配置或请求失败显示离线温和降级，不抛错、不显示原始 HTTP/堆栈信息。
   - 所有动态文本使用 `textContent`。
