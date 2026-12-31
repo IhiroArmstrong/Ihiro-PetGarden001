@@ -29,6 +29,9 @@ import {
   VOICE_OS_GUIDE_ID
 } from './voiceOsFirstVisitGuide.js';
 
+import { Z } from './zIndexLayers.js';
+import { shouldIgnoreOutsideDismissTarget } from './outsideDismissGuard.js';
+
 const here = path.dirname(fileURLToPath(import.meta.url));
 const slice = JSON.parse(fs.readFileSync(path.join(here, '../locales/slices/t164-hot-keys-overview.json'), 'utf8'));
 
@@ -343,4 +346,229 @@ test('first-visit guide renders the key caps and All hot keys opens the overview
   assert.equal(opened, 1);
   assert.equal(doc.getElementById(VOICE_OS_GUIDE_ID), null);
   api.destroy();
+});
+
+
+function placementFixture() {
+  const { doc, win } = installDom();
+  const observers = new Set();
+  win.MutationObserver = class {
+    constructor(callback) { this.callback = callback; }
+    observe(target, options) { this.target = target; this.options = options; observers.add(this); }
+    disconnect() { observers.delete(this); }
+  };
+  win.getComputedStyle = (el) => ({
+    display: el?._display || 'flex',
+    visibility: 'visible',
+    opacity: '1',
+    getPropertyValue: () => ''
+  });
+  const overlay = doc.createElement('div');
+  overlay.id = 'ui-overlay';
+  doc.body.appendChild(overlay);
+
+  const drawer = doc.createElement('div');
+  drawer.id = 'ft-wide-more-menu';
+  let drawerBox = { left: 1028, right: 1428, width: 400, top: 56, bottom: 860, height: 804 };
+  drawer.getBoundingClientRect = () => drawer.hidden || drawer._display === 'none'
+    ? { left: 0, right: 0, width: 0, top: 0, bottom: 0, height: 0 }
+    : drawerBox;
+  doc.body.appendChild(drawer);
+  const list = doc.createElement('ul');
+  const li = doc.createElement('li');
+  const anchor = doc.createElement('button');
+  anchor.dataset.proxy = 'voice-os-hotkey';
+  anchor.setAttribute('data-proxy', 'voice-os-hotkey');
+  li.appendChild(anchor);
+  list.appendChild(li);
+  drawer.appendChild(list);
+
+  const shell = desktopShell();
+  win.desktopShell = shell;
+  const teardown = mountHotKeysOverview(doc, win);
+  const notify = (records) => {
+    for (const observer of [...observers]) observer.callback(records);
+  };
+  const changed = (target = drawer) => notify([{ type: 'attributes', target, attributeName: 'hidden' }]);
+  const root = () => doc.getElementById(HOT_KEYS_ROOT_ID);
+  const entry = () => drawer.querySelector('[data-proxy="hot-keys-overview"]');
+  const clickEntry = () => doc.dispatchEvent({
+    type: 'click', target: entry(), defaultPrevented: false,
+    preventDefault() {}, stopPropagation() {}, stopImmediatePropagation() {}
+  });
+  return {
+    doc, win, overlay, drawer, shell, observers, root, changed, notify, clickEntry,
+    setDrawerLeft(left) {
+      drawerBox = { ...drawerBox, left, right: left + drawerBox.width };
+    },
+    cleanup() {
+      teardown();
+      delete globalThis.desktopShell;
+    }
+  };
+}
+
+function assertDefaultHotKeysPlacement(f) {
+  const root = f.root();
+  assert.ok(root);
+  assert.equal(root.parentElement, f.overlay);
+  assert.equal(root.dataset.placement, 'bottom-right');
+  assert.equal(root.style.right || '', '');
+  assert.equal(root.style.left || '', '');
+  assert.equal(root.style.width || '', '');
+  assert.equal(root.style.zIndex || '', '');
+  const css = f.doc.getElementById('hot-keys-overview-styles-v1').textContent;
+  const rule = css.match(/#hot-keys-overview\s*\{([^}]+)\}/)[1];
+  assert.match(rule, /position:\s*absolute/);
+  assert.match(rule, /right:\s*max\(16px,\s*env\(safe-area-inset-right\)\)/);
+  assert.match(rule, /bottom:\s*max\(16px,\s*env\(safe-area-inset-bottom\)\)/);
+}
+
+test('Hot Keys from an open Preferences drawer docks to its left above the drawer and remains clickable', async () => {
+  const f = placementFixture();
+  try {
+    f.clickEntry();
+    await flush(5);
+    const root = f.root();
+    assert.ok(root);
+    assert.equal(f.win[HOT_KEYS_GLOBAL].isHotKeysOpen(), true);
+    assert.equal(root.hidden, false);
+    assert.equal(f.drawer.hidden, false);
+    assert.equal(root.dataset.placement, 'beside-preferences');
+    assert.equal(root.style.position || '', '', 'keeps the stylesheet position');
+    assert.equal(root.style.left, 'auto');
+    assert.equal(root.style.right, '424px');
+
+    const right = f.win.innerWidth - parseFloat(root.style.right);
+    const left = right - parseFloat(root.style.width);
+    assert.equal(left, 636);
+    assert.ok(left >= 16);
+    assert.ok(right <= f.drawer.getBoundingClientRect().left - 12, 'card must not overlap the drawer');
+
+    // The drawer and backdrop live on body; a child of #ui-overlay cannot rise above them.
+    assert.equal(root.parentElement, f.doc.body);
+    assert.equal(Number(root.style.zIndex), Z.REMINDER_PANEL);
+    assert.ok(Number(root.style.zIndex) > Z.SUPPORT_MODAL + 1);
+    const css = f.doc.getElementById('hot-keys-overview-styles-v1').textContent;
+    assert.match(css.match(/#hot-keys-overview\s*\{([^}]+)\}/)[1], /pointer-events:\s*auto/);
+
+    for (const id of ['hot-keys-voice-enable', 'hot-keys-voice-change', 'hot-keys-voice-restore',
+      'hot-keys-sit-preset-default', 'hot-keys-sit-preset-option', 'hot-keys-sit-change', 'hot-keys-close']) {
+      const control = root.querySelector('[data-testid="' + id + '"]');
+      assert.ok(control, id);
+      assert.equal(Boolean(control.disabled), false, id);
+      assert.equal(shouldIgnoreOutsideDismissTarget(control), true, id + ' keeps Preferences open');
+    }
+
+    const toggle = root.querySelector('[data-testid="hot-keys-voice-enable"]');
+    toggle.checked = false;
+    toggle.dispatchEvent({ type: 'change', target: toggle });
+    await flush(5);
+    assert.equal(root.hidden, false);
+    assert.equal(f.shell.state.voice.enabled, false);
+    toggle.checked = true;
+    toggle.dispatchEvent({ type: 'change', target: toggle });
+    await flush(5);
+    assert.equal(f.shell.state.voice.enabled, true);
+
+    root.querySelector('[data-testid="hot-keys-sit-preset-option"]').click();
+    await flush(5);
+    assert.equal(f.shell.state.sit.accelerator, 'Control+Option+S');
+    root.querySelector('[data-testid="hot-keys-sit-preset-default"]').click();
+    await flush(5);
+    assert.equal(f.shell.state.sit.accelerator, 'Command+Shift+M');
+
+    root.querySelector('[data-testid="hot-keys-close"]').click();
+    assert.equal(root.hidden, true);
+    assert.equal(f.win[HOT_KEYS_GLOBAL].isHotKeysOpen(), false);
+    assert.equal(f.observers.size, 0, 'closing disconnects the placement observer');
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('Hot Keys keeps bottom-right placement when Preferences is closed or absent', async () => {
+  const f = placementFixture();
+  try {
+    f.drawer.hidden = true;
+    f.doc.dispatchEvent(key(f.doc.body, { key: '/', metaKey: true }));
+    await flush();
+    assert.equal(f.root().hidden, false);
+    assertDefaultHotKeysPlacement(f);
+
+    f.win[HOT_KEYS_GLOBAL].close();
+    f.win.dispatchEvent({ type: 'samatia:hot-keys-open' });
+    assert.equal(f.root().hidden, false);
+    assertDefaultHotKeysPlacement(f);
+    f.win[HOT_KEYS_GLOBAL].close();
+
+    f.drawer.hidden = false;
+    f.drawer._display = 'none';
+    f.win[HOT_KEYS_GLOBAL].open();
+    assertDefaultHotKeysPlacement(f);
+    f.win[HOT_KEYS_GLOBAL].close();
+
+    f.drawer.remove();
+    f.win[HOT_KEYS_GLOBAL].open();
+    assertDefaultHotKeysPlacement(f);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('Hot Keys follows Preferences opening, closing, moving, and window resizing', async () => {
+  const f = placementFixture();
+  try {
+    f.drawer.hidden = true;
+    f.win[HOT_KEYS_GLOBAL].open();
+    await flush();
+    assertDefaultHotKeysPlacement(f);
+
+    f.drawer.hidden = false;
+    f.changed();
+    assert.equal(f.root().dataset.placement, 'beside-preferences');
+    assert.equal(f.root().parentElement, f.doc.body);
+
+    const preset = f.root().querySelector('[data-testid="hot-keys-sit-preset-default"]');
+    preset.focus();
+    f.drawer.hidden = true;
+    f.changed();
+    assert.equal(f.root().hidden, false);
+    assertDefaultHotKeysPlacement(f);
+    assert.equal(f.doc.activeElement, preset, 'moving the card preserves focus');
+
+    f.drawer.hidden = false;
+    f.changed();
+    f.win.innerWidth = 760;
+    f.setDrawerLeft(348);
+    f.win.dispatchEvent({ type: 'resize' });
+    assert.equal(f.root().style.width, '320px');
+    assert.ok(f.win.innerWidth - parseFloat(f.root().style.right) <= 336);
+
+    f.win.innerWidth = 1440;
+    f.setDrawerLeft(40);
+    f.changed();
+    assert.equal(f.root().style.left, '452px', 'a drawer dragged left leaves the card on its right');
+    assert.equal(f.root().style.right, 'auto');
+
+    f.drawer.remove();
+    f.notify([{ type: 'childList', target: f.doc.body, addedNodes: [], removedNodes: [f.drawer] }]);
+    assertDefaultHotKeysPlacement(f);
+
+    f.win.innerWidth = 1440;
+    f.setDrawerLeft(1028);
+    f.doc.body.appendChild(f.drawer);
+    f.notify([{ type: 'childList', target: f.doc.body, addedNodes: [f.drawer], removedNodes: [] }]);
+    assert.equal(f.root().dataset.placement, 'beside-preferences');
+
+    f.win[HOT_KEYS_GLOBAL].close();
+    assertDefaultHotKeysPlacement(f);
+    assert.equal(f.win.listenerCount('resize'), 0);
+    f.win[HOT_KEYS_GLOBAL].open();
+    assert.equal(f.win.listenerCount('resize'), 1);
+    assert.equal(f.doc.querySelectorAll('#hot-keys-overview').length, 1);
+  } finally {
+    f.cleanup();
+  }
+  assert.equal(f.observers.size, 0);
 });

@@ -20,6 +20,8 @@ import {
   VOICE_OS_ROUTER_GLOBAL
 } from './voiceOsRuntimeInstall.js';
 import { defaultAppCommandRegistry } from './appCommandRegistry.js';
+import { summarizeVoiceOsHelp } from './voiceOsIntentRouter.js';
+import { getLocale, setLocale } from '../locales/i18n.js';
 
 // ---------- Tier 1 ----------
 
@@ -391,4 +393,59 @@ test('default registry stays shared with the installed contract', async () => {
   const win = fakeWindow();
   const { commands } = installVoiceOsRuntime({ window: win, document: fakeDocument({}), registerDefaults: false });
   assert.equal(commands.listCommands().length, defaultAppCommandRegistry.listCommands().length);
+});
+
+
+test('Japanese backup question バックアップはどうやるの？ returns a readable body explanation', async () => {
+  const previous = getLocale();
+  try {
+    setLocale('ja', { persist: false });
+    const router = createVoiceOsIntentRouter();
+    const res = await router.route('バックアップはどうやるの？', { locale: 'ja', skipLocalAi: true });
+    assert.equal(res.tier, 'help');
+    assert.equal(res.kind, 'answer');
+    assert.equal(res.matched, true);
+    assert.equal(res.articleId, 'KB-FUNC-0003');
+    assert.equal(res.actionCommandId, 'backup.local');
+    assert.notEqual(res.answerText, '⋯ → バックアップと復元。');
+    assert.match(res.answerText, /「バックアップと復元」を開く/);
+    assert.match(res.answerText, /バックアップファイルを書き出したり/);
+    assert.match(res.answerText, /データを復元したりできます。/);
+    const sentences = res.answerText.split('。').filter(Boolean);
+    assert.ok(sentences.length >= 1 && sentences.length <= 2, res.answerText);
+    assert.doesNotMatch(res.answerText, /^[⋯…]/);
+
+    setLocale('en', { persist: false });
+    const en = await router.route('how do I back up my practice', { locale: 'en', skipLocalAi: true });
+    assert.equal(en.articleId, 'KB-FUNC-0003');
+    assert.match(en.answerText, /export a backup file or restore your data/);
+    assert.match(en.answerText, /optional cloud snapshot/);
+  } finally {
+    setLocale(previous, { persist: false });
+  }
+});
+
+test('help summaries skip headings and keep complete Japanese and English body sentences', () => {
+  assert.equal(
+    summarizeVoiceOsHelp('バックアップ。\n\n# 使い方\n\nこの端末にバックアップを保存できます。保存したファイルから復元できます。三つ目の文です。', {
+      title: 'バックアップ', locale: 'ja'
+    }),
+    'この端末にバックアップを保存できます。保存したファイルから復元できます。'
+  );
+  assert.equal(
+    summarizeVoiceOsHelp('Backup\n\nBackup & restore:\n\nYou can export a backup file to this device. You can restore it later. A third sentence is omitted.', {
+      title: 'Backup', locale: 'en'
+    }),
+    'You can export a backup file to this device. You can restore it later.'
+  );
+  assert.equal(
+    summarizeVoiceOsHelp('⋯ → 練習 →「旅の記録」。\n\nこの端末の練習のあとを見られます。', { locale: 'ja' }),
+    '「⋯」メニューから「練習 → 旅の記録」へ進んでください。この端末の練習のあとを見られます。'
+  );
+  const first = 'A'.repeat(150) + '.';
+  assert.equal(
+    summarizeVoiceOsHelp(first + ' ' + 'B'.repeat(150) + '.', { locale: 'en' }),
+    first,
+    'do not cut a sentence in the middle'
+  );
 });

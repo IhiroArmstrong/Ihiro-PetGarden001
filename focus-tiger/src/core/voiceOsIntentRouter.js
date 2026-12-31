@@ -24,6 +24,7 @@ import { applyVoiceProductLexicon } from './voiceProductLexicon.js';
 import { parseVoiceCommandDuration } from './voiceCommandDuration.js';
 import { searchHelpCenterAskCards, isHelpCenterAskQuestionShape } from './helpCenterAskSearch.js';
 import { findHelpCenterArticle } from './helpCenterCatalog.js';
+import helpKnowledgeCatalog from './confide/productKnowledgeCatalog.json' with { type: 'json' };
 import { t, getLocale } from '../locales/i18n.js';
 import {
   defaultAppCommandRegistry,
@@ -349,12 +350,142 @@ function resolveLocale(options) {
   return 'en';
 }
 
-function shorten(text, max = 220) {
-  const clean = String(text || '').replace(/\s+/g, ' ').trim();
-  if (clean.length <= max) return clean;
-  const cut = clean.slice(0, max);
-  const stop = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('。'), cut.lastIndexOf('；'));
-  return (stop > 60 ? cut.slice(0, stop + 1) : cut).trim() + (stop > 60 ? '' : '…');
+// Some localized Help Center bodies contain only a navigation path.
+// These answers explain what the user can do there, in the same language.
+const HELP_EXPLANATIONS = Object.freeze({
+  'KB-FUNC-0003': {
+    en: 'Open More or the drawer, then choose Backup & restore in Preferences to export a backup file or restore your data from a saved file. You can also bind your email in Journey log to create an optional cloud snapshot of your practice trail.',
+    ja: '「⋯」メニューまたは環境設定から「バックアップと復元」を開くと、この端末にバックアップファイルを書き出したり、保存したファイルからデータを復元したりできます。任意で「旅の記録」からメールアドレスを登録すると、練習の記録をクラウドに保存することもできます。',
+    zh: '从「⋯」菜单或偏好设置打开「备份与恢复」，即可在本机导出备份文件，或从已保存的文件恢复数据。你也可以在「旅程留痕」中绑定邮箱，创建可选的练习记录云快照。'
+  },
+  'KB-FUNC-0002': {
+    ja: '「⋯」メニューの「練習」から「グラウンディング」を開くと、足元の感覚や周りの景色に意識を向けて、気持ちを落ち着かせる練習を始められます。',
+    zh: '从「⋯」菜单的练习中打开接地练习，可以感受脚下或观察周围，把注意力带回当下。'
+  },
+  'KB-FUNC-0024': {
+    ja: '「⋯」メニューの「儀式」から「朝の儀式」を開くと、寅の案内に沿って朝の時間を静かに始められます。この体験はメンバー向けです。'
+  },
+  'KB-FUNC-0029': {
+    ja: '「⋯」メニューの環境設定を開くと、集中したり静かに過ごしたりと、今の気分に合わせて今日の方向を選び直せます。ホーム画面の「今日」からも同じ選択ができます。'
+  }
+});
+
+function comparableHelpText(text) {
+  return String(text || '').toLowerCase().replace(/[\s\p{P}\p{S}]/gu, '');
+}
+
+function splitHelpSentences(line) {
+  /** @type {string[]} */
+  const sentences = [];
+  let start = 0;
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i];
+    const cjkEnd = '。！？'.includes(ch);
+    const latinEnd = '.!?'.includes(ch);
+    if (!cjkEnd && !latinEnd) continue;
+    let end = i + 1;
+    while (end < line.length && '。！？.!?'.includes(line[end])) end += 1;
+    while (end < line.length && '」』”’）)"'.includes(line[end])) end += 1;
+    const abbreviation = ch === '.' && /\b(?:e\.g|i\.e|etc|vs|Mr|Mrs|Ms|Dr)\.$/i.test(line.slice(start, i + 1));
+    if ((latinEnd && end < line.length && !/\s/.test(line[end])) || abbreviation) {
+      i = end - 1;
+      continue;
+    }
+    const sentence = line.slice(start, end).trim();
+    if (sentence) sentences.push(sentence);
+    start = end;
+    i = end - 1;
+  }
+  const rest = line.slice(start).trim();
+  if (rest) sentences.push(rest);
+  return sentences;
+}
+
+function isBareHelpNavigation(sentence) {
+  return /^(?:画面上部の|上部の|首页的)?\s*[⋯…].*?(?:→|->)/u.test(sentence)
+    || /^(?:More(?:\s*[（(][⋯…][）)])?\s*(?:→|->)|メニュー\s*(?:→|->))/u.test(sentence);
+}
+
+function describeHelpNavigation(sentence, locale) {
+  const parts = sentence.replace(/[。.!?！？\s]+$/u, '').split(/→|->/).map((part) => part.trim()).filter(Boolean);
+  const rest = parts.slice(1).map((part) => part.replace(/^[「『]|[」』]$/g, '')).join(' → ');
+  if (!rest) return sentence;
+  if (locale === 'ja') return '「⋯」メニューから「' + rest + '」へ進んでください。';
+  if (locale === 'zh') return '请从「⋯」菜单进入「' + rest + '」。';
+  return 'Open More, then go to ' + rest + '.';
+}
+
+function extractHelpSentences(body, title, locale = 'en') {
+  const lines = String(body || '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const heading = comparableHelpText(title);
+  /** @type {string[]} */
+  const sentences = [];
+  for (let i = 0; i < lines.length; i += 1) {
+    const raw = lines[i];
+    if (/^#{1,6}\s+/.test(raw)) continue;
+    const bullet = /^(?:[•●▪‣]|[-*]\s+|\d+[.)]\s+)/.test(raw);
+    const line = raw.replace(/^(?:[•●▪‣]\s*|[-*]\s+|\d+[.)]\s+)/, '').replace(/\s+/g, ' ').trim();
+    if (!line) continue;
+    for (const sentence of splitHelpSentences(line)) {
+      const comparable = comparableHelpText(sentence);
+      if (!comparable || (heading && comparable === heading && !isBareHelpNavigation(sentence))) continue;
+      const unterminated = !/[。！？.!?；;][」』”’）)"']*$/.test(sentence);
+      const hasLaterContent = i < lines.length - 1;
+      if (hasLaterContent && !bullet && (/[:：]$/.test(sentence) || (unterminated && sentence.length < 60))) continue;
+      if (isBareHelpNavigation(sentence)) {
+        // A lone navigation path needs a fuller explanation when one is available.
+        if (lines.length === 1 && splitHelpSentences(line).length === 1) continue;
+        sentences.push(describeHelpNavigation(sentence, locale));
+        continue;
+      }
+      sentences.push(sentence);
+    }
+  }
+  return sentences;
+}
+
+/**
+ * Return one or two complete body sentences, skipping repeated titles and
+ * section headings, and turning bare navigation paths into full sentences.
+ * @param {string} body
+ * @param {{ title?: string, locale?: string, articleId?: string }} [opts]
+ */
+export function summarizeVoiceOsHelp(body, opts = {}) {
+  const locale = opts.locale || 'en';
+  const cjk = locale === 'ja' || locale === 'zh';
+  let sentences = extractHelpSentences(body, opts.title || '', locale);
+  const explanation = opts.articleId ? HELP_EXPLANATIONS[/** @type {keyof typeof HELP_EXPLANATIONS} */ (opts.articleId)] : null;
+  const localized = explanation ? /** @type {Record<string, string>} */ (explanation)[locale] : '';
+
+  if (localized) {
+    sentences = extractHelpSentences(localized, '');
+  }
+  if (sentences.length === 0 && opts.articleId && locale === 'en') {
+    const entry = helpKnowledgeCatalog.entries.find((row) => row.id === opts.articleId);
+    if (entry?.shortAnswerEn) sentences = extractHelpSentences(entry.shortAnswerEn, opts.title || '');
+  }
+  if (sentences.length === 0) {
+    const raw = String(body || '').replace(/\s+/g, ' ').trim();
+    const destination = raw.split('→').pop()?.replace(/[。.!?！？\s]+$/u, '').trim() || '';
+    if (raw.includes('→') && destination) {
+      const name = destination.replace(/^[「『]|[」』]$/g, '');
+      if (locale === 'ja') return 'メニューから「' + name + '」を開くと、この機能を利用できます。';
+      if (locale === 'zh') return '从菜单打开「' + name + '」，即可使用此功能。';
+      return 'Open ' + name + ' from the menu to use this feature.';
+    }
+    return raw;
+  }
+
+  const max = cjk ? 180 : 280;
+  let answer = '';
+  for (const sentence of sentences.slice(0, 2)) {
+    const separator = !answer ? '' : (cjk && /[。！？][」』）)]?$/.test(answer) ? '' : ' ');
+    const next = answer + separator + sentence;
+    if (answer && next.length > max) break;
+    answer = next;
+  }
+  if (answer && !/[。！？.!?；;][」』”’）)"']*$/.test(answer)) answer += cjk ? '。' : '.';
+  return answer;
 }
 
 function inferActionCommand(text, registry) {
@@ -429,7 +560,19 @@ function helpResult(utterance, options, registry) {
       body = '';
     }
     if (body && body !== article.bodyKey) {
-      out.answerText = shorten(body);
+      // t() reads the active dictionary, so summarize in that same language.
+        let contentLocale = locale;
+        try {
+          const active = getLocale();
+          if (active === 'en' || active === 'ja' || active === 'zh') contentLocale = active;
+        } catch {
+          // Keep the requested locale.
+        }
+        out.answerText = summarizeVoiceOsHelp(body, {
+          title: title && title !== article.titleKey ? title : '',
+          locale: contentLocale,
+          articleId: article.id
+        });
       out.matched = true;
       out.articleId = article.id;
       if (title && title !== article.titleKey) out.articleTitle = title;
