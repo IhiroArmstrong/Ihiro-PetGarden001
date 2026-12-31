@@ -31,4 +31,14 @@ describe('communityLink', () => {
     assert.equal(calls[0].target, '_blank');
     assert.match(calls[0].features, /noopener/);
   });
+
+  it('does not keep a user-facing Slack invite', async () => {
+    const mod = await import('./communityLink.js');
+    assert.equal('COMMUNITY_SLACK_INVITE_URL' in mod, false);
+    const { readFileSync } = await import('node:fs');
+    const { fileURLToPath } = await import('node:url');
+    const source = readFileSync(fileURLToPath(new URL('./communityLink.js', import.meta.url)), 'utf8');
+    assert.doesNotMatch(source, /slack/i);
+    assert.doesNotMatch(COMMUNITY_EXTERNAL_URL, /slack/i);
+  });
 });

@@ -60,7 +60,7 @@ Custom domains: attach `samatia.net` + `www.samatia.net` when the trademark chec
 
 - **Early Yin Community** section after showcase
 - Five-space short journey (Newcomers → The Den)
-- **Join the laboratory** → `COMMUNITY_SLACK_INVITE_URL` in `communityLink.js` (new tab). App **Join our community** → `https://twinsology.com/#community` until the live flag; then samatia.net.
+- **Community section** → in-app **The Quiet Circle** live shared practice, plus the optional **Stay in touch** email newsletter on samatia.app. No external invite button. App **Join our community** → `https://samatia.app/#community`.
 - No `#the-den` deep links
 
 ## T87-C (2026-11-06)

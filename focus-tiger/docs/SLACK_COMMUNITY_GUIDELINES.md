@@ -3,7 +3,7 @@
 > **状态：公约草案（2026-08-29）** — Early Yin Community / culture laboratory 的运营约定。  
 > **性质**：Slack workspace 人工运营与 pinned 文案依据；**不是** App 运行时、不新增 entitlement。  
 > **IA SSOT**：五空间架构见 `FROM_APP_TO_CULTURE.md` §8.2–§8.4。  
-> **入口**：App 菜单 **Join our community** → `https://twinsology.com/#community`（`communityLink.js` · 2026-09-10）；站上 **Join the laboratory** → Slack shared invite（`COMMUNITY_SLACK_INVITE_URL`）。
+> **入口（T165-K1 · 2026-12-31）**：面向用户的外部社群邀请已撤下。现行入口收口到 App 内 **The Quiet Circle** 实时共修，以及可选的自建邮件订阅 **Stay in touch**（samatia.app）。App 菜单 **Join our community** 仍打开 `https://samatia.app/#community`，该段只说明上述两条路径，不再放外部邀请按钮。下文保留此前运营草案，仅作历史记录。
 
 ---
 
@@ -136,4 +136,4 @@ Yin 的留言（`#the-den` · Yin's Messages）是陪伴语气，不是运营广
 | `FROM_APP_TO_CULTURE.md` | 文化方向锁 · 五空间 IA · 验证框架 |
 | `NEWSLETTER_CAPTURE.md` | Join our community 产品入口口径 |
 | `PRINCIPLES.md` | 产品硬性红线 |
-| `src/core/communityLink.js` | Slack 邀请外链（App 运行时） |
+| `src/core/communityLink.js` | App 菜单社群外链，打开 samatia.app 的 Early Yin Community 段（T165-K1 起不再保存外部邀请） |

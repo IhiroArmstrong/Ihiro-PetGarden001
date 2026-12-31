@@ -28,10 +28,6 @@ const zenCinemaConfig = readFileSync(
   join(repoRoot, 'focus-tiger/src/core/zenCinemaConfig.js'),
   'utf8'
 );
-const sharedInviteMatch = communityLink.match(
-  /COMMUNITY_SLACK_INVITE_URL\s*=\s*\n\s*'([^']+)'/
-);
-const sharedInviteUrl = sharedInviteMatch?.[1] ?? '';
 
 describe('marketing-site Slice 0 contract', () => {
   it('uses the locked public hostname', () => {
@@ -239,23 +235,34 @@ describe('marketing-site Why Samatia pillars', () => {
 });
 
 describe('marketing-site Slice 2 contract', () => {
-  it('uses the same Slack shared invite as communityLink.js', () => {
-    assert.ok(sharedInviteUrl, 'communityLink.js must export COMMUNITY_SLACK_INVITE_URL');
-    assert.match(sharedInviteUrl, /shared_invite/);
-    assert.match(html, new RegExp(sharedInviteUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  it('points the community section at The Quiet Circle and optional email notes', () => {
+    for (const page of [html, jaHtml]) {
+      const section = page.match(/<section id="community"[\s\S]*?<\/section>/)?.[0] ?? '';
+      assert.ok(section, 'community section must exist');
+      assert.match(section, /The Quiet Circle/);
+      assert.doesNotMatch(section, /slack/i);
+      assert.doesNotMatch(section, /join\.slack\.com/i);
+      assert.doesNotMatch(section, /shared_invite/i);
+      assert.doesNotMatch(section, /Join the laboratory/);
+      assert.doesNotMatch(section, /実験室に参加する/);
+      assert.doesNotMatch(page, /slack\.com/i);
+    }
+    assert.match(html, /Stay in touch/);
+    assert.match(jaHtml, /つながる/);
+    assert.doesNotMatch(communityLink, /slack/i);
+    assert.match(communityLink, /https:\/\/samatia\.app\/#community/);
     assert.doesNotMatch(html, /#the-den/i);
+    assert.doesNotMatch(jaHtml, /#the-den/i);
   });
 
-  it('describes the five-space journey without deep-linking channels', () => {
+  it('describes in-app shared practice and optional email, without an invite button', () => {
     assert.match(html, /Early Yin Community/);
-    assert.match(html, /culture laboratory/i);
-    assert.match(html, /Newcomers/);
-    assert.match(html, /Journey/);
-    assert.match(html, /Focus &amp; Flow/);
-    assert.match(html, /Quiet Room/);
-    assert.match(html, /The Den/);
-    assert.match(html, />Join the laboratory</);
-    assert.match(html, /rel="noopener noreferrer"/);
+    assert.match(html, /The Quiet Circle/);
+    assert.match(html, /Stay in touch/);
+    assert.match(html, /Email notes/);
+    assert.doesNotMatch(html, />Join the laboratory</);
+    const section = html.match(/<section id="community"[\s\S]*?<\/section>/)?.[0] ?? '';
+    assert.doesNotMatch(section, /<a\b/);
   });
 
   it('keeps calm tone without FOMO or download promises', () => {
@@ -269,7 +276,7 @@ describe('marketing-site Slice 2 contract', () => {
     assert.doesNotMatch(communitySection, /hurry/i);
   });
 
-  it('centers the Slack note and keeps Yin square for WebKit', () => {
+  it('centers the community note and keeps Yin square for WebKit', () => {
     assert.match(css, /\.community-note[\s\S]*?margin:\s*0\.85rem auto 0/);
     assert.match(css, /\.hero-yin[\s\S]*?aspect-ratio:\s*1\s*\/\s*1/);
     assert.doesNotMatch(css, /Iowan Old Style/);
@@ -295,7 +302,7 @@ describe('marketing-site Slice 3 contract', () => {
     }
   });
 
-  it('shows Mindful Theater between community Slack note and footer legal links', () => {
+  it('shows Mindful Theater between the community section and footer legal links', () => {
     const communityEnd = html.indexOf('</section>', html.indexOf('id="community"'));
     const zenStart = html.indexOf('id="zen-cinema"');
     const footerStart = html.indexOf('<footer class="colophon"');
