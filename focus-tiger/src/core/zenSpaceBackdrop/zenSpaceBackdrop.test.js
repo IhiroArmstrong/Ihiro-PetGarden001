@@ -142,14 +142,23 @@ function processorOk(width = 1600, height = 900) {
   return fn;
 }
 
-test('catalog: tatami default plus three room presets map to public webp paths that exist on disk', () => {
+test('catalog: tatami default plus room and 0101V presets map to public webp paths that exist on disk', () => {
   assert.deepEqual(
     ZEN_SPACE_BACKDROP_PRESETS.map((p) => p.src),
     [
       '/images/zen-backdrops/tatami-room.webp',
       '/images/zen-backdrops/zen-room-1.webp',
       '/images/zen-backdrops/zen-room-2.webp',
-      '/images/zen-backdrops/zen-room-3.webp'
+      '/images/zen-backdrops/zen-room-3.webp',
+      '/images/zen-backdrops/backdrop-0101v-01.webp',
+      '/images/zen-backdrops/backdrop-0101v-02.webp',
+      '/images/zen-backdrops/backdrop-0101v-03.webp',
+      '/images/zen-backdrops/backdrop-0101v-04.webp',
+      '/images/zen-backdrops/backdrop-0101v-05.webp',
+      '/images/zen-backdrops/backdrop-0101v-06.webp',
+      '/images/zen-backdrops/backdrop-0101v-07.webp',
+      '/images/zen-backdrops/backdrop-0101v-08.webp',
+      '/images/zen-backdrops/backdrop-0101v-09.webp'
     ]
   );
   for (const p of ZEN_SPACE_BACKDROP_PRESETS) {
@@ -173,7 +182,7 @@ test('default selection is the tatami room; malformed stored values fall back sa
   assert.deepEqual(readZenSpaceBackdropSelection(storage), { mode: 'preset-tatami', hasCustom: false });
   storage.setItem(ZEN_SPACE_BACKDROP_STORAGE_KEY, '{not json');
   assert.equal(readZenSpaceBackdropSelection(storage).mode, 'preset-tatami');
-  assert.equal(sanitizeZenSpaceBackdropSelection({ mode: 'preset-9' }).mode, 'preset-tatami');
+  assert.equal(sanitizeZenSpaceBackdropSelection({ mode: 'preset-99' }).mode, 'preset-tatami');
   assert.equal(sanitizeZenSpaceBackdropSelection({ mode: 'custom', hasCustom: false }).mode, 'preset-tatami');
   assert.equal(sanitizeZenSpaceBackdropSelection({ mode: 'custom', hasCustom: true }).mode, 'custom');
   assert.equal(sanitizeZenSpaceBackdropSelection([1]).mode, 'preset-tatami');

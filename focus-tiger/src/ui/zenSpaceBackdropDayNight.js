@@ -26,12 +26,53 @@
 import {
   ZEN_SPACE_BACKDROP_CUSTOM_MODE,
   getZenSpaceBackdropNightSrc,
+  getZenSpaceBackdropPreset,
   resolveZenSpaceBackdropPhase
 } from '../core/zenSpaceBackdrop/zenSpaceBackdropCatalog.js';
 
 export const ZEN_SPACE_BACKDROP_ROOT_ID = 'ft-zen-space-backdrop';
 export const ZEN_SPACE_BACKDROP_NIGHT_CLASS = 'ft-zen-space-backdrop__night';
 export const ZEN_SPACE_BACKDROP_NIGHT_ATTR = 'data-night-backdrop';
+export const ZEN_SPACE_BACKDROP_AUTO_NIGHT_DIM_ATTR = 'data-auto-night-dim';
+
+/**
+ * Soft auto night dim for system presets that ship only a daytime image (no
+ * dedicated nightSrc), e.g. the 0101V presets. Returns the circadian period to
+ * dim for ('evening' | 'night'), or null when no dim should apply:
+ *   - custom uploads and unknown modes are never dimmed;
+ *   - presets with a dedicated nightSrc keep their night overlay instead;
+ *   - Follow daylight OFF keeps the plain daytime image;
+ *   - morning / midday (and unknown periods) stay daytime.
+ * @param {{ mode?: unknown, period?: unknown, followDaylight?: unknown }} state
+ * @returns {'evening' | 'night' | null}
+ */
+export function resolveZenSpaceAutoNightDim(state = {}) {
+  const mode = state.mode;
+  if (typeof mode !== 'string' || mode === ZEN_SPACE_BACKDROP_CUSTOM_MODE) return null;
+  if (!getZenSpaceBackdropPreset(mode)) return null;
+  if (getZenSpaceBackdropNightSrc(mode)) return null;
+  if (state.followDaylight === 'false' || state.followDaylight === false) return null;
+  if (resolveZenSpaceBackdropPhase(state.period) !== 'night') return null;
+  return state.period === 'evening' ? 'evening' : 'night';
+}
+
+/**
+ * Write or clear data-auto-night-dim on the backdrop root.
+ * @param {HTMLElement} root
+ * @returns {'evening' | 'night' | null}
+ */
+function syncZenSpaceAutoNightDim(root) {
+  const dim = resolveZenSpaceAutoNightDim({
+    mode: root.getAttribute('data-mode'),
+    period: root.getAttribute('data-circadian-period'),
+    followDaylight: root.getAttribute('data-follow-daylight')
+  });
+  if (dim) root.setAttribute(ZEN_SPACE_BACKDROP_AUTO_NIGHT_DIM_ATTR, dim);
+  else if (typeof root.removeAttribute === 'function') {
+    root.removeAttribute(ZEN_SPACE_BACKDROP_AUTO_NIGHT_DIM_ATTR);
+  }
+  return dim;
+}
 
 const OBSERVED_ATTRS = ['data-circadian-period', 'data-follow-daylight', 'data-mode'];
 
@@ -85,6 +126,11 @@ export function syncZenSpaceNightBackdrop(root) {
   if (!root || typeof root.getAttribute !== 'function') return false;
   const doc = root.ownerDocument;
   if (!doc) return false;
+  try {
+    syncZenSpaceAutoNightDim(root);
+  } catch {
+    // decorative only
+  }
   const mode = root.getAttribute('data-mode');
   const nightSrc = getZenSpaceBackdropNightSrc(mode);
   const night = ensureZenSpaceNightLayer(doc, root);

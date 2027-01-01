@@ -50,9 +50,9 @@ function readWebpSize(buf) {
 }
 
 test('T157-K2 catalog: presets keep legacy src as the day path and add nightSrc', () => {
-  assert.equal(ZEN_SPACE_BACKDROP_PRESETS.length, 4);
+  assert.equal(ZEN_SPACE_BACKDROP_PRESETS.length, 13);
   assert.equal(ZEN_SPACE_BACKDROP_PRESETS[0].mode, 'preset-tatami');
-  const rooms = ZEN_SPACE_BACKDROP_PRESETS.filter((p) => p.mode !== 'preset-tatami');
+  const rooms = ZEN_SPACE_BACKDROP_PRESETS.filter((p) => ['preset-1', 'preset-2', 'preset-3'].includes(p.mode));
   assert.equal(rooms.length, 3);
   rooms.forEach((p, i) => {
     const n = i + 1;

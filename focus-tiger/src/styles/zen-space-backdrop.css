@@ -158,14 +158,16 @@ body.ft-home-idle-receded #ft-zen-space-backdrop[data-follow-daylight='true'] .f
   opacity: 0.78;
 }
 
+/* 13 system presets: 4 columns (4 + 4 + 4 + 1 rows), same thumbnail size as the old single
+   row of 4. The surrounding more-menu list scrolls, so extra rows never clip. */
 .ft-zen-space-picker__presets {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
-  align-items: flex-start;
+  align-items: start;
 }
 
 .ft-zen-space-picker__preset {
-  flex: 1 1 0;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -345,4 +347,38 @@ body.ft-home-idle-receded #ft-zen-space-backdrop[data-follow-daylight='true'] .f
 #ft-zen-space-backdrop[data-mode='preset-tatami'] .ft-zen-space-backdrop__image,
 #ft-zen-space-backdrop[data-mode='preset-tatami'] .ft-zen-space-backdrop__night {
   object-position: 50% 100%;
+}
+
+.ft-zen-space-picker__label {
+  display: block;
+  max-width: 100%;
+  text-align: center;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+/* Auto night dim for system presets without a dedicated nightSrc (0101V
+   daytime-only presets and any future daytime-only preset). The day/night
+   wiring sets data-auto-night-dim=evening|night only when Follow daylight is on
+   and the period is evening/night; presets with a nightSrc and custom uploads
+   never get the attribute. A warm sepia keeps the dim from turning gray, and it
+   sits under the existing T125 daylight tone. Filter only: no new layer. */
+#ft-zen-space-backdrop .ft-zen-space-backdrop__image {
+  transition: opacity 600ms ease, filter 2s ease;
+}
+
+#ft-zen-space-backdrop[data-auto-night-dim='evening']:not([data-mode='custom']):not([data-follow-daylight='false'])
+  .ft-zen-space-backdrop__image {
+  filter: brightness(0.86) sepia(0.16) saturate(1.08);
+}
+
+#ft-zen-space-backdrop[data-auto-night-dim='night']:not([data-mode='custom']):not([data-follow-daylight='false'])
+  .ft-zen-space-backdrop__image {
+  filter: brightness(0.7) sepia(0.2) saturate(1.02);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #ft-zen-space-backdrop .ft-zen-space-backdrop__image {
+    transition: none;
+  }
 }
