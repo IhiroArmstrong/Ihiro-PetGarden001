@@ -59,7 +59,21 @@ test('tatami room is the system default and keeps the three earlier presets sele
   assert.equal(ZEN_SPACE_BACKDROP_DEFAULT_MODE, 'preset-tatami');
   assert.deepEqual(
     ZEN_SPACE_BACKDROP_PRESETS.map((p) => p.mode),
-    ['preset-tatami', 'preset-1', 'preset-2', 'preset-3']
+    [
+      'preset-tatami',
+      'preset-1',
+      'preset-2',
+      'preset-3',
+      'preset-4',
+      'preset-5',
+      'preset-6',
+      'preset-7',
+      'preset-8',
+      'preset-9',
+      'preset-10',
+      'preset-11',
+      'preset-12'
+    ]
   );
   const storage = memoryStorage();
   assert.equal(readZenSpaceBackdropSelection(storage).mode, 'preset-tatami');

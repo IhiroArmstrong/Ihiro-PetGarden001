@@ -4,7 +4,8 @@
  */
 
 /**
- * Zen Space backdrop catalog: tatami day/night default + 3 room presets + 1 custom upload slot.
+ * Zen Space backdrop catalog: tatami day/night default + 3 room presets + 9 daytime-only
+ * 0101V presets (no nightSrc; softened at evening/night by the auto night dim) + 1 custom upload slot.
  * Pure data + validation + resize math. No DOM access.
  */
 
@@ -25,6 +26,15 @@ export const ZEN_SPACE_BACKDROP_MODES = Object.freeze([
   'preset-1',
   'preset-2',
   'preset-3',
+  'preset-4',
+  'preset-5',
+  'preset-6',
+  'preset-7',
+  'preset-8',
+  'preset-9',
+  'preset-10',
+  'preset-11',
+  'preset-12',
   'custom'
 ]);
 
@@ -57,6 +67,60 @@ export const ZEN_SPACE_BACKDROP_PRESETS = Object.freeze([
     daySrc: '/images/zen-backdrops/zen-room-3.webp',
     nightSrc: '/images/zen-backdrops/zen-room-3-night.webp',
     titleKey: 'ZEN_SPACE_BACKDROP_PRESET_3'
+  }),
+  Object.freeze({
+    mode: 'preset-4',
+    src: '/images/zen-backdrops/backdrop-0101v-01.webp',
+    daySrc: '/images/zen-backdrops/backdrop-0101v-01.webp',
+    titleKey: 'ZEN_SPACE_BACKDROP_PRESET_4'
+  }),
+  Object.freeze({
+    mode: 'preset-5',
+    src: '/images/zen-backdrops/backdrop-0101v-02.webp',
+    daySrc: '/images/zen-backdrops/backdrop-0101v-02.webp',
+    titleKey: 'ZEN_SPACE_BACKDROP_PRESET_5'
+  }),
+  Object.freeze({
+    mode: 'preset-6',
+    src: '/images/zen-backdrops/backdrop-0101v-03.webp',
+    daySrc: '/images/zen-backdrops/backdrop-0101v-03.webp',
+    titleKey: 'ZEN_SPACE_BACKDROP_PRESET_6'
+  }),
+  Object.freeze({
+    mode: 'preset-7',
+    src: '/images/zen-backdrops/backdrop-0101v-04.webp',
+    daySrc: '/images/zen-backdrops/backdrop-0101v-04.webp',
+    titleKey: 'ZEN_SPACE_BACKDROP_PRESET_7'
+  }),
+  Object.freeze({
+    mode: 'preset-8',
+    src: '/images/zen-backdrops/backdrop-0101v-05.webp',
+    daySrc: '/images/zen-backdrops/backdrop-0101v-05.webp',
+    titleKey: 'ZEN_SPACE_BACKDROP_PRESET_8'
+  }),
+  Object.freeze({
+    mode: 'preset-9',
+    src: '/images/zen-backdrops/backdrop-0101v-06.webp',
+    daySrc: '/images/zen-backdrops/backdrop-0101v-06.webp',
+    titleKey: 'ZEN_SPACE_BACKDROP_PRESET_9'
+  }),
+  Object.freeze({
+    mode: 'preset-10',
+    src: '/images/zen-backdrops/backdrop-0101v-07.webp',
+    daySrc: '/images/zen-backdrops/backdrop-0101v-07.webp',
+    titleKey: 'ZEN_SPACE_BACKDROP_PRESET_10'
+  }),
+  Object.freeze({
+    mode: 'preset-11',
+    src: '/images/zen-backdrops/backdrop-0101v-08.webp',
+    daySrc: '/images/zen-backdrops/backdrop-0101v-08.webp',
+    titleKey: 'ZEN_SPACE_BACKDROP_PRESET_11'
+  }),
+  Object.freeze({
+    mode: 'preset-12',
+    src: '/images/zen-backdrops/backdrop-0101v-09.webp',
+    daySrc: '/images/zen-backdrops/backdrop-0101v-09.webp',
+    titleKey: 'ZEN_SPACE_BACKDROP_PRESET_12'
   })
 ]);
 

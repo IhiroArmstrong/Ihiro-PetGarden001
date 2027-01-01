@@ -220,7 +220,7 @@ test('picker visibility: full menu and Preferences sheet only', () => {
   assert.equal(shouldShowZenSpaceBackdropPicker({ radialListOnly: true, activeListGroup: 'MENU_GROUP_PRACTICE' }), false);
 });
 
-test('picker renders tatami default + 3 room presets + upload + reset, without any [data-group]', () => {
+test('picker renders tatami default + 3 room + 9 daytime presets + upload + reset, without any [data-group]', () => {
   const doc = fakeDoc();
   const list = doc.createElement('ul');
   doc.body.appendChild(list);
@@ -228,7 +228,7 @@ test('picker renders tatami default + 3 room presets + upload + reset, without a
   assert.ok(section);
   assert.equal(list.children[0], section);
   const presets = section.querySelectorAll('.ft-zen-space-picker__preset');
-  assert.equal(presets.length, 4);
+  assert.equal(presets.length, 13);
   assert.equal(presets.filter((b) => b.getAttribute('aria-pressed') === 'true').length, 1);
   assert.equal(presets[0].getAttribute('aria-pressed'), 'true');
   const file = section.querySelector('[data-testid="ft-zen-space-file"]');
