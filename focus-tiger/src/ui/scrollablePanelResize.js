@@ -23,6 +23,17 @@ export const DEFAULT_MIN_WIDTH = 280;
 export const DEFAULT_MIN_HEIGHT = 200;
 export const DEFAULT_VIEWPORT_MARGIN = 16;
 
+/**
+ * Scrollable panels that are not part of the focus-stack selector, e.g. the
+ * wide Preferences drawer (`role="menu"`).
+ */
+export const EXTRA_RESIZABLE_PANEL_SELECTOR = '#ft-wide-more-menu';
+
+/** Grace window after a resize ends during which the synthetic click is swallowed. */
+export const RESIZE_CLICK_SUPPRESS_MS = 400;
+
+const RESIZE_CURSOR_STYLE_ID = 'ft-scrollable-panel-resize-cursor';
+
 const INTERACTIVE_CHILD_SELECTOR =
   'button, a, input, textarea, select, label, summary, [role="button"], [contenteditable="true"]';
 
@@ -47,10 +58,15 @@ export function detectResizeEdge(rect, clientX, clientY, opts = {}) {
 
   const withinX = clientX >= rect.left - outerSlack && clientX <= rect.right + outerSlack;
   const nearBottom = clientY >= rect.bottom - edgePx && clientY <= rect.bottom + outerSlack;
-  if (!withinX || !nearBottom) return null;
+  // Corners are a cornerPx × cornerPx square: a pointer ~14px above the bottom
+  // but within cornerPx of a side is still the corner (it used to fall through
+  // to the glass-card `grab` cursor because only the edgePx strip counted).
+  const nearCornerBand = clientY >= rect.bottom - cornerPx && clientY <= rect.bottom + outerSlack;
+  if (!withinX || !nearCornerBand) return null;
 
   if (clientX >= rect.right - cornerPx) return 'bottom-right';
   if (clientX <= rect.left + cornerPx) return 'bottom-left';
+  if (!nearBottom) return null;
   return 'bottom';
 }
 
@@ -128,12 +144,27 @@ export function clampPanelResizeDimensions(params) {
       minWidth,
       Math.min(vpMaxWidth, viewportWidth - Math.max(margin, startLeft) - margin)
     );
-    const width = Math.min(rightBoundMaxW, Math.max(minWidth, Math.round(startWidth + dx)));
+    let width = Math.min(rightBoundMaxW, Math.max(minWidth, Math.round(startWidth + dx)));
+    let left = Math.round(startLeft);
+    const startRight = startLeft + startWidth;
+    const rightLimit = viewportWidth - margin;
+    // Right-docked panels (Help Center on wide desktop) already sit on the right
+    // viewport margin, so an outward bottom-right drag could never widen them.
+    // Let those grow leftward instead, keeping the right edge where it is.
+    if (dx > 0 && startRight >= rightLimit - 1 && startWidth < vpMaxWidth) {
+      const wanted = Math.min(vpMaxWidth, Math.max(minWidth, Math.round(startWidth + dx)));
+      if (wanted > startWidth) {
+        width = wanted;
+        left = Math.max(margin, Math.round(startRight - width));
+        width = Math.round(startRight - left);
+      }
+    }
     return {
       width,
       height: clampedHeight,
-      left: Math.round(startLeft),
-      maxHeight: vpMaxHeight
+      left,
+      maxHeight: vpMaxHeight,
+      shiftLeft: left !== Math.round(startLeft)
     };
   }
 
@@ -167,6 +198,7 @@ export function isResizableScrollablePanel(el, win = typeof window !== 'undefine
   if (!isElement(el) || isExcludedFromPanelStack(el) || !isPanelVisible(el)) return false;
   if (el.getAttribute('data-resizable-panel') === 'false') return false;
   if (el.getAttribute('data-resizable-panel') === 'true') return true;
+  if (typeof el.matches === 'function' && el.matches(EXTRA_RESIZABLE_PANEL_SELECTOR)) return true;
   const matchesTracked = typeof el.matches === 'function' && el.matches(TRACKED_PANEL_SELECTOR);
   if (!matchesTracked) return false;
   if (el.scrollHeight > el.clientHeight) return true;
@@ -197,7 +229,31 @@ function findClosestResizablePanel(startEl, win) {
 }
 
 /**
+ * @param {HTMLElement} panel
+ * @returns {number}
+ */
+function panelZIndex(panel, win) {
+  let z = 0;
+  let cur = panel;
+  while (isElement(cur)) {
+    const cs = win && typeof win.getComputedStyle === 'function' ? win.getComputedStyle(cur) : null;
+    const raw = cs?.zIndex ?? cur.style?.zIndex ?? '';
+    const n = Number.parseInt(String(raw), 10);
+    if (Number.isFinite(n)) {
+      z = n;
+      break;
+    }
+    cur = cur.parentElement;
+  }
+  return z;
+}
+
+/**
  * Initialize site-wide mouse drag-resize on scrollable feature panels.
+ *
+ * Listeners run in the capture phase on `window` so a resize gesture on a
+ * panel edge / corner wins over glass-card drag-move (bubble on document) and
+ * over drawer outside-dismiss (capture on document).
  *
  * @param {{
  *   doc?: Document,
@@ -222,6 +278,10 @@ export function initScrollablePanelResize(options = {}) {
   /** @type {HTMLElement | null} */
   let hoveredPanel = null;
   let hoveredPrevCursor = '';
+  /** @type {HTMLElement | null} */
+  let hoveredTarget = null;
+  let hoveredTargetPrevCursor = '';
+  let suppressClickUntil = 0;
 
   /**
    * @type {{
@@ -234,10 +294,46 @@ export function initScrollablePanelResize(options = {}) {
    *   startLeft: number,
    *   startTop: number,
    *   canShiftLeft: boolean,
+   *   moved: boolean,
    *   prevRootCursor: string
    * } | null}
    */
   let drag = null;
+
+  const listenTarget =
+    win && typeof win.addEventListener === 'function'
+      ? win
+      : doc && typeof doc.addEventListener === 'function'
+        ? doc
+        : null;
+
+  function ensureCursorStyle() {
+    if (!doc || typeof doc.createElement !== 'function' || !doc.head) return;
+    if (typeof doc.getElementById === 'function' && doc.getElementById(RESIZE_CURSOR_STYLE_ID)) return;
+    const style = doc.createElement('style');
+    style.id = RESIZE_CURSOR_STYLE_ID;
+    // The hovered element may be a child (topic button, menu row) or the
+    // backdrop showing through a rounded corner, so force the cursor on the
+    // whole document while a resize zone is hovered or dragged.
+    style.textContent = ['ns-resize', 'nwse-resize', 'nesw-resize']
+      .map(
+        (c) =>
+          `html[data-ft-resize-cursor="${c}"], html[data-ft-resize-cursor="${c}"] *, html[data-ft-resize-cursor="${c}"] *::before, html[data-ft-resize-cursor="${c}"] *::after { cursor: ${c} !important; }`
+      )
+      .join('\n');
+    doc.head.appendChild(style);
+  }
+
+  function setRootResizeCursor(cursor) {
+    const root = doc?.documentElement;
+    if (!root) return;
+    if (cursor) {
+      ensureCursorStyle();
+      if (typeof root.setAttribute === 'function') root.setAttribute('data-ft-resize-cursor', cursor);
+    } else if (typeof root.removeAttribute === 'function') {
+      root.removeAttribute('data-ft-resize-cursor');
+    }
+  }
 
   function clearHoverCursor() {
     if (hoveredPanel) {
@@ -245,6 +341,12 @@ export function initScrollablePanelResize(options = {}) {
       hoveredPanel = null;
       hoveredPrevCursor = '';
     }
+    if (hoveredTarget) {
+      hoveredTarget.style.cursor = hoveredTargetPrevCursor;
+      hoveredTarget = null;
+      hoveredTargetPrevCursor = '';
+    }
+    if (!drag) setRootResizeCursor('');
   }
 
   function endDrag() {
@@ -253,22 +355,89 @@ export function initScrollablePanelResize(options = {}) {
     if (doc?.documentElement) {
       doc.documentElement.style.cursor = drag.prevRootCursor;
     }
+    const moved = drag.moved;
     drag = null;
+    if (moved) suppressClickUntil = Date.now() + RESIZE_CLICK_SUPPRESS_MS;
+    setRootResizeCursor('');
+  }
+
+  /**
+   * Find the topmost visible resizable panel whose bottom edge / corner zone
+   * contains (x, y). Works even when the pointer is over the backdrop showing
+   * through a rounded corner, or over a child control.
+   *
+   * @param {Element | null} target
+   * @param {number} x
+   * @param {number} y
+   * @returns {{ panel: HTMLElement, edge: ResizeEdge } | null}
+   */
+  function resolveResizeHit(target, x, y) {
+    const direct = findClosestResizablePanel(target, win);
+    if (direct) {
+      // Pointer is on a panel: only that panel's own zones count, never a
+      // panel underneath whose corner happens to overlap this interior point.
+      const edge = detectResizeEdge(direct.getBoundingClientRect(), x, y, { edgePx, cornerPx });
+      return edge ? { panel: direct, edge } : null;
+    }
+    if (!doc || typeof doc.querySelectorAll !== 'function') return null;
+    let nodes = [];
+    try {
+      nodes = [...doc.querySelectorAll(`${TRACKED_PANEL_SELECTOR}, ${EXTRA_RESIZABLE_PANEL_SELECTOR}`)];
+    } catch {
+      return null;
+    }
+    let best = null;
+    let bestZ = -Infinity;
+    for (const node of nodes) {
+      if (!isElement(node) || node === direct) continue;
+      if (!isResizableScrollablePanel(node, win)) continue;
+      const edge = detectResizeEdge(node.getBoundingClientRect(), x, y, { edgePx, cornerPx });
+      if (!edge) continue;
+      const z = panelZIndex(/** @type {HTMLElement} */ (node), win);
+      // Later DOM nodes win ties (painted later when z-index is equal).
+      if (!best || z >= bestZ) {
+        best = { panel: /** @type {HTMLElement} */ (node), edge };
+        bestZ = z;
+      }
+    }
+    return best;
+  }
+
+  function applyHoverCursor(panel, target, cursor) {
+    if (hoveredPanel !== panel) {
+      clearHoverCursor();
+      hoveredPanel = panel;
+      hoveredPrevCursor = panel.style.cursor || '';
+    }
+    panel.style.cursor = cursor;
+    if (isElement(target) && target !== panel && typeof target.style === 'object' && target.style) {
+      if (hoveredTarget !== target) {
+        if (hoveredTarget) hoveredTarget.style.cursor = hoveredTargetPrevCursor;
+        hoveredTarget = /** @type {HTMLElement} */ (target);
+        hoveredTargetPrevCursor = hoveredTarget.style.cursor || '';
+      }
+      hoveredTarget.style.cursor = cursor;
+    }
+    setRootResizeCursor(cursor);
   }
 
   /** @param {PointerEvent} event */
   function onPointerMove(event) {
     if (destroyed) return;
     if (drag) {
+      if (typeof event.preventDefault === 'function' && event.cancelable) event.preventDefault();
       const vpW = win?.innerWidth || 1440;
       const vpH = win?.innerHeight || 900;
+      const dx = event.clientX - drag.startX;
+      const dy = event.clientY - drag.startY;
+      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) drag.moved = true;
       const next = clampPanelResizeDimensions({
         startWidth: drag.startWidth,
         startHeight: drag.startHeight,
         startLeft: drag.startLeft,
         startTop: drag.startTop,
-        dx: event.clientX - drag.startX,
-        dy: event.clientY - drag.startY,
+        dx,
+        dy,
         edge: drag.edge,
         viewportWidth: vpW,
         viewportHeight: vpH,
@@ -282,33 +451,29 @@ export function initScrollablePanelResize(options = {}) {
         drag.panel.style.width = next.width + 'px';
         drag.panel.style.maxWidth = 'none';
       }
-      if (drag.edge === 'bottom-left' && drag.canShiftLeft) {
+      if (
+        ((drag.edge === 'bottom-left' && drag.canShiftLeft) ||
+          (drag.edge === 'bottom-right' && next.shiftLeft)) &&
+        drag.canShiftLeft
+      ) {
         drag.panel.style.left = next.left + 'px';
         drag.panel.style.right = 'auto';
+        // Centred panels use translate(-50%, -50%); dropping it without pinning
+        // top would jump the panel to its untransformed CSS top.
+        drag.panel.style.top = drag.startTop + 'px';
+        drag.panel.style.bottom = 'auto';
         drag.panel.style.transform = 'none';
       }
       return;
     }
 
     const target = /** @type {Element | null} */ (event?.target ?? null);
-    const panel = findClosestResizablePanel(target, win);
-    if (!panel) {
+    const hit = resolveResizeHit(target, event.clientX, event.clientY);
+    if (!hit) {
       clearHoverCursor();
       return;
     }
-    const rect = panel.getBoundingClientRect();
-    const edge = detectResizeEdge(rect, event.clientX, event.clientY, { edgePx, cornerPx });
-    if (!edge) {
-      clearHoverCursor();
-      return;
-    }
-    const cursor = cursorForResizeEdge(edge);
-    if (hoveredPanel !== panel) {
-      clearHoverCursor();
-      hoveredPanel = panel;
-      hoveredPrevCursor = panel.style.cursor || '';
-    }
-    panel.style.cursor = cursor;
+    applyHoverCursor(hit.panel, target, cursorForResizeEdge(hit.edge));
   }
 
   /** @param {PointerEvent} event */
@@ -316,26 +481,26 @@ export function initScrollablePanelResize(options = {}) {
     if (destroyed) return;
     if (typeof event.button === 'number' && event.button !== 0) return;
     const target = /** @type {Element | null} */ (event?.target ?? null);
-    if (isElement(target) && typeof target.closest === 'function' && target.closest(INTERACTIVE_CHILD_SELECTOR)) {
-      return;
-    }
-    const panel = findClosestResizablePanel(target, win);
-    if (!panel) return;
-    const rect = panel.getBoundingClientRect();
-    const edge = detectResizeEdge(rect, event.clientX, event.clientY, { edgePx, cornerPx });
-    if (!edge) return;
+    const hit = resolveResizeHit(target, event.clientX, event.clientY);
+    if (!hit) return;
+    const { panel, edge } = hit;
 
-    if (typeof event.preventDefault === 'function') {
-      event.preventDefault();
-    }
+    // Resize wins over buttons / rows that happen to reach the bottom edge,
+    // and over glass-card drag-move and outside-dismiss listeners.
+    if (typeof event.preventDefault === 'function') event.preventDefault();
+    if (typeof event.stopPropagation === 'function') event.stopPropagation();
+    if (typeof event.stopImmediatePropagation === 'function') event.stopImmediatePropagation();
+
     const cs = win && typeof win.getComputedStyle === 'function' ? win.getComputedStyle(panel) : null;
     const pos = cs?.position || panel.style.position || '';
+    const rect = panel.getBoundingClientRect();
     const canShiftLeft = pos === 'fixed' || pos === 'absolute';
 
     const prevRootCursor = doc?.documentElement?.style?.cursor || '';
     if (doc?.documentElement) {
       doc.documentElement.style.cursor = cursorForResizeEdge(edge);
     }
+    setRootResizeCursor(cursorForResizeEdge(edge));
     panel.dataset.ftResizing = edge;
 
     drag = {
@@ -348,6 +513,7 @@ export function initScrollablePanelResize(options = {}) {
       startLeft: rect.left,
       startTop: rect.top,
       canShiftLeft,
+      moved: false,
       prevRootCursor
     };
   }
@@ -357,11 +523,23 @@ export function initScrollablePanelResize(options = {}) {
     endDrag();
   }
 
-  if (doc && typeof doc.addEventListener === 'function') {
-    doc.addEventListener('pointermove', onPointerMove);
-    doc.addEventListener('pointerdown', onPointerDown);
-    doc.addEventListener('pointerup', onPointerUp);
-    doc.addEventListener('pointercancel', onPointerUp);
+  /** @param {MouseEvent} event */
+  function onClickCapture(event) {
+    if (destroyed) return;
+    if (!drag && Date.now() >= suppressClickUntil) return;
+    suppressClickUntil = 0;
+    if (typeof event.preventDefault === 'function') event.preventDefault();
+    if (typeof event.stopPropagation === 'function') event.stopPropagation();
+    if (typeof event.stopImmediatePropagation === 'function') event.stopImmediatePropagation();
+  }
+
+  const listenerOpts = { capture: true };
+  if (listenTarget) {
+    listenTarget.addEventListener('pointermove', onPointerMove, listenerOpts);
+    listenTarget.addEventListener('pointerdown', onPointerDown, listenerOpts);
+    listenTarget.addEventListener('pointerup', onPointerUp, listenerOpts);
+    listenTarget.addEventListener('pointercancel', onPointerUp, listenerOpts);
+    listenTarget.addEventListener('click', onClickCapture, listenerOpts);
   }
 
   return {
@@ -373,11 +551,13 @@ export function initScrollablePanelResize(options = {}) {
       destroyed = true;
       endDrag();
       clearHoverCursor();
-      if (doc && typeof doc.removeEventListener === 'function') {
-        doc.removeEventListener('pointermove', onPointerMove);
-        doc.removeEventListener('pointerdown', onPointerDown);
-        doc.removeEventListener('pointerup', onPointerUp);
-        doc.removeEventListener('pointercancel', onPointerUp);
+      suppressClickUntil = 0;
+      if (listenTarget && typeof listenTarget.removeEventListener === 'function') {
+        listenTarget.removeEventListener('pointermove', onPointerMove, listenerOpts);
+        listenTarget.removeEventListener('pointerdown', onPointerDown, listenerOpts);
+        listenTarget.removeEventListener('pointerup', onPointerUp, listenerOpts);
+        listenTarget.removeEventListener('pointercancel', onPointerUp, listenerOpts);
+        listenTarget.removeEventListener('click', onClickCapture, listenerOpts);
       }
     }
   };
