@@ -731,6 +731,22 @@ export class CustomRitualsLibraryPanelUI {
     this.handlers.onClose?.();
   }
 
+  /**
+   * SC-10: mic for a grounding / reflection step text box. The box is prefilled
+   * with the saved text, so Speak keeps it and appends (clearOnSpeak: false).
+   * Tracked in _stepVoiceInputChromes for destroy on re-render / close / destroy.
+   */
+  _mountStepTextVoiceInputChrome(parent, textarea, index, kind) {
+    const chrome = new VoiceInputChrome({
+      textarea,
+      mountParent: parent,
+      testIdPrefix: 'custom-rituals-step-' + kind + '-voice-input-' + index,
+      clearOnSpeak: false
+    });
+    this._stepVoiceInputChromes.push(chrome);
+    return chrome;
+  }
+
   /** Destroy every step-prompt VoiceInputChrome from the previous step render. */
   _destroyStepVoiceInputChromes() {
     for (const chrome of this._stepVoiceInputChromes) {
@@ -2055,6 +2071,8 @@ export class CustomRitualsLibraryPanelUI {
           : { kind: 'grounding', durationSec };
       });
       guideLabel.append(guideTa);
+      // SC-10: grounding guide text is free text too, same mic as prompt steps.
+      this._mountStepTextVoiceInputChrome(guideLabel, guideTa, index, 'grounding');
       nodes.push(guideLabel);
     } else if (step.kind === 'reflection') {
       const promptLabel = document.createElement('label');
@@ -2076,6 +2094,8 @@ export class CustomRitualsLibraryPanelUI {
         this._draftSteps[index] = next;
       });
       promptLabel.append(promptTa);
+      // SC-10: reflection prompt text is free text too, same mic as prompt steps.
+      this._mountStepTextVoiceInputChrome(promptLabel, promptTa, index, 'reflection');
       nodes.push(promptLabel);
 
       const timerWrap = document.createElement('label');

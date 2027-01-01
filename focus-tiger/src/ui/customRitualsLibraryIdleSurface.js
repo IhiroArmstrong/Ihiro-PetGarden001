@@ -5,6 +5,7 @@
 
 import { CustomRitualsLibraryPanelWithPlayback } from './customRitualsLibraryPlaybackEntry.js';
 import { CustomRitualPlaybackHud } from '../core/customRitual/customRitualPlaybackHud.js';
+import { VoiceInputChrome } from './VoiceInputChrome.js';
 import { createCustomRitualPlaybackController } from '../core/customRitual/customRitualPlaybackController.js';
 import { hasCustomRitualAccess } from '../core/customRitual/customRitualAccess.js';
 import {
@@ -70,6 +71,71 @@ function attachCustomRitualShareReceive(panel) {
 }
 
 /**
+ * SC-10: Speak-to-type mic under the playback reflection input. The HUD lives in
+ * src/core and must not import src/ui (core->ui gate), so the mic is attached
+ * here from the UI layer by wrapping the HUD instance's show() / hide().
+ * The mic follows the reflection input's own hidden state.
+ * @param {CustomRitualPlaybackHud} hud
+ */
+export function attachPlaybackReflectionVoiceInput(hud) {
+  if (!hud || hud._reflectionVoiceInputAttached) return;
+  hud._reflectionVoiceInputAttached = true;
+  let voiceInputChrome = null;
+  const destroyChrome = () => {
+    try {
+      voiceInputChrome?.destroy();
+    } catch {
+      /* already torn down */
+    }
+    voiceInputChrome = null;
+  };
+  const sync = () => {
+    const input = hud.reflectionInput;
+    if (!input || !hud.root) {
+      destroyChrome();
+      return;
+    }
+    if (voiceInputChrome && voiceInputChrome.textarea !== input) destroyChrome();
+    if (!voiceInputChrome) {
+      try {
+        const next = input.nextSibling || null;
+        voiceInputChrome = new VoiceInputChrome({
+          textarea: input,
+          mountParent: hud.root,
+          mountBefore: next && next.parentNode === hud.root ? next : null,
+          testIdPrefix: 'custom-ritual-playback-reflection-voice-input'
+        });
+      } catch {
+        voiceInputChrome = null;
+      }
+    }
+    if (voiceInputChrome?.root) {
+      const allowed = typeof voiceInputChrome.isVisible === 'function' ? voiceInputChrome.isVisible() : true;
+      voiceInputChrome.root.hidden = !allowed || input.hidden === true;
+    }
+  };
+  const origShow = typeof hud.show === 'function' ? hud.show.bind(hud) : null;
+  const origHide = typeof hud.hide === 'function' ? hud.hide.bind(hud) : null;
+  if (origShow) {
+    hud.show = (view) => {
+      const out = origShow(view);
+      try {
+        sync();
+      } catch {
+        /* mic is progressive enhancement */
+      }
+      return out;
+    };
+  }
+  if (origHide) {
+    hud.hide = (...args) => {
+      destroyChrome();
+      return origHide(...args);
+    };
+  }
+}
+
+/**
  * @param {HTMLElement} mountRoot
  * @param {(handlers: object) => object} withIdleOverlayOccupancySync
  * @returns {CustomRitualsLibraryPanelUI}
@@ -92,6 +158,7 @@ export function getCustomRitualsLibraryPanelUI(
       onSubmitReflection: (text) => customRitualPlaybackController?.submitReflection(text),
       onSkipReflection: () => customRitualPlaybackController?.skipReflection()
     });
+    attachPlaybackReflectionVoiceInput(hud);
     customRitualPlaybackController = createCustomRitualPlaybackController({
       hud,
       interactiveReflection: true,

@@ -208,3 +208,23 @@
   background: rgba(232, 216, 190, 0.7);
   border-color: rgba(112, 76, 42, 0.42);
 }
+
+/* SC-10: Speak-to-type mic under the note box, warm-paper frosted secondary. */
+#focus-circle-panel .qpn-board .voice-input-chrome {
+  margin: 8px 0 0;
+}
+
+#focus-circle-panel .qpn-board .voice-input-chrome__speak,
+#focus-circle-panel .qpn-board .voice-input-chrome__stop {
+  border-radius: 12px;
+  background: rgba(255, 252, 245, 0.78);
+  color: #2c1f14;
+  border: 1px solid rgba(139, 115, 85, 0.28);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+#focus-circle-panel .qpn-board .voice-input-chrome__speak:hover:not(:disabled),
+#focus-circle-panel .qpn-board .voice-input-chrome__stop:hover:not(:disabled) {
+  background: rgba(255, 252, 245, 0.92);
+}

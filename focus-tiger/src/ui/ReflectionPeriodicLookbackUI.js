@@ -51,6 +51,7 @@ import {
   normalizeReflectionMomentsUiLocale,
   reflectionMomentsUiText
 } from './ReflectionMomentSaveCardUI.js';
+import { VoiceInputChrome } from './VoiceInputChrome.js';
 
 export const REFLECTION_LOOKBACK_ROOT_CLASS = 'reflection-periodic-lookback';
 export const REFLECTION_LOOKBACK_STYLE_ID = 'reflection-periodic-lookback-styles';
@@ -264,6 +265,16 @@ export function reflectionLookbackCss() {
       overflow-wrap: anywhere;
       line-break: strict;
     }
+
+      /* SC-10: Speak-to-type mic uses the warm-paper frosted secondary look. */
+      .voice-input-chrome__speak,
+      .voice-input-chrome__stop {
+        background: rgba(255, 252, 245, 0.78);
+        color: #2c1f14;
+        border-color: rgba(139, 115, 85, 0.28);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+      }
   `;
 }
 
@@ -281,6 +292,8 @@ export class ReflectionPeriodicLookbackUI {
     this._popEscape = null;
     this._embedded = false;
     this._locale = 'en';
+    /** @type {VoiceInputChrome[]} */
+    this._correctVoiceInputChromes = [];
     this._data = null;
     this.entries = { moments: [], observations: [], empty: true, rejected: { moments: 0, observations: 0 } };
   }
@@ -423,6 +436,7 @@ export class ReflectionPeriodicLookbackUI {
   _buildBody(doc, panel) {
     const c = REFLECTION_LOOKBACK_ROOT_CLASS;
     const locale = this._locale;
+    this._destroyCorrectVoiceInputChromes();
     if (this._body && this._body.parentNode) this._body.parentNode.removeChild(this._body);
     const body = doc.createElement('div');
     body.className = `${c}__body`;
@@ -518,6 +532,20 @@ export class ReflectionPeriodicLookbackUI {
       row2.appendChild(this._btn(doc, 'secondary', 'correct-cancel', 'REFLECTION_MOMENTS_UI_CORRECT_CANCEL', () => { box.hidden = true; }, row.id));
       row2.appendChild(this._btn(doc, 'primary', 'correct-save', 'REFLECTION_MOMENTS_UI_CORRECT_SAVE', () => this.correct(row.id, input.value), row.id));
       box.appendChild(input);
+      // SC-10: Speak-to-type mic under the correction box (prefilled, so append).
+      try {
+        this._correctVoiceInputChromes.push(
+          new VoiceInputChrome({
+            textarea: input,
+            mountParent: box,
+            mountBefore: row2,
+            testIdPrefix: 'reflection-lookback-correct-voice-input',
+            clearOnSpeak: false
+          })
+        );
+      } catch {
+        /* mic is progressive enhancement */
+      }
       box.appendChild(row2);
       li.appendChild(box);
     }
@@ -614,7 +642,19 @@ export class ReflectionPeriodicLookbackUI {
     return { ok: true, id: row.id, kind: row.kind };
   }
 
+  _destroyCorrectVoiceInputChromes() {
+    for (const chrome of this._correctVoiceInputChromes || []) {
+      try {
+        chrome.destroy();
+      } catch {
+        /* already torn down */
+      }
+    }
+    this._correctVoiceInputChromes = [];
+  }
+
   close(reason = 'close') {
+    this._destroyCorrectVoiceInputChromes();
     if (this._popEscape) {
       this._popEscape();
       this._popEscape = null;

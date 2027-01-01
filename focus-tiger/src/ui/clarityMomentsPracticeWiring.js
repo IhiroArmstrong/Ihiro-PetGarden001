@@ -30,6 +30,7 @@ import {
 } from './buttonStyles.js';
 import slice from '../locales/slices/t146-k2-clarity-moments-wiring.json' with { type: 'json' };
 import { getLocale } from '../locales/i18n.js';
+import { VoiceInputChrome } from './VoiceInputChrome.js';
 
 export const CLARITY_WIRING_STYLE_ID = 'ft-t146-k2-clarity-wiring-styles';
 export const CLARITY_AFTER_SLOT_CLASS = 'ft-clarity-after-slot';
@@ -126,7 +127,14 @@ function ensureStyles(doc) {
     '  background: ' + SECONDARY_BTN_BG + ';',
     '  border: 1px solid ' + SECONDARY_BTN_BORDER + ';',
     '}',
-    ''
+    '',
+    '.voice-input-chrome__speak, .voice-input-chrome__stop {',
+    '  background: rgba(255, 252, 245, 0.78);',
+    '  color: #2c1f14;',
+    '  border-color: rgba(139, 115, 85, 0.28);',
+    '  backdrop-filter: blur(8px);',
+    '  -webkit-backdrop-filter: blur(8px);',
+    '}',
   ].join('\n');
   (doc.head || doc.body || doc.documentElement)?.appendChild?.(style);
 }
@@ -259,6 +267,49 @@ function mountSubtleEntry(session, slot, doc) {
       }
     });
     form.append(input, save);
+    // SC-10: Speak-to-type mic for the subtle after-note.
+    let voiceInputChrome = null;
+    try {
+      voiceInputChrome = new VoiceInputChrome({
+        textarea: input,
+        mountParent: form,
+        testIdPrefix: 'clarity-subtle-voice-input'
+      });
+    } catch {
+      voiceInputChrome = null;
+    }
+    const destroyVoice = () => {
+      try {
+        voiceInputChrome?.destroy();
+      } catch {
+        /* already torn down */
+      }
+      voiceInputChrome = null;
+    };
+    if (typeof form.remove === 'function') {
+      const removeForm = form.remove.bind(form);
+      form.remove = () => {
+        destroyVoice();
+        removeForm();
+      };
+    }
+    // The completion view may drop the whole slot without calling form.remove().
+    const Observer = globalThis.MutationObserver;
+    if (typeof Observer === 'function') {
+      const observer = new Observer(() => {
+        if (form.isConnected === false) {
+          observer.disconnect();
+          destroyVoice();
+        }
+      });
+      try {
+        observer.observe(slot, { childList: true });
+        const host = slot.parentNode;
+        if (host) observer.observe(host, { childList: true });
+      } catch {
+        /* observer unsupported */
+      }
+    }
     slot.appendChild(form);
     try {
       input.focus?.({ preventScroll: true });

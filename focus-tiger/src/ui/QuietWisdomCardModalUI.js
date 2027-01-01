@@ -46,6 +46,7 @@ import {
   openQuietWisdomCollectionEntry,
   quietWisdomEntryText
 } from './quietWisdomCollectionEntry.js';
+import { VoiceInputChrome } from './VoiceInputChrome.js';
 
 export const QUIET_WISDOM_MODAL_ID = 'ft-quiet-wisdom-card-modal';
 const STYLE_ID = 'ft-quiet-wisdom-card-modal-styles';
@@ -195,6 +196,16 @@ ${S} :lang(ja) {
   ${S} .quiet-wisdom__preview { max-height: 36vh; }
   ${S} .quiet-wisdom__panel { padding: 18px 16px; }
 }
+
+      /* SC-10: Speak-to-type mic uses the warm-paper frosted secondary look. */
+      .voice-input-chrome__speak,
+      .voice-input-chrome__stop {
+        background: rgba(255, 252, 245, 0.78);
+        color: #2c1f14;
+        border-color: rgba(139, 115, 85, 0.28);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+      }
 `;
 
 /** @param {string} key @param {string} locale */
@@ -380,7 +391,20 @@ export class QuietWisdomCardModalUI {
     if (collectionButton) actions.appendChild(collectionButton);
     if (viewCollectionButton) actions.appendChild(viewCollectionButton);
 
-    controls.append(label, textarea, formats, footerLabel, notice, actions, status);
+    controls.append(label, textarea);
+    // SC-10: Speak-to-type mic under the card text (prefilled, so append).
+    let voiceInputChrome = null;
+    try {
+      voiceInputChrome = new VoiceInputChrome({
+        textarea,
+        mountParent: controls,
+        testIdPrefix: 'quiet-wisdom-voice-input',
+        clearOnSpeak: false
+      });
+    } catch {
+      voiceInputChrome = null;
+    }
+    controls.append(formats, footerLabel, notice, actions, status);
     body.append(previewWrap, controls);
     panel.append(closeButton, title, subtitle, body);
     root.appendChild(panel);
@@ -692,6 +716,12 @@ export class QuietWisdomCardModalUI {
     const close = () => {
       if (closed) return;
       closed = true;
+      try {
+        voiceInputChrome?.destroy();
+      } catch {
+        /* already torn down */
+      }
+      voiceInputChrome = null;
       closeShare();
       try { collectionEntry?.destroy(); } catch { /* ignore */ }
       collectionEntry = null;
