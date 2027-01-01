@@ -154,6 +154,20 @@ export class InAppReminderBannerUI {
    */
   show(messageKey = REMINDER_GENTLE_WAITING_MESSAGE_KEY) {
     const key = messageKey || REMINDER_GENTLE_WAITING_MESSAGE_KEY;
+    // SC-03: no automatic idle or startup greeting bubble over Yin.
+    if (
+      key === REMINDER_GENTLE_WAITING_MESSAGE_KEY ||
+      key === RETURN_AFTER_GAP_WELCOME_MESSAGE_KEY
+    ) {
+      this._stopSeasonalWhisperHold();
+      this._stopEmailPromptHold();
+      this._stopColdStartHold();
+      if (this._visible) this.hide({ immediate: true });
+      this.element.hidden = true;
+      this.element.classList.remove('is-visible');
+      this.messageEl.textContent = '';
+      return;
+    }
     this._stopSeasonalWhisperHold();
     this._stopEmailPromptHold();
     if (

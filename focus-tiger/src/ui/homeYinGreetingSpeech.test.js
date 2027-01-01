@@ -42,35 +42,42 @@ function setup() {
 
 const starts = (s) => s.calls.filter((c) => c[0] === 'start');
 
-test('home greeting banner speaks the on-screen line once when shown', async () => {
+test("SC-03: FIRST_VISIT greeting is neither shown nor spoken automatically", async () => {
+  // async
   const { env, speech, ui } = setup();
   try {
     applyHomeYinGreetingTierCopy(HOME_YIN_GREETING_TIERS.FIRST_VISIT);
     ui.show('RETURN_AFTER_GAP_WELCOME');
     await raf(); await raf();
-    assert.equal(starts(speech).length, 1);
-    assert.equal(starts(speech)[0][1], ui.messageEl.textContent.trim());
-    assert.ok(starts(speech)[0][1].length > 0);
-    // Re-sync while still visible does not speak again.
+    assert.equal(starts(speech).length, 0);
+    assert.equal(ui.isVisible(), false);
+    assert.equal(ui.element.hidden, true);
+    assert.equal(ui.messageEl.textContent, '');
     ui.show('RETURN_AFTER_GAP_WELCOME');
     await raf(); await raf();
-    assert.equal(starts(speech).length, 1);
+    assert.equal(starts(speech).length, 0);
+    assert.equal(ui._coldStartHoldTimer, null);
   } finally {
     ui.dispose();
     env.restore();
   }
 });
 
-test('return-after-gap welcome rides the same banner: spoken once, not twice', async () => {
+test("SC-03: RETURN_AFTER_GAP greeting is neither shown nor spoken automatically", async () => {
+  // async
   const { env, speech, ui } = setup();
   try {
     applyHomeYinGreetingTierCopy(HOME_YIN_GREETING_TIERS.RETURN_AFTER_GAP);
     ui.show('RETURN_AFTER_GAP_WELCOME');
     await raf(); await raf();
+    assert.equal(starts(speech).length, 0);
+    assert.equal(ui.isVisible(), false);
+    assert.equal(ui.element.hidden, true);
+    assert.equal(ui.messageEl.textContent, '');
     ui.show('RETURN_AFTER_GAP_WELCOME');
     await raf(); await raf();
-    assert.equal(starts(speech).length, 1);
-    assert.match(starts(speech)[0][1], /Welcome back/);
+    assert.equal(starts(speech).length, 0);
+    assert.equal(ui._coldStartHoldTimer, null);
   } finally {
     ui.dispose();
     env.restore();

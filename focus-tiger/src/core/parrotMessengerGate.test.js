@@ -15,8 +15,9 @@ describe('shouldPlayParrotMessengerOnBannerShow', () => {
         action: 'show',
         bannerWasVisible: false
       }),
-      true
+      false
     );
+    assert.equal(shouldPlayParrotMessengerOnBannerShow({ action: 'show', bannerWasVisible: false, messageKey: 'reminder.gentle_waiting' }), false);
   });
 
   it('skips when banner already visible (re-sync)', () => {
@@ -68,6 +69,7 @@ describe('shouldPlayParrotMessengerOnBannerShow', () => {
       false
     );
     delete globalThis.__inAppReminderBannerMessageKey;
+    assert.equal(shouldPlayParrotMessengerOnBannerShow({ action: 'show', bannerWasVisible: false, messageKey: 'reminder.gentle_waiting' }), false);
   });
 
   it('plays again on a later show after banner was hidden', () => {
@@ -77,7 +79,8 @@ describe('shouldPlayParrotMessengerOnBannerShow', () => {
         bannerWasVisible: false,
         holdForWelcome: false
       }),
-      true
+      false
     );
+    assert.equal(shouldPlayParrotMessengerOnBannerShow({ action: 'show', bannerWasVisible: false, messageKey: 'reminder.gentle_waiting' }), false);
   });
 });

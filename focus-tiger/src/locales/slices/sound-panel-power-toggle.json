@@ -1,0 +1,17 @@
+{
+  "en": {
+    "SOUND_PANEL_POWER_ON": "On",
+    "SOUND_PANEL_POWER_OFF": "Off",
+    "SOUND_PANEL_TITLE": "Sound"
+  },
+  "zh": {
+    "SOUND_PANEL_POWER_ON": "开启",
+    "SOUND_PANEL_POWER_OFF": "关闭",
+    "SOUND_PANEL_TITLE": "声音"
+  },
+  "ja": {
+    "SOUND_PANEL_POWER_ON": "オン",
+    "SOUND_PANEL_POWER_OFF": "オフ",
+    "SOUND_PANEL_TITLE": "サウンド"
+  }
+}

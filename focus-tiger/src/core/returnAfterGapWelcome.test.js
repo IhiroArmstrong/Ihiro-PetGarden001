@@ -252,7 +252,7 @@ test('four tiers: one line per natural day across tiers, next day allowed', () =
   });
 });
 
-test('four tiers: lower tiers outrank time reminder; shown day falls back to reminder', () => {
+test('SC-03: first visit keeps automatic greeting off the home stage', () => {
   withPracticeStore(() => {
     const storage = memStorage();
     const now = () => new Date(2026, 4, 10, 12, 0, 0);
@@ -263,9 +263,10 @@ test('four tiers: lower tiers outrank time reminder; shown day falls back to rem
       storage,
       hasCompletedToday: () => false
     });
-    assert.equal(c.shouldShow, true);
-    assert.equal(c.messageKey, RETURN_AFTER_GAP_WELCOME_MESSAGE_KEY);
-    assert.equal(c.visitKey, '2026-05-10');
+    assert.equal(c.shouldShow, false);
+    assert.equal(c.messageKey, null);
+    assert.equal(c.visitKey, undefined);
+    assert.equal(storage.getItem('focus-tiger.return-after-gap-welcome-shown.v1'), null);
     globalThis.__practiceDaysStore = prevStore;
   });
 });

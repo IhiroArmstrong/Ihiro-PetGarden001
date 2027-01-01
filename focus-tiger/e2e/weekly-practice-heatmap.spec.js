@@ -361,7 +361,7 @@ test('375 home: Five Moments on canvas; drawer Soundscape + Reminder respond', a
         return {
           staged: document.body.classList.contains('ft-narrow-stage-sound'),
           title: (
-            panel.querySelector('.ambient-soundscape__title')?.textContent || ''
+            panel.querySelector('.ambient-soundscape__title')?.getAttribute('aria-label') || ''
           ).trim(),
           tracks: panel.querySelectorAll('.ambient-soundscape__track').length,
           panelOnScreen:
@@ -379,11 +379,12 @@ test('375 home: Five Moments on canvas; drawer Soundscape + Reminder respond', a
     const panel = document.querySelector('.ambient-soundscape__panel');
     return {
       title: (
-        panel?.querySelector('.ambient-soundscape__title')?.textContent || ''
+        panel?.querySelector('.ambient-soundscape__title')?.getAttribute('aria-label') || ''
       ).trim(),
       tracks: panel?.querySelectorAll('.ambient-soundscape__track').length ?? 0
     };
   });
+  expect(['Sound', 'サウンド', '声音']).toContain(panelMeta.title);
   expect(panelMeta.title.length).toBeGreaterThan(2);
   expect(panelMeta.tracks).toBeGreaterThanOrEqual(2);
 

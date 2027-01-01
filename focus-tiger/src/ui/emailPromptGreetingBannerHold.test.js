@@ -73,85 +73,128 @@ test('covering helper: only a mounted, visible backup prompt counts', async () =
   });
 });
 
-test('prompt already up: greeting yields (not shown, not spoken, not marked) and returns once after close', async () => {
+test("SC-03: no idle greeting appears while a backup prompt is open or after it closes", async () => {
+  // async
   await withEnv(async ({ env, ui, speech, storage }) => {
     const p = addPrompt(env.doc);
-    ui.show(GREETING);
+    for (const key of [undefined, 'reminder.gentle_waiting', 'RETURN_AFTER_GAP_WELCOME']) {
+      ui.show(...(key === undefined ? [] : [key]));
+      await raf(); await raf();
+      assert.equal(ui.isVisible(), false);
+      assert.equal(ui.element.hidden, true);
+      assert.equal(ui.messageEl.textContent, '');
+    }
+    p.remove();
+    assert.equal(isEmailJourneySitCompletePromptCoveringReminder(env.doc), false);
     await raf(); await raf();
     assert.equal(ui.isVisible(), false);
+    assert.equal(ui.element.hidden, true);
     assert.equal(starts(speech).length, 0);
+    assert.equal(ui._coldStartHoldTimer, null);
+    assert.equal(ui._seasonalWhisperHoldTimer, null);
+    assert.equal(ui._emailPromptHoldTimer, null);
     assert.equal(storage.getItem(MARK), null);
-    assert.notEqual(ui._emailPromptHoldTimer, null, 'owed while the prompt is up');
-    // Repeated syncs while the prompt is up (busy → hide) keep it owed, no duplicates.
-    ui.hide({ silent: true });
-    ui.show(GREETING);
+    ui.hide({ immediate: true });
+    assert.equal(ui.element.hidden, true);
+    ui.show('reminder.daily_blurb');
     await raf(); await raf();
-    ui.hide({ silent: true });
-    assert.notEqual(ui._emailPromptHoldTimer, null);
-    await wait(600);
-    assert.equal(ui.isVisible(), false, 'still waiting while the prompt is up');
-    p.classList.remove('is-visible');
-    await wait(400);
-    await raf(); await raf();
-    assert.equal(ui.isVisible(), true);
-    assert.equal(ui.element.hidden, false);
-    assert.equal(starts(speech).length, 1, 'spoken once');
-    assert.ok(storage.getItem(MARK), 'marked shown once actually visible');
-    assert.equal(ui._emailPromptHoldTimer, null, 'poll stopped');
-    await wait(600);
-    await raf();
-    assert.equal(starts(speech).length, 1, 'no repeated replay');
-    assert.equal(ui.isVisible(), true);
+    assert.equal(ui.isVisible(), true, 'other banner messages remain available');
+    ui.show('RETURN_AFTER_GAP_WELCOME');
+    assert.equal(ui.isVisible(), false);
+    assert.equal(ui.element.hidden, true);
   });
 });
 
-test('prompt mounts over a shown greeting (prompt calls banner.hide): greeting returns after close and marker released meanwhile', async () => {
+test("SC-03: a backup prompt does not queue a retired greeting", async () => {
+  // async
   await withEnv(async ({ env, ui, speech, storage }) => {
-    ui.show(GREETING);
-    await raf(); await raf();
-    assert.equal(ui.isVisible(), true);
-    assert.ok(storage.getItem(MARK));
     const p = addPrompt(env.doc);
+    for (const key of [undefined, 'reminder.gentle_waiting', 'RETURN_AFTER_GAP_WELCOME']) {
+      ui.show(...(key === undefined ? [] : [key]));
+      await raf(); await raf();
+      assert.equal(ui.isVisible(), false);
+      assert.equal(ui.element.hidden, true);
+      assert.equal(ui.messageEl.textContent, '');
+    }
     ui.hide({ silent: true });
-    assert.equal(ui.isVisible(), false);
-    assert.notEqual(ui._emailPromptHoldTimer, null, 'kept owed');
-    assert.equal(storage.getItem(MARK), null, 'shown marker released so the close resync stays eligible');
     p.remove();
-    await wait(400);
-    await raf(); await raf();
-    assert.equal(ui.isVisible(), true);
-    assert.equal(starts(speech).length, 2, 'spoken again on the replay');
-    assert.ok(storage.getItem(MARK));
-    assert.equal(ui._emailPromptHoldTimer, null);
-  });
-});
-
-test('prompt yields (root removed while logically held) also releases the owed greeting', async () => {
-  await withEnv(async ({ env, ui }) => {
-    const p = addPrompt(env.doc);
-    ui.show();
     await raf(); await raf();
     assert.equal(ui.isVisible(), false);
-    p.remove();
-    await wait(400);
-    await raf(); await raf();
-    assert.equal(ui.isVisible(), true);
-  });
-});
-
-test('external hide while owed and prompt gone-path: hide with no prompt cancels the wait', async () => {
-  await withEnv(async ({ env, ui, storage }) => {
-    const p = addPrompt(env.doc);
-    ui.show(GREETING);
-    await raf(); await raf();
-    assert.notEqual(ui._emailPromptHoldTimer, null);
-    p.classList.remove('is-visible');
-    ui.hide({ silent: true });
+    assert.equal(ui.element.hidden, true);
+    assert.equal(starts(speech).length, 0);
+    assert.equal(ui._coldStartHoldTimer, null);
+    assert.equal(ui._seasonalWhisperHoldTimer, null);
     assert.equal(ui._emailPromptHoldTimer, null);
-    await wait(400);
-    await raf(); await raf();
-    assert.equal(ui.isVisible(), false);
     assert.equal(storage.getItem(MARK), null);
+    ui.hide({ immediate: true });
+    assert.equal(ui.element.hidden, true);
+    ui.show('reminder.daily_blurb');
+    await raf(); await raf();
+    assert.equal(ui.isVisible(), true, 'other banner messages remain available');
+    ui.show('RETURN_AFTER_GAP_WELCOME');
+    assert.equal(ui.isVisible(), false);
+    assert.equal(ui.element.hidden, true);
+  });
+});
+
+test("SC-03: removing a backup prompt leaves the home stage clear", async () => {
+  // async
+  await withEnv(async ({ env, ui, speech, storage }) => {
+    const p = addPrompt(env.doc);
+    for (const key of [undefined, 'reminder.gentle_waiting', 'RETURN_AFTER_GAP_WELCOME']) {
+      ui.show(...(key === undefined ? [] : [key]));
+      await raf(); await raf();
+      assert.equal(ui.isVisible(), false);
+      assert.equal(ui.element.hidden, true);
+      assert.equal(ui.messageEl.textContent, '');
+    }
+    p.remove();
+    await raf(); await raf();
+    assert.equal(ui.isVisible(), false);
+    assert.equal(ui.element.hidden, true);
+    assert.equal(starts(speech).length, 0);
+    assert.equal(ui._coldStartHoldTimer, null);
+    assert.equal(ui._seasonalWhisperHoldTimer, null);
+    assert.equal(ui._emailPromptHoldTimer, null);
+    assert.equal(storage.getItem(MARK), null);
+    ui.hide({ immediate: true });
+    assert.equal(ui.element.hidden, true);
+    ui.show('reminder.daily_blurb');
+    await raf(); await raf();
+    assert.equal(ui.isVisible(), true, 'other banner messages remain available');
+    ui.show('RETURN_AFTER_GAP_WELCOME');
+    assert.equal(ui.isVisible(), false);
+    assert.equal(ui.element.hidden, true);
+  });
+});
+
+test("SC-03: external hide cancels any pending greeting", async () => {
+  // async
+  await withEnv(async ({ env, ui, speech, storage }) => {
+    for (const key of [undefined, 'reminder.gentle_waiting', 'RETURN_AFTER_GAP_WELCOME']) {
+      ui.show(...(key === undefined ? [] : [key]));
+      await raf(); await raf();
+      assert.equal(ui.isVisible(), false);
+      assert.equal(ui.element.hidden, true);
+      assert.equal(ui.messageEl.textContent, '');
+    }
+    ui.hide({ silent: true });
+    await raf(); await raf();
+    assert.equal(ui.isVisible(), false);
+    assert.equal(ui.element.hidden, true);
+    assert.equal(starts(speech).length, 0);
+    assert.equal(ui._coldStartHoldTimer, null);
+    assert.equal(ui._seasonalWhisperHoldTimer, null);
+    assert.equal(ui._emailPromptHoldTimer, null);
+    assert.equal(storage.getItem(MARK), null);
+    ui.hide({ immediate: true });
+    assert.equal(ui.element.hidden, true);
+    ui.show('reminder.daily_blurb');
+    await raf(); await raf();
+    assert.equal(ui.isVisible(), true, 'other banner messages remain available');
+    ui.show('RETURN_AFTER_GAP_WELCOME');
+    assert.equal(ui.isVisible(), false);
+    assert.equal(ui.element.hidden, true);
   });
 });
 
@@ -167,23 +210,57 @@ test('hide while nothing was owed and prompt up does not invent a banner', async
   });
 });
 
-test('dispose while owed clears the poll timer', async () => {
-  await withEnv(async ({ env, ui }) => {
+test("SC-03: disposing the banner leaves no greeting timer", async () => {
+  // async
+  await withEnv(async ({ env, ui, speech, storage }) => {
     addPrompt(env.doc);
-    ui.show(GREETING);
+    for (const key of [undefined, 'reminder.gentle_waiting', 'RETURN_AFTER_GAP_WELCOME']) {
+      ui.show(...(key === undefined ? [] : [key]));
+      await raf(); await raf();
+      assert.equal(ui.isVisible(), false);
+      assert.equal(ui.element.hidden, true);
+      assert.equal(ui.messageEl.textContent, '');
+    }
+
     await raf(); await raf();
-    assert.notEqual(ui._emailPromptHoldTimer, null);
-    ui.dispose();
+    assert.equal(ui.isVisible(), false);
+    assert.equal(ui.element.hidden, true);
+    assert.equal(starts(speech).length, 0);
+    assert.equal(ui._coldStartHoldTimer, null);
+    assert.equal(ui._seasonalWhisperHoldTimer, null);
     assert.equal(ui._emailPromptHoldTimer, null);
+    assert.equal(storage.getItem(MARK), null);
+    ui.dispose();
+    assert.equal(ui.element.parentNode, null);
   });
 });
 
-test('no prompt: greeting shows normally, no hold', async () => {
-  await withEnv(async ({ ui, storage }) => {
-    ui.show(GREETING);
+test("SC-03: home stays clear when no backup prompt is present", async () => {
+  // async
+  await withEnv(async ({ env, ui, speech, storage }) => {
+    for (const key of [undefined, 'reminder.gentle_waiting', 'RETURN_AFTER_GAP_WELCOME']) {
+      ui.show(...(key === undefined ? [] : [key]));
+      await raf(); await raf();
+      assert.equal(ui.isVisible(), false);
+      assert.equal(ui.element.hidden, true);
+      assert.equal(ui.messageEl.textContent, '');
+    }
+
     await raf(); await raf();
-    assert.equal(ui.isVisible(), true);
-    assert.ok(storage.getItem(MARK));
+    assert.equal(ui.isVisible(), false);
+    assert.equal(ui.element.hidden, true);
+    assert.equal(starts(speech).length, 0);
+    assert.equal(ui._coldStartHoldTimer, null);
+    assert.equal(ui._seasonalWhisperHoldTimer, null);
     assert.equal(ui._emailPromptHoldTimer, null);
+    assert.equal(storage.getItem(MARK), null);
+    ui.hide({ immediate: true });
+    assert.equal(ui.element.hidden, true);
+    ui.show('reminder.daily_blurb');
+    await raf(); await raf();
+    assert.equal(ui.isVisible(), true, 'other banner messages remain available');
+    ui.show('RETURN_AFTER_GAP_WELCOME');
+    assert.equal(ui.isVisible(), false);
+    assert.equal(ui.element.hidden, true);
   });
 });
