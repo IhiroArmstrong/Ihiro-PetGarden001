@@ -27,7 +27,9 @@
     "ZEN_SPACE_BACKDROP_ERR_INVALID_IMAGE": "This image could not be opened. Please try another one.",
     "ZEN_SPACE_BACKDROP_ERR_STORAGE_UNAVAILABLE": "This device could not save a custom background right now. The default background stays in place.",
     "ZEN_SPACE_BACKDROP_ERR_STORAGE_FULL": "There is not enough space to save this background. Please free up some space and try again.",
-    "ZEN_SPACE_BACKDROP_FOLLOW_DAYLIGHT": "Follow daylight"
+    "ZEN_SPACE_BACKDROP_FOLLOW_DAYLIGHT": "Follow daylight",
+    "ZEN_SPACE_BACKDROP_GROUND_HEIGHT": "Ground height",
+    "ZEN_SPACE_BACKDROP_GROUND_RESET": "Reset"
   },
   "zh": {
     "ZEN_SPACE_BACKDROP_TITLE": "静谧空间",
@@ -57,7 +59,9 @@
     "ZEN_SPACE_BACKDROP_ERR_INVALID_IMAGE": "这张图片无法打开，请换一张试试。",
     "ZEN_SPACE_BACKDROP_ERR_STORAGE_UNAVAILABLE": "这台设备暂时无法保存自定义背景，仍会保留默认背景。",
     "ZEN_SPACE_BACKDROP_ERR_STORAGE_FULL": "存储空间不足，暂时无法保存这张背景。请清理一些空间后再试。",
-    "ZEN_SPACE_BACKDROP_FOLLOW_DAYLIGHT": "随昼夜流转"
+    "ZEN_SPACE_BACKDROP_FOLLOW_DAYLIGHT": "随昼夜流转",
+    "ZEN_SPACE_BACKDROP_GROUND_HEIGHT": "画面落地高度微调",
+    "ZEN_SPACE_BACKDROP_GROUND_RESET": "重置"
   },
   "ja": {
     "ZEN_SPACE_BACKDROP_TITLE": "静かな空間",
@@ -87,6 +91,8 @@
     "ZEN_SPACE_BACKDROP_ERR_INVALID_IMAGE": "この画像を開けませんでした。別の画像をお試しください。",
     "ZEN_SPACE_BACKDROP_ERR_STORAGE_UNAVAILABLE": "この端末では今カスタム背景を保存できません。デフォルトの背景のままになります。",
     "ZEN_SPACE_BACKDROP_ERR_STORAGE_FULL": "保存できる空き容量が足りません。少し容量を空けてから、もう一度お試しください。",
-    "ZEN_SPACE_BACKDROP_FOLLOW_DAYLIGHT": "光の移ろいに合わせる"
+    "ZEN_SPACE_BACKDROP_FOLLOW_DAYLIGHT": "光の移ろいに合わせる",
+    "ZEN_SPACE_BACKDROP_GROUND_HEIGHT": "床との高さの微調整",
+    "ZEN_SPACE_BACKDROP_GROUND_RESET": "リセット"
   }
 }

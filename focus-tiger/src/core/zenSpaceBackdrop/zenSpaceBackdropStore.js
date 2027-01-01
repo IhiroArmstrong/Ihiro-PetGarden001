@@ -21,7 +21,9 @@ import {
   ZEN_SPACE_BACKDROP_STORAGE_KEY,
   getZenSpaceBackdropPreset,
   sanitizeZenSpaceBackdropSelection,
-  validateZenSpaceBackdropFile
+  validateZenSpaceBackdropFile,
+  clampYinCustomGroundOffset,
+  YIN_CUSTOM_GROUND_OFFSET_DEFAULT_PX
 } from './zenSpaceBackdropCatalog.js';
 import { processZenSpaceBackdropImage } from './zenSpaceBackdropMedia.js';
 
@@ -110,6 +112,24 @@ export function readFollowDaylightPreference(storage = defaultStorage()) {
 }
 
 /**
+ * Custom-backdrop grounding fine tune stored inside the existing backdrop record
+ * (no new localStorage key). Missing / invalid -> 0.
+ * @param {Storage | null | undefined} [storage]
+ * @returns {number}
+ */
+export function readCustomGroundOffset(storage = defaultStorage()) {
+  try {
+    const raw = storage?.getItem?.(ZEN_SPACE_BACKDROP_STORAGE_KEY);
+    if (raw == null) return YIN_CUSTOM_GROUND_OFFSET_DEFAULT_PX;
+    const value = JSON.parse(raw);
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return YIN_CUSTOM_GROUND_OFFSET_DEFAULT_PX;
+    return clampYinCustomGroundOffset(value.customGroundOffsetY);
+  } catch {
+    return YIN_CUSTOM_GROUND_OFFSET_DEFAULT_PX;
+  }
+}
+
+/**
  * @param {{ mode: string, hasCustom: boolean }} selection
  * @param {Storage | null | undefined} storage
  * @returns {boolean}
@@ -126,6 +146,13 @@ function writeSelection(selection, storage) {
       ? selection.followDaylight
       : readStoredFollowDaylight(storage);
   if (follow !== null) record.followDaylight = follow;
+  // Grounding fine tune for custom backdrops lives in the same record and must
+  // survive preset switches, uploads and the follow-daylight toggle.
+  const ground =
+    'customGroundOffsetY' in selection
+      ? clampYinCustomGroundOffset(selection.customGroundOffsetY)
+      : readCustomGroundOffset(storage);
+  if (ground !== YIN_CUSTOM_GROUND_OFFSET_DEFAULT_PX) record.customGroundOffsetY = ground;
   try {
     if (!storage?.setItem) return false;
     storage.setItem(ZEN_SPACE_BACKDROP_STORAGE_KEY, JSON.stringify(record));
@@ -482,4 +509,27 @@ export function writeFollowDaylightPreference(storage, enabled) {
     followDaylight
   });
   return { ok: written, followDaylight };
+}
+
+/**
+ * Persist the custom-backdrop grounding fine tune (clamped) and notify subscribers
+ * so the stage offset updates live while the slider moves.
+ * @param {unknown} offsetPx
+ * @param {Storage | null | undefined} [storage]
+ * @returns {{ ok: boolean, customGroundOffsetY: number }}
+ */
+export function writeCustomGroundOffset(offsetPx, storage = defaultStorage()) {
+  const current = readZenSpaceBackdropSelection(storage);
+  const next = clampYinCustomGroundOffset(offsetPx);
+  const written = writeSelection(
+    { mode: current.mode, hasCustom: current.hasCustom, customGroundOffsetY: next },
+    storage
+  );
+  const customGroundOffsetY = written ? next : readCustomGroundOffset(storage);
+  emitChange({
+    reason: 'custom-ground-offset',
+    selection: readZenSpaceBackdropSelection(storage),
+    customGroundOffsetY
+  });
+  return { ok: written, customGroundOffsetY };
 }

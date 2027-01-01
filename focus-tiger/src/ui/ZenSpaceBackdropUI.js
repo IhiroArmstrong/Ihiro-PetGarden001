@@ -11,10 +11,16 @@
 // Styles: ../styles/zen-space-backdrop.css is imported by zenSpaceBackdropBootstrap.js
 // (kept out of this module so Node unit tests can import it).
 import {
+  readCustomGroundOffset,
   readFollowDaylightPreference,
+  readZenSpaceBackdropSelection,
   resolveZenSpaceBackdropSource,
   subscribeZenSpaceBackdropChange
 } from '../core/zenSpaceBackdrop/zenSpaceBackdropStore.js';
+import {
+  YIN_GROUND_OFFSET_CSS_VAR,
+  resolveYinGroundOffsetY
+} from '../core/zenSpaceBackdrop/zenSpaceBackdropCatalog.js';
 import {
   CIRCADIAN_CHECK_INTERVAL_MS,
   resolveCircadianPeriod
@@ -68,6 +74,26 @@ export class ZenSpaceBackdropUI {
         ? options.checkIntervalMs
         : CIRCADIAN_CHECK_INTERVAL_MS;
     this._timer = null;
+  }
+
+  /**
+   * Grounding: publish the active backdrop's vertical offset as
+   * --ft-yin-ground-offset-y on <html>. Uses the mode actually rendered
+   * (custom falls back to the default preset when its image is missing).
+   * @param {string | null | undefined} renderedMode
+   */
+  syncGroundOffset(renderedMode) {
+    try {
+      const doc = this.doc;
+      const target = doc?.documentElement;
+      if (!target?.style || typeof target.style.setProperty !== 'function') return;
+      const storage = 'storage' in this.storeDeps ? this.storeDeps.storage : undefined;
+      const mode = renderedMode || readZenSpaceBackdropSelection(storage).mode;
+      const offset = resolveYinGroundOffsetY(mode, readCustomGroundOffset(storage));
+      target.style.setProperty(YIN_GROUND_OFFSET_CSS_VAR, offset + 'px');
+    } catch {
+      // decorative only
+    }
   }
 
   /** Create the ambient daylight layer (above the image, below the veil) if missing. */
@@ -179,6 +205,7 @@ export class ZenSpaceBackdropUI {
       });
     }
     this.syncCircadian();
+    this.syncGroundOffset(null);
     void this.refresh();
     return root;
   }
@@ -223,6 +250,7 @@ export class ZenSpaceBackdropUI {
       this.img.src = nextSrc;
       this.img.classList?.add('is-ready');
       this.root?.setAttribute('data-mode', source.mode);
+      this.syncGroundOffset(source.mode);
     } else {
       this.img.removeAttribute?.('src');
       this.img.classList?.remove('is-ready');

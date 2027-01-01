@@ -45,6 +45,7 @@ export const ZEN_SPACE_BACKDROP_PRESETS = Object.freeze([
     src: '/images/zen-backdrops/tatami-room.webp',
     daySrc: '/images/zen-backdrops/tatami-room.webp',
     nightSrc: '/images/zen-backdrops/tatami-room-night.webp',
+    groundOffsetY: 4,
     titleKey: 'ZEN_SPACE_BACKDROP_PRESET_TATAMI'
   }),
   Object.freeze({
@@ -52,6 +53,7 @@ export const ZEN_SPACE_BACKDROP_PRESETS = Object.freeze([
     src: '/images/zen-backdrops/zen-room-1.webp',
     daySrc: '/images/zen-backdrops/zen-room-1.webp',
     nightSrc: '/images/zen-backdrops/zen-room-1-night.webp',
+    groundOffsetY: 0,
     titleKey: 'ZEN_SPACE_BACKDROP_PRESET_1'
   }),
   Object.freeze({
@@ -59,6 +61,7 @@ export const ZEN_SPACE_BACKDROP_PRESETS = Object.freeze([
     src: '/images/zen-backdrops/zen-room-2.webp',
     daySrc: '/images/zen-backdrops/zen-room-2.webp',
     nightSrc: '/images/zen-backdrops/zen-room-2-night.webp',
+    groundOffsetY: -6,
     titleKey: 'ZEN_SPACE_BACKDROP_PRESET_2'
   }),
   Object.freeze({
@@ -66,60 +69,70 @@ export const ZEN_SPACE_BACKDROP_PRESETS = Object.freeze([
     src: '/images/zen-backdrops/zen-room-3.webp',
     daySrc: '/images/zen-backdrops/zen-room-3.webp',
     nightSrc: '/images/zen-backdrops/zen-room-3-night.webp',
+    groundOffsetY: -4,
     titleKey: 'ZEN_SPACE_BACKDROP_PRESET_3'
   }),
   Object.freeze({
     mode: 'preset-4',
     src: '/images/zen-backdrops/backdrop-0101v-01.webp',
     daySrc: '/images/zen-backdrops/backdrop-0101v-01.webp',
+    groundOffsetY: 2,
     titleKey: 'ZEN_SPACE_BACKDROP_PRESET_4'
   }),
   Object.freeze({
     mode: 'preset-5',
     src: '/images/zen-backdrops/backdrop-0101v-02.webp',
     daySrc: '/images/zen-backdrops/backdrop-0101v-02.webp',
+    groundOffsetY: 0,
     titleKey: 'ZEN_SPACE_BACKDROP_PRESET_5'
   }),
   Object.freeze({
     mode: 'preset-6',
     src: '/images/zen-backdrops/backdrop-0101v-03.webp',
     daySrc: '/images/zen-backdrops/backdrop-0101v-03.webp',
+    groundOffsetY: -6,
     titleKey: 'ZEN_SPACE_BACKDROP_PRESET_6'
   }),
   Object.freeze({
     mode: 'preset-7',
     src: '/images/zen-backdrops/backdrop-0101v-04.webp',
     daySrc: '/images/zen-backdrops/backdrop-0101v-04.webp',
+    groundOffsetY: 0,
     titleKey: 'ZEN_SPACE_BACKDROP_PRESET_7'
   }),
   Object.freeze({
     mode: 'preset-8',
     src: '/images/zen-backdrops/backdrop-0101v-05.webp',
     daySrc: '/images/zen-backdrops/backdrop-0101v-05.webp',
+    groundOffsetY: -4,
     titleKey: 'ZEN_SPACE_BACKDROP_PRESET_8'
   }),
   Object.freeze({
     mode: 'preset-9',
     src: '/images/zen-backdrops/backdrop-0101v-06.webp',
     daySrc: '/images/zen-backdrops/backdrop-0101v-06.webp',
+    groundOffsetY: -8,
     titleKey: 'ZEN_SPACE_BACKDROP_PRESET_9'
   }),
   Object.freeze({
     mode: 'preset-10',
     src: '/images/zen-backdrops/backdrop-0101v-07.webp',
     daySrc: '/images/zen-backdrops/backdrop-0101v-07.webp',
+    groundOffsetY: 0,
     titleKey: 'ZEN_SPACE_BACKDROP_PRESET_10'
   }),
   Object.freeze({
     mode: 'preset-11',
     src: '/images/zen-backdrops/backdrop-0101v-08.webp',
     daySrc: '/images/zen-backdrops/backdrop-0101v-08.webp',
+    groundOffsetY: 2,
     titleKey: 'ZEN_SPACE_BACKDROP_PRESET_11'
   }),
   Object.freeze({
     mode: 'preset-12',
     src: '/images/zen-backdrops/backdrop-0101v-09.webp',
     daySrc: '/images/zen-backdrops/backdrop-0101v-09.webp',
+    groundOffsetY: -4,
     titleKey: 'ZEN_SPACE_BACKDROP_PRESET_12'
   })
 ]);
@@ -342,4 +355,49 @@ export function sanitizeZenSpaceBackdropSelection(raw) {
   const ts = Number(value.updatedAt);
   if (Number.isFinite(ts) && ts > 0) out.updatedAt = Math.floor(ts);
   return out;
+}
+
+/**
+ * Grounding calibration (desktop home): default downward shift of Yin + zabuton,
+ * in CSS px, applied on top of the stage layout so the cushion rests in the
+ * foreground floor zone while staying clear of the Take a Moment button.
+ */
+export const YIN_GROUND_BASELINE_Y_PX = 40;
+
+/** CSS custom property carrying the active backdrop's extra grounding offset (px). */
+export const YIN_GROUND_OFFSET_CSS_VAR = '--ft-yin-ground-offset-y';
+
+/** Safe range for the custom-backdrop vertical fine tune (positive = lower). */
+export const YIN_CUSTOM_GROUND_OFFSET_MIN_PX = -40;
+export const YIN_CUSTOM_GROUND_OFFSET_MAX_PX = 8;
+export const YIN_CUSTOM_GROUND_OFFSET_DEFAULT_PX = 0;
+
+/** Bounds for a preset's calibrated groundOffsetY. */
+export const YIN_PRESET_GROUND_OFFSET_MIN_PX = -16;
+export const YIN_PRESET_GROUND_OFFSET_MAX_PX = 12;
+
+/**
+ * Clamp a custom grounding offset to the safe range. Non-finite values -> 0.
+ * @param {unknown} value
+ * @returns {number}
+ */
+export function clampYinCustomGroundOffset(value) {
+  const n = typeof value === 'number' ? value : typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN;
+  if (!Number.isFinite(n)) return YIN_CUSTOM_GROUND_OFFSET_DEFAULT_PX;
+  return Math.round(Math.min(YIN_CUSTOM_GROUND_OFFSET_MAX_PX, Math.max(YIN_CUSTOM_GROUND_OFFSET_MIN_PX, n)));
+}
+
+/**
+ * Extra grounding offset for a backdrop mode.
+ * Presets use their calibrated groundOffsetY; custom uses the user's clamped
+ * fine tune (default 0). Unknown modes fall back to the tatami default.
+ * @param {unknown} mode
+ * @param {unknown} [customOffset]
+ * @returns {number}
+ */
+export function resolveYinGroundOffsetY(mode, customOffset = 0) {
+  if (mode === ZEN_SPACE_BACKDROP_CUSTOM_MODE) return clampYinCustomGroundOffset(customOffset);
+  const preset = getZenSpaceBackdropPreset(mode) || getZenSpaceBackdropPreset(ZEN_SPACE_BACKDROP_DEFAULT_MODE);
+  const n = preset && typeof preset.groundOffsetY === 'number' ? preset.groundOffsetY : 0;
+  return Math.min(YIN_PRESET_GROUND_OFFSET_MAX_PX, Math.max(YIN_PRESET_GROUND_OFFSET_MIN_PX, n));
 }

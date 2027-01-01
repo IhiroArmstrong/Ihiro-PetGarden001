@@ -14,7 +14,10 @@ import {
   ZEN_SPACE_BACKDROP_CUSTOM_MODE,
   ZEN_SPACE_BACKDROP_DEFAULT_MODE,
   ZEN_SPACE_BACKDROP_PRESETS,
-  zenSpaceBackdropErrorCopyKey
+  zenSpaceBackdropErrorCopyKey,
+  YIN_CUSTOM_GROUND_OFFSET_MIN_PX,
+  YIN_CUSTOM_GROUND_OFFSET_MAX_PX,
+  YIN_CUSTOM_GROUND_OFFSET_DEFAULT_PX
 } from '../core/zenSpaceBackdrop/zenSpaceBackdropCatalog.js';
 import {
   clearCustomBackdrop,
@@ -25,7 +28,9 @@ import {
   selectCustomBackdrop,
   selectZenSpaceBackdropPreset,
   subscribeZenSpaceBackdropChange,
-  writeFollowDaylightPreference
+  writeFollowDaylightPreference,
+  readCustomGroundOffset,
+  writeCustomGroundOffset
 } from '../core/zenSpaceBackdrop/zenSpaceBackdropStore.js';
 
 export const ZEN_SPACE_PICKER_TESTID = 'ft-zen-space-picker';
@@ -168,13 +173,53 @@ export function mountZenSpaceBackdropPicker(listEl, view = {}) {
     daylightToggle.append(daylightLabel, daylightTrack);
     daylightRow.appendChild(daylightToggle);
 
+    // Grounding fine tune: only shown while the user's own custom backdrop is active.
+    const groundRow = doc.createElement('div');
+    groundRow.className = 'ft-zen-space-picker__ground';
+    groundRow.dataset.testid = 'ft-zen-space-ground-row';
+    groundRow.hidden = true;
+
+    const groundLabel = doc.createElement('label');
+    groundLabel.className = 'ft-zen-space-picker__ground-label';
+    groundLabel.textContent = safeT('ZEN_SPACE_BACKDROP_GROUND_HEIGHT');
+
+    const groundSlider = doc.createElement('input');
+    groundSlider.type = 'range';
+    groundSlider.className = 'ft-zen-space-picker__ground-slider';
+    groundSlider.dataset.testid = 'ft-zen-space-ground-slider';
+    groundSlider.min = String(YIN_CUSTOM_GROUND_OFFSET_MIN_PX);
+    groundSlider.max = String(YIN_CUSTOM_GROUND_OFFSET_MAX_PX);
+    groundSlider.step = '1';
+    groundSlider.value = String(YIN_CUSTOM_GROUND_OFFSET_DEFAULT_PX);
+    groundSlider.setAttribute('aria-label', safeT('ZEN_SPACE_BACKDROP_GROUND_HEIGHT'));
+    groundLabel.appendChild(groundSlider);
+
+    const groundReset = doc.createElement('button');
+    groundReset.type = 'button';
+    groundReset.className = 'ft-zen-space-picker__action ft-zen-space-picker__ground-reset';
+    groundReset.dataset.testid = 'ft-zen-space-ground-reset';
+    groundReset.textContent = safeT('ZEN_SPACE_BACKDROP_GROUND_RESET');
+
+    groundRow.append(groundLabel, groundReset);
+
+    const onGroundInput = () => {
+      writeCustomGroundOffset(groundSlider.value, storeDeps.storage);
+    };
+    groundSlider.addEventListener('input', onGroundInput);
+    groundSlider.addEventListener('change', onGroundInput);
+    groundReset.addEventListener('click', (event) => {
+      event?.stopPropagation?.();
+      writeCustomGroundOffset(YIN_CUSTOM_GROUND_OFFSET_DEFAULT_PX, storeDeps.storage);
+      groundSlider.value = String(YIN_CUSTOM_GROUND_OFFSET_DEFAULT_PX);
+    });
+
     const status = doc.createElement('p');
     status.className = 'ft-zen-space-picker__status samatia-notice-box';
     status.dataset.testid = 'ft-zen-space-status';
     status.setAttribute('role', 'status');
     status.setAttribute('aria-live', 'polite');
 
-    section.append(title, presets, actions, daylightRow, status);
+    section.append(title, presets, actions, groundRow, daylightRow, status);
 
     function setStatus(text, tone) {
       status.textContent = text || '';
@@ -198,6 +243,11 @@ export function mountZenSpaceBackdropPicker(listEl, view = {}) {
       restoreBtn.hidden =
         !hasCustom && selection.mode === ZEN_SPACE_BACKDROP_DEFAULT_MODE;
       section.dataset.mode = selection.mode;
+      const customActive = selection.mode === ZEN_SPACE_BACKDROP_CUSTOM_MODE;
+      groundRow.hidden = !customActive;
+      if (customActive) {
+        groundSlider.value = String(readCustomGroundOffset(storeDeps.storage));
+      }
       const follow = readFollowDaylightPreference(storeDeps.storage);
       daylightToggle.setAttribute('aria-checked', follow ? 'true' : 'false');
       section.dataset.followDaylight = follow ? 'true' : 'false';
