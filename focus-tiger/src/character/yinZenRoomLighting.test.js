@@ -618,3 +618,108 @@ test('hygiene: no innerHTML, no storage writes, no canvas access, lazy CSS only'
   assert.match(playerSrc, /this\.imgEl\s*\.decode\(\)/);
   assert.match(playerSrc, /resolveCapCutCrossFadeGate\(/);
 });
+
+// ---------------------------------------------------------------- SC-01 flicker guard
+
+test('SC-01: /public/sprites/ frame sources are normalized to the served /sprites/ root', () => {
+  assert.equal(
+    normalizeFrameSrc('/public/sprites/tiger-cub/monk-robe-default/idle-breathing/frame_001.png'),
+    '/sprites/tiger-cub/monk-robe-default/idle-breathing/frame_001.png'
+  );
+  assert.equal(
+    normalizeFrameSrc('http://127.0.0.1:5173/public/sprites/a/frame_002.png'),
+    'http://127.0.0.1:5173/sprites/a/frame_002.png'
+  );
+  assert.equal(normalizeFrameSrc('public/sprites/a/frame_003.png'), 'sprites/a/frame_003.png');
+  assert.equal(cssMaskUrl('/public/sprites/a/frame_001.png'), 'url("/sprites/a/frame_001.png")');
+});
+
+test('SC-01: runtime sources never point sprite frames at /public/sprites/', () => {
+  const root = join(here, '../..');
+  const files = [
+    'index.html',
+    'src/main.js',
+    'src/character/SpriteSequencePlayer.js',
+    'src/character/CharacterConfig.js',
+    'src/character/spriteManifest.js',
+    'src/character/yinLipSyncController.js',
+    'src/character/yinZenRoomLighting.js',
+    'ui-kit/demo.html'
+  ];
+  for (const rel of files) {
+    const text = readFileSync(join(root, rel), 'utf8');
+    const hits = text
+      .split('\n')
+      .map((line, i) => [i + 1, line])
+      .filter(([, line]) => /['"`(]\/?public\/sprites\//.test(line) || /src=["'][^"']*public\/sprites\//.test(line))
+      .filter(([, line]) => !/^\s*(\/\/|\*|#|<!--)/.test(line));
+    assert.deepEqual(hits, [], rel + ' references /public/sprites/');
+  }
+});
+
+test('SC-01: silhouette light keeps the previous decoded mask until the next frame decodes', async () => {
+  const pending = [];
+  class FakeImage {
+    constructor() {
+      this.decoding = 'async';
+      this.complete = false;
+      this.naturalWidth = 0;
+    }
+    set src(v) {
+      this._src = v;
+    }
+    get src() {
+      return this._src;
+    }
+    decode() {
+      return new Promise((resolve) => pending.push(resolve));
+    }
+  }
+  const savedImage = globalThis.Image;
+  globalThis.Image = FakeImage;
+  try {
+    await withDom(async (doc) => {
+      addBackdrop(doc);
+      const player = makePlayer(doc);
+      const lighting = player._yinZenRoomLighting;
+      const visibleMask = () => {
+        const layers = [lighting.light, lighting.lightBack].filter(Boolean);
+        const visible = layers.find((l) => Number(l.style.opacity) > 0.5);
+        return visible ? visible.style.maskImage : null;
+      };
+
+      player.imgEl.src = '/sprites/x/frame_001.png';
+      assert.equal(visibleMask(), 'url("/sprites/x/frame_001.png")', 'first paint lands immediately');
+      assert.ok(lighting.lightBack, 'decode buffer created when Image exists');
+
+      player.imgEl.src = '/sprites/x/frame_002.png';
+      assert.equal(visibleMask(), 'url("/sprites/x/frame_001.png")', 'previous mask stays while frame_002 decodes');
+      assert.equal(pending.length, 1);
+      pending.shift()();
+      await Promise.resolve();
+      await Promise.resolve();
+      assert.equal(visibleMask(), 'url("/sprites/x/frame_002.png")', 'swaps once decoded');
+
+      // A stale decode must not overwrite a newer frame.
+      player.imgEl.src = '/sprites/x/frame_003.png';
+      player.imgEl.src = '/sprites/x/frame_004.png';
+      assert.equal(visibleMask(), 'url("/sprites/x/frame_002.png")', 'still holds last decoded mask');
+      const stale = pending.shift();
+      const fresh = pending.shift();
+      stale();
+      await Promise.resolve();
+      await Promise.resolve();
+      assert.equal(visibleMask(), 'url("/sprites/x/frame_002.png")', 'stale frame_003 decode ignored');
+      fresh();
+      await Promise.resolve();
+      await Promise.resolve();
+      assert.equal(visibleMask(), 'url("/sprites/x/frame_004.png")');
+      const visibleCount = [lighting.light, lighting.lightBack].filter((l) => Number(l.style.opacity) > 0.5).length;
+      assert.equal(visibleCount, 1, 'exactly one current light layer visible');
+      player.dispose();
+    });
+  } finally {
+    if (savedImage === undefined) delete globalThis.Image;
+    else globalThis.Image = savedImage;
+  }
+});
