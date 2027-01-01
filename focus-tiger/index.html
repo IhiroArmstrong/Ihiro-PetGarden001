@@ -32,6 +32,66 @@
         /* Web build: no preload bridge */
       }
     </script>
+    <script>
+      /*
+        Safari / WebKit can throw SecurityError ("The operation is insecure.")
+        when localStorage or sessionStorage is read, e.g. blocked website data.
+        Boot reads storage before the loading mask is lifted, so that throw left
+        the page on "Loading…". Swap a throwing store for an in-memory Storage
+        before any module runs. Normal storage is left untouched.
+      */
+      (function () {
+        function memoryStorage() {
+          var map = Object.create(null);
+          return {
+            get length() {
+              return Object.keys(map).length;
+            },
+            key: function (index) {
+              var keys = Object.keys(map);
+              return index >= 0 && index < keys.length ? keys[index] : null;
+            },
+            getItem: function (key) {
+              var k = String(key);
+              return Object.prototype.hasOwnProperty.call(map, k) ? map[k] : null;
+            },
+            setItem: function (key, value) {
+              map[String(key)] = String(value);
+            },
+            removeItem: function (key) {
+              delete map[String(key)];
+            },
+            clear: function () {
+              map = Object.create(null);
+            }
+          };
+        }
+        var names = ['localStorage', 'sessionStorage'];
+        for (var i = 0; i < names.length; i++) {
+          var name = names[i];
+          var usable = false;
+          try {
+            var store = window[name];
+            if (store) {
+              store.getItem('__ft_storage_probe__');
+              usable = true;
+            }
+          } catch (_) {
+            usable = false;
+          }
+          if (usable) continue;
+          try {
+            Object.defineProperty(window, name, {
+              configurable: true,
+              enumerable: true,
+              value: memoryStorage()
+            });
+          } catch (_) {
+            /* Leave the original getter; boot guards still apply where present. */
+          }
+        }
+      })();
+    </script>
     <style>
       * {
         margin: 0;

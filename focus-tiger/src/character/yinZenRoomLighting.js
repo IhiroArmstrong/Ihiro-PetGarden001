@@ -170,7 +170,9 @@ export function normalizeFrameSrc(src) {
   if (typeof src !== 'string') return '';
   const s = src.trim();
   if (!s || s === 'undefined' || s === 'null' || /[\n\r]/.test(s)) return '';
-  return s;
+  // Vite serves public/ at the site root. A /public/sprites/ URL still resolves in
+  // dev (with a warning) but is the wrong public path; normalize masks to /sprites/.
+  return s.replace(/(^|\/)public\/sprites\//, '$1sprites/');
 }
 
 /**
@@ -397,6 +399,10 @@ export class YinZenRoomLighting {
     this.outgoingGlow = outLight.glow;
     this.light = light.layer;
     this.lightGlow = light.glow;
+    // Ping-pong buffers: the visible light keeps its previous mask until the
+    // next frame mask has decoded, so a mask-image swap cannot blank the glow.
+    this._lightBuffers = null;
+    this._maskDecode = null;
 
     safeSetAttr(stage, 'data-yin-zen-lit', 'true');
 
@@ -537,8 +543,8 @@ export class YinZenRoomLighting {
     if (this.destroyed || this._syncing) return;
     this._syncing = true;
     try {
-      this._mirror(this.img, this.light);
-      this._mirror(this.outgoing, this.outgoingLight);
+      this._mirror(this.img, 'current');
+      this._mirror(this.outgoing, 'outgoing');
       this._keepLightsOnTop();
     } catch {
       // Decorative only; never break playback.
@@ -547,39 +553,141 @@ export class YinZenRoomLighting {
     }
   }
 
-  _mirror(img, layer) {
-    if (!layer) return;
-    if (!img) {
-      setStyle(layer, 'opacity', '0');
-      return;
+  _roleLayers(role) {
+    if (role === 'outgoing') {
+      return { front: this.outgoingLight, back: this.outgoingLightBack ?? null };
     }
-    const src = normalizeFrameSrc(readImgSrc(img));
+    return { front: this.light, back: this.lightBack ?? null };
+  }
+
+  _setRoleFront(role, layer) {
+    if (role === 'outgoing') this.outgoingLight = layer;
+    else this.light = layer;
+  }
+
+  _ensureMaskBuffers() {
+    if (this._lightBuffers || typeof Image === 'undefined') return;
+    const doc = this.doc;
+    const stage = this.stage;
+    if (!doc || !stage || !isFn(stage.appendChild)) return;
+    const mk = (role) => {
+      const made = this._makeLight(role);
+      safeSetAttr(made.layer, 'data-yin-zen-light-buffer', 'true');
+      setStyle(made.layer, 'opacity', '0');
+      stage.appendChild(made.layer);
+      return made.layer;
+    };
+    this.lightBack = mk('current-buffer');
+    this.outgoingLightBack = this.outgoingLight ? mk('outgoing-buffer') : null;
+    this._lightBuffers = true;
+    this._shownMask = { current: '', outgoing: '' };
+    this._maskGen = { current: 0, outgoing: 0 };
+  }
+
+  _paintMask(layer, img, src) {
+    if (!layer) return;
     const mask = cssMaskUrl(src);
     for (const prop of ['maskImage', 'webkitMaskImage']) setStyle(layer, prop, mask);
     for (const prop of ['maskSize', 'webkitMaskSize']) setStyle(layer, prop, 'contain');
     for (const prop of ['maskPosition', 'webkitMaskPosition']) setStyle(layer, prop, 'center');
     for (const prop of ['maskRepeat', 'webkitMaskRepeat']) setStyle(layer, prop, 'no-repeat');
-    // Same box as the <img>: position:absolute; inset:0; width/height 100%; object-fit: contain.
-    setStyle(layer, 'objectFit', getStyle(img, 'objectFit') || 'contain');
-    // displayFit (+ playback zoom) transform, identical origin.
-    setStyle(layer, 'transform', getStyle(img, 'transform'));
-    setStyle(layer, 'transformOrigin', getStyle(img, 'transformOrigin'));
-    const opacity = src ? readOpacity(img) : 0;
+    setStyle(layer, 'objectFit', img ? (getStyle(img, 'objectFit') || 'contain') : 'contain');
+    if (img) {
+      setStyle(layer, 'transform', getStyle(img, 'transform'));
+      setStyle(layer, 'transformOrigin', getStyle(img, 'transformOrigin'));
+    }
+    const opacity = src && img ? readOpacity(img) : 0;
     setStyle(layer, 'opacity', String(opacity));
-    safeSetAttr(layer, 'data-yin-zen-mask-src', src);
+    safeSetAttr(layer, 'data-yin-zen-mask-src', src || '');
+  }
+
+  _mirror(img, role) {
+    this._ensureMaskBuffers();
+    const layers = this._roleLayers(role);
+    const front = layers.front;
+    if (!front) return;
+    if (!img) {
+      setStyle(front, 'opacity', '0');
+      if (layers.back) setStyle(layers.back, 'opacity', '0');
+      return;
+    }
+    const src = normalizeFrameSrc(readImgSrc(img));
+    const canBuffer = Boolean(layers.back) && typeof Image !== 'undefined';
+    const shown = this._shownMask ? this._shownMask[role] : safeGetAttr(front, 'data-yin-zen-mask-src') || '';
+
+    // Same silhouette, or no decoded buffer available: paint the visible layer.
+    // First paint (nothing shown yet) also lands immediately so the glow is not late.
+    if (!canBuffer || !src || !shown || src === shown) {
+      if (this._maskGen) this._maskGen[role] += 1;
+      this._paintMask(front, img, src);
+      if (layers.back) setStyle(layers.back, 'opacity', '0');
+      if (this._shownMask) this._shownMask[role] = src;
+      return;
+    }
+
+    // Keep the previous decoded mask visible. Prepare the next mask on the
+    // hidden buffer, and swap only after that image has decoded.
+    const back = layers.back;
+    this._paintMask(back, img, src);
+    setStyle(back, 'opacity', '0');
+    // Visible layer keeps its old mask; still follow transform / opacity.
+    setStyle(front, 'transform', getStyle(img, 'transform'));
+    setStyle(front, 'transformOrigin', getStyle(img, 'transformOrigin'));
+    setStyle(front, 'opacity', String(readOpacity(img)));
+
+    const gen = (this._maskGen[role] ?? 0) + 1;
+    this._maskGen[role] = gen;
+    const decode = this._decodeMask(src);
+    const finish = () => {
+      if (this.destroyed || this._maskGen[role] !== gen) return;
+      const latest = normalizeFrameSrc(readImgSrc(img));
+      if (latest !== src) return;
+      this._paintMask(back, img, src);
+      setStyle(front, 'opacity', '0');
+      this._setRoleFront(role, back);
+      if (role === 'outgoing') this.outgoingLightBack = front;
+      else this.lightBack = front;
+      this._shownMask[role] = src;
+      this._keepLightsOnTop();
+    };
+    if (decode && typeof decode.then === 'function') decode.then(finish, finish);
+    else finish();
+  }
+
+  _decodeMask(src) {
+    try {
+      const img = new Image();
+      img.decoding = 'sync';
+      img.src = src;
+      if (typeof img.decode === 'function') return img.decode().catch(() => {});
+      if (img.complete && img.naturalWidth > 0) return Promise.resolve();
+      return new Promise((resolve) => {
+        img.onload = () => resolve();
+        img.onerror = () => resolve();
+      });
+    } catch {
+      return Promise.resolve();
+    }
   }
 
   _keepLightsOnTop() {
-    if (this.destroyed) return;
+    if (this.destroyed || this._orderingLights) return;
+    // Re-appending the light buffers mutates the stage child list. A synchronous
+    // child observer would otherwise re-enter here before this.light is last.
+    this._orderingLights = true;
     try {
       const stage = this.stage;
       if (!isFn(stage.appendChild) || !this.light) return;
       const last = stage.lastElementChild ?? stage.lastChild;
       if (last === this.light) return;
+      if (this.outgoingLightBack && this.outgoingLightBack.parentNode === stage) stage.appendChild(this.outgoingLightBack);
       if (this.outgoingLight && this.outgoingLight.parentNode === stage) stage.appendChild(this.outgoingLight);
+      if (this.lightBack && this.lightBack.parentNode === stage) stage.appendChild(this.lightBack);
       if (this.light.parentNode === stage) stage.appendChild(this.light);
     } catch {
       // ignore
+    } finally {
+      this._orderingLights = false;
     }
   }
 
@@ -604,7 +712,7 @@ export class YinZenRoomLighting {
       }
     }
     this.observers = [];
-    for (const node of [this.ground, this.light, this.outgoingLight]) {
+    for (const node of [this.ground, this.light, this.outgoingLight, this.lightBack, this.outgoingLightBack]) {
       try {
         node?.remove?.();
       } catch {
