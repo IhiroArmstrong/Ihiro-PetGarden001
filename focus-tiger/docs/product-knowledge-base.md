@@ -158,7 +158,7 @@
   标题: 备份从哪里进
   适用场景: 想保存或换设备带走自己的记录
   内容正文: |
-    短答（en）：For a file on this device: More (⋯) or the drawer → Backup & restore (Preferences). For optional cloud snapshot of the practice trail: Journey log → bind email. Yin only points; Yin does not back up for you.
+        短答（en）：On this device, open More (⋯) or the drawer → Backup & restore to save a one-click local backup, or restore from a backup file. On the Mac app you can also turn on optional automatic backup to your own iCloud Drive folder (iCloud Drive · Samatia Backups). Account Hub, opened from Sign in or your account chip on the top bar, shows backup status in one place. Yin only points; Yin does not back up for you.
     说明：本地导出是明文 JSON、未加密（`LOCAL_BACKUP_PANEL_BLURB` / 隐私「本地导出」节）。云备份是可选、同意后静默快照，打坐中不发送（`JOURNEY_LOG_BACKUP_PRIVACY`）。
   yin_may_retrieve: 是
   来源: 界面文案
@@ -409,7 +409,7 @@
   标题: 本地备份文件是明文 JSON
   适用场景: 担心导出文件是否加密，或能否直接打开看内容
   内容正文: |
-    短答（en）：Backup & restore exports a plain JSON file on this device — not encrypted. You can move it yourself; treat it like private data. Scope includes practice records, presence check-ins, reflections, Yin memory, and preferences — not ambient music uploads.
+        短答（en）：A local backup from Backup & restore is a plain JSON file on this device — not encrypted. You can move it yourself; treat it like private data. Scope includes practice records, presence check-ins, reflections, Yin memory, and preferences — not ambient music uploads. The same practice data can also be kept by the optional automatic iCloud Drive backup on the Mac app, and Account Hub shows the backup status.
     与 0003 分工：0003 = 入口指路；本条 = 格式与范围事实。
   yin_may_retrieve: 是
   来源: 界面文案
@@ -963,7 +963,7 @@
   标题: 社区从哪开
   适用场景: 想找 Join our community，或分不清和同坐 / 小圈的区别
   内容正文: |
-    短答（en）：Open More (⋯) or the drawer → You are not alone → Join our community. That opens the public community page in a new tab. It is optional; sitting with Yin does not require joining. Yin only points here and does not read invite links aloud.
+        短答（en）：Community in Samatia is no longer an outside chat invite. The place to sit with others is The Quiet Circle inside the app: live shared sitting, plus Quiet Practice Notes, a calm board for brief reflections. Optional email updates are the Newsletter from samatia.app, also under Stay in touch. If a community link opens, it goes to samatia.app and points back to The Quiet Circle and the Newsletter. Sitting with Yin does not require joining anything.
     指路：菜单 `COMMUNITY_MENU_LABEL`（proxy `community`）→ `communityLink.js` 打开公开社区页。与 0027/0028 分工：本条 = 站外社区页；那两条 = 应用内同坐灯笼 / 小圈。
     禁止：说成必须加入才算练习；禁止在短答里念外部邀请链接。T165-K1 起，社群说明收口到 App 内 The Quiet Circle 与可选邮件订阅 Stay in touch。
   yin_may_retrieve: 是
@@ -1327,10 +1327,14 @@
   locale_keys: [ART_COLLECTION_MENU_LABEL, ART_COLLECTION_BLURB]
 
 - id: KB-FUNC-0051
-  标题: Sit shortcut
+  标题: Quiet-sit shortcut in Hot Keys
   yin_may_retrieve: 否
   审核状态: 已通过
-  locale_keys: [GLOBAL_SIT_HOTKEY_MENU_LABEL, GLOBAL_SIT_HOTKEY_HINT]
+  更新时间: 2027-01-02
+  locale_keys: [T164_MENU_LABEL, T164_PANEL_TITLE, GLOBAL_SIT_HOTKEY_MENU_LABEL]
+  内容正文: |
+    短答（en）：Open More (⋯) or the drawer → Preferences → Hot Keys (Mac desktop app only).  The quiet-sit shortcut defaults to ⌘⇧M. The alternate preset is ⌃⌥S; other Control-Option combinations are reserved for VoiceOver. You can turn the shortcut on or off, change it, or restore the default. Samatia checks that the new keys are not already used by another Samatia shortcut.  After you Quit, the system does not keep listening for these keys. Yin only points here.
+    说明：T164 起入口改为 Preferences → Hot Keys；默认 ⌘⇧M，备选 ⌃⌥S。
 ```
 
 > **权威源（0044–0051）**：`src/locales/slices/work-end.json` · `always-on-top.json` · `window-layout.json` · `input-rhythm.json` · `health-shortcut-log.json` · `en.json`（Newsletter）· `ArtCollectionPanelUI.js` · `global-sit-hotkey.json`
@@ -1761,6 +1765,265 @@
   更新时间: 2026-12-20
   检索关键词: [non-striving, non striving, nonstriving, what is non-striving, not forcing it, going with the flow practice, 不较劲, 顺其自然, 不强求, がんばらない, 力まない]
 ```
+
+
+### 4.19 T166 Help Center 与知识库同步（2027-01-02 · catalog 已入库）
+
+> T166：刷新过期词条，并新增 KB-FUNC-0070–KB-FUNC-0083。三处同步：productKnowledgeCatalog.json、src/locales/slices/help-center.json（EN/JA/ZH）、本文件。未标已验，待 PO 语气抽查。
+> 定价口径按主干：三档为 Yin Membership（月付）、Samatia Pro（月付）、Sanctuary Lifetime（一次买断）。主干没有年付档，故不写年付。
+> 英文用户可见文案不用宗教词；收藏类用户文案用 Keepsake，不用 Badge。官网主域名 samatia.app。
+
+- id: KB-FUNC-0052
+  所属库: 产品说明事实
+  一级分类: 产品功能
+  标题: 「今天」卡片在说什么
+  内容正文: |
+    短答（en）：On the home screen, the Today card in the left column shows two quiet numbers for this calendar day and recent practice rhythm — not your whole lifetime story.  Today's minutes counts how long you have practiced today on this device. If you are in the middle of a Sit, that running sit is included in the number you see, the same way the top shared-sitting bar works. When today is still at zero, the card stays gentle and can say “Ready when you are” — no red text and no reminder to catch up.  Practice days are shown as quiet days: how many separate calendar days you have practiced within the rolling window kept on device — at most the last ninety days of practice-day records. It is not a lifetime day count, and a quiet day with no practice is not a failure.  Where you are shows your cumulative minutes across all time (and related journey copy). That total is separate from Today's minutes, which resets each local day.  The official site is samatia.app.
+    Help Center 标题（en / zh / ja）：What the Today card shows / 「今天」卡片在说什么 / 「今日」カードの数字の意味
+  yin_may_retrieve: 否
+  helpSectionId: data
+  helpCenterOrder: 58
+  审核状态: 已入库（T166 同步 · 待 PO 语气抽查）
+  更新时间: 2027-01-02
+  检索关键词: [Today card home, today minutes, practice days, ninety day window, home v2 today, 今天卡片, 今日分钟, 练习天数, quiet days, Ready when you are, samatia.app, 静かな日, 安静的日子]
+
+- id: KB-FUNC-0055
+  所属库: 陪伴可检索
+  一级分类: 产品功能
+  标题: 账号中心：登录、会员与备份
+  内容正文: |
+    短答（en）：On the home top bar, tap Sign in, or your account chip after you sign in, to open Account Hub. One panel holds email sign-in and membership, backup status for the local file, optional iCloud Drive backup, and encrypted cloud backup, plus Focus Circle identity binding so a new Mac can restore the same circle.  Enter your email, continue to send a code, then verify. Practice-day snapshots for encrypted cloud backup are sealed on your device with a backup passphrase (at least 8 characters, or generate one). Samatia cannot read them or recover a lost passphrase.  Private reflections and confiding stay on this Mac and are never uploaded. This entry is hidden on Setapp or Mac App Store builds, and when the cloud backup switch is off.  Yin only points here.
+    Help Center 标题（en / zh / ja）：Account Hub: sign-in, membership, and backup / 账号中心：登录、会员与备份 / アカウント画面：サインイン、メンバーシップ、バックアップ
+  yin_may_retrieve: 是
+  helpSectionId: data
+  helpCenterOrder: 61
+  审核状态: 已入库（T166 同步 · 待 PO 语气抽查）
+  更新时间: 2027-01-02
+  检索关键词: [Sign in with email, Sign in on the home screen, home top bar Sign in, email cloud backup, 用邮箱登录, 首页顶栏登录, メールでサインイン, email journey restore, practice days cloud, email backup, verify code, delete cloud copy, Account Hub, account, my account, アカウントハブ, アカウント, 账号中心, 账号, 我的账号, iCloud Drive, Focus Circle identity]
+
+- id: KB-FUNC-0068
+  所属库: 陪伴可检索
+  一级分类: 产品功能
+  标题: 应用内快捷键与系统提醒
+  内容正文: |
+    短答（en）：Keyboard shortcuts are listed in Preferences → Hot Keys. Press ⌘/ to open or close that overview.  Global on Mac, even while Samatia is in the background: • ⌘⇧Y opens the voice command bar so you can ask Yin. • ⌘⇧M starts a quiet sit. The alternate preset is ⌃⌥S.  Inside Samatia, when you are not typing in a field: • ⌘K opens the command bar. • Space on the home screen works like Sit. During a timed sit, Space pauses or resumes — it does not end the sit. • ⌘E (Mac) or Control+E (Windows/Linux) opens Thought Drop when that path is available. • ⌘, opens Preferences. • ⌘/ opens Hot Keys. • Esc closes the panel in front.  System notification: when a timed sit ends naturally and the app tab is hidden or the Mac app is in the tray, the device may show a quiet “this sitting is complete” notice. When you are looking at the app, Yin moves instead — no OS notification.  Yin only points here.
+    Help Center 标题（en / zh / ja）：Keyboard shortcuts & notifications / 应用内快捷键与系统提醒 / ショートカットとシステム通知
+  yin_may_retrieve: 是
+  helpSectionId: start
+  helpCenterOrder: 74
+  审核状态: 已入库（T166 同步 · 待 PO 语气抽查）
+  更新时间: 2027-01-02
+  检索关键词: [keyboard shortcuts, app keyboard shortcuts, 快捷键, Space to sit, Command+E confide, system notification, notifications, 系统提醒, sit complete notification, Space pause sit, Hot Keys, hotkeys, ショートカット, ショートカット一覧, ホットキー, 热键, app shortcuts, ⌘⇧Y, ⌘⇧M, ⌘/, ⌘K, Preferences → Hot Keys]
+
+- id: KB-FUNC-0069
+  所属库: 陪伴可检索
+  一级分类: 产品功能
+  标题: 共修手记（Quiet Practice Notes）
+  内容正文: |
+    短答（en）：Open The Quiet Circle on the home screen (or More (⋯) → You are not alone → My circle) to find Quiet Practice Notes. It is a calm, private space inside your circle to share brief practice reflections with the people you sit with — no likes, no comments, and no feeds.
+    Help Center 标题（en / zh / ja）：Quiet Practice Notes / 共修手记（Quiet Practice Notes） / 静かな練習ノート
+  yin_may_retrieve: 是
+  helpSectionId: practice
+  helpCenterOrder: 90
+  审核状态: 已入库（T166 同步 · 待 PO 语气抽查）
+  更新时间: 2027-01-02
+  检索关键词: [Quiet Practice Notes, practice notes, circle notes, shared practice notes, 静かな練習ノート, 練習ノート, 共修手记, 共修手記, 练习笔记, 安静练习笔记]
+
+- id: KB-FUNC-0070
+  所属库: 陪伴可检索
+  一级分类: 产品功能
+  标题: Samatia Voice OS · 语音与文字指令
+  内容正文: |
+    短答（en）：Samatia Voice OS lets you ask Yin by voice or text from any screen. Tap the light microphone or the search entry on the top bar, press ⌘K, or use the Mac global shortcut ⌘⇧Y. You can say things like “10 minutes of breathing”, “open the journal”, or “back up my data”. This is separate from Thought Drop. Safe actions run directly, with a short spoken reply when voice is on. Sensitive actions such as backup or restore open the right place and softly highlight the button, then wait for you to tap it.
+    Help Center 标题（en / zh / ja）：Samatia Voice OS · voice and text commands / Samatia Voice OS · 语音与文字指令 / Samatia Voice OS · 声と文字のコマンド
+  yin_may_retrieve: 是
+  helpSectionId: start
+  helpCenterOrder: 91
+  审核状态: 已入库（T166 同步 · 待 PO 语气抽查）
+  更新时间: 2027-01-02
+  检索关键词: [Voice OS, voice command, command bar, ⌘K, ⌘⇧Y, ask Yin by voice, top bar search, 音声コマンド, コマンドバー, 语音指令, 指令条]
+
+- id: KB-FUNC-0071
+  所属库: 陪伴可检索
+  一级分类: 产品功能
+  标题: 偏好设置 → 快捷键总览与 ⌘/
+  内容正文: |
+    短答（en）：Open Preferences → Hot Keys, press ⌘/, or say “Show hot keys” to see the shortcuts. The overview lists the Mac global shortcuts and the shortcuts inside Samatia. On the Mac app you can turn a global shortcut on or off, change it, or restore the default. A new shortcut is checked so it does not collide with another Samatia shortcut.
+    Help Center 标题（en / zh / ja）：Preferences → Hot Keys and ⌘/ / 偏好设置 → 快捷键总览与 ⌘/ / 設定 → ショートカット一覧と ⌘/
+  yin_may_retrieve: 是
+  helpSectionId: start
+  helpCenterOrder: 92
+  审核状态: 已入库（T166 同步 · 待 PO 语气抽查）
+  更新时间: 2027-01-02
+  检索关键词: [Show hot keys, hot keys overview, change shortcut, shortcut overview, ショートカットを表示, 查看快捷键]
+
+- id: KB-FUNC-0072
+  所属库: 陪伴可检索
+  一级分类: 产品功能
+  标题: 账号中心（Account Hub）
+  内容正文: |
+    短答（en）：Account Hub is the single account panel. Open it from Sign in, or from your account chip, on the home top bar. After email sign-in it brings together membership, backup status, and Focus Circle identity. Bind the circle once so a new Mac can restore the same Focus Circle. Private reflections and confiding stay on this Mac and are never uploaded.
+    Help Center 标题（en / zh / ja）：Account Hub / 账号中心（Account Hub） / アカウント画面（Account Hub）
+  yin_may_retrieve: 是
+  helpSectionId: data
+  helpCenterOrder: 93
+  审核状态: 已入库（T166 同步 · 待 PO 语气抽查）
+  更新时间: 2027-01-02
+  检索关键词: [unified account panel, Focus Circle identity, bind Focus Circle, サークルの引き継ぎ, 统一账号面板, 小圈身份绑定]
+
+- id: KB-FUNC-0073
+  所属库: 陪伴可检索
+  一级分类: 产品功能
+  标题: 一键本机备份与 iCloud Drive
+  内容正文: |
+    短答（en）：Use Backup & restore, or the backup section in Account Hub, to save a one-click local backup or restore from a file. On the Mac app you can turn on optional automatic backup to your own iCloud Drive folder, named iCloud Drive · Samatia Backups by default. The folder stays in your iCloud Drive. There is no Samatia cloud account required for that automatic copy.
+    Help Center 标题（en / zh / ja）：One-click local backup and iCloud Drive / 一键本机备份与 iCloud Drive / ワンクリックの手元バックアップと iCloud Drive
+  yin_may_retrieve: 是
+  helpSectionId: data
+  helpCenterOrder: 94
+  审核状态: 已入库（T166 同步 · 待 PO 语气抽查）
+  更新时间: 2027-01-02
+  检索关键词: [one-click local backup, automatic iCloud Drive backup folder, Samatia Backups, ワンクリックバックアップ, 一键本机备份]
+
+- id: KB-FUNC-0074
+  所属库: 陪伴可检索
+  一级分类: 产品功能
+  标题: The Quiet Circle · 实时共修
+  内容正文: |
+    短答（en）：The Quiet Circle is the in-app place for live shared sitting. You can see companions in quiet presence states such as sitting, breathing, reflecting, and finished. A gentle welcome is there for someone new. You can offer a silent bow. Shared memorial keepsakes can be kept. There is no chat feed and no ranking. If the network drops, a local snapshot stays available and the circle reconnects quietly. Quiet Practice Notes is the calm board inside the circle.
+    Help Center 标题（en / zh / ja）：The Quiet Circle · live shared sitting / The Quiet Circle · 实时共修 / The Quiet Circle · その場の共修
+  yin_may_retrieve: 是
+  helpSectionId: companion
+  helpCenterOrder: 95
+  审核状态: 已入库（T166 同步 · 待 PO 语气抽查）
+  更新时间: 2027-01-02
+  检索关键词: [Quiet Circle live, shared sitting, silent bow, gentle welcome, 同席, 無言の一礼, 实时共修, 无声致意]
+
+- id: KB-FUNC-0075
+  所属库: 陪伴可检索
+  一级分类: 产品功能
+  标题: 反思陪伴与觉察时刻
+  内容正文: |
+    短答（en）：Reflection Companion is an optional, on-device companion for gentle pattern noticing. It is off by default. It can offer a short look back based on words you already wrote, with those words as the anchor. Nothing is kept unless you confirm it. If you choose, you can save a Reflection Moment. Saved moments stay on this device. If the words suggest you may need urgent support, saving and sharing pause and a gentle safety note appears.
+    Help Center 标题（en / zh / ja）：Reflection Companion and Reflection Moments / 反思陪伴与觉察时刻 / 振り返りの寄り添いと Reflection Moments
+  yin_may_retrieve: 是
+  helpSectionId: companion
+  helpCenterOrder: 96
+  审核状态: 已入库（T166 同步 · 待 PO 语气抽查）
+  更新时间: 2027-01-02
+  检索关键词: [Reflection Companion, Reflection Moments, gentle pattern noticing, 振り返りの寄り添い, 反思陪伴, 觉察时刻]
+
+- id: KB-FUNC-0076
+  所属库: 陪伴可检索
+  一级分类: 产品功能
+  标题: 内在能力时间轴、Clarity Moments 与成长作品集
+  内容正文: |
+    短答（en）：Where you are can show an Inner Capability Timeline of strengths you noticed over time, Clarity Moments recorded around breathing, sitting, or grounding, and a Personal Growth Portfolio. Nothing here is a score, a rank, or a streak you must keep. The portfolio stays private on this device unless you choose to include or share something.
+    Help Center 标题（en / zh / ja）：Inner Capability Timeline, Clarity Moments, and Growth Portfolio / 内在能力时间轴、Clarity Moments 与成长作品集 / 内なる歩み、Clarity Moments、成長の作品集
+  yin_may_retrieve: 是
+  helpSectionId: practice
+  helpCenterOrder: 97
+  审核状态: 已入库（T166 同步 · 待 PO 语气抽查）
+  更新时间: 2027-01-02
+  检索关键词: [Inner Capability Timeline, Clarity Moments, Growth Portfolio, Personal Growth Portfolio, My Year of Becoming, 成长作品集, 清晰时刻]
+
+- id: KB-FUNC-0077
+  所属库: 陪伴可检索
+  一级分类: 产品功能
+  标题: 个人仪式编排与五套模板
+  内容正文: |
+    短答（en）：Personal Ritual Builder lets you arrange your own practice from breathing, sitting, grounding, and reflection. Five starter templates are ready: My Morning Ritual, My Deep Work Reset, My Emotional Reset, My Evening Practice, and My Weekend Retreat. You can rename a template and change any step. You can also copy a direct link to share a ritual.
+    Help Center 标题（en / zh / ja）：Personal Ritual Builder and five templates / 个人仪式编排与五套模板 / 自分の儀式づくりと五つのテンプレート
+  yin_may_retrieve: 是
+  helpSectionId: practice
+  helpCenterOrder: 98
+  审核状态: 已入库（T166 同步 · 待 PO 语气抽查）
+  更新时间: 2027-01-02
+  检索关键词: [Personal Ritual Builder, My Morning Ritual, My Deep Work Reset, My Emotional Reset, My Evening Practice, My Weekend Retreat, ritual templates, 自分の儀式, 个人仪式, 仪式模板]
+
+- id: KB-FUNC-0078
+  所属库: 陪伴可检索
+  一级分类: 产品功能
+  标题: 静心感悟卡
+  内容正文: |
+    短答（en）：Quiet Wisdom Cards hold short lines in your own words. You can save a card to your Quiet Wisdom Collection, which stays private on this device. A card can also be made as a Mac wallpaper format. Sharing is always your choice.
+    Help Center 标题（en / zh / ja）：Quiet Wisdom Cards / 静心感悟卡 / 静かな知恵のカード
+  yin_may_retrieve: 是
+  helpSectionId: practice
+  helpCenterOrder: 99
+  审核状态: 已入库（T166 同步 · 待 PO 语气抽查）
+  更新时间: 2027-01-02
+  检索关键词: [Quiet Wisdom Cards, Quiet Wisdom Collection, Wisdom, wisdom card, Mac wallpaper card, 静かな知恵のカード, 静心感悟卡, 感悟卡]
+
+- id: KB-FUNC-0079
+  所属库: 陪伴可检索
+  一级分类: 产品功能
+  标题: macOS 菜单栏轻量静坐
+  内容正文: |
+    短答（en）：On the Mac app, the Yin icon in the menu bar can start a quiet sit in the background and show the countdown. The menu bar and the main window share one practice record. Menu bar settings can keep mute in sync with the main window, including the office true-mute setting.
+    Help Center 标题（en / zh / ja）：macOS menu bar quiet sit / macOS 菜单栏轻量静坐 / Mac のメニューバーでの静坐
+  yin_may_retrieve: 是
+  helpSectionId: start
+  helpCenterOrder: 100
+  审核状态: 已入库（T166 同步 · 待 PO 语气抽查）
+  更新时间: 2027-01-02
+  检索关键词: [menu bar, menu bar popover, menu bar countdown, menu bar mute sync, メニューバー, 菜单栏, 菜单栏倒计时]
+
+- id: KB-FUNC-0080
+  所属库: 陪伴可检索
+  一级分类: 产品功能
+  标题: Apple 快捷指令、专注模式与小组件
+  内容正文: |
+    短答（en）：On the Mac app, Samatia can work with Apple Shortcuts through checked samatia:// links, follow Apple Focus so gentle reminders stay quieter, and show a desktop widget. To add the widget, Control-click the desktop, choose Edit Widgets, search for Samatia, and add the small or medium widget. The widget does not show your journal or private shares.
+    Help Center 标题（en / zh / ja）：Apple Shortcuts, Apple Focus, and widgets / Apple 快捷指令、专注模式与小组件 / Apple ショートカット、集中モード、ウィジェット
+  yin_may_retrieve: 是
+  helpSectionId: start
+  helpCenterOrder: 101
+  审核状态: 已入库（T166 同步 · 待 PO 语气抽查）
+  更新时间: 2027-01-02
+  检索关键词: [Apple Shortcuts, Apple Focus, Widget, Widgets, samatia://, desktop widget, ウィジェット, 快捷指令, 专注模式, 小组件]
+
+- id: KB-FUNC-0081
+  所属库: 陪伴可检索
+  一级分类: 产品功能
+  标题: 安静空间的背景与昼夜
+  内容正文: |
+    短答（en）：Quiet Space is the open room behind Yin. The default background is Tatami Room, with a daytime image and a nighttime image that follow the time of day. You can also choose room presets and nine daytime backgrounds: Snowpeak Ledge, Woodland Cabin, Arched Garden Door, Sunlit Quiet Room, Shuttered Clay Room, Snow Valley Stone, Hillside Arch Window, Forest Light Deck, and Closed Garden Door. Those nine have no separate night image; in the evening and at night they dim softly. Yin’s light follows the same background light.
+    Help Center 标题（en / zh / ja）：Quiet Space backgrounds, day and night / 安静空间的背景与昼夜 / 静かな部屋の背景と、昼と夜
+  yin_may_retrieve: 是
+  helpSectionId: practice
+  helpCenterOrder: 102
+  审核状态: 已入库（T166 同步 · 待 PO 语气抽查）
+  更新时间: 2027-01-02
+  检索关键词: [Quiet Space, Tatami Room, washi wood room, day and night backdrop, background presets, Follow daylight, 畳の和室, 和室榻榻米, 背景预设]
+
+- id: KB-FUNC-0082
+  所属库: 陪伴可检索
+  一级分类: 产品功能
+  标题: 办公室真静音与背景音景
+  内容正文: |
+    短答（en）：Office true mute silences Yin’s voice, the bowl, and background sound together. You can turn it on whenever you need a quiet office. On a first start, you can choose Silent or With Yin’s voice. Built-in nature and room soundscapes are licensed for use in Samatia.
+    Help Center 标题（en / zh / ja）：Office true mute and soundscapes / 办公室真静音与背景音景 / オフィス向けの完全な消音と背景の音
+  yin_may_retrieve: 是
+  helpSectionId: practice
+  helpCenterOrder: 103
+  审核状态: 已入库（T166 同步 · 待 PO 语气抽查）
+  更新时间: 2027-01-02
+  检索关键词: [true mute, office mute, Silent, With Yin's voice, licensed soundscapes, 完全な消音, 真静音, 办公室静音]
+
+- id: KB-FUNC-0083
+  所属库: 陪伴可检索
+  一级分类: 产品功能
+  标题: samatia.app、会员方案与免费练习
+  内容正文: |
+    短答（en）：The official site is samatia.app. Core sitting and breathing stay free. Some advanced features include a small number of free tries, such as the first 3 on-device AI responses. Membership has three plans: Yin Membership billed monthly, Samatia Pro billed monthly, and Sanctuary Lifetime as a one-time purchase. The old one-time add-on is no longer offered.
+    Help Center 标题（en / zh / ja）：samatia.app, membership plans, and free practice / samatia.app、会员方案与免费练习 / samatia.app とメンバーシップ、無料の練習
+  yin_may_retrieve: 是
+  helpSectionId: start
+  helpCenterOrder: 104
+  审核状态: 已入库（T166 同步 · 待 PO 语气抽查）
+  更新时间: 2027-01-02
+  检索关键词: [samatia.app, membership plans, Yin Membership, Samatia Pro, Sanctuary Lifetime, free tries, 公式サイト, 会员方案, 官网]
 
 ### 4.3 内部排障草案（不进倾诉索引）
 

@@ -38,7 +38,7 @@ This is an **A 类** audit artifact. Gaps listed here are **expected** until Ste
 
 > **机器块 · 勿手改**。真源：`scripts/audit-kb-live-gap.js` + `kbLiveEntryRegistry.js` + `productKnowledgeCatalog.json`。刷新：`npm run audit:kb-live-gap -- --write`。
 
-**Snapshot**: 81 live rows · 100 approved catalog ids
+**Snapshot**: 81 live rows · 114 approved catalog ids
 
 ### Summary counts
 
@@ -48,7 +48,7 @@ This is an **A 类** audit artifact. Gaps listed here are **expected** until Ste
 | registry mapping drift | 0 | fix `catalogKbIds` on registry rows (docs-only) |
 | registry links unapproved | 0 | swap to approved ids or wait for PO on 0006/0009 |
 | conditional/gated-off without approved KB | 3 | PO scope before drafting |
-| cross-cutting approved (no live row) | 41 | keep as behavior/platform facts |
+| cross-cutting approved (no live row) | 55 | keep as behavior/platform facts |
 
 ### Batch-2 candidates (live · default-on · entitlement-gated · no approved link)
 
@@ -116,6 +116,20 @@ This is an **A 类** audit artifact. Gaps listed here are **expected** until Ste
 - `HELP-BADGE-NOT-COIN`
 - `HELP-DEVICES-SAFARI`
 - `HELP-APPLE-HEALTH-LOG`
+- `KB-FUNC-0070`
+- `KB-FUNC-0071`
+- `KB-FUNC-0072`
+- `KB-FUNC-0073`
+- `KB-FUNC-0074`
+- `KB-FUNC-0075`
+- `KB-FUNC-0076`
+- `KB-FUNC-0077`
+- `KB-FUNC-0078`
+- `KB-FUNC-0079`
+- `KB-FUNC-0080`
+- `KB-FUNC-0081`
+- `KB-FUNC-0082`
+- `KB-FUNC-0083`
 
 <!-- kb-live-gap-audit:end -->
 

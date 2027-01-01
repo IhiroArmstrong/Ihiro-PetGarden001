@@ -1935,6 +1935,300 @@ export const KB_ROUTING_MATRIX_FIXTURES = Object.freeze([
     dimensions: ['where', 'zh'],
     lock: 'must-hit',
     expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0069' }
+  },
+  {
+    id: 'kb-0070-voice-os-en',
+    text: 'Voice OS',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0070' }
+  },
+  {
+    id: 'kb-0070-voice-command-bar-en',
+    text: 'voice command bar',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0070' }
+  },
+  {
+    id: 'kb-0070-ask-yin-voice-en',
+    text: 'ask Yin by voice',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0070' }
+  },
+  {
+    id: 'kb-0071-shortcut-overview-en',
+    text: 'shortcut overview',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0071' }
+  },
+  {
+    id: 'kb-0071-change-shortcut-en',
+    text: 'change shortcut',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0071' }
+  },
+  {
+    id: 'kb-0071-see-every-shortcut-en',
+    text: 'see every shortcut',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0071' }
+  },
+  {
+    id: 'kb-0072-restore-circle-en',
+    text: 'restore Focus Circle identity',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0072' }
+  },
+  {
+    id: 'kb-0072-new-mac-circle-en',
+    text: 'new Mac Focus Circle identity restore',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0072' }
+  },
+  {
+    id: 'kb-0072-bind-circle-en',
+    text: 'bind current Focus Circle identity',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0072' }
+  },
+  {
+    id: 'kb-0073-saved-samatia-backups-en',
+    text: 'automatic backup saved to Samatia Backups',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0073' }
+  },
+  {
+    id: 'kb-0073-mac-folder-en',
+    text: 'Mac automatic backup folder Samatia Backups',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0073' }
+  },
+  {
+    id: 'kb-0073-folder-this-mac-en',
+    text: 'Samatia Backups folder on this Mac',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0073' }
+  },
+  {
+    id: 'kb-0074-silent-bow-en',
+    text: 'Quiet Circle silent bow',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0074' }
+  },
+  {
+    id: 'kb-0074-live-shared-en',
+    text: 'Quiet Circle live shared sitting',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0074' }
+  },
+  {
+    id: 'kb-0074-welcome-en',
+    text: 'Quiet Circle gentle welcome',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0074' }
+  },
+  {
+    id: 'kb-0075-companion-en',
+    text: 'Reflection Companion',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0075' }
+  },
+  {
+    id: 'kb-0075-moments-en',
+    text: 'Reflection Moments',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0075' }
+  },
+  {
+    id: 'kb-0075-pattern-en',
+    text: 'gentle pattern noticing',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0075' }
+  },
+  {
+    id: 'kb-0076-portfolio-en',
+    text: 'Growth Portfolio',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0076' }
+  },
+  {
+    id: 'kb-0076-clarity-en',
+    text: 'Clarity Moments',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0076' }
+  },
+  {
+    id: 'kb-0076-timeline-en',
+    text: 'Inner Capability Timeline',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0076' }
+  },
+  {
+    id: 'kb-0077-builder-en',
+    text: 'Personal Ritual Builder',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0077' }
+  },
+  {
+    id: 'kb-0077-templates-en',
+    text: 'ritual templates',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0077' }
+  },
+  {
+    id: 'kb-0077-deep-work-en',
+    text: 'My Deep Work Reset',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0077' }
+  },
+  {
+    id: 'kb-0078-cards-en',
+    text: 'Quiet Wisdom Cards',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0078' }
+  },
+  {
+    id: 'kb-0078-collection-en',
+    text: 'Quiet Wisdom Collection',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0078' }
+  },
+  {
+    id: 'kb-0078-card-en',
+    text: 'wisdom card',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0078' }
+  },
+  {
+    id: 'kb-0079-countdown-en',
+    text: 'menu bar countdown',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0079' }
+  },
+  {
+    id: 'kb-0079-popover-en',
+    text: 'menu bar popover',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0079' }
+  },
+  {
+    id: 'kb-0079-mute-sync-en',
+    text: 'menu bar mute sync',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0079' }
+  },
+  {
+    id: 'kb-0080-shortcuts-en',
+    text: 'Apple Shortcuts',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0080' }
+  },
+  {
+    id: 'kb-0080-widget-en',
+    text: 'desktop widget',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0080' }
+  },
+  {
+    id: 'kb-0080-focus-en',
+    text: 'Apple Focus',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0080' }
+  },
+  {
+    id: 'kb-0081-tatami-en',
+    text: 'Tatami Room',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0081' }
+  },
+  {
+    id: 'kb-0081-quiet-space-en',
+    text: 'Quiet Space background',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0081' }
+  },
+  {
+    id: 'kb-0081-presets-en',
+    text: 'background presets',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0081' }
+  },
+  {
+    id: 'kb-0082-true-mute-en',
+    text: 'true mute',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0082' }
+  },
+  {
+    id: 'kb-0082-office-mute-en',
+    text: 'office mute',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0082' }
+  },
+  {
+    id: 'kb-0082-office-true-en',
+    text: 'office true mute',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0082' }
+  },
+  {
+    id: 'kb-0083-site-en',
+    text: 'samatia.app',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0083' }
+  },
+  {
+    id: 'kb-0083-plans-en',
+    text: 'membership plans',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0083' }
+  },
+  {
+    id: 'kb-0083-lifetime-en',
+    text: 'Sanctuary Lifetime',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0083' }
   }
 ]);
 
