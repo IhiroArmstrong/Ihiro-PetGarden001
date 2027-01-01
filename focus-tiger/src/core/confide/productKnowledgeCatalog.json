@@ -46,7 +46,7 @@
     },
     {
       "id": "KB-FUNC-0003",
-      "shortAnswerEn": "For a file on this device: More (⋯) or the drawer → Backup & restore (Preferences). For optional cloud snapshot of the practice trail: Journey log → bind email. Yin only points; Yin does not back up for you.",
+      "shortAnswerEn": "On this device, open More (⋯) or the drawer → Backup & restore to save a one-click local backup, or restore from a backup file. On the Mac app you can also turn on optional automatic backup to your own iCloud Drive folder (iCloud Drive · Samatia Backups). Account Hub, opened from Sign in or your account chip on the top bar, shows backup status in one place. Yin only points; Yin does not back up for you.",
       "keywords": [
         "备份",
         "Backup & restore",
@@ -66,7 +66,12 @@
         "自動バックアップ",
         "バックアップ",
         "iCloud 自动备份",
-        "自动备份"
+        "自动备份",
+        "one-click backup",
+        "local backup",
+        "Account Hub",
+        "backup status",
+        "iCloud"
       ],
       "yinMayRetrieve": true,
       "helpCenterVisible": true,
@@ -268,7 +273,7 @@
     },
     {
       "id": "KB-FUNC-0015",
-      "shortAnswerEn": "Backup & restore exports a plain JSON file on this device — not encrypted. You can move it yourself; treat it like private data. Scope includes practice records, presence check-ins, reflections, Yin memory, and preferences — not ambient music uploads.",
+      "shortAnswerEn": "A local backup from Backup & restore is a plain JSON file on this device — not encrypted. You can move it yourself; treat it like private data. Scope includes practice records, presence check-ins, reflections, Yin memory, and preferences — not ambient music uploads. The same practice data can also be kept by the optional automatic iCloud Drive backup on the Mac app, and Account Hub shows the backup status.",
       "keywords": [
         "明文",
         "plain JSON",
@@ -284,7 +289,9 @@
         "包含哪些",
         "哪些数据",
         "what's in the backup",
-        "what does backup include"
+        "what does backup include",
+        "iCloud Drive backup",
+        "Account Hub backup status"
       ],
       "yinMayRetrieve": true,
       "helpCenterVisible": true,
@@ -683,7 +690,7 @@
     },
     {
       "id": "KB-FUNC-0031",
-      "shortAnswerEn": "Open More (⋯) or the drawer → You are not alone → Join our community. That opens the public community page in a new tab. It is optional; sitting with Yin does not require joining. Yin only points here and does not read invite links aloud.",
+      "shortAnswerEn": "Community in Samatia is no longer an outside chat invite. The place to sit with others is The Quiet Circle inside the app: live shared sitting, plus Quiet Practice Notes, a calm board for brief reflections. Optional email updates are the Newsletter from samatia.app, also under Stay in touch. If a community link opens, it goes to samatia.app and points back to The Quiet Circle and the Newsletter. Sitting with Yin does not require joining anything.",
       "keywords": [
         "Join our community",
         "社区",
@@ -694,7 +701,14 @@
         "where is community",
         "join community",
         "community link",
-        "our community"
+        "our community",
+        "The Quiet Circle",
+        "Quiet Practice Notes",
+        "Newsletter",
+        "samatia.app",
+        "Stay in touch",
+        "メールのお便り",
+        "邮件通讯"
       ],
       "yinMayRetrieve": true,
       "helpCenterVisible": true,
@@ -1235,12 +1249,18 @@
       "helpCenterVisible": true,
       "helpSectionId": "start",
       "helpCenterOrder": 58,
-      "shortAnswerEn": "Open More (⋯) or the drawer → Preferences → Sit shortcut (Mac desktop app only).\n\nDefault is Command-Shift-M. The alternate preset is Control-Option-S; other Control-Option combinations are reserved for VoiceOver. You can change it. Do not use Control-Shift-Y (speak to Yin).\n\nAfter you Quit, the system swallows the keys. Yin only points here.",
+      "shortAnswerEn": "Open More (⋯) or the drawer → Preferences → Hot Keys (Mac desktop app only).\n\nThe quiet-sit shortcut defaults to ⌘⇧M. The alternate preset is ⌃⌥S; other Control-Option combinations are reserved for VoiceOver. You can turn the shortcut on or off, change it, or restore the default. Samatia checks that the new keys are not already used by another Samatia shortcut.\n\nAfter you Quit, the system does not keep listening for these keys. Yin only points here.",
       "keywords": [
         "Sit shortcut",
         "开坐快捷键",
         "坐のショートカット",
-        "global sit hotkey"
+        "global sit hotkey",
+        "Hot Keys",
+        "Preferences → Hot Keys",
+        "ショートカット一覧",
+        "快捷键总览",
+        "⌘⇧M",
+        "⌃⌥S"
       ]
     },
     {
@@ -1249,7 +1269,7 @@
       "helpCenterVisible": true,
       "helpSectionId": "data",
       "helpCenterOrder": 58,
-      "shortAnswerEn": "On the home screen, the Today card in the left column shows two quiet numbers for this calendar day and recent practice rhythm — not your whole lifetime story.\n\nToday's minutes counts how long you have practiced today on this device. If you are in the middle of a Sit, that running sit is included in the number you see, the same way the top shared-sitting bar works.\n\nPractice days counts how many separate calendar days you have practiced within the rolling window kept on device — at most the last ninety days of practice-day records. It is not a lifetime day count.\n\nWhere you are shows your cumulative minutes across all time (and related journey copy). That total is separate from Today's minutes, which resets each local day.",
+      "shortAnswerEn": "On the home screen, the Today card in the left column shows two quiet numbers for this calendar day and recent practice rhythm — not your whole lifetime story.\n\nToday's minutes counts how long you have practiced today on this device. If you are in the middle of a Sit, that running sit is included in the number you see, the same way the top shared-sitting bar works. When today is still at zero, the card stays gentle and can say “Ready when you are” — no red text and no reminder to catch up.\n\nPractice days are shown as quiet days: how many separate calendar days you have practiced within the rolling window kept on device — at most the last ninety days of practice-day records. It is not a lifetime day count, and a quiet day with no practice is not a failure.\n\nWhere you are shows your cumulative minutes across all time (and related journey copy). That total is separate from Today's minutes, which resets each local day.\n\nThe official site is samatia.app.",
       "keywords": [
         "Today card home",
         "today minutes",
@@ -1258,7 +1278,12 @@
         "home v2 today",
         "今天卡片",
         "今日分钟",
-        "练习天数"
+        "练习天数",
+        "quiet days",
+        "Ready when you are",
+        "samatia.app",
+        "静かな日",
+        "安静的日子"
       ]
     },
     {
@@ -1322,7 +1347,7 @@
       "helpCenterVisible": true,
       "helpSectionId": "data",
       "helpCenterOrder": 61,
-      "shortAnswerEn": "On the home top bar, tap Sign in (after login you see your email initial). Hidden on Setapp or Mac App Store builds, or when the cloud backup switch is off.\n\nOptional: bring practice-day records to another computer. Thought Drop words (not open to guests in this release) and everything else stay on this device only.\n\nEnter email → Continue to send a code → verify → set a backup passphrase (at least 8 characters, or generate one) to encrypt practice-day snapshots on your device before upload (zero-knowledge; we cannot read them or recover a lost passphrase), or enter your existing passphrase on a new device to decrypt and restore. When signed in, you can unlock saving after restart, check save status, sign out on this device, or delete the cloud copy with a second code (also used to reset if you forget your passphrase).\n\nYin only points here.",
+      "shortAnswerEn": "On the home top bar, tap Sign in, or your account chip after you sign in, to open Account Hub. One panel holds email sign-in and membership, backup status for the local file, optional iCloud Drive backup, and encrypted cloud backup, plus Focus Circle identity binding so a new Mac can restore the same circle.\n\nEnter your email, continue to send a code, then verify. Practice-day snapshots for encrypted cloud backup are sealed on your device with a backup passphrase (at least 8 characters, or generate one). Samatia cannot read them or recover a lost passphrase.\n\nPrivate reflections and confiding stay on this Mac and are never uploaded. This entry is hidden on Setapp or Mac App Store builds, and when the cloud backup switch is off.\n\nYin only points here.",
       "keywords": [
         "Sign in with email",
         "Sign in on the home screen",
@@ -1343,7 +1368,9 @@
         "アカウント",
         "账号中心",
         "账号",
-        "我的账号"
+        "我的账号",
+        "iCloud Drive",
+        "Focus Circle identity"
       ]
     },
     {
@@ -1672,7 +1699,7 @@
       "helpCenterVisible": true,
       "helpSectionId": "start",
       "helpCenterOrder": 74,
-      "shortAnswerEn": "In the app (when you are not typing in a field):\n• Space on the home screen works like tapping Sit (including arrival). During a timed sit, Space pauses or resumes only — it does not end the sit. Other moments ignore Space. Two presses need at least about half a second apart.\n• Command+E on Mac or Control+E on Windows/Linux opens Thought Drop when that path is available — same gate as the menu entry.\n\nThis is not the Mac desktop global Sit shortcut (Preferences → Sit shortcut — see that Help article).\n\nSystem notification: when a timed sit ends naturally and the app tab is hidden or the Mac app is in the tray, the device may show a quiet “this sitting is complete” notice. When you are looking at the app, Yin moves instead — no OS notification. Not daily reminder banners. Not the in-app Messages list.\n\nYin only points here.",
+      "shortAnswerEn": "Keyboard shortcuts are listed in Preferences → Hot Keys. Press ⌘/ to open or close that overview.\n\nGlobal on Mac, even while Samatia is in the background:\n• ⌘⇧Y opens the voice command bar so you can ask Yin.\n• ⌘⇧M starts a quiet sit. The alternate preset is ⌃⌥S.\n\nInside Samatia, when you are not typing in a field:\n• ⌘K opens the command bar.\n• Space on the home screen works like Sit. During a timed sit, Space pauses or resumes — it does not end the sit.\n• ⌘E (Mac) or Control+E (Windows/Linux) opens Thought Drop when that path is available.\n• ⌘, opens Preferences.\n• ⌘/ opens Hot Keys.\n• Esc closes the panel in front.\n\nSystem notification: when a timed sit ends naturally and the app tab is hidden or the Mac app is in the tray, the device may show a quiet “this sitting is complete” notice. When you are looking at the app, Yin moves instead — no OS notification.\n\nYin only points here.",
       "keywords": [
         "keyboard shortcuts",
         "app keyboard shortcuts",
@@ -1690,7 +1717,11 @@
         "ショートカット一覧",
         "ホットキー",
         "热键",
-        "app shortcuts"
+        "app shortcuts",
+        "Preferences → Hot Keys",
+        "⌘⇧Y",
+        "⌘⇧M",
+        "⌘K"
       ]
     },
     {
@@ -2015,6 +2046,398 @@
       "helpCenterVisible": true,
       "helpSectionId": "practice",
       "helpCenterOrder": 90
+    },
+    {
+      "id": "KB-FUNC-0070",
+      "factKeyEn": [
+        "How do I use Samatia Voice OS?",
+        "What do ⌘K and ⌘⇧Y do?"
+      ],
+      "askRoleShapes": [
+        "what",
+        "where"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "start",
+      "helpCenterOrder": 91,
+      "shortAnswerEn": "Samatia Voice OS lets you ask Yin by voice or text from any screen. Tap the light microphone or the search entry on the top bar, press ⌘K, or use the Mac global shortcut ⌘⇧Y. You can say things like “10 minutes of breathing”, “open the journal”, or “back up my data”. This is separate from Thought Drop. Safe actions run directly, with a short spoken reply when voice is on. Sensitive actions such as backup or restore open the right place and softly highlight the button, then wait for you to tap it.",
+      "keywords": [
+        "Voice OS",
+        "voice command",
+        "command bar",
+        "ask Yin by voice",
+        "top bar search",
+        "音声コマンド",
+        "コマンドバー",
+        "语音指令",
+        "指令条",
+        "⌘K",
+        "⌘⇧Y"
+      ]
+    },
+    {
+      "id": "KB-FUNC-0071",
+      "factKeyEn": [
+        "Where is the Hot Keys overview?",
+        "How do I open shortcuts with ⌘/?"
+      ],
+      "askRoleShapes": [
+        "what",
+        "where"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "start",
+      "helpCenterOrder": 92,
+      "shortAnswerEn": "Open Preferences → Hot Keys, press ⌘/, or say “Show hot keys” to see the shortcuts. The overview lists the Mac global shortcuts and the shortcuts inside Samatia. On the Mac app you can turn a global shortcut on or off, change it, or restore the default. A new shortcut is checked so it does not collide with another Samatia shortcut.",
+      "keywords": [
+        "Show hot keys",
+        "hot keys overview",
+        "change shortcut",
+        "shortcut overview",
+        "ショートカットを表示",
+        "查看快捷键",
+        "hot keys overview card",
+        "preferences hot keys overview",
+        "see every shortcut",
+        "adjust the Mac global ones"
+      ]
+    },
+    {
+      "id": "KB-FUNC-0072",
+      "factKeyEn": [
+        "What is the unified Account Hub?",
+        "How do I restore my Focus Circle on a new Mac?"
+      ],
+      "askRoleShapes": [
+        "what",
+        "where"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "data",
+      "helpCenterOrder": 93,
+      "shortAnswerEn": "Account Hub is the single account panel. Open it from Sign in, or from your account chip, on the home top bar. After email sign-in it brings together membership, backup status, and Focus Circle identity. Bind the circle once so a new Mac can restore the same Focus Circle. Private reflections and confiding stay on this Mac and are never uploaded.",
+      "keywords": [
+        "unified account panel",
+        "Focus Circle identity",
+        "bind Focus Circle",
+        "サークルの引き継ぎ",
+        "统一账号面板",
+        "小圈身份绑定",
+        "unified Account Hub panel",
+        "Account Hub Focus Circle binding",
+        "restore Focus Circle identity",
+        "Account Hub restores Focus Circle",
+        "bind circle identity for a new Mac",
+        "single account panel Focus Circle",
+        "new Mac Focus Circle identity restore",
+        "bind current Focus Circle identity"
+      ]
+    },
+    {
+      "id": "KB-FUNC-0073",
+      "factKeyEn": [
+        "How do I turn on automatic iCloud Drive backup?",
+        "Where is the one-click local backup?"
+      ],
+      "askRoleShapes": [
+        "what",
+        "where"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "data",
+      "helpCenterOrder": 94,
+      "shortAnswerEn": "Use Backup & restore, or the backup section in Account Hub, to save a one-click local backup or restore from a file. On the Mac app you can turn on optional automatic backup to your own iCloud Drive folder, named iCloud Drive · Samatia Backups by default. The folder stays in your iCloud Drive. There is no Samatia cloud account required for that automatic copy.",
+      "keywords": [
+        "one-click local backup",
+        "automatic iCloud Drive backup folder",
+        "Samatia Backups",
+        "ワンクリックバックアップ",
+        "一键本机备份",
+        "iCloud Drive Samatia Backups",
+        "one-click backup and iCloud Drive",
+        "folder iCloud Drive Samatia Backups",
+        "optional automatic iCloud Drive backup folder",
+        "one-click local backup file",
+        "automatic backup saved to Samatia Backups",
+        "choose folder for automatic backups",
+        "reveal backup folder in Finder",
+        "automatic backups saved privately to iCloud Drive",
+        "Mac automatic backup folder Samatia Backups",
+        "turn on automatic iCloud Drive backup folder",
+        "Samatia Backups folder on this Mac",
+        "private iCloud Drive backups folder"
+      ]
+    },
+    {
+      "id": "KB-FUNC-0074",
+      "factKeyEn": [
+        "What is live shared sitting in The Quiet Circle?",
+        "What is a silent bow?"
+      ],
+      "askRoleShapes": [
+        "what",
+        "where"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "companion",
+      "helpCenterOrder": 95,
+      "shortAnswerEn": "The Quiet Circle is the in-app place for live shared sitting. You can see companions in quiet presence states such as sitting, breathing, reflecting, and finished. A gentle welcome is there for someone new. You can offer a silent bow. Shared memorial keepsakes can be kept. There is no chat feed and no ranking. If the network drops, a local snapshot stays available and the circle reconnects quietly. Quiet Practice Notes is the calm board inside the circle.",
+      "keywords": [
+        "Quiet Circle live",
+        "shared sitting",
+        "silent bow",
+        "gentle welcome",
+        "同席",
+        "無言の一礼",
+        "实时共修",
+        "无声致意",
+        "Quiet Circle silent bow",
+        "Quiet Circle live shared sitting",
+        "Quiet Circle gentle welcome"
+      ]
+    },
+    {
+      "id": "KB-FUNC-0075",
+      "factKeyEn": [
+        "What is Reflection Companion?",
+        "Where are Reflection Moments kept?"
+      ],
+      "askRoleShapes": [
+        "what",
+        "where"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "companion",
+      "helpCenterOrder": 96,
+      "shortAnswerEn": "Reflection Companion is an optional, on-device companion for gentle pattern noticing. It is off by default. It can offer a short look back based on words you already wrote, with those words as the anchor. Nothing is kept unless you confirm it. If you choose, you can save a Reflection Moment. Saved moments stay on this device. If the words suggest you may need urgent support, saving and sharing pause and a gentle safety note appears.",
+      "keywords": [
+        "Reflection Companion",
+        "Reflection Moments",
+        "gentle pattern noticing",
+        "振り返りの寄り添い",
+        "反思陪伴",
+        "觉察时刻"
+      ]
+    },
+    {
+      "id": "KB-FUNC-0076",
+      "factKeyEn": [
+        "What is the Growth Portfolio?",
+        "Where are Clarity Moments?"
+      ],
+      "askRoleShapes": [
+        "what",
+        "where"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "practice",
+      "helpCenterOrder": 97,
+      "shortAnswerEn": "Where you are can show an Inner Capability Timeline of strengths you noticed over time, Clarity Moments recorded around breathing, sitting, or grounding, and a Personal Growth Portfolio. Nothing here is a score, a rank, or a streak you must keep. The portfolio stays private on this device unless you choose to include or share something.",
+      "keywords": [
+        "Inner Capability Timeline",
+        "Clarity Moments",
+        "Growth Portfolio",
+        "Personal Growth Portfolio",
+        "My Year of Becoming",
+        "成长作品集",
+        "清晰时刻"
+      ]
+    },
+    {
+      "id": "KB-FUNC-0077",
+      "factKeyEn": [
+        "What is Personal Ritual Builder?",
+        "Which ritual templates are included?"
+      ],
+      "askRoleShapes": [
+        "what",
+        "where"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "practice",
+      "helpCenterOrder": 98,
+      "shortAnswerEn": "Personal Ritual Builder lets you arrange your own practice from breathing, sitting, grounding, and reflection. Five starter templates are ready: My Morning Ritual, My Deep Work Reset, My Emotional Reset, My Evening Practice, and My Weekend Retreat. You can rename a template and change any step. You can also copy a direct link to share a ritual.",
+      "keywords": [
+        "Personal Ritual Builder",
+        "My Morning Ritual",
+        "My Deep Work Reset",
+        "My Emotional Reset",
+        "My Evening Practice",
+        "My Weekend Retreat",
+        "ritual templates",
+        "自分の儀式",
+        "个人仪式",
+        "仪式模板"
+      ]
+    },
+    {
+      "id": "KB-FUNC-0078",
+      "factKeyEn": [
+        "What are Quiet Wisdom Cards?",
+        "Can a Quiet Wisdom Card be a wallpaper?"
+      ],
+      "askRoleShapes": [
+        "what",
+        "where"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "practice",
+      "helpCenterOrder": 99,
+      "shortAnswerEn": "Quiet Wisdom Cards hold short lines in your own words. You can save a card to your Quiet Wisdom Collection, which stays private on this device. A card can also be made as a Mac wallpaper format. Sharing is always your choice.",
+      "keywords": [
+        "Quiet Wisdom Cards",
+        "Quiet Wisdom Collection",
+        "Wisdom",
+        "wisdom card",
+        "Mac wallpaper card",
+        "静かな知恵のカード",
+        "静心感悟卡",
+        "感悟卡"
+      ]
+    },
+    {
+      "id": "KB-FUNC-0079",
+      "factKeyEn": [
+        "What can the Mac menu bar icon do?",
+        "Does the menu bar share the practice record?"
+      ],
+      "askRoleShapes": [
+        "what",
+        "where"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "start",
+      "helpCenterOrder": 100,
+      "shortAnswerEn": "On the Mac app, the Yin icon in the menu bar can start a quiet sit in the background and show the countdown. The menu bar and the main window share one practice record. Menu bar settings can keep mute in sync with the main window, including the office true-mute setting.",
+      "keywords": [
+        "menu bar",
+        "menu bar popover",
+        "menu bar countdown",
+        "menu bar mute sync",
+        "メニューバー",
+        "菜单栏",
+        "菜单栏倒计时"
+      ]
+    },
+    {
+      "id": "KB-FUNC-0080",
+      "factKeyEn": [
+        "How do I add the Samatia widget?",
+        "Does Samatia work with Apple Shortcuts?"
+      ],
+      "askRoleShapes": [
+        "what",
+        "where"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "start",
+      "helpCenterOrder": 101,
+      "shortAnswerEn": "On the Mac app, Samatia can work with Apple Shortcuts through checked samatia:// links, follow Apple Focus so gentle reminders stay quieter, and show a desktop widget. To add the widget, Control-click the desktop, choose Edit Widgets, search for Samatia, and add the small or medium widget. The widget does not show your journal or private shares.",
+      "keywords": [
+        "Apple Shortcuts",
+        "Apple Focus",
+        "Widget",
+        "Widgets",
+        "desktop widget",
+        "ウィジェット",
+        "快捷指令",
+        "专注模式",
+        "小组件"
+      ]
+    },
+    {
+      "id": "KB-FUNC-0081",
+      "factKeyEn": [
+        "What is the default Quiet Space background?",
+        "Which daytime backgrounds can I choose?"
+      ],
+      "askRoleShapes": [
+        "what",
+        "where"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "practice",
+      "helpCenterOrder": 102,
+      "shortAnswerEn": "Quiet Space is the open room behind Yin. The default background is Tatami Room, with a daytime image and a nighttime image that follow the time of day. You can also choose room presets and nine daytime backgrounds: Snowpeak Ledge, Woodland Cabin, Arched Garden Door, Sunlit Quiet Room, Shuttered Clay Room, Snow Valley Stone, Hillside Arch Window, Forest Light Deck, and Closed Garden Door. Those nine have no separate night image; in the evening and at night they dim softly. Yin’s light follows the same background light.",
+      "keywords": [
+        "Quiet Space",
+        "Tatami Room",
+        "washi wood room",
+        "day and night backdrop",
+        "background presets",
+        "Follow daylight",
+        "畳の和室",
+        "和室榻榻米",
+        "背景预设"
+      ]
+    },
+    {
+      "id": "KB-FUNC-0082",
+      "factKeyEn": [
+        "What does office true mute silence?",
+        "Can I start silently?"
+      ],
+      "askRoleShapes": [
+        "what",
+        "where"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "practice",
+      "helpCenterOrder": 103,
+      "shortAnswerEn": "Office true mute silences Yin’s voice, the bowl, and background sound together. You can turn it on whenever you need a quiet office. On a first start, you can choose Silent or With Yin’s voice. Built-in nature and room soundscapes are licensed for use in Samatia.",
+      "keywords": [
+        "true mute",
+        "office mute",
+        "Silent",
+        "With Yin's voice",
+        "licensed soundscapes",
+        "完全な消音",
+        "真静音",
+        "办公室静音",
+        "office true mute mode"
+      ]
+    },
+    {
+      "id": "KB-FUNC-0083",
+      "factKeyEn": [
+        "What is the official Samatia site?",
+        "What are the membership plans?"
+      ],
+      "askRoleShapes": [
+        "what",
+        "where"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "start",
+      "helpCenterOrder": 104,
+      "shortAnswerEn": "The official site is samatia.app. Core sitting and breathing stay free. Some advanced features include a small number of free tries, such as the first 3 on-device AI responses. Membership has three plans: Yin Membership billed monthly, Samatia Pro billed monthly, and Sanctuary Lifetime as a one-time purchase. The old one-time add-on is no longer offered.",
+      "keywords": [
+        "samatia.app",
+        "membership plans",
+        "Yin Membership",
+        "Samatia Pro",
+        "Sanctuary Lifetime",
+        "free tries",
+        "公式サイト",
+        "会员方案",
+        "官网",
+        "official site samatia.app",
+        "atia.app"
+      ]
     }
   ]
 }
