@@ -136,7 +136,7 @@ test('changing or restoring the backdrop keeps the follow-daylight preference', 
   assert.equal(readFollowDaylightPreference(storage), false);
   await clearCustomBackdrop({ storage, indexedDB: null });
   assert.equal(readFollowDaylightPreference(storage), false);
-  assert.equal(readZenSpaceBackdropSelection(storage).mode, 'preset-1');
+  assert.equal(readZenSpaceBackdropSelection(storage).mode, 'preset-tatami');
 });
 
 test('follow daylight copy exists in EN / ZH / JA with the approved wording', () => {

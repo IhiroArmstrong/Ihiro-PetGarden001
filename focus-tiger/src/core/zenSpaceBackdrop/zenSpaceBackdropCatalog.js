@@ -4,7 +4,7 @@
  */
 
 /**
- * Zen Space backdrop catalog (first pack): 3 default presets + 1 custom upload slot.
+ * Zen Space backdrop catalog: tatami day/night default + 3 room presets + 1 custom upload slot.
  * Pure data + validation + resize math. No DOM access.
  */
 
@@ -16,10 +16,12 @@ export const ZEN_SPACE_BACKDROP_DB_NAME = 'focus-tiger-zen-space-backdrop';
 export const ZEN_SPACE_BACKDROP_DB_STORE = 'custom-backdrop';
 export const ZEN_SPACE_BACKDROP_RECORD_ID = 'custom-backdrop';
 
-export const ZEN_SPACE_BACKDROP_DEFAULT_MODE = 'preset-1';
+export const ZEN_SPACE_BACKDROP_TATAMI_MODE = 'preset-tatami';
+export const ZEN_SPACE_BACKDROP_DEFAULT_MODE = ZEN_SPACE_BACKDROP_TATAMI_MODE;
 export const ZEN_SPACE_BACKDROP_CUSTOM_MODE = 'custom';
 
 export const ZEN_SPACE_BACKDROP_MODES = Object.freeze([
+  'preset-tatami',
   'preset-1',
   'preset-2',
   'preset-3',
@@ -28,6 +30,13 @@ export const ZEN_SPACE_BACKDROP_MODES = Object.freeze([
 
 /** @type {readonly { mode: string, src: string, daySrc: string, nightSrc: string, titleKey: string }[]} */
 export const ZEN_SPACE_BACKDROP_PRESETS = Object.freeze([
+  Object.freeze({
+    mode: 'preset-tatami',
+    src: '/images/zen-backdrops/tatami-room.webp',
+    daySrc: '/images/zen-backdrops/tatami-room.webp',
+    nightSrc: '/images/zen-backdrops/tatami-room-night.webp',
+    titleKey: 'ZEN_SPACE_BACKDROP_PRESET_TATAMI'
+  }),
   Object.freeze({
     mode: 'preset-1',
     src: '/images/zen-backdrops/zen-room-1.webp',
@@ -140,7 +149,7 @@ export function getZenSpaceBackdropNightSrc(mode) {
 
 /**
  * T157-K2: resolve the preset source for a circadian period.
- * Unknown modes fall back to preset-1; unknown / missing periods fall back to day.
+ * Unknown modes fall back to the tatami default; unknown / missing periods fall back to day.
  * @param {unknown} mode
  * @param {unknown} period
  * @returns {string | null}
@@ -243,7 +252,7 @@ export function fitZenSpaceBackdropSize(width, height, maxEdge = ZEN_SPACE_BACKD
 }
 
 /**
- * Normalize a stored / parsed selection. Unknown shapes fall back to preset-1.
+ * Normalize a stored / parsed selection. Unknown shapes fall back to the tatami default.
  * @param {unknown} raw
  * @returns {{ mode: string, hasCustom: boolean, updatedAt?: number }}
  */
