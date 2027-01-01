@@ -42,6 +42,7 @@ import {
   PRIMARY_BTN_BORDER,
   PRIMARY_BTN_TEXT
 } from './buttonStyles.js';
+import { VoiceInputChrome } from './VoiceInputChrome.js';
 
 export const IN_APP_FEEDBACK_PATH = '/api/feedback';
 export const IN_APP_FEEDBACK_SUPPORT_EMAIL = 'hello@twinsology.com';
@@ -316,6 +317,21 @@ export class InAppFeedbackModalUI {
       this.failEl
     );
 
+    // SC-10: Speak-to-type mic under the feedback message; a saved draft is kept
+    // and the transcript appended (clearOnSpeak: false). Transcript dispatches
+    // input, so the counter and validation follow it.
+    this._voiceInputChrome = null;
+    try {
+      this._voiceInputChrome = new VoiceInputChrome({
+        textarea: this.messageEl,
+        mountParent: this.bodyEl,
+        mountBefore: this.counterEl,
+        testIdPrefix: 'in-app-feedback-voice-input',
+        clearOnSpeak: false
+      });
+    } catch {
+      this._voiceInputChrome = null;
+    }
     this.formEl.append(this.bodyEl, this.actionsEl);
 
     // Success view
@@ -772,11 +788,27 @@ export class InAppFeedbackModalUI {
       .in-app-feedback__success-title { margin: 0 0 8px; font-size: 1.1rem; font-weight: 600; }
       .in-app-feedback__success-body { margin: 0; font-size: 0.92rem; line-height: 1.55; opacity: 0.85; }
       .in-app-feedback__success .in-app-feedback__actions { justify-content: center; margin-top: 18px; }
+
+      /* SC-10: Speak-to-type mic uses the warm-paper frosted secondary look. */
+      .voice-input-chrome__speak,
+      .voice-input-chrome__stop {
+        background: rgba(255, 252, 245, 0.78);
+        color: #2c1f14;
+        border-color: rgba(139, 115, 85, 0.28);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+      }
     `;
     doc.head.append(style);
   }
 
   destroy() {
+    try {
+      this._voiceInputChrome?.destroy();
+    } catch {
+      /* already torn down */
+    }
+    this._voiceInputChrome = null;
     this._localeOff?.();
     if (this._copyResetTimer != null) {
       clearTimeout(this._copyResetTimer);

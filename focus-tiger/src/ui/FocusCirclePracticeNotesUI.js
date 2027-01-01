@@ -21,6 +21,7 @@ import {
   readFocusCircleMembership
 } from '../core/focusCircleMembership.js';
 import { getCloudApiBaseUrl, postCloudJson } from '../core/cloudApiClient.js';
+import { VoiceInputChrome } from './VoiceInputChrome.js';
 
 export const QUIET_PRACTICE_NOTE_MAX_CHARS = 160;
 const STYLE_ID = 't165-quiet-practice-notes-style';
@@ -187,6 +188,7 @@ export class FocusCirclePracticeNotesUI {
     this.composeEl = el(doc, 'div', 'qpn-compose', 'quiet-practice-notes-compose');
     this.inputEl = el(doc, 'textarea', 'qpn-input', 'quiet-practice-notes-input');
     this.inputEl.rows = 2;
+    this.inputEl.maxLength = QUIET_PRACTICE_NOTE_MAX_CHARS;
     this.inputEl.addEventListener('input', () => this._refreshCount());
     const row = el(doc, 'div', 'qpn-row');
     this.countEl = el(doc, 'span', 'qpn-count', 'quiet-practice-notes-count');
@@ -198,7 +200,22 @@ export class FocusCirclePracticeNotesUI {
     });
     actions.append(this.leaveBtn);
     row.append(this.countEl, actions);
-    this.composeEl.append(this.inputEl, row);
+    this.composeEl.append(this.inputEl);
+    // SC-10: Speak-to-type mic under the note box. VoiceInputChrome self-gates
+    // (Electron desktop wide viewport only) and dispatches input, so the
+    // live n / 160 counter follows the transcript.
+    this._voiceInputChrome = null;
+    try {
+      this._voiceInputChrome = new VoiceInputChrome({
+        textarea: this.inputEl,
+        mountParent: this.composeEl,
+        testIdPrefix: 'quiet-practice-notes-voice-input',
+        onInputApplied: () => this._refreshCount()
+      });
+    } catch {
+      this._voiceInputChrome = null;
+    }
+    this.composeEl.append(row);
 
     this.statusEl = el(doc, 'p', 'qpn-status', 'quiet-practice-notes-status');
     this.statusEl.setAttribute('role', 'status');
@@ -489,6 +506,12 @@ export class FocusCirclePracticeNotesUI {
   destroy() {
     this._destroyed = true;
     this._seq += 1;
+    try {
+      this._voiceInputChrome?.destroy();
+    } catch {
+      /* already torn down */
+    }
+    this._voiceInputChrome = null;
     try {
       this.root.remove();
     } catch {

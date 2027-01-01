@@ -303,9 +303,17 @@ const WIRED_PANELS = Object.freeze({
   'ui/DailyNoticingUI.js': 1,
   'ui/HelpCenterUI.js': 1,
   'ui/TigerReflectionMoment.js': 1,
-  'ui/CustomRitualsLibraryPanelUI.js': 2, // editor title + per-step prompt (Batch 2)
+  'ui/CustomRitualsLibraryPanelUI.js': 3, // editor title + per-step prompt (Batch 2) + grounding/reflection step text helper (SC-10)
   'ui/GrowthJourneyDetailUI.js': 1, // Batch 3
-  'ui/FocusCirclePanelUI.js': 1 // Batch 3
+  'ui/FocusCirclePanelUI.js': 1, // Batch 3
+  'ui/FocusCirclePracticeNotesUI.js': 1, // SC-10 Quiet Practice Notes
+  'ui/ReflectionMomentSaveCardUI.js': 1, // SC-10
+  'ui/ReflectionPeriodicLookbackUI.js': 1, // SC-10 correction boxes
+  'ui/InAppFeedbackModalUI.js': 1, // SC-10
+  'ui/QuietWisdomCardModalUI.js': 1, // SC-10
+  'ui/BeforeAfterReflectionPromptUI.js': 1, // SC-10
+  'ui/clarityMomentsPracticeWiring.js': 1, // SC-10 subtle after-note
+  'ui/customRitualsLibraryIdleSurface.js': 1 // SC-10 playback reflection (HUD is core, mic attached from UI)
 });
 
 function walk(dir, out = []) {

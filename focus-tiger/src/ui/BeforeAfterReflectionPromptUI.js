@@ -37,6 +37,7 @@ import {
   setBeforeAfterPromptEnabled
 } from '../core/clarityMoments/clarityMomentsStore.js';
 import slice from '../locales/slices/clarity-moments-prompt.json' with { type: 'json' };
+import { VoiceInputChrome } from './VoiceInputChrome.js';
 
 export const BEFORE_AFTER_PROMPT_ID = 'ft-before-after-reflection-prompt';
 const STYLE_ID = 'ft-before-after-reflection-prompt-styles-v1';
@@ -175,7 +176,14 @@ export const BEFORE_AFTER_PROMPT_STYLE_TEXT = [
   '  word-break: auto-phrase;',
   '  line-break: strict;',
   '}',
-  ''
+  '',
+    '.voice-input-chrome__speak, .voice-input-chrome__stop {',
+    '  background: rgba(255, 252, 245, 0.78);',
+    '  color: #2c1f14;',
+    '  border-color: rgba(139, 115, 85, 0.28);',
+    '  backdrop-filter: blur(8px);',
+    '  -webkit-backdrop-filter: blur(8px);',
+    '}',
 ].join('\n');
 
 /**
@@ -304,7 +312,19 @@ export function mountBeforeAfterReflectionPrompt(opts = {}) {
   primaryBtn.textContent = text(mode === 'after' ? CLARITY_PROMPT_KEYS.save : CLARITY_PROMPT_KEYS.continue);
 
   actions.append(skipBtn, primaryBtn);
-  card.append(label, input, actions);
+  card.append(label, input);
+  // SC-10: Speak-to-type mic under the before / after reflection input.
+  let voiceInputChrome = null;
+  try {
+    voiceInputChrome = new VoiceInputChrome({
+      textarea: input,
+      mountParent: card,
+      testIdPrefix: 'before-after-reflection-voice-input'
+    });
+  } catch {
+    voiceInputChrome = null;
+  }
+  card.append(actions);
 
   let offBtn = null;
   if (opts.showTurnOff !== false) {
@@ -326,6 +346,12 @@ export function mountBeforeAfterReflectionPrompt(opts = {}) {
   function close() {
     if (closed) return;
     closed = true;
+    try {
+      voiceInputChrome?.destroy();
+    } catch {
+      /* already torn down */
+    }
+    voiceInputChrome = null;
     try {
       popEscape?.();
     } catch {
