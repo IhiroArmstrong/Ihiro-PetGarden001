@@ -176,6 +176,101 @@ export function bringPanelToFront(panelEl) {
 }
 
 /**
+ * @param {string | null | undefined} value
+ * @returns {number | null}
+ */
+function parseZ(value) {
+  if (value == null) return null;
+  const n = Number.parseInt(String(value), 10);
+  return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * Computed z-index when a window is reachable; otherwise the inline value.
+ *
+ * @param {Element} el
+ * @returns {number | null}
+ */
+function readEffectiveZ(el) {
+  const doc = /** @type {HTMLElement} */ (el).ownerDocument;
+  const view = doc && doc.defaultView;
+  if (view && typeof view.getComputedStyle === 'function') {
+    try {
+      const computed = parseZ(view.getComputedStyle(el).zIndex);
+      if (computed != null) return computed;
+    } catch {
+      // Fall through to inline style.
+    }
+  }
+  return parseZ(/** @type {HTMLElement} */ (el).style?.zIndex);
+}
+
+/**
+ * @param {Element} el
+ * @returns {boolean}
+ */
+function looksLikeBackdrop(el) {
+  if (!isElement(el)) return false;
+  const id = typeof el.id === 'string' ? el.id : '';
+  if (id.endsWith('-backdrop')) return true;
+  const cls = typeof el.className === 'string' ? el.className : '';
+  return /(^|\s)[^\s]*backdrop[^\s]*(\s|$)/.test(cls);
+}
+
+/**
+ * Stem used to pair a panel with its own dim layer, e.g.
+ * yin-support-modal -> yin-support, yin-tip-jar-card -> yin-tip-jar.
+ *
+ * @param {string} id
+ * @returns {string}
+ */
+function panelStem(id) {
+  return id.replace(/-(modal|card|panel|sheet|overlay)$/, '');
+}
+
+/**
+ * Find the backdrop that belongs to a panel (same id stem), if any.
+ *
+ * @param {HTMLElement} panel
+ * @returns {HTMLElement | null}
+ */
+export function findPairedBackdrop(panel) {
+  if (!isElement(panel)) return null;
+  const id = typeof panel.id === 'string' ? panel.id : '';
+  const doc = panel.ownerDocument;
+  if (id && doc && typeof doc.getElementById === 'function') {
+    const stem = panelStem(id);
+    for (const candidate of [id + '-backdrop', stem + '-backdrop']) {
+      const found = doc.getElementById(candidate);
+      if (found && found !== panel) return /** @type {HTMLElement} */ (found);
+    }
+  }
+  const parent = panel.parentElement;
+  if (!parent) return null;
+  /** @type {Element[]} */
+  let siblings = [];
+  if (parent.children && typeof parent.children.length === 'number') {
+    siblings = Array.from(parent.children);
+  } else if (typeof parent.querySelectorAll === 'function') {
+    siblings = Array.from(parent.querySelectorAll('*'));
+  }
+  const stem = id ? panelStem(id) : '';
+  const panelClass = typeof panel.className === 'string' ? panel.className.split(/\s+/)[0] : '';
+  for (const sib of siblings) {
+    if (sib === panel || !looksLikeBackdrop(sib)) continue;
+    const sid = typeof sib.id === 'string' ? sib.id : '';
+    const scls = typeof sib.className === 'string' ? sib.className : '';
+    if (stem && (sid.startsWith(stem) || scls.includes(stem))) {
+      return /** @type {HTMLElement} */ (sib);
+    }
+    if (!stem && panelClass && scls.includes(panelClass)) {
+      return /** @type {HTMLElement} */ (sib);
+    }
+  }
+  return null;
+}
+
+/**
  * Initialize the site-wide panel focus stack manager.
  *
  * @param {{
@@ -195,8 +290,64 @@ export function initPanelFocusStackManager(options = {}) {
   const stackOrder = [];
   /** @type {WeakMap<Element, boolean>} */
   const visibilityMap = new WeakMap();
-  let topZ = baseZ - 1;
+  /** Authored z-index of each panel, captured before this manager writes inline z-index. */
+  /** @type {WeakMap<Element, number | null>} */
+  const authoredZMap = new WeakMap();
+  /** Last inline z-index written by this manager (used to ignore our own style mutations). */
+  /** @type {WeakMap<Element, string>} */
+  const writtenZMap = new WeakMap();
   let destroyed = false;
+
+  /**
+   * @param {HTMLElement} el
+   * @returns {number | null}
+   */
+  function authoredZ(el) {
+    if (authoredZMap.has(el)) return authoredZMap.get(el) ?? null;
+    const inline = el.style?.zIndex ?? '';
+    let z = null;
+    if (inline !== '' && writtenZMap.get(el) !== inline) {
+      z = parseZ(inline);
+    } else if (inline === '') {
+      z = readEffectiveZ(el);
+    }
+    authoredZMap.set(el, z);
+    return z;
+  }
+
+  /**
+   * Lowest z-index this panel may receive without sinking under its own
+   * authored layer or its own backdrop (e.g. Support modal 26 over dim 25,
+   * Journey log 32 over dim 31). Never above the panel band ceiling.
+   *
+   * @param {HTMLElement} el
+   * @returns {number}
+   */
+  function panelFloor(el) {
+    let floor = baseZ;
+    const own = authoredZ(el);
+    if (own != null && own > floor) floor = own;
+    const backdrop = findPairedBackdrop(el);
+    if (backdrop) {
+      const bz = readEffectiveZ(backdrop);
+      if (bz != null && bz + 1 > floor) floor = bz + 1;
+    }
+    return Math.min(floor, ceilingZ);
+  }
+
+  /**
+   * @param {HTMLElement} el
+   * @param {number} z
+   */
+  function writeZ(el, z) {
+    const next = String(z);
+    if (el.style.zIndex === next) {
+      writtenZMap.set(el, next);
+      return;
+    }
+    el.style.zIndex = next;
+    writtenZMap.set(el, next);
+  }
 
   function pruneStack() {
     for (let i = stackOrder.length - 1; i >= 0; i--) {
@@ -207,16 +358,32 @@ export function initPanelFocusStackManager(options = {}) {
     }
   }
 
-  function renormalizeStack() {
-    pruneStack();
-    const span = Math.max(1, ceilingZ - baseZ + 1);
-    const startIdx = stackOrder.length > span ? stackOrder.length - span : 0;
-    let z = baseZ;
-    for (let i = startIdx; i < stackOrder.length; i++) {
-      stackOrder[i].style.zIndex = String(z);
-      if (z < ceilingZ) z += 1;
+  /**
+   * Re-assign z-index bottom -> top so that each panel is strictly above the
+   * one below it and never below its own floor (authored z / backdrop + 1).
+   * If the top would exceed the ceiling, compress downward from the ceiling
+   * while keeping strict order; a lower panel only drops under its floor when
+   * the band cannot fit every floor.
+   */
+  function applyStackZ() {
+    const n = stackOrder.length;
+    if (n === 0) return;
+    const floors = stackOrder.map((el) => panelFloor(el));
+    const assigned = new Array(n);
+    let prev = baseZ - 1;
+    for (let i = 0; i < n; i++) {
+      assigned[i] = Math.max(prev + 1, floors[i]);
+      prev = assigned[i];
     }
-    topZ = stackOrder.length > 0 ? Math.min(ceilingZ, baseZ + (stackOrder.length - startIdx) - 1) : baseZ - 1;
+    if (assigned[n - 1] > ceilingZ) {
+      assigned[n - 1] = ceilingZ;
+      for (let i = n - 2; i >= 0; i--) {
+        assigned[i] = Math.min(assigned[i], assigned[i + 1] - 1);
+      }
+    }
+    for (let i = 0; i < n; i++) {
+      writeZ(stackOrder[i], assigned[i]);
+    }
   }
 
   /**
@@ -225,22 +392,17 @@ export function initPanelFocusStackManager(options = {}) {
    */
   function bringToFront(panelEl) {
     if (destroyed || !isElement(panelEl) || isExcludedFromPanelStack(panelEl)) return null;
+    authoredZ(panelEl);
     pruneStack();
     const existingIdx = stackOrder.indexOf(panelEl);
     if (existingIdx !== -1) {
       stackOrder.splice(existingIdx, 1);
     }
     stackOrder.push(panelEl);
-
-    if (topZ >= ceilingZ) {
-      renormalizeStack();
-    } else {
-      topZ += 1;
-      panelEl.style.zIndex = String(topZ);
-    }
     visibilityMap.set(panelEl, true);
+    applyStackZ();
     const parsed = Number.parseInt(panelEl.style.zIndex, 10);
-    return Number.isFinite(parsed) ? parsed : topZ;
+    return Number.isFinite(parsed) ? parsed : null;
   }
 
   /**
@@ -250,12 +412,16 @@ export function initPanelFocusStackManager(options = {}) {
     if (!isTrackablePanel(el)) return;
     const nowVisible = isPanelVisible(el);
     const wasVisible = visibilityMap.get(el) === true;
+    if (nowVisible === wasVisible) return;
     visibilityMap.set(el, nowVisible);
-    if (nowVisible && !wasVisible) {
+    if (nowVisible) {
       bringToFront(/** @type {HTMLElement} */ (el));
-    } else if (!nowVisible && wasVisible) {
+    } else {
       const idx = stackOrder.indexOf(/** @type {HTMLElement} */ (el));
-      if (idx !== -1) stackOrder.splice(idx, 1);
+      if (idx !== -1) {
+        stackOrder.splice(idx, 1);
+        applyStackZ();
+      }
     }
   }
 
@@ -283,6 +449,29 @@ export function initPanelFocusStackManager(options = {}) {
     }
   }
 
+  /**
+   * True when a style mutation is only this manager's own z-index write.
+   *
+   * @param {MutationRecord} mutation
+   * @returns {boolean}
+   */
+  function isOwnZIndexWrite(mutation) {
+    if (mutation.attributeName !== 'style') return false;
+    const target = /** @type {HTMLElement} */ (mutation.target);
+    const written = writtenZMap.get(target);
+    if (written == null || target.style?.zIndex !== written) return false;
+    const oldValue = mutation.oldValue;
+    if (typeof oldValue !== 'string') return false;
+    const strip = (css) =>
+      css
+        .split(';')
+        .map((part) => part.trim())
+        .filter((part) => part && !/^z-index\s*:/i.test(part))
+        .join(';');
+    const current = target.getAttribute?.('style') ?? '';
+    return strip(oldValue) === strip(current);
+  }
+
   if (root) {
     scanSubtree(root);
   }
@@ -294,6 +483,7 @@ export function initPanelFocusStackManager(options = {}) {
       if (destroyed) return;
       for (const mutation of mutations) {
         if (mutation.type === 'attributes' && isElement(mutation.target)) {
+          if (isOwnZIndexWrite(mutation)) continue;
           syncPanelVisibility(mutation.target);
         } else if (mutation.type === 'childList') {
           for (const added of mutation.addedNodes) {
@@ -303,7 +493,10 @@ export function initPanelFocusStackManager(options = {}) {
             if (isElement(removed)) {
               visibilityMap.set(removed, false);
               const idx = stackOrder.indexOf(/** @type {HTMLElement} */ (removed));
-              if (idx !== -1) stackOrder.splice(idx, 1);
+              if (idx !== -1) {
+                stackOrder.splice(idx, 1);
+                applyStackZ();
+              }
             }
           }
         }
@@ -313,6 +506,7 @@ export function initPanelFocusStackManager(options = {}) {
       childList: true,
       subtree: true,
       attributes: true,
+      attributeOldValue: true,
       attributeFilter: ['hidden', 'class', 'style', 'aria-hidden']
     });
   }

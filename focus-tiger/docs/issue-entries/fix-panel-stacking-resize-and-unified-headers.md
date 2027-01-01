@@ -48,3 +48,20 @@ Three site-wide panel experience upgrades delivered in one zero-conflict bundle 
 | Support Yin Modal | `#yin-support-modal` | `> .yin-support-modal__title` | `.yin-support-modal__close` | No title bottom divider | Unified shoji title divider + frosted pill Close |
 | Yin Coin Panel | `#yin-coin-panel` | `> .yin-coin-panel__heading` | `.yin-coin-panel__btn--chrome-close` | No title bottom divider | Unified shoji title divider + frosted pill Close |
 | Growth Portfolio | `.growth-portfolio__panel` | `> .growth-portfolio__title` | `.growth-portfolio__close` | No title bottom divider | Unified shoji title divider + frosted pill Close |
+
+
+## PR #2988 CI fix — `test:pr-smoke` payment click contract
+
+**Failure:** `e2e/payment-click-contract.spec.js:35` "payment click contract: Support CTAs hit themselves not the dim" — the Support · Pro CTA center hit `div#yin-support-backdrop` instead of the button.
+
+**Root cause:** `#yin-support-backdrop` (z-index `Z.SUPPORT_DIM` = 25) and `#yin-support-modal` (z-index `Z.SUPPORT_MODAL` = 26) are siblings. When the Support modal became visible, `panelFocusStackManager` brought it to the front and wrote an inline `z-index` starting at the bottom of the panel band (`Z.GLASS_CARD` = 18, then 19 on the CTA pointerdown). That inline value replaced the authored 26 and dropped the modal card below its own dim layer (25), so the backdrop intercepted clicks on the CTAs. The same demotion could affect other modal/backdrop pairs whose dim sits inside the panel band: Journey log (dim 31 / panel 32), In-app feedback (dim 25 / panel 26), onboarding purpose (dim 26 / card 27), Sanctuary unlock (dim 26), and the narrow-only coin / practice-marks dims (31).
+
+Reproduced locally on the merged branch with the pre-fix manager: `Support · Pro CTA: center (900,636) hit div#yin-support-backdrop instead of target`.
+
+**Fix (`panelFocusStackManager.js`):**
+- Each tracked panel gets a floor = max(panel band base, its authored z-index captured before the manager writes inline z-index, paired backdrop z-index + 1). The paired backdrop is found by id stem (`yin-support-modal` → `yin-support-backdrop`, `*-card` / `*-panel` likewise) or a sibling backdrop sharing the stem.
+- Every stack update re-assigns z-index bottom → top, each panel strictly above the one below and never below its own floor, so the most recently opened or clicked panel still sits above sibling floating panels, while a modal card never sinks under its own backdrop. Backdrops stay excluded and are never promoted.
+- If the top would pass the ceiling (`Z.NAV_FAN` = 36), values compress downward from the ceiling while keeping strict order, so panels still never cover toasts, the Voice OS bar, or loading overlays.
+- `e2e/payment-click-contract.spec.js` is untouched.
+
+**MutationObserver / page-load timeouts:** `scrollablePanelResize.js` has no MutationObserver (pointer listeners only) and inserts no DOM. `panelFocusStackManager.js` observes `document.body` with `subtree: true` and `attributeFilter: ['hidden','class','style','aria-hidden']`. Its callback only inspects the mutated element (or scans newly added subtrees) and writes `style.zIndex` only when a tracked panel's visibility changes or it is brought to front; a style echo of its own z-index write finds visibility unchanged and writes nothing, so there is no self-triggering loop. As a guard, the observer now requests `attributeOldValue` and skips `style` mutations whose only change is the manager's own z-index write. The 3 retried page-load timeouts are not explained by a mutation loop in these modules.

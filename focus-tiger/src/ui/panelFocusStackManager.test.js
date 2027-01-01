@@ -10,6 +10,7 @@ import {
   PANEL_STACK_CEILING,
   initPanelFocusStackManager,
   isExcludedFromPanelStack,
+  findPairedBackdrop,
   isTrackablePanel
 } from './panelFocusStackManager.js';
 import { Z } from './zIndexLayers.js';
@@ -181,5 +182,173 @@ describe('SC-07 panelFocusStackManager', () => {
       assert.equal(isTrackablePanel(el), false);
     }
     assert.equal(isTrackablePanel(helpCenter), true);
+  });
+});
+
+/**
+ * Richer fake DOM: ownerDocument + getElementById + parent.children, so the
+ * manager can pair a modal with its sibling backdrop.
+ */
+function createPairedDom() {
+  const base = createFakeDom();
+  const { doc, makeEl } = base;
+  const byId = new Map();
+  doc.body.children = doc.body.children ?? [];
+  const children = [];
+  doc.body.children = children;
+  const origAppend = doc.body.appendChild;
+  doc.body.appendChild = (el) => {
+    origAppend(el);
+    if (!children.includes(el)) children.push(el);
+    if (el.id) byId.set(el.id, el);
+    el.ownerDocument = doc;
+    return el;
+  };
+  doc.getElementById = (id) => byId.get(id) ?? null;
+  doc.defaultView = null;
+  return { doc, makeEl };
+}
+
+describe('SC-07 modal + backdrop contract (PR #2988 CI fix)', () => {
+  it('never demotes the Support modal below #yin-support-backdrop (dim 25, modal 26)', () => {
+    const { doc, makeEl } = createPairedDom();
+    const backdrop = makeEl({ id: 'yin-support-backdrop', className: 'yin-support-backdrop', hidden: true });
+    backdrop.style.zIndex = String(Z.SUPPORT_DIM);
+    const modal = makeEl({ id: 'yin-support-modal', className: 'yin-support-modal', role: 'dialog', hidden: true });
+    modal.style.zIndex = String(Z.SUPPORT_MODAL);
+    doc.body.appendChild(backdrop);
+    doc.body.appendChild(modal);
+
+    const mgr = initPanelFocusStackManager({ doc, root: doc.body });
+    assert.equal(findPairedBackdrop(modal), backdrop);
+
+    backdrop.hidden = false;
+    modal.hidden = false;
+    const z = mgr.bringToFront(modal);
+    const backdropZ = Number.parseInt(backdrop.style.zIndex, 10);
+    assert.ok(z > backdropZ, 'Support modal (' + z + ') must stay above its backdrop (' + backdropZ + ')');
+    assert.ok(z >= Z.SUPPORT_MODAL, 'Support modal keeps at least its authored z-index');
+    assert.equal(backdrop.style.zIndex, String(Z.SUPPORT_DIM), 'backdrop is never promoted');
+    assert.equal(isTrackablePanel(backdrop), false);
+
+    // Clicking a CTA inside the modal keeps it above the dim.
+    const cta = makeEl({ id: 'yin-support-pro-cta', hidden: false });
+    cta.parentElement = modal;
+    doc.dispatchPointerDown(cta);
+    assert.ok(Number.parseInt(modal.style.zIndex, 10) > backdropZ);
+    mgr.destroy();
+  });
+
+  it('keeps other high-dim modal pairs (Journey log 31/32, feedback 25/26) above their own backdrops', () => {
+    const { doc, makeEl } = createPairedDom();
+    const jlBackdrop = makeEl({ id: 'journey-log-backdrop', hidden: true });
+    jlBackdrop.style.zIndex = String(Z.JOURNEY_LOG_DIM);
+    const journey = makeEl({ id: 'journey-log', role: 'dialog', hidden: true });
+    journey.style.zIndex = String(Z.NARROW_STAGE);
+    const fbBackdrop = makeEl({ id: 'in-app-feedback-backdrop', hidden: true });
+    fbBackdrop.style.zIndex = String(Z.SUPPORT_DIM);
+    const feedback = makeEl({ id: 'in-app-feedback', role: 'dialog', hidden: true });
+    feedback.style.zIndex = String(Z.SUPPORT_MODAL);
+    for (const el of [jlBackdrop, journey, fbBackdrop, feedback]) doc.body.appendChild(el);
+
+    const mgr = initPanelFocusStackManager({ doc, root: doc.body });
+    journey.hidden = false;
+    mgr.bringToFront(journey);
+    assert.ok(Number.parseInt(journey.style.zIndex, 10) > Z.JOURNEY_LOG_DIM);
+
+    feedback.hidden = false;
+    mgr.bringToFront(feedback);
+    const zJ = Number.parseInt(journey.style.zIndex, 10);
+    const zF = Number.parseInt(feedback.style.zIndex, 10);
+    assert.ok(zJ > Z.JOURNEY_LOG_DIM, 'Journey log stays above its dim');
+    assert.ok(zF > Z.SUPPORT_DIM, 'Feedback stays above its dim');
+    assert.ok(zF > zJ, 'latest opened feedback sits above Journey log');
+    assert.ok(zF <= PANEL_STACK_CEILING);
+    mgr.destroy();
+  });
+
+  it('latest opened / clicked floating panel still comes to front above sibling panels, including modal pairs', () => {
+    const { doc, makeEl } = createPairedDom();
+    const backdrop = makeEl({ id: 'yin-support-backdrop', hidden: true });
+    backdrop.style.zIndex = String(Z.SUPPORT_DIM);
+    const modal = makeEl({ id: 'yin-support-modal', role: 'dialog', hidden: true });
+    modal.style.zIndex = String(Z.SUPPORT_MODAL);
+    const help = makeEl({ id: 'help-center', role: 'dialog', hidden: true });
+    for (const el of [backdrop, modal, help]) doc.body.appendChild(el);
+
+    const mgr = initPanelFocusStackManager({ doc, root: doc.body });
+    modal.hidden = false;
+    mgr.bringToFront(modal);
+    help.hidden = false;
+    mgr.bringToFront(help);
+    assert.ok(
+      Number.parseInt(help.style.zIndex, 10) > Number.parseInt(modal.style.zIndex, 10),
+      'later opened Help Center sits above the Support modal'
+    );
+    mgr.bringToFront(modal);
+    assert.ok(
+      Number.parseInt(modal.style.zIndex, 10) > Number.parseInt(help.style.zIndex, 10),
+      're-focused Support modal returns above Help Center'
+    );
+    assert.ok(Number.parseInt(modal.style.zIndex, 10) > Z.SUPPORT_DIM);
+    assert.deepEqual(mgr.getStackOrder(), [help, modal]);
+    mgr.destroy();
+  });
+
+  it('observer ignores its own z-index writes and does not self-loop', async () => {
+    const OriginalMO = globalThis.MutationObserver;
+    /** @type {any[]} */
+    const instances = [];
+    globalThis.MutationObserver = class {
+      constructor(cb) {
+        this.cb = cb;
+        this.options = null;
+        instances.push(this);
+      }
+      observe(_target, options) {
+        this.options = options;
+      }
+      disconnect() {}
+    };
+    try {
+      const { doc, makeEl } = createPairedDom();
+      const a = makeEl({ id: 'help-center', role: 'dialog', hidden: true });
+      doc.body.appendChild(a);
+      const mgr = initPanelFocusStackManager({ doc, root: doc.body });
+      assert.equal(instances.length, 1);
+      assert.equal(instances[0].options.attributeOldValue, true);
+
+      a.hidden = false;
+      let deliveries = 0;
+      const deliver = (records) => {
+        deliveries += 1;
+        instances[0].cb(records);
+      };
+      deliver([{ type: 'attributes', attributeName: 'hidden', target: a, oldValue: '' }]);
+      const z1 = a.style.zIndex;
+      assert.ok(Number.parseInt(z1, 10) >= PANEL_STACK_BASE);
+
+      // Echo of our own z-index write: must be ignored, no further writes.
+      let writes = 0;
+      const style = a.style;
+      let current = style.zIndex;
+      Object.defineProperty(style, 'zIndex', {
+        get: () => current,
+        set: (v) => {
+          writes += 1;
+          current = v;
+        },
+        configurable: true
+      });
+      a.getAttribute = (k) => (k === 'style' ? 'z-index: ' + current + ';' : null);
+      for (let i = 0; i < 5; i++) {
+        deliver([{ type: 'attributes', attributeName: 'style', target: a, oldValue: '' }]);
+      }
+      assert.equal(writes, 0, 'own z-index echo must not rewrite style');
+      assert.equal(deliveries, 6);
+      mgr.destroy();
+    } finally {
+      globalThis.MutationObserver = OriginalMO;
+    }
   });
 });
