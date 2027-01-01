@@ -49,6 +49,8 @@ const GLOBE_ICON = `<svg class="ft-home-v2-topbar__globe" viewBox="0 0 24 24" ar
 
 const VOICE_OS_MIC_ICON = `<svg class="ft-home-v2-topbar__voice-os-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M12 18v3M9 21h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>`;
 
+const VOICE_OS_SEARCH_ICON = `<svg class="ft-home-v2-topbar__search-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="M16 16l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>`;
+
 const GEAR_ICON = `<svg class="ft-home-v2-topbar__gear" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.2 7.2 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.22-1.14.53-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94L2.83 15.1a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.6.22l2.39-.96c.49.41 1.04.72 1.63.94l.36 2.54c.05.24.26.42.5.42h3.84c.24 0 .45-.18.5-.42l.36-2.54c.59-.22 1.14-.53 1.63-.94l2.39.96c.22.09.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>`;
 
 /** @type {(() => void) | null} */
@@ -76,10 +78,12 @@ let voiceOsBar = null;
 
 function syncVoiceOsTopBarButton(open) {
   const bar = document.getElementById(HOME_V2_TOPBAR_ID);
-  const btn = bar?.querySelector?.('[data-testid="ft-home-v2-topbar-voice-os"]');
-  if (!btn) return;
-  btn.classList?.toggle?.('is-active', Boolean(open));
-  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  for (const sel of ['[data-testid="ft-home-v2-topbar-voice-os"]', '[data-testid="ft-home-v2-topbar-search"]']) {
+    const btn = bar?.querySelector?.(sel);
+    if (!btn) continue;
+    btn.classList?.toggle?.('is-active', Boolean(open));
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
 }
 
 function ensureVoiceOsBar() {
@@ -96,6 +100,13 @@ function ensureVoiceOsBar() {
 function toggleVoiceOsBar() {
   const bar = ensureVoiceOsBar();
   bar?.toggle();
+}
+
+function openVoiceOsSearchBar() {
+  const bar = ensureVoiceOsBar();
+  if (!bar) return;
+  bar.open();
+  bar.focusInput?.();
 }
 
 /**
@@ -810,6 +821,14 @@ function ensureTopBarDom(bar) {
   compassBtn.innerHTML = HELP_CENTER_BESIDE_GLYPH;
   bindTopBarWhereControl(compassBtn, 'onboarding-hint-help-center');
 
+  const searchBtn = document.createElement('button');
+  searchBtn.type = 'button';
+  searchBtn.className = 'ft-home-v2-topbar__note ft-home-v2-topbar__search';
+  searchBtn.dataset.testid = 'ft-home-v2-topbar-search';
+  searchBtn.setAttribute('aria-expanded', 'false');
+  searchBtn.innerHTML = VOICE_OS_SEARCH_ICON;
+  searchBtn.addEventListener?.('click', () => openVoiceOsSearchBar());
+
   const voiceOsBtn = document.createElement('button');
   voiceOsBtn.type = 'button';
   voiceOsBtn.className = 'ft-home-v2-topbar__note ft-home-v2-topbar__voice-os';
@@ -903,7 +922,7 @@ function ensureTopBarDom(bar) {
   menuSlot.id = 'ft-home-v2-topbar-menu-slot';
   menuSlot.dataset.testid = 'ft-home-v2-topbar-menu-slot';
 
-  appendNodes(persistGroup, hintHelpBtn, voiceOsBtn, signInBtn, soundBtn, settingsBtn, menuSlot);
+  appendNodes(persistGroup, hintHelpBtn, voiceOsBtn, searchBtn, signInBtn, soundBtn, settingsBtn, menuSlot);
   appendNodes(tools, expandGroup, toggle, persistGroup);
   appendNodes(bar, brand, tools);
 }
@@ -1138,6 +1157,11 @@ function paintTopBarLabels() {
   if (hintHelp) hintHelp.setAttribute('aria-label', t('HINT_HELP_ARIA'));
   const helpCenter = bar.querySelector('[data-testid="ft-home-v2-topbar-help-center"]');
   if (helpCenter) helpCenter.setAttribute('aria-label', t('HELP_CENTER_BESIDE_ARIA'));
+  const search = bar.querySelector('[data-testid="ft-home-v2-topbar-search"]');
+  if (search) {
+    search.setAttribute('aria-label', t('VOICE_OS_TOPBAR_SEARCH_ARIA'));
+    search.setAttribute('data-tooltip', t('VOICE_OS_TOPBAR_SEARCH_HINT'));
+  }
   const voiceOs = bar.querySelector('[data-testid="ft-home-v2-topbar-voice-os"]');
   if (voiceOs) voiceOs.setAttribute('aria-label', t('VOICE_OS_TOPBAR_BTN_ARIA'));
   const notifFallback = bar.querySelector('[data-testid="ft-home-v2-topbar-notifications"]');

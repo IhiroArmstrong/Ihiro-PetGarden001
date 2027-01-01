@@ -52,7 +52,7 @@ This table answers: **which product surfaces are live in code right now**, which
 | `kb-live-wallpapers` | menu | `wallpapers` | live | ⋯ → Inspiration → Wallpapers | `WALLPAPER_MENU_LABEL` | `KB-FUNC-0023` |
 | `kb-live-art-collection` | menu | `art-collection` | live | ⋯ → Inspiration → Yin's Art Collection | `ART_COLLECTION_MENU_LABEL` | `KB-FUNC-0050` |
 | `kb-live-quiet-together` | menu | `quiet-together` | gated-default-on | ⋯ → Not alone → Quiet together | `QUIET_TOGETHER_MENU_LABEL` | `KB-FUNC-0027` |
-| `kb-live-focus-circle` | menu | `focus-circle` | live | ⋯ → Not alone → Focus circle | `FOCUS_CIRCLE_MENU_LABEL` | `KB-FUNC-0028` |
+| `kb-live-focus-circle` | menu | `focus-circle` | live | ⋯ → Not alone → Focus circle | `FOCUS_CIRCLE_MENU_LABEL` | `KB-FUNC-0028` `KB-FUNC-0069` |
 | `kb-live-reminder` | menu | `reminder` | conditional | ⋯ → Preferences → Reminder | `reminder.setting_title` | `KB-FUNC-0033` |
 | `kb-live-notifications` | menu | `notifications` | live | ⋯ → Preferences → Messages | `PREF_CENTER_NOTIFICATIONS_LABEL` | `KB-FUNC-0058` |
 | `kb-live-menu-my-favorites` | menu | — | live | ⋯ menu → My Favorites (pinned rows at top) | `MENU_GROUP_MY_FAVORITES` | `KB-FUNC-0059` |

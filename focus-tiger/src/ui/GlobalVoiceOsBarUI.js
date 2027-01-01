@@ -287,6 +287,11 @@ export class GlobalVoiceOsBarUI {
     return this._open;
   }
 
+  focusInput() {
+    if (this._destroyed) return;
+    this.inputEl?.focus?.();
+  }
+
   open() {
     if (this._destroyed || !this.root) return;
     if (!this._open) {
@@ -294,7 +299,7 @@ export class GlobalVoiceOsBarUI {
       this.root.hidden = false;
       this._onOpenChange?.(true);
     }
-    this.inputEl?.focus?.();
+    this.focusInput();
   }
 
   close() {
@@ -880,6 +885,7 @@ export class GlobalVoiceOsBarUI {
           statusKey: res.message ? '' : 'VOICE_OS_STATUS_CONFIRM_GUIDED',
           customText: res.message ? String(res.message) : ''
         });
+        this.close();
         return;
       }
 
@@ -909,6 +915,7 @@ export class GlobalVoiceOsBarUI {
         statusKey: res.message ? '' : 'VOICE_OS_STATUS_EXECUTED',
         customText: res.message ? String(res.message) : ''
       });
+      this.close();
       return;
     }
 
@@ -938,6 +945,7 @@ export class GlobalVoiceOsBarUI {
         statusKey: res.message ? '' : 'VOICE_OS_STATUS_CONFIRM_GUIDED',
         customText: res.message ? String(res.message) : ''
       });
+      this.close();
       return;
     }
 
@@ -1038,6 +1046,7 @@ export class GlobalVoiceOsBarUI {
       statusKey: res.message ? '' : 'VOICE_OS_STATUS_EXECUTED',
       customText: res.message ? String(res.message) : ''
     });
+    this.close();
   }
 
   /**
@@ -1045,8 +1054,18 @@ export class GlobalVoiceOsBarUI {
    * @returns {(() => void) | null}
    */
   _buildHelpJumpHandler(res) {
-    if (typeof res.onJump === 'function') return () => res.onJump();
-    if (typeof res.action === 'function') return () => res.action();
+    if (typeof res.onJump === 'function') {
+      return () => {
+        res.onJump();
+        this.close();
+      };
+    }
+    if (typeof res.action === 'function') {
+      return () => {
+        res.action();
+        this.close();
+      };
+    }
     const actionId = String(res.actionCommandId || res.jumpCommand || res.actionId || '').trim();
     const actionTargetSelector = String(res.actionTargetSelector || res.targetSelector || '').trim();
     if (actionId) {
@@ -1054,6 +1073,13 @@ export class GlobalVoiceOsBarUI {
         void (async () => {
           const { value: execRes } = await this._executeCommand(actionId, {});
           if (this._destroyed) return;
+          if (execRes && execRes.ok === false) {
+            this._setState('error', {
+              statusKey: execRes.userMessage ? '' : 'VOICE_OS_ERROR_GENERIC',
+              customText: execRes.userMessage ? String(execRes.userMessage) : ''
+            });
+            return;
+          }
           const highlightSelector =
             execRes?.targetSelector || (execRes?.safety === 'confirm-guided' ? actionTargetSelector : actionTargetSelector);
           if (highlightSelector && (execRes?.safety === 'confirm-guided' || res.actionTargetSelector)) {
@@ -1061,10 +1087,12 @@ export class GlobalVoiceOsBarUI {
             this._setState('confirm-guided', {
               statusKey: 'VOICE_OS_STATUS_CONFIRM_GUIDED'
             });
+            this.close();
           } else if (execRes && execRes.ok !== false) {
             this._setState('executed', {
               statusKey: 'VOICE_OS_STATUS_EXECUTED'
             });
+            this.close();
           }
         })();
       };
@@ -1074,6 +1102,7 @@ export class GlobalVoiceOsBarUI {
       return () => {
         const el = this._doc.querySelector(selector);
         el?.click?.();
+        this.close();
       };
     }
     return null;

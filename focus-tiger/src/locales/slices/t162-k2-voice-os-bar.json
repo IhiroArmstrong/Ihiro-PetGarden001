@@ -21,7 +21,9 @@
     "VOICE_OS_VOICE_UNAVAILABLE": "Voice capture is available in the Mac desktop app. You can type your request here anytime.",
     "VOICE_OS_VOICE_NO_SPEECH": "Didn't catch any speech. Try speaking again or type your request.",
     "VOICE_OS_ROUTER_UNAVAILABLE": "Command assistant is still warming up. Please try again in a moment.",
-    "VOICE_OS_ERROR_GENERIC": "Could not complete that request right now. Please try rephrasing or opening the panel directly."
+    "VOICE_OS_ERROR_GENERIC": "Could not complete that request right now. Please try rephrasing or opening the panel directly.",
+    "VOICE_OS_TOPBAR_SEARCH_ARIA": "Search features or ask Samatia (⌘K)",
+    "VOICE_OS_TOPBAR_SEARCH_HINT": "Search · ⌘K"
   },
   "ja": {
     "VOICE_OS_TOPBAR_BTN_ARIA": "音声・テキストで操作する (⌘K)",
@@ -45,7 +47,9 @@
     "VOICE_OS_VOICE_UNAVAILABLE": "音声入力は Mac デスクトップ版でご利用いただけます。こちらに文字で入力できます。",
     "VOICE_OS_VOICE_NO_SPEECH": "音声を聞き取れませんでした。もう一度話すか、文字で入力してください。",
     "VOICE_OS_ROUTER_UNAVAILABLE": "コマンド案内を準備しています。少ししてからもう一度お試しください。",
-    "VOICE_OS_ERROR_GENERIC": "今はその操作を完了できませんでした。言い換えるか、画面から直接お試しください。"
+    "VOICE_OS_ERROR_GENERIC": "今はその操作を完了できませんでした。言い換えるか、画面から直接お試しください。",
+    "VOICE_OS_TOPBAR_SEARCH_ARIA": "機能やヘルプを検索 (⌘K)",
+    "VOICE_OS_TOPBAR_SEARCH_HINT": "検索 · ⌘K"
   },
   "zh": {
     "VOICE_OS_TOPBAR_BTN_ARIA": "语音或文字指令 (⌘K)",
@@ -69,6 +73,8 @@
     "VOICE_OS_VOICE_UNAVAILABLE": "语音输入仅在 Mac 桌面端可用，你可以直接在这里输入文字指令。",
     "VOICE_OS_VOICE_NO_SPEECH": "未听到清晰语音，请再说一次或直接输入文字。",
     "VOICE_OS_ROUTER_UNAVAILABLE": "指令助手仍在准备中，请稍后再试。",
-    "VOICE_OS_ERROR_GENERIC": "暂时无法完成该指令，请换种说法或直接打开对应面板。"
+    "VOICE_OS_ERROR_GENERIC": "暂时无法完成该指令，请换种说法或直接打开对应面板。",
+    "VOICE_OS_TOPBAR_SEARCH_ARIA": "搜索功能或向 Samatia 提问 (⌘K)",
+    "VOICE_OS_TOPBAR_SEARCH_HINT": "搜索 · ⌘K"
   }
 }

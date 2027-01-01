@@ -486,7 +486,7 @@ export const KB_LIVE_ENTRY_ROWS = Object.freeze([
       'src/core/idleChromeOrchestration.js',
       'src/core/focusCircleMembership.js'
     ]),
-    catalogKbIds: Object.freeze(['KB-FUNC-0028'])
+    catalogKbIds: Object.freeze(['KB-FUNC-0028', 'KB-FUNC-0069'])
   }),
   Object.freeze({
     id: 'kb-live-reminder',

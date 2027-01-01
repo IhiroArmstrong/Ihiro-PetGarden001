@@ -194,6 +194,10 @@ const INTENT_RULES = Object.freeze([
     re: /thought drop|倾诉|傾訴|想法投递|思考ドロップ|思考を置く/
   },
   {
+    id: 'quiet-practice-notes.open',
+    re: /quiet practice notes?|shared practice notes?|practice notes?|circle notes?|静かな練習ノート|練習ノート|共修手记|共修手記|练习笔记|練習筆記|安静练习笔记/
+  },
+  {
     id: 'quiet-circle.open',
     re: /quiet circle|focus circle|静心圈|靜心圈|静かな輪|クワイエットサークル|フォーカスサークル/
   },
@@ -503,7 +507,9 @@ function inferActionCommand(text, registry) {
  * Help Center article here (Voice OS only; shared scorer untouched).
  */
 const JA_HELP_TOPIC_ARTICLES = Object.freeze([
-  { re: /バックアップ|データ移行|データの移行|機種変更|復元|リストア/, id: 'KB-FUNC-0003' },
+  { re: /静かな練習ノート|練習ノート|サークルノート/, id: 'KB-FUNC-0069' },
+  { re: /ショートカット|ホットキー/, id: 'KB-FUNC-0068' },
+  { re: /バックアップ|icloud|アイクラウド|データ移行|データの移行|機種変更|復元|リストア/, id: 'KB-FUNC-0003' },
   { re: /同期|アカウント|サインイン|ログイン|クラウド/, id: 'KB-FUNC-0055' },
   { re: /ミュート|消音|音を消|音を止め|サウンド|音楽|環境音/, id: 'KB-FUNC-0037' },
   { re: /呼吸|深呼吸|ブレス/, id: 'KB-FUNC-0011' },

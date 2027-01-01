@@ -15,6 +15,8 @@ import assert from 'node:assert/strict';
 import { setLocale } from '../locales/i18n.js';
 import { installVoiceOsRuntime } from '../core/voiceOsRuntimeInstall.js';
 import { GlobalVoiceOsBarUI } from './GlobalVoiceOsBarUI.js';
+import { pushOverlayEscapeLayer, resetOverlayEscapeStackForTests } from '../core/overlayEscapeStack.js';
+import { searchHelpCenterAskCards } from '../core/helpCenterAskSearch.js';
 import {
   VOICE_OS_EVENT_NAME,
   VOICE_OS_CONFIRM_HIGHLIGHT_CLASS,
@@ -506,5 +508,182 @@ describe('T162 real K1 + K2 + K3 integration', () => {
     guide.dismiss();
     assert.equal(doc.getElementById(VOICE_OS_GUIDE_ID), null);
     guide.destroy();
+  });
+});
+
+describe('SC-06a, SC-06b & SC-08 Voice OS auto-close, consecutive panel handoff, and knowledge routing', () => {
+  function mkEl(tag, opts = {}) {
+    const el = createFakeElement(tag);
+    if (opts.id) el.id = opts.id;
+    if (opts.className) {
+      el.className = opts.className;
+      for (const c of opts.className.split(/\s+/).filter(Boolean)) el.classList.add(c);
+    }
+    if (opts.hidden !== undefined) el.hidden = opts.hidden;
+    if (opts.dataset) {
+      Object.assign(el.dataset, opts.dataset);
+      for (const [k, v] of Object.entries(opts.dataset)) {
+        const attr = 'data-' + k.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase());
+        el.setAttribute(attr, String(v));
+      }
+    }
+    return el;
+  }
+
+  it('SC-06a: auto-closes Voice OS bar on safe & confirm-guided execution and after help jump, but keeps open on help answer & error', async () => {
+    const { win, doc, body } = createIntegrationEnv();
+    const sitTrigger = mkEl('button', { id: 'ft-home-v2-skeleton-right-sit-yin' });
+    const backupMenuBtn = mkEl('button', { dataset: { proxy: 'local-backup' } });
+    const backupPanel = mkEl('section', { id: 'local-practice-data-panel', hidden: true });
+    const exportBtn = mkEl('button', { dataset: { testid: 'local-practice-data-export' } });
+    backupPanel.appendChild(exportBtn);
+    let sitClicks = 0;
+    sitTrigger.addEventListener('click', () => { sitClicks += 1; });
+    backupMenuBtn.addEventListener('click', () => { backupPanel.hidden = false; });
+    body.appendChild(sitTrigger);
+    body.appendChild(backupMenuBtn);
+    body.appendChild(backupPanel);
+
+    const installed = installVoiceOsRuntime({ window: win, document: doc });
+    const bar = new GlobalVoiceOsBarUI({
+      mountParent: body,
+      doc,
+      win,
+      router: installed.router,
+      thinkingMinMs: 0
+    });
+
+    bar.open();
+    assert.equal(bar.isOpen(), true);
+    await bar.submitText('I want a meditation.');
+    assert.equal(sitClicks, 1);
+    assert.equal(bar.isOpen(), false, 'bar must auto-close after safe command opens panel');
+
+    bar.open();
+    await bar.submitText('I want to back up my data');
+    assert.equal(backupPanel.hidden, false);
+    assert.equal(exportBtn.classList.contains('ft-voice-os-confirm-highlight'), true);
+    assert.equal(bar.isOpen(), false, 'bar must auto-close after confirm-guided opens panel');
+
+    bar.open();
+    await bar.submitText('How do I back up my data?');
+    assert.equal(bar._state, 'help-answered');
+    assert.equal(bar.isOpen(), true, 'bar stays open for pure help answer');
+    const jumpBtn = bar.root.querySelector('[data-testid="ft-voice-os-help-jump-btn"]');
+    assert.ok(jumpBtn && !jumpBtn.hidden, 'help answer renders direct jump button');
+    jumpBtn.click();
+    await new Promise((r) => setTimeout(r, 10));
+    assert.equal(bar.isOpen(), false, 'clicking direct jump button auto-closes bar');
+
+    bar.open();
+    await bar.submitText('zzzz completely unknown query');
+    assert.equal(bar.isOpen(), true, 'bar stays open on unmatched help fallback');
+
+    bar.destroy();
+  });
+
+  it('SC-06b: consecutive command (meditation -> back up my data) dismisses Quiet sit overlay before opening Backup & restore', async () => {
+    resetOverlayEscapeStackForTests();
+    const { win, doc, body } = createIntegrationEnv();
+    const sitTrigger = mkEl('button', { id: 'ft-home-v2-skeleton-right-sit-yin' });
+    const sitOverlay = mkEl('div', { id: 'simple-sit-overlay', hidden: true });
+    const sitCloseBtn = mkEl('button', { className: 'simple-sit-close' });
+    sitOverlay.appendChild(sitCloseBtn);
+
+    let popSitEscape = null;
+    const closeSit = () => {
+      sitOverlay.hidden = true;
+      popSitEscape?.();
+      popSitEscape = null;
+    };
+    sitCloseBtn.addEventListener('click', closeSit);
+    sitTrigger.addEventListener('click', () => {
+      sitOverlay.hidden = false;
+      popSitEscape = pushOverlayEscapeLayer({ id: 'simple-sit-overlay', dismiss: closeSit });
+    });
+
+    const backupMenuBtn = mkEl('button', { dataset: { proxy: 'local-backup' } });
+    const backupPanel = mkEl('section', { id: 'local-practice-data-panel', hidden: true });
+    const exportBtn = mkEl('button', { dataset: { testid: 'local-practice-data-export' } });
+    backupPanel.appendChild(exportBtn);
+    backupMenuBtn.addEventListener('click', () => { backupPanel.hidden = false; });
+
+    body.appendChild(sitTrigger);
+    body.appendChild(sitOverlay);
+    body.appendChild(backupMenuBtn);
+    body.appendChild(backupPanel);
+
+    const installed = installVoiceOsRuntime({ window: win, document: doc });
+    const bar = new GlobalVoiceOsBarUI({
+      mountParent: body,
+      doc,
+      win,
+      router: installed.router,
+      thinkingMinMs: 0
+    });
+
+    bar.open();
+    await bar.submitText('do some meditation');
+    assert.equal(sitOverlay.hidden, false, 'Quiet sit opened first');
+    assert.equal(bar.isOpen(), false);
+
+    bar.open();
+    await bar.submitText('I want to back up my data');
+    assert.equal(sitOverlay.hidden, true, 'Quiet sit must be dismissed before Backup & restore opens');
+    assert.equal(backupPanel.hidden, false, 'Backup & restore must be open and visible');
+    assert.equal(exportBtn.classList.contains('ft-voice-os-confirm-highlight'), true);
+    assert.equal(bar.isOpen(), false);
+
+    bar.destroy();
+    resetOverlayEscapeStackForTests();
+  });
+
+  it('SC-08: Quiet Practice Notes (EN/JA/ZH) + Account Hub + Hot Keys + iCloud Drive Backup route in Voice OS & hit Help Center', async () => {
+    const { win, doc, body } = createIntegrationEnv();
+    const circleCard = mkEl('div', { id: 'ft-home-v2-left-quiet-circle' });
+    const openCircleBtn = mkEl('button', { dataset: { qc: 'open-circle', proxy: 'focus-circle' } });
+    circleCard.appendChild(openCircleBtn);
+    const notesSection = mkEl('section', { className: 'qpn-board', dataset: { testid: 'quiet-practice-notes' } });
+    let circleOpened = 0;
+    let notesScrolled = 0;
+    notesSection.scrollIntoView = () => { notesScrolled += 1; };
+    openCircleBtn.addEventListener('click', () => {
+      circleOpened += 1;
+      if (!notesSection.parentElement) body.appendChild(notesSection);
+    });
+    body.appendChild(circleCard);
+
+    const installed = installVoiceOsRuntime({ window: win, document: doc });
+
+    for (const phrase of ['Quiet Practice Notes', 'practice notes', '静かな練習ノート', '共修手记']) {
+      const routed = await installed.router.route(phrase);
+      assert.equal(routed.kind, 'command', phrase);
+      assert.equal(routed.commandId, 'quiet-practice-notes.open', phrase);
+      const hc = searchHelpCenterAskCards(phrase);
+      assert.equal(hc.articleIds[0], 'KB-FUNC-0069', `Help Center search for ${phrase}`);
+    }
+
+    const execRes = await installed.router.execute('quiet-practice-notes.open', {});
+    assert.equal(execRes.ok, true);
+    assert.equal(circleOpened, 1);
+    assert.equal(notesScrolled, 1);
+
+    const auditCases = [
+      { q: 'Account Hub', cmd: 'account.membership', kb: 'KB-FUNC-0055' },
+      { q: 'アカウントハブ', cmd: 'account.membership', kb: 'KB-FUNC-0055' },
+      { q: '账号中心', cmd: 'account.membership', kb: 'KB-FUNC-0055' },
+      { q: 'Hot Keys', cmd: 'hot-keys.open', kb: 'KB-FUNC-0068' },
+      { q: 'ショートカット一覧', cmd: 'hot-keys.open', kb: 'KB-FUNC-0068' },
+      { q: '快捷键', cmd: 'hot-keys.open', kb: 'KB-FUNC-0068' },
+      { q: 'iCloud Drive Backup', cmd: 'backup.icloud', kb: 'KB-FUNC-0003' },
+      { q: 'iCloud バックアップ', cmd: 'backup.icloud', kb: 'KB-FUNC-0003' },
+      { q: 'iCloud 自动备份', cmd: 'backup.icloud', kb: 'KB-FUNC-0003' }
+    ];
+    for (const row of auditCases) {
+      const routed = await installed.router.route(row.q);
+      assert.equal(routed.commandId, row.cmd, `Voice OS route for ${row.q}`);
+      const hc = searchHelpCenterAskCards(row.q);
+      assert.equal(hc.articleIds[0], row.kb, `Help Center search for ${row.q}`);
+    }
   });
 });
