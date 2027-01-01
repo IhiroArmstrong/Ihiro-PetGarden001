@@ -382,3 +382,129 @@ body.ft-home-idle-receded #ft-zen-space-backdrop[data-follow-daylight='true'] .f
     transition: none;
   }
 }
+
+/* ---------- Yin + zabuton grounding (desktop home) ----------
+   Layer 1: lower the default sitting baseline by --ft-yin-ground-baseline-y.
+   Layer 2/3: add the active backdrop offset --ft-yin-ground-offset-y
+   (preset calibration, or the custom-backdrop fine tune).
+   Transform only, desktop home only: the lighting layers and frames live inside
+   #sprite-stage, so they move together and the lighting mask is untouched.
+   Phone / tablet layouts keep their own stage placement. */
+:root {
+  --ft-yin-ground-baseline-y: 40px;
+  --ft-yin-ground-offset-y: 0px;
+}
+
+body.ft-home-layout-v2.ft-home-v2-desktop #sprite-stage {
+  transform: translateY(
+    calc(var(--ft-yin-ground-baseline-y, 40px) + var(--ft-yin-ground-offset-y, 0px))
+  ) !important;
+}
+
+/* Dual-layer elliptical contact shadow under the zabuton.
+   ::before is the outer soft ground shadow; ::after is the tight contact shadow.
+   Both sit behind the frames? ::after paints above content. Use only ::before
+   with two backgrounds? A pseudo paints in tree order: ::before is first child,
+   ::after is last and would cover Yin. So both layers are drawn on ::before:
+   the element itself is the wide diffused shadow, and its box-shadow is not
+   elliptical. Use background layers instead. */
+body.ft-home-layout-v2.ft-home-v2-desktop #sprite-stage::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -6.5%;
+  width: 66%;
+  height: 13%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      ellipse 46% 34% at 50% 46%,
+      rgba(62, 40, 22, 0.55) 0%,
+      rgba(62, 40, 22, 0.30) 46%,
+      rgba(62, 40, 22, 0) 72%
+    ),
+    radial-gradient(
+      ellipse 78% 62% at 50% 58%,
+      rgba(78, 52, 30, 0.32) 0%,
+      rgba(78, 52, 30, 0.16) 48%,
+      rgba(78, 52, 30, 0) 74%
+    );
+  filter: blur(1.5px);
+}
+
+/* Evening / night: deeper, softer contact shadow. Period is mirrored on the stage. */
+body.ft-home-layout-v2.ft-home-v2-desktop #sprite-stage[data-yin-zen-period='evening']::before {
+  background:
+    radial-gradient(
+      ellipse 46% 34% at 50% 46%,
+      rgba(48, 28, 14, 0.52) 0%,
+      rgba(48, 28, 14, 0.26) 48%,
+      rgba(48, 28, 14, 0) 74%
+    ),
+    radial-gradient(
+      ellipse 82% 66% at 50% 58%,
+      rgba(56, 34, 18, 0.28) 0%,
+      rgba(56, 34, 18, 0.12) 50%,
+      rgba(56, 34, 18, 0) 76%
+    );
+  filter: blur(2.5px);
+}
+
+body.ft-home-layout-v2.ft-home-v2-desktop #sprite-stage[data-yin-zen-period='night']::before {
+  background:
+    radial-gradient(
+      ellipse 48% 36% at 50% 46%,
+      rgba(28, 18, 12, 0.58) 0%,
+      rgba(28, 18, 12, 0.28) 48%,
+      rgba(28, 18, 12, 0) 74%
+    ),
+    radial-gradient(
+      ellipse 86% 68% at 50% 58%,
+      rgba(24, 16, 12, 0.34) 0%,
+      rgba(24, 16, 12, 0.14) 52%,
+      rgba(24, 16, 12, 0) 78%
+    );
+  filter: blur(3px);
+}
+
+/* Hide the grounding shadow when the character stage itself is not shown. */
+body.ft-home-layout-v2.ft-home-v2-desktop #sprite-overlay[style*='opacity: 0'] #sprite-stage::before {
+  opacity: 0;
+}
+
+body.ft-home-layout-v2.ft-home-v2-desktop #sprite-stage[hidden]::before {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.ft-home-layout-v2.ft-home-v2-desktop #sprite-stage::before {
+    transition: none;
+  }
+}
+
+/* Custom backdrop grounding slider (picker). */
+.ft-zen-space-picker__ground {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ft-zen-space-picker__ground[hidden] {
+  display: none;
+}
+
+.ft-zen-space-picker__ground-label {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  opacity: 0.9;
+}
+
+.ft-zen-space-picker__ground-slider {
+  width: 100%;
+  accent-color: rgba(150, 112, 62, 0.9);
+}
