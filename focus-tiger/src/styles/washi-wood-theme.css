@@ -32,6 +32,16 @@
   --washi-badge-bg: rgba(239, 229, 212, 0.92);
   --washi-badge-ring: rgba(165, 130, 46, 0.34);
   --washi-icon-ink: #8a6234;
+  --panel-header-min-h: 44px;
+  --panel-header-px: 14px;
+  --panel-header-py: 10px;
+  --panel-header-gap: 10px;
+  --panel-header-title-color: var(--washi-ink);
+  --panel-header-btn-bg: rgba(255, 252, 245, 0.78);
+  --panel-header-btn-hover-bg: rgba(255, 250, 238, 0.94);
+  --panel-header-btn-border: rgba(152, 118, 78, 0.36);
+  --panel-header-btn-hover-border: rgba(152, 118, 78, 0.56);
+  --panel-header-btn-shadow: inset 0 1px 0 rgba(255, 252, 245, 0.68), 0 1px 2px rgba(92, 68, 40, 0.06);
 }
 
 :root:has(#ft-zen-space-backdrop[data-night-backdrop='true']) {
@@ -48,6 +58,12 @@
   --washi-badge-bg: rgba(214, 190, 156, 0.88);
   --washi-badge-ring: rgba(176, 132, 72, 0.46);
   --washi-icon-ink: #6e4a28;
+  --panel-header-title-color: var(--washi-ink);
+  --panel-header-btn-bg: rgba(240, 229, 210, 0.50);
+  --panel-header-btn-hover-bg: rgba(240, 229, 210, 0.68);
+  --panel-header-btn-border: rgba(150, 112, 70, 0.48);
+  --panel-header-btn-hover-border: rgba(150, 112, 70, 0.66);
+  --panel-header-btn-shadow: inset 0 1px 0 rgba(255, 236, 210, 0.28), 0 1px 3px rgba(28, 18, 10, 0.16);
 }
 
 .samatia-washi-panel,
@@ -91,4 +107,45 @@
     var(--washi-inner-highlight),
     inset 0 0 0 1px rgba(255, 248, 236, 0.28),
     var(--washi-shadow-float);
+}
+
+/* SC-13 · Reusable unified washi-wood panel header bar & frosted pill actions. */
+.ft-washi-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--panel-header-gap);
+  min-height: var(--panel-header-min-h);
+  padding: var(--panel-header-py) var(--panel-header-px);
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--shoji-divider);
+  background-color: var(--washi-surface-strong);
+  backdrop-filter: var(--washi-backdrop-blur);
+  -webkit-backdrop-filter: var(--washi-backdrop-blur);
+  color: var(--panel-header-title-color);
+  position: sticky;
+  top: 0;
+}
+
+.ft-washi-header-btn {
+  border: 1px solid var(--panel-header-btn-border);
+  border-radius: 999px;
+  background: var(--panel-header-btn-bg);
+  color: var(--washi-ink);
+  padding: 5px 12px;
+  font-size: 0.84rem;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+  box-shadow: var(--panel-header-btn-shadow);
+  transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+
+.ft-washi-header-btn:hover:not(:disabled) {
+  background: var(--panel-header-btn-hover-bg);
+  border-color: var(--panel-header-btn-hover-border);
+}
+
+.ft-washi-header-btn:active:not(:disabled) {
+  transform: scale(0.98);
 }
