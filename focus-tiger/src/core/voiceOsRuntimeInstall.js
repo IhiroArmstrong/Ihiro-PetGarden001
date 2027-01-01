@@ -29,6 +29,7 @@ import {
 import { defaultVoiceOsIntentRouter } from './voiceOsIntentRouter.js';
 import { getHomeLayoutV2Phase2IdleStores, getHomeLayoutV2NarrowIdleShell } from './homeLayoutV2Phase2Stores.js';
 import { setLocale } from '../locales/i18n.js';
+import { dismissOverlayEscapeLayers } from './overlayEscapeStack.js';
 
 export const VOICE_OS_EVENT_NAME = 'samatia:voice-os-event';
 export const APP_COMMANDS_GLOBAL = '__SAMATIA_APP_COMMANDS__';
@@ -188,6 +189,144 @@ function isVisible(el) {
   return true;
 }
 
+const COMMAND_OWN_ESCAPE_IDS = Object.freeze({
+  'sit.start': ['simple-sit-overlay'],
+  'backup.local': ['local-practice-data-panel'],
+  'backup.icloud': ['local-practice-data-panel'],
+  'backup.restore': ['local-practice-data-panel'],
+  'account.sign-out': ['email-journey-restore-panel'],
+  'account.membership': ['email-journey-restore-panel'],
+  'quiet-circle.open': ['focus-circle-panel'],
+  'quiet-practice-notes.open': ['focus-circle-panel'],
+  'help-center.open': ['help-center-panel'],
+  'preferences.open': ['wide-more-menu', 'wide-pref-page'],
+  'language.open': ['language-preference-panel'],
+  'ambient-sound.open': ['ambient-soundscape-panel'],
+  'thought-drop.open': ['thought-drop-modal', 'confide-modal'],
+  'grounding.open': ['grounding-overlay'],
+  'custom-rituals.open': ['custom-rituals-library-panel'],
+  'hot-keys.open': ['hot-keys-overview-panel']
+});
+
+const DOM_DISMISS_TARGETS = Object.freeze([
+  {
+    skipCommands: ['sit.start'],
+    rootSelector: '#simple-sit-overlay',
+    closeSelectors: ['#simple-sit-overlay .simple-sit-close', '#simple-sit-overlay [data-close]']
+  },
+  {
+    skipCommands: ['backup.local', 'backup.icloud', 'backup.restore'],
+    rootSelector: '#local-practice-data-panel',
+    closeSelectors: ['#local-practice-data-panel [data-testid="local-practice-data-close"]', '#local-practice-data-panel .local-practice-data-close']
+  },
+  {
+    skipCommands: ['account.sign-out', 'account.membership'],
+    rootSelector: '#email-journey-restore-panel',
+    closeSelectors: ['#email-journey-restore-panel [data-testid="email-journey-restore-close"]', '#email-journey-restore-panel .email-journey-restore-close']
+  },
+  {
+    skipCommands: ['quiet-circle.open', 'quiet-practice-notes.open'],
+    rootSelector: '#focus-circle-panel',
+    closeSelectors: ['#focus-circle-panel [data-testid="focus-circle-close"]', '#focus-circle-panel .focus-circle-close']
+  },
+  {
+    skipCommands: ['help-center.open'],
+    rootSelector: '#help-center-panel',
+    closeSelectors: ['#help-center-panel [data-testid="help-center-close"]', '#help-center-panel .help-center-close']
+  },
+  {
+    skipCommands: ['language.open'],
+    rootSelector: '#language-preference-panel',
+    closeSelectors: ['#language-preference-panel [data-testid="language-preference-close"]', '#language-preference-panel .language-preference-close']
+  }
+]);
+
+function isDomOverlayOpen(el) {
+  if (!el) return false;
+  if (el.hidden === true) return false;
+  if (el.style && el.style.display === 'none') return false;
+  if (el.getAttribute && el.getAttribute('aria-hidden') === 'true') return false;
+  return true;
+}
+
+/**
+ * SC-06b: Before opening a new destination via Voice OS / Search, cleanly
+ * dismiss any other open mutually-exclusive modal or practice overlay (such as
+ * Quiet sit) so the newly opened target panel is immediately visible on top.
+ */
+export function dismissPriorPanelsBeforeCommand(doc, win, commandId) {
+  const skipIds = COMMAND_OWN_ESCAPE_IDS[commandId] || [];
+  try {
+    dismissOverlayEscapeLayers({ skipIds });
+  } catch {
+    // ignore
+  }
+  if (commandId !== 'breathing.start') {
+    try {
+      const ui = win ? win.__microRitualUI : null;
+      if (ui && typeof ui.close === 'function') ui.close();
+    } catch {
+      // ignore
+    }
+  }
+  if (!doc || typeof doc.querySelector !== 'function') return;
+  for (const entry of DOM_DISMISS_TARGETS) {
+    if (entry.skipCommands.includes(commandId)) continue;
+    const root = query(doc, entry.rootSelector);
+    if (!isDomOverlayOpen(root)) continue;
+    let closed = false;
+    for (const sel of entry.closeSelectors) {
+      if (clickSelector(doc, sel)) {
+        closed = true;
+        break;
+      }
+    }
+    if (!closed && root) {
+      try {
+        root.hidden = true;
+        root.classList?.remove?.('is-open');
+      } catch {
+        // ignore
+      }
+    }
+  }
+}
+
+function focusQuietPracticeNotesSection(doc, win) {
+  const locate = () => {
+    const section =
+      query(doc, '[data-testid="quiet-practice-notes"]') ||
+      query(doc, '.qpn-board');
+    if (!section) return false;
+    try {
+      section.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    } catch {
+      try {
+        section.scrollIntoView?.();
+      } catch {
+        // ignore
+      }
+    }
+    const focusTarget =
+      section.querySelector?.('textarea, input, button, [tabindex]') || section;
+    try {
+      focusTarget.focus?.();
+    } catch {
+      // ignore
+    }
+    return true;
+  };
+  if (locate()) return true;
+  const schedule =
+    (win && typeof win.setTimeout === 'function' && win.setTimeout.bind(win)) ||
+    (typeof setTimeout === 'function' ? setTimeout : null);
+  if (schedule) {
+    schedule(() => { locate(); }, 60);
+  }
+  return false;
+}
+
+
 /**
  * Build default executors bound to a window / document.
  */
@@ -290,6 +429,19 @@ export function createDefaultVoiceOsExecutors(options = {}) {
       if (proxyMenu(doc, 'focus-circle')) return { ok: true, via: 'focus-circle-menu' };
       return { ...UNAVAILABLE };
     },
+    'quiet-practice-notes.open': () => {
+      const opened =
+        clickSelector(doc, '#ft-home-v2-left-quiet-circle [data-qc="open-circle"]') ||
+        proxyMenu(doc, 'focus-circle');
+      if (!opened) return { ...UNAVAILABLE };
+      const focusedNotes = focusQuietPracticeNotesSection(doc, win);
+      return {
+        ok: true,
+        via: 'quiet-practice-notes',
+        focusedNotes,
+        targetSelector: '[data-testid="quiet-practice-notes"]'
+      };
+    },
     'custom-rituals.open': () =>
       clickSelector(doc, '#ft-home-v2-skeleton-right-question') || proxyMenu(doc, 'my-practices')
         ? { ok: true }
@@ -375,6 +527,10 @@ export function installVoiceOsRuntime(options = {}) {
   const emit = (detail) => dispatchVoiceOsEvent(detail, win);
 
   async function execute(commandId, params, context) {
+    const def = registry.getCommand(commandId);
+    if (def && registry.hasExecutor(commandId)) {
+      dismissPriorPanelsBeforeCommand(resolveDocument(win, options.document), win, commandId);
+    }
     const result = await registry.execute(commandId, params, context);
     if (!result.ok) {
       emit({ type: 'error', commandId: result.commandId ?? null, reason: result.reason, result });

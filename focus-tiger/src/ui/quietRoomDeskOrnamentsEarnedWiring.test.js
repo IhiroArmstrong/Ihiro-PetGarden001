@@ -8,6 +8,7 @@
 // allow placing 1–3 owned keepsakes; a newly earned keepsake refreshes the desk.
 
 import assert from 'node:assert/strict';
+import { listQuietRoomEarnedDeskArtifactIds } from '../core/quietRoomEarnedKeepsakes.js';
 import { describe, it } from 'node:test';
 import { listPorcelainCollectionObjects } from '../core/porcelainCollectionCatalog.js';
 import { SANCTUARY_BADGE_CATALOG } from '../core/sanctuaryBadges.js';
@@ -235,95 +236,113 @@ function choices(root) {
 }
 
 describe('Quiet Room desk ornaments earned keepsakes wiring', () => {
-  it('keeps a new user with 0 earned keepsakes completely hidden', () => {
+it("SC-03: new users and missing or invalid storage leave the home stage clear", () => {
     for (const storage of [memoryStorage(), null, memoryStorage({ [COINS]: '{bad json' })]) {
-      const { root, handle } = boot(storage);
-      assert.equal(root.getAttribute('data-desk-empty'), 'true');
-      for (const slot of slots(root)) assert.equal(slot.hidden, true);
-      assert.equal(q(root, 'quiet-room-desk-ornaments-toggle').hidden, true);
-      assert.equal(emptyCircles(root) >= 0, true);
-      handle.destroy();
+      const entry = boot(storage);
+      assert.equal(entry.handle.mounted, false);
+      assert.equal(entry.handle.getElement(), null);
+      assert.deepEqual(entry.doc.getElementById('ft-home-v2-center-stage').childNodes, []);
+      assert.equal(emptyCircles(entry.doc.documentElement), 0);
+      assert.equal(q(entry.doc.documentElement, 'quiet-room-desk-ornaments-toggle'), null);
+      entry.handle.destroy();
     }
   });
 
-  it('reveals the desk for a returning user with earned keepsakes and offers only mapped owned pieces', () => {
+it("SC-03: returning users keep their saved keepsakes without rendering them on home", () => {
     const storage = memoryStorage({
       [COINS]: JSON.stringify({ ownedIds: ['space.lotus-dew', 'title.sits-with-yin'] }),
       [SANCTUARY]: JSON.stringify({ badgeIds: [SANCTUARY_BADGE_CATALOG[0].id] })
     });
-    const { root, handle } = boot(storage);
-    assert.equal(root.getAttribute('data-desk-empty'), 'false');
-    assert.equal(q(root, 'quiet-room-desk-ornaments-toggle').hidden, false);
-    for (const slot of slots(root)) assert.equal(slot.hidden, false);
-    q(root, 'quiet-room-desk-ornament-slot-0').click();
-    assert.deepEqual(choices(root), CATALOG.slice(0, 2));
-    handle.destroy();
+    const before = [...storage.map];
+    const entry = boot(storage);
+
+    assert.equal(entry.handle.mounted, false);
+    assert.equal(entry.handle.getElement(), null);
+    assert.deepEqual(entry.doc.getElementById('ft-home-v2-center-stage').childNodes, []);
+    assert.equal(emptyCircles(entry.doc.documentElement), 0);
+    assert.equal(q(entry.doc.documentElement, 'quiet-room-desk-ornaments-toggle'), null);
+
+    assert.deepEqual([...storage.map], before);
+    assert.equal(listQuietRoomEarnedDeskArtifactIds(storage).length > 0, true);
+    entry.handle.destroy();
   });
 
-  it('places up to 3 owned keepsakes and keeps the desk available after a reload', () => {
+it("SC-03: reloading preserves earned keepsakes and a clear home stage", () => {
     const storage = memoryStorage({
       [SANCTUARY]: JSON.stringify({ badgeIds: SANCTUARY_BADGE_CATALOG.slice(0, 4).map((b) => b.id) })
     });
-    const first = boot(storage);
+    const earned = listQuietRoomEarnedDeskArtifactIds(storage);
+    assert.ok(earned.length > 0);
     for (let i = 0; i < 3; i += 1) {
-      q(first.root, 'quiet-room-desk-ornament-slot-' + i).click();
-      const choice = findChoice(first.root, CATALOG[i]);
-      assert.ok(choice, 'choice ' + CATALOG[i]);
-      choice.click();
-      assert.equal(q(first.root, 'quiet-room-desk-ornament-slot-' + i).getAttribute('data-artifact-id'), CATALOG[i]);
+      const entry = boot(storage);
+      assert.equal(entry.handle.mounted, false);
+      assert.equal(entry.handle.getElement(), null);
+      assert.deepEqual(entry.doc.getElementById('ft-home-v2-center-stage').childNodes, []);
+      assert.equal(emptyCircles(entry.doc.documentElement), 0);
+      assert.equal(q(entry.doc.documentElement, 'quiet-room-desk-ornaments-toggle'), null);
+      for (const slot of slots(entry.doc.documentElement)) assert.equal(slot, null);
+      entry.handle.destroy();
     }
-    first.handle.destroy();
-    // Reload: a fresh document reads the same earned records, so the desk stays unlocked.
-    const again = boot(storage);
-    assert.equal(again.root.getAttribute('data-desk-empty'), 'false');
-    assert.equal(q(again.root, 'quiet-room-desk-ornaments-toggle').hidden, false);
-    again.handle.destroy();
+    assert.deepEqual(listQuietRoomEarnedDeskArtifactIds(storage), earned);
   });
 
-  it('refreshes desk visibility when a keepsake is newly earned (click, focusin, visibility, storage)', () => {
+it("SC-03: newly earned keepsakes are retained without restoring the home desk", () => {
     const storage = memoryStorage();
-    const { doc, win, root, handle } = boot(storage);
-    assert.equal(root.getAttribute('data-desk-empty'), 'true');
+    const entry = boot(storage);
     storage.setItem(COINS, JSON.stringify({ ownedIds: ['collection.bronze.ritual-vessel'] }));
-    doc.dispatch('click');
-    assert.equal(root.getAttribute('data-desk-empty'), 'false');
-    assert.equal(q(root, 'quiet-room-desk-ornaments-toggle').hidden, false);
+    for (const type of ['click', 'focusin', 'visibilitychange']) {
+      entry.doc.dispatch(type);
+      entry.handle.refresh();
+      assert.equal(entry.handle.mounted, false);
+      assert.equal(entry.handle.getElement(), null);
+      assert.deepEqual(entry.doc.getElementById('ft-home-v2-center-stage').childNodes, []);
+      assert.equal(emptyCircles(entry.doc.documentElement), 0);
+      assert.equal(q(entry.doc.documentElement, 'quiet-room-desk-ornaments-toggle'), null);
+    }
+    entry.win.emit('storage');
+    entry.handle.refresh();
+    assert.equal(storage.getItem(COINS), JSON.stringify({ ownedIds: ['collection.bronze.ritual-vessel'] }));
 
-    storage.removeItem(COINS);
-    doc.dispatch('focusin');
-    assert.equal(root.getAttribute('data-desk-empty'), 'true');
+    assert.equal(entry.handle.mounted, false);
+    assert.equal(entry.handle.getElement(), null);
+    assert.deepEqual(entry.doc.getElementById('ft-home-v2-center-stage').childNodes, []);
+    assert.equal(emptyCircles(entry.doc.documentElement), 0);
+    assert.equal(q(entry.doc.documentElement, 'quiet-room-desk-ornaments-toggle'), null);
 
-    storage.setItem(SANCTUARY, JSON.stringify({ badgeIds: [SANCTUARY_BADGE_CATALOG[1].id] }));
-    doc.dispatch('visibilitychange');
-    assert.equal(root.getAttribute('data-desk-empty'), 'false');
-
-    storage.removeItem(SANCTUARY);
-    win.emit('storage');
-    assert.equal(root.getAttribute('data-desk-empty'), 'true');
-    handle.destroy();
+    entry.handle.destroy();
   });
 
-  it('removes earned-refresh listeners on destroy', () => {
-    const { doc, win, handle } = boot(memoryStorage());
-    assert.ok(doc.listenerCount() >= 3);
-    assert.equal(win.count(), 1);
-    handle.destroy();
-    assert.equal(doc.listenerCount(), 0);
-    assert.equal(win.count(), 0);
+it("SC-03: home bootstrap registers no keepsake refresh listeners", () => {
+    const entry = boot(memoryStorage());
+    assert.equal(entry.doc.listenerCount(), 0);
+    assert.equal(entry.win.count(), 0);
+
+    assert.equal(entry.handle.mounted, false);
+    assert.equal(entry.handle.getElement(), null);
+    assert.deepEqual(entry.doc.getElementById('ft-home-v2-center-stage').childNodes, []);
+    assert.equal(emptyCircles(entry.doc.documentElement), 0);
+    assert.equal(q(entry.doc.documentElement, 'quiet-room-desk-ornaments-toggle'), null);
+
+    entry.handle.destroy();
+    assert.equal(entry.doc.listenerCount(), 0);
+    assert.equal(entry.win.count(), 0);
   });
 
-  it('still honours an explicit ownedArtifactIds override', () => {
-    const storage = memoryStorage({
-      [SANCTUARY]: JSON.stringify({ badgeIds: SANCTUARY_BADGE_CATALOG.slice(0, 3).map((b) => b.id) })
-    });
-    const empty = boot(storage, { ownedArtifactIds: () => [] });
-    assert.equal(empty.root.getAttribute('data-desk-empty'), 'true');
-    empty.handle.destroy();
-    const injected = boot(memoryStorage(), { ownedArtifactIds: [A] });
-    assert.equal(injected.root.getAttribute('data-desk-empty'), 'false');
-    injected.handle.destroy();
-    const viaOverlay = boot(storage, { overlayOptions: { ownedArtifactIds: [] } });
-    assert.equal(viaOverlay.root.getAttribute('data-desk-empty'), 'true');
-    viaOverlay.handle.destroy();
+it("SC-03: explicit owned keepsake lists cannot restore the retired home desk", () => {
+    for (const extra of [{ ownedArtifactIds: () => [] }, { ownedArtifactIds: [A] }, { overlayOptions: { ownedArtifactIds: [A] } }]) {
+      const entry = boot(memoryStorage(), extra);
+      assert.equal(entry.handle.mounted, false);
+      assert.equal(entry.handle.getElement(), null);
+      assert.deepEqual(entry.doc.getElementById('ft-home-v2-center-stage').childNodes, []);
+      assert.equal(emptyCircles(entry.doc.documentElement), 0);
+      assert.equal(q(entry.doc.documentElement, 'quiet-room-desk-ornaments-toggle'), null);
+      entry.handle.refresh();
+      assert.equal(entry.handle.mounted, false);
+      assert.equal(entry.handle.getElement(), null);
+      assert.deepEqual(entry.doc.getElementById('ft-home-v2-center-stage').childNodes, []);
+      assert.equal(emptyCircles(entry.doc.documentElement), 0);
+      assert.equal(q(entry.doc.documentElement, 'quiet-room-desk-ornaments-toggle'), null);
+      entry.handle.destroy();
+    }
   });
 });

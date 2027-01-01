@@ -77,7 +77,7 @@ export function homeWashiWoodVisualPolishCss() {
       gap: 8px;
       padding: 16px 12px 16px;
       margin-top: 6px;
-      border-radius: 18px;
+      border-radius: 0;
       border: 1.5px solid var(--wood-frame-border);
       ${WASHI_FILL}
       box-shadow:

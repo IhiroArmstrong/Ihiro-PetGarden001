@@ -142,10 +142,11 @@ function processorOk(width = 1600, height = 900) {
   return fn;
 }
 
-test('catalog: three presets map to public webp paths that exist on disk', () => {
+test('catalog: tatami default plus three room presets map to public webp paths that exist on disk', () => {
   assert.deepEqual(
     ZEN_SPACE_BACKDROP_PRESETS.map((p) => p.src),
     [
+      '/images/zen-backdrops/tatami-room.webp',
       '/images/zen-backdrops/zen-room-1.webp',
       '/images/zen-backdrops/zen-room-2.webp',
       '/images/zen-backdrops/zen-room-3.webp'
@@ -167,15 +168,15 @@ test('storage key is on the reset whitelist and reset-only (not backup export)',
   assert.equal(PRACTICE_BACKUP_EXPORT_KEYS.includes(ZEN_SPACE_BACKDROP_STORAGE_KEY), false);
 });
 
-test('default selection is preset-1; malformed stored values fall back safely', () => {
+test('default selection is the tatami room; malformed stored values fall back safely', () => {
   const storage = memoryStorage();
-  assert.deepEqual(readZenSpaceBackdropSelection(storage), { mode: 'preset-1', hasCustom: false });
+  assert.deepEqual(readZenSpaceBackdropSelection(storage), { mode: 'preset-tatami', hasCustom: false });
   storage.setItem(ZEN_SPACE_BACKDROP_STORAGE_KEY, '{not json');
-  assert.equal(readZenSpaceBackdropSelection(storage).mode, 'preset-1');
-  assert.equal(sanitizeZenSpaceBackdropSelection({ mode: 'preset-9' }).mode, 'preset-1');
-  assert.equal(sanitizeZenSpaceBackdropSelection({ mode: 'custom', hasCustom: false }).mode, 'preset-1');
+  assert.equal(readZenSpaceBackdropSelection(storage).mode, 'preset-tatami');
+  assert.equal(sanitizeZenSpaceBackdropSelection({ mode: 'preset-9' }).mode, 'preset-tatami');
+  assert.equal(sanitizeZenSpaceBackdropSelection({ mode: 'custom', hasCustom: false }).mode, 'preset-tatami');
   assert.equal(sanitizeZenSpaceBackdropSelection({ mode: 'custom', hasCustom: true }).mode, 'custom');
-  assert.equal(sanitizeZenSpaceBackdropSelection([1]).mode, 'preset-1');
+  assert.equal(sanitizeZenSpaceBackdropSelection([1]).mode, 'preset-tatami');
 });
 
 test('switching presets 1/2/3 persists and notifies subscribers', () => {
@@ -324,18 +325,18 @@ test('custom save / load / replace / select / clear / restore default with mock 
   assert.equal(indexedDB.data.size, 0);
   assert.deepEqual(
     { ...readZenSpaceBackdropSelection(storage), updatedAt: undefined },
-    { mode: 'preset-1', hasCustom: false, updatedAt: undefined }
+    { mode: 'preset-tatami', hasCustom: false, updatedAt: undefined }
   );
 
   await saveCustomBackdrop(fakeFile(), deps);
   selectZenSpaceBackdropPreset('preset-2', { storage });
   const restored = await restoreDefaultBackdrop(deps);
   assert.equal(restored.ok, true);
-  assert.equal(readZenSpaceBackdropSelection(storage).mode, 'preset-1');
+  assert.equal(readZenSpaceBackdropSelection(storage).mode, 'preset-tatami');
   assert.equal(readZenSpaceBackdropSelection(storage).hasCustom, false);
   assert.equal(indexedDB.data.size, 0);
   src = await resolveZenSpaceBackdropSource(deps);
-  assert.equal(src.src, '/images/zen-backdrops/zen-room-1.webp');
+  assert.equal(src.src, '/images/zen-backdrops/tatami-room.webp');
 });
 
 test('failed upload leaves previous selection and stored image untouched', async () => {
@@ -355,13 +356,13 @@ test('failed upload leaves previous selection and stored image untouched', async
   assert.equal(indexedDB.data.size, 0);
 });
 
-test('custom selected but blob missing resolves to preset-1', async () => {
+test('custom selected but blob missing resolves to the tatami default', async () => {
   const storage = memoryStorage({
     [ZEN_SPACE_BACKDROP_STORAGE_KEY]: JSON.stringify({ mode: 'custom', hasCustom: true })
   });
   const src = await resolveZenSpaceBackdropSource({ storage, indexedDB: memoryIndexedDb() });
   assert.equal(src.fellBack, true);
-  assert.equal(src.src, '/images/zen-backdrops/zen-room-1.webp');
+  assert.equal(src.src, '/images/zen-backdrops/tatami-room.webp');
 });
 
 test('graceful degradation when IndexedDB is absent', async () => {
@@ -370,11 +371,11 @@ test('graceful degradation when IndexedDB is absent', async () => {
   const saved = await saveCustomBackdrop(fakeFile(), deps);
   assert.equal(saved.ok, false);
   assert.equal(saved.errorCode, 'storage_unavailable');
-  assert.equal(readZenSpaceBackdropSelection(storage).mode, 'preset-1');
+  assert.equal(readZenSpaceBackdropSelection(storage).mode, 'preset-tatami');
   assert.equal(await loadCustomBackdrop(deps), null);
   storage.setItem(ZEN_SPACE_BACKDROP_STORAGE_KEY, JSON.stringify({ mode: 'custom', hasCustom: true }));
   const src = await resolveZenSpaceBackdropSource(deps);
-  assert.equal(src.src, '/images/zen-backdrops/zen-room-1.webp');
+  assert.equal(src.src, '/images/zen-backdrops/tatami-room.webp');
   const cleared = await clearCustomBackdrop(deps);
   assert.equal(cleared.ok, true);
 });
@@ -394,7 +395,7 @@ test('graceful degradation when IndexedDB throws or quota is exceeded', async ()
     processImage: processorOk()
   });
   assert.equal(blocked.errorCode, 'storage_unavailable');
-  assert.equal(readZenSpaceBackdropSelection(storage).mode, 'preset-1');
+  assert.equal(readZenSpaceBackdropSelection(storage).mode, 'preset-tatami');
 });
 
 test('every controlled error code maps to a gentle EN / ZH / JA slice string', () => {

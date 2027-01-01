@@ -588,6 +588,9 @@ describe('Voice input Batch 3 · Focus Circle nickname (B6)', () => {
     ui.destroy();
     assert.equal(ui._nicknameVoiceInputChrome, null);
     assert.equal(inUi(ui, 'focus-circle-identity-voice-input').length, 0);
-    assert.equal(resizeListeners.size, base - 1);
+    // SC-10: the Quiet Practice Notes mic lives in the same panel; destroy()
+    // tears down both mics (nickname + practice notes).
+    assert.equal(inUi(ui, 'quiet-practice-notes-voice-input').length, 0);
+    assert.equal(resizeListeners.size, base - 2);
   });
 });

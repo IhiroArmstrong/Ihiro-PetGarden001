@@ -26,7 +26,7 @@ describe('speechProvider', () => {
 
   it('maps on-device gate failure to a visible user message', () => {
     const message = mapSpeechFailureReason({ error: 'on_device_not_supported' });
-    assert.match(message, /On-device English/);
+    assert.match(message, /On-device speech recognition is not available/i);
   });
 
   it('formats capture diagnostics from helper json', () => {
@@ -45,24 +45,26 @@ describe('speechProvider', () => {
     assert.match(message, /no audio reached/i);
   });
 
-  it('maps helper crash without JSON to a visible user message', () => {
+  it('maps helper crash without JSON to warm product copy without leaking technical details', () => {
     const message = mapSpeechFailureReason({
       error: 'helper_crashed',
       detail: 'exit_134'
     });
-    assert.match(message, /Speech helper crashed/i);
-    // P2-6: low-level detail must not leak into user-facing copy.
+    assert.doesNotMatch(message, /Speech helper crashed/i);
     assert.doesNotMatch(message, /exit_134/);
+    assert.match(message, /try again or type instead/i);
     const engine = mapSpeechFailureReason({
       error: 'audio_engine_start_failed',
       detail: 'AVAudioEngine err -10868'
     });
-    assert.equal(engine, 'The microphone engine could not start.');
+    assert.doesNotMatch(engine, /AVAudioEngine|-10868/);
+    assert.match(engine, /microphone/i);
     const unknown = mapSpeechFailureReason({
       error: 'spawn ENOENT',
       detail: '/Applications/Samatia.app/helper stderr'
     });
-    assert.equal(unknown, 'Speech input failed. Please try again.');
+    assert.doesNotMatch(unknown, /ENOENT|Applications/);
+    assert.match(unknown, /try again or type instead/i);
   });
 
   it('refuses start when on-device gate fails (no silent cloud fallback)', async () => {
@@ -79,7 +81,7 @@ describe('speechProvider', () => {
     const result = await provider.startListening();
     assert.equal(result.ok, false);
     assert.equal(result.status, 'error');
-    assert.match(result.userMessage, /On-device English/);
+    assert.match(result.userMessage, /On-device speech recognition is not available/i);
   });
 
   it('runs speak → stop with mocked native transcribe', async () => {

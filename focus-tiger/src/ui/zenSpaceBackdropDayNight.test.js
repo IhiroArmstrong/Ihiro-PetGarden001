@@ -50,8 +50,11 @@ function readWebpSize(buf) {
 }
 
 test('T157-K2 catalog: presets keep legacy src as the day path and add nightSrc', () => {
-  assert.equal(ZEN_SPACE_BACKDROP_PRESETS.length, 3);
-  ZEN_SPACE_BACKDROP_PRESETS.forEach((p, i) => {
+  assert.equal(ZEN_SPACE_BACKDROP_PRESETS.length, 4);
+  assert.equal(ZEN_SPACE_BACKDROP_PRESETS[0].mode, 'preset-tatami');
+  const rooms = ZEN_SPACE_BACKDROP_PRESETS.filter((p) => p.mode !== 'preset-tatami');
+  assert.equal(rooms.length, 3);
+  rooms.forEach((p, i) => {
     const n = i + 1;
     assert.equal(p.src, '/images/zen-backdrops/zen-room-' + n + '.webp');
     assert.equal(p.daySrc, p.src);
@@ -76,8 +79,8 @@ test('T157-K2 catalog: period -> day/night path resolution with fallbacks', () =
   assert.equal(resolveZenSpaceBackdropSrcForPeriod('preset-2', 'evening'), '/images/zen-backdrops/zen-room-2-night.webp');
   assert.equal(resolveZenSpaceBackdropSrcForPeriod('preset-3', 'night'), '/images/zen-backdrops/zen-room-3-night.webp');
   assert.equal(resolveZenSpaceBackdropSrcForPeriod('preset-1', undefined), '/images/zen-backdrops/zen-room-1.webp');
-  assert.equal(resolveZenSpaceBackdropSrcForPeriod('nope', 'night'), '/images/zen-backdrops/zen-room-1-night.webp');
-  assert.equal(resolveZenSpaceBackdropSrcForPeriod('custom', 'midday'), '/images/zen-backdrops/zen-room-1.webp');
+  assert.equal(resolveZenSpaceBackdropSrcForPeriod('nope', 'night'), '/images/zen-backdrops/tatami-room-night.webp');
+  assert.equal(resolveZenSpaceBackdropSrcForPeriod('custom', 'midday'), '/images/zen-backdrops/tatami-room.webp');
 });
 
 test('T157-K2 assets: all 6 day/night backdrops exist as 1280x720 WebP within budget', () => {
@@ -309,4 +312,11 @@ test('T157-K2 bootstrap wires the day/night crossfade after mounting the backdro
   const boot = readFileSync(path.join(here, 'zenSpaceBackdropBootstrap.js'), 'utf8');
   assert.match(boot, /wireZenSpaceDayNightBackdrop/);
   assert.ok(boot.indexOf('mountZenSpaceBackdrop()') < boot.indexOf('wireZenSpaceDayNightBackdrop()'));
+});
+
+test('tatami default uses the night overlay at evening and night when follow daylight is on', () => {
+  assert.equal(shouldShowZenSpaceNightBackdrop({ mode: 'preset-tatami', period: 'midday', followDaylight: 'true' }), false);
+  assert.equal(shouldShowZenSpaceNightBackdrop({ mode: 'preset-tatami', period: 'evening', followDaylight: 'true' }), true);
+  assert.equal(shouldShowZenSpaceNightBackdrop({ mode: 'preset-tatami', period: 'night', followDaylight: 'true' }), true);
+  assert.equal(shouldShowZenSpaceNightBackdrop({ mode: 'preset-tatami', period: 'night', followDaylight: 'false' }), false);
 });

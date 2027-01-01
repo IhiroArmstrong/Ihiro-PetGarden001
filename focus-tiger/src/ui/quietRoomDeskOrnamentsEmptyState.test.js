@@ -221,7 +221,7 @@ describe('Quiet Room desk ornaments empty state (T47 P2-1)', () => {
     assert.equal(q(root, 'quiet-room-desk-ornaments-toggle').hidden, false);
   });
 
-  it('homepage bootstrap passes an empty owned list for a new user', () => {
+it("SC-03: a new user has no desk keepsakes on the home center stage", () => {
     const doc = makeDoc();
     const stage = doc.createElement('div');
     stage.id = 'ft-home-v2-center-stage';
@@ -234,15 +234,17 @@ describe('Quiet Room desk ornaments empty state (T47 P2-1)', () => {
       onLocaleChange: () => () => {},
       window: null
     });
-    const root = handle.getElement();
-    assert.ok(root);
-    assert.equal(root.getAttribute('data-desk-empty'), 'true');
-    for (const slot of slots(root)) assert.equal(slot.hidden, true);
-    assert.equal(q(root, 'quiet-room-desk-ornaments-toggle').hidden, true);
+    assert.equal(handle.mounted, false);
+    assert.equal(handle.getElement(), null);
+    assert.deepEqual(stage.childNodes, []);
+    for (const slot of slots(stage)) assert.equal(slot, null);
+    assert.equal(q(stage, 'quiet-room-desk-ornaments-toggle'), null);
+    handle.refresh();
+    assert.deepEqual(stage.childNodes, []);
     handle.destroy();
   });
 
-  it('homepage bootstrap shows the desk when the injected owned list is non-empty', () => {
+it("SC-03: owned keepsakes stay off the home center stage", () => {
     const doc = makeDoc();
     const stage = doc.createElement('div');
     stage.id = 'ft-home-v2-center-stage';
@@ -253,12 +255,15 @@ describe('Quiet Room desk ornaments empty state (T47 P2-1)', () => {
       setInterval: () => 0,
       clearInterval: () => {},
       onLocaleChange: () => () => {},
-      window: null,
-      ownedArtifactIds: [A]
+      window: null, ownedArtifactIds: [A]
     });
-    const root = handle.getElement();
-    assert.equal(root.getAttribute('data-desk-empty'), 'false');
-    assert.equal(q(root, 'quiet-room-desk-ornaments-toggle').hidden, false);
+    assert.equal(handle.mounted, false);
+    assert.equal(handle.getElement(), null);
+    assert.deepEqual(stage.childNodes, []);
+    for (const slot of slots(stage)) assert.equal(slot, null);
+    assert.equal(q(stage, 'quiet-room-desk-ornaments-toggle'), null);
+    handle.refresh();
+    assert.deepEqual(stage.childNodes, []);
     handle.destroy();
   });
 

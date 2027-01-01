@@ -36,7 +36,7 @@ describe('home layout v2 top bar source', () => {
       'appendNodes(expandGroup, compassBtn, favBtn, langBtn, supportSlot, notifSlot)'
     );
     const resident = src.indexOf(
-      'appendNodes(persistGroup, hintHelpBtn, voiceOsBtn, signInBtn, soundBtn, settingsBtn, menuSlot)'
+      'appendNodes(persistGroup, hintHelpBtn, voiceOsBtn, searchBtn, signInBtn, soundBtn, settingsBtn, menuSlot)'
     );
     const tools = src.indexOf(
       'appendNodes(tools, expandGroup, toggle, persistGroup)'
@@ -278,6 +278,7 @@ describe('home layout v2 top bar behavior', () => {
       [
         'ft-home-v2-topbar-hint-help',
         'ft-home-v2-topbar-voice-os',
+        'ft-home-v2-topbar-search',
         'ft-home-v2-topbar-sign-in',
         'ft-home-v2-topbar-sound',
         'ft-home-v2-topbar-settings',
@@ -355,3 +356,88 @@ function collect(node, acc = []) {
   }
   return acc;
 }
+
+
+describe('SC-09 top bar always-visible Search icon button', () => {
+  it('mounts ft-home-v2-topbar-search in default-visible persistGroup with tooltip and focuses Voice OS input on click', () => {
+    const prevDoc = globalThis.document;
+    const prevWin = globalThis.window;
+    const prevStorage = globalThis.localStorage;
+    const byId = new Map();
+    const body = makeElement('body');
+    const head = makeElement('head');
+    body.classList.add('ft-home-layout-v2');
+    const doc = {
+      body,
+      head,
+      createElement: (tag) => makeElement(tag),
+      getElementById(id) {
+        if (byId.has(id)) return byId.get(id);
+        const walkId = (n) => {
+          if (n.id === id) return n;
+          for (const c of n.children || []) {
+            const hit = walkId(c);
+            if (hit) return hit;
+          }
+          return null;
+        };
+        return walkId(body) || walkId(head);
+      },
+      querySelector: (sel) => body.querySelector(sel),
+      querySelectorAll: (sel) => body.querySelectorAll(sel),
+      addEventListener() {},
+      removeEventListener() {}
+    };
+    const origAppend = body.append;
+    body.append = (...kids) => {
+      origAppend(...kids);
+      for (const k of kids) if (k?.id) byId.set(k.id, k);
+    };
+    const origAppendChild = body.appendChild;
+    body.appendChild = (kid) => {
+      if (kid?.id) byId.set(kid.id, kid);
+      return origAppendChild(kid);
+    };
+    const win = {
+      innerWidth: 1440,
+      addEventListener() {},
+      removeEventListener() {},
+      dispatchEvent() { return true; },
+      matchMedia: () => ({ matches: false })
+    };
+    globalThis.document = doc;
+    globalThis.window = win;
+    globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+    try {
+      syncHomeLayoutV2TopBar(false);
+      syncHomeLayoutV2TopBar(true);
+      const bar = doc.getElementById('ft-home-v2-skeleton-topbar');
+      const persist = bar.querySelector('[data-testid="ft-home-v2-topbar-persist-group"]');
+      const searchBtn = persist.querySelector('[data-testid="ft-home-v2-topbar-search"]');
+      assert.ok(searchBtn, 'search button must be in default-visible persistGroup');
+      assert.ok(searchBtn.getAttribute('aria-label'), 'search button must have localized aria-label');
+      assert.equal(searchBtn.getAttribute('data-tooltip'), t('VOICE_OS_TOPBAR_SEARCH_HINT'));
+      const voiceSlice = JSON.parse(readFileSync(new URL('../locales/slices/t162-k2-voice-os-bar.json', import.meta.url), 'utf8'));
+      for (const loc of ['en', 'ja', 'zh']) {
+        assert.match(voiceSlice[loc].VOICE_OS_TOPBAR_SEARCH_HINT, /⌘K/, loc);
+        assert.ok(voiceSlice[loc].VOICE_OS_TOPBAR_SEARCH_ARIA.length > 0, loc);
+      }
+      for (const fn of searchBtn.listeners.click || []) fn();
+      const voiceBar = doc.querySelector('.ft-voice-os-bar');
+      assert.ok(voiceBar, 'clicking search button mounts GlobalVoiceOsBarUI');
+      assert.equal(voiceBar.hidden, false, 'clicking search button opens Voice OS bar');
+      const input = voiceBar.querySelector('[data-testid="ft-voice-os-input"]');
+      assert.ok(input, 'Voice OS input exists');
+      let focused = 0;
+      input.focus = () => { focused += 1; };
+      for (const fn of searchBtn.listeners.click || []) fn();
+      assert.equal(voiceBar.hidden, false, 'clicking search button again keeps bar open');
+      assert.ok(focused >= 1, 'clicking search button focuses the text input');
+    } finally {
+      syncHomeLayoutV2TopBar(false);
+      globalThis.document = prevDoc;
+      globalThis.window = prevWin;
+      globalThis.localStorage = prevStorage;
+    }
+  });
+});

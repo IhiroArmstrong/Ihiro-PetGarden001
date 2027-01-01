@@ -344,3 +344,49 @@
     box-shadow: 0 0 0 4px rgba(165, 130, 46, 0.24) !important;
   }
 }
+
+/* SC-09: Topbar always-visible search icon button & warm washi hover tooltip */
+.ft-home-v2-topbar__search {
+  position: relative;
+}
+
+.ft-home-v2-topbar__search-glyph {
+  width: 17px;
+  height: 17px;
+  display: block;
+  flex: 0 0 auto;
+}
+
+.ft-home-v2-topbar__search.is-active {
+  border-color: rgba(142, 110, 33, 0.55);
+  background: rgba(250, 241, 219, 0.94);
+  color: rgb(118, 90, 24);
+}
+
+.ft-home-v2-topbar__search[data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-2px);
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(139, 115, 85, 0.24);
+  background: rgba(252, 247, 236, 0.96);
+  color: rgba(74, 58, 40, 0.94);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: 0 4px 12px rgba(44, 31, 20, 0.12);
+  transition: opacity 120ms ease, transform 120ms ease;
+  z-index: var(--z-voice-undo);
+}
+
+.ft-home-v2-topbar__search[data-tooltip]:hover::after,
+.ft-home-v2-topbar__search[data-tooltip]:focus-visible::after {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}

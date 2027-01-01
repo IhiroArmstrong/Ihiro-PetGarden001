@@ -71,7 +71,6 @@ import {
   HELP_CENTER_BESIDE_GLYPH,
   HELP_CENTER_BESIDE_GLYPH_PX
 } from './helpCenterBesideGlyph.js';
-import { pickHomeIdleGreetingKey } from '../core/homeIdleGreeting.js';
 import {
   beginPracticeLabelForKind,
   dispatchLastHomePracticeKind,
@@ -646,7 +645,7 @@ export class NarrowIdleShell {
     this.homeCtas.id = 'ft-narrow-home-ctas';
     this.homeCtas.setAttribute('aria-label', '');
     this.homeCtas.innerHTML = `
-      <p class="ft-narrow-home-idle-greeting" id="ft-narrow-home-idle-greeting" data-testid="ft-narrow-home-idle-greeting"></p>
+      <p class="ft-narrow-home-idle-greeting" id="ft-narrow-home-idle-greeting" data-testid="ft-narrow-home-idle-greeting" hidden aria-hidden="true" style="display: none !important;"></p>
       <button type="button" class="ft-narrow-home-begin-practice" id="ft-narrow-home-begin-practice" data-proxy="sit" data-testid="ft-narrow-home-begin-practice"></button>
       <div class="ft-narrow-home-ctas__row">
       <button type="button" class="ft-narrow-home-ctas__btn is-asset" id="ft-narrow-home-quickstart" data-proxy="quickstart" aria-label="">
@@ -1075,10 +1074,10 @@ export class NarrowIdleShell {
       Boolean(this._keepQuickStart) || !focusEl || focusEl.hidden;
     const v2Home = isHomeLayoutV2Enabled();
     if (this.greetingEl) {
-      this.greetingEl.textContent = v2Home
-        ? t('HOME_IDLE_GREETING_2')
-        : t(pickHomeIdleGreetingKey());
-      this.greetingEl.hidden = sitHidden && !v2Home;
+      // SC-03: keep the space above the primary action clear.
+      if (this.greetingEl.textContent) this.greetingEl.textContent = '';
+      this.greetingEl.hidden = true;
+      this.greetingEl.style?.setProperty?.('display', 'none', 'important');
     }
     if (this.beginPracticeBtn) {
       const beginLabel = t('HOME_BEGIN_PRACTICE');

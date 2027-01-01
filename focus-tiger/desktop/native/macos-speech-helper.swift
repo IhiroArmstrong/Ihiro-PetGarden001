@@ -12,6 +12,35 @@ import Speech
 let defaultLocale = "en-US"
 
 let emitLock = NSLock()
+let terminationLock = NSLock()
+var activeTerminationHandler: (() -> Void)? = nil
+var signalSources: [DispatchSourceSignal] = []
+
+func setActiveTerminationHandler(_ handler: (() -> Void)?) {
+  terminationLock.lock()
+  activeTerminationHandler = handler
+  terminationLock.unlock()
+}
+
+func installTerminationSignalHandlers() {
+  let queue = DispatchQueue.global(qos: .utility)
+  for sig in [SIGTERM, SIGINT] {
+    signal(sig, SIG_IGN)
+    let source = DispatchSource.makeSignalSource(signal: sig, queue: queue)
+    source.setEventHandler {
+      terminationLock.lock()
+      let handler = activeTerminationHandler
+      terminationLock.unlock()
+      if let handler {
+        handler()
+      } else {
+        exit(0)
+      }
+    }
+    source.resume()
+    signalSources.append(source)
+  }
+}
 
 func emitJson(_ payload: [String: Any]) {
   guard
@@ -33,15 +62,34 @@ func runCatching(_ body: @escaping () -> Void) -> String? {
   return ok ? nil : (reason as String?)
 }
 
-func resolvedRecordingFormat(for node: AVAudioInputNode) -> AVAudioFormat? {
-  var format = node.outputFormat(forBus: 0)
-  if format.sampleRate <= 0 || format.channelCount == 0 {
-    format = node.inputFormat(forBus: 0)
+func validRecordingFormat(for node: AVAudioInputNode) -> AVAudioFormat? {
+  let output = node.outputFormat(forBus: 0)
+  if output.sampleRate > 0 && output.channelCount > 0 {
+    return output
   }
-  if format.sampleRate <= 0 || format.channelCount == 0 {
-    return AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1)
+  let input = node.inputFormat(forBus: 0)
+  if input.sampleRate > 0 && input.channelCount > 0 {
+    return input
   }
-  return format
+  return nil
+}
+
+func resolvedRecordingFormat(for engine: AVAudioEngine) -> (node: AVAudioInputNode, format: AVAudioFormat)? {
+  engine.prepare()
+  let node = engine.inputNode
+  if let format = validRecordingFormat(for: node) {
+    return (node, format)
+  }
+  // Cold audio hardware wake on macOS can transiently report 0 Hz / 0 ch;
+  // reset and retry once after a brief settle pause.
+  Thread.sleep(forTimeInterval: 0.12)
+  engine.reset()
+  engine.prepare()
+  let retryNode = engine.inputNode
+  if let format = validRecordingFormat(for: retryNode) {
+    return (retryNode, format)
+  }
+  return nil
 }
 
 func speechAuthLabel(_ status: SFSpeechRecognizerAuthorizationStatus) -> String {
@@ -81,17 +129,29 @@ func pumpRunLoop(until shouldStop: () -> Bool, timeoutSeconds: Double) -> Bool {
 }
 
 func requestSpeechAuthorization() -> SFSpeechRecognizerAuthorizationStatus {
-  var result = SFSpeechRecognizer.authorizationStatus()
-  if result != .notDetermined {
-    return result
+  let initial = SFSpeechRecognizer.authorizationStatus()
+  if initial != .notDetermined {
+    return initial
   }
+  let lock = NSLock()
+  var result = initial
   var finished = false
   SFSpeechRecognizer.requestAuthorization { status in
+    lock.lock()
     result = status
     finished = true
+    lock.unlock()
   }
-  _ = pumpRunLoop(until: { finished }, timeoutSeconds: 60)
-  return result
+  _ = pumpRunLoop(until: {
+    lock.lock()
+    let done = finished
+    lock.unlock()
+    return done
+  }, timeoutSeconds: 60)
+  lock.lock()
+  let finalStatus = result
+  lock.unlock()
+  return finalStatus
 }
 
 func requestMicrophoneAuthorization() -> String {
@@ -102,14 +162,25 @@ func requestMicrophoneAuthorization() -> String {
     if AVAudioApplication.shared.recordPermission == .denied {
       return "denied"
     }
+    let lock = NSLock()
     var granted = false
     var finished = false
     AVAudioApplication.requestRecordPermission { ok in
+      lock.lock()
       granted = ok
       finished = true
+      lock.unlock()
     }
-    _ = pumpRunLoop(until: { finished }, timeoutSeconds: 60)
-    return granted ? "granted" : "denied"
+    _ = pumpRunLoop(until: {
+      lock.lock()
+      let done = finished
+      lock.unlock()
+      return done
+    }, timeoutSeconds: 60)
+    lock.lock()
+    let ok = granted
+    lock.unlock()
+    return ok ? "granted" : "denied"
   }
   let status = AVCaptureDevice.authorizationStatus(for: .audio)
   if status == .authorized {
@@ -118,14 +189,25 @@ func requestMicrophoneAuthorization() -> String {
   if status == .denied || status == .restricted {
     return "denied"
   }
+  let lock = NSLock()
   var granted = false
   var finished = false
   AVCaptureDevice.requestAccess(for: .audio) { ok in
+    lock.lock()
     granted = ok
     finished = true
+    lock.unlock()
   }
-  _ = pumpRunLoop(until: { finished }, timeoutSeconds: 60)
-  return granted ? "granted" : "denied"
+  _ = pumpRunLoop(until: {
+    lock.lock()
+    let done = finished
+    lock.unlock()
+    return done
+  }, timeoutSeconds: 60)
+  lock.lock()
+  let ok = granted
+  lock.unlock()
+  return ok ? "granted" : "denied"
 }
 
 func onDeviceSupported(for localeId: String) -> Bool {
@@ -154,15 +236,33 @@ func foldVoiceRecognitionHypothesis(previous: String, incoming: String) -> (text
 }
 
 func runGate(localeId: String) {
-  let speechStatus = requestSpeechAuthorization()
-  let micStatus = requestMicrophoneAuthorization()
-  let recognizer = SFSpeechRecognizer(locale: Locale(identifier: localeId))
+  var speechStatus: SFSpeechRecognizerAuthorizationStatus = .notDetermined
+  var micStatus = "unknown"
+  var supported = false
+  var available = false
+  let thrown = runCatching {
+    speechStatus = requestSpeechAuthorization()
+    micStatus = requestMicrophoneAuthorization()
+    let recognizer = SFSpeechRecognizer(locale: Locale(identifier: localeId))
+    supported = onDeviceSupported(for: localeId)
+    available = recognizer?.isAvailable ?? false
+  }
+  if let thrown {
+    emitJson([
+      "command": "gate",
+      "ok": false,
+      "error": "recognizer_unavailable",
+      "detail": thrown,
+      "locale": localeId
+    ])
+    exit(1)
+  }
   emitJson([
     "command": "gate",
     "ok": true,
     "locale": localeId,
-    "onDeviceSupported": onDeviceSupported(for: localeId),
-    "recognizerAvailable": recognizer?.isAvailable ?? false,
+    "onDeviceSupported": supported,
+    "recognizerAvailable": available,
     "speechAuthorization": speechAuthLabel(speechStatus),
     "microphoneAuthorization": micStatus,
     "requiresOnDeviceRecognition": true
@@ -171,7 +271,25 @@ func runGate(localeId: String) {
 
 func runTranscribe(localeId: String, maxSeconds: Double) {
   let started = Date()
-  let speechStatus = requestSpeechAuthorization()
+  var speechStatus: SFSpeechRecognizerAuthorizationStatus = .notDetermined
+  var micStatus = "unknown"
+  let authThrown = runCatching {
+    speechStatus = requestSpeechAuthorization()
+    if speechStatus == .authorized {
+      micStatus = requestMicrophoneAuthorization()
+    }
+  }
+  if let authThrown {
+    emitJson([
+      "command": "transcribe",
+      "ok": false,
+      "error": "recognizer_unavailable",
+      "detail": authThrown,
+      "latencyMs": Int(Date().timeIntervalSince(started) * 1000)
+    ])
+    exit(1)
+  }
+
   if speechStatus != .authorized {
     emitJson([
       "command": "transcribe",
@@ -183,7 +301,6 @@ func runTranscribe(localeId: String, maxSeconds: Double) {
     exit(1)
   }
 
-  let micStatus = requestMicrophoneAuthorization()
   if micStatus != "granted" {
     emitJson([
       "command": "transcribe",
@@ -195,7 +312,27 @@ func runTranscribe(localeId: String, maxSeconds: Double) {
     exit(1)
   }
 
-  guard onDeviceSupported(for: localeId) else {
+  var supported = false
+  var recognizer: SFSpeechRecognizer? = nil
+  let recognizerThrown = runCatching {
+    supported = onDeviceSupported(for: localeId)
+    if supported {
+      recognizer = SFSpeechRecognizer(locale: Locale(identifier: localeId))
+    }
+  }
+  if let recognizerThrown {
+    emitJson([
+      "command": "transcribe",
+      "ok": false,
+      "error": "recognizer_unavailable",
+      "detail": recognizerThrown,
+      "locale": localeId,
+      "latencyMs": Int(Date().timeIntervalSince(started) * 1000)
+    ])
+    exit(1)
+  }
+
+  guard supported else {
     emitJson([
       "command": "transcribe",
       "ok": false,
@@ -207,10 +344,7 @@ func runTranscribe(localeId: String, maxSeconds: Double) {
     exit(1)
   }
 
-  guard
-    let recognizer = SFSpeechRecognizer(locale: Locale(identifier: localeId)),
-    recognizer.isAvailable
-  else {
+  guard let activeRecognizer = recognizer, activeRecognizer.isAvailable else {
     emitJson([
       "command": "transcribe",
       "ok": false,
@@ -256,9 +390,17 @@ func runTranscribe(localeId: String, maxSeconds: Double) {
   var latestRms: Float = 0
   var emitLevels = false
   let finalizeLock = NSLock()
-  var inputNode: AVAudioInputNode!
-  var recordingFormat: AVAudioFormat!
+  var inputNode: AVAudioInputNode? = nil
+  var recordingFormat: AVAudioFormat? = nil
+  var tapInstalled = false
   var engineStartError: String?
+
+  func isFinished() -> Bool {
+    finalizeLock.lock()
+    let done = finished
+    finalizeLock.unlock()
+    return done
+  }
 
   func signalWhenReady() {
     finalizeLock.lock()
@@ -276,78 +418,112 @@ func runTranscribe(localeId: String, maxSeconds: Double) {
 
   func endCapture() {
     finalizeLock.lock()
-    defer { finalizeLock.unlock() }
-    guard !audioEnded else { return }
+    let alreadyEnded = audioEnded
     audioEnded = true
-    request.endAudio()
+    finalizeLock.unlock()
+    guard !alreadyEnded else { return }
+    _ = runCatching {
+      request.endAudio()
+    }
     // On-device STT can need several seconds after endAudio for short utterances.
     DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 6.0) {
       signalWhenReady()
     }
   }
 
+  func markFinishedAndEndCapture() {
+    finalizeLock.lock()
+    finished = true
+    finalizeLock.unlock()
+    endCapture()
+  }
+
+  setActiveTerminationHandler {
+    markFinishedAndEndCapture()
+  }
+
   DispatchQueue.global(qos: .utility).async {
-    while !finished {
-      let chunk = FileHandle.standardInput.availableData
-      if !chunk.isEmpty {
-        let line = String(data: chunk, encoding: .utf8) ?? ""
-        if line.contains("stop") {
-          finished = true
-          endCapture()
-          break
-        }
+    while !isFinished() {
+      var chunk = Data()
+      let readErr = runCatching {
+        chunk = FileHandle.standardInput.availableData
+      }
+      if readErr != nil || chunk.isEmpty {
+        break
+      }
+      let line = String(data: chunk, encoding: .utf8) ?? ""
+      if line.contains("stop") {
+        markFinishedAndEndCapture()
+        break
       }
       Thread.sleep(forTimeInterval: 0.05)
     }
   }
 
   DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + maxSeconds) {
-    if !finished {
-      finished = true
-      endCapture()
+    if !isFinished() {
+      markFinishedAndEndCapture()
     }
   }
 
   // Recognition callbacks are delivered on the main run loop. Start the task
   // before capture and pump the run loop while waiting — sem.wait would stall it.
-  let task = recognizer.recognitionTask(with: request) { result, error in
-    if let result {
-      let text = result.bestTranscription.formattedString
-      if !text.isEmpty {
-        let folded = foldVoiceRecognitionHypothesis(previous: finalText, incoming: text)
-        if folded.shrunk {
-          hypothesisShrunk = true
-        }
-        finalText = folded.text
-      }
-      if result.isFinal {
-        signalWhenReady()
-      } else if !finalText.isEmpty {
+  var task: SFSpeechRecognitionTask? = nil
+  let taskThrown = runCatching {
+    task = activeRecognizer.recognitionTask(with: request) { result, error in
+      if let result {
+        let text = result.bestTranscription.formattedString
         finalizeLock.lock()
+        if !text.isEmpty {
+          let folded = foldVoiceRecognitionHypothesis(previous: finalText, incoming: text)
+          if folded.shrunk {
+            hypothesisShrunk = true
+          }
+          finalText = folded.text
+        }
+        let hasText = !finalText.isEmpty
         let ended = audioEnded
         finalizeLock.unlock()
-        if ended {
+        if result.isFinal {
+          signalWhenReady()
+        } else if hasText && ended {
           signalWhenReady()
         }
       }
+      if let error {
+        finalizeLock.lock()
+        failure = error.localizedDescription
+        audioEnded = true
+        finalizeLock.unlock()
+        signalWhenReady()
+      }
     }
-    if let error {
-      failure = error.localizedDescription
-      finalizeLock.lock()
-      audioEnded = true
-      finalizeLock.unlock()
-      signalWhenReady()
-    }
+  }
+  if let taskThrown {
+    setActiveTerminationHandler(nil)
+    emitJson([
+      "command": "transcribe",
+      "ok": false,
+      "error": "recognizer_unavailable",
+      "detail": taskThrown,
+      "locale": localeId,
+      "latencyMs": Int(Date().timeIntervalSince(started) * 1000)
+    ])
+    exit(1)
   }
 
   let thrown = runCatching {
-    inputNode = engine.inputNode
-    guard let format = resolvedRecordingFormat(for: inputNode) else {
+    guard let resolved = resolvedRecordingFormat(for: engine) else {
       engineStartError = "input node sample rate is 0"
       return
     }
-    recordingFormat = format
-    inputNode.installTap(onBus: 0, bufferSize: 4096, format: format) { buffer, _ in
+    inputNode = resolved.node
+    recordingFormat = resolved.format
+    resolved.node.installTap(onBus: 0, bufferSize: 4096, format: resolved.format) { buffer, _ in
+      finalizeLock.lock()
+      let ended = audioEnded
+      finalizeLock.unlock()
+      if ended { return }
       request.append(buffer)
       finalizeLock.lock()
       bufferCount += 1
@@ -368,6 +544,7 @@ func runTranscribe(localeId: String, maxSeconds: Double) {
       }
       finalizeLock.unlock()
     }
+    tapInstalled = true
     do {
       try engine.start()
     } catch {
@@ -375,7 +552,14 @@ func runTranscribe(localeId: String, maxSeconds: Double) {
     }
   }
   if let thrown {
-    task.cancel()
+    setActiveTerminationHandler(nil)
+    _ = runCatching {
+      engine.stop()
+      if tapInstalled, let node = inputNode {
+        node.removeTap(onBus: 0)
+      }
+      task?.cancel()
+    }
     emitJson([
       "command": "transcribe",
       "ok": false,
@@ -386,8 +570,14 @@ func runTranscribe(localeId: String, maxSeconds: Double) {
     exit(1)
   }
   if let engineStartError {
-    task.cancel()
-    engine.stop()
+    setActiveTerminationHandler(nil)
+    _ = runCatching {
+      engine.stop()
+      if tapInstalled, let node = inputNode {
+        node.removeTap(onBus: 0)
+      }
+      task?.cancel()
+    }
     let code = engineStartError.contains("sample rate") ? "audio_format_invalid" : "audio_engine_start_failed"
     emitJson([
       "command": "transcribe",
@@ -398,6 +588,17 @@ func runTranscribe(localeId: String, maxSeconds: Double) {
     ])
     exit(1)
   }
+
+  let activeSampleRate = recordingFormat?.sampleRate ?? 0
+  let activeChannelCount = Int(recordingFormat?.channelCount ?? 0)
+  emitJson([
+    "command": "transcribe",
+    "ok": true,
+    "phase": "listening",
+    "locale": localeId,
+    "sampleRate": activeSampleRate,
+    "channelCount": activeChannelCount
+  ])
 
   let levelQueue = DispatchQueue(label: "focus-tiger.speech-level")
   let levelTimer = DispatchSource.makeTimerSource(queue: levelQueue)
@@ -420,21 +621,34 @@ func runTranscribe(localeId: String, maxSeconds: Double) {
   levelTimer.resume()
 
   _ = pumpRunLoop(until: { isReadyToFinalize() }, timeoutSeconds: maxSeconds + 12.0)
-  finished = true
+  setActiveTerminationHandler(nil)
   finalizeLock.lock()
+  finished = true
   emitLevels = false
   finalizeLock.unlock()
   levelTimer.cancel()
   levelQueue.sync {}
-  engine.stop()
-  inputNode.removeTap(onBus: 0)
+  _ = runCatching {
+    engine.stop()
+    if tapInstalled, let node = inputNode {
+      node.removeTap(onBus: 0)
+    }
+  }
   let capturedBuffers: Int
   let capturedPeak: Float
+  let capturedFinalText: String
+  let capturedShrunk: Bool
+  let capturedFailure: String?
   finalizeLock.lock()
   capturedBuffers = bufferCount
   capturedPeak = peakRms
+  capturedFinalText = finalText
+  capturedShrunk = hypothesisShrunk
+  capturedFailure = failure
   finalizeLock.unlock()
-  task.cancel()
+  _ = runCatching {
+    task?.cancel()
+  }
 
   let latencyMs = Int(Date().timeIntervalSince(started) * 1000)
   if capturedBuffers == 0 {
@@ -442,22 +656,23 @@ func runTranscribe(localeId: String, maxSeconds: Double) {
       "command": "transcribe",
       "ok": false,
       "error": "audio_tap_empty",
-      "sampleRate": recordingFormat.sampleRate,
-      "channelCount": Int(recordingFormat.channelCount),
+      "sampleRate": activeSampleRate,
+      "channelCount": activeChannelCount,
       "bufferCount": capturedBuffers,
       "peakRms": Double(capturedPeak),
       "latencyMs": latencyMs
     ])
     exit(1)
   }
-  if let failure, finalText.isEmpty {
+  if let capturedFailure, capturedFinalText.isEmpty {
     emitJson([
       "command": "transcribe",
       "ok": false,
       "error": "recognition_failed",
-      "detail": failure,
+      "detail": capturedFailure,
       "requiresOnDeviceRecognition": true,
-      "sampleRate": recordingFormat.sampleRate,
+      "sampleRate": activeSampleRate,
+      "channelCount": activeChannelCount,
       "bufferCount": capturedBuffers,
       "peakRms": Double(capturedPeak),
       "latencyMs": latencyMs
@@ -469,12 +684,12 @@ func runTranscribe(localeId: String, maxSeconds: Double) {
     "command": "transcribe",
     "ok": true,
     "locale": localeId,
-    "transcript": finalText,
-    "hypothesisShrunk": hypothesisShrunk,
+    "transcript": capturedFinalText,
+    "hypothesisShrunk": capturedShrunk,
     "requiresOnDeviceRecognition": true,
     "onDeviceEnforced": true,
-    "sampleRate": recordingFormat.sampleRate,
-    "channelCount": Int(recordingFormat.channelCount),
+    "sampleRate": activeSampleRate,
+    "channelCount": activeChannelCount,
     "bufferCount": capturedBuffers,
     "peakRms": Double(capturedPeak),
     "latencyMs": latencyMs
@@ -615,17 +830,35 @@ func runSpeak(localeId: String, text: String, rate: Float) {
   utterance.preUtteranceDelay = 0
   utterance.postUtteranceDelay = 0
 
+  let speakLock = NSLock()
   var stdinStop = false
+
+  func stopSpeakingNow() {
+    speakLock.lock()
+    stdinStop = true
+    speakLock.unlock()
+    _ = runCatching {
+      synthesizer.stopSpeaking(at: .immediate)
+    }
+  }
+
+  setActiveTerminationHandler {
+    stopSpeakingNow()
+  }
+
   DispatchQueue.global(qos: .utility).async {
     while !delegate.finished {
-      let chunk = FileHandle.standardInput.availableData
-      if !chunk.isEmpty {
-        let line = String(data: chunk, encoding: .utf8) ?? ""
-        if line.contains("stop") {
-          stdinStop = true
-          synthesizer.stopSpeaking(at: .immediate)
-          break
-        }
+      var chunk = Data()
+      let readErr = runCatching {
+        chunk = FileHandle.standardInput.availableData
+      }
+      if readErr != nil || chunk.isEmpty {
+        break
+      }
+      let line = String(data: chunk, encoding: .utf8) ?? ""
+      if line.contains("stop") {
+        stopSpeakingNow()
+        break
       }
       Thread.sleep(forTimeInterval: 0.05)
     }
@@ -633,12 +866,17 @@ func runSpeak(localeId: String, text: String, rate: Float) {
 
   synthesizer.speak(utterance)
   _ = pumpRunLoop(until: { delegate.finished }, timeoutSeconds: 120)
+  setActiveTerminationHandler(nil)
+
+  speakLock.lock()
+  let wasStopped = stdinStop
+  speakLock.unlock()
 
   let totalMs = Int(Date().timeIntervalSince(started) * 1000)
   emitJson([
     "command": "speak",
     "ok": true,
-    "phase": stdinStop || delegate.cancelled ? "stopped" : "finished",
+    "phase": wasStopped || delegate.cancelled ? "stopped" : "finished",
     "locale": localeId,
     "voiceName": voice.name,
     "rate": Double(rate),
@@ -652,6 +890,8 @@ func runSpeak(localeId: String, text: String, rate: Float) {
 let args = CommandLine.arguments
 setbuf(stdout, nil)
 setbuf(stderr, nil)
+signal(SIGPIPE, SIG_IGN)
+installTerminationSignalHandlers()
 guard args.count >= 2 else {
   emitJson([
     "ok": false,

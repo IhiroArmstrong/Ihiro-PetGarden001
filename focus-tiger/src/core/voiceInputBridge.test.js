@@ -9,6 +9,9 @@ import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
 import {
   applyVoiceTranscriptToField,
+  localizeVoiceInputDesktopMessage,
+  resolveVoiceInputSpeechLocale,
+  sanitizeVoiceInputErrorMessage,
   canShowVoiceInputChrome,
   foldVoiceRecognitionHypothesis,
   hasVoiceInputBridge,
@@ -120,5 +123,32 @@ describe('voiceInputBridge', () => {
     const chromePath = fileURLToPath(new URL('../ui/VoiceInputChrome.js', import.meta.url));
     const chromeSrc = readFileSync(chromePath, 'utf8');
     assert.match(chromeSrc, /this\.onTranscriptCommitted\?\.\(transcript\)/);
+  });
+
+  it('sanitizes raw technical speech helper errors for EN/ZH while preserving friendly messages', () => {
+    const raw = 'Speech helper crashed before returning text.';
+    const sanitized = sanitizeVoiceInputErrorMessage(raw);
+    assert.doesNotMatch(sanitized, /Speech helper crashed/i);
+    assert.match(sanitized, /try again or type instead/i);
+    assert.equal(
+      sanitizeVoiceInputErrorMessage('helper_crashed exit_134'),
+      'Voice input hit a snag. Please try again or type instead.'
+    );
+    assert.equal(
+      sanitizeVoiceInputErrorMessage('AVAudioEngine NSException'),
+      'Voice input hit a snag. Please try again or type instead.'
+    );
+    assert.equal(
+      sanitizeVoiceInputErrorMessage('Microphone permission was denied.'),
+      'Microphone permission was denied.'
+    );
+    const enMapped = localizeVoiceInputDesktopMessage(raw, 'en');
+    assert.equal('text' in enMapped, true);
+    assert.doesNotMatch(enMapped.text, /Speech helper crashed/i);
+    const jaMapped = localizeVoiceInputDesktopMessage(raw, 'ja');
+    assert.equal(jaMapped.key, 'VOICE_INPUT_ERROR_GENERIC');
+    assert.equal(resolveVoiceInputSpeechLocale('ja-JP'), 'ja-JP');
+    assert.equal(resolveVoiceInputSpeechLocale('zh-CN'), 'en-US');
+    assert.equal(resolveVoiceInputSpeechLocale('en'), 'en-US');
   });
 });

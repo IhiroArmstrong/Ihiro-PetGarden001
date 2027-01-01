@@ -874,7 +874,9 @@ test('reminder pref: panel notes and banner evaluation with invalid now', () => 
     now: () => new Date(2026, 11, 22, 12, 0),
     hasCompletedToday: () => false
   });
-  assert.equal(banner.shouldShow, true);
+  assert.equal(banner.shouldShow, false);
+  assert.equal(banner.messageKey, null);
+  assert.ok(storage.getItem(REMINDER_PREFERENCE_STORAGE_KEY), "saved reminder preference remains");
   const done = evaluateInAppReminderBanner({
     storage,
     now: () => new Date(2026, 11, 22, 12, 0),

@@ -46,6 +46,7 @@ import {
   pushOverlayEscapeLayer
 } from '../core/overlayEscapeStack.js';
 import { isInnerMirrorCrisis } from '../core/innerMirror/innerMirrorCrisis.js';
+import { VoiceInputChrome } from './VoiceInputChrome.js';
 
 export const REFLECTION_MOMENT_SAVE_CARD_ROOT_CLASS = 'reflection-moment-save-card';
 export const REFLECTION_MOMENT_SAVE_CARD_STYLE_ID = 'reflection-moment-save-card-styles';
@@ -238,6 +239,16 @@ export function reflectionMomentSaveCardCss() {
       overflow-wrap: anywhere;
       line-break: strict;
     }
+
+      /* SC-10: Speak-to-type mic uses the warm-paper frosted secondary look. */
+      .voice-input-chrome__speak,
+      .voice-input-chrome__stop {
+        background: rgba(255, 252, 245, 0.78);
+        color: #2c1f14;
+        border-color: rgba(139, 115, 85, 0.28);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+      }
   `;
 }
 
@@ -376,6 +387,20 @@ export class ReflectionMomentSaveCardUI {
     panel.appendChild(title);
     panel.appendChild(label);
     panel.appendChild(field);
+    // SC-10: Speak-to-type mic under the moment text. The box is prefilled with
+    // the moment, so Speak keeps it and appends (clearOnSpeak: false).
+    this._voiceInputChrome = null;
+    try {
+      this._voiceInputChrome = new VoiceInputChrome({
+        textarea: field,
+        mountParent: panel,
+        mountBefore: hint,
+        testIdPrefix: 'reflection-moment-save-voice-input',
+        clearOnSpeak: false
+      });
+    } catch {
+      this._voiceInputChrome = null;
+    }
     panel.appendChild(hint);
     panel.appendChild(status);
     panel.appendChild(actions);
@@ -523,6 +548,12 @@ export class ReflectionMomentSaveCardUI {
       this._popEscape();
       this._popEscape = null;
     }
+    try {
+      this._voiceInputChrome?.destroy();
+    } catch {
+      /* already torn down */
+    }
+    this._voiceInputChrome = null;
     if (this.root) {
       this.root.remove?.();
       if (!this.root.remove && this.root.parentNode) this.root.parentNode.removeChild(this.root);

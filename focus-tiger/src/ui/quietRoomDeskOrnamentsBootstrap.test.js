@@ -4,6 +4,7 @@
  */
 
 import assert from 'node:assert/strict';
+import { appendQuietRoomDeskOrnaments } from './QuietRoomDeskOrnamentsUI.js';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -250,102 +251,138 @@ function ornamentsIn(doc) {
 }
 
 describe('quietRoomDeskOrnamentsBootstrap (T130-K2)', () => {
-  it('mounts once into the homepage stage and stays idempotent', () => {
+it("SC-03: repeated home bootstraps leave the center stage clear", () => {
     const env = setup();
-    const a = bootstrapQuietRoomDeskOrnaments(env.options);
-    const b = bootstrapQuietRoomDeskOrnaments(env.options);
-    assert.equal(a, b);
-    assert.equal(a.mounted, true);
-    assert.equal(ornamentsIn(env.doc).length, 1);
-    assert.equal(a.getElement().parentNode, env.stageEl);
-    a.refresh();
-    a.refresh();
-    assert.equal(ornamentsIn(env.doc).length, 1);
+    const first = bootstrapQuietRoomDeskOrnaments(env.options);
+    const handle = bootstrapQuietRoomDeskOrnaments(env.options);
+
+    assert.equal(handle.mounted, false);
+    assert.equal(handle.getElement(), null);
+    assert.equal(ornamentsIn(env.doc).length, 0);
+    assert.equal(env.doc.querySelectorAll('[data-testid="quiet-room-desk-ornaments-toggle"]').length, 0);
+    for (const i of [0, 1, 2]) {
+      assert.equal(env.doc.querySelectorAll('[data-testid="quiet-room-desk-ornament-slot-' + i + '"]').length, 0);
+    }
+
+    first.refresh();
+    handle.refresh();
+
+    assert.equal(first.mounted, false);
+    assert.equal(first.getElement(), null);
+    assert.equal(ornamentsIn(env.doc).length, 0);
+    assert.equal(env.doc.querySelectorAll('[data-testid="quiet-room-desk-ornaments-toggle"]').length, 0);
+    for (const i of [0, 1, 2]) {
+      assert.equal(env.doc.querySelectorAll('[data-testid="quiet-room-desk-ornament-slot-' + i + '"]').length, 0);
+    }
+
     assert.equal(resolveQuietRoomDeskOrnamentsHost(env.doc), env.stageEl);
-    a.destroy();
+    handle.destroy();
   });
 
-  it('waits for the stage, falls back to #app, then moves into the stage without duplicates', () => {
+it("SC-03: late stage and fallback hosts remain free of desk keepsakes", () => {
     const env = setup({ stage: false, app: false });
     const handle = bootstrapQuietRoomDeskOrnaments(env.options);
     assert.equal(handle.mounted, false);
     const app = env.doc.createElement('div');
     app.id = 'app';
     env.doc.body.appendChild(app);
-    assert.equal(handle.mounted, true);
-    assert.equal(handle.getElement().parentNode, app);
-    const stage = env.doc.createElement('div');
-    stage.id = 'ft-home-v2-center-stage';
-    app.appendChild(stage);
-    assert.equal(handle.getElement().parentNode, stage);
-    assert.equal(ornamentsIn(env.doc).length, 1);
-    handle.destroy();
-  });
+    handle.refresh();
+    assert.equal(resolveQuietRoomDeskOrnamentsHost(env.doc), app);
 
-  it('syncs the T125 circadian period and the follow-daylight toggle without re-render loops', () => {
-    const env = setup({ period: 'morning', follow: 'true' });
-    const handle = bootstrapQuietRoomDeskOrnaments(env.options);
-    const root = handle.getElement();
-    assert.equal(root.getAttribute('data-circadian-period'), 'morning');
-    env.backdropEl.setAttribute('data-circadian-period', 'evening');
-    assert.equal(root.getAttribute('data-circadian-period'), 'evening');
-    env.backdropEl.setAttribute('data-follow-daylight', 'false');
-    assert.equal(root.getAttribute('data-follow-daylight'), 'false');
-    assert.equal(root.getAttribute('data-circadian-period'), QUIET_ROOM_DESK_ORNAMENTS_NEUTRAL_PERIOD);
-    env.backdropEl.setAttribute('data-circadian-period', 'night');
-    assert.equal(root.getAttribute('data-circadian-period'), QUIET_ROOM_DESK_ORNAMENTS_NEUTRAL_PERIOD);
-    env.backdropEl.setAttribute('data-follow-daylight', 'true');
-    assert.equal(root.getAttribute('data-follow-daylight'), 'true');
-    assert.equal(root.getAttribute('data-circadian-period'), 'night');
-    env.backdropEl.setAttribute('data-circadian-period', 'midday');
-    env.timers.tick();
-    assert.equal(root.getAttribute('data-circadian-period'), 'midday');
-    assert.equal(ornamentsIn(env.doc).length, 1);
-    handle.destroy();
-  });
-
-  it('re-labels on language change and destroy cleans DOM, listeners, timers, and observers', () => {
-    const env = setup();
-    let label = 'Desk keepsakes';
-    const handle = bootstrapQuietRoomDeskOrnaments({ ...env.options, translate: (key) => (key === 'QUIET_ROOM_DESK_ORNAMENT_REGION_LABEL' ? label : key) });
-    const root = handle.getElement();
-    assert.equal(root.getAttribute('aria-label'), 'Desk keepsakes');
-    label = '机上の記念の品';
-    env.locale.emit();
-    assert.equal(root.getAttribute('aria-label'), '机上の記念の品');
-    assert.equal(env.locale.listeners.size, 1);
-    assert.equal(env.timers.timers.size, 1);
-    assert.equal(env.win.count(), 1);
-    handle.destroy();
-    handle.destroy();
     assert.equal(handle.mounted, false);
     assert.equal(handle.getElement(), null);
     assert.equal(ornamentsIn(env.doc).length, 0);
+    assert.equal(env.doc.querySelectorAll('[data-testid="quiet-room-desk-ornaments-toggle"]').length, 0);
+    for (const i of [0, 1, 2]) {
+      assert.equal(env.doc.querySelectorAll('[data-testid="quiet-room-desk-ornament-slot-' + i + '"]').length, 0);
+    }
+
+    const stage = env.doc.createElement('div');
+    stage.id = 'ft-home-v2-center-stage';
+    app.appendChild(stage);
+    handle.refresh();
+    assert.equal(resolveQuietRoomDeskOrnamentsHost(env.doc), stage);
+
+    assert.equal(handle.mounted, false);
+    assert.equal(handle.getElement(), null);
+    assert.equal(ornamentsIn(env.doc).length, 0);
+    assert.equal(env.doc.querySelectorAll('[data-testid="quiet-room-desk-ornaments-toggle"]').length, 0);
+    for (const i of [0, 1, 2]) {
+      assert.equal(env.doc.querySelectorAll('[data-testid="quiet-room-desk-ornament-slot-' + i + '"]').length, 0);
+    }
+
+    handle.destroy();
+  });
+
+it("SC-03: daylight changes preserve the room backdrop without adding desk keepsakes", () => {
+    const env = setup();
+    const handle = bootstrapQuietRoomDeskOrnaments(env.options);
+    for (const period of ['morning', 'evening', 'night', 'midday']) {
+      env.backdropEl.setAttribute('data-circadian-period', period);
+      env.timers.tick();
+      handle.refresh();
+      assert.equal(env.backdropEl.getAttribute('data-circadian-period'), period);
+
+      assert.equal(handle.mounted, false);
+      assert.equal(handle.getElement(), null);
+      assert.equal(ornamentsIn(env.doc).length, 0);
+      assert.equal(env.doc.querySelectorAll('[data-testid="quiet-room-desk-ornaments-toggle"]').length, 0);
+      for (const i of [0, 1, 2]) {
+        assert.equal(env.doc.querySelectorAll('[data-testid="quiet-room-desk-ornament-slot-' + i + '"]').length, 0);
+      }
+
+    }
+    assert.equal(env.backdropEl.parentNode, env.appEl);
+    handle.destroy();
+  });
+
+it("SC-03: removes an existing desk overlay and creates no listeners or timers", () => {
+    const env = setup();
+    const old = appendQuietRoomDeskOrnaments(env.stageEl, { document: env.doc, observeDaylight: false, translate: (key) => key });
+    assert.equal(ornamentsIn(env.doc).length, 1);
+    const handle = bootstrapQuietRoomDeskOrnaments(env.options);
+
+    assert.equal(handle.mounted, false);
+    assert.equal(handle.getElement(), null);
+    assert.equal(ornamentsIn(env.doc).length, 0);
+    assert.equal(env.doc.querySelectorAll('[data-testid="quiet-room-desk-ornaments-toggle"]').length, 0);
+    for (const i of [0, 1, 2]) {
+      assert.equal(env.doc.querySelectorAll('[data-testid="quiet-room-desk-ornament-slot-' + i + '"]').length, 0);
+    }
+
+    assert.equal(old.element.parentNode, null);
+    env.locale.emit();
     assert.equal(env.locale.listeners.size, 0);
     assert.equal(env.timers.timers.size, 0);
     assert.equal(env.win.count(), 0);
+    handle.destroy();
+    handle.destroy();
     assert.equal(env.doc._observers.length, 0);
     const again = bootstrapQuietRoomDeskOrnaments(env.options);
     assert.notEqual(again, handle);
-    assert.equal(again.mounted, true);
-    assert.equal(ornamentsIn(env.doc).length, 1);
+    assert.equal(again.mounted, false);
+    assert.equal(ornamentsIn(env.doc).length, 0);
     again.destroy();
   });
 
-  it('keeps the wrapper non-interactive on a low layer inside the stage', () => {
+it("SC-03: the primary home action remains the only stage control", () => {
     const env = setup();
     const begin = env.doc.createElement('button');
     begin.id = 'ft-home-begin-practice';
     env.stageEl.appendChild(begin);
     const handle = bootstrapQuietRoomDeskOrnaments(env.options);
-    const root = handle.getElement();
-    assert.equal(root.style.pointerEvents, 'none');
-    assert.equal(root.style.position, 'absolute');
-    assert.equal(root.style.zIndex, QUIET_ROOM_DESK_ORNAMENTS_LAYER_Z_INDEX);
-    assert.ok(Number(root.style.zIndex) < 3, 'below #sprite-overlay (3) and UI layers (>=10)');
-    assert.equal(root.parentNode, env.stageEl, 'mounted inside the stage stacking context (z1)');
+
+    assert.equal(handle.mounted, false);
+    assert.equal(handle.getElement(), null);
+    assert.equal(ornamentsIn(env.doc).length, 0);
+    assert.equal(env.doc.querySelectorAll('[data-testid="quiet-room-desk-ornaments-toggle"]').length, 0);
+    for (const i of [0, 1, 2]) {
+      assert.equal(env.doc.querySelectorAll('[data-testid="quiet-room-desk-ornament-slot-' + i + '"]').length, 0);
+    }
+
+    assert.deepEqual(env.stageEl.childNodes, [begin]);
     assert.equal(begin.parentNode, env.stageEl);
-    assert.notEqual(root.style.pointerEvents, 'auto');
+    assert.equal(begin.hidden, false);
     handle.destroy();
   });
 

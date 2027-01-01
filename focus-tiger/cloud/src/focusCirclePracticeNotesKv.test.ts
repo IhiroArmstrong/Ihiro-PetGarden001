@@ -266,3 +266,86 @@ describe("practice notes routes", () => {
 		assert.equal(kv.m.has(circlePracticeNotesKvKey(circleId)), false);
 	});
 });
+
+describe("SC-11 withdrawing a note clears the 60s posting cooldown", () => {
+	it("post -> immediately withdraw -> immediately re-post succeeds", async () => {
+		const key = await practiceNoteAuthorKey("circle", A);
+		let record = parsePracticeNotesRecord(null);
+		const first = evaluatePracticeNotePost({ record, authorKey: key, rawText: "typo heer", nowMs: NOW, noteId: crypto.randomUUID() });
+		assert.equal(first.ok, true);
+		if (!first.ok) return;
+		record = first.record;
+		const blocked = evaluatePracticeNotePost({ record, authorKey: key, rawText: "typo here", nowMs: NOW + 2000, noteId: crypto.randomUUID() });
+		assert.equal(blocked.ok, false);
+		if (!blocked.ok) assert.equal(blocked.code, "note_cooldown");
+		const del = evaluatePracticeNoteDelete({ record, authorKey: key, noteId: first.note.id, nowMs: NOW + 3000 });
+		assert.equal(del.ok, true);
+		if (!del.ok) return;
+		record = del.record;
+		assert.equal(record.notes.length, 0);
+		const again = evaluatePracticeNotePost({ record, authorKey: key, rawText: "typo here", nowMs: NOW + 4000, noteId: crypto.randomUUID() });
+		assert.equal(again.ok, true);
+		if (again.ok) assert.equal(again.record.rates[key].dayCount, 2);
+	});
+
+	it("post -> immediately post again (no withdraw) still hits the 60s cooldown", async () => {
+		const key = await practiceNoteAuthorKey("circle", A);
+		const first = evaluatePracticeNotePost({ record: parsePracticeNotesRecord(null), authorKey: key, rawText: "one", nowMs: NOW, noteId: crypto.randomUUID() });
+		assert.equal(first.ok, true);
+		if (!first.ok) return;
+		const soon = evaluatePracticeNotePost({ record: first.record, authorKey: key, rawText: "two", nowMs: NOW + 1000, noteId: crypto.randomUUID() });
+		assert.equal(soon.ok, false);
+		if (!soon.ok) assert.equal(soon.code, "note_cooldown");
+		const later = evaluatePracticeNotePost({ record: first.record, authorKey: key, rawText: "two", nowMs: NOW + 61_000, noteId: crypto.randomUUID() });
+		assert.equal(later.ok, true);
+	});
+
+	it("a failed withdraw (someone else's note) does not clear the cooldown", async () => {
+		const keyA = await practiceNoteAuthorKey("circle", A);
+		const keyB = await practiceNoteAuthorKey("circle", B);
+		const a = evaluatePracticeNotePost({ record: parsePracticeNotesRecord(null), authorKey: keyA, rawText: "from A", nowMs: NOW, noteId: crypto.randomUUID() });
+		assert.equal(a.ok, true);
+		if (!a.ok) return;
+		const b = evaluatePracticeNotePost({ record: a.record, authorKey: keyB, rawText: "from B", nowMs: NOW + 1000, noteId: crypto.randomUUID() });
+		assert.equal(b.ok, true);
+		if (!b.ok) return;
+		const forbidden = evaluatePracticeNoteDelete({ record: b.record, authorKey: keyB, noteId: a.note.id, nowMs: NOW + 2000 });
+		assert.equal(forbidden.ok, false);
+		const soon = evaluatePracticeNotePost({ record: b.record, authorKey: keyB, rawText: "B again", nowMs: NOW + 3000, noteId: crypto.randomUUID() });
+		assert.equal(soon.ok, false);
+		if (!soon.ok) assert.equal(soon.code, "note_cooldown");
+	});
+
+	it("daily cap of 5 still counts withdrawn notes", async () => {
+		const key = await practiceNoteAuthorKey("circle", A);
+		let record = parsePracticeNotesRecord(null);
+		let now = NOW;
+		for (let i = 0; i < 5; i += 1) {
+			const r = evaluatePracticeNotePost({ record, authorKey: key, rawText: "note " + i, nowMs: now, noteId: crypto.randomUUID() });
+			assert.equal(r.ok, true);
+			if (!r.ok) return;
+			record = r.record;
+			now += 61_000;
+			if (i === 4) {
+				const del = evaluatePracticeNoteDelete({ record, authorKey: key, noteId: r.note.id, nowMs: now + 1000 });
+				assert.equal(del.ok, true);
+				if (del.ok) record = del.record;
+			}
+		}
+		const sixth = evaluatePracticeNotePost({ record, authorKey: key, rawText: "sixth", nowMs: now, noteId: crypto.randomUUID() });
+		assert.equal(sixth.ok, false);
+		if (!sixth.ok) assert.equal(sixth.code, "note_daily_limit");
+	});
+
+	it("route: practice_notes_delete lets the same member re-post right away", async () => {
+		const { env, circleId } = await setupCircle();
+		const posted = await call(env, leave(circleId, A, "quiet sittng"), NOW);
+		assert.equal(posted.status, 200);
+		const mine = posted.json.notes.find((n: { isMine: boolean }) => n.isMine);
+		assert.ok(mine);
+		const withdrawn = await call(env, { schemaVersion: 1, action: "practice_notes_delete", circleId, memberId: A, noteId: mine.id }, NOW + 2000);
+		assert.equal(withdrawn.status, 200);
+		const repost = await call(env, leave(circleId, A, "quiet sitting"), NOW + 3000);
+		assert.equal(repost.status, 200);
+	});
+});

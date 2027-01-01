@@ -83,7 +83,8 @@ test('home layout v2 Begin Practice wires lastHomePractice helpers (no init TDZ)
 test('H6 narrow Idle greeting and Begin Practice sit above the three balls', () => {
   assert.match(src, /id="ft-narrow-home-idle-greeting"/);
   assert.match(src, /id="ft-narrow-home-begin-practice"/);
-  assert.match(src, /pickHomeIdleGreetingKey/);
+  assert.match(src, /id="ft-narrow-home-idle-greeting"[^>]*hidden aria-hidden="true" style="display: none !important;"/);
+  assert.match(src, /this\.greetingEl\.hidden = true;/);
   assert.match(src, /HOME_BEGIN_PRACTICE/);
   assert.match(src, /data-proxy="sit"/);
   assert.match(

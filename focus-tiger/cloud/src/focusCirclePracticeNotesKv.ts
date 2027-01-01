@@ -377,12 +377,26 @@ export function evaluatePracticeNoteDelete(input: {
 	if (target.authorKey !== input.authorKey) {
 		return { ok: false, code: "note_forbidden", status: 403 };
 	}
+	// SC-11: withdrawing one's own note while inside the 60s posting cooldown
+	// clears that cooldown so a typo can be withdrawn and re-posted at once.
+	// dayCount is kept, so the daily cap of 5 still counts the withdrawn note.
+	const rates = pruneRates(input.record.rates, input.nowMs);
+	const rate = rates[input.authorKey];
+	if (rate) {
+		const since = input.nowMs - rate.lastPostAtMs;
+		if (since >= 0 && since < PRACTICE_NOTE_COOLDOWN_MS) {
+			rates[input.authorKey] = {
+				...rate,
+				lastPostAtMs: input.nowMs - PRACTICE_NOTE_COOLDOWN_MS,
+			};
+		}
+	}
 	return {
 		ok: true,
 		record: {
 			schemaVersion: FOCUS_CIRCLE_PRACTICE_NOTES_SCHEMA_VERSION,
 			notes: live.filter((n) => n.id !== noteId),
-			rates: pruneRates(input.record.rates, input.nowMs),
+			rates,
 		},
 	};
 }

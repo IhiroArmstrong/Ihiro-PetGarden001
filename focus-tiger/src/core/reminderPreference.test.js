@@ -110,7 +110,7 @@ test('already completed today → banner candidate does not show', () => {
   assert.deepEqual(result, { shouldShow: false, messageKey: null });
 });
 
-test('set + past time + not completed → shows with gentle_waiting key', () => {
+test('SC-03: a due reminder keeps home clear and preserves the saved reminder', () => {
   const storage = createStorage();
   setReminderPreference({ hour: 9, minute: 0 }, { storage });
 
@@ -120,10 +120,12 @@ test('set + past time + not completed → shows with gentle_waiting key', () => 
     hasCompletedToday: () => false
   });
   assert.deepEqual(result, {
-    shouldShow: true,
-    messageKey: REMINDER_GENTLE_WAITING_MESSAGE_KEY
+    shouldShow: false,
+    messageKey: null
   });
-  assert.equal(result.messageKey, 'reminder.gentle_waiting');
+  assert.equal(result.messageKey, null);
+  assert.equal(getReminderPreference({ storage }).hour, 9);
+  assert.equal(getReminderPreference({ storage }).minute, 0);
 });
 
 test('panel notes: daily blurb always; past time soft note when enabled and not completed', () => {

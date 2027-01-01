@@ -27,7 +27,6 @@ import { getLocalDateKey } from '../utils/localDate.js';
 import {
   evaluateReturnAfterGapWelcome,
   markReturnAfterGapWelcomeShown,
-  pickInAppReminderBannerCandidate,
   readReturnAfterGapWelcomeShownVisitKey,
   RETURN_AFTER_GAP_WELCOME_MESSAGE_KEY
 } from './returnAfterGapWelcome.js';
@@ -318,31 +317,7 @@ export function evaluateInAppReminderBanner({
   storageKey = REMINDER_PREFERENCE_STORAGE_KEY,
   hasCompletedToday
 } = {}) {
-  const current = now();
-  /** @type {InAppReminderBannerCandidate} */
-  let reminderCandidate = { shouldShow: false, messageKey: null };
-  const preference = getReminderPreference({ storage, storageKey });
-  if (preference && isAtOrPastReminderTime(current, preference)) {
-    const completed =
-      typeof hasCompletedToday === 'function'
-        ? hasCompletedToday()
-        : new DailyCompletionStore({ storage, now }).hasCompletedToday();
-    if (!completed) {
-      reminderCandidate = {
-        shouldShow: true,
-        messageKey: REMINDER_GENTLE_WAITING_MESSAGE_KEY
-      };
-    }
-  }
-
-  const returnWelcomeCandidate = evaluateReturnAfterGapWelcome({
-    todayKey: getLocalDateKey(current),
-    practiceDateKeys: readReturnWelcomePracticeDateKeys(),
-    storage
-  });
-
-  return pickInAppReminderBannerCandidate(
-    reminderCandidate,
-    returnWelcomeCandidate
-  );
+  // SC-03: automatic idle reminders and startup greetings no longer appear
+  // above Yin on the home stage. Interactive Yin responses use separate channels.
+  return { shouldShow: false, messageKey: null };
 }

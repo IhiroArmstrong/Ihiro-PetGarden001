@@ -165,10 +165,13 @@ describe('D1–D4 contextual triggers', () => {
     assert.equal(got.id, 'd1-distraction-return');
   });
 
-  it('D1: continue-like-last-time only after at least one completed sit, on home', () => {
+it("SC-03: retired continue-like-last-time hint stays off home before and after a sit", () => {
     const store = createSteppedHintsStore({ storage: memStorage() });
     assert.equal(decideSteppedHint(store, baseSnap({ completedPractices: 0 })), null);
-    assert.equal(decideSteppedHint(store, baseSnap({ completedPractices: 1 })).id, 'd1-continue-last');
+    assert.equal(decideSteppedHint(store, baseSnap({ completedPractices: 1 })), null);
+    assert.equal(decideSteppedHint(store, baseSnap({ sessionEndedOnce: true })).id, 'd2-reminder');
+  store.markSeen('d2-reminder');
+  assert.equal(decideSteppedHint(store, baseSnap({ sessionEndedOnce: true })), null);
     assert.equal(
       decideSteppedHint(store, baseSnap({ completedPractices: 1, focusing: true })).id,
       'd1-rise'

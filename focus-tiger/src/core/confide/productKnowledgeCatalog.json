@@ -56,7 +56,17 @@
         "Journey log",
         "换设备",
         "backup",
-        "restore"
+        "restore",
+        "iCloud Drive",
+        "iCloud Drive Backup",
+        "iCloud backup",
+        "iCloud auto backup",
+        "auto backup",
+        "iCloud バックアップ",
+        "自動バックアップ",
+        "バックアップ",
+        "iCloud 自动备份",
+        "自动备份"
       ],
       "yinMayRetrieve": true,
       "helpCenterVisible": true,
@@ -1325,7 +1335,15 @@
         "practice days cloud",
         "email backup",
         "verify code",
-        "delete cloud copy"
+        "delete cloud copy",
+        "Account Hub",
+        "account",
+        "my account",
+        "アカウントハブ",
+        "アカウント",
+        "账号中心",
+        "账号",
+        "我的账号"
       ]
     },
     {
@@ -1665,7 +1683,14 @@
         "notifications",
         "系统提醒",
         "sit complete notification",
-        "Space pause sit"
+        "Space pause sit",
+        "Hot Keys",
+        "hotkeys",
+        "ショートカット",
+        "ショートカット一覧",
+        "ホットキー",
+        "热键",
+        "app shortcuts"
       ]
     },
     {
@@ -1970,6 +1995,26 @@
       "helpCenterVisible": true,
       "helpSectionId": "learn",
       "helpCenterOrder": 89
+    },
+    {
+      "id": "KB-FUNC-0069",
+      "shortAnswerEn": "Open The Quiet Circle on the home screen (or More (⋯) → You are not alone → My circle) to find Quiet Practice Notes. It is a calm, private space inside your circle to share brief practice reflections with the people you sit with — no likes, no comments, and no feeds.",
+      "keywords": [
+        "Quiet Practice Notes",
+        "practice notes",
+        "circle notes",
+        "shared practice notes",
+        "静かな練習ノート",
+        "練習ノート",
+        "共修手记",
+        "共修手記",
+        "练习笔记",
+        "安静练习笔记"
+      ],
+      "yinMayRetrieve": true,
+      "helpCenterVisible": true,
+      "helpSectionId": "practice",
+      "helpCenterOrder": 90
     }
   ]
 }

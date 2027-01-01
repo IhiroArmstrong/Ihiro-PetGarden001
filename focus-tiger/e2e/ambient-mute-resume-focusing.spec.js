@@ -59,7 +59,7 @@ async function chooseBuiltInTrack(page, noteBtn) {
 test.describe('ambient cold-open panel selection', () => {
   test.use({ viewport: { width: 1280, height: 720 } });
 
-  test('first note open highlights Off while silent (not Mer-Ka-Ba)', async ({
+  test('first note open shows an Off toggle while silent (not Mer-Ka-Ba)', async ({
     page
   }) => {
     await openFreshProductShell(page);
@@ -71,7 +71,9 @@ test.describe('ambient cold-open panel selection', () => {
     const off = page.locator(
       '.ambient-soundscape__track[data-track-id="off"]'
     );
-    await expect(off).toHaveClass(/is-selected/);
+    await expect(off).toHaveAttribute('aria-pressed', 'false');
+    await expect(off).toHaveText('Off');
+    await expect(off).toHaveAttribute('data-sound-state', 'off');
     const snap = await ambientSnap(page);
     expect(snap.anyAudible || snap.audible).toBe(false);
   });
