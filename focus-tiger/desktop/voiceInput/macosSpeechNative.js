@@ -148,6 +148,36 @@ let resolvedHelperPath = null;
 /** @type {string | null} */
 let lastUnavailableReason = null;
 
+/** Deduplicate concurrent gate probes per locale (e.g. multiple VoiceInputChrome mounts on startup). */
+/** @type {Map<string, Promise<any>>} */
+const inFlightGateProbes = new Map();
+
+/** Max time to wait for the helper's "listening" ready line before falling back. */
+const TRANSCRIBE_READY_TIMEOUT_MS = 2_000;
+
+/**
+ * Log technical helper diagnostics to the main-process console without exposing
+ * raw OS paths or stderr across IPC.
+ * @param {string} phase
+ * @param {Record<string, unknown>} info
+ */
+function logNativeHelperDiagnostic(phase, info) {
+  try {
+    const rawStderr = String(info.rawStderr || '').trim();
+    const stderrTail = rawStderr.length > 400 ? rawStderr.slice(-400) : rawStderr;
+    console.warn('[voice-input/native]', {
+      phase,
+      error: info.error || null,
+      detail: info.detail || null,
+      exitCode: info.exitCode ?? null,
+      signal: info.signal ?? null,
+      ...(stderrTail ? { stderrTail } : {})
+    });
+  } catch {
+    /* ignore logging errors */
+  }
+}
+
 function isPlainObject(val) {
   return Boolean(val) && typeof val === 'object' && !Array.isArray(val);
 }
@@ -197,6 +227,7 @@ export function resetMacosSpeechHelperRuntimeForTest() {
   };
   resolvedHelperPath = null;
   lastUnavailableReason = null;
+  inFlightGateProbes.clear();
 }
 
 /**
@@ -395,55 +426,114 @@ export function resolveMacosSpeechHelper(overrides = {}) {
       [swiftSource, plistSource, entitlementsSource, objcTrapSource, objcTrapHeader],
       fsImpl
     );
-    if (fsImpl.existsSync(layout.binPath) && fsImpl.statSync(layout.binPath).mtimeMs >= sourceMtime) {
+    if (
+      isExecutableFile(layout.binPath, fsImpl) &&
+      fsImpl.statSync(layout.binPath).mtimeMs >= sourceMtime
+    ) {
       return { ok: true, path: layout.binPath, source: 'dev_swiftc_cache', reason: null };
     }
-    fsImpl.mkdirSync(layout.macosDir, { recursive: true });
-    fsImpl.copyFileSync(plistSource, layout.plistPath);
-    const compile = spawnSyncImpl(
-      'swiftc',
-      [
-        '-O',
-        '-import-objc-header',
-        objcTrapHeader,
-        '-o',
-        layout.binPath,
-        swiftSource,
-        objcTrapSource,
-        '-Xlinker',
-        '-sectcreate',
-        '-Xlinker',
-        '__TEXT',
-        '-Xlinker',
-        '__info_plist',
-        '-Xlinker',
-        plistSource
-      ],
-      { encoding: 'utf8', timeout: 60_000 }
-    );
-    if (!compile || compile.status !== 0) {
-      return { ok: false, path: null, source: null, reason: 'helper_build_failed' };
-    }
-    if (fsImpl.existsSync(entitlementsSource)) {
-      spawnSyncImpl(
-        'codesign',
+    // Compile & codesign in an isolated staging directory, then atomically swap
+    // into place so a running helper never executes a truncated or re-signed binary.
+    const stageToken = `${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
+    const stagingRoot = path.join(labDir, `.staging-${stageToken}`);
+    const stagingLayout = macosSpeechHelperLayout(stagingRoot);
+    const prevBackupAppDir = path.join(labDir, `.prev-${stageToken}-${HELPER_APP_NAME}`);
+    const cleanupDir = (dir) => {
+      try {
+        if (typeof fsImpl.rmSync === 'function') {
+          fsImpl.rmSync(dir, { recursive: true, force: true });
+        }
+      } catch {
+        /* ignore cleanup errors */
+      }
+    };
+    try {
+      fsImpl.mkdirSync(stagingLayout.macosDir, { recursive: true });
+      fsImpl.copyFileSync(plistSource, stagingLayout.plistPath);
+      const compile = spawnSyncImpl(
+        'swiftc',
         [
-          '--force',
-          '--sign',
-          '-',
-          '--identifier',
-          'com.twinsology.focus-tiger.speech-helper',
-          '--entitlements',
-          entitlementsSource,
-          layout.appDir
+          '-O',
+          '-import-objc-header',
+          objcTrapHeader,
+          '-o',
+          stagingLayout.binPath,
+          swiftSource,
+          objcTrapSource,
+          '-Xlinker',
+          '-sectcreate',
+          '-Xlinker',
+          '__TEXT',
+          '-Xlinker',
+          '__info_plist',
+          '-Xlinker',
+          plistSource
         ],
-        { encoding: 'utf8', timeout: 30_000 }
+        { encoding: 'utf8', timeout: 60_000 }
       );
+      if (!compile || compile.status !== 0 || !fsImpl.existsSync(stagingLayout.binPath)) {
+        logNativeHelperDiagnostic('swiftc_compile_failed', {
+          error: 'helper_build_failed',
+          exitCode: compile?.status ?? null,
+          rawStderr: compile?.stderr || compile?.stdout || ''
+        });
+        return { ok: false, path: null, source: null, reason: 'helper_build_failed' };
+      }
+      if (fsImpl.existsSync(entitlementsSource)) {
+        const sign = spawnSyncImpl(
+          'codesign',
+          [
+            '--force',
+            '--sign',
+            '-',
+            '--identifier',
+            'com.twinsology.focus-tiger.speech-helper',
+            '--entitlements',
+            entitlementsSource,
+            stagingLayout.appDir
+          ],
+          { encoding: 'utf8', timeout: 30_000 }
+        );
+        if (!sign || sign.status !== 0) {
+          logNativeHelperDiagnostic('codesign_failed', {
+            error: 'helper_build_failed',
+            exitCode: sign?.status ?? null,
+            rawStderr: sign?.stderr || sign?.stdout || ''
+          });
+          return { ok: false, path: null, source: null, reason: 'helper_build_failed' };
+        }
+      }
+      if (typeof fsImpl.renameSync === 'function') {
+        const hadExisting = fsImpl.existsSync(layout.appDir);
+        if (hadExisting) {
+          fsImpl.renameSync(layout.appDir, prevBackupAppDir);
+        }
+        try {
+          fsImpl.renameSync(stagingLayout.appDir, layout.appDir);
+        } catch (swapErr) {
+          if (hadExisting && fsImpl.existsSync(prevBackupAppDir) && !fsImpl.existsSync(layout.appDir)) {
+            try {
+              fsImpl.renameSync(prevBackupAppDir, layout.appDir);
+            } catch {
+              /* ignore rollback error */
+            }
+          }
+          throw swapErr;
+        }
+        cleanupDir(prevBackupAppDir);
+      } else {
+        fsImpl.mkdirSync(layout.macosDir, { recursive: true });
+        fsImpl.copyFileSync(stagingLayout.plistPath, layout.plistPath);
+        fsImpl.copyFileSync(stagingLayout.binPath, layout.binPath);
+      }
+      if (fsImpl.existsSync(layout.binPath)) {
+        return { ok: true, path: layout.binPath, source: 'dev_swiftc_cache', reason: null };
+      }
+      return { ok: false, path: null, source: null, reason: 'helper_build_failed' };
+    } finally {
+      cleanupDir(stagingRoot);
+      cleanupDir(prevBackupAppDir);
     }
-    if (fsImpl.existsSync(layout.binPath)) {
-      return { ok: true, path: layout.binPath, source: 'dev_swiftc_cache', reason: null };
-    }
-    return { ok: false, path: null, source: null, reason: 'helper_build_failed' };
   } catch {
     return { ok: false, path: null, source: null, reason: 'helper_build_failed' };
   }
@@ -480,7 +570,7 @@ export function ensureMacosSpeechHelperBuilt(overrides = {}) {
  * @param {string} [stderr]
  * @returns {Record<string, unknown>}
  */
-export function parseMacosSpeechHelperStdout(stdout, code, stderr = '') {
+export function parseMacosSpeechHelperStdout(stdout, code, stderr = '', signal = null) {
   const lines = String(stdout || '')
     .split('\n')
     .map((line) => line.trim())
@@ -489,7 +579,10 @@ export function parseMacosSpeechHelperStdout(stdout, code, stderr = '') {
     [...lines].reverse().find((entry) => {
       try {
         const json = JSON.parse(entry);
-        return !(isPlainObject(json) && json.command === 'level');
+        if (!isPlainObject(json)) return true;
+        if (json.command === 'level') return false;
+        if (json.command === 'transcribe' && json.phase === 'listening') return false;
+        return true;
       } catch {
         return true;
       }
@@ -504,11 +597,13 @@ export function parseMacosSpeechHelperStdout(stdout, code, stderr = '') {
   if (isPlainObject(json)) {
     return json;
   }
+  const detail = signal ? `signal_${signal}` : `exit_${code ?? 'null'}`;
   return {
     ok: false,
     error: 'helper_crashed',
-    detail: `exit_${code ?? 'null'}`,
-    exitCode: code
+    detail,
+    exitCode: code,
+    ...(signal ? { signal } : {})
   };
 }
 
@@ -640,8 +735,14 @@ export function runMacosSpeechHelper(args, opts = {}) {
         /* stdin pipe closed */
       }
     }
-    child.on('close', (code) => {
+    child.on('close', (code, signal) => {
       if (timedOut) {
+        logNativeHelperDiagnostic('helper_timeout', {
+          error: 'helper_timeout',
+          exitCode: code,
+          signal,
+          rawStderr: stderr
+        });
         finish({
           ok: false,
           json: { ok: false, error: 'helper_timeout' },
@@ -650,9 +751,19 @@ export function runMacosSpeechHelper(args, opts = {}) {
         });
         return;
       }
-      const json = parseMacosSpeechHelperStdout(stdout, code, stderr);
+      const json = parseMacosSpeechHelperStdout(stdout, code, stderr, signal);
+      const ok = code === 0 && json?.ok !== false;
+      if (!ok) {
+        logNativeHelperDiagnostic(`run:${args[0] || 'unknown'}`, {
+          error: json?.error,
+          detail: json?.detail,
+          exitCode: code,
+          signal,
+          rawStderr: stderr
+        });
+      }
       finish({
-        ok: code === 0 && json?.ok !== false,
+        ok,
         json,
         stderr: boundedStderr(stderr),
         exitCode: code
@@ -674,16 +785,28 @@ export function runMacosSpeechHelper(args, opts = {}) {
  * @param {string} [locale]
  */
 export async function probeMacosOnDeviceGate(locale = 'en-US') {
-  const result = await runMacosSpeechHelper(['gate', '--locale', locale], {
-    timeoutMs: 15_000
+  const key = String(locale || 'en-US');
+  const existing = inFlightGateProbes.get(key);
+  if (existing) return existing;
+  const runPromise = (async () => {
+    const result = await runMacosSpeechHelper(['gate', '--locale', locale], {
+      timeoutMs: 15_000
+    });
+    return {
+      ...result,
+      gatePassed:
+        result.ok &&
+        result.json?.onDeviceSupported === true &&
+        result.json?.recognizerAvailable === true
+    };
+  })();
+  inFlightGateProbes.set(key, runPromise);
+  runPromise.finally(() => {
+    if (inFlightGateProbes.get(key) === runPromise) {
+      inFlightGateProbes.delete(key);
+    }
   });
-  return {
-    ...result,
-    gatePassed:
-      result.ok &&
-      result.json?.onDeviceSupported === true &&
-      result.json?.recognizerAvailable === true
-  };
+  return runPromise;
 }
 
 /**
@@ -785,7 +908,47 @@ export function startMacosSpeechTranscribe(locale = 'en-US', maxSeconds = 30, ho
   let stdout = '';
   let stderr = '';
   const onLevel = typeof hooks.onLevel === 'function' ? hooks.onLevel : null;
+  const onReady = typeof hooks.onReady === 'function' ? hooks.onReady : null;
+  const readyTimeoutMs =
+    typeof hooks.readyTimeoutMs === 'number' &&
+    Number.isFinite(hooks.readyTimeoutMs) &&
+    hooks.readyTimeoutMs > 0
+      ? hooks.readyTimeoutMs
+      : TRANSCRIBE_READY_TIMEOUT_MS;
+  /** @type {(val: { ready: boolean, result?: any }) => void} */
+  let settleReady = () => {};
+  let readySettled = false;
+  /** @type {NodeJS.Timeout | null} */
+  let readyTimer = null;
+  const markReady = (val) => {
+    if (readySettled) return;
+    readySettled = true;
+    if (readyTimer) {
+      clearTimeout(readyTimer);
+      readyTimer = null;
+    }
+    settleReady(val);
+    if (val.ready && onReady) {
+      try {
+        onReady();
+      } catch {
+        /* ignore onReady errors */
+      }
+    }
+  };
+  const ready = new Promise((resolve) => {
+    settleReady = resolve;
+  });
+  readyTimer = setTimeout(() => {
+    markReady({ ready: true });
+  }, readyTimeoutMs);
+  readyTimer.unref?.();
+
   const readLines = createSpeechHelperLineReader((json) => {
+    if (json.command === 'transcribe' && json.phase === 'listening') {
+      markReady({ ready: true });
+      return;
+    }
     if (!onLevel || json.command !== 'level') return;
     const rms = Number(json.rms);
     if (!Number.isFinite(rms)) return;
@@ -833,36 +996,75 @@ export function startMacosSpeechTranscribe(locale = 'en-US', maxSeconds = 30, ho
       settleTimer.unref?.();
     }, safeMaxSeconds * 1000 + TRANSCRIBE_FINALIZE_GRACE_MS);
     watchdog.unref?.();
-    child.on('close', (code) => {
+    child.on('close', (code, signal) => {
       if (timedOut) {
-        done({
+        const res = {
           ok: false,
           json: { ok: false, error: 'helper_timeout' },
           stderr: 'helper_timeout',
           exitCode: code
+        };
+        logNativeHelperDiagnostic('transcribe_timeout', {
+          error: 'helper_timeout',
+          exitCode: code,
+          signal,
+          rawStderr: stderr
         });
+        markReady({ ready: false, result: res });
+        done(res);
         return;
       }
-      const json = parseMacosSpeechHelperStdout(stdout, code, stderr);
-      done({
-        ok: code === 0 && json?.ok !== false,
+      const json = parseMacosSpeechHelperStdout(stdout, code, stderr, signal);
+      const ok = code === 0 && json?.ok !== false;
+      const res = {
+        ok,
         json,
         stderr: boundedStderr(stderr),
         exitCode: code
-      });
+      };
+      if (!ok) {
+        logNativeHelperDiagnostic('transcribe_failed', {
+          error: json?.error,
+          detail: json?.detail,
+          exitCode: code,
+          signal,
+          rawStderr: stderr
+        });
+      }
+      markReady({ ready: ok, result: res });
+      done(res);
     });
     child.on('error', (err) => {
       const code = stableHelperErrorCode(err);
-      done({
+      const res = {
         ok: false,
         json: { ok: false, error: 'helper_crashed', detail: code },
         stderr: code,
         exitCode: 1
+      };
+      logNativeHelperDiagnostic('transcribe_spawn_error', {
+        error: 'helper_crashed',
+        detail: code,
+        rawStderr: stderr
       });
+      markReady({ ready: false, result: res });
+      done(res);
     });
   });
 
-  return { child, finished };
+  const cancel = () => {
+    try {
+      if (child.stdin && !child.stdin.destroyed && !child.stdin.writableEnded) {
+        child.stdin.write('stop\n');
+        child.stdin.end();
+      }
+    } catch {
+      /* ignore */
+    }
+    terminateHelper(child);
+  };
+
+  return { child, finished, ready, cancel };
 }
 
 /**

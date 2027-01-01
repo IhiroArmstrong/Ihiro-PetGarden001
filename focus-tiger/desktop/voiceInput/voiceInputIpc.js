@@ -18,21 +18,26 @@ import { normalizeVoiceInputLocale } from './voiceInputLocale.js';
  * }} deps
  */
 export function attachVoiceInputIpc(deps) {
-  const provider = createSpeechProvider({
+  let provider = null;
+  const emitStatus = () => {
+    if (!provider) return;
+    const win = deps.getMainWindow?.();
+    if (!win || win.isDestroyed() || !win.webContents || win.webContents.isDestroyed()) return;
+    win.webContents.send('desktop:voice-input-status', provider.snapshot());
+  };
+
+  provider = createSpeechProvider({
     allowCloudStt: false,
     locale: 'en-US',
     onLevel: (rms) => {
       const win = deps.getMainWindow?.();
       if (!win || win.isDestroyed() || !win.webContents || win.webContents.isDestroyed()) return;
       win.webContents.send('desktop:voice-input-level', { rms: Number(rms) });
+    },
+    onStatusChange: () => {
+      emitStatus();
     }
   });
-
-  const emitStatus = () => {
-    const win = deps.getMainWindow?.();
-    if (!win || win.isDestroyed() || !win.webContents || win.webContents.isDestroyed()) return;
-    win.webContents.send('desktop:voice-input-status', provider.snapshot());
-  };
 
   deps.ipcMain.handle('desktop:voice-input-gate', async (_event, options) => {
     const gate = await provider.probeOnDeviceGate(normalizeVoiceInputLocale(options));
@@ -50,7 +55,7 @@ export function attachVoiceInputIpc(deps) {
           const payload = {
             ok: false,
             status: 'error',
-            userMessage: 'Microphone permission was denied.'
+            userMessage: 'Microphone permission was denied. Enable it in System Settings to speak.'
           };
           emitStatus();
           return payload;
