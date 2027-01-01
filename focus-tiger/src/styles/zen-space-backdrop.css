@@ -336,3 +336,13 @@ body.ft-home-idle-receded #ft-zen-space-backdrop[data-follow-daylight='true'] .f
     transition: none !important;
   }
 }
+
+/* Tatami default: keep the floor edge when a viewport is wider than 16:9 and
+   cover crops vertically. At 1440x900 and 1280x800 (16:10) the 16:9 image is
+   scaled to the viewport height, so this Y anchor does not move the floor;
+   Yin's zabuton already rests on the tatami in that framing, matching the
+   uncropped day/night reference rooms. */
+#ft-zen-space-backdrop[data-mode='preset-tatami'] .ft-zen-space-backdrop__image,
+#ft-zen-space-backdrop[data-mode='preset-tatami'] .ft-zen-space-backdrop__night {
+  object-position: 50% 100%;
+}

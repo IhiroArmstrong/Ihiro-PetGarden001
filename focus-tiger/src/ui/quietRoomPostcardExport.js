@@ -30,6 +30,7 @@ import {
 } from '../core/zenSpaceBackdrop/zenSpaceBackdropStore.js';
 import {
   ZEN_SPACE_BACKDROP_CUSTOM_MODE,
+  ZEN_SPACE_BACKDROP_DEFAULT_MODE,
   getZenSpaceBackdropPreset
 } from '../core/zenSpaceBackdrop/zenSpaceBackdropCatalog.js';
 import {
@@ -199,7 +200,7 @@ export function resolveQuietRoomPostcardState(opts = {}) {
         : readZenSpaceBackdropSelection()
       ).mode;
     } catch {
-      sceneMode = 'preset-1';
+      sceneMode = ZEN_SPACE_BACKDROP_DEFAULT_MODE;
     }
   }
 
@@ -219,7 +220,7 @@ export function resolveQuietRoomPostcardState(opts = {}) {
 
   let sceneSrc = opts.sceneSrc ?? null;
   if (!sceneSrc && sceneMode !== ZEN_SPACE_BACKDROP_CUSTOM_MODE) {
-    sceneSrc = getZenSpaceBackdropPreset(sceneMode)?.src ?? getZenSpaceBackdropPreset('preset-1')?.src ?? null;
+    sceneSrc = getZenSpaceBackdropPreset(sceneMode)?.src ?? getZenSpaceBackdropPreset(ZEN_SPACE_BACKDROP_DEFAULT_MODE)?.src ?? null;
   }
 
   return {

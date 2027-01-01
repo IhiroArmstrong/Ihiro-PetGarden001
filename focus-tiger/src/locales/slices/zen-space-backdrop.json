@@ -1,6 +1,7 @@
 {
   "en": {
     "ZEN_SPACE_BACKDROP_TITLE": "Quiet Space",
+    "ZEN_SPACE_BACKDROP_PRESET_TATAMI": "Tatami Room",
     "ZEN_SPACE_BACKDROP_PRESET_1": "Celadon Room",
     "ZEN_SPACE_BACKDROP_PRESET_2": "Tea Room",
     "ZEN_SPACE_BACKDROP_PRESET_3": "Misty Veranda",
@@ -21,6 +22,7 @@
   },
   "zh": {
     "ZEN_SPACE_BACKDROP_TITLE": "静谧空间",
+    "ZEN_SPACE_BACKDROP_PRESET_TATAMI": "和室榻榻米",
     "ZEN_SPACE_BACKDROP_PRESET_1": "素室青瓷",
     "ZEN_SPACE_BACKDROP_PRESET_2": "静室茶寮",
     "ZEN_SPACE_BACKDROP_PRESET_3": "云雾庭檐",
@@ -41,6 +43,7 @@
   },
   "ja": {
     "ZEN_SPACE_BACKDROP_TITLE": "静かな空間",
+    "ZEN_SPACE_BACKDROP_PRESET_TATAMI": "畳の和室",
     "ZEN_SPACE_BACKDROP_PRESET_1": "青磁の静室",
     "ZEN_SPACE_BACKDROP_PRESET_2": "茶寮の静室",
     "ZEN_SPACE_BACKDROP_PRESET_3": "霧の縁側",
