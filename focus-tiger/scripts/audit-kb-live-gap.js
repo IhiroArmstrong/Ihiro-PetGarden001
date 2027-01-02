@@ -208,6 +208,12 @@ export const KB_CROSS_CUTTING_APPROVED_IDS = Object.freeze([
   'KB-FUNC-0081',
   'KB-FUNC-0082',
   'KB-FUNC-0083',
+  'KB-FUNC-0084',
+  'KB-FUNC-0085',
+  'KB-FUNC-0086',
+  'KB-FUNC-0087',
+  'KB-FUNC-0088',
+  'KB-FUNC-0089',
 ]);
 
 /**

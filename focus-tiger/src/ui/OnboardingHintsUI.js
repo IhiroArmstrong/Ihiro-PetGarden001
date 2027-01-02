@@ -2058,6 +2058,20 @@ export class OnboardingHintsUI {
 
     brand.append(title, pronunciation, body);
 
+    const hacpBrand = document.createElement('section');
+    hacpBrand.className = 'onboarding-app-purpose__hacp';
+    hacpBrand.dataset.testid = 'onboarding-purpose-hacp-brand';
+    hacpBrand.setAttribute('aria-label', 'HACP');
+    const hacpName = document.createElement('p');
+    hacpName.className = 'onboarding-app-purpose__hacp-name';
+    const hacpPowered = document.createElement('p');
+    hacpPowered.className = 'onboarding-app-purpose__hacp-powered';
+    const hacpLine = document.createElement('p');
+    hacpLine.className = 'onboarding-app-purpose__hacp-line';
+    const hacpStatement = document.createElement('p');
+    hacpStatement.className = 'onboarding-app-purpose__hacp-statement';
+    hacpBrand.append(hacpName, hacpPowered, hacpLine, hacpStatement);
+
     const wellness = document.createElement('div');
     wellness.className = 'onboarding-app-purpose__wellness';
     wellness.dataset.testid = 'onboarding-purpose-wellness';
@@ -2209,9 +2223,13 @@ export class OnboardingHintsUI {
 
     links.append(helpCenter, whySamatia, wellness, privacy, todayDirection, replayOpening);
     actions.append(dismiss);
-    card.append(brand, desktopRam, voiceAccess, webAccess, links, colophon, actions);
+    card.append(hacpBrand, brand, desktopRam, voiceAccess, webAccess, links, colophon, actions);
     this.mountRoot.appendChild(card);
     this.purposeCard = card;
+    this._purposeHacpNameEl = hacpName;
+    this._purposeHacpPoweredEl = hacpPowered;
+    this._purposeHacpLineEl = hacpLine;
+    this._purposeHacpStatementEl = hacpStatement;
     this._purposeTitleEl = title;
     this._purposePronunciationEl = pronunciation;
     this._purposeBodyEl = body;
@@ -2241,6 +2259,12 @@ export class OnboardingHintsUI {
 
   _refreshPurposeCardCopy() {
     if (!this.purposeCard) return;
+    if (this._purposeHacpNameEl) {
+      this._purposeHacpNameEl.textContent = t('HACP_BRAND_NAME');
+      this._purposeHacpPoweredEl.textContent = t('HACP_BRAND_POWERED');
+      this._purposeHacpLineEl.textContent = t('HACP_BRAND_LINE');
+      this._purposeHacpStatementEl.textContent = t('HACP_BRAND_STATEMENT');
+    }
     this._purposeTitleEl.textContent = t('HINT_APP_PURPOSE_TITLE');
     if (this._purposePronunciationEl) {
       const pronunciationKey = 'HINT_APP_PURPOSE_PRONUNCIATION';
@@ -3668,6 +3692,43 @@ export class OnboardingHintsUI {
       }
       .ft-hint-catalog-chip:active {
         transform: scale(0.97);
+      }
+      .onboarding-app-purpose__hacp {
+        margin: 0 0 14px;
+        padding: 0 0 12px;
+        border-bottom: 1px solid rgba(92, 122, 108, 0.18);
+        text-align: left;
+      }
+      .onboarding-app-purpose__hacp-name,
+      .onboarding-app-purpose__hacp-powered,
+      .onboarding-app-purpose__hacp-line,
+      .onboarding-app-purpose__hacp-statement {
+        margin: 0;
+        color: #2f463c;
+      }
+      .onboarding-app-purpose__hacp-name {
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+      }
+      .onboarding-app-purpose__hacp-powered {
+        margin-top: 2px;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        opacity: 0.86;
+      }
+      .onboarding-app-purpose__hacp-line {
+        margin-top: 2px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .onboarding-app-purpose__hacp-statement {
+        margin-top: 6px;
+        font-size: 12.5px;
+        font-weight: 500;
+        line-height: 1.5;
+        color: #3a5348;
       }
       .onboarding-app-purpose__brand {
         margin: 0 0 12px;

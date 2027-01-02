@@ -2025,6 +2025,100 @@
   更新时间: 2027-01-02
   检索关键词: [samatia.app, membership plans, Yin Membership, Samatia Pro, Sanctuary Lifetime, free tries, 公式サイト, 会员方案, 官网]
 
+### 4.20 T167 HACP 帮助中心与知识库同步（2027-01-02 · catalog 已入库）
+
+> T167-K2B：新增 KB-FUNC-0084–KB-FUNC-0089，覆盖 HACP · Human-AI Co-Practice / 人机共修 / 人機共修，以及 6 个子菜单。三处同步：productKnowledgeCatalog.json、src/locales/slices/help-center.json（EN/JA/ZH）、本文件。界面由 T167-K1 与 T167-K2A 落地。未标已验。
+> 英文用户可见文案不用宗教词。Gentle Shared Theme 默认私密，无排行、无连续打卡、无积分。
+
+- id: KB-FUNC-0084
+  所属库: 陪伴可检索
+  一级分类: 产品功能
+  标题: HACP · 人机共修
+  内容正文: |
+    短答（en）：HACP · Human-AI Co-Practice is the first card on the home right rail. The right rail still has five cards. Open HACP for six choices: Sit with Yin, Mindful Transitions, Companion Rhythm, Today's Quiet Question, Quiet Inquiry, and Gentle Shared Theme. Sit with Yin is the first choice and opens the same quiet sit as before.
+
+    Samatia
+    Powered by HACP
+    Human-AI Co-Practice
+    A new way for humans and AI to grow together through mindfulness, reflection, and daily practice.
+    Help Center 标题（en / zh / ja）：HACP · Human-AI Co-Practice / HACP · 人机共修 / HACP · 人機共修
+  yin_may_retrieve: 是
+  helpSectionId: practice
+  helpCenterOrder: 105
+  审核状态: 已入库（T167-K2B 同步 · 待 PO 语气抽查）
+  更新时间: 2027-01-02
+  检索关键词: [HACP, Human-AI Co-Practice, 人机共修, 人機共修, HACP menu, home right rail first card, Powered by HACP]
+
+- id: KB-FUNC-0085
+  所属库: 陪伴可检索
+  一级分类: 产品功能
+  标题: Mindful Transitions · 三个按键的微过渡
+  内容正文: |
+    短答（en）：Mindful Transitions is the second choice inside HACP · Human-AI Co-Practice on the home right rail. It offers three buttons for a short pause between activities. You can use one and stop. Nothing asks you to finish a longer session.
+    Help Center 标题（en / zh / ja）：Mindful Transitions / Mindful Transitions · 微过渡 / Mindful Transitions · 短い切り替え
+  yin_may_retrieve: 是
+  helpSectionId: practice
+  helpCenterOrder: 106
+  审核状态: 已入库（T167-K2B 同步 · 待 PO 语气抽查）
+  更新时间: 2027-01-02
+  检索关键词: [Mindful Transitions, micro-transitions, three transition buttons, 微过渡, マインドフルな切り替え]
+
+- id: KB-FUNC-0086
+  所属库: 陪伴可检索
+  一级分类: 产品功能
+  标题: Companion Rhythm · 无压力的节律建议
+  内容正文: |
+    短答（en）：Companion Rhythm is the third choice inside HACP · Human-AI Co-Practice. It offers a gentle suggestion for your practice rhythm. The suggestion is optional. It does not score you, and it does not ask you to keep a streak.
+    Help Center 标题（en / zh / ja）：Companion Rhythm / Companion Rhythm · 陪伴节律 / Companion Rhythm · 寄り添うリズム
+  yin_may_retrieve: 是
+  helpSectionId: practice
+  helpCenterOrder: 107
+  审核状态: 已入库（T167-K2B 同步 · 待 PO 语气抽查）
+  更新时间: 2027-01-02
+  检索关键词: [Companion Rhythm, rhythm suggestion, pressure-free rhythm, 陪伴节律, リズムの提案]
+
+- id: KB-FUNC-0087
+  所属库: 陪伴可检索
+  一级分类: 产品功能
+  标题: Today's Quiet Question · 今日安静一问
+  内容正文: |
+    短答（en）：Today's Quiet Question is the fourth choice inside HACP · Human-AI Co-Practice. It offers one quiet question for today. You can read it and leave it. There is no score, and what you write stays on this device unless you choose to share it.
+    Help Center 标题（en / zh / ja）：Today's Quiet Question / Today's Quiet Question · 今日安静一问 / Today's Quiet Question · 今日の静かな問い
+  yin_may_retrieve: 是
+  helpSectionId: practice
+  helpCenterOrder: 108
+  审核状态: 已入库（T167-K2B 同步 · 待 PO 语气抽查）
+  更新时间: 2027-01-02
+  检索关键词: [Today's Quiet Question, quiet question today, 今日安静一问, 今日の静かな問い]
+
+- id: KB-FUNC-0088
+  所属库: 陪伴可检索
+  一级分类: 产品功能
+  标题: Quiet Inquiry · 四组世俗主题
+  内容正文: |
+    短答（en）：Quiet Inquiry is the fifth choice inside HACP · Human-AI Co-Practice. It offers four everyday theme groups. The themes use ordinary language. You can open one group, sit with it, and leave whenever you want.
+    Help Center 标题（en / zh / ja）：Quiet Inquiry / Quiet Inquiry · 安静探问 / Quiet Inquiry · 静かな問いかけ
+  yin_may_retrieve: 是
+  helpSectionId: practice
+  helpCenterOrder: 109
+  审核状态: 已入库（T167-K2B 同步 · 待 PO 语气抽查）
+  更新时间: 2027-01-02
+  检索关键词: [Quiet Inquiry, four theme groups, everyday theme groups, 安静探问, 静かな問いかけ]
+
+- id: KB-FUNC-0089
+  所属库: 陪伴可检索
+  一级分类: 产品功能
+  标题: Gentle Shared Theme · 每周安静共修主题
+  内容正文: |
+    短答（en）：Gentle Shared Theme is the sixth choice inside HACP · Human-AI Co-Practice. Each week it offers one quiet co-practice theme. It stays private on this device unless you choose to share it. There are no rankings, streaks, or points.
+    Help Center 标题（en / zh / ja）：Gentle Shared Theme / Gentle Shared Theme · 每周安静共修主题 / Gentle Shared Theme · 今週の静かなテーマ
+  yin_may_retrieve: 是
+  helpSectionId: practice
+  helpCenterOrder: 110
+  审核状态: 已入库（T167-K2B 同步 · 待 PO 语气抽查）
+  更新时间: 2027-01-02
+  检索关键词: [Gentle Shared Theme, weekly quiet theme, weekly co-practice theme, 每周共修主题, 今週の静かなテーマ, Gentle Shared, shared theme]
+
 ### 4.3 内部排障草案（不进倾诉索引）
 
 ```yaml

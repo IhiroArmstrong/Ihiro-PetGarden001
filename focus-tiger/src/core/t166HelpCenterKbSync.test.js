@@ -85,7 +85,7 @@ test('T166 adds KB-FUNC-0070 through KB-FUNC-0083 in catalog, Help Center, and d
       assert.ok(localeText(id, lang, 'BODY')?.trim(), `${lang} body ${id}`);
     }
   }
-  assert.equal(catalog.entries.length, 114);
+  assert.equal(catalog.entries.length, 120);
 });
 
 test('T166 help-only refreshed English bodies stay equal to catalog short answers', () => {
