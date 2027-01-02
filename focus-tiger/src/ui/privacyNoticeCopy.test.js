@@ -240,7 +240,7 @@ describe('privacyNoticeCopy', () => {
     const purpose = readFileSync(join(here, 'OnboardingHintsUI.js'), 'utf8');
     assert.match(
       purpose,
-      /card\.append\(brand, desktopRam, voiceAccess, webAccess, links, colophon, actions\)/
+      /card\.append\(hacpBrand, brand, desktopRam, voiceAccess, webAccess, links, colophon, actions\)/
     );
     assert.match(
       purpose,

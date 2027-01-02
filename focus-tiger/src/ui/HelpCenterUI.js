@@ -243,6 +243,25 @@ export class HelpCenterUI {
       }
     });
 
+    this.hacpBrandEl = document.createElement('section');
+    this.hacpBrandEl.className = 'help-center__hacp-brand';
+    this.hacpBrandEl.dataset.testid = 'help-center-hacp-brand';
+    this.hacpBrandEl.setAttribute('aria-label', 'HACP');
+    this.hacpBrandNameEl = document.createElement('p');
+    this.hacpBrandNameEl.className = 'help-center__hacp-name';
+    this.hacpBrandPoweredEl = document.createElement('p');
+    this.hacpBrandPoweredEl.className = 'help-center__hacp-powered';
+    this.hacpBrandLineEl = document.createElement('p');
+    this.hacpBrandLineEl.className = 'help-center__hacp-line';
+    this.hacpBrandStatementEl = document.createElement('p');
+    this.hacpBrandStatementEl.className = 'help-center__hacp-statement';
+    this.hacpBrandEl.append(
+      this.hacpBrandNameEl,
+      this.hacpBrandPoweredEl,
+      this.hacpBrandLineEl,
+      this.hacpBrandStatementEl
+    );
+
     this.introEl = document.createElement('p');
     this.introEl.className = 'help-center__intro';
     this.introEl.dataset.testid = 'help-center-intro';
@@ -270,6 +289,7 @@ export class HelpCenterUI {
 
     this.root.append(
       this.header,
+      this.hacpBrandEl,
       this.askSection,
       this.situationSection,
       this.introEl,
@@ -790,6 +810,7 @@ export class HelpCenterUI {
       this.backBtn.textContent = t('HELP_CENTER_BACK_TO_TOPICS');
       this.closeBtn.textContent = t('HELP_CENTER_CLOSE');
       this.introEl.hidden = true;
+      this.hacpBrandEl.hidden = true;
       this.articleTitleEl.textContent = t(row.titleKey);
       this.articleBodyEl.textContent = t(row.bodyKey);
       return;
@@ -806,6 +827,11 @@ export class HelpCenterUI {
     this._syncAskStatus();
     this.introEl.hidden = false;
     this.introEl.textContent = t('HELP_CENTER_INTRO');
+    this.hacpBrandEl.hidden = false;
+    this.hacpBrandNameEl.textContent = t('HACP_BRAND_NAME');
+    this.hacpBrandPoweredEl.textContent = t('HACP_BRAND_POWERED');
+    this.hacpBrandLineEl.textContent = t('HACP_BRAND_LINE');
+    this.hacpBrandStatementEl.textContent = t('HACP_BRAND_STATEMENT');
     this.confideNoteEl.textContent = t('HELP_CENTER_CONFIDE_NOTE');
     this._renderAskResults();
     this._renderSituationNavigator();
@@ -1065,6 +1091,40 @@ export class HelpCenterUI {
       }
       .help-center__ask-card:active {
         transform: scale(0.99);
+      }
+      .help-center__hacp-brand {
+        margin: 0 0 14px;
+        padding: 0 0 12px;
+        border-bottom: 1px solid rgba(42, 37, 32, 0.12);
+      }
+      .help-center__hacp-name,
+      .help-center__hacp-powered,
+      .help-center__hacp-line,
+      .help-center__hacp-statement {
+        margin: 0;
+      }
+      .help-center__hacp-name {
+        font-size: 1rem;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+      }
+      .help-center__hacp-powered {
+        margin-top: 2px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        opacity: 0.82;
+      }
+      .help-center__hacp-line {
+        margin-top: 2px;
+        font-size: 0.9rem;
+        font-weight: 600;
+      }
+      .help-center__hacp-statement {
+        margin-top: 6px;
+        font-size: 0.86rem;
+        line-height: 1.45;
+        opacity: 0.92;
       }
       .help-center__intro,
       .help-center__confide-note {
