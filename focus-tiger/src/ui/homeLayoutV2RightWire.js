@@ -11,6 +11,7 @@ import {
   getSharedSimpleSitUI,
   setSharedSimpleSitLeaveLineHandler
 } from './sharedSimpleSitUI.js';
+import { getSharedHacpDrawerUI } from './hacp/HacpDrawerUI.js';
 
 /** M4: five right-rail entries open real panels (not menu-group previews). */
 export const HOME_V2_RIGHT_M4_NO_MORE_MENU = true;
@@ -38,6 +39,8 @@ export function isHomeLayoutV2RightRowVisible(proxy) {
         storage ?? { getItem: () => null }
       );
     }
+    case 'hacp':
+      return true;
     case 'quiet-together':
       // 5173 #2123 follow-up: Sit with Yin opens Arrival (btn-focus), not Quiet Together.
       // Keep the row visible even when Quiet Together is disabled.
@@ -163,10 +166,33 @@ export function openSimpleSitFromRightRail() {
  * @param {string} proxy
  * @returns {void}
  */
+/**
+ * T167-K1: open the HACP (Human-AI Co-Practice) light drawer from right-rail slot 1.
+ * @returns {void}
+ */
+export function openHacpDrawerFromRightRail() {
+  if (typeof document === 'undefined' || !document.body) return;
+  try {
+    const drawer = getSharedHacpDrawerUI({
+      doc: document,
+      win: typeof globalThis !== 'undefined' ? globalThis : null,
+      onOpenSitWithYin: () => openSimpleSitFromRightRail(),
+      onOpenThoughtDrop: () => openThoughtDropFromRightRail()
+    });
+    drawer.toggle();
+  } catch {
+    /* a missing document API must not break the home rail */
+  }
+}
+
 export function activateHomeLayoutV2RightEntry(proxy) {
   if (isBlockingPracticeOverlayOpen()) return;
   dismissOrphanWideMoreBackdrop();
   const stores = getHomeLayoutV2Phase2IdleStores();
+  if (proxy === 'hacp') {
+    openHacpDrawerFromRightRail();
+    return;
+  }
   if (proxy === 'confide') {
     openThoughtDropFromRightRail(stores);
     return;

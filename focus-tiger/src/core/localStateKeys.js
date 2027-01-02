@@ -164,6 +164,8 @@ export const FOCUS_TIGER_LOCAL_STORAGE_KEYS = Object.freeze([
   'focus-tiger.apple-focus.v1',
   'focus-tiger.quiet-wisdom-collection.v1',
   'focus-tiger.icloud-auto-backup.v1'
+,
+  'focus-tiger.companion-rhythm.v1'
 ]);
 
 /**

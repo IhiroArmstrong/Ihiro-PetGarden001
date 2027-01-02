@@ -282,12 +282,13 @@ describe('T134-K5 right rail slot 1 → five-step Sit with Yin', () => {
     assert.equal(isBlockingPracticeOverlayOpen(doc), false);
   });
 
-  it('slot 1 stays visible regardless of the Quiet Together preference', () => {
+  it('slot 1 stays visible regardless of the Quiet Together preference (T167-K1 HACP entry)', () => {
     assert.equal(isHomeLayoutV2RightRowVisible('quiet-together'), true);
+    assert.equal(isHomeLayoutV2RightRowVisible('hacp'), true);
     const slot1 = HOME_V2_SKELETON_RIGHT_ROWS[0];
     assert.equal(slot1.id, 'ft-home-v2-skeleton-right-sit-yin');
-    assert.equal(slot1.proxy, 'quiet-together');
-    assert.equal(slot1.titleKey, 'HOME_V2_RIGHT_SIT_YIN');
+    assert.equal(slot1.proxy, 'hacp');
+    assert.equal(slot1.titleKey, 'HACP_ENTRY_TITLE');
   });
 });
 
@@ -328,7 +329,7 @@ describe('T134-K5 right rail slot 4 → My Personal Rituals', () => {
     assert.equal(HOME_V2_SKELETON_RIGHT_ROWS.length, 5);
     assert.deepEqual(
       HOME_V2_SKELETON_RIGHT_ROWS.map((row) => row.proxy),
-      ['quiet-together', 'confide', 'guided-meditation', 'my-practices', 'ground-exercise']
+      ['hacp', 'confide', 'guided-meditation', 'my-practices', 'ground-exercise']
     );
     assert.equal(
       HOME_V2_SKELETON_RIGHT_ROWS.some((row) => row.proxy === 'contemplative-inquiry'),

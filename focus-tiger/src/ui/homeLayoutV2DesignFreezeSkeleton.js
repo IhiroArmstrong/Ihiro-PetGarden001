@@ -9,7 +9,10 @@
  */
 
 import { getHomeLayoutV2Phase2IdleStores } from '../core/homeLayoutV2Phase2Stores.js';
-import { t, onLocaleChange } from '../locales/i18n.js';
+import { t, getLocale, onLocaleChange } from '../locales/i18n.js';
+import { hacpText, hasHacpTextKey } from '../core/hacp/hacpText.js';
+import { installCompanionRhythmListener } from '../core/hacp/companionRhythmStore.js';
+import { ensureHacpDrawerStyles } from './hacp/HacpDrawerUI.js';
 import {
   repaintHomeLayoutV2LocaleLabels,
   watchHomeLayoutV2LocaleLabels
@@ -83,13 +86,17 @@ function appendEl(parent, ...nodes) {
 /** @type {(() => void) | null} */
 let localeUnsub = null;
 
-/** @type {ReadonlyArray<{ id: string, titleKey: string, subKey: string, proxy: string }>} */
+/** @type {ReadonlyArray<{ id: string, badgeKey?: string, titleKey: string, subKey: string, proxy: string }>} */
 export const HOME_V2_SKELETON_RIGHT_ROWS = Object.freeze([
   {
+    // T167-K1: slot 1 is the HACP (Human-AI Co-Practice) entry drawer.
+    // The DOM id is preserved so orientation / icon / inventory selectors stay stable.
+    // Sit with Yin stays as sub-menu #1 inside the HACP drawer.
     id: 'ft-home-v2-skeleton-right-sit-yin',
-    titleKey: 'HOME_V2_RIGHT_SIT_YIN',
-    subKey: 'HOME_V2_RIGHT_SIT_YIN_SUB',
-    proxy: 'quiet-together'
+    badgeKey: 'HACP_ENTRY_BADGE',
+    titleKey: 'HACP_ENTRY_TITLE',
+    subKey: 'HACP_ENTRY_SUBTITLE',
+    proxy: 'hacp'
   },
   {
     id: 'ft-home-v2-skeleton-right-thought-drop',
@@ -1059,7 +1066,18 @@ function proxyRightRow(proxy) {
 /**
  * @param {HTMLElement} right
  */
+/**
+ * @param {string} key
+ * @returns {string}
+ */
+function resolveRightRowLabel(key) {
+  if (hasHacpTextKey(key)) return hacpText(key, getLocale());
+  return t(key);
+}
+
 function syncRightRail(right) {
+  ensureHacpDrawerStyles(document);
+  installCompanionRhythmListener();
   let host = document.getElementById('ft-home-v2-skeleton-right-list');
   if (!host) {
     host = document.createElement('div');
@@ -1107,8 +1125,22 @@ function syncRightRail(right) {
       const sub = el.querySelector('.ft-home-v2-right-row__sub');
       if (title?.dataset) title.dataset.labelKey = row.titleKey;
       if (sub?.dataset) sub.dataset.labelKey = row.subKey;
-      if (title?.dataset?.labelKey) title.textContent = t(title.dataset.labelKey);
-      if (sub?.dataset?.labelKey) sub.textContent = t(sub.dataset.labelKey);
+      if (title?.dataset?.labelKey) {
+        const label = resolveRightRowLabel(title.dataset.labelKey);
+        if (row.badgeKey && typeof title.replaceChildren === 'function') {
+          const badge = document.createElement('span');
+          badge.className = 'ft-home-v2-right-row__badge';
+          badge.dataset.testid = 'ft-home-v2-right-row-hacp-badge';
+          badge.textContent = resolveRightRowLabel(row.badgeKey);
+          const labelSpan = document.createElement('span');
+          labelSpan.className = 'ft-home-v2-right-row__title-text';
+          labelSpan.textContent = label;
+          title.replaceChildren(badge, labelSpan);
+        } else {
+          title.textContent = label;
+        }
+      }
+      if (sub?.dataset?.labelKey) sub.textContent = resolveRightRowLabel(sub.dataset.labelKey);
     }
 
     el.hidden = !isHomeLayoutV2RightRowVisible(row.proxy);

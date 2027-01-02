@@ -16,6 +16,7 @@
  */
 
 import test from 'node:test';
+import { COMPANION_RHYTHM_STORAGE_KEY } from './hacp/companionRhythmStore.js';
 import assert from 'node:assert/strict';
 
 import { DailyCompletionStore, DAILY_COMPLETION_STORAGE_KEY } from './DailyCompletionStore.js';
@@ -404,7 +405,8 @@ const MODULE_LOCAL_STORAGE_KEYS = Object.freeze([
   QUIET_WISDOM_COLLECTION_STORAGE_KEY,
   ICLOUD_AUTO_BACKUP_STORAGE_KEY,
   COLD_START_GOAL_CHOICE_LOCAL_KEY,
-  TRAY_TODAY_SAT_ENABLED_KEY
+  TRAY_TODAY_SAT_ENABLED_KEY,
+  COMPANION_RHYTHM_STORAGE_KEY
 ]);
 
 test('whitelist matches every module STORAGE_KEY (no orphan / no missing)', () => {
