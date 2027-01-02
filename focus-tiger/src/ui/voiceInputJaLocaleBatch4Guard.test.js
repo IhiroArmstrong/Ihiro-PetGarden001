@@ -313,7 +313,8 @@ const WIRED_PANELS = Object.freeze({
   'ui/QuietWisdomCardModalUI.js': 1, // SC-10
   'ui/BeforeAfterReflectionPromptUI.js': 1, // SC-10
   'ui/clarityMomentsPracticeWiring.js': 1, // SC-10 subtle after-note
-  'ui/customRitualsLibraryIdleSurface.js': 1 // SC-10 playback reflection (HUD is core, mic attached from UI)
+  'ui/customRitualsLibraryIdleSurface.js': 1, // SC-10 playback reflection (HUD is core, mic attached from UI)
+  'ui/hacp/todaysQuietQuestionUI.js': 1 // T167-K2A Today's Quiet Question optional note
 });
 
 function walk(dir, out = []) {
@@ -334,7 +335,7 @@ describe('Voice input Batch 4 coverage guard', () => {
     for (const [rel, expected] of Object.entries(WIRED_PANELS)) {
       const f = files.find((x) => x.rel === rel);
       assert.ok(f, rel + ' missing');
-      assert.match(f.src, /import \{ VoiceInputChrome \} from '\.\/VoiceInputChrome\.js'/, rel);
+      assert.match(f.src, /import \{ VoiceInputChrome \} from '\.{1,2}\/VoiceInputChrome\.js'/, rel);
       assert.equal(count(f.src, /new VoiceInputChrome\(/g), expected, rel + ' VoiceInputChrome mounts');
     }
   });

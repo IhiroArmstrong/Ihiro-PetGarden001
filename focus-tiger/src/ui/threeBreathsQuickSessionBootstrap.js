@@ -17,6 +17,8 @@ import { mountHotKeysOverview } from './HotKeysOverviewUI.js';
 // SC-07 + SC-12: site-wide panel bring-to-front focus stack & scrollable panel drag-resize.
 import { initPanelFocusStackManager } from './panelFocusStackManager.js';
 import { initScrollablePanelResize } from './scrollablePanelResize.js';
+// T167-K2A: Today's Quiet Question, Quiet Inquiry and Gentle Shared Theme.
+import { bootHacpQuietExperiences } from './hacp/hacpExperiencesBootstrap.js';
 
 function boot() {
   try {
@@ -47,6 +49,11 @@ function boot() {
   }
   try {
     initScrollablePanelResize({ doc: document, win: window });
+  } catch {
+    // Never break app boot.
+  }
+  try {
+    bootHacpQuietExperiences({ document, window });
   } catch {
     // Never break app boot.
   }
