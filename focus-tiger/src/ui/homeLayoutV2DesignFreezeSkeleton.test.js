@@ -325,6 +325,6 @@ describe('homeLayoutV2DesignFreezeSkeleton', () => {
     assert.equal(slot4.proxy, 'my-practices');
     assert.equal(slot4.titleKey, 'T134_K5_RIGHT_PERSONAL_RITUALS');
     assert.equal(slot4.subKey, 'T134_K5_RIGHT_PERSONAL_RITUALS_SUB');
-    assert.equal(HOME_V2_SKELETON_RIGHT_ROWS[0].proxy, 'quiet-together');
+    assert.equal(HOME_V2_SKELETON_RIGHT_ROWS[0].proxy, 'hacp');
   });
 });
