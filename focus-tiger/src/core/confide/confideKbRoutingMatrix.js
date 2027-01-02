@@ -2229,6 +2229,132 @@ export const KB_ROUTING_MATRIX_FIXTURES = Object.freeze([
     dimensions: ['what', 'en'],
     lock: 'must-hit',
     expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0083' }
+  },
+  {
+    id: 'kb-0084-hacp-en',
+    text: 'HACP',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0084' }
+  },
+  {
+    id: 'kb-0084-copractice-en',
+    text: 'Human-AI Co-Practice',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0084' }
+  },
+  {
+    id: 'kb-0084-powered-en',
+    text: 'Powered by HACP',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0084' }
+  },
+  {
+    id: 'kb-0085-transitions-en',
+    text: 'Mindful Transitions',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0085' }
+  },
+  {
+    id: 'kb-0085-micro-en',
+    text: 'micro-transitions',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0085' }
+  },
+  {
+    id: 'kb-0085-buttons-en',
+    text: 'three transition buttons',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0085' }
+  },
+  {
+    id: 'kb-0086-rhythm-en',
+    text: 'Companion Rhythm',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0086' }
+  },
+  {
+    id: 'kb-0086-suggestion-en',
+    text: 'rhythm suggestion',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0086' }
+  },
+  {
+    id: 'kb-0086-pressure-en',
+    text: 'pressure-free rhythm',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0086' }
+  },
+  {
+    id: 'kb-0087-question-en',
+    text: "Today's Quiet Question",
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0087' }
+  },
+  {
+    id: 'kb-0087-today-en',
+    text: 'quiet question today',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0087' }
+  },
+  {
+    id: 'kb-0087-zh',
+    text: '今日安静一问',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0087' }
+  },
+  {
+    id: 'kb-0088-inquiry-en',
+    text: 'Quiet Inquiry',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0088' }
+  },
+  {
+    id: 'kb-0088-groups-en',
+    text: 'four theme groups',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0088' }
+  },
+  {
+    id: 'kb-0088-everyday-en',
+    text: 'everyday theme groups',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0088' }
+  },
+  {
+    id: 'kb-0089-theme-en',
+    text: 'Gentle Shared Theme',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0089' }
+  },
+  {
+    id: 'kb-0089-weekly-en',
+    text: 'weekly quiet theme',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0089' }
+  },
+  {
+    id: 'kb-0089-copractice-en',
+    text: 'weekly co-practice theme',
+    dimensions: ['what', 'en'],
+    lock: 'must-hit',
+    expect: { dataSource: 'product_knowledge', catalogId: 'KB-FUNC-0089' }
   }
 ]);
 
