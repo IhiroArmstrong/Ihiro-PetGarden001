@@ -1,0 +1,173 @@
+/**
+ * Focus Tiger™ is a product of Twinsology.
+ * Copyright © 2026 Twinsology & Ihiro Armstrong. All rights reserved.
+ */
+
+/* T167-K2A · Today's Quiet Question, Quiet Inquiry, Gentle Shared Theme.
+ * Uses the shared washi + wood tokens, so day / night follow T157 automatically.
+ * Loaded by a <link> from the hacp UI modules (no index.html or shared CSS edit). */
+
+.t167-k2a-card,
+.t167-k2a-gst {
+  box-sizing: border-box;
+  margin: 14px 0 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--wood-frame-border, rgba(152, 118, 78, 0.46));
+  border-radius: 14px;
+  background-color: var(--washi-surface, rgba(255, 251, 243, 0.78));
+  background-image: var(--washi-fiber-image, none);
+  box-shadow: var(--washi-inner-highlight, inset 0 1px 0 rgba(255, 255, 255, 0.72)),
+    var(--washi-shadow-card, 0 8px 22px rgba(92, 68, 40, 0.07));
+  color: var(--washi-ink, #2c1f14);
+  font-size: 14px;
+  line-height: 1.55;
+  text-align: left;
+}
+
+.t167-k2a-kicker {
+  margin: 0 0 6px;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--washi-icon-ink, #8a6234);
+}
+
+.t167-k2a-qq__prompt,
+.t167-k2a-qi__question,
+.t167-k2a-gst__title {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.t167-k2a-qq__label {
+  display: block;
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: var(--washi-ink-muted, rgba(62, 46, 30, 0.84));
+}
+
+.t167-k2a-qq__note {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--shoji-divider, rgba(152, 118, 78, 0.24));
+  border-radius: 10px;
+  background: rgba(255, 252, 245, 0.72);
+  color: var(--washi-ink, #2c1f14);
+  font: inherit;
+  resize: vertical;
+}
+
+.t167-k2a-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.t167-k2a-btn {
+  appearance: none;
+  cursor: pointer;
+  min-height: 34px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 13px;
+}
+
+.t167-k2a-btn--primary {
+  border: 1px solid transparent;
+  background: linear-gradient(180deg, rgb(165, 130, 46) 0%, rgb(142, 110, 33) 100%);
+  color: #fffaf2;
+}
+
+.t167-k2a-btn--secondary {
+  border: 1px solid rgba(139, 115, 85, 0.28);
+  background: rgba(255, 252, 245, 0.78);
+  color: #2c1f14;
+}
+
+.t167-k2a-btn:focus-visible,
+.t167-k2a-pill:focus-visible,
+.t167-k2a-link:focus-visible,
+.t167-k2a-qq__note:focus-visible {
+  outline: 2px solid rgba(165, 130, 46, 0.7);
+  outline-offset: 2px;
+}
+
+.t167-k2a-link {
+  appearance: none;
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+  padding: 4px 2px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--washi-ink-muted, rgba(62, 46, 30, 0.84));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.t167-k2a-status,
+.t167-k2a-privacy,
+.t167-k2a-qi__intro,
+.t167-k2a-gst__line {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--washi-ink-muted, rgba(62, 46, 30, 0.84));
+}
+
+.t167-k2a-status:empty {
+  display: none;
+}
+
+.t167-k2a-qi__pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 10px;
+}
+
+.t167-k2a-pill {
+  appearance: none;
+  cursor: pointer;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--shoji-divider, rgba(152, 118, 78, 0.24));
+  background: rgba(255, 252, 245, 0.78);
+  color: #2c1f14;
+  font: inherit;
+  font-size: 13px;
+}
+
+.t167-k2a-pill--active {
+  border-color: rgba(165, 130, 46, 0.7);
+  background: var(--washi-badge-bg, rgba(239, 229, 212, 0.92));
+  box-shadow: inset 0 0 0 1px var(--washi-badge-ring, rgba(165, 130, 46, 0.34));
+}
+
+.t167-k2a-qi__label {
+  margin: 8px 0 2px;
+  font-size: 12px;
+  color: var(--washi-icon-ink, #8a6234);
+}
+
+.t167-k2a-qi__card {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 2px solid var(--shoji-divider, rgba(152, 118, 78, 0.24));
+  font-size: 15px;
+}
+
+.t167-k2a-gst[data-collapsed='true'] {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.t167-k2a-gst [hidden] {
+  display: none !important;
+}
